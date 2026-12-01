@@ -165,6 +165,12 @@
          * the actions, when the selection panel is on — and passes `docked`. Drawn whenever given.
          */
         pager?: Snippet<[boolean]>;
+        /**
+         * 87 B3: content drawn under a row, across every column, while `open(row)` says so (a chart under the row the
+         * user asked it for). The caller owns the open state and the control that toggles it (a row action or a button
+         * in a cell): the table adds no event of its own.
+         */
+        rowDetail?: {open: (row: T) => boolean; content: Snippet<[T]>};
     }
 
     let {
@@ -221,6 +227,7 @@
         selectionHint,
         selectionHead,
         pager: externalPager,
+        rowDetail,
     }: Props = $props();
 
     /** Dataset used for computing filter boundaries (min/max, currency ranges). */
@@ -1400,6 +1407,11 @@
                                     </td>
                                 {/if}
                             </tr>
+                            {#if rowDetail?.open(row)}
+                                <tr class="dt-row-detail" data-testid="dt-row-detail-{rowId}">
+                                    <td colspan={visibleColumns.length + (effectiveSelectionMode === 'multi' ? 1 : 0) + (showActionsColumn ? 1 : 0)}>{@render rowDetail.content(row)}</td>
+                                </tr>
+                            {/if}
                         {/each}
                     {/if}
                 </tbody>
