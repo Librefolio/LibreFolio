@@ -212,7 +212,15 @@
         "failed": "Non è stato possibile leggere i prezzi: nessun valore è stato riempito. Riprova."
       },
       "cloneChargesReadFailed": "Impossibile leggere le spese collegate di {ids}: la copia è stata fatta senza.",
-      "unlinkSelected": "Scollega le spese"
+      "unlinkSelected": "Scollega le spese",
+      "context": {
+        "status": "Solo vista",
+        "tip": "Non è in questo lotto: compare perché qui perde spese collegate. Per lei non si invia nulla."
+      },
+      "lostCharges": "perde {n, plural, one {# spesa} other {# spese}}",
+      "lostChargesTip": "Con «Salva tutto» queste spese si scollegano da lei.",
+      "wasUnder": "era sotto #{id}",
+      "wasUnderTip": "Vai alla transazione a cui era collegata"
     },
     "commit": {
       "serverError": "Salvataggio impossibile — errore del server"

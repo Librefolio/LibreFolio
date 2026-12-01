@@ -21,6 +21,11 @@
  *   (d) Mixed group, same opening (66 TL-12): the FEE picked, a new FEE written and the asset changed with no «Apply» in
  *       between. Only the saved FEE is named; after «Confirm» + «Apply» + «Save all» the new FEE is linked and on the
  *       other asset, the saved FEE free and unchanged.
+ *   (e) The other end saved (66 TL-12, table cell 3; asked by the coordinator with TL-14, green from the start): a saved
+ *       BUY in the Bulk, a FEE born in its Form («+ Fee» in its charges section, «Apply»), then the FEE's own Form: its
+ *       asset changed opens the window that names the BUY. «Cancel» keeps the asset of before and the FEE under the BUY;
+ *       «Confirm» + «Apply» leave it a row of its own; «Save all» passes: the FEE saved free on the new asset, the BUY as
+ *       seeded, with no charge.
  *
  * testids relied on: transactions-page · tx-table · row-actions-* · context-menu-action-{clone,edit-single} ·
  * dt-row-checkbox-tx-<id> · toolbar-action-edit · tx-bulk-modal · tx-bulk-modal-root[data-busy] · tx-bulk-body ·
@@ -535,6 +540,70 @@ test.describe('Bulk — an all-new group keeps broker and asset in step (66 TL-3
         expect([savedBuy.asset_id, savedNewFee.asset_id], rowsDump).toEqual([otherAssetId, otherAssetId]);
         expect(savedNewFee.parent_transaction_id, `the new FEE points at the new BUY: ${rowsDump}`).toBe(savedBuy.id);
         await expectSavedFeeUntouched(page, s.feeId, s.assetId, seededFee, rowsDump);
+    });
+
+    test('(e) the other end saved: a FEE born in a saved BUY’s Form, then its own Form — the asset changed asks first, naming the BUY; Cancel keeps; Confirm, Apply and «Save all» leave the FEE free on the new asset, the BUY unchanged', async ({page, request}) => {
+        const s = await seedBuyAndFreeFee(page, request, owned, [], 'tl14s5', 'TL14');
+        brokerId = s.broker.id;
+        const seededIds = [s.depositId, s.buyId, s.feeId];
+        const otherAssetId = await seededAssetId(page, OTHER_ASSET.ticker);
+        expect(otherAssetId, 'premise: the other asset is not the seed’s').not.toBe(s.assetId);
+        const seededBuy = (await readByIds(page, [s.buyId])).get(s.buyId);
+        const bulk = await editInBulk(page, [s.buyId, s.depositId]);
+        const buyRow = savedBulkRow(bulk, s.buyId);
+        const addedDescription = `Added ${s.marker}`;
+
+        // The saved BUY's Form: a new FEE added in its charges section, applied.
+        const parentForm = await openRowForm(bulk, buyRow);
+        const section = parentForm.getByTestId('tx-form-charges');
+        await expect(section).toHaveAttribute('data-state', 'ready', {timeout: 8_000});
+        await addNewFee(section, '3', addedDescription);
+        await applyForm(parentForm);
+        const feeRow = copyRows(bulk, addedDescription);
+        await expectUnder(feeRow, buyRow, 'the FEE born in the BUY’s Form');
+
+        // Its own Form: the asset changed → the window names the BUY. «Cancel»: the asset of before, the FEE still under it.
+        const form = await openRowForm(bulk, feeRow);
+        const trigger = form.getByTestId('tx-form-asset-trigger');
+        const assetBefore = (await trigger.innerText()).trim();
+        expect(assetBefore, 'premise: the asset field names the asset').not.toBe('');
+        await pickAsset(page, form, otherAssetId);
+        await answerUnlinkWindow(page, [s.buyId], 'cancel');
+        await expect(trigger, 'the refused asset is not left on screen').toHaveText(assetBefore);
+        await form.getByTestId('tx-form-cancel').click();
+        await expect(form, 'nothing to discard').toBeHidden({timeout: 8_000});
+        await expectUnder(feeRow, buyRow, 'the FEE, after Cancel');
+
+        // «Confirm», applied: the FEE is a row of its own.
+        const again = await openRowForm(bulk, feeRow);
+        const againTrigger = again.getByTestId('tx-form-asset-trigger');
+        await pickAsset(page, again, otherAssetId);
+        await answerUnlinkWindow(page, [s.buyId], 'confirm');
+        await expect(againTrigger, 'the asset chosen is shown').not.toHaveText(assetBefore);
+        await applyForm(again);
+        await expect(feeRow, 'the FEE is still one new row').toHaveCount(1, {timeout: 8_000});
+        await expect(feeRow.locator('[data-charge-of]'), 'the FEE is a top-level row').toHaveCount(0, {timeout: 8_000});
+
+        const {payload, body} = await saveCaptured(page, bulk);
+        const dump = `payload ${JSON.stringify(payload)} — answer ${JSON.stringify(body)}`;
+        const feeSent = sentCreate(payload, 'FEE', addedDescription, dump);
+        expect(feeSent.asset_id, `the FEE is sent on the other asset: ${dump}`).toBe(otherAssetId);
+        expect({parent_ref: feeSent.parent_ref, parent_transaction_id: feeSent.parent_transaction_id}, `the FEE is sent with no parent: ${dump}`).toEqual({parent_ref: undefined, parent_transaction_id: undefined});
+        expect(
+            (payload.updates ?? []).filter((item) => item.id === s.buyId),
+            `nothing is sent about the BUY: ${dump}`,
+        ).toEqual([]);
+        expect(body.committed, `the batch was refused: ${dump}`).toBe(true);
+        await expect(bulk).toBeHidden({timeout: 10_000});
+
+        const fresh = await newRowsOnBroker(page, s.broker.id, seededIds);
+        const rowsDump = `new rows ${JSON.stringify(fresh)} — ${dump}`;
+        expect(fresh, rowsDump).toHaveLength(1);
+        const savedFee = only(fresh, 'FEE', addedDescription, rowsDump);
+        expect([savedFee.asset_id, savedFee.parent_transaction_id ?? null], `the FEE is free, on the other asset: ${rowsDump}`).toEqual([otherAssetId, null]);
+        const backBuy = (await readByIds(page, [s.buyId])).get(s.buyId);
+        expect(backBuy?.charges_count ?? 0, 'the BUY has no charge').toBe(0);
+        expect([backBuy?.asset_id, backBuy?.date, backBuy?.quantity, backBuy?.cash, backBuy?.description], 'the BUY is as seeded').toEqual([seededBuy?.asset_id, seededBuy?.date, seededBuy?.quantity, seededBuy?.cash, seededBuy?.description]);
     });
 });
 

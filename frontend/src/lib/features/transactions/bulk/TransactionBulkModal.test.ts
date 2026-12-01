@@ -5494,6 +5494,33 @@ describe('TransactionBulkModal — 66 F7-c1: the charges grouped under their par
             expect(body.deletes ?? [], 'nothing deleted').toEqual([]);
         });
 
+        // 66 TL-14 (D-12, contract of the lane 01/12): the cell «the parent is a half of a pair». The FEE unlinked from its
+        // saved DEPOSIT, the DEPOSIT then merged with the WITHDRAWAL here: the DEPOSIT is in the Bulk (a half, maybe the
+        // hidden one), so no context row; «perde 1» sits on the pair's visible row, and the FEE's «era sotto #DEPOSIT» jumps
+        // to that row. RED until TL-14: no `tx-bulk-parent-lost`, no `tx-bulk-was-under`.
+        it('TL-14: the FEE unlinked from the DEPOSIT, the DEPOSIT merged with the WITHDRAWAL — no context row; «perde 1» on the pair’s visible row; «era sotto» jumps to it', async () => {
+            await openDepositWithFee();
+            await unlinkInParentForm(DEP, 1);
+            expect(chargeState(gridRow(FEE_D.id)), 'premise: the FEE is unlinked, a top-level row').toBe('unlink');
+            await mergeFromToolbar();
+            const isContext = (row: HTMLElement): boolean => (row.getAttribute('data-row-id') ?? '').startsWith('ctx-');
+            const pairRows = gridRows().filter((row) => !isContext(row) && (idCellText(row).includes(`#${DEP.id}`) || idCellText(row).includes(`#${WD.id}`)));
+            expect(pairRows, 'premise: the pair is one row').toHaveLength(1);
+            const pairRow = pairRows[0];
+
+            expect(gridRows().filter(isContext), 'no context row: the DEPOSIT is in the Bulk').toEqual([]);
+            expect(pairRow.querySelector('[data-testid="tx-bulk-parent-lost"]')?.getAttribute('data-count') ?? null, 'TL-14: «perde 1» on the visible row of the pair').toBe('1');
+            const fee = gridRows().filter((row) => !isContext(row) && idCellText(row).includes(`#${FEE_D.id}`));
+            expect(fee).toHaveLength(1);
+            const button = fee[0].querySelector<HTMLElement>('[data-testid="tx-bulk-was-under"]');
+            expect(button, 'TL-14: «era sotto» on the FEE').not.toBeNull();
+            expect(button, 'naming its saved DEPOSIT').toHaveAttribute('data-parent-id', String(DEP.id));
+
+            await fireEvent.click(button!);
+            await settle();
+            await waitFor(() => expect(screen.getByTestId('tx-bulk-body').querySelector(`tr[data-row-id="${pairRow.getAttribute('data-row-id')}"]`), 'the visible row of the pair is highlighted').toHaveAttribute('data-highlighted', 'true'));
+        });
+
         // -------------------------------------------------------------------
         // §4.4 — the defence in `executePromote`
         // -------------------------------------------------------------------
@@ -7685,6 +7712,643 @@ describe('TransactionBulkModal — 66 F7-c1: the charges grouped under their par
                     createsDescribed(body, charge.description).map((create) => create.parent_ref),
                     `the ${charge.type} copy, once, under the BUY copy`,
                 ).toEqual([buy[0].ref]);
+        });
+    });
+
+    // -----------------------------------------------------------------------
+    // 66 TL-14 — the context row of a saved parent above its saved charge unlinked in the Bulk (D-12)
+    // -----------------------------------------------------------------------
+
+    /**
+     * TL-14 (the developer's D-12; contract of the lane, 01/12). A SAVED charge unlinked in the Bulk from its SAVED parent
+     * shows that parent:
+     *
+     *   - parent not in the Bulk → a grey context row `ctx-<txId>` right above the first of its lost charges in the grid
+     *     order, its other lost charges right after it (the lane's choice). It is never an operation: status
+     *     `tx-bulk-row-status[data-status="context"]`, «perde N spese» (`tx-bulk-context-lost[data-count]`), the saved
+     *     parent's own values (store, else ONE read by id; a failed read: no row); not selectable, no row action, a
+     *     double-click opens nothing; out of the title, the counters, «Save all», the validation and the selection. The
+     *     pager counts the rows drawn, so it counts it too (the lane's choice: DataTable is lane 85's). It opens a page; the
+     *     charges it leads do not;
+     *   - parent a row of the Bulk → no extra row; the parent's row says «perde N spese» (`tx-bulk-parent-lost[data-count]`),
+     *     stays `original`, sends nothing; parent «del» → nothing new (guard); parent a hidden half of a pair → «perde N» on
+     *     the visible row of the pair (in the C21 block above, which owns the merge);
+     *   - on the charge: the badge «unlink» (`tx-bulk-charge-state[data-state="unlink"]`) even with no `chargeOf`, and «era
+     *     sotto #id» (`tx-bulk-was-under[data-parent-id]`), a button that jumps to the parent's row (context or Bulk) with
+     *     the banners' jump and highlight, caught in capture so it does not reach the row.
+     *   - transitions: the parent brought in (picker, «Open») → context row gone, the parent's row says «perde N»; the parent
+     *     removed («Remove from batch») → the context row is back; the charge reset, relinked or «del» → context gone or
+     *     «perde N» goes down. It is derived from the operations, never stored.
+     *
+     * Published state pinned here because the contract names none (the read by id): `tx-bulk-was-under[data-parent-state=
+     * "loading|ready|error"]`.
+     *
+     * Rows: the context row by its `data-row-id` (`ctx-<txId>`), the operations' rows by the `#id` of their ID cell with the
+     * context row left out (its ID cell shows the parent's `#id` too). Every case that counts, sends or selects starts by
+     * asserting the context row on screen (soft where the rest of the case does not read it), so it is red until TL-14.
+     */
+    describe('66 TL-14: the context row of a saved parent above its saved charge unlinked in the Bulk (D-12)', () => {
+        /** The TAX a day after the DEPOSIT: a row sits between the two charges of the BUY in the grid order. */
+        const TAX_LATE: TXReadItem = {...TAX, date: '2026-09-15'};
+        /** Saved DEPOSITs before the BUY's day: they fill the pages of the pager cases. */
+        const EARLY = [1, 2, 3, 4, 5].map((day): TXReadItem => ({...DEP, id: 91_780 + day, date: `2026-09-0${day}`, description: `TL14 early deposit ${day}`}));
+
+        type IdsArgs = {queries?: {ids?: number[]; parent_ids?: number[]}} | undefined;
+        type HeldById = {ids: number[]; resolve: (rows: TXReadItem[]) => void; reject: (error: unknown) => void};
+        let heldById: HeldById[] = [];
+
+        beforeEach(() => {
+            heldById = [];
+            // «Link» reads the user's right to edit the broker, as on the page.
+            mergeBrokers([{id: 77, name: 'TL14 broker', user_role: 'OWNER'}]);
+        });
+
+        afterEach(() => {
+            resetBrokerStore();
+            // The pager cases change the page size, which the table keeps under its storage key (when this environment has
+            // a storage at all: the run of 01/12 had none, and a throw here skipped the file's cleanup).
+            try {
+                const store = globalThis.localStorage as Storage | undefined;
+                if (store && typeof store.key === 'function') {
+                    const keys: string[] = [];
+                    for (let at = 0; at < store.length; at++) keys.push(store.key(at) ?? '');
+                    for (const key of keys) if (key.includes('tx-bulk-modal')) store.removeItem(key);
+                }
+            } catch {
+                // No storage: nothing was kept.
+            }
+        });
+
+        /** The reads: charges by `parent_ids` from `charges`; rows by `ids` answered from `byId`, held, or failed. */
+        function answerTl14Reads(charges: TXReadItem[], byId: TXReadItem[] | 'hold' | 'fail' = []): void {
+            readMock().mockImplementation(((args: IdsArgs) => {
+                const ids = args?.queries?.ids;
+                if (ids) {
+                    if (byId === 'fail') return Promise.reject(new Error('network down'));
+                    if (byId === 'hold') return new Promise<TXReadItem[]>((resolve, reject) => heldById.push({ids, resolve, reject}));
+                    return Promise.resolve(byId.filter((row) => ids.includes(row.id)));
+                }
+                return Promise.resolve(chargesOf(args?.queries?.parent_ids ?? [], charges));
+            }) as never);
+        }
+
+        /** How many reads by id named `id`. */
+        function readsById(id: number): number {
+            return readMock().mock.calls.filter((call) => ((call[0] as IdsArgs)?.queries?.ids ?? []).includes(id)).length;
+        }
+
+        function isContextRow(row: HTMLElement): boolean {
+            return (row.getAttribute('data-row-id') ?? '').startsWith('ctx-');
+        }
+
+        /** The context row of the saved parent `txId`, or null. */
+        function contextRowOf(txId: number): HTMLElement | null {
+            return gridRows().find((row) => row.getAttribute('data-row-id') === `ctx-${txId}`) ?? null;
+        }
+
+        /** The context row of `txId`, which must be there. */
+        function theContextRow(txId: number): HTMLElement {
+            const row = contextRowOf(txId);
+            if (!row)
+                throw new Error(
+                    `TL-14: no context row ctx-${txId} (rows: ${gridRows()
+                        .map((r) => r.getAttribute('data-row-id'))
+                        .join(', ')})`,
+                );
+            return row;
+        }
+
+        /** Every context row drawn. */
+        function contextRows(): HTMLElement[] {
+            return gridRows().filter(isContextRow);
+        }
+
+        /** The rows of the operations showing `#txId` (the context row left out). */
+        function opRowsOf(txId: number): HTMLElement[] {
+            return gridRows().filter((row) => !isContextRow(row) && idCellText(row).includes(`#${txId}`));
+        }
+
+        /** The row of the operation showing `#txId`: exactly one. */
+        function opRow(txId: number): HTMLElement {
+            const rows = opRowsOf(txId);
+            if (rows.length !== 1) throw new Error(`expected one operation row for #${txId}, found ${rows.length}`);
+            return rows[0];
+        }
+
+        function rowIdOf(row: HTMLElement): string {
+            const id = row.getAttribute('data-row-id');
+            if (!id) throw new Error('the row publishes no data-row-id');
+            return id;
+        }
+
+        /** «era sotto» on a row, or null. */
+        function wasUnder(row: HTMLElement): HTMLElement | null {
+            return row.querySelector<HTMLElement>('[data-testid="tx-bulk-was-under"]');
+        }
+
+        /** «perde N» on the row of a parent of the Bulk: N, or null without it. */
+        function parentLost(row: HTMLElement): string | null {
+            return row.querySelector('[data-testid="tx-bulk-parent-lost"]')?.getAttribute('data-count') ?? null;
+        }
+
+        /** «perde N» on a context row: N, or null without it. */
+        function contextLost(row: HTMLElement): string | null {
+            return row.querySelector('[data-testid="tx-bulk-context-lost"]')?.getAttribute('data-count') ?? null;
+        }
+
+        /** What the selection bar counts, `0` when it is not drawn. */
+        function selectedCount(): number {
+            const bar = screen.queryByTestId('selection-toolbar');
+            return bar ? Number(bar.getAttribute('data-selected-count')) : 0;
+        }
+
+        /** The row ids in DOM order. */
+        function rowIds(): string[] {
+            return gridRows().map(rowIdOf);
+        }
+
+        /** A saved charge as its own Form pushes it back unchanged (signed values, W-B65), with `over` applied. */
+        function chargePayloadOf(tx: TXReadItem, over: Record<string, unknown> = {}): Record<string, unknown> {
+            return {broker_id: tx.broker_id, type: tx.type, date: tx.date, quantity: '0', asset_id: tx.asset_id, cash: tx.cash, tags: [], description: tx.description, ...over};
+        }
+
+        /** The charge's own Form from its row menu; ends on the Form open on it. */
+        async function openOwnForm(tx: TXReadItem): Promise<void> {
+            await rowAction(opRow(tx.id), 'edit-single');
+            await waitFor(() => {
+                expect(formProbe().open, `the Form of #${tx.id} is open`).toBe(true);
+                expect(formRow()?.id, `on #${tx.id}`).toBe(tx.id);
+            });
+        }
+
+        /** «Unlink» in the charge's own Form, applied; ends on the Form closed and the charge «edited». */
+        async function unlinkInOwnForm(tx: TXReadItem): Promise<void> {
+            await openOwnForm(tx);
+            await push(chargePayloadOf(tx, {_parent_unlink: true}));
+            expect(rowStatus(opRow(tx.id)), `premise: #${tx.id} is changed by its unlink`).toBe('edited');
+        }
+
+        /** The editor on these saved rows (two or more: no Form opens by itself); ends on each on screen. */
+        async function openOn(store: TXReadItem[], txIds: number[]): Promise<void> {
+            txStoreSetAll(store, []);
+            mountEditor({action: 'edit', txIds});
+            for (const id of txIds) await waitFor(() => expect(opRowsOf(id), `premise: #${id} is a row of the Bulk`).toHaveLength(1));
+        }
+
+        /** The FEE alone (its BUY in the store, not in the Bulk) beside the DEPOSIT, the FEE unlinked in its own Form. */
+        async function openFeeUnlinkedAlone(store: TXReadItem[] = [BUY, FEE, TAX, DEP]): Promise<void> {
+            answerTl14Reads([FEE, TAX], [BUY]);
+            await openOn(store, [FEE.id, DEP.id]);
+            expect(contextRows(), 'premise: no context row before the unlink').toEqual([]);
+            await unlinkInOwnForm(FEE);
+        }
+
+        /** The BUY's group opened by its chip; ends on it open. */
+        async function openGroup(): Promise<void> {
+            if (theChip().getAttribute('aria-expanded') !== 'true') {
+                await fireEvent.click(theChip());
+                await settle();
+            }
+            expect(theChip()).toHaveAttribute('aria-expanded', 'true');
+        }
+
+        /** The BUY and the DEPOSIT, the FEE and the TAX read under the BUY; the FEE unlinked in its own Form. Ends on the
+         *  FEE a top-level row and no context row. */
+        async function openFeeUnlinkedUnderPresentBuy(): Promise<void> {
+            await openLoaded();
+            await openGroup();
+            await unlinkInOwnForm(FEE);
+            expect(chargeOfCell(opRow(FEE.id)), 'premise: the FEE unlinked is a top-level row').toBeNull();
+        }
+
+        /** Tick a row; ends ticked. */
+        async function tickRow(row: HTMLElement): Promise<void> {
+            const box = rowCheckbox(row);
+            if (!box) throw new Error(`the row ${row.getAttribute('data-row-id')} has no checkbox`);
+            if (box.getAttribute('data-state') !== 'checked') {
+                await fireEvent.click(box);
+                await settle();
+            }
+            expect(rowCheckbox(row)).toHaveAttribute('data-state', 'checked');
+        }
+
+        /** The ids a body names in its creates, updates and deletes. */
+        function idsNamed(body: Payload): number[] {
+            return [...(body.creates ?? []).map((c) => c.id as number), ...(body.updates ?? []).map((u) => u.id as number), ...(body.deletes ?? [])].filter((id) => id !== undefined);
+        }
+
+        /** «Save all», and the body it committed. */
+        async function saveAllBody(): Promise<Payload> {
+            const {commitTransactions} = await api();
+            const before = commitTransactions.mock.calls.length;
+            const commit = screen.getByTestId('tx-bulk-commit');
+            expect(commit, '«Save all» is on').not.toBeDisabled();
+            await fireEvent.click(commit);
+            await settle();
+            await waitFor(() => expect(commitTransactions.mock.calls.length, 'Save all committed').toBeGreaterThan(before));
+            return commitTransactions.mock.calls.at(-1)?.[0] as Payload;
+        }
+
+        /** The leading number of the pager's total. */
+        function pagerTotal(): number {
+            const text = screen.getByTestId('pagination-total').textContent ?? '';
+            const match = text.match(/\d+/);
+            if (!match) throw new Error(`the pager's total shows no number: ${JSON.stringify(text)}`);
+            return Number(match[0]);
+        }
+
+        /** The page size set from the pager's menu; ends on the menu closed. */
+        async function setPageSize(size: number): Promise<void> {
+            await fireEvent.click(screen.getByTestId('pagination-size-trigger'));
+            await settle();
+            await fireEvent.click(await screen.findByTestId(`pagination-size-option-${size}`));
+            await settle();
+            await waitFor(() => expect(screen.queryByTestId('pagination-size-menu'), 'the size menu closed').toBeNull());
+        }
+
+        // -------------------------------------------------------------------
+        // The parent not in the Bulk: the context row
+        // -------------------------------------------------------------------
+
+        it('the FEE alone in the Bulk, «unlink» in its own Form: the BUY’s context row right above it — status context, «perde 1», the BUY’s own values; on the FEE the badge «unlink» and «era sotto #BUY»', async () => {
+            await openFeeUnlinkedAlone();
+
+            const context = theContextRow(BUY.id);
+            expect(rowStatus(context), 'TL-14: status context').toBe('context');
+            expect(contextLost(context), 'TL-14: «perde 1»').toBe('1');
+            expect(idCellText(context), 'the saved BUY’s id').toContain(`#${BUY.id}`);
+            expect(rowDescription(context), 'the saved BUY’s note').toBe(BUY.description);
+            expect(context.querySelector('[data-testid="tx-bulk-charge-state"]'), 'no charge badge on the context row').toBeNull();
+            expect(wasUnder(context), 'no «era sotto» on the context row').toBeNull();
+            const ids = rowIds();
+            expect(ids.indexOf(rowIdOf(opRow(FEE.id))), 'right above the FEE').toBe(ids.indexOf(rowIdOf(context)) + 1);
+
+            const fee = opRow(FEE.id);
+            expect(chargeState(fee), 'TL-14: the badge «unlink» with no chargeOf').toBe('unlink');
+            expect(wasUnder(fee), 'TL-14: «era sotto»').not.toBeNull();
+            expect(wasUnder(fee), 'naming the BUY').toHaveAttribute('data-parent-id', String(BUY.id));
+            expect(contextRows(), 'one context row').toHaveLength(1);
+        });
+
+        it('the context row is no operation: no checkbox, no ⋮, no menu on right-click, a double-click opens no Form', async () => {
+            await openFeeUnlinkedAlone();
+            const context = theContextRow(BUY.id);
+            const contextId = rowIdOf(context);
+            const fee = opRow(FEE.id);
+
+            expect(rowCheckbox(fee), 'barrier: the FEE has its checkbox').not.toBeNull();
+            expect(rowCheckbox(context), 'no checkbox').toBeNull();
+            expect(screen.queryByTestId(`row-actions-${rowIdOf(fee)}`), 'barrier: the FEE has its ⋮').not.toBeNull();
+            expect(screen.queryByTestId(`row-actions-${contextId}`), 'no ⋮').toBeNull();
+
+            await fireEvent.contextMenu(context, {clientX: 10, clientY: 10});
+            await settle();
+            expect(screen.queryByTestId('context-menu'), 'a right-click opens no menu').toBeNull();
+
+            await fireEvent.dblClick(context);
+            await settle();
+            expect(formProbe().open, 'a double-click opens no Form').toBe(false);
+            // The positive twin: the same gesture on the FEE opens its Form.
+            await fireEvent.dblClick(opRow(FEE.id));
+            await settle();
+            await waitFor(() => expect(formRow()?.id, 'barrier: a double-click on the FEE opens its Form').toBe(FEE.id));
+        });
+
+        it('out of the title and the counters: 2 rows, one «edit» (the FEE), no «new», no «del»', async () => {
+            await openFeeUnlinkedAlone();
+            expect.soft(contextRowOf(BUY.id), 'TL-14: the context row is on screen').not.toBeNull();
+            const t = get(_);
+            const [newWord, editWord, delWord] = [t('transactions.bulk.stateNew'), t('transactions.bulk.stateEdit'), t('transactions.bulk.stateDel')];
+            expect(new Set([newWord, editWord, delWord]).size, 'premise: three distinct words in the catalogue').toBe(3);
+            const title = (screen.getByTestId('tx-bulk-title').textContent ?? '').replace(/\s+/g, ' ');
+            const counted = (word: string): number[] => [...title.matchAll(new RegExp(`(\\d+) ${word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'g'))].map((m) => Number(m[1]));
+
+            expect(title, 'the FEE and the DEPOSIT').toContain(titleFor(2).replace(/\s+/g, ' '));
+            expect(title).not.toContain(titleFor(3).replace(/\s+/g, ' '));
+            expect(counted(editWord), 'one «edit»: the FEE').toEqual([1]);
+            expect(counted(newWord), 'no «new»').toEqual([]);
+            expect(counted(delWord), 'no «del»').toEqual([]);
+        });
+
+        it('out of the validation and «Save all»: the FEE’s unlink alone is sent, nothing about the BUY', async () => {
+            await openFeeUnlinkedAlone();
+            expect.soft(contextRowOf(BUY.id), 'TL-14: the context row is on screen').not.toBeNull();
+
+            const validated = await validateNow();
+            expect(validated.updates ?? [], 'validate: the FEE’s unlink').toEqual([{id: FEE.id, parent_transaction_id: 0}]);
+            expect(idsNamed(validated), 'validate: the BUY is in no operation').not.toContain(BUY.id);
+            expect(validated.creates ?? [], 'validate: no create').toEqual([]);
+
+            const saved = await saveAllBody();
+            expect(saved.updates ?? [], 'Save all: the FEE’s unlink').toEqual([{id: FEE.id, parent_transaction_id: 0}]);
+            expect(idsNamed(saved), 'Save all: the BUY is in no operation').not.toContain(BUY.id);
+            expect(saved.creates ?? []).toEqual([]);
+            expect(saved.deletes ?? []).toEqual([]);
+        });
+
+        it('out of the selection: select-all takes the FEE and the DEPOSIT only; «Delete selected» deletes those two, never the BUY', async () => {
+            await openFeeUnlinkedAlone();
+            expect.soft(contextRowOf(BUY.id), 'TL-14: the context row is on screen').not.toBeNull();
+
+            await fireEvent.click(screen.getByTestId('dt-select-all'));
+            await settle();
+            expect(selectedCount(), 'the FEE and the DEPOSIT').toBe(2);
+            const context = contextRowOf(BUY.id);
+            if (context) expect(context, 'the context row is not selected').toHaveAttribute('data-selected', 'false');
+
+            await fireEvent.click(screen.getByTestId('tx-bulk-delete-selected'));
+            await settle();
+            expect(screen.queryByTestId('tx-charges-modal-content'), 'no charge panel: no parent among them').toBeNull();
+            const body = await validateNow();
+            expect(
+                [...(body.deletes ?? [])].sort((a, b) => a - b),
+                'the two rows selected',
+            ).toEqual([FEE.id, DEP.id].sort((a, b) => a - b));
+            expect(idsNamed(body), 'the BUY in no operation').not.toContain(BUY.id);
+        });
+
+        it('the pager counts the rows drawn, the context row too (lane’s choice): 3', async () => {
+            await openFeeUnlinkedAlone();
+            expect.soft(contextRowOf(BUY.id), 'TL-14: the context row is on screen').not.toBeNull();
+
+            expect(gridRows(), 'the FEE, the DEPOSIT and the context row are drawn').toHaveLength(3);
+            expect(pagerTotal(), 'the pager counts the three').toBe(3);
+        });
+
+        it('«era sotto» on the FEE jumps to the context row and highlights it; the FEE is not ticked, nothing is selected', async () => {
+            await openFeeUnlinkedAlone();
+            const context = theContextRow(BUY.id);
+            const button = wasUnder(opRow(FEE.id));
+            expect(button, 'TL-14: «era sotto» on the FEE').not.toBeNull();
+            expect(context, 'premise: nothing highlighted yet').toHaveAttribute('data-highlighted', 'false');
+
+            await fireEvent.click(button!);
+            await settle();
+
+            // The row's own click clears the table's highlight: it survives only if the button is caught before the row.
+            await waitFor(() => expect(theContextRow(BUY.id), 'the context row is highlighted').toHaveAttribute('data-highlighted', 'true'));
+            expect(opRow(FEE.id), 'not the FEE').toHaveAttribute('data-highlighted', 'false');
+            expect(rowCheckbox(opRow(FEE.id)), 'the FEE is not ticked').toHaveAttribute('data-state', 'unchecked');
+            expect(selectedCount(), 'nothing selected').toBe(0);
+            expect(formProbe().open, 'no Form opened').toBe(false);
+        });
+
+        // The lane's choice: the context row where its first lost charge was, the other lost charges right after it.
+        it('two charges of the BUY lost, a DEPOSIT between them by date: ONE context row «perde 2», above the first, the second right after it', async () => {
+            answerTl14Reads([FEE, TAX_LATE], [BUY]);
+            await openOn([BUY, FEE, TAX_LATE, DEP], [FEE.id, TAX_LATE.id, DEP.id]);
+            const byDate = rowIds();
+            expect(byDate, 'premise: FEE, DEPOSIT, TAX by date').toEqual([rowIdOf(opRow(FEE.id)), rowIdOf(opRow(DEP.id)), rowIdOf(opRow(TAX_LATE.id))]);
+
+            await unlinkInOwnForm(TAX_LATE);
+            const one = theContextRow(BUY.id);
+            expect(contextLost(one), 'one lost: «perde 1»').toBe('1');
+            expect(rowIds().indexOf(rowIdOf(opRow(TAX_LATE.id))), 'above the TAX').toBe(rowIds().indexOf(rowIdOf(one)) + 1);
+
+            await unlinkInOwnForm(FEE);
+            expect(contextRows(), 'one context row for the two').toHaveLength(1);
+            const context = theContextRow(BUY.id);
+            expect(contextLost(context), '«perde 2»').toBe('2');
+            expect(rowIds(), 'context, FEE, TAX, then the DEPOSIT').toEqual([rowIdOf(context), rowIdOf(opRow(FEE.id)), rowIdOf(opRow(TAX_LATE.id)), rowIdOf(opRow(DEP.id))]);
+            for (const tx of [FEE, TAX_LATE]) expect(wasUnder(opRow(tx.id)), `${tx.type}: «era sotto #BUY»`).toHaveAttribute('data-parent-id', String(BUY.id));
+        });
+
+        // -------------------------------------------------------------------
+        // The parent in the Bulk: its own row says «perde N»
+        // -------------------------------------------------------------------
+
+        it('the BUY in the Bulk: no context row; the BUY’s row says «perde 1», stays original and sends nothing; «era sotto» jumps to it', async () => {
+            await openFeeUnlinkedUnderPresentBuy();
+
+            const buy = opRow(BUY.id);
+            expect.soft(parentLost(buy), 'TL-14: «perde 1» on the BUY').toBe('1');
+            expect(contextRows(), 'no context row').toEqual([]);
+            expect(rowStatus(buy), 'the BUY stays original').toBe('original');
+            const body = await validateNow();
+            expect(idsNamed(body), 'nothing about the BUY').not.toContain(BUY.id);
+
+            const button = wasUnder(opRow(FEE.id));
+            expect(button, 'TL-14: «era sotto» on the FEE').not.toBeNull();
+            expect(button).toHaveAttribute('data-parent-id', String(BUY.id));
+            await fireEvent.click(button!);
+            await settle();
+            await waitFor(() => expect(opRow(BUY.id), 'the BUY’s row is highlighted').toHaveAttribute('data-highlighted', 'true'));
+            expect(rowCheckbox(opRow(FEE.id)), 'the FEE is not ticked').toHaveAttribute('data-state', 'unchecked');
+        });
+
+        it('the BUY in the Bulk: the TAX unlinked too → «perde 2»; the FEE linked back with «Link» → «perde 1»', async () => {
+            await openFeeUnlinkedUnderPresentBuy();
+            expect.soft(parentLost(opRow(BUY.id)), 'TL-14: «perde 1»').toBe('1');
+
+            await unlinkInOwnForm(TAX);
+            expect.soft(parentLost(opRow(BUY.id)), '«perde 2»').toBe('2');
+
+            await tickRow(opRow(BUY.id));
+            await tickRow(opRow(FEE.id));
+            const link = screen.queryByTestId('tx-bulk-link-charges');
+            expect(link, 'premise: «Link» on the BUY and the FEE').not.toBeNull();
+            await fireEvent.click(link!);
+            await settle();
+            const content = await screen.findByTestId('tx-charges-modal-content');
+            await fireEvent.click(within(content).getByTestId('tx-charges-modal-confirm'));
+            await settle();
+            await waitFor(() => expect(screen.queryByTestId('tx-charges-modal-content'), 'the panel closed').toBeNull());
+            expect(chargeOfCell(opRow(FEE.id)), 'premise: the FEE sits under the BUY again').toBe(rowIdOf(opRow(BUY.id)));
+
+            expect(parentLost(opRow(BUY.id)), '«perde 1»: the TAX').toBe('1');
+            expect(contextRows()).toEqual([]);
+        });
+
+        it('guard: the BUY «del» with its charges kept (delete intent, unlinkIds) — nothing new: no context row, no «perde», the charges under the BUY', async () => {
+            txStoreSetAll([BUY, FEE, TAX], []);
+            answerTl14Reads([FEE, TAX]);
+            mountEditor({action: 'delete', txIds: [BUY.id], unlinkIds: [FEE.id, TAX.id]} as WorkspaceIntent);
+            await waitFor(() => expect(opRowsOf(BUY.id), 'premise: the BUY is on screen').toHaveLength(1));
+            await settle();
+            expect(rowStatus(opRow(BUY.id)), 'premise: the BUY is «del»').toBe('delete');
+            await openGroup();
+            for (const tx of [FEE, TAX]) {
+                expect(chargeState(opRow(tx.id)), `barrier: the ${tx.type} is «unlink»`).toBe('unlink');
+                expect(chargeOfCell(opRow(tx.id)), `the ${tx.type} under the BUY`).toBe(rowIdOf(opRow(BUY.id)));
+            }
+
+            expect(contextRows(), 'no context row').toEqual([]);
+            expect(parentLost(opRow(BUY.id)), 'no «perde» on a parent «del»').toBeNull();
+        });
+
+        // -------------------------------------------------------------------
+        // Transitions: derived from the operations
+        // -------------------------------------------------------------------
+
+        it('the BUY brought in by the «Search & add» picker: the context row goes, the BUY’s row says «perde 1», original', async () => {
+            await openFeeUnlinkedAlone();
+            expect.soft(contextRowOf(BUY.id), 'TL-14: the context row is there first').not.toBeNull();
+
+            (addRowsPicker().onAdd as (rows: TXReadItem[]) => void)([BUY]);
+            flushSync();
+            await settle();
+
+            await waitFor(() => expect(opRowsOf(BUY.id), 'the BUY joined the Bulk').toHaveLength(1));
+            expect(contextRowOf(BUY.id), 'the context row is gone').toBeNull();
+            expect(parentLost(opRow(BUY.id)), '«perde 1» on the BUY').toBe('1');
+            expect(rowStatus(opRow(BUY.id)), 'original').toBe('original');
+            expect(chargeState(opRow(FEE.id)), 'the FEE stays «unlink»').toBe('unlink');
+        });
+
+        it('the BUY brought in by «Open» in the FEE’s Form: the context row goes, the BUY’s row says «perde 1»', async () => {
+            await openFeeUnlinkedAlone();
+            expect.soft(contextRowOf(BUY.id), 'TL-14: the context row is there first').not.toBeNull();
+            await openOwnForm(FEE);
+
+            const onOpen = formProbe().onOpenTransaction;
+            expect(onOpen, 'premise: the Form is handed onOpenTransaction').toBeTypeOf('function');
+            (onOpen as (id: number) => void)(BUY.id);
+            flushSync();
+            await settle();
+            await waitFor(() => expect(formRow()?.id, 'the Form moved to the BUY').toBe(BUY.id));
+            (formProbe().onClose as () => void)();
+            flushSync();
+            await settle();
+
+            expect(opRowsOf(BUY.id), 'the BUY is a row of the Bulk').toHaveLength(1);
+            expect(contextRowOf(BUY.id), 'the context row is gone').toBeNull();
+            expect(parentLost(opRow(BUY.id)), '«perde 1» on the BUY').toBe('1');
+        });
+
+        it('the BUY removed from the batch: its context row comes back above the FEE, «perde 1»', async () => {
+            await openFeeUnlinkedUnderPresentBuy();
+            expect.soft(parentLost(opRow(BUY.id)), 'TL-14: «perde 1» first').toBe('1');
+
+            await rowAction(opRow(BUY.id), 'remove-from-batch');
+
+            expect(opRowsOf(BUY.id), 'the BUY left the batch').toHaveLength(0);
+            const context = theContextRow(BUY.id);
+            expect(contextLost(context), '«perde 1»').toBe('1');
+            expect(rowIds().indexOf(rowIdOf(opRow(FEE.id))), 'right above the FEE').toBe(rowIds().indexOf(rowIdOf(context)) + 1);
+            expect(rowDescription(context), 'the BUY’s values').toBe(BUY.description);
+        });
+
+        it.each([
+            ['«Reset row» on the FEE', 'reset'],
+            ['the FEE relinked in its own Form (_parent_link to its saved BUY)', 'relink'],
+            ['the FEE marked «del»', 'del'],
+        ] as const)('%s: the context row goes', async (_label, how) => {
+            await openFeeUnlinkedAlone();
+            expect.soft(contextRowOf(BUY.id), 'TL-14: the context row is there first').not.toBeNull();
+
+            if (how === 'reset') await rowAction(opRow(FEE.id), 'reset');
+            else if (how === 'del') await rowAction(opRow(FEE.id), 'mark-delete');
+            else {
+                await openOwnForm(FEE);
+                await push(chargePayloadOf(FEE, {_parent_link: BUY.id}));
+            }
+
+            expect(opRowsOf(FEE.id), 'barrier: the FEE is still a row').toHaveLength(1);
+            expect(rowStatus(opRow(FEE.id)), 'barrier: the FEE’s state').toBe(how === 'del' ? 'delete' : 'original');
+            expect(contextRowOf(BUY.id), 'the context row is gone').toBeNull();
+            if (how !== 'del') expect(wasUnder(opRow(FEE.id)), 'no «era sotto» left').toBeNull();
+        });
+
+        it('two charges lost, one reset: «perde 2» goes down to «perde 1», the row above the one still lost', async () => {
+            answerTl14Reads([FEE, TAX_LATE], [BUY]);
+            await openOn([BUY, FEE, TAX_LATE, DEP], [FEE.id, TAX_LATE.id, DEP.id]);
+            await unlinkInOwnForm(FEE);
+            await unlinkInOwnForm(TAX_LATE);
+            expect.soft(contextLost(contextRowOf(BUY.id) ?? document.createElement('tr')), 'TL-14: «perde 2» first').toBe('2');
+
+            await rowAction(opRow(FEE.id), 'reset');
+
+            const context = theContextRow(BUY.id);
+            expect(contextLost(context), '«perde 1»').toBe('1');
+            expect(rowIds().indexOf(rowIdOf(opRow(TAX_LATE.id))), 'above the TAX').toBe(rowIds().indexOf(rowIdOf(context)) + 1);
+        });
+
+        // -------------------------------------------------------------------
+        // The parent not in the store: one read by id
+        // -------------------------------------------------------------------
+
+        it('the BUY not in the store: ONE read by id; while it is out «era sotto» says loading and no context row; then the row with the BUY read', async () => {
+            answerTl14Reads([], 'hold');
+            await openOn([FEE, DEP], [FEE.id, DEP.id]);
+            await unlinkInOwnForm(FEE);
+
+            await waitFor(() => expect(readsById(BUY.id), 'TL-14: the BUY is read by id').toBe(1));
+            const button = wasUnder(opRow(FEE.id));
+            expect(button, 'TL-14: «era sotto» on the FEE').not.toBeNull();
+            expect(button).toHaveAttribute('data-parent-id', String(BUY.id));
+            expect(button, 'the read is out').toHaveAttribute('data-parent-state', 'loading');
+            expect(contextRowOf(BUY.id), 'no context row yet').toBeNull();
+
+            heldById.forEach((read) => read.resolve([BUY].filter((row) => read.ids.includes(row.id))));
+            await settle();
+
+            await waitFor(() => expect(wasUnder(opRow(FEE.id)), 'the read landed').toHaveAttribute('data-parent-state', 'ready'));
+            const context = theContextRow(BUY.id);
+            expect(rowDescription(context), 'the values read').toBe(BUY.description);
+            expect(contextLost(context)).toBe('1');
+
+            await validateNow();
+            await rowAction(opRow(DEP.id), 'mark-delete');
+            expect(readsById(BUY.id), 'still ONE read by id after more work').toBe(1);
+        });
+
+        it('the BUY not in the store and its read fails: no context row, the FEE keeps «era sotto #BUY» (error), the unlink is still sent; never read again', async () => {
+            answerTl14Reads([], 'fail');
+            await openOn([FEE, DEP], [FEE.id, DEP.id]);
+            await unlinkInOwnForm(FEE);
+
+            await waitFor(() => expect(readsById(BUY.id), 'TL-14: the BUY is read by id').toBe(1));
+            await waitFor(() => expect(wasUnder(opRow(FEE.id)), 'the read failed').toHaveAttribute('data-parent-state', 'error'));
+            expect(wasUnder(opRow(FEE.id)), '«era sotto #BUY» stays').toHaveAttribute('data-parent-id', String(BUY.id));
+            expect(chargeState(opRow(FEE.id)), 'the badge «unlink»').toBe('unlink');
+            expect(contextRowOf(BUY.id), 'no context row').toBeNull();
+
+            const body = await validateNow();
+            expect(body.updates ?? []).toEqual([{id: FEE.id, parent_transaction_id: 0}]);
+            await rowAction(opRow(DEP.id), 'mark-delete');
+            expect(readsById(BUY.id), 'still ONE read by id').toBe(1);
+        });
+
+        // -------------------------------------------------------------------
+        // The pager: the context row opens a page, the charges it leads do not
+        // -------------------------------------------------------------------
+
+        it('pages of 5, four DEPOSITs before: the context row and BOTH charges it leads stay on page 1 (they open no page)', async () => {
+            const early = EARLY.slice(0, 4);
+            answerTl14Reads([FEE, TAX], [BUY]);
+            await openOn([BUY, FEE, TAX, ...early], [...early.map((tx) => tx.id), FEE.id, TAX.id]);
+            await unlinkInOwnForm(FEE);
+            await unlinkInOwnForm(TAX);
+            expect.soft(contextRows(), 'TL-14: the context row is on screen').toHaveLength(1);
+
+            await setPageSize(5);
+
+            expect(contextRowOf(BUY.id), 'the context row on page 1').not.toBeNull();
+            expect(opRowsOf(FEE.id), 'the FEE on page 1').toHaveLength(1);
+            expect(opRowsOf(TAX.id), 'the TAX on page 1').toHaveLength(1);
+            expect(gridRows(), 'page 1: four DEPOSITs, the context row and its two charges').toHaveLength(7);
+            expect(screen.getByTestId('pagination-next'), 'one page').toBeDisabled();
+        });
+
+        it('pages of 5, five DEPOSITs before: the context row opens page 2, with its two charges', async () => {
+            answerTl14Reads([FEE, TAX], [BUY]);
+            await openOn([BUY, FEE, TAX, ...EARLY], [...EARLY.map((tx) => tx.id), FEE.id, TAX.id]);
+            await unlinkInOwnForm(FEE);
+            await unlinkInOwnForm(TAX);
+            expect.soft(contextRows(), 'TL-14: the context row is on screen').toHaveLength(1);
+
+            await setPageSize(5);
+            expect(gridRows(), 'page 1: five rows').toHaveLength(5);
+            for (const tx of EARLY) expect(opRowsOf(tx.id), `page 1: #${tx.id}`).toHaveLength(1);
+            expect(contextRowOf(BUY.id), 'the context row is not on page 1').toBeNull();
+
+            await fireEvent.click(screen.getByTestId('pagination-next'));
+            await settle();
+
+            const ids = rowIds();
+            expect(ids, 'page 2: three rows').toHaveLength(3);
+            expect(ids[0], 'page 2 opens with the context row').toBe(rowIdOf(theContextRow(BUY.id)));
+            expect(new Set(ids.slice(1)), 'then its two charges').toEqual(new Set([FEE.id, TAX.id].map((id) => rowIdOf(opRow(id)))));
         });
     });
 });

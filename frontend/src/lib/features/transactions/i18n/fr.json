@@ -212,7 +212,15 @@
         "failed": "Les prix n’ont pas pu être lus : aucune valeur n’a été remplie. Réessayez."
       },
       "cloneChargesReadFailed": "Impossible de lire les frais liés de {ids} : la copie a été faite sans eux.",
-      "unlinkSelected": "Délier les frais"
+      "unlinkSelected": "Délier les frais",
+      "context": {
+        "status": "Lecture",
+        "tip": "Pas dans ce lot : affichée parce qu'elle perd ici des frais liés. Rien n'est envoyé pour elle."
+      },
+      "lostCharges": "perd {n, plural, one {# frais} other {# frais}}",
+      "lostChargesTip": "« Tout enregistrer » délie ces frais de celle-ci.",
+      "wasUnder": "était sous #{id}",
+      "wasUnderTip": "Aller à la transaction à laquelle il était lié"
     },
     "commit": {
       "serverError": "Sauvegarde impossible — erreur serveur"
