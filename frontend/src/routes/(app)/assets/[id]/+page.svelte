@@ -2966,7 +2966,7 @@
                 onrefresh={refreshAssetEnrichers}
                 onconfigure={() => openAssetEdit(true)}
             />
-            <AssetProfileEditor bind:open={profileEditOpen} assetId={data.assetId} assetName={assetInfo.display_name} onsaved={() => (profileRefreshKey += 1)} />
+            <AssetProfileEditor bind:open={profileEditOpen} assetId={data.assetId} assetName={assetInfo.display_name} assetType={assetInfo.asset_type ?? null} onsaved={() => (profileRefreshKey += 1)} />
             <ProfileHistoryModal
                 open={profileHistoryKey !== null}
                 assetId={data.assetId}
