@@ -11,10 +11,10 @@ descargar, para que no tengas que escribirlas. Para realizar una importación, s
 Elige tu bróker para ver qué archivo exportar y a qué prestar atención. Los importadores que aún están
 en desarrollo llevan una etiqueta:
 
-- 🔬 **Alpha** — nuevo: espera encontrar detalles sin pulir y revisa cada fila;
-- 🧪 **Beta** — probado con archivos de ejemplo: los casos inusuales pueden pasar desapercibidos.
+- 🔬 **Alpha** — una primera versión, construida con un usuario que comparte exportaciones reales y ayuda a pulirla: revisa cada fila;
+- 🧪 **Beta** — construido con archivos de ejemplo encontrados en internet, sin un usuario que los confirme: los casos inusuales pueden pasar desapercibidos.
 
-Los importadores sin etiqueta están bien probados y son fiables para los formatos que admiten.
+Los importadores sin etiqueta se basan en exportaciones reales de usuarios y cubren sus casos sin dudas.
 
 <div class="grid cards" style="margin-top: 1.5rem; margin-bottom: 2rem;">
     <a href="ibkr/" class="card-link" style="flex-direction: column; align-items: stretch; gap: 0.5rem;">
