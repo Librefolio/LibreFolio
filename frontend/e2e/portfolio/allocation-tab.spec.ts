@@ -1019,4 +1019,86 @@ test.describe('«Allocazione» tab (lane 80, #89)', () => {
             await cleanUp(page, [keys.dashboard]);
         }
     });
+
+    test('the allocation card of Positions opens the tab on the Asset dimension; a row of an asset leads to its page (86, C1, C3)', async ({page}) => {
+        test.setTimeout(150_000);
+        const calls = recordAllocations(page);
+        await login(page, TEST_USER);
+        const keys = await userStorageKeys(page);
+        await forgetStored(page, [keys.dashboard]);
+        try {
+            await navigateTo(page, '/dashboard?tab=posizioni');
+            await expect(page.getByTestId('positions-panel')).toHaveAttribute('data-busy', 'false', {timeout: PAGE_TIMEOUT});
+            const badge = page.getByTestId('allocation-analyze');
+            await expect(badge, 'the allocation card of Positions has the «Analyze» badge').toBeVisible({timeout: PAGE_TIMEOUT});
+            await badge.click();
+            const first = await answeredAfter(calls, 0, (body) => body.dimension === 'asset', 'the tab opened from Positions never asked for the Asset dimension');
+            await expect(page.getByTestId(`${DASH}-results`)).toHaveAttribute('data-dimension', 'asset', {timeout: PAGE_TIMEOUT});
+            await waitForSettled(page.getByTestId(DASH), PAGE_TIMEOUT);
+
+            const slice = first.answer.slices.find((row) => row.asset_id !== null);
+            if (!slice) throw new Error('The asset answer has no asset slice. Check backend/test_scripts/test_db/populate_mock_data.py.');
+            const row = tableRow(page, DASH, `slice:${slice.key}`);
+            await row.click({button: 'right'});
+            await page.getByTestId('context-menu-action-view-asset').click();
+            await expect(page).toHaveURL(new RegExp(`/assets/${slice.asset_id}(\\?|$)`), {timeout: PAGE_TIMEOUT});
+        } finally {
+            await cleanUp(page, [keys.dashboard]);
+        }
+    });
+
+    test('a column made narrower keeps its names readable: a name that no longer fits scrolls (86, C2)', async ({page}, info) => {
+        test.skip(info.project.name !== 'desktop', 'the resize handle is dragged with the mouse');
+        test.setTimeout(150_000);
+        const calls = recordAllocations(page);
+        await login(page, TEST_USER);
+        const keys = await userStorageKeys(page);
+        await forgetStored(page, [keys.dashboard]);
+        const tableKeys = () => page.evaluate(() => Object.keys(localStorage).filter((key) => key.includes('dataTable_allocation-table')));
+        try {
+            await openDashboardTab(page);
+            const sector = await answeredAfter(calls, 0, isFirstOpening, 'the tab never asked the first-opening question');
+            const openable = sector.answer.slices.find((slice) => slice.key !== 'Liquidity' && slice.assets.length > 0);
+            if (!openable) throw new Error('The sector answer has no slice that lists assets. Check backend/test_scripts/test_db/populate_mock_data.py.');
+            const sliceRow = tableRow(page, DASH, `slice:${openable.key}`);
+            await expect(sliceRow).toBeVisible({timeout: PAGE_TIMEOUT});
+            await sliceRow.click();
+            await expect(tableRow(page, DASH, `detail:${openable.key}:${openable.assets[0].asset_id}`)).toBeVisible();
+
+            // The name column down to its least width: the handle is the last pixels of its heading.
+            const table = page.getByTestId(`${DASH}-results-table`);
+            const handle = table.getByTestId('dt-header-label').locator('.resize-handle');
+            const box = await handle.boundingBox();
+            if (!box) throw new Error('The name column has no resize handle on screen');
+            const from = {x: box.x + box.width / 2, y: box.y + box.height / 2};
+            await page.mouse.move(from.x, from.y);
+            await page.mouse.down();
+            await page.mouse.move(from.x - 150, from.y, {steps: 8});
+            await page.mouse.move(from.x - 300, from.y, {steps: 8});
+            await page.mouse.up();
+
+            // Every name that overflows its cell says so and scrolls; at this width at least one of the mock portfolio does.
+            await expect
+                .poll(
+                    () =>
+                        table.evaluate((root) => {
+                            const names = [...root.querySelectorAll<HTMLElement>('tr[data-row-id] .overflow-scroll-marquee')];
+                            const overflowing = names.filter((name) => name.scrollWidth - name.clientWidth > 1);
+                            return `${overflowing.length > 0} clipped, ${overflowing.filter((name) => name.dataset.overflowing !== 'true').length} not scrolling`;
+                        }),
+                    {timeout: PAGE_TIMEOUT, message: 'at its least width the name column clips a name, and a clipped name scrolls'},
+                )
+                .toBe('true clipped, 0 not scrolling');
+            expect(await tableKeys(), 'the new width is remembered under the one key of the table').not.toEqual([]);
+        } finally {
+            await page
+                .evaluate(() =>
+                    Object.keys(localStorage)
+                        .filter((key) => key.includes('dataTable_allocation-table'))
+                        .forEach((key) => localStorage.removeItem(key)),
+                )
+                .catch(() => undefined);
+            await cleanUp(page, [keys.dashboard]);
+        }
+    });
 });
