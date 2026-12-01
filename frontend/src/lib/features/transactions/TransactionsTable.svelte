@@ -25,7 +25,7 @@
     import {_ as t, locale} from '$lib/i18n';
     import {untrack, onMount} from 'svelte';
     import {goto} from '$app/navigation';
-    import {Eye, Pencil, Copy, Trash2, Unlink} from 'lucide-svelte';
+    import {BookOpen, Eye, Pencil, Copy, Trash2, Unlink} from 'lucide-svelte';
 
     import DataTable from '$lib/components/table/DataTable.svelte';
     import DataTablePagination from '$lib/components/table/DataTablePagination.svelte';
@@ -99,9 +99,8 @@
         disabledRowTooltipFn?: (brokerId: number) => string;
         /** Override double-click handler (default: view row). */
         onRowDoubleClickOverride?: (row: TXReadItem) => void;
-        /** Enable long-press touch to toggle selection (mobile picker). */
-        enableTouchSelection?: boolean;
-        /** B3-fix: hide row actions and context menu (used in Picker mode). */
+        /** No ⋮ column and no action that changes a row (the picker, the read-only lists): the row menu keeps «View», where
+         *  the page gave it, and the guide of the type. */
         hideActions?: boolean;
         /** Column IDs to exclude from the table (e.g. ['links', 'tags', 'id']). */
         hiddenColumns?: string[];
@@ -141,7 +140,6 @@
         disabledIds,
         disabledRowTooltipFn,
         onRowDoubleClickOverride,
-        enableTouchSelection = false,
         hideActions = false,
         hiddenColumns,
         storageKeyOverride,
@@ -441,6 +439,10 @@
     /** The rows shown (F5): folded, the filters applied here (a charge follows its parent); flat, every row, the DataTable
      *  filters and sorts them. */
     let filteredDisplayRows = $derived.by<DisplayRow[]>(() => foldCharges(displayRows, {folded: chargesFolded, expandedIds, passes: rowPasses}));
+
+    /** Every row, whatever the filters, the pages and the parents left closed: the charges under their parents, as the list
+     *  shows them open. What the table copies from its other pages (85 BTN-0d) and reads its filters' ranges from. */
+    let allRows = $derived<DisplayRow[]>(foldCharges(displayRows, {folded: chargesFolded, expandedIds: new Set(displayRows.map((row) => row.tx.id)), passes: () => true}));
 
     // =========================================================================
     // Paginator
@@ -941,14 +943,29 @@
      * The row actions. An action is offered only when the page gave it a handler (FB-17): a button that does nothing is not shown.
      * The Transactions page passes all of them; the broker page's tab passes the ones it wires.
      */
+    let viewAction = $derived<RowAction<DisplayRow>>({
+        id: 'view',
+        icon: Eye,
+        label: () => $t('transactions.actions.view') || 'View',
+        onClick: (d: DisplayRow) => onViewRow?.(d.tx),
+        // In a picker a double click does something else, and nothing opens the view.
+        visible: () => onViewRow !== undefined && onRowDoubleClickOverride === undefined,
+    });
+
+    /** The guide of the row's type (85 BTN-0d, Q-f): what a finger's long press on the type icon opened. */
+    let typeGuideAction = $derived<RowAction<DisplayRow>>({
+        id: 'type-guide',
+        icon: BookOpen,
+        label: (d: DisplayRow) => $t('transactions.actions.typeGuide', {values: {type: $t(`transactions.types.${d.tx.type}`) || d.tx.type}}),
+        testid: 'context-menu-type-guide',
+        onClick: (d: DisplayRow) => void window.open(getTxTypeDocUrl(d.tx.type, $locale ?? 'en'), '_blank', 'noopener,noreferrer'),
+    });
+
+    /** A read-only list and a picker change nothing from a row (`hideActions`): they view, and explain the type. */
+    let readOnlyActions = $derived<RowAction<DisplayRow>[]>([viewAction, typeGuideAction]);
+
     let rowActions = $derived<RowAction<DisplayRow>[]>([
-        {
-            id: 'view',
-            icon: Eye,
-            label: () => $t('transactions.actions.view') || 'View',
-            onClick: (d: DisplayRow) => onViewRow?.(d.tx),
-            visible: () => onViewRow !== undefined,
-        },
+        viewAction,
         {
             id: 'edit',
             icon: Pencil,
@@ -977,6 +994,7 @@
             onClick: (d: DisplayRow) => onSplitRow?.(d.tx),
             visible: (d: DisplayRow) => onSplitRow !== undefined && d.tx.related_transaction_id != null && rowAccessLevel(d) === 'full',
         },
+        typeGuideAction,
         {
             id: 'delete',
             icon: Trash2,
@@ -1058,7 +1076,7 @@
     <DataTable
         bind:this={tableRef}
         data={visibleRows}
-        fullData={displayRows}
+        fullData={allRows}
         {columns}
         {getRowId}
         storageKey={storageKeyOverride ?? 'transactions-list'}
@@ -1067,7 +1085,7 @@
         bulkActions={tableSelectionActions ?? []}
         selectionPanel={tableSelectionActions !== undefined}
         enableActions={!compact && !hideActions}
-        rowActions={compact || hideActions ? [] : rowActions}
+        rowActions={compact ? [] : hideActions ? readOnlyActions : rowActions}
         enablePagination={!compact && !chargesFolded}
         enableColumnVisibility={!compact}
         enableColumnFilters={!compact}
@@ -1080,7 +1098,6 @@
         {getRowStyle}
         {isRowSelectable}
         {disabledRowTooltip}
-        {enableTouchSelection}
         onFiltersChange={handleFiltersChangeInternal}
         onSortChange={(s) => (activeSort = s)}
         onShowSelectedOnlyChange={(v) => (showSelectedOnlyActive = v)}
