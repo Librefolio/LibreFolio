@@ -65,7 +65,7 @@ the list that gives a value wins it; if that source does not answer, the item go
 
 ```mermaid
 flowchart LR
-    E["Enrichers<br/>(in order)"] --> R["Weekly read<br/>or Refresh"]
+    E["Enrichers<br/>(in order)"] --> R["Weekly read<br/>or Realign"]
     R --> P["Profile<br/>(with its history)"]
     H["Edit data<br/>(by hand)"] --> P
     P --> T["Profile tab"]
@@ -150,7 +150,7 @@ the **Enrichers** window asks once, as for an asset that exists.
   The administrator sets the day and the time
   ([Market Data Scheduler](../../../admin/settings.md#market-data-scheduler)).
 - **Right after a save** that creates an asset with enrichers, or changes an asset's enrichers.
-- **When you ask**, with [Refresh](#refresh) in the **Profile** tab, or for many assets together with
+- **When you ask**, with [Realign](#refresh) in the toolbar of the **Profile** tab, or for many assets together with
   [**Realign the profiles**](#refresh-all) in the **Sync All** window of the Assets page.
 
 Prices are not part of this: they stay with the toolbar's **Sync**.
@@ -176,10 +176,12 @@ Good to know:
   confirmed one of them for more than 30 days, it shows *Confirmed on …, not up to date* under the value.
 - A **dot** on the **Profile** tab means the asset has no enricher: nothing keeps its profile up to date.
 
-### 🔄 Refresh {: #refresh }
+### 🔄 Realign {: #refresh }
 
-**Refresh**, beside **Edit data** above the cards, reads the asset's enrichers again **now** and saves what changed.
-Its tooltip says when they last read (*last read: …*, or *never read yet*). On a phone it shows as an icon only.
+On the **Profile** tab, the toolbar shows **Realign** where the other tabs show **Sync**: it runs the asset's enrichers
+**now** and saves what changed. Its tooltip says when they last read (*last read: …*, or *never read yet*). On a phone
+it shows as an icon only, a circular arrow with a dot, so you do not mistake it for **Sync**. While it reads, it says
+**Realigning…** with a spinner. **Reload**, beside it, reads again what LibreFolio has stored, the profile included.
 
 A notice tells you how it went:
 
@@ -191,7 +193,7 @@ A notice tells you how it went:
 | *No active enricher: nothing was read…* | Every enricher of the asset is turned off or not configured on this instance. |
 | *The enrichers could not be read…* | Nothing could be read: try again later. |
 
-**Refresh** shows only when the asset has at least one enricher.
+Without enrichers, **Realign** is greyed out and crossed out: its tooltip says to choose one with **Configure**.
 
 #### 🔁 All the profiles together {: #refresh-all }
 
