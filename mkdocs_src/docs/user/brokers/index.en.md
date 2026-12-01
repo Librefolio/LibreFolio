@@ -100,7 +100,7 @@ The **Overview** answers "how is this account doing?" with the same blocks as th
 - **KPI cards** — **Period P&L**, **Returns** and **Net Worth** ([KPI Cards](../dashboard/kpi-cards.md)).
 - **Cash Balances** — the cash held here at the end of the period, per currency.
 - **Growth chart** — the **Abs**, **%** and **P&L** views, with P&L as **Line**, **Candles** or **Income** ([Portfolio Growth Chart](../dashboard/charts.md#portfolio-growth-chart), [P&L mode](../dashboard/charts.md#pnl-mode)). The view you pick is shared with the Dashboard.
-- **Allocation** — by type, sector and geography ([Allocation Panel](../dashboard/charts.md#allocation-panel)); **Analyze →** opens the broker's [Allocation tab](../dashboard/allocation.md), where you can keep only some classes and leave assets out of the 100%.
+- **Allocation** — by type, sector and geography ([Allocation Panel](../dashboard/charts.md#allocation-panel)); **Analyze** opens the broker's [Allocation tab](../dashboard/allocation.md), where you can keep only some classes and leave assets out of the 100%.
 
 Coming back to a broker you already opened shows its last figures at once, refreshed in the background if something changed ([Coming back and refreshing](../dashboard/index.md#coming-back-and-refreshing)). **Refresh** recalculates on demand, the **Risk** tab and the lots panel included.
 
@@ -119,7 +119,7 @@ The **Positions** tab lists what you hold at this broker, in the same panel as t
 
 - **Portfolio** shows your holdings (quantity, value, weight); **Period** shows each position's gains and losses over the selected dates. Both come as a **Table** or a **Map**.
 - The **YOC** column is each holding's [Yield on Cost](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/yield-on-cost.md) at this broker.
-- **Analyze Lots** opens the [FIFO Lots Analysis](../dashboard/positions.md#fifo-lots-analysis) panel below the list: find it in a row's **⋮** menu, or right-click the asset in the table or the map.
+- **Analyze Lots** opens the [FIFO Lots Analysis](../dashboard/positions.md#fifo-lots-analysis) panel below the list: find it in a row's **⋮** menu, or right-click the asset in the table or the map (on a phone, press and hold its row in the table).
 
 ---
 

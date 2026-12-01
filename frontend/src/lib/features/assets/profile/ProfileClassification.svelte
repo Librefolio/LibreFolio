@@ -21,6 +21,7 @@
     import ProfileHistoryClock from './ProfileHistoryClock.svelte';
     import type {ProfileVoices} from './profileStore';
     import {compositionAt, compositionDays, compositionLabel, formatProfileDay, type CompositionLabel} from './profileTabState';
+    import ProfileVoiceLabel from './ProfileVoiceLabel.svelte';
 
     interface Props {
         voices: ProfileVoices;
@@ -72,7 +73,7 @@
     <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <div class="rounded-lg bg-lf-panel p-3" data-testid="profile-classification-geography" data-state={geography ? 'value' : 'unavailable'}>
             <div class="mb-2 flex items-start justify-between gap-2">
-                <h4 class="text-xs font-medium text-lf-muted">{$t('assets.profile.voices.geography')}</h4>
+                <h4 class="text-xs font-medium text-lf-muted"><ProfileVoiceLabel voiceKey="geography" label={$t('assets.profile.voices.geography')} /></h4>
                 {#if onhistory && voices.geography?.length}<ProfileHistoryClock voiceKey="geography" testId="profile-classification-geography-history" {onhistory} />{/if}
             </div>
             {#if geography}
@@ -83,7 +84,7 @@
         </div>
         <div class="rounded-lg bg-lf-panel p-3" data-testid="profile-classification-sector" data-state={sectors ? 'value' : 'unavailable'}>
             <div class="mb-2 flex items-start justify-between gap-2">
-                <h4 class="text-xs font-medium text-lf-muted">{$t('assets.profile.voices.sector')}</h4>
+                <h4 class="text-xs font-medium text-lf-muted"><ProfileVoiceLabel voiceKey="sector" label={$t('assets.profile.voices.sector')} /></h4>
                 {#if onhistory && voices.sector?.length}<ProfileHistoryClock voiceKey="sector" testId="profile-classification-sector-history" {onhistory} />{/if}
             </div>
             {#if sectors}

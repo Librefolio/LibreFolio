@@ -16,7 +16,8 @@
       "clone": "Clone",
       "promotePair": "Promote pair",
       "view": "View",
-      "split": "Split pair"
+      "split": "Split pair",
+      "typeGuide": "Guide: {type}"
     },
     "split": {
       "confirmTitle": "Unlink this pair?",
@@ -230,7 +231,8 @@
       "rewardLabel": "Value on receipt",
       "rewardTooltip": "What these units were worth on the day you received them: it is both the income of the reward and the cost of the lot it opens.",
       "warningReward": "The value on receipt is empty: the reward can't be saved without it. Enter what these units were worth on the day you received them, or 0 to count them at no cost.",
-      "rewardFromHistory": "From the price history: the close of {date}. Change it if the platform shows another value."
+      "rewardFromHistory": "From the price history: the close of {date}. Change it if the platform shows another value.",
+      "rewardUseClose": "Use the close of {date}"
     },
     "wacPreview": {
       "calculating": "Calculating...",
@@ -462,7 +464,6 @@
       "createHint": "Enter a value above 0, with at most 6 decimals, for every event.",
       "createConfirm": "{n, plural, one {Create # event} other {Create # events}}",
       "introShort": "Transactions without their asset event. Only an event of the same asset, the same day and the right type is proposed; you choose the others.",
-      "selectionHint": "Select rows to act on those only, or use «all» in each group.",
       "group": {
         "unique": {
           "title": "With one event · {n}",

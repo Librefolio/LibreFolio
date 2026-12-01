@@ -80,9 +80,11 @@ describe('AssetProfileEditor', () => {
     });
 
     it('opens the window in save mode with the catalogue, «Adesso» and the enrichers’ names', async () => {
-        render(AssetProfileEditor, {open: true, assetId: 9, assetName: 'Vanguard FTSE All-World'});
+        render(AssetProfileEditor, {open: true, assetId: 9, assetName: 'Vanguard FTSE All-World', assetType: 'ETF'});
         await waitFor(() => expect(profileWindow.mounts.length).toBeGreaterThan(0));
         expect(lastWindow().mode).toBe('save');
+        // 87 B2 (D-27): the window knows the asset's type, to offer only the voices it has
+        expect(lastWindow().assetType).toBe('ETF');
         expect(lastWindow().assetId).toBe(9);
         expect(lastWindow().assetName).toBe('Vanguard FTSE All-World');
         expect(lastWindow().catalogue).toEqual(CATALOGUE);

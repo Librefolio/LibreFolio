@@ -357,6 +357,7 @@ plugins:
             "Bitvavo": "Bitvavo"
             "Crypto.com": "Crypto.com"
             "Relai": "Relai"
+            "Deblock": "Deblock"
             "CoinTracking": "CoinTracking"
             "Delta": "Delta"
             "Parqet": "Parqet"
@@ -666,6 +667,7 @@ plugins:
             "Bitvavo": "Bitvavo"
             "Crypto.com": "Crypto.com"
             "Relai": "Relai"
+            "Deblock": "Deblock"
             "CoinTracking": "CoinTracking"
             "Delta": "Delta"
             "Parqet": "Parqet"
@@ -975,6 +977,7 @@ plugins:
             "Bitvavo": "Bitvavo"
             "Crypto.com": "Crypto.com"
             "Relai": "Relai"
+            "Deblock": "Deblock"
             "CoinTracking": "CoinTracking"
             "Delta": "Delta"
             "Parqet": "Parqet"
@@ -1089,6 +1092,7 @@ nav:
                   - Bitvavo: user/transactions/import/bitvavo.md
                   - Crypto.com: user/transactions/import/cryptocom.md
                   - Relai: user/transactions/import/relai.md
+                  - Deblock: user/transactions/import/deblock.md
                   - CoinTracking: user/transactions/import/cointracking.md
                   - Delta: user/transactions/import/delta.md
               - 🧩 Other & Generic:

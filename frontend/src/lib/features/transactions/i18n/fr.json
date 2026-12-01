@@ -16,7 +16,8 @@
       "clone": "Cloner",
       "promotePair": "Promouvoir la paire",
       "view": "Voir",
-      "split": "Séparer la paire"
+      "split": "Séparer la paire",
+      "typeGuide": "Guide : {type}"
     },
     "split": {
       "confirmTitle": "Dissocier cette paire ?",
@@ -230,7 +231,8 @@
       "rewardLabel": "Valeur à la réception",
       "rewardTooltip": "Ce que valaient ces unités le jour où vous les avez reçues : c'est à la fois le revenu de la récompense et le coût du lot qu'elle ouvre.",
       "warningReward": "La valeur à la réception est vide : sans elle, la récompense ne peut pas être enregistrée. Saisissez ce que valaient ces unités le jour où vous les avez reçues, ou 0 pour les compter sans coût.",
-      "rewardFromHistory": "Depuis l'historique des prix : la clôture du {date}. Modifiez-la si la plateforme indique une autre valeur."
+      "rewardFromHistory": "Depuis l'historique des prix : la clôture du {date}. Modifiez-la si la plateforme indique une autre valeur.",
+      "rewardUseClose": "Utiliser la clôture du {date}"
     },
     "wacPreview": {
       "calculating": "Calcul en cours...",
@@ -462,7 +464,6 @@
       "createHint": "Saisissez pour chaque événement une valeur supérieure à 0, avec 6 décimales au plus.",
       "createConfirm": "{n, plural, one {Créer # événement} many {Créer # événements} other {Créer # événements}}",
       "introShort": "Transactions sans leur événement de l'actif. Seul un événement du même actif, du même jour et du bon type est proposé ; les autres, vous les choisissez.",
-      "selectionHint": "Sélectionnez des lignes pour n'agir que sur elles, ou utilisez «tout» dans chaque groupe.",
       "group": {
         "unique": {
           "title": "Avec un événement · {n}",

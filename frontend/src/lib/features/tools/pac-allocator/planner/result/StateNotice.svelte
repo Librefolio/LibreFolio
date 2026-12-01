@@ -3,7 +3,7 @@
     import {formatExactMoneyPlain, formatPlannerMoneyPlain, formatPlannerPercent, type CurrencyDigits} from '../format';
     import type {PlannerReadyResult, PlannerRoundingTopUp, PlannerStep} from '../types';
     import {BUTTON_LINK, BUTTON_SECONDARY, HINT, NOTICE} from '../ui';
-    import {NO_PLAN_COMPLETED, type LimitedEntry, type PlannerResolvedLimit, type ResultNames} from './model';
+    import {fixedOrderNotApplied, NO_PLAN_COMPLETED, type LimitedEntry, type PlannerResolvedLimit, type ResultNames} from './model';
     import {getPlannerProfile, testId} from '../profile';
     import {isTieBreak} from '../policies';
 
@@ -31,6 +31,8 @@
     /** What the limit stopped: the search for the objective, or, every objective closed and proven, a Rebalancer tie-break
      * only. A closed objective whose proof no second run confirmed (lot SEEDS) is not proven: the search scope. */
     const scope = $derived(profile.text === 'rebalancer' && result.proof.kind === 'optimal_proven' && stages.length > 0 && finished === stages.length ? 'tie_break' : 'search');
+    /** A proven plan whose fixed order could not be applied (SLIP-P): nothing stopped the search, so a note, not a warning. */
+    const tieBreakOpen = $derived(result.result_state === 'ready_incumbent' && result.stop_reason === 'completed' && fixedOrderNotApplied(result) && result.proof.kind === 'optimal_proven');
     /** Why the search stopped: a numerical error inside SCIP (lot SE) names itself; otherwise the limit reached. */
     // Read as a list that may be absent: the notice's own tests build minimal results without notes.
     const cause = $derived((result.issues ?? []).some((issue) => issue.code === 'allocation.solver_numerical_error') ? 'solver_error' : result.stop_reason);
@@ -77,6 +79,10 @@
             <button type="button" class={BUTTON_SECONDARY} data-testid={testId('state-edit', profile)} onclick={onedit}>{$t(`${PLANNER_KEY}.actions.editConfiguration`, {default: 'Edit configuration'})}</button>
             <span class={HINT}>{$t(`${KEY}.limit.complete`, {default: 'The result below stays complete and can be consulted.'})}</span>
         </div>
+    </div>
+{:else if tieBreakOpen}
+    <div class={NOTICE.info} role="status" data-testid={testId('state', profile)} data-state="tie_break">
+        <p>{$t(`tools.portfolioRebalancer.planner.result.states.tieBreakNotApplied`, {default: 'The plan is proven the best on its objective; the last tie-break could not be applied, so an equally good plan may exist.'})}</p>
     </div>
 {:else if result.result_state === 'ready_infeasible'}
     <div class="{NOTICE.danger} space-y-3" role="alert" data-testid={testId('state', profile)} data-state="infeasible" data-proof-source={result.proof.proof_source} data-limits={limits.length > 0 ? 'true' : 'false'}>

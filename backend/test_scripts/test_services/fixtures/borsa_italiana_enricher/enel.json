@@ -1,7 +1,7 @@
 {
  "source": "borsa_italiana",
  "asset": "enel",
- "version": "borsa-italiana-scraping 0.3.5",
+ "version": "borsa-italiana-scraping 0.3.5; dati-completi fields added with 32975fe on 2026-12-01",
  "recorded_at": "2026-11-10T17:07:49",
  "calls": {
   "scheda_en": {
@@ -11,7 +11,7 @@
     "isin": "IT0003128367",
     "nome": "Enel",
     "prezzo": "9.878",
-    "variazione_percentuale": null,
+    "variazione_percentuale": "1.41",
     "valuta": "EUR",
     "tipo": "azione",
     "mercato": "Euronext Milan",
@@ -24,6 +24,7 @@
     "apertura": "9.872",
     "minimo_giorno": "9.841",
     "massimo_giorno": "9.922",
+    "fase_mercato": "Continuous",
     "rendimento_lordo": null,
     "rendimento_netto": null,
     "rateo_lordo": null,
@@ -34,7 +35,7 @@
     "scadenza": null,
     "emittente": null,
     "tipo_bond": null,
-    "lotto_minimo": null,
+    "lotto_minimo": 1,
     "descrizione_payout": null,
     "frequenza_cedola": null,
     "convenzione_giorni": null,
@@ -45,7 +46,7 @@
     "data_prezzo_riferimento": null,
     "data_primo_giorno": null,
     "settore": "Utilities",
-    "capitalizzazione": null,
+    "capitalizzazione": "97427729376",
     "ticker": "ENEL",
     "performance_1m": "11.40",
     "performance_6m": "2.63",

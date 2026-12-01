@@ -14,7 +14,7 @@ The **Transactions** page lists the transactions of all the brokers you can acce
 
 - **Sort** — click a column header.
 - **Filter** — open the filter of a column (date, type, asset, broker, tags, description…). In the date filter, type a date in **From** only to see the transactions from that day on, or in **To** only for those up to that day; the two ends of a range must be different days. Your filters are kept in the page address, so a bookmark reopens the same view.
-- **Open** — double-click a row to see it read-only; the pencil switches to editing.
+- **Open** — double-click a row (on a phone, press and hold it and choose **View**) to see it read-only; the pencil switches to editing.
 - **Unit price** — a column next to the amount shows the price per unit a trade implies (the amount divided by the quantity, per the asset's quote base); it is read-only and empty for a row without a quantity and an amount, and for the legs of a linked pair. Hide it from the column menu if you do not need it. The bulk editor has the same column.
 
 Without filters or sorting, the two rows of a linked pair (a transfer or a currency exchange) stay next to each other, and the link icon jumps to the partner row.
@@ -30,7 +30,8 @@ Without filters or sorting, the two rows of a linked pair (a transfer or a curre
 
 ## ✏️ Edit, clone or delete transactions
 
-- **One row** — right-click it, or use its row actions: **View**, **Edit**, **Clone**, **Split pair** or **Delete**. You only see the actions your role on that broker allows.
+- **One row** — right-click it (on a phone, press and hold it), or use its row actions: **View**, **Edit**, **Clone**, **Split pair** or **Delete**. You only see the actions your role on that broker allows. The same menu opens the guide of the transaction's type, selects the row and copies the cell or the row.
+- **Copy rows** — tick them and open **Copy** in the selection bar: **Copy N rows** or **Copy N rows with header** copies all the rows you ticked, on other pages too, as text you can paste into a spreadsheet, with the values as the screen shows them. On a phone **Copy** is in the bar at the bottom, and the menu of a ticked row offers **Copy N rows** as well.
 - **Several rows** — tick them, then choose **Edit**, **Clone** or **Delete** in the selection bar above the table. Each action shows how many rows it acts on: **Edit** and **Delete** leave out the rows of brokers where you are only a Viewer. When you scroll the list down, the same actions move into the bar at the bottom, above the pages.
 
 Each of these opens the bulk workspace, and nothing changes before **Save All**. Editing or deleting one side of a linked pair brings its partner along. Deleting a transaction that has linked charges first asks what to do with them — see [Linked charges](#linked-charges).
@@ -81,7 +82,7 @@ The window lists your **dividends, interest and adjustments** that have an asset
 | **Without an event** | The asset has no such event on that day | **Create event** (or **Create all**): enter its value, and the event is created and the row linked to it in one step; or, when the event is on another day, link it in the transaction (below) |
 | **Several events** | More than one candidate | **Choose event**: a small window lists them, each with its value and whether it is automatic or entered by hand; nothing is chosen until you pick one, then **Link** |
 
-Each row's action is also in the menu you open with a right-click on the row. **Link all** and **Create all** act on the rows the group's filters leave, and say how many; **Link all** links them in a single save: if any is refused, none is linked. Nothing is linked unless you click. After **Create event**, only the rows you asked to create are linked, and only when the day now has exactly one event for them; a row that ends up with several events waits for **Choose event**. If the link is refused, the events stay created and the rows appear under **With one event**, ready for **Link**.
+Each row's action is also in the menu you open with a right-click on the row, or by pressing and holding it on a phone. **Link all** and **Create all** act on the rows the group's filters leave, and say how many; **Link all** links them in a single save: if any is refused, none is linked. Nothing is linked unless you click. After **Create event**, only the rows you asked to create are linked, and only when the day now has exactly one event for them; a row that ends up with several events waits for **Choose event**. If the link is refused, the events stay created and the rows appear under **With one event**, ready for **Link**.
 
 To act on some rows only, tick them in the first two groups: the bar above the tables shows **Link** and **Create event**, each with the number of rows it takes, and each acts only on the rows it fits. An action none of the selected rows can take is not shown. The linked rows leave the list and the selection; the other ticked rows stay ticked, so after **Link** the bar still offers **Create event** for the rest. When you scroll the window down, the bar moves into the bar at the bottom; **Esc** there clears the selection and leaves the window open.
 

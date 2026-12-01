@@ -294,6 +294,15 @@ def utils_docs_shared_nav(verbose: bool = False, test_names: list = None) -> boo
     return run_command(cmd, "Docs shared navigation tests", verbose=verbose)
 
 
+def utils_docs_absolute_hreflang(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the hook that makes the hreflang alternates of the documentation absolute and keeps the site path (lane 84, DW-2)."""
+    print_section("Utils: Docs absolute hreflang")
+    print_info("Testing: mkdocs_src/hooks/absolute_hreflang.py, and the alternates of the built site (when it is built)")
+    print_info("Tests: a relative alternate is resolved from its page and keeps /LibreFolio/, absolute and root-relative ones stay, the other links are not touched, no site_url leaves the page, every alternate of the built site is under the site address")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_utilities/test_docs_absolute_hreflang.py", test_names)
+    return run_command(cmd, "Docs absolute hreflang tests", verbose=verbose)
+
+
 def utils_docs_mermaid_colours(verbose: bool = False, test_names: list = None) -> bool:
     """Test that a Mermaid node with its own fill also sets its text colour (E9C)."""
     print_section("Utils: Docs Mermaid Colours")
@@ -328,6 +337,14 @@ def utils_dev_cli_docker(verbose: bool = False, test_names: list = None) -> bool
     print_info('Tests: tzdata-legacy, EXPOSE and compose ports, compose environment, exec through gosu and "$@", the frozen version in the bundle, VERSION and the tag')
     cmd = _build_pytest_cmd("backend/test_scripts/test_utilities/test_dev_cli_docker.py", test_names)
     return run_command(cmd, "dev.py docker tests", verbose=verbose)
+
+
+def utils_dev_cli_node_heap(verbose: bool = False, test_names: list = None) -> bool:
+    """Test that dev.py's frontend jobs get Node's heap raised (svelte-check, the builds, check)."""
+    print_section("Utils: dev.py frontend jobs and Node's heap")
+    print_info("Testing: scripts/cli_base.py node_heap_env, NODE_HEAP_MB; dev.py cmd_fe_build, cmd_fe_check")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_utilities/test_dev_cli_node_heap.py", test_names)
+    return run_command(cmd, "dev.py node heap tests", verbose=verbose)
 
 
 def utils_gate_i18n_usage(verbose: bool = False, test_names: list = None) -> bool:
@@ -846,6 +863,15 @@ Tests for utility modules and helper functions:
     )
     add_test(
         cat,
+        "docs-absolute-hreflang",
+        utils_docs_absolute_hreflang,
+        name="Docs absolute hreflang",
+        desc="mkdocs_src/hooks/absolute_hreflang.py: the alternates Material writes are relative to their page (../it/user/ on user/) or start with a slash (the home pages); each becomes an absolute address resolved from its page, so the site's path (/LibreFolio/) is kept (resolved from site_url alone, ../it/user/ led to https://host/it/user/, outside the site, and the English alternate of every page led to the home); an already absolute one and a root-relative one stay; the order of the attributes does not matter and the canonical and RSS links are not touched; without a site_url the page is untouched; idempotent; on a built site every alternate of every page (404 aside) leads to a page of the site in the language it names and the English developer pages name no translation (needs a mkdocs build made after the fix: a site built before it is red by design)",
+        # Strings and the hook loaded by path; the built-site check only reads: no DB, no server, no network, no repo writes.
+        isolation="pure",
+    )
+    add_test(
+        cat,
         "docs-mermaid-colours",
         utils_docs_mermaid_colours,
         name="Docs Mermaid Colours",
@@ -871,6 +897,15 @@ Tests for utility modules and helper functions:
         desc="dev.py on a copy of the image's /app file set (no backend/test_scripts): help, user, db and backup run; test, i18n and mkdocs translate answer «not available in this installation» and exit 2; user create/reset/list on a temporary DB; the role of a created account (L12): user create is an administrator by default and with --role admin, an ordinary account with --role user even alone in an empty DB, an unknown role an argparse error that creates nobody, and user_cli.py create-user an ordinary account (❌ and exit 1 on a weak password or a taken username) while create-superuser stays an administrator; dev.py backup (B1): listed in --help, group help exits 0, backup create on the image's DB writes exactly one librefolio-backup-*.zip into <data dir>/backups/ with no job folder left and that DB inside, inspect exits 0 on it and 1 on a missing file; the Dockerfile HEALTHCHECK probes the port the CMD binds, like compose",
         # A copy of the image tree and a temporary DB under tmp_path, dev.py in
         # subprocesses: no lane DB, no server, no network, no repo writes.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "dev-cli-node-heap",
+        utils_dev_cli_node_heap,
+        name="dev.py frontend jobs and Node's heap",
+        desc="svelte-check, the vite builds and front check run with NODE_OPTIONS --max-old-space-size=NODE_HEAP_MB unless the caller set a limit; the test runner reads the same constant",
+        # dev.py loaded in-process with its commands stood in for: no build, no Node, no network.
         isolation="pure",
     )
     add_test(

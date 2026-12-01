@@ -16,7 +16,8 @@
       "clone": "Clona",
       "promotePair": "Promuovi coppia",
       "view": "Visualizza",
-      "split": "Scollega coppia"
+      "split": "Scollega coppia",
+      "typeGuide": "Guida: {type}"
     },
     "split": {
       "confirmTitle": "Scollegare questa coppia?",
@@ -230,7 +231,8 @@
       "rewardLabel": "Valore alla ricezione",
       "rewardTooltip": "Quanto valevano queste unità il giorno in cui le hai ricevute: è sia il reddito del premio sia il costo del lotto che apre.",
       "warningReward": "Il valore alla ricezione è vuoto: senza, il premio non si può salvare. Inserisci quanto valevano queste unità il giorno in cui le hai ricevute, oppure 0 per contarle a costo zero.",
-      "rewardFromHistory": "Dallo storico prezzi: la chiusura del {date}. Cambialo se la piattaforma mostra un altro valore."
+      "rewardFromHistory": "Dallo storico prezzi: la chiusura del {date}. Cambialo se la piattaforma mostra un altro valore.",
+      "rewardUseClose": "Usa la chiusura del {date}"
     },
     "wacPreview": {
       "calculating": "Calcolo in corso...",
@@ -462,7 +464,6 @@
       "createHint": "Inserisci per ogni evento un valore maggiore di 0, con al massimo 6 decimali.",
       "createConfirm": "{n, plural, one {Crea # evento} other {Crea # eventi}}",
       "introShort": "Transazioni senza il loro evento dell'asset. Si propone solo un evento dello stesso asset, dello stesso giorno e del tipo giusto; gli altri li scegli tu.",
-      "selectionHint": "Seleziona le righe per agire solo su quelle, oppure usa «tutte» di ogni gruppo.",
       "group": {
         "unique": {
           "title": "Con un evento · {n}",

@@ -888,3 +888,18 @@ describe('PositionsPanel — «Globale / Broker» (project 74)', () => {
         expect(screen.getByTestId('positions-see-all').getAttribute('href')).toBe('/assets?brokers=1');
     });
 });
+
+describe('PositionsPanel — the allocation card leads to the Allocation tab (86, C1)', () => {
+    it('draws the «Analyze» badge on its allocation card, which calls the view back once', async () => {
+        const onAnalyzeAllocation = vi.fn();
+        await mountPanel({onAnalyzeAllocation} as PanelProps);
+        const badge = await screen.findByTestId('allocation-analyze');
+        await fireEvent.click(badge);
+        expect(onAnalyzeAllocation).toHaveBeenCalledTimes(1);
+    });
+
+    it('draws none when nobody asks for it', async () => {
+        await mountPanel();
+        expect(screen.queryByTestId('allocation-analyze')).toBeNull();
+    });
+});

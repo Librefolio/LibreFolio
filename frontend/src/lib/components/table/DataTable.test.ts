@@ -74,6 +74,8 @@ import {Trash2} from 'lucide-svelte';
 import {cleanup, fireEvent, render, screen, setupI18n, waitFor, within} from '$test/component';
 import {getUserStorageKey} from '$lib/utils/storage';
 import DataTable from './DataTable.svelte';
+import enCatalogue from '$lib/i18n/en.json';
+import itCatalogue from '$lib/i18n/it.json';
 import type {ColumnDef, RowAction} from './types';
 
 interface Row {
@@ -411,6 +413,54 @@ describe('DataTable — multi selection', () => {
         expect(row('r2')).toHaveAttribute('data-selected', 'true');
         expect(row('r1')).toHaveAttribute('data-selected', 'false');
     });
+
+    /**
+     * `getRowSelectionState` (79 STK-2c): a row that stands for others (the Lots table's reward group) draws its
+     * checkbox in the mixed state while part of what it stands for is selected. Drawing only: a click still selects the
+     * row and nothing else, a selected row is `checked` whatever the prop says, and the header's state counts selected
+     * rows only.
+     */
+    it('draws an unselected row the caller calls partial in the mixed state, and selects it as any other row', async () => {
+        await setupI18n();
+        const getRowSelectionState = vi.fn((r: Row) => (r.id === 'r2' ? ('partial' as const) : null));
+        const {onSelectionChange} = mount('multi-row-partial', {getRowSelectionState});
+
+        expect(screen.getByTestId('dt-row-checkbox-r2')).toHaveAttribute('data-state', 'partial');
+        expect(screen.getByTestId('dt-row-checkbox-r1')).toHaveAttribute('data-state', 'unchecked');
+        expect(screen.getByTestId('dt-row-checkbox-r3')).toHaveAttribute('data-state', 'unchecked');
+        // A partial row is not a selected one: the header and the row element say so
+        expect(screen.getByTestId('dt-select-all')).toHaveAttribute('data-state', 'unchecked');
+        expect(row('r2')).toHaveAttribute('data-selected', 'false');
+
+        await fireEvent.click(screen.getByTestId('dt-row-checkbox-r2'));
+        expect(lastSelection(onSelectionChange)).toEqual(['r2']);
+        // Selected wins over the caller's 'partial'
+        expect(screen.getByTestId('dt-row-checkbox-r2')).toHaveAttribute('data-state', 'checked');
+        expect(screen.getByTestId('dt-select-all')).toHaveAttribute('data-state', 'partial');
+
+        await fireEvent.click(screen.getByTestId('dt-row-checkbox-r2'));
+        expect(lastSelection(onSelectionChange)).toEqual([]);
+        expect(screen.getByTestId('dt-row-checkbox-r2')).toHaveAttribute('data-state', 'partial');
+
+        await fireEvent.click(screen.getByTestId('dt-row-checkbox-r1'));
+        expect(lastSelection(onSelectionChange)).toEqual(['r1']);
+        expect(screen.getByTestId('dt-row-checkbox-r1')).toHaveAttribute('data-state', 'checked');
+        expect(screen.getByTestId('dt-row-checkbox-r2')).toHaveAttribute('data-state', 'partial');
+    });
+
+    it('without getRowSelectionState draws only checked and unchecked', async () => {
+        await setupI18n();
+        const {onSelectionChange} = mount('multi-row-no-partial');
+        const states = () => ['r1', 'r2', 'r3'].map((id) => screen.getByTestId(`dt-row-checkbox-${id}`).getAttribute('data-state'));
+
+        expect(states()).toEqual(['unchecked', 'unchecked', 'unchecked']);
+        await fireEvent.click(screen.getByTestId('dt-row-checkbox-r2'));
+        expect(lastSelection(onSelectionChange)).toEqual(['r2']);
+        expect(states()).toEqual(['unchecked', 'checked', 'unchecked']);
+        await fireEvent.click(screen.getByTestId('dt-row-checkbox-r2'));
+        expect(lastSelection(onSelectionChange)).toEqual([]);
+        expect(states()).toEqual(['unchecked', 'unchecked', 'unchecked']);
+    });
 });
 
 describe('DataTable — non-selectable rows', () => {
@@ -488,6 +538,23 @@ describe('DataTable — show-selected-only', () => {
         await waitFor(() => expect(onShowSelectedOnlyChange).toHaveBeenLastCalledWith(false));
         expect(screen.getByTestId('dt-show-selected-only')).toHaveAttribute('data-state', 'off');
         expect(pageIds()).toEqual(['r1', 'r2', 'r3', 'r4']);
+    });
+
+    // 85 BTN-2c: the button used to say «Show selected only» in English in every language (a literal title).
+    it('is named from the catalogue in the interface language: aria-label and title, never English or the raw key', async () => {
+        const expected = itCatalogue.table.showSelectedOnly;
+        expect(expected, 'premise: the Italian text differs from the English one').not.toBe(enCatalogue.table.showSelectedOnly);
+        await setupI18n('it');
+        try {
+            mount('selected-only-it', {data: rows(2)});
+            const button = screen.getByTestId('dt-show-selected-only');
+            expect(button).toHaveAttribute('aria-label', expected);
+            expect(button).toHaveAttribute('title', expected);
+            expect(button.getAttribute('aria-label')).not.toBe('Show selected only');
+            expect(button.getAttribute('aria-label')).not.toBe('table.showSelectedOnly');
+        } finally {
+            await setupI18n('en');
+        }
     });
 });
 
@@ -768,18 +835,31 @@ describe('DataTable — row actions', () => {
         expect(document.activeElement).toBe(button);
     });
 
-    it('opens no menu at all on a row where every action is hidden', async () => {
+    // 85 BTN-0d: the selection is an item of the menu too, so «nothing to offer» means no action and no selection.
+    it('opens no menu at all on a row where every action is hidden and nothing can be selected', async () => {
         await setupI18n();
         const onDelete = vi.fn();
         mount('actions-none', {
+            enableSelection: false,
             rowActions: [{id: 'delete', label: 'Delete', icon: Trash2, onClick: onDelete, testid: 'act-delete', visible: (r: Row) => r.id === 'r1'}],
         });
 
-        await fireEvent.contextMenu(row('r2'));
+        expect(await fireEvent.contextMenu(row('r2')), 'the browser’s own menu').toBe(true);
         expect(screen.queryByTestId('context-menu')).toBeNull();
 
         await fireEvent.contextMenu(row('r1'));
         expect(screen.getByTestId('context-menu')).toBeInTheDocument();
+    });
+
+    it('on a row where every action is hidden, a table with selection still offers the selection', async () => {
+        await setupI18n();
+        mount('actions-none-selectable', {
+            rowActions: [{id: 'delete', label: 'Delete', icon: Trash2, onClick: vi.fn(), testid: 'act-delete', visible: (r: Row) => r.id === 'r1'}],
+        });
+
+        const menu = await openMenu('r2');
+        expect(within(menu).getByTestId('context-menu-select')).toBeInTheDocument();
+        expect(within(menu).queryByTestId('act-delete')).toBeNull();
     });
 });
 
