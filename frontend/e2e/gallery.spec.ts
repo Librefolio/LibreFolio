@@ -133,6 +133,7 @@ import {
 } from './fixtures/galleryPac';
 import {closeProviderCompare, fitScreenToCompareDialog, mockProviderCompare, openProviderCompare, restoreCompareScreen, settleProviderCompareShot} from './fixtures/galleryProviderCompare';
 import {GALLERY_ENRICHER_QUERY, GALLERY_RECOGNIZED_ASSET, serveGalleryEnricherAnswers, serveGalleryEnrichers} from './fixtures/galleryEnrichers';
+import {serveGalleryCountryHistory} from './fixtures/galleryProfileMap';
 import {expectGalleryEmailStatus, serveGalleryEmailStatus} from './fixtures/galleryEmail';
 import {expectGalleryBackupReady, serveGalleryBackupJob} from './fixtures/galleryBackup';
 import {openAiExportPanel, selectAiExportSelection} from './ai-export/helpers';
@@ -6533,6 +6534,41 @@ test.describe('Gallery Screenshots', () => {
                     await imagesSettled(history);
                     if (viewport === 'desktop') await fitScreenToDialog(page, page.getByTestId('profile-history-modal'), `desktop/${lang}/${theme}/assets/detail-profile-history`);
                     await screenshot(page, viewport, lang, theme, 'assets', 'detail-profile-history');
+                    await restoreTallScreen(page);
+                    await page.getByTestId('profile-history-close').click();
+                    await expect(history).toHaveCount(0);
+                }
+            }
+        });
+
+        test('Asset detail profile: the history of the countries, bars of a change (87 B3)', async ({page}, testInfo) => {
+            // The seeded fund's countries, with a history served by galleryProfileMap.ts (three values, two changes): the
+            // window opens on the newest change, as bars. Read only: the window opened and closed.
+            test.setTimeout(300_000);
+            const viewport = getViewport(testInfo);
+            await serveGalleryEnrichers(page);
+            await serveGalleryCountryHistory(page);
+
+            for (const lang of SUPPORTED_LANGUAGES) {
+                await setBrowserLocale(page, lang);
+                for (const theme of THEMES) {
+                    await goToAssetsPage(page);
+                    await setLanguage(page, lang);
+                    await setTheme(page, theme);
+                    await freezeAnimations(page);
+
+                    await openGalleryAsset(page, GALLERY_PROFILE_FUND);
+                    await page.getByTestId('asset-detail-tab-profile').click();
+                    await expect(page.getByTestId('asset-profile-tab')).toHaveAttribute('data-status', 'ready', {timeout: 15_000});
+                    await page.getByTestId('profile-classification-geography-history').click();
+                    const history = page.getByTestId('profile-history');
+                    await expect(history).toHaveAttribute('data-status', 'ready', {timeout: 10_000});
+                    const chart = history.getByTestId('profile-map-chart');
+                    await expect(chart, 'the bars open by default').toHaveAttribute('data-mode', 'bars');
+                    await expect(chart.getByTestId('profile-map-chart-bars'), 'the countries that moved in the newest change').not.toHaveAttribute('data-shown', '0');
+                    await imagesSettled(history);
+                    if (viewport === 'desktop') await fitScreenToDialog(page, page.getByTestId('profile-history-modal'), `desktop/${lang}/${theme}/assets/detail-profile-history-map`);
+                    await screenshot(page, viewport, lang, theme, 'assets', 'detail-profile-history-map');
                     await restoreTallScreen(page);
                     await page.getByTestId('profile-history-close').click();
                     await expect(history).toHaveCount(0);
