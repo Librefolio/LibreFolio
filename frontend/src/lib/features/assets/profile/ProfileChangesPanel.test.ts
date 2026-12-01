@@ -174,10 +174,12 @@ describe('ProfileChangesPanel — «Mostra il grafico» of a distribution (87 B3
         area.props = null;
     });
 
-    it('opens the chart under the row from its button, and «Area» reads the distribution only then', async () => {
+    it("opens the chart under the row from its button, which reads the distribution's history once: the bars take their colours from it, «Area» draws it", async () => {
         const rows = [{...change(40), key: 'geography', previous: BEFORE, has_previous: true, value: AFTER, previous_source: 'justetf'}, change(39)];
         readAssetProfile.mockImplementation((_id: number, _range: unknown, options: {keys: string[]}) =>
-            Promise.resolve(options.keys.length ? {kind: 'found', asOf: 'A', voices: {geography: [{date: '2026-11-08', through: '2026-11-19', value: AFTER, source: 'justetf', update_id: 1}]}, changes: null} : {kind: 'found', asOf: 'A', voices: {}, changes: {items: rows, total: 2, page: 0, page_size: 20}}),
+            Promise.resolve(
+                options.keys.length ? {kind: 'found', asOf: 'A', voices: {geography: [{date: '2026-11-08', through: '2026-11-19', value: AFTER, source: 'justetf', update_id: 1}]}, changes: null} : {kind: 'found', asOf: 'A', voices: {}, changes: {items: rows, total: 2, page: 0, page_size: 20}},
+            ),
         );
         mount({voices: {...VOICES, geography: GEOGRAPHY}});
         await open();
@@ -186,14 +188,16 @@ describe('ProfileChangesPanel — «Mostra il grafico» of a distribution (87 B3
 
         await fireEvent.click(screen.getByTestId('profile-change-chart-40'));
         expect(screen.getByTestId('dt-row-detail-40')).toBeInTheDocument();
-        expect(screen.getByTestId('profile-map-chart-40-bars-bar-USA').dataset).toMatchObject({before: '50', after: '55'});
-        expect(readAssetProfile, 'the bars need no read').toHaveBeenCalledTimes(1);
-
-        await fireEvent.click(screen.getByTestId('profile-map-chart-40-mode-area'));
-        await waitFor(() => expect(screen.getByTestId('profile-map-chart-40')).toHaveAttribute('data-steps', 'ready'));
+        // The bars wait for the history, read once when the chart opens: their colours are its order (87 B3b)
+        expect((await screen.findByTestId('profile-map-chart-40-bars-bar-USA')).dataset).toMatchObject({before: '50', after: '55'});
+        expect(readAssetProfile, 'the changes, then the history of the distribution').toHaveBeenCalledTimes(2);
         const [, range, options] = readAssetProfile.mock.calls[1] as [number, {start: string}, {keys: string[]}];
         expect(range.start).toBe('min');
         expect(options).toEqual({keys: ['geography']});
+
+        await fireEvent.click(screen.getByTestId('profile-map-chart-40-mode-area'));
+        expect(screen.getByTestId('profile-map-chart-40')).toHaveAttribute('data-steps', 'ready');
+        expect(readAssetProfile, '«Area» draws the history already read').toHaveBeenCalledTimes(2);
 
         await fireEvent.click(screen.getByTestId('profile-change-chart-40'));
         expect(screen.queryByTestId('dt-row-detail-40')).toBeNull();
