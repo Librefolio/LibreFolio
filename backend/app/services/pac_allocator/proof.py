@@ -204,8 +204,9 @@ def conclude_with_solver(
       transferred to a candidate SCIP did not return. The Rebalancer's
       tie-breaks (``operation_count``, ``route_priority`` and its canonical
       vector, on one level: specifica §6.4) are the one exception: one left
-      open, by a limit or by the exact comparison that rejected its plan
-      (D4), does not downgrade the proof, which is about ``J`` or the «Target
+      open, by a limit, by the exact comparison that rejected its plan (D4),
+      or, in the canonical vector only, by a face SCIP found empty (SLIP-P),
+      does not downgrade the proof, which is about ``J`` or the «Target
       first» chain (§15 n. 10). The witness then names the stages that closed.
       The PAC's stages are never tie-breaks, so its rule is unchanged.
     * ``not_proven`` — everything else. Downgrading is always sound.

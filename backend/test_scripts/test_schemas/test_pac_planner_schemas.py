@@ -4111,6 +4111,7 @@ def test_distinct_deployment_rejects_identity_count_coverage_and_arithmetic_erro
 # (``custom_reference_amount``), since the page turns them into λ itself.
 # TL-5 (project 67, the developer's answers of 24/11) moves both: the plan accounts gain the cash at the end and the cash
 # by currency, and the Rebalancer's uninvested row its two parts, the cash with no target and the costs.
+# SLIP-P (project 67, SLIP-0 §11) moves the Rebalancer's alone: the fixed order's status ``not_applied``.
 PLANNER_FULL_SCHEMA_FINGERPRINT_CASES = (
     pytest.param(
         PAC_PLAN_INPUT_ADAPTER,
@@ -4121,7 +4122,7 @@ PLANNER_FULL_SCHEMA_FINGERPRINT_CASES = (
     pytest.param(
         REBALANCER_PLAN_INPUT_ADAPTER,
         REBALANCER_PLAN_OUTPUT_ADAPTER,
-        "6f652b2f34bb77f23c222b35046272287bf76f3c9104d825b725a27f5d5592f1",
+        "ed8ccfb908c8c158a207a611772d59621f8a5b7ee5db29e8818f32d608989e78",
         id="rebalancer",
     ),
 )
@@ -4735,6 +4736,36 @@ def test_open_canonical_vector_keeps_the_proof_and_reads_as_a_limit() -> None:
     _reject_because(REBALANCER_PLAN_OUTPUT_ADAPTER, missing, "The score's tie-breaks must name the published tie-break stages in order")
 
 
+def _optimal_with_a_fixed_order_not_applied() -> JsonObject:
+    """The medium plan proven optimal with its fixed order not applied (SLIP-P): SCIP found the face empty, no limit."""
+    payload = _rebalancer_incumbent_result()
+    _find(payload["primary_solution"]["score"]["tie_breaks"], "objective_code", "canonical")["status"] = "not_applied"
+    payload["proof"] = _optimal_proven_proof(["plan_score", "operation_count", "route_priority"], "Rebalancer")
+    payload["stop_reason"] = "completed"
+    return payload
+
+
+def test_a_fixed_order_not_applied_is_a_completed_search() -> None:
+    """SLIP-P of project 67: the canonical vector that could not be applied keeps ``optimal_proven`` and ends a completed
+    search; a limit stop beside it is refused."""
+    _strict_roundtrip(REBALANCER_PLAN_OUTPUT_ADAPTER, _optimal_with_a_fixed_order_not_applied())
+    _reject_because(REBALANCER_PLAN_OUTPUT_ADAPTER, {**_optimal_with_a_fixed_order_not_applied(), "stop_reason": "time_limit"}, "Completed stops require no unfinished stage")
+
+
+def test_only_the_fixed_order_may_be_not_applied() -> None:
+    """The named tie-breaks mean something to the user: they close, stop at a limit or are rejected, never «not applied»."""
+    payload = _optimal_with_open_tie_break("not_applied")
+    payload["stop_reason"] = "completed"
+    _reject_because(REBALANCER_PLAN_OUTPUT_ADAPTER, payload, "Only the fixed order can be not applied")
+
+
+@pytest.mark.parametrize("status", ["rejected", "unfinished"])
+def test_a_fixed_order_is_not_applied_only_after_every_named_tie_break_closed(status: str) -> None:
+    payload = _optimal_with_open_tie_break(status)
+    _find(payload["primary_solution"]["score"]["tie_breaks"], "objective_code", "canonical")["status"] = "not_applied"
+    _reject_because(REBALANCER_PLAN_OUTPUT_ADAPTER, payload, "The fixed order is not applied only after every other tie-break closed")
+
+
 # B4 (project 67, decisioni-REB §11.6): what each service serves is ``plan`` and ``preview``, one request model and one output
 # union, so the fingerprint the catalog publishes covers both. It moves for both services here, the PAC's included (accepted:
 # 1.4 still serves one contract 2.0.0). The two fingerprints above stay the ``plan`` contract alone (its own result union).
@@ -4747,9 +4778,10 @@ def test_open_canonical_vector_keeps_the_proof_and_reads_as_a_limit() -> None:
 # acceptable cost», so the request loses ``custom_reference_amount`` and the preview its ``table`` and ``custom`` for the
 # levels' λ (``fidelity_level_weights``).
 # TL-5 (project 67) moves both: the plan accounts' cash at the end and by currency, the uninvested row's two parts.
+# SLIP-P (project 67) moves the Rebalancer's alone: the fixed order's status ``not_applied``.
 TOOL_SCHEMA_FINGERPRINT_CASES = (
     pytest.param("pac_allocator", PAC_TOOL_INPUT_ADAPTER, PAC_TOOL_OUTPUT_ADAPTER, "dd1709317f7aa5306b7a1421b1072087dd738aa30d76dabd28b2b9bf736f0235", id="pac"),
-    pytest.param("portfolio_rebalancer", REBALANCER_TOOL_INPUT_ADAPTER, REBALANCER_TOOL_OUTPUT_ADAPTER, "bc392e62c112e61131381e7558092445c4b955268326912c4cf421f467a36c15", id="rebalancer"),
+    pytest.param("portfolio_rebalancer", REBALANCER_TOOL_INPUT_ADAPTER, REBALANCER_TOOL_OUTPUT_ADAPTER, "8b38944f097d2d187b7e354b296c2cfbd452e5932910f7293426c900d32c1558", id="rebalancer"),
 )
 
 

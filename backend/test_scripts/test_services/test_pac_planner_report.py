@@ -1383,6 +1383,36 @@ def test_rebalancer_objective_publishes_the_score_and_its_parts() -> None:
     assert [(stage.objective_code, stage.status) for stage in score.tie_breaks] == [("operation_count", "closed"), ("route_priority", "closed"), ("canonical", "closed")]
 
 
+_EMPTY_FACE = {"status": "unfinished", "scip_status": "infeasible", "empty_face": True}
+_NOT_REACHED = {"status": "unfinished", "scip_status": "not_reached"}
+_REJECTED = {"status": "unfinished", "rejected": True}
+_CUT = {"status": "unfinished", "scip_status": "timelimit"}
+
+
+@pytest.mark.parametrize(
+    ("openings", "status", "stop"),
+    [
+        pytest.param([_EMPTY_FACE, _NOT_REACHED], "not_applied", "completed", id="empty-then-not-reached"),
+        pytest.param([{}, _EMPTY_FACE], "not_applied", "completed", id="closed-then-empty"),
+        pytest.param([_REJECTED, _EMPTY_FACE], "not_applied", "completed", id="rejected-then-empty"),
+        pytest.param([_CUT, _EMPTY_FACE], "unfinished", "time_limit", id="a-limit-first"),
+        pytest.param([_REJECTED, _REJECTED], "rejected", "completed", id="all-rejected"),
+        pytest.param([_CUT, _NOT_REACHED], "unfinished", "time_limit", id="a-limit"),
+        pytest.param([_REJECTED, _NOT_REACHED], "unfinished", "time_limit", id="budget-spent"),
+    ],
+)
+def test_the_fixed_order_says_how_it_ended(openings: list[dict], status: str, stop: str) -> None:
+    """SLIP-P: ``canonical`` and the stop reason read the same stages. A limit beats an empty face, which beats a rejection."""
+    scenario = cases.t4()
+    view, evaluation, run = _rebalancer_plan(scenario)
+    ties = [stage.stage for stage in run.stages if stage.stage.startswith("tie:")]
+    assert len(ties) >= len(openings), "PREMISE: T4 has enough stages of the fixed order"
+    by_stage = dict(zip(ties[-len(openings) :], openings, strict=True))
+    variant = replace(run, stages=tuple(replace(stage, **by_stage.get(stage.stage, {})) for stage in run.stages))
+    assert RR.build_score(scenario, view, evaluation, variant).tie_breaks[-1].status == status
+    assert PR.build_stop_reason(variant) == stop
+
+
 def test_rebalancer_publishes_the_largest_deviation_before_and_after() -> None:
     """B3 test 20 (X14): T4, targets 50/50 on ``F`` = 10 000 — before B weighs 48 %, 2 points off; after the purchase of
     195 it weighs 49.95 %, 1/20 of a point. Exact fractions."""

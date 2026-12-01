@@ -186,7 +186,8 @@
             "sameData": "A search that ends by itself gives the same plan for the same data; one stopped by the time limit may give another.",
             "help": {
               "status": "Whether the solver closed this stage. Finished: it proved the best value. Unfinished: it stopped at the time limit, or, for a tie-break, its plan was set aside because it was no better, in exact arithmetic, on the objectives above. After a stage that stopped, the later ones only searched among plans as good as the one already found, so a gap of 0 there proves nothing."
-            }
+            },
+            "fixedOrderNotApplied": "The fixed order could not be applied to this plan: an equally good plan may exist, and the same data may give a different one."
           },
           "badges": {
             "help": {
@@ -196,7 +197,8 @@
           "states": {
             "limit": {
               "tieBreak": "The plan is proven the best on its objective; the limit stopped a tie-break, so an equally good plan may exist."
-            }
+            },
+            "tieBreakNotApplied": "The plan is proven the best on its objective; the last tie-break could not be applied, so an equally good plan may exist."
           },
           "exposure": {
             "scope": "On the whole portfolio, cash included",
