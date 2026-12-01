@@ -103,8 +103,19 @@ A simple **animated spinner** for async loading states (`ui/feedback/LoadingSpin
   tooltips; a click, a tap or Enter/Space on the focused trigger opens it at once and pins it
 - A pinned tooltip stays while the pointer is on the trigger or on the tooltip itself; it closes on
   a second click on the trigger, on a click outside, or 30 s after contact ends
+- Escape closes an open tooltip. One Escape closes one layer: a tooltip pinned by its own trigger (a click, a tap,
+  Enter) stops the key, so the dialog around it stays open; one opened by a rest or a focus, or pinned by the click of
+  an `interactiveChild`'s action, lets the key go on
 - `interactiveChild`: when the child is itself a button or a link, the wrapper does not add its own
   `role="button"` and tab stop
+- **Screen reader** (plain mode, where the wrapper is the button): `label` is the trigger's name, for a trigger whose
+  content has none, an icon. Say what it is about, with `common.aboutLabel` («About {label}») beside a field label or a
+  short word for a status sign (`common.note`, `common.warning`, `common.error`), never the help itself. The help is
+  the description, closed or open: plain text, HTML reduced to its text, a formula read as its MathML. A trigger with
+  words keeps them as its name
+- A hand-built help button (`interactiveChild`) names itself and describes itself with `use:describedBy={help}`
+  (`ui/feedback/describedBy.ts`): the same mechanism as the plain wrapper and `pressable`, a hidden text in `body`
+  listed in `aria-describedby` beside the caller's own ids. Never the whole help as `aria-label`
 - `openOnFocus` (off by default): the tooltip opens at once when the keyboard brings the focus inside the trigger, and
   closes when it leaves; a focus given by a click does not open it. For an icon whose name is its tooltip (the compact
   selection bar of a section head, 77 SEL-D2)
