@@ -251,6 +251,8 @@ test.describe('«Ultime variazioni» on the Profilo tab (plan 68, E6a)', () => {
             // The newest change: only the two countries that moved, its row tinted
             const chart = history.getByTestId('profile-map-chart');
             await expect(chart).toHaveAttribute('data-mode', 'bars');
+            // The bars wait for the history: their colours are its order (87 B3b)
+            await expect(chart).toHaveAttribute('data-steps', 'ready', {timeout: 10_000});
             const bars = chart.getByTestId('profile-map-chart-bars');
             await expect(bars).toHaveAttribute('data-shown', '2');
             await expect(bars).toHaveAttribute('data-unchanged', '2');
@@ -267,7 +269,7 @@ test.describe('«Ultime variazioni» on the Profilo tab (plan 68, E6a)', () => {
             await expect(bars).toHaveAttribute('data-shown', '4');
             await expect(chart.getByTestId('profile-map-chart-bars-bar-USA')).toHaveAttribute('data-before', '');
 
-            // «Area»: the history is read, and drawn by the Dashboard's chart
+            // «Area»: the history read when the chart opened, drawn by the Dashboard's chart
             await chart.getByTestId('profile-map-chart-mode-area').click();
             await expect(chart).toHaveAttribute('data-mode', 'area');
             await expect(chart).toHaveAttribute('data-steps', 'ready', {timeout: 10_000});

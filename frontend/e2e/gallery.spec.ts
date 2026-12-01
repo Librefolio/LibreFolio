@@ -6565,6 +6565,8 @@ test.describe('Gallery Screenshots', () => {
                     await expect(history).toHaveAttribute('data-status', 'ready', {timeout: 10_000});
                     const chart = history.getByTestId('profile-map-chart');
                     await expect(chart, 'the bars open by default').toHaveAttribute('data-mode', 'bars');
+                    // The bars wait for the history: their colours are its order (87 B3b)
+                    await expect(chart, 'the history read').toHaveAttribute('data-steps', 'ready', {timeout: 10_000});
                     await expect(chart.getByTestId('profile-map-chart-bars'), 'the countries that moved in the newest change').not.toHaveAttribute('data-shown', '0');
                     await imagesSettled(history);
                     if (viewport === 'desktop') await fitScreenToDialog(page, page.getByTestId('profile-history-modal'), `desktop/${lang}/${theme}/assets/detail-profile-history-map`);
