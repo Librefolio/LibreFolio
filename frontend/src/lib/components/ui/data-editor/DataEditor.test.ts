@@ -1818,3 +1818,21 @@ describe('DataEditor — the selection bar at the top of the table (77 SEL-D2)',
         expect(screen.getByTestId('toolbar-action-delete-count').textContent?.trim()).toBe('1');
     });
 });
+
+/** 85 BTN-9, group 2: the «✗» of an invalid line is named «Error», and the line's error is the description. */
+describe('CsvEditor — the sign of an invalid line has a name (85 BTN-9)', () => {
+    it('named by common.error, described by the line’s own error (the same text its tooltip opens with)', async () => {
+        const onvalidchange = vi.fn();
+        render(CsvEditor, {columns: CSV_COLUMNS, value: 'date;note;amount\n2024-01-02;ok;12tail', onvalidchange});
+        const invalid = await screen.findByText('✗');
+        expect(invalid, 'barrier: the line is invalid').toHaveAttribute('data-state', 'invalid');
+        const trigger = invalid.closest<HTMLElement>('[role="button"]')!;
+        expect(trigger, 'a plain trigger around the sign').not.toBeNull();
+        expect(trigger).toHaveAccessibleName(get(translate)('common.error'));
+        await fireEvent.keyDown(trigger, {key: 'Enter'});
+        const tip = await screen.findByTestId('tooltip-content');
+        const said = (tip.textContent ?? '').replace(/\s+/g, ' ').trim();
+        expect(said, 'the line says what is wrong').not.toBe('');
+        expect(trigger).toHaveAccessibleDescription(said);
+    });
+});
