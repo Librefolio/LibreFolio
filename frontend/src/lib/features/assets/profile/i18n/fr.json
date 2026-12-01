@@ -179,7 +179,15 @@
         "currentPending": "valeur actuelle · la vôtre, en attente",
         "scheduleFrom": "Du",
         "scheduleTo": "Au",
-        "scheduleRate": "Taux"
+        "scheduleRate": "Taux",
+        "rowsCount": "{count, plural, one {# ligne} many {# lignes} other {# lignes}}",
+        "count": {
+          "new": "{count, plural, one {# nouvelle} many {# nouvelles} other {# nouvelles}}",
+          "source": "{count, plural, one {# de la source} many {# des sources} other {# des sources}}",
+          "file": "{count, plural, one {# du fichier} many {# du fichier} other {# du fichier}}",
+          "emptied": "{count, plural, one {# laissée vide} many {# laissées vides} other {# laissées vides}}"
+        },
+        "panelEntries": "{count, plural, =0 {aucune entrée} one {# entrée} many {# entrées} other {# entrées}}"
       },
       "tab": {
         "notAvailable": "non disponible",

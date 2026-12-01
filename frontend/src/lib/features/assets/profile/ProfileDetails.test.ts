@@ -43,6 +43,15 @@ describe('ProfileDetails', () => {
         await setupI18n();
     });
 
+    // 87 B1 (D-17): each row's label carries its voice's icon; the asset's identifiers are no voices and carry none
+    it('draws each voice’s icon before its label, and none beside the identifiers', () => {
+        render(ProfileDetails, {props: {groups: GROUPS, texts: TEXTS, isin: 'IE00BK5BQT80', ticker: null}});
+        for (const key of ['fund_provider', 'index_name', 'industry', 'legal_form', 'coupon_type']) {
+            expect(screen.getByTestId(`profile-detail-${key}`).querySelector(`[data-voice-icon="${key}"]`), key).not.toBeNull();
+        }
+        expect(screen.getByTestId('profile-detail-isin').querySelector('[data-voice-icon]')).toBeNull();
+    });
+
     it('shows a section per group, in order, with a row per voice and its state', () => {
         render(ProfileDetails, {props: {groups: GROUPS, texts: TEXTS, isin: 'IE00BK5BQT80', ticker: null}});
         const sections = screen.getAllByTestId(/^profile-details-group-/).map((node) => node.getAttribute('data-testid'));
