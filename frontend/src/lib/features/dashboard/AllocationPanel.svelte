@@ -9,6 +9,7 @@
 -->
 <script lang="ts">
     import LinkBadge from '$lib/components/ui/display/LinkBadge.svelte';
+    import TweenedValue from '$lib/components/ui/TweenedValue.svelte';
     import {onMount, untrack} from 'svelte';
     import {_} from '$lib/i18n';
     import {PieChart, AreaChart} from 'lucide-svelte';
@@ -217,7 +218,7 @@
                                 <span class="min-w-0 truncate text-lf-secondary">{sliceName(slice?.name ?? '', allocationTab)}</span>
                                 <span class="shrink-0 tabular-nums">
                                     <span class="text-lf-muted" data-testid="allocation-no-shares-percent">—</span>
-                                    <span class="ml-2" data-testid="allocation-no-shares-amount">{formatCurrencyAmountPlain(parseFloat(slice?.amount ?? '0'), displayCurrency, {sensitivity: 'personal'})}</span>
+                                    <span class="ml-2" data-testid="allocation-no-shares-amount"><TweenedValue value={parseFloat(slice?.amount ?? '0')} format={(v) => formatCurrencyAmountPlain(v, displayCurrency, {sensitivity: 'personal'})} /></span>
                                 </span>
                             </li>
                         {/each}
