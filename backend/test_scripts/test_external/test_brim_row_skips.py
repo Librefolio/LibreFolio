@@ -383,6 +383,20 @@ def _with(cells: Sequence[str], **positions: str) -> List[str]:
     return changed
 
 
+# A Deblock onramp (1.0.0), laid out by column name under the sample's header: 10 EUR for a little BTC, no fee
+_DEBLOCK_ROW = {
+    "External ID": "dbk-rowskip",
+    "Transaction Timestamp": "2026-10-20T09:00:00Z",
+    "Timezone": "UTC",
+    "Transaction Type": "Trade",
+    "Transaction Description": "onramp",
+    "Amount Sent": "10.00",
+    "Currency Sent": "EUR",
+    "Amount Received": "0.0001",
+    "Currency Received": "BTC",
+}
+_DEBLOCK = "deblock-crypto-transactions.csv"
+
 _SCALABLE_ROW = {"date": "2026-05-04", "time": "10:00:00", "reference": "SCALROWSKIP1", "description": "Synthetic movement", "assetType": "Cash", "type": "Deposit", "amount": "100", "currency": "EUR", "lf_id": "synthSKIP000000001", "lf_account_index": "1"}
 
 SKIP_CASES: Tuple[SkipCase, ...] = (
@@ -461,6 +475,9 @@ SKIP_CASES: Tuple[SkipCase, ...] = (
     SkipCase("ibkr-unknown-direction", "broker_ibkr", "ibkr-trades-export.csv", _with(_IBKR_ROW, c0="TRANSFER"), ROWS_NOT_RECOGNIZED, delimiter=",", reason_has="transfer"),
     SkipCase("ibkr-no-isin", "broker_ibkr", "ibkr-trades-export.csv", _with(_IBKR_ROW, c2=""), ROWS_NOT_RECOGNIZED, delimiter=","),
     SkipCase("ibkr-invalid-date", "broker_ibkr", "ibkr-trades-export.csv", _with(_IBKR_ROW, c1="99999999"), ROWS_UNREADABLE, kind="unreadable", delimiter=","),
+    # --- Deblock (1.0.0): a type nobody has seen in its export (staking through Kamino) is unknown; an amount with a comma is unreadable (no clock: the date is not the reason)
+    SkipCase("deblock-unknown-type", "broker_deblock", _DEBLOCK, {**_DEBLOCK_ROW, "Transaction Type": "Reward", "Transaction Description": "kamino staking"}, ROWS_NOT_RECOGNIZED, delimiter=",", reason_has="kamino staking"),
+    SkipCase("deblock-unreadable-amount", "broker_deblock", _DEBLOCK, {**_DEBLOCK_ROW, "Amount Sent": "10,00"}, ROWS_UNREADABLE, kind="unreadable", delimiter=","),
 )
 CASES_BY_ID: Dict[str, SkipCase] = {case.id: case for case in SKIP_CASES}
 
@@ -646,6 +663,8 @@ SAMPLE_LISTINGS: Tuple[SampleListing, ...] = (
     SampleListing("broker_fineco", "fineco_btp_market.csv"),
     SampleListing("broker_fineco", "fineco_btp_placement.csv"),
     SampleListing("broker_fineco", "fineco_variant_a.csv"),
+    # The withdrawal (line 6) has not been seen in a Deblock export yet
+    SampleListing("broker_deblock", _DEBLOCK, not_recognized={6: "Withdrawal"}),
 )
 
 # What each sample imported before the cure and must keep importing: a normal row of the sample still gives its transaction.
@@ -673,6 +692,7 @@ SAMPLE_TRANSACTIONS = {
     ("broker_fineco", "fineco_btp_market.csv"): 6,
     ("broker_fineco", "fineco_btp_placement.csv"): 4,
     ("broker_fineco", "fineco_variant_a.csv"): 5,
+    ("broker_deblock", _DEBLOCK): 8,  # 1.0.0: a deposit (ADJUSTMENT), three onramps (BUY) and their four fees; the withdrawal is left out
 }
 CA_CODES = ("ca_securities_unknown_causale", "ca_unknown_causale", "ca_account_invalid_amount")
 
@@ -782,6 +802,12 @@ ROW_SKIPS_BY_PLUGIN: Dict[str, PluginSkips] = {
         None,
         "still beta, but uses the shared notices since lane 83; 2.0.0 reads only the History report workbook (.xlsx), which this file cannot build from a text sample: its unknown, unreadable and unpaired-transfer rows are tested in test_brim_xtb.py",
         own_test="test_brim_xtb.py",
+    ),
+    "broker_deblock": PluginSkips(
+        "deblock-unknown-type",
+        "deblock-unreadable-amount",
+        "a new plugin, still beta in the docs, but it uses the shared notices from day one (1.0.0); its other unknown and unreadable rows are tested in test_brim_deblock.py",
+        own_test="test_brim_deblock.py",
     ),
 }
 
