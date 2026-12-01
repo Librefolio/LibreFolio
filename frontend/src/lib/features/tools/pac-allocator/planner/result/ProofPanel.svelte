@@ -16,7 +16,7 @@
     import type {PlannerReadyResult, RebalancerSolution} from '../types';
     import {HINT, ICON_BUBBLE, TILE, TILE_LABEL} from '../ui';
     import BackendTimingBar from './BackendTimingBar.svelte';
-    import {proofStatusHelpKey, resultBadges} from './model';
+    import {fixedOrderNotApplied, proofStatusHelpKey, resultBadges} from './model';
     import ResultBadgeTip from './ResultBadgeTip.svelte';
     import ResultCell, {type ResultCellContent} from './ResultCell.svelte';
     import {withHelpCues} from '../shared/columnHelp';
@@ -72,6 +72,8 @@
     const scoreMoney = (value: Parameters<typeof formatExactMoneyPlain>[0]) => formatExactMoneyPlain(value, {digits});
     /** The objectives the solver closed at the optimum: the witness, without the Rebalancer's tie-breaks. */
     const closedObjectives = $derived(proof.kind === 'optimal_proven' ? proof.witness.objective_codes.filter((code) => !isTieBreak(code, profile.text)).length : 0);
+    /** «The same data give the same plan» holds only when the fixed order was applied (SLIP-P of project 67). */
+    const notApplied = $derived(fixedOrderNotApplied(result));
     const R = 'tools.portfolioRebalancer.planner.result';
     const stages = $derived(solver.stages);
     const engines = $derived([...new Set(stages.map((stage) => [stage.engine, stage.version].join(' ')))]);
@@ -259,7 +261,13 @@
                         {/each}
                         <li data-objective="fixed_order">{$t(`${R}.proof.fixedOrder`, {default: 'a fixed order of Assets and Brokers'})}</li>
                     </ol>
-                    <p>{$t(`${R}.proof.sameData`, {default: 'A search that ends by itself gives the same plan for the same data; one stopped by the time limit may give another.'})}</p>
+                    <p data-fixed-order={notApplied ? 'not_applied' : 'applied'}>
+                        {#if notApplied}
+                            {$t(`${R}.proof.fixedOrderNotApplied`, {default: 'The fixed order could not be applied to this plan: an equally good plan may exist, and the same data may give a different one.'})}
+                        {:else}
+                            {$t(`${R}.proof.sameData`, {default: 'A search that ends by itself gives the same plan for the same data; one stopped by the time limit may give another.'})}
+                        {/if}
+                    </p>
                 {:else}
                     <span class="font-medium">{$t(`${PLANNER_KEY}.strategy.tieBreakTitle`, {default: 'Final tie-break'})}</span> ·
                     {$t(`${PLANNER_KEY}.strategy.tieBreak`, {

@@ -183,10 +183,11 @@
             "lambda": "λ {value}",
             "tieBreaks": "Tie-breaks, among the plans as good on the objectives above",
             "fixedOrder": "a fixed order of Assets and Brokers",
-            "sameData": "A search that ends by itself gives the same plan for the same data; one stopped by the time limit may give another.",
+            "sameData": "Una búsqueda que termina por sí misma da el mismo plan con los mismos datos; una detenida por el límite de tiempo puede dar otro.",
             "help": {
               "status": "Whether the solver closed this stage. Finished: it proved the best value. Unfinished: it stopped at the time limit, or, for a tie-break, its plan was set aside because it was no better, in exact arithmetic, on the objectives above. After a stage that stopped, the later ones only searched among plans as good as the one already found, so a gap of 0 there proves nothing."
-            }
+            },
+            "fixedOrderNotApplied": "El orden fijo no se pudo aplicar a este plan: puede existir un plan igual de bueno, y los mismos datos pueden dar otro distinto."
           },
           "badges": {
             "help": {
@@ -195,8 +196,9 @@
           },
           "states": {
             "limit": {
-              "tieBreak": "The plan is proven the best on its objective; the limit stopped a tie-break, so an equally good plan may exist."
-            }
+              "tieBreak": "El plan está demostrado como el mejor en su objetivo; el límite detuvo un desempate: puede existir un plan igual de bueno."
+            },
+            "tieBreakNotApplied": "El plan está demostrado como el mejor en su objetivo; el último desempate no se pudo aplicar: puede existir un plan igual de bueno."
           },
           "exposure": {
             "scope": "Sobre toda la cartera, efectivo incluido",
