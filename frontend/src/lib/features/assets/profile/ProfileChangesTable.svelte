@@ -26,6 +26,7 @@
     import ProfileChangeBefore from './ProfileChangeBefore.svelte';
     import ProfileChangeWhat from './ProfileChangeWhat.svelte';
     import ProfileChangeWho from './ProfileChangeWho.svelte';
+    import ProfileVoiceLabel from './ProfileVoiceLabel.svelte';
     import {changeParts, text, type ProfileChange} from './profileChanges';
     import {profileSourceName, type ProfileSource} from './profileSources';
     import type {ProfileVoice} from './profileStore';
@@ -118,7 +119,9 @@
     });
 
     function whatCell(row: ProfileChange) {
-        const detail = compact ? {when: formatProfileDay(row.read_on, context.locale), voice: showVoice ? $t(`assets.profile.voices.${row.key}`) : undefined, source: row.source, name: author(row), avatarUrl: text(row.user_avatar_url), icon: sources[row.source]?.icon ?? null} : null;
+        const detail = compact
+            ? {when: formatProfileDay(row.read_on, context.locale), voice: showVoice ? $t(`assets.profile.voices.${row.key}`) : undefined, voiceKey: row.key, source: row.source, name: author(row), avatarUrl: text(row.user_avatar_url), icon: sources[row.source]?.icon ?? null}
+            : null;
         return {type: 'custom' as const, component: ProfileChangeWhat, props: {...parts(row), changeId: row.id, compact: detail}};
     }
 
@@ -127,7 +130,16 @@
         const value = {minWidth: Math.max(valueWidth, least)};
         const list: ColumnDef<ProfileChange>[] = [{id: 'when', header: () => $t('assets.profile.changes.columns.when'), type: 'text', sortable: false, filterable: false, width: WHEN_WIDTH, minWidth: WHEN_WIDTH, cell: (row) => formatProfileDay(row.read_on, context.locale)}];
         if (showVoice) {
-            list.push({id: 'voice', header: () => $t('assets.profile.changes.columns.voice'), type: 'text', sortable: false, filterable: false, width: VOICE_WIDTH, minWidth: VOICE_WIDTH, cell: (row) => $t(`assets.profile.voices.${row.key}`)});
+            list.push({
+                id: 'voice',
+                header: () => $t('assets.profile.changes.columns.voice'),
+                type: 'text',
+                sortable: false,
+                filterable: false,
+                width: VOICE_WIDTH,
+                minWidth: VOICE_WIDTH,
+                cell: (row) => ({type: 'custom', component: ProfileVoiceLabel, props: {voiceKey: row.key, label: $t(`assets.profile.voices.${row.key}`)}}),
+            });
         }
         list.push(
             {id: 'before', header: () => $t('assets.profile.changes.columns.before'), type: 'text', sortable: false, filterable: false, ...value, cell: (row) => ({type: 'custom', component: ProfileChangeBefore, props: {before: parts(row).before, changeId: row.id}})},

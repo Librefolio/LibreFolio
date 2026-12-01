@@ -36,6 +36,7 @@
     import {fractionToPercent} from '$lib/utils/core/exactDecimal';
     import ProviderComparisonModal from '../ProviderComparisonModal.svelte';
     import ProfileVoiceSelect from './ProfileVoiceSelect.svelte';
+    import ProfileVoiceLabel from './ProfileVoiceLabel.svelte';
     import type {DiffItem} from '../ProviderComparisonModal.svelte';
     import {patchIssueMessage, type AssetPatchAnswer, type AssetPatchIssue} from '../assetPatchResult';
     import type {ProfileVoice} from './profileStore';
@@ -563,7 +564,7 @@
                     <Search size={16} class="text-lf-muted shrink-0" aria-hidden="true" />
                     <SearchSelect bind:value={searchValue} options={searchOptions} placeholder={$t('assets.profile.edit.searchVoice')} class="flex-1" testId="profile-edit-search" onchange={pickVoice}>
                         {#snippet item(option)}
-                            <span class="block truncate text-sm">{option.label}</span>
+                            <ProfileVoiceLabel voiceKey={option.value} label={option.label} class="text-sm" />
                         {/snippet}
                     </SearchSelect>
                 </div>

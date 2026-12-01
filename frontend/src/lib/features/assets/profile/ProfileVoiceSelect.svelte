@@ -6,6 +6,7 @@
 <script lang="ts">
     import SearchSelect from '$lib/components/ui/select/SearchSelect.svelte';
     import type {SelectOption} from '$lib/components/ui/select/types';
+    import ProfileVoiceLabel from './ProfileVoiceLabel.svelte';
 
     interface Props {
         rowId: string;
@@ -29,10 +30,10 @@
 <div class="w-full" data-testid="profile-row-voice-cell-{rowId}" data-value={value} onclick={(event) => event.stopPropagation()}>
     <SearchSelect {value} {options} {placeholder} {ariaLabel} compact class="w-full" dropdownPosition="auto" dropdownMinWidth={280} invalid={issue !== null} describedBy={issue !== null ? issueId : undefined} testId={`profile-row-voice-${rowId}`} {onchange}>
         {#snippet selectedItem(option)}
-            <span class="block truncate">{option.label}</span>
+            <ProfileVoiceLabel voiceKey={option.value} label={option.label} />
         {/snippet}
         {#snippet item(option)}
-            <span class="block truncate text-sm">{option.label}</span>
+            <ProfileVoiceLabel voiceKey={option.value} label={option.label} class="text-sm" />
         {/snippet}
     </SearchSelect>
     {#if issue !== null}<span id={issueId} class="sr-only">{issue}</span>{/if}

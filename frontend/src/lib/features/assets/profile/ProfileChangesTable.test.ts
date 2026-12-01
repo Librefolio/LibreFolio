@@ -80,6 +80,13 @@ afterEach(() => {
 });
 
 describe('ProfileChangesTable', () => {
+    // 87 B1 (D-17): the «Dato» column, and the phone's second line, name a voice with its icon
+    it('names a voice with its icon in the «Dato» column', () => {
+        mount();
+        const row = screen.getByTestId('profile-changes-table').querySelector('tr[data-row-id="10"]');
+        expect(row?.querySelector('td[data-column-id="voice"] [data-voice-icon="ter"]')).not.toBeNull();
+    });
+
     it('draws one row per change with its kind, and the voice column only where the host asks', async () => {
         mount();
         expect(screen.getByTestId('profile-change-what-11')).toHaveAttribute('data-kind', 'backFromHand');
