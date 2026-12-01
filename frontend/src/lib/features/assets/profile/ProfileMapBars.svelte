@@ -4,11 +4,13 @@
   the difference in points beside them. The largest moves first, ten at first, then «mostra altre N»; the entries that did
   not move are only counted, under the legend.
 
-  A country takes the colour of its rank in the value after (the country sequence of the charts), a sector its own
-  colour; both are read on the component's own element, again at a theme switch or a colour edit.
+  A sector wears its own colour; a country, which has none, the colour of its place in `colorOrder` (`countryColors`):
+  the whole history's order, the one «Area» is handed too, so a country is one colour in both charts (87 B3b). An entry
+  the order lacks comes after it. Both are read on the component's own element, again at a theme switch or a colour edit.
 
   It publishes `data-shown`, `data-hidden`, `data-unchanged`; each bar `data-before`, `data-after`, `data-delta` (percent
-  text, '' where the entry is not in the map), so no test reads a translated text.
+  text, '' where the entry is not in the map) and `data-color` (the colour of its bar after), so no test reads a
+  translated text.
 
   Pattern: Svelte 5 Runes, colour roles only (the entries' colours are the charts' category colours).
 -->
@@ -18,7 +20,7 @@
     import {_ as t} from '$lib/i18n';
     import Button from '$lib/components/ui/button/Button.svelte';
     import {uiLocale} from '$lib/stores/app/uiLocale';
-    import {categoryColor, COUNTRY_SEQUENCE, isUnclassifiedCountry, sequenceColor} from '$lib/theme/chartCategories';
+    import {categoryColor, countryColors} from '$lib/theme/chartCategories';
     import {shadePoles} from '$lib/theme/chartShades';
     import {chartRoles} from '$lib/theme/roleColors';
     import {isDarkTheme, onChartColorsChange, onThemeClassChange} from '$lib/theme/themeMode';
@@ -31,10 +33,12 @@
         /** The stored value before the change (null: the first value) and after it. */
         previous: unknown;
         value: unknown;
+        /** The order the countries take their colours in: the whole history's (`mapColorOrder`), as «Area» takes it. */
+        colorOrder: readonly string[];
         testId?: string;
     }
 
-    let {voice, previous, value, testId = 'profile-map-bars'}: Props = $props();
+    let {voice, previous, value, colorOrder, testId = 'profile-map-bars'}: Props = $props();
 
     let root = $state<HTMLElement | null>(null);
     /** Bumped at a theme switch or a colour edit: the colours are read again. */
@@ -46,25 +50,15 @@
     /** The scale of the bars: the largest weight drawn, on either side. */
     const scale = $derived(Math.max(0, ...diff.changed.flatMap((entry) => [Number(entry.before ?? 0), Number(entry.after ?? 0)])));
 
-    /** A country's rank in the value after, the largest first (the country sequence of the charts). */
-    const ranks = $derived.by(() => {
-        const weights = value && typeof value === 'object' && !Array.isArray(value) ? Object.entries(value as Record<string, unknown>) : [];
-        const classified = weights.filter(([key]) => !isUnclassifiedCountry(key)).sort((left, right) => Number(right[1]) - Number(left[1]));
-        return new Map(classified.map(([key], rank) => [key, rank]));
-    });
-
     const colors = $derived.by(() => {
         void paint;
         if (!root) return new Map<string, string>();
         const dark = isDarkTheme();
+        if (voice.map_keys !== 'country') return new Map(diff.changed.map((entry) => [entry.key, categoryColor('sector', entry.key, dark, root)]));
         const poles = shadePoles(dark, chartRoles(dark, root).color('--lf-surface-card'));
-        return new Map(
-            diff.changed.map((entry) => {
-                if (voice.map_keys !== 'country') return [entry.key, categoryColor('sector', entry.key, dark, root)];
-                const rank = ranks.get(entry.key);
-                return [entry.key, rank === undefined ? categoryColor('sector', 'Unknown', dark, root) : sequenceColor(COUNTRY_SEQUENCE, rank, dark, poles, root)];
-            }),
-        );
+        // An entry gone before the history was read is not in the order: it takes its colour after the others.
+        const missing = diff.changed.map((entry) => entry.key).filter((key) => !colorOrder.includes(key));
+        return countryColors([...colorOrder, ...missing], dark, poles, root);
     });
 
     onMount(() => {
@@ -84,7 +78,7 @@
         {#each part.shown as entry (entry.key)}
             {@const name = mapEntryName(voice, entry.key, (key) => $t(key))}
             {@const rising = !entry.delta.startsWith('-')}
-            <li class="contents" data-testid="{testId}-bar-{entry.key}" data-before={entry.before ?? ''} data-after={entry.after ?? ''} data-delta={entry.delta}>
+            <li class="contents" data-testid="{testId}-bar-{entry.key}" data-before={entry.before ?? ''} data-after={entry.after ?? ''} data-delta={entry.delta} data-color={colors.get(entry.key) ?? ''}>
                 <span class="min-w-0 truncate text-sm">{name.emoji ? `${name.emoji} ` : ''}{name.name}</span>
                 <span class="flex min-w-0 flex-col gap-0.5">
                     <span class="flex items-center gap-1.5">

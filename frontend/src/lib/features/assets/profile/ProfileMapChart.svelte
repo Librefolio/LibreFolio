@@ -4,8 +4,10 @@
   allocation history (`AllocationHistoryChart`). It opens on «Barre», and the choice is remembered in the browser, per
   user (`ViewModeToggle` with a storage key).
 
-  «Area» shades the stretch of the change shown. The history is read only when «Area» is asked (`steps`, a loader: the window of one voice already holds it, «Ultime
-  variazioni» reads it then).
+  «Area» shades the stretch of the change shown. The history is read when the chart opens (`steps`, a loader: the window
+  of one voice already holds it, «Ultime variazioni» reads it then): both charts take their colours from it, in the same
+  order (`mapColorOrder`, 87 B3b), so a country is one colour in the bars and in «Area». The bars wait for it; if the
+  read fails, «Area» says so and the bars rank on the change itself.
 
   It publishes `data-mode` (`bars`, `area`) and `data-steps` (`idle`, `loading`, `ready`, `failed`).
 
@@ -23,7 +25,7 @@
     import AllocationHistoryChart from '$lib/features/dashboard/AllocationHistoryChart.svelte';
     import {uiLocale} from '$lib/stores/app/uiLocale';
     import ProfileMapBars from './ProfileMapBars.svelte';
-    import {mapAllocationPoints, stepHolding, type MapAllocationPoint} from './profileMapDiff';
+    import {mapAllocationPoints, mapColorOrder, stepHolding, type MapAllocationPoint} from './profileMapDiff';
     import type {ProfileStep, ProfileVoice} from './profileStore';
     import {formatProfileDay} from './profileTabState';
 
@@ -33,7 +35,7 @@
         previous: unknown;
         value: unknown;
         day: string;
-        /** The steps of the distribution from its first day, read when «Area» is asked. */
+        /** The steps of the distribution from its first day, read when the chart opens. */
         steps: () => Promise<ProfileStep[]>;
         testId?: string;
     }
@@ -44,6 +46,8 @@
     type StepsState = 'idle' | 'loading' | 'ready' | 'failed';
     let stepsState = $state<StepsState>('idle');
     let points = $state<MapAllocationPoint[]>([]);
+    /** The order the entries take their colours in, the same for both charts; from the change itself if the read failed. */
+    let colorOrder = $state<string[]>([]);
     /** The stretch of the change shown, shaded over the areas. */
     const highlight = $derived.by(() => {
         const held = stepHolding(points, day);
@@ -55,16 +59,20 @@
         {value: 'area', icon: ChartArea, label: $t('assets.profile.history.map.modeArea'), testId: `${testId}-mode-area`},
     ]);
 
-    // «Area» reads the history once, the first time it is asked
+    // The history, read once when the chart opens: the order of the colours of both charts comes from it
     $effect(() => {
-        if (mode !== 'area' || stepsState !== 'idle') return;
+        if (stepsState !== 'idle') return;
         stepsState = 'loading';
         steps().then(
             (read) => {
                 points = mapAllocationPoints(read);
+                colorOrder = mapColorOrder(read);
                 stepsState = 'ready';
             },
-            () => (stepsState = 'failed'),
+            () => {
+                colorOrder = mapColorOrder([{value: previous}, {value}]);
+                stepsState = 'failed';
+            },
         );
     });
 </script>
@@ -76,13 +84,15 @@
         </h3>
         <ViewModeToggle bind:mode {options} storageKey={MAP_CHART_MODE_KEY} showLabels compact groupLabel={$t('assets.profile.history.map.modeLabel')} testId="{testId}-mode" />
     </div>
-    {#if mode === 'bars'}
-        <ProfileMapBars {voice} {previous} {value} testId="{testId}-bars" />
+    {#if stepsState === 'idle' || stepsState === 'loading'}
+        <p class="text-sm text-lf-muted" role="status" aria-busy="true" data-testid="{testId}-loading">{$t('common.loading')}</p>
+    {:else if mode === 'bars'}
+        <ProfileMapBars {voice} {previous} {value} {colorOrder} testId="{testId}-bars" />
     {:else if stepsState === 'failed'}
         <p class="text-sm text-lf-warning-on-soft" role="status" data-testid="{testId}-failed">{$t('assets.profile.history.loadFailed')}</p>
     {:else}
-        <div data-testid="{testId}-area" aria-busy={stepsState !== 'ready'}>
-            <AllocationHistoryChart data={points} loading={stepsState !== 'ready'} dimension={voice.map_keys === 'country' ? 'geo' : 'sector'} height="240px" {highlight} />
+        <div data-testid="{testId}-area">
+            <AllocationHistoryChart data={points} dimension={voice.map_keys === 'country' ? 'geo' : 'sector'} height="240px" {highlight} {colorOrder} />
         </div>
     {/if}
 </section>
