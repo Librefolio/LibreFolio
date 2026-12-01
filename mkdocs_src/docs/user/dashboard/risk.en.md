@@ -114,7 +114,7 @@ Risk is worth taking only if it pays. This block sets the return of your portfol
 
 - **Choose a benchmark** in **Compared with** — a tracker of a broad world index is the most meaningful. It applies to every Risk page, and adds the **Beta** and **Correlation** columns.
 - **Above the dashed line**, a dot was better paid for its risk than the benchmark — or, with no benchmark, than your portfolio.
-- **Click** a column title to sort the table, or a row to find its dot in the chart.
+- **Click** a column title to sort the table, or a row to find its dot in the chart. Hover a title (on a phone, press and hold it) for what it measures.
 - **The Portfolio row** (*Portfolio, today's holdings*) replays today's holdings, at today's weights, over the period — the title says *on the current composition* — so it is not the history of your trades. Returns come from prices only, without dividends or coupons for now.
 
 ---

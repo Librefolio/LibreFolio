@@ -101,6 +101,7 @@ How much income does each unit pay you, compared with what it cost? **YOC** comp
 - **One value per asset and broker**, over the year that ends on the end date: moving the start date does not change it.
 - **Gross, not after tax**: separate tax and fee transactions are not subtracted.
 - **Hover a value** for the income per unit, the period and the exchange rates used — each payment at its own date's rate.
+- **Hover the YOC title** (on a phone, press and hold it) for what it measures; **Guide ↗** at the end of the bubble opens the theory page. A click on the title sorts the column.
 - **`0.00%`** means income recorded at zero, or corrections that exactly cancel it; a plain **`-`** means no income in the last year.
 
 🔗 **Theory**: [Yield on Cost](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/yield-on-cost.md) — the exact rules, and how YOC differs from dividend yield or CAGR
