@@ -16,7 +16,8 @@
       "clone": "Clonar",
       "promotePair": "Promover par",
       "view": "Ver",
-      "split": "Separar par"
+      "split": "Separar par",
+      "typeGuide": "Guía: {type}"
     },
     "split": {
       "confirmTitle": "¿Desvincular este par?",
@@ -456,7 +457,6 @@
       "createHint": "Introduce para cada evento un valor mayor que 0, con 6 decimales como máximo.",
       "createConfirm": "{n, plural, one {Crear # evento} other {Crear # eventos}}",
       "introShort": "Transacciones sin su evento del activo. Solo se propone un evento del mismo activo, del mismo día y del tipo correcto; los demás los eliges tú.",
-      "selectionHint": "Selecciona filas para actuar solo sobre ellas, o usa «todas» en cada grupo.",
       "group": {
         "unique": {
           "title": "Con un evento · {n}",

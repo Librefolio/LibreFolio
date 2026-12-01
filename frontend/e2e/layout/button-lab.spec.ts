@@ -6,18 +6,18 @@
  * Mobile project (Chromium with touch): a finger is Chromium's DevTools `Input.dispatchTouchEvent` — the browser's own
  * touch input, so the pointer events carry `pointerType` touch and the browser decides whether a click follows.
  *   - a long press on an icon shows its name and does not act; a tap acts;
- *   - a long press on a button inside a table row shows the button's name and does not select the row (85 D6), while a
- *     long press on a cell of the same row selects it (the positive control);
+ *   - a long press on a button inside a table row shows the button's name and opens no row menu (85 D6), while a long
+ *     press on a cell of the same row opens the row menu (BTN-0d, the positive control); neither selects the row, and the
+ *     release of the finger opens, chooses and closes nothing;
  *   - a tap on a button off with a reason shows the reason and runs nothing;
  *   - a button's name is a compact box (< 288 px, the phone width of an info tooltip); the widths of a name, a name
  *     with its reason and a help are annotated (`tooltip-widths`);
  *   - a finger's row menu opens to the left of the finger and above it near the row's right end, centred (or held at
- *     the viewport's edge) near its left end, and ends with «Copy cell» then «Copy row» after every row action.
- *     The `contextmenu` of the long press: Chromium is given the hold to fire its own (Android's path); when it does
- *     not, the one a phone fires is dispatched at the same point while the finger is still down, and the test says
- *     which in the annotation `contextmenu-source` (and on stdout). The placement and the items are the same either way.
+ *     the viewport's edge) near its left end; it ends with «Select», «Copy cell» and «Copy row» after every row action.
+ *     It opens from the table's own 500 ms timer (BTN-0d): whether Chromium also sent its `contextmenu` (Android's path)
+ *     during the press is in the annotation `contextmenu-source` (and on stdout); there is one menu either way.
  * Desktop project: a click acts and no name follows it for 700 ms; a mouse rest shows an icon's name; a right click
- * opens a pointer's menu at the click with no copy item; the auto buttons' words show in a 900 px box and hide in a
+ * opens a pointer's menu at the click with the same items, and the browser's own when text of the row is selected; the auto buttons' words show in a 900 px box and hide in a
  * 240 px one (`data-labels`, the toolbar's own `showActionLabels`).
  *
  * The clipboard's content is never read (that needs a permission): «Copy row» is proved by its `table.row.copied` event.
@@ -78,37 +78,22 @@ async function pressAt(page: Page, {x, y}: {x: number; y: number}, held: () => P
 type ProbeWindow = Window & {__lfContextMenus?: number};
 
 /**
- * A finger's long press at `point` that opens the row menu. Chromium is first given the chance to fire its own
- * `contextmenu` for the long press (the Android path); when it does not within the hold, the `contextmenu` a phone
- * would fire is dispatched at the same point while the finger is still down (the table reads a `contextmenu` during a
- * touch as a finger's). Which path served is returned, and annotated by the caller: the placement under test is the
- * same either way.
+ * A finger's long press at `point` that opens the row menu, and still shows it once the finger has lifted. Returns
+ * whether Chromium sent a `contextmenu` of its own during it (Android does) or the table's timer was alone.
  */
-async function fingerRowMenu(page: Page, point: {x: number; y: number}): Promise<'native' | 'synthetic'> {
+async function fingerRowMenu(page: Page, point: {x: number; y: number}): Promise<'native' | 'timer'> {
     await page.evaluate(() => {
         const w = window as ProbeWindow;
         w.__lfContextMenus = 0;
         window.addEventListener('contextmenu', () => (w.__lfContextMenus = (w.__lfContextMenus ?? 0) + 1), {capture: true});
     });
-    let source: 'native' | 'synthetic' = 'native';
     await pressAt(page, point, async () => {
-        const native = await expect
-            .poll(() => page.evaluate(() => (window as ProbeWindow).__lfContextMenus ?? 0), {timeout: 1_500})
-            .toBeGreaterThan(0)
-            .then(
-                () => true,
-                () => false,
-            );
-        if (!native) {
-            source = 'synthetic';
-            await page.evaluate(({x, y}) => {
-                const target = document.elementFromPoint(x, y);
-                if (!target) throw new Error(`nothing at ${x},${y}`);
-                target.dispatchEvent(new MouseEvent('contextmenu', {bubbles: true, cancelable: true, clientX: x, clientY: y}));
-            }, point);
-        }
-        await expect(page.getByTestId('context-menu')).toBeVisible();
+        await expect(page.getByTestId('context-menu')).toBeVisible({timeout: 5_000});
     });
+    const source = (await page.evaluate(() => (window as ProbeWindow).__lfContextMenus ?? 0)) > 0 ? 'native' : 'timer';
+    // The release (its click, a late contextmenu) neither closes the menu nor opens another.
+    await expect(page.getByTestId('context-menu')).toHaveCount(1);
+    await expect(page.getByTestId('context-menu')).toBeVisible();
     // Every caller's path is on stdout: a run says for each test which of the two served.
     console.log(`row menu by finger at ${point.x},${point.y}: contextmenu ${source}`);
     return source;
@@ -209,7 +194,7 @@ test.describe('Button Lab — a finger (mobile)', () => {
         await expect(logEntries(page, 'action: edit'), 'a tap acts').toHaveCount(1);
     });
 
-    test('a long press on a button of a table row does not select the row; a long press on its cell does', async ({page}) => {
+    test('a long press on a button of a table row opens no row menu; a long press on its cell does, and selects nothing', async ({page}) => {
         await openLab(page);
         const selection = page.getByTestId('lab-selection');
         await expect(selection).toHaveText('selected: none');
@@ -221,17 +206,27 @@ test.describe('Button Lab — a finger (mobile)', () => {
                 await expect(tooltip(page)).toBeVisible({timeout: 5_000});
                 await expect(tooltip(page)).toHaveText('Open First row');
             });
+            // With the finger still down: the name is there (500 ms have passed), the menu is not.
+            await expect(page.getByTestId('context-menu'), 'the button’s long press is the button’s (85 D6)').toHaveCount(0);
         });
+        await expect(page.getByTestId('context-menu')).toHaveCount(0);
         await syncBarrier(page);
         await expect(selection, 'the button’s long press is the button’s (85 D6)').toHaveText('selected: none');
         await expect(logEntries(page, 'action: open r1')).toHaveCount(0);
 
-        // Positive control: the same gesture on a cell of the row selects it.
-        const cell = page.locator('tr[data-row-id="r1"] td').filter({hasText: 'First row'});
+        // Positive control: the same gesture on a cell of the row opens its menu.
+        const cell = nameCell(page, 'r1');
         await expect(cell).toHaveCount(1);
         await longPress(page, cell, async () => {
-            await expect(selection).toHaveText('selected: r1', {timeout: 5_000});
+            await expect(page.getByTestId('context-menu')).toBeVisible({timeout: 5_000});
         });
+        await expect(page.getByTestId('context-menu')).toHaveAttribute('data-origin', 'finger');
+
+        // «Select» of the menu is what selects the row, and closes the menu; until then nothing did.
+        await expect(selection).toHaveText('selected: none');
+        await page.getByTestId('context-menu-select').tap();
+        await expect(selection).toHaveText('selected: r1');
+        await expect(page.getByTestId('context-menu')).toBeHidden();
     });
 
     test('a tap on a button off with a reason shows the reason and runs nothing', async ({page}) => {
@@ -289,9 +284,11 @@ test.describe('Button Lab — a finger: the name’s size and the row menu (mobi
         const cell = nameCell(page, 'r2');
         await scrollToFraction(cell, 0.7);
         const box = await boxOf(cell);
-        // The right end of the name cell: the cells further right hold controls (the Open button, the ⋮), whose long
-        // press is theirs (D6). The room-on-the-left barrier below says whether this is far enough right.
-        const point = {x: Math.round(box.x + box.width - 6), y: Math.round(box.y + box.height / 2)};
+        // Towards the right end of the name cell, but 40 px from it: the cell further right holds the Open button, whose long
+        // press is its own (D6), and Chromium moves a finger's touch onto a control that close (touch adjustment): 6 px
+        // from the edge the press was the button's, measured on 26/11. The room-on-the-left barrier below says whether
+        // this is far enough right.
+        const point = {x: Math.round(box.x + box.width - 40), y: Math.round(box.y + box.height / 2)};
         expect(await cell.evaluate((el, p) => el.contains(document.elementFromPoint(p.x, p.y)), point), `the press at ${point.x},${point.y} lands on the name cell`).toBe(true);
 
         const source = await fingerRowMenu(page, point);
@@ -331,7 +328,7 @@ test.describe('Button Lab — a finger: the name’s size and the row menu (mobi
         else expect(Math.abs(m.x - PAD), 'held at the viewport’s edge').toBeLessThanOrEqual(1);
     });
 
-    test('a finger’s row menu ends with copy-cell and copy-row, after every row action; copy-row copies', async ({page}) => {
+    test('a finger’s row menu ends with select, copy-cell and copy-row, after every row action; copy-row copies', async ({page}) => {
         await openLab(page);
         const cell = nameCell(page, 'r1');
         await scrollToFraction(cell, 0.7);
@@ -339,13 +336,7 @@ test.describe('Button Lab — a finger: the name’s size and the row menu (mobi
         await fingerRowMenu(page, {x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height / 2)});
 
         const order = await menuOrder(page);
-        const copyCell = order.indexOf('context-menu-copy-cell');
-        const copyRow = order.indexOf('context-menu-copy-row');
-        expect(copyRow, `copy-row is the last item (${order.join(', ')})`).toBe(order.length - 1);
-        expect(copyCell, 'copy-cell comes just before copy-row').toBe(copyRow - 1);
-        const actions = order.filter((id) => id.startsWith('context-menu-action-'));
-        expect(actions, 'the lab’s row action is in the menu').toContain('context-menu-action-menu-edit');
-        for (const id of actions) expect(order.indexOf(id), `${id} comes before the copy items`).toBeLessThan(copyCell);
+        expect(order).toEqual(['context-menu-action-menu-edit', '—', 'context-menu-select', 'context-menu-copy-cell', 'context-menu-copy-row']);
 
         const since = await eventSeq(page);
         await page.getByTestId('context-menu-copy-row').tap();
@@ -409,8 +400,45 @@ test.describe('Button Lab — a mouse (desktop)', () => {
         expect(point.y + m.height, 'room below').toBeLessThanOrEqual(viewport.height);
         expect(Math.abs(m.x - point.x), 'left at the click').toBeLessThanOrEqual(1);
         expect(Math.abs(m.y - point.y), 'top at the click').toBeLessThanOrEqual(1);
-        // A mouse's menu has no copy items.
-        await expect(page.getByTestId('context-menu-copy-row')).toHaveCount(0);
+        // The same menu as a finger's (BTN-0d).
+        expect(await menuOrder(page)).toEqual(['context-menu-action-menu-edit', '—', 'context-menu-select', 'context-menu-copy-cell', 'context-menu-copy-row']);
+    });
+
+    test('a mouse right click on selected text of a row is the browser’s; elsewhere it is the row’s', async ({page}) => {
+        await openLab(page);
+        const cell = nameCell(page, 'r1');
+        await scrollToFraction(cell, 0.3);
+        const menu = page.getByTestId('context-menu');
+        const native = async (target: Locator) => {
+            // Recorded before the click, read after it: whether the last contextmenu was left to the browser.
+            await page.evaluate(() => {
+                const w = window as Window & {__lfNative?: boolean | null};
+                w.__lfNative = null;
+                window.addEventListener('contextmenu', (event) => (w.__lfNative = !event.defaultPrevented), {once: true});
+            });
+            await target.click({button: 'right'});
+            await expect.poll(() => page.evaluate(() => (window as Window & {__lfNative?: boolean | null}).__lfNative)).not.toBeNull();
+            return page.evaluate(() => (window as Window & {__lfNative?: boolean | null}).__lfNative);
+        };
+
+        // The text of the cell selected, as a mouse drag leaves it (a double click may land on the cell's blank part).
+        await cell.evaluate((element) => {
+            const range = document.createRange();
+            range.selectNodeContents(element);
+            const selection = window.getSelection()!;
+            selection.removeAllRanges();
+            selection.addRange(range);
+        });
+        const selected = await page.evaluate(() => window.getSelection()?.toString().trim() ?? '');
+        expect(selected, 'barrier: a word of the cell is selected').not.toBe('');
+        expect(await cell.textContent()).toContain(selected);
+        // On the word itself: a right click elsewhere would first drop the selection, in some browsers.
+        expect(await native(cell), 'selected text of the row: the browser’s menu').toBe(true);
+        await expect(menu).toHaveCount(0);
+
+        // The same press on another row, which no selected text touches, opens its menu.
+        expect(await native(nameCell(page, 'r2')), 'the row’s menu').toBe(false);
+        await expect(menu).toBeVisible();
     });
 
     test('the words of the auto buttons follow the toolbar mechanism: shown at 900 px, hidden at 240 px', async ({page}) => {

@@ -67,10 +67,9 @@ function mount(files: PendingFileEntry[]) {
 }
 
 describe('step 1: the files on the selection panel (77 SEL-D)', () => {
-    it('nothing ticked: the bar at the top of the table holds the hint', () => {
+    it('nothing ticked: the bar’s slot at the top of the table is empty', () => {
         mount([entry('a'), entry('b')]);
-        expect(screen.getByTestId('dt-selection-top')).toBeInTheDocument();
-        expect(screen.getByTestId('selection-toolbar-hint')).toBeInTheDocument();
+        expect(screen.getByTestId('dt-selection-top').textContent?.trim()).toBe('');
         expect(screen.queryByTestId('selection-toolbar')).toBeNull();
     });
 

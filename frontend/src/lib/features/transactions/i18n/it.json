@@ -16,7 +16,8 @@
       "clone": "Clona",
       "promotePair": "Promuovi coppia",
       "view": "Visualizza",
-      "split": "Scollega coppia"
+      "split": "Scollega coppia",
+      "typeGuide": "Guida: {type}"
     },
     "split": {
       "confirmTitle": "Scollegare questa coppia?",
@@ -456,7 +457,6 @@
       "createHint": "Inserisci per ogni evento un valore maggiore di 0, con al massimo 6 decimali.",
       "createConfirm": "{n, plural, one {Crea # evento} other {Crea # eventi}}",
       "introShort": "Transazioni senza il loro evento dell'asset. Si propone solo un evento dello stesso asset, dello stesso giorno e del tipo giusto; gli altri li scegli tu.",
-      "selectionHint": "Seleziona le righe per agire solo su quelle, oppure usa «tutte» di ogni gruppo.",
       "group": {
         "unique": {
           "title": "Con un evento · {n}",

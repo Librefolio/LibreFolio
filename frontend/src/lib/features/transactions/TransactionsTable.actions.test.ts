@@ -19,7 +19,13 @@
  *     is the same as above;
  *   - one handler missing at a time: exactly that action is gone, the others stay;
  *   - a row on a broker the user only views: just View, handlers or not (the access rule is untouched);
- *   - the handlers receive the row they were opened from.
+ *   - the handlers receive the row they were opened from;
+ *   - the guide of the row's type (85 BTN-0d, Q-f) is in the menu of every list, as `context-menu-type-guide` — outside the
+ *     `context-menu-action-` prefix, so the counts of the row's own actions leave it out — and opens the guide of that
+ *     type in a new window; a finger's long press on the type icon opens the row menu and no window;
+ *   - a read-only list (`hideActions`: the Dashboard, the broker page of who cannot edit) offers View, where the page gave
+ *     its handler, and the guide; a picker (`hideActions` with a double click of its own) the guide, the selection and the
+ *     copies, never View. Neither draws the ⋮ column.
  *
  * Selection. The rows by `tbody tr[data-row-id="tx-<id>"]`, the row's kebab by `row-actions-tx-<id>`, the menu a
  * right-click on the row opens by `context-menu`, and each action by `context-menu-action-<id>`: the handles the table and the menu publish.
@@ -47,10 +53,11 @@ vi.mock('$lib/api', () => ({
     ),
 }));
 
-import {fireEvent, render, screen, setupI18n} from '$test/component';
+import {fireEvent, render, screen, setupI18n, waitFor, within} from '$test/component';
 import {ensureCurrenciesLoaded} from '$lib/stores/reference/currencyStore';
 import {mergeBrokers, resetBrokerStore} from '$lib/stores/reference/brokerStore';
 import TransactionsTable from './TransactionsTable.svelte';
+import {getTxTypeDocUrl} from './transactionTypeStore';
 import type {TXReadItem} from './types';
 
 /** Editable broker (OWNER) and a broker the user can only read (VIEWER). */
@@ -104,6 +111,13 @@ async function actionsOf(txId: number): Promise<string[]> {
     await fireEvent.contextMenu(tr);
     const menu = await screen.findByTestId('context-menu');
     return Array.from(menu.querySelectorAll<HTMLElement>('[data-testid^="context-menu-action-"]')).map((el) => (el.getAttribute('data-testid') ?? '').replace('context-menu-action-', ''));
+}
+
+const GUIDE = 'context-menu-type-guide';
+
+/** The open menu's entries in DOM order: each item's test id, a separator as `—`. */
+function menuOrder(): string[] {
+    return [...screen.getByTestId('context-menu').querySelectorAll('[role="menuitem"], hr')].map((el) => (el.tagName === 'HR' ? '—' : (el.getAttribute('data-testid') ?? '?')));
 }
 
 beforeAll(async () => {
@@ -184,12 +198,11 @@ describe('TransactionsTable — an action without its handler is not drawn', () 
         expect(actions).not.toContain(ACTION_OF[missing]);
     });
 
-    it('with no handler at all the row offers nothing: no menu button on the row', async () => {
+    it('with no handler at all the row has no action: its menu holds the guide of the type, the selection and the copies', async () => {
         mount([DEPOSIT], {});
 
-        // The row is rendered (its selection checkbox is there); with no action to offer the table draws no kebab.
-        await screen.findByTestId(`dt-row-checkbox-tx-${DEPOSIT.id}`);
-        expect(screen.queryByTestId(`row-actions-tx-${DEPOSIT.id}`)).toBeNull();
+        expect(await actionsOf(DEPOSIT.id)).toEqual([]);
+        expect(menuOrder()).toEqual([GUIDE, '—', 'context-menu-select', 'context-menu-copy-row']);
     });
 });
 
@@ -218,5 +231,151 @@ describe('TransactionsTable — the handlers receive the row they were opened fr
         expect(all[handler]).toHaveBeenCalledTimes(1);
         expect(all[handler].mock.calls[0][0]).toMatchObject({id: DEPOSIT.id});
         for (const other of Object.keys(all) as HandlerName[]) if (other !== handler) expect(all[other]).not.toHaveBeenCalled();
+    });
+});
+
+describe('TransactionsTable — the guide of the type is in the menu of every list (85 BTN-0d)', () => {
+    let openWindow: Mock<typeof window.open>;
+
+    beforeEach(() => {
+        openWindow = vi.spyOn(window, 'open').mockReturnValue(null) as unknown as Mock<typeof window.open>;
+    });
+
+    afterEach(() => {
+        openWindow.mockRestore();
+    });
+
+    it.each([
+        {row: DEPOSIT, all: [DEPOSIT]},
+        {row: FX_GIVER, all: [FX_GIVER, FX_RECEIVER]},
+        {row: READ_ONLY_DEPOSIT, all: [READ_ONLY_DEPOSIT]},
+    ])('row $row.id: once, before the table’s own items, and it opens the guide of that type', async ({row, all}) => {
+        mount(all, spies());
+        await actionsOf(row.id);
+        const order = menuOrder();
+        expect(order.filter((id) => id === GUIDE)).toHaveLength(1);
+        expect(order.indexOf(GUIDE)).toBeLessThan(order.indexOf('—'));
+
+        await fireEvent.click(screen.getByTestId(GUIDE));
+        expect(openWindow).toHaveBeenCalledTimes(1);
+        expect(openWindow.mock.calls[0][0]).toBe(getTxTypeDocUrl(row.type, 'en'));
+        expect(openWindow.mock.calls[0][1]).toBe('_blank');
+        await waitFor(() => expect(screen.queryByTestId('context-menu')).toBeNull());
+    });
+
+    it('«Delete» stays last of the row’s actions, after the guide', async () => {
+        mount([DEPOSIT], spies());
+        await actionsOf(DEPOSIT.id);
+        const order = menuOrder();
+        expect(order.slice(0, order.indexOf('—')).at(-1)).toBe('context-menu-action-delete');
+        expect(order).toContain(GUIDE);
+    });
+
+    it('a finger’s long press on the type icon opens the row menu, and no window', async () => {
+        mount([DEPOSIT], spies());
+        await rowReady(DEPOSIT.id);
+        const icon = screen.getByTestId(`tx-type-icon-${DEPOSIT.id}`);
+        await fireEvent.touchStart(icon, {touches: [{clientX: 20, clientY: 200}]});
+        const menu = await screen.findByTestId('context-menu', {}, {timeout: 2_000});
+        expect(menu).toHaveAttribute('data-origin', 'finger');
+        expect(within(menu).getByTestId(GUIDE)).toBeInTheDocument();
+        expect(openWindow).not.toHaveBeenCalled();
+        await fireEvent.touchEnd(icon);
+    });
+
+    it('a double click on the type icon still opens the guide, and never the row', async () => {
+        const all = spies();
+        mount([DEPOSIT], all);
+        await rowReady(DEPOSIT.id);
+        await fireEvent.dblClick(screen.getByTestId(`tx-type-icon-${DEPOSIT.id}`));
+        expect(openWindow).toHaveBeenCalledTimes(1);
+        expect(openWindow.mock.calls[0][0]).toBe(getTxTypeDocUrl(DEPOSIT.type, 'en'));
+        expect(all.onViewRow).not.toHaveBeenCalled();
+    });
+});
+
+describe('TransactionsTable — a read-only list and a picker (hideActions, 85 BTN-0d)', () => {
+    /** Mount a list with no ⋮ column, plus what `extra` adds. */
+    function mountReadOnly(extra: Record<string, unknown>) {
+        render(TransactionsTable, {
+            mainRows: [structuredClone(DEPOSIT)],
+            partnerRows: [],
+            brokers: [{...OWNED}, {...READ_ONLY}],
+            eventTooltipMap: new Map(),
+            hideActions: true,
+            ...extra,
+        } as never);
+    }
+
+    async function txRow(): Promise<HTMLElement> {
+        return waitFor(() => {
+            const el = document.querySelector<HTMLElement>(`tbody tr[data-row-id="tx-${DEPOSIT.id}"]`);
+            if (!el) throw new Error('the deposit is not rendered');
+            return el;
+        });
+    }
+
+    /** Right-click on a data cell of the row. */
+    async function openMenu() {
+        await fireEvent.contextMenu((await txRow()).querySelector('td.td-data[data-column-id="cash"], td.td-data')!);
+        return screen.findByTestId('context-menu');
+    }
+
+    function expectNoKebab() {
+        expect(screen.queryByTestId('dt-actions-header')).toBeNull();
+        expect(screen.queryByTestId(`row-actions-tx-${DEPOSIT.id}`)).toBeNull();
+    }
+
+    it('the Dashboard’s list: View, then the guide, whatever edit handlers it is given; no ⋮', async () => {
+        const all = spies();
+        mountReadOnly({...all, selectable: false});
+        await openMenu();
+        const order = menuOrder();
+        expect(order.slice(0, order.indexOf('—'))).toEqual(['context-menu-action-view', GUIDE]);
+        expect(order).not.toContain('context-menu-select');
+        expect(order.at(-1)).toBe('context-menu-copy-row');
+        expectNoKebab();
+
+        await fireEvent.click(screen.getByTestId('context-menu-action-view'));
+        expect(all.onViewRow).toHaveBeenCalledTimes(1);
+        expect(all.onViewRow.mock.calls[0][0]).toMatchObject({id: DEPOSIT.id});
+    });
+
+    it('by finger too: a long press opens the menu with View, and does not open the view by itself', async () => {
+        const all = spies();
+        mountReadOnly({...all, selectable: false});
+        const cell = (await txRow()).querySelector('td.td-data')!;
+        await fireEvent.touchStart(cell, {touches: [{clientX: 20, clientY: 200}]});
+        const menu = await screen.findByTestId('context-menu', {}, {timeout: 2_000});
+        expect(menu).toHaveAttribute('data-origin', 'finger');
+        expect(within(menu).getByTestId('context-menu-action-view')).toBeInTheDocument();
+        expect(all.onViewRow).not.toHaveBeenCalled();
+        await fireEvent.touchEnd(cell);
+    });
+
+    it('a list whose page gives no view: the guide, and no View', async () => {
+        mountReadOnly({selectable: false});
+        await openMenu();
+        const order = menuOrder();
+        expect(order.slice(0, order.indexOf('—'))).toEqual([GUIDE]);
+        expectNoKebab();
+    });
+
+    it.each([
+        {name: 'with no view handler', extra: {}},
+        {name: 'with one (its double click does something else)', extra: {onViewRow: vi.fn()}},
+    ])('a picker $name: the guide, the selection and the copies, no View', async ({extra}) => {
+        const onRowDoubleClickOverride = vi.fn();
+        mountReadOnly({onRowDoubleClickOverride, ...extra});
+        const menu = await openMenu();
+        const order = menuOrder();
+        expect(order.slice(0, 3)).toEqual([GUIDE, '—', 'context-menu-select']);
+        expect(order.at(-1)).toBe('context-menu-copy-row');
+        expect(order).not.toContain('context-menu-action-view');
+        expectNoKebab();
+
+        await fireEvent.click(within(menu).getByTestId('context-menu-select'));
+        expect(await txRow()).toHaveAttribute('data-selected', 'true');
+        expect(onRowDoubleClickOverride).not.toHaveBeenCalled();
     });
 });

@@ -24,14 +24,31 @@ Transaction rows had many actions (edit, clone, delete, view, promote, split) bu
 ### Implementation
 - New `ContextMenu.svelte`: floating panel at `{x,y}`, `z-index: 50`, `role="menu"`, viewport clamping, separator support, `data-testid="context-menu"`
 - Desktop: native `contextmenu` event (right-click)
-- Mobile: native `contextmenu` fires on long-press (~400ms, browser-native — no custom touchstart/touchend timers)
+- Mobile: native `contextmenu` fires on long-press (~400ms, browser-native — no custom touchstart/touchend timers). **Superseded by 85 BTN-0d**, below
 - Actions filtered by same `visible?.(row)` and `disabled?.(row)` predicates as action column
 - Click outside (window `pointerdown`) or Escape → closes
 
 ## Consequences
 - Every DataTable in the app immediately gains right-click actions with zero code changes
 - Consistent UX across all pages
-- Mobile long-press works out of the box via browser native behavior
+- Mobile long-press works out of the box via browser native behavior (until BTN-0d)
+
+## Update — 85 BTN-0d (2026-11-25): one finger gesture for every table
+
+The developer asked for one logic («nelle tabelle il longpress deve aprire l'action menù»). Before, a 500 ms timer and the
+browser's `contextmenu` ran side by side: the timer ticked the row (`enableTouchSelection`) or ran the double click, and
+the menu opened as well.
+
+- The menu opens from **our timer** (500 ms, 10 px), in every table. Android's `contextmenu` before it opens the same menu
+  and stops the timer; after it, it opens nothing. Reason: iOS sends no `contextmenu` (not verified on a device: the
+  developer has none).
+- Same menu by finger, right click and ⋮: actions, then Select, Copy cell, Copy row. `enableTouchSelection` is gone;
+  `onRowDoubleClick` is the mouse's.
+- The row listens in the **capture** phase: a cell's `Tooltip` stops its `touchstart`, and the row under it saw no finger.
+- A mouse with text selected over the row gets the browser's menu. The selection is read at `mousedown`: some systems
+  select the word under a right click before `contextmenu`.
+- **Copy rows** draws the rows of other pages off screen with the same cells, so privacy masks hold with no second
+  formatter.
 
 ## Source files
 
@@ -39,4 +56,6 @@ Transaction rows had many actions (edit, clone, delete, view, promote, split) bu
 |------|------|
 | ContextMenu component | `frontend/src/lib/components/ui/ContextMenu.svelte` |
 | DataTable integration | `frontend/src/lib/components/table/DataTable.svelte` |
+| The finger's gesture | `frontend/src/lib/components/table/rowTouch.ts` |
+| Rows drawn off screen for the copy | `frontend/src/lib/components/table/DataTableOffscreenRows.svelte` |
 

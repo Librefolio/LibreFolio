@@ -1,16 +1,15 @@
 <!--
   SelectionPanel.svelte — the selection panel around one or more tables (plan 77: SEL-A in `DataTable`, SEL-C outside it).
 
-  - **The bar at the top** (`dt-selection-top`, `data-in-view`): the hint while nothing is selected, the actions with a
+  - **The bar at the top** (`dt-selection-top`, `data-in-view`): empty while nothing is selected, the actions with a
     selection. Its slot is always drawn and keeps its height; it is what the watcher observes.
   - **The content**: the table (`DataTable`), or several tables sharing one selection (the «Relink events» window).
   - **The dock** (`dt-dock`, `data-actions`): the actions come down into it only while the top is out of view, above the
     pager when one is given (`pager`, called with `docked`). Without either, nothing is drawn.
   - The actions are in one place at a time, so `toolbar-action-<id>` stays unique.
   - **In a section** (SEL-D, Q-SEL-8): the caller's head (`head`, its title and its own buttons) takes the place of the
-    bar at the top, and places the bar inside itself. The whole head is what the watcher observes. While nothing is
-    selected the head stays as it was: no hint, unless `hint` is given. Its slot keeps the bar's height, so the head
-    does not grow at the first tick.
+    bar at the top, and places the bar inside itself. The whole head is what the watcher observes. Its slot keeps the
+    bar's height, so the head does not grow at the first tick.
 
   The actions arrive resolved (`selectionToolbarActions`): the caller owns the rows, the rule and what a click does.
   Uses Svelte 5 runes.
@@ -26,8 +25,6 @@
         actions: SelectionToolbarAction[];
         /** How many rows are selected (the count chip). */
         selectedCount: number;
-        /** The bar's text while nothing is selected (default: the shared hint). */
-        hint?: string;
         /** The count chip's ×: clear the selection. */
         onClearSelection: () => void;
         /** The table(s) the selection belongs to. */
@@ -38,7 +35,7 @@
         head?: Snippet<[Snippet]>;
     }
 
-    let {actions, selectedCount, hint, onClearSelection, children, pager, head}: Props = $props();
+    let {actions, selectedCount, onClearSelection, children, pager, head}: Props = $props();
 
     let topEl = $state<HTMLDivElement | null>(null);
     let topInView = $state(true);
@@ -53,16 +50,16 @@
 <!-- The bar at the top. Its slot stays (and keeps its height) while the actions are down in the dock. -->
 {#snippet headBar()}
     <div class="dt-head-bar">
-        {#if selectedCount > 0 ? topInView : hint !== undefined}
-            <DataTableToolbar variant="top" inHead {selectedCount} bulkActions={actions} {onClearSelection} {hint} />
+        {#if selectedCount > 0 && topInView}
+            <DataTableToolbar variant="top" inHead {selectedCount} bulkActions={actions} {onClearSelection} />
         {/if}
     </div>
 {/snippet}
 <div class="dt-selection-top" class:in-head={!!head} bind:this={topEl} data-testid="dt-selection-top" data-in-view={topInView ? 'true' : 'false'}>
     {#if head}
         {@render head(headBar)}
-    {:else if selectedCount === 0 || topInView}
-        <DataTableToolbar variant="top" {selectedCount} bulkActions={actions} {onClearSelection} {hint} />
+    {:else if selectedCount > 0 && topInView}
+        <DataTableToolbar variant="top" {selectedCount} bulkActions={actions} {onClearSelection} />
     {/if}
 </div>
 
