@@ -417,7 +417,6 @@
                 displayName: () => label('dashboard.yieldOnCostDisplayName', 'Yield on Cost (YOC)'),
                 headerTooltip: () => label('dashboard.yieldOnCostTooltip', 'Compares gross dividends and interest recorded over the last year with the average purchase price (WAC).'),
                 headerTooltipUrl: '/mkdocs/financial-theory/technical-analysis/performance-metrics/portfolio-engine/yield-on-cost/',
-                headerTooltipLinkMode: 'gesture',
                 type: 'number',
                 align: 'right',
                 width: 120,

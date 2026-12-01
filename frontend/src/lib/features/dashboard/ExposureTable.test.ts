@@ -289,11 +289,24 @@ describe('ExposureTable — Yield on Cost', () => {
         expect(annualizedIndex).toBeGreaterThanOrEqual(0);
         expect(yieldOnCostIndex).toBe(annualizedIndex + 1);
 
+        // 85 BTN-9: the help and its guide sit on the title itself; no ⓘ, no link in the head.
         const header = screen.getByTestId('dt-header-yield-on-cost');
-        const guideTrigger = within(header).getByTestId('dt-header-tooltip-yield-on-cost');
-        expect(guideTrigger).toHaveAttribute('type', 'button');
-        expect(guideTrigger).not.toHaveAttribute('href');
-        expect(guideTrigger).not.toHaveAttribute('title');
+        expect(header.querySelectorAll('[data-testid^="dt-header-tooltip-"]')).toHaveLength(0);
+        expect(header.querySelectorAll('a')).toHaveLength(0);
+        const title = within(header).getByTestId('dt-sort-yield-on-cost');
+        expect(title).toHaveAttribute('type', 'button');
+        expect(title).not.toHaveAttribute('title');
+        expect(title.getAttribute('aria-describedby'), 'the help is the title’s description').toBeTruthy();
+        expect(title).toHaveAttribute('aria-keyshortcuts', 'Shift+Enter');
+        const open = vi.spyOn(window, 'open').mockImplementation(() => null);
+        try {
+            const shifted = new KeyboardEvent('keydown', {key: 'Enter', shiftKey: true, bubbles: true, cancelable: true});
+            title.dispatchEvent(shifted);
+            expect(shifted.defaultPrevented).toBe(true);
+            expect(open).toHaveBeenCalledExactlyOnceWith('/mkdocs/financial-theory/technical-analysis/performance-metrics/portfolio-engine/yield-on-cost/', '_blank', 'noopener,noreferrer');
+        } finally {
+            open.mockRestore();
+        }
         expect(within(rowEl(11, 1)).getByTestId('yield-on-cost-value')).toHaveTextContent('2.50%');
     });
 

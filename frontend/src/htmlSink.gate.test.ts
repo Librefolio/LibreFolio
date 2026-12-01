@@ -218,10 +218,11 @@ describe('{@html} renders sanitised or reviewed HTML only (K step 13, item 0 gat
         // 42 sinks in 19 components when this gate was written, 10 of them in DataTable: a walk that
         // reaches the wrong directory, or a traversal that stops at the first element, finds far fewer.
         // The Y2 cut (release 1.3) moved DataTable's sinks into DataTableCellContent and
-        // DataTableColumnHeader, 10 → 6 because the footer now renders through DataTableCellContent.
+        // DataTableColumnHeader, 10 → 6 because the footer now renders through DataTableCellContent. 85 BTN-9 drew the
+        // title once, in a snippet both heads render (with a help and without): DataTableColumnHeader's 2 became 1.
         expect(sinks.length).toBeGreaterThan(35);
         expect(sinks.filter((sink) => sink.file === 'src/lib/components/table/DataTableCellContent.svelte').length).toBeGreaterThanOrEqual(4);
-        expect(sinks.filter((sink) => sink.file === 'src/lib/components/table/DataTableColumnHeader.svelte').length).toBeGreaterThanOrEqual(2);
+        expect(sinks.filter((sink) => sink.file === 'src/lib/components/table/DataTableColumnHeader.svelte').length).toBeGreaterThanOrEqual(1);
         expect(sinks.map((sink) => sink.file)).toContain('src/lib/components/ui/feedback/ToastContainer.svelte');
     });
 
