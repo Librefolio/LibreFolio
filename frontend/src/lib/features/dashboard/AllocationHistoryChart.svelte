@@ -10,6 +10,8 @@
   - loading: Show skeleton
   - highlight: a stretch of days shaded over the areas, in the focus colour (87 B3: the change chosen in a profile's
     history); none by default
+  - colorOrder: geography only, the order the countries take their colours in, fixed by the caller (87 B3b: a
+    profile's bars and «Area» paint a country alike); the chart's own rank by default
 
   Pattern: Svelte 5 Runes, ECharts, dark mode support.
 -->
@@ -48,7 +50,8 @@
     import {getGlobalLineShape} from '$lib/stores/chartSettingsStore.svelte';
     import {withHexAlpha} from '$lib/theme/colorAlpha';
     import {chartNeutrals} from '$lib/theme/chartTheme';
-    import {CATEGORY_SEQUENCE, categoryColor, COUNTRY_SEQUENCE, isUnclassifiedCountry, sequenceColor} from '$lib/theme/chartCategories';
+    import {rankByAverageWeight} from './allocationRank';
+    import {CATEGORY_SEQUENCE, categoryColor, countryColors, COUNTRY_SEQUENCE, isUnclassifiedCountry, sequenceColor} from '$lib/theme/chartCategories';
     import {shadePoles} from '$lib/theme/chartShades';
     import {chartRoles} from '$lib/theme/roleColors';
     import {isDarkTheme, onChartColorsChange, onThemeClassChange} from '$lib/theme/themeMode';
@@ -80,6 +83,11 @@
         colorRanks?: ReadonlyMap<number, number>;
         /** A stretch of days shaded over the areas, both included (`YYYY-MM-DD`); none by default. */
         highlight?: {from: string; through: string} | null;
+        /**
+         * Geography only: the order in which the countries take their colours (87 B3b), fixed by the caller so another
+         * chart can paint a country alike; a country it lacks comes after, in the chart's own rank. Without it, the chart's rank.
+         */
+        colorOrder?: readonly string[] | null;
     }
 
     interface LogicalRange {
@@ -122,7 +130,7 @@
     // https://github.com/apache/echarts/issues/8230
     const CHART_SERIES_UPDATE_OPTS: {notMerge: boolean; replaceMerge: string[]} = {notMerge: false, replaceMerge: ['series', 'dataZoom', 'xAxis']};
 
-    let {data = [], height = '100%', loading = false, dimension = 'type', colorRanks, highlight = null}: Props = $props();
+    let {data = [], height = '100%', loading = false, dimension = 'type', colorRanks, highlight = null, colorOrder = null}: Props = $props();
 
     /** At least one step has percentages; if none has (the slices always add up to zero or less), there is nothing to draw (MF-C2). */
     let hasShares = $derived(data.some(stepHasShares));
@@ -202,6 +210,7 @@
         void dimension;
         void colorRanks;
         void highlight;
+        void colorOrder;
         void refDataVersion;
         void uiLocale();
         if (chartContainer) {
@@ -368,18 +377,15 @@
     const isStepped = () => lineShape() === 'steps';
 
     function finalizeDataset(resolution: ChartResolution, rows: TemporalBucketRow[], categoryNames: string[]): AggregatedAllocationDataset {
-        const avgWeights: Record<string, number> = {};
         const rawDataByName: Record<string, number[]> = {};
         const lineSeriesByName: Record<string, LineDataPoint[]> = {};
 
         for (const name of categoryNames) {
-            const values = rows.map((row) => row.valuesByName[name] ?? 0);
-            rawDataByName[name] = values;
+            rawDataByName[name] = rows.map((row) => row.valuesByName[name] ?? 0);
             lineSeriesByName[name] = rows.map((row) => ({date: row.date, value: row.valuesByName[name] ?? 0}));
-            avgWeights[name] = values.length > 0 ? values.reduce((sum, value) => sum + value, 0) / values.length : 0;
         }
 
-        const sortedNames = [...categoryNames].sort((left, right) => (avgWeights[right] ?? 0) - (avgWeights[left] ?? 0));
+        const {avgWeights, sortedNames} = rankByAverageWeight(categoryNames, rows.map((row) => row.valuesByName));
         const seriesDataByName: Record<string, ReturnType<typeof namedPoint>[]> = {};
 
         for (const name of sortedNames) {
@@ -642,8 +648,11 @@
         if (dimension === 'sector') return dataset.sortedNames.map((name) => ({id: name, color: categoryColor('sector', name, isDark, chartContainer), members: [name]}));
         const poles = shadePoles(isDark, chartRoles(isDark, chartContainer).color('--lf-surface-card'));
         const rounds = COUNTRY_SEQUENCE.length * 7;
-        let rank = 0;
-        const styling = dataset.sortedNames.map((name) => ({id: name, color: isUnclassifiedCountry(name) ? categoryColor('sector', 'Unknown', isDark, chartContainer) : sequenceColor(COUNTRY_SEQUENCE, rank++, isDark, poles, chartContainer), members: [name]}));
+        // The caller's order first (a profile ranks over its whole history, whatever the resolution), then the rest in the chart's own.
+        const order = colorOrder ? [...colorOrder, ...dataset.sortedNames.filter((name) => !colorOrder.includes(name))] : dataset.sortedNames;
+        const colors = countryColors(order, isDark, poles, chartContainer);
+        const rank = order.filter((name) => !isUnclassifiedCountry(name)).length;
+        const styling = dataset.sortedNames.map((name) => ({id: name, color: colors.get(name) ?? categoryColor('sector', 'Unknown', isDark, chartContainer), members: [name]}));
         // The sequence and its six shades give 98 colours: past them a colour comes back. Announce it rather than let it pass.
         if (rank > rounds) debug.warn('AllocationHistoryChart', `${rank} countries for ${rounds} distinct colours: ${rank - rounds} repeat an earlier colour`);
         return styling;

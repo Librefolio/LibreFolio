@@ -102,6 +102,9 @@ import {render, screen, setupI18n, waitFor} from '$test/component';
 import {formatPercent} from '$lib/utils/core/formatPercent';
 import {addDays} from '$lib/utils/dateOnly';
 import {chooseLineShape} from '$test/lineShape';
+import {countryColors} from '$lib/theme/chartCategories';
+import {shadePoles} from '$lib/theme/chartShades';
+import {chartRoles} from '$lib/theme/roleColors';
 import {MOMENTS_ON_THE_NEWEST_DAY, MOMENTS_ON_THE_OLDEST_DAY, firePointerAt, tooltipHoldsDay} from '$test/timeAxisPointer';
 
 const GENERATED_TS = join(process.cwd(), 'src', 'lib', 'api', 'generated.ts');
@@ -331,5 +334,25 @@ describe('a stretch shaded over the areas (87 B3, `highlight`)', () => {
     it('without it, nothing is shaded: the Dashboard draws as before', async () => {
         const option = await mountChart(STEPS);
         expect((option.series as Marked[]).every((entry) => entry.markArea === undefined)).toBe(true);
+    });
+});
+
+describe('the order of the country colours, fixed by the caller (87 B3b, `colorOrder`)', () => {
+    type Painted = DrawnSeries & {itemStyle?: {color?: string}};
+    /** Ranks below fourteen take no shade: the poles do not change the colours compared here. */
+    const expected = (order: string[]) => Object.fromEntries(countryColors(order, false, shadePoles(false, chartRoles(false).color('--lf-surface-card'))));
+
+    async function paintedWith(colorOrder: string[]): Promise<Record<string, string | undefined>> {
+        render(AllocationHistoryChart, {props: {data: STEPS, dimension: 'geo', height: '400px', colorOrder}});
+        await waitFor(() => expect(lastFullOption()).toBeDefined(), {timeout: 5_000});
+        return Object.fromEntries((lastFullOption()!.series as Painted[]).map((series) => [series.id, series.itemStyle?.color]));
+    }
+
+    it('the country put first takes the first colour, whatever the chart ranks', async () => {
+        expect(await paintedWith(['Gamma', 'Beta', 'Alpha'])).toEqual(expected(['Gamma', 'Beta', 'Alpha']));
+    });
+
+    it("a country the order lacks comes after it, in the chart's own rank", async () => {
+        expect(await paintedWith(['Gamma'])).toEqual(expected(['Gamma', 'Alpha', 'Beta']));
     });
 });
