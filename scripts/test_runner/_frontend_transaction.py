@@ -372,6 +372,18 @@ def front_tx_bulk_group_sync(verbose: bool = False, ui: bool = False, headed: bo
     return _run_playwright("transactions/tx-bulk-group-sync.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
 
 
+def front_tx_bulk_charges_context(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """A saved charge unlinked in the Bulk shows its saved parent: a context row, or «perde N» on the parent's row (project 66, TL-14)."""
+    print_section("Frontend TX Bulk Charges Context Tests")
+    if not _ensure_frontend_build():
+        return False
+    if not _ensure_db_populated():
+        return False
+    if not _ensure_test_users():
+        return False
+    return _run_playwright("transactions/tx-bulk-charges-context.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
+
+
 def front_tx_bulk_new_group_nav(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
     """In the Bulk, moving between a new parent and its charges, and unlinking them, from both forms (project 66, TL-11)."""
     print_section("Frontend TX Bulk New Group Navigation Tests")
@@ -1085,6 +1097,14 @@ def populate_registry(registry: dict) -> None:
         name="TX Bulk Group Sync Tests",
         desc="Project 66 TL-3b: in the Bulk, an all-new group (a BUY copy from «Clona» and its charge copies) keeps broker and asset in step — the asset changed in a charge copy's Form moves the parent and the sibling (help line shown), a FEE born in the parent's Form keeps the asset of its own Form and moves the group; a new BUY with a saved FEE linked under it (no help line): its asset changed in a reopened Form (TL-12) asks first, naming the FEE — «Cancel» keeps everything, «Confirm» leaves the FEE free on its asset and «Save all» passes; the same with the FEE picked in the same opening, beside a new FEE that follows — read back from the server",
         tests="transactions/tx-bulk-group-sync.spec.ts",
+    )
+    add_test(
+        cat,
+        "tx-bulk-charges-context",
+        front_tx_bulk_charges_context,
+        name="TX Bulk Charges Context Tests",
+        desc="Project 66 TL-14 (D-12): a saved FEE unlinked in the Bulk from its saved BUY — the BUY absent: a grey context row of the BUY above the FEE («perde 1», never an operation), the FEE «era sotto #BUY»; the BUY in the Bulk: no context row, «perde 1» on its own row; «Save all» frees the FEE and leaves the BUY counting its TAX — read back from the server",
+        tests="transactions/tx-bulk-charges-context.spec.ts",
     )
     add_test(
         cat,
