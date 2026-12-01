@@ -29,7 +29,6 @@
     import type {ContextMenuItem} from '$lib/components/ui/ContextMenu.svelte';
     import type {BulkAction, ColumnDef, ColumnWidthsState, FilterValue, FooterCellContent, FooterCells, PaginationState, RowAction, RowActions, SelectionState, SortState, VisibilityState} from './types';
     import {compareRowsByColumn, holdRowOrder, matchesColumnFilter, paginateFlat, reorderKeepingAbsent, withNewColumns} from './dataTableLogic';
-    import {clearTimer} from '$lib/utils/core/clearTimer';
     import {writeTextToClipboard} from '$lib/utils/clipboard';
     import {notify} from '$lib/stores/app/notify.svelte';
     import {cellScreenText, rowScreenText} from './rowCopyText';
@@ -514,47 +513,6 @@
     let totalPages = $derived(Math.ceil(filteredData.length / pagination.pageSize));
 
     // ============ Helper Functions ============
-
-    let headerTooltipLongPressTimer: ReturnType<typeof setTimeout> | null = null;
-    let suppressHeaderTooltipClick = false;
-
-    function openHeaderTooltipDoc(url: string) {
-        window.open(url, '_blank', 'noopener,noreferrer');
-    }
-
-    function handleHeaderTooltipDblClick(event: MouseEvent, url: string) {
-        event.preventDefault();
-        event.stopPropagation();
-        openHeaderTooltipDoc(url);
-    }
-
-    function handleHeaderTooltipKeydown(event: KeyboardEvent, url: string) {
-        if (event.key !== 'Enter' || !event.shiftKey) return;
-        event.preventDefault();
-        event.stopPropagation();
-        openHeaderTooltipDoc(url);
-    }
-
-    function handleHeaderTooltipTouchStart(url: string) {
-        suppressHeaderTooltipClick = false;
-        headerTooltipLongPressTimer = clearTimer(headerTooltipLongPressTimer);
-        headerTooltipLongPressTimer = setTimeout(() => {
-            headerTooltipLongPressTimer = null;
-            suppressHeaderTooltipClick = true;
-            openHeaderTooltipDoc(url);
-        }, 500);
-    }
-
-    function cancelHeaderTooltipLongPress() {
-        headerTooltipLongPressTimer = clearTimer(headerTooltipLongPressTimer);
-    }
-
-    function handleHeaderTooltipGestureClick(event: MouseEvent) {
-        if (!suppressHeaderTooltipClick) return;
-        event.preventDefault();
-        event.stopPropagation();
-        suppressHeaderTooltipClick = false;
-    }
 
     // ============ Actions ============
 
@@ -1101,7 +1059,6 @@
         }
     });
 
-    onDestroy(cancelHeaderTooltipLongPress);
     onDestroy(endResize);
     onDestroy(rowTouch.destroy);
     /** Gone: a copy still drawing its rows stops, and writes nothing (half a selection is not a copy). */
@@ -1331,27 +1288,7 @@
                                 class:th-pinned-right={column.pinned === 'right'}
                                 style="width: {columnWidths[column.id] || column.width || 150}px; min-width: {columnMinWidth(column)}px;{column.pinned === 'left' ? ' left: 0;' : column.pinned === 'right' ? ' right: 0;' : ''}{column.align ? ` text-align: ${column.align};` : ''}"
                             >
-                                <DataTableColumnHeader
-                                    {column}
-                                    {sortDir}
-                                    {hasFilter}
-                                    {enableSorting}
-                                    {enableColumnFilters}
-                                    {enableColumnResize}
-                                    {resizing}
-                                    {columnFilters}
-                                    {data}
-                                    {boundaryData}
-                                    bind:openFilterColumnId
-                                    {toggleSort}
-                                    {applyColumnFilter}
-                                    {startResize}
-                                    {handleHeaderTooltipGestureClick}
-                                    {handleHeaderTooltipDblClick}
-                                    {handleHeaderTooltipKeydown}
-                                    {handleHeaderTooltipTouchStart}
-                                    {cancelHeaderTooltipLongPress}
-                                />
+                                <DataTableColumnHeader {column} {sortDir} {hasFilter} {enableSorting} {enableColumnFilters} {enableColumnResize} {resizing} {columnFilters} {data} {boundaryData} bind:openFilterColumnId {toggleSort} {applyColumnFilter} {startResize} />
                             </th>
                         {/each}
 

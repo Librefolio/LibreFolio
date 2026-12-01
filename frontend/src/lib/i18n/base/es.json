@@ -150,7 +150,8 @@
     "moveDown": "Bajar",
     "removeTag": "Quitar {tag}",
     "showSuggestions": "Mostrar sugerencias",
-    "deselect": "Deseleccionar"
+    "deselect": "Deseleccionar",
+    "guide": "Guía"
   },
   "csvImport": {
     "title": "Importar datos CSV",
