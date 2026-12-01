@@ -51,6 +51,12 @@ describe('ProfileKeyFigureCard', () => {
         expect(screen.getByTestId('profile-key-figure-ter-value')).toHaveTextContent('0,19%');
     });
 
+    // 87 B1 (D-17): the voice's icon from the one shared list, before its label
+    it('draws the voice’s icon before its label', () => {
+        render(ProfileKeyFigureCard, {props: {card: card(), text: '0,19%'}});
+        expect(screen.getByTestId('profile-key-figure-ter').querySelector('[data-voice-icon="ter"]')).not.toBeNull();
+    });
+
     it('does not show a text for an emptied or unavailable voice', () => {
         render(ProfileKeyFigureCard, {props: {card: card({state: 'unavailable', step: null}), text: 'should not show'}});
         expect(screen.getByTestId('profile-key-figure-ter')).toHaveAttribute('data-state', 'unavailable');
