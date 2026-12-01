@@ -6,7 +6,7 @@
 
 ## 📥 How to Export
 
-To export your stock/crypto transaction history from Revolut:
+To export your stock/crypto transaction history from the Revolut app (for Revolut X, see [Revolut X](#revolut-x) below):
 
 1. Open your **Revolut mobile app** or log in via the web client.
 2. Navigate to the **Invest** (or Stocks/Crypto) tab.
@@ -22,11 +22,11 @@ To export your stock/crypto transaction history from Revolut:
 
 !!! warning "Trading Account vs Main Account"
 
-    Ensure you export the statement from the **Invest/Trading** sub-account. The main Revolut debit card statement uses a completely different file format and cannot be parsed by this plugin.
+    Ensure you export the statement from the **Invest/Trading** sub-account. The main Revolut debit card statement uses a completely different file format and cannot be parsed by this plugin. The **Account statement** of Revolut X is a different file, and it is supported: see [Revolut X](#revolut-x).
 
 ## 📝 Notes
 
-- Supports stock trades, crypto purchases, dividends paid, custody fees, and cash transfers.
+- Supports stock trades, crypto buys and sells, crypto staking rewards (see [Revolut X](#revolut-x)), dividends paid, custody fees, and cash transfers.
 - Handles multi-currency amounts in the same file automatically.
 - Transfers between your own accounts are left out quietly, since they change nothing.
 
@@ -51,10 +51,44 @@ Once the row is linked, the banner entry goes away. If the row's asset is not ch
 
     Until the row is linked to a **Split** event, the new shares enter without cost and dilute the average cost of the asset. The **Lots** view shows a lot with a cost of 0. If you sell part of the position, LibreFolio first sells the old, expensive lots at the price after the split, so you see a loss, and later a gain when the zero-cost lot is used up. An asset without quotations also stays overvalued: the new shares count at full value, even though the price has not been divided. Linking the event makes the cost follow the old shares, which is right for a split. The file does not say whether the shares come from a split, a gift or a spin-off, so the choice stays with you.
 
+## 🪙 Revolut X {: #revolut-x }
+
+Revolut X, Revolut's crypto exchange, gives an **Account statement** as a CSV file. LibreFolio reads it with the same plugin: you upload it like any other Revolut file.
+
+### 📥 How to export from Revolut X {: #revolut-x-export }
+
+1. Open **Revolut X**.
+2. Open **Account** at the top right, then **Documents and statements**.
+3. Choose **Account statement**.
+4. Choose the period and the **CSV** format.
+5. Back on that tab, open the file from the link it shows, and save it.
+
+The labels may differ slightly with the language of your Revolut X. The file name looks like `revx-account-statement_<from>_<to>_<lang>_….csv`. Whatever the language, its columns (`Symbol`, `Type`, `Quantity`, `Price`, `Value`, `Fees`, `Date`) and its types stay in English.
+
+### 📝 What is imported {: #revolut-x-imported }
+
+| Type in the file | In LibreFolio |
+|---|---|
+| `Buy`, `Sell` | A **Buy** or a **Sell** of the coin, for the cash in the `Value` column. A fee that is not zero becomes a **Fee** linked to its trade. |
+| `Staking reward` | A **Reward**: the coins you received, with no cash. |
+| `Stake`, `Unstake` | Not imported, listed in an info note. |
+| Any other type (`Send`, `Receive`…) | Not imported yet, listed in the import warnings as an unsupported type. |
+
+**Staking rewards.** The file gives no value for them, and LibreFolio never invents one: each reward asks for its value on receipt, the value of a single unit on the day it was received (not the total), before it can be imported. In the bulk workspace, **Fill from price history** writes the close of the asset on that very day, per unit, in the price's currency. A day with no stored price is left for you to fill in; the values can always be changed.
+
+**Stake and Unstake.** These rows move coins into or out of staking: no coin is bought, sold or received, and the coins stay yours, so your holdings do not change. The info note counts them and shows the rows from the file. The rewards that staking earns are imported on their own rows.
+
+### 🕛 Dates and time zones {: #revolut-x-dates }
+
+Revolut X writes the date day first, with a 24-hour time (for example `22 Nov 2026, 01:12:50`), in your local time zone, without naming it. LibreFolio uses the day written in the file, without converting it.
+
+A row dated within two hours of midnight could fall on the day before or after in another time zone. These rows are listed in an info note: if your Revolut account is set to another time zone, check their dates. The crypto export of the Revolut app writes local times too, so the same note can appear for it.
+
 ## 🚧 Known limitations
 
 - **Reverse splits are not imported.** A **STOCK SPLIT** row with a negative, zero or missing **Quantity** (or without a ticker) is listed in an amber warning, with a link to open an issue on GitHub: add it by hand.
 - **Invest files only.** Stock splits are read in Invest statements, not in Crypto ones.
+- **Crypto transfers are not imported yet.** In a crypto file (the Revolut app's or Revolut X's), `Send`, `Receive` and any other type not listed in [What is imported](#revolut-x-imported) are listed in the import warnings as unsupported: add them by hand.
 - **Something is off?** Please [open an issue](https://github.com/Librefolio/LibreFolio/issues) with an anonymised example file.
 
 ## 🔗 Developer Reference
