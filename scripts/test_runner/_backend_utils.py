@@ -339,6 +339,14 @@ def utils_dev_cli_docker(verbose: bool = False, test_names: list = None) -> bool
     return run_command(cmd, "dev.py docker tests", verbose=verbose)
 
 
+def utils_dev_cli_node_heap(verbose: bool = False, test_names: list = None) -> bool:
+    """Test that dev.py's frontend jobs get Node's heap raised (svelte-check, the builds, check)."""
+    print_section("Utils: dev.py frontend jobs and Node's heap")
+    print_info("Testing: scripts/cli_base.py node_heap_env, NODE_HEAP_MB; dev.py cmd_fe_build, cmd_fe_check")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_utilities/test_dev_cli_node_heap.py", test_names)
+    return run_command(cmd, "dev.py node heap tests", verbose=verbose)
+
+
 def utils_gate_i18n_usage(verbose: bool = False, test_names: list = None) -> bool:
     """Test the i18n three-verdict classifier (used / not verified / dead)."""
     print_section("Utils: i18n Usage Gate")
@@ -889,6 +897,15 @@ Tests for utility modules and helper functions:
         desc="dev.py on a copy of the image's /app file set (no backend/test_scripts): help, user, db and backup run; test, i18n and mkdocs translate answer «not available in this installation» and exit 2; user create/reset/list on a temporary DB; the role of a created account (L12): user create is an administrator by default and with --role admin, an ordinary account with --role user even alone in an empty DB, an unknown role an argparse error that creates nobody, and user_cli.py create-user an ordinary account (❌ and exit 1 on a weak password or a taken username) while create-superuser stays an administrator; dev.py backup (B1): listed in --help, group help exits 0, backup create on the image's DB writes exactly one librefolio-backup-*.zip into <data dir>/backups/ with no job folder left and that DB inside, inspect exits 0 on it and 1 on a missing file; the Dockerfile HEALTHCHECK probes the port the CMD binds, like compose",
         # A copy of the image tree and a temporary DB under tmp_path, dev.py in
         # subprocesses: no lane DB, no server, no network, no repo writes.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "dev-cli-node-heap",
+        utils_dev_cli_node_heap,
+        name="dev.py frontend jobs and Node's heap",
+        desc="svelte-check, the vite builds and front check run with NODE_OPTIONS --max-old-space-size=NODE_HEAP_MB unless the caller set a limit; the test runner reads the same constant",
+        # dev.py loaded in-process with its commands stood in for: no build, no Node, no network.
         isolation="pure",
     )
     add_test(
