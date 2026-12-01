@@ -15,6 +15,7 @@
     import {getStringBadgeStyle} from '$lib/utils/colors';
     import ProfileHistoryClock from './ProfileHistoryClock.svelte';
     import {isWebAddress, type DetailGroup} from './profileTabState';
+    import ProfileVoiceIcon from './ProfileVoiceIcon.svelte';
 
     interface Props {
         groups: DetailGroup[];
@@ -57,7 +58,9 @@
                         {@const stale = text === '' ? '' : (staleTexts[cell.key] ?? '')}
                         <div class="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-3 py-2 text-sm" data-testid="profile-detail-{cell.key}" data-state={cell.state} data-stale={stale ? 'true' : 'false'}>
                             <!-- The company's sector is its one sector («Settore»), not the classification's map -->
-                            <dt class="text-lf-secondary">{group.group === 'company' && cell.key === 'sector' ? $t('assets.profile.tab.companySector') : $t(`assets.profile.voices.${cell.key}`)}</dt>
+                            <dt class="flex min-w-0 items-start gap-1.5 text-lf-secondary">
+                                <ProfileVoiceIcon voiceKey={cell.key} class="mt-0.5 text-lf-muted" /><span class="min-w-0">{group.group === 'company' && cell.key === 'sector' ? $t('assets.profile.tab.companySector') : $t(`assets.profile.voices.${cell.key}`)}</span>
+                            </dt>
                             <dd class="min-w-0 break-words text-lf-primary">
                                 {#if text === ''}
                                     {@render missing()}

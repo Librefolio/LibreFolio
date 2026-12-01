@@ -185,6 +185,7 @@ def front_utility_unit(verbose: bool = False, ui: bool = False, headed: bool = F
             "src/lib/features/assets/profile/profileStore.test.ts",
             "src/lib/features/assets/profile/profileEditState.test.ts",
             "src/lib/features/assets/profile/profileTabState.test.ts",
+            "src/lib/features/assets/profile/profileVoiceIcons.test.ts",
             "src/lib/features/assets/profile/profileChanges.test.ts",
             "src/lib/features/assets/profile/profileHistory.test.ts",
             "src/lib/features/assets/profile/profileRefresh.test.ts",
