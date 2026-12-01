@@ -1,8 +1,8 @@
 # <img src="https://www.deblock.com/favicon.ico" alt=""> Deblock
 
-!!! warning "Beta — community feedback welcome"
+!!! warning "Alpha — built with a user, being refined"
 
-    This plugin was built from **sample export files** and is currently in **beta**. We're happy to receive any report to improve it or to update the documentation on how to obtain the export.
+    This plugin is a **first version**, built with a user who shared the real export's structure and is helping us refine it. Check every imported row; any report helps us improve it or the guide on how to obtain the export.
 
 Deblock gives you an account with an IBAN and, beside it, a self-custody crypto wallet. In LibreFolio the two are **one broker**: create a single Deblock broker and import its files there.
 

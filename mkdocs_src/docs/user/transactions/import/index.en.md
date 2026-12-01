@@ -11,10 +11,10 @@ you download, so you do not have to type them. To run an import, follow the
 Pick your broker to see which file to export and what to watch out for. Importers that are still
 maturing carry a label:
 
-- 🔬 **Alpha** — new: expect rough edges and check every row;
-- 🧪 **Beta** — tested with sample files: unusual cases may be missed.
+- 🔬 **Alpha** — a first version, built with a user who shares real exports and helps refine it: check every row;
+- 🧪 **Beta** — built from sample files found online, with no user to confirm them: unusual cases may be missed.
 
-Importers without a label are well tested and reliable for the formats they support.
+Importers without a label are built on real exports from users and cover their cases without doubts.
 
 <div class="grid cards" style="margin-top: 1.5rem; margin-bottom: 2rem;">
     <a href="ibkr/" class="card-link" style="flex-direction: column; align-items: stretch; gap: 0.5rem;">
@@ -218,7 +218,7 @@ Importers without a label are well tested and reliable for the formats they supp
     <img src="https://www.deblock.com/favicon.ico" width="24" height="24" style="object-fit: contain; border-radius: 4px;" alt="favicon Deblock">
     <span class="card-title" style="margin: 0;">Deblock</span>
     </div>
-    <span class="card-desc">🧪 Beta · Monthly crypto transactions CSV</span>
+    <span class="card-desc">🔬 Alpha · Monthly crypto transactions CSV</span>
     </a>
     <a href="cointracking/" class="card-link" style="flex-direction: column; align-items: stretch; gap: 0.5rem;">
     <div style="display: flex; align-items: center; gap: 0.75rem;">
