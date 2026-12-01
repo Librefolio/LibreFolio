@@ -3127,3 +3127,162 @@ describe('TL-4 bulkLinkSelection — a charge under a NEW parent is linked to it
         expectOk(bulkLinkSelection([q, c], [p, c, q], get, LINK_OPTS), 't-511', ['n-fee']);
     });
 });
+
+// ---------------------------------------------------------------------------
+// TL-14 — the saved charges a saved parent loses in this Bulk (D-12, contract of the lane 01/12)
+// ---------------------------------------------------------------------------
+
+/**
+ * TL-14 `lostCharges(ops, get): Map<parentTxId, PendingOp[]>` — the one rule behind the context row and «perde N spese».
+ * The contract's sentence: the `edit` operations with `parentUnlink`, not «del», grouped by their SAVED parent
+ * (`savedParentId`), with or without `chargeOf`. A saved charge linked here to another parent and then unlinked counts for
+ * its saved parent (guard: outside the developer's words). Pure: which parent is in the Bulk is the editor's question,
+ * not this rule's — the parent's own presence, «del» or a hidden half of a pair, changes nothing here.
+ *
+ * The operations are built by the module's own gestures (`unlinkCharge`, `linkInBulk`, `applyDeleteChoice`) wherever a
+ * gesture exists, so a state no gesture produces is never pinned.
+ *
+ * RED until `lostCharges` exists: each case fails on the lookup below, by name.
+ */
+describe('TL-14 lostCharges — the saved charges a saved parent loses in the Bulk', () => {
+    type LostCharges = (ops: readonly PendingOp[], get: (id: number) => TXReadItem | undefined) => Map<number, PendingOp[]>;
+    type Gestures = {
+        unlinkCharge: (op: PendingOp, ops: readonly PendingOp[], get: (id: number) => TXReadItem | undefined) => PendingOp;
+        linkInBulk: (ops: readonly PendingOp[], parent: PendingOp, charges: readonly PendingOp[]) => PendingOp[];
+    };
+
+    function lostCharges(): LostCharges {
+        const fn = (bulkChargesModule as unknown as {lostCharges?: LostCharges}).lostCharges;
+        if (typeof fn !== 'function') throw new Error('TL-14: bulkCharges.ts exports no lostCharges(ops, get)');
+        return fn;
+    }
+
+    const {unlinkCharge, linkInBulk} = bulkChargesModule as unknown as Gestures;
+
+    /** The map as plain data: parent id → the tempIds of its lost charges, in the order the rule gives them. */
+    function shape(map: Map<number, PendingOp[]>): Array<[number, string[]]> {
+        return [...map.entries()].map(([parentId, charges]) => [parentId, charges.map((op) => op.tempId)]);
+    }
+
+    /** `op` replaced in `ops` by the module's unlink of it. */
+    function unlinkIn(ops: PendingOp[], tempId: string): PendingOp[] {
+        return ops.map((op) => (op.tempId === tempId ? unlinkCharge(op, ops, get) : op));
+    }
+
+    it('a saved FEE alone in the Bulk (its BUY absent), «unlink» in its Form: one group, under the saved BUY, no chargeOf needed', () => {
+        const ops = unlinkIn([editOp(FEE_A), editOp(BUY_B)], 't-502');
+        expect(ops[0], 'premise: the unlink of a charge whose parent is absent carries no owner').toMatchObject({parentUnlink: true});
+        expect(ops[0].chargeOf, 'premise: no chargeOf').toBeUndefined();
+
+        expect(shape(lostCharges()(ops, get))).toEqual([[BUY_A.id, ['t-502']]]);
+    });
+
+    it('a saved FEE unlinked under its BUY present (chargeOf kept): the same group, under the saved BUY', () => {
+        const buy = editOp(BUY_A);
+        const ops = unlinkIn([buy, editOp(FEE_A, {chargeOf: buy.tempId}), editOp(TAX_A, {chargeOf: buy.tempId})], 't-502');
+        expect(ops[1], 'premise: the owner is kept').toMatchObject({parentUnlink: true, chargeOf: buy.tempId});
+
+        expect(shape(lostCharges()(ops, get)), 'the TAX, still linked, is not lost').toEqual([[BUY_A.id, ['t-502']]]);
+    });
+
+    it('two charges of the same BUY unlinked: ONE group of two, in the order of the operations', () => {
+        const ops = unlinkIn(unlinkIn([editOp(TAX_A), editOp(BUY_B), editOp(FEE_A)], 't-503'), 't-502');
+
+        expect(shape(lostCharges()(ops, get))).toEqual([[BUY_A.id, ['t-503', 't-502']]]);
+    });
+
+    it('charges of two BUYs unlinked: two groups, each under its own saved parent', () => {
+        const ops = unlinkIn(unlinkIn([editOp(FEE_A), editOp(FEE_B)], 't-502'), 't-512');
+        const map = lostCharges()(ops, get);
+
+        expect(map.get(BUY_A.id)?.map((op) => op.tempId)).toEqual(['t-502']);
+        expect(map.get(BUY_B.id)?.map((op) => op.tempId)).toEqual(['t-512']);
+        expect(map.size).toBe(2);
+    });
+
+    it('a charge unlinked and then marked «del» is not lost: the delete is what is sent', () => {
+        const unlinked = unlinkIn([editOp(FEE_A), editOp(TAX_A)], 't-502');
+        unlinked[1] = unlinkCharge(unlinked[1], unlinked, get);
+        const ops = unlinked.map((op) => (op.tempId === 't-502' && op.op === 'edit' ? ({...op, markedDelete: true} as PendingOp) : op));
+        expect(ops[0], 'premise: «del» with the unlink still on the operation').toMatchObject({parentUnlink: true, markedDelete: true});
+
+        expect(shape(lostCharges()(ops, get)), 'the TAX alone').toEqual([[BUY_A.id, ['t-503']]]);
+    });
+
+    it('new rows are never lost: a create carries no saved parent, whatever its flags', () => {
+        const newFee = createOp('n-fee', fieldsOf(FEE_FREE), {parentUnlink: true});
+        const ops = [newFee, editOp(BUY_A)];
+
+        expect(lostCharges()(ops, get).size).toBe(0);
+    });
+
+    it('guard: a saved charge with no saved parent, whatever its flags, is not lost (nothing to name)', () => {
+        const ops = [editOp(FEE_FREE, {parentUnlink: true}), editOp(BUY_A)];
+
+        expect(lostCharges()(ops, get).size).toBe(0);
+    });
+
+    it('guard: a charge still linked (under its BUY, or alone with no flag) is not lost', () => {
+        const buy = editOp(BUY_A);
+        const ops = [buy, editOp(FEE_A, {chargeOf: buy.tempId}), editOp(FEE_B)];
+
+        expect(lostCharges()(ops, get).size).toBe(0);
+    });
+
+    // The contract's rule counts every `parentUnlink` edit not «del»: a charge «Keep» unlinked under its parent going «del»
+    // (`byParentChoice`) is one. The parent table says a parent «del» in the Bulk brings «niente di nuovo»: that is the
+    // editor's filter (a guard in TransactionBulkModal.test.ts), not this rule's — this case pins the rule's own words.
+    it('a charge «Keep» unlinked under its BUY going «del» (byParentChoice): lost by the rule’s words, under the saved BUY', () => {
+        const buy = editOp(BUY_A);
+        const before = [buy, editOp(FEE_A, {chargeOf: buy.tempId}), editOp(TAX_A, {chargeOf: buy.tempId})];
+        const plan = bulkChargesModule.planBulkDelete(before, [buy.tempId], () => null);
+        const ops = bulkChargesModule.applyDeleteChoice(before, plan, 'keep', get);
+        expect(
+            ops.find((op) => op.tempId === buy.tempId),
+            'premise: the BUY is «del»',
+        ).toMatchObject({markedDelete: true});
+        expect(
+            ops.find((op) => op.tempId === 't-502'),
+            'premise: the FEE is unlinked by the choice, still owned',
+        ).toMatchObject({parentUnlink: true, byParentChoice: true, chargeOf: buy.tempId});
+
+        expect(shape(lostCharges()(ops, get))).toEqual([[BUY_A.id, ['t-502', 't-503']]]);
+    });
+
+    it('guard: a saved FEE of A unlinked, then linked to B with «Link» — while under B it is not lost; unlinked from B, it counts for A, its SAVED parent', () => {
+        const a = editOp(BUY_A);
+        const b = editOp(BUY_B);
+        let ops = unlinkIn([a, editOp(FEE_A, {chargeOf: a.tempId}), b], 't-502');
+        ops = linkInBulk(ops, b, [ops[1]]);
+        expect(ops[1], 'premise: the FEE sits under B, no unlink').toMatchObject({chargeOf: b.tempId});
+        expect(ops[1].parentUnlink, 'premise: «Link» dropped the unlink').toBeUndefined();
+        expect(lostCharges()(ops, get).size, 'linked to B: the rule names only `parentUnlink`').toBe(0);
+
+        ops = unlinkIn(ops, 't-502');
+        expect(ops[1], 'premise: unlinked from B, unlinked from A as before').toMatchObject({parentUnlink: true});
+
+        expect(shape(lostCharges()(ops, get))).toEqual([[BUY_A.id, ['t-502']]]);
+    });
+
+    it('pair halves: a FEE unlinked from a saved DEPOSIT that is now the hidden half of a pair queued here — still grouped under the DEPOSIT’s id', () => {
+        const dep = row(541, 'DEPOSIT', {asset_id: null, cash: {code: 'EUR', amount: '50.000000'}, charges_count: 1});
+        const wd = row(543, 'WITHDRAWAL', {asset_id: null, broker_id: 88, cash: {code: 'EUR', amount: '-50.000000'}});
+        const feeOfDep = row(542, 'FEE', {asset_id: null, parent_transaction_id: 541, cash: {code: 'EUR', amount: '-1.500000'}});
+        const local = new Map<number, TXReadItem>([dep, wd, feeOfDep].map((r) => [r.id, r]));
+        const getLocal = (id: number): TXReadItem | undefined => local.get(id) ?? get(id);
+        const depOp = editOp(dep, {pairedWith: 't-543', link_uuid: 'tl14-pair'});
+        const wdOp = editOp(wd, {link_uuid: 'tl14-pair'});
+        const feeOp = {...editOp(feeOfDep), parentUnlink: true} as PendingOp;
+
+        expect(shape(lostCharges()([wdOp, depOp, feeOp], getLocal))).toEqual([[dep.id, ['t-542']]]);
+    });
+
+    it('pure: the input is not mutated, and two calls give equal maps', () => {
+        const ops = unlinkIn([editOp(FEE_A), editOp(TAX_A)], 't-502');
+        const frozen = structuredClone(ops);
+        const first = shape(lostCharges()(ops, get));
+
+        expect(shape(lostCharges()(ops, get))).toEqual(first);
+        expect(ops).toEqual(frozen);
+    });
+});
