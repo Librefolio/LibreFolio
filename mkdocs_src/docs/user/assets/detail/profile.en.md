@@ -269,7 +269,8 @@ too.
 - For the **countries** and the **sectors**, a chart of one change, the newest at first; click another row of the table to
   see that one. **Bars** shows only the entries whose weight moved, the largest move first: the weight before in grey,
   the weight after in the entry's colour, and the difference in percentage points. Ten at first, then **Show N more**.
-  **Area** shows the whole history, stacked, as on the Dashboard. The window remembers your choice in this browser.
+  **Area** shows the whole history, stacked, as on the Dashboard. An entry has the same colour in both charts. The
+  window remembers your choice in this browser.
   A share with a single country or sector has no chart.
 - Below, the same table as **Latest changes**, with every change of this one item, and the same **Forget**.
 - A text has the table only.
