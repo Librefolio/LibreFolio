@@ -18,10 +18,28 @@ vi.mock('./profileStore', () => ({readAssetProfile: (...args: unknown[]) => read
 vi.mock('./profileSources', async (original) => ({...((await original()) as object), loadProfileSources: vi.fn(async () => ({justetf: {name: 'justETF', icon: null}}))}));
 vi.mock('$lib/stores/app/notify.svelte', () => ({notify: (...args: unknown[]) => notify(...args)}));
 vi.mock('$lib/stores/reference/countryStore', () => ({ensureCountriesLoaded: vi.fn(async () => undefined), getCountryInfo: (iso3: string) => ({name: iso3})}));
+vi.mock('$lib/stores/reference/sectorStore', () => ({ensureSectorsLoaded: vi.fn(async () => undefined), getSectorEmoji: () => ''}));
+// The Dashboard's area chart is its own subject: here only what it is handed (87 B3)
+const area = vi.hoisted(() => ({props: null as null | {data: unknown}}));
+vi.mock('$lib/features/dashboard/AllocationHistoryChart.svelte', () => ({
+    default: (_anchor: unknown, props: {data: unknown}) => {
+        area.props = props;
+    },
+}));
 
 import {cleanup, fireEvent, render, screen, setupI18n, waitFor, within} from '$test/component';
 import type {ProfileVoice} from './profileStore';
 import ProfileChangesPanel from './ProfileChangesPanel.svelte';
+
+// The chart's remembered mode is the only storage here. Stubbed so the file owns it: Node 26 ships a global
+// `localStorage` that is unavailable without --localstorage-file (as in HeaderToggles.i18n.test.ts).
+const storage = new Map<string, string>();
+vi.stubGlobal('localStorage', {
+    getItem: (key: string) => storage.get(key) ?? null,
+    setItem: (key: string, value: string) => void storage.set(key, value),
+    removeItem: (key: string) => void storage.delete(key),
+    clear: () => storage.clear(),
+});
 
 const VOICES: Record<string, ProfileVoice> = {ter: {key: 'ter', shape: 'percentage', groups: ['costs'], volatile: false} as unknown as ProfileVoice};
 
@@ -143,5 +161,41 @@ describe('ProfileChangesPanel', () => {
         await waitFor(() => expect(screen.getByTestId('profile-changes-pager')).toHaveAttribute('data-page', '0'));
         const pages = readAssetProfile.mock.calls.map((call) => (call[2] as {changes: {page: number}}).changes.page);
         expect(pages).toEqual([0, 1, 1, 0]);
+    });
+});
+
+describe('ProfileChangesPanel — «Mostra il grafico» of a distribution (87 B3)', () => {
+    const GEOGRAPHY = {key: 'geography', shape: 'map', map_keys: 'country', groups: ['classification'], volatile: false} as unknown as ProfileVoice;
+    const BEFORE = {USA: '0.5', DEU: '0.2', GBR: '0.15', JPN: '0.15'};
+    const AFTER = {USA: '0.55', DEU: '0.15', GBR: '0.15', JPN: '0.15'};
+
+    beforeEach(() => {
+        localStorage.clear();
+        area.props = null;
+    });
+
+    it('opens the chart under the row from its button, and «Area» reads the distribution only then', async () => {
+        const rows = [{...change(40), key: 'geography', previous: BEFORE, has_previous: true, value: AFTER, previous_source: 'justetf'}, change(39)];
+        readAssetProfile.mockImplementation((_id: number, _range: unknown, options: {keys: string[]}) =>
+            Promise.resolve(options.keys.length ? {kind: 'found', asOf: 'A', voices: {geography: [{date: '2026-11-08', through: '2026-11-19', value: AFTER, source: 'justetf', update_id: 1}]}, changes: null} : {kind: 'found', asOf: 'A', voices: {}, changes: {items: rows, total: 2, page: 0, page_size: 20}}),
+        );
+        mount({voices: {...VOICES, geography: GEOGRAPHY}});
+        await open();
+        expect(screen.queryByTestId('profile-change-chart-39'), 'a figure has no chart under its row').toBeNull();
+        expect(screen.queryByTestId('dt-row-detail-40')).toBeNull();
+
+        await fireEvent.click(screen.getByTestId('profile-change-chart-40'));
+        expect(screen.getByTestId('dt-row-detail-40')).toBeInTheDocument();
+        expect(screen.getByTestId('profile-map-chart-40-bars-bar-USA').dataset).toMatchObject({before: '50', after: '55'});
+        expect(readAssetProfile, 'the bars need no read').toHaveBeenCalledTimes(1);
+
+        await fireEvent.click(screen.getByTestId('profile-map-chart-40-mode-area'));
+        await waitFor(() => expect(screen.getByTestId('profile-map-chart-40')).toHaveAttribute('data-steps', 'ready'));
+        const [, range, options] = readAssetProfile.mock.calls[1] as [number, {start: string}, {keys: string[]}];
+        expect(range.start).toBe('min');
+        expect(options).toEqual({keys: ['geography']});
+
+        await fireEvent.click(screen.getByTestId('profile-change-chart-40'));
+        expect(screen.queryByTestId('dt-row-detail-40')).toBeNull();
     });
 });
