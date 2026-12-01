@@ -36,6 +36,9 @@ The profile is the asset's descriptive data, as opposed to its prices:
     appear there only if they hold a saved value. On any other asset it is the other way round: **The coin** is not shown,
     unless a value of it is already saved on that asset, and that value stays visible.
 
+Each item has its own **icon**, the same wherever the item is named: the cards, the details, the **Profile data**
+window, the latest changes and the history.
+
 Each item has a **history**. A value holds from a given day until another one replaces it, and LibreFolio remembers who
 gave it: a source, or a person who wrote it by hand. A new value is saved only when it differs from the current one,
 so the history shows real changes, not every read.
