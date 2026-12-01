@@ -76,7 +76,7 @@ What do you own on the end date, and how is each position doing? **Portfolio** l
 
 ### 📉 Return of the positions {: #return-of-the-positions }
 
-Which of your positions did better than the portfolio, and which worse? On the Dashboard, the **Table** view of both **Portfolio** and **Period** puts a tick box on every row and, under the table, a **Return of the positions** chart. It sits beside the allocation by asset — the pie of today and the history area, with two buttons — at about 3/5 and 2/5 of the row, like the Growth chart and the Allocation of the Overview. The **Map** view has no chart.
+Which of your positions did better than the portfolio, and which worse? On the Dashboard, the **Table** view of both **Portfolio** and **Period** puts a tick box on every row and, under the table, a **Return of the positions** chart. It sits beside the allocation by asset — the pie of today and the history area, with two buttons, whose **Analyze** badge opens the [Allocation](allocation.md) tab on the **Asset** dimension — at about 3/5 and 2/5 of the row, like the Growth chart and the Allocation of the Overview. The **Map** view has no chart.
 
 - **Nothing ticked**: the chart shows the portfolio line only. **Tick a row**, in either table, to add a line for that position, and tick more to compare them.
 - **The legend** under the title has one button per line, named by the asset's name (a name too long for its button scrolls by itself): click it to turn the line off and on. A **flag** marks a position that closed, and a **warning mark** one with a missing price or exchange rate, whose line leaves those days out.
