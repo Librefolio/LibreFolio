@@ -246,13 +246,29 @@
           "backFromHand": "Revenu à la valeur de {source} : le {date}, {name} l’avait corrigée à la main",
           "newSourceDate": "Données du {date} (avant, du {previousDate})",
           "refilled": "Valeur de nouveau présente"
-        }
+        },
+        "moreEntries": "{count, plural, one {et # autre} many {et # autres} other {et # autres}}"
       },
       "history": {
         "byHand": "saisi à la main",
         "valuesInPercent": "valeurs en %",
         "writeHint": "Pour saisir une nouvelle valeur : «{action}»",
-        "loadFailed": "Impossible de lire l’historique de cette donnée."
+        "loadFailed": "Impossible de lire l’historique de cette donnée.",
+        "map": {
+          "modeLabel": "Type de graphique",
+          "modeBars": "Barres",
+          "modeArea": "Aires",
+          "barsTitle": "Ce qui a changé le {date}",
+          "areaTitle": "Tout l'historique",
+          "legendBefore": "avant",
+          "legendAfter": "après, dans la couleur de l'entrée",
+          "legendDelta": "écart en points de pourcentage",
+          "unchanged": "{count, plural, one {# entrée inchangée, non dessinée} many {# entrées inchangées, non dessinées} other {# entrées inchangées, non dessinées}}",
+          "showMore": "{count, plural, one {Afficher # autre} many {Afficher # autres} other {Afficher # autres}}",
+          "showChart": "Afficher le graphique",
+          "hideChart": "Masquer le graphique",
+          "pickHint": "Cliquez sur une ligne pour voir ce changement"
+        }
       },
       "refresh": {
         "button": "Actualiser",

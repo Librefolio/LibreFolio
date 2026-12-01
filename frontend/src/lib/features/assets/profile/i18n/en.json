@@ -246,13 +246,29 @@
           "backFromHand": "Back to the value of {source}: on {date} {name} had corrected it by hand",
           "newSourceDate": "Data of {date} (before, of {previousDate})",
           "refilled": "Value given again"
-        }
+        },
+        "moreEntries": "{count, plural, one {and # more} other {and # more}}"
       },
       "history": {
         "byHand": "written by hand",
         "valuesInPercent": "values in %",
         "writeHint": "To write a new value: «{action}»",
-        "loadFailed": "The history of this data could not be read."
+        "loadFailed": "The history of this data could not be read.",
+        "map": {
+          "modeLabel": "Chart type",
+          "modeBars": "Bars",
+          "modeArea": "Area",
+          "barsTitle": "What changed on {date}",
+          "areaTitle": "The whole history",
+          "legendBefore": "before",
+          "legendAfter": "after, in the entry's colour",
+          "legendDelta": "difference in percentage points",
+          "unchanged": "{count, plural, one {# entry unchanged, not drawn} other {# entries unchanged, not drawn}}",
+          "showMore": "{count, plural, one {Show # more} other {Show # more}}",
+          "showChart": "Show the chart",
+          "hideChart": "Hide the chart",
+          "pickHint": "Click a row to see that change"
+        }
       },
       "refresh": {
         "button": "Refresh",
