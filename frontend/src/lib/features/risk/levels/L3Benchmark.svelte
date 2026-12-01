@@ -155,7 +155,8 @@
      confirming it: republished from the picker, because the rest of this page and its tests
      read L3's benchmark here. -->
 <div class="flex flex-wrap items-center gap-x-4 gap-y-2" data-testid="risk-l3-benchmark" data-benchmark-id={selected ?? ''} data-benchmark-state={benchmarkState}>
-    <div class="flex w-full min-w-0 items-center gap-2 sm:w-auto">
+    <!-- TL-E: on a phone the picker ends at the row's right edge, as the rate below it does. -->
+    <div class="flex w-full min-w-0 items-center justify-between gap-2 sm:w-auto sm:justify-start" data-testid="risk-l3-benchmark-compare">
         <span class="shrink-0 text-xs text-lf-muted">{$t('risk.levels.l3.benchmark')}</span>
         <div class="min-w-0 w-64 max-w-full">
             <BenchmarkSelect bind:value={selected} bind:state={benchmarkState} measuredAssetIds={[]} {period} {currency} boxClass="w-full" testid="risk-l3-benchmark-select" onchange={choose} />

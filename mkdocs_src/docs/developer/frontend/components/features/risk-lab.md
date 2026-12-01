@@ -114,8 +114,9 @@ API. Which analytics each section asks for is the table in
 | L4° *What if…?* | `AssetSetReplaySection.svelte`, replay on demand | Never |
 
 - **Rates.** The reader's risk-free rate (RN-21): one value for every risk page, in percent, kept per user in the
-  browser (`riskFreeRateStore.svelte.ts`, 0 % until set) and set from the field under the period line
-  (`RiskFreeRateField.svelte`, mounted by `RiskPeriodLine`). L1° and L3° read it (`AssetSetComparisonLevels.svelte`);
+  browser (`riskFreeRateStore.svelte.ts`, 0 % until set) and set from `RiskFreeRateField.svelte`, beside «Compare with»
+  in the lab's benchmark row (on the single asset `RiskPanelHeader` draws it under the period line; on a phone its label
+  is on the left and its field at the row's right edge, TL-E). L1° and L3° read it (`AssetSetComparisonLevels.svelte`);
   correlation and replay keep `appliedRiskFreePercent: 0`, since nothing they ask reads a rate and a change would only
   re-ask them. Every analytic that declares the two parameters gets the same annual fraction for both
   (`riskFreeParameters()`, `riskFreeRate.ts`: the Sharpe's rate is the threshold of Sortino, Omega and the
