@@ -90,7 +90,7 @@ ROW_SKIPS_PENDING = frozenset(
 NEW_VERSIONS = {
     "broker_credit_agricole": "2.1.0",  # W5-7: a report-set plugin (the securities and the account exports imported together); 2.1.0 project 66 P2b: its charges are linked
     "broker_directa": "1.2.0",  # project 66 P3: «Rit.provento etf» is a TAX, the charges are linked
-    "broker_revolut": "1.4.0",  # project 66 P4: the fee is linked to its trade
+    "broker_revolut": "1.5.0",  # project 66 P4 (1.4.0): the fee is linked to its trade; #90 (1.5.0): Revolut X's dates, staking rewards imported, Stake/Unstake and near-midnight info notes
     "broker_trading212": "1.3.0",  # project 66 P4: the withholding is linked to its dividend
     "broker_etoro": "1.4.0",
     "broker_traderepublic": "1.3.0",  # lane 73: the Transaction export; 1.3.0 project 66 P2a: its charges are linked
@@ -575,12 +575,21 @@ class TestRowsLeftOut:
         assert [(notice.code, notice.message) for notice in out.warnings if notice.code == "legacy"] == []
 
     def test_the_revolut_crypto_layout_keeps_its_plain_string_warnings(self):
-        """Guard (green today and after): the crypto sample's unsupported types (Send, Receive, Stake, Staking reward) stay six plain strings, none of them a shared code."""
+        """Guard: the crypto sample's unsupported types (Send, Receive) stay two plain strings, none of them a shared code.
+
+        Changed by plugin 1.5.0 (#90, Revolut X): it used to give six plain strings and 10 transactions. Now the three «Staking
+        reward» rows are imported as REWARD (13 transactions) and the «Stake» row is left out with the info note
+        ``revolut_staking_moves``, not a warning; the info note ``revolut_local_time`` lists the rows near midnight. Neither
+        info note is a shared code nor asks for a report (test_brim_revolut.py pins their content).
+        """
         out = _parse_sample("broker_revolut", "revolut-crypto-export.csv")
 
-        assert sorted(notice.code for notice in out.warnings) == ["legacy"] * 6, [(notice.code, notice.message) for notice in out.warnings]
-        assert all("unsupported crypto type" in notice.message for notice in out.warnings)
-        assert len(out.transactions) == 10
+        assert sorted(notice.code for notice in out.warnings) == ["legacy", "legacy", "revolut_local_time", "revolut_staking_moves"], [(notice.code, notice.message) for notice in out.warnings]
+        legacy = [notice for notice in out.warnings if notice.code == "legacy"]
+        assert all("unsupported crypto type" in notice.message for notice in legacy), [notice.message for notice in legacy]
+        assert sorted(notice.message.split("'")[1] for notice in legacy) == ["Receive", "Send"]
+        assert all(notice.severity == "info" and not (notice.context or {}).get("report_issue") for notice in out.warnings if notice.code != "legacy")
+        assert len(out.transactions) == 13
 
     def test_the_swissquote_dividend_quantity_note_stays_a_plain_string(self):
         """Guard (green today and after): «DIVIDEND source quantity … discarded» describes a row that is imported: three plain strings in the sample."""
@@ -616,6 +625,8 @@ SAMPLE_LISTINGS: Tuple[SampleListing, ...] = (
     # A stock split with a positive Quantity is imported (W-B87 block 1): the Invest sample lists nothing; the crypto layout has none of the rows
     SampleListing("broker_revolut", "revolut-invest-export.csv"),
     SampleListing("broker_revolut", "revolut-crypto-export.csv"),
+    # Revolut X (#90): its Stake and Unstake rows are an info note of their own, never a shared code
+    SampleListing("broker_revolut", "revolut-x-account-statement.csv"),
     # A stock distribution (11) and a stock split (13, 14); the transfer (12) is silent
     SampleListing("broker_trading212", "trading212-export.csv", not_recognized={11: "Stock distribution", 13: "Stock split close", 14: "Stock split open"}),
     # The overnight fees (24, 26), the overnight refund (27) and the SDRT row (29) are imported (W-B87 block 1, lot W5-2c): the sample lists nothing
@@ -648,7 +659,8 @@ SAMPLE_TRANSACTIONS = {
     ("broker_scalable_deposit", "scalable-deposit-export.csv"): 9,
     ("broker_directa", "directa-export.csv"): 23,
     ("broker_revolut", "revolut-invest-export.csv"): 9,  # 8 + the stock split (W-B87 block 1)
-    ("broker_revolut", "revolut-crypto-export.csv"): 10,
+    ("broker_revolut", "revolut-crypto-export.csv"): 13,  # 10 + the three «Staking reward» rows imported as REWARD (plugin 1.5.0, #90)
+    ("broker_revolut", "revolut-x-account-statement.csv"): 12,  # 4 trades with their 4 fees + 4 staking rewards (#90); the 3 Stake/Unstake rows are left out
     ("broker_trading212", "trading212-export.csv"): 12,
     ("broker_etoro", "etoro-export.csv"): 27,  # 23 + two overnight fees + the SDRT row (W-B87 block 1) + the overnight refund (lot W5-2c)
     ("broker_traderepublic", "traderepublic-export.csv"): 9,
