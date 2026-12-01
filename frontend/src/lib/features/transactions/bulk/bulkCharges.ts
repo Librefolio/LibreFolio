@@ -357,6 +357,23 @@ export function linkedChargesOf(parent: PendingOp, ops: readonly PendingOp[]): P
 }
 
 /**
+ * 66 TL-14 (D-12): the saved charges each saved parent loses in this Bulk — the `edit` operations that send «unlink»
+ * (`parentUnlink`), not «del», grouped by their SAVED parent id, in the order of the operations, with or without
+ * `chargeOf`. A charge linked here to another parent is not lost while that link holds: «Link» drops the unlink. Which
+ * parent the Bulk holds (present, «del», a hidden half of a pair) is the editor's question, not this rule's. Pure.
+ */
+export function lostCharges(ops: readonly PendingOp[], get: StoreGet): Map<number, PendingOp[]> {
+    const lost = new Map<number, PendingOp[]>();
+    for (const op of ops) {
+        if (op.op !== 'edit' || !op.parentUnlink || op.markedDelete) continue;
+        const parentId = savedParentId(op, get);
+        if (parentId === null) continue;
+        lost.set(parentId, [...(lost.get(parentId) ?? []), op]);
+    }
+    return lost;
+}
+
+/**
  * 66 C21: the rows (by `tempId`) that still hold linked charges, so no pair-promote may take them (rule 6): a charge
  * linked under them (`linkedChargesOf`), or a saved charge of theirs the Bulk does not hold yet — the saved count minus
  * the saved charges of that row held here, wherever they sit now (a charge moved to another parent with «Link» is held,

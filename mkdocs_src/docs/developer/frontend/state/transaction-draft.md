@@ -487,6 +487,24 @@ The title counts the top-level rows, as a pair already counts as one. The grid d
   keeps the ⋮ button; a double-click opens its own form, as on any row of the workspace, and a long press on touch
   opens the row menu, where «Edit row» opens the form (85 BTN-0d).
 - **A charge unlinked from a parent that stays** is a top-level row, with the chip «Unlink».
+- **The saved parent a saved charge leaves (66 TL-14, D-12).** `lostCharges(ops, get)` (`bulkCharges.ts`, pure) groups
+  the `edit` operations that send «unlink» (`parentUnlink`, not «del») by their **saved** parent, with or without
+  `chargeOf`; a charge linked here to another parent is not lost while that link holds («Link» drops the unlink). The
+  editor reads the groups three ways:
+    - the parent is a row of the Bulk (a hidden half of a pair too) → its visible row says «loses N»
+      (`tx-bulk-parent-lost[data-count]`), stays `original` and sends nothing; a parent «del» shows nothing new;
+    - the parent is not → a **context row** `ctx-<txId>` (`gridRowsShown`, added after `foldBulkCharges`) right above
+      the first of its lost charges, the others right after it. It is never an operation and never in `ops`: its values
+      are the saved parent's (the store, else one read by id per open, `contextParentReads`; a failed read draws no
+      row), its status is `data-status="context"`, «loses N» is `tx-bulk-context-lost`. Not selectable, no row action,
+      a double-click opens nothing; out of the title, the counters, the validation, «Save all» and the selection
+      (`selectionData` stays `visibleOps`). It opens a page; the charges it leads do not (`opensGridPage`). Grey through
+      `--dt-row-tint`;
+    - on each lost charge, the badge «Unlink» even with no `chargeOf`, and «was under #id» (`tx-bulk-was-under`,
+      `data-parent-id`, `data-parent-state` `loading|ready|error`): a button, caught in capture, that jumps to the
+      parent's row as the banners do (`jumpToTodoRow`).
+  Everything is derived from the operations: bringing the parent in, removing it, resetting, relinking or deleting the
+  charge moves or removes the context with no state of its own.
 - **When a group opens by itself.** The parent is «del», the charges came in the intent with their parent, or a charge
   was created or linked in the parent's form, or a parent was picked after its charges were already rows; «Link» on
   the selection opens the parent's group, and «Open» onto a charge in a closed group opens it (`openGroup`). Charges
