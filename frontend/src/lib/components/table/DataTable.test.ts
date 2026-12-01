@@ -787,18 +787,31 @@ describe('DataTable — row actions', () => {
         expect(document.activeElement).toBe(button);
     });
 
-    it('opens no menu at all on a row where every action is hidden', async () => {
+    // 85 BTN-0d: the selection is an item of the menu too, so «nothing to offer» means no action and no selection.
+    it('opens no menu at all on a row where every action is hidden and nothing can be selected', async () => {
         await setupI18n();
         const onDelete = vi.fn();
         mount('actions-none', {
+            enableSelection: false,
             rowActions: [{id: 'delete', label: 'Delete', icon: Trash2, onClick: onDelete, testid: 'act-delete', visible: (r: Row) => r.id === 'r1'}],
         });
 
-        await fireEvent.contextMenu(row('r2'));
+        expect(await fireEvent.contextMenu(row('r2')), 'the browser’s own menu').toBe(true);
         expect(screen.queryByTestId('context-menu')).toBeNull();
 
         await fireEvent.contextMenu(row('r1'));
         expect(screen.getByTestId('context-menu')).toBeInTheDocument();
+    });
+
+    it('on a row where every action is hidden, a table with selection still offers the selection', async () => {
+        await setupI18n();
+        mount('actions-none-selectable', {
+            rowActions: [{id: 'delete', label: 'Delete', icon: Trash2, onClick: vi.fn(), testid: 'act-delete', visible: (r: Row) => r.id === 'r1'}],
+        });
+
+        const menu = await openMenu('r2');
+        expect(within(menu).getByTestId('context-menu-select')).toBeInTheDocument();
+        expect(within(menu).queryByTestId('act-delete')).toBeNull();
     });
 });
 

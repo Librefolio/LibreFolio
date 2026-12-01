@@ -13,16 +13,17 @@
   - Dark mode support
 -->
 <script generics="T" lang="ts">
-    import {onDestroy, onMount, untrack, type Component, type Snippet} from 'svelte';
+    import {getAllContexts, mount, onDestroy, onMount, tick, unmount, untrack, type Component, type Snippet} from 'svelte';
     import {t} from '$lib/i18n';
     import {getUserStorageKey} from '$lib/utils/storage';
-    import {Ban, Check, ClipboardCopy, Copy, Filter} from 'lucide-svelte';
+    import {Ban, Check, CheckSquare, ClipboardCopy, ClipboardList, Copy, Filter, Square} from 'lucide-svelte';
     import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
     import DataTablePagination from './DataTablePagination.svelte';
     import SelectionPanel from './SelectionPanel.svelte';
-    import {selectionToolbarActions} from './selectionActions';
+    import {selectionToolbarActions, type SelectionToolbarAction} from './selectionActions';
     import DataTableColumnHeader from './DataTableColumnHeader.svelte';
     import DataTableCellContent from './DataTableCellContent.svelte';
+    import DataTableOffscreenRows from './DataTableOffscreenRows.svelte';
     import ConfirmModal from '$lib/components/ui/modals/ConfirmModal.svelte';
     import ContextMenu from '$lib/components/ui/ContextMenu.svelte';
     import type {ContextMenuItem} from '$lib/components/ui/ContextMenu.svelte';
@@ -32,6 +33,7 @@
     import {writeTextToClipboard} from '$lib/utils/clipboard';
     import {notify} from '$lib/stores/app/notify.svelte';
     import {cellScreenText, rowScreenText} from './rowCopyText';
+    import {createRowTouch, isOnNativeMenuField, isOnRowControl, textSelectionTouches, type RowPress} from './rowTouch';
 
     interface Props {
         data: T[];
@@ -76,13 +78,12 @@
         isRowSelectable?: (row: T) => boolean;
         /** Tooltip text for non-selectable rows (⊘ icon shown instead of checkbox). */
         disabledRowTooltip?: (row: T) => string | null;
-        /** Enable touch long-press (500ms) to toggle row selection (mobile). */
-        enableTouchSelection?: boolean;
         /** Whether the actions column is sticky (default: true) */
         stickyActions?: boolean;
         /** Whether the header sticks to the top of the vertical scroll viewport (default: true) */
         stickyHeader?: boolean;
-        /** Enable right-click/long-press context menu on rows (default: true) */
+        /** Offer the row's actions and its selection in the row menu (default: true). Off, a finger's long press still
+         *  opens the menu, with the copies alone, and a mouse right click is the browser's. */
         enableContextMenu?: boolean;
         /**
          * Called whenever the sort state changes (column click on a sortable
@@ -134,13 +135,11 @@
         /**
          * 77 SEL-A: the table draws its `bulkActions` itself, through the rule of `resolveSelectionAction` (hidden, off
          * with its reason, or on, always with the number of rows each one takes). The bar sits at the top of the table,
-         * with a hint while nothing is selected; the actions come down into the dock at the bottom — above the
+         * empty while nothing is selected; the actions come down into the dock at the bottom — above the
          * pagination, when the table pages — while that top is out of view (Q-SEL-8, Q-SEL-13). Off by default: tables
          * that pass `bulkActions` today without drawing them stay as they are until their lot.
          */
         selectionPanel?: boolean;
-        /** The words of the top bar while nothing is selected; absent: the shared hint (in a section head: none). */
-        selectionHint?: string;
         /**
          * 77 SEL-D (Q-SEL-8): a section's head — its title and its own buttons — drawn by the table in place of the bar
          * at the top, with the bar placed where the head renders the snippet it is given. Drawn also when the selection
@@ -190,7 +189,6 @@
         tableLayout = 'fixed',
         isRowSelectable,
         disabledRowTooltip,
-        enableTouchSelection = false,
         stickyActions = true,
         stickyHeader = true,
         enableContextMenu = true,
@@ -204,7 +202,6 @@
         footerCells,
         opensPage,
         selectionPanel = false,
-        selectionHint,
         selectionHead,
         pager: externalPager,
     }: Props = $props();
@@ -228,10 +225,10 @@
     // Context menu
     let contextMenuRow = $state<T | null>(null);
     let contextMenuPos = $state<{x: number; y: number} | null>(null);
-    /** What opened the row menu, taken when it opens (`touchActive` clears 100 ms after the finger lifts): a finger's long
+    /** What opened the row menu, taken when it opens: a finger's long
      *  press places it to the left of the finger and above (85 BTN-0); a mouse, a key and the ⋮ keep today's placement. */
     let contextMenuOrigin = $state<'pointer' | 'finger'>('pointer');
-    /** The row and the data cell a finger's long press opened the menu on: «Copy cell» and «Copy row» read them. */
+    /** The row and, when there is one (never from the ⋮), the data cell the menu opened on: the copies read them. */
     let contextMenuRowElement: HTMLElement | null = null;
     let contextMenuCell: HTMLElement | null = null;
     let contextMenuAnchor = $state<HTMLElement | null>(null);
@@ -290,79 +287,17 @@
     // Highlighted row (set by navigateToRowId, cleared on user interaction)
     let highlightedRowId = $state<string | null>(null);
 
-    // Long-press touch state for mobile selection toggle (or, when touch selection is
-    // disabled, a mobile-friendly equivalent of desktop double-click — there is no
-    // natural double-tap affordance on touch devices).
-    let touchTimerId = $state<ReturnType<typeof setTimeout> | null>(null);
-    // Tracks whether the CURRENT interaction originated from a touch event, so the
-    // native context menu can be suppressed specifically for touch-originated
-    // long-press (mobile) without affecting genuine desktop mouse right-click.
-    let touchActive = false;
-    /** A finger rests on a row whose long press opens the row menu (and for 100 ms after it lifts): the class
-     *  `dt-touching` on the body of the table, so its text cannot be selected and iOS shows no callout — the long press
-     *  opens the menu only, and «Copy cell» and «Copy row» are in it (85 BTN-0, the developer's choice). A row with no
-     *  menu keeps the browser's selection, so a finger can still copy there; a mouse never sets it. */
+    /** A finger rests on a row (and for 100 ms after it lifts): the class `dt-touching` on the body of the table, so its
+     *  text cannot be selected and iOS shows no callout — the long press opens the menu only, and the copies are in it
+     *  (85 BTN-0, the developer's choice). A mouse never sets it. */
     let touchOnMenuRow = $state(false);
-    let touchActiveResetTimer: ReturnType<typeof setTimeout> | null = null;
 
-    /** The controls inside a row whose own long press wins over the row's (85 D6): the standard buttons (`lf-btn`,
-     *  `<button>` or `<a>`), whose long press shows their name. A hand-written button has no long press of its own yet,
-     *  so a long press on it still selects the row, as before; it joins when its area migrates to `Button`. */
-    const ROW_TOUCH_CONTROLS = '.lf-btn';
-
-    function isOnRowControl(e: Event): boolean {
-        return e.target instanceof Element && e.target.closest(ROW_TOUCH_CONTROLS) !== null;
-    }
-
-    function handleTouchStart(row: T, e: TouchEvent) {
-        touchActive = true;
-        touchOnMenuRow = enableContextMenu && getVisibleRowActions(row).length > 0;
-        if (touchActiveResetTimer != null) {
-            clearTimeout(touchActiveResetTimer);
-            touchActiveResetTimer = null;
-        }
-        if (isRowSelectable && !isRowSelectable(row)) return;
-        // A finger on a standard button of the row: its long press is the button's (its name), not the row's.
-        if (isOnRowControl(e)) return;
-        touchTimerId = setTimeout(() => {
-            touchTimerId = null;
-            if (enableTouchSelection) {
-                toggleRowSelection(getRowId(row));
-            } else if (onRowDoubleClick) {
-                // No selection concept here (e.g. compact/dashboard tables) — long-press
-                // opens the same "view" action a desktop double-click would.
-                handleRowDoubleClick(row);
-            }
-        }, 500);
-    }
-
-    function resetTouchActiveSoon() {
-        // Some mobile browsers fire `contextmenu` right around `touchend`/`touchcancel` —
-        // delay clearing the flag briefly so that event can still be detected as
-        // touch-originated when it arrives.
-        if (touchActiveResetTimer != null) clearTimeout(touchActiveResetTimer);
-        touchActiveResetTimer = setTimeout(() => {
-            touchActive = false;
-            touchOnMenuRow = false;
-            touchActiveResetTimer = null;
-        }, 100);
-    }
-
-    function handleTouchEnd() {
-        if (touchTimerId != null) {
-            clearTimeout(touchTimerId);
-            touchTimerId = null;
-        }
-        resetTouchActiveSoon();
-    }
-
-    function handleTouchMove() {
-        if (touchTimerId != null) {
-            clearTimeout(touchTimerId);
-            touchTimerId = null;
-        }
-        resetTouchActiveSoon();
-    }
+    /** The finger's one gesture on a row (85 BTN-0d): the long press opens the row menu. */
+    const rowTouch = createRowTouch<T>({
+        hasMenu: (row, rowElement) => hasFingerMenu(row, rowElement),
+        openMenu: (press) => openRowMenu(press, 'finger'),
+        setTouching: (on) => (touchOnMenuRow = on),
+    });
 
     /** Bound on the root `.datatable-container` so `navigateToRowId` can scope
      *  its DOM lookup to this instance only (Bugfix-4 §C15). */
@@ -502,8 +437,41 @@
     // ============ The selection panel (77 SEL-A) ============
 
     let panelOn = $derived(selectionPanel && effectiveSelectionMode === 'multi');
+    /** The selected rows of every page, in the order of the table (85 BTN-0d): what «Copy rows» copies and what the bar
+     *  counts. The ones a page outside the table keeps (`fullData`) and the ones a filter hides included; the table's own
+     *  actions take the rows of `data` (`selectedRows`), and each says how many. */
+    let rowsToCopy = $derived.by<T[]>(() => {
+        if (!panelOn) return [];
+        const chosen = (fullData ?? data).filter((row) => rowSelection[getRowId(row)]);
+        const column = sortState && enableSorting ? columns.find((c) => c.id === sortState!.columnId) : undefined;
+        return column ? chosen.sort((a, b) => compareRowsByColumn(column, a, b, sortState!.direction)) : chosen;
+    });
+    let copyingRows = $state(false);
+    /** The last actions of the bar, in every table with the panel: the selected rows as text, with or without the heads. */
+    let copyRowsActions = $derived<SelectionToolbarAction[]>(
+        rowsToCopy.length === 0
+            ? []
+            : [
+                  {
+                      // One button with a menu (the consultant, 26/11): two would not fit a narrow bar. No number of its own:
+                      // it takes every selected row, the count beside it; its items say how many.
+                      id: 'copy',
+                      icon: ClipboardCopy,
+                      label: () => $t('table.copy'),
+                      count: undefined,
+                      disabled: false,
+                      busy: copyingRows,
+                      testid: 'selection-copy',
+                      onClick: () => undefined,
+                      menu: [
+                          {id: 'rows', label: $t('table.copyRowsN', {values: {count: rowsToCopy.length}}), icon: ClipboardCopy, testid: 'selection-copy-rows', onClick: () => void copySelectedRows(false)},
+                          {id: 'rows-header', label: $t('table.copyRowsWithHeaderN', {values: {count: rowsToCopy.length}}), icon: ClipboardList, testid: 'selection-copy-rows-header', onClick: () => void copySelectedRows(true)},
+                      ],
+                  },
+              ],
+    );
     /** The actions to draw, each with the rows it takes (the count chip and the numbers come from the same rows). */
-    let panelActions = $derived(panelOn ? selectionToolbarActions(bulkActions, selectedRows, handleBulkAction) : []);
+    let panelActions = $derived(panelOn ? [...selectionToolbarActions(bulkActions, selectedRows, handleBulkAction), ...copyRowsActions] : []);
     /** Whether the table draws its pager: enabled, and more rows than the smallest page (or `alwaysShowPagination`). */
     let showPagination = $derived(!!externalPager || (enablePagination && filteredData.length > 0 && (alwaysShowPagination || filteredData.length > Math.min(...pageSizeOptions.filter((x) => x > 0)))));
     let computedFooterCells = $derived.by<Record<string, FooterCellContent>>(() => {
@@ -721,15 +689,24 @@
         });
     }
 
-    /** What keeps the browser's own context menu inside a row: the places where the user pastes or edits text. */
-    const NATIVE_MENU_FIELDS = 'input, textarea, select, [contenteditable]:not([contenteditable="false"])';
-
+    /** The row menu opened by the ⋮ (or by the keyboard on it): the row's, with no cell. */
     function openRowActionsMenu(row: T, button: HTMLButtonElement): void {
         const rect = button.getBoundingClientRect();
         contextMenuRow = row;
         contextMenuAnchor = button;
         contextMenuOrigin = 'pointer';
+        contextMenuRowElement = button.closest('tr');
+        contextMenuCell = null;
         contextMenuPos = {x: rect.left, y: rect.bottom + 4};
+    }
+
+    function openRowMenu(press: RowPress<T>, origin: 'pointer' | 'finger'): void {
+        contextMenuRow = press.row;
+        contextMenuAnchor = null;
+        contextMenuOrigin = origin;
+        contextMenuRowElement = press.rowElement;
+        contextMenuCell = press.target?.closest<HTMLElement>('td.td-data') ?? null;
+        contextMenuPos = {x: press.x, y: press.y};
     }
 
     function closeContextMenu(): void {
@@ -740,20 +717,89 @@
         contextMenuCell = null;
     }
 
-    /** The two copy items of a finger's row menu (85 BTN-0): a long press opens the menu and never selects text, so the
-     *  copy is here. Always last, after every action of the row; «Copy cell» only on a data cell. */
+    /** Whether the row menu offers the selection of `row`. A single choice is made from the menu, never undone. */
+    function offersSelection(row: T): boolean {
+        if (!enableContextMenu || effectiveSelectionMode === 'none') return false;
+        if (isRowSelectable && !isRowSelectable(row)) return false;
+        return effectiveSelectionMode === 'multi' || !rowSelection[getRowId(row)];
+    }
+
+    /** Whether a mouse right click (or the keyboard) opens the row menu: it needs something of the row's own. A menu of the
+     *  copies alone is a finger's: the mouse selects the text, and the browser's menu copies it. */
+    function hasPointerMenu(row: T): boolean {
+        return enableContextMenu && (getVisibleRowActions(row).length > 0 || offersSelection(row));
+    }
+
+    /** Whether a finger's long press opens the menu: a row with nothing to do, to select or to copy has none. */
+    function hasFingerMenu(row: T, rowElement: HTMLElement): boolean {
+        return hasPointerMenu(row) || rowScreenText(rowElement).trim() !== '';
+    }
+
+    /** A text selection already touched the row when the right button went down; null: no press seen (the keyboard). Read
+     *  at the press because some systems select the word under a right click, before `contextmenu`. */
+    let textSelectedAtPress: boolean | null = null;
+
+    function handleRowMouseDown(event: MouseEvent): void {
+        // The right button (or Ctrl+click on a Mac) alone: any other press says nothing of the menu that may follow.
+        textSelectedAtPress = event.button === 2 || event.ctrlKey ? textSelectionTouches(event.currentTarget as HTMLElement) : null;
+    }
+
+    function handleRowContextMenu(row: T, event: MouseEvent): void {
+        const finger = rowTouch.isFinger();
+        const rowElement = event.currentTarget as HTMLElement;
+        const textSelected = textSelectedAtPress ?? textSelectionTouches(rowElement);
+        textSelectedAtPress = null;
+        // The menu of a finger's long press on a standard button of the row (Android): neither the row's menu nor the
+        // browser's opens over the button's name (85 D6).
+        if (finger && isOnRowControl(event.target)) {
+            event.preventDefault();
+            return;
+        }
+        // A field inside the row keeps the browser's own menu, so «Paste» still works there (81 U15).
+        if (isOnNativeMenuField(event.target)) return;
+        if (finger) {
+            if (!hasFingerMenu(row, rowElement)) return;
+            event.preventDefault();
+            // The timer opened this press's menu already: one menu, not two.
+            if (rowTouch.opened()) return;
+            rowTouch.claim();
+        } else {
+            // Selected text keeps the browser's menu: copy, search, translate (85 BTN-0d, Q-b).
+            if (textSelected) return;
+            if (!hasPointerMenu(row)) return;
+            event.preventDefault();
+        }
+        const target = event.target instanceof Element ? event.target : null;
+        // From the keyboard (Shift+F10, the Menu key) the event comes from the ⋮: open the menu on it, so Esc gives the
+        // focus back to it.
+        const actionsButton = finger ? null : target?.closest<HTMLButtonElement>('button.row-actions-btn');
+        if (actionsButton) {
+            openRowActionsMenu(row, actionsButton);
+            return;
+        }
+        openRowMenu({row, rowElement, target, x: event.clientX, y: event.clientY}, finger ? 'finger' : 'pointer');
+    }
+
+    /** The table's own items of the row menu (85 BTN-0, BTN-0d), the same however it opened, after the row's actions:
+     *  the selection, the cell, the row. An item that would copy nothing is not offered. */
+    const SELECT_ID = '__lf-select';
     const COPY_CELL_ID = '__lf-copy-cell';
     const COPY_ROW_ID = '__lf-copy-row';
+    const COPY_ROWS_ID = '__lf-copy-rows';
 
     function rowMenuItems(row: T): ContextMenuItem[] {
-        const items = rowActionsToMenuItems(getVisibleRowActions(row), row);
-        if (contextMenuOrigin !== 'finger') return items;
-        const copies: ContextMenuItem[] = [];
-        // An item that would copy nothing is not offered.
-        if (contextMenuCell && cellScreenText(contextMenuCell) !== '') copies.push({id: COPY_CELL_ID, label: $t('table.copyCell'), icon: Copy as unknown as Component, testid: 'context-menu-copy-cell'});
-        if (contextMenuRowElement && rowScreenText(contextMenuRowElement).trim() !== '') copies.push({id: COPY_ROW_ID, label: $t('table.copyRow'), icon: ClipboardCopy as unknown as Component, testid: 'context-menu-copy-row'});
-        if (copies.length === 0) return items;
-        return items.length > 0 ? [...items, {type: 'separator'}, ...copies] : copies;
+        const items = enableContextMenu ? rowActionsToMenuItems(getVisibleRowActions(row), row) : [];
+        const own: ContextMenuItem[] = [];
+        if (offersSelection(row)) {
+            const selected = !!rowSelection[getRowId(row)];
+            own.push({id: SELECT_ID, label: selected ? $t('common.deselect') : $t('common.select'), icon: (selected ? Square : CheckSquare) as unknown as Component, testid: 'context-menu-select'});
+        }
+        if (contextMenuCell && cellScreenText(contextMenuCell) !== '') own.push({id: COPY_CELL_ID, label: $t('table.copyCell'), icon: Copy as unknown as Component, testid: 'context-menu-copy-cell'});
+        if (contextMenuRowElement && rowScreenText(contextMenuRowElement).trim() !== '') own.push({id: COPY_ROW_ID, label: $t('table.copyRow'), icon: ClipboardCopy as unknown as Component, testid: 'context-menu-copy-row'});
+        // On a selected row with others: the selected rows too (the bar's «Copy ▾» is out of a phone's bar at the top).
+        if (rowSelection[getRowId(row)] && rowsToCopy.length >= 2) own.push({id: COPY_ROWS_ID, label: $t('table.copyRowsN', {values: {count: rowsToCopy.length}}), icon: ClipboardList as unknown as Component, testid: 'context-menu-copy-rows'});
+        if (own.length === 0) return items;
+        return items.length > 0 ? [...items, {type: 'separator'}, ...own] : own;
     }
 
     /** Copies what the screen shows (privacy masks included), started inside the tap that chose the item. */
@@ -773,7 +819,71 @@
         );
     }
 
+    /** Rows drawn at a time off screen: a selection of hundreds never blocks the page. */
+    const OFFSCREEN_ROWS = 50;
+    const cellContexts = getAllContexts();
+
+    /** The text of rows the table does not draw now (other pages, hidden by a filter), from the same cells (Q-c). */
+    async function offscreenRowTexts(rows: T[]): Promise<Map<string, string>> {
+        const texts = new Map<string, string>();
+        for (let start = 0; start < rows.length; start += OFFSCREEN_ROWS) {
+            if (!containerEl) break;
+            const drawn = mount(DataTableOffscreenRows, {
+                target: containerEl,
+                props: {rows: rows.slice(start, start + OFFSCREEN_ROWS), columns: visibleColumns as ColumnDef<unknown>[], getRowId: getRowId as (row: unknown) => string},
+                context: cellContexts,
+            });
+            try {
+                // The cells settle: their effects first, then a turn of the page between one block and the next.
+                await tick();
+                await new Promise((resolve) => setTimeout(resolve, 0));
+                for (const element of containerEl?.querySelectorAll<HTMLElement>('tr[data-copy-row-id]') ?? []) texts.set(element.dataset.copyRowId ?? '', rowScreenText(element));
+            } finally {
+                await unmount(drawn);
+            }
+        }
+        return texts;
+    }
+
+    async function copySelectedRows(withHeader: boolean): Promise<void> {
+        if (copyingRows) return;
+        const rows = rowsToCopy;
+        copyingRows = true;
+        try {
+            const onScreen = new Map([...(containerEl?.querySelectorAll<HTMLElement>('tr[data-row-id]') ?? [])].map((element) => [element.dataset.rowId ?? '', element]));
+            const missing = rows.filter((row) => !onScreen.has(getRowId(row)));
+            // With every row on screen the write starts inside the tap, before anything is awaited: on plain HTTP the
+            // browser copies only there. Rows of other pages are drawn first, a short wait (`clipboard.ts`).
+            const drawn = missing.length > 0 ? await offscreenRowTexts(missing) : new Map<string, string>();
+            if (destroyed) return;
+            const lines = rows.map((row) => {
+                const element = onScreen.get(getRowId(row));
+                return element ? rowScreenText(element) : (drawn.get(getRowId(row)) ?? '');
+            });
+            if (withHeader) lines.unshift([...(containerEl?.querySelectorAll('thead th.th-data') ?? [])].map((head) => cellScreenText(head.querySelector('.header-text') ?? head)).join('\t'));
+            const text = lines.join('\n');
+            await writeTextToClipboard(text);
+            notify({name: 'table.rows.copied', detail: {rows: rows.length, header: withHeader, chars: text.length}, toast: {variant: 'success', message: $t('table.rowsCopied', {values: {count: rows.length}}), duration: 2000}});
+        } catch {
+            notify({name: 'table.copy.failed', detail: {kind: 'rows'}, toast: {variant: 'error', message: $t('table.copyFailed')}});
+        } finally {
+            copyingRows = false;
+        }
+    }
+
     function handleContextMenuAction(actionId: string, row: T): void {
+        if (actionId === SELECT_ID) {
+            closeContextMenu();
+            // A single choice goes through the row's click: its caller chooses there (`onRowClick`).
+            if (effectiveSelectionMode === 'single') handleRowClick(row);
+            else toggleRowSelection(getRowId(row));
+            return;
+        }
+        if (actionId === COPY_ROWS_ID) {
+            closeContextMenu();
+            void copySelectedRows(false);
+            return;
+        }
         if (actionId === COPY_CELL_ID || actionId === COPY_ROW_ID) {
             copyFromRow(actionId === COPY_CELL_ID ? 'cell' : 'row');
             closeContextMenu();
@@ -971,6 +1081,10 @@
 
     onDestroy(cancelHeaderTooltipLongPress);
     onDestroy(endResize);
+    onDestroy(rowTouch.destroy);
+    /** Gone: a copy still drawing its rows stops, and writes nothing (half a selection is not a copy). */
+    let destroyed = false;
+    onDestroy(() => (destroyed = true));
 
     // Notify parent when filters change (for URL sync)
     $effect(() => {
@@ -1267,46 +1381,12 @@
                                         if (href) window.open(href, '_blank');
                                     }
                                 }}
-                                oncontextmenu={(e) => {
-                                    // The menu of a finger's long press on a standard button of the row (Android): neither
-                                    // the row's menu nor the browser's opens over the button's name (85 D6).
-                                    if (touchActive && isOnRowControl(e)) {
-                                        e.preventDefault();
-                                        return;
-                                    }
-                                    if (enableContextMenu && visibleRowActions.length > 0) {
-                                        const target = e.target instanceof Element ? e.target : null;
-                                        // A field inside the row keeps the browser's own menu, so «Paste» still works there (81 U15).
-                                        if (target?.closest(NATIVE_MENU_FIELDS)) return;
-                                        e.preventDefault();
-                                        // From the keyboard (Shift+F10, the Menu key) the event comes from the ⋮: open the menu on it,
-                                        // so Esc gives the focus back to it.
-                                        const actionsButton = target?.closest<HTMLButtonElement>('button.row-actions-btn');
-                                        if (actionsButton) {
-                                            openRowActionsMenu(row, actionsButton);
-                                            return;
-                                        }
-                                        contextMenuRow = row;
-                                        contextMenuAnchor = null;
-                                        contextMenuOrigin = touchActive ? 'finger' : 'pointer';
-                                        contextMenuRowElement = e.currentTarget as HTMLElement;
-                                        contextMenuCell = target?.closest<HTMLElement>('td.td-data') ?? null;
-                                        contextMenuPos = {x: e.clientX, y: e.clientY};
-                                        return;
-                                    }
-                                    // No custom context menu configured — still suppress the
-                                    // browser's native one when this is a touch-originated
-                                    // long-press we're already handling ourselves (selection
-                                    // toggle or view-row fallback), so it doesn't pop up over
-                                    // our own action on mobile. Genuine desktop mouse
-                                    // right-clicks (touchActive false) are left untouched.
-                                    if (touchActive && (enableTouchSelection || onRowDoubleClick)) {
-                                        e.preventDefault();
-                                    }
-                                }}
-                                ontouchstart={(e) => handleTouchStart(row, e)}
-                                ontouchend={handleTouchEnd}
-                                ontouchmove={handleTouchMove}
+                                onmousedowncapture={handleRowMouseDown}
+                                oncontextmenu={(e) => handleRowContextMenu(row, e)}
+                                ontouchstartcapture={(e) => rowTouch.start(row, e)}
+                                ontouchmovecapture={rowTouch.move}
+                                ontouchendcapture={rowTouch.end}
+                                ontouchcancelcapture={rowTouch.end}
                             >
                                 <!-- Selection cell (multi mode only - shows checkboxes) -->
                                 {#if effectiveSelectionMode === 'multi'}
@@ -1433,7 +1513,7 @@
     {/snippet}
     {#snippet noBar()}{/snippet}
     {#if panelOn}
-        <SelectionPanel actions={panelActions} selectedCount={selectedRows.length} hint={selectionHint} onClearSelection={clearAllSelection} pager={showPagination ? pager : undefined} head={selectionHead}>
+        <SelectionPanel actions={panelActions} selectedCount={rowsToCopy.length} onClearSelection={clearAllSelection} pager={showPagination ? pager : undefined} head={selectionHead}>
             {@render tableBody()}
         </SelectionPanel>
     {:else}
@@ -1605,7 +1685,7 @@
         initial-value: transparent;
     }
 
-    /* A finger on a row: no text selection and no iOS callout (see `touchActive`); a field keeps both. */
+    /* A finger on a row: no text selection and no iOS callout (see `touchOnMenuRow`); a field keeps both. */
     tbody.dt-touching tr {
         -webkit-user-select: none;
         user-select: none;
