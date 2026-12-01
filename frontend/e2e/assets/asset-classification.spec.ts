@@ -19,7 +19,7 @@ import {login, navigateTo, setLanguage} from '../fixtures/auth-helpers';
 import {TEST_USER} from '../fixtures/test-users';
 import {waitForSettled} from '../fixtures/app-events';
 import {uniqueSuffix} from '../fixtures/unique';
-import {API_BASE, goToAssetsPage, openCreateAssetModal} from './assets-helpers';
+import {API_BASE, goToAssetsPage, openCreateAssetModal, openProfilePanels} from './assets-helpers';
 
 /**
  * Every asset a test saved, by the unique name it gave it: its id once the create response has
@@ -119,13 +119,15 @@ async function createAssetAndOpenEdit(page: import('@playwright/test').Page, nam
 /**
  * Open the profile window over the asset window, once the asset window has filled its form: the panels of the sectors
  * and of the countries are its distribution editors. «Adesso» arrives from the profile of today, so a panel holding a
- * stored distribution shows it a moment later.
+ * stored distribution shows it a moment later. The two are folded until they change (87 B2): this opens them.
  */
 async function openProfileWindow(page: import('@playwright/test').Page) {
     await expect(page.getByTestId('asset-modal-display-name')).not.toHaveValue('', {timeout: 5_000});
     await page.getByTestId('asset-modal-profile-row').click();
     const window = page.getByTestId('profile-edit-modal');
     await expect(window).toBeVisible({timeout: 10_000});
+    // Folded until they change (87 B2): opened here, as a user does
+    await openProfilePanels(window, 'geography', 'sector');
     await expect(window.getByTestId('distribution-editor-geographic')).toBeVisible({timeout: 10_000});
     await expect(window.getByTestId('distribution-editor-sector')).toBeVisible({timeout: 10_000});
     return window;

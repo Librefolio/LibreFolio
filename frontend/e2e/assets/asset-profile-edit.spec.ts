@@ -12,7 +12,7 @@ import {login} from '../fixtures/auth-helpers';
 import {TEST_USER} from '../fixtures/test-users';
 import {uniqueToken} from '../fixtures/unique';
 import {todayIso} from '../fixtures/dates';
-import {API_BASE, goToAssetDetailPage, openEditAssetModal} from './assets-helpers';
+import {API_BASE, goToAssetDetailPage, openEditAssetModal, openProfilePanels} from './assets-helpers';
 
 test.describe('Profile data from the asset window (plan 68, E8b2)', () => {
     test.beforeEach(async ({page}) => {
@@ -188,6 +188,7 @@ for (const width of [1440, 390]) {
                 await openEditAssetModal(page);
                 await page.getByTestId('asset-modal-profile-row').click();
                 const window = page.getByTestId('profile-edit-modal');
+                await openProfilePanels(window, 'sector');
                 const sector = window.getByTestId('distribution-editor-sector');
                 await expect(sector).toBeVisible({timeout: 15_000});
 
