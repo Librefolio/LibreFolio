@@ -4,12 +4,14 @@
  * struck and with no share, and the amounts follow the privacy toggle in both directions.
  */
 import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
-import {cleanup, fireEvent, render, screen, setupI18n, within} from '$test/component';
+import {cleanup, fireEvent, render, screen, setupI18n} from '$test/component';
 
 vi.mock('$lib/stores/reference/countryStore', () => ({
     ensureCountriesLoaded: async () => {},
     getCountryInfo: (iso3: string) => ({iso3, iso2: '', name: `Country ${iso3}`, flag_emoji: '🏳'}),
 }));
+const {goto} = vi.hoisted(() => ({goto: vi.fn(async () => undefined)}));
+vi.mock('$app/navigation', () => ({goto}));
 vi.mock('$lib/stores/reference/sectorStore', () => ({
     ensureSectorsLoaded: async () => {},
     getSectorEmoji: () => '🏭',
@@ -68,7 +70,7 @@ describe('rows', () => {
         expect(usa.textContent).toContain('Country USA');
         expect(usa.textContent).toContain('64');
         expect(usa.textContent).toContain('29');
-        expect(within(usa).getAllByRole('cell').at(-1)!.textContent).toContain('2');
+        expect(usa.querySelector('td[data-column-id="assets"]')!.textContent).toContain('2');
 
         const excluded = row('excluded:bucket:Unknown')!;
         expect(excluded.querySelector('.line-through'), 'struck').not.toBeNull();
@@ -127,5 +129,56 @@ describe('the hint', () => {
         unmount();
         render(AllocationTable, {view: view({base_share_of_portfolio: null}), testId: 't'});
         expect(screen.getByTestId('t-hint').textContent).not.toContain('46');
+    });
+});
+
+describe('the tools of the table (86, C2–C3)', () => {
+    const header = (id: string) => screen.getByTestId(`dt-header-${id}`);
+
+    it('the numbers and their headings line up on the right; the names on the left', () => {
+        render(AllocationTable, {view: view(), testId: 't'});
+        for (const id of ['amount', 'shareOfSelection', 'shareOfPortfolio', 'assets']) expect(header(id).style.textAlign, id).toBe('right');
+        expect(header('label').style.textAlign).not.toBe('right');
+    });
+
+    it('the columns can be resized and ordered: the column menu is there, and a resize handle on every heading', () => {
+        render(AllocationTable, {view: view(), testId: 't'});
+        expect(screen.getByTestId('column-visibility-toggle')).toBeInTheDocument();
+        for (const id of ['label', 'amount']) expect(header(id).querySelector('.resize-handle, [data-resize-handle], .col-resize'), id).not.toBeNull();
+    });
+
+    it('an asset name scrolls when it does not fit, a slice name too', async () => {
+        render(AllocationTable, {view: view(), testId: 't'});
+        await fireEvent.click(row('slice:USA')!);
+        expect(row('detail:USA:1')!.querySelector('.overflow-scroll-marquee')).not.toBeNull();
+        expect(row('slice:USA')!.querySelector('.overflow-scroll-marquee')).not.toBeNull();
+    });
+
+    it('a row of an asset offers «View Asset», which opens its page; a slice of a sector offers nothing', async () => {
+        render(AllocationTable, {view: view(), testId: 't'});
+        await fireEvent.click(row('slice:USA')!);
+        expect(screen.queryByTestId('row-actions-slice:USA')).toBeNull();
+        expect(screen.getByTestId('row-actions-detail:USA:1')).toBeInTheDocument();
+        // The ⋮ and the right-click open the same menu; jsdom drives only the right-click's (no anchor to measure).
+        await fireEvent.contextMenu(row('detail:USA:1')!, {clientX: 10, clientY: 10});
+        expect(await screen.findByTestId('context-menu-action-view-asset')).toBeInTheDocument();
+        expect(screen.queryByTestId('context-menu-action-analyze-lots'), 'no lots panel on this tab').toBeNull();
+        await fireEvent.click(await screen.findByTestId('context-menu-action-view-asset'));
+        expect(goto).toHaveBeenCalledWith('/assets/1');
+    });
+
+    it('in the asset dimension every slice but the cash is an asset', () => {
+        render(AllocationTable, {
+            view: view({
+                dimension: 'asset',
+                slices: [
+                    {key: '1', asset_id: 1, amount: '100.00', share_of_selection: '90.00', share_of_portfolio: '90.00', assets: []},
+                    {key: 'Liquidity', asset_id: null, amount: '10.00', share_of_selection: '10.00', share_of_portfolio: '10.00', assets: []},
+                ],
+            }),
+            testId: 't',
+        });
+        expect(screen.getByTestId('row-actions-slice:1')).toBeInTheDocument();
+        expect(screen.queryByTestId('row-actions-slice:Liquidity')).toBeNull();
     });
 });
