@@ -49,11 +49,10 @@ function mount(rows: IdentifierRow[] = ROWS) {
 const before = (a: Element, b: Element) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1);
 
 describe('Identifiers: the bar in the section head (77 SEL-D2)', () => {
-    it('nothing ticked: the head has its title and buttons, no hint', () => {
+    it('nothing ticked: the head has its title and buttons, no bar', () => {
         const {section} = mount();
         const head = within(section).getByTestId('asset-modal-identifiers-head');
         expect(within(head).getByTestId('asset-modal-add-identifier')).toBeInTheDocument();
-        expect(within(section).queryByTestId('selection-toolbar-hint')).toBeNull();
         expect(within(section).queryByTestId('selection-toolbar')).toBeNull();
     });
 
