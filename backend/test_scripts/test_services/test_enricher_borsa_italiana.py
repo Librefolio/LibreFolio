@@ -49,7 +49,8 @@ What it promises, pinned here with no network:
      ``capitalizzazione`` (read with ``getattr``: a library that does not read it has no such attribute), as
      ``{"amount": format(cap, "f"), "currency": valuta upper}``, only for a finite positive ``Decimal`` and a
      three-letter currency, never dated (the read day) and never for another ``tipo`` (section 2b); nothing else from
-     the sheet. Every recording has ``capitalizzazione`` None, so their pins hold no ``market_cap``. From the company
+     the sheet. The share recordings carry the ``capitalizzazione`` read from the «dati completi» page (filled on
+     2026-12-01 with the library's 32975fe), so their pins hold that ``market_cap``. From the company
      profile page (lot BI-PROF, section 9), when the plugin's module-level
      ``ottieni_profilo_societa`` is not None: ``description`` ← ``descrizione`` (in the binding's language, as written)
      and ``issuer_country`` ← the ISO alpha-3 of ``indirizzo.paese`` (generic helper ``normalize_country_to_iso3``; a
@@ -388,12 +389,21 @@ EXPECTED_BOND_CORP_IT = {
     "description": DESCRIPTIONS[("bond_corp", "it")],
 }
 
+#: The recorded shares' market capitalisation, stored form: ``capitalizzazione`` of the «dati completi» page (filled into
+#: the recordings on 2026-12-01 with the library's 32975fe), in units of the sheet's ``valuta``, every one EUR.
+ENEL_MARKET_CAP = {"amount": "97427729376", "currency": "EUR"}
+ASML_MARKET_CAP = {"amount": "474083569024", "currency": "EUR"}
+APPLE_MARKET_CAP = {"amount": "4707352759000", "currency": "EUR"}
+
+#: Enel's sheet voices without a cap: what the synthetic sheets of section 2b with no usable figure give.
+ENEL_WITHOUT_CAP: dict[str, Any] = {"sector": {"Utilities": "1.0000"}, "legal_form": "share"}
+
 #: The stocks and an ETF, English pages.
 EXPECTED_OTHERS: dict[str, dict[str, Any]] = {
-    "enel": {"sector": {"Utilities": "1.0000"}, "legal_form": "share"},
-    "asml": {"sector": {"Technology": "1.0000"}, "legal_form": "share"},
+    "enel": {"sector": {"Utilities": "1.0000"}, "legal_form": "share", "market_cap": ENEL_MARKET_CAP},
+    "asml": {"sector": {"Technology": "1.0000"}, "legal_form": "share", "market_cap": ASML_MARKET_CAP},
     # Global Equity Market: no sector on the page
-    "apple": {"legal_form": "share"},
+    "apple": {"legal_form": "share", "market_cap": APPLE_MARKET_CAP},
     # an ETF: found, nothing for this lot
     "swda": {},
 }
@@ -924,7 +934,8 @@ def test_a_sheet_of_another_type_is_found_with_no_values(plugin, library):
 
 
 def test_a_stock_takes_no_bond_field(plugin, library):
-    """A share sheet carrying bond fields (synthetic) still gives the share's voices only (no market cap: none given)."""
+    """A share sheet carrying bond fields (synthetic) still gives the share's voices only, Enel's recorded cap among
+    them."""
     stored = _read_synthetic(plugin, library, "IT00TESTST001", base="enel", scadenza=date(2030, 1, 1), rendimento_lordo=Decimal("3.1"), emittente="Enel S.p.A.")
     assert stored == EXPECTED_OTHERS["enel"]
 
@@ -940,7 +951,7 @@ def test_a_share_sector_the_helper_does_not_know_is_absent_and_logged_once(plugi
         item = _read_one(plugin, binding)
     assert item.status == EnricherReadStatus.OK, item
     assert "sector" not in item.values, f"an unknown sector is left out: {item.values}"
-    assert _stored(item.values) == {"legal_form": "share"}
+    assert _stored(item.values) == {"legal_form": "share", "market_cap": ENEL_MARKET_CAP}
     assert len(_log_lines_naming(events, name)) == 1, f"one log line names the sector: {events}"
 
 
@@ -953,7 +964,7 @@ def test_a_share_sector_the_helper_knows_goes_on_as_it_is(plugin, library, name,
     with capture_logs() as events:
         item = _read_one(plugin, binding)
     assert set(item.values["sector"]) == {name}, f"passed on as it is: {item.values}"
-    assert _stored(item.values) == {"sector": {stored: "1.0000"}, "legal_form": "share"}
+    assert _stored(item.values) == {"sector": {stored: "1.0000"}, "legal_form": "share", "market_cap": ENEL_MARKET_CAP}
     assert _log_lines_naming(events, name) == [], f"a known sector is not logged: {events}"
 
 
@@ -993,9 +1004,30 @@ def _read_capped(plugin, library: FakeLibrary, isin: str, cap: Any, base: str = 
 
 
 def test_market_cap_is_a_catalogue_amount():
-    """A guard on this section's own table: the voice is the catalogue's, and the expected value a fixed point of it."""
+    """A guard on this section's own tables: the voice is the catalogue's, and every expected value a fixed point of it."""
     assert "market_cap" in CATALOGUE, "barrier: a catalogue voice"
-    assert normalize_value("market_cap", ENI_MARKET_CAP) == ENI_MARKET_CAP
+    for expected in (ENI_MARKET_CAP, ENEL_MARKET_CAP, ASML_MARKET_CAP, APPLE_MARKET_CAP):
+        assert normalize_value("market_cap", expected) == expected
+
+
+@pytest.mark.parametrize(
+    ("name", "cap", "expected"),
+    [
+        ("enel", Decimal("97427729376"), ENEL_MARKET_CAP),
+        ("asml", Decimal("474083569024"), ASML_MARKET_CAP),
+        ("apple", Decimal("4707352759000"), APPLE_MARKET_CAP),
+    ],
+)
+def test_market_cap_of_the_recorded_shares(plugin, library, name, cap, expected):
+    """The recorded shares (``capitalizzazione`` filled from the «dati completi» page on 2026-12-01): their real figure,
+    the exact text of the number in units, the sheet's currency; not dated."""
+    sheet = _sheet(name)
+    assert sheet.tipo == "azione" and sheet.capitalizzazione == cap and sheet.valuta == "EUR", f"barrier: the recording of {name} carries its cap"
+    item = _read_recording(plugin, library, name)
+    assert item.status == EnricherReadStatus.OK, item
+    assert item.values["market_cap"] == expected, f"the plugin's own text, before the catalogue: {item.values.get('market_cap')!r}"
+    assert _stored(item.values)["market_cap"] == expected
+    assert item.source_date is None and dict(item.source_dates) == {}, "the market cap is not dated"
 
 
 def test_market_cap_of_a_share(plugin, library):
@@ -1003,7 +1035,7 @@ def test_market_cap_of_a_share(plugin, library):
     catalogue stores it as it is; not dated (the read day)."""
     item = _read_capped(plugin, library, "IT00TESTMC001", ENI_CAP, nome="Eni", valuta="EUR")
     assert item.values["market_cap"] == ENI_MARKET_CAP, f"the plugin's own text, before the catalogue: {item.values.get('market_cap')!r}"
-    assert _stored(item.values) == {**EXPECTED_OTHERS["enel"], "market_cap": ENI_MARKET_CAP}
+    assert _stored(item.values) == {**ENEL_WITHOUT_CAP, "market_cap": ENI_MARKET_CAP}
     assert item.source_date is None and dict(item.source_dates) == {}, "the market cap is not dated"
 
 
@@ -1041,7 +1073,7 @@ def test_no_market_cap_without_a_finite_positive_number(plugin, library, cap):
 
     item = _read_capped(plugin, library, "IT00TESTMC004", cap)
     assert "market_cap" not in item.values, f"no market cap for {cap!r}: {item.values.get('market_cap')!r}"
-    assert _stored(item.values) == EXPECTED_OTHERS["enel"]
+    assert _stored(item.values) == ENEL_WITHOUT_CAP
 
 
 def test_no_market_cap_when_the_sheet_has_no_such_attribute(plugin, library):
@@ -1050,7 +1082,7 @@ def test_no_market_cap_when_the_sheet_has_no_such_attribute(plugin, library):
     assert not hasattr(library.sheets[("IT00TESTMC005", "en")], "capitalizzazione"), "barrier: no attribute on the sheet"
     item = _read_one(plugin, binding)
     assert item.status == EnricherReadStatus.OK, item
-    assert _stored(item.values) == EXPECTED_OTHERS["enel"]
+    assert _stored(item.values) == ENEL_WITHOUT_CAP
 
 
 @pytest.mark.parametrize("currency", [None, "", "   ", "EU", "EURO", "E1R", "€", "12A"], ids=["none", "empty", "blank", "two-letters", "four-letters", "a-digit", "symbol", "digits"])
@@ -1058,7 +1090,7 @@ def test_no_market_cap_without_a_three_letter_currency(plugin, library, currency
     """A figure with no currency, or one that is not three letters, says nothing: no ``market_cap``, the others unchanged."""
     item = _read_capped(plugin, library, "IT00TESTMC006", ENI_CAP, valuta=currency)
     assert "market_cap" not in item.values, f"no market cap for the currency {currency!r}: {item.values.get('market_cap')!r}"
-    assert _stored(item.values) == EXPECTED_OTHERS["enel"]
+    assert _stored(item.values) == ENEL_WITHOUT_CAP
 
 
 def test_a_bond_never_gets_a_market_cap(plugin, library):
