@@ -1,7 +1,7 @@
 {
  "source": "borsa_italiana",
  "asset": "apple",
- "version": "borsa-italiana-scraping 0.3.5",
+ "version": "borsa-italiana-scraping 0.3.5; dati-completi fields added with 32975fe on 2026-12-01",
  "recorded_at": "2026-11-10T17:07:54",
  "calls": {
   "scheda_en": {
@@ -11,7 +11,7 @@
     "isin": "US0378331005",
     "nome": "Apple",
     "prezzo": "311.25",
-    "variazione_percentuale": null,
+    "variazione_percentuale": "-0.98",
     "valuta": "EUR",
     "tipo": "azione",
     "mercato": "Global Equity Market",
@@ -24,6 +24,7 @@
     "apertura": "311.70",
     "minimo_giorno": "310.50",
     "massimo_giorno": "315.25",
+    "fase_mercato": "Continuous",
     "rendimento_lordo": null,
     "rendimento_netto": null,
     "rateo_lordo": null,
@@ -34,7 +35,7 @@
     "scadenza": null,
     "emittente": null,
     "tipo_bond": null,
-    "lotto_minimo": null,
+    "lotto_minimo": 1,
     "descrizione_payout": null,
     "frequenza_cedola": null,
     "convenzione_giorni": null,
@@ -45,7 +46,7 @@
     "data_prezzo_riferimento": null,
     "data_primo_giorno": null,
     "settore": null,
-    "capitalizzazione": null,
+    "capitalizzazione": "4707352759000",
     "ticker": "1AAPL",
     "performance_1m": "4.36",
     "performance_6m": "25.28",

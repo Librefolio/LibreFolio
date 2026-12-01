@@ -8,10 +8,10 @@
 
 Scegli il tuo broker per vedere quale file esportare e a cosa fare attenzione. Gli importatori ancora in fase di maturazione hanno un'etichetta:
 
-- 🔬 **Alpha** — nuovo: aspettati imperfezioni e controlla ogni riga;
-- 🧪 **Beta** — testato con file di esempio: i casi insoliti potrebbero sfuggire.
+- 🔬 **Alpha** — una prima versione, costruita con un utente che condivide export veri e aiuta a rifinirla: controlla ogni riga;
+- 🧪 **Beta** — costruito con file di esempio trovati online, senza un utente che li confermi: i casi insoliti potrebbero sfuggire.
 
-Gli importatori senza etichetta sono ben testati e affidabili per i formati che supportano.
+Gli importatori senza etichetta sono costruiti su export veri di utenti e ne coprono i casi senza dubbi.
 
 <div class="grid cards" style="margin-top: 1.5rem; margin-bottom: 2rem;">
     <a href="ibkr/" class="card-link" style="flex-direction: column; align-items: stretch; gap: 0.5rem;">

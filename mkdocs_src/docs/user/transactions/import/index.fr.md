@@ -8,10 +8,10 @@
 
 Choisissez votre courtier pour voir quel fichier exporter et à quoi faire attention. Les importateurs encore en cours de maturation portent une étiquette :
 
-- 🔬 **Alpha** — nouveau : attendez-vous à des imperfections et vérifiez chaque ligne ;
-- 🧪 **Bêta** — testé avec des fichiers d'exemple : des cas inhabituels peuvent ne pas être détectés.
+- 🔬 **Alpha** — une première version, construite avec un utilisateur qui partage de vrais exports et aide à l'affiner : vérifiez chaque ligne ;
+- 🧪 **Bêta** — construit à partir de fichiers d'exemple trouvés en ligne, sans utilisateur pour les confirmer : des cas inhabituels peuvent ne pas être détectés.
 
-Les importateurs sans étiquette sont bien testés et fiables pour les formats qu'ils prennent en charge.
+Les importateurs sans étiquette sont construits sur de vrais exports d'utilisateurs et couvrent leurs cas sans doute.
 
 <div class="grid cards" style="margin-top: 1.5rem; margin-bottom: 2rem;">
     <a href="ibkr/" class="card-link" style="flex-direction: column; align-items: stretch; gap: 0.5rem;">
