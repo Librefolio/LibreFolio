@@ -2393,7 +2393,8 @@ describe('TransactionBulkModal — 66 F7-c1: the charges grouped under their par
             [...screen.getByTestId('context-menu').querySelectorAll('[data-testid^="context-menu-action-"]')].map((item) => item.getAttribute('data-testid')),
             'exactly those three',
         ).toEqual(expect.arrayContaining(['context-menu-action-edit-single', 'context-menu-action-clone', 'context-menu-action-mark-delete']));
-        // 66 TL-3 (FEE consultant): «Clone row» is back on a charge under its parent; its copy sits under the same parent.
+        // 66 TL-3 (FEE consultant): «Clone row» is back on a charge under its parent. 66 TL-10: its copy is born free (a
+        // top-level row), see «66 TL-10» below.
         expect(screen.getByTestId('context-menu').querySelectorAll('[data-testid^="context-menu-action-"]'), 'exactly those three').toHaveLength(3);
         for (const hidden of ['split', 'remove-from-batch', 'reset']) {
             expect(screen.queryByTestId(`context-menu-action-${hidden}`), `no «${hidden}» on a charge`).toBeNull();
@@ -2405,7 +2406,7 @@ describe('TransactionBulkModal — 66 F7-c1: the charges grouped under their par
         expect(rowStatus(gridRow(BUY.id)), 'the parent’s own status does not change').toBe('original');
 
         // A charge marked «del» is a changed row: its menu still offers «Restore» (no «reset», no «remove»); «Clone row»
-        // too (66 TL-3: its copy is born free when the «Link» rule refuses the parent).
+        // too (66 TL-10: its copy is born free, and nothing is said).
         await openMenu(gridRow(FEE.id));
         expect(screen.getByTestId('context-menu-action-mark-delete'), 'barrier: the menu offers «Restore»').toBeInTheDocument();
         expect(screen.getByTestId('context-menu-action-edit-single'), 'and «Edit row»').toBeInTheDocument();
@@ -7296,6 +7297,394 @@ describe('TransactionBulkModal — 66 F7-c1: the charges grouped under their par
                     });
                 });
             });
+        });
+    });
+
+    // -----------------------------------------------------------------------
+    // 66 TL-10 — the copy of a charge cloned alone is free (reverses TL-3's «già collegata»)
+    // -----------------------------------------------------------------------
+
+    /**
+     * TL-10 (the developer, 25/11: «non lasciamola collegata alla madre e non ricreiamo la madre»; contract of the lane,
+     * 26/11). Two gestures, one rule:
+     *
+     *   - «Clona riga» in the Bulk on a charge — under its saved parent, under a parent «del», under a NEW parent, linked to
+     *     a saved parent absent from the Bulk, or free — gives a FREE copy: a top-level row (no `data-charge-of`), no state
+     *     badge, a payload with neither `parent_ref` nor `parent_transaction_id`. The parent is not cloned, the original
+     *     is left as it was, and nothing is said: no `tx.bulk.clone.charge-free` event, no warning toast.
+     *   - «Clona» from the page on a charge whose parent is not among the cloned rows (`action: 'clone'`): the same free
+     *     copy; its Form names no parent (`parent_transaction_id` null, no `_newParent`), so a later asset change has no
+     *     link to ask about.
+     *
+     * Unchanged, as guards: «Clona riga» on a parent copies its linked charges under its copy; the page's «Clona» on a
+     * parent brings its charges read under the parent's copy, and a charge cloned together with its parent goes there too.
+     *
+     * Broker 77 is the user's own (`mergeBrokers`), as on the page: without it TL-3's «Link» rule would answer `hidden`
+     * and make the copy free for another reason, and these cases would not tell the old rule from the new.
+     *
+     * The copy shares its description with its original: it is found by that description, the status «new» and a row id
+     * other than the original's — never by position.
+     */
+    describe('66 TL-10: the copy of a charge cloned alone is free', () => {
+        const PANEL = 'tx-charges-modal-content';
+        const CHARGE_FREE_EVENT = 'tx.bulk.clone.charge-free';
+        /** A saved FEE linked to nothing, on the BUY's broker and asset. */
+        const FREE_FEE: TXReadItem = {...FEE, id: 91_721, parent_transaction_id: null, description: 'TL10 free fee'};
+        /** A saved FEE whose saved BUY (91731) is not brought into the Bulk. */
+        const AWAY_FEE: TXReadItem = {...FEE, id: 91_732, parent_transaction_id: 91_731, description: 'TL10 fee of an absent parent'};
+
+        beforeEach(() => {
+            mergeBrokers([{id: 77, name: 'TL10 broker', user_role: 'OWNER'}]);
+        });
+
+        afterEach(() => {
+            resetBrokerStore();
+        });
+
+        type LfWindow = {__lf?: {events?: Array<{seq: number; name: string; detail?: Record<string, unknown>}>; seq?: () => number}};
+
+        /** The app's event ring (`notify`, the machine half); it must be installed, or an absence would prove nothing. */
+        function eventRing(): Array<{seq: number; name: string; detail?: Record<string, unknown>}> {
+            const events = (window as unknown as LfWindow).__lf?.events;
+            if (!Array.isArray(events)) throw new Error('the event ring (window.__lf.events) is not installed: an absent event would prove nothing');
+            return events;
+        }
+
+        /** Before acting: the toasts so far forgotten, and the event counter read (`since`). */
+        async function listenFromHere(): Promise<number> {
+            (await toastsMock()).show.mockClear();
+            eventRing();
+            return (window as unknown as LfWindow).__lf?.seq?.() ?? 0;
+        }
+
+        /** The ids of a row: its data-row-id. */
+        function rowIdOf(row: HTMLElement): string {
+            const id = row.getAttribute('data-row-id');
+            if (!id) throw new Error('the row publishes no data-row-id');
+            return id;
+        }
+
+        /** The new rows described `description`, other than the original `originalRowId`: the copies of it. */
+        function copyRowsOf(description: string | null | undefined, originalRowId: string): HTMLElement[] {
+            return gridRows().filter((row) => rowDescription(row) === description && rowStatus(row) === 'new' && row.getAttribute('data-row-id') !== originalRowId);
+        }
+
+        /** The one copy of the row described `description`; ends on it drawn. */
+        async function theCopy(description: string | null | undefined, originalRowId: string): Promise<HTMLElement> {
+            await waitFor(() => expect(copyRowsOf(description, originalRowId), `one copy of «${description}» in the grid`).toHaveLength(1));
+            return copyRowsOf(description, originalRowId)[0];
+        }
+
+        /** «Clona riga» on a row, through its menu; ends on the copy drawn. */
+        async function cloneRowOf(row: HTMLElement, description: string | null | undefined): Promise<HTMLElement> {
+            const originalRowId = rowIdOf(row);
+            await rowAction(row, 'clone');
+            return theCopy(description, originalRowId);
+        }
+
+        /** The copy is a free, top-level row: no parent, no state badge. Soft: the red lists every way it is not. */
+        function expectFreeRow(row: HTMLElement, what: string): void {
+            expect.soft(chargeOfCell(row), `TL-10: ${what} is a top-level row (no data-charge-of)`).toBeNull();
+            expect.soft(chargeState(row), `TL-10: ${what} carries no state badge`).toBeNull();
+        }
+
+        /** Nothing was said: no `tx.bulk.clone.charge-free` since `since`, no warning toast. */
+        async function expectNothingSaid(since: number, what: string): Promise<void> {
+            const said = eventRing().filter((event) => event.seq > since && event.name === CHARGE_FREE_EVENT);
+            expect.soft(said, `TL-10: ${what} — no ${CHARGE_FREE_EVENT} event (the event is gone)`).toEqual([]);
+            const toasts = await toastsMock();
+            expect
+                .soft(
+                    toasts.show.mock.calls.filter((call) => call[0] === 'warning'),
+                    `TL-10: ${what} — no warning toast`,
+                )
+                .toEqual([]);
+        }
+
+        /** The creates of a body described `description`. */
+        function createsDescribed(body: Payload, description: string | null | undefined): Array<Record<string, unknown>> {
+            return (body.creates ?? []).filter((create) => create.description === description);
+        }
+
+        /** A create sent free: neither `parent_ref` nor `parent_transaction_id`. */
+        function expectSentFree(create: Record<string, unknown> | undefined, what: string): void {
+            expect(create, `${what} is sent`).toBeDefined();
+            expect.soft({parent_ref: create?.parent_ref, parent_transaction_id: create?.parent_transaction_id}, `TL-10: ${what} is sent with no parent`).toEqual({parent_ref: undefined, parent_transaction_id: undefined});
+        }
+
+        /** The copy's own Form names no parent: no saved parent id, no new parent handed. Ends on the Form closed. */
+        async function expectFormNamesNoParent(copy: HTMLElement, what: string): Promise<void> {
+            await rowAction(copy, 'edit-single');
+            await waitFor(() => expect(formProbe().open, `the Form is open on ${what}`).toBe(true));
+            const item = formRow() as (FormRow & {_newParent?: unknown}) | undefined;
+            expect(item, `the editor hands the Form ${what}`).toBeDefined();
+            expect.soft(item?.parent_transaction_id ?? null, `TL-10: ${what}’s Form names no saved parent`).toBeNull();
+            expect.soft(item?._newParent, `TL-10: ${what}’s Form is handed no new parent`).toBeUndefined();
+            (formProbe().onClose as () => void)();
+            flushSync();
+            await settle();
+            expect(formProbe().open, 'the Form closed').toBe(false);
+        }
+
+        /** The BUY's group open; ends on it open. */
+        async function openGroup(): Promise<void> {
+            if (theChip().getAttribute('aria-expanded') !== 'true') {
+                await fireEvent.click(theChip());
+                await settle();
+            }
+            expect(theChip()).toHaveAttribute('aria-expanded', 'true');
+            expect(rowsOf(FEE.id), 'premise: the FEE is drawn').toHaveLength(1);
+        }
+
+        /** The editor on an edit intent of `charge` and the DEPOSIT (two rows: no Form opens), no parent in the Bulk. */
+        async function openChargeAndDeposit(charge: TXReadItem): Promise<void> {
+            txStoreSetAll([charge, DEP], []);
+            answerChargesRead([]);
+            mountEditor({action: 'edit', txIds: [charge.id, DEP.id]});
+            await waitFor(() => expect(rowsOf(charge.id), `premise: ${charge.description} is on screen`).toHaveLength(1));
+            expect(rowsOf(DEP.id), 'premise: the DEPOSIT is on screen').toHaveLength(1);
+        }
+
+        // ------------------------------------------------- «Clona riga» on a charge: a free copy -----------------------
+
+        it('«Clona riga» on a charge under its saved parent: the copy is a free top-level row, sent with no parent; nothing said; the original stays under the BUY', async () => {
+            await openLoaded();
+            await openGroup();
+            expect(chargeOfCell(gridRow(FEE.id)), 'premise: the FEE sits under the BUY').toBe(buyRowId());
+            const since = await listenFromHere();
+
+            const copy = await cloneRowOf(gridRow(FEE.id), FEE.description);
+
+            expectFreeRow(copy, 'the FEE copy');
+            await expectNothingSaid(since, 'the FEE copy');
+            expect(rowsOf(BUY.id), 'the parent is not cloned: one BUY row, the saved one').toHaveLength(1);
+            expect(chargeOfCell(gridRow(FEE.id)), 'the original FEE stays under the BUY').toBe(buyRowId());
+            expect(chargeState(gridRow(FEE.id)), 'the original FEE stays linked').toBe('linked');
+            expect(rowStatus(gridRow(FEE.id)), 'the original FEE is untouched').toBe('original');
+            expect.soft(theChip(), 'TL-10: the BUY keeps its two saved charges, no third').toHaveAttribute('data-charges-count', '2');
+            await expectFormNamesNoParent(copy, 'the FEE copy');
+
+            const body = await validateNow();
+            const sent = createsDescribed(body, FEE.description);
+            expect(sent, 'one create: the copy').toHaveLength(1);
+            expectSentFree(sent[0], 'the FEE copy');
+            expect(sent[0], 'the copy keeps its original’s values').toMatchObject({type: 'FEE', broker_id: FEE.broker_id, asset_id: FEE.asset_id, date: FEE.date});
+            expect(createsDescribed(body, BUY.description), 'the parent is not cloned').toEqual([]);
+            expect(
+                (body.updates ?? []).filter((update) => update.id === FEE.id),
+                'nothing sent for the original FEE',
+            ).toEqual([]);
+        });
+
+        it('«Clona riga» on a charge under a parent «del» (Delete all): the copy is free — and now nothing is said (no event, no toast)', async () => {
+            await openLoaded();
+            await rowAction(gridRow(BUY.id), 'mark-delete');
+            await fireEvent.click(within(await screen.findByTestId(PANEL)).getByTestId('tx-charges-modal-all'));
+            await settle();
+            await waitFor(() => expect(screen.queryByTestId(PANEL), 'the delete panel closed').toBeNull());
+            await openGroup();
+            expect(chargeState(gridRow(FEE.id)), 'premise: the FEE is «del» under the parent «del»').toBe('del');
+            const since = await listenFromHere();
+
+            const copy = await cloneRowOf(gridRow(FEE.id), FEE.description);
+
+            expectFreeRow(copy, 'the FEE copy');
+            await expectNothingSaid(since, 'the copy under a parent «del»');
+            expect(chargeState(gridRow(FEE.id)), 'the original FEE stays «del»').toBe('del');
+            expect(rowStatus(gridRow(BUY.id)), 'the parent stays «del»').toBe('delete');
+
+            const body = await validateNow();
+            const sent = createsDescribed(body, FEE.description);
+            expect(sent, 'one create: the copy').toHaveLength(1);
+            expectSentFree(sent[0], 'the FEE copy');
+        });
+
+        it('«Clona riga» on a new charge under a NEW parent: the copy is free with the broker, asset and date it showed; the original stays under the new BUY', async () => {
+            mountEditor({action: 'create'});
+            await waitFor(() => expect(formProbe().open, 'a create intent opens the Form').toBe(true));
+            await push(buyPayload({description: 'TL10 new buy', _charges: [newDraft('FEE', '2', 'TL10 new fee')]}));
+            const buyRow = gridRowDescribed('TL10 new buy');
+            const feeRow = gridRowDescribed('TL10 new fee');
+            expect(chargeOfCell(feeRow), 'premise: the new FEE sits under the new BUY').toBe(rowIdOf(buyRow));
+            const feeRowId = rowIdOf(feeRow);
+            const since = await listenFromHere();
+
+            const copy = await cloneRowOf(feeRow, 'TL10 new fee');
+
+            expectFreeRow(copy, 'the copy of the new FEE');
+            await expectNothingSaid(since, 'the copy of the new FEE');
+            expect(
+                gridRows().filter((row) => rowDescription(row) === 'TL10 new buy'),
+                'the new parent is not cloned',
+            ).toHaveLength(1);
+            const original = gridRows().find((row) => row.getAttribute('data-row-id') === feeRowId);
+            expect(original, 'the original new FEE is still a row').toBeDefined();
+            expect(chargeOfCell(original!), 'the original new FEE stays under the new BUY').toBe(rowIdOf(gridRowDescribed('TL10 new buy')));
+            await expectFormNamesNoParent(copy, 'the copy of the new FEE');
+
+            const body = await validateNow();
+            const buy = createsDescribed(body, 'TL10 new buy');
+            expect(buy, 'one create of the new BUY').toHaveLength(1);
+            const fees = createsDescribed(body, 'TL10 new fee');
+            expect(fees, 'two creates: the original new FEE and its copy').toHaveLength(2);
+            // The two FEE creates carry the same values: told apart by their parent only.
+            expect
+                .soft(
+                    fees.filter((create) => create.parent_ref === buy[0].ref),
+                    'exactly one (the original new FEE) is still sent under the new BUY',
+                )
+                .toHaveLength(1);
+            const free = fees.filter((create) => create.parent_ref === undefined && create.parent_transaction_id === undefined);
+            expect.soft(free, 'TL-10: exactly one (the copy) is sent with no parent').toHaveLength(1);
+            // Observed, the spec is silent: the copy keeps what it showed (the BUY's broker, asset and date it followed).
+            expect
+                .soft(
+                    fees.map((create) => ({broker_id: create.broker_id, asset_id: create.asset_id, date: create.date})),
+                    'both FEE creates (the copy too) keep the broker, asset and date they showed',
+                )
+                .toEqual([
+                    {broker_id: 77, asset_id: 101, date: BUY.date},
+                    {broker_id: 77, asset_id: 101, date: BUY.date},
+                ]);
+        });
+
+        it('«Clona riga» on a saved charge whose saved parent is not in the Bulk: the copy is free (no parent_transaction_id); the parent is not brought', async () => {
+            await openChargeAndDeposit(AWAY_FEE);
+            const since = await listenFromHere();
+
+            const copy = await cloneRowOf(gridRow(AWAY_FEE.id), AWAY_FEE.description);
+
+            expectFreeRow(copy, 'the copy');
+            await expectNothingSaid(since, 'the copy of a charge whose parent is absent');
+            expect(rowsOf(AWAY_FEE.parent_transaction_id!), 'the absent parent is not brought, nor cloned').toEqual([]);
+            expect(rowStatus(gridRow(AWAY_FEE.id)), 'the original is untouched').toBe('original');
+            await expectFormNamesNoParent(copy, 'the copy');
+
+            const body = await validateNow();
+            const sent = createsDescribed(body, AWAY_FEE.description);
+            expect(sent, 'one create: the copy').toHaveLength(1);
+            expectSentFree(sent[0], 'the copy');
+            expect(
+                (body.updates ?? []).filter((update) => update.id === AWAY_FEE.id),
+                'nothing sent for the original',
+            ).toEqual([]);
+        });
+
+        it('guard: «Clona riga» on a free charge: a free copy, nothing said', async () => {
+            await openChargeAndDeposit(FREE_FEE);
+            const since = await listenFromHere();
+
+            const copy = await cloneRowOf(gridRow(FREE_FEE.id), FREE_FEE.description);
+
+            expectFreeRow(copy, 'the copy');
+            await expectNothingSaid(since, 'the copy of a free charge');
+            const body = await validateNow();
+            const sent = createsDescribed(body, FREE_FEE.description);
+            expect(sent, 'one create: the copy').toHaveLength(1);
+            expectSentFree(sent[0], 'the copy');
+        });
+
+        // ------------------------------------------------- «Clona riga» on a parent: unchanged ---------------------------
+
+        it('guard: «Clona riga» on the BUY copies its two linked charges under its copy; sent with parent_ref = the copy’s ref', async () => {
+            await openLoaded();
+            const copy = await cloneRowOf(gridRow(BUY.id), BUY.description);
+
+            const copyChip = screen.getByTestId(`tx-bulk-charges-toggle-${rowIdOf(copy)}`);
+            expect(copyChip, 'the BUY copy carries two charge copies').toHaveAttribute('data-charges-count', '2');
+            expect(copyChip, 'its group opens').toHaveAttribute('aria-expanded', 'true');
+            for (const charge of [FEE, TAX]) {
+                const rows = gridRows().filter((row) => rowDescription(row) === charge.description && rowStatus(row) === 'new');
+                expect(rows, `one copy of ${charge.description}`).toHaveLength(1);
+                expect(chargeOfCell(rows[0]), `the ${charge.type} copy sits under the BUY copy`).toBe(rowIdOf(copy));
+            }
+
+            const body = await validateNow();
+            const buy = createsDescribed(body, BUY.description);
+            expect(buy, 'one create of the BUY copy').toHaveLength(1);
+            expect(typeof buy[0].ref, 'the BUY copy carries a ref').toBe('string');
+            for (const charge of [FEE, TAX]) {
+                const sent = createsDescribed(body, charge.description);
+                expect(sent, `one create of the ${charge.type} copy`).toHaveLength(1);
+                expect(sent[0].parent_ref, `the ${charge.type} copy is sent under the BUY copy`).toBe(buy[0].ref);
+            }
+        });
+
+        // ------------------------------------------------- the page's «Clona» (action: 'clone') ------------------------
+
+        /** The editor on the page's clone intent; ends on the copies of `expected` drawn. */
+        async function openClone(txIds: number[], expected: TXReadItem[]): Promise<void> {
+            txStoreSetAll([BUY, FEE, TAX, DEP], []);
+            answerChargesRead([FEE, TAX]);
+            mountEditor({action: 'clone', txIds});
+            await waitFor(() => {
+                for (const tx of expected) {
+                    expect(
+                        gridRows().filter((row) => rowDescription(row) === tx.description && rowStatus(row) === 'new'),
+                        `the copy of ${tx.description}`,
+                    ).toHaveLength(1);
+                }
+            });
+        }
+
+        function onlyCopy(tx: TXReadItem): HTMLElement {
+            const rows = gridRows().filter((row) => rowDescription(row) === tx.description && rowStatus(row) === 'new');
+            if (rows.length !== 1) throw new Error(`expected one copy of ${tx.description}, found ${rows.length}`);
+            return rows[0];
+        }
+
+        it('page «Clona» on a linked FEE without its parent: the copy is free (top-level, no badge, its Form names no parent, sent with no parent); the BUY is not cloned', async () => {
+            const since = await listenFromHere();
+            await openClone([FEE.id, DEP.id], [FEE, DEP]);
+
+            const copy = onlyCopy(FEE);
+            expectFreeRow(copy, 'the FEE copy');
+            await expectNothingSaid(since, 'the page’s copy of a FEE alone');
+            expect(
+                gridRows().filter((row) => rowDescription(row) === BUY.description),
+                'the BUY is not cloned',
+            ).toEqual([]);
+            expect(readAskedFor(BUY.id), 'nothing is read of the BUY').toBe(false);
+            await expectFormNamesNoParent(copy, 'the FEE copy');
+
+            const body = await validateNow();
+            const sent = createsDescribed(body, FEE.description);
+            expect(sent, 'one create: the FEE copy').toHaveLength(1);
+            expectSentFree(sent[0], 'the FEE copy');
+            expect(sent[0], 'on its original’s date').toMatchObject({date: FEE.date});
+            expect(createsDescribed(body, BUY.description), 'no BUY created').toEqual([]);
+        });
+
+        it('guard: page «Clona» on the BUY: its charges read come as copies under its copy, sent with parent_ref = the copy’s ref', async () => {
+            await openClone([BUY.id, DEP.id], [BUY, FEE, TAX, DEP]);
+
+            const buyCopy = onlyCopy(BUY);
+            for (const charge of [FEE, TAX]) expect(chargeOfCell(onlyCopy(charge)), `the ${charge.type} copy sits under the BUY copy`).toBe(rowIdOf(buyCopy));
+
+            const body = await validateNow();
+            const buy = createsDescribed(body, BUY.description);
+            expect(buy, 'one create of the BUY copy').toHaveLength(1);
+            for (const charge of [FEE, TAX])
+                expect(
+                    createsDescribed(body, charge.description).map((create) => create.parent_ref),
+                    `the ${charge.type} copy under the BUY copy`,
+                ).toEqual([buy[0].ref]);
+        });
+
+        it('guard: page «Clona» on the BUY and its FEE together: the FEE copied once, under the BUY copy; the TAX read and copied too', async () => {
+            await openClone([BUY.id, FEE.id, DEP.id], [BUY, FEE, TAX, DEP]);
+
+            const buyCopy = onlyCopy(BUY);
+            for (const charge of [FEE, TAX]) expect(chargeOfCell(onlyCopy(charge)), `the ${charge.type} copy sits under the BUY copy`).toBe(rowIdOf(buyCopy));
+
+            const body = await validateNow();
+            const buy = createsDescribed(body, BUY.description);
+            expect(buy, 'one create of the BUY copy').toHaveLength(1);
+            for (const charge of [FEE, TAX])
+                expect(
+                    createsDescribed(body, charge.description).map((create) => create.parent_ref),
+                    `the ${charge.type} copy, once, under the BUY copy`,
+                ).toEqual([buy[0].ref]);
         });
     });
 });
