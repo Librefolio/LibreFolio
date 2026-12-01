@@ -88,7 +88,9 @@ What it promises, pinned here with no network:
 5. **search**: ``cerca(query, lingua="it", sessione=…)``, the session closed exactly once, also when ``cerca``
    raises (correction C2b-1; recognize's session is the library's own, unpinned); one result per hit, bound by ISIN with the hit's ``mic``,
    and with the ``platform`` of the hit's ``link`` when the link names one (upper case; never guessed from the
-   ``comparto``: the site resolves an EuroTLX bond only with both), ``BOND`` for a bond, ``STOCK`` for a share, ``None`` otherwise, with the plugin's page of that binding and the hit's MIC as its
+   ``comparto``: the site resolves an EuroTLX bond only with both); the asset type is read from the first word of the
+   hit's ``tipo`` (case and surrounding blanks ignored): «Obbligazione …» ``BOND``, «Azione …» ``STOCK``, any other first
+   word ``None`` (never guessed); with the plugin's page of that binding and the hit's MIC as its
    ``market`` (ENR-3: two listings of one fund told apart).
 
 6. **page_url**: ``https://www.borsaitaliana.it/borsa/search/scheda.html?code=<ISIN>&lang=<language>``, then
@@ -2008,8 +2010,7 @@ def test_search_eurotlx_hit_binds_the_platform_of_its_link(plugin, library):
     assert result.page_url == plugin.page_url(result.binding)
     assert result.market == "ETLX", f"market is the hit's MIC, never the platform: {result.market}"
     assert result.name == "Anima H Tf 1,5% Ap28 Call Eur"
-    # Pinned as it is today, not a choice of this test: «obbligazione eurotlx» is not a key of the sheet's asset types
-    assert result.asset_type is None, f"tipo 'Obbligazione EuroTLX' maps to no asset type today: {result.asset_type}"
+    assert result.asset_type == AssetType.BOND, f"tipo 'Obbligazione EuroTLX' is a bond: {result.asset_type}"
 
 
 def test_search_mot_hit_never_takes_the_comparto_as_platform(plugin, library):
@@ -2055,6 +2056,52 @@ def test_search_platform_of_the_link_is_stripped_and_upper_cased(plugin, library
     assert result.binding.params == expected_params, f"link {link!r}: {result.binding.params}"
     assert result.page_url == plugin.page_url(result.binding)
     assert result.market == "ETLX"
+
+
+# The asset type of a hit, read from the FIRST WORD of its ``tipo`` (coordinator's decision, lane 82: a bond is a bond,
+# whatever market the site names after it). Case-insensitive, surrounding blanks ignored; any other first word → None.
+# Labels seen in the live search of 1/12/2026 (Italian): «Obbligazione» (MOTX, XMOT), «Obbligazione EuroTLX» (ETLX),
+# «Azione» (MTAA, BGEM), «CW/Certificato» (SEDX); «ETF» and «ETC/ETN» from SEARCH_HITS. Ids marked «synthetic» are
+# labels this test made up to pin the rule's edges.
+@pytest.mark.parametrize(
+    ("tipo", "expected"),
+    [
+        ("Obbligazione", AssetType.BOND),
+        ("Obbligazione EuroTLX", AssetType.BOND),
+        ("  obbligazione eurotlx ", AssetType.BOND),
+        ("Azione", AssetType.STOCK),
+        ("Azione Estera", AssetType.STOCK),
+        ("CW/Certificato", None),
+        ("ETF", None),
+        ("ETC/ETN", None),
+        ("", None),
+        ("Obbligazioni", None),
+        ("Azionario", None),
+    ],
+    ids=[
+        "obbligazione",
+        "obbligazione-eurotlx",
+        "obbligazione-eurotlx-lower-blanks",
+        "azione",
+        "azione-estera-synthetic",
+        "cw-certificato",
+        "etf",
+        "etc-etn",
+        "empty",
+        "obbligazioni-plural-synthetic-not-the-same-word",
+        "azionario-synthetic-not-the-same-word",
+    ],
+)
+def test_search_asset_type_is_the_first_word_of_the_label(plugin, library, tipo, expected):
+    """«Obbligazione …» → BOND, «Azione …» → STOCK, any other first word → None: a word is matched whole, never guessed
+    from a prefix (``Obbligazioni``, ``Azionario``)."""
+    library.answers["lab asset type"] = [_hit("IT0005565400", "MOTX", "Lab instrument", tipo, "MOT")]
+
+    (result,) = plugin.search("lab asset type")
+
+    assert library.search_calls == [("lab asset type", "it")], "barrier: cerca was called"
+    assert result.binding.identifier == "IT0005565400", "barrier: the result is this test's hit"
+    assert result.asset_type == expected, f"tipo {tipo!r}: {result.asset_type}"
 
 
 def test_search_with_no_hit(plugin, library):

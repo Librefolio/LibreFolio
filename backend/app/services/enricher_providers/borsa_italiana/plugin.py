@@ -563,6 +563,13 @@ def sheet_source_dates(sheet: Any, voices: Mapping[str, Any]) -> dict[str, date]
     return {key: day for key in _AS_OF_REFERENCE_PRICE if key in voices} if day is not None else {}
 
 
+def _search_asset_type(label: Any) -> AssetType | None:
+    """The asset type of a search hit, from the first word of its label: «Obbligazione» and «Obbligazione EuroTLX» are
+    bonds, «Azione» a share; any other first word (ETF, CW/Certificato…) says nothing."""
+    words = (_text(label) or "").lower().split()
+    return _SHEET_ASSET_TYPES.get(words[0]) if words else None
+
+
 def _search_params(hit: Any) -> dict[str, str]:
     """The binding params of a search hit: its ``mic``, and the ``platform`` its link names (EuroTLX: ``platform=TLX``).
 
@@ -758,6 +765,6 @@ class BorsaItalianaEnricher(EnricherPlugin):
         results: list[EnricherSearchResult] = []
         for hit in hits:
             binding = EnricherBinding(identifier_type="ISIN", identifier=hit.isin, params=_search_params(hit))
-            asset_type = _SHEET_ASSET_TYPES.get((_text(hit.tipo) or "").lower())
+            asset_type = _search_asset_type(hit.tipo)
             results.append(EnricherSearchResult(name=hit.nome, binding=binding, asset_type=asset_type, page_url=self.page_url(binding), market=_text(hit.mic)))
         return results
