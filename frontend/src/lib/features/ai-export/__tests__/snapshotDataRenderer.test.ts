@@ -3912,3 +3912,57 @@ describe('dateOrdinal with a year before 100', () => {
         expect(dateOrdinal('0024-02-30')).toBeUndefined();
     });
 });
+
+// 78 L7: at Compact a history publishes a reduced Signal set and names the instances it does not list (v2 of the eight
+// history components). Pins structure only — where each line stands, and which ids it carries — never a wording.
+describe('78 L7: a Compact history declares the Signal instances it does not list', () => {
+    const DECLARATION = /^compact_signal_set=/;
+
+    function eventsSection(componentVersion: number, extra: Record<string, unknown> = {}) {
+        return {
+            component_id: 'asset.states_events',
+            component_version: componentVersion,
+            schema_id: 'asset.states_events',
+            schema_version: 1,
+            payload: {detected_event_count: 0, exported_event_count: 0, buckets: [{start_date: '2026/03/01', end_date: '2026/03/07', calendar_days: 7, event_count: 0, events: []}], selection_summaries: [], ...extra},
+        };
+    }
+
+    function indicatorsV2(ids: string[] | null) {
+        const section = indicatorSection();
+        return {...section, component_version: 2, payload: {...section.payload, compact_unlisted_instance_ids: ids}};
+    }
+
+    it('prints the indicators line right after indicator_entity_status, with the ids in the order given', () => {
+        const rendered = renderSnapshotDataText([indicatorsV2(['kama_20', 'sma_50'])], {kind: 'portfolio'}).content;
+        expect(rendered).not.toContain('PAYLOAD YAML FALLBACK');
+        const lines = rendered.split('\n');
+        const status = lines.findIndex((line) => line.startsWith('indicator_entity_status='));
+        expect(status).toBeGreaterThan(-1);
+        expect(lines[status + 1]).toMatch(DECLARATION);
+        expect(lines[status + 1]).toContain('kama_20, sma_50');
+        expect(lines.filter((line) => DECLARATION.test(line))).toHaveLength(1);
+    });
+
+    it('prints the events line right after the SUMMARY table, before BUCKETS', () => {
+        const rendered = renderSnapshotDataText([eventsSection(2, {compact_unlisted_event_instance_ids: ['donchian_20', 'mfi_14', 'stoch_rsi_14_3']})], {kind: 'asset'}).content;
+        expect(rendered).not.toContain('PAYLOAD YAML FALLBACK');
+        const lines = rendered.split('\n');
+        const declaration = lines.findIndex((line) => DECLARATION.test(line));
+        expect(declaration).toBeGreaterThan(-1);
+        expect(lines[declaration]).toContain('donchian_20, mfi_14, stoch_rsi_14_3');
+        expect(lines[declaration - 1]).toMatch(/^\|signal_count\|/);
+        expect(lines[declaration + 1]).toBe('BUCKETS');
+    });
+
+    it.each([
+        ['indicators', () => indicatorSection(), () => indicatorsV2(null), {kind: 'portfolio'}],
+        ['events', () => eventsSection(1), () => eventsSection(2, {compact_unlisted_event_instance_ids: null}), {kind: 'asset'}],
+    ] as const)('renders Standard and Full exactly as before: a v2 %s section with no list is the v1 text', (_label, v1, v2, target) => {
+        const before = renderSnapshotDataText([v1()], target).content;
+        const after = renderSnapshotDataText([v2()], target).content;
+        expect(before).not.toContain('PAYLOAD YAML FALLBACK');
+        expect(after).toBe(before);
+        expect(after.split('\n').some((line) => DECLARATION.test(line))).toBe(false);
+    });
+});
