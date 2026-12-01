@@ -4,7 +4,7 @@
  * change earns a chart at all (a share's single country does not).
  */
 import {describe, expect, it} from 'vitest';
-import {BARS_SHOWN, LINES_SHOWN, mapAllocationPoints, mapDiff, mapHasChart, shownPart, stepHolding} from './profileMapDiff';
+import {BARS_SHOWN, LINES_SHOWN, mapAllocationPoints, mapColorOrder, mapDiff, mapHasChart, shownPart, stepHolding} from './profileMapDiff';
 
 describe('mapDiff — the entries that moved', () => {
     it('keeps only the entries that moved, the largest move first, in percent and points', () => {
@@ -95,5 +95,23 @@ describe('mapAllocationPoints — the steps as the Dashboard chart reads them', 
         expect(stepHolding(steps, '2026-06-30')).toBe(steps[1]);
         expect(stepHolding(steps, '2026-06-29')).toBe(steps[0]);
         expect(stepHolding(steps, '2026-01-01')).toBeNull();
+    });
+});
+
+describe('mapColorOrder — the order the entries take their colours in, over the whole history (87 B3b)', () => {
+    it('ranks by the average weight over the steps, as the Dashboard history ranks its rows — not by the last value', () => {
+        // IND leads on average (57.5 against 42.5), CHN leads in the last value: the history decides.
+        const steps = [{value: {IND: '0.7', CHN: '0.3'}}, {value: {IND: '0.45', CHN: '0.55'}}];
+        expect(mapColorOrder(steps)).toEqual(['IND', 'CHN']);
+    });
+
+    it('an entry missing from a step weighs 0 there; an emptied step still counts', () => {
+        const steps = [{value: {USA: '1'}}, {value: null}, {value: {USA: '0.2', DEU: '0.8'}}];
+        // USA (1 + 0 + 0.2) / 3 = 0.4, DEU 0.8 / 3 ≈ 0.27
+        expect(mapColorOrder(steps)).toEqual(['USA', 'DEU']);
+    });
+
+    it('no history, no order', () => {
+        expect(mapColorOrder([])).toEqual([]);
     });
 });
