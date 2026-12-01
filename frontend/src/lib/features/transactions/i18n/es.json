@@ -211,7 +211,15 @@
         "failed": "No se pudieron leer los precios: no se rellenó ningún valor. Inténtalo de nuevo."
       },
       "cloneChargesReadFailed": "No se pudieron leer los gastos vinculados de {ids}: la copia se hizo sin ellos.",
-      "unlinkSelected": "Desenlazar los gastos"
+      "unlinkSelected": "Desenlazar los gastos",
+      "context": {
+        "status": "Solo vista",
+        "tip": "No está en este lote: aparece porque aquí pierde gastos enlazados. No se envía nada para ella."
+      },
+      "lostCharges": "pierde {n, plural, one {# gasto} other {# gastos}}",
+      "lostChargesTip": "Con «Guardar todo» estos gastos se desenlazan de ella.",
+      "wasUnder": "estaba bajo #{id}",
+      "wasUnderTip": "Ir a la transacción a la que estaba enlazado"
     },
     "commit": {
       "serverError": "Guardado imposible — error del servidor"

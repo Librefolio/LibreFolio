@@ -211,7 +211,15 @@
         "failed": "The prices could not be read: no value was filled. Try again."
       },
       "cloneChargesReadFailed": "Could not read the linked charges of {ids}: the copy was made without them.",
-      "unlinkSelected": "Unlink the charges"
+      "unlinkSelected": "Unlink the charges",
+      "context": {
+        "status": "View only",
+        "tip": "Not in this batch: shown because it loses linked charges here. Nothing is sent for it."
+      },
+      "lostCharges": "loses {n, plural, one {# charge} other {# charges}}",
+      "lostChargesTip": "Save all unlinks these charges from it.",
+      "wasUnder": "was under #{id}",
+      "wasUnderTip": "Go to the transaction it was linked to"
     },
     "commit": {
       "serverError": "Save failed — server error"
