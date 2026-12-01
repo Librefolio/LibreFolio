@@ -9,7 +9,7 @@
     "selection": "Jeu de données ou analyse",
     "detailLevel": "Niveau de détail",
     "detailLevelHelp": {
-      "compact": "Même univers de données, avec des périodes allant jusqu’à 30 jours pour les prix et jusqu’à 84 jours pour les indicateurs les plus lents.",
+      "compact": "Mêmes données, mais les tableaux d’historique ne portent que les principaux indicateurs techniques ; périodes allant jusqu’à 30 jours pour les prix et jusqu’à 84 jours pour les indicateurs les plus lents.",
       "standard": "Même univers de données, avec des périodes allant jusqu’à 14 jours pour les prix et jusqu’à 28 jours pour les indicateurs les plus lents.",
       "full": "Même univers de données, avec des périodes allant jusqu’à 7 jours pour les prix et jusqu’à 14 jours pour les indicateurs les plus lents."
     },
