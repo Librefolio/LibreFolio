@@ -56,11 +56,10 @@ const before = (a: Element, b: Element) => (a.compareDocumentPosition(b) & Node.
 const lastValue = (spy: ReturnType<typeof vi.fn>) => spy.mock.calls.at(-1)?.[0] as Record<string, number>;
 
 describe('Distribution: the bar in the section head (77 SEL-D2)', () => {
-    it('nothing ticked: the head has its title and buttons, no hint', () => {
+    it('nothing ticked: the head has its title and buttons, no bar', () => {
         const {section} = mount({Technology: 0.6, Energy: 0.4});
         const head = within(section).getByTestId('distribution-head-sector');
         expect(within(head).getByTestId('distribution-add-sector')).toBeInTheDocument();
-        expect(within(section).queryByTestId('selection-toolbar-hint')).toBeNull();
         expect(within(section).queryByTestId('selection-toolbar')).toBeNull();
     });
 

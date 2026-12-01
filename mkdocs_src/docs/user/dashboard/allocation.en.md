@@ -9,7 +9,7 @@ The **Allocation** tab of the [Dashboard](index.md) answers one question: **wher
 - 🧩 **[The Class × dimension matrix](#matrix)** — where the selection sits in the whole portfolio
 - 📌 **[Good to know](#good-to-know)** — scope, privacy, what is remembered
 
-For the quick look at your allocation on the Overview tab, see the [Allocation Panel](charts.md#allocation-panel): its **Analyze** badge opens this tab.
+For the quick look at your allocation on the Overview tab, see the [Allocation Panel](charts.md#allocation-panel): its **Analyze** badge opens this tab. The allocation card of the [Positions](positions.md) tab has the same badge, and opens this tab on the **Asset** dimension.
 
 <div class="screenshot-container" style="max-width: 900px; margin: 1rem auto;">
     <img class="gallery-img" data-category="dashboard" data-name="allocation-tab" alt="The Allocation tab: the three boxes on top (Base of the 100%, Outside the filter, Excluded from the 100%), the filters beside the chart, the donut chart with the base in its middle, and the table of slices below" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
@@ -109,6 +109,10 @@ Under the chart, one row per slice, largest first:
 | **Assets** | How many assets make the slice up |
 
 Click a row to open the assets that make it up, each with its amount and its share of the slice; click again to close it.
+
+- **Columns.** Drag the edge of a heading to make a column wider or narrower; the eye button above the table hides columns and changes their order. Your layout is remembered, the same on the Dashboard and on every broker's page.
+- **Long names** scroll by themselves when they do not fit.
+- **An asset's row** — an asset under a slice, an asset of the **Asset** dimension, an asset you excluded — has a menu (**⋮**, or right-click): **View Asset** opens its page.
 
 What is excluded stays at the bottom, struck through and with no share: the assets and buckets you took out, then the fixed rows (**Cash has no country**, **Securities in transit between brokers**).
 

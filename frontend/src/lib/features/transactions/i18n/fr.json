@@ -16,7 +16,8 @@
       "clone": "Cloner",
       "promotePair": "Promouvoir la paire",
       "view": "Voir",
-      "split": "Séparer la paire"
+      "split": "Séparer la paire",
+      "typeGuide": "Guide : {type}"
     },
     "split": {
       "confirmTitle": "Dissocier cette paire ?",
@@ -211,7 +212,6 @@
         "failed": "Les prix n’ont pas pu être lus : aucune valeur n’a été remplie. Réessayez."
       },
       "cloneChargesReadFailed": "Impossible de lire les frais liés de {ids} : la copie a été faite sans eux.",
-      "cloneChargeFree": "{reason, select, deleted {La copie du frais n'est pas liée : la transaction à laquelle il était lié est marquée pour suppression.} paired {La copie du frais n'est pas liée : la transaction à laquelle il était lié fait partie d'une paire.} other {La copie du frais n'est pas liée : elle ne peut pas être liée à la même transaction.}}",
       "unlinkSelected": "Délier les frais"
     },
     "commit": {
@@ -456,7 +456,6 @@
       "createHint": "Saisissez pour chaque événement une valeur supérieure à 0, avec 6 décimales au plus.",
       "createConfirm": "{n, plural, one {Créer # événement} many {Créer # événements} other {Créer # événements}}",
       "introShort": "Transactions sans leur événement de l'actif. Seul un événement du même actif, du même jour et du bon type est proposé ; les autres, vous les choisissez.",
-      "selectionHint": "Sélectionnez des lignes pour n'agir que sur elles, ou utilisez «tout» dans chaque groupe.",
       "group": {
         "unique": {
           "title": "Avec un événement · {n}",

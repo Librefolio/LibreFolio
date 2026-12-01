@@ -74,7 +74,6 @@ ROW_SKIPS_PENDING = frozenset(
         "broker_finpension",
         "broker_freetrade",
         "broker_generic_csv",
-        "broker_intesa",
         "broker_investengine",
         "broker_investimental",
         "broker_parqet",
@@ -90,13 +89,14 @@ ROW_SKIPS_PENDING = frozenset(
 NEW_VERSIONS = {
     "broker_credit_agricole": "2.1.0",  # W5-7: a report-set plugin (the securities and the account exports imported together); 2.1.0 project 66 P2b: its charges are linked
     "broker_directa": "1.2.0",  # project 66 P3: «Rit.provento etf» is a TAX, the charges are linked
-    "broker_revolut": "1.4.0",  # project 66 P4: the fee is linked to its trade
+    "broker_revolut": "1.5.0",  # project 66 P4 (1.4.0): the fee is linked to its trade; #90 (1.5.0): Revolut X's dates, staking rewards imported, Stake/Unstake and near-midnight info notes
     "broker_trading212": "1.3.0",  # project 66 P4: the withholding is linked to its dividend
     "broker_etoro": "1.4.0",
     "broker_traderepublic": "1.3.0",  # lane 73: the Transaction export; 1.3.0 project 66 P2a: its charges are linked
     "broker_swissquote": "1.2.0",
     "broker_ibkr": "1.2.0",  # project 66 P4: the commission is linked to its trade
     "broker_fineco": "1.6.0",  # project 66 P2a: the commission is linked to its trade
+    "broker_intesa": "1.1.0",  # lane 82 LABELS: leaves the beta, RowSkips for the rows left out
     "broker_xtb": "2.1.0",  # lane 83: the History report workbook only, RowSkips for the rows left out; 2.1.0 lot 83-B: the cash keeps the sign of Amount
 }
 
@@ -383,6 +383,25 @@ def _with(cells: Sequence[str], **positions: str) -> List[str]:
     return changed
 
 
+# A Deblock onramp (1.0.0), laid out by column name under the sample's header: 10 EUR for a little BTC, no fee
+_DEBLOCK_ROW = {
+    "External ID": "dbk-rowskip",
+    "Transaction Timestamp": "2026-10-20T09:00:00Z",
+    "Timezone": "UTC",
+    "Transaction Type": "Trade",
+    "Transaction Description": "onramp",
+    "Amount Sent": "10.00",
+    "Currency Sent": "EUR",
+    "Amount Received": "0.0001",
+    "Currency Received": "BTC",
+}
+_DEBLOCK = "deblock-crypto-transactions.csv"
+
+# An Intesa Sanpaolo movements row (the «Lista Operazione» export, ``;``-separated, header on physical line 9 after a preamble, so a
+# row is a list, never a dict laid under the first line): a coupon, the 8 named columns and the two empty trailing cells of the sample.
+_INTESA_ROW = ["15/07/2026", "Cedole", "Cedole Su EUR 35.00000 BTPIT 28GN30 160", "Conto 0000/00000000", "CONTABILIZZATO", "Interessi e cedole", "EUR", "122,5", "", ""]
+_INTESA = "intesa-lista.csv"
+
 _SCALABLE_ROW = {"date": "2026-05-04", "time": "10:00:00", "reference": "SCALROWSKIP1", "description": "Synthetic movement", "assetType": "Cash", "type": "Deposit", "amount": "100", "currency": "EUR", "lf_id": "synthSKIP000000001", "lf_account_index": "1"}
 
 SKIP_CASES: Tuple[SkipCase, ...] = (
@@ -461,12 +480,26 @@ SKIP_CASES: Tuple[SkipCase, ...] = (
     SkipCase("ibkr-unknown-direction", "broker_ibkr", "ibkr-trades-export.csv", _with(_IBKR_ROW, c0="TRANSFER"), ROWS_NOT_RECOGNIZED, delimiter=",", reason_has="transfer"),
     SkipCase("ibkr-no-isin", "broker_ibkr", "ibkr-trades-export.csv", _with(_IBKR_ROW, c2=""), ROWS_NOT_RECOGNIZED, delimiter=","),
     SkipCase("ibkr-invalid-date", "broker_ibkr", "ibkr-trades-export.csv", _with(_IBKR_ROW, c1="99999999"), ROWS_UNREADABLE, kind="unreadable", delimiter=","),
+    # --- Deblock (1.0.0): a type nobody has seen in its export (staking through Kamino) is unknown; an amount with a comma is unreadable (no clock: the date is not the reason)
+    SkipCase("deblock-unknown-type", "broker_deblock", _DEBLOCK, {**_DEBLOCK_ROW, "Transaction Type": "Reward", "Transaction Description": "kamino staking"}, ROWS_NOT_RECOGNIZED, delimiter=",", reason_has="kamino staking"),
+    SkipCase("deblock-unreadable-amount", "broker_deblock", _DEBLOCK, {**_DEBLOCK_ROW, "Amount Sent": "10,00"}, ROWS_UNREADABLE, kind="unreadable", delimiter=","),
+    # --- Intesa Sanpaolo (lane 82 LABELS, leaves the beta): an Operazione it does not map is unknown (the reason names it); an Operazione without a
+    # readable Data, or a mapped one without a readable Importo, is unreadable (the reason names the field). One defect per row: the date is read first.
+    SkipCase("intesa-unknown-operation", "broker_intesa", _INTESA, _with(_INTESA_ROW, c1="Zorglub", c2="Zorglub prova"), ROWS_NOT_RECOGNIZED, reason_has="zorglub"),
+    SkipCase("intesa-unreadable-date", "broker_intesa", _INTESA, _with(_INTESA_ROW, c0="99/99/2026"), ROWS_UNREADABLE, kind="unreadable", reason_has="date"),
+    SkipCase("intesa-missing-date", "broker_intesa", _INTESA, _with(_INTESA_ROW, c0=""), ROWS_UNREADABLE, kind="unreadable", reason_has="date"),
+    SkipCase("intesa-unreadable-amount", "broker_intesa", _INTESA, _with(_INTESA_ROW, c7="abc"), ROWS_UNREADABLE, kind="unreadable", reason_has="amount"),
+    SkipCase("intesa-missing-amount", "broker_intesa", _INTESA, _with(_INTESA_ROW, c7=""), ROWS_UNREADABLE, kind="unreadable", reason_has="amount"),
 )
 CASES_BY_ID: Dict[str, SkipCase] = {case.id: case for case in SKIP_CASES}
 
 SILENT_CASES: Tuple[SilentCase, ...] = (
     SilentCase("revolut-transfer", "broker_revolut", "revolut-invest-export.csv", ["2024-01-15T10:00:00.000Z", "AAPL", "TRANSFER FROM REVOLUT TRADING LTD TO REVOLUT SECURITIES EUROPE UAB", "1", "", "$0", "USD", "1.0"]),
     SilentCase("trading212-transfer", "broker_trading212", "trading212-export.csv", {"Action": "Transfer out", "Time": "2025-02-28 08:25:01.076", "ISIN": "DE000A3GK2N1", "Ticker": "XBTI", "Name": "DDA Funds Physical Bitcoin", "No. of shares": "595"}),
+    # Intesa: a row with no Operazione (a footer, a balance line) and a blank row are not movements: dropped without a word, as before
+    SilentCase("intesa-footer-without-operazione", "broker_intesa", _INTESA, ["Saldo contabile al 25/07/2026", "", "", "", "", "", "EUR", "1.234,56", "", ""], delimiter=";"),
+    SilentCase("intesa-dated-row-without-operazione", "broker_intesa", _INTESA, _with(_INTESA_ROW, c1="", c2=""), delimiter=";"),
+    SilentCase("intesa-blank-row", "broker_intesa", _INTESA, [""] * 10, delimiter=";"),
 )
 
 # A plain string warning that is none of the rows above stays a string (code ``legacy``, no ``report_issue``): the sample or the one-row file that gives it, and a text of its message.
@@ -476,6 +509,8 @@ ONLY_ROW_CASES: Tuple[OnlyRowCase, ...] = (
     OnlyRowCase("swissquote-no-valid-transactions", "broker_swissquote", "swissquote-export.csv", _with(_SWISSQUOTE_ROW, c2="Zorglub"), 1, ";", "No valid transactions found"),
     OnlyRowCase("fineco-no-valid-transactions", "broker_fineco", "fineco-export.csv", _with(_FINECO_ROW, c2="Zorglub"), 6, ",", "No valid transactions found"),
     OnlyRowCase("ibkr-no-valid-transactions", "broker_ibkr", "ibkr-trades-export.csv", _with(_IBKR_ROW, c2=""), 1, ",", "No valid transactions found"),
+    # Intesa: the preamble and the header (9 lines) and one unknown operation: «no securities movement» stays a plain string, not a row skip
+    OnlyRowCase("intesa-no-valid-transactions", "broker_intesa", _INTESA, _with(_INTESA_ROW, c1="Zorglub"), 9, ";", "Nessun movimento titoli importabile"),
 )
 
 
@@ -574,13 +609,72 @@ class TestRowsLeftOut:
         assert {notice.code: (notice.context or {}).get("count") for notice in out.warnings if notice.code in SHARED_CODES} == {ROWS_NOT_RECOGNIZED: 1, ROWS_UNREADABLE: 3}
         assert [(notice.code, notice.message) for notice in out.warnings if notice.code == "legacy"] == []
 
+    def test_intesa_the_rows_it_cannot_import_are_grouped_into_the_two_shared_notices(self, tmp_path: Path):
+        """Intesa (lane 82 LABELS, leaves the beta): an unknown operation is one ``rows_not_recognized`` row; an unreadable date and an
+        unreadable amount are two ``rows_unreadable`` rows. Each is listed on its own line, none gives a transaction, and not one plain
+        string warning is left (the three used to be ``Riga N: …`` strings)."""
+        rows = {
+            "unknown": _with(_INTESA_ROW, c1="Zorglub"),
+            "date": _with(_INTESA_ROW, c0="99/99/2026"),
+            "amount": _with(_INTESA_ROW, c7="abc"),
+        }
+        buffer = io.StringIO()
+        csv.writer(buffer, delimiter=";", lineterminator="\n").writerows(rows.values())
+        path = tmp_path / _INTESA
+        path.write_bytes((SAMPLE_DIR / _INTESA).read_bytes() + buffer.getvalue().encode("utf-8"))
+        first = len((SAMPLE_DIR / _INTESA).read_bytes().splitlines()) + 1
+        line = {name: first + index for index, name in enumerate(rows)}
+
+        base, out = _parse_sample("broker_intesa", _INTESA), _plugin("broker_intesa").parse(path, broker_id=BROKER_ID)
+
+        assert len(out.transactions) == len(base.transactions), "none of the three rows gives a transaction"
+        assert _lines_of(out, ROWS_NOT_RECOGNIZED) == [line["unknown"]]
+        assert _lines_of(out, ROWS_UNREADABLE) == sorted([line["date"], line["amount"]])
+        assert {notice.code: (notice.context or {}).get("count") for notice in out.warnings if notice.code in SHARED_CODES} == {ROWS_NOT_RECOGNIZED: 1, ROWS_UNREADABLE: 2}
+        assert [(notice.code, notice.message) for notice in out.warnings if notice.code == "legacy"] == []
+
+    def test_intesa_the_patrimonio_snapshot_keeps_its_plain_string_warnings(self, tmp_path: Path):
+        """Guard (green today and after): the patrimonio (snapshot) layout is not a list of movements, its warnings are not row skips. A fund
+        without its fiscal cost is still seeded (an ADJUSTMENT without a cost override) and says so in a plain string, no shared code."""
+        sample = "intesa-patrimonio.csv"
+        fund = "LU2178929613"
+        lines = _physical_lines(sample)
+        header = next(cells for cells in csv.reader(lines, delimiter=";") if "ISIN" in cells and "Numero Quote" in cells)
+        cost_column = header.index("Controvalore di carico fiscale €")
+        edited = []
+        for text in lines:
+            cells = next(csv.reader([text], delimiter=";"))
+            if len(cells) > cost_column and cells[1:2] == [fund]:
+                cells[cost_column] = ""
+                text = ";".join(cells)
+            edited.append(text)
+        assert edited != lines, f"presence barrier: {sample} has no fund {fund} to edit"
+        path = tmp_path / sample
+        path.write_text("\n".join(edited) + "\n", encoding="utf-8")
+
+        base, out = _parse_sample("broker_intesa", sample), _plugin("broker_intesa").parse(path, broker_id=BROKER_ID)
+
+        assert len(out.transactions) == len(base.transactions), "the fund is still seeded"
+        legacy = [notice for notice in out.warnings if notice.code == "legacy"]
+        assert base.warnings == [] and len(legacy) == 1 and not (legacy[0].context or {}).get("report_issue"), [(notice.code, notice.message, notice.context) for notice in out.warnings]
+        assert [notice.code for notice in out.warnings if notice.code in SHARED_CODES] == []
+
     def test_the_revolut_crypto_layout_keeps_its_plain_string_warnings(self):
-        """Guard (green today and after): the crypto sample's unsupported types (Send, Receive, Stake, Staking reward) stay six plain strings, none of them a shared code."""
+        """Guard: the crypto sample's unsupported types (Send, Receive) stay two plain strings, none of them a shared code.
+
+        Changed by plugin 1.5.0 (#90, Revolut X): it used to give six plain strings and 10 transactions. Now the three «Staking
+        reward» rows are imported as REWARD (13 transactions) and the «Stake» row is left out with the info note
+        ``revolut_staking_moves``, not a warning; the info note ``revolut_local_time`` lists the rows near midnight. Neither
+        info note is a shared code nor asks for a report (test_brim_revolut.py pins their content).
+        """
         out = _parse_sample("broker_revolut", "revolut-crypto-export.csv")
 
-        assert sorted(notice.code for notice in out.warnings) == ["legacy"] * 6, [(notice.code, notice.message) for notice in out.warnings]
-        assert all("unsupported crypto type" in notice.message for notice in out.warnings)
-        assert len(out.transactions) == 10
+        assert sorted(notice.code for notice in out.warnings) == ["legacy", "legacy", "revolut_local_time", "revolut_staking_moves"], [(notice.code, notice.message) for notice in out.warnings]
+        legacy = [notice for notice in out.warnings if notice.code == "legacy"]
+        assert all("unsupported crypto type" in notice.message for notice in legacy), [notice.message for notice in legacy]
+        assert sorted(notice.message.split("'")[1] for notice in legacy) == ["Receive", "Send"]
+        assert all(notice.severity == "info" and not (notice.context or {}).get("report_issue") for notice in out.warnings if notice.code != "legacy")
+        assert len(out.transactions) == 13
 
     def test_the_swissquote_dividend_quantity_note_stays_a_plain_string(self):
         """Guard (green today and after): «DIVIDEND source quantity … discarded» describes a row that is imported: three plain strings in the sample."""
@@ -616,6 +710,8 @@ SAMPLE_LISTINGS: Tuple[SampleListing, ...] = (
     # A stock split with a positive Quantity is imported (W-B87 block 1): the Invest sample lists nothing; the crypto layout has none of the rows
     SampleListing("broker_revolut", "revolut-invest-export.csv"),
     SampleListing("broker_revolut", "revolut-crypto-export.csv"),
+    # Revolut X (#90): its Stake and Unstake rows are an info note of their own, never a shared code
+    SampleListing("broker_revolut", "revolut-x-account-statement.csv"),
     # A stock distribution (11) and a stock split (13, 14); the transfer (12) is silent
     SampleListing("broker_trading212", "trading212-export.csv", not_recognized={11: "Stock distribution", 13: "Stock split close", 14: "Stock split open"}),
     # The overnight fees (24, 26), the overnight refund (27) and the SDRT row (29) are imported (W-B87 block 1, lot W5-2c): the sample lists nothing
@@ -635,6 +731,12 @@ SAMPLE_LISTINGS: Tuple[SampleListing, ...] = (
     SampleListing("broker_fineco", "fineco_btp_market.csv"),
     SampleListing("broker_fineco", "fineco_btp_placement.csv"),
     SampleListing("broker_fineco", "fineco_variant_a.csv"),
+    # The withdrawal (line 6) has not been seen in a Deblock export yet
+    SampleListing("broker_deblock", _DEBLOCK, not_recognized={6: "Withdrawal"}),
+    # Intesa's movements sample holds only coupons and custody fees, every one imported; the snapshot is not a list of movements
+    # (the .xlsx twin cannot be read line by line here: TestSamples.test_intesa_the_xlsx_samples_list_no_row_left_out covers it)
+    SampleListing("broker_intesa", _INTESA),
+    SampleListing("broker_intesa", "intesa-patrimonio.csv"),
 )
 
 # What each sample imported before the cure and must keep importing: a normal row of the sample still gives its transaction.
@@ -648,7 +750,8 @@ SAMPLE_TRANSACTIONS = {
     ("broker_scalable_deposit", "scalable-deposit-export.csv"): 9,
     ("broker_directa", "directa-export.csv"): 23,
     ("broker_revolut", "revolut-invest-export.csv"): 9,  # 8 + the stock split (W-B87 block 1)
-    ("broker_revolut", "revolut-crypto-export.csv"): 10,
+    ("broker_revolut", "revolut-crypto-export.csv"): 13,  # 10 + the three «Staking reward» rows imported as REWARD (plugin 1.5.0, #90)
+    ("broker_revolut", "revolut-x-account-statement.csv"): 12,  # 4 trades with their 4 fees + 4 staking rewards (#90); the 3 Stake/Unstake rows are left out
     ("broker_trading212", "trading212-export.csv"): 12,
     ("broker_etoro", "etoro-export.csv"): 27,  # 23 + two overnight fees + the SDRT row (W-B87 block 1) + the overnight refund (lot W5-2c)
     ("broker_traderepublic", "traderepublic-export.csv"): 9,
@@ -661,6 +764,11 @@ SAMPLE_TRANSACTIONS = {
     ("broker_fineco", "fineco_btp_market.csv"): 6,
     ("broker_fineco", "fineco_btp_placement.csv"): 4,
     ("broker_fineco", "fineco_variant_a.csv"): 5,
+    ("broker_deblock", _DEBLOCK): 8,  # 1.0.0: a deposit (ADJUSTMENT), three onramps (BUY) and their four fees; the withdrawal is left out
+    ("broker_intesa", _INTESA): 11,  # 9 coupons (INTEREST) and 2 custody fees (FEE)
+    ("broker_intesa", "intesa-lista.xlsx"): 11,
+    ("broker_intesa", "intesa-patrimonio.csv"): 8,  # the snapshot seed: one DEPOSIT for the cash and one ADJUSTMENT per holding
+    ("broker_intesa", "intesa-patrimonio.xlsx"): 8,
 }
 CA_CODES = ("ca_securities_unknown_causale", "ca_unknown_causale", "ca_account_invalid_amount")
 
@@ -714,6 +822,15 @@ class TestSamples:
         out = _parse_sample("broker_traderepublic", sample)
 
         assert [(notice.code, notice.message) for notice in out.warnings if notice.code == "legacy"] == []
+
+    @pytest.mark.parametrize("sample", ["intesa-lista.xlsx", "intesa-patrimonio.xlsx"])
+    def test_intesa_the_xlsx_samples_list_no_row_left_out(self, sample: str):
+        """The .xlsx twins of the Intesa samples (not in SAMPLE_LISTINGS: its fixture guard reads a sample as text lines) list neither shared
+        code and keep no plain string warning."""
+        out = _parse_sample("broker_intesa", sample)
+        assert out.transactions, f"presence barrier: {sample} gives no transaction"
+
+        assert [(notice.code, notice.message) for notice in out.warnings if notice.code in (*SHARED_CODES, "legacy")] == []
 
     def test_the_ca_samples_give_none_of_the_three_codes_that_ask_for_a_report(self):
         """Guard (green today and after): the two Crédit Agricole samples hold no unknown causale and no invalid amount."""
@@ -770,6 +887,13 @@ ROW_SKIPS_BY_PLUGIN: Dict[str, PluginSkips] = {
         None,
         "still beta, but uses the shared notices since lane 83; 2.0.0 reads only the History report workbook (.xlsx), which this file cannot build from a text sample: its unknown, unreadable and unpaired-transfer rows are tested in test_brim_xtb.py",
         own_test="test_brim_xtb.py",
+    ),
+    "broker_intesa": PluginSkips("intesa-unknown-operation", "intesa-unreadable-date", "left the beta in lane 82 LABELS: an unreadable Importo is rows_unreadable too; the patrimonio snapshot keeps its plain strings"),
+    "broker_deblock": PluginSkips(
+        "deblock-unknown-type",
+        "deblock-unreadable-amount",
+        "a new plugin, still beta in the docs, but it uses the shared notices from day one (1.0.0); its other unknown and unreadable rows are tested in test_brim_deblock.py",
+        own_test="test_brim_deblock.py",
     ),
 }
 

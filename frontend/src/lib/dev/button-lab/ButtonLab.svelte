@@ -67,7 +67,8 @@
     ];
 
     const columns: ColumnDef<LabRow>[] = [
-        {id: 'name', header: 'Name', type: 'text', cell: (row) => row.name},
+        // Wide enough for a finger's press on its right part, clear of the Open button, with room for the row menu on its left.
+        {id: 'name', header: 'Name', type: 'text', width: 240, cell: (row) => row.name},
         {
             id: 'open',
             header: 'Open',
@@ -141,14 +142,13 @@
     </section>
 
     <section class="mb-6">
-        <h2 class="mb-2 font-medium">Inside a table row (long press on the row selects it; on the button, only the name)</h2>
+        <h2 class="mb-2 font-medium">Inside a table row (a long press on the row opens its menu; on the button, only the name)</h2>
         <DataTable
             data={rows}
             {columns}
             getRowId={(row) => row.id}
             storageKey="button-lab"
             enableSelection
-            enableTouchSelection
             enableContextMenu
             enableActions
             {rowActions}

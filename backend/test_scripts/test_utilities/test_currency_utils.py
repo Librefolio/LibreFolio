@@ -10,12 +10,28 @@ Ensures:
   branches (Phase 7 Part 3 Closure_2 G-batch7 §1).
 """
 
+from babel.core import get_global
+
 from backend.app.schemas.common import _validate_currency_code_cached
+from backend.app.utils.asset.geo import iso2_to_flag_emoji
 from backend.app.utils.fx.currency import (
+    _HISTORICAL_CURRENCY_COUNTRY,
     _build_currency_to_flag_map,
     list_currencies,
     normalize_currency,
 )
+
+
+def _babel_current_tender_territories(code: str) -> list[str]:
+    """Territories where the installed Babel lists ``code`` as legal tender today (end None, tender True)."""
+    territory_currencies = get_global("territory_currencies")
+    return sorted(iso2 for iso2, entries in territory_currencies.items() for entry_code, _start, end, tender in entries if entry_code == code and end is None and tender)
+
+
+def _babel_past_territories(code: str) -> list[str]:
+    """Territories where the installed Babel lists ``code`` with an end date (a currency of the past there)."""
+    territory_currencies = get_global("territory_currencies")
+    return sorted(iso2 for iso2, entries in territory_currencies.items() for entry_code, _start, end, _tender in entries if entry_code == code and end is not None)
 
 
 class TestListCurrencies:
@@ -165,6 +181,45 @@ class TestCurrencyFlagMap:
         """EUR must map to 🇪🇺 (EU flag), not any single Eurozone country."""
         fm = _build_currency_to_flag_map()
         assert fm["EUR"] == "🇪🇺"
+
+    def test_historical_currency_keeps_its_country_flag(self):
+        """A currency no country uses any more keeps the flag of the country that issued it (BGN, HRK)."""
+        expected = {"BGN": "🇧🇬", "HRK": "🇭🇷"}
+        # Barrier: under the installed Babel these are really of the past, so the flag comes from the table, not Babel
+        for code in expected:
+            current = _babel_current_tender_territories(code)
+            assert not current, f"{code}: Babel lists it as current tender in {current}, the test no longer proves the table"
+            assert _babel_past_territories(code), f"{code}: not in Babel's territory history at all"
+        fm = _build_currency_to_flag_map()
+        for code, exp_flag in expected.items():
+            actual = fm.get(code, "?")
+            assert actual == exp_flag, f"{code}: expected {exp_flag}, got {actual}"
+
+    def test_historical_table_entries_are_past_and_flagged(self):
+        """Every entry of _HISTORICAL_CURRENCY_COUNTRY is of the past in Babel and maps to its country's flag."""
+        fm = _build_currency_to_flag_map()
+        still_current = {}
+        wrong_flags = []
+        for code, iso2 in _HISTORICAL_CURRENCY_COUNTRY.items():
+            current = _babel_current_tender_territories(code)
+            if current:
+                still_current[code] = current
+            exp_flag = iso2_to_flag_emoji(iso2)
+            actual = fm.get(code, "?")
+            if actual != exp_flag:
+                wrong_flags.append(f"{code}: expected {exp_flag} ({iso2}), got {actual}")
+        assert not still_current, f"Babel lists these _HISTORICAL_CURRENCY_COUNTRY entries as current tender again, remove them from the table: {still_current}"
+        assert not wrong_flags, "Wrong flags for historical currencies:\n" + "\n".join(wrong_flags)
+
+    def test_past_currency_outside_table_gets_no_guessed_flag(self):
+        """A past currency outside the table (DEM) gets no flag guessed from Babel's history."""
+        # Barrier: DEM is in Babel's territory history, ended everywhere, and is not in the table
+        assert _babel_past_territories("DEM"), "DEM: not in Babel's territory history, the test proves nothing"
+        current = _babel_current_tender_territories("DEM")
+        assert not current, f"DEM: Babel lists it as current tender in {current}"
+        assert "DEM" not in _HISTORICAL_CURRENCY_COUNTRY
+        fm = _build_currency_to_flag_map()
+        assert "DEM" not in fm, f"DEM: expected no flag, got {fm['DEM']}"
 
 
 # ============================================================================

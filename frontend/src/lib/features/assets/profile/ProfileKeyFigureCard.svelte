@@ -13,6 +13,7 @@
     import {_ as t} from '$lib/i18n';
     import PriceChartCompact from '$lib/components/charts/PriceChartCompact.svelte';
     import ProfileHistoryClock from './ProfileHistoryClock.svelte';
+    import ProfileVoiceIcon from './ProfileVoiceIcon.svelte';
     import type {KeyFigureCard} from './profileTabState';
 
     interface Props {
@@ -33,7 +34,7 @@
 
 <div class="@container bg-lf-card text-lf-primary rounded-xl border border-lf-subtle shadow-sm shadow-lf-shadow-card p-4 flex flex-col gap-2 min-w-0" data-testid="profile-key-figure-{card.key}" data-state={card.state} data-stale={shown && staleText ? 'true' : 'false'}>
     <div class="flex items-start justify-between gap-2">
-        <p class="text-xs font-medium uppercase tracking-wide text-lf-muted line-clamp-2">{label}</p>
+        <p class="flex min-w-0 items-start gap-1.5 text-xs font-medium uppercase tracking-wide text-lf-muted"><ProfileVoiceIcon voiceKey={card.key} class="mt-px" /><span class="line-clamp-2">{label}</span></p>
         {#if onhistory && card.state !== 'unavailable'}
             <ProfileHistoryClock voiceKey={card.key} testId="profile-key-figure-{card.key}-history" {onhistory} />
         {/if}

@@ -394,9 +394,9 @@ describe('a disabled action with a hint stays reachable (66 F7)', () => {
  * Plan 77, approved 19/11/2026 (Q-SEL-1, Q-SEL-8, Q-SEL-13, Q-SEL-15, Q-SEL-16).
  * - An action may carry `count`: the number of rows it acts on, drawn beside it in every variant
  *   (`toolbar-action-<id>-count`). Without it, nothing changes.
- * - `variant="top"`: the bar at the top of a table. It keeps its row while nothing is selected, holding a grey hint
- *   (`selection-toolbar-hint`) so the table does not jump at the first tick; with a selection, the count button and the
- *   actions with their words (the U8 rule) and numbers. It sits in the flow: nothing fixed, nothing reserved.
+ * - `variant="top"`: the bar at the top of a table. Nothing while nothing is selected (its slot in `SelectionPanel` keeps
+ *   the height, so the table does not jump at the first tick); with a selection, the count button and the actions with
+ *   their words (the U8 rule) and numbers. It sits in the flow: nothing fixed, nothing reserved.
  * - `variant="dock"`: the actions row of a table's dock (the balloon at its bottom). Like the floating card's content —
  *   a `role="toolbar"`, the words, the gap before the destructive action, Esc deselects from inside — but in the flow of
  *   its dock, and it reserves nothing at the bottom of the page. Nothing without a selection.
@@ -447,30 +447,27 @@ describe('the number of rows each action takes (77 SEL-A)', () => {
 });
 
 describe('variant top (77 SEL-A)', () => {
-    it('keeps its row with the hint while nothing is selected: no count button, no action', () => {
+    it('draws nothing while nothing is selected, and comes and goes with the selection', async () => {
         const {list} = actions();
-        render(DataTableToolbar, {selectedCount: 0, bulkActions: list, variant: 'top', hint: 'Pick some rows'});
-        // The hint only: the bar itself exists only with a selection, as the floating bar always did.
+        const {container, rerender} = render(DataTableToolbar, {selectedCount: 0, bulkActions: list, variant: 'top'});
+        // The bar exists only with a selection, as the floating bar always did.
+        expect(container.textContent?.trim()).toBe('');
         expect(screen.queryByTestId('selection-toolbar')).toBeNull();
-        expect(screen.getByTestId('selection-toolbar-hint').textContent?.trim()).toBe('Pick some rows');
-        expect(screen.queryByTestId('selection-toolbar-clear')).toBeNull();
-        expect(screen.queryByTestId('toolbar-action-edit')).toBeNull();
-    });
 
-    it('without a hint of its own, it says the shared one', () => {
-        const {list} = actions();
-        render(DataTableToolbar, {selectedCount: 0, bulkActions: list, variant: 'top'});
-        expect(screen.getByTestId('selection-toolbar-hint').textContent?.trim()).not.toBe('');
+        await rerender({selectedCount: 1});
+        expect(screen.getByTestId('selection-toolbar')).toHaveAttribute('data-variant', 'top');
+        await rerender({selectedCount: 0});
+        expect(screen.queryByTestId('selection-toolbar')).toBeNull();
+        expect(container.textContent?.trim()).toBe('');
     });
 
     it('with a selection: the count button and the actions with their words, in the flow, nothing reserved', async () => {
         const {list, edit} = actions();
         const onClearSelection = vi.fn();
-        render(DataTableToolbar, {selectedCount: 3, bulkActions: list, variant: 'top', onClearSelection, hint: 'Pick some rows'});
+        render(DataTableToolbar, {selectedCount: 3, bulkActions: list, variant: 'top', onClearSelection});
         const bar = screen.getByTestId('selection-toolbar');
         expect(bar).toHaveAttribute('data-selected-count', '3');
         expect(bar).toHaveAttribute('role', 'toolbar');
-        expect(screen.queryByTestId('selection-toolbar-hint')).toBeNull();
         expect(screen.getByTestId('toolbar-action-edit-label').textContent?.trim()).toBe('Edit');
         expect(screen.getByTestId('toolbar-action-edit')).toHaveAttribute('data-primary', 'true');
         expect(screen.getByTestId('toolbar-action-delete')).toHaveAttribute('data-danger', 'true');
@@ -517,5 +514,97 @@ describe('variant dock (77 SEL-A)', () => {
         render(DataTableToolbar, {selectedCount: 2, bulkActions: list, variant: 'dock', onClearSelection});
         await fireEvent.keyDown(screen.getByTestId('toolbar-action-edit'), {key: 'Escape'});
         expect(onClearSelection).toHaveBeenCalledTimes(1);
+    });
+});
+
+// ---------------------------------------------------------------------------
+// 85 BTN-0d — an action with a menu («Copy ▾»)
+// ---------------------------------------------------------------------------
+
+/**
+ * An action with `menu` opens a small menu anchored to it instead of running: `aria-haspopup="menu"`, `aria-expanded`,
+ * no native title (its name is in its Tooltip), `aria-busy` while `busy` — and busy it opens nothing. An item runs on its
+ * own and closes the menu; Escape closes the menu and stops there, so the bar's own Escape (clear the selection) does not
+ * run. jsdom measures every box as zero and an anchored menu closes on a zero box: the button gets a real one.
+ */
+describe('an action with a menu (85 BTN-0d)', () => {
+    function menuAction(extra: Record<string, unknown> = {}) {
+        const rows = vi.fn();
+        const header = vi.fn();
+        const onClick = vi.fn();
+        const action = {
+            id: 'copy',
+            icon: Pencil,
+            label: 'Copy',
+            testid: 'probe-copy',
+            disabled: false,
+            onClick,
+            menu: [
+                {id: 'rows', label: 'Rows', testid: 'probe-copy-rows', onClick: rows},
+                {id: 'rows-header', label: 'Rows and heads', testid: 'probe-copy-header', onClick: header},
+            ],
+            ...extra,
+        };
+        return {action, rows, header, onClick};
+    }
+
+    function button(): HTMLElement {
+        const el = screen.getByTestId('probe-copy');
+        el.getBoundingClientRect = () => ({x: 10, y: 10, left: 10, top: 10, right: 90, bottom: 40, width: 80, height: 30, toJSON: () => ({})});
+        return el;
+    }
+
+    for (const variant of ['top', 'dock', 'floating', 'inline'] as const) {
+        it(`${variant}: opens its menu, an item runs once and closes it; the action’s own click never runs`, async () => {
+            const {action, rows, header, onClick} = menuAction();
+            render(DataTableToolbar, {selectedCount: 2, bulkActions: [action], variant});
+            const copy = button();
+            expect(copy).toHaveAttribute('aria-haspopup', 'menu');
+            expect(copy).toHaveAttribute('aria-expanded', 'false');
+            await fireEvent.click(copy);
+            expect(copy).toHaveAttribute('aria-expanded', 'true');
+            const items = [...screen.getByTestId('context-menu').querySelectorAll('[role="menuitem"]')].map((el) => el.getAttribute('data-testid'));
+            expect(items).toEqual(['probe-copy-rows', 'probe-copy-header']);
+            await fireEvent.click(screen.getByTestId('probe-copy-header'));
+            expect(header).toHaveBeenCalledTimes(1);
+            expect(rows).not.toHaveBeenCalled();
+            expect(onClick).not.toHaveBeenCalled();
+            expect(screen.queryByTestId('context-menu')).toBeNull();
+            expect(copy).toHaveAttribute('aria-expanded', 'false');
+        });
+    }
+
+    it('a second press closes the menu; it has no native title and no number', async () => {
+        const {action} = menuAction();
+        render(DataTableToolbar, {selectedCount: 2, bulkActions: [action], variant: 'top'});
+        const copy = button();
+        expect(copy.hasAttribute('title')).toBe(false);
+        expect(screen.queryByTestId('probe-copy-count')).toBeNull();
+        await fireEvent.click(copy);
+        expect(screen.getByTestId('context-menu')).toBeInTheDocument();
+        await fireEvent.click(copy);
+        expect(screen.queryByTestId('context-menu')).toBeNull();
+    });
+
+    it('Escape closes the menu and does not clear the selection; with the menu closed, Escape in the bar does', async () => {
+        const {action} = menuAction();
+        const onClearSelection = vi.fn();
+        render(DataTableToolbar, {selectedCount: 2, bulkActions: [action], variant: 'top', onClearSelection});
+        await fireEvent.click(button());
+        await fireEvent.keyDown(screen.getByTestId('context-menu'), {key: 'Escape'});
+        expect(screen.queryByTestId('context-menu')).toBeNull();
+        expect(onClearSelection).not.toHaveBeenCalled();
+        await fireEvent.keyDown(screen.getByTestId('probe-copy'), {key: 'Escape'});
+        expect(onClearSelection).toHaveBeenCalledTimes(1);
+    });
+
+    it('busy: aria-busy, and a press opens nothing', async () => {
+        const {action, onClick} = menuAction({busy: true});
+        render(DataTableToolbar, {selectedCount: 2, bulkActions: [action], variant: 'top'});
+        const copy = button();
+        expect(copy).toHaveAttribute('aria-busy', 'true');
+        await fireEvent.click(copy);
+        expect(screen.queryByTestId('context-menu')).toBeNull();
+        expect(onClick).not.toHaveBeenCalled();
     });
 });

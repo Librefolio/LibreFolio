@@ -22,6 +22,7 @@ import type {
     PlannerResolvedRequest,
     RebalancerAssetRow,
     RebalancerCashRow,
+    RebalancerSolution,
     RebalancerTransfer,
     RebalancerUninvestedRow,
 } from '../types';
@@ -79,6 +80,16 @@ const STOP_HELP: Record<PlannerReadyResult['stop_reason'], BadgeHelp> = {
     time_limit: {key: 'tools.pacAllocator.planner.result.badges.help.timeLimit', fallback: 'The solver reached its time limit before ending the search.'},
     node_limit: {key: 'tools.pacAllocator.planner.result.badges.help.nodeLimit', fallback: 'The solver reached its node limit, the number of attempts it may make, before ending the search.'},
 };
+
+/**
+ * SLIP-P of project 67: the search ended by itself, but its fixed order of Assets and Brokers could not be applied, so a plan
+ * just as good may exist. The PAC's score has no tie-breaks, and the notices' own tests build results without a score.
+ */
+export function fixedOrderNotApplied(result: PlannerReadyResult): boolean {
+    if (!('primary_solution' in result)) return false;
+    const score = (result.primary_solution as unknown as Partial<RebalancerSolution>).score;
+    return (score?.tie_breaks ?? []).some((stage) => stage.objective_code === 'canonical' && stage.status === 'not_applied');
+}
 
 export function isReady(result: PlannerResult): result is PlannerReadyResult {
     return result.availability === 'ready';

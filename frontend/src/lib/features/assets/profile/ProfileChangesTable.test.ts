@@ -80,6 +80,13 @@ afterEach(() => {
 });
 
 describe('ProfileChangesTable', () => {
+    // 87 B1 (D-17): the «Dato» column, and the phone's second line, name a voice with its icon
+    it('names a voice with its icon in the «Dato» column', () => {
+        mount();
+        const row = screen.getByTestId('profile-changes-table').querySelector('tr[data-row-id="10"]');
+        expect(row?.querySelector('td[data-column-id="voice"] [data-voice-icon="ter"]')).not.toBeNull();
+    });
+
     it('draws one row per change with its kind, and the voice column only where the host asks', async () => {
         mount();
         expect(screen.getByTestId('profile-change-what-11')).toHaveAttribute('data-kind', 'backFromHand');
@@ -186,10 +193,10 @@ describe('ProfileChangesTable', () => {
         expect([...(onforget.mock.calls[0] as unknown as [number[]])[0]].sort((a, b) => a - b)).toEqual([9, 11]);
     });
 
-    it('nothing chosen: the bar at the top of the table holds the hint', () => {
+    it('nothing chosen: the bar’s slot at the top of the table is empty', () => {
         mount();
-        expect(screen.getByTestId('dt-selection-top')).toBeInTheDocument();
-        expect(screen.getByTestId('selection-toolbar-hint')).toBeInTheDocument();
+        expect(screen.getByTestId('dt-selection-top').textContent?.trim()).toBe('');
+        expect(screen.queryByTestId('selection-toolbar')).toBeNull();
     });
 
     it('pages by the server, in the table’s balloon: the range, and the next page asked of the host', async () => {

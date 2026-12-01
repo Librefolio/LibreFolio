@@ -12,7 +12,7 @@ import {expect, test, type Page} from '../fixtures/playwright';
 import {login} from '../fixtures/auth-helpers';
 import {TEST_USER} from '../fixtures/test-users';
 import {waitForSettled} from '../fixtures/app-events';
-import {API_BASE, goToAssetDetailPage, goToAssetsPage, openCreateAssetModal, openEditAssetModal} from './assets-helpers';
+import {API_BASE, goToAssetDetailPage, goToAssetsPage, openCreateAssetModal, openEditAssetModal, openProfilePanels} from './assets-helpers';
 import {uniqueSuffix, uniqueToken} from '../fixtures/unique';
 import {daysAgoIso, todayIso} from '../fixtures/dates';
 import {INSTANCE_CONFIG_PATH} from '../fixtures/instance-config';
@@ -373,6 +373,7 @@ test.describe('NR — Sector dropdown emoji (Bug E)', () => {
         await page.getByTestId('asset-modal-profile-row').click();
         const profileWindow = page.getByTestId('profile-edit-modal');
         await expect(profileWindow).toBeVisible({timeout: 10_000});
+        await openProfilePanels(profileWindow, 'sector');
         const sectorEditor = profileWindow.getByTestId('distribution-editor-sector');
         await expect(sectorEditor).toBeVisible({timeout: 10_000});
 

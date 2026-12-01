@@ -179,7 +179,15 @@
         "currentPending": "valor actual · tuyo, pendiente",
         "scheduleFrom": "Desde",
         "scheduleTo": "Hasta",
-        "scheduleRate": "Tipo"
+        "scheduleRate": "Tipo",
+        "rowsCount": "{count, plural, one {# fila} other {# filas}}",
+        "count": {
+          "new": "{count, plural, one {# nueva} other {# nuevas}}",
+          "source": "{count, plural, one {# de la fuente} other {# de las fuentes}}",
+          "file": "{count, plural, one {# del archivo} other {# del archivo}}",
+          "emptied": "{count, plural, one {# dejada vacía} other {# dejadas vacías}}"
+        },
+        "panelEntries": "{count, plural, =0 {ninguna entrada} one {# entrada} other {# entradas}}"
       },
       "tab": {
         "notAvailable": "no disponible",

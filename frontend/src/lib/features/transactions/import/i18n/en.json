@@ -213,7 +213,9 @@
       "reward_value": "The file gives no value for this reward: enter the value of a single unit on the day it was received, not the total, to import this row.",
       "investimental_fee_from_order_log": "{count, plural, one {# fee was read from the order log: it may differ slightly from your statement, check it there.} other {# fees were read from the order log: they may differ slightly from your statement, check them there.}}",
       "xtb_positions_outside_period": "For {count, plural, one {# instrument} other {# instruments}} the quantity imported from this report differs from the quantity XTB shows open: trades made before the report's start (or after its end) are not in the file. Generate the report with the date range «All» to import the whole history.",
-      "xtb_tax_refund": "{count, plural, one {# tax refund was imported as interest} other {# tax refunds were imported as interest}} («Tax refund»): money given back from the investment's gain, so it counts in the P&L."
+      "xtb_tax_refund": "{count, plural, one {# tax refund was imported as interest} other {# tax refunds were imported as interest}} («Tax refund»): money given back from the investment's gain, so it counts in the P&L.",
+      "revolut_staking_moves": "{count, plural, one {# Stake or Unstake row was} other {# Stake or Unstake rows were}} not imported: coins moved into or out of staking stay yours, so your holdings do not change. The staking rewards are imported on their own rows.",
+      "revolut_local_time": "{count, plural, one {# row is} other {# rows are}} dated within two hours of midnight. Revolut writes the time in your local time zone without naming it, and LibreFolio uses the day written in the file: if your Revolut account is set to another time zone, check {count, plural, one {it} other {them}}."
     },
     "evidenceRowsTitle": "Source rows",
     "evidenceRowCount": "{n} rows",
@@ -576,7 +578,9 @@
       "investimental_order_start_missing": "Each row gives the volume still open. The first rows of the order, with the first fills, are not in the file.",
       "investimental_fee_from_order_log": "Each fee is the drop, at each fill, of the commission still due on the open part of the order.",
       "xtb_positions_outside_period": "Open volume from the Open Positions sheet, next to the net quantity of the Cash Operations rows imported.",
-      "xtb_tax_refund": "A positive tax is money given back."
+      "xtb_tax_refund": "A positive tax is money given back.",
+      "revolut_staking_moves": "Stake and Unstake move coins into and out of staking: no coin is bought, sold or received.",
+      "revolut_local_time": "In another time zone these rows could fall on the day before or after."
     },
     "notesCount": "{n, plural, one {# note} other {# notes}}",
     "noNotices": "No warnings or notes",

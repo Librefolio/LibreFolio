@@ -163,6 +163,8 @@ describe('at creation', () => {
         await waitFor(() => expect(profileWindow.mounts.length).toBeGreaterThan(0));
         expect(lastWindow().mode).toBe('keep');
         expect(lastWindow().assetName).toBe(PREFILL.display_name);
+        // 87 B2 (D-27): the asset's type as the form holds it
+        expect(lastWindow().assetType).toBe(PREFILL.asset_type);
         await waitFor(() => expect((lastWindow().catalogue as unknown[]).length).toBe(2));
 
         lastWindow().onkeep({ter: {key: 'ter', kind: 'value', value: '0.0019', origin: 'new'}});

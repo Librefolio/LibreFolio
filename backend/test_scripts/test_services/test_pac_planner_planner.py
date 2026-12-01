@@ -130,7 +130,7 @@ from backend.app.schemas.pac_allocator.results import (
     PacPlannerUnsupportedResult,
     PlannerResultSnapshot,
 )
-from backend.app.services.pac_allocator import planner, rebalancer_report, seed_runs
+from backend.app.services.pac_allocator import planner, rebalancer_report, seed_runs, solver
 from backend.app.services.pac_allocator.evaluation.errors import ExactEvaluatorError, ExactReplayRejectedError
 from backend.app.services.pac_allocator.evaluation.evaluator import build_exact_policy_view, evaluate_do_nothing, evaluate_exact_candidate
 from backend.app.services.pac_allocator.evaluation.keys import exact_decision_id
@@ -875,6 +875,36 @@ def test_a_rejected_tie_break_before_a_closed_stage_publishes(monkeypatch: pytes
     assert (statuses["operation_count"], statuses["route_priority"]) == ("unfinished", "finished")
     assert {stage.objective_code: stage.status for stage in result.primary_solution.score.tie_breaks}["operation_count"] == "rejected"
     assert result.stop_reason == "completed"
+
+
+def _first_fixed_order_stage_empty(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Every run's first stage of the fixed order reads «infeasible» on its face, as SCIP reports it (SLIP-P). Keyed on the
+    stage, not on a count of calls: the three runs are forked processes, each with its own."""
+    real = solver._run_stage
+    seen: dict[str, str] = {}
+
+    def run_stage(model, stage, *args):
+        if stage.code.startswith("tie:") and seen.setdefault("first", stage.code) == stage.code:
+            return solver._StageObservation(scip_status="infeasible", has_solution=False, primal=None, dual=None, absolute_gap=None, relative_gap=None, solving_seconds=0.0, nodes=0)
+        return real(model, stage, *args)
+
+    monkeypatch.setattr(solver, "_run_stage", run_stage)
+
+
+@pytest.mark.parametrize("fidelity", [{"kind": "level", "level": "balanced"}, {"kind": "target_first"}], ids=["balanced", "target-first"])
+def test_a_fixed_order_that_cannot_be_applied_keeps_the_proof(monkeypatch: pytest.MonkeyPatch, fidelity: dict) -> None:
+    """SLIP-P of project 67 (the consultant's rule, SLIP-0 §11): after the score (or the chain) and the named tie-breaks
+    closed, a stage of the fixed order with an empty face leaves the plan proven on its objective. The wire says which
+    tie-break could not be applied, and the search is completed: no limit stopped it. It used to publish «not proven» and
+    «time limit» after a third of a second."""
+    _first_fixed_order_stage_empty(monkeypatch)
+    result = plan_rebalancing(REBALANCER_PLAN_INPUT_ADAPTER.validate_python(reb.t4(fidelity=fidelity)))
+
+    assert (result.result_state, result.proof.kind, result.stop_reason) == ("ready_incumbent", "optimal_proven", "completed")
+    assert {stage.objective_code: stage.status for stage in result.primary_solution.score.tie_breaks} == {"operation_count": "closed", "route_priority": "closed", "canonical": "not_applied"}
+    assert result.proof.witness.objective_codes == [stage.objective_code for stage in result.solver_evidence.stages]
+    assert [issue.code for issue in result.issues] == []
+    assert REBALANCER_PLAN_OUTPUT_ADAPTER.validate_json(REBALANCER_PLAN_OUTPUT_ADAPTER.dump_json(result), strict=True) == result
 
 
 def test_an_unfinished_stage_before_a_closed_one_is_still_refused(monkeypatch: pytest.MonkeyPatch) -> None:

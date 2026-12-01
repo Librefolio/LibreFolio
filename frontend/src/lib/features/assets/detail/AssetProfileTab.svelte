@@ -32,6 +32,7 @@
     import ProfileDetails from '$lib/features/assets/profile/ProfileDetails.svelte';
     import ProfileHistoryClock from '$lib/features/assets/profile/ProfileHistoryClock.svelte';
     import ProfileKeyFigureCard from '$lib/features/assets/profile/ProfileKeyFigureCard.svelte';
+    import ProfileVoiceLabel from '$lib/features/assets/profile/ProfileVoiceLabel.svelte';
     import {loadProfileCatalogue, readAssetProfile, type ProfileVoice, type ProfileVoices} from '$lib/features/assets/profile/profileStore';
     import {detailGroups, formatProfileDay, formatProfileValue, keyFigureCards, periodLabel, profileCell, profileReadRange, staleSince, type PagePeriod, type ProfileCell, type ProfileFormatContext} from '$lib/features/assets/profile/profileTabState';
 
@@ -183,7 +184,7 @@
 
         <section class="rounded-xl border border-lf-subtle bg-lf-card p-4 shadow-sm shadow-lf-shadow-card" data-testid="asset-profile-description" data-state={description?.state ?? 'unavailable'}>
             <div class="mb-2 flex items-start justify-between gap-2">
-                <h3 class="text-xs font-semibold uppercase tracking-wide text-lf-muted">{$t('assets.profile.voices.description')}</h3>
+                <h3 class="text-xs font-semibold uppercase tracking-wide text-lf-muted"><ProfileVoiceLabel voiceKey="description" label={$t('assets.profile.voices.description')} /></h3>
                 {#if onhistory && description && description.state !== 'unavailable'}<ProfileHistoryClock voiceKey="description" testId="asset-profile-description-history" {onhistory} />{/if}
             </div>
             {#if description?.state === 'value'}

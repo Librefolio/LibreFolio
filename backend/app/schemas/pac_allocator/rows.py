@@ -703,10 +703,18 @@ class PlannerPlanAccounts(AllocationStrictModel):
 class RebalancerTieBreakStage(AllocationStrictModel):
     """A tie-break of the Rebalancer, by name, and how SCIP left it: ``closed`` at its optimum, ``unfinished`` at a limit, or
     ``rejected``: its plan failed the exact check and the plan of the stage before is published (D4). ``canonical`` is the
-    fixed-order tie-break vector, last, on the same level as the named ones (specifica §6.4)."""
+    fixed-order tie-break vector, last, on the same level as the named ones (specifica §6.4); it alone can be
+    ``not_applied`` (SLIP-P): one of its stages came back infeasible on its own face and the cascade ended there, with no limit;
+    the stages before it hold, the ones after it never ran, and a plan just as good may exist. The proof may be ``optimal_proven``."""
 
     objective_code: ObjectiveCode | Literal["canonical"]
-    status: Literal["closed", "unfinished", "rejected"]
+    status: Literal["closed", "unfinished", "rejected", "not_applied"]
+
+    @model_validator(mode="after")
+    def validate_not_applied(self) -> RebalancerTieBreakStage:
+        if self.status == "not_applied" and self.objective_code != "canonical":
+            raise ValueError("Only the fixed order can be not applied")
+        return self
 
 
 class RebalancerAssetItemRef(AllocationStrictModel):

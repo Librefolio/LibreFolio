@@ -186,7 +186,6 @@
                 {disabledIds}
                 disabledRowTooltipFn={disabledTooltipFn}
                 onRowDoubleClickOverride={handleRowDoubleClick}
-                enableTouchSelection={true}
                 hideActions={true}
             />
         </div>

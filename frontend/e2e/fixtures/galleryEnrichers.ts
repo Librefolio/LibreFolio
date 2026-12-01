@@ -92,7 +92,7 @@ export const GALLERY_ENRICHERS_CATALOGUE = {
                     'yield_gross',
                     'yield_net',
                 ],
-                STOCK: ['description', 'issuer_country', 'legal_form', 'net_income', 'revenue', 'sector', 'website'],
+                STOCK: ['description', 'issuer_country', 'legal_form', 'market_cap', 'net_income', 'revenue', 'sector', 'website'],
                 FUND: ['fund_currency', 'inception_date', 'management_fee'],
             },
             default_priority: {

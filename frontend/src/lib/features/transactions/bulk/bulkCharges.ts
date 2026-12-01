@@ -722,36 +722,6 @@ export function syncNewGroup(ops: readonly PendingOp[], tempId: string, before: 
     });
 }
 
-/** Where the copy of a charge cloned alone is born: under an owner of the Bulk, linked to a saved parent absent from it,
- *  or free — with the reason the user is told (`null`: nothing to tell). */
-export type CloneLink = {kind: 'owner'; chargeOf: string} | {kind: 'saved'; parentLinkId: number} | {kind: 'free'; reason: BulkLinkReason | 'hidden' | null};
-
-/**
- * The link of the copy of charge `src` cloned alone inside the Bulk (66 TL-3, the developer: «già collegata»): the same
- * parent as its original. `copyFields` are the copy's own fields (a charge that followed its parent is copied with what
- * it showed).
- *   - the original already «scollega» → free, nothing to tell;
- *   - its owner is in the Bulk → the «Link» rule decides (`bulkLinkSelection` on the owner and a probe of the copy), so a
- *     copy is never born with a link «Link» would refuse: ok → under the owner; off → free, with that reason (a «del»
- *     owner `deleted`, a leg of a pair `paired`); hidden → free, `hidden`;
- *   - no owner here: `parentLinkId`, else the saved parent, is the copy's `parentLinkId`; none → free.
- * Pure: reads its inputs as given.
- */
-export function cloneChargeLink(src: PendingOp, copyFields: DraftFields, ops: readonly PendingOp[], get: StoreGet, opts: LinkOptions, typeOf: (op: PendingOp) => string = (op) => op.fields.type): CloneLink {
-    if (src.parentUnlink) return {kind: 'free', reason: null};
-    const owner = ownerOf(src, ops);
-    if (owner) {
-        const probe: PendingOp = {op: 'create', tempId: `${src.tempId}~clone-probe`, createdSeq: src.createdSeq, fields: copyFields, link_uuid: null};
-        const typeOfProbe = (op: PendingOp): string => (op === probe ? copyFields.type : typeOf(op));
-        const verdict = bulkLinkSelection([owner, probe], [...ops, probe], get, opts, typeOfProbe);
-        if (verdict.kind === 'ok') return {kind: 'owner', chargeOf: owner.tempId};
-        return {kind: 'free', reason: verdict.kind === 'disabled' ? verdict.reason : 'hidden'};
-    }
-    if (src.parentLinkId !== undefined) return {kind: 'saved', parentLinkId: src.parentLinkId};
-    const saved = savedParentId(src, get);
-    return saved !== null ? {kind: 'saved', parentLinkId: saved} : {kind: 'free', reason: null};
-}
-
 /** The copies of the charges still linked under `parent` (`linkedChargesOf`: neither «del» nor «scollega», new ones
  *  included), in the order of the operations: each made by `makeCopy`, owned by the parent's copy and holding the values
  *  it was born with (`clonedFields`). */
@@ -765,7 +735,8 @@ export function cloneChargesUnder(parent: PendingOp, parentCopyTempId: string, o
 /**
  * The page's clone intent (66 TL-3): `sources[i]` is the saved original of `clones[i]`.
  *   - a cloned charge whose saved parent is cloned too: under that parent's clone, part of the structure (`clonedFields`);
- *   - a cloned charge alone: linked to its saved parent (`parentLinkId`), as the developer decided («già collegata»);
+ *   - a cloned charge alone: free, a row of its own (66 TL-10, the developer: «non lasciamola collegata alla madre e non
+ *     ricreiamo la madre»);
  *   - the charges read (`readCharges`, by `parent_transaction_id`) of each cloned source, not cloned themselves: copies
  *     made by `makeCreate`, under the source's clone (`clonedFields`). `null` (the read failed): none.
  * `expanded`: the clones that got charges (their group starts open: the user brought them). The clones keep their
@@ -784,11 +755,9 @@ export function wireClonedRows(sources: readonly TXReadItem[], clones: readonly 
         const parentId = sources[at]?.parent_transaction_id ?? null;
         if (parentId === null || parentId <= 0) return clone;
         const parentClone = cloneOf.get(parentId);
-        if (parentClone !== undefined && parentClone !== clone.tempId) {
-            open(parentClone);
-            return {...clone, chargeOf: parentClone, clonedFields: structuredClone(clone.fields)};
-        }
-        return {...clone, parentLinkId: parentId};
+        if (parentClone === undefined || parentClone === clone.tempId) return clone;
+        open(parentClone);
+        return {...clone, chargeOf: parentClone, clonedFields: structuredClone(clone.fields)};
     });
     if (readCharges !== null) {
         const seen = new Set<number>(sources.map((source) => source.id));

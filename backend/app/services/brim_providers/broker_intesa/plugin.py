@@ -9,9 +9,12 @@ a fixed line offset):
    Valuta / Importo``. In practice only two securities operations appear —
    ``Cedole`` (bond coupons -> INTEREST) and ``Commissione Di Gest. E
    Amministr.`` (custody fee -> FEE) — but the same export can also contain
-   everyday current-account rows. Any operation whose type this plugin does not
-   recognise is **skipped with a warning, never raised**. There is **no ISIN**
-   in this file: the asset is only present as free text inside ``Dettagli``.
+   everyday current-account rows. A row whose operation this plugin does not
+   recognise, or whose date or amount it cannot read, is **left out, never
+   raised**, and listed in the shared notices of ``_brim_io.RowSkips``
+   (``rows_not_recognized``, ``rows_unreadable``) with a link to report it.
+   There is **no ISIN** in this file: the asset is only present as free text
+   inside ``Dettagli``.
 
 2. **Portfolio snapshot** (``patrimonio``): the current holdings, in three
    sections — *Fondi e Sicav* (``ISIN``, ``Numero Quote``, ``Controvalore di
@@ -71,7 +74,8 @@ def _map_movement_type(operazione: str) -> Optional[TransactionType]:
     """Map an Intesa movement ``Operazione`` label to a TransactionType.
 
     Returns ``None`` for anything not recognised (everyday banking rows), so the
-    caller can skip the row with a warning instead of failing.
+    caller can leave the row out in the shared «not recognised» notice instead of
+    failing.
     """
     op = operazione.lower()
     if "cedol" in op:
@@ -135,7 +139,7 @@ class IntesaSanpaoloBrokerProvider(BRIMProvider):
 
     @property
     def plugin_version(self) -> str:
-        return "1.0.0"
+        return "1.1.0"
 
     @property
     def test_file_patterns(self) -> List[str]:
@@ -188,6 +192,7 @@ class IntesaSanpaoloBrokerProvider(BRIMProvider):
         header_idx = io.find_header_row(rows, ["Operazione", "Dettagli", "Importo"])
         if header_idx is None:
             raise BRIMParseError("Movements header row not found", details={"code": "header_row_not_found", "context": {"layout": "movements"}})
+        skips = io.RowSkips(rows[header_idx])
         col = io.build_col_index(
             rows[header_idx],
             {
@@ -205,19 +210,19 @@ class IntesaSanpaoloBrokerProvider(BRIMProvider):
             tx_date = io.to_date(io.row_get(row, col, "date"))
             operazione = io.cell_str(io.row_get(row, col, "operazione"))
             if tx_date is None or not operazione:
-                # Footer/summary or malformed row: silently skip blanks, warn otherwise.
+                # A footer/summary row has no operation: left out silently. An operation without a readable date is not.
                 if operazione:
-                    warnings.append(f"Riga {offset}: data mancante per '{operazione}', saltata")
+                    skips.unreadable(offset, row, "date")
                 continue
 
             tx_type = _map_movement_type(operazione)
             if tx_type is None:
-                warnings.append(f"Riga {offset}: operazione '{operazione}' non riconosciuta, saltata (non è un movimento titoli)")
+                skips.unknown(offset, row, operazione)
                 continue
 
             amount = io.to_decimal_it(io.row_get(row, col, "importo"))
             if amount is None:
-                warnings.append(f"Riga {offset}: importo non valido per '{operazione}', saltata")
+                skips.unreadable(offset, row, "amount")
                 continue
 
             currency = io.cell_str(io.row_get(row, col, "ccy")) or "EUR"
@@ -266,8 +271,8 @@ class IntesaSanpaoloBrokerProvider(BRIMProvider):
             reason="Rilevata almeno una transazione di scadenza/rimborso.",
         )
 
-        logger.info("Intesa movements parsed", transaction_count=len(transactions), warning_count=len(warnings), asset_count=len(extracted_assets))
-        return BRIMParseOutput(transactions=transactions, warnings=warnings, validation_issues=validation_issues, extracted_assets=extracted_assets)
+        logger.info("Intesa movements parsed", transaction_count=len(transactions), warning_count=len(warnings), rows_left_out=skips.count(), asset_count=len(extracted_assets))
+        return BRIMParseOutput(transactions=transactions, warnings=[*warnings, *skips.notices()], validation_issues=validation_issues, extracted_assets=extracted_assets)
 
     # ------------------------------------------------------------------
     # Portfolio snapshot (patrimonio) -> DEPOSIT + ADJUSTMENT seed

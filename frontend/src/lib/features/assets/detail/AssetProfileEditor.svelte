@@ -25,12 +25,14 @@
         assetId: number;
         /** The asset's name, in the window's title. */
         assetName: string;
+        /** The asset's type: the window offers the voices it has (87 B2, D-27). */
+        assetType?: string | null;
         zIndex?: number;
         /** The profile was saved: the page reads the tab again. */
         onsaved?: () => void;
     }
 
-    let {open = $bindable(false), assetId, assetName, zIndex = 60, onsaved}: Props = $props();
+    let {open = $bindable(false), assetId, assetName, assetType = null, zIndex = 60, onsaved}: Props = $props();
 
     let catalogue = $state<ProfileVoice[]>([]);
     let current = $state<Record<string, CurrentVoice>>({});
@@ -73,5 +75,5 @@
 </script>
 
 {#if open && ready}
-    <ProfileEditModal bind:open {assetName} mode="save" {assetId} {catalogue} {current} {sourceNames} {zIndex} onsaved={saved} oncancel={() => (open = false)} />
+    <ProfileEditModal bind:open {assetName} mode="save" {assetId} {assetType} {catalogue} {current} {sourceNames} {zIndex} onsaved={saved} oncancel={() => (open = false)} />
 {/if}

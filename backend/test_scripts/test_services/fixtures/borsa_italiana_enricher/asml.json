@@ -1,7 +1,7 @@
 {
  "source": "borsa_italiana",
  "asset": "asml",
- "version": "borsa-italiana-scraping 0.3.5",
+ "version": "borsa-italiana-scraping 0.3.5; dati-completi fields added with 32975fe on 2026-12-01",
  "recorded_at": "2026-11-10T17:07:58",
  "calls": {
   "scheda_en": {
@@ -11,7 +11,7 @@
     "isin": "NL0010273215",
     "nome": "Asml",
     "prezzo": "1358.20",
-    "variazione_percentuale": null,
+    "variazione_percentuale": "-0.05",
     "valuta": "EUR",
     "tipo": "azione",
     "mercato": "Global Equity Market",
@@ -24,6 +24,7 @@
     "apertura": "1347.40",
     "minimo_giorno": "1331.00",
     "massimo_giorno": "1380.00",
+    "fase_mercato": "Continuous",
     "rendimento_lordo": null,
     "rendimento_netto": null,
     "rateo_lordo": null,
@@ -34,7 +35,7 @@
     "scadenza": null,
     "emittente": null,
     "tipo_bond": null,
-    "lotto_minimo": null,
+    "lotto_minimo": 1,
     "descrizione_payout": null,
     "frequenza_cedola": null,
     "convenzione_giorni": null,
@@ -45,7 +46,7 @@
     "data_prezzo_riferimento": null,
     "data_primo_giorno": null,
     "settore": "Technology",
-    "capitalizzazione": null,
+    "capitalizzazione": "474083569024",
     "ticker": "1ASML",
     "performance_1m": "-15.15",
     "performance_6m": "2.93",

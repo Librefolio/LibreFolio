@@ -194,20 +194,19 @@ SARB, entrati con la Q3 (b) dell'ondata 2 (19/11/2026). ECB, Norges Bank, Bank o
 
 ## 🏦 Borsa Italiana: la capitalizzazione delle azioni nel profilo (P-33 b, 24/11/2026)
 
-**Data aggiunta**: 24 Novembre 2026 · **Status**: 📋 FUTURO — da ricontrollare · **Priorità**: 🔽 Bassa
+**Data aggiunta**: 24 Novembre 2026, causa trovata il 1 Dicembre 2026 · **Status**: 📋 FUTURO — causa nota ·
+**Priorità**: 🔽 Bassa
 **Origine**: P-33 (b) della 1.4, corsia 83 (BI-PROF). Il developer: «se non si può fare, amen, mettilo in todo_futuri
 come una cosa da ricontrollare in seguito».
 
-- **Cosa si voleva**: riempire `market_cap` del profilo di un'azione dalla capitalizzazione che la scheda di Borsa
-  Italiana dovrebbe già dare, senza richieste in più.
-- **Perché non c'è**: nelle registrazioni vere delle schede azioni (Enel, ASML, Apple, 10/11/2026) il campo
-  `capitalizzazione` della libreria `borsa-italiana-scraping` è sempre vuoto. La libreria cerca le etichette «Market Cap
-  / Capitalizzazione / Market Capitalization / Cap. di Mercato», ma la pagina azioni non le mostra, o le mostra con
-  un'altra etichetta. Senza un valore mai visto non si conosce l'unità (unità o milioni): scriverlo alla cieca rischia
-  un errore di un fattore un milione.
-- **Da ricontrollare**: trovare su una pagina azioni vera dove sta la capitalizzazione e con quale etichetta; correggere
-  la libreria (`LibreFolio_subRepo/borsaItaliana-scraping`, `scheda.py`) con un test su una pagina salvata; poi
-  l'arricchitore la usa (`enricher_providers/borsa_italiana/plugin.py`, voce `market_cap`).
+- **Cosa si voleva**: riempire `market_cap` del profilo di un'azione dalla capitalizzazione di Borsa Italiana.
+- **Perché è vuota (trovato il 01/12/2026)**: la capitalizzazione non sta nella scheda dell'azione ma nella pagina
+  «dati completi», che la libreria `borsa-italiana-scraping` scarica solo se la scheda non ha il prezzo. Lo ha segnalato
+  @giulioboffo (`Librefolio/borsaItaliana-scraping` #8, 27/11/2026); verificato su ENI: scheda vuota, dati completi
+  «75.109.098.124», cioè euro in unità (non milioni).
+- **Da fare**: nella libreria, per le azioni, completare i campi mancanti dalla pagina «dati completi» come già si fa
+  per le obbligazioni, con un test su pagine salvate; poi l'arricchitore la usa
+  (`enricher_providers/borsa_italiana/plugin.py`, voce `market_cap`).
 - Dettagli: journal, `Release_2/Phase_2/83_xtbExcel/analisi-BI-PROF.md`.
 
 
@@ -614,17 +613,32 @@ in produzione.
 - Usarla nei calcoli di rischio/rendimento: livelli della Dashboard, pagina del broker, laboratorio di Asset Global.
 - Quando arriva: togliere la riga «solo prezzi» dall'interfaccia, l'avviso dal manuale e il TODO dal codice.
 
-## 💡 Traccia rischio/rendimento nel tempo («snail trail»)
+## 🌠 Rischio/rendimento come traiettoria mobile — comete, quadranti, retta che ruota (01/12/2026)
 
-**Data aggiunta**: 1 Ottobre 2026 · **Status**: 💡 IDEA · **Priorità**: Bassa
+**Data aggiunta**: 1 Dicembre 2026 · **Status**: 📋 FUTURO — prima il mockup · **Priorità**: 🔺 Alta, release dopo la 1.4
+(decisione del developer)
+**Origine**: discussione del developer con Gemini (01/12/2026). Richiesta intera e immagine di riferimento nel journal,
+`Release_2/Phase_0/idee-1.5/scatter-traiettoria-mobile/`. Assorbe l'idea «snail trail» del 01/10/2026.
 
-La proposta: con un periodo di 1A, un punto per trimestre uniti da una linea. A trimestri non regge: su un asset che non cambia, la
-media annualizzata di un trimestre si scosta per puro caso di 2σ (±40 punti per un ETF azionario, ±140 per una cripto), quindi si
-vedrebbe un'evoluzione che non c'è.
-
-**La versione onesta**: solo per l'asset selezionato, a segmenti di un anno solare (il rendimento davvero ottenuto), per periodi
-di almeno 3 anni, calcolata dal motore in `asset_set_risk_return`. Prima un prototipo sui dati veri. Per il rischio nel tempo
-esistono già Rolling Volatility e Rolling Sharpe.
+- **Cosa**: lo scatter «Sto venendo pagato per questo rischio?» diventa una vista nel tempo. Uno slider con Play/Pausa
+  scorre la data; ogni punto lascia una scia (cometa); Portafoglio e Benchmark la mostrano sempre, un asset quando lo
+  scegli dal grafico o dalla tabella, con le tappe datate. Lo sfondo ha quattro quadranti tenui (Efficienza, Crescita
+  volatile, Difensivo, Stress) centrati sul Benchmark del giorno, con un controllo discreto per cambiare il centro; la
+  retta da $(0, r_f)$ al Benchmark ruota con la data. La finestra di calcolo si sceglie come nella vista Rendimento
+  mobile.
+- **Vincoli del developer**: la **tabella resta** sopra il grafico e parla col grafico; **nessun interruttore
+  statico/mobile** (lo slider su «oggi» è la vista di oggi); tema, palette e componenti dell'app, non dell'immagine.
+- **Calcolo**: finestra scorrevole rettangolare (a oggi coincide coi numeri attuali), somme incrementali o Welford, un
+  solo posto in `financial_math/`; dati di riscaldamento prima dell'orizzonte, così lo slider non ha buchi.
+- **Da decidere prima del mockup**:
+  - **il rumore delle finestre corte**: il rendimento medio annualizzato su un trimestre si scosta per puro caso di
+    circa 2σ (±40 punti per un ETF azionario, ±140 per una cripto, misura del 01/10/2026): con 1M o 3M le comete si
+    muovono anche su un asset che non cambia. Finestre minime, asse non annualizzato o banda d'incertezza: si sceglie
+    con numeri veri;
+  - **il punto Portafoglio**: oggi misura la composizione di oggi; la traiettoria chiede i pesi di ogni giorno (serie
+    TWRR, o $w(t)^T \Sigma_t w(t)$ con covarianza scorrevole).
+- **Primo passo**: un mockup HTML interattivo partendo dalla pagina di oggi (tabella compresa), poi si itera col
+  developer.
 
 ## 📉 Risk Analysis — Tracking Error / Information Ratio con benchmark selezionabile
 
@@ -800,6 +814,22 @@ matematico del PAC si presta, può servire ad altri calcolatori.
 ---
 
 # Piattaforma
+
+## 📚 Documentazione: da Material for MkDocs a Zensical (1.5)
+
+**Data aggiunta**: 1 Dicembre 2026 · **Status**: 📋 FUTURO — da studiare nella 1.5 · **Priorità**: 🔼 Medio-alta
+**Origine**: avviso di Material for MkDocs durante il build, portato dal developer: Material for MkDocs arriva a fine
+vita il **5 maggio 2027** (correzioni critiche e di sicurezza fino ad allora); il successore mantenuto è **Zensical**,
+dello stesso gruppo, che legge il `mkdocs.yml` esistente (guida di migrazione:
+`https://zensical.org/docs/compatibility/mkdocs/migration/`).
+
+- **Da studiare prima di decidere**: quanto del nostro `mkdocs_src/mkdocs.yml` regge così com'è; i plugin che usiamo
+  (i18n con la strategia a suffisso, Mermaid, KaTeX/MathJax, i nostri hook, la galleria, il controllo dei link
+  `dev.py mkdocs check-links`, la pipeline di traduzione Aphra e i suoi timbri); il tema personalizzato e i CSS; il
+  build `--strict` nella CI e nell'immagine Docker; la documentazione servita dal backend.
+- **Primo passo**: provarlo accanto a MkDocs su una copia, confrontare il sito generato pagina per pagina (link, ancore,
+  traduzioni, formule, diagrammi) e scrivere cosa manca.
+- **Scadenza**: migrare prima del 5 maggio 2027, con margine.
 
 ## 🔐 Accesso con un provider OIDC esterno (SSO)
 
