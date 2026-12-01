@@ -452,11 +452,12 @@
 
     let panelOn = $derived(selectionPanel && effectiveSelectionMode === 'multi');
     /** The selected rows of every page, in the order of the table (85 BTN-0d): what «Copy rows» copies and what the bar
-     *  counts. The ones a page outside the table keeps (`fullData`) and the ones a filter hides included; the table's own
-     *  actions take the rows of `data` (`selectedRows`), and each says how many. */
+     *  counts. The ones a page outside the table keeps (`fullData`), the ones a selected id is read from out of `data`
+     *  (`selectionData`: a closed group's ticked charges in the Bulk, 66 TL-4) and the ones a filter hides included; the
+     *  table's own actions take `selectedRows`, and each says how many. */
     let rowsToCopy = $derived.by<T[]>(() => {
         if (!panelOn) return [];
-        const chosen = (fullData ?? data).filter((row) => rowSelection[getRowId(row)]);
+        const chosen = (fullData ?? selectionData ?? data).filter((row) => rowSelection[getRowId(row)]);
         const column = sortState && enableSorting ? columns.find((c) => c.id === sortState!.columnId) : undefined;
         return column ? chosen.sort((a, b) => compareRowsByColumn(column, a, b, sortState!.direction)) : chosen;
     });
