@@ -427,7 +427,7 @@
                 {#if linkFailed}
                     <p class="text-lf-danger" data-testid="event-reconciliation-error">{$t('transactions.reconcile.linkError')}</p>
                 {/if}
-                <SelectionPanel actions={panelActions} selectedCount={selectedRows.length} hint={$t('transactions.reconcile.selectionHint')} onClearSelection={clearSelection}>
+                <SelectionPanel actions={panelActions} selectedCount={selectedRows.length} onClearSelection={clearSelection}>
                     <div class="space-y-5">
                         {#each STATUSES as status (status)}
                             {#if byStatus[status].length > 0}

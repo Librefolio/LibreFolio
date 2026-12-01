@@ -16,7 +16,8 @@
       "clone": "Clonar",
       "promotePair": "Promover par",
       "view": "Ver",
-      "split": "Separar par"
+      "split": "Separar par",
+      "typeGuide": "Guía: {type}"
     },
     "split": {
       "confirmTitle": "¿Desvincular este par?",
@@ -211,7 +212,6 @@
         "failed": "No se pudieron leer los precios: no se rellenó ningún valor. Inténtalo de nuevo."
       },
       "cloneChargesReadFailed": "No se pudieron leer los gastos vinculados de {ids}: la copia se hizo sin ellos.",
-      "cloneChargeFree": "{reason, select, deleted {La copia del gasto no está vinculada: la transacción a la que estaba vinculado está marcada para eliminar.} paired {La copia del gasto no está vinculada: la transacción a la que estaba vinculado es parte de un par.} other {La copia del gasto no está vinculada: no se puede vincular a la misma transacción.}}",
       "unlinkSelected": "Desenlazar los gastos"
     },
     "commit": {
@@ -456,7 +456,6 @@
       "createHint": "Introduce para cada evento un valor mayor que 0, con 6 decimales como máximo.",
       "createConfirm": "{n, plural, one {Crear # evento} other {Crear # eventos}}",
       "introShort": "Transacciones sin su evento del activo. Solo se propone un evento del mismo activo, del mismo día y del tipo correcto; los demás los eliges tú.",
-      "selectionHint": "Selecciona filas para actuar solo sobre ellas, o usa «todas» en cada grupo.",
       "group": {
         "unique": {
           "title": "Con un evento · {n}",

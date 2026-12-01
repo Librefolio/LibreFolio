@@ -4824,6 +4824,53 @@ test.describe('Risk analysis — the reader’s risk-free rate (RN-21)', () => {
         await login(page, TEST_USER);
     });
 
+    /**
+     * D-24 (developer, 25/11/2026): a new rate keeps the benchmark's row, beta and correlation on screen until the comparison
+     * charged the new rate comes back, and that comparison is asked. Its answer is held here, so the wait is a state, not a race.
+     */
+    test('a new rate keeps the benchmark row and asks the comparison again at the new rate (D-24)', async ({page}) => {
+        const panel = await openDashboardRisk(page);
+        try {
+            await chooseBenchmark(page, panel);
+            const table = panel.getByTestId('risk-l3-table');
+            await expect(table.locator('thead th[data-testid="dt-header-beta"]'), 'the benchmark was never measured').toHaveCount(1, {timeout: 30_000});
+            await expect(panel).toHaveAttribute('data-busy', 'false', {timeout: 30_000});
+
+            // The benchmark's row is an added reference row when nobody holds it: the count before the change is the one to keep
+            const referenceRows = await table.getAttribute('data-reference-count');
+            let release: () => void = () => {};
+            const held = new Promise<void>((resolve) => (release = resolve));
+            const isComparisonAt = (rate: number) => (request: import('@playwright/test').Request) => {
+                if (request.method() !== 'POST' || !request.url().includes('/api/v1/risk/query')) return false;
+                const body = request.postDataJSON() as {analytics?: Array<{analytic_code?: string; parameters?: Record<string, unknown>}>};
+                return (body.analytics ?? []).some((analytic) => analytic.analytic_code === 'comparison' && analytic.parameters?.risk_free_annual_rate === rate);
+            };
+            await page.route('**/api/v1/risk/query', async (route) => {
+                if (isComparisonAt(0.025)(route.request())) await held;
+                await route.continue();
+            });
+            const asked = page.waitForRequest(isComparisonAt(0.025), {timeout: 20_000});
+
+            const field = panel.getByTestId('risk-free-rate');
+            await field.fill('2.5');
+            await field.press('Enter');
+            await asked;
+
+            // While the new comparison is held: the eight columns and the benchmark's row are still there
+            await expect(table.locator('thead th[data-testid="dt-header-beta"]'), 'beta vanished while the new answer was awaited').toHaveCount(1);
+            await expect(table.locator('thead th[data-testid="dt-header-correlation"]')).toHaveCount(1);
+            await expect(table, 'the benchmark row vanished while the new answer was awaited').toHaveAttribute('data-reference-count', referenceRows ?? '');
+            await expect(table.locator('tbody [data-testid$="-beta"][data-measured="true"]').first(), 'no measured beta while the new answer was awaited').toBeVisible();
+
+            release();
+            await expect(panel.getByTestId('risk-l3')).toHaveAttribute('data-risk-free-rate', '0.025', {timeout: 30_000});
+            await expect(table.locator('thead th[data-testid="dt-header-beta"]')).toHaveCount(1);
+        } finally {
+            await page.unrouteAll({behavior: 'ignoreErrors'});
+            await clearRiskBenchmark(page);
+        }
+    });
+
     test('a rate set on the Dashboard is asked with every question that reads it, and a broker page opens on it', async ({page}) => {
         const panel = await openDashboardRisk(page);
         const field = panel.getByTestId('risk-free-rate');

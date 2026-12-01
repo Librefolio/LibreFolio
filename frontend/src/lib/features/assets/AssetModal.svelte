@@ -1961,6 +1961,7 @@
         bind:open={profileModalOpen}
         assetName={displayName}
         mode="keep"
+        {assetType}
         assetId={editMode ? (editData?.id ?? null) : null}
         askTarget={editMode ? null : {asset_type: assetType, enrichers: enrichersConfig}}
         catalogue={profileVoices}

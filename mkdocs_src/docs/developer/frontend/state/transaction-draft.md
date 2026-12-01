@@ -484,7 +484,8 @@ The title counts the top-level rows, as a pair already counts as one. The grid d
   `tx-bulk-charge-state`, that draws nothing. It has its own checkbox (66 TL-4, as on the transactions page):
   ticking the parent never ticks its charges, nor the reverse; only the half a merge hides is never selectable
   (`isGridRowSelectable`). Its menu offers «Edit row», «Delete» and «Restore» (no clone, split, remove or reset), and
-  keeps the ⋮ button; a double-click, or a long press on touch, opens its own form, as on any row of the workspace.
+  keeps the ⋮ button; a double-click opens its own form, as on any row of the workspace, and a long press on touch
+  opens the row menu, where «Edit row» opens the form (85 BTN-0d).
 - **A charge unlinked from a parent that stays** is a top-level row, with the chip «Unlink».
 - **When a group opens by itself.** The parent is «del», the charges came in the intent with their parent, or a charge
   was created or linked in the parent's form, or a parent was picked after its charges were already rows; «Link» on
@@ -541,11 +542,11 @@ before the patch, and after `applyChargePayload` `syncNewGroup` writes the one t
   `clonedFields` goes with the link (`unlinkCharge`, `linkInBulk`, «unlink» in the parent's Form) and is never sent.
 - **From the pages** (the `clone` intent): a cloned parent with `charges_count` reads its charges first
   (`GET ?parent_ids`, in batches), then `wireClonedRows` builds the rows: a charge selected with its parent sits under the
-  parent's copy, a charge cloned alone is linked to its saved parent (`parentLinkId`), the charges read become copies
+  parent's copy, a charge cloned alone is a free copy (66 TL-10), the charges read become copies
   under their parent's copy. A failed read copies the parents alone (`tx.bulk.clone.charges-read-failed`, a warning).
 - **«Clone row» in the workspace**, offered on a charge under its parent too: a saved parent whose charges are not all
-  read is read first; a charge's copy is linked to the same parent when the «Link» rule allows it (`cloneChargeLink`,
-  through `bulkLinkSelection`), free otherwise, with a warning that says why (`tx.bulk.clone.charge-free`, `reason`).
+  read is read first; a charge's copy is free, under its parent or not (66 TL-10: the developer wants no copy linked to
+  the parent, nor the parent cloned).
 
 **Deleting a parent and keeping its charges.** The same panel, `TxChargesActionModal` («Keep the charges» / «Delete
 all» / «Cancel»), asks on the Transactions page, on a broker's Transactions tab and inside the workspace. The two pages

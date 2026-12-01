@@ -88,7 +88,8 @@
         // A persisted benchmark that needed a click on every page load would make
         // the persistence worth nothing: the reader would re-choose the same
         // reference twice per visit, and the two pages would disagree in between.
-        if (askedFor !== key && ready && !controller.comparisonResult) {
+        // D-24: a comparison kept across a change of the risk-free rate alone is on screen and stale: asked again too.
+        if (askedFor !== key && ready && (!controller.comparisonResult || controller.comparisonStale)) {
             askedFor = key;
             void run();
         }

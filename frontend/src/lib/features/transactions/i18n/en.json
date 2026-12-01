@@ -16,7 +16,8 @@
       "clone": "Clone",
       "promotePair": "Promote pair",
       "view": "View",
-      "split": "Split pair"
+      "split": "Split pair",
+      "typeGuide": "Guide: {type}"
     },
     "split": {
       "confirmTitle": "Unlink this pair?",
@@ -211,7 +212,6 @@
         "failed": "The prices could not be read: no value was filled. Try again."
       },
       "cloneChargesReadFailed": "Could not read the linked charges of {ids}: the copy was made without them.",
-      "cloneChargeFree": "{reason, select, deleted {The copy of the charge is not linked: its parent is marked for deletion.} paired {The copy of the charge is not linked: its parent is half of a pair.} other {The copy of the charge is not linked: it cannot be linked to the same transaction.}}",
       "unlinkSelected": "Unlink the charges"
     },
     "commit": {
@@ -456,7 +456,6 @@
       "createHint": "Enter a value above 0, with at most 6 decimals, for every event.",
       "createConfirm": "{n, plural, one {Create # event} other {Create # events}}",
       "introShort": "Transactions without their asset event. Only an event of the same asset, the same day and the right type is proposed; you choose the others.",
-      "selectionHint": "Select rows to act on those only, or use «all» in each group.",
       "group": {
         "unique": {
           "title": "With one event · {n}",

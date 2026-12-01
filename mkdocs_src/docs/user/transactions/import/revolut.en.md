@@ -1,9 +1,5 @@
 # <img src="https://assets.revolut.com/assets/favicons/favicon-32x32.png" alt=""> Revolut
 
-!!! info "Beta"
-
-    This plugin is in **Beta** — tested with sample files but edge cases may exist.
-
 ## 📥 How to Export
 
 To export your stock/crypto transaction history from the Revolut app (for Revolut X, see [Revolut X](#revolut-x) below):

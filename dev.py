@@ -60,6 +60,7 @@ from scripts.cli_base import (
     get_server_port_for_db,
     get_test_database_path,
     get_test_server_port,
+    node_heap_env,
     pipenv_prefix,
     print_error,
     print_header,
@@ -763,15 +764,15 @@ def cmd_fe_build(args):
 
     # DIAGNOSTICS FOR GITHUB ACTIONS
     print(Colors.info("[DEBUG] Running svelte-check..."))
-    run_command_live(["npx", "svelte-check", "--tsconfig", "./tsconfig.json"], cwd=PROJECT_ROOT / "frontend")
+    run_command_live(["npx", "svelte-check", "--tsconfig", "./tsconfig.json"], cwd=PROJECT_ROOT / "frontend", env=node_heap_env())
     print(Colors.info("[DEBUG] END OF DIAGNOSTICS"))
 
     if args.debug:
         print(Colors.success("Building frontend in DEBUG mode (no minify, with sourcemaps)..."))
-        result = run_command_live(["npm", "run", "build:debug"], cwd=PROJECT_ROOT / "frontend")
+        result = run_command_live(["npm", "run", "build:debug"], cwd=PROJECT_ROOT / "frontend", env=node_heap_env())
     else:
         print(Colors.success("Building frontend for production..."))
-        result = run_command_live(["npm", "run", "build"], cwd=PROJECT_ROOT / "frontend")
+        result = run_command_live(["npm", "run", "build"], cwd=PROJECT_ROOT / "frontend", env=node_heap_env())
 
     if result == 0:
         # Record which mode this build was made in, so auto_build_frontend() can detect a
@@ -790,10 +791,10 @@ def cmd_fe_build(args):
 def cmd_fe_check(args):
     """Run svelte-check for type errors."""
     print(Colors.success("Running svelte-check for type errors..."))
-    result = run_command_live(["npm", "run", "check"], cwd=PROJECT_ROOT / "frontend")
+    result = run_command_live(["npm", "run", "check"], cwd=PROJECT_ROOT / "frontend", env=node_heap_env())
     # The E2E specs have their own tsconfig (I-07): svelte-check never sees them.
     print(Colors.success("Running tsc on the E2E specs..."))
-    e2e_result = run_command_live(["npm", "run", "check:e2e"], cwd=PROJECT_ROOT / "frontend")
+    e2e_result = run_command_live(["npm", "run", "check:e2e"], cwd=PROJECT_ROOT / "frontend", env=node_heap_env())
     return result or e2e_result
 
 

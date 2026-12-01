@@ -285,7 +285,8 @@ def _tie_break_status(view: ExactPolicyView, solver: SolverRunResult) -> list[Re
     """How SCIP left each tie-break: the named ones in cascade order, then ``canonical``, the fixed-order vector (specifica
     §6.4: one level). ``closed`` at its optimum, ``unfinished`` at a limit, ``rejected`` when the exact comparison kept the
     plan before it (D4). The canonical vector is ``closed`` when all its stages are, ``rejected`` when every open one was
-    rejected, ``unfinished`` otherwise."""
+    rejected, ``not_applied`` when SCIP found the face of one empty and no limit came before it (SLIP-P; the same reading as
+    ``planner_report.build_stop_reason``), ``unfinished`` otherwise."""
     named = [ref.code for ref in sorted(view.objectives, key=lambda ref: ref.ordinal) if ref.code not in _PRINCIPAL_CODES]
     by_code = {stage.objective_code: stage for stage in solver.stages}
 
@@ -293,7 +294,10 @@ def _tie_break_status(view: ExactPolicyView, solver: SolverRunResult) -> list[Re
         open_stages = [stage for stage in stages if stage is None or stage.status != "finished"]
         if not open_stages:
             return "closed"
-        return "rejected" if all(stage is not None and stage.rejected for stage in open_stages) else "unfinished"
+        left_open = [stage for stage in open_stages if stage is None or not stage.rejected]
+        if not left_open:
+            return "rejected"
+        return "not_applied" if left_open[0] is not None and left_open[0].empty_face else "unfinished"
 
     canonical = [stage for stage in solver.stages if stage.objective_code.startswith(_TIE_STAGE_PREFIX)]
     rows = [RebalancerTieBreakStage(objective_code=code, status=status_of([by_code.get(code)])) for code in named]
