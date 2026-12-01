@@ -119,7 +119,7 @@ The **Positions** tab lists what you hold at this broker, in the same panel as t
 
 - **Portfolio** shows your holdings (quantity, value, weight); **Period** shows each position's gains and losses over the selected dates. Both come as a **Table** or a **Map**.
 - The **YOC** column is each holding's [Yield on Cost](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/yield-on-cost.md) at this broker.
-- **Analyze Lots** opens the [FIFO Lots Analysis](../dashboard/positions.md#fifo-lots-analysis) panel below the list: find it in a row's **⋮** menu, or right-click the asset in the table or the map.
+- **Analyze Lots** opens the [FIFO Lots Analysis](../dashboard/positions.md#fifo-lots-analysis) panel below the list: find it in a row's **⋮** menu, or right-click the asset in the table or the map (on a phone, press and hold its row in the table).
 
 ---
 
