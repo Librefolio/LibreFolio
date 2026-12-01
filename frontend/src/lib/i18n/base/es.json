@@ -149,7 +149,8 @@
     "moveUp": "Subir",
     "moveDown": "Bajar",
     "removeTag": "Quitar {tag}",
-    "showSuggestions": "Mostrar sugerencias"
+    "showSuggestions": "Mostrar sugerencias",
+    "deselect": "Deseleccionar"
   },
   "csvImport": {
     "title": "Importar datos CSV",
@@ -387,13 +388,16 @@
     "confirmBulkAction": "¿Estás seguro de querer realizar esta acción en",
     "filterLabel": "Filtro",
     "resetLayout": "Restablecer disposición",
-    "selectionHint": "Selecciona una o varias filas para actuar sobre todas a la vez.",
     "copyCell": "Copiar celda",
     "copyRow": "Copiar fila",
     "cellCopied": "Celda copiada",
     "rowCopied": "Fila copiada",
     "copyFailed": "No se pudo copiar al portapapeles",
-    "showSelectedOnly": "Mostrar solo los seleccionados"
+    "showSelectedOnly": "Mostrar solo los seleccionados",
+    "rowsCopied": "{count, plural, one {# fila copiada} other {# filas copiadas}}",
+    "copy": "Copiar",
+    "copyRowsN": "{count, plural, one {Copiar # fila} other {Copiar # filas}}",
+    "copyRowsWithHeaderN": "{count, plural, one {Copiar # fila con encabezado} other {Copiar # filas con encabezado}}"
   },
   "date": {
     "today": "Hoy",
