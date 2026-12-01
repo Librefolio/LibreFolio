@@ -7,8 +7,12 @@
  * The profile stores a weight as a fraction (`'0.236'`); everything here is percent text, exact (`exactDecimal`): the
  * difference is display arithmetic on two percentages of one map, never a financial result.
  *
+ * The order the entries take their colours in is the whole history's (87 B3b, {@link mapColorOrder}): the bars of a change
+ * and the «Area» of the history are handed the same, so a country wears one colour in both.
+ *
  * Plain module.
  */
+import {rankByAverageWeight} from '$lib/features/dashboard/allocationRank';
 import {compareDecimal, fractionToPercent, remainingControlPercentage} from '$lib/utils/core/exactDecimal';
 
 /** The bars of a change drawn at first; the lines of «Prima» and «Dopo». */
@@ -96,4 +100,15 @@ export function mapAllocationPoints(steps: ReadonlyArray<{date: string; through:
 /** The step that holds a day (`YYYY-MM-DD`), or null. */
 export function stepHolding<T extends {date: string; through: string}>(steps: readonly T[], day: string): T | null {
     return steps.find((step) => step.date <= day && day <= step.through) ?? null;
+}
+
+/**
+ * The order the entries of a distribution take their colours in (87 B3b): by their average weight over the steps, the
+ * Dashboard history's rule (`rankByAverageWeight`), each step one row, an entry missing from a step 0 there. Handed to the
+ * bars and to «Area» alike, so a country wears one colour in both, whichever change is shown.
+ */
+export function mapColorOrder(steps: ReadonlyArray<{value?: unknown}>): string[] {
+    const rows = steps.map((step) => Object.fromEntries([...percentWeights(step.value)].map(([key, percent]) => [key, Number(percent)])));
+    const names = [...new Set(rows.flatMap((row) => Object.keys(row)))];
+    return rankByAverageWeight(names, rows).sortedNames;
 }
