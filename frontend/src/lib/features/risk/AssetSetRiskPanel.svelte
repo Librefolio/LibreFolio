@@ -873,11 +873,14 @@
          uses the benchmark, for beta, correlation and its dot. The help stays beside it. -->
     {#snippet benchmarkPicker()}
         <div class="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2" data-testid="risk-asset-set-benchmark-row">
-            <div class="flex w-full min-w-0 items-center gap-2 sm:w-auto">
-                <span class="shrink-0 text-xs text-lf-muted">{$t('risk.levels.l3.benchmark')}</span>
-                <Tooltip text={$t('risk.assetSet.benchmark.help')} position="bottom" maxWidth="320px">
-                    <span class="inline-flex text-lf-muted" data-testid="risk-asset-set-benchmark-help"><Info size={14} aria-hidden="true" /></span>
-                </Tooltip>
+            <!-- TL-E: on a phone the label and its help on the left, the picker at the row's right edge, as on the Dashboard. -->
+            <div class="flex w-full min-w-0 items-center justify-between gap-2 sm:w-auto sm:justify-start">
+                <span class="flex shrink-0 items-center gap-2">
+                    <span class="text-xs text-lf-muted">{$t('risk.levels.l3.benchmark')}</span>
+                    <Tooltip text={$t('risk.assetSet.benchmark.help')} position="bottom" maxWidth="320px">
+                        <span class="inline-flex text-lf-muted" data-testid="risk-asset-set-benchmark-help"><Info size={14} aria-hidden="true" /></span>
+                    </Tooltip>
+                </span>
                 <div class="min-w-0 w-64 max-w-full">
                     <BenchmarkSelect bind:value={benchmarkValue} bind:state={benchmarkState} verdicts={eligibilityView} boxClass="w-full" testid="risk-asset-set-benchmark" />
                 </div>

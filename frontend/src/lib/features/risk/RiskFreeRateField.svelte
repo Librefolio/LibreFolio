@@ -3,11 +3,12 @@
      * RiskFreeRateField — the reader's risk-free rate, one value for every risk page (RN-21).
      *
      * Beside «Compare with», the choice that conditions L3 the same way (the developer, 24/11/2026, 81 U25): in L3's row on
-     * Dashboard and Broker, in the lab's benchmark row, and — where there is no L3, the single asset — under the period line
-     * (`RiskPeriodLine`), because the rate also sets L1's «How does it move?» (the semi-deviation counts from it). The
-     * text is the reader's while they type; the shared
-     * value (`riskFreeRate`) changes only on Enter or on leaving the field, and only with a value the engine accepts —
-     * otherwise the field says so and keeps it. 0 % until the reader sets one; the hint (Q9 bis) lives in the ⓘ only.
+     * Dashboard and Broker, in the lab's benchmark row, and — where there is no L3, the single asset — under the period line,
+     * on a row of its own of `RiskPanelHeader`, because the rate also sets L1's «How does it move?» (the semi-deviation counts
+     * from it). On a phone the label is on the left and the field at the row's right edge, as in the simulator (TL-E). The
+     * text is the reader's while they type; the shared value (`riskFreeRate`) changes only on Enter or on leaving the field,
+     * and only with a value the engine accepts — otherwise the field says so and keeps it. 0 % until the reader sets one;
+     * the hint (Q9 bis) lives in the ⓘ only.
      */
     import {CircleHelp} from 'lucide-svelte';
 
@@ -68,28 +69,34 @@
     }
 </script>
 
-<label class="flex items-center gap-1 text-xs text-lf-muted {className}" data-testid="{testId}-field" data-percent={riskFreeRate.percent}>
-    <span>{$t('risk.params.riskFreeRate')}</span>
-    <Tooltip text={$t('risk.params.riskFreeRateHint')} position="bottom" maxWidth="300px" testId="{testId}-hint">
-        <CircleHelp size={13} class="text-lf-muted" aria-label={$t('risk.params.riskFreeRateHint')} />
-    </Tooltip>
-    <input
-        type="text"
-        inputmode="decimal"
-        autocomplete="off"
-        spellcheck="false"
-        value={draft}
-        oninput={(event) => {
-            editing = true;
-            draft = event.currentTarget.value;
-        }}
-        onkeydown={handleKeydown}
-        onblur={() => {
-            if (editing || invalid) commit();
-        }}
-        aria-invalid={invalid}
-        class="w-16 rounded border border-lf-input bg-lf-field px-2 py-1 text-sm text-lf-primary placeholder:text-lf-placeholder hover:border-lf-input-hover focus:border-lf-focus focus:ring-1 focus:ring-lf-focus aria-invalid:border-lf-danger"
-        data-testid={testId}
-    />
-    <span>%</span>
+<!-- TL-E (the developer, 01/12/2026): on a phone the label on the left and the field on the right edge of the row, as in the
+     simulator's rows; from sm up one compact group, as before. -->
+<label class="flex w-full items-center justify-between gap-3 text-xs text-lf-muted sm:w-auto sm:justify-start sm:gap-1 {className}" data-testid="{testId}-field" data-percent={riskFreeRate.percent}>
+    <span class="flex items-center gap-1">
+        <span>{$t('risk.params.riskFreeRate')}</span>
+        <Tooltip text={$t('risk.params.riskFreeRateHint')} position="bottom" maxWidth="300px" testId="{testId}-hint">
+            <CircleHelp size={13} class="text-lf-muted" aria-label={$t('risk.params.riskFreeRateHint')} />
+        </Tooltip>
+    </span>
+    <span class="flex items-center gap-1">
+        <input
+            type="text"
+            inputmode="decimal"
+            autocomplete="off"
+            spellcheck="false"
+            value={draft}
+            oninput={(event) => {
+                editing = true;
+                draft = event.currentTarget.value;
+            }}
+            onkeydown={handleKeydown}
+            onblur={() => {
+                if (editing || invalid) commit();
+            }}
+            aria-invalid={invalid}
+            class="w-16 rounded border border-lf-input bg-lf-field px-2 py-1 text-sm text-lf-primary placeholder:text-lf-placeholder hover:border-lf-input-hover focus:border-lf-focus focus:ring-1 focus:ring-lf-focus aria-invalid:border-lf-danger"
+            data-testid={testId}
+        />
+        <span>%</span>
+    </span>
 </label>

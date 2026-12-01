@@ -93,14 +93,17 @@ describe('RiskLevelsPanel — on one asset, the levels that have meaning on one 
         const view = mountPanel({kind: 'asset', asset_id: 7} as RiskScope);
         await waitFor(() => expect(screen.getByTestId('risk-levels-panel')).toHaveAttribute('data-catalog', 'ready'));
         expect(screen.getAllByTestId('risk-free-rate'), 'one field on the asset').toHaveLength(1);
-        expect(screen.getByTestId('risk-period').parentElement?.contains(screen.getByTestId('risk-free-rate')), 'the asset’s field is not under the period line').toBe(true);
+        // TL-E: a row of its own of the header, after the period line (no longer inside the title's column).
+        const assetField = screen.getByTestId('risk-free-rate');
+        expect(screen.getByTestId('risk-panel-header').contains(assetField), 'the asset’s field is not in the header').toBe(true);
+        expect(screen.getByTestId('risk-period').compareDocumentPosition(assetField) & Node.DOCUMENT_POSITION_FOLLOWING, 'the asset’s field is not under the period line').toBeTruthy();
         view.unmount();
 
         mountPanel({kind: 'portfolio'} as RiskScope);
         await waitFor(() => expect(screen.getByTestId('risk-levels-panel')).toHaveAttribute('data-catalog', 'ready'));
         expect(screen.getAllByTestId('risk-free-rate'), 'one field on the portfolio').toHaveLength(1);
         expect(screen.getByTestId('risk-l3-benchmark').contains(screen.getByTestId('risk-free-rate')), 'the portfolio’s field is not beside «Compare with»').toBe(true);
-        expect(screen.getByTestId('risk-period').parentElement?.contains(screen.getByTestId('risk-free-rate')), 'the portfolio’s field is also under the period line').toBe(false);
+        expect(screen.getByTestId('risk-panel-header').contains(screen.getByTestId('risk-free-rate')), 'the portfolio’s field is also under the period line').toBe(false);
     });
 
     it('keeps «Am I being paid?» on a portfolio, titled for a portfolio', async () => {
