@@ -413,7 +413,7 @@ describe('DataTable — a head with no help', () => {
     it('that does not sort stays a disabled button, with no description and no tooltip', async () => {
         const title = await mountTable({headerTooltip: undefined, sortable: false});
         expect(title).toBeDisabled();
-        expect(title).not.toHaveAttribute('aria-describedby');
+        expect(title).not.toHaveAccessibleDescription();
         expect(title).not.toHaveAttribute('aria-keyshortcuts');
         await fireEvent.click(title);
         expect(body()).toBeNull();
@@ -421,7 +421,7 @@ describe('DataTable — a head with no help', () => {
 
     it('that sorts: a click sorts, and there is no description', async () => {
         const title = await mountTable({headerTooltip: undefined});
-        expect(title).not.toHaveAttribute('aria-describedby');
+        expect(title).not.toHaveAccessibleDescription();
         await fireEvent.click(title);
         await waitFor(() => expect(head()).toHaveAttribute('data-sort', 'asc'));
         expect(body()).toBeNull();
