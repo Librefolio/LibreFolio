@@ -574,15 +574,18 @@
             <div class="space-y-2 pl-3 border-l-2 border-lf-subtle">
                 {#each genericFields as field}
                     <div>
-                        <label for="param-{field.key}" class="flex items-center gap-1 text-xs font-medium text-lf-muted mb-1">
-                            <span>{paramText(field, 'label') || field.key}</span>
-                            {#if field.required}<span class="text-lf-danger">*</span>{/if}
+                        <!-- The help beside the label, not inside it: a named help inside would join the field's name. -->
+                        <div class="flex items-center gap-1 mb-1">
+                            <label for="param-{field.key}" class="flex items-center gap-1 text-xs font-medium text-lf-muted">
+                                <span>{paramText(field, 'label') || field.key}</span>
+                                {#if field.required}<span class="text-lf-danger">*</span>{/if}
+                            </label>
                             {#if paramText(field, 'description') && paramText(field, 'description') !== paramText(field, 'label')}
-                                <Tooltip text={paramText(field, 'description')} maxWidth="320px">
+                                <Tooltip text={paramText(field, 'description')} label={$t('common.aboutLabel', {values: {label: paramText(field, 'label') || field.key}})} maxWidth="320px">
                                     <CircleHelp size={13} class="text-lf-muted hover:text-lf-info cursor-help shrink-0" />
                                 </Tooltip>
                             {/if}
-                        </label>
+                        </div>
                         {#if field.type === 'select' && field.options}
                             <SimpleSelect
                                 value={paramsValues[field.key] ?? field.default ?? ''}
