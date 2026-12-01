@@ -749,11 +749,11 @@ describe('AssetSetLossComparisonSection — the headers explain, they do not lin
         mountSortFixture();
 
         // Positive control: on this very mount, a value column's title does carry its help, and a rest shows it.
-        expect(screen.getByTestId('dt-sort-badDay').getAttribute('aria-describedby'), 'barrier: a value column’s help is its description').toBeTruthy();
+        expect(screen.getByTestId('dt-sort-badDay'), 'barrier: a value column’s help is its description').toHaveAccessibleDescription(/\S/);
         const open = await mouseRest(screen.getByTestId('dt-sort-badDay'));
 
         const name = screen.getByTestId('dt-sort-name');
-        expect(name, 'the asset column has no help of its own: no description').not.toHaveAttribute('aria-describedby');
+        expect(name, 'the asset column has no help of its own: no description').not.toHaveAccessibleDescription();
         await fireEvent.click(name);
         // The press landed — the column sorted — and opened nothing of its own.
         expect(screen.getByTestId('dt-header-name')).toHaveAttribute('data-sort', 'asc');
