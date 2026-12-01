@@ -151,7 +151,10 @@
     "removeTag": "Remove {tag}",
     "showSuggestions": "Show suggestions",
     "deselect": "Deselect",
-    "guide": "Guide"
+    "guide": "Guide",
+    "aboutLabel": "About {label}",
+    "note": "Note",
+    "warning": "Warning"
   },
   "csvImport": {
     "title": "Import CSV Data",
