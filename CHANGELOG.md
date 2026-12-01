@@ -85,6 +85,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Fill reward values from price history**: in the Bulk workspace, rewards imported without a value (Bitvavo and CoinTracking staking, the Generic CSV) can be filled in one click with «Fill from price history»: the asset's close of that very day, per unit, in the price's currency. Days with no stored price are left for you, and a count says how many were filled.
 - **XTB: History report import (Excel).** The XTB plugin reads the `.xlsx` report XTB generates today on desktop and in the app (History → Export → New report), as it is: purchases, sales, deposits and the other cash operations of the *Cash Operations* sheet, booked in the account currency named in *Open Positions*. The transfers between the *My Trades* and *Investment Plans* sub-accounts are left out, and a note tells you when the report starts too late to hold your open positions. The guide shows how to export it, on desktop and on mobile. Each amount keeps the sign XTB writes: a positive *Withholding tax* is tax given back, imported as Interest «Tax refund» so it counts in your gains, and a row whose sign does not fit its type is left out and listed in the warning. (#86)
 - **AI Export: a filtered export says which brokers it covers**: when the Dashboard is filtered, the prompt opens by listing the included brokers and the ones left out.
+- **Copy ▾** in the selection bar copies all the ticked rows, on every page, with or without the column headers, as tab-separated text with the values as the screen shows them (privacy mode included).
 
 #### 🎯 Portfolio rebalancer and PAC allocator
 
@@ -178,6 +179,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Transaction types** are listed in a new order everywhere: Deposit and Withdrawal first, then Buy, Sell, Dividend, Interest, **Reward**, Fee, Tax and the others.
 - **Dashboard**: the row «Dividends & interest» of the Period P&L card is now **Income**, and its tooltip gives dividends, interest and rewards, one per line. The rows of the three cards start on one line. In the menu of a position, **Analyze Lots** comes before **View Asset**.
 - The Docker image is lighter: the tools that build the guide, and two libraries no code used, are no longer in it.
+- **Allocation**: the **Asset Allocation** card of the **Positions** tab has the **Analyze** badge too, and opens the **Allocation** tab on the **Asset** dimension. In the table of the Allocation tab you can resize columns, and hide or reorder them with the eye button (the layout is the same on every page); amounts and percentages line up on the right under their headings, long names scroll, and an asset's row has **View Asset** in its menu.
+- Each data item of an asset's profile has **its own icon**, the same in the cards, the details, the «Profile data» window, «Latest changes» and the history.
+- The **Profile data** window works like the Bulk editor: tick several rows and the selection bar offers to **Ask**, **Leave empty** or **Remove from the list** them together; each kind of row (new, from the source, from the file, left empty) has its colour and its count under the title; the countries and the sectors stay folded until they change. A coin's items are offered only on a crypto asset.
+- On a phone, pressing and holding a row of any table opens its menu: the row's actions, **Select**, **Copy cell** and **Copy row**. It no longer ticks the row or opens it. A right click opens the same menu (with text selected in the row, the browser's menu, so the text can be copied); the guide of a transaction's type is an item of that menu, and read-only transaction lists offer **View** there too. The selection bar no longer shows «Select one or more rows…» before anything is ticked.
+- Animated figures stand still when your system asks for reduced motion.
 
 #### 🎯 PAC allocator and Tools
 
@@ -267,6 +273,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A click on a provider badge or a note inside an FX route now adds the route, and a click on the warning or the badge of an asset in the asset pickers now chooses it: the small tooltip on those parts used to swallow the click.
 - A busy or disabled chip inside a banner no longer lights up on hover, and a row-menu item with a hint no longer shows two tooltips at once.
 - In the file uploader, Enter on a file's edit, rename or remove button no longer also opens the file dialog; in a tree picker (the chart signals), Enter on the search's clear button empties the search instead of choosing the highlighted item.
+- **Risk › «Am I being paid for this risk?»: changing the risk-free rate no longer empties the table.** The benchmark's row, beta and correlation stay, and the figures the rate changes move to their new value when it arrives; the «What if…?» results of an asset are kept too.
+- **Portfolio rebalancer: a plan proven optimal says so.** It reads «Proven optimal» and «Completed» instead of a false «time limit reached».
 
 ### ⚠️ Breaking changes
 

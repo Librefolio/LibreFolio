@@ -85,6 +85,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Valore dei premi dallo storico prezzi**: nel Bulk, i premi importati senza valore (lo staking di Bitvavo e CoinTracking, il CSV generico) si riempiono con un clic su «Riempi dallo storico prezzi»: la chiusura dell'asset di quel giorno, per unità, nella valuta del prezzo. I giorni senza prezzo salvato restano a te, e un conteggio dice quanti ne sono stati riempiti.
 - **XTB: import del report «History» (Excel).** Il plugin XTB legge così com'è il report `.xlsx` che XTB genera oggi da computer e da app (History → Export → New report): acquisti, vendite, versamenti e gli altri movimenti di cassa del foglio *Cash Operations*, registrati nella valuta del conto indicata in *Open Positions*. I trasferimenti fra i sottoconti *My Trades* e *Investment Plans* restano fuori, e una nota ti avvisa quando il report comincia troppo tardi per contenere le tue posizioni aperte. La guida mostra come esportarlo, da computer e da telefono. Ogni importo tiene il segno che scrive XTB: una *Withholding tax* positiva è una tassa restituita, importata come Interesse «Tax refund» così conta nei guadagni, e una riga il cui segno non torna con il suo tipo viene lasciata fuori ed elencata nell'avviso. (#86)
 - **AI Export: un export filtrato dice quali broker copre**: quando la Dashboard è filtrata, il prompt si apre con l'elenco dei broker inclusi e di quelli lasciati fuori.
+- **Copia ▾** nella barra della selezione copia tutte le righe spuntate, su ogni pagina, con o senza le intestazioni delle colonne, come testo separato da tabulazioni con i valori come li mostra lo schermo (modalità privacy compresa).
 
 #### 🎯 Ribilanciatore e Allocatore PAC
 
@@ -178,6 +179,11 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **I tipi di transazione** hanno un ordine nuovo ovunque: Deposito e Prelievo per primi, poi Acquisto, Vendita, Dividendo, Interesse, **Premio**, Commissione, Tassa e gli altri.
 - **Dashboard**: la riga «Dividendi e interessi» della card P&L Periodo ora si chiama **Proventi**, e il tooltip dice dividendi, interessi e premi, uno per riga. Le righe delle tre card partono alla stessa altezza. Nel menu di una posizione **Analizza Lotti** viene prima di **Vedi Asset**.
 - L'immagine Docker è più leggera: gli strumenti che costruiscono la guida, e due librerie che nessun codice usava, non ci sono più.
+- **Allocazione**: anche la scheda **Allocazione Patrimoniale** della scheda **Posizioni** ha il badge **Analizza**, che apre la scheda **Allocazione** sulla dimensione **Asset**. Nella tabella della scheda Allocazione puoi allargare le colonne, e nasconderle o riordinarle con il pulsante a occhio (la disposizione è la stessa in ogni pagina); importi e percentuali si allineano a destra sotto le intestazioni, i nomi lunghi scorrono, e la riga di un asset ha **Vedi Asset** nel menu.
+- Ogni dato del profilo di un asset ha **la sua icona**, la stessa nelle card, nei dettagli, nella finestra «Dati del profilo», in «Ultime variazioni» e nella storia.
+- La finestra **Dati del profilo** funziona come l'editor Bulk: spunta più righe e la barra della selezione offre **Chiedi**, **Lascia vuoto** o **Togli dall'elenco** insieme; ogni tipo di riga (nuova, dalla fonte, dal file, lasciata vuota) ha il suo colore e il suo conteggio sotto il titolo; paesi e settori restano chiusi finché non cambiano. I dati di una moneta sono offerti solo su un asset crypto.
+- Sul telefono, tenendo premuta una riga di qualsiasi tabella si apre il suo menu: le azioni della riga, **Seleziona**, **Copia cella** e **Copia riga**. Non spunta più la riga e non la apre. Il tasto destro apre lo stesso menu (con del testo selezionato nella riga, quello del browser, per copiarlo); la guida del tipo di una transazione è una voce di quel menu, e gli elenchi di transazioni in sola lettura vi offrono anche **Vedi**. La barra della selezione non mostra più «Seleziona una o più righe…» prima di spuntare qualcosa.
+- Le cifre animate restano ferme quando il sistema chiede di ridurre il movimento.
 
 #### 🎯 Allocatore PAC e Strumenti
 
@@ -267,6 +273,8 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Un clic sul badge di un provider o su una nota dentro una route FX ora aggiunge la route, e un clic sull'avviso o sul badge di un asset nei selettori ora lo sceglie: il piccolo tooltip di quelle parti si mangiava il clic.
 - Un chip occupato o spento dentro un avviso non si illumina più al passaggio del mouse, e una voce del menu di riga con una spiegazione non mostra più due tooltip insieme.
 - Nel caricamento dei file, Invio su modifica, rinomina o rimuovi di un file non apre più anche la scelta dei file; in un selettore ad albero (i segnali dei grafici), Invio sulla ✕ della ricerca la svuota invece di scegliere la voce evidenziata.
+- **Rischio › «Sto venendo pagato per questo rischio?»: cambiare il tasso privo di rischio non svuota più la tabella.** La riga del benchmark, beta e correlazione restano, e le cifre che dipendono dal tasso si muovono verso il nuovo valore quando arriva; anche i risultati di «Cosa succede se…?» di un asset restano.
+- **Ribilanciatore: un piano dimostrato ottimo lo dice.** Mostra «Ottimo dimostrato» e «Completato» invece di un falso «limite di tempo raggiunto».
 
 ### ⚠️ Modifiche incompatibili
 

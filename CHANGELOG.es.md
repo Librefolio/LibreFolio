@@ -85,6 +85,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **Valor de las recompensas desde el historial de precios**: en el Bulk, las recompensas importadas sin valor (el staking de Bitvavo y CoinTracking, el CSV genérico) se rellenan con un clic en «Rellenar desde el historial de precios»: el cierre del activo de ese mismo día, por unidad, en la moneda del precio. Los días sin precio guardado quedan para ti, y un contador dice cuántas se rellenaron.
 - **XTB: importación del informe «History» (Excel).** El plugin de XTB lee tal cual el informe `.xlsx` que XTB genera hoy en ordenador y en la app (History → Export → New report): compras, ventas, depósitos y las demás operaciones de caja de la hoja *Cash Operations*, registradas en la divisa de la cuenta indicada en *Open Positions*. Las transferencias entre las subcuentas *My Trades* e *Investment Plans* quedan fuera, y una nota te avisa cuando el informe empieza demasiado tarde para contener tus posiciones abiertas. La guía muestra cómo exportarlo, en ordenador y en móvil. Cada importe conserva el signo que escribe XTB: una *Withholding tax* positiva es un impuesto devuelto, importado como Interés «Tax refund» para que cuente en tus ganancias, y una fila cuyo signo no encaja con su tipo se deja fuera y se lista en el aviso. (#86)
 - **AI Export: un export filtrado dice qué brókeres cubre**: cuando el Panel está filtrado, el prompt empieza con la lista de los brókeres incluidos y de los que quedan fuera.
+- **Copiar ▾** en la barra de selección copia todas las filas marcadas, en todas las páginas, con o sin los encabezados de las columnas, como texto separado por tabulaciones con los valores tal como los muestra la pantalla (modo privacidad incluido).
 
 #### 🎯 Reequilibrador de cartera y Asignador PAC
 
@@ -178,6 +179,11 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **Los tipos de transacción** tienen un orden nuevo en todas partes: depósito y retiro primero, luego compra, venta, dividendo, interés, **Recompensa**, comisión, impuesto y los demás.
 - **Panel**: la fila «Dividendos e intereses» de la tarjeta P&L Período ahora se llama **Ingresos**, y su ayuda da dividendos, intereses y recompensas, uno por línea. Las filas de las tres tarjetas empiezan a la misma altura. En el menú de una posición, **Analizar Lotes** va antes de **Ver Activo**.
 - La imagen Docker es más ligera: las herramientas que construyen la guía, y dos bibliotecas que ningún código usaba, ya no están.
+- **Asignación**: la tarjeta **Asignación de activos** de la pestaña **Posiciones** también tiene la insignia **Analizar**, que abre la pestaña **Asignación** en la dimensión **Activo**. En la tabla de la pestaña Asignación puedes cambiar el ancho de las columnas, y ocultarlas o reordenarlas con el botón del ojo (la disposición es la misma en todas las páginas); importes y porcentajes se alinean a la derecha bajo sus encabezados, los nombres largos se desplazan, y la fila de un activo tiene **Ver Activo** en su menú.
+- Cada dato del perfil de un activo tiene **su propio icono**, el mismo en las tarjetas, los detalles, la ventana «Datos del perfil», «Últimos cambios» y el historial.
+- La ventana **Datos del perfil** funciona como el editor Bulk: marca varias filas y la barra de selección ofrece **Preguntar**, **Dejar vacío** o **Quitar de la lista** a la vez; cada tipo de fila (nueva, de la fuente, del archivo, dejada vacía) tiene su color y su recuento bajo el título; los países y los sectores siguen plegados hasta que cambian. Los datos de una moneda solo se ofrecen en un activo cripto.
+- En el móvil, mantener pulsada una fila de cualquier tabla abre su menú: las acciones de la fila, **Seleccionar**, **Copiar celda** y **Copiar fila**. Ya no marca la fila ni la abre. El clic derecho abre el mismo menú (con texto seleccionado en la fila, el del navegador, para copiarlo); la guía del tipo de una transacción es una opción de ese menú, y las listas de transacciones de solo lectura ofrecen ahí también **Ver**. La barra de selección ya no muestra «Selecciona una o más filas…» antes de marcar nada.
+- Las cifras animadas se quedan quietas cuando tu sistema pide reducir el movimiento.
 
 #### 🎯 Asignador PAC y Herramientas
 
@@ -267,6 +273,8 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Un clic en la insignia de un proveedor o en una nota dentro de una ruta FX ahora añade la ruta, y un clic en el aviso o la insignia de un activo en los selectores ahora lo elige: el pequeño tooltip de esas partes se tragaba el clic.
 - Un chip ocupado o apagado dentro de un aviso ya no se ilumina al pasar el ratón, y una entrada del menú de fila con una explicación ya no muestra dos tooltips a la vez.
 - En la carga de archivos, Intro en editar, renombrar o quitar un archivo ya no abre también la elección de archivos; en un selector en árbol (las señales de los gráficos), Intro en la ✕ de la búsqueda la vacía en vez de elegir el elemento resaltado.
+- **Riesgo › «¿Me están pagando por este riesgo?»: cambiar la tasa libre de riesgo ya no vacía la tabla.** La fila del índice de referencia, la beta y la correlación se quedan, y las cifras que dependen de la tasa se mueven hacia su nuevo valor cuando llega; los resultados de «¿Qué pasa si…?» de un activo también se mantienen.
+- **Rebalanceador: un plan demostrado óptimo lo dice.** Muestra «Óptimo demostrado» y «Completado» en lugar de un falso «límite de tiempo alcanzado».
 
 ### ⚠️ Cambios incompatibles
 
