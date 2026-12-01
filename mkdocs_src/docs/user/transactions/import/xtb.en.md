@@ -1,8 +1,9 @@
 # <img src="https://www.xtb.com/favicon.ico" alt=""> XTB
 
-!!! warning "Beta — community feedback welcome"
+!!! warning "Alpha — built with a user, being refined"
 
-    This plugin has been checked on one real XTB report, which held deposits and purchases of ETFs through an
+    This plugin is a **first version**, built on one real XTB History report, shared in
+    [issue #86](https://github.com/Librefolio/LibreFolio/issues/86): it held deposits and purchases of ETFs through an
     investment plan. Sales, dividends, taxes and interest follow the same rules but have not been seen in a real
     report yet: look at them in the import preview, and report anything odd.
 
