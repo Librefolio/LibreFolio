@@ -271,14 +271,16 @@
         }
       },
       "refresh": {
-        "button": "Aggiorna",
-        "hint": "Rilegge gli arricchitori di questo asset · ultima lettura: {date}",
-        "hintNever": "Rilegge gli arricchitori di questo asset · mai letto finora",
+        "button": "Riallinea",
+        "hint": "Esegue gli arricchitori di questo asset e salva ciò che cambia · ultima lettura: {date}",
+        "hintNever": "Esegue gli arricchitori di questo asset e salva ciò che cambia · mai letto finora",
         "written": "{count, plural, one {# dato aggiornato} other {# dati aggiornati}}",
         "unchanged": "Arricchitori riletti: nessun dato è cambiato",
         "partial": "{count, plural, one {# fonte non ha risposto} other {# fonti non hanno risposto}}; {written, plural, one {# dato aggiornato} other {# dati aggiornati}}. Ci riproverà la lettura settimanale.",
         "failed": "Non è stato possibile leggere gli arricchitori. Riprova più tardi.",
-        "noneActive": "Nessun arricchitore attivo: non è stato letto niente. Gli arricchitori di questo asset sono spenti o non configurati su questa istanza."
+        "noneActive": "Nessun arricchitore attivo: non è stato letto niente. Gli arricchitori di questo asset sono spenti o non configurati su questa istanza.",
+        "busy": "Riallineamento…",
+        "noEnrichers": "Nessun arricchitore: scegline uno con «Configura»"
       },
       "bulk": {
         "title": "Profilo",
