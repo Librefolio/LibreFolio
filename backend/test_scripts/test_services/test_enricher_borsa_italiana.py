@@ -87,7 +87,8 @@ What it promises, pinned here with no network:
 
 5. **search**: ``cerca(query, lingua="it", sessione=…)``, the session closed exactly once, also when ``cerca``
    raises (correction C2b-1; recognize's session is the library's own, unpinned); one result per hit, bound by ISIN with the hit's ``mic``,
-   ``BOND`` for a bond, ``STOCK`` for a share, ``None`` otherwise, with the plugin's page of that binding and the hit's MIC as its
+   and with the ``platform`` of the hit's ``link`` when the link names one (upper case; never guessed from the
+   ``comparto``: the site resolves an EuroTLX bond only with both), ``BOND`` for a bond, ``STOCK`` for a share, ``None`` otherwise, with the plugin's page of that binding and the hit's MIC as its
    ``market`` (ENR-3: two listings of one fund told apart).
 
 6. **page_url**: ``https://www.borsaitaliana.it/borsa/search/scheda.html?code=<ISIN>&lang=<language>``, then
@@ -1957,6 +1958,103 @@ def test_search_market_is_absent_when_the_hit_names_no_mic(plugin, library):
     library.answers["lab nomic"] = [_hit("IT0003128367", "  ", "Enel", "Azione", "Euronext Milan")]
     (result,) = plugin.search("lab nomic")
     assert result.market is None
+
+
+# The platform of a hit (lane 82). Since the end of 2026 the site resolves an EuroTLX bond only with ``mic`` AND
+# ``platform``: a binding saved from the search with the MIC alone later reads not found. The platform comes from the
+# hit's ``link`` query string, never from the ``comparto``, which is a platform only on EuroTLX (live search,
+# 1/12/2026: MOT BTP «TITOLOSTATO», share «AZIONARIO», ETF «ETF», ExtraMOT «UNREGULATED», EuroTLX «TLX»).
+# Hits written out from that live search; fields it did not report are left at the library's default (None).
+
+EUROTLX_LINK = "https://www.borsaitaliana.it/borsa/search/scheda.html?code=XS2331921390&mic=ETLX&platform=TLX&lang=it"
+
+
+def _eurotlx_hit(link: str | None = EUROTLX_LINK) -> bis.RisultatoRicerca:
+    return bis.RisultatoRicerca(
+        isin="XS2331921390",
+        mic="ETLX",
+        nome="Anima H Tf 1,5% Ap28 Call Eur",
+        tipo="Obbligazione EuroTLX",
+        mercato="BOND",
+        comparto="TLX",
+        sotto_comparto="TLX",
+        link=link,
+    )
+
+
+def _mot_btp_hit() -> bis.RisultatoRicerca:
+    # ``nome`` and ``mercato`` are this test's own (the live hit's were not recorded); the rest is the live hit.
+    return bis.RisultatoRicerca(
+        isin="IT0005273013",
+        mic="MOTX",
+        nome="Btp lab name",
+        tipo="Obbligazione",
+        mercato="MOT",
+        comparto="TITOLOSTATO",
+        link="https://www.borsaitaliana.it/borsa/search/scheda.html?code=IT0005273013&mic=MOTX&lang=it",
+    )
+
+
+def test_search_eurotlx_hit_binds_the_platform_of_its_link(plugin, library):
+    """An EuroTLX hit whose link names ``platform=TLX``: the binding carries it beside the MIC, so its page (and a later
+    read) resolves the bond; the market stays the hit's MIC."""
+    library.answers["lab eurotlx"] = [_eurotlx_hit()]
+
+    (result,) = plugin.search("lab eurotlx")
+
+    assert result.binding.identifier_type == "ISIN" and result.binding.identifier == "XS2331921390"
+    assert result.binding.params == {"mic": "ETLX", "platform": "TLX"}, f"the link's platform joins the MIC: {result.binding.params}"
+    assert result.page_url is not None and result.page_url.endswith("&mic=ETLX&platform=TLX"), f"the page follows the binding: {result.page_url}"
+    assert result.page_url == plugin.page_url(result.binding)
+    assert result.market == "ETLX", f"market is the hit's MIC, never the platform: {result.market}"
+    assert result.name == "Anima H Tf 1,5% Ap28 Call Eur"
+    # Pinned as it is today, not a choice of this test: «obbligazione eurotlx» is not a key of the sheet's asset types
+    assert result.asset_type is None, f"tipo 'Obbligazione EuroTLX' maps to no asset type today: {result.asset_type}"
+
+
+def test_search_mot_hit_never_takes_the_comparto_as_platform(plugin, library):
+    """A MOT BTP: its link names no platform, its comparto is «TITOLOSTATO» (not a platform) → the MIC alone."""
+    library.answers["lab mot"] = [_mot_btp_hit()]
+
+    (result,) = plugin.search("lab mot")
+
+    assert result.binding.params == {"mic": "MOTX"}, f"no platform in the link → the MIC alone, never the comparto: {result.binding.params}"
+    assert result.page_url == plugin.page_url(result.binding)
+    assert result.page_url is not None and result.page_url.endswith("&mic=MOTX"), f"no platform in the page: {result.page_url}"
+    assert result.market == "MOTX"
+    assert result.asset_type == AssetType.BOND
+
+
+def test_search_eurotlx_hit_without_link_is_not_guessed_from_the_comparto(plugin, library):
+    """An EuroTLX hit with comparto «TLX» but no link: the platform is never guessed from the comparto."""
+    library.answers["lab eurotlx nolink"] = [_eurotlx_hit(link=None)]
+
+    (result,) = plugin.search("lab eurotlx nolink")
+
+    assert result.binding.params == {"mic": "ETLX"}, f"no link → the MIC alone: {result.binding.params}"
+    assert "platform=" not in (result.page_url or ""), f"no platform in the page: {result.page_url}"
+    assert result.market == "ETLX"
+
+
+@pytest.mark.parametrize(
+    ("link", "expected_params"),
+    [
+        ("https://www.borsaitaliana.it/borsa/search/scheda.html?code=XS2331921390&mic=ETLX&platform=&lang=it", {"mic": "ETLX"}),
+        ("https://www.borsaitaliana.it/borsa/search/scheda.html?code=XS2331921390&mic=ETLX&platform=%20&lang=it", {"mic": "ETLX"}),
+        ("https://www.borsaitaliana.it/borsa/search/scheda.html?code=XS2331921390&mic=ETLX&lang=it", {"mic": "ETLX"}),
+        ("https://www.borsaitaliana.it/borsa/search/scheda.html?code=XS2331921390&mic=ETLX&platform=tlx&lang=it", {"mic": "ETLX", "platform": "TLX"}),
+    ],
+    ids=["empty", "blank", "absent", "lower-case"],
+)
+def test_search_platform_of_the_link_is_stripped_and_upper_cased(plugin, library, link, expected_params):
+    """An empty, blank or absent ``platform`` in the link adds no key; a lower-case one is upper-cased."""
+    library.answers["lab platform form"] = [_eurotlx_hit(link=link)]
+
+    (result,) = plugin.search("lab platform form")
+
+    assert result.binding.params == expected_params, f"link {link!r}: {result.binding.params}"
+    assert result.page_url == plugin.page_url(result.binding)
+    assert result.market == "ETLX"
 
 
 def test_search_with_no_hit(plugin, library):
