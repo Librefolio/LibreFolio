@@ -65,7 +65,7 @@ the list that gives a value wins it; if that source does not answer, the item go
 
 ```mermaid
 flowchart LR
-    E["Enrichers<br/>(in order)"] --> R["Weekly read<br/>or Refresh"]
+    E["Enrichers<br/>(in order)"] --> R["Weekly read<br/>or Realign"]
     R --> P["Profile<br/>(with its history)"]
     H["Edit data<br/>(by hand)"] --> P
     P --> T["Profile tab"]
@@ -150,7 +150,7 @@ the **Enrichers** window asks once, as for an asset that exists.
   The administrator sets the day and the time
   ([Market Data Scheduler](../../../admin/settings.md#market-data-scheduler)).
 - **Right after a save** that creates an asset with enrichers, or changes an asset's enrichers.
-- **When you ask**, with [Refresh](#refresh) in the **Profile** tab, or for many assets together with
+- **When you ask**, with [Realign](#refresh) in the toolbar of the **Profile** tab, or for many assets together with
   [**Realign the profiles**](#refresh-all) in the **Sync All** window of the Assets page.
 
 Prices are not part of this: they stay with the toolbar's **Sync**.
@@ -176,10 +176,12 @@ Good to know:
   confirmed one of them for more than 30 days, it shows *Confirmed on …, not up to date* under the value.
 - A **dot** on the **Profile** tab means the asset has no enricher: nothing keeps its profile up to date.
 
-### 🔄 Refresh {: #refresh }
+### 🔄 Realign {: #refresh }
 
-**Refresh**, beside **Edit data** above the cards, reads the asset's enrichers again **now** and saves what changed.
-Its tooltip says when they last read (*last read: …*, or *never read yet*). On a phone it shows as an icon only.
+On the **Profile** tab, the toolbar shows **Realign** where the other tabs show **Sync**: it runs the asset's enrichers
+**now** and saves what changed. Its tooltip says when they last read (*last read: …*, or *never read yet*). On a phone
+it shows as an icon only, a circular arrow with a dot, so you do not mistake it for **Sync**. While it reads, it says
+**Realigning…** with a spinner. **Reload**, beside it, reads again what LibreFolio has stored, the profile included.
 
 A notice tells you how it went:
 
@@ -191,7 +193,7 @@ A notice tells you how it went:
 | *No active enricher: nothing was read…* | Every enricher of the asset is turned off or not configured on this instance. |
 | *The enrichers could not be read…* | Nothing could be read: try again later. |
 
-**Refresh** shows only when the asset has at least one enricher.
+Without enrichers, **Realign** is greyed out and crossed out: its tooltip says to choose one with **Configure**.
 
 #### 🔁 All the profiles together {: #refresh-all }
 
@@ -238,7 +240,9 @@ asset's latest changes, newest first, twenty per page (the pages are in the bar 
 
 - **When** — the day of the change;
 - **Data** — the item;
-- **Before** and **After** — the two values, side by side; a dash when there is none. A short note under **After** says
+- **Before** and **After** — the two values, side by side; a dash when there is none. For the countries and the sectors,
+  only the ones whose weight moved, the three largest moves, then how many more, and **Show the chart** opens under the
+  row the same chart as in the [history](#data-history). A short note under **After** says
   what the two values do not: *First value read*, *Written by hand*, *Corrected by hand*, *Left empty on purpose*, *Back to
   the value of …*, *Data of … (before, of …)*;
 - **Who** — the person who wrote it by hand, or the source that gave it, with its icon; a value that was already there
@@ -264,11 +268,21 @@ too.
 
 - For a **number** (a percentage, an amount, a duration…), a chart from the item's first day: a dot marks each new
   value, coloured by who gave it — a source, or a value written by hand.
+- For the **countries** and the **sectors**, a chart of one change, the newest at first; click another row of the table to
+  see that one. **Bars** shows only the entries whose weight moved, the largest move first: the weight before in grey,
+  the weight after in the entry's colour, and the difference in percentage points. Ten at first, then **Show N more**.
+  **Area** shows the whole history, stacked, as on the Dashboard. An entry has the same colour in both charts. The
+  window remembers your choice in this browser.
+  A share with a single country or sector has no chart.
 - Below, the same table as **Latest changes**, with every change of this one item, and the same **Forget**.
-- Text, countries and sectors have the table only.
+- A text has the table only.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
     <img class="gallery-img" loading="lazy" data-category="assets" data-name="detail-profile-history" alt="The history of the annual cost: a stepped chart with a dot for each new value, the one written by hand in its own colour, and every change below" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" loading="lazy" data-category="assets" data-name="detail-profile-history-map" alt="The history of the countries: the bars of the newest change, each country's weight before in grey and after in its colour, with the difference in points, and every change below" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
 </div>
 
 To write a new value, close the window and use **Edit data**.
