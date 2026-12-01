@@ -995,3 +995,33 @@ describe('ReportSetCard — fixture guards (the harness, not the product: true b
         expect(info).toContain('Probe infobox 4711');
     });
 });
+
+/**
+ * 85 BTN-9, group 2: the items of the timeline are plain-mode Tooltips around a bar. Each is named by its own period
+ * («start → end», the days as the card writes them), and described by its infobox as one line.
+ */
+describe('ReportSetCard — the timeline items are named by their period (85 BTN-9)', () => {
+    const period = (start: string, end: string) => `${formatIsoDay(start)} → ${formatIsoDay(end)}`;
+    const triggerOf = (el: Element) => el.closest<HTMLElement>('[role="button"]')!;
+
+    it('a gap, a bar and the history: their period is the name, their infobox the description', async () => {
+        await mountCard();
+        const timeline = the('report-set-timeline');
+        const gap = the('report-set-timeline-gap', {}, timeline);
+        const bar = the('report-set-timeline-bar', {'file-id': 'cu-late'}, timeline);
+        const history = the('report-set-timeline-history', {}, timeline);
+        for (const [what, item, start, end] of [
+            ['gap', gap, CUSTODY_GAP.start, CUSTODY_GAP.end],
+            ['bar', bar, '2020-07-01', '2020-12-30'],
+            ['history', history, HISTORY.start, HISTORY.end],
+        ] as const) {
+            const trigger = triggerOf(item);
+            expect(trigger, `${what}: a plain trigger around the item`).not.toBeNull();
+            expect(trigger, what).toHaveAccessibleName(period(start, end));
+            const infobox = await openInfobox(item);
+            expect(infobox, `${what}: the infobox holds the period`).toContain(period(start, end));
+            expect(trigger, `${what}: the description is the infobox, on one line`).toHaveAccessibleDescription(infobox);
+            await fireEvent.keyDown(document.body, {key: 'Escape'});
+        }
+    });
+});
