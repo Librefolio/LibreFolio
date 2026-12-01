@@ -1,28 +1,35 @@
 /**
- * «Clona» carries the linked-charges structure (lane 66, lot TL-3, FEE consultant).
+ * «Clona» carries the linked-charges structure (lane 66, lot TL-3, FEE consultant); a charge cloned without its parent
+ * is cloned FREE (lot TL-10, the developer, 25/11: «non lasciamola collegata alla madre e non ricreiamo la madre»).
  *
- * Today «Clona» copies a row (and for a pair its other half); the linked charges of a parent are not copied, and the copy
- * of a charge is born free. TL-3:
+ * TL-3 made «Clona» on a parent copy its linked charges under the parent's copy, and linked the copy of a charge cloned
+ * alone to the same parent. TL-10 reverses the second half — (2), (5), (6) and (9) below: the copy of a charge cloned
+ * alone (from the page without its parent, or with «Clona riga» in the Bulk, under its parent or not) has no parent, is a
+ * top-level row with no state badge, its parent is not cloned, and nothing is said (no `tx.bulk.clone.charge-free`
+ * event, no warning toast). The rest is unchanged:
  *
  *   (1) Transactions page, «Clona» on a BUY with two linked charges → the Bulk holds the BUY copy and one copy of each
  *       charge, under it (`data-charge-of`), the group open, each copy on its original's date; saved → the new BUY has
  *       the two new charges, the originals are unchanged.
- *   (2) Page, «Clona» on a linked FEE alone → its copy is linked to the same parent; saved → that parent has one more.
+ *   (2) Page, «Clona» on a linked FEE alone → TL-10: its copy is free (its Form's «Linked to» is empty, a top-level row,
+ *       the BUY not cloned); saved → a FEE with no parent, the BUY keeps its two charges. Was (TL-3): linked to the BUY.
  *   (3) Page, the BUY and one of its charges selected together → the charge copied once, under the BUY copy, the other
  *       charge read and copied too.
  *   (4) Page, the read of the parent's charges fails (GET …/transactions?parent_ids=… → 500, injected) → the BUY copy
  *       alone, event `tx.bulk.clone.charges-read-failed` and a warning toast.
- *   (5) Bulk, «Clona riga» on a charge under its parent → the copy appears under the same parent.
+ *   (5) Bulk, «Clona riga» on a charge under its parent → TL-10: the copy is a free top-level row, no badge, the
+ *       parent's chip still counts two, nothing said; saved → a FEE with no parent. Was (TL-3): under the same parent.
  *   (6) Bulk, a charge under a parent «del» («Delete all», so the charge is «del» too) → «Clona riga» → the copy is free
- *       (top-level), event `tx.bulk.clone.charge-free` with `detail.reason === 'deleted'`, and a warning toast.
+ *       (top-level) and TL-10: nothing is said. Was (TL-3): event `tx.bulk.clone.charge-free` (reason `deleted`) and a
+ *       warning toast.
  *   (7) Bulk, «Clona riga» on a parent whose group holds one charge «del», one «scollega» and one linked → only the
  *       linked one is copied.
  *   (8) Bulk (📌 consultant, to confirm visually), trash on the parent copy → its untouched charge copies leave with it;
  *       a copy whose amount was changed first stays, a free row.
- *   (9) Page, a linked FEE cloned alone, the copy's asset changed in its Form (row 5 of the lot's table) → 66 TL-12: the
- *       BUY is saved and keeps its asset, so the window names it first; «Cancel» keeps the copy linked on the BUY's asset;
- *       «Confirm» unlinks the copy, which «Save all» saves free on the other asset. Was (TL-3): the link kept, flagged,
- *       «Save all» refused.
+ *   (9) Page, a linked FEE cloned alone, the copy's asset changed in its Form (row 5 of the lot's table) → TL-10: the copy
+ *       is free, so there is no link to ask about: no window, the asset changes at once, and «Save all» saves the copy
+ *       free on the other asset. Was: TL-12's window naming the BUY (Cancel / Confirm); before it (TL-3) the link kept,
+ *       flagged, «Save all» refused.
  *  (10) Page, a BUY cloned with its two charges, the BUY copy's asset changed in its Form → TL-3b: the BUY copy and its
  *       charge copies are an all-new group, so the charge copies take the new asset too (they stay under it, each on
  *       its own date); «Save all» passes, the originals unchanged (their asset included). Reverses TL-3's «no magic».
@@ -36,7 +43,8 @@
  * tx-form-parent[data-parent-id] · tx-form-charges[data-state] · tx-form-charge-row[data-charge-id] ·
  * tx-form-charge-unlink-* · tx-form-cash-wrap · toast-warning · tx-form-asset(-trigger[data-disabled][aria-expanded]
  * /-search) · search-select-option-<id> · tx-form-parent[data-state] · tx-bulk-issues-header · tx-bulk-error ·
- * tx-bulk-issue[data-code].
+ * tx-bulk-issue[data-code] · tx-form-unlink-saved. The events are read from the app's ring (`window.__lf.events`): a
+ * state, read after a presence barrier, never a console edge.
  * A saved Bulk row is found by the `#<id>` its ID cell shows; a copy by the description it shares with its original AND
  * the status «new» (`data-status="new"`): the copy of a row is never told apart by position. The verdict is the server:
  * the rows of the test's own broker, read back after the save.
@@ -51,7 +59,7 @@
  */
 import {expect, test, type APIRequestContext, type Locator, type Page} from '../fixtures/playwright';
 import {navigateTo} from '../fixtures/auth-helpers';
-import {eventSeq, waitForEvent, waitForSettled} from '../fixtures/app-events';
+import {eventSeq, waitForEvent, waitForSettled, type AppEvent} from '../fixtures/app-events';
 import {optionsClosed} from '../fixtures/probe';
 import {daysAgoIso} from '../fixtures/dates';
 import {cleanupOwnedAccount, emptyOwnedAccount, jsonFrom, readTransactions, seededAssetId, type OwnedAccount} from '../fixtures/owned-pair';
@@ -222,6 +230,25 @@ async function rowIdOf(row: Locator): Promise<string> {
     return id;
 }
 
+/** The events named `name` recorded after `since`, read from the app's ring: a state, so reading it after a presence
+ *  barrier misses nothing. The ring must be installed, or an empty answer would prove nothing. */
+async function eventsSince(page: Page, name: string, since: number): Promise<AppEvent[]> {
+    const ring = await page.evaluate(() => (window as unknown as {__lf?: {events?: AppEvent[]}}).__lf?.events ?? null);
+    if (!Array.isArray(ring)) throw new Error('the event ring (window.__lf.events) is not installed: an absent event would prove nothing');
+    return ring.filter((event) => event.name === name && event.seq > since);
+}
+
+/** TL-10: the copy of a charge cloned alone is a free top-level row with no state badge, and nothing was said since
+ *  `since` (no `tx.bulk.clone.charge-free`, no warning toast). Soft: the red lists every way it is not. Called after
+ *  the copy is drawn (the presence barrier). */
+async function expectFreeCopy(page: Page, copy: Locator, what: string, since: number): Promise<void> {
+    await expect(copy, `${what} is drawn`).toHaveCount(1, {timeout: 10_000});
+    await expect.soft(copy.getByTestId('tx-bulk-row-label'), `TL-10: ${what} is a top-level row`).not.toHaveAttribute('data-charge-of');
+    await expect.soft(copy.getByTestId('tx-bulk-charge-state'), `TL-10: ${what} carries no state badge`).toHaveCount(0);
+    expect.soft(await eventsSince(page, 'tx.bulk.clone.charge-free', since), `TL-10: ${what} — no tx.bulk.clone.charge-free event`).toEqual([]);
+    await expect.soft(page.getByTestId('toast-warning'), `TL-10: ${what} — no warning toast`).toHaveCount(0);
+}
+
 /** `row` sits under the parent row `parentRow`: its label names it (`data-charge-of`), and it has its own checkbox (66 TL-4,
  *  P-2 = C: was «no checkbox»). */
 async function expectUnder(row: Locator, parentRow: Locator, what: string): Promise<void> {
@@ -301,7 +328,7 @@ async function expectOriginalsUnchanged(page: Page, s: Seeded, extraCharges = 0)
 }
 
 // ---------------------------------------------------------------------------
-// (9)/(10): a copy given another asset — refused alone (9), synced with its all-new group (10, TL-3b)
+// (9)/(10): a copy given another asset — free and unasked alone (9, TL-10), synced with its all-new group (10, TL-3b)
 // ---------------------------------------------------------------------------
 
 /** The seeded asset the copies are moved to: same currency as the BUY's Ethereum, so only the asset differs. */
@@ -351,7 +378,7 @@ async function saveCaptured(page: Page, bulk: Locator): Promise<{payload: {creat
 // The tests
 // ---------------------------------------------------------------------------
 
-test.describe('«Clona» carries the linked charges (TL-3)', () => {
+test.describe('«Clona» carries the linked charges (TL-3); a charge alone is cloned free (TL-10)', () => {
     let owned = emptyOwnedAccount();
     let seeded: Seeded | null = null;
 
@@ -412,32 +439,38 @@ test.describe('«Clona» carries the linked charges (TL-3)', () => {
         await expectOriginalsUnchanged(page, s);
     });
 
-    test('(2) page «Clona» on a linked FEE alone: the copy is linked to the same BUY; saved, the BUY has one more charge', async ({page, request}) => {
-        const s = (seeded = await seedBuyWithCharges(page, request, owned, 'tl3c2', TWO_CHARGES));
+    // TL-10 reverses TL-3 here: the copy of a charge cloned alone is free, its parent is not cloned.
+    test('(2) page «Clona» on a linked FEE alone: the copy is free (its Form links nothing, a top-level row, the BUY not cloned); saved with no parent, the BUY keeps two charges', async ({page, request}) => {
+        const s = (seeded = await seedBuyWithCharges(page, request, owned, 'tl10c2', TWO_CHARGES));
         const {fee} = s.charges;
 
         await openTable(page);
         await openTableFold(page, s);
+        const since = await eventSeq(page);
         await tableRowAction(page, fee.id, 'clone');
         const bulk = await bulkOpened(page);
         const form = page.getByTestId('tx-form-modal');
         await expect(form, 'a single row cloned opens its Form').toBeVisible({timeout: 8_000});
-        await expect(form.getByTestId('tx-form-parent'), 'the copy’s Form names the BUY as its parent').toHaveAttribute('data-parent-id', String(s.buyId), {timeout: 8_000});
+        const parent = form.getByTestId('tx-form-parent');
+        await expect(parent, 'the copy is a FEE: its Form shows «Linked to»').toBeVisible({timeout: 8_000});
+        await expect.soft(parent, 'TL-10: the copy’s Form names no parent').toHaveAttribute('data-state', 'empty', {timeout: 8_000});
+        await expect.soft(parent, 'TL-10: no parent id').toHaveAttribute('data-parent-id', '');
         await closeCloneForm(page);
 
         const copy = copyRows(bulk, fee.description);
-        await expect(copy).toHaveCount(1, {timeout: 10_000});
+        await expectFreeCopy(page, copy, 'the FEE copy', since);
         await expect(copy.getByTestId('tx-bulk-date')).toHaveAttribute('data-date', fee.date);
+        await expect(copyRows(bulk, s.buyDescription), 'TL-10: the BUY is not cloned').toHaveCount(0);
 
         const payload = await saveAll(page, bulk);
 
         const fresh = await newRowsOnBroker(page, s);
         const dump = `new rows ${JSON.stringify(fresh)} — payload ${JSON.stringify(payload)}`;
-        expect(fresh, dump).toHaveLength(1);
+        expect(fresh, `only the FEE copy is saved: ${dump}`).toHaveLength(1);
         const newFee = only(fresh, 'FEE', fee.description, dump);
-        expect(newFee.parent_transaction_id, `the copy is linked to the original BUY: ${dump}`).toBe(s.buyId);
+        expect(newFee.parent_transaction_id ?? null, `TL-10: the copy is saved with no parent: ${dump}`).toBeNull();
         expect(newFee.date).toBe(fee.date);
-        await expectOriginalsUnchanged(page, s, 1);
+        await expectOriginalsUnchanged(page, s);
     });
 
     test('(3) page: the BUY and its FEE selected together → the FEE copied once, under the BUY copy; the TAX read and copied too', async ({page, request}) => {
@@ -501,39 +534,43 @@ test.describe('«Clona» carries the linked charges (TL-3)', () => {
         await page.unroute(isChargesRead);
     });
 
-    test('(5) Bulk «Clona riga» on a charge under its parent: the copy appears under the same parent', async ({page, request}) => {
-        const s = (seeded = await seedBuyWithCharges(page, request, owned, 'tl3c5', TWO_CHARGES));
+    // TL-10 reverses TL-3 here: «Clona riga» on a charge under its parent gives a free copy.
+    test('(5) Bulk «Clona riga» on a charge under its parent: the copy is a free top-level row, the parent still counts two, nothing said; saved with no parent', async ({page, request}) => {
+        const s = (seeded = await seedBuyWithCharges(page, request, owned, 'tl10c5', TWO_CHARGES));
         const {fee} = s.charges;
         const bulk = await openAllInBulk(page, s);
         const buyRow = savedBulkRow(bulk, s.buyId);
         await expectUnder(savedBulkRow(bulk, fee.id), buyRow, 'premise: the FEE');
 
+        const since = await eventSeq(page);
         await bulkRowAction(bulk, savedBulkRow(bulk, fee.id), 'clone');
 
         const copy = copyRows(bulk, fee.description);
-        await expect(copy).toHaveCount(1, {timeout: 10_000});
-        await expectUnder(copy, buyRow, 'the FEE copy');
-        await expect(copy.getByTestId('tx-bulk-charge-state')).toHaveAttribute('data-state', 'linked');
+        await expectFreeCopy(page, copy, 'the FEE copy', since);
         await expect(copy.getByTestId('tx-bulk-date')).toHaveAttribute('data-date', fee.date);
-        await expect(await chipOf(bulk, buyRow)).toHaveAttribute('data-charges-count', '3');
+        await expect.soft(await chipOf(bulk, buyRow), 'TL-10: the BUY still counts its two charges').toHaveAttribute('data-charges-count', '2');
+        await expect(copyRows(bulk, s.buyDescription), 'TL-10: the BUY is not cloned').toHaveCount(0);
+        await expectUnder(savedBulkRow(bulk, fee.id), buyRow, 'the original FEE');
 
         const payload = await saveAll(page, bulk);
 
         const fresh = await newRowsOnBroker(page, s);
         const dump = `new rows ${JSON.stringify(fresh)} — payload ${JSON.stringify(payload)}`;
-        expect(only(fresh, 'FEE', fee.description, dump).parent_transaction_id, dump).toBe(s.buyId);
-        await expectOriginalsUnchanged(page, s, 1);
+        expect(fresh, `only the FEE copy is saved: ${dump}`).toHaveLength(1);
+        expect(only(fresh, 'FEE', fee.description, dump).parent_transaction_id ?? null, `TL-10: the copy is saved with no parent: ${dump}`).toBeNull();
+        await expectOriginalsUnchanged(page, s);
     });
 
-    test('(6) Bulk: a charge under a parent «del» → «Clona riga» → the copy is free, with the event (reason deleted) and a warning toast', async ({page, request}) => {
-        const s = (seeded = await seedBuyWithCharges(page, request, owned, 'tl3c6', TWO_CHARGES));
+    // TL-10: the copy was already free here (TL-3: the «Link» rule refused a parent «del»); what changes is that nothing
+    // is said any more — the event `tx.bulk.clone.charge-free` and its toast are gone.
+    test('(6) Bulk: a charge under a parent «del» → «Clona riga» → the copy is free, and nothing is said (no event, no toast)', async ({page, request}) => {
+        const s = (seeded = await seedBuyWithCharges(page, request, owned, 'tl10c6', TWO_CHARGES));
         const {fee} = s.charges;
         const bulk = await openAllInBulk(page, s);
         const buyRow = savedBulkRow(bulk, s.buyId);
         const feeRow = savedBulkRow(bulk, fee.id);
 
-        // The BUY «del» with «Delete all»: its charges go «del» with it and stay under it. («Keep» would leave them
-        // «scollega», whose copy is free without a toast: another case.)
+        // The BUY «del» with «Delete all»: its charges go «del» with it and stay under it.
         await bulkRowAction(bulk, buyRow, 'mark-delete');
         const panel = page.getByTestId('tx-charges-modal-content');
         await expect(panel).toHaveAttribute('data-mode', 'deleteParent', {timeout: 8_000});
@@ -546,12 +583,8 @@ test.describe('«Clona» carries the linked charges (TL-3)', () => {
         const since = await eventSeq(page);
         await bulkRowAction(bulk, feeRow, 'clone');
 
-        const event = await waitForEvent(page, 'tx.bulk.clone.charge-free', {since, timeout: 10_000});
-        expect(event.detail?.reason, 'the copy is free because its parent is «del»').toBe('deleted');
-        await expect(page.getByTestId('toast-warning')).toBeVisible({timeout: 5_000});
-        const copy = copyRows(bulk, fee.description);
-        await expect(copy).toHaveCount(1, {timeout: 10_000});
-        await expectTopLevel(copy, 'the FEE copy');
+        await expectFreeCopy(page, copyRows(bulk, fee.description), 'the FEE copy', since);
+        await expect(feeRow.getByTestId('tx-bulk-charge-state'), 'the original FEE stays «del»').toHaveAttribute('data-state', 'del');
     });
 
     test('(7) Bulk «Clona riga» on a parent with one charge «del», one «scollega», one linked: only the linked one is copied', async ({page, request}) => {
@@ -628,10 +661,10 @@ test.describe('«Clona» carries the linked charges (TL-3)', () => {
         await expect(body.locator(`tr[data-row-id="${buyCopyId}"]`), 'the BUY copy left').toHaveCount(0);
         await expect(body.locator(`tr[data-row-id="${taxCopyId}"]`), 'the untouched TAX copy left with it').toHaveCount(0);
     });
-    // Row 5 of the lot's table: a cloned charge whose copy gets another asset. 66 TL-12 (D-26, the lane's reading of the new
-    // charge under a saved parent): the BUY is saved and cannot follow, so the window asks first. Was: flagged, refused.
-    test('(9) page «Clona» on a linked FEE, the copy’s asset changed in its Form: the window names the BUY; Cancel keeps the link, Confirm unlinks; «Save all» saves the copy free on the other asset', async ({page, request}) => {
-        const s = (seeded = await seedBuyWithCharges(page, request, owned, 'tl3c9', TWO_CHARGES));
+    // Row 5 of the lot's table: a cloned charge whose copy gets another asset. TL-10: the copy is free, so there is no link
+    // to ask about — no window (TL-12's, which reversed TL-3's «flagged, refused»), the asset changes at once.
+    test('(9) page «Clona» on a linked FEE, the copy’s asset changed in its Form: no window, the asset changes at once; «Save all» saves the copy free on the other asset', async ({page, request}) => {
+        const s = (seeded = await seedBuyWithCharges(page, request, owned, 'tl10c9', TWO_CHARGES));
         const {fee} = s.charges;
         const otherAssetId = await seededAssetId(page, OTHER_ASSET.ticker);
         expect(otherAssetId, 'premise: the other asset is not the BUY’s').not.toBe(s.assetId);
@@ -643,32 +676,21 @@ test.describe('«Clona» carries the linked charges (TL-3)', () => {
         const form = page.getByTestId('tx-form-modal');
         await expect(form, 'a single row cloned opens its Form').toBeVisible({timeout: 8_000});
         const parent = form.getByTestId('tx-form-parent');
-        await expect(parent, 'premise: the copy is linked to the BUY').toHaveAttribute('data-parent-id', String(s.buyId), {timeout: 8_000});
+        await expect(parent, 'the copy is a FEE: its Form shows «Linked to»').toBeVisible({timeout: 8_000});
+        await expect.soft(parent, 'TL-10: the copy is free, its Form names no parent').toHaveAttribute('data-state', 'empty', {timeout: 8_000});
         const trigger = form.getByTestId('tx-form-asset-trigger');
         const assetBefore = ((await trigger.textContent()) ?? '').trim();
 
-        const unlinkWindow = page.getByTestId('tx-form-unlink-saved');
-        const dialog = page.getByRole('dialog').filter({has: unlinkWindow}).last();
-        const answer = async (button: 'confirm' | 'cancel') => {
-            await expect(unlinkWindow, '66 TL-12: no window before the saved BUY is unlinked').toBeVisible({timeout: 8_000});
-            await expect(dialog.getByTestId('tx-form-unlink-saved-item')).toHaveCount(1);
-            await expect(dialog.locator(`[data-testid="tx-form-unlink-saved-item"][data-tx-id="${s.buyId}"]`), 'the BUY is named').toBeVisible();
-            await dialog.getByTestId(`confirm-modal-${button}`).click();
-            await expect(unlinkWindow).toBeHidden({timeout: 8_000});
-        };
-
         await pickAsset(page, form, otherAssetId);
-        await answer('cancel');
-        await expect(trigger, 'the refused asset is not left on screen').toHaveText(assetBefore);
-        await expect(parent, 'still linked to the BUY').toHaveAttribute('data-state', 'ready');
 
-        await pickAsset(page, form, otherAssetId);
-        await answer('confirm');
-        await expect(parent, 'unlinked').toHaveAttribute('data-state', 'unlinked');
+        // Presence first: the asset on screen is the new one — the barrier for the absence of the window.
+        await expect(trigger, 'TL-10: the asset changes at once').not.toHaveText(assetBefore, {timeout: 8_000});
+        await expect(page.getByTestId('tx-form-unlink-saved'), 'TL-10: no window — there is no link to break').toBeHidden();
         await applyForm(form);
 
         const copy = copyRows(bulk, fee.description);
         await expect(copy).toHaveCount(1, {timeout: 10_000});
+        await expect.soft(copy.getByTestId('tx-bulk-row-label'), 'TL-10: the copy is a top-level row').not.toHaveAttribute('data-charge-of');
         const payload = (await saveAll(page, bulk)) as {creates?: SentCreate[]};
         const dump = `payload ${JSON.stringify(payload)}`;
         expect(payload.creates, dump).toHaveLength(1);
