@@ -8,6 +8,8 @@
  * untouched. Driven through test ids; the catalogue of currencies is a fixture.
  */
 import {flushSync, tick} from 'svelte';
+import {get} from 'svelte/store';
+import {_} from '$lib/i18n';
 import {afterEach, beforeAll, describe, expect, it, vi} from 'vitest';
 
 vi.mock('$lib/stores/reference/currencyStore', () => ({
@@ -176,5 +178,21 @@ describe('BrokerOperatingProfileBox', () => {
         await fireEvent.click(within(block('EUR')).getByTestId('broker-profile-mode-kind-button'));
         await fireEvent.click(await screen.findByTestId('broker-profile-mode-kind-option-monetary_amount'));
         expect(last(onchange).rules[0]).toMatchObject({orderKind: 'monetary_amount', step: '1'});
+    });
+});
+
+/** 85 BTN-9, group 2: the help icon beside «Step» is named «About Step», the step's help is the description. */
+describe('BrokerOperatingProfileBox — the help icon of the step (85 BTN-9)', () => {
+    it('named by common.aboutLabel with the step’s label, described by its help', () => {
+        mount(toDraft(DOCUMENT));
+        const name = get(_)('common.aboutLabel', {values: {label: get(_)('brokers.operatingProfile.step')}});
+        const trigger = within(block('EUR')).getByRole('button', {name});
+        expect(trigger).toHaveAccessibleDescription(get(_)('brokers.operatingProfile.stepHelp'));
+    });
+
+    it('the step’s field keeps its own name: the help’s «About …» does not join it', () => {
+        mount(toDraft(DOCUMENT));
+        const input = within(block('EUR')).getByTestId('broker-profile-mode-step');
+        expect(input).toHaveAccessibleName(get(_)('brokers.operatingProfile.step'));
     });
 });

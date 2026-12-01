@@ -218,7 +218,7 @@
                     <label class="block space-y-1">
                         <span class="flex items-center gap-1 text-xs font-medium text-lf-secondary">
                             {$_(`${P}.step`)}
-                            <Tooltip text={$_(`${P}.stepHelp`)} maxWidth="320px"><Info size={14} class="text-lf-muted" aria-hidden="true" /></Tooltip>
+                            <Tooltip text={$_(`${P}.stepHelp`)} label={$_('common.aboutLabel', {values: {label: $_(`${P}.step`)}})} maxWidth="320px"><Info size={14} class="text-lf-muted" aria-hidden="true" /></Tooltip>
                         </span>
                         <ExactDecimalInput
                             value={rule.step}
