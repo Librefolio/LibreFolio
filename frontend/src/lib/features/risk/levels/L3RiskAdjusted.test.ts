@@ -611,3 +611,69 @@ describe('L3RiskAdjusted — the Portfolio row names the perimeter its figures h
         expect(t('risk.levels.l3.scatter.portfolioName')).not.toBe(t('risk.levels.l3.scatter.portfolio'));
     });
 });
+
+/**
+ * D-24 (developer, 25/11/2026): a new risk-free rate moves the Sharpe-like figures, and the reader sees the old number
+ * stay and then move to the new one, as the Dashboard's figures do after «Aggiorna»; a figure the rate does not touch
+ * never moves; with `prefers-reduced-motion` the number jumps.
+ */
+describe('L3RiskAdjusted — the figures move to their new value (D-24)', () => {
+    /** The same question at a new rate: the KPI and the benchmark's Sharpe change, nothing else. */
+    const NEW_RATE_KPI = result('base-current_composition-historical_kpi', 'historical_kpi', {kind: 'kpi', volatility: 0.142, sharpe: 0.95, sortino: 1.4}, 'current_composition');
+
+    function mountLive(initial: Props): {set: (next: Partial<Props>) => Promise<void>} {
+        let current = {...initial};
+        const {rerender} = render(L3RiskAdjusted, {props: current});
+        return {
+            set: async (next) => {
+                current = {...current, ...next};
+                await rerender(current);
+                await tick();
+            },
+        };
+    }
+
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
+    it('keeps the old number on screen, then reaches the new one; an unchanged figure never moves', async () => {
+        const {set} = mountLive(WITH_UNHELD);
+        expect(normalize(cellOf('ref-portfolio', 'sharpe').textContent), 'a figure counted up from zero on its first draw').toBe(PORTFOLIO_DRAWN.sharpe);
+        const volatility = cellOf('ref-portfolio', 'volatility');
+        const seen = new Set<string>();
+        const observer = new MutationObserver(() => seen.add(normalize(volatility.textContent)));
+        observer.observe(volatility, {subtree: true, characterData: true, childList: true});
+
+        await set({currentResults: [RISK_RETURN, NEW_RATE_KPI]});
+        expect(normalize(cellOf('ref-portfolio', 'sharpe').textContent), 'the new figure replaced the old one at once').not.toBe('0.95');
+        await waitFor(() => expect(normalize(cellOf('ref-portfolio', 'sharpe').textContent)).toBe('0.95'), {timeout: 3000});
+        // Each figure runs its own tween: under load the Sortino may land a few frames after the Sharpe
+        await waitFor(() => expect(normalize(cellOf('ref-portfolio', 'sortino').textContent)).toBe('1.40'), {timeout: 3000});
+        // The benchmark's beta and correlation are still there, and the volatility never showed another number
+        expect(normalize(cellOf('ref-portfolio', 'beta').textContent)).toBe(PORTFOLIO_DRAWN.beta);
+        observer.disconnect();
+        expect(
+            [...seen].filter((text) => text !== PORTFOLIO_DRAWN.volatility),
+            'an unchanged figure trembled',
+        ).toEqual([]);
+    });
+
+    it('a hidden column moves no figure: the cells handed to another column jump to it', async () => {
+        const bound = mount(WITH_UNHELD);
+        await waitFor(() => expect(bound.tableRef).toBeDefined());
+        bound.tableRef!.toggleColumnVisibilityById('sortino');
+        await tick();
+        // At once, not after a tween: the Sortino cell's place now shows the Sharpe, and it is the Sharpe's figure
+        expect(normalize(cellOf('ref-portfolio', 'sharpe').textContent)).toBe(PORTFOLIO_DRAWN.sharpe);
+        expect(normalize(cellOf('ref-portfolio', 'beta').textContent)).toBe(PORTFOLIO_DRAWN.beta);
+    });
+
+    it('jumps to the new number when the reader asked for less motion', async () => {
+        vi.stubGlobal('matchMedia', (query: string) => ({matches: query.includes('reduce'), media: query, addEventListener: () => {}, removeEventListener: () => {}}));
+        const {set} = mountLive(WITH_UNHELD);
+        await set({currentResults: [RISK_RETURN, NEW_RATE_KPI]});
+        await tick();
+        expect(normalize(cellOf('ref-portfolio', 'sharpe').textContent)).toBe('0.95');
+    });
+});
