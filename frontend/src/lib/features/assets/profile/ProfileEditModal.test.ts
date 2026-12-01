@@ -171,6 +171,15 @@ describe('ProfileEditModal — rows and panels', () => {
         expect(voiceTrigger('row-1')).toHaveTextContent(get(_)('assets.profile.voices.distribution_policy'));
     });
 
+    // 87 B1 (D-17): the selector's options and its choice carry the voices' icons
+    it('shows each voice with its icon in the selector, and the chosen one in the trigger', async () => {
+        mount();
+        const id = await addRowWithVoice('ter');
+        expect(voiceTrigger(id).querySelector('[data-voice-icon="ter"]')).not.toBeNull();
+        await fireEvent.click(voiceTrigger(id));
+        expect(voiceOption(id, 'maturity_date')?.querySelector('[data-voice-icon="maturity_date"]')).not.toBeNull();
+    });
+
     it('a row is offered only the voices no other row holds, and its own', async () => {
         mount();
         const id = await addRowWithVoice('ter');

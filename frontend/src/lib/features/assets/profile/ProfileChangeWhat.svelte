@@ -11,6 +11,7 @@
     import type {ChangeKind} from './profileChanges';
     import ProfileChangeBefore from './ProfileChangeBefore.svelte';
     import ProfileChangeWho from './ProfileChangeWho.svelte';
+    import ProfileVoiceLabel from './ProfileVoiceLabel.svelte';
     import type {ProfileSource} from './profileSources';
 
     interface Props {
@@ -20,7 +21,7 @@
         note: string;
         changeId: number;
         /** The phone's second line: the day, the voice when the host shows it, and who wrote it. */
-        compact?: {when: string; voice?: string; source: string; name: string; avatarUrl?: string | null; icon?: ProfileSource['icon']} | null;
+        compact?: {when: string; voice?: string; voiceKey?: string; source: string; name: string; avatarUrl?: string | null; icon?: ProfileSource['icon']} | null;
     }
 
     let {kind, before, after, note, changeId, compact = null}: Props = $props();
@@ -42,7 +43,7 @@
     {@render afterValue()}
     <span class="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 whitespace-normal text-xs text-lf-muted" data-testid="profile-change-detail-{changeId}">
         <span class="font-mono">{compact.when}</span>
-        {#if compact.voice}<span aria-hidden="true">·</span><span>{compact.voice}</span>{/if}
+        {#if compact.voice}<span aria-hidden="true">·</span>{#if compact.voiceKey}<ProfileVoiceLabel voiceKey={compact.voiceKey} label={compact.voice} size={12} />{:else}<span>{compact.voice}</span>{/if}{/if}
         <span aria-hidden="true">·</span>
         <ProfileChangeWho {changeId} source={compact.source} name={compact.name} avatarUrl={compact.avatarUrl ?? null} icon={compact.icon ?? null} />
     </span>
