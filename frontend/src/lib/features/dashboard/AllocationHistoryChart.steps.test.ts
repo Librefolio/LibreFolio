@@ -316,3 +316,20 @@ describe('days without percentages (MF-C2)', () => {
         expect(alpha.data[0].value[0]).toBe('2026-01-01');
     });
 });
+
+describe('a stretch shaded over the areas (87 B3, `highlight`)', () => {
+    type Marked = DrawnSeries & {markArea?: {data: Array<Array<{xAxis: string}>>}};
+
+    it('shades the days asked, once, on the first area', async () => {
+        render(AllocationHistoryChart, {props: {data: STEPS, dimension: 'geo', height: '400px', highlight: {from: '2026-01-11', through: '2026-02-19'}}});
+        await waitFor(() => expect(lastFullOption()).toBeDefined(), {timeout: 5_000});
+        const series = lastFullOption()!.series as Marked[];
+        expect(series[0].markArea?.data).toEqual([[{xAxis: '2026-01-11'}, {xAxis: '2026-02-19'}]]);
+        expect(series.slice(1).every((entry) => entry.markArea === undefined)).toBe(true);
+    });
+
+    it('without it, nothing is shaded: the Dashboard draws as before', async () => {
+        const option = await mountChart(STEPS);
+        expect((option.series as Marked[]).every((entry) => entry.markArea === undefined)).toBe(true);
+    });
+});

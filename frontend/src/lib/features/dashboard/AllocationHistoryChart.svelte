@@ -8,6 +8,8 @@
   - data: AllocationHistoryPoint[] from POST /allocation-history
   - height: CSS height (default "100%")
   - loading: Show skeleton
+  - highlight: a stretch of days shaded over the areas, in the focus colour (87 B3: the change chosen in a profile's
+    history); none by default
 
   Pattern: Svelte 5 Runes, ECharts, dark mode support.
 -->
@@ -76,6 +78,8 @@
         dimension?: 'type' | 'sector' | 'geo' | 'asset';
         /** Asset dimension only: the colour rank of each asset id (computed by the caller, as for the pie). */
         colorRanks?: ReadonlyMap<number, number>;
+        /** A stretch of days shaded over the areas, both included (`YYYY-MM-DD`); none by default. */
+        highlight?: {from: string; through: string} | null;
     }
 
     interface LogicalRange {
@@ -118,7 +122,7 @@
     // https://github.com/apache/echarts/issues/8230
     const CHART_SERIES_UPDATE_OPTS: {notMerge: boolean; replaceMerge: string[]} = {notMerge: false, replaceMerge: ['series', 'dataZoom', 'xAxis']};
 
-    let {data = [], height = '100%', loading = false, dimension = 'type', colorRanks}: Props = $props();
+    let {data = [], height = '100%', loading = false, dimension = 'type', colorRanks, highlight = null}: Props = $props();
 
     /** At least one step has percentages; if none has (the slices always add up to zero or less), there is nothing to draw (MF-C2). */
     let hasShares = $derived(data.some(stepHasShares));
@@ -197,6 +201,7 @@
         void data;
         void dimension;
         void colorRanks;
+        void highlight;
         void refDataVersion;
         void uiLocale();
         if (chartContainer) {
@@ -762,6 +767,11 @@
                     : {show: false},
             };
         }), lineShape());
+        // The stretch the caller asks to see (87 B3), on the first area: one shade over the whole stack
+        if (highlight && series.length > 0) {
+            const focus = chartRoles(isDark, chartContainer).color('--lf-focus');
+            series[0] = {...series[0], markArea: {silent: true, itemStyle: {color: withHexAlpha(focus, '22'), borderColor: focus, borderWidth: 1}, data: [[{xAxis: highlight.from}, {xAxis: highlight.through}]]}} as echarts.SeriesOption;
+        }
 
         return {
             ...(skipAnimation ? {animation: false, animationDuration: 0, animationDurationUpdate: 0} : CHART_ANIMATION_CONFIG),
