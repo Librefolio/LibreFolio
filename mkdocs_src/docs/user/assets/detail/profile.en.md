@@ -217,8 +217,12 @@ the asset form with the **Asset enrichers** window already on top ([Choose the e
 
 - **Find a data item and add it**, then write its value, or choose **Leave empty** to empty it on purpose. **Add row**
   adds a row to choose its item in, with a search: its box is outlined in red until you choose one.
-- The sectors and the countries each have their own editor: see
-  **Set the description, sectors and countries** in [Create & Edit](../create-edit.md).
+- **Tick several rows** to act on them together: **Ask**, **Leave empty** or **Remove from the list**. The line under
+  the title counts the rows, and how many are new, from the source, from the file or left empty; each kind has its own
+  row colour.
+- The sectors and the countries each have their own editor, in a panel that stays closed until one of them changes:
+  click its title to open it. See **Set the description, sectors and countries** in [Create & Edit](../create-edit.md).
+- The coin's items (such as its categories) are offered only on a crypto asset; one that already has a value stays.
 - **Ask** (on a row) and **Ask all** ask the asset's enrichers without saving: an empty item is filled *from the
   source*, a different one goes to **Compare with the sources**, where you choose which value to take. A value taken
   from a source is saved in that source's name, not yours.
