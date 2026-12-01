@@ -149,7 +149,8 @@
     "moveUp": "Move up",
     "moveDown": "Move down",
     "removeTag": "Remove {tag}",
-    "showSuggestions": "Show suggestions"
+    "showSuggestions": "Show suggestions",
+    "deselect": "Deselect"
   },
   "csvImport": {
     "title": "Import CSV Data",
@@ -387,13 +388,16 @@
     "confirmBulkAction": "Are you sure you want to perform this action on",
     "filterLabel": "Filter",
     "resetLayout": "Reset layout",
-    "selectionHint": "Select one or more rows to act on them together.",
     "copyCell": "Copy cell",
     "copyRow": "Copy row",
     "cellCopied": "Cell copied",
     "rowCopied": "Row copied",
     "copyFailed": "Could not copy to the clipboard",
-    "showSelectedOnly": "Show selected only"
+    "showSelectedOnly": "Show selected only",
+    "rowsCopied": "{count, plural, one {# row copied} other {# rows copied}}",
+    "copy": "Copy",
+    "copyRowsN": "{count, plural, one {Copy # row} other {Copy # rows}}",
+    "copyRowsWithHeaderN": "{count, plural, one {Copy # row with header} other {Copy # rows with header}}"
   },
   "date": {
     "today": "Today",

@@ -41,7 +41,25 @@ The `DataTable` is a powerful, generic table component built with Svelte 5 Runes
   columns present and forgets the absent ones.
 - **Actions**: Per-row actions behind a **⋮** button in the actions column, and bulk actions on the
   selected rows. Actions with `requireConfirm` go through a [ConfirmModal](modals.md#confirmmodal).
-- **Context Menu**: Right-click on a row opens the same menu as **⋮**, built from `rowActions`. A right-click on an `input`, `textarea`, `select` or `contenteditable` inside the row keeps the browser's own menu, so «Paste» works there; a `contextmenu` that comes from the ⋮ itself (Shift+F10, the Menu key) opens the menu anchored to the ⋮, and Escape gives the focus back to it. A table that passes `rowActions` does not switch the menu off: `rowMenuCoverage.gate.test.ts` fails on `enableContextMenu={false}` or on a value that follows the phone.
+  With `selectionPanel` the safe actions of the bar end with **Copy ▾** (`selection-copy`, no number of its own, a
+  menu): **Copy N rows** and **Copy N rows with header** (`selection-copy-rows`, `selection-copy-rows-header`) copy every
+  selected row, other pages and `fullData` included, in the table's order, tab-separated; the header line has the visible
+  columns only. The bar counts those rows; the table's own actions take the rows of `data`, each with its number.
+  **Copy ▾** is left out of a narrow section head (the `dt-head` container) and of the bar at the top below 640 px: there
+  the dock keeps it, and the row menu of a selected row offers **Copy N rows** (`context-menu-copy-rows`) while two or
+  more rows are selected. While nothing is selected the bar draws nothing.
+- **Context Menu**: a right-click on a row, a finger's long press and the **⋮** open the same menu: the row's actions
+  (`rowActions`), a separator, then the table's own items — **Select** / **Deselect** (`context-menu-select`, on a row
+  that can be selected), **Copy cell** (not from the ⋮) and **Copy row**. The copies read what the screen shows, privacy
+  masks included (`rowCopyText.ts`).
+  - **A finger** (85 BTN-0d, `rowTouch.ts`): 500 ms within 10 px open the menu, from a timer and not from the browser's
+    `contextmenu`, in every table — with the copies alone where there are no actions and no selection, or with
+    `enableContextMenu={false}`. `onRowDoubleClick` is the mouse's: an action a finger needs is a row action. A standard
+    button of the row keeps its own long press, and a field the browser's. The click of the release is dropped.
+  - **A mouse** keeps the browser's menu when a text selection touches the row, and where the menu would hold only the
+    copies.
+
+  A right-click on an `input`, `textarea`, `select` or `contenteditable` inside the row keeps the browser's own menu, so «Paste» works there; a `contextmenu` that comes from the ⋮ itself (Shift+F10, the Menu key) opens the menu anchored to the ⋮, and Escape gives the focus back to it. A table that passes `rowActions` does not switch the menu off: `rowMenuCoverage.gate.test.ts` fails on `enableContextMenu={false}` or on a value that follows the phone.
   - **Hidden or blocked** (77 SEL-M, Q-SEL-12): an action that makes no sense on a row is hidden with `visible`. One that
     makes sense but is blocked returns its reason from `blocked(row)` (`{hint, reason}`, as the bulk actions do). Its item
     is `aria-disabled`, reachable, with an ⓘ; a hover, a tap, a click or the keyboard focus opens the reason in the
@@ -152,7 +170,6 @@ The source of truth is the `Props` interface of `lib/components/table/DataTable.
 | `onSelectionChange` | `(ids: string[]) => void` | — | Called when the selection changes. |
 | `isRowSelectable` | `(row: T) => boolean` | — | `false` hides the checkbox (⊘ instead) and excludes the row from bulk selection. |
 | `disabledRowTooltip` | `(row: T) => string \| null` | — | Tooltip of the ⊘ icon. |
-| `enableTouchSelection` | `boolean` | `false` | A 500 ms long-press toggles the row's selection. Without it, a long-press runs `onRowDoubleClick`. |
 | `onShowSelectedOnlyChange` | `(active: boolean) => void` | — | The "show selected only" toggle changed. |
 
 **Rows and actions**
@@ -432,6 +449,8 @@ table state:
 | `DataTable.svelte` | The public API (the `Props` interface and the public methods), all the table's state (`$state`, `$derived`), its effects and its handlers. The structure of the table: `table`, `thead`, `tbody`, `tfoot`; the rows with their handlers (click, double click, middle click, context menu, long press); every `th` and `td` with its classes, sticky offsets and test ids; the selection and actions columns, the loading and empty rows, the pagination, the context menu and the two confirm modals. And the styles of all that, structural rules included: sticky columns, z-index, row states. |
 | `DataTableColumnHeader.svelte` | The content of one data-column header (`div.header-content` inside `th.th-data`): the sort button with the `header` text or the `headerHtml`, wrapped in the `headerTooltip` when there is one; with a `headerTooltipUrl` as well, the info icon — a link, or with `headerTooltipLinkMode: 'gesture'` a button that opens the URL on double click, Shift+Enter or long press; the filter button and its `DataTableColumnFilter` popover; the resize handle. The parent's state and handlers arrive as props under their parent names, and `openFilterColumnId` is bound, since the parent owns it; the header's only `$state` is `filterBtn`, the popover's anchor. The tooltip's long-press timer stays in the parent, whose `onDestroy` cancels it. |
 | `DataTableCellContent.svelte` | The switch over the kinds of `CellContent` listed above, with their styles and the input handling of the editable kinds. Footer cells render through it too — `FooterCellContent` (text, number or `html`) is a subset of `CellContent` — so a clickable `html` footer cell with a `testId` now carries its `data-testid`, exactly like a body cell. |
+| `rowTouch.ts` | The finger's gesture on a row: the timer, the tolerance, the second finger, the dropped click of the release. |
+| `DataTableOffscreenRows.svelte` | The selected rows the table does not draw, drawn out of view through the same cells, so **Copy rows** reads them as the screen would show them. |
 | `dataTableLogic.ts` | The pure logic of the last bullet above. Each component imports what it uses: the parent the filter predicate, the comparison and the column-order rules, the header the filter's boundaries and options, the cell `formatCellDate`. |
 
 Like the parent, each child imports `$lib/theme/components/table.css`, the area file of the

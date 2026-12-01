@@ -14,10 +14,9 @@
         selectionPanel?: boolean;
         enableSelection?: boolean;
         enablePagination?: boolean;
-        selectionHint?: string;
     }
 
-    let {rows, bulkActions, selectionPanel = true, enableSelection = true, enablePagination = false, selectionHint}: Props = $props();
+    let {rows, bulkActions, selectionPanel = true, enableSelection = true, enablePagination = false}: Props = $props();
     const columns: ColumnDef<Row>[] = [{id: 'id', header: 'Id', type: 'text', cell: (r) => r.id, getValue: (r) => r.id}];
 </script>
 
@@ -29,4 +28,4 @@
     </div>
 {/snippet}
 
-<DataTable data={rows} {columns} getRowId={(r) => r.id} storageKey="section-head-fixture-{Math.random()}" enableActions={false} {enableSelection} {enablePagination} defaultPageSize={5} pageSizeOptions={[5, 10]} {bulkActions} {selectionPanel} {selectionHint} selectionHead={head} />
+<DataTable data={rows} {columns} getRowId={(r) => r.id} storageKey="section-head-fixture-{Math.random()}" enableActions={false} {enableSelection} {enablePagination} defaultPageSize={5} pageSizeOptions={[5, 10]} {bulkActions} {selectionPanel} selectionHead={head} />

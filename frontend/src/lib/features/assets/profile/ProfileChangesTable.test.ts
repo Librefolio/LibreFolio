@@ -186,10 +186,10 @@ describe('ProfileChangesTable', () => {
         expect([...(onforget.mock.calls[0] as unknown as [number[]])[0]].sort((a, b) => a - b)).toEqual([9, 11]);
     });
 
-    it('nothing chosen: the bar at the top of the table holds the hint', () => {
+    it('nothing chosen: the bar’s slot at the top of the table is empty', () => {
         mount();
-        expect(screen.getByTestId('dt-selection-top')).toBeInTheDocument();
-        expect(screen.getByTestId('selection-toolbar-hint')).toBeInTheDocument();
+        expect(screen.getByTestId('dt-selection-top').textContent?.trim()).toBe('');
+        expect(screen.queryByTestId('selection-toolbar')).toBeNull();
     });
 
     it('pages by the server, in the table’s balloon: the range, and the next page asked of the host', async () => {

@@ -22,7 +22,7 @@ Nothing is saved before **Save All**: until then you can add more rows, change t
 
 ## 🔎 Open, edit or delete transactions
 
-- **Double-click** a row to open it read-only.
+- **Double-click** a row to open it read-only (on a phone, press and hold it and choose **View**).
 - Owners and Editors can edit, clone or delete rows here: use the actions of a row, or tick rows and use the bar above the table.
 - **View in Transactions** opens the [Transactions](../transactions/index.md) page, filtered on this broker, on the period of the toolbar and on the column filters you set here.
 

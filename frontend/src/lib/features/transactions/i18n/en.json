@@ -16,7 +16,8 @@
       "clone": "Clone",
       "promotePair": "Promote pair",
       "view": "View",
-      "split": "Split pair"
+      "split": "Split pair",
+      "typeGuide": "Guide: {type}"
     },
     "split": {
       "confirmTitle": "Unlink this pair?",
@@ -456,7 +457,6 @@
       "createHint": "Enter a value above 0, with at most 6 decimals, for every event.",
       "createConfirm": "{n, plural, one {Create # event} other {Create # events}}",
       "introShort": "Transactions without their asset event. Only an event of the same asset, the same day and the right type is proposed; you choose the others.",
-      "selectionHint": "Select rows to act on those only, or use «all» in each group.",
       "group": {
         "unique": {
           "title": "With one event · {n}",

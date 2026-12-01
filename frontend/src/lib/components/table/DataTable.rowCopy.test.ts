@@ -1,17 +1,18 @@
 // @vitest-environment jsdom
 /**
- * DataTable — «Copy cell» and «Copy row» of a finger's row menu (85 BTN-0, the developer's phone test).
+ * DataTable — «Copy cell» and «Copy row» of the row menu (85 BTN-0, then BTN-0d: the same menu by finger, right click
+ * and ⋮).
  *
- * A long press on a row opens the row menu and never the text selection, so the copy lives in the menu:
- *   - only on a menu a finger opened (a `contextmenu` while a touch is active): the row actions first, then a
- *     separator, then «Copy cell» (only when the press was on a data cell), then «Copy row», last; a mouse right click
- *     and the ⋮ get no copy item;
+ *   - the row actions first, then a separator, then the table's own: the selection (`context-menu-select`), «Copy cell»
+ *     (only when the menu opened on a data cell: never from the ⋮, never on the selection cell), «Copy row», last;
  *   - the copied text is what the screen shows (`rowCopyText.ts`): a row is its data cells joined by tabs, and a value
  *     the privacy mode masks stays masked;
  *   - a copy publishes `table.cell.copied` / `table.row.copied` with `{chars}`, a refused write `table.copy.failed`
  *     with `{kind}` — read from the app's event ring (`window.__lf`), never from the toast text;
- *   - while a finger is on the table its body carries `dt-touching` (no text selection on rows), gone 100 ms after
- *     the finger lifts.
+ *   - while a finger is on a row, whatever the table, its body carries `dt-touching` (no text selection on rows: the
+ *     long press opens the menu, and the copies are in it), gone 100 ms after the finger lifts.
+ * The finger's menu here is the one Android's `contextmenu` opens (the timer's is `DataTable.touchControls.test.ts`); the
+ * rows copied together, from the selection bar, are `DataTable.copyRows.test.ts`.
  * The clipboard is mocked: the subject is what is handed to it. Rows are addressed by `tr[data-row-id]`.
  */
 import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
@@ -105,6 +106,10 @@ async function fingerMenu(target: HTMLElement) {
     await fireEvent.touchStart(target);
     await fireEvent.contextMenu(target, {clientX: 120, clientY: 300});
     expect(screen.getByTestId('context-menu')).toHaveAttribute('data-origin', 'finger');
+    // The finger lifts and comes down on the menu: a new press, so the menu's click is the user's (the release's own click
+    // is dropped, `rowTouch.ts`).
+    await fireEvent.touchEnd(target);
+    await fireEvent.pointerDown(screen.getByTestId('context-menu'));
 }
 
 async function eventAfter(since: number, name: string): Promise<AppEventLike> {
@@ -116,43 +121,66 @@ async function eventAfter(since: number, name: string): Promise<AppEventLike> {
     return found!;
 }
 
-describe('DataTable — the copy items of a finger’s row menu', () => {
-    it('a finger on a data cell: the row actions, a separator, copy-cell, copy-row last', async () => {
+/** Opens the menu from the ⋮ of a row. */
+async function kebabMenu(id: string) {
+    const kebab = screen.getByTestId(`row-actions-${id}`);
+    // jsdom measures every box as zero, and an anchored menu closes itself on a zero box: give the ⋮ a real one.
+    kebab.getBoundingClientRect = () => ({x: 10, y: 10, left: 10, top: 10, right: 30, bottom: 30, width: 20, height: 20, toJSON: () => ({})});
+    await fireEvent.click(kebab);
+    expect(screen.getByTestId('context-menu')).toHaveAttribute('data-origin', 'pointer');
+}
+
+describe('DataTable — the copy items of the row menu', () => {
+    const ON_A_CELL = ['act-edit', 'act-delete', '—', 'context-menu-select', 'context-menu-copy-cell', 'context-menu-copy-row'];
+
+    it('a finger on a data cell: the row actions, a separator, the selection, copy-cell, copy-row last', async () => {
         mount('copy-order');
+        await fingerMenu(dataCell('r1', 'name'));
+        expect(menuOrder()).toEqual(ON_A_CELL);
+    });
+
+    it('a mouse right click on it: the same menu', async () => {
+        mount('copy-mouse');
+        await fireEvent.contextMenu(dataCell('r1', 'name'), {clientX: 120, clientY: 300});
+        expect(screen.getByTestId('context-menu')).toHaveAttribute('data-origin', 'pointer');
+        expect(menuOrder()).toEqual(ON_A_CELL);
+    });
+
+    it('the ⋮: the same without copy-cell (it is on no cell)', async () => {
+        mount('copy-kebab');
+        await kebabMenu('r1');
+        expect(menuOrder()).toEqual(['act-edit', 'act-delete', '—', 'context-menu-select', 'context-menu-copy-row']);
+    });
+
+    it('the ⋮ after a right click on a cell: the cell of that menu is forgotten', async () => {
+        mount('copy-kebab-after');
+        await fireEvent.contextMenu(dataCell('r2', 'name'), {clientX: 120, clientY: 300});
+        expect(menuOrder()).toEqual(ON_A_CELL);
+        await kebabMenu('r1');
+        await waitFor(() => expect(menuOrder()).not.toContain('context-menu-copy-cell'));
+        await fireEvent.click(screen.getByTestId('context-menu-copy-row'));
+        expect(clipboard.writeTextToClipboard.mock.calls[0][0].split('\t')[0]).toBe('First asset');
+    });
+
+    it('a table without selection: no selection item, the copies alone under the actions', async () => {
+        mount('copy-no-selection', {enableSelection: false});
         await fingerMenu(dataCell('r1', 'name'));
         expect(menuOrder()).toEqual(['act-edit', 'act-delete', '—', 'context-menu-copy-cell', 'context-menu-copy-row']);
     });
 
-    it('a mouse right click: no copy item', async () => {
-        mount('copy-mouse');
-        await fireEvent.contextMenu(dataCell('r1', 'name'), {clientX: 120, clientY: 300});
-        const menu = screen.getByTestId('context-menu');
-        expect(menu).toHaveAttribute('data-origin', 'pointer');
-        expect(within(menu).getByTestId('act-edit')).toBeInTheDocument();
-        expect(within(menu).queryByTestId('context-menu-copy-cell')).toBeNull();
-        expect(within(menu).queryByTestId('context-menu-copy-row')).toBeNull();
-    });
-
-    it('the ⋮: no copy item', async () => {
-        mount('copy-kebab');
-        const kebab = screen.getByTestId('row-actions-r1');
-        // jsdom measures every box as zero, and an anchored menu closes itself on a zero box: give the ⋮ a real one.
-        kebab.getBoundingClientRect = () => ({x: 10, y: 10, left: 10, top: 10, right: 30, bottom: 30, width: 20, height: 20, toJSON: () => ({})});
-        await fireEvent.click(kebab);
-        const menu = screen.getByTestId('context-menu');
-        expect(within(menu).getByTestId('act-edit')).toBeInTheDocument();
-        expect(within(menu).queryByTestId('context-menu-copy-cell')).toBeNull();
-        expect(within(menu).queryByTestId('context-menu-copy-row')).toBeNull();
-    });
-
-    it('a finger on a cell that is not a data cell (the selection cell): copy-row only', async () => {
+    it('a finger on a cell that is not a data cell (the selection cell): no copy-cell', async () => {
         mount('copy-select-cell', {enableSelection: true});
         const selectCell = screen.getByTestId('dt-select-cell-r1');
         expect(selectCell.classList.contains('td-data'), 'barrier: the selection cell is not a data cell').toBe(false);
         await fingerMenu(selectCell);
-        const order = menuOrder();
-        expect(order).not.toContain('context-menu-copy-cell');
-        expect(order.at(-1)).toBe('context-menu-copy-row');
+        expect(menuOrder()).toEqual(['act-edit', 'act-delete', '—', 'context-menu-select', 'context-menu-copy-row']);
+    });
+
+    it('copy-cell from a mouse right click copies the cell under the pointer', async () => {
+        mount('copy-mouse-cell');
+        await fireEvent.contextMenu(dataCell('r2', 'name'), {clientX: 120, clientY: 300});
+        await fireEvent.click(screen.getByTestId('context-menu-copy-cell'));
+        expect(clipboard.writeTextToClipboard).toHaveBeenCalledExactlyOnceWith('Second asset');
     });
 
     it('copy-cell hands the clipboard the cell as shown and publishes table.cell.copied', async () => {
@@ -230,35 +258,27 @@ describe('DataTable — no text selection on rows while a finger is on the table
         await waitFor(() => expect(tbody.classList.contains('dt-touching')).toBe(false), {timeout: 1_000});
     });
 
-    async function touchLeavesSelection(key: string, props: Record<string, unknown>, rowId = 'r1') {
-        mount(key, props);
-        const tbody = row(rowId).closest('tbody')!;
-        await fireEvent.touchStart(dataCell(rowId, 'name'));
-        expect(tbody.classList.contains('dt-touching'), 'a row with no menu keeps the browser’s text selection').toBe(false);
-        await fireEvent.touchEnd(dataCell(rowId, 'name'));
-    }
-
-    it('a table without a row menu (enableContextMenu false) keeps the text selection', async () => {
-        await touchLeavesSelection('touching-no-menu', {enableContextMenu: false});
-    });
-
-    it('a table without row actions keeps the text selection', async () => {
-        await touchLeavesSelection('touching-no-actions', {rowActions: []});
-    });
-
-    it('a row whose actions are all hidden keeps the text selection; a row with a menu does not', async () => {
-        const onlyFirst: RowAction<Row>[] = ROW_ACTIONS.map((action) => ({...action, visible: (r: Row) => r.id === 'r1'}));
-        mount('touching-per-row', {rowActions: onlyFirst});
+    it.each([
+        {name: 'without a row menu of its own (enableContextMenu false)', props: {enableContextMenu: false}},
+        {name: 'without row actions', props: {rowActions: []}},
+        {name: 'without row actions and selection', props: {rowActions: [], enableSelection: false}},
+        {name: 'whose row hides every action', props: {rowActions: ROW_ACTIONS.map((action) => ({...action, visible: () => false}))}},
+    ])('a table $name carries it too: a finger always has a menu there', async ({props}) => {
+        mount('touching-any', props);
         const tbody = row('r1').closest('tbody')!;
-        // Positive control: the row with a menu marks the touch.
         await fireEvent.touchStart(dataCell('r1', 'name'));
         expect(tbody.classList.contains('dt-touching')).toBe(true);
         await fireEvent.touchEnd(dataCell('r1', 'name'));
         await waitFor(() => expect(tbody.classList.contains('dt-touching')).toBe(false), {timeout: 1_000});
+    });
 
-        await fireEvent.touchStart(dataCell('r2', 'name'));
-        expect(tbody.classList.contains('dt-touching'), 'r2 has no visible action, so no menu').toBe(false);
-        await fireEvent.touchEnd(dataCell('r2', 'name'));
+    it('a mouse never sets it', async () => {
+        mount('touching-mouse');
+        const tbody = row('r1').closest('tbody')!;
+        await fireEvent.mouseDown(dataCell('r1', 'name'));
+        await fireEvent.contextMenu(dataCell('r1', 'name'));
+        expect(screen.getByTestId('context-menu'), 'barrier: the mouse’s menu is open').toBeInTheDocument();
+        expect(tbody.classList.contains('dt-touching')).toBe(false);
     });
 });
 
