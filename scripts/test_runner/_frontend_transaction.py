@@ -1067,7 +1067,7 @@ def populate_registry(registry: dict) -> None:
         "tx-clone-charges",
         front_tx_clone_charges,
         name="TX Clone Charges Tests",
-        desc="Project 66 TL-3: «Clona» on a BUY with FEE+TAX copies them under the BUY copy on their own dates (page, selection, Bulk «Clona riga»); a FEE cloned alone stays linked to its BUY; a failed charges read copies the BUY alone with a warning; a charge under a «del» parent is copied free with a warning; «del»/«scollega» charges are not copied; trash on the BUY copy takes its untouched charge copies; a FEE cloned alone given another asset keeps its link, is flagged chargeAssetMismatch and «Save all» is refused whole; TL-3b: the BUY copy given another asset takes its charge copies along (all-new group), saved with each copy on its own date — read back from the server",
+        desc="Project 66 TL-3: «Clona» on a BUY with FEE+TAX copies them under the BUY copy on their own dates (page, selection, Bulk «Clona riga»); TL-10: a FEE cloned alone (page or Bulk «Clona riga», under any parent) is a free copy, nothing said; a failed charges read copies the BUY alone with a warning; «del»/«scollega» charges are not copied; trash on the BUY copy takes its untouched charge copies; a free FEE copy given another asset asks nothing and is saved free; TL-3b: the BUY copy given another asset takes its charge copies along (all-new group), saved with each copy on its own date — read back from the server",
         tests="transactions/tx-clone-charges.spec.ts",
     )
     add_test(
