@@ -19,6 +19,7 @@ vi.mock('$lib/api', async (importOriginal) => ({...(await importOriginal<typeof 
 
 import PortfolioAllocationTab from './PortfolioAllocationTab.svelte';
 import {makeView} from '$lib/features/allocation/allocation.fixture';
+import {DEFAULT_ALLOCATION_DIMENSION} from '$lib/features/allocation/allocationQuery';
 import type {PortfolioScope} from './portfolioDataScope';
 
 beforeAll(async () => {
@@ -250,5 +251,31 @@ describe('the results', () => {
         resultsProps().onMode('now');
         await waitFor(() => expect(mocks.fetch).toHaveBeenCalledTimes(3));
         expect(calls()[2]).not.toHaveProperty('include_history');
+    });
+});
+
+describe('PortfolioAllocationTab — the dimension it opens on (86, C1)', () => {
+    it('opens on the dimension it is given, for this mount only: the first question asks for it', async () => {
+        viewport(true);
+        mocks.fetch.mockImplementation(async () => makeView({dimension: 'asset'}));
+        render(PortfolioAllocationTab, props({initialDimension: 'asset'}));
+        await loaded();
+        expect(calls()[0]).toMatchObject({dimension: 'asset'});
+    });
+
+    it('keeps nothing of it: the next mount, without it, opens on the default dimension', async () => {
+        viewport(true);
+        mocks.fetch.mockImplementation(async () => makeView({dimension: 'asset'}));
+        render(PortfolioAllocationTab, props({initialDimension: 'asset'}));
+        await loaded();
+        const stored = JSON.stringify(Array.from({length: localStorage.length}, (_, i) => localStorage.getItem(localStorage.key(i)!)));
+        cleanup();
+
+        mocks.fetch.mockReset();
+        mocks.fetch.mockImplementation(async () => makeView());
+        render(PortfolioAllocationTab, props());
+        await loaded();
+        expect(calls()[0]).toMatchObject({dimension: DEFAULT_ALLOCATION_DIMENSION});
+        expect(stored, 'the Asset entry writes nothing to remember').not.toContain('"asset"');
     });
 });
