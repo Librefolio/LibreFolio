@@ -57,7 +57,7 @@ Los importadores sin etiqueta se basan en exportaciones reales de usuarios y cub
             <img src="https://assets.revolut.com/assets/favicons/favicon-32x32.png" width="24" height="24" style="object-fit: contain; border-radius: 4px;" alt="favicon de Revolut">
             <span class="card-title" style="margin: 0;">Revolut</span>
         </div>
-        <span class="card-desc">🧪 Beta · Extracto de cuenta CSV</span>
+        <span class="card-desc">Extracto de cuenta CSV</span>
     </a>
     <a href="coinbase/" class="card-link" style="flex-direction: column; align-items: stretch; gap: 0.5rem;">
         <div style="display: flex; align-items: center; gap: 0.75rem;">
@@ -134,7 +134,7 @@ Los importadores sin etiqueta se basan en exportaciones reales de usuarios y cub
     <img src="https://www.intesasanpaolo.com/favicon.ico" width="24" height="24" style="object-fit: contain; border-radius: 4px;" alt="favicon de Intesa Sanpaolo">
     <span class="card-title" style="margin: 0;">Intesa Sanpaolo</span>
     </div>
-    <span class="card-desc">🧪 Beta · Movimientos o instantánea de patrimonio, CSV o XLSX</span>
+    <span class="card-desc">🔬 Alpha · Movimientos o instantánea de patrimonio, CSV o XLSX</span>
     </a>
     <a href="credit_agricole/" class="card-link" style="flex-direction: column; align-items: stretch; gap: 0.5rem;">
     <div style="display: flex; align-items: center; gap: 0.75rem;">
@@ -148,7 +148,7 @@ Los importadores sin etiqueta se basan en exportaciones reales de usuarios y cub
     <img src="https://danskebank.fi/favicon.ico" width="24" height="24" style="object-fit: contain; border-radius: 4px;" alt="favicon de Danske Bank">
     <span class="card-title" style="margin: 0;">Danske Bank</span>
     </div>
-    <span class="card-desc">🔬 Alpha · Cuenta de ahorro de renta variable finlandesa: el XLSX de valores y el CSV de efectivo, subidos juntos como un conjunto de informes</span>
+    <span class="card-desc">Cuenta de ahorro de renta variable finlandesa: el XLSX de valores y el CSV de efectivo, subidos juntos como un conjunto de informes</span>
     </a>
     <a href="scalable/" class="card-link" style="flex-direction: column; align-items: stretch; gap: 0.5rem;">
     <div style="display: flex; align-items: center; gap: 0.75rem;">
@@ -169,7 +169,7 @@ Los importadores sin etiqueta se basan en exportaciones reales de usuarios y cub
     <img src="https://www.xtb.com/favicon.ico" width="24" height="24" style="object-fit: contain; border-radius: 4px;" alt="favicon de XTB">
     <span class="card-title" style="margin: 0;">XTB</span>
     </div>
-    <span class="card-desc">🧪 Beta · Informe de historial (Excel)</span>
+    <span class="card-desc">🔬 Alpha · Informe de historial (Excel)</span>
     </a>
     <a href="parqet/" class="card-link" style="flex-direction: column; align-items: stretch; gap: 0.5rem;">
     <div style="display: flex; align-items: center; gap: 0.75rem;">
