@@ -238,7 +238,9 @@ asset's latest changes, newest first, twenty per page (the pages are in the bar 
 
 - **When** — the day of the change;
 - **Data** — the item;
-- **Before** and **After** — the two values, side by side; a dash when there is none. A short note under **After** says
+- **Before** and **After** — the two values, side by side; a dash when there is none. For the countries and the sectors,
+  only the ones whose weight moved, the three largest moves, then how many more, and **Show the chart** opens under the
+  row the same chart as in the [history](#data-history). A short note under **After** says
   what the two values do not: *First value read*, *Written by hand*, *Corrected by hand*, *Left empty on purpose*, *Back to
   the value of …*, *Data of … (before, of …)*;
 - **Who** — the person who wrote it by hand, or the source that gave it, with its icon; a value that was already there
@@ -264,11 +266,20 @@ too.
 
 - For a **number** (a percentage, an amount, a duration…), a chart from the item's first day: a dot marks each new
   value, coloured by who gave it — a source, or a value written by hand.
+- For the **countries** and the **sectors**, a chart of one change, the newest at first; click another row of the table to
+  see that one. **Bars** shows only the entries whose weight moved, the largest move first: the weight before in grey,
+  the weight after in the entry's colour, and the difference in percentage points. Ten at first, then **Show N more**.
+  **Area** shows the whole history, stacked, as on the Dashboard. The window remembers your choice in this browser.
+  A share with a single country or sector has no chart.
 - Below, the same table as **Latest changes**, with every change of this one item, and the same **Forget**.
-- Text, countries and sectors have the table only.
+- A text has the table only.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
     <img class="gallery-img" loading="lazy" data-category="assets" data-name="detail-profile-history" alt="The history of the annual cost: a stepped chart with a dot for each new value, the one written by hand in its own colour, and every change below" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" loading="lazy" data-category="assets" data-name="detail-profile-history-map" alt="The history of the countries: the bars of the newest change, each country's weight before in grey and after in its colour, with the difference in points, and every change below" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
 </div>
 
 To write a new value, close the window and use **Edit data**.
