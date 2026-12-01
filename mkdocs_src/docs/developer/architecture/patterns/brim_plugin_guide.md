@@ -262,7 +262,7 @@ mandatory for every new plugin:
     - **A stable plugin follows the rule**: it uses `RowSkips`, or its own codes with
       `context.report_issue`.
     - **A plugin in beta may not yet.** The plugins the lot W-B86 did not reach (the *pending* set of
-      its contract test: the beta plugins, Intesa, the Generic CSV) may still write one plain string
+      its contract test: the beta plugins, the Generic CSV) may still write one plain string
       per skipped row (a `legacy` warning, no link): with no reliable reports there is no way yet to
       tell the safe rows from the unknown ones (decision of 19/10/2026, confirmed 22/10). It is a
       rule, not a lot: **leaving the beta means adopting `RowSkips`** (or own codes with
