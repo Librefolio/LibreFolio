@@ -79,7 +79,7 @@ Open the **Enrichers** window from the asset form ([Choose the enrichers](../det
   which coin it finds.
 
 Then **Use these enrichers** and save the asset. From there the profile is read once a week, and when you press
-**[Refresh](../detail/profile.md#refresh)**.
+**[Realign](../detail/profile.md#refresh)**.
 
 ### 💶 Market Capitalisation Currency {: #market-cap-currency }
 

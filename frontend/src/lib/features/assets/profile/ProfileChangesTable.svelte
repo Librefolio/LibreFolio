@@ -12,6 +12,9 @@
   - The server pages by twenty: the pager is the table's balloon (`DataTablePagination` on the server's total, under the
     actions in the dock), its range on `profile-changes-pager` (`data-from`, `data-to`, `data-total`); it asks the host
     for another page (`onpage`).
+  - A distribution lists in «Prima» and «Dopo» only its entries that moved (87 B3, `profileChanges.mapEntry`). A host
+    with a chart of one change (`chosenId`, `onchoose`) tints the row it shows, and a click on a row picks another. With
+    `mapSteps` («Ultime variazioni»), a change of a distribution has «Mostra il grafico», and its chart opens under the row.
 
   Pattern: Svelte 5 Runes, DataTable, colour roles only.
 -->
@@ -21,15 +24,19 @@
     import {uiLocale} from '$lib/stores/app/uiLocale';
     import {currentLanguage} from '$lib/stores/app/language';
     import {ensureCountriesLoaded, getCountryInfo} from '$lib/stores/reference/countryStore';
+    import {ensureSectorsLoaded} from '$lib/stores/reference/sectorStore';
     import {type BulkAction, type ColumnDef, ConfirmModal, DataTable, type RowAction} from '$lib/components/table';
     import DataTablePagination from '$lib/components/table/DataTablePagination.svelte';
     import ProfileChangeBefore from './ProfileChangeBefore.svelte';
     import ProfileChangeWhat from './ProfileChangeWhat.svelte';
     import ProfileChangeWho from './ProfileChangeWho.svelte';
+    import ProfileMapChart from './ProfileMapChart.svelte';
+    import {mapHasChart} from './profileMapDiff';
     import ProfileVoiceLabel from './ProfileVoiceLabel.svelte';
     import {changeParts, text, type ProfileChange} from './profileChanges';
+    import {mapEntryLine} from './profileMapEntry';
     import {profileSourceName, type ProfileSource} from './profileSources';
-    import type {ProfileVoice} from './profileStore';
+    import type {ProfileStep, ProfileVoice} from './profileStore';
     import {formatProfileDay, formatProfileValue, type ProfileFormatContext} from './profileTabState';
 
     /** The server's page of changes (`CHANGES_PAGE_SIZE`). */
@@ -63,14 +70,27 @@
         storageKey: string;
         onforget: (ids: number[]) => Promise<void>;
         onpage: (page: number) => void;
+        /** The row the host's chart shows (87 B3), tinted; a click on a row hands it to `onchoose`. */
+        chosenId?: number | null;
+        onchoose?: (row: ProfileChange) => void;
+        /** «Mostra il grafico» under a change of a distribution (87 B3, «Ultime variazioni»): the reader of its steps,
+         *  for the chart's «Area». Without it, no chart under the rows. */
+        mapSteps?: (key: string) => Promise<ProfileStep[]>;
     }
 
-    let {rows, voices, total, page, sources = {}, showVoice = false, busy = false, storageKey, onforget, onpage}: Props = $props();
+    let {rows, voices, total, page, sources = {}, showVoice = false, busy = false, storageKey, onforget, onpage, chosenId = null, onchoose, mapSteps}: Props = $props();
 
-    /** Bumped when the countries' names arrive: a map's sentence names its countries. */
+    /** The changes whose chart is open under their row. */
+    let charts = $state<Record<number, boolean>>({});
+    /** A change of a distribution with something to compare: its chart can open under the row. */
+    function charted(row: ProfileChange): boolean {
+        return !!mapSteps && voices[row.key]?.shape === 'map' && mapHasChart(row.has_previous ? row.previous : null, row.value);
+    }
+
+    /** Bumped when the countries' names and the sectors' emoji arrive: a map's lines name them. */
     let countriesVersion = $state(0);
     $effect(() => {
-        void ensureCountriesLoaded($currentLanguage).then(() => (countriesVersion += 1));
+        void Promise.allSettled([ensureCountriesLoaded($currentLanguage), ensureSectorsLoaded()]).then(() => (countriesVersion += 1));
     });
 
     const context: ProfileFormatContext = $derived.by(() => {
@@ -90,6 +110,7 @@
             format: (voice, value) => formatProfileValue(voice, value, format),
             day: (iso) => formatProfileDay(iso, format.locale),
             source: sourceName,
+            mapEntry: (voice, key, percent) => mapEntryLine(voice, key, percent, format.translate, format.locale),
         });
     }
 
@@ -122,7 +143,8 @@
         const detail = compact
             ? {when: formatProfileDay(row.read_on, context.locale), voice: showVoice ? $t(`assets.profile.voices.${row.key}`) : undefined, voiceKey: row.key, source: row.source, name: author(row), avatarUrl: text(row.user_avatar_url), icon: sources[row.source]?.icon ?? null}
             : null;
-        return {type: 'custom' as const, component: ProfileChangeWhat, props: {...parts(row), changeId: row.id, compact: detail}};
+        const chart = charted(row) ? {open: !!charts[row.id], toggle: () => (charts = {...charts, [row.id]: !charts[row.id]})} : null;
+        return {type: 'custom' as const, component: ProfileChangeWhat, props: {...parts(row), changeId: row.id, compact: detail, chart}};
     }
 
     const columns: ColumnDef<ProfileChange>[] = $derived.by(() => {
@@ -215,11 +237,16 @@
     const last = $derived(Math.max(0, Math.ceil(total / PAGE_SIZE) - 1));
 </script>
 
-<div bind:clientWidth={width} class="flex flex-col gap-2 text-lf-primary" data-testid="profile-changes-table" data-layout={compact ? 'compact' : 'columns'} data-busy={busy || forgetting ? 'true' : 'false'} aria-busy={busy || forgetting}>
+<div bind:clientWidth={width} class="flex flex-col gap-2 text-lf-primary" data-testid="profile-changes-table" data-layout={compact ? 'compact' : 'columns'} data-chosen={chosenId ?? ''} data-busy={busy || forgetting ? 'true' : 'false'} aria-busy={busy || forgetting}>
     {#snippet pager(docked: boolean)}
         <!-- The table's balloon on the server's pages; its range on stable handles. -->
         <div class="contents" data-testid="profile-changes-pager" data-from={from} data-to={to} data-total={total} data-page={page}>
             <DataTablePagination pageIndex={page} pageSize={PAGE_SIZE} totalItems={total} pageSizeOptions={[PAGE_SIZE]} {docked} onPageChange={(next) => !busy && onpage(next)} onPageSizeChange={() => {}} />
+        </div>
+    {/snippet}
+    {#snippet chartUnder(row: ProfileChange)}
+        <div class="px-2 py-3">
+            <ProfileMapChart voice={voices[row.key]} previous={row.has_previous ? row.previous : null} value={row.value} day={row.read_on} steps={() => (mapSteps ? mapSteps(row.key) : Promise.resolve([]))} testId="profile-map-chart-{row.id}" />
         </div>
     {/snippet}
     {#key drawn}
@@ -233,6 +260,9 @@
             {rowActions}
             {bulkActions}
             selectionPanel={true}
+            onRowClick={onchoose}
+            rowDetail={mapSteps ? {open: (row) => charted(row) && !!charts[row.id], content: chartUnder} : undefined}
+            getRowClass={(row) => (row.id === chosenId ? 'profile-change-chosen' : '')}
             pager={total > 0 ? pager : undefined}
             enableSorting={false}
             enableColumnFilters={false}
@@ -254,3 +284,11 @@
     onConfirm={confirm}
     onCancel={() => (asking = null)}
 />
+
+<style>
+    /* The row the chart shows (87 B3): the table's own row tint, so the fixed cells take it too; a row chosen for
+       «Dimentica» or highlighted keeps its own. */
+    :global(tr.profile-change-chosen:not(.selected):not(.highlighted)) {
+        --dt-row-tint: var(--lf-selected) !important;
+    }
+</style>

@@ -19,6 +19,7 @@ import {get} from 'svelte/store';
 import {_} from '$lib/i18n';
 // The countries' names are not the table's to test: no network for them.
 vi.mock('$lib/stores/reference/countryStore', () => ({ensureCountriesLoaded: vi.fn(async () => undefined), getCountryInfo: (iso3: string) => ({name: iso3})}));
+vi.mock('$lib/stores/reference/sectorStore', () => ({ensureSectorsLoaded: vi.fn(async () => undefined), getSectorEmoji: () => ''}));
 
 import {cleanup, fireEvent, render, screen, setupI18n, waitFor, within} from '$test/component';
 import type {ProfileVoice} from './profileStore';
@@ -128,6 +129,17 @@ describe('ProfileChangesTable', () => {
     });
 
     // 87 A3: a long text in a narrow column reads as a strip; the table takes one column instead (the developer, 25/11).
+    it('a distribution lists only the entries that moved, three of them, then how many more (87 B3)', () => {
+        const GEOGRAPHY = {key: 'geography', shape: 'map', map_keys: 'country', groups: ['classification'], volatile: false} as unknown as ProfileVoice;
+        const before = {CHN: '0.312', IND: '0.244', TWN: '0.236', KOR: '0.141', THA: '0.067'};
+        const after = {CHN: '0.304', IND: '0.231', TWN: '0.252', KOR: '0.146', THA: '0.067'};
+        mount({rows: [change(20, {key: 'geography', previous: before, value: after})], voices: {...VOICES, geography: GEOGRAPHY}});
+        const lines = (testId: string) => (screen.getByTestId(testId).textContent ?? '').split('\n');
+        expect(lines('profile-change-before-20')).toHaveLength(4);
+        expect(lines('profile-change-after-20')[0]).toMatch(/^TWN 25[.,]2/);
+        expect(lines('profile-change-after-20')[3]).toBe(get(_)('assets.profile.changes.moreEntries', {values: {count: 1}}));
+    });
+
     it('takes one column when a long text would be squeezed beside the other columns, and keeps the columns otherwise', async () => {
         const DESCRIPTION = {key: 'description', shape: 'text', groups: ['identity'], volatile: false} as unknown as ProfileVoice;
         const long = 'A fund of the test with a description long enough to wrap many times in a narrow column. '.repeat(3);
