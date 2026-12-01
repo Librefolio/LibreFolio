@@ -231,4 +231,62 @@ test.describe('«Ultime variazioni» on the Profilo tab (plan 68, E6a)', () => {
             await page.request.delete(`${API_BASE}/assets?asset_ids=${assetId}`);
         }
     });
+
+    test('the history of the countries: the bars of the newest change, a row picks another, «Area» draws the whole history (87 B3)', async ({page}) => {
+        test.setTimeout(60_000);
+        const name = `E2E profile map chart ${uniqueToken(8)}`;
+        const created = await page.request.post(`${API_BASE}/assets`, {data: [{display_name: name, currency: 'EUR', asset_type: 'ETF', profile: {geography: {USA: '0.5', DEU: '0.2', GBR: '0.15', JPN: '0.15'}}}]});
+        expect(created.status(), `POST ${API_BASE}/assets: ${await created.text()}`).toBe(201);
+        const assetId = ((await created.json()) as {results: Array<{asset_id: number}>}).results[0].asset_id;
+        try {
+            const patched = await page.request.patch(`${API_BASE}/assets`, {data: [{asset_id: assetId, profile: {geography: {USA: '0.55', DEU: '0.15', GBR: '0.15', JPN: '0.15'}}}]});
+            expect(patched.status(), `PATCH ${API_BASE}/assets: ${await patched.text()}`).toBe(200);
+            await goToAssetDetailPage(page, String(assetId));
+            await page.getByTestId('asset-detail-tab-profile').click();
+            await expect(page.getByTestId('asset-profile-tab')).toHaveAttribute('data-status', 'ready', {timeout: 15_000});
+            await page.getByTestId('profile-classification-geography-history').click();
+            const history = page.getByTestId('profile-history');
+            await expect(history).toHaveAttribute('data-status', 'ready', {timeout: 10_000});
+
+            // The newest change: only the two countries that moved, its row tinted
+            const chart = history.getByTestId('profile-map-chart');
+            await expect(chart).toHaveAttribute('data-mode', 'bars');
+            const bars = chart.getByTestId('profile-map-chart-bars');
+            await expect(bars).toHaveAttribute('data-shown', '2');
+            await expect(bars).toHaveAttribute('data-unchanged', '2');
+            await expect(chart.getByTestId('profile-map-chart-bars-bar-USA')).toHaveAttribute('data-after', '55');
+            const table = history.getByTestId('profile-changes-table');
+            const rows = table.locator('tbody tr[data-row-id]');
+            await expect(rows).toHaveCount(2);
+            const [newest, oldest] = await rows.evaluateAll((list) => list.map((row) => row.getAttribute('data-row-id')));
+            await expect(table).toHaveAttribute('data-chosen', String(newest));
+
+            // The first value, picked from its row: every country comes in
+            await table.locator(`tbody tr[data-row-id="${oldest}"]`).click();
+            await expect(table).toHaveAttribute('data-chosen', String(oldest));
+            await expect(bars).toHaveAttribute('data-shown', '4');
+            await expect(chart.getByTestId('profile-map-chart-bars-bar-USA')).toHaveAttribute('data-before', '');
+
+            // «Area»: the history is read, and drawn by the Dashboard's chart
+            await chart.getByTestId('profile-map-chart-mode-area').click();
+            await expect(chart).toHaveAttribute('data-mode', 'area');
+            await expect(chart).toHaveAttribute('data-steps', 'ready', {timeout: 10_000});
+            await expect(chart.getByTestId('profile-map-chart-area').locator('[data-chart-ready]')).toHaveCount(1);
+            // Back to «Barre», so the choice remembered in this browser is the default again
+            await chart.getByTestId('profile-map-chart-mode-bars').click();
+            await expect(chart).toHaveAttribute('data-mode', 'bars');
+            await page.getByTestId('profile-history-close').click();
+            await expect(history).toHaveCount(0);
+
+            // «Ultime variazioni»: «Mostra il grafico» opens the same bars under the row of the newest change
+            await page.getByTestId('profile-changes-toggle').click();
+            const panel = page.getByTestId('profile-changes-panel');
+            await expect(panel).toHaveAttribute('data-status', 'ready', {timeout: 10_000});
+            await panel.getByTestId(`profile-change-chart-${newest}`).click();
+            await expect(panel.getByTestId(`dt-row-detail-${newest}`)).toBeVisible();
+            await expect(panel.getByTestId(`profile-map-chart-${newest}-bars-bar-USA`)).toHaveAttribute('data-after', '55');
+        } finally {
+            await page.request.delete(`${API_BASE}/assets?asset_ids=${assetId}`);
+        }
+    });
 });
