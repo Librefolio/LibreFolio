@@ -4,9 +4,9 @@
 
   Four variants:
   - `inline` (default): a compact row of icons, placed by the parent. It is the bar of the modals that hold a table.
-  - `top` (77 SEL-A): the bar at the top of a table. It keeps its row while nothing is selected, holding a grey hint so the
-    table does not jump at the first tick (Q-SEL-15) — the hint only: `selection-toolbar` exists only with a selection; with a selection, the count button and the actions with their
-    words (the rule below) and their numbers. In the flow: nothing fixed, nothing reserved.
+  - `top` (77 SEL-A): the bar at the top of a table, only with a selection: the count button and the actions with their
+    words (the rule below) and their numbers. In the flow: nothing fixed, nothing reserved (its slot in `SelectionPanel`
+    keeps the height, so the table does not jump at the first tick, Q-SEL-15).
   - `dock` (77 SEL-A): the actions row of a table's dock, the balloon at its bottom: the floating card's content, in the
     flow of its dock, without reserving room at the bottom of the page. Only with a selection.
   - `floating` (U8, the pages): a card fixed at the bottom of the content, centred on it (the sidebar is left out through
@@ -20,11 +20,17 @@
   `selection-toolbar-clear`, one `toolbar-action-<id>` per action, and `toolbar-action-<id>-count` for an action that
   carries the number of rows it acts on (`count`, Q-SEL-1: always shown when given). A disabled action with a `hint` shows the hint as its tooltip (the label stays its
   name) and publishes its `reason` code as `data-disabled-reason`.
+
+  An action with a `menu` (85 BTN-0d, the consultant's answer: «Copy ▾») opens a small menu anchored to it instead of
+  running: `aria-haspopup`, `aria-expanded`, a ▾, no number of its own (its items say it), its name always in the tooltip;
+  `busy` while one of its items runs. Escape closes the menu and stops there: the selection stays.
 -->
 <script lang="ts">
     import {onDestroy} from 'svelte';
     import {t} from '$lib/i18n';
     import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
+    import ContextMenu, {type ContextMenuItem} from '$lib/components/ui/ContextMenu.svelte';
+    import {ChevronDown} from 'lucide-svelte';
 
     interface BulkActionInfo {
         id: string;
@@ -49,6 +55,10 @@
         count?: number;
         /** The button's test id when the table keeps its own (77 SEL-E); its label and count take it as their prefix. */
         testid?: string;
+        /** A menu instead of a click: its items, each run on its own. */
+        menu?: {id: string; label: string; icon?: unknown; testid: string; onClick: () => void}[];
+        /** One of the menu's items is running. */
+        busy?: boolean;
     }
 
     interface Props {
@@ -56,13 +66,11 @@
         bulkActions: BulkActionInfo[];
         onClearSelection?: () => void;
         variant?: 'inline' | 'floating' | 'top' | 'dock';
-        /** The `top` bar's words while nothing is selected; absent: the shared hint. */
-        hint?: string;
         /** The `top` bar sits in a section's head (77 SEL-D2): one line, and the compact form when the head is narrow. */
         inHead?: boolean;
     }
 
-    let {selectedCount, bulkActions, onClearSelection, variant = 'inline', hint, inHead = false}: Props = $props();
+    let {selectedCount, bulkActions, onClearSelection, variant = 'inline', inHead = false}: Props = $props();
 
     /** Room kept at the bottom of the page for the floating bar: its height, its gap and the phone's safe area. */
     const SELBAR_SPACE = 'calc(5.5rem + env(safe-area-inset-bottom, 0px))';
@@ -94,9 +102,27 @@
         return action.testid ?? `toolbar-action-${action.id}`;
     }
 
-    function runAction(action: BulkActionInfo) {
-        if (action.disabled) return;
+    /** The action whose menu is open, and the button it hangs from. */
+    let openMenu = $state<{action: BulkActionInfo; anchor: HTMLElement} | null>(null);
+
+    function runAction(action: BulkActionInfo, event?: MouseEvent) {
+        if (action.disabled || action.busy) return;
+        if (action.menu) {
+            const anchor = event?.currentTarget instanceof HTMLElement ? event.currentTarget : null;
+            openMenu = openMenu?.action.id === action.id || !anchor ? null : {action, anchor};
+            return;
+        }
         action.onClick();
+    }
+
+    function menuItems(action: BulkActionInfo): ContextMenuItem[] {
+        return (action.menu ?? []).map((item) => ({id: item.id, label: item.label, icon: item.icon as ContextMenuItem['icon'], testid: item.testid}));
+    }
+
+    function runMenuItem(id: string) {
+        const item = openMenu?.action.menu?.find((candidate) => candidate.id === id);
+        openMenu = null;
+        item?.onClick();
     }
 
     /** The action's word is out of view (a head's compact form): only then its name tooltip adds something. */
@@ -148,6 +174,11 @@
         <Tooltip text={getTooltip(action)} interactiveChild openOnFocus={inHead}>
             {@render floatingButton(action)}
         </Tooltip>
+    {:else if action.menu}
+        <!-- A menu's name is always in its tooltip: the word «Copy» alone does not say what is copied. -->
+        <Tooltip text={getTooltip(action)} interactiveChild openOnFocus={inHead} wrapperClass="bar-menu">
+            {@render floatingButton(action)}
+        </Tooltip>
     {:else if inHead}
         <!-- In a head's compact form the action is an icon: its name is its tooltip, on hover and on keyboard focus. With
              its word in view the tooltip would only repeat it, so it opens only while the word is hidden (77 SEL-D2). -->
@@ -168,10 +199,13 @@
         class:compact={variant === 'top'}
         class:primary={action.primary}
         class:danger={action.variant === 'danger'}
-        onclick={() => runAction(action)}
+        onclick={(event) => runAction(action, event)}
         disabled={action.disabled && !reachable}
         aria-disabled={reachable ? 'true' : undefined}
-        title={reachable || inHead ? undefined : getTooltip(action)}
+        aria-haspopup={action.menu ? 'menu' : undefined}
+        aria-expanded={action.menu ? openMenu?.action.id === action.id : undefined}
+        aria-busy={action.busy ? 'true' : undefined}
+        title={reachable || inHead || action.menu ? undefined : getTooltip(action)}
         aria-label={action.count !== undefined ? `${getShownLabel(action)}, ${action.count}` : name}
         data-disabled-reason={action.disabled && action.reason ? action.reason : undefined}
         data-primary={action.primary ? 'true' : 'false'}
@@ -181,6 +215,7 @@
         <action.icon size={16} class={action.iconClass || ''} />
         <span class="lbl" class:keep={action.primary || action.variant === 'danger'} data-testid="{testIdOf(action)}-label">{getShownLabel(action)}</span>
         {@render countBadge(action)}
+        {#if action.menu}<ChevronDown size={12} aria-hidden="true" />{/if}
     </button>
 {/snippet}
 
@@ -233,11 +268,6 @@
             <span class="visually-hidden" role="status">{selectedCount} {$t('common.selected')}</span>
             {@render wordedActions()}
         </div>
-    {:else}
-        <!-- No selection: the hint holds the row, and there is no bar yet (`selection-toolbar` exists only with a selection). -->
-        <div class="top-bar" data-variant="top" data-in-head={inHead ? 'true' : undefined}>
-            <span class="top-hint" data-testid="selection-toolbar-hint">{hint ?? $t('table.selectionHint')}</span>
-        </div>
     {/if}
 {:else}
     <div class="toolbar" data-testid="selection-toolbar" data-variant="inline" data-selected-count={selectedCount}>
@@ -252,9 +282,11 @@
                                 type="button"
                                 class="bulk-btn"
                                 class:danger={action.variant === 'danger'}
-                                onclick={() => runAction(action)}
+                                onclick={(event) => runAction(action, event)}
                                 disabled={action.disabled && !reachable}
                                 aria-disabled={reachable ? 'true' : undefined}
+                                aria-haspopup={action.menu ? 'menu' : undefined}
+                                aria-expanded={action.menu ? openMenu?.action.id === action.id : undefined}
                                 data-disabled-reason={action.disabled && action.reason ? action.reason : undefined}
                                 data-testid={testIdOf(action)}
                             >
@@ -267,6 +299,11 @@
             {/if}
         </div>
     </div>
+{/if}
+
+{#if openMenu}
+    {@const rect = openMenu.anchor.getBoundingClientRect()}
+    <ContextMenu x={rect.left} y={rect.bottom + 4} items={menuItems(openMenu.action)} anchorEl={openMenu.anchor} onAction={runMenuItem} onClose={() => (openMenu = null)} />
 {/if}
 
 <style>
@@ -520,6 +557,14 @@
         font-size: 0.625rem;
     }
 
+    /* A menu (the rows' «Copy ▾») stays out of the bar at the top on a phone, whose row is full already: it is in the dock,
+       and «Copy N rows» is in the row menu (the consultant, 26/11, (a)). */
+    @media (max-width: 639px) {
+        .top-bar :global(.bar-menu) {
+            display: none;
+        }
+    }
+
     /* ===== top: the bar at the top of a table (77 SEL-A) ===== */
     .top-bar {
         display: flex;
@@ -546,6 +591,12 @@
     }
 
     @container dt-head (max-width: 49.98rem) {
+        /* A menu (the «Copy ▾» of the rows) is left out of the compact head: the head must not grow nor cover its own
+           buttons (SEL-D2, the consultant's answer of 26/11); the bar at the top of a wide head and the dock keep it. */
+        .top-bar.in-head :global(.bar-menu) {
+            display: none;
+        }
+
         .top-bar.in-head .count-word,
         .top-bar.in-head .lbl {
             display: none;
@@ -564,11 +615,6 @@
             padding: 0 4px;
             font-size: 0.625rem;
         }
-    }
-
-    .top-hint {
-        font-size: 0.75rem;
-        color: var(--lf-text-muted);
     }
 
     .act.compact {

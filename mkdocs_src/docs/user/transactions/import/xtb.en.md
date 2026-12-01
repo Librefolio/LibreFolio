@@ -1,8 +1,9 @@
 # <img src="https://www.xtb.com/favicon.ico" alt=""> XTB
 
-!!! warning "Beta — community feedback welcome"
+!!! warning "Alpha — built with a user, being refined"
 
-    This plugin has been checked on one real XTB report, which held deposits and purchases of ETFs through an
+    This plugin is a **first version**, built on one real XTB History report, shared in
+    [issue #86](https://github.com/Librefolio/LibreFolio/issues/86): it held deposits and purchases of ETFs through an
     investment plan. Sales, dividends, taxes and interest follow the same rules but have not been seen in a real
     report yet: look at them in the import preview, and report anything odd.
 
@@ -103,6 +104,12 @@ the sales already listed there, and **Open Positions** is a snapshot of today, u
 
 Any other type (CFD results, swaps, spin-offs, transfers to another XTB account…) is left out, and an amber warning
 lists those rows with a link to open an issue on GitHub.
+
+**Signs as written.** LibreFolio keeps the sign of each **Amount**, it never flips one. A *Withholding tax* with a
+positive amount is tax given back: it is imported as **Interest** «Tax refund», on the same instrument, so it counts in
+your gains, and a blue note lists those rows. A row whose sign does not fit its type in any other way (a negative
+dividend or interest, such as a correction, or a positive fee) is left out and listed in the amber warning, for you to
+check.
 
 ## ⚠️ Good to know
 

@@ -517,6 +517,24 @@ def run_command(cmd: list, cwd: Optional[Path] = None, env: Optional[dict] = Non
         return 1, "", str(e)
 
 
+#: Node's old-space heap, in MB, for the frontend's whole-project jobs: svelte-check, the vite build and the test
+#: runner's builds and workers. Node's default (about 4 GB) is too small for svelte-check on the whole project since
+#: 1.4: it dies with «Ineffective mark-compacts near heap limit» after minutes of garbage collection.
+NODE_HEAP_MB = 8192
+
+
+def node_heap_env(env: Optional[dict] = None) -> dict:
+    """The environment for a frontend job, with ``NODE_OPTIONS`` raised to ``NODE_HEAP_MB``.
+
+    A limit already written in ``NODE_OPTIONS`` (from ``env``, else from the process) wins: the caller chose it.
+    Returns only the variables to add, for ``run_command_live(env=…)``.
+    """
+    current = (env or {}).get("NODE_OPTIONS", os.environ.get("NODE_OPTIONS", ""))
+    if "max-old-space-size" in current:
+        return dict(env or {})
+    return {**(env or {}), "NODE_OPTIONS": f"{current} --max-old-space-size={NODE_HEAP_MB}".strip()}
+
+
 def run_command_live(cmd: list, cwd: Optional[Path] = None, env: Optional[dict] = None) -> int:
     """
     Run a command with live output (stdout/stderr to terminal).

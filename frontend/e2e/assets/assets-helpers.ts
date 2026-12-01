@@ -88,3 +88,16 @@ export async function openEditAssetModal(page: import('@playwright/test').Page) 
     await page.getByTestId('asset-detail-edit-btn').click();
     await expect(page.getByTestId('asset-modal-form')).toBeVisible({timeout: 5000});
 }
+
+/**
+ * Open breakdowns of the profile window (87 B2, B-2): the countries and the sectors are folded until they change. A
+ * breakdown already open stays open.
+ */
+export async function openProfilePanels(window: import('@playwright/test').Locator, ...keys: Array<'geography' | 'sector'>) {
+    for (const key of keys) {
+        const panel = window.getByTestId(`profile-panel-${key}`);
+        await expect(panel).toBeVisible({timeout: 10_000});
+        if ((await panel.getAttribute('data-open')) !== 'true') await window.getByTestId(`profile-panel-toggle-${key}`).click();
+        await expect(panel).toHaveAttribute('data-open', 'true');
+    }
+}

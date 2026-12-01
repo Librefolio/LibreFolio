@@ -1366,10 +1366,11 @@ describe('DataImportModal — the help and close buttons are named from the cata
         render(EventDataImportModal, {open: true, onclose});
         const buttons = within(await screen.findByTestId('data-import-modal-header')).getAllByRole('button');
         expect(buttons, 'premise: the header holds the help button and the close button').toHaveLength(2);
-        const help = buttons.find((button) => button.getAttribute('title') === marked('csvImport.helpTitle'));
-        if (!help) throw new Error(`control: no header button is titled ${marked('csvImport.helpTitle')}: the help button lost its title, or the marker locale is not live (titles: ${JSON.stringify(buttons.map((button) => button.getAttribute('title')))})`);
-        const close = buttons.find((button) => button !== help);
-        if (!close) throw new Error('premise: the header holds a second button besides the help button');
+        // BTN-2a: both are standard Buttons, found by test id; the name is the aria-label (no native title any more).
+        const help = screen.getByTestId('data-import-modal-help');
+        const close = screen.getByTestId('data-import-modal-close');
+        expect(buttons, 'premise: the two header buttons are the help and the close').toEqual(expect.arrayContaining([help, close]));
+        expect(help.hasAttribute('title'), 'one name, the standard tooltip: no native title').toBe(false);
         const said = {help: help.getAttribute('aria-label'), close: close.getAttribute('aria-label')};
 
         await fireEvent.click(close);
@@ -1776,16 +1777,17 @@ describe('CsvEditor / DataImportModal — the status words come from the catalog
 /**
  * 77 SEL-D2 — the editor's rows on the selection panel (designer's choice (b), 20/11): the tools row is a command bar,
  * not a section head, so it stays as it is, outside the box that scrolls, and the selection bar sits at the top of the
- * table, inside that box, with the shared hint while nothing is ticked. «Delete» carries the number of rows it takes:
+ * table, inside that box, its slot empty while nothing is ticked. «Delete» carries the number of rows it takes:
  * a row already deleted is not taken again. The old counter and bin of the tools row are gone.
  */
 describe('DataEditor — the selection bar at the top of the table (77 SEL-D2)', () => {
     const box = (container: HTMLElement, rowId: string) => container.querySelector<HTMLElement>(`[data-testid="dt-row-checkbox-${rowId}"]`)!;
 
-    it('nothing ticked: the bar with its hint sits at the top of the table, not in the tools row', () => {
+    it('nothing ticked: the bar’s slot is at the top of the table, not in the tools row, and it is empty', () => {
         mount([row('2024-06-10'), row('2024-06-11')]);
         const top = screen.getByTestId('dt-selection-top');
-        expect(within(top).getByTestId('selection-toolbar-hint')).toBeInTheDocument();
+        expect(top.textContent?.trim()).toBe('');
+        expect(screen.queryByTestId('selection-toolbar')).toBeNull();
         expect(within(screen.getByTestId('data-editor-tools')).queryByTestId('dt-selection-top')).toBeNull();
         expect(screen.queryByTestId('data-editor-bulk-delete')).toBeNull();
     });

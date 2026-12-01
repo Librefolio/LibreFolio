@@ -13,7 +13,9 @@
 <script lang="ts">
     import {_ as t} from '$lib/i18n';
     import {getStringBadgeStyle} from '$lib/utils/colors';
-    import type {DetailGroup} from './profileTabState';
+    import ProfileHistoryClock from './ProfileHistoryClock.svelte';
+    import {isWebAddress, type DetailGroup} from './profileTabState';
+    import ProfileVoiceIcon from './ProfileVoiceIcon.svelte';
 
     interface Props {
         groups: DetailGroup[];
@@ -56,10 +58,25 @@
                         {@const stale = text === '' ? '' : (staleTexts[cell.key] ?? '')}
                         <div class="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-3 py-2 text-sm" data-testid="profile-detail-{cell.key}" data-state={cell.state} data-stale={stale ? 'true' : 'false'}>
                             <!-- The company's sector is its one sector («Settore»), not the classification's map -->
-                            <dt class="text-lf-secondary">{group.group === 'company' && cell.key === 'sector' ? $t('assets.profile.tab.companySector') : $t(`assets.profile.voices.${cell.key}`)}</dt>
+                            <dt class="flex min-w-0 items-start gap-1.5 text-lf-secondary">
+                                <ProfileVoiceIcon voiceKey={cell.key} class="mt-0.5 text-lf-muted" /><span class="min-w-0">{group.group === 'company' && cell.key === 'sector' ? $t('assets.profile.tab.companySector') : $t(`assets.profile.voices.${cell.key}`)}</span>
+                            </dt>
                             <dd class="min-w-0 break-words text-lf-primary">
                                 {#if text === ''}
                                     {@render missing()}
+                                {:else if cell.key === 'website' && isWebAddress(text)}
+                                    <!-- The company's site (BI-PROF): the value is a link, opened apart; its history opens from the clock beside it, as every row's does -->
+                                    <span class="inline-flex max-w-full items-start gap-1.5">
+                                        <a
+                                            href={text}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            class="min-w-0 break-all rounded text-lf-link hover:underline focus-visible:outline-2 focus-visible:outline-lf-focus"
+                                            title={$t('assets.profile.tab.openWebsite')}
+                                            data-testid="profile-detail-website-link">{text}</a
+                                        >
+                                        {#if onhistory}<ProfileHistoryClock voiceKey={cell.key} testId="profile-detail-{cell.key}-history" {onhistory} />{/if}
+                                    </span>
                                 {:else if onhistory}
                                     <button type="button" class="text-left hover:underline focus-visible:outline-2 focus-visible:outline-lf-focus rounded" data-testid="profile-detail-{cell.key}-history" onclick={() => onhistory?.(cell.key)}>{text}</button>
                                 {:else}

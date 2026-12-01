@@ -16,7 +16,8 @@
       "clone": "Clonar",
       "promotePair": "Promover par",
       "view": "Ver",
-      "split": "Separar par"
+      "split": "Separar par",
+      "typeGuide": "Guía: {type}"
     },
     "split": {
       "confirmTitle": "¿Desvincular este par?",
@@ -230,7 +231,8 @@
       "rewardLabel": "Valor al recibirlo",
       "rewardTooltip": "Lo que valían estas unidades el día en que las recibió: es a la vez el ingreso de la recompensa y el coste del lote que abre.",
       "warningReward": "El valor al recibirlo está vacío: sin él, la recompensa no se puede guardar. Introduzca lo que valían estas unidades el día en que las recibió, o 0 para contarlas sin coste.",
-      "rewardFromHistory": "Del historial de precios: el cierre del {date}. Cámbielo si la plataforma muestra otro valor."
+      "rewardFromHistory": "Del historial de precios: el cierre del {date}. Cámbielo si la plataforma muestra otro valor.",
+      "rewardUseClose": "Usar el cierre del {date}"
     },
     "wacPreview": {
       "calculating": "Calculando...",
@@ -462,7 +464,6 @@
       "createHint": "Introduce para cada evento un valor mayor que 0, con 6 decimales como máximo.",
       "createConfirm": "{n, plural, one {Crear # evento} other {Crear # eventos}}",
       "introShort": "Transacciones sin su evento del activo. Solo se propone un evento del mismo activo, del mismo día y del tipo correcto; los demás los eliges tú.",
-      "selectionHint": "Selecciona filas para actuar solo sobre ellas, o usa «todas» en cada grupo.",
       "group": {
         "unique": {
           "title": "Con un evento · {n}",

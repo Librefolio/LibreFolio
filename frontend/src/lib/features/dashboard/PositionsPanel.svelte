@@ -74,6 +74,8 @@
          *  (double-click still navigates to asset detail, unchanged). Forwarded as-is to all
          *  4 sub-views. */
         onAnalyze?: (assetId: number) => void;
+        /** The «Analyze» badge of the allocation card: the view opens its Allocation tab (86, C1). None: no badge. */
+        onAnalyzeAllocation?: () => void;
         /** Asset whose lot-analysis panel is open — its table row stays tinted (F9).
          *  Forwarded to the table sub-views. */
         analyzedAssetId?: number | null;
@@ -119,6 +121,7 @@
         brokers = [],
         onRequestContribution,
         onAnalyze,
+        onAnalyzeAllocation,
         analyzedAssetId = null,
         positionsSeries = null,
         positionsSeriesLoading = false,
@@ -392,7 +395,7 @@
                 windowControls={rollingWindowControls}
             />
         </div>
-        <AllocationPanel {summary} {loading} {displayCurrency} {brokerIds} {currentLanguage} {allocationHistory} {onRequestAllocationHistory} lockedTab="asset" viewStorageKey="dashboard-positions-allocation-view" />
+        <AllocationPanel {summary} {loading} {displayCurrency} {brokerIds} {currentLanguage} {allocationHistory} {onRequestAllocationHistory} lockedTab="asset" viewStorageKey="dashboard-positions-allocation-view" onAnalyze={onAnalyzeAllocation} />
     </div>
 {/snippet}
 

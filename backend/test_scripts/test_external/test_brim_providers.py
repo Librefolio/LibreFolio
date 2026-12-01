@@ -748,6 +748,18 @@ class TestAutoDetection:
                 detected = BRIMProviderRegistry.auto_detect_plugin(sample_file)
                 assert detected == info.code, f"{sample_file.name} detected as {detected}, expected {info.code}"
 
+    def test_the_revolut_x_sample_is_one_of_revolut_s_variants(self):
+        """#90 (plugin 1.5.0): Revolut X's account statement has the crypto layout. Its sample is detected as Revolut, and
+        ``test_file_patterns`` ("revolut-x") hands it to the per-plugin contract above (schema, fake ids, links,
+        idempotence) beside the Invest and Crypto samples. The behaviour on it is pinned in ``test_brim_revolut.py``."""
+        plugin = RevolutBrokerProvider()
+        sample = SAMPLE_DIR / "revolut-x-account-statement.csv"
+
+        assert sorted(path.name for path in _all_samples_for_plugin(plugin)) == ["revolut-crypto-export.csv", "revolut-invest-export.csv", "revolut-x-account-statement.csv"]
+        assert BRIMProviderRegistry.auto_detect_plugin(sample) == "broker_revolut"
+        assert plugin.parse(sample, broker_id=1).model_dump(mode="json") == plugin.parse(sample, broker_id=1).model_dump(mode="json")
+        assert tuple(int(part) for part in plugin.plugin_version.split(".")) >= (1, 5, 0)
+
 
 # =============================================================================
 # CATEGORY 4: GENERIC CSV SPECIFIC TESTS (not parametrized)

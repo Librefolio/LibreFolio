@@ -63,6 +63,7 @@ import {
 } from '$lib/features/risk/riskPanelController.svelte';
 import {normalizeQualityIssue} from '$lib/features/risk/riskAnalysisHelpers';
 import type {DataQualityIssue} from '$lib/components/ui/feedback/DataQualityBanner.svelte';
+import type {RiskAnalyticResult} from '$lib/features/risk/riskStore.svelte';
 
 /** `asset_ids` reaches the portfolio scope with K4; the generated client does not
  *  declare it yet, so the test states the shape the controller will actually see. */
@@ -2049,5 +2050,131 @@ describe('the risk.errors.answer_discarded sentence', () => {
         expect(typeof sentence, `risk.errors.answer_discarded is missing from ${locale}.json: a discarded answer would be worded as another sentence, or as its raw key`).toBe('string');
         expect(String(sentence).trim(), `risk.errors.answer_discarded is empty in ${locale}.json`).not.toBe('');
         expect(String(sentence), `risk.errors.answer_discarded takes ICU arguments in ${locale}.json, but translateErrorCode words a code without values: the reader would see raw braces`).not.toMatch(/[{}]/);
+    });
+});
+
+/**
+ * D-24 (developer, 25/11/2026): a new risk-free rate keeps the figures on screen until their new answer, then they move.
+ * Beta and correlation are not charged the rate (`comparison/plugin.py`: the rate reaches only the benchmark's own Sharpe),
+ * and the shock, the replay and the simulation do not read it: a change of the rate alone keeps every on-demand answer;
+ * the comparison, which carries the benchmark's Sharpe, is asked again and stays until its answer. Any other change of the
+ * question still drops them, and a failed re-ask shows as it does today: the old answer goes.
+ */
+describe('riskPanelController — a change of the risk-free rate alone (D-24)', () => {
+    beforeEach(() => {
+        fetchRiskCatalog.mockReset().mockResolvedValue(CATALOG);
+        fetchRiskScenarioCatalog.mockReset().mockResolvedValue({items: []});
+        queryRisk.mockReset().mockResolvedValue({items: []});
+        invalidateRisk.mockReset();
+        getRiskQuerySnapshot.mockReset().mockImplementation(nothingCached);
+        markRiskStale.mockReset();
+        capability.supported = true;
+        capability.only = null;
+    });
+
+    const COMPARISON = {analytic_code: 'comparison', instance_id: 'old-rate'} as unknown as RiskAnalyticResult;
+    const STRESS = {analytic_code: 'stress', instance_id: 'shock'} as unknown as RiskAnalyticResult;
+    const REPLAY = {analytic_code: 'stress', instance_id: 'replay'} as unknown as RiskAnalyticResult;
+    const comparisonQuestion = () => ({code: 'comparison', mode: 'current_composition' as const, parameters: {comparison_asset_id: 7}});
+
+    function seeded() {
+        const mounted = mountController();
+        mounted.controller.setResult('comparison', COMPARISON);
+        mounted.controller.setResult('stress', STRESS);
+        mounted.controller.setResult('replay', REPLAY);
+        return mounted;
+    }
+
+    it('keeps the comparison, the shock and the replay on screen, and marks the comparison to be asked again', () => {
+        const {controller, inputs, stop} = seeded();
+        const epoch = controller.baseEpoch;
+
+        inputs.appliedRiskFreePercent = 3.5;
+        flushSync();
+
+        expect(controller.baseEpoch, 'the ground moved: the standing benchmark must hear it').toBeGreaterThan(epoch);
+        expect(controller.comparisonResult, 'the benchmark row and its beta vanished until the new answer').toEqual(COMPARISON);
+        expect(controller.comparisonStale, 'the kept comparison was not marked for a new question').toBe(true);
+        expect(controller.stressResult, 'the shock does not read the rate, and went').toEqual(STRESS);
+        expect(controller.replayResult, 'the replay does not read the rate, and went').toEqual(REPLAY);
+        stop();
+    });
+
+    it('drops them as before when anything else changes with or without the rate', () => {
+        const {controller, inputs, stop} = seeded();
+        inputs.dateStart = '2025-03-01';
+        inputs.appliedRiskFreePercent = 3.5;
+        flushSync();
+
+        expect(controller.comparisonResult).toBeNull();
+        expect(controller.stressResult).toBeNull();
+        expect(controller.replayResult).toBeNull();
+        expect(controller.comparisonStale).toBe(false);
+        stop();
+    });
+
+    it('replaces the kept comparison with the answer to the new rate', async () => {
+        const {controller, inputs, stop} = seeded();
+        inputs.appliedRiskFreePercent = 3.5;
+        flushSync();
+        queryRisk.mockResolvedValueOnce({items: [{analytic_code: 'comparison', instance_id: 'new-rate'}]});
+
+        await controller.runGuarded('comparison', comparisonQuestion);
+
+        expect(controller.comparisonResult).toEqual({analytic_code: 'comparison', instance_id: 'new-rate'});
+        expect(controller.comparisonStale).toBe(false);
+        stop();
+    });
+
+    it('a failed re-ask shows as today: the old comparison does not pass for the new one', async () => {
+        const {controller, inputs, stop} = seeded();
+        inputs.appliedRiskFreePercent = 3.5;
+        flushSync();
+        queryRisk.mockRejectedValueOnce(new Error('synthetic calculation failure'));
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+
+        await controller.runGuarded('comparison', comparisonQuestion);
+
+        expect(controller.comparisonResult, 'a figure of the old rate stayed after its question failed').toBeNull();
+        expect(controller.comparisonStale).toBe(false);
+        stop();
+    });
+
+    it('two changes of the rate in a row: the last answer wins, whatever lands first', async () => {
+        const {controller, inputs, stop} = seeded();
+        const first = deferred<{items: {analytic_code: string; instance_id: string}[]}>();
+        const second = deferred<{items: {analytic_code: string; instance_id: string}[]}>();
+        queryRisk.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+
+        inputs.appliedRiskFreePercent = 3;
+        flushSync();
+        const runA = controller.runGuarded('comparison', comparisonQuestion);
+        inputs.appliedRiskFreePercent = 4;
+        flushSync();
+        const runB = controller.runGuarded('comparison', comparisonQuestion);
+
+        second.resolve({items: [{analytic_code: 'comparison', instance_id: 'rate-4'}]});
+        await runB;
+        first.resolve({items: [{analytic_code: 'comparison', instance_id: 'rate-3'}]});
+        await runA;
+
+        expect(controller.comparisonResult).toEqual({analytic_code: 'comparison', instance_id: 'rate-4'});
+        stop();
+    });
+
+    it('a comparison in flight under the old rate is not applied: its answer is of the old question', async () => {
+        const {controller, inputs, stop} = seeded();
+        const pending = deferred<{items: {analytic_code: string; instance_id: string}[]}>();
+        queryRisk.mockReturnValueOnce(pending.promise);
+        const run = controller.runGuarded('comparison', comparisonQuestion);
+
+        inputs.appliedRiskFreePercent = 3.5;
+        flushSync();
+        pending.resolve({items: [{analytic_code: 'comparison', instance_id: 'old-rate-late'}]});
+        await run;
+
+        expect(controller.comparisonResult, 'the late answer to the old rate replaced the one on screen').toEqual(COMPARISON);
+        expect(controller.comparisonStale).toBe(true);
+        stop();
     });
 });

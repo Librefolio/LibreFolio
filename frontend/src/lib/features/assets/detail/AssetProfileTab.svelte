@@ -32,11 +32,14 @@
     import ProfileDetails from '$lib/features/assets/profile/ProfileDetails.svelte';
     import ProfileHistoryClock from '$lib/features/assets/profile/ProfileHistoryClock.svelte';
     import ProfileKeyFigureCard from '$lib/features/assets/profile/ProfileKeyFigureCard.svelte';
+    import ProfileVoiceLabel from '$lib/features/assets/profile/ProfileVoiceLabel.svelte';
     import {loadProfileCatalogue, readAssetProfile, type ProfileVoice, type ProfileVoices} from '$lib/features/assets/profile/profileStore';
-    import {detailGroups, formatProfileDay, formatProfileValue, keyFigureCards, profileCell, profileReadRange, staleSince, type PagePeriod, type ProfileCell, type ProfileFormatContext} from '$lib/features/assets/profile/profileTabState';
+    import {detailGroups, formatProfileDay, formatProfileValue, keyFigureCards, periodLabel, profileCell, profileReadRange, staleSince, type PagePeriod, type ProfileCell, type ProfileFormatContext} from '$lib/features/assets/profile/profileTabState';
 
     interface Props {
         assetId: number;
+        /** The asset's type: which detail groups it shows (D-27). */
+        assetType?: string | null;
         /** The period chosen at the top of the page. */
         period: PagePeriod;
         /** The asset's identifiers, shown with the identity. */
@@ -60,7 +63,7 @@
         onconfigure?: () => void;
     }
 
-    let {assetId, period, isin, ticker, otherIdentifiers = [], softIdentifiers = [], refreshKey = 0, onedit, onhistory, enrichers = null, onrefresh, onconfigure}: Props = $props();
+    let {assetId, assetType = '', period, isin, ticker, otherIdentifiers = [], softIdentifiers = [], refreshKey = 0, onedit, onhistory, enrichers = null, onrefresh, onconfigure}: Props = $props();
 
     /** The asset whose «Aggiorna» is running: the button is busy for that asset only, never for the next one. */
     let refreshingFor = $state<number | null>(null);
@@ -122,7 +125,7 @@
 
     const cards = $derived(keyFigureCards(catalogue, voices));
     const voicesByKey = $derived(Object.fromEntries(catalogue.map((voice) => [voice.key, voice])));
-    const groups = $derived(detailGroups(catalogue, voices));
+    const groups = $derived(detailGroups(catalogue, voices, assetType ?? ''));
     const description = $derived.by((): ProfileCell | null => {
         const voice = catalogue.find((entry) => entry.key === 'description');
         return voice ? profileCell(voice, voices[voice.key]) : null;
@@ -131,7 +134,11 @@
     const texts = $derived.by(() => {
         const result: Record<string, string> = {};
         for (const cell of [...cards, ...groups.flatMap((group) => group.cells)]) {
-            if (cell.state === 'value') result[cell.key] = formatProfileValue(cell.voice, cell.step?.value, context);
+            if (cell.state !== 'value') continue;
+            const text = formatProfileValue(cell.voice, cell.step?.value, context);
+            // A fiscal year's figure names its year beside it (BI-PROF)
+            const period = periodLabel(cell, (year) => $t('assets.profile.tab.fiscalYear', {values: {year}}));
+            result[cell.key] = period && text ? `${text} (${period})` : text;
         }
         return result;
     });
@@ -177,7 +184,7 @@
 
         <section class="rounded-xl border border-lf-subtle bg-lf-card p-4 shadow-sm shadow-lf-shadow-card" data-testid="asset-profile-description" data-state={description?.state ?? 'unavailable'}>
             <div class="mb-2 flex items-start justify-between gap-2">
-                <h3 class="text-xs font-semibold uppercase tracking-wide text-lf-muted">{$t('assets.profile.voices.description')}</h3>
+                <h3 class="text-xs font-semibold uppercase tracking-wide text-lf-muted"><ProfileVoiceLabel voiceKey="description" label={$t('assets.profile.voices.description')} /></h3>
                 {#if onhistory && description && description.state !== 'unavailable'}<ProfileHistoryClock voiceKey="description" testId="asset-profile-description-history" {onhistory} />{/if}
             </div>
             {#if description?.state === 'value'}

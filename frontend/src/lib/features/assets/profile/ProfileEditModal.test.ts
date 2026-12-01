@@ -21,7 +21,7 @@
  */
 import {afterEach, beforeAll, describe, expect, it, vi} from 'vitest';
 import {get} from 'svelte/store';
-import {cleanup, fireEvent, render, screen, setupI18n, waitFor} from '$test/component';
+import {cleanup, fireEvent, render, screen, setupI18n, waitFor, within} from '$test/component';
 import {_} from '$lib/i18n';
 import ProfileEditModal from './ProfileEditModal.svelte';
 import type {ProfileVoice} from './profileStore';
@@ -42,6 +42,7 @@ const CATALOGUE: ProfileVoice[] = [
     voice('fund_provider', 'text', {groups: ['fund']}),
     voice('distribution_policy', 'choice', {choices: ['accumulating', 'distributing'], groups: ['fund']}),
     voice('coupon_schedule', 'table', {sign: 'non_negative', groups: ['bond']}),
+    voice('crypto_categories', 'text', {groups: ['crypto']}),
 ];
 
 const FROM_FILE: PendingChanges = {fund_provider: {key: 'fund_provider', kind: 'value', value: 'Vanguard', origin: 'file'}};
@@ -93,11 +94,21 @@ async function keep(onkeep: ReturnType<typeof vi.fn>): Promise<PendingChanges> {
     return onkeep.mock.calls[0][0] as PendingChanges;
 }
 
+/** The selector of a row: its trigger, and the options of its open list (the top search box draws options too). */
+const voiceTrigger = (id: string) => screen.getByTestId(`profile-row-voice-${id}-trigger`);
+const voiceOption = (id: string, key: string) => within(screen.getByTestId(`profile-row-voice-${id}`)).queryByTestId(`search-select-option-${key}`);
+
+async function chooseVoice(id: string, key: string): Promise<void> {
+    await fireEvent.click(voiceTrigger(id));
+    const option = voiceOption(id, key);
+    if (!option) throw new Error(`no option ${key} in the selector of ${id}`);
+    await fireEvent.click(option);
+}
+
 async function addRowWithVoice(key: string): Promise<string> {
     await fireEvent.click(screen.getByTestId('profile-edit-add-row'));
     const id = 'row-1';
-    await fireEvent.click(screen.getByTestId(`profile-row-voice-${id}-button`));
-    await fireEvent.click(screen.getByTestId(`profile-row-voice-${id}-option-${key}`));
+    await chooseVoice(id, key);
     return id;
 }
 
@@ -140,6 +151,51 @@ describe('ProfileEditModal — rows and panels', () => {
         expect(row('row-1')).not.toBeNull();
         expect(validity().dataset.valid).toBe('false');
         expect(screen.getByTestId('profile-edit-keep')).toBeDisabled();
+    });
+
+    // 87 A4: the developer found the empty selector out of scale and its written error ugly: the border says where to click.
+    it('a new row is a selector with a search, its border red until a voice is chosen, and no written error', async () => {
+        mount();
+        await fireEvent.click(screen.getByTestId('profile-edit-add-row'));
+        expect(voiceTrigger('row-1')).toHaveAttribute('aria-invalid', 'true');
+        const reason = document.getElementById(voiceTrigger('row-1').getAttribute('aria-describedby') ?? '');
+        expect(reason, 'a screen reader still hears why').toHaveTextContent(get(_)('assets.profile.edit.issueNoVoice'));
+        expect(rowState('row-1')).toHaveAttribute('data-issue', 'no_voice');
+        expect(rowState('row-1').closest('td')).not.toHaveTextContent(get(_)('assets.profile.edit.issueNoVoice'));
+
+        await fireEvent.click(voiceTrigger('row-1'));
+        const search = screen.getByTestId('profile-row-voice-row-1-search');
+        await fireEvent.input(search, {target: {value: get(_)('assets.profile.voices.distribution_policy')}});
+        await waitFor(() => expect(voiceOption('row-1', 'ter')).toBeNull());
+        await fireEvent.click(voiceOption('row-1', 'distribution_policy')!);
+        expect(voiceTrigger('row-1')).not.toHaveAttribute('aria-invalid');
+        expect(voiceTrigger('row-1')).toHaveTextContent(get(_)('assets.profile.voices.distribution_policy'));
+    });
+
+    // 87 B1 (D-17): the selector's options and its choice carry the voices' icons
+    it('shows each voice with its icon in the selector, and the chosen one in the trigger', async () => {
+        mount();
+        const id = await addRowWithVoice('ter');
+        expect(voiceTrigger(id).querySelector('[data-voice-icon="ter"]')).not.toBeNull();
+        await fireEvent.click(voiceTrigger(id));
+        expect(voiceOption(id, 'maturity_date')?.querySelector('[data-voice-icon="maturity_date"]')).not.toBeNull();
+    });
+
+    it('a row is offered only the voices no other row holds, and its own', async () => {
+        mount();
+        const id = await addRowWithVoice('ter');
+        await fireEvent.click(voiceTrigger(id));
+        expect(voiceOption(id, 'ter'), 'its own').not.toBeNull();
+        expect(voiceOption(id, 'fund_provider'), 'the file’s row holds it').toBeNull();
+    });
+
+    it('a value that is no number is still said in words: a border would not say it', async () => {
+        mount();
+        const id = await addRowWithVoice('ter');
+        await fireEvent.input(valueInput(id), {target: {value: 'abc'}});
+        await fireEvent.blur(valueInput(id));
+        await waitFor(() => expect(rowState(id)).toHaveAttribute('data-issue', 'not_a_number'));
+        expect(rowState(id).closest('td')).toHaveTextContent(get(_)('assets.profile.edit.issueNotANumber'));
     });
 
     it('a percentage typed in percent is kept as an exact fraction; the file row comes back as it was', async () => {
@@ -205,14 +261,14 @@ describe('ProfileEditModal — the sources and the units (E10c3)', () => {
         expect(unit(id)).toHaveTextContent(/^%$/);
         expect(unit('fund_provider')).toBeNull();
         await fireEvent.click(screen.getByTestId('profile-edit-add-row'));
-        await fireEvent.click(screen.getByTestId('profile-row-voice-row-2-button'));
-        await fireEvent.click(screen.getByTestId('profile-row-voice-row-2-option-modified_duration'));
+        await chooseVoice('row-2', 'modified_duration');
         expect(unit('row-2')).toHaveTextContent(get(_)('assets.profile.units.years'));
     });
 
-    it('the panels ask «the source», not «the provider»', () => {
+    it('the panels ask «the source», not «the provider»', async () => {
         mount();
-        expect(screen.getByTestId('distribution-ask-provider-sector')).toHaveAttribute('title', get(_)('assets.profile.edit.askSource'));
+        await fireEvent.click(screen.getByTestId('profile-panel-toggle-sector'));
+        expect(screen.getByTestId('distribution-ask-provider-sector')).toHaveAttribute('aria-label', get(_)('assets.profile.edit.askSource'));
     });
 
     it('the comparison window is «compare with the sources»', async () => {
@@ -303,5 +359,86 @@ describe('ProfileEditModal — saving', () => {
         expect(save).toHaveBeenLastCalledWith([{asset_id: 7, profile: {fund_provider: 'iShares'}}]);
         await waitFor(() => expect(onsaved).toHaveBeenCalledTimes(1));
         expect((onsaved.mock.calls[0][0] as PendingChanges).fund_provider).toMatchObject({kind: 'value', value: 'iShares'});
+    });
+});
+
+// 87 B2: the editor in the style of the transactions' Bulk (the approved mockup, B-1, B-2, D-27)
+describe('ProfileEditModal — in the Bulk style (87 B2)', () => {
+    const counts = () => screen.getByTestId('profile-edit-counts');
+    const toggle = (key: string) => screen.getByTestId(`profile-panel-toggle-${key}`);
+
+    it('says in its title how many rows wait, and of which kind', async () => {
+        mount({pending: {...FROM_FILE, ter: {key: 'ter', kind: 'value', value: '0.0019', origin: 'source', source: 'justetf'}}});
+        await fireEvent.click(screen.getByTestId('profile-edit-add-row'));
+        expect(counts()).toHaveAttribute('data-rows', '3');
+        expect(counts()).toHaveAttribute('data-new', '1');
+        expect(counts()).toHaveAttribute('data-source', '1');
+        expect(counts()).toHaveAttribute('data-file', '1');
+        expect(counts()).toHaveAttribute('data-emptied', '0');
+    });
+
+    it('tints each row by its kind', async () => {
+        mount({pending: {...FROM_FILE, ter: {key: 'ter', kind: 'value', value: '0.0019', origin: 'source', source: 'justetf'}, maturity_date: {key: 'maturity_date', kind: 'emptied', origin: 'new'}}});
+        await fireEvent.click(screen.getByTestId('profile-edit-add-row'));
+        expect(row('fund_provider')).toHaveClass('profile-row-file');
+        expect(row('ter')).toHaveClass('profile-row-source');
+        expect(row('maturity_date')).toHaveClass('profile-row-emptied');
+        expect(row('row-1')).toHaveClass('profile-row-new');
+    });
+
+    it('asks the sources for the rows chosen, in one call (B-1)', async () => {
+        const {ask} = mount({pending: {...FROM_FILE, ter: {key: 'ter', kind: 'value', value: '0.0019', origin: 'new'}}});
+        ask.mockResolvedValue({voices: {}, outcomes: []});
+        await fireEvent.click(screen.getByTestId('dt-row-checkbox-fund_provider'));
+        await fireEvent.click(screen.getByTestId('dt-row-checkbox-ter'));
+        expect(screen.getByTestId('toolbar-action-ask-count').textContent?.trim()).toBe('2');
+        await fireEvent.click(screen.getByTestId('toolbar-action-ask'));
+        await waitFor(() => expect(ask).toHaveBeenCalledTimes(1));
+        expect([...((ask.mock.calls[0][0] as {keys: string[]}).keys ?? [])].sort()).toEqual(['fund_provider', 'ter']);
+    });
+
+    it('leaves the rows chosen empty, or takes them out of the list', async () => {
+        const {onkeep} = mount({pending: {...FROM_FILE, ter: {key: 'ter', kind: 'value', value: '0.0019', origin: 'new'}}});
+        await fireEvent.click(screen.getByTestId('dt-row-checkbox-fund_provider'));
+        await fireEvent.click(screen.getByTestId('toolbar-action-empty'));
+        expect(rowState('fund_provider').dataset.state).toBe('emptied');
+        // The choice stays after an action (the table keeps it): take fund_provider out of it first.
+        await fireEvent.click(screen.getByTestId('dt-row-checkbox-fund_provider'));
+        await fireEvent.click(screen.getByTestId('dt-row-checkbox-ter'));
+        await fireEvent.click(screen.getByTestId('toolbar-action-remove'));
+        await waitFor(() => expect(row('ter')).toBeNull());
+        expect(await keep(onkeep)).toEqual({fund_provider: {key: 'fund_provider', kind: 'emptied', origin: 'new'}});
+    });
+
+    it('keeps the countries and the sectors closed until they change, and opens them on a click (B-2)', async () => {
+        mount();
+        expect(toggle('geography')).toHaveAttribute('aria-expanded', 'false');
+        expect(screen.queryByTestId('distribution-editor-geographic')).toBeNull();
+        await fireEvent.click(toggle('geography'));
+        expect(toggle('geography')).toHaveAttribute('aria-expanded', 'true');
+        expect(screen.getByTestId('distribution-editor-geographic')).toBeInTheDocument();
+        cleanup();
+        mount({pending: {sector: {key: 'sector', kind: 'value', value: {Technology: '1'}, origin: 'file'}}});
+        expect(toggle('sector')).toHaveAttribute('aria-expanded', 'true');
+        expect(screen.getByTestId('profile-panel-sector')).toHaveAttribute('data-entries', '1');
+    });
+
+    it('offers the coin’s voices only on a crypto asset, unless one already has a value (D-27)', async () => {
+        const offered = async () => {
+            await fireEvent.click(screen.getByTestId('profile-edit-add-row'));
+            await fireEvent.click(voiceTrigger('row-1'));
+            return voiceOption('row-1', 'crypto_categories') !== null;
+        };
+        mount({assetType: 'ETF'});
+        expect(await offered(), 'an ETF').toBe(false);
+        cleanup();
+        mount({assetType: 'CRYPTO'});
+        expect(await offered(), 'a coin').toBe(true);
+        cleanup();
+        mount({assetType: 'ETF', current: {crypto_categories: {value: 'Layer 1', source: 'user'}}});
+        expect(await offered(), 'an ETF that has one already').toBe(true);
+        cleanup();
+        mount({assetType: null});
+        expect(await offered(), 'a type not known').toBe(true);
     });
 });

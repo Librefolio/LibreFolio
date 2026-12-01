@@ -895,12 +895,11 @@ describe('ScheduledInvestmentEditor — the bar in the section head (77 SEL-D2)'
     const tick = async (rowIndex: number) => fireEvent.click(screen.getByTestId(`dt-row-checkbox-${tableRows()[rowIndex].getAttribute('data-row-id')}`));
     const before = (a: Element, b: Element) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1);
 
-    it('nothing ticked: the head holds the title and «Add period», no hint', async () => {
+    it('nothing ticked: the head holds the title and «Add period», no bar', async () => {
         await setupI18n();
         mount(twoPeriods());
         const head = screen.getByTestId('schedule-head');
         expect(within(head).getByTestId('schedule-add-period')).toBeInTheDocument();
-        expect(screen.queryByTestId('selection-toolbar-hint')).toBeNull();
         expect(screen.queryByTestId('selection-toolbar')).toBeNull();
     });
 

@@ -1,8 +1,9 @@
 # 📥 <img src="https://www.intesasanpaolo.com/favicon.ico" alt=""> Intesa Sanpaolo
 
-!!! info "Beta"
+!!! warning "Alpha — built with a user, being refined"
 
-    This plugin is in **Beta** — tested with sample files but edge cases may exist.
+    This plugin is a **first version**, built on the real exports of one user — the movements list and the portfolio
+    snapshot — who is helping us refine it. Check every imported row; any report helps us improve it.
 
 LibreFolio reads two Intesa Sanpaolo exports, in **CSV** or **Excel (XLSX)**, just as you download them:
 
@@ -59,7 +60,10 @@ your *Deposito Amministrato*.
 | *Ritenut…*, *Imposta…*, *Bollo…* | **Tax** |
 
 Any other operation — buys, sells and everyday banking rows such as card payments or transfers
-included — is skipped with a warning: the import never fails because of it.
+included — is not imported: the row goes into the warning for rows not recognised, and a row whose
+date or amount cannot be read into the warning for rows that cannot be read. Both warnings list the
+rows from the file and have a link to open an issue on GitHub. Blank rows and the report's footer
+are skipped silently. The import never fails because of these rows.
 
 From the **portfolio snapshot**: one **Adjustment** per holding (its quantity, at its fiscal cost)
 and one **Deposit** for the cash balance when it is not zero, all on the snapshot date.
@@ -67,13 +71,15 @@ and one **Deposit** for the cash balance when it is not zero, all on the snapsho
 ## ⚠️ Good to know
 
 - **Filter on Operazioni titoli.** Without that filter, every card payment or transfer of the
-  period shows up in the warnings as a skipped row.
+  period shows up in the warning for rows not recognised.
 - **The same security, two names.** The movements list names a security only in free text, while
   the snapshot gives its ISIN. Match both to the same asset in the **Resolve Assets** panel of
   [Review](how-to.md#review).
 - **Amounts as written.** Movements keep the currency of their **Valuta** column, and the snapshot
   is in euro: nothing is converted.
-- **Messages in Italian.** The import warnings are in Italian, like the report.
+- **Messages.** The two warnings for rows left out are in your language. The other messages are in
+  Italian, like the report: the one saying a movements list holds no securities movement to import,
+  and those about the portfolio snapshot.
 
 ## 🔗 Developer Reference
 

@@ -436,9 +436,10 @@ What each plugin sends there (`plugin_version` is the one that introduced it; ch
 | Trade Republic | 1.2.0 | Transaction export: a (`category`, `type`) it does not map, a negative dividend, a positive fee, a sign a type does not allow. Dutch CSV: an unknown type; a row whose `Kosten` or `Belasting` is not zero (the row is imported, the fee and tax are not) | Transaction export: an unreadable date, number or currency, a trade or dividend without a symbol, a trade without shares. Dutch CSV: an unreadable date or amount, a missing ISIN | a repeated `transaction_id`; a row whose amount, fee and tax are all zero. A row of another account (`account_type` ≠ `DEFAULT`, a child's `JUNIOR`) is ignored with its own info note, `traderepublic_other_account`, without `report_issue` |
 | Swissquote | 1.2.0 | a forex leg without its partner, with costs, or in an order of more than two legs; an unknown transaction | an unreadable date, a missing or zero net amount, a missing currency, a missing ISIN and symbol, a quantity not positive on a trade | — |
 | Interactive Brokers | 1.1.0 | an unknown direction, a trade without an ISIN (a currency trade) | an unreadable date | — |
+| Intesa Sanpaolo (movements list) | 1.1.0 | an `Operazione` it does not map (the reason names it) | an `Operazione` without a readable `Data`; a mapped one without a readable `Importo` | a blank row, a row with no `Operazione` (a footer, a balance line) |
 
 Danske Bank has its own cure for the same rule (`excluded_status`, [Finnish notices](danske_bank.md#finnish-notices)).
-The plugins still in beta (and Intesa, the Generic CSV) have not been migrated yet and may still write one plain string per skipped row. The contract test
+The plugins still in beta (and the Generic CSV) have not been migrated yet and may still write one plain string per skipped row. The contract test
 `./dev.py test external brim-row-skips` classifies every registered plugin in one set or the other.
 
 ### 🗂️ Plugin layout and translations {: #plugin-layout }
@@ -683,12 +684,17 @@ layout behind them.
 - **Movements list**, when a header row holds `Operazione`, `Dettagli` and `Importo`; it reads
   `Data`, `Operazione`, `Dettagli`, `Valuta` (the currency, EUR when empty) and `Importo`.
   `Operazione` maps by lower-cased substring: `cedol` → `INTEREST`, `dividend` → `DIVIDEND`,
-  `commission` → `FEE`, `ritenut`, `imposta` or `bollo` → `TAX`. Any other row is skipped with a
-  warning, so no `BUY` or `SELL` is ever produced. Income is linked to an asset named from
+  `commission` → `FEE`, `ritenut`, `imposta` or `bollo` → `TAX`, so no `BUY` or `SELL` is ever
+  produced. Since version 1.1.0 the rows left out go to the shared notices of `RowSkips`
+  ([Rows left out](#brim-row-skips)): an `Operazione` it does not map to `rows_not_recognized`, an
+  `Operazione` without a readable `Data`, or a mapped one without a readable `Importo`, to
+  `rows_unreadable`. A blank row, or a row with no `Operazione` (a footer, a balance line), is left out
+  silently. Income is linked to an asset named from
   `Dettagli` (the `Cedole Su <CCY> <nominal>` prefix removed) and keyed by that name, with no ISIN;
   fees and taxes carry no asset. Only this layout calls `attach_maturity_notices`.
-- Warnings are plain Italian strings (coerced to `warning` notices with code `legacy`), and there
-  are no field todos. Holding back the movements that predate the snapshot is the wizard's
+- The other warnings are plain Italian strings (coerced to `warning` notices with code `legacy`, no
+  issue link): every warning of the snapshot, and the movements list's «Nessun movimento titoli
+  importabile trovato…» when nothing was imported. There are no field todos. Holding back the movements that predate the snapshot is the wizard's
   opening-date gate (step 7 above), not the plugin's.
 
 ### 📊 eToro {: #plugin-etoro }

@@ -25,8 +25,8 @@ the first two is in [Risk UI](../../frontend/components/features/risk-lab.md).
 | Broker Detail, **Risk** tab | `{kind: "portfolio", broker_ids: [id]}` | `levels/RiskLevelsPanel.svelte` |
 | Assets page, **Correlation** tab (the *Asset Global* lab) | `{kind: "asset_set", asset_ids: [...]}` | `AssetSetRiskPanel.svelte` |
 | Asset Detail, **Risk & Scenarios** tab | `{kind: "asset", asset_id}` | `AssetRiskTab.svelte` → `levels/RiskLevelsPanel.svelte` |
-| AI Export drawdown context | Portfolio, broker or asset; `drawdown_summary` only | `RiskService.execute()`, called in-process by `backend/app/services/ai_export/components/drawdown_context.py` |
-| AI Export risk evidence | `{kind: "portfolio", broker_ids}`: the export's broker filter (one switch, D10), `current_composition`, 12 months up to the end of the export period; `risk_contribution`, `historical_var` (95 %, 30 days) and `correlation` in one request | `RiskService.execute()`, called in-process by `backend/app/services/ai_export/components/risk_evidence.py` |
+| AI Export drawdown context | Portfolio or broker: the export's brokers (`export_risk_scope`, 78 L10); or an asset; `drawdown_summary` only | `RiskService.execute()`, called in-process by `backend/app/services/ai_export/components/drawdown_context.py` |
+| AI Export risk evidence | `{kind: "portfolio", broker_ids}`: the export's brokers, as the drawdown (`export_risk_scope`, 78 L10), `current_composition`, 12 months up to the end of the export period; `risk_contribution`, `historical_var` (95 %, 30 days) and `correlation` in one request | `RiskService.execute()`, called in-process by `backend/app/services/ai_export/components/risk_evidence.py` |
 
 The Svelte paths are relative to `frontend/src/lib/features/risk/`. The AI Export side is
 described in [AI Export Composition](../../architecture/patterns/ai_export_composition.md).
@@ -768,6 +768,12 @@ panel; it has no markup.
   benchmark — decides when answers stop being valid. When it moves, the controller discards the
   answers, reloads the base waves and relaunches exactly the on-demand runs that were in flight,
   through the launchers the hosts register.
+- **The risk-free rate alone** (D-24): when only the rate moved (`rateFreeSignature()` unchanged), every
+  on-demand answer stays on screen. The shock, the replay and the simulation do not read the rate, and nor do the
+  comparison's beta and correlation; the comparison also carries the benchmark's Sharpe, so it is kept as
+  `comparisonStale`, its in-flight answer (asked at the old rate) is dropped, and `L3Benchmark` asks it again on the
+  new `baseEpoch`. The new answer replaces it; a failure or a discard drops it as for any other question, so a figure
+  of the old rate never passes for the new one.
 - **Discards.** A discarded answer is asked again, up to `RISK_DISCARD_ATTEMPTS` (3) attempts in
   all, the same bound the catalogue fetches use. After the last one the controller reports it —
   `loadDiscarded` for the base waves, `discarded[analysis]` for an on-demand run — and the levels

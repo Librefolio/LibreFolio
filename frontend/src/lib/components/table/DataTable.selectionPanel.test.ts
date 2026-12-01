@@ -4,7 +4,7 @@
  *
  * With `selectionPanel`, a table draws its bulk actions (`bulkActions`) itself, through the rule of
  * `resolveSelectionAction` (hidden / off with its reason / on, always with the number):
- * - **the bar at the top** (`dt-selection-top`): the hint while nothing is selected, the actions with a selection;
+ * - **the bar at the top** (`dt-selection-top`): empty while nothing is selected, the actions with a selection;
  * - **the dock** at the bottom (`dt-dock`): the actions come down into it only while the top of the table is out of
  *   view, above the pagination when the table pages. The actions are in one place at a time, so their testids stay
  *   unique. The pagination is one instance throughout: it is never remounted when the actions come and go.
@@ -95,7 +95,7 @@ function mount(rows: Row[], extra: Record<string, unknown> = {}) {
 const tick = (id: string) => fireEvent.click(screen.getByTestId(`dt-row-checkbox-${id}`));
 
 describe('without selectionPanel nothing changes', () => {
-    it('bulkActions draws no bar, no dock and no hint', async () => {
+    it('bulkActions draws no bar and no dock', async () => {
         const {list} = actions();
         mount(rowsOf(4), {bulkActions: list});
         await tick('r1');
@@ -106,12 +106,20 @@ describe('without selectionPanel nothing changes', () => {
 });
 
 describe('the bar at the top', () => {
-    it('holds the hint while nothing is selected, the caller’s own when given', () => {
+    it('is empty while nothing is selected: its slot stays, with no word, no bar and no action', async () => {
         const {list} = actions();
-        mount(rowsOf(4), {bulkActions: list, selectionPanel: true, selectionHint: 'Tick the rows'});
+        mount(rowsOf(4), {bulkActions: list, selectionPanel: true});
         const top = screen.getByTestId('dt-selection-top');
-        expect(top.querySelector('[data-testid="selection-toolbar-hint"]')?.textContent?.trim()).toBe('Tick the rows');
+        expect(top.textContent?.trim()).toBe('');
+        expect(screen.queryByTestId('selection-toolbar')).toBeNull();
         expect(screen.queryByTestId('toolbar-action-link')).toBeNull();
+        expect(screen.queryByTestId('selection-copy')).toBeNull();
+        // The same slot takes the bar at the first tick, and gives it back with the last.
+        await tick('r1');
+        expect(top.querySelector('[data-testid="selection-toolbar"]')).not.toBeNull();
+        await tick('r1');
+        expect(top.isConnected).toBe(true);
+        expect(top.textContent?.trim()).toBe('');
     });
 
     it('with a selection: each action the rule shows, with its number, and only those', async () => {
@@ -264,8 +272,8 @@ describe('an external pager (77 SEL-B)', () => {
 /**
  * 77 SEL-D (Q-SEL-8): a table inside a section (a form, a window) puts its bar in the section's head, beside the title
  * and the section's own buttons. The head is the caller's (`selectionHead`), drawn by the table even when the selection
- * is off, so the section keeps one head. While nothing is selected the head stays as it was: no hint, unless the caller
- * gives one. The table watches the whole head: when it leaves the view, the actions come down into the dock.
+ * is off, so the section keeps one head. While nothing is selected the head stays as it was. The table watches the whole
+ * head: when it leaves the view, the actions come down into the dock.
  */
 describe('the bar in a section head (77 SEL-D)', () => {
     const within = (testId: string, inner: string) => screen.getByTestId(testId).querySelector(`[data-testid="${inner}"]`);
@@ -283,19 +291,15 @@ describe('the bar in a section head (77 SEL-D)', () => {
         expect(order.indexOf('selection-toolbar')).toBeLessThan(order.indexOf('section-add'));
     });
 
-    it('nothing selected: the head as it was, with no hint', () => {
+    it('nothing selected: the head as it was, its words the caller’s alone', () => {
         const {list} = actions();
         render(SectionHeadFixture, {props: {rows: rowsOf(4), bulkActions: list as never}});
         expect(screen.getByTestId('section-title')).toBeInTheDocument();
         expect(screen.getByTestId('section-add')).toBeInTheDocument();
-        expect(screen.queryByTestId('selection-toolbar-hint')).toBeNull();
         expect(screen.queryByTestId('selection-toolbar')).toBeNull();
-    });
-
-    it('nothing selected, with the caller’s hint: the hint sits in the head', () => {
-        const {list} = actions();
-        render(SectionHeadFixture, {props: {rows: rowsOf(4), bulkActions: list as never, selectionHint: 'Tick the rows'}});
-        expect(within('section-head', 'selection-toolbar-hint')?.textContent?.trim()).toBe('Tick the rows');
+        // The bar's own slot in the head holds nothing.
+        const own = [...screen.getByTestId('section-head').querySelectorAll('[data-testid]')].map((el) => el.textContent?.trim()).join('');
+        expect(screen.getByTestId('section-head').textContent?.replace(/\s+/g, '')).toBe(own.replace(/\s+/g, ''));
     });
 
     it('the selection off (read only): the head is still drawn, without a bar', () => {

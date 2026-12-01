@@ -19,6 +19,7 @@
     import {_ as t} from '$lib/i18n';
     import {onMount, untrack} from 'svelte';
     import {Eraser, PenLine, Plus, Search, Sparkles, Trash2} from 'lucide-svelte';
+    import type {BulkAction} from '$lib/components/table/types';
     import {zodiosApi} from '$lib/api';
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
     import InfoBanner from '$lib/components/ui/feedback/InfoBanner.svelte';
@@ -35,6 +36,10 @@
     import {currentLanguage} from '$lib/stores/app/language';
     import {fractionToPercent} from '$lib/utils/core/exactDecimal';
     import ProviderComparisonModal from '../ProviderComparisonModal.svelte';
+    import ProfileVoiceSelect from './ProfileVoiceSelect.svelte';
+    import ProfileVoiceLabel from './ProfileVoiceLabel.svelte';
+    import ProfileMapPanel from './ProfileMapPanel.svelte';
+    import {voiceOffered} from './profileTabState';
     import type {DiffItem} from '../ProviderComparisonModal.svelte';
     import {patchIssueMessage, type AssetPatchAnswer, type AssetPatchIssue} from '../assetPatchResult';
     import type {ProfileVoice} from './profileStore';
@@ -63,6 +68,8 @@
         mode: 'keep' | 'save';
         /** The asset; null for one not created yet (then `askTarget`). Required by `save`. */
         assetId?: number | null;
+        /** The asset's type (87 B2, D-27): the voices of another kind of asset (a coin's) are not offered. Unknown: all. */
+        assetType?: string | null;
         /** An asset not created yet: its type and the enrichers it will have. */
         askTarget?: {asset_type: string; enrichers: Record<string, unknown>} | null;
         /** The profile's catalogue (`loadProfileCatalogue()`). */
@@ -90,6 +97,7 @@
         assetName,
         mode,
         assetId = null,
+        assetType = null,
         askTarget = null,
         catalogue,
         current = {},
@@ -105,7 +113,7 @@
         validate = (items) => zodiosApi.validate_assets_patch_api_v1_assets_validate_post(items as never) as Promise<AssetPatchAnswer>,
     }: Props = $props();
 
-    const GROUP_ORDER = ['classification', 'key_figures', 'fund', 'company', 'bond', 'identity', 'other'];
+    const GROUP_ORDER = ['classification', 'key_figures', 'fund', 'company', 'crypto', 'bond', 'identity', 'other'];
 
     let voices = $derived(new Map(catalogue.map((voice) => [voice.key, voice])));
     let rowVoices = $derived(catalogue.filter((voice) => voicePlace(voice) === 'row'));
@@ -147,6 +155,8 @@
     let saving = $state(false);
     let saveError = $state<string | null>(null);
     let searchValue = $state('');
+    /** The breakdowns open (87 B2, B-2): closed until they change; one that changed before the window opened is open. */
+    let panelsOpen = $state<Record<string, boolean>>({});
 
     function reset(): void {
         const voiceMap = new Map(catalogue.map((voice) => [voice.key, voice]));
@@ -164,6 +174,7 @@
         }
         rows = nextRows;
         panelChanges = nextPanels;
+        panelsOpen = Object.fromEntries(Object.keys(nextPanels).map((key) => [key, true]));
         foreign = nextForeign;
         refused = {};
         summary = null;
@@ -276,12 +287,17 @@
         if (badge === 'emptied') return 'bg-lf-warning-soft text-lf-warning-on-soft';
         return 'bg-lf-info-soft text-lf-info-on-soft';
     }
+    /** The colour of a kind's count in the title: the text of its badge's state. */
+    const COUNT_CLASS: Record<string, string> = {new: 'text-lf-info', source: 'text-lf-success', file: 'text-lf-secondary', emptied: 'text-lf-warning'};
     const BADGE_LABEL: Record<string, string> = {
         new: 'assets.profile.edit.stateNew',
         source: 'assets.profile.edit.stateSource',
         file: 'assets.profile.edit.stateFile',
         emptied: 'assets.profile.edit.stateEmptied',
     };
+
+    /** What is wrong with the choice of the voice itself: the selector shows it on its border. */
+    const CHOICE_ISSUES = new Set<RowIssue>(['no_voice', 'duplicate']);
 
     function stateCell(row: EditRow): CellContent {
         const voice = row.key ? voices.get(row.key) : undefined;
@@ -291,7 +307,8 @@
         const issue = issues[row.id];
         const backend = refused[row.id];
         const issueAttribute = backend ? ' data-issue="backend"' : issue ? ` data-issue="${issue}"` : '';
-        const reason = backend ? $t('assets.profile.edit.issueBackend', {values: {reason: backend}}) : issue ? issueText(issue) : '';
+        // A missing or repeated choice is the red border of the «Dato» selector, not a written error (87, A4)
+        const reason = backend ? $t('assets.profile.edit.issueBackend', {values: {reason: backend}}) : issue && !CHOICE_ISSUES.has(issue) ? issueText(issue) : '';
         return {
             type: 'html',
             html:
@@ -300,10 +317,16 @@
         };
     }
 
+    /** The voice already has a value here: a row, or a value now. */
+    function hasValue(key: string): boolean {
+        return rows.some((row) => row.key === key) || (current[key] !== undefined && current[key].value !== null && current[key].value !== undefined);
+    }
+
     let voiceOptions = $derived.by(() => {
         const options: SelectOption[] = [];
         for (const group of GROUP_ORDER) {
-            const inGroup = rowVoices.filter((voice) => groupOf(voice) === group);
+            // A voice of another kind of asset is not offered, unless it already has a value here (D-27)
+            const inGroup = rowVoices.filter((voice) => groupOf(voice) === group && voiceOffered(voice, assetType, hasValue(voice.key)));
             if (!inGroup.length) continue;
             options.push({value: `__group:${group}`, label: $t(`assets.profile.groups.${group}`), header: true});
             options.push(...inGroup.map((voice) => ({value: voice.key, label: voiceLabel(voice.key)})));
@@ -311,14 +334,27 @@
         return options;
     });
 
+    /** The voices a row may take: its own and those no other row holds; a group left without any loses its title. */
+    function optionsFor(row: EditRow): SelectOption[] {
+        const taken = new Set(rows.filter((other) => other.id !== row.id).map((other) => other.key));
+        const free = voiceOptions.filter((option) => option.header || !taken.has(option.value));
+        return free.filter((option, index) => !option.header || (free[index + 1] && !free[index + 1].header));
+    }
+
     function voiceCell(row: EditRow): CellContent {
+        const issue = issues[row.id];
         return {
-            type: 'editable-select',
-            value: row.key ?? '',
-            options: voiceOptions,
-            placeholder: $t('assets.profile.edit.chooseVoice'),
-            testId: `profile-row-voice-${row.id}`,
-            onchange: (key) => updateRow(row.id, {key: key || null, input: '', amount: null, emptied: false, origin: 'new', base: null}),
+            type: 'custom',
+            component: ProfileVoiceSelect,
+            props: {
+                rowId: row.id,
+                value: row.key ?? '',
+                options: optionsFor(row),
+                placeholder: $t('assets.profile.edit.chooseVoice'),
+                ariaLabel: $t('assets.profile.edit.columnVoice'),
+                issue: issue && CHOICE_ISSUES.has(issue) ? issueText(issue) : null,
+                onchange: (key: string) => updateRow(row.id, {key: key || null, input: '', amount: null, emptied: false, origin: 'new', base: null}),
+            },
         };
     }
 
@@ -361,6 +397,43 @@
         {id: 'value', header: $t('assets.profile.edit.columnNewValue'), type: 'text', width: 230, minWidth: 230, cell: valueCell},
         {id: 'now', header: $t('assets.profile.edit.columnNow'), type: 'text', width: 220, minWidth: 200, cell: nowCell},
         {id: 'ask', header: '', type: 'text', width: 80, minWidth: 80, cell: askCell},
+    ]);
+
+    /** The kind of a row, as its badge says it: the row's tint (87 B2, the Bulk's) and the title's counts. */
+    function rowKind(row: EditRow): string {
+        if (row.emptied) return 'emptied';
+        const voice = row.key ? voices.get(row.key) : undefined;
+        return (voice ? pendingFromRow(row, voice)?.origin : undefined) ?? row.origin ?? 'new';
+    }
+
+    let counts = $derived.by(() => {
+        const found: Record<string, number> = {new: 0, source: 0, file: 0, emptied: 0};
+        for (const row of rows) {
+            const kind = rowKind(row);
+            found[kind] = (found[kind] ?? 0) + 1;
+        }
+        return found;
+    });
+
+    /** The rows chosen, together (87 B2, B-1): «Chiedi» in one call, «Lascia vuoto», «Togli dall'elenco». */
+    let bulkActions = $derived<BulkAction<EditRow>[]>([
+        ...(canAsk
+            ? [
+                  {
+                      id: 'ask',
+                      icon: Sparkles,
+                      label: () => $t('assets.profile.edit.ask'),
+                      appliesTo: (row: EditRow) => !!row.key,
+                      onClick: (chosen: EditRow[]) =>
+                          askKeys(
+                              chosen.map((row) => row.key as string),
+                              'selection',
+                          ),
+                  },
+              ]
+            : []),
+        {id: 'empty', icon: Eraser, label: () => $t('assets.profile.edit.leaveEmpty'), appliesTo: (row: EditRow) => !!row.key && !row.emptied, onClick: (chosen: EditRow[]) => chosen.forEach((row) => updateRow(row.id, {emptied: true, input: '', amount: null}))},
+        {id: 'remove', icon: Trash2, variant: 'danger', label: () => $t('assets.profile.edit.removeRow'), onClick: (chosen: EditRow[]) => chosen.forEach((row) => removeRow(row.id))},
     ]);
 
     const rowActions: RowAction<EditRow>[] = [
@@ -438,6 +511,13 @@
         const change = panelChanges[key];
         if (change) return change.kind === 'emptied' ? {} : (panelWeights(change.value) ?? {});
         return panelWeights(current[key]?.value) ?? {};
+    }
+
+    function panelChangedBadge(key: string): {origin: string; label: string; class: string} | null {
+        const change = panelChanges[key];
+        if (!change) return null;
+        const badge = change.kind === 'emptied' ? 'emptied' : change.origin;
+        return {origin: badge, label: $t(BADGE_LABEL[badge] ?? BADGE_LABEL.new), class: badgeClass(badge)};
     }
 
     function panelCaption(key: string): string {
@@ -537,13 +617,23 @@
     <div class="flex flex-col max-h-[90vh] text-lf-primary" data-testid="profile-edit" data-busy={asking || saving ? 'true' : 'false'} aria-busy={asking || saving ? 'true' : 'false'}>
         <header class="px-4 sm:px-6 py-4 border-b border-lf-subtle">
             <h2 id="profile-edit-title" class="text-lg font-semibold text-lf-primary truncate">📋 {$t('assets.profile.edit.title')} · {assetName}</h2>
+            <!-- The Bulk's count (87 B2): how many rows, and of which kind; the numbers on attributes for the tests -->
+            <p class="mt-0.5 text-sm text-lf-muted" data-testid="profile-edit-counts" data-rows={rows.length} data-new={counts.new} data-source={counts.source} data-file={counts.file} data-emptied={counts.emptied}>
+                {$t('assets.profile.edit.rowsCount', {values: {count: rows.length}})}{#each ['new', 'source', 'file', 'emptied'].filter((kind) => counts[kind] > 0) as kind, index (kind)}{index === 0 ? ' (' : ' · '}<span class={COUNT_CLASS[kind]}
+                        >{$t(`assets.profile.edit.count.${kind}`, {values: {count: counts[kind]}})}</span
+                    >{/each}{['new', 'source', 'file', 'emptied'].some((kind) => counts[kind] > 0) ? ')' : ''}
+            </p>
         </header>
 
         <div class="flex-1 overflow-y-auto px-4 sm:px-6 py-4 space-y-4">
             <div class="flex flex-col sm:flex-row sm:items-center gap-2">
                 <div class="flex-1 min-w-0 flex items-center gap-2">
                     <Search size={16} class="text-lf-muted shrink-0" aria-hidden="true" />
-                    <SearchSelect bind:value={searchValue} options={searchOptions} placeholder={$t('assets.profile.edit.searchVoice')} class="flex-1" testId="profile-edit-search" onchange={pickVoice} />
+                    <SearchSelect bind:value={searchValue} options={searchOptions} placeholder={$t('assets.profile.edit.searchVoice')} class="flex-1" testId="profile-edit-search" onchange={pickVoice}>
+                        {#snippet item(option)}
+                            <ProfileVoiceLabel voiceKey={option.value} label={option.label} class="text-sm" />
+                        {/snippet}
+                    </SearchSelect>
                 </div>
                 <!-- On the phone the two buttons take their own row, in equal parts (the developer, round 43) -->
                 <div class="grid auto-cols-fr grid-flow-col gap-2 sm:flex">
@@ -594,7 +684,10 @@
                     {columns}
                     getRowId={(row) => row.id}
                     storageKey="asset-profile-edit"
-                    selectionMode="none"
+                    selectionMode="multi"
+                    selectionPanel={true}
+                    {bulkActions}
+                    getRowClass={(row) => `profile-row-${rowKind(row)}`}
                     enableSorting={false}
                     enableColumnFilters={false}
                     enablePagination={false}
@@ -605,11 +698,18 @@
                 />
             </div>
 
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <!-- One below the other, at any width (the developer, 25/11), each folded until it changes (87 B2, B-2) -->
+            <div class="space-y-3" data-testid="profile-edit-panels">
                 {#each mapVoices as voice (voice.key)}
-                    <section class="rounded-lg border border-lf-subtle bg-lf-card p-3 space-y-2" data-testid="profile-panel-{voice.key}" data-changed={panelChanges[voice.key] ? panelChanges[voice.key].origin : 'none'}>
-                        <!-- The editor titles itself; the line says where the values come from. -->
-                        <p class="text-[11px] text-lf-muted truncate" data-testid="profile-panel-caption-{voice.key}">{panelCaption(voice.key)}</p>
+                    <ProfileMapPanel
+                        voiceKey={voice.key}
+                        label={voiceLabel(voice.key)}
+                        caption={panelCaption(voice.key)}
+                        entries={Object.keys(panelValue(voice.key)).length}
+                        changed={panelChangedBadge(voice.key)}
+                        bind:open={() => panelsOpen[voice.key] ?? false, (value) => (panelsOpen = {...panelsOpen, [voice.key]: value})}
+                    >
+                        <!-- The editor titles itself; the head says where the values come from. -->
                         <DistributionEditor
                             kind={voice.map_keys === 'sector' ? 'sector' : 'geographic'}
                             value={panelValue(voice.key)}
@@ -620,7 +720,7 @@
                             askLabel={$t('assets.profile.edit.askSource')}
                             zIndex={zIndex + 5}
                         />
-                    </section>
+                    </ProfileMapPanel>
                 {/each}
             </div>
 
@@ -656,7 +756,7 @@
             {/if}
         </div>
 
-        <footer class="px-4 sm:px-6 py-3 border-t border-lf-subtle bg-lf-panel flex flex-wrap items-center justify-between gap-2">
+        <footer class="px-4 sm:px-6 py-3 border-t border-lf-subtle bg-lf-panel flex flex-wrap items-center justify-between gap-2" data-testid="profile-edit-footer">
             <span class="text-xs font-medium {valid ? 'text-lf-success' : 'text-lf-danger'}" data-testid="profile-edit-validity" data-valid={valid ? 'true' : 'false'} data-problems={problemCount}>
                 {valid ? `✓ ${$t('assets.profile.edit.valid')}` : $t('assets.profile.edit.invalid', {values: {count: problemCount}})}
             </span>
@@ -688,3 +788,17 @@
     onapply={(fields) => applyComparison(fields)}
     oncancel={() => (differences = [])}
 />
+
+<style>
+    /* A row tinted by its kind, as the Bulk's (87 B2): the tint of its badge's state, set as DataTable's row tint (never
+       the row's background), so the fixed cells show the same colour; a chosen or highlighted row keeps its own. */
+    :global(tr.profile-row-new:not(.selected):not(.highlighted)) {
+        --dt-row-tint: var(--lf-info-soft) !important;
+    }
+    :global(tr.profile-row-source:not(.selected):not(.highlighted)) {
+        --dt-row-tint: var(--lf-success-soft) !important;
+    }
+    :global(tr.profile-row-emptied:not(.selected):not(.highlighted)) {
+        --dt-row-tint: var(--lf-warning-soft) !important;
+    }
+</style>
