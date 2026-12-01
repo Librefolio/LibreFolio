@@ -1016,3 +1016,24 @@ describe('ChartSignalsSection — the comparison asset is picked with the shared
         expect(emitted.find((signal) => signal.id === OTHER_CARD.id)?.params.assetId, 'the other card is untouched').toBe(String(PINNED.id));
     });
 });
+
+/** 85 BTN-9, group 2: the issue sign is named by its severity (common.error / warning / note), its message is the description. */
+describe('ChartSignalsSection — the issue sign has a name (85 BTN-9)', () => {
+    beforeEach(async () => {
+        await setupI18n();
+    });
+
+    it('an error: named by common.error, described by the issue’s message, the same the tooltip opens with', async () => {
+        mount(false);
+        const issue = await screen.findByTestId('signal-issue');
+        expect(issue, 'barrier: the severity').toHaveAttribute('data-severity', 'error');
+        const trigger = issue.closest<HTMLElement>('[role="button"]')!;
+        expect(trigger, 'a plain trigger around the sign').not.toBeNull();
+        expect(trigger).toHaveAccessibleName(get(t)('common.error'));
+        await fireEvent.keyDown(trigger, {key: 'Enter'});
+        const tip = await screen.findByTestId('tooltip-content');
+        const said = (tip.textContent ?? '').replace(/\s+/g, ' ').trim();
+        expect(said).not.toBe('');
+        expect(trigger).toHaveAccessibleDescription(said);
+    });
+});
