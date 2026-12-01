@@ -23,7 +23,7 @@
     import FilterButton from '$lib/components/ui/select/FilterButton.svelte';
     import SelectPopover from '$lib/components/ui/select/SelectPopover.svelte';
     import {createAllocationController} from '$lib/features/allocation/allocationController.svelte';
-    import {allocationAskKey, type AllocationAsk} from '$lib/features/allocation/allocationQuery';
+    import {allocationAskKey, type AllocationAsk, type AllocationDimension} from '$lib/features/allocation/allocationQuery';
     import {filterChips, filtersStorageKey} from '$lib/features/allocation/allocationFilters';
     import {chipText, type Translate} from '$lib/features/allocation/allocationLabels';
     import {createMediaQuery} from '$lib/features/allocation/matchMedia.svelte';
@@ -43,15 +43,20 @@
         refreshVersion: number;
         /** The `pageBusy` key of this tab's request (the page's Refresh button waits for it). */
         busyKey: string;
+        /** The dimension the tab opens on, for this mount only (from the Positions card: «Asset»). Never remembered. */
+        initialDimension?: AllocationDimension;
         /** What the subtitle says about the brokers. */
         brokers: {kind: 'all'} | {kind: 'some'; n: number} | {kind: 'this'};
     }
 
-    let {testId, page, scope, refreshVersion, busyKey, brokers}: Props = $props();
+    let {testId, page, scope, refreshVersion, busyKey, brokers, initialDimension}: Props = $props();
 
     // One controller for the life of the tab: the page does not change under it (a broker's page is mounted per broker).
     const controller = createAllocationController(untrack(() => filtersStorageKey(page)));
     onDestroy(() => controller.dispose());
+    untrack(() => {
+        if (initialDimension) controller.setDimension(initialDimension);
+    });
 
     /** A popover below `lg`, a column from `lg` up: the filter panel is mounted once, so its test ids exist once. */
     const wide = createMediaQuery('(min-width: 1024px)');

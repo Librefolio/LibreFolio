@@ -221,7 +221,8 @@ class SolverStageReport:
     ``planner_report.py`` can project it without re-deriving anything, but
     stays a plain dataclass: this module must not import wire schemas.
     ``infeasible`` is reserved for SCIP's verdict on the first, still-global
-    stage; a later empty face is ``unfinished`` plus an anomaly. A stage that
+    stage; a later empty face is ``unfinished`` plus an anomaly, except in the
+    fixed order (``empty_face``). A stage that
     runs after a limit is ``unfinished`` on the ``incumbent_face`` too, even
     when SCIP closes it: it closes only inside pins nobody proved.
     """
@@ -247,6 +248,9 @@ class SolverStageReport:
     # D4: SCIP closed the stage, but its plan was worse in exact arithmetic on what precedes the tie-breaks, so the plan of
     # the stage before stays the best one. Such a stage is reported ``unfinished``.
     rejected: bool = False
+    # SLIP-P of project 67: a stage of the fixed order that SCIP found infeasible on its own face, every named stage closed
+    # (``_empty_fixed_order_face``). It is reported ``unfinished``, it is no anomaly, and the stages after it never ran.
+    empty_face: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -260,13 +264,15 @@ class SolverRunResult:
       ``evaluate_exact_candidate`` replay before anyone may publish it.
     * ``reported_infeasible`` — SCIP closed the *first*, still-global stage
       as infeasible: that stage is reported ``infeasible`` and nothing runs
-      after it. A later-stage infeasibility is an anomaly of the pins, never
-      a scenario verdict (see ``_stop_anomaly``).
+      after it. A later-stage infeasibility is an anomaly of the pins, or a
+      tie-break left open (``_empty_fixed_order_face``), never a scenario
+      verdict (see ``_stop_anomaly``).
     * ``no_incumbent`` — limits were exhausted before any solution existed,
       stage 1's one retry on its reserve included (``_run_stage``).
 
     ``anomaly`` keeps the first fact that contradicts the search: a later
-    face that came back empty, an unexpected SCIP status, a plan that failed
+    face that came back empty (but for the fixed order's, above), an
+    unexpected SCIP status, a plan that failed
     its exact replay, or an exact value outside the bounds SCIP reported for
     a finished stage. With an anomaly, ``proof.py`` never concludes
     ``optimal_proven``.
@@ -726,7 +732,7 @@ def _scope(index: int) -> Literal["global", "incumbent_face"]:
     return "global" if index == 0 else "incumbent_face"
 
 
-def _stage_report(stage: ObjectiveStage, index: int, observation: _StageObservation, status: Literal["finished", "unfinished", "infeasible"], *, rejected: bool = False) -> SolverStageReport:
+def _stage_report(stage: ObjectiveStage, index: int, observation: _StageObservation, status: Literal["finished", "unfinished", "infeasible"], *, rejected: bool = False, empty_face: bool = False) -> SolverStageReport:
     return SolverStageReport(
         stage=stage.code,
         objective_code=_objective_code(stage),
@@ -744,11 +750,32 @@ def _stage_report(stage: ObjectiveStage, index: int, observation: _StageObservat
         scale=stage.scale,
         tie_break=stage.tie_break,
         rejected=rejected,
+        empty_face=empty_face,
     )
 
 
 def _not_reached(stages: tuple[ObjectiveStage, ...], after_index: int) -> list[SolverStageReport]:
     return [_unfinished_report(later, later_index + 1, "incumbent_face", "not_reached") for later_index, later in enumerate(stages[after_index + 1 :], start=after_index + 1)]
+
+
+def _empty_fixed_order_face(cascade: _Cascade, stage: ObjectiveStage, scip_status: str) -> bool:
+    """SLIP-P of project 67 (the consultant's rule, SLIP-0 §11): whether the stage is a tie-break of the fixed order that
+    could not be applied, to leave open, rather than an anomaly.
+
+    A plan may sit in the model only within SCIP's tolerance, by one quantum, and the exact replay accept it. The pins of the
+    fixed order then inherit that quantum, and a later stage finds its face empty although the plan it holds is valid. The
+    score says nothing about the fixed order, so its proof stands. Only when all of these hold:
+
+    - the stage is a tie-break of the fixed order (``tie:``): «fewer operations» and «route priority» mean something to the
+      user. Today's PAC marks no stage ``tie_break``, and keeps the anomaly;
+    - SCIP said ``infeasible``: any other unexpected status is an anomaly;
+    - every named stage closed at its optimum (one the exact comparison rejected did not);
+    - the plan held passed its exact replay.
+    """
+    if scip_status != "infeasible" or not stage.tie_break or not stage.code.startswith(_TIE_STAGE_PREFIX):
+        return False
+    named_closed = all(report.status == "finished" for report in cascade.reports if not report.stage.startswith(_TIE_STAGE_PREFIX))
+    return named_closed and cascade.best_values is not None
 
 
 def _stop_anomaly(cascade: _Cascade, stage: ObjectiveStage, index: int, scip_status: str) -> str | None:
@@ -793,13 +820,17 @@ def _close_stage(cascade: _Cascade, stage: ObjectiveStage, index: int, observati
     # finished stage, pinned on the plan it kept.
     rejected = finished and index + 1 in cascade.rejected
     status = "unfinished" if rejected else "finished" if finished else "infeasible" if verdict else "unfinished"
-    cascade.reports.append(_stage_report(stage, index, observation, status, rejected=rejected))
+    empty_face = not finished and not verdict and _empty_fixed_order_face(cascade, stage, observation.scip_status)
+    cascade.reports.append(_stage_report(stage, index, observation, status, rejected=rejected, empty_face=empty_face))
     if verdict:
         # A verdict, not an interruption: no face exists for a later stage
         # to run on, so none is run and none is reported.
         cascade.outcome = "reported_infeasible"
         return False
-    if not finished and not _may_go_on(cascade, stage, index, observation.scip_status):
+    if empty_face:
+        # The stage only, never an amount: without the anomaly this line is the one trace of it.
+        logger.warning("A fixed-order tie-break found its face empty; the cascade ends on the plan it holds, its objective proof untouched", stage=stage.code, ordinal=index + 1)
+    if empty_face or (not finished and not _may_go_on(cascade, stage, index, observation.scip_status)):
         cascade.reports.extend(_not_reached(cascade.program.objective_stages, index))
         return False
     cascade.pending_pin = (stage, _next_pin(cascade, stage, index, observation.primal))

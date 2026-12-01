@@ -1,6 +1,7 @@
 // @vitest-environment node
 /**
- * The Rebalancer's result, exposures and cash movements: every text in Italian, French and Spanish (TL-7a of project 67).
+ * The Rebalancer's result: the exposures and cash movements (TL-7a of project 67) and the words of a tie-break left open
+ * (SLIP-P), every text in Italian, French and Spanish.
  *
  * Why. The Italian walk of TL-7 step 0 found these texts in English on an Italian page: the source catalogues of the
  * Rebalancer held the English text in it, fr and es. The catalogue build fills a missing entry from English, so a copy of
@@ -13,7 +14,8 @@
  * Control. The reader is proven on a neighbour translated before the lot, `exposure.mapAbove`: found in the four
  * languages and different from English in it, fr and es.
  *
- * Red before TL-7a: the 22 keys held the English text in it, fr and es. Registered in
+ * Red before TL-7a: its 22 keys held the English text in it, fr and es. Red before SLIP-P: two of its keys did, two were
+ * missing. Registered in
  * `scripts/test_runner/_frontend_utility.py`, in the Vitest list of `front_utility_unit` (action `core-unit`), next to
  * `ownerEmailChangeChecks.test.ts`.
  */
@@ -25,7 +27,7 @@ type Lang = (typeof LANGUAGES)[number];
 const TRANSLATIONS: readonly Lang[] = ['it', 'fr', 'es'];
 const RESULT = 'tools.portfolioRebalancer.planner.result';
 
-/** The keys of the lot, under `RESULT`: the exposures and the cash movements of the result. */
+/** The keys of the lots, under `RESULT`: the exposures, the cash movements, and the tie-break left open. */
 const LOT = [
     'exposure.title',
     'exposure.help',
@@ -49,6 +51,10 @@ const LOT = [
     'ledger.help.funding_in',
     'ledger.help.funding_out',
     'ledger.help.alwaysZeroInvestOnly',
+    'states.limit.tieBreak',
+    'states.tieBreakNotApplied',
+    'proof.sameData',
+    'proof.fixedOrderNotApplied',
 ] as const;
 
 /** `lib/features/tools/portfolio-rebalancer/i18n/<lang>.json`, read from disk, never through the generated catalogue. */
@@ -80,7 +86,7 @@ function text(lang: Lang, key: string): string {
     return value as string;
 }
 
-describe('the Rebalancer result, translated (TL-7a)', () => {
+describe('the Rebalancer result, translated (TL-7a, SLIP-P)', () => {
     it('reads a neighbour translated before the lot, in the four languages', () => {
         const english = text('en', 'exposure.mapAbove');
         for (const lang of TRANSLATIONS) expect(text(lang, 'exposure.mapAbove'), lang).not.toBe(english);

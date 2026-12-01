@@ -47,12 +47,15 @@ export interface SelectionToolbarAction {
     variant?: 'default' | 'danger';
     primary?: boolean;
     iconClass?: string;
-    count: number;
+    count?: number;
     disabled: boolean;
     hint?: string;
     reason?: string;
     testid?: string;
     onClick: () => void;
+    /** A menu instead of a click (the bar's «Copy ▾»). */
+    menu?: {id: string; label: string; icon?: unknown; testid: string; onClick: () => void}[];
+    busy?: boolean;
 }
 
 /**

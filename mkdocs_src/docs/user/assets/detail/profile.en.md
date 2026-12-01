@@ -36,6 +36,9 @@ The profile is the asset's descriptive data, as opposed to its prices:
     appear there only if they hold a saved value. On any other asset it is the other way round: **The coin** is not shown,
     unless a value of it is already saved on that asset, and that value stays visible.
 
+Each item has its own **icon**, the same wherever the item is named: the cards, the details, the **Profile data**
+window, the latest changes and the history.
+
 Each item has a **history**. A value holds from a given day until another one replaces it, and LibreFolio remembers who
 gave it: a source, or a person who wrote it by hand. A new value is saved only when it differs from the current one,
 so the history shows real changes, not every read.
@@ -53,7 +56,7 @@ An **enricher** is a source that reads an asset's profile from a website or a pu
 |---|---|
 | [justETF](../providers/justetf.md) | ETFs and ETCs: description, annual cost, fund size, countries, sectors, the fund's structure (index, management company, replication, income treatment, domicile, currency) |
 | [Yahoo Finance](../providers/yahoo-finance.md) | Shares: description, sector, industry, country, market capitalisation. Funds: description, annual cost, management company, inception date, sectors |
-| [Borsa Italiana](../providers/borsa-italiana.md) | Bonds: coupons, maturity, yields, modified duration, issuer, description, countries, sectors. Shares: sector, and from the company's profile page its description, country, website, and the revenue and net income of the last fiscal year. Funds: currency, inception date, management fee |
+| [Borsa Italiana](../providers/borsa-italiana.md) | Bonds: coupons, maturity, yields, modified duration, issuer, description, countries, sectors. Shares: sector, market capitalisation, and from the company's profile page its description, country, website, and the revenue and net income of the last fiscal year. Funds: currency, inception date, management fee |
 | ESMA (FIRDS) | Any instrument traded on a European market, from the official register of the European Securities and Markets Authority: the issuer's LEI and the legal form; for a bond its maturity, the type of coupon, a fixed coupon and whether a State guarantees it; for a fund whether it accumulates or distributes. It comes after the other sources, filling what they leave empty |
 | [CoinGecko](../providers/coingecko.md#profile) | Cryptocurrencies only: description, website, inception date (the day of the first block), market capitalisation, categories. It needs the instance's CoinGecko API key |
 
@@ -214,8 +217,12 @@ the asset form with the **Asset enrichers** window already on top ([Choose the e
 
 - **Find a data item and add it**, then write its value, or choose **Leave empty** to empty it on purpose. **Add row**
   adds a row to choose its item in, with a search: its box is outlined in red until you choose one.
-- The sectors and the countries each have their own editor: see
-  **Set the description, sectors and countries** in [Create & Edit](../create-edit.md).
+- **Tick several rows** to act on them together: **Ask**, **Leave empty** or **Remove from the list**. The line under
+  the title counts the rows, and how many are new, from the source, from the file or left empty; each kind has its own
+  row colour.
+- The sectors and the countries each have their own editor, in a panel that stays closed until one of them changes:
+  click its title to open it. See **Set the description, sectors and countries** in [Create & Edit](../create-edit.md).
+- The coin's items (such as its categories) are offered only on a crypto asset; one that already has a value stays.
 - **Ask** (on a row) and **Ask all** ask the asset's enrichers without saving: an empty item is filled *from the
   source*, a different one goes to **Compare with the sources**, where you choose which value to take. A value taken
   from a source is saved in that source's name, not yours.

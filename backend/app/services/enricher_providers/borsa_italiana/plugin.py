@@ -12,7 +12,9 @@ What it gives:
   the issuer's country for a state, minimum lot, outstanding amount (in the denomination currency), reference price
   date, payout description, its country and sector, and the legal form. Not the first day of trading: a venue's first
   trading day is not a launch date (a BTP listed years after it was issued);
-- **a share**: its sector and the legal form from the sheet; with a library that has ``ottieni_profilo_societa``, also
+- **a share**: its sector, the legal form and the market capitalisation (in the sheet's currency, in units: the library
+  reads it on the «dati completi» page, issue #8 of borsaItaliana-scraping; a library that does not read it leaves the
+  voice empty) from the sheet; with a library that has ``ottieni_profilo_societa``, also
   the company's description (in the binding's language), its country (the registered office's) and its website from the
   «Profilo Società» page, dated by the page's last update, and the revenue and net income of the last fiscal year, in the
   table's unit («EUR - millions» → × 1 000 000) and dated by the end of that fiscal year (lot BI-PROF). That page is read only when one of its voices is
@@ -36,6 +38,7 @@ from datetime import date
 from decimal import Decimal, InvalidOperation
 from functools import lru_cache
 from typing import Any
+from urllib.parse import parse_qs, urlsplit
 
 import pycountry
 
@@ -145,7 +148,7 @@ _SCALES = {
 #: The rule of the «Profile» tab's link (``isWebAddress``): http or https, then text without spaces.
 _WEB_ADDRESS = re.compile(r"^https?://\S+$", re.IGNORECASE)
 _BARE_DOMAIN = re.compile(r"^(?:www\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)+(?:/\S*)?$", re.IGNORECASE)
-_STOCK_VOICES = frozenset({"sector", "legal_form"}) | (_PROFILE_VOICES if ottieni_profilo_societa is not None else frozenset())
+_STOCK_VOICES = frozenset({"sector", "legal_form", "market_cap"}) | (_PROFILE_VOICES if ottieni_profilo_societa is not None else frozenset())
 #: A fund page gives little that is the profile's: its currency, its launch date and its management fee («Gestione», C2e:
 #: only a part of the TER, so ``management_fee`` and never ``ter``). Not written: the fund's assets (no unit), the
 #: management company (not on the recorded page).
@@ -366,16 +369,31 @@ def compose_description(voices: Mapping[str, Any], language: str) -> str | None:
 
 
 def sheet_voices(sheet: Any, language: str = _DEFAULT_LANGUAGE) -> dict[str, Any]:
-    """The voices of any sheet, read in ``language``: a bond's (with its composed description), a share's (its sector
-    and legal form), nothing for another instrument."""
+    """The voices of any sheet, read in ``language``: a bond's (with its composed description), a share's (its sector,
+    legal form and market capitalisation), nothing for another instrument."""
     kind = _text(sheet.tipo)
     if kind == "obbligazione":
         voices = bond_voices(sheet)
         description = compose_description(voices, language)
         return {**voices, "description": description} if description is not None else voices
     if kind == "azione":
-        return {"legal_form": "share", **({"sector": {sector: "1"}} if (sector := _share_sector(sheet)) is not None else {})}
+        voices: dict[str, Any] = {"legal_form": "share"}
+        if (sector := _share_sector(sheet)) is not None:
+            voices["sector"] = {sector: "1"}
+        if (market_cap := _market_cap(sheet)) is not None:
+            voices["market_cap"] = market_cap
+        return voices
     return {}
+
+
+def _market_cap(sheet: Any) -> dict[str, str] | None:
+    """A share's market capitalisation as the page writes it, in units of the sheet's currency; None when the page gives
+    none, or no positive number, or the sheet has no currency."""
+    cap = getattr(sheet, "capitalizzazione", None)
+    currency = _text(sheet.valuta)
+    if not isinstance(cap, Decimal) or not cap.is_finite() or cap <= 0 or currency is None or not re.fullmatch(r"[A-Za-z]{3}", currency):
+        return None
+    return {"amount": format(cap, "f"), "currency": currency.upper()}
 
 
 def _share_sector(sheet: Any) -> str | None:
@@ -543,6 +561,28 @@ def sheet_source_dates(sheet: Any, voices: Mapping[str, Any]) -> dict[str, date]
     """The reference price date on the bond figures that are «as of» it."""
     day = sheet.data_prezzo_riferimento
     return {key: day for key in _AS_OF_REFERENCE_PRICE if key in voices} if day is not None else {}
+
+
+def _search_asset_type(label: Any) -> AssetType | None:
+    """The asset type of a search hit, from the first word of its label: «Obbligazione» and «Obbligazione EuroTLX» are
+    bonds, «Azione» a share; any other first word (ETF, CW/Certificato…) says nothing."""
+    words = (_text(label) or "").lower().split()
+    return _SHEET_ASSET_TYPES.get(words[0]) if words else None
+
+
+def _search_params(hit: Any) -> dict[str, str]:
+    """The binding params of a search hit: its ``mic``, and the ``platform`` its link names (EuroTLX: ``platform=TLX``).
+
+    Since the end of 2026 the site resolves an EuroTLX bond only with mic and platform. The platform comes from the
+    link only: the ``comparto`` is a platform on EuroTLX alone (a BTP's is «TITOLOSTATO»), so it is never a guess.
+    """
+    params = {"mic": hit.mic}
+    link = getattr(hit, "link", None)
+    if link:
+        platform = (parse_qs(urlsplit(link).query).get("platform") or [""])[0].strip().upper()
+        if platform:
+            params["platform"] = platform
+    return params
 
 
 def _language(binding: EnricherBinding) -> str:
@@ -724,7 +764,7 @@ class BorsaItalianaEnricher(EnricherPlugin):
             session.chiudi()
         results: list[EnricherSearchResult] = []
         for hit in hits:
-            binding = EnricherBinding(identifier_type="ISIN", identifier=hit.isin, params={"mic": hit.mic})
-            asset_type = _SHEET_ASSET_TYPES.get((_text(hit.tipo) or "").lower())
+            binding = EnricherBinding(identifier_type="ISIN", identifier=hit.isin, params=_search_params(hit))
+            asset_type = _search_asset_type(hit.tipo)
             results.append(EnricherSearchResult(name=hit.nome, binding=binding, asset_type=asset_type, page_url=self.page_url(binding), market=_text(hit.mic)))
         return results

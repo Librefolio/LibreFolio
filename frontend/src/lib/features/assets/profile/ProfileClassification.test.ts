@@ -68,6 +68,13 @@ describe('ProfileClassification', () => {
         ]);
     });
 
+    // 87 B1 (D-17): the two breakdowns' titles carry their voices' icons
+    it('draws the voices’ icons beside the two titles', () => {
+        render(ProfileClassification, {props: {voices: VOICES}});
+        expect(screen.getByTestId('profile-classification-geography').querySelector('[data-voice-icon="geography"]')).not.toBeNull();
+        expect(screen.getByTestId('profile-classification-sector').querySelector('[data-voice-icon="sector"]')).not.toBeNull();
+    });
+
     it('draws an older day when it is chosen', async () => {
         render(ProfileClassification, {props: {voices: VOICES}});
         await fireEvent.change(screen.getByTestId('profile-classification-day'), {target: {value: '2025-11-17'}});

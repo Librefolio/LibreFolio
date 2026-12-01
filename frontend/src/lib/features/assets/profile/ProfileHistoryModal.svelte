@@ -20,6 +20,7 @@
     import {uiLocale} from '$lib/stores/app/uiLocale';
     import ProfileChangesTable from './ProfileChangesTable.svelte';
     import ProfileHistoryChart from './ProfileHistoryChart.svelte';
+    import ProfileVoiceLabel from './ProfileVoiceLabel.svelte';
     import type {ProfileChange} from './profileChanges';
     import {forgetChanges} from './profileForget';
     import {historyCharted, historyPoints, type HistoryPoint} from './profileHistory';
@@ -139,7 +140,7 @@
     <div class="flex max-h-[90vh] flex-col text-lf-primary" data-testid="profile-history" data-voice={voiceKey ?? ''} data-status={status} data-busy={status === 'loading' ? 'true' : 'false'} aria-busy={status === 'loading'}>
         <header class="flex items-center justify-between gap-3 border-b border-lf-subtle px-4 py-4 sm:px-6">
             <h2 id="profile-history-title" class="min-w-0 truncate text-lg font-semibold text-lf-primary">
-                {voiceKey ? $t(`assets.profile.voices.${voiceKey}`) : ''}
+                {#if voiceKey}<ProfileVoiceLabel {voiceKey} label={$t(`assets.profile.voices.${voiceKey}`)} size={16} class="align-middle" />{/if}
                 <span class="text-sm font-normal text-lf-muted">· {assetName}</span>
             </h2>
             <button type="button" class="rounded p-1 text-lf-muted hover:bg-lf-hover hover:text-lf-primary focus-visible:outline-2 focus-visible:outline-lf-focus" aria-label={$t('common.close')} data-testid="profile-history-x" onclick={close}>

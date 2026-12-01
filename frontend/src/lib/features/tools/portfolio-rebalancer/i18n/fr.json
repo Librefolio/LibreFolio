@@ -183,10 +183,11 @@
             "lambda": "λ {value}",
             "tieBreaks": "Tie-breaks, among the plans as good on the objectives above",
             "fixedOrder": "a fixed order of Assets and Brokers",
-            "sameData": "A search that ends by itself gives the same plan for the same data; one stopped by the time limit may give another.",
+            "sameData": "Une recherche qui se termine d’elle-même donne le même plan avec les mêmes données ; une recherche arrêtée par la limite de temps peut en donner un autre.",
             "help": {
               "status": "Whether the solver closed this stage. Finished: it proved the best value. Unfinished: it stopped at the time limit, or, for a tie-break, its plan was set aside because it was no better, in exact arithmetic, on the objectives above. After a stage that stopped, the later ones only searched among plans as good as the one already found, so a gap of 0 there proves nothing."
-            }
+            },
+            "fixedOrderNotApplied": "L’ordre fixe n’a pas pu être appliqué à ce plan : un plan tout aussi bon peut exister, et les mêmes données peuvent en donner un autre."
           },
           "badges": {
             "help": {
@@ -195,8 +196,9 @@
           },
           "states": {
             "limit": {
-              "tieBreak": "The plan is proven the best on its objective; the limit stopped a tie-break, so an equally good plan may exist."
-            }
+              "tieBreak": "Le plan est prouvé le meilleur sur son objectif ; la limite a arrêté un départage : un plan tout aussi bon peut exister."
+            },
+            "tieBreakNotApplied": "Le plan est prouvé le meilleur sur son objectif ; le dernier départage n’a pas pu être appliqué : un plan tout aussi bon peut exister."
           },
           "exposure": {
             "scope": "Sur l’ensemble du portefeuille, liquidités comprises",

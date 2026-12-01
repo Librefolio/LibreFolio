@@ -401,7 +401,7 @@
     "pac-planner-stale": 1,
     "pac-planner-stale-discard": 1,
     "pac-planner-stale-review": 1,
-    "pac-planner-state": 4,
+    "pac-planner-state": 5,
     "pac-planner-state-constraint": 1,
     "pac-planner-state-constraints": 1,
     "pac-planner-state-edit": 4,

@@ -8,10 +8,10 @@ What it promises, pinned here with no network:
    types ``ISIN`` and ``BI_FUND_CODE`` (the site's internal fund code, C2b), not test-only. ``BOND`` and ``FUND`` at
    degree 10, ``STOCK`` at degree 20 (Yahoo, a later lot, leads stocks), every other type ``None`` (``CRYPTO`` among
    them: the recognize API test without ``codes`` relies on it). Twenty-one bond voices (``description`` among them
-   since C2d), never ``inception_date`` (correction C2-fix-1); ``sector`` and ``legal_form`` for a stock, plus
-   ``description``, ``issuer_country``, ``website``, ``revenue`` and ``net_income`` when the library has
+   since C2d), never ``inception_date`` (correction C2-fix-1); ``sector``, ``legal_form`` and ``market_cap`` for a
+   stock, plus ``description``, ``issuer_country``, ``website``, ``revenue`` and ``net_income`` when the library has
    ``ottieni_profilo_societa`` (lot BI-PROF: declared at import, from the plugin's own ``try``/``except ImportError``;
-   seven stock voices with it, written out as a literal); ``fund_currency`` and ``inception_date`` for a fund. Binding params ``language`` (select ``en``/``it``, default
+   eight stock voices with it, written out as a literal, three without); ``fund_currency`` and ``inception_date`` for a fund. Binding params ``language`` (select ``en``/``it``, default
    ``en``, not required), ``mic``, ``platform`` and ``codice_fondo`` (strings, not required), each with an
    ``x-i18n-key`` under ``enrichers.borsa_italiana.`` (the texts are the implementer's: only keys and defaults are
    pinned). ``test_cases`` for the external suite. No import from the price plugin of the same name
@@ -45,8 +45,13 @@ What it promises, pinned here with no network:
      ``valuta_denominazione`` (only the ETF ``swda`` does), so their stored forms are unchanged by it;
    - a stock (``tipo == "azione"``), from its sheet: ``sector`` (one sector at 100 %) when the sheet gives one the
      generic helper (``utils/asset/sector.py``) knows, passed on as it is; a name it does not know leaves ``sector`` out
-     with one log line, never «Other» at 100 % (correction C2b-2); ``legal_form`` ``share``, nothing else from the
-     sheet. From the company profile page (lot BI-PROF, section 9), when the plugin's module-level
+     with one log line, never «Other» at 100 % (correction C2b-2); ``legal_form`` ``share``; ``market_cap`` ←
+     ``capitalizzazione`` (read with ``getattr``: a library that does not read it has no such attribute), as
+     ``{"amount": format(cap, "f"), "currency": valuta upper}``, only for a finite positive ``Decimal`` and a
+     three-letter currency, never dated (the read day) and never for another ``tipo`` (section 2b); nothing else from
+     the sheet. The share recordings carry the ``capitalizzazione`` read from the «dati completi» page (filled on
+     2026-12-01 with the library's 32975fe), so their pins hold that ``market_cap``. From the company
+     profile page (lot BI-PROF, section 9), when the plugin's module-level
      ``ottieni_profilo_societa`` is not None: ``description`` ← ``descrizione`` (in the binding's language, as written)
      and ``issuer_country`` ← the ISO alpha-3 of ``indirizzo.paese`` (generic helper ``normalize_country_to_iso3``; a
      name it does not know leaves the voice out with one log line) and ``website`` ← ``contatti.sito_web``, those
@@ -82,7 +87,10 @@ What it promises, pinned here with no network:
 
 5. **search**: ``cerca(query, lingua="it", sessione=…)``, the session closed exactly once, also when ``cerca``
    raises (correction C2b-1; recognize's session is the library's own, unpinned); one result per hit, bound by ISIN with the hit's ``mic``,
-   ``BOND`` for a bond, ``STOCK`` for a share, ``None`` otherwise, with the plugin's page of that binding and the hit's MIC as its
+   and with the ``platform`` of the hit's ``link`` when the link names one (upper case; never guessed from the
+   ``comparto``: the site resolves an EuroTLX bond only with both); the asset type is read from the first word of the
+   hit's ``tipo`` (case and surrounding blanks ignored): «Obbligazione …» ``BOND``, «Azione …» ``STOCK``, any other first
+   word ``None`` (never guessed); with the plugin's page of that binding and the hit's MIC as its
    ``market`` (ENR-3: two listings of one fund told apart).
 
 6. **page_url**: ``https://www.borsaitaliana.it/borsa/search/scheda.html?code=<ISIN>&lang=<language>``, then
@@ -158,7 +166,7 @@ from collections.abc import Iterator
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
-from types import ModuleType
+from types import ModuleType, SimpleNamespace
 from typing import Any
 
 import borsa_italiana_scraping as bis
@@ -217,7 +225,7 @@ BOND_VOICES = frozenset(
         "description",
     }
 )
-STOCK_VOICES = frozenset({"sector", "legal_form"})
+STOCK_VOICES = frozenset({"sector", "legal_form", "market_cap"})
 #: BI-PROF: the voices of the company profile page dated by its last update.
 PAGE_VOICES = frozenset({"description", "issuer_country", "website"})
 #: BI-PROF: the two figures of a fiscal year, dated by its end.
@@ -384,12 +392,21 @@ EXPECTED_BOND_CORP_IT = {
     "description": DESCRIPTIONS[("bond_corp", "it")],
 }
 
+#: The recorded shares' market capitalisation, stored form: ``capitalizzazione`` of the «dati completi» page (filled into
+#: the recordings on 2026-12-01 with the library's 32975fe), in units of the sheet's ``valuta``, every one EUR.
+ENEL_MARKET_CAP = {"amount": "97427729376", "currency": "EUR"}
+ASML_MARKET_CAP = {"amount": "474083569024", "currency": "EUR"}
+APPLE_MARKET_CAP = {"amount": "4707352759000", "currency": "EUR"}
+
+#: Enel's sheet voices without a cap: what the synthetic sheets of section 2b with no usable figure give.
+ENEL_WITHOUT_CAP: dict[str, Any] = {"sector": {"Utilities": "1.0000"}, "legal_form": "share"}
+
 #: The stocks and an ETF, English pages.
 EXPECTED_OTHERS: dict[str, dict[str, Any]] = {
-    "enel": {"sector": {"Utilities": "1.0000"}, "legal_form": "share"},
-    "asml": {"sector": {"Technology": "1.0000"}, "legal_form": "share"},
+    "enel": {"sector": {"Utilities": "1.0000"}, "legal_form": "share", "market_cap": ENEL_MARKET_CAP},
+    "asml": {"sector": {"Technology": "1.0000"}, "legal_form": "share", "market_cap": ASML_MARKET_CAP},
     # Global Equity Market: no sector on the page
-    "apple": {"legal_form": "share"},
+    "apple": {"legal_form": "share", "market_cap": APPLE_MARKET_CAP},
     # an ETF: found, nothing for this lot
     "swda": {},
 }
@@ -760,6 +777,7 @@ def test_coverage_and_voices(bi):
     assert cls.default_priority[AssetType.CRYPTO] is None, "CRYPTO stays uncovered (the recognize API test without codes relies on it)"
     assert set(cls.voices) == set(COVERED), f"voices for BOND, STOCK and FUND only: {sorted(t.value for t in cls.voices)}"
     assert "inception_date" not in cls.voices[AssetType.BOND], "correction C2-fix-1: the first day of trading is no launch date"
+    assert "market_cap" not in cls.voices[AssetType.BOND] and "market_cap" not in cls.voices[AssetType.FUND], "a market cap for a share only"
     assert cls.voices[AssetType.BOND] == BOND_VOICES, f"bond voices: {sorted(cls.voices[AssetType.BOND] ^ BOND_VOICES)}"
     stock = STOCK_VOICES | (PROFILE_VOICES if LIBRARY_HAS_PROFILE else frozenset())
     assert cls.voices[AssetType.STOCK] == stock, f"BI-PROF: the profile's voices only with a library that reads it (has it: {LIBRARY_HAS_PROFILE}): {sorted(cls.voices[AssetType.STOCK])}"
@@ -767,7 +785,7 @@ def test_coverage_and_voices(bi):
     assert "description" in cls.voices[AssetType.BOND], "C2d: the composed description is a bond voice"
     assert ("description" in cls.voices[AssetType.STOCK]) is LIBRARY_HAS_PROFILE, "C2d: no composed description for a share; BI-PROF: the profile page's, with a library that reads it"
     if LIBRARY_HAS_PROFILE:
-        assert cls.voices[AssetType.STOCK] == {"sector", "legal_form", "description", "issuer_country", "website", "revenue", "net_income"}, "BI-PROF: seven stock voices, written out"
+        assert cls.voices[AssetType.STOCK] == {"sector", "legal_form", "market_cap", "description", "issuer_country", "website", "revenue", "net_income"}, "BI-PROF: eight stock voices, written out"
     assert set(cls.voices[AssetType.STOCK]) <= set(CATALOGUE), "barrier: catalogue voices"
     assert cls.voices[AssetType.FUND] == FUND_VOICES, f"C2b, C2e: the fund currency, the inception date and the management fee: {sorted(cls.voices[AssetType.FUND])}"
     assert FUND_VOICES <= set(CATALOGUE), "barrier: catalogue voices"
@@ -907,7 +925,7 @@ def test_stock_and_other_recording_stored_forms(plugin, library, name):
     """The sheet's voices alone: no profile page is offered (section 9 for the profile's)."""
     item = _read_recording(plugin, library, name)
     assert item.status == EnricherReadStatus.OK, f"{name}: found: {item}"
-    assert set(item.values) <= STOCK_VOICES, f"a stock gives sector and legal form only: {sorted(item.values)}"
+    assert set(item.values) <= STOCK_VOICES, f"a stock gives sector, legal form and market cap only: {sorted(item.values)}"
     assert _stored(item.values) == EXPECTED_OTHERS[name]
     assert item.source_date is None and dict(item.source_dates) == {}, "nothing dated"
 
@@ -919,7 +937,8 @@ def test_a_sheet_of_another_type_is_found_with_no_values(plugin, library):
 
 
 def test_a_stock_takes_no_bond_field(plugin, library):
-    """A share sheet carrying bond fields (synthetic) still gives sector and legal form only."""
+    """A share sheet carrying bond fields (synthetic) still gives the share's voices only, Enel's recorded cap among
+    them."""
     stored = _read_synthetic(plugin, library, "IT00TESTST001", base="enel", scadenza=date(2030, 1, 1), rendimento_lordo=Decimal("3.1"), emittente="Enel S.p.A.")
     assert stored == EXPECTED_OTHERS["enel"]
 
@@ -935,7 +954,7 @@ def test_a_share_sector_the_helper_does_not_know_is_absent_and_logged_once(plugi
         item = _read_one(plugin, binding)
     assert item.status == EnricherReadStatus.OK, item
     assert "sector" not in item.values, f"an unknown sector is left out: {item.values}"
-    assert _stored(item.values) == {"legal_form": "share"}
+    assert _stored(item.values) == {"legal_form": "share", "market_cap": ENEL_MARKET_CAP}
     assert len(_log_lines_naming(events, name)) == 1, f"one log line names the sector: {events}"
 
 
@@ -948,8 +967,160 @@ def test_a_share_sector_the_helper_knows_goes_on_as_it_is(plugin, library, name,
     with capture_logs() as events:
         item = _read_one(plugin, binding)
     assert set(item.values["sector"]) == {name}, f"passed on as it is: {item.values}"
-    assert _stored(item.values) == {"sector": {stored: "1.0000"}, "legal_form": "share"}
+    assert _stored(item.values) == {"sector": {stored: "1.0000"}, "legal_form": "share", "market_cap": ENEL_MARKET_CAP}
     assert _log_lines_naming(events, name) == [], f"a known sector is not logged: {events}"
+
+
+# =============================================================================
+# 2b. Mapping: a share's market capitalisation (``capitalizzazione``, borsaItaliana-scraping issue #8)
+# =============================================================================
+
+#: Eni on the «dati completi» page: 75 093 958 213, in units of the sheet's currency.
+ENI_CAP = Decimal("75093958213")
+ENI_MARKET_CAP = {"amount": "75093958213", "currency": "EUR"}
+#: A stand-in sheet has no attribute at all: the plugin reads the cap with ``getattr``, as an older library's sheet.
+_NO_CAP = object()
+
+
+def _with_cap(sheet: Any, cap: Any) -> Any:
+    """``sheet`` with ``capitalizzazione`` = ``cap``: the library's own class when it has the field, else a stand-in with
+    the same fields; ``_NO_CAP`` gives a stand-in without the attribute (a class-level default of None would still
+    answer ``getattr``, so deleting it from the library's instance would not test it)."""
+    fields = {field.name: getattr(sheet, field.name) for field in dataclasses.fields(sheet)}
+    if cap is not _NO_CAP and "capitalizzazione" in fields:
+        return dataclasses.replace(sheet, capitalizzazione=cap)
+    fields.pop("capitalizzazione", None)
+    return SimpleNamespace(**fields) if cap is _NO_CAP else SimpleNamespace(**fields, capitalizzazione=cap)
+
+
+def _capped(library: FakeLibrary, isin: str, cap: Any, base: str = "enel", **overrides: Any) -> EnricherBinding:
+    """The recorded English sheet ``base`` with ``overrides`` and the cap ``cap``, offered under ``isin``."""
+    sheet = _with_cap(dataclasses.replace(_sheet(base), isin=isin, **overrides), cap)
+    library.give(isin, sheet)
+    return _isin(isin)
+
+
+def _read_capped(plugin, library: FakeLibrary, isin: str, cap: Any, base: str = "enel", **overrides: Any) -> EnricherReadItem:
+    item = _read_one(plugin, _capped(library, isin, cap, base, **overrides))
+    assert item.status == EnricherReadStatus.OK, f"a synthetic sheet is found: {item}"
+    return item
+
+
+def test_market_cap_is_a_catalogue_amount():
+    """A guard on this section's own tables: the voice is the catalogue's, and every expected value a fixed point of it."""
+    assert "market_cap" in CATALOGUE, "barrier: a catalogue voice"
+    for expected in (ENI_MARKET_CAP, ENEL_MARKET_CAP, ASML_MARKET_CAP, APPLE_MARKET_CAP):
+        assert normalize_value("market_cap", expected) == expected
+
+
+@pytest.mark.parametrize(
+    ("name", "cap", "expected"),
+    [
+        ("enel", Decimal("97427729376"), ENEL_MARKET_CAP),
+        ("asml", Decimal("474083569024"), ASML_MARKET_CAP),
+        ("apple", Decimal("4707352759000"), APPLE_MARKET_CAP),
+    ],
+)
+def test_market_cap_of_the_recorded_shares(plugin, library, name, cap, expected):
+    """The recorded shares (``capitalizzazione`` filled from the «dati completi» page on 2026-12-01): their real figure,
+    the exact text of the number in units, the sheet's currency; not dated."""
+    sheet = _sheet(name)
+    assert sheet.tipo == "azione" and sheet.capitalizzazione == cap and sheet.valuta == "EUR", f"barrier: the recording of {name} carries its cap"
+    item = _read_recording(plugin, library, name)
+    assert item.status == EnricherReadStatus.OK, item
+    assert item.values["market_cap"] == expected, f"the plugin's own text, before the catalogue: {item.values.get('market_cap')!r}"
+    assert _stored(item.values)["market_cap"] == expected
+    assert item.source_date is None and dict(item.source_dates) == {}, "the market cap is not dated"
+
+
+def test_market_cap_of_a_share(plugin, library):
+    """Eni's figure: the exact text of the number in units, the sheet's currency, beside the share's other voices; the
+    catalogue stores it as it is; not dated (the read day)."""
+    item = _read_capped(plugin, library, "IT00TESTMC001", ENI_CAP, nome="Eni", valuta="EUR")
+    assert item.values["market_cap"] == ENI_MARKET_CAP, f"the plugin's own text, before the catalogue: {item.values.get('market_cap')!r}"
+    assert _stored(item.values) == {**ENEL_WITHOUT_CAP, "market_cap": ENI_MARKET_CAP}
+    assert item.source_date is None and dict(item.source_dates) == {}, "the market cap is not dated"
+
+
+@pytest.mark.parametrize(
+    ("cap", "currency", "text", "stored"),
+    [
+        (Decimal("7.5093958213E+10"), "EUR", "75093958213", "75093958213"),
+        (Decimal("1234567.89"), "EUR", "1234567.89", "1234567.89"),
+        (Decimal("1000000.10"), "EUR", "1000000.10", "1000000.1"),
+        (Decimal("0.5"), "EUR", "0.5", "0.5"),
+        (ENI_CAP, "eur", "75093958213", "75093958213"),
+        (ENI_CAP, " USD ", "75093958213", "75093958213"),
+    ],
+    ids=["exponent", "decimal", "trailing-zero", "below-one", "lowercase-currency", "padded-currency"],
+)
+def test_market_cap_text_is_exact(plugin, library, cap, currency, text, stored):
+    """``format(cap, "f")``: never an exponent, every digit the library gave; the currency upper case, stripped. The
+    catalogue then stores its own form (a trailing zero dropped)."""
+    item = _read_capped(plugin, library, "IT00TESTMC002", cap, valuta=currency)
+    expected_currency = currency.strip().upper()
+    assert item.values["market_cap"] == {"amount": text, "currency": expected_currency}, item.values.get("market_cap")
+    assert _stored(item.values)["market_cap"] == {"amount": stored, "currency": expected_currency}
+
+
+@pytest.mark.parametrize(
+    "cap",
+    [None, Decimal("0"), Decimal("-0"), Decimal("0.00"), Decimal("-75093958213"), Decimal("NaN"), Decimal("Infinity"), Decimal("-Infinity")],
+    ids=["none", "zero", "minus-zero", "zero-with-scale", "negative", "nan", "infinity", "minus-infinity"],
+)
+def test_no_market_cap_without_a_finite_positive_number(plugin, library, cap):
+    """No positive finite figure: no ``market_cap``, the share's other voices unchanged (the barrier: the same sheet with
+    Eni's figure gives it)."""
+    with_cap = _read_capped(plugin, library, "IT00TESTMC003", ENI_CAP)
+    assert with_cap.values["market_cap"] == ENI_MARKET_CAP, "barrier: the same sheet with a figure has the voice"
+
+    item = _read_capped(plugin, library, "IT00TESTMC004", cap)
+    assert "market_cap" not in item.values, f"no market cap for {cap!r}: {item.values.get('market_cap')!r}"
+    assert _stored(item.values) == ENEL_WITHOUT_CAP
+
+
+def test_no_market_cap_when_the_sheet_has_no_such_attribute(plugin, library):
+    """A library that does not read the cap: its sheet has no ``capitalizzazione`` at all; the share's voices as before."""
+    binding = _capped(library, "IT00TESTMC005", _NO_CAP)
+    assert not hasattr(library.sheets[("IT00TESTMC005", "en")], "capitalizzazione"), "barrier: no attribute on the sheet"
+    item = _read_one(plugin, binding)
+    assert item.status == EnricherReadStatus.OK, item
+    assert _stored(item.values) == ENEL_WITHOUT_CAP
+
+
+@pytest.mark.parametrize("currency", [None, "", "   ", "EU", "EURO", "E1R", "€", "12A"], ids=["none", "empty", "blank", "two-letters", "four-letters", "a-digit", "symbol", "digits"])
+def test_no_market_cap_without_a_three_letter_currency(plugin, library, currency):
+    """A figure with no currency, or one that is not three letters, says nothing: no ``market_cap``, the others unchanged."""
+    item = _read_capped(plugin, library, "IT00TESTMC006", ENI_CAP, valuta=currency)
+    assert "market_cap" not in item.values, f"no market cap for the currency {currency!r}: {item.values.get('market_cap')!r}"
+    assert _stored(item.values) == ENEL_WITHOUT_CAP
+
+
+def test_a_bond_never_gets_a_market_cap(plugin, library):
+    """A bond sheet carrying a cap (synthetic) gives exactly its recorded voices."""
+    item = _read_capped(plugin, library, _sheet("btp_valore").isin, ENI_CAP, base="btp_valore")
+    assert "market_cap" not in item.values, item.values.get("market_cap")
+    assert _stored(item.values) == {**EXPECTED_BONDS_EN["btp_valore"], **_payout("btp_valore", "en")}
+
+
+@pytest.mark.parametrize(("base", "overrides"), [("swda", {}), ("enel", {"tipo": "altro"})], ids=["etf", "other"])
+def test_another_instrument_never_gets_a_market_cap(plugin, library, base, overrides):
+    item = _read_capped(plugin, library, "IT00TESTMC007", ENI_CAP, base=base, **overrides)
+    assert dict(item.values) == {} and dict(item.source_dates) == {}, item
+
+
+def test_market_cap_is_not_dated_beside_the_profile(plugin, library):
+    """With the company profile read too, the dates are the profile's alone: the cap is not swept in with them."""
+    library.give(ENEL_ISIN, _with_cap(_sheet("enel"), ENI_CAP))
+    library.give_profile(ENEL_ISIN, _profile())
+
+    item = _read_one(plugin, _isin(ENEL_ISIN))
+
+    assert item.status == EnricherReadStatus.OK, item
+    assert item.values["market_cap"] == ENI_MARKET_CAP and "issuer_country" in item.values, "barrier: both the cap and the profile"
+    expected_dates = {**dict.fromkeys(PAGE_VOICES, PROFILE_DATE), **dict.fromkeys(FISCAL_VOICES, FISCAL_YEAR_END)}
+    assert dict(item.source_dates) == expected_dates, f"no date for the market cap: {dict(item.source_dates)}"
+    assert item.source_date is None
 
 
 # =============================================================================
@@ -1791,6 +1962,148 @@ def test_search_market_is_absent_when_the_hit_names_no_mic(plugin, library):
     assert result.market is None
 
 
+# The platform of a hit (lane 82). Since the end of 2026 the site resolves an EuroTLX bond only with ``mic`` AND
+# ``platform``: a binding saved from the search with the MIC alone later reads not found. The platform comes from the
+# hit's ``link`` query string, never from the ``comparto``, which is a platform only on EuroTLX (live search,
+# 1/12/2026: MOT BTP «TITOLOSTATO», share «AZIONARIO», ETF «ETF», ExtraMOT «UNREGULATED», EuroTLX «TLX»).
+# Hits written out from that live search; fields it did not report are left at the library's default (None).
+
+EUROTLX_LINK = "https://www.borsaitaliana.it/borsa/search/scheda.html?code=XS2331921390&mic=ETLX&platform=TLX&lang=it"
+
+
+def _eurotlx_hit(link: str | None = EUROTLX_LINK) -> bis.RisultatoRicerca:
+    return bis.RisultatoRicerca(
+        isin="XS2331921390",
+        mic="ETLX",
+        nome="Anima H Tf 1,5% Ap28 Call Eur",
+        tipo="Obbligazione EuroTLX",
+        mercato="BOND",
+        comparto="TLX",
+        sotto_comparto="TLX",
+        link=link,
+    )
+
+
+def _mot_btp_hit() -> bis.RisultatoRicerca:
+    # ``nome`` and ``mercato`` are this test's own (the live hit's were not recorded); the rest is the live hit.
+    return bis.RisultatoRicerca(
+        isin="IT0005273013",
+        mic="MOTX",
+        nome="Btp lab name",
+        tipo="Obbligazione",
+        mercato="MOT",
+        comparto="TITOLOSTATO",
+        link="https://www.borsaitaliana.it/borsa/search/scheda.html?code=IT0005273013&mic=MOTX&lang=it",
+    )
+
+
+def test_search_eurotlx_hit_binds_the_platform_of_its_link(plugin, library):
+    """An EuroTLX hit whose link names ``platform=TLX``: the binding carries it beside the MIC, so its page (and a later
+    read) resolves the bond; the market stays the hit's MIC."""
+    library.answers["lab eurotlx"] = [_eurotlx_hit()]
+
+    (result,) = plugin.search("lab eurotlx")
+
+    assert result.binding.identifier_type == "ISIN" and result.binding.identifier == "XS2331921390"
+    assert result.binding.params == {"mic": "ETLX", "platform": "TLX"}, f"the link's platform joins the MIC: {result.binding.params}"
+    assert result.page_url is not None and result.page_url.endswith("&mic=ETLX&platform=TLX"), f"the page follows the binding: {result.page_url}"
+    assert result.page_url == plugin.page_url(result.binding)
+    assert result.market == "ETLX", f"market is the hit's MIC, never the platform: {result.market}"
+    assert result.name == "Anima H Tf 1,5% Ap28 Call Eur"
+    assert result.asset_type == AssetType.BOND, f"tipo 'Obbligazione EuroTLX' is a bond: {result.asset_type}"
+
+
+def test_search_mot_hit_never_takes_the_comparto_as_platform(plugin, library):
+    """A MOT BTP: its link names no platform, its comparto is «TITOLOSTATO» (not a platform) → the MIC alone."""
+    library.answers["lab mot"] = [_mot_btp_hit()]
+
+    (result,) = plugin.search("lab mot")
+
+    assert result.binding.params == {"mic": "MOTX"}, f"no platform in the link → the MIC alone, never the comparto: {result.binding.params}"
+    assert result.page_url == plugin.page_url(result.binding)
+    assert result.page_url is not None and result.page_url.endswith("&mic=MOTX"), f"no platform in the page: {result.page_url}"
+    assert result.market == "MOTX"
+    assert result.asset_type == AssetType.BOND
+
+
+def test_search_eurotlx_hit_without_link_is_not_guessed_from_the_comparto(plugin, library):
+    """An EuroTLX hit with comparto «TLX» but no link: the platform is never guessed from the comparto."""
+    library.answers["lab eurotlx nolink"] = [_eurotlx_hit(link=None)]
+
+    (result,) = plugin.search("lab eurotlx nolink")
+
+    assert result.binding.params == {"mic": "ETLX"}, f"no link → the MIC alone: {result.binding.params}"
+    assert "platform=" not in (result.page_url or ""), f"no platform in the page: {result.page_url}"
+    assert result.market == "ETLX"
+
+
+@pytest.mark.parametrize(
+    ("link", "expected_params"),
+    [
+        ("https://www.borsaitaliana.it/borsa/search/scheda.html?code=XS2331921390&mic=ETLX&platform=&lang=it", {"mic": "ETLX"}),
+        ("https://www.borsaitaliana.it/borsa/search/scheda.html?code=XS2331921390&mic=ETLX&platform=%20&lang=it", {"mic": "ETLX"}),
+        ("https://www.borsaitaliana.it/borsa/search/scheda.html?code=XS2331921390&mic=ETLX&lang=it", {"mic": "ETLX"}),
+        ("https://www.borsaitaliana.it/borsa/search/scheda.html?code=XS2331921390&mic=ETLX&platform=tlx&lang=it", {"mic": "ETLX", "platform": "TLX"}),
+    ],
+    ids=["empty", "blank", "absent", "lower-case"],
+)
+def test_search_platform_of_the_link_is_stripped_and_upper_cased(plugin, library, link, expected_params):
+    """An empty, blank or absent ``platform`` in the link adds no key; a lower-case one is upper-cased."""
+    library.answers["lab platform form"] = [_eurotlx_hit(link=link)]
+
+    (result,) = plugin.search("lab platform form")
+
+    assert result.binding.params == expected_params, f"link {link!r}: {result.binding.params}"
+    assert result.page_url == plugin.page_url(result.binding)
+    assert result.market == "ETLX"
+
+
+# The asset type of a hit, read from the FIRST WORD of its ``tipo`` (coordinator's decision, lane 82: a bond is a bond,
+# whatever market the site names after it). Case-insensitive, surrounding blanks ignored; any other first word → None.
+# Labels seen in the live search of 1/12/2026 (Italian): «Obbligazione» (MOTX, XMOT), «Obbligazione EuroTLX» (ETLX),
+# «Azione» (MTAA, BGEM), «CW/Certificato» (SEDX); «ETF» and «ETC/ETN» from SEARCH_HITS. Ids marked «synthetic» are
+# labels this test made up to pin the rule's edges.
+@pytest.mark.parametrize(
+    ("tipo", "expected"),
+    [
+        ("Obbligazione", AssetType.BOND),
+        ("Obbligazione EuroTLX", AssetType.BOND),
+        ("  obbligazione eurotlx ", AssetType.BOND),
+        ("Azione", AssetType.STOCK),
+        ("Azione Estera", AssetType.STOCK),
+        ("CW/Certificato", None),
+        ("ETF", None),
+        ("ETC/ETN", None),
+        ("", None),
+        ("Obbligazioni", None),
+        ("Azionario", None),
+    ],
+    ids=[
+        "obbligazione",
+        "obbligazione-eurotlx",
+        "obbligazione-eurotlx-lower-blanks",
+        "azione",
+        "azione-estera-synthetic",
+        "cw-certificato",
+        "etf",
+        "etc-etn",
+        "empty",
+        "obbligazioni-plural-synthetic-not-the-same-word",
+        "azionario-synthetic-not-the-same-word",
+    ],
+)
+def test_search_asset_type_is_the_first_word_of_the_label(plugin, library, tipo, expected):
+    """«Obbligazione …» → BOND, «Azione …» → STOCK, any other first word → None: a word is matched whole, never guessed
+    from a prefix (``Obbligazioni``, ``Azionario``)."""
+    library.answers["lab asset type"] = [_hit("IT0005565400", "MOTX", "Lab instrument", tipo, "MOT")]
+
+    (result,) = plugin.search("lab asset type")
+
+    assert library.search_calls == [("lab asset type", "it")], "barrier: cerca was called"
+    assert result.binding.identifier == "IT0005565400", "barrier: the result is this test's hit"
+    assert result.asset_type == expected, f"tipo {tipo!r}: {result.asset_type}"
+
+
 def test_search_with_no_hit(plugin, library):
     library.answers["zz-nothing-zz"] = []
     assert plugin.search("zz-nothing-zz") == []
@@ -2421,6 +2734,7 @@ def test_profile_mic_from_the_binding_else_the_sheet_url(plugin, library, params
         (None, True),
         (["sector"], False),
         (["sector", "legal_form"], False),
+        (["market_cap"], False),
         (["description"], True),
         (["issuer_country"], True),
         (["sector", "description"], True),
@@ -2428,7 +2742,7 @@ def test_profile_mic_from_the_binding_else_the_sheet_url(plugin, library, params
         (["revenue"], True),
         (["net_income"], True),
     ],
-    ids=["every-voice", "sector", "sheet-voices", "description", "issuer-country", "sector-and-description", "website", "revenue", "net-income"],
+    ids=["every-voice", "sector", "sheet-voices", "market-cap", "description", "issuer-country", "sector-and-description", "website", "revenue", "net-income"],
 )
 def test_the_profile_is_read_only_when_one_of_its_voices_is_asked(plugin, library, keys, asked):
     """One more request per share only when it can give something asked: ``keys`` None, or naming a profile voice."""
@@ -2596,7 +2910,7 @@ def test_stock_voices_declared_by_the_installed_library(monkeypatch, has_reader)
     assert (probe.ottieni_profilo_societa is not None) is has_reader
     voices = probe.BorsaItalianaEnricher.voices
     assert voices[AssetType.STOCK] == (STOCK_VOICES | PROFILE_VOICES if has_reader else STOCK_VOICES), sorted(voices[AssetType.STOCK])
-    assert len(voices[AssetType.STOCK]) == (7 if has_reader else 2), sorted(voices[AssetType.STOCK])
+    assert len(voices[AssetType.STOCK]) == (8 if has_reader else 3), sorted(voices[AssetType.STOCK])
     assert voices[AssetType.BOND] == BOND_VOICES and voices[AssetType.FUND] == FUND_VOICES, "the other types do not depend on it"
     assert hasattr(bis, "ottieni_profilo_societa") is LIBRARY_HAS_PROFILE, "barrier: the installed library is back as it was"
     monkeypatch.setenv(TEST_MODE_VARIABLE, "1")

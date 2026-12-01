@@ -1777,16 +1777,17 @@ describe('CsvEditor / DataImportModal — the status words come from the catalog
 /**
  * 77 SEL-D2 — the editor's rows on the selection panel (designer's choice (b), 20/11): the tools row is a command bar,
  * not a section head, so it stays as it is, outside the box that scrolls, and the selection bar sits at the top of the
- * table, inside that box, with the shared hint while nothing is ticked. «Delete» carries the number of rows it takes:
+ * table, inside that box, its slot empty while nothing is ticked. «Delete» carries the number of rows it takes:
  * a row already deleted is not taken again. The old counter and bin of the tools row are gone.
  */
 describe('DataEditor — the selection bar at the top of the table (77 SEL-D2)', () => {
     const box = (container: HTMLElement, rowId: string) => container.querySelector<HTMLElement>(`[data-testid="dt-row-checkbox-${rowId}"]`)!;
 
-    it('nothing ticked: the bar with its hint sits at the top of the table, not in the tools row', () => {
+    it('nothing ticked: the bar’s slot is at the top of the table, not in the tools row, and it is empty', () => {
         mount([row('2024-06-10'), row('2024-06-11')]);
         const top = screen.getByTestId('dt-selection-top');
-        expect(within(top).getByTestId('selection-toolbar-hint')).toBeInTheDocument();
+        expect(top.textContent?.trim()).toBe('');
+        expect(screen.queryByTestId('selection-toolbar')).toBeNull();
         expect(within(screen.getByTestId('data-editor-tools')).queryByTestId('dt-selection-top')).toBeNull();
         expect(screen.queryByTestId('data-editor-bulk-delete')).toBeNull();
     });

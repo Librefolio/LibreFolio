@@ -115,7 +115,6 @@
         unlinkCharge,
         type BulkDeletePlan,
         type ChargesUnread,
-        cloneChargeLink,
         cloneChargesUnder,
         wireClonedRows,
         bulkChargeCandidates,
@@ -596,7 +595,7 @@
     function buildInitialOps(rows: TXReadItem[], initSt: 'delete' | undefined, clone?: {sources: TXReadItem[]; read: TXReadItem[] | null}): PendingOp[] {
         let next: PendingOp[] = initSt === 'delete' ? rows.filter((r) => r.id > 0).map((r) => editOpFromTx(r.id, {markedDelete: true})) : rows.map((r) => (r.id > 0 ? editOpFromTx(r.id) : createOpFromClone(r, (r as any).link_uuid)));
         if (clone) {
-            // 66 TL-3: each cloned charge under its parent's clone (or linked to its saved parent), and the charges read
+            // 66 TL-3: each cloned charge under its parent's clone (66 TL-10: one cloned alone is free), and the charges read
             // of each cloned parent as copies under its clone. Their groups start open: the user brought them.
             const wired = wireClonedRows(clone.sources, next, clone.read, (charge) => createOpFromClone(charge));
             next = wired.ops;
@@ -1238,8 +1237,8 @@
     /**
      * Clone a row as a new row. 66 TL-3: a parent brings a copy of each charge still linked under it (neither «del» nor
      * «scollega»), owned by its copy, whose group opens; a saved parent whose charges are not all read yet is read first,
-     * and copied alone if that read fails (a toast says so). A charge's copy is born linked to the same parent, when the
-     * «Link» rule allows it (`cloneChargeLink`), free otherwise, with a toast saying why. Every copy keeps its original's date.
+     * and copied alone if that read fails (a toast says so). A charge cloned alone gives a free copy (66 TL-10). Every copy
+     * keeps its original's date.
      */
     async function cloneRow(tempId: string) {
         let src = ops.find((d) => d.tempId === tempId);
@@ -1259,17 +1258,7 @@
         if (srcPartner) {
             added.push({...copyOf(srcPartner), link_uuid: clone.link_uuid, pairedWith: clone.tempId});
         }
-        if (src.fields.type === 'FEE' || src.fields.type === 'TAX') {
-            const link = cloneChargeLink(src, clone.fields, ops, txStoreGet, {roleOf: (type) => getTypeRule(type).chargeRole, canEdit: (brokerId) => canEditBroker(brokerId)}, (op) => postSplitType(op, pendingSplits));
-            if (link.kind === 'owner') {
-                clone.chargeOf = link.chargeOf;
-                openGroup(link.chargeOf);
-            } else if (link.kind === 'saved') {
-                clone.parentLinkId = link.parentLinkId;
-            } else if (link.reason !== null) {
-                notify({name: 'tx.bulk.clone.charge-free', detail: {reason: link.reason, tempId: clone.tempId}, toast: {variant: 'warning', message: $t('transactions.bulk.cloneChargeFree', {values: {reason: link.reason}})}});
-            }
-        } else if (!srcPartner) {
+        if (src.fields.type !== 'FEE' && src.fields.type !== 'TAX' && !srcPartner) {
             const charges = cloneChargesUnder(src, clone.tempId, ops, copyOf);
             added.push(...charges);
             if (charges.length > 0) openGroup(clone.tempId);
@@ -2588,7 +2577,7 @@
             id: 'clone',
             icon: Copy,
             label: () => $t('transactions.bulk.cloneRow') || 'Clone row',
-            // 66 TL-3: offered on a charge under its parent again (the FEE consultant); its copy sits under the same parent.
+            // 66 TL-3: offered on a charge under its parent again (the FEE consultant); its copy is free (66 TL-10).
             onClick: (row: PendingOp) => void cloneRow(row.tempId),
         },
         {

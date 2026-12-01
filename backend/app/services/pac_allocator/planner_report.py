@@ -991,7 +991,12 @@ def build_stop_reason(result: SolverRunResult) -> str:
     answer unique. Therefore:
 
     - ``completed`` — every stage finished, the total order was fully applied,
-      and the same input yields the same plan on any machine.
+      and the same input yields the same plan on any machine. Two exceptions,
+      both the Rebalancer's, both named in ``score.tie_breaks``: a tie-break
+      the exact comparison rejected (D4), and a fixed order SCIP could not
+      apply because its face came back empty (SLIP-P). No limit stopped the
+      search there, but the fixed order no longer decides alone between plans
+      as good as this one.
     - ``time_limit`` / ``node_limit`` — a stage stopped on a limit, and *which*
       stage, and how far the later ones got, depends on machine speed. The plan
       is valid and replayed in exact arithmetic, but **it is not guaranteed to
@@ -1057,7 +1062,9 @@ def build_stop_reason(result: SolverRunResult) -> str:
     """
     # D4: a tie-break whose plan the exact comparison rejected was closed by SCIP; no limit stopped the search there.
     unfinished = [stage for stage in result.stages if stage.status == "unfinished" and not stage.rejected]
-    if not unfinished:
+    # SLIP-P: a fixed order whose face SCIP found empty ended the search by itself, and the stages after it never ran. A
+    # limit before it is still what stopped the search.
+    if not unfinished or unfinished[0].empty_face:
         return "completed"
     deciding = next((stage for stage in unfinished if stage.scip_status != "optimal"), None)
     return "node_limit" if deciding is not None and "nodelimit" in deciding.scip_status else "time_limit"

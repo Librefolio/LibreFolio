@@ -931,7 +931,7 @@ The `TweenedValue.svelte` component interpolates between numbers:
 ```
 
 - Uses Svelte's `tweened()` store with `cubicOut` easing
-- Default duration: 900ms (`duration` prop)
+- Default duration: 900ms (`duration` prop); with `prefers-reduced-motion` the value jumps (read at each change)
 - `loading` shows a skeleton pulse instead of the number
 - Used by `KpiSection` (hero values), `KpiMetricBar` (when `numericValue` is set) and
   `RiskMetricCard`
