@@ -484,7 +484,8 @@ The title counts the top-level rows, as a pair already counts as one. The grid d
   `tx-bulk-charge-state`, that draws nothing. It has its own checkbox (66 TL-4, as on the transactions page):
   ticking the parent never ticks its charges, nor the reverse; only the half a merge hides is never selectable
   (`isGridRowSelectable`). Its menu offers «Edit row», «Delete» and «Restore» (no clone, split, remove or reset), and
-  keeps the ⋮ button; a double-click, or a long press on touch, opens its own form, as on any row of the workspace.
+  keeps the ⋮ button; a double-click opens its own form, as on any row of the workspace, and a long press on touch
+  opens the row menu, where «Edit row» opens the form (85 BTN-0d).
 - **A charge unlinked from a parent that stays** is a top-level row, with the chip «Unlink».
 - **When a group opens by itself.** The parent is «del», the charges came in the intent with their parent, or a charge
   was created or linked in the parent's form, or a parent was picked after its charges were already rows; «Link» on
