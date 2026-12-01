@@ -179,7 +179,15 @@
         "currentPending": "valore attuale · tuo, in attesa",
         "scheduleFrom": "Dal",
         "scheduleTo": "Al",
-        "scheduleRate": "Tasso"
+        "scheduleRate": "Tasso",
+        "rowsCount": "{count, plural, one {# riga} other {# righe}}",
+        "count": {
+          "new": "{count, plural, one {# nuova} other {# nuove}}",
+          "source": "{count, plural, one {# dalla fonte} other {# dalle fonti}}",
+          "file": "{count, plural, one {# dal file} other {# dal file}}",
+          "emptied": "{count, plural, one {# lasciata vuota} other {# lasciate vuote}}"
+        },
+        "panelEntries": "{count, plural, =0 {nessuna voce} one {# voce} other {# voci}}"
       },
       "tab": {
         "notAvailable": "non disponibile",
