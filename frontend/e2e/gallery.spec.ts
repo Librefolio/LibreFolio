@@ -152,7 +152,7 @@ import {completeWelcome, prepareOnboardingAccount} from './fixtures/onboarding-a
 import {openSettingsTab} from './fixtures/settings-tabs';
 import {type Language, SUPPORTED_LANGUAGES, TEST_ADMIN, TEST_EMPTY, TEST_USER} from './fixtures/test-users';
 import {goToFxDetailPage, goToFxPage, openAddPairModal} from './fx/fx-helpers';
-import {goToAssetsPage} from './assets/assets-helpers';
+import {goToAssetsPage, openProfilePanels} from './assets/assets-helpers';
 import {schemas} from '../src/lib/api/generated';
 import * as path from 'path';
 import * as fs from 'fs';
@@ -6869,6 +6869,8 @@ test.describe('Gallery Screenshots', () => {
                     await page.getByTestId('asset-modal-profile-row').click();
                     const profileWindow = page.getByTestId('profile-edit-modal');
                     await expect(profileWindow).toBeVisible({timeout: 10_000});
+                    // Folded until they change (87 B2): opened for the shots
+                    await openProfilePanels(profileWindow, 'sector', 'geography');
                     await expect(profileWindow.getByTestId('distribution-editor-sector')).toBeVisible({timeout: 5_000});
                     await expect(profileWindow.getByTestId('distribution-editor-geographic')).toBeVisible({timeout: 5_000});
                     // Populated distributions sum to 100% → both totals are in the valid state (data-state, not a colour)

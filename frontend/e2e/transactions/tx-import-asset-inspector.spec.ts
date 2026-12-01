@@ -41,6 +41,7 @@ import {optionsClosed} from '../fixtures/probe';
 import {TEST_USER} from '../fixtures/test-users';
 import {uniqueSuffix, uniqueToken} from '../fixtures/unique';
 import {todayIso} from '../fixtures/dates';
+import {openProfilePanels as openFoldedPanels} from '../assets/assets-helpers';
 
 const API = '/api/v1';
 const TEST_PORT = process.env.TEST_PORT || '6041';
@@ -406,10 +407,13 @@ async function openInspector(page: Page, button: Locator, expectedName: string):
     await expect(page.getByTestId('asset-modal-display-name')).toHaveValue(expectedName, {timeout: UI_TIMEOUT});
 }
 
-/** The sectors and the countries are the profile's (plan 68, E9): their editors are the panels of the profile window. */
+/** The sectors and the countries are the profile's (plan 68, E9): their editors are the panels of the profile window,
+ *  folded until they change (87 B2), opened here. */
 async function openProfilePanels(page: Page): Promise<void> {
     await page.getByTestId('asset-modal-profile-row').click();
-    await expect(page.getByTestId('profile-edit-modal')).toBeVisible({timeout: UI_TIMEOUT});
+    const window = page.getByTestId('profile-edit-modal');
+    await expect(window).toBeVisible({timeout: UI_TIMEOUT});
+    await openFoldedPanels(window, 'sector', 'geography');
     await expect(page.getByTestId('distribution-editor-sector')).toBeVisible({timeout: UI_TIMEOUT});
     await expect(page.getByTestId('distribution-editor-geographic')).toBeVisible({timeout: UI_TIMEOUT});
 }
