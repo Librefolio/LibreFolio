@@ -98,6 +98,19 @@ describe('the Rebalancer proof (F4a step 6)', () => {
         expect(document.querySelector(`[data-testid="${P}-proof-witness"]`)?.getAttribute('data-closed')).toBe('2');
     });
 
+    it('the same data promise the same plan only when the fixed order was applied (SLIP-P)', () => {
+        const line = () => ids(`[data-testid="${P}-proof-tie-break"] [data-fixed-order]`, 'data-fixed-order');
+        const result = structuredClone(targetFirst.result) as Json;
+        const canonical = result.primary_solution.score.tie_breaks.find((stage: Json) => stage.objective_code === 'canonical');
+        expect(canonical.status, 'PREMISE: this answer closed its fixed order').toBe('closed');
+        mounted(result);
+        expect(line()).toEqual(['applied']);
+        cleanup();
+        canonical.status = 'not_applied';
+        mounted(result);
+        expect(line()).toEqual(['not_applied']);
+    });
+
     it('a plan not proven says its own reason', () => {
         mounted(structuredClone(yTopUp.result) as Json);
         expect(document.querySelector(`[data-testid="${P}-proof-reason"]`)?.getAttribute('data-reason')).toBe('allocation.limits_leave_no_rounding_room');
