@@ -80,10 +80,34 @@
         open?: boolean;
         /** External-target mode: the pointer entered or left the tooltip body (the owner keeps it open meanwhile). */
         onbodypointer?: (inside: boolean) => void;
+        /** External-target mode: `group` when the body holds a link (a guide, C22), named by `bodyLabel`: a tooltip
+         *  holds no active element. */
+        bodyRole?: 'tooltip' | 'group';
+        bodyLabel?: string;
         children?: Snippet;
     }
 
-    let {text = '', html = '', math = false, position = 'top', maxWidth = '400px', wrapperClass = '', interactiveChild = false, insideControl = false, showDelayMs = 500, testId = '', openOnFocus = false, showIf, anchor = null, trigger, open = false, onbodypointer, children}: Props = $props();
+    let {
+        text = '',
+        html = '',
+        math = false,
+        position = 'top',
+        maxWidth = '400px',
+        wrapperClass = '',
+        interactiveChild = false,
+        insideControl = false,
+        showDelayMs = 500,
+        testId = '',
+        openOnFocus = false,
+        showIf,
+        anchor = null,
+        trigger,
+        open = false,
+        onbodypointer,
+        bodyRole = 'tooltip',
+        bodyLabel = '',
+        children,
+    }: Props = $props();
 
     let visible = $state(false);
     let tooltipElement: HTMLDivElement | undefined = $state(undefined);
@@ -553,7 +577,8 @@
         class="tooltip-fixed"
         class:compact={external}
         style="max-width: min({maxWidth}, calc(100vw - 20px)); top: {fixedTop}px; left: {fixedLeft}px;"
-        role="tooltip"
+        role={bodyRole}
+        aria-label={bodyRole === 'group' ? bodyLabel || undefined : undefined}
         data-testid="tooltip-content"
         data-dismissable={listenersAttached ? 'true' : 'false'}
         onmouseenter={() => (external ? onbodypointer?.(true) : handlePointerEnter())}
@@ -572,6 +597,14 @@
         position: relative;
         display: inline-flex;
         cursor: help;
+    }
+
+    /* The «Guide ↗» link at the end of a help (pressable `guide`, 85 BTN-9 C22): the bubble's own text colour. */
+    .tooltip-fixed :global(.lf-tip-guide) {
+        color: inherit;
+        font-weight: 600;
+        text-decoration: underline;
+        text-underline-offset: 2px;
     }
 
     /* The part of a control takes the control's cursor: a click on it is the control's. */
