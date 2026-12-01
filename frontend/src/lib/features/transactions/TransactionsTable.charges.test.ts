@@ -18,7 +18,9 @@
  *   - a sort makes the table flat: every row is there and the BUY has no toggle 🔗 (decision T);
  *   - a double-click on the badge or on the BUY's 🔗 does not open the view (a cell of the same row still does);
  *   - one charge and two charges read with different words (the catalogue's plural, not a fixed «charges»);
- *   - mounted on page 2 with a non-type filter, the table does not ask for page 1; a filter change afterwards does.
+ *   - mounted on page 2 with a non-type filter, the table does not ask for page 1; a filter change afterwards does;
+ *   - «Copy rows» of the selection bar (85 BTN-0d) reads the rows of other pages and the charges of a closed parent as
+ *     the folded list shows them: the parent with its «N charges», the charges after it.
  *
  * Selection: rows by `tbody tr[data-row-id="tx-<id>"]`, the rest by data-testid / data-* attributes. No translated text.
  */
@@ -39,12 +41,16 @@ vi.mock('$lib/api', () => ({
     ),
 }));
 
+const clipboard = vi.hoisted(() => ({writeTextToClipboard: vi.fn<(text: string) => Promise<void>>()}));
+vi.mock('$lib/utils/clipboard', async (importOriginal) => ({...(await importOriginal<object>()), writeTextToClipboard: clipboard.writeTextToClipboard}));
+
 import {get} from 'svelte/store';
 import {addMessages} from 'svelte-i18n';
 import {fireEvent, render, screen, setupI18n, waitFor} from '$test/component';
 import {_ as t, locale} from '$lib/i18n';
 import {ensureCurrenciesLoaded} from '$lib/stores/reference/currencyStore';
-import type {FilterValue} from '$lib/components/table/types';
+import {rowScreenText} from '$lib/components/table/rowCopyText';
+import type {BulkAction, FilterValue} from '$lib/components/table/types';
 import TransactionsTable from './TransactionsTable.svelte';
 import type {TXReadItem} from './types';
 
@@ -71,11 +77,12 @@ type MountOpts = {
     initialFilters?: Record<string, FilterValue>;
     currentPage?: number;
     pageSize?: number;
+    selectionActions?: BulkAction<TXReadItem>[];
 };
 
-function mount({rows = LIST, ...opts}: MountOpts = {}): void {
+function mount({rows = LIST, ...opts}: MountOpts = {}) {
     mountSeq += 1;
-    render(TransactionsTable, {
+    return render(TransactionsTable, {
         mainRows: rows.map((r) => structuredClone(r)),
         partnerRows: [],
         brokers: [{...BROKER}],
@@ -398,5 +405,63 @@ describe('TransactionsTable — the 🔗 tooltip of a charge and of a folded par
         const text = await tooltipTextOf(toggle);
         expect(text, 'no entity reaches the reader').not.toMatch(ENTITY);
         expect(text).toBe(CHARGES_TOGGLE);
+    });
+});
+
+/**
+ * «Copy rows» (85 BTN-0d): what is copied is what the screen would show, for the rows the table does not draw too — the
+ * ones of another page and the charges of a parent left closed. Each expected line is the row as it reads on screen, taken
+ * from the table itself (`rowScreenText`) while the row is drawn.
+ */
+describe('TransactionsTable — copy rows with folded charges (85 BTN-0d)', () => {
+    const lineOf = (id: number): string => rowScreenText(trOf(id)!);
+    const tick = (id: number) => fireEvent.click(screen.getByTestId(`dt-row-checkbox-tx-${id}`));
+
+    /** Chooses «Copy rows» of «Copy ▾» and returns the lines handed to the clipboard. */
+    async function copiedLines(): Promise<string[]> {
+        clipboard.writeTextToClipboard.mockReset();
+        clipboard.writeTextToClipboard.mockResolvedValue(undefined);
+        // «Copy ▾» opens a menu anchored to it; jsdom measures every box as zero, and such a menu closes on a zero box.
+        const button = screen.getByTestId('selection-copy');
+        button.getBoundingClientRect = () => ({x: 10, y: 10, left: 10, top: 10, right: 90, bottom: 40, width: 80, height: 30, toJSON: () => ({})});
+        await fireEvent.click(button);
+        await fireEvent.click(screen.getByTestId('selection-copy-rows'));
+        await waitFor(() => expect(clipboard.writeTextToClipboard).toHaveBeenCalledTimes(1));
+        return clipboard.writeTextToClipboard.mock.calls[0][0].split('\n');
+    }
+
+    it('a parent on another page keeps the bar, and is copied with its «N charges», as its own page shows it', async () => {
+        const {rerender} = mount({pageSize: 1, currentPage: 1, selectionActions: []});
+        await rowsReady(BUY.id);
+        const shown = lineOf(BUY.id);
+        const badgeWords = (await badge()).textContent?.replace(/\s+/g, ' ').trim() ?? '';
+        expect(badgeWords, 'barrier: the badge says something').not.toBe('');
+        expect(shown, 'barrier: and it is in the row’s text').toContain(badgeWords);
+        await tick(BUY.id);
+
+        await rerender({currentPage: 2});
+        await rowsReady(DEPOSIT.id);
+        expect(trOf(BUY.id), 'barrier: the BUY is on the other page').toBeNull();
+        expect(screen.getByTestId('selection-toolbar')).toHaveAttribute('data-selected-count', '1');
+        expect(await copiedLines()).toEqual([shown]);
+        expect(document.querySelector('[data-copy-row-id]')).toBeNull();
+    });
+
+    it('the charges of a parent closed again are copied after it, as the open list shows them', async () => {
+        mount({selectionActions: []});
+        await rowsReady(BUY.id, DEPOSIT.id);
+        await fireEvent.click(await badge());
+        await rowsReady(FEE.id, TAX.id);
+        for (const id of [TAX.id, DEPOSIT.id, FEE.id, BUY.id]) await tick(id);
+        const order = renderedIds();
+        expect(order, 'barrier: the open list').toEqual([`tx-${BUY.id}`, `tx-${FEE.id}`, `tx-${TAX.id}`, `tx-${DEPOSIT.id}`]);
+        const shown = new Map([BUY.id, FEE.id, TAX.id, DEPOSIT.id].map((id) => [id, lineOf(id)]));
+
+        await fireEvent.click(await badge());
+        await waitFor(() => expect(trOf(FEE.id)).toBeNull());
+        expect(trOf(TAX.id), 'barrier: the charges are not drawn').toBeNull();
+        expect(screen.getByTestId('selection-toolbar')).toHaveAttribute('data-selected-count', '4');
+        expect(await copiedLines()).toEqual([BUY.id, FEE.id, TAX.id, DEPOSIT.id].map((id) => shown.get(id)));
+        expect(document.querySelector('[data-copy-row-id]')).toBeNull();
     });
 });

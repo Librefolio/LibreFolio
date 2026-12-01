@@ -179,7 +179,15 @@
         "currentPending": "current value · yours, pending",
         "scheduleFrom": "From",
         "scheduleTo": "To",
-        "scheduleRate": "Rate"
+        "scheduleRate": "Rate",
+        "rowsCount": "{count, plural, one {# row} other {# rows}}",
+        "count": {
+          "new": "{count, plural, one {# new} other {# new}}",
+          "source": "{count, plural, one {# from the source} other {# from the sources}}",
+          "file": "{count, plural, one {# from the file} other {# from the file}}",
+          "emptied": "{count, plural, one {# left empty} other {# left empty}}"
+        },
+        "panelEntries": "{count, plural, =0 {no entry} one {# entry} other {# entries}}"
       },
       "tab": {
         "notAvailable": "not available",

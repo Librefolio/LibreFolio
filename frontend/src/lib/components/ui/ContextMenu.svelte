@@ -233,7 +233,18 @@
 </script>
 
 <!-- svelte-ignore a11y_interactive_supports_focus -->
-<div bind:this={menuEl} role="menu" tabindex="-1" class="context-menu" style="left:{adjustedX}px;top:{adjustedY}px" data-testid="context-menu" data-origin={origin} data-placement={fingerPlace ? `${fingerPlace.horizontal}-${fingerPlace.vertical}` : undefined} onkeydown={handleMenuKeyDown}>
+<div
+    bind:this={menuEl}
+    role="menu"
+    tabindex="-1"
+    class="context-menu"
+    style="left:{adjustedX}px;top:{adjustedY}px"
+    data-testid="context-menu"
+    data-origin={origin}
+    data-placement={fingerPlace ? `${fingerPlace.horizontal}-${fingerPlace.vertical}` : undefined}
+    onkeydown={handleMenuKeyDown}
+    oncontextmenu={(event) => event.preventDefault()}
+>
     {#each items as item, index}
         {#if item.type === 'separator'}
             <hr class="context-separator" />
@@ -317,7 +328,9 @@
             0 10px 25px -5px var(--lf-shadow-raised),
             0 4px 6px -2px var(--lf-shadow-raised);
         padding: 0.25rem 0;
-        overflow: hidden;
+        /* Taller than the screen (a long menu on a low phone): it scrolls inside, never out of view. */
+        max-height: calc(100dvh - 1rem);
+        overflow: hidden auto;
     }
     .context-item {
         display: flex;

@@ -494,7 +494,7 @@ test.describe('Transaction Bulk Operations', () => {
         await closeModals(page);
     });
 
-    test('picker: no context menu and no action buttons', async ({page}) => {
+    test('picker: no ⋮, and a right click offers the selection, the guide and the copies', async ({page}) => {
         const ids = await getEditableRowIds(page, 1);
         expect(ids.length).toBeGreaterThanOrEqual(1);
 
@@ -522,26 +522,29 @@ test.describe('Transaction Bulk Operations', () => {
         const pickerModal = page.locator('[data-testid="tx-picker-modal"]');
         await expect(pickerModal).toBeVisible({timeout: 5_000});
 
-        // Find rows in the picker table
-        const pickerRows = pickerModal.locator('tbody tr[data-row-id]');
-        const pickerCount = await pickerRows.count();
-        expect(pickerCount).toBeGreaterThan(0);
+        // The picker draws no ⋮ column: its rows are there, the column is not.
+        const selectableRows = pickerModal.locator('tbody tr[data-row-id]').filter({has: page.locator('[data-testid^="dt-row-checkbox-"]')});
+        await expect(selectableRows.first()).toBeVisible();
+        await expect(pickerModal.getByTestId('dt-actions-header')).toHaveCount(0);
+        await expect(pickerModal.getByTestId(/^row-actions-/)).toHaveCount(0);
 
-        // Hover over first row — should NOT show a row-actions kebab button
-        await pickerRows.first().hover();
-        // Deliberate: proving something never appears needs time in which it
-        // could have. This is the one honest use of a sleep in the suite.
-        await page.waitForTimeout(300);
-        const actionBtns = pickerRows.first().getByTestId(/^row-actions-/);
-        const actionCount = await actionBtns.count();
-        expect(actionCount).toBe(0);
+        // 85 BTN-0d: a right click on a row that can be picked opens the row menu: the guide of the type, the selection
+        // and the copies. No «View» here (a double click adds the row to the choice) and nothing that changes a row.
+        const rowId = await selectableRows.first().getAttribute('data-row-id');
+        const row = pickerModal.locator(`tr[data-row-id="${rowId}"]`);
+        await expect(row).toHaveAttribute('data-selected', 'false');
+        await row.locator('td.td-data[data-column-id="date"]').click({button: 'right'});
+        const menu = page.getByTestId('context-menu');
+        await expect(menu).toBeVisible();
+        await expect(menu.getByTestId('context-menu-type-guide')).toBeVisible();
+        await expect(menu.getByTestId('context-menu-copy-cell')).toBeVisible();
+        await expect(menu.getByTestId('context-menu-copy-row')).toBeVisible();
+        await expect(menu.locator('[data-testid^="context-menu-action-"]')).toHaveCount(0);
 
-        // Right-click — context menu should NOT appear
-        await pickerRows.first().click({button: 'right'});
-        // Deliberate: see above — absence is only meaningful after a wait.
-        await page.waitForTimeout(300);
-        const contextMenu = page.locator('[data-testid="context-menu"], .context-menu');
-        await expect(contextMenu).toBeHidden();
+        // «Select» picks the row and closes the menu.
+        await menu.getByTestId('context-menu-select').click();
+        await expect(menu).toBeHidden();
+        await expect(row).toHaveAttribute('data-selected', 'true');
 
         // Close picker: its Cancel button is always in the footer, so it is clicked, not probed for,
         // and the step ends on the state it promises.

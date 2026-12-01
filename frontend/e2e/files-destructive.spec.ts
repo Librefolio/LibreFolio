@@ -218,7 +218,9 @@ test('the selection panel (77 SEL-A) — the actions sit at the top while it is 
     await openStaticListView(page);
     const table = page.getByTestId('files-table-static');
     const top = table.getByTestId('dt-selection-top');
-    await expect(top.getByTestId('selection-toolbar-hint')).toBeVisible({timeout: 5_000});
+    // Nothing ticked: the slot of the bar is on screen, with its height, and holds nothing.
+    await expect(top).toBeVisible({timeout: 5_000});
+    await expect(table.getByTestId('selection-toolbar')).toHaveCount(0);
 
     for (const id of ids) await page.getByTestId(`dt-row-checkbox-${id}`).click();
 

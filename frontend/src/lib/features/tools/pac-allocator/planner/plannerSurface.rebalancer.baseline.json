@@ -401,7 +401,7 @@
     "rebalancer-planner-stale": 1,
     "rebalancer-planner-stale-discard": 1,
     "rebalancer-planner-stale-review": 1,
-    "rebalancer-planner-state": 4,
+    "rebalancer-planner-state": 5,
     "rebalancer-planner-state-constraint": 1,
     "rebalancer-planner-state-constraints": 1,
     "rebalancer-planner-state-edit": 4,

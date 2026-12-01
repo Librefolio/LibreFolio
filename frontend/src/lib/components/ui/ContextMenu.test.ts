@@ -223,3 +223,19 @@ describe('ContextMenu — an item’s hint is one, not a native title (85 BTN-2�
         expect(item('plain').hasAttribute('aria-describedby')).toBe(false);
     });
 });
+
+/**
+ * The menu's own contextmenu (85 BTN-0d): a right click or a long press on the open menu is not a request for another
+ * one, and the browser's does not open over it.
+ */
+describe('ContextMenu — a contextmenu on the menu itself is cancelled', () => {
+    it('on an item and on the menu around it; nothing runs and the menu stays', async () => {
+        const {onAction, onClose} = open();
+        expect(await fireEvent.contextMenu(item('view'))).toBe(false);
+        expect(await fireEvent.contextMenu(screen.getByTestId('context-menu'))).toBe(false);
+        expect(onAction).not.toHaveBeenCalled();
+        expect(onClose).not.toHaveBeenCalled();
+        // The control: outside the menu it is the browser's.
+        expect(await fireEvent.contextMenu(document.body)).toBe(true);
+    });
+});

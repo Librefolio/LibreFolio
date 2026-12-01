@@ -19,7 +19,7 @@ The **Positions** tab shows what you hold, what each position earned in the peri
 
 - **[Portfolio](#holdings) / [Period](#performance)** switches between what you own and what each position earned; **[Global / Broker](#global-or-broker)** (the globe and the briefcase) between one row per asset and one row per asset and broker; **Table / Map** (the two icons) between a table and a chart. On a phone the three sit on a line of their own, under the title.
 - **The eye icon** (in Table) shows, hides or reorders the columns; **Reset layout** restores them. The **See all** badge opens the Assets page.
-- **To dig into a position**, open its **⋮** menu in a table, or right-click it in any view: **Analyze Lots** opens the [Lots Analysis](#fifo-lots-analysis) below the positions (on the Dashboard as on a broker's page), **View Asset** the asset's page.
+- **To dig into a position**, open its **⋮** menu in a table, or right-click it in any view (on a phone, press and hold its row in a table): **Analyze Lots** opens the [Lots Analysis](#fifo-lots-analysis) below the positions (on the Dashboard as on a broker's page), **View Asset** the asset's page.
 
 LibreFolio remembers your choices.
 

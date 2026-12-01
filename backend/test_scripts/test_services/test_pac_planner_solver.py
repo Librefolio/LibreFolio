@@ -1069,6 +1069,112 @@ def test_a_rejected_tie_break_is_reported_unfinished_and_keeps_the_best_plan(mon
 
 
 # ---------------------------------------------------------------------------
+# SLIP-P of project 67: a stage of the fixed order that SCIP finds empty on its own face
+
+
+_EMPTY = solver_module._StageObservation(scip_status="infeasible", has_solution=False, primal=None, dual=None, absolute_gap=None, relative_gap=None, solving_seconds=0.0, nodes=0)
+_CLOSED = solver_module._StageObservation(scip_status="optimal", has_solution=True, primal=0.0, dual=0.0, absolute_gap=0.0, relative_gap=0.0, solving_seconds=0.0, nodes=1)
+_CUT = solver_module._StageObservation(scip_status="timelimit", has_solution=False, primal=None, dual=None, absolute_gap=None, relative_gap=None, solving_seconds=0.0, nodes=1)
+
+
+def _cascade_up_to(scenario: ExactPlannerScenario, code: str, *, publishable: bool = True) -> tuple[solver_module._Cascade, int]:
+    """The cascade of ``scenario`` with every stage before ``code`` (a code, or ``tie:`` for the first of the fixed order)
+    closed at its optimum, holding a plan (``publishable``: one the exact replay accepted)."""
+    program = compile_policy_program(scenario, build_exact_policy_view(scenario))
+    stages = program.objective_stages
+    index = next(position for position, stage in enumerate(stages) if stage.code.startswith(code))
+    cascade = solver_module._Cascade(program=program, checkpoint=None, reports=[])
+    cascade.best, cascade.outcome = object(), "incumbent"
+    cascade.best_values = tuple(Fraction(0) for _ in stages) if publishable else None
+    for position in range(index):
+        cascade.reports.append(solver_module._stage_report(stages[position], position, _CLOSED, "finished"))
+    return cascade, index
+
+
+def _close_on(cascade: solver_module._Cascade, index: int, observation: solver_module._StageObservation) -> bool:
+    return solver_module._close_stage(cascade, cascade.program.objective_stages[index], index, observation)
+
+
+def _run_of(cascade: solver_module._Cascade) -> solver_module.SolverRunResult:
+    finished = sum(1 for report in cascade.reports if report.status == "finished")
+    return solver_module.SolverRunResult(
+        view_id="view", outcome="incumbent", candidate=None, stages=tuple(cascade.reports), engine="SCIP", version="x", settings=(), tolerances=solver_module.SolverTolerances(1e-6, 1e-9, 0.0, 0.0), wall_seconds=0.0, finished_stage_count=finished, anomaly=cascade.anomaly
+    )
+
+
+def test_an_empty_face_in_the_fixed_order_is_a_tie_break_left_open() -> None:
+    """The rule: after every named stage closed, a stage of the fixed order that SCIP finds infeasible on its face ends the
+    cascade on the plan it holds, with no anomaly. The stages after it never ran; the stop is «completed», no limit."""
+    from structlog.testing import capture_logs  # noqa: PLC0415 — beside its only use
+
+    cascade, index = _cascade_up_to(cases.t4(), "tie:")
+    best = cascade.best
+    with capture_logs() as lines:
+        assert not _close_on(cascade, index, _EMPTY)
+    stages = cascade.program.objective_stages
+    assert (cascade.anomaly, cascade.best, cascade.outcome) == (None, best, "incumbent")
+    assert len(cascade.reports) == len(stages)
+    report = cascade.reports[index]
+    assert (report.status, report.empty_face, report.rejected, report.scip_status) == ("unfinished", True, False, "infeasible")
+    assert {(later.scip_status, later.empty_face) for later in cascade.reports[index + 1 :]} <= {("not_reached", False)}
+    assert PR.build_stop_reason(_run_of(cascade)) == "completed"
+    # One line in place of the anomaly: the stage, and nothing of the user's.
+    (line,) = lines
+    assert (line["log_level"], line["stage"], line["ordinal"]) == ("warning", stages[index].code, index + 1)
+    assert set(line) == {"event", "log_level", "stage", "ordinal"}
+
+
+@pytest.mark.parametrize("code", ["operation_count", "route_priority"])
+def test_an_empty_face_in_a_named_tie_break_stays_an_anomaly(code: str) -> None:
+    """«Fewer operations» and «route priority» mean something to the user: an empty face there still takes the proof away."""
+    cascade, index = _cascade_up_to(cases.t4(), code)
+    assert not _close_on(cascade, index, _EMPTY)
+    assert cascade.anomaly is not None and not cascade.reports[index].empty_face
+    assert PR.build_stop_reason(_run_of(cascade)) == "time_limit"
+
+
+def test_only_an_infeasible_face_is_left_open_any_other_status_is_an_anomaly() -> None:
+    cascade, index = _cascade_up_to(cases.t4(), "tie:")
+    assert not _close_on(cascade, index, replace(_EMPTY, scip_status="unbounded"))
+    assert cascade.anomaly is not None and not cascade.reports[index].empty_face
+
+
+@pytest.mark.parametrize("opening", [pytest.param({"status": "unfinished", "rejected": True}, id="rejected"), pytest.param({"status": "unfinished", "scip_status": "timelimit"}, id="cut-by-a-limit")])
+def test_a_named_stage_left_open_keeps_the_anomaly(opening: dict[str, object]) -> None:
+    """Every named stage must have closed: with one left open the face is not the one the rule is about."""
+    cascade, index = _cascade_up_to(cases.t4(), "tie:")
+    named = next(position for position, report in enumerate(cascade.reports) if report.objective_code == "route_priority")
+    cascade.reports[named] = replace(cascade.reports[named], **opening)
+    assert not _close_on(cascade, index, _EMPTY)
+    assert cascade.anomaly is not None and not cascade.reports[index].empty_face
+
+
+def test_an_empty_face_with_no_publishable_plan_keeps_the_anomaly() -> None:
+    cascade, index = _cascade_up_to(cases.t4(), "tie:", publishable=False)
+    assert not _close_on(cascade, index, _EMPTY)
+    assert cascade.anomaly is not None and not cascade.reports[index].empty_face
+
+
+def test_the_pac_keeps_the_anomaly_until_it_runs_the_common_cascade() -> None:
+    """Today's PAC runs the same ``tie:`` stages with no ``tie_break`` mark, and its evidence borrows a named row for them: it
+    takes the rule with SLIP-A2, not here."""
+    cascade, index = _cascade_up_to(_two_asset_pac_scenario(), "tie:")
+    assert not cascade.program.objective_stages[index].tie_break
+    assert not _close_on(cascade, index, _EMPTY)
+    assert cascade.anomaly is not None and not cascade.reports[index].empty_face
+
+
+def test_a_limit_before_the_empty_face_is_still_the_stop() -> None:
+    """A stage of the fixed order cut by the clock, then one empty in the tail: the proof stands, the stop is the limit."""
+    cascade, index = _cascade_up_to(cases.t4(), "tie:")
+    assert len(cascade.program.objective_stages) > index + 1, "PREMISE: T4 has two stages of the fixed order"
+    assert _close_on(cascade, index, _CUT) and cascade.in_tail
+    assert not _close_on(cascade, index + 1, _EMPTY)
+    assert cascade.anomaly is None and cascade.reports[index + 1].empty_face
+    assert PR.build_stop_reason(_run_of(cascade)) == "time_limit"
+
+
+# ---------------------------------------------------------------------------
 # GPAC-b of project 67: a pinned objective slipping inside SCIP's tolerance (lot 0b)
 # ---------------------------------------------------------------------------
 

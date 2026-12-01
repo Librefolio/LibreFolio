@@ -1722,17 +1722,21 @@ describe('unlinkCharge — «unlink» only from a saved parent; a pending link i
 // ---------------------------------------------------------------------------
 
 /**
- * TL-3 (FEE consultant): cloning a parent that still has linked charges copies them too, linked to the parent's copy;
- * the copy of a charge is born linked to the same parent as its original. The pure half lives in `bulkCharges.ts`:
+ * TL-3 (FEE consultant): cloning a parent that still has linked charges copies them too, linked to the parent's copy.
+ * TL-10 (the developer, 25/11: «non lasciamola collegata alla madre e non ricreiamo la madre») reverses TL-3's other
+ * half: the copy of a charge cloned without its parent is born FREE — no `parentLinkId`, no `chargeOf` — and the parent
+ * is not cloned. The pure half lives in `bulkCharges.ts`:
  *
  *   - `PendingOp.clonedFields`  a charge copy brought by «Clona» with or under its parent holds the values it was born
  *                               with; `isUntouchedClone` = a create whose fields still equal them (`sameDraftFields`:
  *                               decimals exactly, `'10' == '10.00'`; tags by value).
- *   - `cloneChargeLink`         the link of the copy of a charge cloned ALONE inside the Bulk: its owner (decided by the
- *                               «Link» rule on a probe create), a saved parent, or free with a reason.
+ *   - `cloneChargeLink`         (TL-3) gone with TL-10, and `CloneLink` with it: a charge's copy has no link to decide.
+ *                               Pinned by its absence from the module (read through the namespace, so this file
+ *                               compiles before and after the function leaves).
  *   - `cloneChargesUnder`       the copies of the charges still linked under a parent, owned by the parent's copy.
- *   - `wireClonedRows`          the page's clone intent: cloned charges wired to their parent's clone (or to the saved
- *                               parent), the charges read added as copies under their parent's clone.
+ *   - `wireClonedRows`          the page's clone intent: a cloned charge whose parent is cloned too goes under the
+ *                               parent's clone; one cloned without it comes out as it went in (TL-10: free); the charges
+ *                               read added as copies under their parent's clone.
  *   - `withoutRows`             a parent's copy trashed takes its untouched charge copies with it; a touched one stays,
  *                               free.
  *   - `unlinkCharge`, `linkInBulk`, the «unlink» branch of `applyChargeDrafts`: `clonedFields` goes with the link.
@@ -1742,10 +1746,8 @@ describe('unlinkCharge — «unlink» only from a saved parent; a pending link i
  * `PendingOp` declares it.
  */
 type WithClone = PendingOp & {clonedFields?: DraftFields};
-type CloneLink = {kind: 'owner'; chargeOf: string} | {kind: 'saved'; parentLinkId: number} | {kind: 'free'; reason: string | null};
 type SameDraftFields = (a: DraftFields, b: DraftFields) => boolean;
 type IsUntouchedClone = (op: PendingOp) => boolean;
-type CloneChargeLink = (src: PendingOp, copyFields: DraftFields, ops: readonly PendingOp[], g: (id: number) => TXReadItem | undefined, opts: LinkOpts, typeOf?: (op: PendingOp) => string) => CloneLink;
 type CloneChargesUnder = (parent: PendingOp, parentCopyTempId: string, ops: readonly PendingOp[], makeCopy: (charge: PendingOp) => PendingOp) => PendingOp[];
 type WireClonedRows = (sources: readonly TXReadItem[], clones: readonly PendingOp[], readCharges: readonly TXReadItem[] | null, makeCreate: (tx: TXReadItem) => PendingOp) => {ops: PendingOp[]; expanded: string[]};
 type WithoutRowsFn = (ops: readonly PendingOp[], ids: Iterable<string>) => PendingOp[];
@@ -1754,7 +1756,6 @@ type LinkInBulkFn = (ops: readonly PendingOp[], parent: PendingOp, charges: read
 
 const sameDraftFields: SameDraftFields = (a, b) => c2<SameDraftFields>('sameDraftFields')(a, b);
 const isUntouchedClone: IsUntouchedClone = (op) => c2<IsUntouchedClone>('isUntouchedClone')(op);
-const cloneChargeLink: CloneChargeLink = (src, copyFields, ops, g, opts, typeOf) => c2<CloneChargeLink>('cloneChargeLink')(src, copyFields, ops, g, opts, typeOf);
 const cloneChargesUnder: CloneChargesUnder = (parent, copyId, ops, makeCopy) => c2<CloneChargesUnder>('cloneChargesUnder')(parent, copyId, ops, makeCopy);
 const wireClonedRows: WireClonedRows = (sources, clones, read, makeCreate) => c2<WireClonedRows>('wireClonedRows')(sources, clones, read, makeCreate);
 const tl3WithoutRows: WithoutRowsFn = (ops, ids) => c2<WithoutRowsFn>('withoutRows')(ops, ids);
@@ -1878,90 +1879,22 @@ describe('TL-3 isUntouchedClone — a copy brought by «Clona», as it was born'
     });
 });
 
-describe('TL-3 cloneChargeLink — the link of the copy of a charge cloned alone inside the Bulk', () => {
-    const ownerOk = (): PendingOp[] => adoptCharges([editOp(BUY_A), editOp(FEE_A), editOp(TAX_A)], get);
-
-    it('owner present and linkable: born under the same owner', () => {
-        const ops = ownerOk();
-        const src = byTxId(ops, FEE_A.id);
-        expect(cloneChargeLink(src, {...src.fields}, ops, get, LINK_OPTS)).toEqual({kind: 'owner', chargeOf: 't-501'});
+/**
+ * TL-10 (contract of the lane, 26/11): «Clona riga» in the Bulk on a charge — under its parent or not — gives a free
+ * copy, and so does «Clona» from the page on a charge whose parent is not cloned with it. There is no link left to
+ * decide, so `cloneChargeLink` (TL-3: owner / saved parent / free with a reason) and its `CloneLink` leave
+ * `bulkCharges.ts`; the Bulk's own behaviour is pinned in TransactionBulkModal.test.ts («66 TL-10»). What stays here is
+ * the module's surface, read through the namespace so this file compiles before and after: RED until the function goes.
+ */
+describe('TL-10 the copy of a charge cloned alone is free — `cloneChargeLink` leaves bulkCharges.ts', () => {
+    it('bulkCharges no longer exports cloneChargeLink: nothing decides a link for a charge’s copy', () => {
+        expect(Object.keys(bulkChargesModule), 'TL-10: cloneChargeLink is gone (its copy is born free)').not.toContain('cloneChargeLink');
     });
 
-    it('owner a new row of the Bulk (a parent copy): born under that create', () => {
-        const parent = copyOf('c-buy', BUY_D);
-        const src = broughtCopy('c-fee', FEE_D, 'c-buy');
-        expect(cloneChargeLink(src, {...src.fields}, [parent, src], get, LINK_OPTS)).toEqual({kind: 'owner', chargeOf: 'c-buy'});
-    });
-
-    it('the original already «scollega»: free, no reason (no toast)', () => {
-        const ops = ownerOk().map((op) => (op.op === 'edit' && op.txId === FEE_A.id ? ({...op, parentUnlink: true} as PendingOp) : op));
-        const src = byTxId(ops, FEE_A.id);
-        expect(cloneChargeLink(src, {...src.fields}, ops, get, LINK_OPTS)).toEqual({kind: 'free', reason: null});
-    });
-
-    it('owner marked «del» (its charges «del» with it): free, reason deleted', () => {
-        const ops = ownerOk().map((op) => (op.op === 'edit' ? ({...op, markedDelete: true, ...(op.txId === BUY_A.id ? {} : {byParentChoice: true})} as PendingOp) : op));
-        const src = byTxId(ops, FEE_A.id);
-        expect(src.chargeOf, 'premise: the FEE is still owned by the BUY').toBe('t-501');
-        expect(cloneChargeLink(src, {...src.fields}, ops, get, LINK_OPTS)).toEqual({kind: 'free', reason: 'deleted'});
-    });
-
-    it('owner a leg of a pair (a DEPOSIT with its hidden WITHDRAWAL): free, reason paired', () => {
-        const dep = row(640, 'DEPOSIT', {related_transaction_id: 641, cash: {code: 'EUR', amount: '100.000000'}, description: 'paired deposit'});
-        const wd = row(641, 'WITHDRAWAL', {related_transaction_id: 640, cash: {code: 'EUR', amount: '-100.000000'}, description: 'paired withdrawal'});
-        const pairStore = new Map<number, TXReadItem>([dep, wd].map((r) => [r.id, r]));
-        const pairGet = (id: number): TXReadItem | undefined => pairStore.get(id) ?? get(id);
-        const src = createOp('n-fee', fieldsOf(FEE_FREE), {chargeOf: 't-640'});
-        const ops = [editOp(dep), editOp(wd, {pairedWith: 't-640'}), src];
-        expect(cloneChargeLink(src, {...src.fields}, ops, pairGet, LINK_OPTS)).toEqual({kind: 'free', reason: 'paired'});
-    });
-
-    it('the «Link» rule reads the copy’s fields, not the original’s: a copy on another asset is free, reason otherAsset', () => {
-        const ops = ownerOk();
-        const src = byTxId(ops, FEE_A.id);
-        expect(cloneChargeLink(src, {...src.fields, asset_id: 202}, ops, get, LINK_OPTS)).toEqual({kind: 'free', reason: 'otherAsset'});
-    });
-
-    it('a «Link» that would be hidden (the user cannot edit the broker): free, reason hidden', () => {
-        const ops = ownerOk();
-        const src = byTxId(ops, FEE_A.id);
-        expect(cloneChargeLink(src, {...src.fields}, ops, get, {...LINK_OPTS, canEdit: () => false})).toEqual({kind: 'free', reason: 'hidden'});
-    });
-
-    it('typeOf is forwarded to the «Link» rule: an owner read as a type with no charge role hides it', () => {
-        const ops = ownerOk();
-        const src = byTxId(ops, FEE_A.id);
-        const typeOf = (op: PendingOp): string => (op.tempId === 't-501' ? 'TRANSFER' : op.fields.type);
-        expect(cloneChargeLink(src, {...src.fields}, ops, get, LINK_OPTS, typeOf)).toEqual({kind: 'free', reason: 'hidden'});
-    });
-
-    it('no owner, parentLinkId: born linked to that saved parent', () => {
-        const src = editOp(FEE_FREE, {parentLinkId: BUY_B.id});
-        expect(cloneChargeLink(src, {...src.fields}, [src], get, LINK_OPTS)).toEqual({kind: 'saved', parentLinkId: BUY_B.id});
-    });
-
-    it('no owner, a saved parent absent from the Bulk: born linked to that saved parent', () => {
-        const src = editOp(FEE_B);
-        expect(cloneChargeLink(src, {...src.fields}, [src], get, LINK_OPTS)).toEqual({kind: 'saved', parentLinkId: BUY_B.id});
-    });
-
-    it('a chargeOf naming nobody present falls back to the saved parent', () => {
-        const src = editOp(FEE_B, {chargeOf: 'ghost'});
-        expect(cloneChargeLink(src, {...src.fields}, [src], get, LINK_OPTS)).toEqual({kind: 'saved', parentLinkId: BUY_B.id});
-    });
-
-    it('a free charge, saved or new: free, no reason', () => {
-        const saved = editOp(FEE_FREE);
-        const fresh = createOp('n-fee', fieldsOf(FEE_FREE));
-        expect(cloneChargeLink(saved, {...saved.fields}, [saved], get, LINK_OPTS)).toEqual({kind: 'free', reason: null});
-        expect(cloneChargeLink(fresh, {...fresh.fields}, [fresh], get, LINK_OPTS)).toEqual({kind: 'free', reason: null});
-    });
-
-    it('reads its inputs as given', () => {
-        const ops = ownerOk();
-        const before = snapshot(ops);
-        cloneChargeLink(byTxId(ops, FEE_A.id), {...byTxId(ops, FEE_A.id).fields}, ops, get, LINK_OPTS);
-        expect(ops).toEqual(before);
+    it('guard: what «Clona» on a parent still needs is exported (cloneChargesUnder, wireClonedRows, isUntouchedClone)', () => {
+        for (const name of ['cloneChargesUnder', 'wireClonedRows', 'isUntouchedClone']) {
+            expect((bulkChargesModule as unknown as Record<string, unknown>)[name], `bulkCharges exports ${name}`).toBeTypeOf('function');
+        }
     });
 });
 
@@ -2023,15 +1956,45 @@ describe('TL-3 wireClonedRows — the page’s clone intent', () => {
         expect(expanded).toEqual(['c-buy']);
     });
 
-    it('a charge cloned alone: its clone is linked to the saved parent (parentLinkId), no clonedFields, nothing read added', () => {
+    // TL-10 reverses TL-3 here (the developer, 25/11): the copy of a charge cloned alone is free, its parent not cloned.
+    it('TL-10: a charge cloned alone: its clone comes out as it went in — free (no parentLinkId, no chargeOf, no clonedFields), nothing read added', () => {
         const cFee = copyOf('c-fee', FEE_D);
+        expect(FEE_D.parent_transaction_id, 'premise: the original FEE is linked to the BUY').toBe(BUY_D.id);
 
         const {ops, expanded} = wireClonedRows([FEE_D], [cFee], [], makeCreate);
 
-        expect(ops).toHaveLength(1);
+        expect(tempIds(ops), 'only the FEE’s clone: the parent is not cloned').toEqual(['c-fee']);
         const fee = ops[0] as WithClone;
-        expect({tempId: fee.tempId, parentLinkId: fee.parentLinkId, chargeOf: fee.chargeOf, clonedFields: fee.clonedFields}).toEqual({tempId: 'c-fee', parentLinkId: BUY_D.id, chargeOf: undefined, clonedFields: undefined});
+        expect({parentLinkId: fee.parentLinkId, chargeOf: fee.chargeOf, clonedFields: fee.clonedFields}, 'TL-10: a free copy').toEqual({parentLinkId: undefined, chargeOf: undefined, clonedFields: undefined});
+        expect(fee, 'the clone exactly as it went in').toEqual(cFee);
         expect(fee.fields.date).toBe(FEE_D.date);
+        expect(expanded).toEqual([]);
+    });
+
+    it('TL-10: a charge cloned beside another parent (not its own): free, and that parent’s group gets nothing of it', () => {
+        const cFee = copyOf('c-fee', FEE_D);
+        const cBuyB = copyOf('c-buyb', BUY_B);
+
+        const {ops, expanded} = wireClonedRows([FEE_D, BUY_B], [cFee, cBuyB], [FEE_B], makeCreate);
+
+        const fee = byTempId(ops, 'c-fee') as WithClone;
+        expect({parentLinkId: fee.parentLinkId, chargeOf: fee.chargeOf, clonedFields: fee.clonedFields}, 'TL-10: the FEE’s copy is free').toEqual({parentLinkId: undefined, chargeOf: undefined, clonedFields: undefined});
+        expect(byTempId(ops, `r-${FEE_B.id}`).chargeOf, 'guard: BUY B’s own charge read is copied under its clone').toBe('c-buyb');
+        expect(expanded, 'only BUY B’s clone opens').toEqual(['c-buyb']);
+    });
+
+    it('TL-10: two sibling charges cloned without their parent: both free, nothing opens, nothing read added', () => {
+        const cFee = copyOf('c-fee', FEE_D);
+        const cTax = copyOf('c-tax', TAX_D);
+        const spy = vi.fn(makeCreate);
+
+        const {ops, expanded} = wireClonedRows([FEE_D, TAX_D], [cFee, cTax], [], spy);
+
+        expect(tempIds(ops)).toEqual(['c-fee', 'c-tax']);
+        for (const op of ops as WithClone[]) {
+            expect({parentLinkId: op.parentLinkId, chargeOf: op.chargeOf, clonedFields: op.clonedFields}, `TL-10: ${op.tempId} is free`).toEqual({parentLinkId: undefined, chargeOf: undefined, clonedFields: undefined});
+        }
+        expect(spy).not.toHaveBeenCalled();
         expect(expanded).toEqual([]);
     });
 

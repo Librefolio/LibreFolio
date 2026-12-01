@@ -55,6 +55,7 @@
     import {headerFontsSettled} from './headerFonts.svelte';
     import '$lib/theme/components/table.css';
     import {withRateKey} from './riskFreeRate';
+    import RiskFigureCell from './RiskFigureCell.svelte';
 
     interface Props {
         /** One per asset, in the order the page opens them in. */
@@ -235,6 +236,8 @@
                     return {type: 'html', html: `<span class="${VALUE_CLASS}" data-testid="${testId}" data-measured="false" data-calculated="false">\u2014</span>`};
                 }
                 const value = raw ?? null;
+                // D-24: a measured figure moves from its old value to the new one; a blank stays the dash that explains itself
+                if (value !== null) return {type: 'custom', component: RiskFigureCell, props: {value, format: text, figureKey: `${rowIdOf(row)}|${id}`, testId, class: VALUE_CLASS}};
                 return figureCell(`<span class="${VALUE_CLASS}" data-testid="${testId}" data-measured="${value !== null}">${value === null ? '\u2014' : text(value)}</span>`, value !== null, () => $t('risk.assetSet.levels.blankNote'));
             },
         };

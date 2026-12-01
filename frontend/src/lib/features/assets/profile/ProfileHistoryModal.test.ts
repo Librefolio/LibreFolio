@@ -102,6 +102,8 @@ describe('ProfileHistoryModal', () => {
         const modal = await screen.findByTestId('profile-history');
         await waitFor(() => expect(modal).toHaveAttribute('data-status', 'ready'));
         expect(modal).toHaveAttribute('data-voice', 'yield_gross');
+        // 87 B1 (D-17): the window's title carries the voice's icon
+        expect(screen.getByTestId('profile-history-modal').querySelector('#profile-history-title [data-voice-icon="yield_gross"]')).not.toBeNull();
 
         const calls = readAssetProfile.mock.calls.map((call) => ({range: call[1] as {start: string}, options: call[2] as {keys: string[]; changes?: {key: string; page: number}}}));
         expect(calls.find((call) => call.options.keys.length === 1)).toMatchObject({range: {start: 'min'}, options: {keys: ['yield_gross']}});

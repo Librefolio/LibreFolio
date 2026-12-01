@@ -815,6 +815,22 @@ matematico del PAC si presta, può servire ad altri calcolatori.
 
 # Piattaforma
 
+## 📚 Documentazione: da Material for MkDocs a Zensical (1.5)
+
+**Data aggiunta**: 1 Dicembre 2026 · **Status**: 📋 FUTURO — da studiare nella 1.5 · **Priorità**: 🔼 Medio-alta
+**Origine**: avviso di Material for MkDocs durante il build, portato dal developer: Material for MkDocs arriva a fine
+vita il **5 maggio 2027** (correzioni critiche e di sicurezza fino ad allora); il successore mantenuto è **Zensical**,
+dello stesso gruppo, che legge il `mkdocs.yml` esistente (guida di migrazione:
+`https://zensical.org/docs/compatibility/mkdocs/migration/`).
+
+- **Da studiare prima di decidere**: quanto del nostro `mkdocs_src/mkdocs.yml` regge così com'è; i plugin che usiamo
+  (i18n con la strategia a suffisso, Mermaid, KaTeX/MathJax, i nostri hook, la galleria, il controllo dei link
+  `dev.py mkdocs check-links`, la pipeline di traduzione Aphra e i suoi timbri); il tema personalizzato e i CSS; il
+  build `--strict` nella CI e nell'immagine Docker; la documentazione servita dal backend.
+- **Primo passo**: provarlo accanto a MkDocs su una copia, confrontare il sito generato pagina per pagina (link, ancore,
+  traduzioni, formule, diagrammi) e scrivere cosa manca.
+- **Scadenza**: migrare prima del 5 maggio 2027, con margine.
+
 ## 🔐 Accesso con un provider OIDC esterno (SSO)
 
 **Data aggiunta**: 30 Settembre 2026 · **Status**: ⏳ IN ATTESA — dopo Release 2 · **Priorità**: Media ·

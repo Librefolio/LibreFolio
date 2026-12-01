@@ -8,7 +8,7 @@
   Props:
   - value: The target numeric value
   - format: Formatter function (value → display string). Default: 2 decimal places, in the interface locale.
-  - duration: Animation duration in ms (default: 600)
+  - duration: Animation duration in ms (default: 900); 0 with `prefers-reduced-motion`, where the value jumps
   - loading: When true, shows a skeleton pulse instead of the value
   - class: Additional CSS classes for the value element
 
@@ -40,6 +40,7 @@
     import {tweened} from 'svelte/motion';
     import {cubicOut} from 'svelte/easing';
     import {formatFixed} from '$lib/utils/core/formatFixed';
+    import {prefersReducedMotion} from '$lib/utils/reducedMotion';
 
     interface Props {
         /** Target numeric value to animate to */
@@ -60,7 +61,7 @@
     const displayValue = tweened(isHydrated?.() === true ? untrack(() => value) : 0, {duration: 900, easing: cubicOut});
 
     $effect(() => {
-        displayValue.set(value, {duration});
+        displayValue.set(value, {duration: prefersReducedMotion() ? 0 : duration});
     });
 </script>
 

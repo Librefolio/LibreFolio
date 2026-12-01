@@ -327,7 +327,7 @@ test.describe('Bulk — a checkbox on the charges under their parent, and «Scol
          * A finger held on the description cell of `row`: a `touchstart` on it now (bubbling to the row, where the table
          * starts its 500 ms long press); the returned function lifts it (`touchend`). Synthetic, on purpose: a CDP
          * `Input.dispatchTouchEvent` hold reached the document but never started the table's long press (probe of
-         * 25/11, lane 66 TL-4), while this one did — on a top-level Bulk row it opened that row's Form.
+         * 25/11, lane 66 TL-4), while this one did. Since 85 BTN-0d it opens the row's menu, as on every table.
          */
         async function holdFinger(row: Locator): Promise<() => Promise<void>> {
             const cell = row.locator('td[data-column-id="description"]');
@@ -345,7 +345,7 @@ test.describe('Bulk — a checkbox on the charges under their parent, and «Scol
             return () => fire('touchend');
         }
 
-        test('(d) a charge under its parent behaves as the other rows: a long press opens its Form; a tap on its checkbox ticks it; «Scollega» is offered', async ({page, request}) => {
+        test('(d) a charge under its parent behaves as the other rows: a long press opens its row menu, whose «Edit row» opens its Form; a tap on its checkbox ticks it; «Scollega» is offered', async ({page, request}) => {
             const s = await seedLinkedBuy(page, request, owned, committedIds, 'chgu4', 'ChgU');
             await openTable(page);
             const device = await page.evaluate(() => ({touchPoints: navigator.maxTouchPoints, phone: window.matchMedia('(max-width: 639px)').matches}));
@@ -361,14 +361,20 @@ test.describe('Bulk — a checkbox on the charges under their parent, and «Scol
             await expect(feeBox, 'premise: unticked').toHaveAttribute('data-state', 'unchecked');
 
             const form = page.getByTestId('tx-form-modal');
+            const menu = page.getByTestId('context-menu');
             const lift = await holdFinger(feeRow);
             try {
                 // The table's long press fires after 500 ms of a finger held still: a retrying assertion, no clock wait.
-                await expect(form, 'the long press opens the FEE’s Form, as on any Bulk row').toBeVisible({timeout: 5_000});
+                await expect(menu, 'the long press opens the FEE’s row menu, as on any table row (85 BTN-0d)').toBeVisible({timeout: 5_000});
             } finally {
                 await lift();
             }
+            await expect(menu, 'opened by the finger').toHaveAttribute('data-origin', 'finger');
+            await expect(form, 'the long press opens no Form by itself').toBeHidden();
             await expect(feeBox, 'the long press ticks nothing').toHaveAttribute('data-state', 'unchecked');
+            await press(menu.getByTestId('context-menu-action-edit-single'), true);
+            await expect(form, '«Edit row» opens the FEE’s Form').toBeVisible({timeout: 5_000});
+            await expect(menu, 'and the menu closes').toBeHidden();
             await press(form.getByTestId('tx-form-cancel'), true);
             await expect(form).toBeHidden({timeout: 8_000});
 
