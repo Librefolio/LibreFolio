@@ -101,3 +101,54 @@ describe('the Rebalancer result, translated (TL-7a, SLIP-P)', () => {
         }
     });
 });
+
+/**
+ * One word for cash in the Rebalancer (TL-5c, developer decision D-10 of 25/11/2026): the term of «Left in cash» and
+ * «Cash with no target» in each language, so «cassa» in Italian, «liquidités» in French, «liquidez» in Spanish, «cash» in
+ * English. The other word of each language may not appear in any text of the Rebalancer's own catalogue.
+ *
+ * One exception, checked rather than allowed: `brokers.cashOnlyHint` names the planner's step, whose label is shared with
+ * the PAC (`tools.pacAllocator.planner.steps.liquidity`, «Liquidità», «Liquidity») and stays out of this lot. The hint
+ * must quote that label exactly; only that quotation is set aside before the search.
+ *
+ * Red before TL-5c: Italian held «liquidità» in 11 texts, Spanish «efectivo» in 29.
+ */
+const OTHER_WORD: Record<Lang, RegExp> = {it: /liquidit/i, fr: /esp[eè]ces|tr[eé]sorerie/i, es: /efectivo/i, en: /liquidity/i};
+const CASH_WORD: Record<Lang, RegExp> = {it: /cassa/i, fr: /liquidités/i, es: /liquidez/i, en: /cash/i};
+const STEP_HINT = 'brokers.cashOnlyHint';
+const PLANNER = 'tools.portfolioRebalancer.planner';
+
+/** The shared step's label, read from the PAC's source catalogue. */
+function stepLabel(lang: Lang): string {
+    const tree = JSON.parse(readFileSync(new URL(`../features/tools/pac-allocator/i18n/${lang}.json`, import.meta.url), 'utf8'));
+    const label = valueAt(tree, 'tools.pacAllocator.planner.steps.liquidity');
+    expect(typeof label, `${lang} steps.liquidity`).toBe('string');
+    return label as string;
+}
+
+/** Every string of a nested source, with its dotted key. */
+function strings(tree: unknown, prefix = ''): [string, string][] {
+    if (typeof tree === 'string') return [[prefix, tree]];
+    if (tree === null || typeof tree !== 'object') return [];
+    return Object.entries(tree as Record<string, unknown>).flatMap(([key, value]) => strings(value, prefix ? `${prefix}.${key}` : key));
+}
+
+describe('the Rebalancer says cash with one word (TL-5c, D-10)', () => {
+    it.each(LANGUAGES)('%s: the anchors «Left in cash» and «Cash with no target» use the word', (lang) => {
+        for (const key of ['kpi.finalCash', 'allocation.untargetedCash']) expect(text(lang, key), `${lang} ${key}`).toMatch(CASH_WORD[lang]);
+    });
+
+    it.each(LANGUAGES)('%s: the hint quotes the shared step label', (lang) => {
+        const hint = valueAt(SOURCES[lang], `${PLANNER}.${STEP_HINT}`);
+        expect(hint, lang).toContain(stepLabel(lang));
+    });
+
+    it.each(LANGUAGES)('%s: no text of the Rebalancer uses the other word', (lang) => {
+        const label = stepLabel(lang);
+        const offenders = strings(SOURCES[lang])
+            .map(([key, value]) => [key, key === `${PLANNER}.${STEP_HINT}` ? value.replace(label, '') : value] as const)
+            .filter(([, value]) => OTHER_WORD[lang].test(value))
+            .map(([key]) => key);
+        expect(offenders, lang).toEqual([]);
+    });
+});
