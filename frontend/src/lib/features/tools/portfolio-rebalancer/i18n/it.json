@@ -10,7 +10,7 @@
       },
       "planner": {
         "scenario": {
-          "intro": "Ribilanci un portafoglio che possiedi già: il calcolo parte dalle posizioni e dalla liquidità che porti nel piano, le conta, e avvicina l'insieme il più possibile ai pesi obiettivo. È una simulazione: nessun ordine viene inviato."
+          "intro": "Ribilanci un portafoglio che possiedi già: il calcolo parte dalle posizioni e dalla cassa che porti nel piano, le conta, e avvicina l'insieme il più possibile ai pesi obiettivo. È una simulazione: nessun ordine viene inviato."
         },
         "leave": {
           "title": "Uscire dal Ribilanciatore?"
@@ -78,7 +78,7 @@
             "targetFirst": "Target prima di tutto",
             "custom": "Personalizzata"
           },
-          "investOnlyHelp": "Usa la liquidità per comprare ciò che è sotto obiettivo. Non vende niente.",
+          "investOnlyHelp": "Usa la cassa per comprare ciò che è sotto obiettivo. Non vende niente.",
           "investAndSell": "Investi e vendi",
           "investAndSellHelp": "Può anche vendere, per avvicinarsi di più all'obiettivo. Stima commissioni e tasse: serve il passo Fisco.",
           "comingSoon": "in arrivo",
@@ -132,7 +132,7 @@
             "maximumHelp": "Il massimo che hai messo per questa voce nel passo Obiettivi: il suo valore dopo il piano non sale sopra.",
             "title": "Allocazione per voce",
             "untargetedCash": "Cassa senza obiettivo",
-            "untargetedCashHelp": "La liquidità senza un obiettivo suo e i versamenti che il piano non usa. Prima del piano è tutto ciò che non sta in un Asset né in una cassa con obiettivo; dopo, lo stesso senza i soldi che il piano spende in costi.",
+            "untargetedCashHelp": "La cassa senza un obiettivo suo e i versamenti che il piano non usa. Prima del piano è tutto ciò che non sta in un Asset né in una cassa con obiettivo; dopo, lo stesso senza i soldi che il piano spende in costi.",
             "costs": "Costi e commissioni",
             "costsHelp": "Ciò che il piano spende: commissioni, spread dei cambi, margini di prezzo, tasse e arrotondamenti. Nulla prima del piano. Insieme alla cassa senza obiettivo fa ciò che non è investito."
           },
@@ -157,7 +157,7 @@
             "beforePointsItem": "prima: {value} punti, {item} al {weight} contro {target}",
             "cashItem": "Cassa {broker} {currency}",
             "finalCash": "Rimasto in cassa",
-            "finalCashHelp": "Tutta la liquidità a fine piano, nella valuta di valutazione: le casse con e senza obiettivo e i versamenti non usati. Sotto, valuta per valuta e ognuna nella sua: quanta ce n’era all’inizio e quanta ne resta."
+            "finalCashHelp": "Tutta la cassa a fine piano, nella valuta di valutazione: le casse con e senza obiettivo e i versamenti non usati. Sotto, valuta per valuta e ognuna nella sua: quanta ce n’era all’inizio e quanta ne resta."
           },
           "header": {
             "score": "Punteggio {value}",
@@ -172,9 +172,9 @@
               "transfer_out": "Trasferimenti in uscita"
             },
             "help": {
-              "transfer_in": "Quanto arriva in questa liquidità da un altro Broker del piano.",
-              "transfer_out": "Quanto esce da questa liquidità verso un altro Broker del piano.",
-              "funding_in": "I depositi dei tuoi versamenti in questa liquidità.",
+              "transfer_in": "Quanto arriva in questa cassa da un altro Broker del piano.",
+              "transfer_out": "Quanto esce da questa cassa verso un altro Broker del piano.",
+              "funding_in": "I depositi dei tuoi versamenti in questa cassa.",
               "funding_out": "Sempre 0 nel Ribilanciatore: il denaro passa da un Broker all’altro con i trasferimenti, nelle loro colonne.",
               "alwaysZeroInvestOnly": "Sempre 0 con «Investi soltanto»: il piano compra soltanto."
             }
@@ -201,11 +201,11 @@
             "tieBreakNotApplied": "Il piano è dimostrato il migliore sul suo obiettivo; l’ultimo spareggio non si è potuto applicare: può esistere un piano altrettanto buono."
           },
           "exposure": {
-            "scope": "Sull’intero portafoglio, liquidità compresa",
+            "scope": "Sull’intero portafoglio, cassa compresa",
             "legendNow": "grigio: oggi",
             "legendAfter": "colorato: dopo il piano",
             "legendTarget": "il tuo obiettivo",
-            "cash": "Liquidità",
+            "cash": "Cassa",
             "now": "Oggi",
             "after": "Dopo il piano",
             "target": "Obiettivo",
@@ -215,7 +215,7 @@
             "showAll": "Mostra tutti ({count})",
             "showFewer": "Mostra meno",
             "title": "Esposizioni – oggi, dopo il piano, obiettivo",
-            "help": "Come si distribuisce tutto il portafoglio, liquidità compresa, per tipo di Asset, settore e paese: oggi, dopo il piano e il tuo obiettivo. La liquidità è l’ultima riga di ogni grafico. I grafici non cambiano il piano.",
+            "help": "Come si distribuisce tutto il portafoglio, cassa compresa, per tipo di Asset, settore e paese: oggi, dopo il piano e il tuo obiettivo. La cassa è l’ultima riga di ogni grafico. I grafici non cambiano il piano.",
             "mapAbove": "Sopra l’obiettivo",
             "mapBelow": "Sotto l’obiettivo",
             "mapEqual": "In linea con l’obiettivo"
@@ -226,7 +226,7 @@
         },
         "issues": {
           "allocation": {
-            "bounds_min_sum_exceeds_reference": "I minimi sommano {minimums}: più del totale che entra nel piano, {reference} (liquidità e valore stimato delle posizioni)."
+            "bounds_min_sum_exceeds_reference": "I minimi sommano {minimums}: più del totale che entra nel piano, {reference} (cassa e valore stimato delle posizioni)."
           }
         },
         "problems": {
