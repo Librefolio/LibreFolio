@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### 🧪 Beta
+
+- **Deblock** (beta): a new importer reads Deblock's monthly crypto transactions CSV. Crypto bought with euros is imported with its processing and gas fees linked to the buy, and incoming crypto transfers as coins received. Any other row (withdrawals, sales, staking, metals) is listed with a link to open an issue, so a real file can teach the importer.
+
 ### ✨ Added
 
 - **A new «Allocation» tab** on the Dashboard and on every broker's page, between Positions and Risk ([#89](https://github.com/Librefolio/LibreFolio/issues/89)): look at only a part of your portfolio. Keep some classes (an ETF of stocks counts as Stocks), take the unclassified or «Other» part out of the 100%, or leave single assets out, and every percentage is computed again on that base — by Sector, Area (the world map coloured on your selection), Type or Asset. Three boxes show the base, what the filter leaves out and what is excluded, and add up to your net worth; the table gives each slice's share of the selection and of the whole portfolio, and a click opens the assets behind it; the History of the selection and a Class × dimension matrix of the whole portfolio (Class × Area, Class × Sector…), with your selection framed, come with it. The filters are remembered for each page, and the Dashboard's Allocation card has an «Analyze →» link to the tab. A broker's guided tour gains a step for it.
@@ -16,6 +20,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - In the asset search, a result shows its asset's icon when the provider gives one: CoinGecko's coins appear with their logo.
 - **ESMA enricher**: every asset traded on a European market can read official facts from ESMA's FIRDS register — the issuer's LEI and the legal form; for a bond its maturity, the coupon type, a fixed coupon and a State guarantee; for a fund whether it accumulates or distributes. It comes after the other sources, filling what they leave empty.
 - **Borsa Italiana: the company profile of Milan shares.** The Borsa Italiana enricher also reads a share's company profile page, so the asset's profile gets the company's description, country and website (a link), and the revenue and net income of its last fiscal year, with that year beside them («(fiscal year 2025)»).
+- **Borsa Italiana: the market capitalisation of Milan shares.** The Borsa Italiana enricher now fills a share's market capitalisation in its profile, read from the instrument's «complete data» page, in the share's trading currency and updated with the weekly read.
+- **Revolut X** statements import with the Revolut importer: buys and sells with their fee, staking rewards as rewards (their value is asked, and «Fill from price history» proposes the day's close), and Stake/Unstake rows left out with a note, since the coins stay yours. Revolut X's day-first 24-hour dates are read, and rows close to midnight are listed, because the file does not say its time zone.
 - **The selection bar sits above the table on Transactions, the broker's Transactions tab and FX**, and its actions move into the bar at the bottom when you scroll. Each action says how many rows it acts on (Edit and Delete count only the rows you may edit, Sync only the pairs or assets with a provider).
 - **Download several files at once** on the Files page.
 - **A selection bar above the list of Static Resources** on the Files page: **Delete** says how many files it will delete (only those you may delete); when you scroll the list, it moves into the bar at the bottom, above the pages. The other tables follow.
