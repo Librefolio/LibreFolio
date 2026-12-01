@@ -1,7 +1,8 @@
 """
 Revolut Broker Report Import Plugin.
 
-This plugin parses CSV exports from Revolut Trading / Crypto.
+This plugin parses CSV exports from Revolut Trading / Crypto, and Revolut X's account statement, which has the columns
+of the Crypto export.
 
 **File Format Characteristics:**
 - First line: column headers
@@ -34,7 +35,13 @@ This plugin parses CSV exports from Revolut Trading / Crypto.
 - Price: Unit price with currency
 - Value: Cash value with currency
 - Fees: Fee with currency
-- Date: Human-readable timestamp
+- Date: Human-readable timestamp, in the user's local time: «May 5, 2020, 10:10:57 PM» (Revolut's app) or
+  «22 Nov 2026, 01:12:50» (Revolut X, 24-hour). The file names no time zone: each row takes the day written there, never
+  converted; a row within two hours of midnight is listed in an info note (another zone may put it on another day).
+
+**Crypto types:** Buy → BUY, Sell → SELL, Staking reward → REWARD (units received, no cash: the file gives no value, so
+the row asks for it, as Bitvavo's), Stake and Unstake → left out with an info note (coins moved into or out of staking
+stay the user's: no effect on the lots). Any other type (Send, Receive…) is listed as unsupported.
 """
 
 from __future__ import annotations
@@ -49,7 +56,7 @@ from typing import Dict, List, Optional, Tuple
 import structlog
 
 from backend.app.db.models import TransactionType
-from backend.app.schemas.brim import FAKE_ASSET_ID_BASE, BRIMExtractedAssetInfo, BRIMFieldTodo, BRIMParseOutput, BRIMValidationIssue
+from backend.app.schemas.brim import FAKE_ASSET_ID_BASE, BRIMEvidence, BRIMExtractedAssetInfo, BRIMFieldTodo, BRIMNotice, BRIMParseOutput, BRIMValidationIssue
 from backend.app.schemas.common import Currency
 from backend.app.schemas.transactions.transactions import TXCreateItem
 from backend.app.services.brim.brim_provider import BRIMParseError, BRIMProvider
@@ -100,7 +107,22 @@ SPLIT_TYPE = "stock split"
 CRYPTO_TYPE_MAPPINGS: Dict[str, TransactionType] = {
     "buy": TransactionType.BUY,
     "sell": TransactionType.SELL,
+    # Units received, no cash (Revolut X, #90): the value on receipt is asked for, never invented
+    "staking reward": TransactionType.REWARD,
 }
+
+# Coins moved into or out of staking: they stay the user's, so no lot changes. Left out, listed in one info note.
+CRYPTO_STAKING_MOVES = frozenset({"stake", "unstake"})
+
+# The info notes of the crypto layout (their wording in the four languages: importWizard.brimNotice.<code>)
+STAKING_MOVES_CODE = "revolut_staking_moves"
+STAKING_MOVES_MESSAGE = "Stake or Unstake rows not imported: {n}. Coins moved into or out of staking stay yours, so your holdings do not change. The staking rewards are imported on their own rows."
+STAKING_MOVES_COMMENT = "Stake and Unstake move coins into and out of staking: no coin is bought, sold or received."
+LOCAL_TIME_CODE = "revolut_local_time"
+LOCAL_TIME_MESSAGE = "Rows dated within two hours of midnight: {n}. Revolut writes the time in your local time zone without naming it, and LibreFolio uses the day written in the file: if your Revolut account is set to another time zone, check them."
+LOCAL_TIME_COMMENT = "In another time zone these rows could fall on the day before or after."
+# A row is listed in the local-time note when its time is this close to midnight
+_NEAR_MIDNIGHT_HOURS = 2
 
 CURRENCY_SYMBOLS = {
     "$": "USD",
@@ -199,24 +221,39 @@ def _normalise_revolut_number_text(value: str) -> str:
     return value
 
 
-def _parse_revolut_crypto_datetime(value: str) -> Optional[date_type]:
-    """Parse Revolut Crypto date format."""
-    value = value.strip().strip('"')
+_CRYPTO_DATETIME_FORMATS = (
+    # Revolut's app: US, 12-hour
+    "%b %d, %Y, %I:%M:%S %p",
+    "%B %d, %Y, %I:%M:%S %p",
+    # Revolut X: day first, 24-hour («22 Nov 2026, 01:12:50»)
+    "%d %b %Y, %H:%M:%S",
+    "%d %B %Y, %H:%M:%S",
+)
+
+
+def _parse_revolut_crypto_moment(value: str) -> Optional[datetime]:
+    """The local date and time of a crypto row, as written (no time zone: the file names none); None when unreadable."""
+    value = " ".join(value.strip().strip('"').split())
     if not value:
         return None
-
-    formats = [
-        "%b %d, %Y, %I:%M:%S %p",
-        "%B %d, %Y, %I:%M:%S %p",
-    ]
-
-    for fmt in formats:
+    value = value.replace("Sept ", "Sep ")  # the British abbreviation, which strptime does not know
+    for fmt in _CRYPTO_DATETIME_FORMATS:
         try:
-            return datetime.strptime(value, fmt).date()
+            return datetime.strptime(value, fmt)
         except ValueError:
             continue
-
     return None
+
+
+def _parse_revolut_crypto_datetime(value: str) -> Optional[date_type]:
+    """The day of a crypto row, as written in the file."""
+    moment = _parse_revolut_crypto_moment(value)
+    return moment.date() if moment else None
+
+
+def _near_midnight(moment: datetime) -> bool:
+    """Whether another time zone could put this local time on another day (within two hours of midnight)."""
+    return moment.hour < _NEAR_MIDNIGHT_HOURS or moment.hour >= 24 - _NEAR_MIDNIGHT_HOURS
 
 
 def _parse_revolut_money_with_currency(value: str) -> Tuple[Optional[Decimal], Optional[str]]:
@@ -270,6 +307,21 @@ def _is_crypto_header(fieldnames: Optional[List[str]]) -> bool:
 # =============================================================================
 
 
+def _crypto_asset_id(symbol: str, asset_to_fake_id: Dict[str, int], extracted_assets: Dict[int, Dict[str, Optional[str]]], next_fake_id: int) -> Tuple[int, int]:
+    """The placeholder asset id of a coin, a new one the first time it is met; and the next free id."""
+    if symbol not in asset_to_fake_id:
+        asset_to_fake_id[symbol] = next_fake_id
+        extracted_assets[next_fake_id] = {"extracted_symbol": symbol, "extracted_isin": None, "extracted_name": None}
+        next_fake_id -= 1
+    return asset_to_fake_id[symbol], next_fake_id
+
+
+def _info_note(code: str, message: str, comment: str, header: List[str], rows: List[Tuple[int, List[str]]]) -> BRIMNotice:
+    """An info note of the crypto layout, with its rows as evidence (an empty title: the wizard gives its own)."""
+    evidence = BRIMEvidence(title="", headers=list(header), rows=[cells for _, cells in rows], row_numbers=[line for line, _ in rows], comment=comment)
+    return BRIMNotice(severity="info", code=code, message=message.format(n=len(rows)), evidence=[evidence], context={"count": len(rows)})
+
+
 def _most_frequent_currency(rows: List[Dict[str, str]]) -> Optional[str]:
     """The currency most rows of the file name in their ``Currency`` column, None when none does."""
     counts: Dict[str, int] = {}
@@ -313,7 +365,9 @@ class RevolutBrokerProvider(BRIMProvider):
         # 1.3.0 — a stock split in an Invest file becomes an incoming ADJUSTMENT at no cost, flagged ``possible_split`` (W-B87).
         # 1.2.0 — a stock split in an Invest file is listed in a notice with the link to open an issue (W-B87).
         # 1.4.0 — project 66, P4: a fee or a tax is linked to the booking of its own row.
-        return "1.4.0"
+        # 1.5.0 — Revolut X (#90): its day-first 24-hour dates, «Staking reward» as a REWARD that asks for its value, «Stake» and
+        #   «Unstake» left out with an info note, rows near midnight listed in an info note (the file's time zone is unknown).
+        return "1.5.0"
 
     def can_parse(self, file_path: Path) -> bool:
         """Detect Revolut invest or crypto format by checking distinctive headers."""
@@ -502,9 +556,13 @@ class RevolutBrokerProvider(BRIMProvider):
         )
 
     def _parse_crypto(self, reader: csv.DictReader, broker_id: int) -> BRIMParseOutput:  # noqa: C901 — flat row loop: validation guards and per-type sign rules, no nested logic
-        """Parse Revolut Crypto rows."""
+        """Parse Revolut Crypto rows (Revolut's app and Revolut X)."""
         transactions: List[TXCreateItem] = []
-        warnings: List[str] = []
+        warnings: List[str | BRIMNotice] = []
+        field_todos: List[BRIMFieldTodo] = []
+        header = list(reader.fieldnames or [])
+        staking_moves: List[Tuple[int, List[str]]] = []
+        near_midnight: List[Tuple[int, List[str]]] = []
         validation_issues: List[BRIMValidationIssue] = []
         extracted_assets: Dict[int, Dict[str, Optional[str]]] = {}
         asset_to_fake_id: Dict[str, int] = {}
@@ -519,19 +577,52 @@ class RevolutBrokerProvider(BRIMProvider):
             if not tx_type_key:
                 continue
 
+            if tx_type_key in CRYPTO_STAKING_MOVES:
+                staking_moves.append((row_num, [row.get(column) or "" for column in header]))
+                continue
+
             tx_type = CRYPTO_TYPE_MAPPINGS.get(tx_type_key)
             if tx_type is None:
                 warnings.append(f"Row {row_num}: unsupported crypto type '{tx_type_raw}', skipping")
                 continue
 
-            tx_date = _parse_revolut_crypto_datetime(row.get(COL_DATE, ""))
-            if not tx_date:
+            moment = _parse_revolut_crypto_moment(row.get(COL_DATE, ""))
+            if not moment:
                 warnings.append(f"Row {row_num}: invalid date, skipping")
                 continue
+            tx_date = moment.date()
 
             symbol = row.get(COL_SYMBOL, "").strip().upper()
             if not symbol:
                 warnings.append(f"Row {row_num}: {tx_type.value} requires symbol, skipping")
+                continue
+
+            if tx_type == TransactionType.REWARD:
+                # Units received, no cash: Price, Value and Fees are empty, so the row asks for its value on receipt
+                # («Fill from price history» proposes the day's close), never an invented one
+                quantity = _parse_revolut_quantity(row.get(COL_QUANTITY, ""))
+                if quantity is None or quantity <= 0:
+                    warnings.append(f"Row {row_num}: staking reward without a positive quantity, skipping")
+                    continue
+                asset_id, next_fake_id = _crypto_asset_id(symbol, asset_to_fake_id, extracted_assets, next_fake_id)
+                created = self._create_transaction(
+                    row_num=row_num,
+                    transactions=transactions,
+                    validation_issues=validation_issues,
+                    context=f"staking reward: {symbol}",
+                    broker_id=broker_id,
+                    asset_id=asset_id,
+                    type=TransactionType.REWARD,
+                    date=tx_date,
+                    quantity=quantity,
+                    cash=None,
+                    description=f"staking reward: {symbol}",
+                    tags=["import", "revolut", "staking"],
+                )
+                if created is not None:
+                    field_todos.append(io.reward_value_todo(len(transactions) - 1, row_num, symbol))
+                    if _near_midnight(moment):
+                        near_midnight.append((row_num, [row.get(column) or "" for column in header]))
                 continue
 
             quantity = _parse_revolut_quantity(row.get(COL_QUANTITY, "")) or Decimal("0")
@@ -549,18 +640,7 @@ class RevolutBrokerProvider(BRIMProvider):
                 quantity = -abs(quantity)
                 amount = abs(amount)
 
-            if symbol in asset_to_fake_id:
-                asset_id = asset_to_fake_id[symbol]
-            else:
-                asset_id = next_fake_id
-                asset_to_fake_id[symbol] = asset_id
-                extracted_assets[asset_id] = {
-                    "extracted_symbol": symbol,
-                    "extracted_isin": None,
-                    "extracted_name": None,
-                }
-                next_fake_id -= 1
-
+            asset_id, next_fake_id = _crypto_asset_id(symbol, asset_to_fake_id, extracted_assets, next_fake_id)
             description = f"{tx_type_key}: {symbol}"
             booking = self._create_transaction(
                 row_num=row_num,
@@ -576,6 +656,8 @@ class RevolutBrokerProvider(BRIMProvider):
                 description=description,
                 tags=["import", "revolut"],
             )
+            if booking is not None and _near_midnight(moment):
+                near_midnight.append((row_num, [row.get(column) or "" for column in header]))
 
             fee_amount, fee_currency = _parse_revolut_money_with_currency(row.get(COL_FEES, ""))
             if fee_amount and fee_amount != 0:
@@ -597,6 +679,11 @@ class RevolutBrokerProvider(BRIMProvider):
 
         if not transactions:
             warnings.append("No valid transactions found in file")
+        if staking_moves:
+            logger.info("Revolut crypto rows left out", reason="staking_move", count=len(staking_moves))
+            warnings.append(_info_note(STAKING_MOVES_CODE, STAKING_MOVES_MESSAGE, STAKING_MOVES_COMMENT, header, staking_moves))
+        if near_midnight:
+            warnings.append(_info_note(LOCAL_TIME_CODE, LOCAL_TIME_MESSAGE, LOCAL_TIME_COMMENT, header, near_midnight))
 
         extracted_assets_typed: Dict[int, BRIMExtractedAssetInfo] = {
             fake_id: BRIMExtractedAssetInfo(
@@ -619,6 +706,7 @@ class RevolutBrokerProvider(BRIMProvider):
             warnings=warnings,
             validation_issues=validation_issues,
             extracted_assets=extracted_assets_typed,
+            field_todos=field_todos,
         )
 
     @property
@@ -633,4 +721,4 @@ class RevolutBrokerProvider(BRIMProvider):
     @property
     def test_file_patterns(self) -> List[str]:
         """Filename patterns for all Revolut export variants."""
-        return ["revolut-invest", "revolut-crypto"]
+        return ["revolut-invest", "revolut-crypto", "revolut-x"]
