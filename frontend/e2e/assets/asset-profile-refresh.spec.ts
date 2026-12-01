@@ -1,11 +1,13 @@
 /**
- * «Aggiorna» and «Configura» of the «Profilo» tab (plan 68, E6c):
- * - an asset with enrichers shows «Aggiorna» beside «Modifica i dati», with the last read in its hint; a click reads the
- *   enrichers of that asset again (`POST /assets/profile/refresh` with its id) and never touches the prices;
- * - E6c2 (PROF 19/11): with only enrichers this instance cannot use, «Aggiorna» stays, and says nothing was read
+ * «Riallinea» and «Configura» of the «Profilo» tab (plan 68, E6c; 87 B4, D-19, D-20):
+ * - on the Profile tab, the header shows «Riallinea» where the other tabs show «Sincronizza»: with enrichers it carries
+ *   the last read, and a click reads the enrichers of that asset again (`POST /assets/profile/refresh` with its id) and
+ *   never touches the prices. The tab has no «Aggiorna» of its own any more;
+ * - E6c2 (PROF 19/11): with only enrichers this instance cannot use, «Riallinea» stays, and says nothing was read
  *   (`enrichers_read` 0 in the event), never «nothing changed»;
- * - an asset without enrichers shows the box «Nessun arricchitore configurato»: its «Configura» opens the asset window
- *   with the enrichers' window on top, for that opening only;
+ * - an asset without enrichers: «Riallinea» is off with its reason (B-5), and the box «Nessun arricchitore configurato»:
+ *   its «Configura» opens the asset window with the enrichers' window on top, for that opening only;
+ * - «Ricarica» reads the profile again (B-8), not only the prices;
  * - 87 A5: the Assets list's «Sync All» window calls the enrichers of every asset that has some, with its own button.
  *
  * The lane serves only `mockenrich` (`./dev.py server --test`, E8a): no step reaches a real site. Each asset is the
@@ -27,12 +29,12 @@ async function createEtf(page: import('@playwright/test').Page, name: string, is
     return ((await created.json()) as {results: Array<{asset_id: number}>}).results[0].asset_id;
 }
 
-test.describe('«Aggiorna» and «Configura» on the Profilo tab (plan 68, E6c)', () => {
+test.describe('«Riallinea» and «Configura» on the Profilo tab (plan 68, E6c; 87 B4)', () => {
     test.beforeEach(async ({page}) => {
         await login(page, TEST_USER);
     });
 
-    test('«Aggiorna» reads the enrichers of this asset again, says the last read, and leaves the prices alone', async ({page}) => {
+    test('«Riallinea» reads the enrichers of this asset again, says the last read, and leaves the prices alone', async ({page}) => {
         test.setTimeout(60_000);
         const isin = `ZZ${uniqueToken(9)}0`.toUpperCase();
         const assetId = await createEtf(page, `E2E profile refresh ${uniqueToken(8)}`, isin, {mockenrich: {identifier_type: 'ISIN', identifier: isin}});
@@ -56,7 +58,9 @@ test.describe('«Aggiorna» and «Configura» on the Profilo tab (plan 68, E6c)'
             const tab = page.getByTestId('asset-profile-tab');
             await expect(tab).toHaveAttribute('data-status', 'ready', {timeout: 15_000});
             await expect(page.getByTestId('asset-profile-no-enrichers')).toHaveCount(0);
-            const button = page.getByTestId('asset-profile-refresh');
+            await expect(page.getByTestId('asset-profile-refresh'), 'no «Aggiorna» in the tab any more').toHaveCount(0);
+            await expect(page.getByTestId('asset-detail-sync-btn'), '«Riallinea» takes the place of «Sincronizza»').toHaveCount(0);
+            const button = page.getByTestId('asset-detail-realign-btn');
             await expect(button).toHaveAttribute('data-last-read', readDay);
             await expect(button).toHaveAttribute('data-state', 'idle');
 
@@ -85,7 +89,8 @@ test.describe('«Aggiorna» and «Configura» on the Profilo tab (plan 68, E6c)'
             await goToAssetDetailPage(page, String(assetId));
             await page.getByTestId('asset-detail-tab-profile').click();
             await expect(page.getByTestId('asset-profile-tab')).toHaveAttribute('data-status', 'ready', {timeout: 15_000});
-            await expect(page.getByTestId('asset-profile-refresh')).toHaveCount(0);
+            // «Riallinea» off, with its reason (B-5)
+            await expect(page.getByTestId('asset-detail-realign-btn')).toHaveAttribute('data-disabled-reason', 'no-enrichers');
 
             await page.getByTestId('asset-profile-configure').click();
             await expect(page.getByTestId('asset-modal-form')).toBeVisible({timeout: 10_000});
@@ -104,7 +109,7 @@ test.describe('«Aggiorna» and «Configura» on the Profilo tab (plan 68, E6c)'
         }
     });
 
-    test('with only enrichers this instance cannot use, «Aggiorna» says nothing was read (E6c2)', async ({page}) => {
+    test('with only enrichers this instance cannot use, «Riallinea» says nothing was read (E6c2)', async ({page}) => {
         test.setTimeout(60_000);
         const isin = `ZZ${uniqueToken(9)}0`.toUpperCase();
         // An enricher code this instance does not have: the binding is kept (B2), the refresh skips it
@@ -113,7 +118,7 @@ test.describe('«Aggiorna» and «Configura» on the Profilo tab (plan 68, E6c)'
             await goToAssetDetailPage(page, String(assetId));
             await page.getByTestId('asset-detail-tab-profile').click();
             await expect(page.getByTestId('asset-profile-tab')).toHaveAttribute('data-status', 'ready', {timeout: 15_000});
-            const button = page.getByTestId('asset-profile-refresh');
+            const button = page.getByTestId('asset-detail-realign-btn');
             await expect(button, 'the button stays: the asset has a binding').toHaveAttribute('data-state', 'idle');
 
             const since = await eventSeq(page);
@@ -121,6 +126,24 @@ test.describe('«Aggiorna» and «Configura» on the Profilo tab (plan 68, E6c)'
             const event = await waitForEvent(page, 'asset.profile.refreshed', {since});
             expect(event.detail as Record<string, unknown>).toMatchObject({asset_id: assetId, enrichers_read: 0, written: []});
             await expect(button).toHaveAttribute('data-state', 'idle', {timeout: 10_000});
+        } finally {
+            await page.request.delete(`${API_BASE}/assets?asset_ids=${assetId}`);
+        }
+    });
+
+    test('«Ricarica» on the Profile tab reads the profile again, not only the prices (87 B4, B-8)', async ({page}) => {
+        test.setTimeout(60_000);
+        const assetId = await createEtf(page, `E2E profile reload ${uniqueToken(8)}`, `ZZ${uniqueToken(9)}0`.toUpperCase());
+        try {
+            await goToAssetDetailPage(page, String(assetId));
+            await page.getByTestId('asset-detail-tab-profile').click();
+            const tab = page.getByTestId('asset-profile-tab');
+            await expect(tab).toHaveAttribute('data-status', 'ready', {timeout: 15_000});
+            const asksProfile = (request: import('@playwright/test').Request) => request.method() === 'POST' && new URL(request.url()).pathname === `${API_BASE}/assets/profile/query` && JSON.stringify(request.postDataJSON() ?? []).includes(`"asset_id":${assetId}`);
+            const [query] = await Promise.all([page.waitForRequest(asksProfile, {timeout: 10_000}), page.getByTestId('asset-detail-refresh-btn').click()]);
+            expect(query, 'the profile asked again').toBeTruthy();
+            await expect(tab).toHaveAttribute('data-busy', 'false', {timeout: 10_000});
+            await expect(tab).toHaveAttribute('data-status', 'ready');
         } finally {
             await page.request.delete(`${API_BASE}/assets?asset_ids=${assetId}`);
         }

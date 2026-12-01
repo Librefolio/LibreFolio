@@ -10,8 +10,8 @@
  * - the cards and the details come from the catalogue, the description from its voice;
  * - «Modifica i dati» is there only when the page handles it (E8);
  * - E6b2: the clock beside «Descrizione» opens its history, when it has rows and the page handles it;
- * - E6c: with enrichers, «Aggiorna» beside it says the last read and is busy while the page refreshes (never on the next
- *   asset); without any, the box «Nessun arricchitore configurato» with «Configura»; enrichers not known yet, neither;
+ * - E6c: without enrichers, the box «Nessun arricchitore configurato» with «Configura»; enrichers not known yet, no box.
+ *   87 B4: the tab has no «Aggiorna» of its own any more — «Riallinea» in the page header reads the enrichers;
  * - BI-PROF: a fiscal year's figure is written «<value> (fiscal year <year of its source date>)»; without a source date,
  *   the value alone; the company's website reaches the details as a link.
  *
@@ -183,56 +183,24 @@ describe('AssetProfileTab', () => {
         expect(screen.getByTestId('profile-detail-fund_provider')).toHaveAttribute('data-stale', 'false');
     });
 
-    it('offers «Aggiorna» with the last read when the asset has enrichers, busy while the page refreshes (E6c)', async () => {
-        const done = deferred<void>();
-        const onrefresh = vi.fn(() => done.promise);
-        render(AssetProfileTab, {props: {assetId: 7, period: PERIOD, isin: null, ticker: null, onedit: vi.fn(), enrichers: {count: 2, lastRead: '2026-11-08'}, onrefresh, onconfigure: vi.fn()}});
-        await waitFor(() => expect(screen.getByTestId('asset-profile-tab')).toHaveAttribute('data-status', 'ready'));
-        expect(screen.queryByTestId('asset-profile-no-enrichers')).toBeNull();
-        const button = screen.getByTestId('asset-profile-refresh');
-        expect(button).toHaveAttribute('data-last-read', '2026-11-08');
-        expect(button).toHaveAttribute('data-state', 'idle');
-        expect(button.getAttribute('aria-label'), 'the accessible name starts with the visible label').toMatch(/^Refresh · /);
-        expect(button.getAttribute('title')).toContain('2026');
-
-        await fireEvent.click(button);
-        expect(onrefresh).toHaveBeenCalledOnce();
-        expect(button).toHaveAttribute('data-state', 'running');
-        expect(button).toBeDisabled();
-        done.resolve();
-        await waitFor(() => expect(button).toHaveAttribute('data-state', 'idle'));
-        expect(button).not.toBeDisabled();
-    });
-
-    it('says «mai letto» in the hint of an asset never read', async () => {
-        render(AssetProfileTab, {props: {assetId: 7, period: PERIOD, isin: null, ticker: null, enrichers: {count: 1, lastRead: null}, onrefresh: vi.fn(async () => undefined)}});
-        await waitFor(() => expect(screen.getByTestId('asset-profile-tab')).toHaveAttribute('data-status', 'ready'));
-        expect(screen.getByTestId('asset-profile-refresh')).toHaveAttribute('data-last-read', '');
-    });
-
-    it('does not carry a running «Aggiorna» to the next asset', async () => {
-        const onrefresh = vi.fn(() => new Promise<void>(() => undefined));
-        const props = {period: PERIOD, isin: null, ticker: null, enrichers: {count: 1, lastRead: null}, onrefresh};
-        const view = render(AssetProfileTab, {props: {assetId: 7, ...props}});
-        await waitFor(() => expect(screen.getByTestId('asset-profile-tab')).toHaveAttribute('data-status', 'ready'));
-        await fireEvent.click(screen.getByTestId('asset-profile-refresh'));
-        expect(screen.getByTestId('asset-profile-refresh')).toHaveAttribute('data-state', 'running');
-        await view.rerender({assetId: 8, ...props});
-        await waitFor(() => expect(screen.getByTestId('asset-profile-refresh')).toHaveAttribute('data-state', 'idle'));
-    });
-
-    it('without enrichers shows the box with «Configura» and no «Aggiorna»; before they are known, neither (E6c)', async () => {
-        const onconfigure = vi.fn();
-        const view = render(AssetProfileTab, {props: {assetId: 7, period: PERIOD, isin: null, ticker: null, enrichers: {count: 0, lastRead: null}, onrefresh: vi.fn(), onconfigure}});
+    it('has no «Aggiorna» of its own: «Riallinea» in the page header reads the enrichers (87 B4, D-19)', async () => {
+        render(AssetProfileTab, {props: {assetId: 7, period: PERIOD, isin: null, ticker: null, onedit: vi.fn(), enrichers: {count: 2, lastRead: '2026-11-08'}, onconfigure: vi.fn()}});
         await waitFor(() => expect(screen.getByTestId('asset-profile-tab')).toHaveAttribute('data-status', 'ready'));
         expect(screen.queryByTestId('asset-profile-refresh')).toBeNull();
+        expect(screen.queryByTestId('asset-profile-no-enrichers')).toBeNull();
+        expect(screen.getByTestId('asset-profile-edit')).toBeInTheDocument();
+    });
+
+    it('without enrichers shows the box with «Configura»; before they are known, no box (E6c)', async () => {
+        const onconfigure = vi.fn();
+        const view = render(AssetProfileTab, {props: {assetId: 7, period: PERIOD, isin: null, ticker: null, enrichers: {count: 0, lastRead: null}, onconfigure}});
+        await waitFor(() => expect(screen.getByTestId('asset-profile-tab')).toHaveAttribute('data-status', 'ready'));
         await fireEvent.click(screen.getByTestId('asset-profile-configure'));
         expect(onconfigure).toHaveBeenCalledOnce();
         view.unmount();
 
-        render(AssetProfileTab, {props: {assetId: 7, period: PERIOD, isin: null, ticker: null, enrichers: null, onrefresh: vi.fn(), onconfigure}});
+        render(AssetProfileTab, {props: {assetId: 7, period: PERIOD, isin: null, ticker: null, enrichers: null, onconfigure}});
         await waitFor(() => expect(screen.getByTestId('asset-profile-tab')).toHaveAttribute('data-status', 'ready'));
-        expect(screen.queryByTestId('asset-profile-refresh')).toBeNull();
         expect(screen.queryByTestId('asset-profile-no-enrichers')).toBeNull();
     });
 
