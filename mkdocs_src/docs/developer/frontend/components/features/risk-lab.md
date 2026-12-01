@@ -402,8 +402,9 @@ current-composition `historical_kpi` and `asset_risk_return` and the on-demand `
 - **Benchmark.** Picker and store are [Benchmark and Eligibility](../../../backend/risk/architecture.md#benchmark).
   Instead of the lab's `labL3Waits()` ([Requests](#requests)): `measuredAssetIds={[]}`, so a held asset
   may be the benchmark (`L3Benchmark.svelte:158`); an effect asks the comparison once per
-  `baseEpoch|benchmark` when the picker reports `set` and the catalogue is `ready` (l.83-93); any other
-  state bumps the generation and drops the answer (l.101-107).
+  `baseEpoch|benchmark` when the picker reports `set` and the catalogue is `ready` — also when the answer on screen
+  is `comparisonStale`, kept across a change of the risk-free rate alone (D-24); any other state bumps the
+  generation and drops the answer.
 - **Rates.** The comparison runs on `current_composition` with the reader's risk-free rate as both parameters
   (`riskFreeParameters()` in `L3Benchmark.svelte`), the value `RiskLevelsPanel` reads from the shared store: the same
   rate as the lab ([Requests](#requests), *Rates*).
@@ -419,6 +420,9 @@ current-composition `historical_kpi` and `asset_risk_return` and the on-demand `
   Dashes: a blank figure has the `blankNote` tooltip (l.227), an uncalculated ratio a bare dash (l.224),
   the benchmark's own beta and correlation `referenceItself` (l.212), and a benchmark nobody holds
   `notHeld` under the weight (l.216).
+  A measured figure is a `RiskFigureCell` (D-24): it starts at its value, so a table drawn, sorted or paged never
+  counts up, and it moves from the old value to the new one only when a new answer changes the figure of the same row
+  (a new risk-free rate); a cell the table hands another row jumps. With `prefers-reduced-motion` it jumps.
 
 ### 🔮 What If…? {: #dashboard-what-if }
 
