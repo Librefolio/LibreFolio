@@ -354,10 +354,10 @@ def external_brim_trading212(verbose: bool = False, test_names: list = None) -> 
 
 
 def external_brim_revolut(verbose: bool = False, test_names: list = None) -> bool:
-    """Test the Revolut plugin's linked charges (project 66, lot P4a); the rest of Revolut is in brim-providers."""
+    """Test the Revolut plugin's linked charges (project 66, lot P4a) and Revolut X (#90); the rest of Revolut is in brim-providers."""
     print_section("External: BRIM Revolut Tests")
-    print_info("Testing: broker_revolut — a fee or a tax linked to the booking of its own row")
-    print_info("Tests: the sample and invented rows, free charges by rule, snapshot of the previous version, reimport, version")
+    print_info("Testing: broker_revolut — a fee or a tax linked to the booking of its own row; Revolut X (1.5.0): dates, staking rewards, Stake/Unstake and near-midnight info notes")
+    print_info("Tests: the samples and invented rows, free charges by rule, snapshot of the previous version (plus the added rewards), reimport, version, both date styles, the info notes and their wording")
 
     cmd = _build_pytest_cmd("backend/test_scripts/test_external/test_brim_revolut.py", test_names or None)
     return run_command(cmd, "BRIM Revolut tests", verbose=verbose)
@@ -602,9 +602,9 @@ These tests verify external API integrations:
         "brim-revolut",
         external_brim_revolut,
         name="BRIM Revolut",
-        desc="Test the Revolut plugin's linked charges (project 66, lot P4a)",
+        desc="Test the Revolut plugin's linked charges (project 66, lot P4a) and Revolut X (#90, 1.5.0)",
         prereq="Sample files in test fixtures",
-        tests="Same-row fee and tax linked to their booking, free charges by rule, snapshot, reimport, version",
+        tests="Same-row fee and tax linked to their booking, free charges by rule, snapshot (plus the 3 added rewards), reimport, version; Revolut X: both date styles, REWARD + reward_value todo, Stake/Unstake info note, near-midnight info note and its boundaries, four-language wording",
         # PURE: the sample and tmp_path files; the reimport test opens a private in-memory SQLite and disposes it.
         isolation="pure",
     )
