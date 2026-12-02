@@ -139,7 +139,8 @@ class FAProfileReadOutcome(StrictModel):
     voices: list[str] = Field(default_factory=list, description="The voices it gave, after the catalogue")
     error_code: Optional[str] = Field(None, description="RATE_LIMITED for a refusal for too many requests")
     retry_after: Optional[float] = None
-    from_cache: bool = False
+    from_cache: bool = Field(False, description="Served by the read cache: a read made before, maybe saved by the round that made it")
+    joined: bool = Field(False, description="Joined a read of the same binding already in flight: that round called the source, and may have saved it first")
 
 
 class FAProfileAskVoice(StrictModel):

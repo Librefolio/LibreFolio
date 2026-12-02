@@ -17,11 +17,12 @@
  * Registered in `front_component_unit` (`scripts/test_runner/_frontend_utility.py`, action
  * `component-unit`).
  */
-import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
+import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
 import {createRawSnippet, mount, unmount, flushSync} from 'svelte';
-import {cleanup, fireEvent, render, screen, waitFor, within} from '$test/component';
+import {cleanup, fireEvent, render, screen, setupI18n, waitFor, within} from '$test/component';
 import Tooltip from './Tooltip.svelte';
 import TooltipInControlHarness from './__tests__/TooltipInControlHarness.svelte';
+import TooltipInModalHarness from './__tests__/TooltipInModalHarness.svelte';
 
 /**
  * Evaluate `expression` in the page's own realm — the one inline handlers run in — and return the
@@ -462,5 +463,327 @@ describe('Tooltip — insideControl: a part of a larger control (85 BTN-0c, D16)
         await fireEvent.mouseLeave(part);
         await vi.advanceTimersByTimeAsync(1_000);
         expect(screen.queryByTestId('tooltip-content'), 'a pinned tooltip would wait thirty seconds').toBeNull();
+    });
+});
+
+/**
+ * 85 BTN-9, group 2 — the name, the description and Escape of the plain wrapper (`role="button"`, the trigger of an icon
+ * beside a field label):
+ * - `label` is the trigger's name: what the icon is about, never the help. Absent, a trigger with words keeps its words
+ *   as its name.
+ * - The help is the trigger's description, as one plain line, read on focus without opening anything (`describedBy`: a
+ *   hidden `[data-lf-description]` span the trigger points at). Asserted as a reader computes it
+ *   (`toHaveAccessibleDescription`), whatever the mechanism. With `html` its text, tags dropped and its lines (`br`,
+ *   paragraphs, items) one space apart; with `math` the formula's MathML text, with no TeX source and no glyph twice.
+ * - Only the plain wrapper is the trigger: `interactiveChild`, `insideControl` and the external mode describe nothing.
+ * - Escape: see the describes below (a pinned help is a layer, one that opened by itself is not).
+ */
+describe('Tooltip — the name and the description of the plain trigger (85 BTN-9)', () => {
+    const HELP = 'Borrowing to buy more than the cash allows.';
+    const icon = () => createRawSnippet(() => ({render: () => '<svg data-testid="probe-icon" aria-hidden="true"></svg>'}));
+    const words = (text: string) => createRawSnippet(() => ({render: () => `<span>${text}</span>`}));
+    const trigger = () => screen.getByRole('button');
+    const descriptions = () => document.querySelectorAll<HTMLElement>('[data-lf-description]');
+
+    it('label is the name, the help is the description', () => {
+        render(Tooltip, {props: {text: HELP, label: 'About Leverage', children: icon()}});
+        expect(trigger()).toHaveAccessibleName('About Leverage');
+        expect(trigger()).toHaveAccessibleDescription(HELP);
+    });
+
+    it('without label a trigger with words keeps them as its name', () => {
+        render(Tooltip, {props: {text: HELP, children: words('Leverage')}});
+        expect(trigger()).not.toHaveAttribute('aria-label');
+        expect(trigger()).toHaveAccessibleName('Leverage');
+        expect(trigger()).toHaveAccessibleDescription(HELP);
+    });
+
+    it('an empty label and an empty help add nothing', () => {
+        render(Tooltip, {props: {text: '', label: '', children: words('Leverage')}});
+        expect(trigger()).toHaveAccessibleName('Leverage');
+        expect(trigger()).not.toHaveAccessibleDescription();
+        expect(descriptions()).toHaveLength(0);
+    });
+
+    it('the text help is one line: its whitespace collapsed', () => {
+        render(Tooltip, {props: {text: '  First line.\n\n   Second   line. ', label: 'About it', children: icon()}});
+        expect(trigger()).toHaveAccessibleDescription('First line. Second line.');
+    });
+
+    it('an html help gives its text, without its tags', () => {
+        render(Tooltip, {props: {html: '<strong>Leverage</strong> <em>doubles</em> the risk', label: 'About it', children: icon()}});
+        expect(trigger()).toHaveAccessibleDescription('Leverage doubles the risk');
+    });
+
+    it('an html help written in lines (<br>, paragraphs, items) reads as one line, its lines joined by one space', () => {
+        render(Tooltip, {props: {html: '<strong>European Central Bank</strong><br/>Daily reference rates<br/><br/><p>Weekly</p><ul><li>One</li><li>Two</li></ul>', label: 'About it', children: icon()}});
+        expect(trigger()).toHaveAccessibleDescription('European Central Bank Daily reference rates Weekly One Two');
+    });
+
+    it('a formula reads as its MathML text: no TeX source, no glyph twice', () => {
+        render(Tooltip, {props: {text: 'Ratio $\\frac{x}{z}$ per year', math: true, label: 'About it', children: icon()}});
+        // x and z once each: KaTeX draws them twice (its HTML glyphs and its MathML), the description keeps one.
+        expect(trigger()).toHaveAccessibleDescription(/^Ratio [^xz$\\]*x[^xz$\\]*z[^xz$\\]* per year$/);
+    });
+
+    it('while closed, the help is in one hidden description and nowhere else; open, also in the body', async () => {
+        render(Tooltip, {props: {text: HELP, label: 'About Leverage', children: icon()}});
+        const hidden = [...descriptions()];
+        expect(hidden).toHaveLength(1);
+        expect(hidden[0].textContent).toBe(HELP);
+        expect(hidden[0]).not.toBeVisible();
+        expect(screen.queryByTestId('tooltip-content')).toBeNull();
+        await fireEvent.keyDown(trigger(), {key: 'Enter'});
+        expect(within(await screen.findByTestId('tooltip-content')).getByText(HELP)).toBeInTheDocument();
+        expect(descriptions(), 'still one description').toHaveLength(1);
+    });
+
+    it('the description follows the help, and goes with the tooltip', async () => {
+        const view = render(Tooltip, {props: {text: HELP, label: 'About it', children: icon()}});
+        await view.rerender({text: 'Another help.'});
+        expect(trigger()).toHaveAccessibleDescription('Another help.');
+        expect(descriptions()).toHaveLength(1);
+        view.unmount();
+        expect(descriptions(), 'nothing left in the page').toHaveLength(0);
+    });
+
+    it.each([
+        {mode: 'interactiveChild', props: {interactiveChild: true}},
+        {mode: 'insideControl', props: {insideControl: true}},
+    ])('$mode: the wrapper is not the trigger: no name of its own, no description', ({props}) => {
+        render(Tooltip, {props: {text: HELP, label: 'About Leverage', testId: 'probe-wrapper', children: words('Leverage'), ...props}});
+        const wrapper = screen.getByTestId('probe-wrapper');
+        expect(wrapper).not.toHaveAttribute('aria-label');
+        expect(wrapper).not.toHaveAccessibleDescription();
+        expect(descriptions()).toHaveLength(0);
+    });
+
+    it('the external mode draws no wrapper and describes nothing on its trigger', () => {
+        const owner = document.createElement('button');
+        owner.textContent = 'Owner';
+        document.body.appendChild(owner);
+        try {
+            render(Tooltip, {props: {text: HELP, label: 'About Leverage', trigger: owner, open: false}});
+            expect(owner).toHaveAccessibleName('Owner');
+            expect(owner).not.toHaveAccessibleDescription();
+            expect(descriptions()).toHaveLength(0);
+        } finally {
+            owner.remove();
+        }
+    });
+});
+
+describe('Tooltip — Escape closes it (85 BTN-9)', () => {
+    const HELP = 'Borrowing to buy more than the cash allows.';
+    const icon = () => createRawSnippet(() => ({render: () => '<svg aria-hidden="true"></svg>'}));
+
+    it('pinned (a click, Enter): Escape closes it and stops there — it is a layer', async () => {
+        render(Tooltip, {props: {text: HELP, label: 'About it', children: icon()}});
+        await fireEvent.keyDown(screen.getByRole('button'), {key: 'Enter'});
+        expect(await screen.findByTestId('tooltip-content')).toBeInTheDocument();
+        const outer = vi.fn();
+        document.body.addEventListener('keydown', outer);
+        try {
+            await fireEvent.keyDown(screen.getByRole('button'), {key: 'Escape'});
+            await waitFor(() => expect(screen.queryByTestId('tooltip-content')).toBeNull());
+            expect(outer, 'the key stopped at the help').not.toHaveBeenCalled();
+            // Closed, it is no layer any more: the next Escape goes on.
+            await fireEvent.keyDown(screen.getByRole('button'), {key: 'Escape'});
+            expect(outer).toHaveBeenCalledTimes(1);
+        } finally {
+            document.body.removeEventListener('keydown', outer);
+        }
+    });
+
+    it('opened by a resting mouse: Escape closes it and the key goes on — it opened by itself', async () => {
+        vi.useFakeTimers();
+        const outer = vi.fn();
+        document.body.addEventListener('keydown', outer);
+        try {
+            render(Tooltip, {props: {text: HELP, label: 'About it', children: icon()}});
+            await fireEvent.mouseEnter(screen.getByRole('button'));
+            await vi.advanceTimersByTimeAsync(500);
+            flushSync();
+            expect(screen.getByTestId('tooltip-content')).toBeInTheDocument();
+            await fireEvent.keyDown(screen.getByRole('button'), {key: 'Escape'});
+            flushSync();
+            expect(screen.queryByTestId('tooltip-content')).toBeNull();
+            expect(outer).toHaveBeenCalledTimes(1);
+        } finally {
+            document.body.removeEventListener('keydown', outer);
+            vi.runOnlyPendingTimers();
+            vi.useRealTimers();
+        }
+    });
+
+    it('opened by a resting mouse: Escape anywhere closes it', async () => {
+        vi.useFakeTimers();
+        try {
+            render(Tooltip, {props: {text: HELP, label: 'About it', children: icon()}});
+            await fireEvent.mouseEnter(screen.getByRole('button'));
+            await vi.advanceTimersByTimeAsync(500);
+            flushSync();
+            expect(screen.getByTestId('tooltip-content')).toBeInTheDocument();
+            await fireEvent.keyDown(document.body, {key: 'Escape'});
+            flushSync();
+            expect(screen.queryByTestId('tooltip-content')).toBeNull();
+        } finally {
+            vi.runOnlyPendingTimers();
+            vi.useRealTimers();
+        }
+    });
+
+    it('another key leaves it open', async () => {
+        render(Tooltip, {props: {text: HELP, label: 'About it', children: icon()}});
+        await fireEvent.keyDown(screen.getByRole('button'), {key: 'Enter'});
+        await screen.findByTestId('tooltip-content');
+        await fireEvent.keyDown(document.body, {key: 'a'});
+        expect(screen.getByTestId('tooltip-content')).toBeInTheDocument();
+    });
+});
+
+/**
+ * One Escape inside a dialog, with a help open (85 BTN-9; the rule «one Escape, one layer» of
+ * `ModalBase.escapeLayers.test.ts`). A help the user asked for — a click, Enter, a long press, the toggle of an explaining
+ * text — is a layer: Escape closes it and stops there, and the next Escape is the dialog's. A help that opened by itself
+ * — a resting mouse, a Tab focus — is no layer: one Escape closes it and the dialog. The same for the plain wrapper and
+ * for `pressable` (a Button's help, an explaining text). The Tab stops: the wrapper is one, as before the name was added;
+ * the icon inside it is none.
+ */
+describe('Tooltip — an open help inside a dialog (85 BTN-9)', () => {
+    beforeAll(async () => {
+        await setupI18n();
+    });
+    beforeEach(() => {
+        vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    });
+    afterEach(() => {
+        vi.restoreAllMocks();
+    });
+
+    /** The elements of the dialog's body the Tab key stops on (ModalBase's own rule, without the layout jsdom lacks). */
+    const tabStops = () => [...screen.getByTestId('tim-body').querySelectorAll<HTMLElement>('a[href], input, select, textarea, button, [tabindex]')].filter((el) => el.tabIndex >= 0 && !el.matches(':disabled'));
+    const help = () => screen.queryByTestId('tooltip-content');
+
+    function pointer(element: Element, type: string, pointerType: 'mouse' | 'touch', detail = 0) {
+        const event = new MouseEvent(type, {bubbles: type !== 'pointerenter', cancelable: true, detail});
+        Object.defineProperty(event, 'pointerType', {value: pointerType});
+        element.dispatchEvent(event);
+    }
+
+    function mountDialog() {
+        const onRequestClose = vi.fn();
+        render(TooltipInModalHarness, {props: {onRequestClose}});
+        return onRequestClose;
+    }
+
+    /** Escape on `target`, the focused element: the help closes; returns whether the dialog was asked to close. */
+    async function escapeOn(target: HTMLElement, onRequestClose: ReturnType<typeof vi.fn>) {
+        const before = onRequestClose.mock.calls.length;
+        await fireEvent.keyDown(target, {key: 'Escape'});
+        await waitFor(() => expect(help(), 'Escape closes the help').toBeNull());
+        return onRequestClose.mock.calls.length > before;
+    }
+
+    it('Tab stops: the helps and the button, with a label as without one', async () => {
+        const first = render(TooltipInModalHarness, {props: {label: ''}});
+        const without = tabStops().map((el) => el.getAttribute('data-testid'));
+        first.unmount();
+        render(TooltipInModalHarness, {props: {label: 'About Leverage'}});
+        const withLabel = tabStops().map((el) => el.getAttribute('data-testid'));
+        expect(withLabel).toEqual(without);
+        expect(withLabel).toEqual(['tim-help', 'tim-button', 'tim-action', 'tim-explain']);
+        expect(screen.getByTestId('tim-help')).toHaveAccessibleName('About Leverage');
+    });
+
+    it('the plain wrapper, pinned by Enter: Escape closes the help only; the next Escape closes the dialog', async () => {
+        const onRequestClose = mountDialog();
+        const trigger = screen.getByTestId('tim-help');
+        trigger.focus();
+        await fireEvent.keyDown(trigger, {key: 'Enter'});
+        expect(await screen.findByTestId('tooltip-content'), 'barrier: the help is open').toBeInTheDocument();
+        expect(await escapeOn(trigger, onRequestClose), 'the dialog stays').toBe(false);
+        await fireEvent.keyDown(trigger, {key: 'Escape'});
+        expect(onRequestClose).toHaveBeenCalledTimes(1);
+    });
+
+    it('the plain wrapper, pinned by a click: the same', async () => {
+        const onRequestClose = mountDialog();
+        const trigger = screen.getByTestId('tim-help');
+        trigger.focus();
+        await fireEvent.click(trigger);
+        expect(await screen.findByTestId('tooltip-content')).toBeInTheDocument();
+        expect(await escapeOn(trigger, onRequestClose)).toBe(false);
+    });
+
+    it('the plain wrapper, opened by a resting mouse: one Escape closes the help and the dialog', async () => {
+        const onRequestClose = mountDialog();
+        const trigger = screen.getByTestId('tim-help');
+        trigger.focus();
+        await fireEvent.mouseEnter(trigger);
+        expect(await screen.findByTestId('tooltip-content', {}, {timeout: 3_000}), 'barrier: the rest opened it').toBeInTheDocument();
+        expect(await escapeOn(trigger, onRequestClose), 'the same Escape reached the dialog').toBe(true);
+        expect(onRequestClose).toHaveBeenCalledTimes(1);
+    });
+
+    it('pressable, a long press: Escape closes the help only; the next Escape closes the dialog', async () => {
+        const onRequestClose = mountDialog();
+        const button = screen.getByTestId('tim-button');
+        button.focus();
+        pointer(button, 'pointerdown', 'touch');
+        expect(await screen.findByTestId('tooltip-content', {}, {timeout: 3_000}), 'barrier: the long press opened it').toBeInTheDocument();
+        pointer(button, 'pointerup', 'touch');
+        expect(await escapeOn(button, onRequestClose), 'the dialog stays').toBe(false);
+        await fireEvent.keyDown(button, {key: 'Escape'});
+        expect(onRequestClose).toHaveBeenCalledTimes(1);
+    });
+
+    it('pressable, an explaining text opened by a click: Escape closes the help only', async () => {
+        const onRequestClose = mountDialog();
+        const text = screen.getByTestId('tim-explain');
+        text.focus();
+        pointer(text, 'pointerdown', 'mouse');
+        pointer(text, 'pointerup', 'mouse');
+        text.dispatchEvent(new MouseEvent('click', {bubbles: true, cancelable: true, detail: 1}));
+        expect(await screen.findByTestId('tooltip-content'), 'barrier: the click opened it').toBeInTheDocument();
+        expect(await escapeOn(text, onRequestClose), 'the dialog stays').toBe(false);
+    });
+
+    it('pressable, opened by a resting mouse: one Escape closes the help and the dialog', async () => {
+        const onRequestClose = mountDialog();
+        const button = screen.getByTestId('tim-button');
+        button.focus();
+        pointer(button, 'pointerenter', 'mouse');
+        expect(await screen.findByTestId('tooltip-content', {}, {timeout: 3_000}), 'barrier: the rest opened it').toBeInTheDocument();
+        expect(await escapeOn(button, onRequestClose), 'the same Escape reached the dialog').toBe(true);
+    });
+
+    it('pressable, opened by a Tab focus: one Escape closes the help and the dialog', async () => {
+        const onRequestClose = mountDialog();
+        const button = screen.getByTestId('tim-button');
+        // A focus that Tab brings: the Tab keydown first (pressable reads it on the document), then the focus.
+        document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Tab', bubbles: true}));
+        button.focus();
+        expect(await screen.findByTestId('tooltip-content'), 'barrier: the Tab focus opened it').toBeInTheDocument();
+        expect(await escapeOn(button, onRequestClose), 'the same Escape reached the dialog').toBe(true);
+    });
+
+    it('an action inside an interactiveChild Tooltip, clicked: its click is the action’s, and one Escape closes the dialog', async () => {
+        const onRequestClose = mountDialog();
+        const action = screen.getByTestId('tim-action');
+        action.focus();
+        await fireEvent.click(action);
+        expect(screen.getByTestId('tim-action-count'), 'barrier: the click acted').toHaveTextContent('1');
+        await fireEvent.keyDown(action, {key: 'Escape'});
+        expect(onRequestClose, 'no help layer swallowed the key').toHaveBeenCalledTimes(1);
+        expect(help()).toBeNull();
+    });
+
+    it('the control: with no help open, Escape asks the dialog to close, once', async () => {
+        const onRequestClose = mountDialog();
+        const trigger = screen.getByTestId('tim-help');
+        trigger.focus();
+        await fireEvent.keyDown(trigger, {key: 'Escape'});
+        expect(onRequestClose).toHaveBeenCalledTimes(1);
     });
 });

@@ -23,6 +23,8 @@ vi.mock('$lib/stores/reference/currencyStore', async (importOriginal) => ({
 }));
 
 import {cleanup, fireEvent, render, screen, setupI18n, within} from '$test/component';
+import {get} from 'svelte/store';
+import {_} from '$lib/i18n';
 import {riskFreeRate} from '$lib/features/risk/riskFreeRateStore.svelte';
 import {recordAnsweredParams} from '$lib/features/signals/answeredParams.svelte';
 import type {SignalParamDescriptor} from '$lib/features/signals';
@@ -93,5 +95,23 @@ describe('SignalParamControl — the risk-free rate', () => {
     it('keeps the field of a plain number parameter', () => {
         render(SignalParamControl, {props: {descriptor: WINDOW, value: 90, onchange: vi.fn()}});
         expect(screen.getByTestId('signal-param-window').querySelector('input[type="number"]')).not.toBeNull();
+    });
+});
+
+/**
+ * 85 BTN-9 R1: a parameter with a tooltip shows its label as a text that explains (a button named by the label, the
+ * tooltip its description); one without keeps a plain label, no button.
+ */
+describe('SignalParamControl — the label explains when the parameter has a tooltip (85 BTN-9)', () => {
+    it('with a tooltip: a button named by the label, described by the tooltip', () => {
+        const rate: SignalParamDescriptor = {key: 'annual_rate', label: 'chartSettings.params.annualRate', type: 'number', default: 5, tooltip: 'chartSettings.tooltips.annualRate'};
+        render(SignalParamControl, {props: {descriptor: rate, value: 5, onchange: vi.fn()}});
+        const label = screen.getByRole('button', {name: get(_)('chartSettings.params.annualRate')});
+        expect(label).toHaveAccessibleDescription(get(_)('chartSettings.tooltips.annualRate'));
+    });
+
+    it('without a tooltip: the label is plain words', () => {
+        render(SignalParamControl, {props: {descriptor: WINDOW, value: 90, onchange: vi.fn()}});
+        expect(screen.queryByRole('button', {name: get(_)('chartSettings.params.window')})).toBeNull();
     });
 });

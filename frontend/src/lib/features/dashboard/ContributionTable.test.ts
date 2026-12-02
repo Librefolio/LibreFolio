@@ -25,6 +25,7 @@ vi.mock('$lib/api', () => ({
 }));
 
 import {fireEvent, render, screen, setupI18n, waitFor} from '$test/component';
+import {mouseRest} from '$test/longPress';
 import {_} from '$lib/i18n';
 import {getUserStorageKey} from '$lib/utils/storage';
 import ContributionTable from './ContributionTable.svelte';
@@ -125,14 +126,13 @@ describe('ContributionTable — the tooltips of Start Value and End Value (#49)'
         render(ContributionTable, {positions: [position(11, 1)]});
         await waitFor(() => expect(document.querySelectorAll('tbody tr[data-row-id]')).toHaveLength(1));
 
-        // A column with a tooltip and no documentation link wears it on its sort button (`DataTableColumnHeader`): a click opens it.
+        // The help sits on the title (`DataTableColumnHeader`, 85 BTN-9): a resting mouse opens it; a click sorts.
         const header = await screen.findByTestId(`dt-sort-${column}`);
         expect(header, `precondition: the ${column} column is shown through the saved overrides`).toBeInTheDocument();
-        await fireEvent.click(header);
 
         const expected = get(_)(key);
         expect(expected, `the catalogue holds ${key}`).not.toBe(key);
-        expect(await screen.findByRole('tooltip')).toHaveTextContent(expected);
+        expect(await mouseRest(header)).toHaveTextContent(expected);
     });
 });
 

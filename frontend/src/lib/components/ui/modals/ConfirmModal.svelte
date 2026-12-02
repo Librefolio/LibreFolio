@@ -63,9 +63,33 @@
         testId?: string;
         /** Optional content under the message, always open: what the user must read before confirming (a list of changes). */
         details?: Snippet;
+        /** An optional third button, the look of the buttons that delete (66 TL-15): «Delete…» beside «Cancel» and the confirm. */
+        extraAction?: {label: string; onclick: () => void; testId: string};
+        /** `data-*` attributes on the header beside `testId`: which variant of a confirmation is on screen (66 TL-15). */
+        headerData?: Record<`data-${string}`, string | undefined>;
     }
 
-    let {open, title, message, description = '', descriptionItalic = false, items = [], itemsLabel = '', confirmText = $t('common.confirm'), cancelText = $t('common.cancel'), danger = false, warning = false, onConfirm, onCancel, zIndex = 60, results = [], testId = '', details}: Props = $props();
+    let {
+        open,
+        title,
+        message,
+        description = '',
+        descriptionItalic = false,
+        items = [],
+        itemsLabel = '',
+        confirmText = $t('common.confirm'),
+        cancelText = $t('common.cancel'),
+        danger = false,
+        warning = false,
+        onConfirm,
+        onCancel,
+        zIndex = 60,
+        results = [],
+        testId = '',
+        details,
+        extraAction,
+        headerData = {},
+    }: Props = $props();
 
     // Auto-show items if there's only 1 (no need for toggle)
     let showItems = $state(false);
@@ -79,7 +103,7 @@
 
 <ModalBase maxWidth="max-w-md" onRequestClose={onCancel} {open} {zIndex}>
     <!-- Header -->
-    <div class="modal-header" data-testid={testId || undefined}>
+    <div class="modal-header" data-testid={testId || undefined} {...headerData}>
         {#if danger}
             <AlertTriangle class="text-lf-danger" size={24} />
         {:else if warning}
@@ -152,6 +176,11 @@
         {#if hasResults}
             <Button label={$t('common.close')} variant="primary" onclick={onCancel} data-testid="confirm-modal-close" />
         {:else}
+            {#if extraAction}
+                <span class="extra-action">
+                    <Button label={extraAction.label} variant="danger-solid" onclick={extraAction.onclick} data-testid={extraAction.testId} data-tone="danger" />
+                </span>
+            {/if}
             <Button label={cancelText} variant="secondary" onclick={onCancel} data-testid="confirm-modal-cancel" />
             <Button label={confirmText} variant={tone === 'danger' ? 'danger-solid' : tone === 'warning' ? 'warning' : 'primary'} onclick={onConfirm} data-testid="confirm-modal-confirm" data-tone={tone} />
         {/if}
@@ -277,9 +306,19 @@
 
     .modal-footer {
         display: flex;
+        flex-wrap: wrap;
         justify-content: flex-end;
         gap: 0.75rem;
         padding: 1rem 1.25rem;
         border-top: 1px solid var(--lf-border-subtle);
+    }
+
+    /* The third button stands apart, on the left: a different way out from the two that close the window. */
+    .extra-action {
+        display: contents;
+    }
+
+    .extra-action > :global(*) {
+        margin-inline-end: auto;
     }
 </style>

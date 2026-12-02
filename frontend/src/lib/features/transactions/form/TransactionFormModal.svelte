@@ -94,7 +94,7 @@
     import TxFormParentSection from './TxFormParentSection.svelte';
     import TransactionPickerModal from '../bulk/TransactionPickerModal.svelte';
     import {notify} from '$lib/stores/app/notify.svelte';
-    import {brokenSavedLinks, bulkRowOf, chargeCashDirection, chargeFromPicked, chargeRowsMissingAmount, chargesFromRows, chargesKey, linkedCharges, type ChargeDraft, type HandedNewParent, type LinkContext} from './txCharges';
+    import {brokenSavedLinks, bulkRowOf, chargeCashDirection, chargeFromPicked, chargeRowsMissingAmount, chargesFromRows, chargesKey, linkedCharges, roleBreak, type ChargeDraft, type HandedNewParent, type LinkContext, type RoleBreak, type RoleBreakParent} from './txCharges';
     import {formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
 
     // =========================================================================
@@ -391,9 +391,24 @@
     type UnlinkItem = {id: number; type: string | null; cash: {amount: string; code: string} | null; rest: string};
     /** 66 TL-12: a change of broker or asset waiting for the confirmation, with the saved transactions it would unlink.
      *  Nothing of it reaches the draft before «Confirm». */
-    let pendingChange = $state.raw<{apply: () => void; chargeKeys: string[]; parent: boolean; items: UnlinkItem[]} | null>(null);
+    let pendingChange = $state.raw<{apply: () => void; chargeKeys: string[]; parent: boolean; siblings: number[]; items: UnlinkItem[]} | null>(null);
+    /** 66 TL-16: the saved charges beside this new charge under its new parent that «Unlink» took out of the group; the Bulk
+     *  unlinks them (`_sibling_unlink`) before the group moves together. */
+    let siblingUnlink = $state.raw<number[]>([]);
     /** Raised when a change is refused: the selects hold their own value, so they are drawn again on the draft's. */
     let revertSeq = $state(0);
+    /** A row the role-break window names: a saved one by its id, a new one of the Bulk (or of this form) by its key. */
+    type RoleBreakItem = {txId: number | null; rowKey: string | null; text: string};
+    /** 66 TL-15: a change of type that would take this new row out of its role in a link, waiting for the answer. Nothing
+     *  of it reaches the draft before «Unlink» or «Delete». */
+    let pendingRoleBreak = $state.raw<{apply: () => void; reason: 'type' | 'no-asset'; message: string; found: RoleBreak; items: RoleBreakItem[]; deleteLabel: string | null} | null>(null);
+    /** 66 TL-15: «Delete the <type>» from a charge's window: its new parent leaves the Bulk on «Apply» (with `parentUnlinked`). */
+    let parentDelete = $state(false);
+    /** 66 TL-15: the parent's window answered, so `_charges` goes even when the new type hides the section. */
+    let chargesBroken = $state(false);
+    /** 66 TL-15b: the row's broker, asset and date when «Unlink» set its charges free (the parent's window), before the
+     *  new type could drop the asset; the Bulk gives them to the new charges freed when no row of its own was edited. */
+    let breakBefore = $state.raw<{broker_id: number; asset_id: number | null; date: string} | null>(null);
     /** Bug5-fix: broker_id of partner that the user cannot access.
      *  When set, the "To" side shows a locked placeholder instead of empty. */
     let inaccessiblePartnerBrokerId = $state<number | null>(null);
@@ -690,7 +705,15 @@
 
     /** The form's state as one string: the draft, the pair's other side and the linked charges. */
     function baselineKey(): string {
-        return JSON.stringify(draft) + JSON.stringify(dualTo) + chargesKey(charges) + (parentUnlinked ? '|parent-unlinked' : '') + (parentPending ? `|parent-link:${parentPending.id}` : '');
+        return (
+            JSON.stringify(draft) +
+            JSON.stringify(dualTo) +
+            chargesKey(charges) +
+            (parentUnlinked ? '|parent-unlinked' : '') +
+            (parentDelete ? '|parent-delete' : '') +
+            (parentPending ? `|parent-link:${parentPending.id}` : '') +
+            (siblingUnlink.length > 0 ? `|sibling-unlink:${siblingUnlink.join(',')}` : '')
+        );
     }
 
     /**
@@ -702,6 +725,8 @@
     function startChargesLoad(row: TXReadItem | null) {
         const request = ++chargesRequest;
         pickedKeys = new Set();
+        chargesBroken = false;
+        breakBefore = null;
         const handed = (row as unknown as {_charges?: unknown} | null)?._charges;
         if (Array.isArray(handed)) {
             charges = handed as ChargeDraft[];
@@ -735,9 +760,12 @@
         const request = ++parentRequest;
         parentRow = null;
         parentUnlinked = false;
+        parentDelete = false;
         parentPending = null;
+        siblingUnlink = [];
         pickerMode = null;
         pendingChange = null;
+        pendingRoleBreak = null;
         const id = row?.parent_transaction_id ?? 0;
         if (!id || id <= 0) {
             parentLoad = 'ready';
@@ -1554,6 +1582,8 @@
                 };
                 // Also carry the "from" side fields for applyFormPayload
                 Object.assign(payload, items[0]);
+                // 66 TL-15: a type of pair has no link, so the choices of the role-break window ride along: the Bulk applies them.
+                Object.assign(payload, linkChoices());
                 onPushDraft?.(payload);
             } else {
                 const payload = collectCreate();
@@ -1563,7 +1593,8 @@
                 if (chargesEditable && showCharges) (payload as any)._charges = $state.snapshot(charges);
                 // F3: the charge unlinked from its parent in this form; the Bulk saves it (lot F7).
                 // 66 TL-12: an unlink confirmed by a change of type still goes, though the form no longer shows «Linked to».
-                if (chargesEditable && parentUnlinked) (payload as any)._parent_unlink = true;
+                // 66 TL-15: so do the choices of the role-break window (`linkChoices`).
+                Object.assign(payload, linkChoices());
                 // F4: the parent picked for a charge that has none; the Bulk saves it (lot F7).
                 if (chargesEditable && showParent && parentPending) (payload as any)._parent_link = parentPending.id;
                 onPushDraft?.(payload);
@@ -1612,6 +1643,8 @@
      *  other end is saved (`brokenSavedLinks`), a window names those transactions and asks first; otherwise it applies. */
     function changeContext(next: Partial<LinkContext>, apply: () => void) {
         const current: LinkContext = {broker_id: draft.broker_id, asset_id: draft.asset_id ?? null};
+        if (assetUnderNoAssetParent(current, next, apply)) return;
+        if (siblingsCannotFollow(current, next, apply)) return;
         const savedParentId = hasSavedParent && !parentUnlinked ? (mainRow?.parent_transaction_id ?? null) : null;
         const parentId = parentPending?.id ?? savedParentId;
         const parentShown = parentPending ?? parentRow;
@@ -1622,7 +1655,41 @@
         }
         const items: UnlinkItem[] = broken.charges.map((charge) => ({id: charge.id ?? 0, type: charge.type, cash: charge.cash, rest: charge.description}));
         if (broken.parent !== null) items.push(parentShown?.id === broken.parent ? {id: broken.parent, type: parentShown.type, cash: parentShown.cash ?? null, rest: parentShown.date} : {id: broken.parent, type: null, cash: null, rest: ''});
-        pendingChange = {apply, chargeKeys: broken.charges.map((charge) => charge.key), parent: broken.parent !== null, items};
+        pendingChange = {apply, chargeKeys: broken.charges.map((charge) => charge.key), parent: broken.parent !== null, siblings: [], items};
+    }
+
+    /** The new parent of the Bulk this NEW charge is still linked under, and only that (a parent picked here is a saved
+     *  one; a saved charge cannot change broker or asset, #58). */
+    function linkedNewParent(): HandedNewParent | null {
+        return newParent !== null && !parentUnlinked && !parentPending && rule.chargeRole === 'charge' && chargesEditable && mode === 'create' ? newParent : null;
+    }
+
+    /** 66 TL-16 (point 1, row 4 of TL-12): this new charge's broker or asset changes while saved charges sit beside it under
+     *  its new parent. They keep theirs, so the group could not move together: the window of TL-12 names them. «Unlink»
+     *  takes them out of the group (`_sibling_unlink`), then the parent and the new charges follow the change. */
+    function siblingsCannotFollow(current: LinkContext, next: Partial<LinkContext>, apply: () => void): boolean {
+        const parent = linkedNewParent();
+        if (!parent) return false;
+        const target = {...current, ...next};
+        if (target.broker_id === current.broker_id && target.asset_id === current.asset_id) return false;
+        const gone = new Set(siblingUnlink);
+        const siblings = (parent.savedSiblings ?? []).filter((sibling) => !gone.has(sibling.id));
+        if (siblings.length === 0) return false;
+        const items: UnlinkItem[] = siblings.map((sibling) => ({id: sibling.id, type: sibling.type, cash: sibling.cash, rest: sibling.description}));
+        pendingChange = {apply, chargeKeys: [], parent: false, siblings: siblings.map((sibling) => sibling.id), items};
+        return true;
+    }
+
+    /** 66 TL-16 (point 3): an asset given to this new charge under a new parent whose type has none (a deposit, a
+     *  withdrawal): the parent cannot follow it, so the link cannot stay. The window of TL-15 asks, for that reason. */
+    function assetUnderNoAssetParent(current: LinkContext, next: Partial<LinkContext>, apply: () => void): boolean {
+        const parent = linkedNewParent();
+        if (!parent || next.asset_id == null || next.asset_id === current.asset_id) return false;
+        if (getTypeRule(parent.row.type as TransactionTypeCode).assetField !== 'forbidden') return false;
+        const found: RoleBreak = {case: 'charge', charges: [], canDelete: (parent.otherCharges ?? 0) === 0};
+        const message = $t('transactions.form.roleBreak.noAssetMessage', {values: {type: $t(`transactions.types.${parent.row.type}`)}});
+        openRoleBreak(found, {apply, reason: 'no-asset', message, deleteType: null});
+        return true;
     }
 
     /** One transaction in the window, as the form's sections name it (the amount follows the privacy mode: read in the markup). */
@@ -1638,6 +1705,7 @@
         pendingChange = null;
         if (!change) return;
         charges = charges.filter((charge) => !change.chargeKeys.includes(charge.key));
+        if (change.siblings.length > 0) siblingUnlink = [...siblingUnlink, ...change.siblings];
         if (change.parent) {
             if (parentPending) parentPending = null;
             else parentUnlinked = true;
@@ -1650,9 +1718,107 @@
         revertSeq++;
     }
 
+    /** What the form hands the Bulk about the links whatever the type shown (66 TL-12, TL-15): an unlink, the new parent
+     *  to delete with it, and the charges after the parent's window (sent even though the section is hidden). */
+    function linkChoices(): Record<string, unknown> {
+        const out: Record<string, unknown> = {};
+        if (!chargesEditable) return out;
+        if (chargesBroken && !showCharges) out._charges = $state.snapshot(charges);
+        if (parentUnlinked) out._parent_unlink = true;
+        if (parentUnlinked && parentDelete) out._parent_delete = true;
+        if (breakBefore) out._parent_before = breakBefore;
+        if (siblingUnlink.length > 0 && !parentUnlinked) out._sibling_unlink = [...siblingUnlink];
+        return out;
+    }
+
     function setType(v: string) {
         const next = v as TransactionTypeCode;
+        const found = typeRoleBreak(next);
+        if (found) {
+            const message = $t(found.case === 'charge' ? 'transactions.form.roleBreak.chargeMessage' : 'transactions.form.roleBreak.parentMessage', {values: {type: $t(`transactions.types.${next}`)}});
+            openRoleBreak(found, {apply: () => applyType(next), reason: 'type', message, deleteType: next});
+            return;
+        }
+        applyType(next);
+    }
+
+    function applyType(next: TransactionTypeCode) {
         changeContext(getTypeRule(next).assetField === 'forbidden' ? {asset_id: null} : {}, () => (draft = {...draft, type: next}));
+    }
+
+    /** 66 TL-15: whether `next` takes this NEW row of the Bulk out of its role in a link (`roleBreak`); `null` when not. */
+    function typeRoleBreak(next: TransactionTypeCode): RoleBreak | null {
+        if (!chargesEditable || mode !== 'create') return null;
+        const parent: RoleBreakParent = parentUnlinked ? null : parentPending ? 'picked' : newParent !== null ? 'new' : hasSavedParent ? 'saved' : null;
+        const found = roleBreak({from: rule.chargeRole ?? null, to: getTypeRule(next).chargeRole ?? null, parent, otherCharges: newParent?.otherCharges ?? 0, charges});
+        // A row of the Bulk picked in this opening is not this row's to delete: the Bulk would only unlink it.
+        if (found?.case === 'parent' && found.charges.some((charge) => pickedKeys.has(charge.key))) return {...found, canDelete: false};
+        return found;
+    }
+
+    /** The window's rows and its «Delete» label, named as the sections name them (the amount follows the privacy mode).
+     *  `apply` is the change waiting for the answer; `deleteType` the row's new type, when that is the change (a new parent
+     *  of that same type is named by its row). */
+    function openRoleBreak(found: RoleBreak, change: {apply: () => void; reason: 'type' | 'no-asset'; message: string; deleteType: TransactionTypeCode | null}) {
+        const typeName = (type: string) => $t(`transactions.types.${type}`);
+        const amount = (cash: {amount: string; code: string} | null | undefined) => (cash && cash.amount !== '' ? formatCurrencyAmountPlain(Number(cash.amount), cash.code, {sensitivity: 'personal'}) : '');
+        const join = (...parts: string[]) => parts.filter((part) => part).join(' · ');
+        let items: RoleBreakItem[];
+        let deleteLabel: string | null = null;
+        if (found.case === 'charge') {
+            if (newParent !== null && !parentPending) {
+                const row = newParent.row;
+                items = [{txId: null, rowKey: newParent.key, text: join(`${typeName(row.type)} ${newParent.ref}`, row.description ?? '', amount(row.cash))}];
+                if (found.canDelete) deleteLabel = row.type === change.deleteType ? $t('transactions.form.roleBreak.deleteOneRow', {values: {type: row.type, ref: newParent.ref}}) : $t('transactions.form.roleBreak.deleteOne', {values: {type: row.type}});
+            } else {
+                const shown = parentPending ?? parentRow;
+                const id = parentPending?.id ?? mainRow?.parent_transaction_id ?? 0;
+                items = [{txId: id, rowKey: null, text: join(`${shown?.id === id ? `${typeName(shown.type)} ` : ''}#${id}`, shown?.id === id ? shown.date : '', shown?.id === id ? amount(shown.cash) : '')}];
+            }
+        } else {
+            items = found.charges.map((charge) => ({txId: charge.id, rowKey: charge.id === null ? charge.key : null, text: join(charge.id !== null ? `${typeName(charge.type)} #${charge.id}` : typeName(charge.type), charge.description, amount(charge.cash))}));
+            if (found.canDelete) deleteLabel = found.charges.length === 1 ? $t('transactions.form.roleBreak.deleteOne', {values: {type: found.charges[0].type}}) : $t('transactions.form.roleBreak.deleteMany', {values: {n: found.charges.length}});
+        }
+        pendingRoleBreak = {apply: change.apply, reason: change.reason, message: change.message, found, items, deleteLabel};
+    }
+
+    /** «Unlink»: the link goes, the row keeps its values (a new charge set free keeps the parent's), then the type changes. */
+    function confirmRoleBreak() {
+        const pending = pendingRoleBreak;
+        pendingRoleBreak = null;
+        if (!pending) return;
+        if (pending.found.case === 'charge') {
+            if (parentPending) parentPending = null;
+            else parentUnlinked = true;
+        } else {
+            const leaving = new Set(pending.found.charges.map((charge) => charge.key));
+            charges = charges.map((charge) => (leaving.has(charge.key) ? {...charge, state: 'unlink' as const} : charge));
+            chargesBroken = true;
+            breakBefore = {broker_id: draft.broker_id, asset_id: draft.asset_id ?? null, date: draft.date};
+        }
+        pending.apply();
+    }
+
+    /** «Delete…»: everything at the other end is new. A charge's parent leaves the Bulk on «Apply»; a parent's charges of
+     *  the Bulk go «delete» and the ones written here leave the list. Nothing reaches the Bulk before «Apply». */
+    function deleteRoleBreak() {
+        const pending = pendingRoleBreak;
+        pendingRoleBreak = null;
+        if (!pending || !pending.found.canDelete) return;
+        if (pending.found.case === 'charge') {
+            parentUnlinked = true;
+            parentDelete = true;
+        } else {
+            const leaving = new Set(pending.found.charges.map((charge) => charge.key));
+            charges = charges.flatMap((charge) => (!leaving.has(charge.key) ? [charge] : charge.key.startsWith('new-') ? [] : [{...charge, state: 'delete' as const}]));
+            chargesBroken = true;
+        }
+        pending.apply();
+    }
+
+    function cancelRoleBreak() {
+        pendingRoleBreak = null;
+        revertSeq++;
     }
     function setBroker(v: number) {
         changeContext({broker_id: v}, () => (draft = {...draft, broker_id: v}));
@@ -2154,8 +2320,8 @@
 <ConfirmModal
     open={pendingChange !== null}
     title={$t('transactions.form.savedLinks.title', {values: {n: pendingChange?.items.length ?? 0}})}
-    message={$t('transactions.form.savedLinks.message', {values: {n: pendingChange?.items.length ?? 0}})}
-    confirmText={$t('transactions.form.savedLinks.confirm')}
+    message={$t((pendingChange?.siblings.length ?? 0) > 0 ? 'transactions.form.savedLinks.siblingMessage' : 'transactions.form.savedLinks.message', {values: {n: pendingChange?.items.length ?? 0}})}
+    confirmText={$t('transactions.form.roleBreak.unlink')}
     cancelText={$t('common.cancel')}
     warning
     onConfirm={confirmChange}
@@ -2170,6 +2336,30 @@
             {/each}
         </ul>
         <p class="text-sm text-lf-secondary" data-testid="tx-form-unlink-saved-way-out">{$t('transactions.form.savedLinks.wayOut')}</p>
+    {/snippet}
+</ConfirmModal>
+
+<!-- 66 TL-15: a change of type that takes this new row out of its role in a link: the rows at the other end are named. -->
+<ConfirmModal
+    open={pendingRoleBreak !== null}
+    title={$t('transactions.form.roleBreak.title')}
+    message={pendingRoleBreak?.message ?? ''}
+    confirmText={$t('transactions.form.roleBreak.unlink')}
+    cancelText={$t('common.cancel')}
+    warning
+    onConfirm={confirmRoleBreak}
+    onCancel={cancelRoleBreak}
+    extraAction={pendingRoleBreak?.deleteLabel ? {label: pendingRoleBreak.deleteLabel, onclick: deleteRoleBreak, testId: 'tx-form-role-break-delete'} : undefined}
+    zIndex={zIndex + 10}
+    testId="tx-form-role-break"
+    headerData={{'data-case': pendingRoleBreak?.found.case, 'data-reason': pendingRoleBreak?.reason}}
+>
+    {#snippet details()}
+        <ul class="my-2 list-disc pl-5 space-y-1 text-sm text-lf-primary">
+            {#each pendingRoleBreak?.items ?? [] as item (item.txId ?? item.rowKey)}
+                <li data-testid="tx-form-role-break-item" data-tx-id={item.txId ?? undefined} data-row-ref={item.rowKey ?? undefined}>{item.text}</li>
+            {/each}
+        </ul>
     {/snippet}
 </ConfirmModal>
 

@@ -10,6 +10,7 @@
     import Button from '$lib/components/ui/button/Button.svelte';
     import ButtonGroup from '$lib/components/ui/button/ButtonGroup.svelte';
     import CloseButton from '$lib/components/ui/button/CloseButton.svelte';
+    import ExplainLabel from '$lib/components/ui/feedback/ExplainLabel.svelte';
     import DataTable from '$lib/components/table/DataTable.svelte';
     import type {ColumnDef, RowAction} from '$lib/components/table/types';
     import {createResponsiveLayout} from '$lib/utils/layout/responsiveLayout.svelte';
@@ -139,6 +140,20 @@
             <Button label="Compare" help="Shows the two providers' prices side by side." onclick={() => note('action: compare')} data-testid="lab-help" />
             <Button label="A link" href="#lab-anchor" variant="link" data-testid="lab-link" />
         </div>
+    </section>
+
+    <section class="mb-6">
+        <h2 class="mb-2 font-medium">Texts that explain (R1: a rest, a tap or Enter explains; a long press opens the guide)</h2>
+        <div class="flex flex-wrap items-start gap-4 text-sm">
+            <ExplainLabel text="Device pixel ratio" help="Physical pixels per CSS pixel on this screen." testId="lab-explain" />
+            <span class="w-24" data-testid="lab-explain-narrow-box"><ExplainLabel text="Annual interest rate of the plan" help="The yearly rate, applied day by day." truncate testId="lab-explain-truncated" /></span>
+            <ExplainLabel text="Interest type" help="Simple: interest on the capital only. Compound: interest on interest too." guideHref="#lab-anchor" testId="lab-explain-guide" />
+            <ExplainLabel text="12↓" name="Downloaded: 12" help="Data points downloaded from the provider." testId="lab-explain-symbol" />
+        </div>
+        <p class="mt-2 max-w-xs text-sm" data-testid="lab-explain-wrap-box">
+            A label that wraps:
+            <ExplainLabel text="Transactions to check before the import is committed" help="They may be wrong: open each one and confirm it." testId="lab-explain-wrapping" />
+        </p>
     </section>
 
     <section class="mb-6">

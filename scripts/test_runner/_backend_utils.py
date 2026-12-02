@@ -347,6 +347,14 @@ def utils_dev_cli_node_heap(verbose: bool = False, test_names: list = None) -> b
     return run_command(cmd, "dev.py node heap tests", verbose=verbose)
 
 
+def utils_dev_cli_build_typecheck(verbose: bool = False, test_names: list = None) -> bool:
+    """Test that a plain frontend build type-checks the app's code only, and a debug or CI build the whole project (SC-1)."""
+    print_section("Utils: dev.py frontend build and its type check")
+    print_info("Testing: dev.py cmd_fe_build, build_typecheck_tsconfig; frontend/tsconfig.app.json; package.json check")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_utilities/test_dev_cli_build_typecheck.py", test_names)
+    return run_command(cmd, "dev.py build type check tests", verbose=verbose)
+
+
 def utils_gate_i18n_usage(verbose: bool = False, test_names: list = None) -> bool:
     """Test the i18n three-verdict classifier (used / not verified / dead)."""
     print_section("Utils: i18n Usage Gate")
@@ -905,6 +913,15 @@ Tests for utility modules and helper functions:
         utils_dev_cli_node_heap,
         name="dev.py frontend jobs and Node's heap",
         desc="svelte-check, the vite builds and front check run with NODE_OPTIONS --max-old-space-size=NODE_HEAP_MB unless the caller set a limit; the test runner reads the same constant",
+        # dev.py loaded in-process with its commands stood in for: no build, no Node, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "dev-cli-build-typecheck",
+        utils_dev_cli_build_typecheck,
+        name="dev.py frontend build and its type check",
+        desc="a plain front build runs svelte-check on tsconfig.app.json (the app without its tests); --debug, CI or GITHUB_ACTIONS and front check run it on the whole project; tsconfig.app.json is tsconfig.json less the test files",
         # dev.py loaded in-process with its commands stood in for: no build, no Node, no network.
         isolation="pure",
     )

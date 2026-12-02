@@ -352,7 +352,7 @@ vi.mock('echarts', () => echartsModule);
 import {flushSync, type ComponentProps} from 'svelte';
 import {get} from 'svelte/store';
 import {addMessages, waitLocale} from 'svelte-i18n';
-import {cleanup, render, setupI18n, waitFor} from '$test/component';
+import {cleanup, fireEvent, render, screen, setupI18n, waitFor, within} from '$test/component';
 import {_} from '$lib/i18n';
 import type {RenderedSignal} from '$lib/features/signals';
 import {currentLanguage} from '$lib/stores/app/language';
@@ -1806,5 +1806,39 @@ describe.each(MEASURE_VIEWS)('PriceChartFull, $view view — in measure mode the
         frames.frame();
 
         expect({cursor: zr.cursorStyles.slice(before), hovers: onMeasureHover.mock.calls.length}).toEqual({cursor: [], hovers: 0});
+    });
+});
+
+/**
+ * 85 BTN-3: the overlay's chart type and view mode are ButtonGroups of pressed Buttons, named in the user's language
+ * (no English `title`): the type buttons are icons named `chart.typeLine` / `chart.typeCandlestick`; Abs and % show short
+ * words and are named `chart.showAbsolute` / `chart.showPercentage`; the groups `chart.typeGroup` / `chart.viewGroup`.
+ */
+describe('PriceChartFull — the overlay’s chart type and view mode (85 BTN-3)', () => {
+    it('two named groups of pressed buttons; a click on the other one moves the press', async () => {
+        mountPriceChart({hideToolbar: true});
+        const tr = (key: string) => get(_)(key);
+        const types = screen.getByRole('group', {name: tr('chart.typeGroup')});
+        const line = within(types).getByTestId('chart-type-line');
+        const candles = within(types).getByTestId('chart-type-candlestick');
+        expect(line).toHaveAccessibleName(tr('chart.typeLine'));
+        expect(candles).toHaveAccessibleName(tr('chart.typeCandlestick'));
+        expect(line).not.toHaveAttribute('title');
+        expect(line).toHaveAttribute('aria-pressed', 'true');
+        expect(candles).toHaveAttribute('aria-pressed', 'false');
+
+        const view = screen.getByTestId('chart-view-mode-toggle');
+        expect(view).toHaveAttribute('role', 'group');
+        expect(view).toHaveAccessibleName(tr('chart.viewGroup'));
+        const absolute = within(view).getByTestId('chart-view-absolute');
+        const percentage = within(view).getByTestId('chart-view-percentage');
+        expect(absolute).toHaveAccessibleName(tr('chart.showAbsolute'));
+        expect(percentage).toHaveAccessibleName(tr('chart.showPercentage'));
+        expect(absolute.textContent?.trim()).toBe(tr('chart.viewAbsoluteShort'));
+        expect(absolute).toHaveAttribute('aria-pressed', 'true');
+
+        await fireEvent.click(percentage);
+        await waitFor(() => expect(percentage).toHaveAttribute('aria-pressed', 'true'));
+        expect(absolute).toHaveAttribute('aria-pressed', 'false');
     });
 });

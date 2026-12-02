@@ -49,6 +49,10 @@ function persist(settings: UserSettings): void {
  */
 function createUserSettingsStore() {
     const {subscribe, set, update} = writable<UserSettings | null>(null);
+    /** The interface-preference writes (85 UIP-q): the last one still in the queue, the latest id, the latest id per key. */
+    let uiWriteTail: Promise<void> | null = null;
+    let uiWriteSeq = 0;
+    const uiLatestWriteByKey = new Map<UiPreferenceKey, number>();
 
     return {
         subscribe,
@@ -101,36 +105,56 @@ function createUserSettingsStore() {
 
         /**
          * Set or remove one interface preference (lot UIP): applied at once, then written. The write names only `key`, so a
-         * write from another tab is never undone; `null` removes the key, which then follows its global default. The
-         * answer, every preference the server holds, replaces the store's; a refused write puts back the value it had.
+         * write from another tab is never undone; `null` removes the key, which then follows its global default.
+         *
+         * The writes go out one at a time, in the order they were made (85 UIP-q): two choices in a row could otherwise reach
+         * the server out of order, and the older one would stay saved. The answer, every preference the server holds,
+         * replaces the store's only for the latest write: an older answer lacks the choices made after it. A refused write
+         * puts back the value its key had, unless a later write chose that key again. A write still queued when the account
+         * changes is never sent.
          */
-        async updateUiPreference<K extends UiPreferenceKey>(key: K, value: UiPreferenceValues[K] | null): Promise<boolean> {
+        updateUiPreference<K extends UiPreferenceKey>(key: K, value: UiPreferenceValues[K] | null): Promise<boolean> {
             const sessionGeneration = getClientSessionGeneration();
-            const before = get({subscribe});
-            const previous = ownUiPreference(before, key) ?? null;
+            const previous = ownUiPreference(get({subscribe}), key) ?? null;
+            const id = ++uiWriteSeq;
+            uiLatestWriteByKey.set(key, id);
             update((current) => {
                 if (!current) return current;
                 const next = withUiPreference(current, key, value);
                 persist(next);
                 return next;
             });
-            try {
-                const response = await zodiosApi.update_user_settings_endpoint_api_v1_settings_user_put({ui_preferences: {[key]: value}});
+            const write = async (): Promise<boolean> => {
                 if (!isClientSessionCurrent(sessionGeneration)) return false;
-                set(response);
-                persist(response);
-                return true;
-            } catch (e) {
-                if (!isClientSessionCurrent(sessionGeneration)) return false;
-                console.error('Failed to update an interface preference:', e);
-                update((current) => {
-                    if (!current) return current;
-                    const restored = withUiPreference(current, key, previous);
-                    persist(restored);
-                    return restored;
-                });
-                return false;
-            }
+                try {
+                    const response = await zodiosApi.update_user_settings_endpoint_api_v1_settings_user_put({ui_preferences: {[key]: value}});
+                    if (!isClientSessionCurrent(sessionGeneration)) return false;
+                    if (id === uiWriteSeq) {
+                        set(response);
+                        persist(response);
+                    }
+                    return true;
+                } catch (e) {
+                    if (!isClientSessionCurrent(sessionGeneration)) return false;
+                    console.error('Failed to update an interface preference:', e);
+                    if (uiLatestWriteByKey.get(key) === id) {
+                        update((current) => {
+                            if (!current) return current;
+                            const restored = withUiPreference(current, key, previous);
+                            persist(restored);
+                            return restored;
+                        });
+                    }
+                    return false;
+                }
+            };
+            // Idle: the PUT leaves now, in this call. Busy: it leaves when the write before it has settled.
+            const result = uiWriteTail ? uiWriteTail.then(write) : write();
+            const tail = result.then(() => {
+                if (uiWriteTail === tail) uiWriteTail = null;
+            });
+            uiWriteTail = tail;
+            return result;
         },
 
         /**

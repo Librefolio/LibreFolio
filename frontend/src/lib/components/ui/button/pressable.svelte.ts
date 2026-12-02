@@ -38,7 +38,8 @@
 import {mount, unmount} from 'svelte';
 import type {Action} from 'svelte/action';
 import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
-import {escapeHtml} from '$lib/utils/inlineMath';
+import {attachDescription, descriptionText} from '$lib/components/ui/feedback/describedBy';
+import {escapeHtml, renderInlineMath} from '$lib/utils/inlineMath';
 
 /** A long press lasts this long, the same everywhere in the app. */
 export const LONG_PRESS_MS = 500;
@@ -76,9 +77,18 @@ export interface PressableOptions {
     partTips?: boolean;
     /** The action, run on a click the behaviour lets through. */
     onpress?: (event: MouseEvent) => void;
+    /** A text that only explains (R1, 85 BTN-9): a click, a tap at its release, Enter or Space open the tooltip and
+     *  close it again; there is no action. A mouse resting on it still opens it. */
+    explainOnly?: boolean;
+    /** The long press runs this instead of showing the tooltip: the secondary action of an explaining text (R1). */
+    onlongpress?: () => void;
+    /** A guide page for the help (C22): the tooltip ends with a «label ↗» link to it, and Shift+Enter on the element
+     *  opens it. The link is not in the Tab order: the keyboard has the shortcut. */
+    guide?: {href: string; label: string};
 }
 
-type TipSource = 'touch' | 'mouse' | 'keyboard' | 'reason';
+/** `pinned`: opened by a mouse click on an explaining text, closed by another click, a click elsewhere or Escape. */
+type TipSource = 'touch' | 'mouse' | 'keyboard' | 'reason' | 'pinned';
 
 interface Press {
     x: number;
@@ -94,11 +104,11 @@ interface TipProps {
     html: string;
     math: boolean;
     position: TipPosition;
+    /** `group` when the body holds a link: a tooltip holds no active element (C22). */
+    bodyRole: 'tooltip' | 'group';
+    bodyLabel: string;
     onbodypointer: (inside: boolean) => void;
 }
-
-/** The ids of the descriptions, unique in the page. */
-let describedCount = 0;
 
 /** Only one name is open in the whole app at a time. */
 let closeOpenTip: (() => void) | null = null;
@@ -126,7 +136,9 @@ function installTabListener(): void {
 export function tipHtml(options: PressableOptions, wordInView: boolean): string {
     const name = wordInView ? '' : `<strong>${escapeHtml(options.label)}</strong>`;
     const text = escapeHtml(options.reason || (options.off ? '' : options.help) || '');
-    return [name, text].filter(Boolean).join('\n');
+    const guide = options.guide && !options.reason && !options.off ? `<a href="${escapeHtml(options.guide.href)}" class="lf-tip-guide" data-lf-tip-guide data-testid="tip-guide-link">${escapeHtml(options.guide.label)} ↗</a>` : '';
+    if (!name && !text) return '';
+    return [name, text, guide].filter(Boolean).join('\n');
 }
 
 export const pressable: Action<HTMLElement, PressableOptions> = (element, initial) => {
@@ -143,41 +155,29 @@ export const pressable: Action<HTMLElement, PressableOptions> = (element, initia
     let overTip = false;
     let tipProps: TipProps | null = null;
     let tipInstance: ReturnType<typeof mount> | null = null;
-    /** The help as the hidden text the element's `aria-describedby` points at. */
-    let description: HTMLElement | null = null;
+    /** The help as the hidden text the element's `aria-describedby` points at (`describedBy.ts`). */
+    const description = attachDescription(element);
+    /** The open tip was asked for (see `showTip`): Escape stops at it. */
+    let tipChosen = false;
+    /** An explaining text's open tooltip was closed by the finger's press: the click of its release must not reopen it. */
+    let closedByTap = false;
+    /** `aria-keyshortcuts` was set here (a guide), so it is removed here. */
+    let ownShortcut = false;
 
     installTabListener();
     describe();
 
-    /** Adds or removes the description among the ids of the element's `aria-describedby`: the caller's own stay. */
-    function listDescription(id: string, listed: boolean) {
-        const ids = (element.getAttribute('aria-describedby') ?? '').split(/\s+/).filter((other) => other && other !== id);
-        if (listed) ids.push(id);
-        if (ids.length > 0) element.setAttribute('aria-describedby', ids.join(' '));
-        else element.removeAttribute('aria-describedby');
-    }
-
-    function dropDescription() {
-        if (!description) return;
-        listDescription(description.id, false);
-        description.remove();
-        description = null;
-    }
-
     /** The help is the element's description. The text stays out of the element, so out of its name. */
     function describe() {
-        if (!options.help) {
-            dropDescription();
-            return;
+        if (options.guide && !element.hasAttribute('aria-keyshortcuts')) {
+            element.setAttribute('aria-keyshortcuts', 'Shift+Enter');
+            ownShortcut = true;
+        } else if (!options.guide && ownShortcut) {
+            element.removeAttribute('aria-keyshortcuts');
+            ownShortcut = false;
         }
-        if (!description) {
-            description = document.createElement('span');
-            description.id = `lf-described-${++describedCount}`;
-            description.hidden = true;
-            document.body.appendChild(description);
-            listDescription(description.id, true);
-        }
-        description.textContent = options.help;
+        // A formula is read as words (its MathML), never as its TeX source, as the plain `Tooltip` does.
+        description.set(options.help && options.math ? descriptionText(renderInlineMath(escapeHtml(options.help))) : (options.help ?? ''));
     }
 
     /** `partTips` with nothing to say: the long press has no tip to show, so it must not drop the click either. */
@@ -205,6 +205,8 @@ export const pressable: Action<HTMLElement, PressableOptions> = (element, initia
             html: '',
             math: false,
             position: 'top',
+            bodyRole: 'tooltip',
+            bodyLabel: '',
             onbodypointer: (inside: boolean) => {
                 overTip = inside;
                 if (inside) clearLeave();
@@ -216,8 +218,9 @@ export const pressable: Action<HTMLElement, PressableOptions> = (element, initia
         return props;
     }
 
-    /** Opens the name; `false` when there is nothing worth showing. */
-    function showTip(source: TipSource): boolean {
+    /** Opens the name; `false` when there is nothing worth showing. `chosen`: the user asked for it (a press, a tap,
+     *  a click, Enter), so it is a layer of its own for Escape; a rest or a Tab focus opens it by itself. */
+    function showTip(source: TipSource, chosen = false): boolean {
         const html = tipHtml(options, wordInView());
         if (!html) return false;
         if (closeOpenTip && closeOpenTip !== hideTip) closeOpenTip();
@@ -225,11 +228,15 @@ export const pressable: Action<HTMLElement, PressableOptions> = (element, initia
         tip.html = html;
         tip.math = !!options.math;
         tip.position = source === 'touch' ? 'top' : (options.tipPosition ?? 'top');
+        tip.bodyRole = html.includes('data-lf-tip-guide') ? 'group' : 'tooltip';
+        tip.bodyLabel = options.label;
         tip.open = true;
         tipSource = source;
+        tipChosen = chosen;
         closeOpenTip = hideTip;
         document.addEventListener('pointerdown', handleOutsidePointer, true);
         document.addEventListener('keydown', handleEscape, true);
+        document.addEventListener('click', handleGuideClick, true);
         return true;
     }
 
@@ -241,6 +248,29 @@ export const pressable: Action<HTMLElement, PressableOptions> = (element, initia
         if (closeOpenTip === hideTip) closeOpenTip = null;
         document.removeEventListener('pointerdown', handleOutsidePointer, true);
         document.removeEventListener('keydown', handleEscape, true);
+        document.removeEventListener('click', handleGuideClick, true);
+    }
+
+    /** The guide opens in a new tab: the sanitiser keeps no `target`, so the link is followed from here. */
+    function openGuide() {
+        if (options.guide) window.open(options.guide.href, '_blank', 'noopener,noreferrer');
+    }
+
+    /** The «Guide ↗» link of the open tooltip (only one tooltip is open in the app at a time). */
+    function handleGuideClick(event: MouseEvent) {
+        const link = event.target instanceof Element ? event.target.closest('[data-lf-tip-guide]') : null;
+        if (!link || !options.guide) return;
+        event.preventDefault();
+        event.stopPropagation();
+        hideTip();
+        openGuide();
+    }
+
+    function onKeyDown(event: KeyboardEvent) {
+        if (!options.guide || event.key !== 'Enter' || !event.shiftKey) return;
+        event.preventDefault();
+        event.stopPropagation();
+        openGuide();
     }
 
     function scheduleLeave() {
@@ -255,12 +285,17 @@ export const pressable: Action<HTMLElement, PressableOptions> = (element, initia
     function handleOutsidePointer(event: PointerEvent) {
         const target = event.target instanceof Node ? event.target : null;
         if (target && element.contains(target)) return;
-        if (target && target instanceof Element && target.closest('[role="tooltip"]')) return;
+        if (target && target instanceof Element && target.closest('[data-testid="tooltip-content"]')) return;
         hideTip();
     }
 
+    /** One Escape, one layer (`ModalBase.escapeLayers.test.ts`): a help the user opened is the top layer, so the key
+     *  stops here and the dialog around it stays open. A help that opened by itself (a rest, a Tab focus) is no layer:
+     *  the key closes it and goes on, so one Escape still closes the dialog. The listener lives only while a tip is open. */
     function handleEscape(event: KeyboardEvent) {
-        if (event.key === 'Escape') hideTip();
+        if (event.key !== 'Escape') return;
+        if (tipChosen || tipSource === 'pinned') event.stopPropagation();
+        hideTip();
     }
 
     function endPress() {
@@ -276,9 +311,11 @@ export const pressable: Action<HTMLElement, PressableOptions> = (element, initia
             press = null;
             clearHover();
             mouseDown = true;
+            closedByTap = false;
             return;
         }
         endPress();
+        closedByTap = !!options.explainOnly && !!tipSource && tipSource !== 'reason';
         if (tipSource && tipSource !== 'reason') hideTip();
         press = null;
         if (isPlainRow()) return;
@@ -290,7 +327,11 @@ export const pressable: Action<HTMLElement, PressableOptions> = (element, initia
             current.timer = null;
             current.fired = true;
             element.classList.remove('lf-pressing');
-            showTip(isOff() ? 'reason' : 'touch');
+            if (!isOff() && options.onlongpress) {
+                options.onlongpress();
+                return;
+            }
+            showTip(isOff() ? 'reason' : 'touch', true);
         }, LONG_PRESS_MS);
     }
 
@@ -337,7 +378,7 @@ export const pressable: Action<HTMLElement, PressableOptions> = (element, initia
         if (isOff()) {
             event.preventDefault();
             event.stopImmediatePropagation();
-            showTip('reason');
+            showTip('reason', true);
             return;
         }
         if (options.busy) {
@@ -346,10 +387,35 @@ export const pressable: Action<HTMLElement, PressableOptions> = (element, initia
             return;
         }
         clearHover();
+        if (options.explainOnly) {
+            toggleExplanation(event);
+            return;
+        }
         hideTip();
         quiet = mouseDown;
         mouseDown = false;
         options.onpress?.(event);
+    }
+
+    /** The click of an explaining text: it opens the tooltip, or closes it. A tooltip a resting mouse opened stays,
+     *  pinned. Enter and Space click with `detail` 0. */
+    function toggleExplanation(event: MouseEvent) {
+        const byMouse = mouseDown;
+        mouseDown = false;
+        if (closedByTap) {
+            closedByTap = false;
+            return;
+        }
+        if (tipSource === 'mouse') {
+            tipSource = 'pinned';
+            return;
+        }
+        if (tipSource) {
+            hideTip();
+            quiet = byMouse;
+            return;
+        }
+        showTip(event.detail === 0 ? 'keyboard' : byMouse ? 'pinned' : 'touch', true);
     }
 
     function onPointerEnter(event: PointerEvent) {
@@ -387,6 +453,7 @@ export const pressable: Action<HTMLElement, PressableOptions> = (element, initia
         ['pointerleave', onPointerLeave as EventListener, false],
         ['contextmenu', onContextMenu as EventListener, false],
         ['click', onClick as EventListener, true],
+        ['keydown', onKeyDown as EventListener, false],
         ['focus', onFocus as EventListener, false],
         ['blur', onBlur as EventListener, false],
     ];
@@ -414,7 +481,8 @@ export const pressable: Action<HTMLElement, PressableOptions> = (element, initia
             if (tipInstance) void unmount(tipInstance);
             tipInstance = null;
             tipProps = null;
-            dropDescription();
+            description.drop();
+            if (ownShortcut) element.removeAttribute('aria-keyshortcuts');
         },
     };
 };

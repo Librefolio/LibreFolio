@@ -75,6 +75,7 @@ from backend.app.services.ai_export.components.catalog import (
 )
 from backend.app.services.ai_export.components.fx_payloads import FxExposureConversionBasis, FxExposureKind
 from backend.app.services.ai_export.components.registry import ComponentRegistry
+from backend.app.services.ai_export.components.technical_shared import ASSET_COMPACT_HISTORY_INSTANCE_IDS, FX_COMPACT_HISTORY_INSTANCE_IDS
 from backend.app.services.ai_export.components.types import BrokerScopeSource, BuildScope, DetailLevel, Domain
 from backend.app.services.ai_export.composer import Composer
 from backend.app.services.ai_export.datasets.catalog import (
@@ -903,7 +904,8 @@ class TestAnalysisComposition:
         assert pair_analysis.dataset_ids == ("fx.market_history",)
 
     @pytest.mark.asyncio
-    async def test_asset_indicators_and_events_cardinality_identical_across_detail_levels_only_buckets_differ(self, session, test_user, scenario):
+    async def test_asset_compact_publishes_its_signal_set_full_every_instance(self, session, test_user, scenario):
+        """78 L7: Compact publishes its 10 Asset instances and names the others; Full publishes every computed one."""
         registry = build_asset_fx_dataset_registry()
         composer = Composer()
 
@@ -918,16 +920,19 @@ class TestAnalysisComposition:
         compact_keys = {ind["instance_id"] for ind in compact_indicators.payload["indicators"]}
         full_keys = {ind["instance_id"] for ind in full_indicators.payload["indicators"]}
         assert compact_keys, "presence barrier: two empty sets would compare equal and prove nothing"
-        assert compact_keys == full_keys, "same signal cardinality across detail levels - only bucket granularity should differ"
+        assert compact_keys == full_keys & ASSET_COMPACT_HISTORY_INSTANCE_IDS, "Compact publishes the listed instances Full has"
+        assert compact_indicators.payload["compact_unlisted_instance_ids"]
+        assert full_indicators.payload["compact_unlisted_instance_ids"] is None
 
         compact_events = next(e for e in compact.sections if e.component_id == "asset.states_events")
         full_events = next(e for e in full.sections if e.component_id == "asset.states_events")
         assert full_events.payload["detected_event_count"] > 0, "presence barrier: zero against zero would prove nothing"
-        assert compact_events.payload["detected_event_count"] == full_events.payload["detected_event_count"], "detected event total must not depend on bucket granularity"
-        assert compact_events.payload["exported_event_count"] <= full_events.payload["exported_event_count"], "detail may reduce exported events without changing detection"
+        assert compact_events.payload["detected_event_count"] <= full_events.payload["detected_event_count"], "Compact detects on its listed instances only"
+        assert compact_events.payload["exported_event_count"] <= full_events.payload["exported_event_count"], "detail may reduce exported events"
 
     @pytest.mark.asyncio
-    async def test_fx_indicators_cardinality_identical_across_detail_levels(self, session, test_user, scenario):
+    async def test_fx_compact_publishes_its_signal_set_full_every_instance(self, session, test_user, scenario):
+        """78 L7: Compact publishes its 7 FX instances and names the others; Full publishes every computed one."""
         registry = build_asset_fx_dataset_registry()
         composer = Composer()
 
@@ -942,7 +947,9 @@ class TestAnalysisComposition:
         compact_keys = {ind["instance_id"] for ind in compact_indicators.payload["indicators"]}
         full_keys = {ind["instance_id"] for ind in full_indicators.payload["indicators"]}
         assert compact_keys, "presence barrier: two empty sets would compare equal and prove nothing"
-        assert compact_keys == full_keys
+        assert compact_keys == full_keys & FX_COMPACT_HISTORY_INSTANCE_IDS
+        assert compact_indicators.payload["compact_unlisted_instance_ids"]
+        assert full_indicators.payload["compact_unlisted_instance_ids"] is None
 
 
 # =============================================================================

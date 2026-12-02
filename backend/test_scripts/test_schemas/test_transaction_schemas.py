@@ -20,7 +20,7 @@ from backend.app.db.models import TransactionType
 from backend.app.schemas.common import Currency
 from backend.app.schemas.transactions.batch import TXPromoteBatchItem, TXSplitBatchItem
 from backend.app.schemas.transactions.transactions import TXCreateItem, TXUpdateItem, tags_to_csv, validate_tags_list, validate_transaction_business_rules
-from backend.app.schemas.transactions.type_metadata import TX_TYPE_METADATA
+from backend.app.schemas.transactions.type_metadata import SWAP_GROUPS, TX_TYPE_METADATA
 
 # ============================================================================
 # 1.1 LINK UUID REQUIREMENTS
@@ -1825,3 +1825,23 @@ class TestTransactionTypeOrder:
             "FX_CONVERSION",
             "CASH_TRANSFER",
         ]
+
+
+class TestSwapGroupsKeepTheChargeRole:
+    """66 TL-15, principle 1: a SAVED row changes its type only inside its swap group (``SWAP_GROUPS``), and there its links
+    stay. That holds only while every type of a group has one ``charge_role``: a group mixing a parent and a charge (or a
+    type with no role) would let a saved row leave its role by a swap, which no window of the form asks about."""
+
+    def test_every_swap_group_has_one_charge_role(self):
+        """TX-S-112: green today; red the day a group is added or changed across roles."""
+        mixed = {}
+        for group in SWAP_GROUPS:
+            roles = {tx_type.value: TX_TYPE_METADATA[tx_type].charge_role for tx_type in sorted(group, key=lambda t: t.value)}
+            if len(set(roles.values())) != 1:
+                mixed[" / ".join(roles)] = roles
+        assert not mixed, f"66 TL-15: a swap group mixes charge roles, so a saved row could leave its role by a swap: {mixed}"
+
+    def test_the_groups_are_read_from_the_table(self):
+        """Scaffold: the guard above reads real groups, of more than one type each (a singleton would prove nothing)."""
+        assert SWAP_GROUPS, "SWAP_GROUPS is empty: the guard above proves nothing"
+        assert all(len(group) > 1 for group in SWAP_GROUPS), f"a swap group of one type: {SWAP_GROUPS}"

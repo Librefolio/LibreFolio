@@ -52,6 +52,19 @@ export interface HandedNewParent {
     key: string;
     ref: string;
     row: TXReadItem;
+    /** 66 TL-15: how many OTHER charges of that parent stay linked (not unlinked, not «del»): «Delete» needs 0. */
+    otherCharges?: number;
+    /** 66 TL-16: the SAVED charges still linked under that parent, this row aside. They keep their broker and asset, so a
+     *  change of either on this row asks first (the window of TL-12) and «Unlink» sends their ids (`_sibling_unlink`). */
+    savedSiblings?: HandedSibling[];
+}
+
+/** A saved charge linked under a new parent of the Bulk, as the window names it (66 TL-16). */
+export interface HandedSibling {
+    id: number;
+    type: string;
+    cash: ChargeCash | null;
+    description: string;
 }
 
 /** The Bulk's row behind a key `op-<tempId>`; `null` for a saved row or one typed in the form. */
@@ -200,4 +213,42 @@ export function buildChargesBatch(charges: readonly ChargeDraft[], parent: Charg
         if (Object.keys(update).length > 1) batch.updates.push(update);
     }
     return batch;
+}
+
+/** A type's place in a link (`TypeRule.chargeRole`): a charge, a parent, or neither (the pair types, REWARD, ADJUSTMENT). */
+export type ChargeRole = 'charge' | 'parent' | null;
+
+/** A charge's parent as the form shows it: saved, a new row of the Bulk, picked in this opening, or none (or unlinked). */
+export type RoleBreakParent = 'saved' | 'new' | 'picked' | null;
+
+/** What a change of type that ends the row's role must ask (66 TL-15). */
+export interface RoleBreak {
+    /** `charge`: this charge leaves its parent; `parent`: this parent leaves its linked charges. */
+    case: 'charge' | 'parent';
+    /** The linked charges that cannot stay (case `parent`), in their order; `[]` for case `charge`. */
+    charges: ChargeDraft[];
+    /** Whether «Delete…» is offered: only when everything the link joins is new (a saved row never leaves the batch). */
+    canDelete: boolean;
+}
+
+/**
+ * Whether a change of type from `from` to `to` takes the row out of its role in a link (66 TL-15): a charge that stops
+ * being one while it has a parent, or a parent that can no longer have charges while some are linked. `null` when nothing
+ * breaks (FEE ↔ TAX, a parent type to a parent type, a row with no link).
+ *
+ * «Delete» is offered for a charge only under a new parent of the Bulk (`parent === 'new'`) of which it is the last
+ * linked charge (`otherCharges === 0`), and for a parent only when every linked charge is new.
+ */
+export function roleBreak(input: {from: ChargeRole; to: ChargeRole; parent: RoleBreakParent; otherCharges?: number; charges: readonly ChargeDraft[]}): RoleBreak | null {
+    const {from, to, parent, otherCharges, charges} = input;
+    if (from === 'charge' && to !== 'charge') {
+        if (parent === null) return null;
+        return {case: 'charge', charges: [], canDelete: parent === 'new' && (otherCharges ?? 0) === 0};
+    }
+    if (from === 'parent' && to !== 'parent') {
+        const linked = linkedCharges(charges);
+        if (linked.length === 0) return null;
+        return {case: 'parent', charges: linked, canDelete: linked.every((charge) => charge.id === null)};
+    }
+    return null;
 }

@@ -476,14 +476,14 @@
                         <div class="relative h-3 rounded bg-lf-neutral" data-testid="report-set-timeline-track" data-role={row.role}>
                             {#each row.gaps as gap, index (index)}
                                 <div class="absolute inset-y-0" style="left: {gap.leftPct}%; width: {Math.max(gap.widthPct, 1)}%">
-                                    <Tooltip text={gapInfo(gap)} wrapperClass="h-full w-full" showDelayMs={200}>
+                                    <Tooltip text={gapInfo(gap)} label={period(gap.start, gap.end)} wrapperClass="h-full w-full" showDelayMs={200}>
                                         <div class="h-full w-full rounded border border-dashed border-lf-warning bg-lf-warning-soft/60" data-testid="report-set-timeline-gap" data-role={row.role} data-start={gap.start} data-end={gap.end}></div>
                                     </Tooltip>
                                 </div>
                             {/each}
                             {#each row.bars as bar, index (index)}
                                 <div class="absolute inset-y-0" style="left: {bar.leftPct}%; width: {Math.max(bar.widthPct, 1)}%">
-                                    <Tooltip text={barInfo(row.role, bar)} wrapperClass="h-full w-full" showDelayMs={200}>
+                                    <Tooltip text={barInfo(row.role, bar)} label={period(bar.start, bar.end)} wrapperClass="h-full w-full" showDelayMs={200}>
                                         <div class="h-full w-full rounded bg-lf-checked/70 hover:bg-lf-checked" data-testid="report-set-timeline-bar" data-role={row.role} data-file-id={bar.fileId} data-start={bar.start} data-end={bar.end} data-rows={bar.rows ?? ''}></div>
                                     </Tooltip>
                                 </div>
@@ -496,7 +496,7 @@
                         <span class="text-xs text-lf-muted" data-testid="report-set-timeline-label" data-role="history">LibreFolio</span>
                         <div class="relative h-3 rounded bg-lf-neutral" data-testid="report-set-timeline-track" data-role="history">
                             <div class="absolute inset-y-0" style="left: {history.leftPct}%; width: {Math.max(history.widthPct, 1)}%">
-                                <Tooltip text={historyInfo(history)} wrapperClass="h-full w-full" showDelayMs={200}>
+                                <Tooltip text={historyInfo(history)} label={period(history.start, history.end)} wrapperClass="h-full w-full" showDelayMs={200}>
                                     <div class="h-full w-full rounded bg-lf-muted/80 hover:bg-lf-muted" data-testid="report-set-timeline-history" data-start={history.start} data-end={history.end} data-count={history.count}></div>
                                 </Tooltip>
                             </div>

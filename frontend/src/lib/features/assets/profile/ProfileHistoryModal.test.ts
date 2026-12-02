@@ -23,6 +23,14 @@ vi.mock('./profileSources', async (original) => ({...((await original()) as obje
 vi.mock('$lib/stores/app/notify.svelte', () => ({notify: vi.fn()}));
 vi.mock('$lib/stores/reference/countryStore', () => ({ensureCountriesLoaded: vi.fn(async () => undefined), getCountryInfo: (iso3: string) => ({name: iso3})}));
 vi.mock('echarts', () => ({init: () => ({setOption: vi.fn(), resize: vi.fn(), dispose: vi.fn(), on: vi.fn()})}));
+vi.mock('$lib/stores/reference/sectorStore', () => ({ensureSectorsLoaded: vi.fn(async () => undefined), getSectorEmoji: () => ''}));
+// The Dashboard's area chart is its own subject: here only what it is handed (87 B3)
+const area = vi.hoisted(() => ({props: null as null | {data: unknown; dimension: string; highlight: unknown; colorOrder?: readonly string[]}}));
+vi.mock('$lib/features/dashboard/AllocationHistoryChart.svelte', () => ({
+    default: (_anchor: unknown, props: {data: unknown; dimension: string; highlight: unknown; colorOrder?: readonly string[]}) => {
+        area.props = props;
+    },
+}));
 
 const CATALOGUE = [
     {key: 'yield_gross', shape: 'percentage', groups: ['bond'], volatile: true},
@@ -32,6 +40,18 @@ const CATALOGUE = [
 
 import {cleanup, fireEvent, render, screen, setupI18n, waitFor} from '$test/component';
 import ProfileHistoryModal from './ProfileHistoryModal.svelte';
+import {countryColors} from '$lib/theme/chartCategories';
+import {shadePoles} from '$lib/theme/chartShades';
+
+// The chart's remembered mode is the only storage here. Stubbed so the file owns it: Node 26 ships a global
+// `localStorage` that is unavailable without --localstorage-file (as in HeaderToggles.i18n.test.ts).
+const storage = new Map<string, string>();
+vi.stubGlobal('localStorage', {
+    getItem: (key: string) => storage.get(key) ?? null,
+    setItem: (key: string, value: string) => void storage.set(key, value),
+    removeItem: (key: string) => void storage.delete(key),
+    clear: () => storage.clear(),
+});
 
 function change(id: number, key: string) {
     return {
@@ -149,5 +169,98 @@ describe('ProfileHistoryModal', () => {
         const {onclose} = mount('yield_gross');
         await fireEvent.click(await screen.findByTestId('profile-history-close'));
         expect(onclose).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe('ProfileHistoryModal — a distribution (87 B3)', () => {
+    const BEFORE = {CHN: '0.312', IND: '0.244', TWN: '0.236', KOR: '0.208'};
+    const AFTER = {CHN: '0.304', IND: '0.231', TWN: '0.257', KOR: '0.208'};
+    const GEO_STEPS = [
+        {date: '2026-08-31', through: '2026-09-29', value: BEFORE, source: 'justetf', update_id: 1},
+        {date: '2026-09-30', through: '2026-11-19', value: AFTER, source: 'justetf', update_id: 2},
+    ];
+    const geoChange = (id: number, fields: Record<string, unknown>) => ({...change(id, 'geography'), ...fields});
+    const ROWS = [geoChange(21, {previous: BEFORE, value: AFTER, read_on: '2026-09-30'}), geoChange(20, {previous: null, has_previous: false, value: BEFORE, read_on: '2026-08-31'})];
+
+    function answerMap(rows: unknown[], steps: unknown[] = GEO_STEPS) {
+        return (_id: number, _range: unknown, options: {keys?: string[]}) =>
+            Promise.resolve(options.keys && options.keys.length ? {kind: 'found', asOf: 'A', voices: {geography: steps}, changes: null} : {kind: 'found', asOf: 'A', voices: {}, changes: {items: rows, total: rows.length, page: 0, page_size: 20}});
+    }
+
+    async function ready() {
+        await waitFor(() => expect(screen.getByTestId('profile-history')).toHaveAttribute('data-status', 'ready'));
+    }
+
+    beforeEach(() => {
+        localStorage.clear();
+        area.props = null;
+    });
+
+    it('shows the bars of the newest change, and tints its row', async () => {
+        readAssetProfile.mockImplementation(answerMap(ROWS));
+        mount('geography');
+        await ready();
+        const chart = screen.getByTestId('profile-map-chart');
+        expect(chart).toHaveAttribute('data-mode', 'bars');
+        // The bars wait for the history: their colours are its order (87 B3b)
+        expect((await screen.findByTestId('profile-map-chart-bars-bar-TWN')).dataset).toMatchObject({before: '23.6', after: '25.7'});
+        expect(screen.getByTestId('profile-changes-table')).toHaveAttribute('data-chosen', '21');
+        expect(screen.getByTestId('profile-changes-table').querySelector('tr[data-row-id="21"]')).toHaveClass('profile-change-chosen');
+        expect(screen.queryByTestId('profile-history-chart'), 'no line chart for a distribution').toBeNull();
+    });
+
+    it('a click on a row shows that change', async () => {
+        readAssetProfile.mockImplementation(answerMap(ROWS));
+        mount('geography');
+        await ready();
+        const row = screen.getByTestId('profile-changes-table').querySelector<HTMLElement>('tr[data-row-id="20"]');
+        if (!row) throw new Error('no row 20');
+        await fireEvent.click(row);
+        await waitFor(() => expect(screen.getByTestId('profile-changes-table')).toHaveAttribute('data-chosen', '20'));
+        expect((await screen.findByTestId('profile-map-chart-bars-bar-CHN')).dataset).toMatchObject({before: '', after: '31.2'});
+    });
+
+    it('«Area» hands the whole history to the Dashboard chart, and the choice is remembered', async () => {
+        readAssetProfile.mockImplementation(answerMap(ROWS));
+        mount('geography');
+        await ready();
+        await fireEvent.click(screen.getByTestId('profile-map-chart-mode-area'));
+        const chart = screen.getByTestId('profile-map-chart');
+        await waitFor(() => expect(chart).toHaveAttribute('data-steps', 'ready'));
+        expect(chart).toHaveAttribute('data-mode', 'area');
+        await waitFor(() => expect(area.props?.data).toHaveLength(2));
+        expect(area.props?.dimension).toBe('geo');
+        expect(area.props?.highlight, 'the stretch of the change shown').toEqual({from: '2026-09-30', through: '2026-11-19'});
+        cleanup();
+        mount('geography');
+        await ready();
+        await waitFor(() => expect(screen.getByTestId('profile-map-chart')).toHaveAttribute('data-mode', 'area'));
+    });
+
+    it('the bars and «Area» paint a country alike: both take the order of the whole history (87 B3b)', async () => {
+        // After the change CHN weighs most; over the history IND does: both charts follow the history.
+        const before = {IND: '0.7', CHN: '0.3'};
+        const after = {IND: '0.45', CHN: '0.55'};
+        const steps = [
+            {date: '2026-08-31', through: '2026-09-29', value: before, source: 'justetf', update_id: 1},
+            {date: '2026-09-30', through: '2026-11-19', value: after, source: 'justetf', update_id: 2},
+        ];
+        readAssetProfile.mockImplementation(answerMap([geoChange(21, {previous: before, value: after, read_on: '2026-09-30'})], steps));
+        mount('geography');
+        await ready();
+        const bars = await screen.findByTestId('profile-map-chart-bars');
+        const colours = countryColors(['IND', 'CHN'], false, shadePoles(false, '#ffffff'), bars);
+        expect(screen.getByTestId('profile-map-chart-bars-bar-IND')).toHaveAttribute('data-color', colours.get('IND'));
+        expect(screen.getByTestId('profile-map-chart-bars-bar-CHN')).toHaveAttribute('data-color', colours.get('CHN'));
+        await fireEvent.click(screen.getByTestId('profile-map-chart-mode-area'));
+        await waitFor(() => expect(area.props?.colorOrder).toEqual(['IND', 'CHN']));
+    });
+
+    it('a single country (a share) has no chart: only its table', async () => {
+        readAssetProfile.mockImplementation(answerMap([geoChange(30, {previous: {USA: '1'}, value: {DEU: '1'}})]));
+        mount('geography');
+        await ready();
+        expect(screen.queryByTestId('profile-map-chart')).toBeNull();
+        expect(screen.getByTestId('profile-changes-table')).toHaveAttribute('data-chosen', '');
     });
 });

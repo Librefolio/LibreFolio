@@ -42,7 +42,7 @@
     import AssetProfileEditor from '$lib/features/assets/detail/AssetProfileEditor.svelte';
     import ProfileHistoryModal from '$lib/features/assets/profile/ProfileHistoryModal.svelte';
     import {invalidateAssetProfile} from '$lib/features/assets/profile/profileStore';
-    import {refreshProfile} from '$lib/features/assets/profile/profileRefresh';
+    import {createProfileRealign} from '$lib/features/assets/profile/profileRealign.svelte';
     import {assetLastRead} from '$lib/features/assets/enrichers/enrichersEditState';
     import AssetDetailToolbarActions from '$lib/features/assets/detail/AssetDetailToolbarActions.svelte';
     import {pageBusy} from '$lib/stores/app/pageBusy.svelte';
@@ -192,6 +192,8 @@
     let assetEnricherCount = $state<number | null>(null);
     /** The asset's enrichers as `GET /assets` answers them: the asset window edits them (plan 68, E8a). */
     let assetEnrichers = $state<{config: Record<string, any>; state: Record<string, any>} | null>(null);
+    /** The asset's enrichers as the «Profilo» tab and «Riallinea» read them: how many and the last read; `null` not known yet. */
+    const profileEnrichers = $derived(assetEnricherCount === null ? null : {count: assetEnricherCount, lastRead: assetEnrichers ? assetLastRead(assetEnrichers.config, assetEnrichers.state) : null});
     /** Bumped after anything that writes the profile: the «Profilo» tab reads again. */
     let profileRefreshKey = $state(0);
     /** «Modifica i dati» of the «Profilo» tab (plan 68, E9b2): the profile window in save mode. */
@@ -377,14 +379,12 @@
         editModalOpen = true;
     }
 
-    /** «Aggiorna» of the «Profilo» tab (E6c): read the enrichers again; the tab, and the last read of its hint, follow. */
-    async function refreshAssetEnrichers(): Promise<void> {
-        const id = data.assetId;
-        await refreshProfile(id, (key, values) => $t(key, {values}));
+    /** «Riallinea» of the header on the «Profilo» tab (87 B4, D-19): read the enrichers again; the tab, and the last read, follow. */
+    const profileRealign = createProfileRealign(async (id) => {
         if (id !== data.assetId) return;
         profileRefreshKey += 1;
         await loadAssetEnrichers();
-    }
+    });
 
     // Cross-domain data for signals
     let allConfiguredFxSlugs: string[] = $state([]);
@@ -1852,6 +1852,9 @@
         const requestedSignals = signals;
         const requestedSignalDataFingerprint = signalDataContextFingerprint(requestedSignals);
         invalidateAssetPriceStore(requestedAssetId);
+        // B-8 (87 B4): Refresh reads the profile again too — the «Profilo» tab and its panels follow the key
+        invalidateAssetProfile(requestedAssetId);
+        profileRefreshKey += 1;
         // N64: Refresh asks everything again — the signal answers too, the comparisons' calendar returns included.
         clearAssetPageAnswers();
         rearmMaxPendingBeforeReload();
@@ -2384,8 +2387,14 @@
         goto(`/fx/${slug}?start=${urlDateStart}&end=${urlDateEnd}`);
     }
 
-    async function handleAssetUpdated() {
+    /**
+     * The asset window saved. A save that wrote enrichers starts their read on the server (87 B5, B-7): «Riallinea» runs
+     * now, joins that read (the source is read once) and stops spinning when it ends, with its notice and the tab read
+     * again. It runs in the background of the reload, never holding it.
+     */
+    async function handleAssetUpdated(detail?: {enrichersSaved: boolean}) {
         editModalOpen = false;
+        if (detail?.enrichersSaved) void profileRealign.run(data.assetId, (key, values) => $t(key, {values}), {afterSave: true});
         const prevCurrency = assetInfo?.currency;
         await reloadMetadata();
         // The asset window writes the profile too (A4): the «Profilo» tab reads again
@@ -2529,6 +2538,13 @@
                 onsync={handleSync}
                 busy={pageBusy.busy}
                 onrefresh={() => void pageBusy.track('asset-refresh', () => handleRefresh())}
+                realign={activeTab === 'profile'
+                    ? {
+                          enrichers: profileEnrichers,
+                          running: profileRealign.running(data.assetId),
+                          onrun: () => void profileRealign.run(data.assetId, (key, values) => $t(key, {values})),
+                      }
+                    : null}
             />
         {/snippet}
     </PageToolbar>
@@ -2965,8 +2981,7 @@
                 refreshKey={profileRefreshKey}
                 onedit={() => (profileEditOpen = true)}
                 onhistory={(key) => (profileHistoryKey = key)}
-                enrichers={assetEnricherCount === null ? null : {count: assetEnricherCount, lastRead: assetEnrichers ? assetLastRead(assetEnrichers.config, assetEnrichers.state) : null}}
-                onrefresh={refreshAssetEnrichers}
+                enrichers={profileEnrichers}
                 onconfigure={() => openAssetEdit(true)}
             />
             <AssetProfileEditor bind:open={profileEditOpen} assetId={data.assetId} assetName={assetInfo.display_name} assetType={assetInfo.asset_type ?? null} onsaved={() => (profileRefreshKey += 1)} />
@@ -3001,7 +3016,7 @@
     <!-- AssetModal for editing -->
     <!-- ======================================================================= -->
     {#if assetInfo}
-        <AssetModal bind:open={editModalOpen} editMode={true} editData={editDataForModal} enrichersOnOpen={editModalEnrichers} onupdated={() => void pageBusy.track('asset-reload', () => handleAssetUpdated())} onclose={() => (editModalOpen = false)} />
+        <AssetModal bind:open={editModalOpen} editMode={true} editData={editDataForModal} enrichersOnOpen={editModalEnrichers} onupdated={(detail) => void pageBusy.track('asset-reload', () => handleAssetUpdated(detail))} onclose={() => (editModalOpen = false)} />
 
         <!-- FX Pair Add Modal (opened from FX warning or banner) -->
         {@const fxCreateDefaults = fxPairCreateDefaults(fxPairCreateSlug, assetInfo.currency, displayCurrency)}

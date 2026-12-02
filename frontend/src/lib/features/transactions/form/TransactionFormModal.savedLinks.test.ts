@@ -863,34 +863,9 @@ describe('TransactionFormModal — the window before a saved transaction is unli
             });
         }
 
-        it('handed, the type changed to one with no asset: the window names the parent; Cancel keeps the FEE, its asset and its link', async () => {
-            const {onPushDraft} = await feeUnderSavedParent();
-
-            await TYPE_CHANGE.make();
-            await windowNames([10]);
-            await answerWindow('cancel');
-
-            await showsType('FEE');
-            await showsAsset(ASSET.display_name);
-            expect(parentBox()).toHaveAttribute('data-state', 'ready');
-            const payload = await applied(onPushDraft);
-            expect(payload).toMatchObject({type: 'FEE', asset_id: ASSET.id});
-            expect(payload).not.toHaveProperty('_parent_unlink');
-        });
-
-        // Lane, after the code (no red): Confirm on a change of type that hides «Linked to» still sends the unlink.
-        it('handed, the type changed to one with no asset, Confirm: Apply still carries _parent_unlink, though the form is no longer a charge', async () => {
-            const {onPushDraft} = await feeUnderSavedParent();
-
-            await TYPE_CHANGE.make();
-            await windowNames([10]);
-            await answerWindow('confirm');
-
-            await showsType('DEPOSIT');
-            const payload = await applied(onPushDraft);
-            expect(payload).toMatchObject({type: 'DEPOSIT', _parent_unlink: true});
-            expect(payload).not.toHaveProperty('_parent_link');
-        });
+        // 66 TL-15: a FEE under its saved BUY turned into a DEPOSIT leaves the charge role. The asset goes too, but only the
+        // role's window opens (tx-form-role-break, case C4), never this one: the two cases that stood here («handed, the type
+        // changed to one with no asset», Cancel and Confirm) moved, reversed, to TransactionFormModal.roleBreak.test.ts.
 
         for (const button of ['confirm', 'cancel'] as const) {
             it(`handed and still loading: the window names it by its id; ${button}, then the parent arrives`, async () => {
@@ -949,5 +924,137 @@ describe('TransactionFormModal — the window before a saved transaction is unli
         await fireEvent.click(screen.getByTestId('tx-form-cancel'));
         await fireEvent.click(await screen.findByTestId('confirm-modal-confirm'));
         expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
+    // ---------------------------------------------------------------------------------------------------------
+    //  66 TL-16 point 1 — row 4 of TL-12's table: a NEW charge under a NEW parent of the Bulk that also holds a
+    //  SAVED charge linked there (a mixed group). RED FIRST.
+    //
+    //  Planned contract: the Bulk hands the saved charges still linked under that parent on `_newParent.savedSiblings`
+    //  (`{id, type, cash, description}[]`, never this row). When the form has such a parent, not unlinked, with saved
+    //  siblings, a change of broker or asset opens the D-26 window (`tx-form-unlink-saved`) naming each sibling
+    //  (`tx-form-unlink-saved-item[data-tx-id]`). «Unlink» sends `_sibling_unlink: number[]` and applies the change; the
+    //  charge itself stays under its new parent. «Cancel» keeps the old value and sends nothing. Today (verified here)
+    //  nothing asks: the change is made on this row alone; per the brief the Bulk then flags the charge
+    //  (`chargeBrokerMismatch` / `chargeAssetMismatch`) and refuses «Save all» — not exercised by these tests.
+    // ---------------------------------------------------------------------------------------------------------
+
+    describe('66 TL-16 point 1: a new charge in a mixed group (new parent, a saved sibling) — the window names the sibling', () => {
+        type Sibling = {id: number; type: string; cash: {code: string; amount: string}; description: string};
+        const sibling = (id: number): Sibling => ({id, type: 'FEE', cash: {code: 'EUR', amount: '-4'}, description: `saved fee ${id}`});
+
+        /** A new FEE under the new BUY `op-n-buy` of the Bulk, with these saved charges linked there beside it, as
+         *  `newParentOf` would hand them (`otherCharges` counts them: they stay linked). */
+        async function feeInMixedGroup(siblings: Sibling[] = [sibling(21)]) {
+            const row = txRow({date: '2024-05-17'});
+            const mounted = bulkNewRow(newFee({_newParent: {key: 'op-n-buy', ref: 'row 4', row, otherCharges: siblings.length, savedSiblings: siblings}}));
+            await formSettled();
+            await waitFor(() => expect(parentBox()).toHaveAttribute('data-state', 'ready'));
+            return mounted;
+        }
+
+        /** The window is up, naming exactly these saved siblings. Its message must not say they are linked to the row being
+         *  edited (they are its siblings): a text, so it is not asserted here. */
+        async function siblingWindow(ids: number[]): Promise<HTMLElement> {
+            await waitFor(() => expect(unlinkWindow(), `66 TL-16: no window names the saved sibling — today the change is made on this row alone, ${screen.queryAllByRole('dialog').length} dialog(s) on screen`).not.toBeNull());
+            const dialog = await windowNames(ids);
+            return dialog;
+        }
+
+        for (const change of [ASSET_CHANGE, BROKER_CHANGE]) {
+            it(`${change.what}: the window opens and names the saved sibling`, async () => {
+                await feeInMixedGroup();
+                await change.make();
+                await siblingWindow([21]);
+            });
+
+            it(`${change.what}, Cancel: the old value, the link kept, nothing about the sibling sent`, async () => {
+                const {onPushDraft} = await feeInMixedGroup();
+                await change.make();
+                await siblingWindow([21]);
+                await answerWindow('cancel');
+
+                await change.shows.old();
+                expect(parentBox()).toHaveAttribute('data-state', 'ready');
+                const payload = await applied(onPushDraft);
+                expect(payload).toMatchObject(change.payload.old);
+                expect(payload).not.toHaveProperty('_sibling_unlink');
+                expect(payload).not.toHaveProperty('_parent_unlink');
+            });
+
+            it(`${change.what}, Unlink: the new value and _sibling_unlink with the sibling’s id; this charge stays under its new parent`, async () => {
+                const {onPushDraft} = await feeInMixedGroup();
+                await change.make();
+                await siblingWindow([21]);
+                await answerWindow('confirm');
+
+                await change.shows.next();
+                expect(parentBox(), 'the charge keeps its own link: only the sibling goes').toHaveAttribute('data-state', 'ready');
+                const payload = await applied(onPushDraft);
+                expect(payload).toMatchObject({...change.payload.next, _sibling_unlink: [21]});
+                expect(payload, 'this row is not unlinked').not.toHaveProperty('_parent_unlink');
+            });
+        }
+
+        it('two saved siblings: both named; Unlink sends both ids', async () => {
+            const {onPushDraft} = await feeInMixedGroup([sibling(21), sibling(22)]);
+            await ASSET_CHANGE.make();
+            await siblingWindow([21, 22]);
+            await answerWindow('confirm');
+
+            const payload = await applied(onPushDraft);
+            expect(payload).toMatchObject({asset_id: ASSET_2.id});
+            expect([...((payload._sibling_unlink as number[] | undefined) ?? [])].sort()).toEqual([21, 22]);
+        });
+
+        // --- guards: green today, and they stay so ---
+
+        for (const [what, make] of [
+            ['asset', () => choose(assetTrigger, ASSET.id)],
+            ['broker', () => choose(brokerTrigger, BROKER.id)],
+        ] as const) {
+            it(`guard: the same ${what} chosen again asks nothing and sends nothing about the sibling`, async () => {
+                const {onPushDraft} = await feeInMixedGroup();
+                await make();
+                noWindow();
+                const payload = await applied(onPushDraft);
+                expect(payload).toMatchObject({asset_id: ASSET.id, broker_id: BROKER.id});
+                expect(payload).not.toHaveProperty('_sibling_unlink');
+            });
+        }
+
+        it('guard: an all-new group (savedSiblings empty): the asset changes at once, nothing asked', async () => {
+            const {onPushDraft} = await feeInMixedGroup([]);
+            await ASSET_CHANGE.make();
+            await ASSET_CHANGE.shows.next();
+            noWindow();
+            const payload = await applied(onPushDraft);
+            expect(payload).toMatchObject({asset_id: ASSET_2.id});
+            expect(payload).not.toHaveProperty('_sibling_unlink');
+        });
+
+        it('guard: a change of type that ends the role (FEE → DEPOSIT) opens ONLY the role-break window, never this one', async () => {
+            await feeInMixedGroup();
+            await choose(typeTrigger, 'DEPOSIT');
+            await waitFor(() => expect(screen.queryByTestId('tx-form-role-break'), 'premise: the TL-15 window').not.toBeNull());
+            expect(unlinkWindow(), 'one window only').toBeNull();
+        });
+
+        it('guard: after the role-break «Unlink» (the charge left its parent), a broker change asks nothing about the siblings', async () => {
+            const {onPushDraft} = await feeInMixedGroup();
+            await choose(typeTrigger, 'DEPOSIT');
+            const roleBreak = await screen.findByTestId('tx-form-role-break');
+            await fireEvent.click(within(roleBreak.closest<HTMLElement>('[role="dialog"]')!).getByTestId('confirm-modal-confirm'));
+            await waitFor(() => expect(screen.queryByTestId('tx-form-role-break')).toBeNull());
+            noWindow();
+            await showsType('DEPOSIT');
+
+            await BROKER_CHANGE.make();
+            await BROKER_CHANGE.shows.next();
+            noWindow();
+            const payload = await applied(onPushDraft);
+            expect(payload).toMatchObject({type: 'DEPOSIT', broker_id: BROKER_2.id, _parent_unlink: true});
+            expect(payload).not.toHaveProperty('_sibling_unlink');
+        });
     });
 });

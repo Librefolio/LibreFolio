@@ -8,7 +8,7 @@
  */
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {cleanup, fireEvent, render, screen, setupI18n, waitFor} from '$test/component';
-import {addMessages, dictionary} from 'svelte-i18n';
+import {_, addMessages, dictionary} from 'svelte-i18n';
 import {get} from 'svelte/store';
 import {getClientSessionUserId, transitionClientSession} from '$lib/stores/app/clientSession';
 import BrokerModal from './BrokerModal.svelte';
@@ -730,5 +730,25 @@ describe('BrokerModal — the operating profile (P2 of project 67)', () => {
 
         await waitFor(() => expect(screen.getByTestId('broker-modal-discard-confirm')).toBeVisible());
         expect(callbacks.onclose).not.toHaveBeenCalled();
+    });
+});
+
+/** 85 BTN-9, group 2: beside the two trading checkboxes left off, an icon named «About <the checkbox>», its hint the description. */
+describe('BrokerForm — the help icons of the trading options (85 BTN-9)', () => {
+    it.each([
+        {option: 'allowOverdraft', hint: 'allowOverdraftHint'},
+        {option: 'allowShorting', hint: 'allowShortingHint'},
+    ])('$option off: the icon is named about it and described by its hint', async ({option, hint}) => {
+        mountModal({initialData: {...BASE_INITIAL_DATA, allow_cash_overdraft: false, allow_asset_shorting: false}});
+        const name = get(_)('common.aboutLabel', {values: {label: get(_)(`brokers.${option}`)}});
+        const trigger = await screen.findByRole('button', {name});
+        expect(trigger).toHaveAccessibleDescription(get(_)(`brokers.${hint}`));
+    });
+
+    it('an option on shows its hint as text, and no icon about it', async () => {
+        mountModal({initialData: {...BASE_INITIAL_DATA, allow_cash_overdraft: true, allow_asset_shorting: false}});
+        // Barrier: the other option's icon is there.
+        await screen.findByRole('button', {name: get(_)('common.aboutLabel', {values: {label: get(_)('brokers.allowShorting')}})});
+        expect(screen.queryByRole('button', {name: get(_)('common.aboutLabel', {values: {label: get(_)('brokers.allowOverdraft')}})})).toBeNull();
     });
 });

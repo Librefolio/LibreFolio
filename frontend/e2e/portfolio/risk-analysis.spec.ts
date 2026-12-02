@@ -4,6 +4,7 @@ import {login, navigateTo} from '../fixtures/auth-helpers';
 import {expectChartCanvas} from '../fixtures/charts';
 import {t as catalogueText} from '../fixtures/i18n-data';
 import {TEST_USER} from '../fixtures/test-users';
+import {measureFieldRow} from '../fixtures/phone-field-row';
 import {schemas} from '../../src/lib/api/generated';
 
 type RiskScope = {kind: 'asset'; asset_id: number} | {kind: 'asset_set'; asset_ids: number[]} | {kind: 'portfolio'; broker_ids?: number[] | null};
@@ -4869,6 +4870,35 @@ test.describe('Risk analysis — the reader’s risk-free rate (RN-21)', () => {
             await page.unrouteAll({behavior: 'ignoreErrors'});
             await clearRiskBenchmark(page);
         }
+    });
+
+    /**
+     * TL-E (developer, 01/12/2026): on a phone «Compare with» and the rate put their label on the left and their field on the
+     * right edge of L3's row, as the simulator's rows do; from `sm` up the rate stays a compact group beside the picker.
+     */
+    test('on a phone the benchmark and the rate end at the right edge of their row (TL-E)', async ({page}) => {
+        await page.setViewportSize({width: 375, height: 812});
+        const panel = await openDashboardRisk(page);
+        const row = panel.getByTestId('risk-l3-benchmark');
+        await expect(row).toBeVisible({timeout: 30_000});
+        await row.scrollIntoViewIfNeeded();
+        // 600: a phone held wide, still under sm, where the label and the 256 px picker no longer fill the row by themselves.
+        for (const width of [375, 600]) {
+            await page.setViewportSize({width, height: 812});
+            for (const [name, group] of [
+                ['«Compare with»', row.getByTestId('risk-l3-benchmark-compare')],
+                ['the rate', row.getByTestId('risk-free-rate-field')],
+            ] as const) {
+                const edges = await measureFieldRow(group, row);
+                expect(Math.abs(edges.labelLeft - edges.boxLeft), `${width} px, ${name}: the label is not at the row's left edge`).toBeLessThanOrEqual(1);
+                expect(Math.abs(edges.boxRight - edges.controlRight), `${width} px, ${name}: the field does not end at the row's right edge`).toBeLessThanOrEqual(1);
+                expect(edges.centreGap, `${width} px, ${name}: the label and the field are not on one line`).toBeLessThanOrEqual(4);
+            }
+        }
+
+        await page.setViewportSize({width: 1280, height: 800});
+        const wide = await measureFieldRow(row.getByTestId('risk-free-rate-field'), row);
+        expect(wide.controlRight - wide.labelLeft, 'from sm up the rate is no longer one compact group').toBeLessThanOrEqual(300);
     });
 
     test('a rate set on the Dashboard is asked with every question that reads it, and a broker page opens on it', async ({page}) => {

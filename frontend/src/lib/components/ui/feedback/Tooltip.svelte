@@ -36,6 +36,7 @@
     import {escapeHtml, renderInlineMath} from '$lib/utils/inlineMath';
     import {sanitizeHtml} from '$lib/utils/core/sanitizeHtml';
     import {isOutsideClick} from '$lib/utils/core/clickOutside';
+    import {describedBy, descriptionText} from './describedBy';
 
     interface Props {
         text?: string;
@@ -80,10 +81,39 @@
         open?: boolean;
         /** External-target mode: the pointer entered or left the tooltip body (the owner keeps it open meanwhile). */
         onbodypointer?: (inside: boolean) => void;
+        /** External-target mode: `group` when the body holds a link (a guide, C22), named by `bodyLabel`: a tooltip
+         *  holds no active element. */
+        bodyRole?: 'tooltip' | 'group';
+        bodyLabel?: string;
+        /** The trigger's accessible name (85 BTN-9, group 2), for a trigger whose content has none — an icon: say what
+         *  the icon is about («About Leverage»), never the help itself, which is the description. Plain mode only, the
+         *  one whose wrapper is the button; a trigger with words keeps its words as its name. */
+        label?: string;
         children?: Snippet;
     }
 
-    let {text = '', html = '', math = false, position = 'top', maxWidth = '400px', wrapperClass = '', interactiveChild = false, insideControl = false, showDelayMs = 500, testId = '', openOnFocus = false, showIf, anchor = null, trigger, open = false, onbodypointer, children}: Props = $props();
+    let {
+        text = '',
+        html = '',
+        math = false,
+        position = 'top',
+        maxWidth = '400px',
+        wrapperClass = '',
+        interactiveChild = false,
+        insideControl = false,
+        showDelayMs = 500,
+        testId = '',
+        openOnFocus = false,
+        showIf,
+        anchor = null,
+        trigger,
+        open = false,
+        onbodypointer,
+        bodyRole = 'tooltip',
+        bodyLabel = '',
+        label = '',
+        children,
+    }: Props = $props();
 
     let visible = $state(false);
     let tooltipElement: HTMLDivElement | undefined = $state(undefined);
@@ -449,6 +479,28 @@
         return content;
     });
 
+    /**
+     * The help as one plain line, the wrapper's description (`describedBy`, 85 BTN-9 group 2): name = what the trigger
+     * is, description = the help, read on focus without opening anything (the body exists only while open). HTML and a
+     * formula through `descriptionText`.
+     */
+    let description = $derived.by(() => {
+        if (external || insideControl || interactiveChild) return '';
+        if (!math && !html) return text.replace(/\s+/g, ' ').trim();
+        return descriptionText(renderedContent);
+    });
+
+    /** Escape closes an open tooltip, as it closes a `pressable` one (same listener, same phase). One Escape, one layer
+     *  (`ModalBase.escapeLayers.test.ts`): a help pinned by its own trigger (a click, a tap, Enter) is a layer, so the key
+     *  stops there and the dialog around it stays open; a help that opened on a rest or a focus is none, nor one pinned
+     *  by the click of an interactive child's action, and the key goes on. */
+    function handleEscape(event: KeyboardEvent) {
+        if (event.key !== 'Escape') return;
+        // The click of an interactive child is its action's, not a request for the help: that pin is no layer.
+        if (pinned && !interactiveChild) event.stopPropagation();
+        hide();
+    }
+
     // Keep fixed coordinates aligned while nested panels or the page scroll.
     $effect(() => {
         if (visible) {
@@ -456,8 +508,11 @@
             // the owner (`pressable`) attaches its outside and Escape listeners in the same call that sets `open`.
             const dismissable = !external;
             if (dismissable) {
-                document.addEventListener('click', handleClickOutside);
+                // Capture phase: a dialog stops the clicks inside it (`ModalBase`), and a click elsewhere in the dialog must
+                // still close a pinned tooltip, as `pressable`'s does.
+                document.addEventListener('click', handleClickOutside, true);
                 document.addEventListener('touchstart', handleTouchOutside);
+                document.addEventListener('keydown', handleEscape, true);
             }
             document.addEventListener('scroll', schedulePositionUpdate, {capture: true, passive: true});
             window.addEventListener('resize', schedulePositionUpdate);
@@ -465,8 +520,9 @@
             return () => {
                 listenersAttached = false;
                 if (dismissable) {
-                    document.removeEventListener('click', handleClickOutside);
+                    document.removeEventListener('click', handleClickOutside, true);
                     document.removeEventListener('touchstart', handleTouchOutside);
+                    document.removeEventListener('keydown', handleEscape, true);
                 }
                 document.removeEventListener('scroll', schedulePositionUpdate, true);
                 window.removeEventListener('resize', schedulePositionUpdate);
@@ -539,6 +595,8 @@
         ontouchend={handleTouchEnd}
         role="button"
         tabindex="0"
+        aria-label={label || undefined}
+        use:describedBy={description}
     >
         {#if children}
             {@render children()}
@@ -553,7 +611,8 @@
         class="tooltip-fixed"
         class:compact={external}
         style="max-width: min({maxWidth}, calc(100vw - 20px)); top: {fixedTop}px; left: {fixedLeft}px;"
-        role="tooltip"
+        role={bodyRole}
+        aria-label={bodyRole === 'group' ? bodyLabel || undefined : undefined}
         data-testid="tooltip-content"
         data-dismissable={listenersAttached ? 'true' : 'false'}
         onmouseenter={() => (external ? onbodypointer?.(true) : handlePointerEnter())}
@@ -572,6 +631,14 @@
         position: relative;
         display: inline-flex;
         cursor: help;
+    }
+
+    /* The «Guide ↗» link at the end of a help (pressable `guide`, 85 BTN-9 C22): the bubble's own text colour. */
+    .tooltip-fixed :global(.lf-tip-guide) {
+        color: inherit;
+        font-weight: 600;
+        text-decoration: underline;
+        text-underline-offset: 2px;
     }
 
     /* The part of a control takes the control's cursor: a click on it is the control's. */
