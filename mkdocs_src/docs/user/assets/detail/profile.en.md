@@ -170,6 +170,8 @@ From top to bottom:
    and annual coupon also draw a small chart of their values over the period.
 4. **Details** — the groups listed [above](#what-the-profile-holds).
 5. **Latest changes** — a panel, closed at first ([below](#latest-changes)).
+6. **Asset enrichers** — the asset's enrichers in their order, each with a link to its page on the source, to check a value
+   against the source by eye. Not shown when the asset has no enricher.
 
 Good to know:
 
