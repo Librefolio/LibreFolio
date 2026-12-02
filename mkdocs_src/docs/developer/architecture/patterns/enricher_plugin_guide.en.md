@@ -459,10 +459,13 @@ whose value is a number it draws the voice from its first day (`start: "min"`), 
 source's colour (`profileHistory.ts`, `ProfileHistoryChart.svelte`); under it, the same table with every row of that
 voice (`changes: {"key": k}`), without the voice column.
 
-«Refresh» («Aggiorna», `profileRefresh.ts`) sits beside «Edit data» when the asset has bindings: it calls
-`POST /assets/profile/refresh` for that asset, never the prices, and its hint says the latest `read_at` of the enrichers
-still bound (`assetLastRead`). Every outcome is a toast and the event `asset.profile.refreshed`, because what a refresh
-writes is often invisible; with `enrichers_read` at zero the toast says nothing was read, never «nothing changed». Without bindings the tab shows «No enricher configured», whose «Configure» opens the asset
+«Realign» («Riallinea», in the page's toolbar on the Profile tab, 87 B4, B7) shows when the asset has bindings: it
+opens `ProfileRealignModal.svelte`, whose «Enrichers» section calls `POST /assets/profile/refresh` for that asset at
+once, never the prices; its hint says the latest `read_at` of the enrichers still bound (`assetLastRead`). Every outcome
+is a toast and an event (`asset.profiles.refreshed` from the section, `asset.profile.refreshed` from `refreshProfile`:
+the read after a save, a card's Sync), because what a refresh writes is often invisible; with nothing read the notice
+says so, never «nothing changed». Which syncs read the enrichers with the prices:
+[Sync modals](../../frontend/components/core-ui/modals.md#sync-modals). Without bindings the tab shows «No enricher configured», whose «Configure» opens the asset
 window with `enrichersOnOpen`: the enrichers' window on top, for that opening only.
 
 ---
