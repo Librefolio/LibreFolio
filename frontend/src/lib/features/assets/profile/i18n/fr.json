@@ -280,7 +280,9 @@
         "failed": "Impossible de lire les enrichisseurs. Réessayez plus tard.",
         "noneActive": "Aucun enrichisseur actif : rien n'a été lu. Les enrichisseurs de cet actif sont désactivés ou non configurés sur cette instance.",
         "busy": "Réalignement…",
-        "noEnrichers": "Aucun enrichisseur : choisissez-en un avec « Configurer »"
+        "noEnrichers": "Aucun enrichisseur : choisissez-en un avec « Configurer »",
+        "afterSave": "Profil lu depuis les enrichisseurs",
+        "afterSavePartial": "Profil lu depuis les enrichisseurs ; {count, plural, one {# source n'a pas répondu} other {# sources n'ont pas répondu}}. La lecture hebdomadaire réessaiera."
       },
       "bulk": {
         "title": "Profil",

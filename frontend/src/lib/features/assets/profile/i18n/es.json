@@ -280,7 +280,9 @@
         "failed": "No se pudieron leer los enriquecedores. Inténtelo más tarde.",
         "noneActive": "Ningún enriquecedor activo: no se ha leído nada. Los enriquecedores de este activo están desactivados o sin configurar en esta instancia.",
         "busy": "Realineando…",
-        "noEnrichers": "Ningún enriquecedor: elige uno con «Configurar»"
+        "noEnrichers": "Ningún enriquecedor: elige uno con «Configurar»",
+        "afterSave": "Perfil leído de los enriquecedores",
+        "afterSavePartial": "Perfil leído de los enriquecedores; {count, plural, one {# fuente no respondió} other {# fuentes no respondieron}}. La lectura semanal lo volverá a intentar."
       },
       "bulk": {
         "title": "Perfil",
