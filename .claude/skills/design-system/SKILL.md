@@ -331,6 +331,7 @@ D-T24): static copies of it, and of a few roles, live outside `tokens.css` (see 
   | `danger` | `text-lf-danger`, hover `bg-lf-danger-soft` `text-lf-danger-on-soft` | a destructive action in a light place: a delete icon, a «Reset all» |
   | `danger-solid` | `bg-lf-danger-solid` `text-lf-on-danger-solid`, hover `bg-lf-danger-hover` | the confirmation of a destructive change (`ConfirmModal` with `danger`) |
   | `warning` | `bg-lf-warning` `text-lf-on-status`, hover `bg-lf-warning-hover` | the confirmation of a warning (`ConfirmModal` with `warning`, «Discard and close») |
+  | `ai` | `bg-lf-ai` `text-lf-on-ai`, hover `bg-lf-ai/90` (the palette has no hover step of the accent) | an action of the AI accent (Q11): AI Export's «Prepare», «Copy anyway», «Copy the ready text». A choice inside the AI panel is a standard toggle or segment, not violet |
   | `link`, `link-muted` | `text-lf-link` (underlined on hover); `text-lf-muted`, the link's colour on hover | a link written as a button; the guide's icon (`DocsLink`) |
   | `chip` | `STATUS_TONES.bannerChip[tone]`: `bg-lf-card`, an edge in the state, the text in `X-on-soft` | a control inside a banner; `tone` is mandatory |
   | `bar-ghost`, `bar-solid`, `bar-link` | the sidebar's own roles (`text-lf-bar-text`, `bg-lf-bar-logout`, `text-lf-bar-muted`) | only on the green sidebar, with the bar's focus colour |

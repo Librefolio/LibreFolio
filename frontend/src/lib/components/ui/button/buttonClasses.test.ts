@@ -24,7 +24,7 @@ import {ARBITRARY_VALUE_RE, LEGACY_CLASS_RE, ROLE_CLASS_RE} from '../../../../..
 import {BUTTON_TONES, STATUS_TONES} from '$lib/theme/toneClasses';
 import {buttonClasses, ICON_PX, WORD_HIDDEN_BELOW, type ButtonClassOptions, type ButtonSize, type ButtonTone, type ButtonVariant} from './buttonClasses';
 
-const VARIANTS: ButtonVariant[] = ['primary', 'secondary', 'ghost', 'ghost-strong', 'danger', 'danger-solid', 'warning', 'link', 'link-muted', 'chip', 'bar-ghost', 'bar-solid', 'bar-link'];
+const VARIANTS: ButtonVariant[] = ['primary', 'secondary', 'ghost', 'ghost-strong', 'danger', 'danger-solid', 'warning', 'ai', 'link', 'link-muted', 'chip', 'bar-ghost', 'bar-solid', 'bar-link'];
 const SIZES: ButtonSize[] = ['xs', 'sm', 'md', 'lg'];
 const SHAPES = ['default', 'icon'] as const;
 const PRESSED = [undefined, true, false] as const;
@@ -294,6 +294,14 @@ describe('buttonClasses — segment, bar, shape options (C1, C2, C3, C7, C9)', (
         expect(tokens(buttonClasses({variant: 'ghost'})).filter((t) => t.startsWith('text-lf-') && !t.includes(':'))).toEqual(['text-lf-muted']);
     });
 
+    it('ai (Q11): the AI accent’s fill and its text; the hover, the same fill a little lighter, only on a live button', () => {
+        const classes = tokens(buttonClasses({variant: 'ai'}));
+        expect(classes.filter((t) => t.startsWith('bg-lf-') && !t.includes(':'))).toEqual(['bg-lf-ai']);
+        expect(classes.filter((t) => t.startsWith('text-lf-') && !t.includes(':'))).toEqual(['text-lf-on-ai']);
+        // Every hover of the variant is guarded: an `ai` button off or busy (AI Export's prepare, while preparing) never lights up.
+        expect(classes.filter((t) => t.includes('hover:'))).toEqual([`${GUARD}bg-lf-ai/90`]);
+    });
+
     it('an icon button keeps a gap between its icon and a badge or a chevron', () => {
         for (const size of SIZES)
             expect(
@@ -337,7 +345,7 @@ describe('buttonClasses — dashed (C14): the edge of a row that adds or shows m
 });
 
 describe('buttonClasses — a toggle replaces the variant colours', () => {
-    const PLAIN_VARIANTS: ButtonVariant[] = ['primary', 'secondary', 'ghost', 'ghost-strong', 'danger', 'danger-solid', 'warning', 'link', 'link-muted'];
+    const PLAIN_VARIANTS: ButtonVariant[] = ['primary', 'secondary', 'ghost', 'ghost-strong', 'danger', 'danger-solid', 'warning', 'ai', 'link', 'link-muted'];
 
     it.each(PLAIN_VARIANTS)('%s: pressed true and false carry the toggle colours, not the variant ones', (variant) => {
         const own = roleUtilities(buttonClasses({variant})).filter(plain);
