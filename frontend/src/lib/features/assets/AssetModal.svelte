@@ -172,13 +172,15 @@
          * Read when the window opens; the caller sets it for that opening only.
          */
         enrichersOnOpen?: boolean;
-        /** The asset exists. `detail.syncing`: its one price sync started, and `onsynced` will tell how it ended. */
-        oncreated?: (assetId: number, detail?: {syncing: boolean}) => void;
+        /** The asset exists. `detail.syncing`: its one price sync started, and `onsynced` will tell how it ended;
+         * `detail.enrichersSaved`: it was created with enrichers, which the server starts reading (87 B7). */
+        oncreated?: (assetId: number, detail?: {syncing: boolean; enrichersSaved: boolean}) => void;
         /** The one price sync after a creation ended (O-20): its result for the asset, or null when the request failed.
          * Never called when no sync starts (no provider, or its assignment failed). */
         onsynced?: (assetId: number, result: AssetCreateSyncResult | null) => void;
-        /** The asset was saved. `enrichersSaved`: the save wrote a list of enrichers, which the server starts reading (87 B5). */
-        onupdated?: (detail: {enrichersSaved: boolean}) => void;
+        /** The asset was saved. `enrichersSaved`: the save wrote a list of enrichers, which the server starts reading (87 B5);
+         * `assetId`: which asset, for a caller that holds many (the Asset page, 87 B7). */
+        onupdated?: (detail: {assetId: number; enrichersSaved: boolean}) => void;
         onclose?: () => void;
     }
 
@@ -1497,7 +1499,7 @@
                 console.error('Provider assignment failed after asset creation:', assignErr);
                 toasts.warning($t('assets.modal.createSuccessProviderFailed', {values: {name: displayName}}));
                 open = false;
-                oncreated?.(assetId);
+                oncreated?.(assetId, {syncing: false, enrichersSaved: savesEnrichers(createItem)});
                 return;
             }
         }
@@ -1509,7 +1511,7 @@
         toasts.success($t('assets.modal.createSuccess', {values: {name: createdLabel}}));
         open = false;
         const syncing = hasProvider && !skipProviderAssignment;
-        oncreated?.(assetId, {syncing});
+        oncreated?.(assetId, {syncing, enrichersSaved: savesEnrichers(createItem)});
 
         // The one price sync of a new asset with a provider (O-20): fire-and-forget, so the modal
         // closes at once, and reported through `onsynced`, so the caller can show it and reload —
@@ -1666,7 +1668,7 @@
 
         toasts.success($t('assets.modal.saveSuccess', {values: {name: displayName}}));
         open = false;
-        onupdated?.({enrichersSaved: savesEnrichers(patchItem)});
+        onupdated?.({assetId, enrichersSaved: savesEnrichers(patchItem)});
     }
 
     /**
@@ -1676,13 +1678,13 @@
      */
     function handleCurrencyChangeConfirmed(): void {
         const payload = currencyChangePatchPayload;
+        const id = payload && typeof payload.asset_id === 'number' ? payload.asset_id : editData?.id;
         if (payload && typeof payload.asset_id === 'number') {
-            const id = payload.asset_id;
-            mergeAssets([{id, ...payload}]);
-            invalidateAfterMutation(id);
+            mergeAssets([{id: payload.asset_id, ...payload}]);
+            invalidateAfterMutation(payload.asset_id);
         }
         open = false;
-        onupdated?.({enrichersSaved: savesEnrichers(payload)});
+        if (typeof id === 'number') onupdated?.({assetId: id, enrichersSaved: savesEnrichers(payload)});
     }
 
     // =========================================================================
