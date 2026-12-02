@@ -319,6 +319,8 @@ A FEE or a TAX can point at the transaction it belongs to (project 66; the backe
     - `linkChoices()` puts `_parent_unlink`, `_parent_delete` and, after the parent's window, `_charges` on every payload,
       the `_dual` one included, even when the new type hides the sections. The Bulk unlinks the charge, then removes the
       parent; a new charge set free keeps the parent's broker, asset and date of before that «Apply» (`parentBefore`).
+      With no row of the Bulk edited («+ Add row»), those values come from the form: `_parent_before`, the row's broker,
+      asset and date when «Unlink» freed the charges, before the new type could drop the asset (66 TL-15b).
 - **The unsaved-changes baseline** (`baselineKey()`) includes the charges; a charge row without an amount is a local
   error that blocks «Apply».
 
