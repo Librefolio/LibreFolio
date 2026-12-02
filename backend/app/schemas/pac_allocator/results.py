@@ -600,7 +600,8 @@ def _validate_solver_status_proof(
 def _validate_tie_break_statuses(solution: RebalancerPlanSolution, solver_evidence: ReportedFloatingSolverEvidence) -> None:
     """``score.tie_breaks`` names the published stages after the score (or the chain), each once, then ``canonical``; a named
     one is ``closed`` exactly when its solver stage finished, so a «rejected» one matches an unfinished stage, never a finished
-    stage carrying the bounds of a plan that is not published."""
+    stage carrying the bounds of a plan that is not published. The fixed order alone can be «not applied», and only after
+    every other tie-break closed (SLIP-P)."""
     principal = {"plan_score", "target_distance", "wealth_loss"}
     published = [stage.objective_code for stage in solution.objectives.stages if stage.objective_code not in principal] + ["canonical"]
     if [stage.objective_code for stage in solution.score.tie_breaks] != published:
@@ -609,6 +610,9 @@ def _validate_tie_break_statuses(solution: RebalancerPlanSolution, solver_eviden
     for stage in solution.score.tie_breaks:
         if stage.objective_code in evidence and (stage.status == "closed") != (evidence[stage.objective_code] == "finished"):
             raise ValueError("A tie-break is closed exactly when its solver stage finished")
+    statuses = {stage.status for stage in solution.score.tie_breaks if stage.objective_code != "canonical"}
+    if solution.score.tie_breaks[-1].status == "not_applied" and statuses != {"closed"}:
+        raise ValueError("The fixed order is not applied only after every other tie-break closed")
 
 
 def _validate_rebalancer_policy_solution(
@@ -660,7 +664,8 @@ def _validate_stop_evidence(
     # plan the exact comparison rejected (D4): SCIP closed it, no limit stopped the search there.
     named = named_tie_breaks or {}
     rejected = {code for code, status in named.items() if status == "rejected"}
-    # The canonical vector has no evidence row: when a limit left it open, its entry in the score says so.
+    # The canonical vector has no evidence row: when a limit left it open, its entry in the score says so. One that could not
+    # be applied (``not_applied``, SLIP-P) was stopped by no limit.
     unfinished = any(stage.status == "unfinished" and stage.objective_code not in rejected for stage in solver_evidence.stages) or named.get("canonical") == "unfinished"
     if (stop_reason == "completed") == unfinished:
         raise ValueError("Completed stops require no unfinished stage; limit stops require an unfinished stage")

@@ -14,6 +14,7 @@
 
     import {RotateCw} from 'lucide-svelte';
     import RiskPeriodLine from './RiskPeriodLine.svelte';
+    import RiskFreeRateField from '../RiskFreeRateField.svelte';
     import DocsLink from '$lib/components/ui/DocsLink.svelte';
 
     /**
@@ -39,7 +40,7 @@
         docsPath?: string;
         /** One asset (the Asset Detail): the docs icon opens the asset page and names the asset's questions (RN-17 c). */
         oneAsset?: boolean;
-        /** The page has no benchmark row for the risk-free rate (the single asset): the field sits under the period line. */
+        /** The page has no benchmark row for the risk-free rate (the single asset): the field sits under the period line, on a row of its own. */
         riskFreeRate?: boolean;
     }
 
@@ -80,7 +81,7 @@
     }
 </script>
 
-<div class="flex flex-wrap items-start justify-between gap-3">
+<div class="flex flex-wrap items-start justify-between gap-3" data-testid="risk-panel-header">
     <div>
         <h2 class="text-lg font-semibold text-lf-primary" data-testid="risk-levels-title">{title || $t('risk.title')}</h2>
         {#if subtitle || internalSubset}
@@ -88,7 +89,7 @@
                 {internalSubset ? $t('risk.internalSubset') : subtitle}
             </p>
         {/if}
-        <RiskPeriodLine {dateStart} {dateEnd} currency={targetCurrency} {riskFreeRate} />
+        <RiskPeriodLine {dateStart} {dateEnd} currency={targetCurrency} />
     </div>
     <div class="flex items-center gap-2">
         {#if showActions}
@@ -100,6 +101,13 @@
             <DocsLink path={docsPath} label={$t('risk.docsHelp.header')} icon="book" size={16} testId="risk-levels-docs" />
         {/if}
     </div>
+    {#if riskFreeRate}
+        <!-- Under the period line, on a row of its own across the header (TL-E): on a phone its field reaches the right edge,
+             past the docs icon's column. -mt-2 under the row gap keeps the 4 px it had inside the title's column. -->
+        <div class="-mt-2 basis-full">
+            <RiskFreeRateField class="" />
+        </div>
+    {/if}
 </div>
 
 {#if controller.loadError}

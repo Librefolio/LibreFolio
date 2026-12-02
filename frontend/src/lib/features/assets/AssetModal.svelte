@@ -23,7 +23,7 @@
     import AssetModalDetails from './AssetModalDetails.svelte';
     import AssetEnrichersModal from './enrichers/AssetEnrichersModal.svelte';
     import {createEnricherRecognitionState} from './enrichers/enricherRecognition.svelte';
-    import type {EnricherBinding, EnricherInfo, EnricherReadState, EnrichersBanner} from './enrichers/enrichersEditState';
+    import {entersAlone, recognitionLine, type EnricherBinding, type EnricherInfo, type EnricherReadState, type EnrichersBanner} from './enrichers/enrichersEditState';
     import {invalidateAssetProfile, loadProfileCatalogue, readAssetProfile, type ProfileVoice} from './profile/profileStore';
     import AssetModalProfileRow from './profile/AssetModalProfileRow.svelte';
     import ProfileEditModal from './profile/ProfileEditModal.svelte';
@@ -59,7 +59,7 @@
     import {searchResultAssetType, searchResultAssignmentType, searchResultIdentifier, searchResultProviderParams} from './assetSearchSelection';
     import {compareMetadata, type ComparisonAction, type ComparisonScope, type ComparisonSnapshot} from './assetMetadataComparison';
     import {hasSomethingToLose, loadCurrencyChangeImpact, type CurrencyChangeImpact} from './currencyImpact';
-    import {buildCreateItem, buildPatchItem, buildProviderAssignItem, type AssetFormFields, type ProviderAssignment} from './assetPayload';
+    import {buildCreateItem, buildPatchItem, buildProviderAssignItem, savesEnrichers, type AssetFormFields, type ProviderAssignment} from './assetPayload';
     import {isQuoteBaseQuantityInvalid, quoteBaseQuantityErrorKey, defaultQuoteBaseQuantity, proposeQuoteBase, quoteBaseNote, computeHasProvider, computeProviderDirty, groupImportNotices, type QuoteBaseSource, type QuoteBaseSuggestion} from './assetFormState';
     import {ensureAssetProvidersCached, getAssetProviderAcceptedTypes, getAssetProviderName, getAssetProviderParamKeys, isParametricProvider} from '$lib/utils/providerHelpers';
     import type {AssetCreateSyncResult} from '$lib/utils/sync/syncHelpers';
@@ -177,7 +177,8 @@
         /** The one price sync after a creation ended (O-20): its result for the asset, or null when the request failed.
          * Never called when no sync starts (no provider, or its assignment failed). */
         onsynced?: (assetId: number, result: AssetCreateSyncResult | null) => void;
-        onupdated?: () => void;
+        /** The asset was saved. `enrichersSaved`: the save wrote a list of enrichers, which the server starts reading (87 B5). */
+        onupdated?: (detail: {enrichersSaved: boolean}) => void;
         onclose?: () => void;
     }
 
@@ -511,13 +512,38 @@
     /** The identifiers of the form, type → value, as «Riconosci» and the enrichers' window read them. */
     let formIdentifiers = $derived(Object.fromEntries(identifierRows.filter((row) => row.type !== 'OTHER' && row.value.trim() !== '').map((row) => [row.type, row.value.trim()])));
 
-    // At creation «Riconosci» starts by itself with a whole ISIN (PROF, rounds 18 and 21); never in edit mode or in the
-    // tour's preview. A question already asked is not asked again (enricherRecognition).
+    /** The enrichers that cover the asset's type, and the identifier types they accept between them. */
+    let coveringEnrichers = $derived(enricherCatalogue.filter((info) => info.default_priority?.[assetType as keyof typeof info.default_priority] != null));
+    let coveringTypes = $derived([...new Set(coveringEnrichers.flatMap((info) => info.accepted_identifier_types))]);
+
+    /** The price assignment as «Riconosci»'s seed (ENR-2): the enricher of the same code is asked first with it, its
+     *  parameters too (Borsa Italiana's `codice_fondo`), and its symbol is the ticker a found one may enter by. */
+    let priceSeed = $derived(hasProvider && providerCode && providerIdentifier.trim() ? {code: providerCode, identifier_type: providerIdentifierType, identifier: providerIdentifier.trim(), params: {...(providerParams ?? {})}} : null);
+
+    /** What «Riconosci» asks with: at creation a whole ISIN is needed; for an asset that exists any identifier a covering
+     *  enricher accepts, the price assignment's too (ENR-1, R1; ENR-2). */
+    let recognitionInput = $derived({assetType, identifiers: formIdentifiers, priceProviderCode: hasProvider ? providerCode : null, seed: priceSeed, ...(editMode ? {acceptedTypes: coveringTypes} : {})});
+
+    // At creation «Riconosci» starts by itself with a whole ISIN (PROF, rounds 18 and 21); never in the tour's preview.
+    // A question already asked is not asked again (enricherRecognition).
     $effect(() => {
         if (!open || editMode || tourPreview) return;
-        const input = {assetType, identifiers: formIdentifiers, priceProviderCode: hasProvider ? providerCode : null};
+        const input = recognitionInput;
         untrack(() => {
             if (recognition.start(input)) loadEnricherCatalogues();
+        });
+    });
+
+    // For an asset that exists it starts when its enrichers' window opens, once the catalogue says what the enrichers
+    // accept (ENR-1, R1): the same question once per opening of the asset window, not at every opening of the window.
+    // At creation the window's first opening asks too, when nothing was asked yet (ENR-2, E2-1: a symbol picked from
+    // Yahoo's search, no ISIN): opening it is a deliberate gesture, a key typed is not
+    $effect(() => {
+        if (!open || tourPreview || !enrichersModalOpen || !coveringEnrichers.length) return;
+        const input = {...recognitionInput, acceptedTypes: coveringTypes};
+        const edit = editMode;
+        untrack(() => {
+            if (edit || recognition.status === 'idle') recognition.start(input);
         });
     });
 
@@ -551,8 +577,27 @@
         enrichersModalOpen = true;
     }
 
-    /** The codes «Riconosci» is still asking: the covering ones not answered yet. */
-    let enrichersSearching = $derived(recognition.status === 'running' ? enricherCatalogue.filter((info) => info.default_priority?.[assetType as keyof typeof info.default_priority] != null && !recognition.recognitions[info.code]).map((info) => info.code) : []);
+    /** The covering enrichers «Riconosci» asks: configured, accepting an identifier the form holds (the cascade never
+     *  answers for the others). */
+    let askableEnrichers = $derived(coveringEnrichers.filter((info) => info.configured !== false && info.accepted_identifier_types.some((type) => type in formIdentifiers || type === priceSeed?.identifier_type)).map((info) => info.code));
+
+    /** The codes «Riconosci» is still asking: the askable ones not answered yet. */
+    let enrichersSearching = $derived(recognition.status === 'running' ? askableEnrichers.filter((code) => !recognition.recognitions[code]) : []);
+
+    /** The line of «Riconosci» on top of the enrichers' window (ENR-1), once the catalogue is known: in edit mode always
+     *  (it says when there is nothing to recognise with), at creation once «Riconosci» has started (the asset window's
+     *  own line says the rest). */
+    let enrichersLine = $derived(
+        coveringEnrichers.length && (editMode || recognition.status !== 'idle')
+            ? recognitionLine(
+                  recognition.status,
+                  recognition.recognitions,
+                  coveringEnrichers.map((info) => info.code),
+                  recognition.canRecognize(recognitionInput),
+                  askableEnrichers,
+              )
+            : null,
+    );
 
     /** The line under the header: what «Riconosci» found. Only at creation, once it has run. */
     let enrichersBanner = $derived.by((): EnrichersBanner | null => {
@@ -562,12 +607,17 @@
         if (recognition.status === 'error') return {state: 'error', text: $t('assets.modal.enrichersError'), reading: 'none', readingText: null};
         if (recognition.status !== 'done') return null;
         const codes = Object.keys(enrichersConfig);
-        if (!codes.length) return {state: 'none', text: $t('assets.modal.enrichersNone'), reading: 'none', readingText: null};
+        // Found by a ticker alone: not in the list by itself (ENR-1, R2), named so the user checks and adds them
+        const byTicker = Object.values(recognition.recognitions)
+            .filter((answer) => answer.status === 'found' && !(answer.code in enrichersConfig) && !entersAlone(answer, recognition.trustedTickers))
+            .map((answer) => enricherCatalogue.find((info) => info.code === answer.code)?.name ?? answer.name ?? answer.code);
+        const tickerText = byTicker.length ? ` ${$t('assets.modal.enrichersTickerOnly', {values: {names: byTicker.join(', ')}})}` : '';
+        if (!codes.length) return {state: 'none', text: $t('assets.modal.enrichersNone') + tickerText, reading: 'none', readingText: null};
         const names = codes.map((code) => enricherCatalogue.find((info) => info.code === code)?.name ?? recognition.recognitions[code]?.name ?? code).join(', ');
         // What the automatic «Chiedi» is doing with them (E9b2, the mock's «I loro dati si stanno leggendo adesso»)
         const reading = autoAsk.status === 'running' ? 'running' : autoAsk.status === 'refused' ? 'waiting' : 'none';
         const readingText = reading === 'running' ? $t('assets.modal.enrichersReading') : reading === 'waiting' ? $t('assets.modal.enrichersReadingWaiting') : null;
-        return {state: 'found', text: $t('assets.modal.enrichersFound', {values: {count: codes.length, names}}), reading, readingText};
+        return {state: 'found', text: $t('assets.modal.enrichersFound', {values: {count: codes.length, names}}) + tickerText, reading, readingText};
     });
 
     // =========================================================================
@@ -1616,7 +1666,7 @@
 
         toasts.success($t('assets.modal.saveSuccess', {values: {name: displayName}}));
         open = false;
-        onupdated?.();
+        onupdated?.({enrichersSaved: savesEnrichers(patchItem)});
     }
 
     /**
@@ -1632,7 +1682,7 @@
             invalidateAfterMutation(id);
         }
         open = false;
-        onupdated?.();
+        onupdated?.({enrichersSaved: savesEnrichers(payload)});
     }
 
     // =========================================================================
@@ -1738,6 +1788,9 @@
                 onenrichers={tourPreview ? undefined : openEnrichers}
             />
 
+            <!-- The profile's data (plan 68, E8b2), right under the description (87, A1): a window over this one; what it keeps leaves with the save -->
+            <AssetModalProfileRow summary={profileSummary} onopen={openProfile} disabled={tourPreview} />
+
             <!-- More Info (collapsible — Identifiers) -->
             <div class="border border-lf-subtle rounded-lg" use:guideAnchor={'asset.provider'} data-testid="asset-tour-provider">
                 <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -1788,9 +1841,6 @@
                 {saving}
                 onreconcile={reconcileProviderContext}
             />
-
-            <!-- The profile's data (plan 68, E8b2): a window over this one; what it keeps leaves with the save -->
-            <AssetModalProfileRow summary={profileSummary} onopen={openProfile} disabled={tourPreview} />
 
             <!-- Auto-assign info banner -->
             {#if searchResultSelected && hasProvider && !editMode}
@@ -1912,6 +1962,7 @@
         bind:open={profileModalOpen}
         assetName={displayName}
         mode="keep"
+        {assetType}
         assetId={editMode ? (editData?.id ?? null) : null}
         askTarget={editMode ? null : {asset_type: assetType, enrichers: enrichersConfig}}
         catalogue={profileVoices}
@@ -1937,11 +1988,20 @@
         profileCatalogue={profileTopics}
         recognitions={recognition.recognitions}
         searching={enrichersSearching}
+        proposal={recognition.proposal}
+        adopt={editMode ? Object.keys(enrichersConfig).length === 0 : !enrichersChosen}
+        line={enrichersLine}
+        price={priceSeed ? {name: getAssetProviderName(priceSeed.code), identifier: priceSeed.identifier} : null}
+        trustedTickers={recognition.trustedTickers}
         zIndex={zIndex + 30}
-        onapply={(config) => {
+        onapply={(config, extras) => {
             enrichersConfig = config;
             enrichersChosen = true;
             enrichersModalOpen = false;
+            // R7: what the search found goes to the asset's empty columns only, as suggested rows saved with the asset
+            for (const [type, value] of Object.entries(extras?.identifiers ?? {})) {
+                if (!identifierValue(identifierRows, type).trim()) identifierRows = withIdentifier(identifierRows, type, value);
+            }
         }}
         oncancel={() => (enrichersModalOpen = false)}
     />

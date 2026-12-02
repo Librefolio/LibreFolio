@@ -52,7 +52,9 @@ vi.mock('$lib/api', () => ({
     ),
 }));
 
-import {render, screen} from '$test/component';
+import {render, screen, waitFor} from '$test/component';
+import CurrencyAmount from './CurrencyAmount.svelte';
+import {TWEEN_HYDRATION_CONTEXT} from '$lib/components/ui/TweenedValue.svelte';
 import CurrencyAmountLegacyHost from '$test/harness/CurrencyAmountLegacyHost.svelte';
 import {isPrivacyEnabled, setPrivacyEnabled} from '$lib/stores/app/privacyStore.svelte';
 import {ensureCurrenciesLoaded, getCurrencyInfo} from '$lib/stores/reference/currencyStore';
@@ -209,5 +211,59 @@ describe('CurrencyAmount — one amount through the formatter, followed live (R2
         expect(markupOf(child()), 'masked after the prop change').toBe(formatCurrencyAmountHtml(OTHER_AMOUNT, CODE));
         await setPrivacy(false);
         expect(markupOf(child()), 'clear again').toBe(next);
+    });
+});
+
+/**
+ * `tweened` (ANIM 1b, 01/12/2026): the amount moves from the figure on screen to a new one instead of jumping, and the
+ * currency around it stays the formatter's markup (symbol, flag, code). The amount's text is `formatCurrencyAmountHtml`'s
+ * at every step, masked under privacy. Mounted under the hydration context a page sets, so the first frame holds the
+ * figure; right after a change no animation frame has run, so an amount that already reads the new figure jumped.
+ */
+describe('CurrencyAmount — tweened: the amount moves, the currency stays (ANIM)', () => {
+    const hydrated = () => new Map([[TWEEN_HYDRATION_CONTEXT, () => true]]);
+    let mounted: HTMLElement | null = null;
+    const host = (): HTMLElement => {
+        if (!mounted) throw new Error('nothing mounted');
+        return mounted;
+    };
+    const amountText = () => host().querySelector('.currency-amount')?.textContent ?? '';
+
+    function mount(amount: number, options: CurrencyAmountFormatOptions = {}) {
+        const props = (value: number) => ({amount: value, code: CODE, options, tweened: true});
+        const result = render(CurrencyAmount, {props: props(amount), context: hydrated()});
+        mounted = result.container;
+        return {...result, update: (value: number) => result.rerender(props(value))};
+    }
+
+    it('reads as formatCurrencyAmountHtml: the same text, and the symbol, flag and code in their spans', () => {
+        mount(AMOUNT);
+
+        const expected = document.createElement('span');
+        expected.innerHTML = formatCurrencyAmountHtml(AMOUNT, CODE);
+        expect(host().textContent?.replace(/\s+/g, ' ').trim()).toBe(expected.textContent?.replace(/\s+/g, ' ').trim());
+        expect(amountText()).toBe(clearText);
+        for (const part of ['.currency-amount', '.currency-symbol', '.emoji-flag', '.currency-code']) expect(host().querySelectorAll(part), `${part} rendered once`).toHaveLength(1);
+    });
+
+    it('moves from the old amount to the new one when the parent passes one', async () => {
+        const {update} = mount(AMOUNT);
+        expect(amountText(), 'precondition: the figure is on screen at once').toBe(clearText);
+
+        await update(OTHER_AMOUNT);
+
+        expect(amountText(), 'the amount jumped to its new value: no animation').toBe(clearText);
+        await waitFor(() => expect(amountText()).toBe(amountTextOf(formatCurrencyAmountHtml(OTHER_AMOUNT, CODE))), {timeout: 3000});
+    });
+
+    it('masks the amount and keeps the currency; follows the flag both ways, with the options passed through', async () => {
+        mount(AMOUNT, {showSign: true});
+
+        await setPrivacy(true);
+        expect(amountText()).toBe(`+${P}`);
+        expect(host().querySelector('.currency-code')?.textContent).toBe(CODE);
+
+        await setPrivacy(false);
+        expect(amountText()).toBe(amountTextOf(formatCurrencyAmountHtml(AMOUNT, CODE, {showSign: true})));
     });
 });

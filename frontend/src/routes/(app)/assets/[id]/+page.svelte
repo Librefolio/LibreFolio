@@ -42,7 +42,7 @@
     import AssetProfileEditor from '$lib/features/assets/detail/AssetProfileEditor.svelte';
     import ProfileHistoryModal from '$lib/features/assets/profile/ProfileHistoryModal.svelte';
     import {invalidateAssetProfile} from '$lib/features/assets/profile/profileStore';
-    import {refreshProfile} from '$lib/features/assets/profile/profileRefresh';
+    import {createProfileRealign} from '$lib/features/assets/profile/profileRealign.svelte';
     import {assetLastRead} from '$lib/features/assets/enrichers/enrichersEditState';
     import AssetDetailToolbarActions from '$lib/features/assets/detail/AssetDetailToolbarActions.svelte';
     import {pageBusy} from '$lib/stores/app/pageBusy.svelte';
@@ -91,6 +91,7 @@
     import type {LayoutMode} from '$lib/utils/layout/responsiveLayout.svelte';
     import PageToolbar from '$lib/components/ui/toolbar/PageToolbar.svelte';
     import {ensureFxRangeLoaded, getFxStore} from '$lib/features/fx/fxStoreRegistry';
+    import {asFxSyncBusy, fxSyncBusyFor, fxSyncBusyText, guardedFxSync} from '$lib/features/fx/fxSyncGuard.svelte';
     import {getAssetPriceStore, invalidateAssetPriceStore, apiPricesToAssetPricePoints} from '$lib/stores/assetPriceStoreRegistry';
     import {firstDateOf, forgetFirstDate, rememberFirstDate} from '$lib/stores/firstSeriesDates';
     import {hasStoredPointInRange} from '$lib/utils/sync/syncHelpers';
@@ -144,7 +145,7 @@
     import {buildAssetDetailIssues, buildRequiredFxPairs, type AssetDetailIssuesInput, type RequiredFxPairInfo, type RequiredFxPairsInput} from '$lib/features/assets/detail/assetDetailFxRequirements';
     import {displayCurrencyAfterFxPairCreated, fxPairCreateDefaults} from '$lib/features/assets/detail/assetDetailFxPair';
     import {CALENDAR_RETURN_PRESETS, DEFAULT_CALENDAR_RETURN_WINDOW, calendarReturnRangeDays, calendarReturnWindowDays, type CalendarReturnPresetKey, type CalendarReturnWindowSelection, type CalendarReturnWindowUnit} from '$lib/components/charts/calendarReturnWindow';
-    import {prepareAiExport, type PreparedAiExport} from '$lib/features/ai-export/aiExportClipboard';
+    import {prepareAiExport, type AiExportStep, type PreparedAiExport} from '$lib/features/ai-export/aiExportClipboard';
     import type {AiExportOptionsSelection} from '$lib/features/ai-export/aiExportOptions';
     import {aiExportCatalogLoader, emptyAiExportCompatibility, type AiExportCatalogCompatibilityResult} from '$lib/features/ai-export/catalog/compatibility';
     import {buildAiExportMenuLabels, getAiExportSuccessMessages} from '$lib/features/ai-export/ui';
@@ -191,6 +192,8 @@
     let assetEnricherCount = $state<number | null>(null);
     /** The asset's enrichers as `GET /assets` answers them: the asset window edits them (plan 68, E8a). */
     let assetEnrichers = $state<{config: Record<string, any>; state: Record<string, any>} | null>(null);
+    /** The asset's enrichers as the «Profilo» tab and «Riallinea» read them: how many and the last read; `null` not known yet. */
+    const profileEnrichers = $derived(assetEnricherCount === null ? null : {count: assetEnricherCount, lastRead: assetEnrichers ? assetLastRead(assetEnrichers.config, assetEnrichers.state) : null});
     /** Bumped after anything that writes the profile: the «Profilo» tab reads again. */
     let profileRefreshKey = $state(0);
     /** «Modifica i dati» of the «Profilo» tab (plan 68, E9b2): the profile window in save mode. */
@@ -376,14 +379,12 @@
         editModalOpen = true;
     }
 
-    /** «Aggiorna» of the «Profilo» tab (E6c): read the enrichers again; the tab, and the last read of its hint, follow. */
-    async function refreshAssetEnrichers(): Promise<void> {
-        const id = data.assetId;
-        await refreshProfile(id, (key, values) => $t(key, {values}));
+    /** «Riallinea» of the header on the «Profilo» tab (87 B4, D-19): read the enrichers again; the tab, and the last read, follow. */
+    const profileRealign = createProfileRealign(async (id) => {
         if (id !== data.assetId) return;
         profileRefreshKey += 1;
         await loadAssetEnrichers();
-    }
+    });
 
     // Cross-domain data for signals
     let allConfiguredFxSlugs: string[] = $state([]);
@@ -1817,19 +1818,22 @@
         }
     }
 
-    function handleAssetAiExport(options: AiExportOptionsSelection): Promise<PreparedAiExport> {
+    function handleAssetAiExport(options: AiExportOptionsSelection, onstep: (step: AiExportStep) => void): Promise<PreparedAiExport> {
         if (!assetInfo) return Promise.reject(new Error('Asset is not loaded'));
-        return prepareAiExport({
-            context: {
-                domain: 'asset',
-                assetId: data.assetId,
-                snapshotAsOf: dateEnd,
-                targetCurrency: displayCurrency || assetInfo.currency,
+        return prepareAiExport(
+            {
+                context: {
+                    domain: 'asset',
+                    assetId: data.assetId,
+                    snapshotAsOf: dateEnd,
+                    targetCurrency: displayCurrency || assetInfo.currency,
+                },
+                options,
+                compatibility: assetAiExportCompatibility,
+                translate: (key) => $t(key),
             },
-            options,
-            compatibility: assetAiExportCompatibility,
-            translate: (key) => $t(key),
-        });
+            {onstep},
+        );
     }
 
     function handleAssetAiExportCopied(result: PreparedAiExport) {
@@ -1848,6 +1852,9 @@
         const requestedSignals = signals;
         const requestedSignalDataFingerprint = signalDataContextFingerprint(requestedSignals);
         invalidateAssetPriceStore(requestedAssetId);
+        // B-8 (87 B4): Refresh reads the profile again too — the «Profilo» tab and its panels follow the key
+        invalidateAssetProfile(requestedAssetId);
+        profileRefreshKey += 1;
         // N64: Refresh asks everything again — the signal answers too, the comparisons' calendar returns included.
         clearAssetPageAnswers();
         rearmMaxPendingBeforeReload();
@@ -2142,11 +2149,13 @@
         ]);
         const fxRequest =
             requiredFxSlugs.length > 0
-                ? zodiosApi.sync_rates_api_v1_fx_currencies_sync_post({
-                      pairs: requiredFxSlugs,
-                      start: requestedSyncRange.start,
-                      end: requestedSyncRange.end,
-                  })
+                ? guardedFxSync(requiredFxSlugs, () =>
+                      zodiosApi.sync_rates_api_v1_fx_currencies_sync_post({
+                          pairs: requiredFxSlugs,
+                          start: requestedSyncRange.start,
+                          end: requestedSyncRange.end,
+                      }),
+                  )
                 : Promise.resolve(null);
         const [assetOutcome, fxOutcome] = await Promise.allSettled([assetRequest, fxRequest]);
         // N64: a sync may have changed what a kept signal answer was computed from — this asset, a comparison peer, a
@@ -2258,7 +2267,10 @@
             }
         } else if (fxOutcome.status === 'rejected' && !silent) {
             const reason = fxOutcome.reason;
-            toasts.error(`FX sync failed: ${reason instanceof Error ? reason.message : String(reason ?? 'unknown')}`);
+            // One sync per pair at a time (81 U35): a pair already syncing is said as that, not as a failure.
+            const busy = asFxSyncBusy(reason);
+            if (busy) toasts.warning(fxSyncBusyText(tr, busy));
+            else toasts.error(`FX sync failed: ${reason instanceof Error ? reason.message : String(reason ?? 'unknown')}`);
         }
 
         if (!current() || (!assetSyncAccepted && !fxSyncAccepted)) return;
@@ -2285,6 +2297,13 @@
     }
 
     async function handleSyncPair(slug: string) {
+        // One sync per pair at a time (81 U35): asked before the generation below is bumped, so a refused press never takes the
+        // ownership of the sync that is running; the reader is told, nothing is sent.
+        const busyNow = fxSyncBusyFor([slug]);
+        if (busyNow) {
+            toasts.warning(fxSyncBusyText(get(t), busyNow));
+            return;
+        }
         const pageAssetId = data.assetId;
         const sessionGeneration = getClientSessionGeneration();
         const requestGeneration = (fxSyncRequestGenerations.get(slug) ?? 0) + 1;
@@ -2310,11 +2329,13 @@
             signalDataContextFingerprint(signals) === requestedSignalDataFingerprint;
         fxSyncing = true;
         try {
-            const syncResponse = await zodiosApi.sync_rates_api_v1_fx_currencies_sync_post({
-                pairs: [slug],
-                start: requestedStart,
-                end: requestedEnd,
-            });
+            const syncResponse = await guardedFxSync([slug], () =>
+                zodiosApi.sync_rates_api_v1_fx_currencies_sync_post({
+                    pairs: [slug],
+                    start: requestedStart,
+                    end: requestedEnd,
+                }),
+            );
             // N64: the rates may have changed under a converted answer, even when this one finds the page moved on.
             clearAssetPageAnswers();
             if (!current()) return;
@@ -2348,7 +2369,12 @@
                 overlayDataVersion++;
             }
         } catch (e: any) {
-            if (current()) toasts.error('FX sync failed: ' + (e?.message || 'unknown'));
+            const busy = asFxSyncBusy(e);
+            // One sync per pair at a time (81 U35): a pair already syncing is said as that, not as a failure.
+            if (current()) {
+                if (busy) toasts.warning(fxSyncBusyText(get(t), busy));
+                else toasts.error('FX sync failed: ' + (e?.message || 'unknown'));
+            }
         } finally {
             if (requestGeneration === activeFxSyncRequests.get(slug)) {
                 activeFxSyncRequests.delete(slug);
@@ -2361,8 +2387,14 @@
         goto(`/fx/${slug}?start=${urlDateStart}&end=${urlDateEnd}`);
     }
 
-    async function handleAssetUpdated() {
+    /**
+     * The asset window saved. A save that wrote enrichers starts their read on the server (87 B5, B-7): «Riallinea» runs
+     * now, joins that read (the source is read once) and stops spinning when it ends, with its notice and the tab read
+     * again. It runs in the background of the reload, never holding it.
+     */
+    async function handleAssetUpdated(detail?: {enrichersSaved: boolean}) {
         editModalOpen = false;
+        if (detail?.enrichersSaved) void profileRealign.run(data.assetId, (key, values) => $t(key, {values}), {afterSave: true});
         const prevCurrency = assetInfo?.currency;
         await reloadMetadata();
         // The asset window writes the profile too (A4): the «Profilo» tab reads again
@@ -2506,6 +2538,13 @@
                 onsync={handleSync}
                 busy={pageBusy.busy}
                 onrefresh={() => void pageBusy.track('asset-refresh', () => handleRefresh())}
+                realign={activeTab === 'profile'
+                    ? {
+                          enrichers: profileEnrichers,
+                          running: profileRealign.running(data.assetId),
+                          onrun: () => void profileRealign.run(data.assetId, (key, values) => $t(key, {values})),
+                      }
+                    : null}
             />
         {/snippet}
     </PageToolbar>
@@ -2933,6 +2972,7 @@
         {#if assetInfo}
             <AssetProfileTab
                 assetId={data.assetId}
+                assetType={assetInfo.asset_type}
                 period={{start: dateStart, end: dateEnd, all: activePreset === 'MAX'}}
                 isin={assetInfo.identifier_isin ?? null}
                 ticker={assetInfo.identifier_ticker ?? null}
@@ -2941,11 +2981,10 @@
                 refreshKey={profileRefreshKey}
                 onedit={() => (profileEditOpen = true)}
                 onhistory={(key) => (profileHistoryKey = key)}
-                enrichers={assetEnricherCount === null ? null : {count: assetEnricherCount, lastRead: assetEnrichers ? assetLastRead(assetEnrichers.config, assetEnrichers.state) : null}}
-                onrefresh={refreshAssetEnrichers}
+                enrichers={profileEnrichers}
                 onconfigure={() => openAssetEdit(true)}
             />
-            <AssetProfileEditor bind:open={profileEditOpen} assetId={data.assetId} assetName={assetInfo.display_name} onsaved={() => (profileRefreshKey += 1)} />
+            <AssetProfileEditor bind:open={profileEditOpen} assetId={data.assetId} assetName={assetInfo.display_name} assetType={assetInfo.asset_type ?? null} onsaved={() => (profileRefreshKey += 1)} />
             <ProfileHistoryModal
                 open={profileHistoryKey !== null}
                 assetId={data.assetId}
@@ -2977,7 +3016,7 @@
     <!-- AssetModal for editing -->
     <!-- ======================================================================= -->
     {#if assetInfo}
-        <AssetModal bind:open={editModalOpen} editMode={true} editData={editDataForModal} enrichersOnOpen={editModalEnrichers} onupdated={() => void pageBusy.track('asset-reload', () => handleAssetUpdated())} onclose={() => (editModalOpen = false)} />
+        <AssetModal bind:open={editModalOpen} editMode={true} editData={editDataForModal} enrichersOnOpen={editModalEnrichers} onupdated={(detail) => void pageBusy.track('asset-reload', () => handleAssetUpdated(detail))} onclose={() => (editModalOpen = false)} />
 
         <!-- FX Pair Add Modal (opened from FX warning or banner) -->
         {@const fxCreateDefaults = fxPairCreateDefaults(fxPairCreateSlug, assetInfo.currency, displayCurrency)}

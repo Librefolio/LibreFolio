@@ -7,8 +7,11 @@ modules (`portfolio_broker_technical.py`, `asset_fx_technical.py`):
   explicit replica of the legacy `ASSET_FULL_BUNDLE` (20 instances, reused
   unchanged across Asset/Portfolio-per-asset/Broker-per-asset) and
   `FX_FULL_BUNDLE` (12 instances) signal sets and annotation topology,
-  reused unchanged across every detail level. Detail changes bucket granularity,
-  public non-empty history-row density, and event density, never the Signal set;
+  computed unchanged at every detail level. Detail changes bucket granularity,
+  public non-empty history-row density and event density and, at Compact only,
+  the Signal set the history components publish (78 L7: the reduced
+  `*_COMPACT_HISTORY_INSTANCE_IDS`); the computed set never changes, so every
+  summary component reads the same results at every detail;
 - price/rate loading with SignalService-computed warm-up, using
   `AssetSourceManager.get_prices_bulk` (Asset/Portfolio/Broker) or a
   backward-filled `FxRate` range query (FX), normalized into the shared
@@ -107,6 +110,7 @@ from backend.app.services.assets.market_calendar import ensure_market_holidays
 from backend.app.services.financial_math.returns import price_return
 from backend.app.services.financial_math.weights import gross_weights
 from backend.app.services.fx.conversion import convert_bulk
+from backend.app.services.risk.metrics import sample_standard_deviation
 from backend.app.services.signals.planning import SignalExecutionPlan
 from backend.app.services.signals.registry import SignalPluginRegistry
 from backend.app.services.signals.service import SignalService
@@ -143,8 +147,10 @@ EVENT_SELECTION_RECENT_WINDOW_DAYS = 30
 # reference; never imported at runtime). The same bundle is requested
 # regardless of `BuildScope.detail_level`. Prices use the detail-owned
 # `BuildContext.bucket_plan`; each indicator resolves a plugin-owned temporal
-# class plus the request detail into its own plan. The signal/annotation set
-# itself never changes.
+# class plus the request detail into its own plan. The computed
+# signal/annotation set itself never changes; at Compact detail only, the
+# history components (indicators and events) publish a reduced subset of it
+# (see `HistorySignalProfile` below).
 #
 # Unlike the legacy profile system, no global max-event `EventLimitSpec`, no
 # `SignalOutputMode`/`requested_components` narrowing and no `SignalEligibility`
@@ -209,6 +215,66 @@ FX_CURATED_SIGNALS: tuple[CuratedSignalSpec, ...] = (
     CuratedSignalSpec("stoch_rsi_14_3", "STOCH_RSI", MappingProxyType({"period": 14, "dPeriod": 3, "overbought": 80, "oversold": 20})),
     CuratedSignalSpec("bollinger_20_2", "BOLLINGER", MappingProxyType({"period": 20, "multiplier": 2.0})),
 )
+
+# -----------------------------------------------------------------------------
+# The history Signal set at Compact detail (78 L7, the developer's D5 of 23/11/2026)
+# -----------------------------------------------------------------------------
+#
+# Only Compact reduces the Signal set; Standard and Full differ from it in density only. The reduction is a
+# publication rule, never a computation one: every instance above is still computed at every detail, so the
+# summary components (coverage, breadth, digest, context events, market contexts) read the same results at every
+# detail, and an event's value bounds still read every result. Only the history components publish less:
+# `{portfolio,broker}.technical_{indicators,events}`, `asset.{indicators,states_events}`,
+# `fx.{indicators,states_events}`. The Asset set keeps MACD rather than PPO because the Asset events sit on MACD
+# (`macd_signal`, `macd_histogram_zero`); the FX set keeps PPO, where its events sit. Every crossover between two
+# instances (EMA 20/50, EMA 50/200) joins two instances both sets keep.
+
+#: The 10 of the 20 Asset instances an Asset, Portfolio or Broker history publishes at Compact detail.
+ASSET_COMPACT_HISTORY_INSTANCE_IDS: frozenset[str] = frozenset({"ema_20", "ema_50", "ema_200", "rsi_14", "roc_20", "macd_12_26_9", "bollinger_20_2", "natr_14", "adx_14", "obv"})
+
+#: The 7 of the 12 FX instances an FX history publishes at Compact detail.
+FX_COMPACT_HISTORY_INSTANCE_IDS: frozenset[str] = frozenset({"ema_20", "ema_50", "ema_200", "rsi_14", "roc_20", "ppo_12_26_9", "bollinger_20_2"})
+
+
+@dataclass(frozen=True, slots=True)
+class HistoryPublication:
+    """What one history component publishes at one detail level.
+
+    ``listed_instance_ids`` is ``None`` when every computed instance is published (Standard, Full). The two
+    ``compact_unlisted_*`` tuples are ``None`` outside Compact, so the payloads of Standard and Full carry no list.
+    """
+
+    listed_instance_ids: frozenset[str] | None
+    compact_unlisted_instance_ids: tuple[str, ...] | None
+    compact_unlisted_event_instance_ids: tuple[str, ...] | None
+
+    def lists(self, instance_id: str) -> bool:
+        return self.listed_instance_ids is None or instance_id in self.listed_instance_ids
+
+    def listed_results(self, results: Sequence[SignalResult]) -> tuple[SignalResult, ...]:
+        return tuple(result for result in results if self.lists(result.instance_id))
+
+
+def history_publication(*, fx: bool, detail_level: DetailLevel | None) -> HistoryPublication:
+    """The history Signal set for one domain family (FX, or every Asset-like target) at one detail level.
+
+    At Compact: the instances not listed are every requested one outside the reduced set, whatever its status (the
+    coverage component states the status); the event list keeps only those of them that carry an annotation in the
+    topology, so it never names an instance that has no events at any detail. Both sorted by ``instance_id``, the
+    coverage component's own order.
+    """
+    if detail_level != DetailLevel.COMPACT:
+        return HistoryPublication(listed_instance_ids=None, compact_unlisted_instance_ids=None, compact_unlisted_event_instance_ids=None)
+    specs = FX_CURATED_SIGNALS if fx else ASSET_CURATED_SIGNALS
+    listed = FX_COMPACT_HISTORY_INSTANCE_IDS if fx else ASSET_COMPACT_HISTORY_INSTANCE_IDS
+    annotations = build_fx_annotation_requests() if fx else build_asset_annotation_requests()
+    annotated = {annotation.attach_to_instance_id for annotation in annotations}
+    unlisted = tuple(sorted(spec.instance_id for spec in specs if spec.instance_id not in listed))
+    return HistoryPublication(
+        listed_instance_ids=listed,
+        compact_unlisted_instance_ids=unlisted,
+        compact_unlisted_event_instance_ids=tuple(instance_id for instance_id in unlisted if instance_id in annotated),
+    )
 
 
 def _signal_requests(specs: Sequence[CuratedSignalSpec]) -> tuple[SignalRequest, ...]:
@@ -754,6 +820,27 @@ async def load_fx_technical_bundle(context: BuildContext) -> FxTechnicalBundle:
 # =============================================================================
 
 
+def observed_returns(observed: Sequence[tuple[date, Decimal]]) -> tuple[tuple[date, Decimal], ...]:
+    """The simple return of each observed value from the one before it (`price_return`), dated with the later one.
+
+    A zero value gives no return to the next one and is skipped. Observations are quote days: the standard count.
+    """
+    return tuple((day, change) for (_, previous), (day, current) in zip(observed, observed[1:], strict=False) if (change := price_return(previous, current)) is not None)
+
+
+def return_volatility(returns: Sequence[Decimal]) -> float | None:
+    """The sample volatility (ddof = 1) of a series of returns: `risk.metrics.sample_standard_deviation`, the Risk engine's own.
+
+    None under two returns. The one definition behind every volatility of returns AI Export prints (78 L6 S1, S2b).
+    """
+    return sample_standard_deviation([float(value) for value in returns]) if len(returns) >= 2 else None
+
+
+def daily_return_volatility(observed: Sequence[tuple[date, Decimal]]) -> float | None:
+    """The volatility of the returns between consecutive observed values of a period (`daily_return_volatility_ratio`)."""
+    return return_volatility([change for _, change in observed_returns(observed)])
+
+
 def observations_to_rate_points(
     rate_series: FxRateSeriesResource,
     *,
@@ -1244,17 +1331,22 @@ def signal_results_to_discrete_events(
     *,
     entity_id: str,
     asset_id: int | None = None,
+    publication: HistoryPublication | None = None,
 ) -> tuple[DiscreteEvent, ...]:
     """Converts every OK/PARTIAL result's preserved annotations into `DiscreteEvent`s, verbatim.
 
     Dedup key is ``(entity_id, instance_id, annotation_key, date)`` -
     deterministic and stable across rebuilds of the same request; never
-    averages/merges/limits (requirement 4).
+    averages/merges/limits (requirement 4). With a ``publication`` (a history
+    component), only the instances it lists give events; the value bounds still
+    read every result.
     """
     events: list[DiscreteEvent] = []
     result_by_instance = {result.instance_id: result for result in results}
     for result in results:
         if result.status not in (SignalStatus.OK, SignalStatus.PARTIAL):
+            continue
+        if publication is not None and not publication.lists(result.instance_id):
             continue
         for annotation in result.annotations:
             payload: dict[str, object] = {
@@ -1368,6 +1460,8 @@ def select_technical_events(
 def build_events_payload(
     events: Sequence[DiscreteEvent],
     context: BuildContext,
+    *,
+    publication: HistoryPublication | None = None,
 ) -> TechnicalEventsPayload:
     plan = context.bucket_plan
     if plan is None:
@@ -1398,6 +1492,7 @@ def build_events_payload(
         detected_event_count=selection.detected_count,
         exported_event_count=exported_total,
         selection_summaries=selection.summaries,
+        compact_unlisted_event_instance_ids=publication.compact_unlisted_event_instance_ids if publication is not None else None,
     )
 
 
@@ -1542,11 +1637,13 @@ def build_breadth_payload(universe: TechnicalUniverseBundle) -> UniverseBreadthP
 
 
 __all__ = [
+    "ASSET_COMPACT_HISTORY_INSTANCE_IDS",
     "ASSET_CURATED_SIGNALS",
     "BROKER_TECHNICAL_BUNDLE_RESOURCE",
     "BROKER_TECHNICAL_UNIVERSE_KWARGS",
     "EVENT_SELECTION_MINIMUM_LATEST",
     "EVENT_SELECTION_RECENT_WINDOW_DAYS",
+    "FX_COMPACT_HISTORY_INSTANCE_IDS",
     "FX_CURATED_SIGNALS",
     "MIXED_PRICE_CURRENCIES",
     "NO_STORED_PRICE",
@@ -1557,6 +1654,7 @@ __all__ = [
     "CuratedSignalSpec",
     "FxRateHistoryError",
     "FxTechnicalBundle",
+    "HistoryPublication",
     "SelectedTechnicalEvents",
     "TechnicalUniverseBundle",
     "build_asset_annotation_requests",
@@ -1569,7 +1667,9 @@ __all__ = [
     "build_price_buckets",
     "classify_reference_level_state",
     "compute_nav_weights",
+    "daily_return_volatility",
     "eligible_positions",
+    "history_publication",
     "latest_point_value",
     "load_asset_price_results",
     "load_fx_rate_series",
@@ -1577,10 +1677,12 @@ __all__ = [
     "load_portfolio_or_broker_report",
     "load_technical_universe_bundle",
     "observations_to_rate_points",
+    "observed_returns",
     "period_contributor_asset_count",
     "period_position_leg_count",
     "price_result_to_close_points",
     "price_series_gap",
+    "return_volatility",
     "select_technical_events",
     "signal_results_to_discrete_events",
 ]

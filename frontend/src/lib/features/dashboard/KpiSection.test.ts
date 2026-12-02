@@ -11,8 +11,9 @@
  *
  * The test summary sets the two sources far apart (absolute +5%, period +50%)
  * so a mix-up cannot hide behind rounding. Asserted on the rendered DOM of the
- * delta element — the span is plain text, not tweened — and cross-checked on
- * Card 2, where the period ROI legitimately appears.
+ * delta element — tweened, so mounted under the hydration context that puts it
+ * at its value at once — and cross-checked on Card 2, where the period ROI
+ * legitimately appears.
  *
  * No translated text is asserted; `kpi-total-pnl-delta` and `kpi-returns` are
  * the structural anchors.
@@ -47,6 +48,13 @@ import {formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
 import KpiSection from './KpiSection.svelte';
 
 const EUR = (amount: string) => ({code: 'EUR', amount});
+
+/**
+ * The context the page sets once it holds a report (`setTweenHydration`): every tweened figure starts at its value. The
+ * cases that read a figure right after mounting use it, since every figure of the cards is tweened (ANIM, 01/12/2026);
+ * without it the first frame is the formatted zero.
+ */
+const hydrated = () => new Map([[(Tweened as unknown as {TWEEN_HYDRATION_CONTEXT: unknown}).TWEEN_HYDRATION_CONTEXT, () => true]]);
 
 /** A summary where absolute (since-inception) and period returns DIFFER by 10×. */
 function summary() {
@@ -100,7 +108,7 @@ beforeAll(async () => {
 
 describe('KpiSection — absolute ROI next to total P&L (F5)', () => {
     it('shows total_gain_loss_percent in the Net Worth card parenthetical, not the period ROI', async () => {
-        render(KpiSection, {summary: summary(), history: [], loading: false, displayCurrency: 'EUR'});
+        render(KpiSection, {props: {summary: summary(), history: [], loading: false, displayCurrency: 'EUR'}, context: hydrated()});
 
         await waitFor(() => expect(screen.getByTestId('kpi-total-pnl-delta')).toBeInTheDocument());
 
@@ -126,7 +134,7 @@ describe('KpiSection — absolute ROI next to total P&L (F5)', () => {
 
     it('omits the parenthetical when the absolute ROI is not parseable, keeping the amount', async () => {
         const broken = {...summary(), total_gain_loss_percent: 'not-a-number'};
-        render(KpiSection, {summary: broken, history: [], loading: false, displayCurrency: 'EUR'});
+        render(KpiSection, {props: {summary: broken, history: [], loading: false, displayCurrency: 'EUR'}, context: hydrated()});
 
         await waitFor(() => expect(screen.getByTestId('kpi-total-pnl-delta')).toBeInTheDocument());
 
@@ -181,7 +189,7 @@ describe('KpiSection — daily change percentage (V2)', () => {
     function renderDay(prev: {totalPnl: string; nav?: string}, last: {totalPnl: string; nav?: string}) {
         const history = [point('2026-10-05', prev.totalPnl, prev.nav ?? '10000'), point('2026-10-06', last.totalPnl, last.nav ?? '10000')];
         const day = dayFields(prev.totalPnl, last.totalPnl, prev.nav ?? '10000');
-        return render(KpiSection, {summary: {...summary(), ...day}, history, loading: false, displayCurrency: 'EUR'});
+        return render(KpiSection, {props: {summary: {...summary(), ...day}, history, loading: false, displayCurrency: 'EUR'}, context: hydrated()});
     }
 
     async function dayLine() {
@@ -1071,5 +1079,83 @@ describe('KpiSection — the timing effect publishes its direction, and has no c
             {testid: 'kpi-timing-effect-value', inlineColour: '', style: expect.not.stringMatching(/color/i)},
             {testid: 'kpi-timing-effect-label', inlineColour: '', style: expect.not.stringMatching(/color/i)},
         ]);
+    });
+});
+
+describe('KpiSection — the three cards draw one shape (86, A6)', () => {
+    it('the Net Worth card keeps its figure, its gain and its rows in one block, as the period P&L card does', async () => {
+        render(KpiSection, {summary: summary(), history: [], loading: false, displayCurrency: 'EUR'});
+        await waitFor(() => expect(screen.getByTestId('kpi-total-pnl-delta')).toBeInTheDocument());
+        const rowsOf = (card: string) => within(screen.getByTestId(card)).getByTestId('kpi-rows');
+        const netWorth = rowsOf('kpi-net-worth');
+        expect(netWorth.parentElement).toBe(screen.getByTestId('kpi-total-pnl-delta').parentElement);
+        // The block is the card's own gap-free column, never the card itself (whose gap would push the rows down).
+        for (const card of ['kpi-period-pnl', 'kpi-net-worth']) expect(rowsOf(card).parentElement, card).not.toBe(screen.getByTestId(card));
+        expect(netWorth.className).toBe(rowsOf('kpi-period-pnl').className);
+    });
+});
+
+describe('KpiSection — the income row and its three kinds (86, D-21)', () => {
+    async function openIncomeTooltip(over: Record<string, unknown> = {}): Promise<HTMLElement> {
+        render(KpiSection, {summary: {...summary(), ...over}, history: [], loading: false, displayCurrency: 'EUR'});
+        await waitFor(() => expect(screen.getByTestId('kpi-income')).toBeInTheDocument());
+        await fireEvent.keyDown(within(screen.getByTestId('kpi-income')).getByRole('button'), {key: 'Enter'});
+        return screen.findByTestId('tooltip-content');
+    }
+    const SPLIT = {period_income: EUR('60'), period_dividends: EUR('45'), period_interest: EUR('-5'), period_rewards: EUR('20')};
+
+    it('lists dividends, interest and rewards in this order, each with its own figure as the backend sent it', async () => {
+        const tooltip = await openIncomeTooltip(SPLIT);
+        const rows = ['kpi-income-dividends', 'kpi-income-interest', 'kpi-income-rewards'];
+        expect(Array.from(tooltip.querySelectorAll('tr')).map((row) => row.getAttribute('data-testid'))).toEqual(rows);
+        for (const [id, amount] of [
+            [rows[0], 45],
+            [rows[1], -5],
+            [rows[2], 20],
+        ] as const)
+            expect(within(tooltip).getByTestId(id).textContent, id).toContain(formatCurrencyAmountPlain(amount, 'EUR', {showSign: true}));
+    });
+
+    it('without the split (an answer that carries none) it keeps a plain tooltip', async () => {
+        const tooltip = await openIncomeTooltip();
+        expect(tooltip.querySelectorAll('tr')).toHaveLength(0);
+        expect(tooltip.textContent?.trim()).toBeTruthy();
+    });
+});
+
+/**
+ * ANIM (01/12/2026, the developer's) — after a refresh no figure of the cards jumps: each moves from the value on screen
+ * to the new one, as the heroes and the metric bars already did. Three were plain text and jumped: the day's share in
+ * brackets (Card 1), the absolute return in brackets (Card 3), the net deposited capital (Card 3, the diverging bar).
+ *
+ * Mounted under the page's hydration context, so the first frame holds every figure. Right after the summary changes no
+ * animation frame has run: a figure that still reads its old value is moving; one that already reads the new value
+ * jumped. Then each settles on the new value. Values are compared with the card's own formatters, no translated text.
+ */
+describe('KpiSection — after a refresh every figure moves, none jumps (ANIM)', () => {
+    const norm = (text: string | null | undefined): string => (text ?? '').replace(/\s+/g, ' ').trim();
+    const props = (over: Record<string, unknown>) => ({summary: {...summary(), ...over}, history: [], loading: false, displayCurrency: 'EUR'});
+    const BEFORE = {...dayFields('-558.10', '-466.79', '10000'), total_gain_loss_percent: '0.05', net_deposited_capital: EUR('10000')};
+    const AFTER = {...dayFields('-558.10', '-649.41', '10000'), total_gain_loss_percent: '0.10', net_deposited_capital: EUR('12000')};
+
+    function read() {
+        const bracketed = norm(screen.getByTestId('kpi-total-pnl-delta').textContent).match(/\([^()]*%\)/);
+        return {
+            dayShare: norm(screen.getByTestId('kpi-pnl-delta-day-pct').textContent),
+            absoluteReturn: bracketed ? bracketed[0] : '(no bracketed percentage)',
+            netDeposited: norm(screen.getByTestId('kpi-net-deposited-value').textContent),
+        };
+    }
+    const before = {dayShare: '+0.91%', absoluteReturn: '(+5.00%)', netDeposited: norm(formatCurrencyAmountPlain(10000, 'EUR', {showSign: true}))};
+    const after = {dayShare: '-0.91%', absoluteReturn: '(+10.00%)', netDeposited: norm(formatCurrencyAmountPlain(12000, 'EUR', {showSign: true}))};
+
+    it('the day’s share, the absolute return and the net deposited capital move to their new values', async () => {
+        const {rerender} = render(KpiSection, {props: props(BEFORE), context: hydrated()});
+        expect(read(), 'precondition: the first figures are on screen at once').toEqual(before);
+
+        await rerender(props(AFTER));
+
+        expect(read(), 'a figure jumped to its new value: no animation').toEqual(before);
+        await waitFor(() => expect(read()).toEqual(after), {timeout: 3000});
     });
 });

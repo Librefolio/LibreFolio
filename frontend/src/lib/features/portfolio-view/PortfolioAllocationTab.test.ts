@@ -18,7 +18,10 @@ vi.mock('$lib/features/allocation/AllocationResults.svelte', () => ({default: mo
 vi.mock('$lib/api', async (importOriginal) => ({...(await importOriginal<typeof import('$lib/api')>()), zodiosApi: {get_portfolio_allocation_api_v1_portfolio_allocation_post: mocks.fetch}}));
 
 import PortfolioAllocationTab from './PortfolioAllocationTab.svelte';
+import AllocationBaseTiles from '$lib/features/allocation/AllocationBaseTiles.svelte';
+import {TWEEN_HYDRATION_CONTEXT} from '$lib/components/ui/TweenedValue.svelte';
 import {makeView} from '$lib/features/allocation/allocation.fixture';
+import {DEFAULT_ALLOCATION_DIMENSION} from '$lib/features/allocation/allocationQuery';
 import type {PortfolioScope} from './portfolioDataScope';
 
 beforeAll(async () => {
@@ -250,5 +253,78 @@ describe('the results', () => {
         resultsProps().onMode('now');
         await waitFor(() => expect(mocks.fetch).toHaveBeenCalledTimes(3));
         expect(calls()[2]).not.toHaveProperty('include_history');
+    });
+});
+
+describe('PortfolioAllocationTab — the dimension it opens on (86, C1)', () => {
+    it('opens on the dimension it is given, for this mount only: the first question asks for it', async () => {
+        viewport(true);
+        mocks.fetch.mockImplementation(async () => makeView({dimension: 'asset'}));
+        render(PortfolioAllocationTab, props({initialDimension: 'asset'}));
+        await loaded();
+        expect(calls()[0]).toMatchObject({dimension: 'asset'});
+    });
+
+    it('keeps nothing of it: the next mount, without it, opens on the default dimension', async () => {
+        viewport(true);
+        mocks.fetch.mockImplementation(async () => makeView({dimension: 'asset'}));
+        render(PortfolioAllocationTab, props({initialDimension: 'asset'}));
+        await loaded();
+        const stored = JSON.stringify(Array.from({length: localStorage.length}, (_, i) => localStorage.getItem(localStorage.key(i)!)));
+        cleanup();
+
+        mocks.fetch.mockReset();
+        mocks.fetch.mockImplementation(async () => makeView());
+        render(PortfolioAllocationTab, props());
+        await loaded();
+        expect(calls()[0]).toMatchObject({dimension: DEFAULT_ALLOCATION_DIMENSION});
+        expect(stored, 'the Asset entry writes nothing to remember').not.toContain('"asset"');
+    });
+});
+
+/**
+ * ANIM 1b (01/12/2026): the figures of the tiles move to a new answer instead of jumping, and the tab's first answer shows
+ * them at once — a tab opened, or opened again, never counts its figures up from zero. The expected text is a hydrated
+ * mount of the same answer; the tab is mounted without any context, and its first frame with tiles must read it.
+ */
+describe('the figures of the first answer (ANIM)', () => {
+    const read = () => ['tiles-base-amount', 'tiles-base-share'].map((id) => (screen.getByTestId(`alloc-${id}`).textContent ?? '').replace(/\s+/g, ' ').trim());
+    /** The text of the tiles for `view` at rest: a hydrated mount of the tiles alone. */
+    function atRest(view: ReturnType<typeof makeView>): string[] {
+        render(AllocationBaseTiles, {props: {view, testId: 'alloc-tiles'}, context: new Map([[TWEEN_HYDRATION_CONTEXT, () => true]])});
+        const text = read();
+        cleanup();
+        return text;
+    }
+
+    beforeEach(() => {
+        // `viewport(true)` answers yes to every query, «reduce motion» too, and then nothing would move: ask for motion.
+        const wide = window.matchMedia;
+        window.matchMedia = ((query: string) => ({...wide(query), matches: !query.includes('prefers-reduced-motion')})) as typeof window.matchMedia;
+    });
+
+    it('are on screen at once, never counted up from zero', async () => {
+        const expected = atRest(makeView());
+
+        render(PortfolioAllocationTab, props());
+        await waitFor(() => expect(screen.getByTestId('alloc-tiles')).toBeInTheDocument());
+
+        expect(read(), 'the first answer counted up from zero').toEqual(expected);
+    });
+
+    it('move to a later answer: the tiles stay mounted while it loads', async () => {
+        const later = makeView({base: '50000.00', base_share_of_portfolio: '62.50'});
+        const before = atRest(makeView());
+        const after = atRest(later);
+        const {rerender} = render(PortfolioAllocationTab, props());
+        await waitFor(() => expect(read()).toEqual(before));
+
+        mocks.fetch.mockImplementation(async () => later);
+        await rerender(props({refreshVersion: 1}));
+        await waitFor(() => expect(mocks.fetch).toHaveBeenCalledTimes(2));
+        await waitFor(() => expect(screen.getByTestId('alloc')).toHaveAttribute('data-busy', 'false'));
+
+        expect(read(), 'the later answer jumped').not.toEqual(after);
+        await waitFor(() => expect(read()).toEqual(after), {timeout: 3000});
     });
 });

@@ -75,6 +75,12 @@
         tableLayout?: 'fixed' | 'auto';
         /** Optional predicate: if returns false, row checkbox is hidden and row is excluded from bulk select */
         isRowSelectable?: (row: T) => boolean;
+        /**
+         * Optional (79 STK-2c): 'partial' draws an unselected row's checkbox in the mixed state, as the header's — a row that
+         * stands for others, part of which are selected (the reward lots group). Selection itself is unchanged; null or
+         * absent: the usual checked / unchecked.
+         */
+        getRowSelectionState?: (row: T) => 'partial' | null;
         /** Tooltip text for non-selectable rows (⊘ icon shown instead of checkbox). */
         disabledRowTooltip?: (row: T) => string | null;
         /** Whether the actions column is sticky (default: true) */
@@ -132,6 +138,12 @@
          */
         opensPage?: (row: T) => boolean;
         /**
+         * Optional (66 TL-4): the rows a selected id is read from, when a selected row can be out of `data` and still
+         * count (a closed group's ticked charges in the Bulk, which keep their tick as a row of another page does).
+         * Absent: `data`.
+         */
+        selectionData?: readonly T[];
+        /**
          * 77 SEL-A: the table draws its `bulkActions` itself, through the rule of `resolveSelectionAction` (hidden, off
          * with its reason, or on, always with the number of rows each one takes). The bar sits at the top of the table,
          * empty while nothing is selected; the actions come down into the dock at the bottom — above the
@@ -151,6 +163,12 @@
          * the actions, when the selection panel is on — and passes `docked`. Drawn whenever given.
          */
         pager?: Snippet<[boolean]>;
+        /**
+         * 87 B3: content drawn under a row, across every column, while `open(row)` says so (a chart under the row the
+         * user asked it for). The caller owns the open state and the control that toggles it (a row action or a button
+         * in a cell): the table adds no event of its own.
+         */
+        rowDetail?: {open: (row: T) => boolean; content: Snippet<[T]>};
     }
 
     let {
@@ -187,6 +205,7 @@
         getRowStyle,
         tableLayout = 'fixed',
         isRowSelectable,
+        getRowSelectionState,
         disabledRowTooltip,
         stickyActions = true,
         stickyHeader = true,
@@ -200,9 +219,11 @@
         alwaysShowPagination = false,
         footerCells,
         opensPage,
+        selectionData,
         selectionPanel = false,
         selectionHead,
         pager: externalPager,
+        rowDetail,
     }: Props = $props();
 
     /** Dataset used for computing filter boundaries (min/max, currency ranges). */
@@ -427,7 +448,7 @@
     let selectedRows = $derived(
         Object.keys(rowSelection)
             .filter((id) => rowSelection[id])
-            .map((id) => data.find((row) => getRowId(row) === id))
+            .map((id) => (selectionData ?? data).find((row) => getRowId(row) === id))
             .filter((r): r is T => r !== undefined),
     );
 
@@ -437,11 +458,12 @@
 
     let panelOn = $derived(selectionPanel && effectiveSelectionMode === 'multi');
     /** The selected rows of every page, in the order of the table (85 BTN-0d): what «Copy rows» copies and what the bar
-     *  counts. The ones a page outside the table keeps (`fullData`) and the ones a filter hides included; the table's own
-     *  actions take the rows of `data` (`selectedRows`), and each says how many. */
+     *  counts. The ones a page outside the table keeps (`fullData`), the ones a selected id is read from out of `data`
+     *  (`selectionData`: a closed group's ticked charges in the Bulk, 66 TL-4) and the ones a filter hides included; the
+     *  table's own actions take `selectedRows`, and each says how many. */
     let rowsToCopy = $derived.by<T[]>(() => {
         if (!panelOn) return [];
-        const chosen = (fullData ?? data).filter((row) => rowSelection[getRowId(row)]);
+        const chosen = (fullData ?? selectionData ?? data).filter((row) => rowSelection[getRowId(row)]);
         const column = sortState && enableSorting ? columns.find((c) => c.id === sortState!.columnId) : undefined;
         return column ? chosen.sort((a, b) => compareRowsByColumn(column, a, b, sortState!.direction)) : chosen;
     });
@@ -1330,11 +1352,12 @@
                                     <td class="td-fixed td-select" data-testid="dt-select-cell-{rowId}">
                                         <div class="flex items-center justify-center gap-1">
                                             {#if !isRowSelectable || isRowSelectable(row)}
+                                                {@const rowPartial = !isSelected && getRowSelectionState?.(row) === 'partial'}
                                                 <button
                                                     type="button"
                                                     class="checkbox-btn"
                                                     data-testid="dt-row-checkbox-{rowId}"
-                                                    data-state={isSelected ? 'checked' : 'unchecked'}
+                                                    data-state={isSelected ? 'checked' : rowPartial ? 'partial' : 'unchecked'}
                                                     onclick={(e) => {
                                                         e.stopPropagation();
                                                         toggleRowSelection(rowId);
@@ -1342,6 +1365,8 @@
                                                 >
                                                     {#if isSelected}
                                                         <Check size={16} class="check-icon checked" />
+                                                    {:else if rowPartial}
+                                                        <Check size={16} class="check-icon partial" />
                                                     {:else}
                                                         <span class="check-box"></span>
                                                     {/if}
@@ -1400,6 +1425,11 @@
                                     </td>
                                 {/if}
                             </tr>
+                            {#if rowDetail?.open(row)}
+                                <tr class="dt-row-detail" data-testid="dt-row-detail-{rowId}">
+                                    <td colspan={visibleColumns.length + (effectiveSelectionMode === 'multi' ? 1 : 0) + (showActionsColumn ? 1 : 0)}>{@render rowDetail.content(row)}</td>
+                                </tr>
+                            {/if}
                         {/each}
                     {/if}
                 </tbody>

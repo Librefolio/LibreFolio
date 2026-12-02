@@ -22,6 +22,7 @@ from ._common import (
 )
 
 AI_EXPORT_SERVICE_TEST_PATHS = (
+    "backend/test_scripts/test_services/test_ai_export_asset_volatility_and_broker_cash.py",
     "backend/test_scripts/test_services/test_ai_export_broker_fifo_summary_scope_boundary.py",
     "backend/test_scripts/test_services/test_ai_export_component_runtime.py",
     "backend/test_scripts/test_services/test_ai_export_components_asset.py",
@@ -36,10 +37,14 @@ AI_EXPORT_SERVICE_TEST_PATHS = (
     "backend/test_scripts/test_services/test_ai_export_components_technical.py",
     "backend/test_scripts/test_services/test_ai_export_composer.py",
     "backend/test_scripts/test_services/test_ai_export_dataset_analysis_catalogs.py",
+    "backend/test_scripts/test_services/test_ai_export_drawdown_broker_scope.py",
+    "backend/test_scripts/test_services/test_ai_export_export_scope.py",
     "backend/test_scripts/test_services/test_ai_export_fifo_failed_reconstruction.py",
     "backend/test_scripts/test_services/test_ai_export_linked_charges.py",
+    "backend/test_scripts/test_services/test_ai_export_owned_broker_scope.py",
     "backend/test_scripts/test_services/test_ai_export_portfolio_fifo_summary_in_transit.py",
     "backend/test_scripts/test_services/test_ai_export_price_day_budget.py",
+    "backend/test_scripts/test_services/test_ai_export_risk_evidence_cash_share.py",
     "backend/test_scripts/test_services/test_ai_export_runtime_service.py",
     "backend/test_scripts/test_services/test_ai_export_structural_invariants.py",
     "backend/test_scripts/test_services/test_ai_export_telemetry.py",
@@ -51,11 +56,15 @@ AI_EXPORT_SERVICE_TEST_PATHS = (
 # the shared DB) so the unit can honestly declare PURE isolation and run beside
 # anything.
 AI_EXPORT_PURE_TEST_PATHS = (
+    "backend/test_scripts/test_services/test_ai_export_broker_scope_contract.py",
     "backend/test_scripts/test_services/test_ai_export_build_failure_log.py",
     "backend/test_scripts/test_services/test_ai_export_components_drawdown_total_loss.py",
+    "backend/test_scripts/test_services/test_ai_export_fx_bucket_volatility.py",
     "backend/test_scripts/test_services/test_ai_export_fx_payload_invariants.py",
     "backend/test_scripts/test_services/test_ai_export_fx_timing_invariants.py",
     "backend/test_scripts/test_services/test_ai_export_int_validation.py",
+    "backend/test_scripts/test_services/test_ai_export_market_context_columns.py",
+    "backend/test_scripts/test_services/test_ai_export_suggested_tools.py",
     "backend/test_scripts/test_services/test_ai_export_technical_payload_invariants.py",
     "backend/test_scripts/test_services/test_ai_export_technical_shared_pure.py",
     "backend/test_scripts/test_services/test_ai_export_temporal_aggregator_invariants.py",
@@ -623,6 +632,14 @@ def services_enricher_call_limits(verbose: bool = False, test_names: list = None
     return run_command(cmd, "Enricher call limit tests", verbose=verbose)
 
 
+def services_enricher_shared_calls(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the calls an enricher makes outside its reads, counted on the credit-sharing group it reads (lane 82, lot CG-C)."""
+    print_section("Services: Enricher Shared Calls")
+    print_info("Testing: backend/app/services/enrichers/admission.py (recognize, search, the search and test routes)")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_enricher_shared_calls.py", test_names)
+    return run_command(cmd, "Enricher Shared Calls tests", verbose=verbose)
+
+
 def services_coingecko_prices(verbose: bool = False, test_names: list = None) -> bool:
     """Test the CoinGecko provider's prices (project 76, P2): current, in bulk, the daily history, freshness."""
     print_section("Services: CoinGecko Prices")
@@ -666,7 +683,7 @@ def services_refresh_history_starts(verbose: bool = False, test_names: list = No
 def services_coingecko_provider(verbose: bool = False, test_names: list = None) -> bool:
     """Test the CoinGecko provider (project 76, P1): its shared group, its settings and parameters, the SDK's door."""
     print_section("Services: CoinGecko Provider")
-    print_info("Testing: asset_source_providers/coingecko (plugin, _sdk, _currencies), plugin_settings/groups/coingecko.py")
+    print_info("Testing: asset_source_providers/coingecko/plugin.py, services/coingecko (sdk, currencies), plugin_settings/groups/coingecko.py")
     cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_coingecko_provider.py", test_names)
     return run_command(cmd, "CoinGecko provider tests", verbose=verbose)
 
@@ -1655,6 +1672,16 @@ def services_enricher_rate_limit(verbose: bool = False, test_names: list = None)
     return run_command(cmd, "Enricher rate-limit tests", verbose=verbose)
 
 
+def services_enricher_search_refusal(verbose: bool = False, test_names: list = None) -> bool:
+    """Test that a source's refusal of an enricher's search is a 429 RATE_LIMITED with Retry-After (ENR-3b)."""
+    print_section("Services: Enricher Search Refusal")
+    print_info("Testing: api/v1/assets/enrichers.py (search_enricher, source_refused), services/enrichers/base.py (EnricherRateLimited)")
+    print_info("Tests: EnricherRateLimited(retry_after) -> 429 RATE_LIMITED, Retry-After = ceil(wait) >= 1, 60 when none named; another failure is not a 429; an answer is returned")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_enricher_search_refusal.py", test_names)
+    return run_command(cmd, "Enricher search refusal tests", verbose=verbose)
+
+
 def services_quote_base_suggestion(verbose: bool = False, test_names: list = None) -> bool:
     """Z-32 (d): a provider's quote base suggestion (FAQuoteBaseSuggestion) in its search results and in the probe's metadata."""
     print_section("Services: Quote Base Suggestion (Z-32 d)")
@@ -1690,7 +1717,7 @@ def services_bulk_writes_chunked(verbose: bool = False, test_names: list = None)
 def services_bulk_current_values(verbose: bool = False, test_names: list = None) -> bool:
     """Project 76 C1+C2+C3: the bulk current-price read of asset providers (C1 pure; C2 and C3 on a private SQLite, no server, no network)."""
     print_section("Services: Bulk Current Values (project 76, C1+C2+C3)")
-    print_info("Testing: schemas/prices.py (FACurrentValueRequest), services/assets/base.py (supports_bulk_current, bulk_current_max_items, get_current_values_bulk), asset_source_providers/mockprov/plugin.py, " "services/assets/bulk_current.py and price_query.get_current_prices_bulk (C2)")
+    print_info("Testing: schemas/prices.py (FACurrentValueRequest), services/assets/base.py (supports_bulk_current, bulk_current_max_items, get_current_values_bulk), asset_source_providers/mockprov/plugin.py, services/assets/bulk_current.py and price_query.get_current_prices_bulk (C2)")
     print_info(
         "Tests: the default refuses (NOT_SUPPORTED); class-definition guards (TypeError); the request refuses extra fields and an empty key; mockprov answers per key like get_current_value, omits on command, answers NOT_FOUND per item, refuses the whole call when rate limited, and records every call"
     )
@@ -2282,6 +2309,22 @@ def services_enricher_recognize(verbose: bool = False, test_names: list = None) 
     return run_command(cmd, "Enricher recognize tests", verbose=verbose)
 
 
+def services_enricher_search_across(verbose: bool = False, test_names: list = None) -> bool:
+    """Test «Cerca online»: one text searched across several enrichers (ENR-3)."""
+    print_section("Services: Enricher Search Across")
+    print_info("Testing: backend/app/services/enrichers/search.py, api/v1/assets/enrichers.py (search_across_enrichers, search_enricher), enricher_providers/mockenrich/plugin.py (search)")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_enricher_search_across.py", test_names)
+    return run_command(cmd, "Enricher search across tests", verbose=verbose)
+
+
+def services_identifier_shape(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the ISIN and LEI shape checks (ENR-3, R12)."""
+    print_section("Services: Identifier Shape")
+    print_info("Testing: backend/app/utils/asset/identifier_shape.py")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_identifier_shape.py", test_names)
+    return run_command(cmd, "Identifier shape tests", verbose=verbose)
+
+
 def services_enricher_justetf(verbose: bool = False, test_names: list = None) -> bool:
     """Test the justETF enricher: declarations, mapping to stored forms, not found, recognize, read, search (plan 68, lot C1)."""
     print_section("Services: Enricher justETF")
@@ -2304,6 +2347,14 @@ def services_enricher_esma(verbose: bool = False, test_names: list = None) -> bo
     print_info("Testing: backend/app/services/enricher_providers/esma/plugin.py")
     cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_enricher_esma.py", test_names)
     return run_command(cmd, "Enricher ESMA tests", verbose=verbose)
+
+
+def services_enricher_coingecko(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the CoinGecko enricher: declarations, recognize, read (description, website, genesis day, market cap, categories), search, the pace, no key, the cascade seed (lane 82, lot CG-B)."""
+    print_section("Services: Enricher CoinGecko")
+    print_info("Testing: backend/app/services/enricher_providers/coingecko/plugin.py")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_enricher_coingecko.py", test_names)
+    return run_command(cmd, "Enricher CoinGecko tests", verbose=verbose)
 
 
 def services_enricher_yahoo(verbose: bool = False, test_names: list = None) -> bool:
@@ -2755,6 +2806,14 @@ def services_fx_sync(verbose: bool = False, test_names: list = None) -> bool:
     print_info("Tests: _is_date_within_sync_range (N83: no 1900-01-01 floor), sync_pairs_bulk._process_route/._compute_multi_step")
     cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_fx_sync_service.py", test_names)
     return run_command(cmd, "FX sync service tests", verbose=verbose)
+
+
+def services_fx_sync_single_flight(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the one-sync-per-FX-pair guard: the registry, the 409 of POST /fx/currencies/sync, the weekly job (81 U35)."""
+    print_section("Services: FX Sync, one per pair at a time")
+    print_info("Testing: backend/app/services/fx/sync_claims.py, POST /fx/currencies/sync (in process, no server)")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_fx_sync_single_flight.py", test_names)
+    return run_command(cmd, "FX sync single-flight tests", verbose=verbose)
 
 
 def services_provider_registry_misc(verbose: bool = False, test_names: list = None) -> bool:
@@ -3303,6 +3362,16 @@ Note: No backend server required.
         # under tmp_path built by create_all; call_counter._utc on a test clock; test enrichers (and one asset plugin)
         # put in the registries' storage with monkeypatch.setitem, test groups released at teardown, a private Cooldowns,
         # the enricher_read cache cleared around each test.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "enricher-shared-calls",
+        services_enricher_shared_calls,
+        name="Enricher Shared Calls",
+        desc="Lane 82 CG-C: count_shared_call counts a recognize (cascade), a search (search_enrichers), the {code}/search and {code}/test routes on the credit-sharing group's row, one each and before the plugin runs (a search across two enrichers counts two); a full ceiling or a limit of 0 refuses before the plugin runs (cascade error, search rate_limited with the wait rounded up, routes 429 RATE_LIMITED with Retry-After); an enricher without a group, with a group that shares nothing, or with calls_external_service False counts nothing; a failing counter lets the call go; an identifier-only enricher asked with a non-identifier text counts nothing; the price provider's calls on the group are seen by the enricher's refusal",
+        # PURE: private SQLite under tmp_path behind the counter and the settings reads, a test clock, lab enrichers in the
+        # registry's storage, a test group released at teardown; no server, no network.
         isolation="pure",
     )
     add_test(
@@ -4157,6 +4226,16 @@ Note: No backend server required.
     )
     add_test(
         cat,
+        "enricher-search-refusal",
+        services_enricher_search_refusal,
+        name="Enricher Search Refusal",
+        desc="ENR-3b: GET /assets/enrichers/{code}/search turns an enricher's EnricherRateLimited (any RateLimitedError) into 429 with detail.error_code RATE_LIMITED, an int detail.retry_after = the Retry-After header = ceil(wait) >= 1 (60 when the source named none); another failure of the plugin is re-raised, not a 429; an answer and an empty list are returned as they are",
+        # PURE: no DB, no server, no network. The route coroutine is called directly with the enricher lookup and the probe
+        # limit replaced by stubs (monkeypatch): the shared backend serves only mockenrich, whose search is a mock rule.
+        isolation="pure",
+    )
+    add_test(
+        cat,
         "quote-base-suggestion",
         services_quote_base_suggestion,
         name="Quote Base Suggestion",
@@ -4724,6 +4803,24 @@ Note: No backend server required.
         desc="Project 68 B4: recognize_cascade asks the enrichers covering the type with the first known identifier they accept (request order first); a strong identifier found and not known is learned before the round it starts (once, even from two sources); a different strong one is a conflict that adds and starts nothing; a ticker only reported; found never asked again, not found asked again with a learned identifier; a raising plugin is an error, the others answer; answers in order of arrival (threading.Event holds) and default_order keeps it; mockenrich ISIN → LEI learned",
         isolation="pure",
     )
+    add_test(
+        cat,
+        "enricher-search-across",
+        services_enricher_search_across,
+        name="Enricher Search Across",
+        desc="ENR-3: search_one per status (search ok; R12 recognize found/not found only for a text shaped as an accepted ISIN/LEI, else identifier_only with no call; RateLimitedError -> rate_limited with refusal_wait, ceil >= 1 or 60; other failure -> error SOURCE_ERROR, cause logged once with the enricher code, message not in the outcome); asked_codes (dedupe, default order of the type, every served); search_enrichers (off, not_covering, not_configured first and without a call, one failing source never stops the others, answers as they finish, aclose() cancels the tasks in flight); GET /assets/enrichers/search called as a coroutine (422 short text / 17 codes / bad code before the probe, one probe, one enricher_results per code with exactly the event keys then done); per-enricher search 400 without a search and results with market; mockenrich search contract",
+        # PURE: configured_enricher and the logger of search.py replaced by stubs, lab enrichers never registered, route functions
+        # called as coroutines with the probe limit replaced by a counter. No DB, no server, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "identifier-shape",
+        services_identifier_shape,
+        name="Identifier Shape",
+        desc="ENR-3 R12: isin_shaped (ISO 6166 Luhn) and lei_shaped (ISO 17442 MOD 97-10) accept real identifiers in any case with spaces around, refuse a wrong check digit, length or charset; IDENTIFIER_SHAPES names ISIN and LEI",
+        isolation="pure",
+    )
     # PURE: the plugin module's get_etf_overview and load_overview replaced by fakes (recorded overviews in
     # fixtures/justetf/, a tiny DataFrame); a call the test did not offer fails it. No DB, no server, no network.
     add_test(
@@ -4742,6 +4839,15 @@ Note: No backend server required.
         desc="Plan 68 C4b: EsmaEnricher on esma-registers (FIRDS by ISIN): declarations (esma, OPEN, ISIN, degree 30 for STOCK, BOND, FUND, COMMODITY and the ETF family, None for the rest; no params, no search, no page); the CFI code to legal_form (ES share, DB bond, EY etc_etn, no UCITS guess for C), a bond's coupon_type (F/V/Z), issuer_type (T sovereign, C supranational), maturity and the coupon rate only for a fixed rate (BTP Italia's period coupon never), a fund's distribution policy (G/I); the LEI for every instrument and as recognize's identifier; recorded answers (Enel, BTP 2072, BTP Italia, a corporate bond, SWDA, an ETC, a fund the register lacks) replayed through the library's real reduction; not found; a refusal RATE_LIMITED with its retry_after and for the rest without a call; one module-level pace",
         # PURE: the plugin's find_instrument is the library's real one on a fake transport that fails the test on any
         # ISIN not offered; no database, no server, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "enricher-coingecko",
+        services_enricher_coingecko,
+        name="Enricher CoinGecko",
+        desc="Lane 82 CG-B: CoinGeckoEnricher on CoinGecko's SDK (shared door services/coingecko/sdk.py) over a fake transport: declarations (coingecko, SELF_HOSTED, COINGECKO_ID, group coingecko, CRYPTO only at 10, five voices, search on); recognize (found with name and page, a 404 not found, a non-id or another type asks nothing, a 429 with retry_after, another 5xx a source error, the key in no text); read (one request per coin with market_data=true, plain-text description, first http(s) website, ISO genesis day, market cap in the currency of the binding with its UTC day, all the categories as one text, malformed or absent voices left out, a 429 refuses the rest with one request, another failure isolated, stored forms); search (rank order, Name (SYMBOL), bad ids dropped, cap 20, 429 EnricherRateLimited); one pace before every request; no key NOT_CONFIGURED and no request; the plan picks the root; default_order(CRYPTO) and the price assignment as a cascade seed (the declared vs_currency kept, an undeclared parameter dropped)",
+        # PURE: the real SDK on an httpx.MockTransport over recorded bodies; no database, no server, no network.
         isolation="pure",
     )
     add_test(
@@ -4901,7 +5007,7 @@ Note: No backend server required.
         "static-cache-policy",
         services_static_cache_policy,
         name="Static Cache Policy",
-        desc="F28: a file under /_app/immutable/ (named after its content) is sent with Cache-Control: public, max-age=31536000, immutable, and so is the 304 of its revalidation; any other file under /_app (env.js, version.json, immutable.json named like the folder) has one Cache-Control with no-cache and neither immutable nor max-age=31536000, its 304 too; the HTML documents (/, /index.html, the SPA fallback) keep no-cache, must-revalidate; with the build folder itself and behind a symlink",
+        desc="F28: a file under /_app/immutable/ (named after its content) is sent with Cache-Control: public, max-age=31536000, immutable, and so is the 304 of its revalidation; any other file under /_app (env.js, version.json, immutable.json named like the folder) has one Cache-Control with no-cache and neither immutable nor max-age=31536000, its 304 too; the HTML documents (/, /index.html, the SPA fallback) keep no-cache, must-revalidate; with the build folder itself and behind a symlink; 84-D: the documentation's shared menu /mkdocs/javascripts/nav/nav.<lang>.<hash>.js is immutable, any other documentation file (enhancer, unhashed or misplaced names) never, its pages keep no-cache, must-revalidate",
         # A fresh FastAPI() holding the static site of a fake build under tmp_path (FRONTEND_BUILD_DIR swapped in by
         # monkeypatch), called through httpx's in-process ASGI transport. No DB, no server, no network.
         isolation="pure",
@@ -5228,6 +5334,15 @@ Note: No backend server required.
         name="FX Sync Orchestration",
         desc="_is_date_within_sync_range (N83: an old rate is kept too, no 1900-01-01 floor; D2: no rate after the sync's end, weekend kept), _process_route/_compute_multi_step",
         exclusive_because="an autouse fixture truncates fx_rates and fx_conversion_routes before every test, so any concurrent unit reading rates or routes loses them mid-test",
+    )
+    add_test(
+        cat,
+        "fx-sync-single-flight",
+        services_fx_sync_single_flight,
+        name="FX Sync, One Per Pair (81 U35)",
+        desc="The registry of the pairs being synced (alphabetical keys, atomic claim, released on any end), POST /fx/currencies/sync refusing a second sync of a pair with 409 fx_sync_in_progress (pair and started_at) and never starting it, two different pairs syncing at once, USD-EUR and EUR-USD one pair, a request over several pairs refused whole claiming none, a refused date range and a failed sync holding nothing; the weekly job's claim_free_pairs. The route is mounted on a private app served in process; sync_pairs_bulk is a double behind a gate the test opens",
+        # PURE: no lane database, no server, no network; the registry is cleared around every test.
+        isolation="pure",
     )
     add_test(cat, "provider-registry-misc", services_provider_registry_misc, name="Provider Registry Helpers", desc="auto_discover, register, get_provider_instance, BRIM plugin detection")
     add_test(cat, "scheduler-joblog-misc", services_scheduler_joblog_misc, name="Scheduler Job Log Helpers", desc="read_entries, _rotate_if_needed")

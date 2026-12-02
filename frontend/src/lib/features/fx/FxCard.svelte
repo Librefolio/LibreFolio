@@ -15,6 +15,7 @@
     import type {RangeDelta} from '$lib/utils/rangeChange';
     import {ensureCurrenciesLoaded, getCurrencyInfo} from '$lib/stores/reference/currencyStore';
     import {isCardInverted, setCardInverted} from '$lib/features/fx/fxCardInversionStore';
+    import {isFxPairSyncing} from '$lib/features/fx/fxSyncGuard.svelte';
     import type {LineDataPoint} from '$lib/components/charts/LineChart.svelte';
     import {nextCardPrimaryView, type ChartPrimaryView, type ChartSettings} from '$lib/stores/chartSettingsStore.svelte';
     import type {CalendarReturnViewState} from '$lib/features/signals/calendarReturn';
@@ -101,6 +102,8 @@
     }
 
     let inverted = $state(getInitialInversion());
+    /** A sync of this pair is running (81 U35): its sync button is off, with the reason. */
+    let pairSyncing = $derived(isFxPairSyncing(slug));
 
     /** The price views draw the rates; the rolling-return view draws the return, already in percent (Y-40). */
     let isCalendarView = $derived(primaryView === 'calendar-return');
@@ -300,18 +303,21 @@
                 }}
                 data-testid="fx-card-settings"
             />
-            <!-- 85 BTN-7: no busy here: `loading` is the card's own read, and the sync stays clickable meanwhile (as before). -->
+            <!-- 85 BTN-7: no busy here: `loading` is the card's own read, and the sync stays clickable meanwhile (as before).
+                 A pair that is syncing is off, with the reason (81 U35): one sync per pair at a time. -->
             <Button
                 label={$t('fx.card.syncFromProvider')}
                 icon={RotateCw}
                 display="icon"
                 variant="ghost"
                 size="sm"
-                reason={manualOnly ? $t('fx.card.manualOnly') : undefined}
-                reasonCode="manual-only"
+                reason={manualOnly ? $t('fx.card.manualOnly') : pairSyncing ? $t('fx.sync.alreadyRunning', {values: {pairs: `${base}/${quote}`}}) : undefined}
+                reasonCode={manualOnly ? 'manual-only' : 'pair-syncing'}
+                data-testid="fx-pair-sync-{slug}"
+                data-syncing={pairSyncing}
                 onclick={(e) => {
                     stop(e);
-                    if (!manualOnly) onsync?.({slug, base, quote});
+                    if (!manualOnly && !pairSyncing) onsync?.({slug, base, quote});
                 }}
             />
             <Button

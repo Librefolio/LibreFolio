@@ -275,6 +275,16 @@ describe('DataTable — the rows copied', () => {
         expect(offscreen()).toHaveLength(0);
     });
 
+    it('a selected row read from selectionData, out of data (a closed group’s charge): counted and copied', async () => {
+        const all = rowsOf(3);
+        mount('copy-rows-selection-data', {data: all.slice(0, 2), selectionData: all, initialSelectedIds: ['r1', 'r3']});
+        expect(drawn()).toEqual(['r1', 'r2']);
+        expect(screen.getByTestId('selection-toolbar')).toHaveAttribute('data-selected-count', '2');
+        expect(copyCount()).toBe('2');
+        expect((await copy()).text).toBe('Asset 1\t1000\nAsset 3\t998');
+        expect(offscreen()).toHaveLength(0);
+    });
+
     it('the bar counts every selected row, the table’s own actions the rows of the page it holds (fullData)', async () => {
         const all = rowsOf(4);
         const link = vi.fn();

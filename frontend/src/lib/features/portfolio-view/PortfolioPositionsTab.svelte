@@ -46,6 +46,8 @@
         activeAsset: {currency?: string | null; display_name?: string | null} | null | undefined;
         displayCurrency: string;
         onAnalyze: (assetId: number) => void;
+        /** The allocation card's «Analyze» badge (86, C1). */
+        onAnalyzeAllocation?: () => void;
         onCloseAnalysis: () => void;
         refreshVersion: number;
         /** The lots panel synced rates or added a pair from its banner (project 69, L4): the view's report is asked again. */
@@ -77,6 +79,7 @@
         activeAsset,
         displayCurrency,
         onAnalyze,
+        onAnalyzeAllocation,
         onCloseAnalysis,
         refreshVersion,
         onLotsRatesChanged,
@@ -99,6 +102,7 @@
         {brokers}
         {onRequestContribution}
         {onAnalyze}
+        {onAnalyzeAllocation}
         analyzedAssetId={activeAssetId}
         portfolioHistory={snapshot.history}
         {brokerIds}

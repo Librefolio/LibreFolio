@@ -52,8 +52,23 @@ test.describe('«Ultime variazioni» on the Profilo tab (plan 68, E6a)', () => {
             await expect(panel).toHaveAttribute('data-status', 'ready', {timeout: 10_000});
             await expect(page.getByTestId(`profile-change-what-${latest.id}`)).toHaveAttribute('data-kind', 'byHand');
             await expect(page.getByTestId(`profile-change-what-${first.id}`)).toHaveAttribute('data-kind', 'firstByHand');
+            // «Prima» and «Dopo» in two columns (87 A3): the value before of the latest is the value after of the first
+            await expect(page.getByTestId(`profile-change-before-${first.id}`)).toHaveAttribute('data-empty', 'true');
+            const firstValue = ((await page.getByTestId(`profile-change-after-${first.id}`).textContent()) ?? '').trim();
+            expect(firstValue).not.toBe('');
+            await expect(page.getByTestId(`profile-change-before-${latest.id}`)).toHaveText(firstValue);
             const who = page.getByTestId(`profile-change-who-${latest.id}`);
             await expect(who).toHaveAttribute('data-source', 'user');
+            // «Chi» stays in sight beside the two values: the columns fit the table, nothing scrolls sideways (87 A3)
+            const hidden = await page
+                .getByTestId('profile-changes-table')
+                .locator('table')
+                .evaluate((table) => {
+                    let scroller: HTMLElement | null = table.parentElement;
+                    while (scroller && !/auto|scroll/.test(getComputedStyle(scroller).overflowX)) scroller = scroller.parentElement;
+                    return scroller ? scroller.scrollWidth - scroller.clientWidth : 0;
+                });
+            expect(hidden, 'the table scrolls sideways').toBeLessThanOrEqual(1);
             await expect(who).toContainText(TEST_USER.username);
 
             // «Dimentica» on the latest row: it asks first
@@ -98,7 +113,7 @@ test.describe('«Ultime variazioni» on the Profilo tab (plan 68, E6a)', () => {
             const panel = page.getByTestId('profile-changes-panel');
             await expect(panel).toHaveAttribute('data-status', 'ready', {timeout: 10_000});
             await expect(panel.locator('[data-testid^="profile-change-what-"]')).toHaveCount(3);
-            // On a phone the sentence carries its day and its author under it (one column, the mock's shot 14)
+            // On a phone the values carry their day and their author under them (one column, the mock's shot 14)
             await expect(panel.locator('[data-testid^="profile-change-detail-"]')).toHaveCount(3);
             await panel.scrollIntoViewIfNeeded();
 
@@ -204,9 +219,74 @@ test.describe('«Ultime variazioni» on the Profilo tab (plan 68, E6a)', () => {
                 await expect(history).toHaveAttribute('data-voice', voice);
                 await expect(page.getByTestId('profile-history-chart'), 'a map or a text has no chart').toHaveCount(0);
                 await expect(history.locator('[data-testid^="profile-change-what-"]')).toHaveCount(1);
+                if (voice === 'description') {
+                    // Two columns wide enough to read (87 A3): the text is not squeezed into a strip
+                    const columns = await history.evaluate((root) => ['before', 'after'].map((id) => root.querySelector(`[data-testid="dt-header-${id}"]`)?.getBoundingClientRect().width ?? 0));
+                    expect(Math.min(...columns), `«Prima» and «Dopo» of a text: ${JSON.stringify(columns)}`).toBeGreaterThanOrEqual(280);
+                }
                 await page.getByTestId('profile-history-close').click();
                 await expect(history).toHaveCount(0);
             }
+        } finally {
+            await page.request.delete(`${API_BASE}/assets?asset_ids=${assetId}`);
+        }
+    });
+
+    test('the history of the countries: the bars of the newest change, a row picks another, «Area» draws the whole history (87 B3)', async ({page}) => {
+        test.setTimeout(60_000);
+        const name = `E2E profile map chart ${uniqueToken(8)}`;
+        const created = await page.request.post(`${API_BASE}/assets`, {data: [{display_name: name, currency: 'EUR', asset_type: 'ETF', profile: {geography: {USA: '0.5', DEU: '0.2', GBR: '0.15', JPN: '0.15'}}}]});
+        expect(created.status(), `POST ${API_BASE}/assets: ${await created.text()}`).toBe(201);
+        const assetId = ((await created.json()) as {results: Array<{asset_id: number}>}).results[0].asset_id;
+        try {
+            const patched = await page.request.patch(`${API_BASE}/assets`, {data: [{asset_id: assetId, profile: {geography: {USA: '0.55', DEU: '0.15', GBR: '0.15', JPN: '0.15'}}}]});
+            expect(patched.status(), `PATCH ${API_BASE}/assets: ${await patched.text()}`).toBe(200);
+            await goToAssetDetailPage(page, String(assetId));
+            await page.getByTestId('asset-detail-tab-profile').click();
+            await expect(page.getByTestId('asset-profile-tab')).toHaveAttribute('data-status', 'ready', {timeout: 15_000});
+            await page.getByTestId('profile-classification-geography-history').click();
+            const history = page.getByTestId('profile-history');
+            await expect(history).toHaveAttribute('data-status', 'ready', {timeout: 10_000});
+
+            // The newest change: only the two countries that moved, its row tinted
+            const chart = history.getByTestId('profile-map-chart');
+            await expect(chart).toHaveAttribute('data-mode', 'bars');
+            // The bars wait for the history: their colours are its order (87 B3b)
+            await expect(chart).toHaveAttribute('data-steps', 'ready', {timeout: 10_000});
+            const bars = chart.getByTestId('profile-map-chart-bars');
+            await expect(bars).toHaveAttribute('data-shown', '2');
+            await expect(bars).toHaveAttribute('data-unchanged', '2');
+            await expect(chart.getByTestId('profile-map-chart-bars-bar-USA')).toHaveAttribute('data-after', '55');
+            const table = history.getByTestId('profile-changes-table');
+            const rows = table.locator('tbody tr[data-row-id]');
+            await expect(rows).toHaveCount(2);
+            const [newest, oldest] = await rows.evaluateAll((list) => list.map((row) => row.getAttribute('data-row-id')));
+            await expect(table).toHaveAttribute('data-chosen', String(newest));
+
+            // The first value, picked from its row: every country comes in
+            await table.locator(`tbody tr[data-row-id="${oldest}"]`).click();
+            await expect(table).toHaveAttribute('data-chosen', String(oldest));
+            await expect(bars).toHaveAttribute('data-shown', '4');
+            await expect(chart.getByTestId('profile-map-chart-bars-bar-USA')).toHaveAttribute('data-before', '');
+
+            // «Area»: the history read when the chart opened, drawn by the Dashboard's chart
+            await chart.getByTestId('profile-map-chart-mode-area').click();
+            await expect(chart).toHaveAttribute('data-mode', 'area');
+            await expect(chart).toHaveAttribute('data-steps', 'ready', {timeout: 10_000});
+            await expect(chart.getByTestId('profile-map-chart-area').locator('[data-chart-ready]')).toHaveCount(1);
+            // Back to «Barre», so the choice remembered in this browser is the default again
+            await chart.getByTestId('profile-map-chart-mode-bars').click();
+            await expect(chart).toHaveAttribute('data-mode', 'bars');
+            await page.getByTestId('profile-history-close').click();
+            await expect(history).toHaveCount(0);
+
+            // «Ultime variazioni»: «Mostra il grafico» opens the same bars under the row of the newest change
+            await page.getByTestId('profile-changes-toggle').click();
+            const panel = page.getByTestId('profile-changes-panel');
+            await expect(panel).toHaveAttribute('data-status', 'ready', {timeout: 10_000});
+            await panel.getByTestId(`profile-change-chart-${newest}`).click();
+            await expect(panel.getByTestId(`dt-row-detail-${newest}`)).toBeVisible();
+            await expect(panel.getByTestId(`profile-map-chart-${newest}-bars-bar-USA`)).toHaveAttribute('data-after', '55');
         } finally {
             await page.request.delete(`${API_BASE}/assets?asset_ids=${assetId}`);
         }

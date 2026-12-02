@@ -64,8 +64,10 @@ When you sell the units later, the gain or loss is measured against $v$, the val
 The value is per **single unit**, not the total: LibreFolio multiplies it by the quantity.
 
 - **In the transaction form**, LibreFolio suggests it from the asset's stored price history: the close of the reward's
-  own day, per unit, in the price's currency. It is never the close of another day. You can change it whenever the
-  platform shows another value.
+  own day, per unit, in the price's currency. It is never the close of another day: while you leave the suggestion as it
+  is, it follows the date and the asset, and a day with no stored price empties the field. You can change it whenever the
+  platform shows another value: your value stays, and the link **Use the close of …** under the field brings the close of
+  that day back.
 - **From an import**, the value comes from the file when the platform writes it (for example Coinbase's `Subtotal`,
   Crypto.com's `Native Amount`, Freetrade's price per share). When the file has no value (Bitvavo, CoinTracking, the
   Generic CSV), each reward waits for one: in the bulk workspace, **Fill from price history** writes the close of that
@@ -80,7 +82,7 @@ A value of `0` is a value: an airdrop with no market yet is received at zero, an
 By default each reward opens **its own lot**, dated on the day of the reward, at its value on receipt. The income is
 attributed to the lots you already held the day before, like a dividend's.
 
-The lots panel also offers a second view, **Spread rewards across lots**. It answers a different question: «how much did
+The lots panel also offers a second view, **Rewards in lots** (in the selector **Rewards apart** / **Rewards in lots**, shown when the scope holds a Reward). It answers a different question: «how much did
 the units I bought really cost me, counting the rewards they produced?»
 
 - The units of each reward **join the lots the broker held at the close of the day before**, in proportion to their size,
@@ -89,8 +91,8 @@ the units I bought really cost me, counting the rewards they produced?»
 - When the broker held no lot of that asset the day before (an airdrop of a new token), the reward keeps a lot of its own
   at a cost of zero, and an information note says so.
 
-The two views never change your transactions: the switch only changes how the panel reads them, and it goes back to the
-first view when you open another asset.
+The two views never change your transactions: the selector only changes how the panel reads them, and it goes back to
+the first view when you open another asset or change the brokers.
 
 ---
 

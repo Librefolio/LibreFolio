@@ -50,6 +50,10 @@ Run `./dev.py --help` for the full command tree.
 | `./dev.py front check` | Run `svelte-check` type validator | Checks Svelte components and TS types |
 | `./dev.py front preview` | Preview the compiled production build locally | Run Vite preview server |
 
+svelte-check and the Vite build, a debug one above all (`front build --debug`, `server --rebuild --debug`), outgrow Node's default heap of about 4 GB and die with *JavaScript heap out of memory*. So `front build` and `front check` start them with `--max-old-space-size` raised to `NODE_HEAP_MB` (`node_heap_env()` in `scripts/cli_base.py`, 8192 MB, the limit the test runner gives its coverage build and Playwright workers too), unless your `NODE_OPTIONS` already sets a limit: yours is kept.
+
+The svelte-check of `front build` leaves the tests out: it reads `frontend/tsconfig.app.json`, which is `tsconfig.json` less the test files under `src/` (`*.test.ts`, `__tests__/`, `__fixtures__/`, `*.fixture.ts`) and the one list of them. The tests are about a quarter of the check's peak (5.2 GB with them, 4.0 GB without). A debug build (`front build --debug`, so the test runner's and the gallery's builds too), a build in CI (`CI` or `GITHUB_ACTIONS` set) and `front check` still check the whole project, tests included; `build_typecheck_tsconfig()` in `dev.py` decides. A new kind of test-only file under `src/` goes into `tsconfig.app.json`'s `exclude`; `./dev.py test utils dev-cli-build-typecheck` checks that it stays `tsconfig.json` less test files.
+
 ### 🔗 API Client Synchronization
 
 LibreFolio uses an OpenAPI-first workflow to keep types synchronized between Python (backend) and SvelteKit (frontend):

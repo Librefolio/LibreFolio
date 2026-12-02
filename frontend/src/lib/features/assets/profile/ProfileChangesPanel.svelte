@@ -3,11 +3,13 @@
   closed). Opened, it reads one page of the asset's latest changes (`changes: {}`: a volatile voice only with the rows
   written by hand and the reading that replaces one) and shows them in `ProfileChangesTable`.
 
-  - It reads only while open, and never the voices (`keys: []`); it publishes `data-open`, `data-status` and `data-busy`.
+  - It reads only while open, and its page with no voice (`keys: []`); it publishes `data-open`, `data-status` and `data-busy`.
   - «Dimentica» sends back the `as_of` of the read that showed the rows: a row written after it is never forgotten by
     this page. Then it tells the tab (`onchanged`: the cards read again) and reads its page again; a page left empty
     falls back to the one before. A refusal of the server (`newer`, `not_found`) reads again too, and says so.
-  - The source names are the enrichers' declared ones (`profileSources`).
+  - The sources are named and drawn as the enrichers declare them (`profileSources`).
+  - A change of a distribution has «Mostra il grafico»: its chart opens under the row (87 B3), and its «Area» reads the
+    distribution's steps only then (`mapSteps`). It reads only the voices it is asked: `keys: [key]`.
 
   Pattern: Svelte 5 Runes, colour roles only.
 -->
@@ -16,9 +18,9 @@
     import {_ as t} from '$lib/i18n';
     import ProfileChangesTable from './ProfileChangesTable.svelte';
     import type {ProfileChange} from './profileChanges';
-    import {loadEnricherNames} from './profileSources';
+    import {loadProfileSources, type ProfileSource} from './profileSources';
     import {forgetChanges} from './profileForget';
-    import {readAssetProfile, type ProfileVoice} from './profileStore';
+    import {readAssetProfile, type ProfileStep, type ProfileVoice} from './profileStore';
 
     interface Props {
         assetId: number;
@@ -40,7 +42,7 @@
     let total = $state(0);
     /** The `as_of` of the read the table shows: «Dimentica» sends it back. */
     let asOf = $state('');
-    let sourceNames = $state<Record<string, string>>({});
+    let sources = $state<Record<string, ProfileSource>>({});
     /** Bumped to read the same page again (after a forget). */
     let again = $state(0);
     /** The read whose answer the panel still waits for: an older one that arrives later is dropped. */
@@ -53,7 +55,7 @@
 
     $effect(() => {
         if (!open) return;
-        void loadEnricherNames().then((names) => (sourceNames = names));
+        void loadProfileSources().then((known) => (sources = known));
     });
 
     $effect(() => {
@@ -91,6 +93,11 @@
         );
     });
 
+    /** The steps of a distribution from its first day: the «Area» of a chart under a row (87 B3). */
+    function mapSteps(key: string): Promise<ProfileStep[]> {
+        return readAssetProfile(assetId, {start: 'min', end: today()}, {keys: [key]}).then((read) => (read.kind === 'found' ? (read.voices[key] ?? []) : []));
+    }
+
     async function forget(ids: number[]): Promise<void> {
         await forgetChanges(assetId, ids, asOf, (key, values) => $t(key, {values}));
         // Whatever the answer, the profile may have changed: the cards and this page read again
@@ -109,7 +116,7 @@
             {#if status === 'failed'}
                 <p class="text-sm text-lf-warning-on-soft" role="status" data-testid="profile-changes-failed">{$t('assets.profile.changes.loadFailed')}</p>
             {:else}
-                <ProfileChangesTable {rows} {voices} {total} {page} {sourceNames} showVoice busy={status === 'loading'} storageKey="profileChangesPanel" onforget={forget} onpage={(next) => (page = next)} />
+                <ProfileChangesTable {rows} {voices} {total} {page} {sources} showVoice busy={status === 'loading'} storageKey="profileChangesPanel" onforget={forget} onpage={(next) => (page = next)} {mapSteps} />
             {/if}
         </div>
     {/if}

@@ -4,6 +4,7 @@ import {login, navigateTo} from '../fixtures/auth-helpers';
 import {expectChartCanvas} from '../fixtures/charts';
 import {t as catalogueText} from '../fixtures/i18n-data';
 import {TEST_USER} from '../fixtures/test-users';
+import {measureFieldRow} from '../fixtures/phone-field-row';
 import {schemas} from '../../src/lib/api/generated';
 
 type RiskScope = {kind: 'asset'; asset_id: number} | {kind: 'asset_set'; asset_ids: number[]} | {kind: 'portfolio'; broker_ids?: number[] | null};
@@ -1558,9 +1559,9 @@ function comparisonAssetIds(requests: RiskRequest[], brokerSets: BrokerSets): nu
 
 /**
  * The brokers this user owns, ascending: OWNER, with a share unset or above zero, as
- * `getOwnedBrokers()` keeps them. Since R2/N the Dashboard asks its risk over every one of
- * them, whatever its broker filter — the scope that tells its requests apart from Broker
- * Detail's — and `heldBenchmarkCandidate` walks them.
+ * `getOwnedBrokers()` keeps them. Since R2/N the Dashboard with no broker filter asks its
+ * risk over every one of them — the scope that tells its requests apart from Broker
+ * Detail's; a filter narrows it (RSK-F) — and `heldBenchmarkCandidate` walks them.
  *
  * Read from the backend through `page.request`, which no route of `installRiskMocks`
  * intercepts, and never hard-coded. The Dashboard's tests read it twice, just before the
@@ -1977,8 +1978,8 @@ test.describe('Risk analysis functional integration', () => {
         // absent node from a hidden one.
         await expect(page.getByTestId('risk-beta-banner')).toHaveCount(0);
 
-        // Dashboard's scope is the whole portfolio, so it must carry no subset
-        // label. Broker Detail asserts the mirror image; the pair is what makes
+        // The unfiltered Dashboard's scope is every owned broker, so it must carry
+        // no subset label (a broker filter adds it, RSK-F: dashboard-cache). Broker Detail asserts the mirror image; the pair is what makes
         // the label mean something, since its text is translated and unassertable.
         await expect(panel.getByTestId('risk-scope-label')).toHaveCount(0);
 
@@ -4822,6 +4823,82 @@ test.describe('Risk analysis — the reader’s risk-free rate (RN-21)', () => {
 
     test.beforeEach(async ({page}) => {
         await login(page, TEST_USER);
+    });
+
+    /**
+     * D-24 (developer, 25/11/2026): a new rate keeps the benchmark's row, beta and correlation on screen until the comparison
+     * charged the new rate comes back, and that comparison is asked. Its answer is held here, so the wait is a state, not a race.
+     */
+    test('a new rate keeps the benchmark row and asks the comparison again at the new rate (D-24)', async ({page}) => {
+        const panel = await openDashboardRisk(page);
+        try {
+            await chooseBenchmark(page, panel);
+            const table = panel.getByTestId('risk-l3-table');
+            await expect(table.locator('thead th[data-testid="dt-header-beta"]'), 'the benchmark was never measured').toHaveCount(1, {timeout: 30_000});
+            await expect(panel).toHaveAttribute('data-busy', 'false', {timeout: 30_000});
+
+            // The benchmark's row is an added reference row when nobody holds it: the count before the change is the one to keep
+            const referenceRows = await table.getAttribute('data-reference-count');
+            let release: () => void = () => {};
+            const held = new Promise<void>((resolve) => (release = resolve));
+            const isComparisonAt = (rate: number) => (request: import('@playwright/test').Request) => {
+                if (request.method() !== 'POST' || !request.url().includes('/api/v1/risk/query')) return false;
+                const body = request.postDataJSON() as {analytics?: Array<{analytic_code?: string; parameters?: Record<string, unknown>}>};
+                return (body.analytics ?? []).some((analytic) => analytic.analytic_code === 'comparison' && analytic.parameters?.risk_free_annual_rate === rate);
+            };
+            await page.route('**/api/v1/risk/query', async (route) => {
+                if (isComparisonAt(0.025)(route.request())) await held;
+                await route.continue();
+            });
+            const asked = page.waitForRequest(isComparisonAt(0.025), {timeout: 20_000});
+
+            const field = panel.getByTestId('risk-free-rate');
+            await field.fill('2.5');
+            await field.press('Enter');
+            await asked;
+
+            // While the new comparison is held: the eight columns and the benchmark's row are still there
+            await expect(table.locator('thead th[data-testid="dt-header-beta"]'), 'beta vanished while the new answer was awaited').toHaveCount(1);
+            await expect(table.locator('thead th[data-testid="dt-header-correlation"]')).toHaveCount(1);
+            await expect(table, 'the benchmark row vanished while the new answer was awaited').toHaveAttribute('data-reference-count', referenceRows ?? '');
+            await expect(table.locator('tbody [data-testid$="-beta"][data-measured="true"]').first(), 'no measured beta while the new answer was awaited').toBeVisible();
+
+            release();
+            await expect(panel.getByTestId('risk-l3')).toHaveAttribute('data-risk-free-rate', '0.025', {timeout: 30_000});
+            await expect(table.locator('thead th[data-testid="dt-header-beta"]')).toHaveCount(1);
+        } finally {
+            await page.unrouteAll({behavior: 'ignoreErrors'});
+            await clearRiskBenchmark(page);
+        }
+    });
+
+    /**
+     * TL-E (developer, 01/12/2026): on a phone «Compare with» and the rate put their label on the left and their field on the
+     * right edge of L3's row, as the simulator's rows do; from `sm` up the rate stays a compact group beside the picker.
+     */
+    test('on a phone the benchmark and the rate end at the right edge of their row (TL-E)', async ({page}) => {
+        await page.setViewportSize({width: 375, height: 812});
+        const panel = await openDashboardRisk(page);
+        const row = panel.getByTestId('risk-l3-benchmark');
+        await expect(row).toBeVisible({timeout: 30_000});
+        await row.scrollIntoViewIfNeeded();
+        // 600: a phone held wide, still under sm, where the label and the 256 px picker no longer fill the row by themselves.
+        for (const width of [375, 600]) {
+            await page.setViewportSize({width, height: 812});
+            for (const [name, group] of [
+                ['«Compare with»', row.getByTestId('risk-l3-benchmark-compare')],
+                ['the rate', row.getByTestId('risk-free-rate-field')],
+            ] as const) {
+                const edges = await measureFieldRow(group, row);
+                expect(Math.abs(edges.labelLeft - edges.boxLeft), `${width} px, ${name}: the label is not at the row's left edge`).toBeLessThanOrEqual(1);
+                expect(Math.abs(edges.boxRight - edges.controlRight), `${width} px, ${name}: the field does not end at the row's right edge`).toBeLessThanOrEqual(1);
+                expect(edges.centreGap, `${width} px, ${name}: the label and the field are not on one line`).toBeLessThanOrEqual(4);
+            }
+        }
+
+        await page.setViewportSize({width: 1280, height: 800});
+        const wide = await measureFieldRow(row.getByTestId('risk-free-rate-field'), row);
+        expect(wide.controlRight - wide.labelLeft, 'from sm up the rate is no longer one compact group').toBeLessThanOrEqual(300);
     });
 
     test('a rate set on the Dashboard is asked with every question that reads it, and a broker page opens on it', async ({page}) => {

@@ -902,6 +902,15 @@ function outputNumberSemantics(column: JsonRecord): PromptNumberSemantics {
     };
 }
 
+/**
+ * 78 L7: the Signal instances a Compact history does not list, as the backend sorted them (the coverage's order), or
+ * undefined when there are none — Standard and Full carry null, and then no line is printed.
+ */
+function compactUnlistedIds(value: unknown): string | undefined {
+    if (!Array.isArray(value) || value.length === 0 || !value.every((id) => typeof id === 'string' && id.length > 0)) return undefined;
+    return value.join(', ');
+}
+
 function renderIndicators(
     componentId: string,
     payload: JsonRecord,
@@ -1001,6 +1010,12 @@ function renderIndicators(
             : `indicator_history=uniform sample across nonempty source buckets; rendered_limit_per_entity_instance=${historyLimit}; period_summary=full exported period; use Full for every source bucket`,
         'indicator_entity_status=only non-ok entity-instance results are listed; omitted entity-instance statuses are ok',
     );
+    const unlistedInstances = compactUnlistedIds(payload.compact_unlisted_instance_ids);
+    if (unlistedInstances) {
+        blocks.push(
+            `compact_signal_set=reduced at Compact detail; signal instances not listed in this component: ${unlistedInstances}; indicator_entity_status covers the listed instances only; for the instances not listed, read the status in technical_coverage; their events are not listed either; use Standard or Full for all of them`,
+        );
+    }
     if (payload.covered_asset_count !== undefined) {
         blocks.push('WEIGHT SEMANTICS', "portfolio_weight_percent and *_portfolio_weight_percent use gross absolute open-position market value. technical_normalized_weight_percent sums to 100% across each signal instance's covered technical universe.");
     }
@@ -1200,7 +1215,12 @@ function renderEvents(componentId: string, payload: JsonRecord, directory: Entit
         ['bucket_count', buckets.length],
         ['signal_count', signalGroups.size],
     ];
-    const blocks = ['SUMMARY', pipeTable(['field', 'value'], summaryRows, diagnostics), 'BUCKETS', pipeTable(['bucket_id', 'start', 'end', 'days', 'event_count'], bucketRows, diagnostics)];
+    const blocks = ['SUMMARY', pipeTable(['field', 'value'], summaryRows, diagnostics)];
+    const unlistedEventInstances = compactUnlistedIds(payload.compact_unlisted_event_instance_ids);
+    if (unlistedEventInstances) {
+        blocks.push(`compact_signal_set=reduced at Compact detail; events of these signal instances are not listed: ${unlistedEventInstances}; for them, no event row does not mean that no event happened; use Standard or Full for all of them`);
+    }
+    blocks.push('BUCKETS', pipeTable(['bucket_id', 'start', 'end', 'days', 'event_count'], bucketRows, diagnostics));
     let signalIndex = 0;
     for (const [signalCode, group] of signalGroups) {
         signalIndex += 1;
@@ -1668,6 +1688,8 @@ const COMPACT_COMPONENT_VERSIONS: ReadonlyMap<string, ReadonlySet<number>> = new
     // Plan 68 D5: the classification left identity for its own component, asset.profile.
     ['asset.identity', new Set([1, 2])],
     ['asset.positions_by_broker', new Set([1, 2])],
+    // 78 L10b: `broker_scope_mode` names where the brokers come from, OWNED_BROKERS or REQUESTED_BROKERS.
+    ['asset.position_scope', new Set([1, 2])],
     ['asset.lot_detail', new Set([1, 2, 3, 4])],
     ['portfolio.fifo_lots', new Set([1, 2, 3])],
     ['broker.fifo_lots', new Set([1, 2, 3])],
@@ -1677,19 +1699,40 @@ const COMPACT_COMPONENT_VERSIONS: ReadonlyMap<string, ReadonlySet<number>> = new
     ['broker.reconciliation', new Set([1, 2])],
     ['portfolio.income_timeline', new Set([1, 2, 3])],
     ['broker.cost_efficiency', new Set([1, 2])],
-    ['portfolio.drawdown_summary', new Set([1, 2])],
+    ['portfolio.drawdown_summary', new Set([1, 2, 3])],
     ['broker.drawdown_summary', new Set([1, 2])],
     ['asset.drawdown_summary', new Set([1, 2])],
     ['portfolio.asset_drawdown_snapshot', new Set([1, 2])],
     // The allocation bump (MF-C2) only lets a slice percent be null; the concentration bump (T-U9) moves two shares
     // through the one percentage formula and splits the reason code of an unavailable comparison.
-    ['portfolio.allocations_cash', new Set([1, 2])],
+    // 78 L6 S7: the cash per broker (v3); S1: the per-asset volatility in the two asset market contexts (v2); the FX summary's
+    // volatility on the same definition (v2)
+    ['portfolio.allocations_cash', new Set([1, 2, 3])],
+    ['portfolio.asset_market_context', new Set([1, 2])],
+    ['broker.asset_market_context', new Set([1, 2])],
+    ['fx.market_summary', new Set([1, 2])],
+    // 78 L6 S2: the asset's position row declares only what it reports (no PPO, ROC or weight) and gains the volatility
+    ['asset.position_market_context', new Set([1, 2])],
+    // 78 L6 S2b: the timing context's volatility on the same definition as the FX summary's (sample)
+    ['fx.timing_context', new Set([1, 2])],
+    // 78 L6 S2b: each bucket's volatility on the same definition (sample)
+    ['fx.returns_volatility', new Set([1, 2])],
     ['broker.concentration_context', new Set([1, 2])],
-    ['broker.concentration_comparison', new Set([1, 2])],
+    // 78 L10b: the comparison's base is the user's owned brokers, whole; a broker not owned is unavailable.
+    ['broker.concentration_comparison', new Set([1, 2, 3])],
     // F-AI (b): a `code` on every effect row and the portfolio's `fx_on_cash_effects`; the shape is otherwise the same.
     ['portfolio.flows_income', new Set([1, 2])],
     ['portfolio.fees_taxes', new Set([1, 2])],
     ['broker.flows_income_costs', new Set([1, 2])],
+    // 78 L7: at Compact the history publishes a reduced Signal set and names the instances it does not list (v2)
+    ['portfolio.technical_indicators', new Set([1, 2])],
+    ['broker.technical_indicators', new Set([1, 2])],
+    ['asset.indicators', new Set([1, 2])],
+    ['fx.indicators', new Set([1, 2])],
+    ['portfolio.technical_events', new Set([1, 2])],
+    ['broker.technical_events', new Set([1, 2])],
+    ['asset.states_events', new Set([1, 2])],
+    ['fx.states_events', new Set([1, 2])],
 ]);
 const DEFAULT_COMPACT_VERSIONS: ReadonlySet<number> = new Set([1]);
 

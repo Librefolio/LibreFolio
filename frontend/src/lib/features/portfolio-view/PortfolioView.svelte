@@ -323,8 +323,12 @@
         activeTab = getResolvedTabParam($page.url.searchParams, TAB_IDS, DEFAULT_PORTFOLIO_TAB);
     });
 
-    function handleTabChange(tabId: string) {
+    /** The dimension the Allocation tab opens on when a card leads to it (86, C1): «Asset» from the Positions card; cleared by any other way in. */
+    let allocationEntry = $state<'asset' | undefined>(undefined);
+
+    function handleTabChange(tabId: string, entry?: 'asset') {
         if (!isTabId(tabId)) return;
+        allocationEntry = entry === 'asset' ? 'asset' : undefined;
         activeTab = tabId;
         void goto(buildTabUrl($page.url, tabId), {replaceState: true, noScroll: true});
     }
@@ -593,6 +597,7 @@
                 {activeAsset}
                 displayCurrency={appliedCurrency}
                 onAnalyze={openAssetPanel}
+                onAnalyzeAllocation={() => handleTabChange('allocazione', 'asset')}
                 onCloseAnalysis={closeAssetPanel}
                 {refreshVersion}
                 onLotsRatesChanged={() => void loadAll(true)}
@@ -606,6 +611,7 @@
                 scope={canAsk ? {brokerIds: activeBrokerIds, start: dateRangeCtl.historyStart, end: dateRangeCtl.end || undefined, currency: targetCurrency, fullShare: profile.fullShare} : null}
                 {refreshVersion}
                 busyKey={busy('allocation')}
+                initialDimension={allocationEntry}
                 brokers={isBrokerScope ? {kind: 'this'} : brokerFilterActive ? {kind: 'some', n: selectedBrokerIds.length} : {kind: 'all'}}
             />
         {:else if activeTab === 'rischio'}
@@ -615,11 +621,11 @@
                 {canAsk}
                 {brokersReady}
                 {ownedBrokerIds}
+                brokerIds={$data.appliedBrokerIds ?? activeBrokerIds ?? null}
                 dateStart={dateRangeCtl.start}
                 dateEnd={dateRangeCtl.end}
                 targetCurrency={appliedCurrency}
                 {summary}
-                {brokerFilterActive}
                 {refreshVersion}
                 onsynced={handleRiskSynced}
             />

@@ -49,7 +49,7 @@ const PRIVACY_PLACEHOLDER = '•••';
 const PRIVACY_STORAGE_KEY = 'librefolio-privacy';
 
 /** What the first opening leaves out of the body: no class filter, no exclusion, no history. */
-const FILTER_KEYS = ['classes', 'exclude_buckets', 'exclude_asset_ids', 'include_history'];
+const FILTER_KEYS = ['classes', 'types', 'exclude_buckets', 'exclude_asset_ids', 'include_history'];
 
 type AllocationBody = {
     broker_ids?: number[];
@@ -58,6 +58,7 @@ type AllocationBody = {
     apply_ownership_share?: boolean;
     dimension?: string;
     classes?: string[];
+    types?: string[];
     exclude_buckets?: string[];
     exclude_asset_ids?: number[];
     include_history?: boolean;
@@ -73,7 +74,7 @@ type AllocationAnswer = {
     slices: Array<{key: string; asset_id: number | null; amount: string; assets: Array<{asset_id: number; amount: string}>}>;
     outside: {amount: string; by_class: Array<{asset_class: string; amount: string}>};
     excluded: {amount: string; by_bucket: Array<{key: string; amount: string}>; by_asset: Array<{asset_id: number; amount: string}>};
-    classes: Array<{asset_class: string; amount: string}>;
+    classes: Array<{asset_class: string; amount: string; types: Array<{asset_type: string; amount: string}>}>;
     assets: Array<{asset_id: number; asset_class: string; amount: string; name: string}>;
     matrix: AllocationMatrixAnswer | null;
     history: unknown[] | null;
@@ -94,7 +95,7 @@ interface Allocation {
 }
 
 type BrokerListItem = {id: number; name: string; user_role?: string | null; user_share_percentage?: string | number | null};
-type StoredFilters = {classes: string[] | null; excludeBuckets: string[]; excludeAssetIds: number[]};
+type StoredFilters = {classes: string[] | null; types: string[]; excludeBuckets: string[]; excludeAssetIds: number[]};
 
 // ---------------------------------------------------------------------------------------------------------------------------------
 // What the page asked, and what it was told
@@ -552,7 +553,7 @@ test.describe('«Allocazione» tab (lane 80, #89)', () => {
             const sinceClear = calls.length;
             await page.getByTestId(`${DASH}-filters-clear`).click();
             await answeredAfter(calls, sinceClear, isFirstOpening, '«Rimuovi filtri» never asked the first-opening question again');
-            await expect.poll(() => readStored(page, keys.dashboard), {message: 'the cleared filters were not stored as the first opening', timeout: PAGE_TIMEOUT}).toEqual({classes: null, excludeBuckets: [], excludeAssetIds: []});
+            await expect.poll(() => readStored(page, keys.dashboard), {message: 'the cleared filters were not stored as the first opening', timeout: PAGE_TIMEOUT}).toEqual({classes: null, types: [], excludeBuckets: [], excludeAssetIds: []});
             await expect(page.getByTestId(`${DASH}-filters-clear`), 'the link goes away with the last filter').toHaveCount(0);
             await expect(page.getByTestId(`${DASH}-filters-class-${dropped}`)).toHaveAttribute('data-on', 'true');
         } finally {
@@ -596,7 +597,7 @@ test.describe('«Allocazione» tab (lane 80, #89)', () => {
             // Exclude it.
             await openFilters(page, DASH);
             const toggle = page.getByTestId(`${DASH}-filters-bucket-${bucket}-switch`);
-            await expect(toggle, `precondition: ${bucket} is in the base`).toHaveAttribute('aria-checked', 'false');
+            await expect(toggle, `precondition: ${bucket} is in the base: its switch is on (86, D-14)`).toHaveAttribute('aria-checked', 'true');
             const since = calls.length;
             await toggle.click();
             const excluded = await answeredAfter(calls, since, (body) => body.dimension === dimension && sameSet(body.exclude_buckets, [bucket]), `excluding ${bucket} never asked with exclude_buckets`);
@@ -613,6 +614,7 @@ test.describe('«Allocazione» tab (lane 80, #89)', () => {
             await waitForSettled(tab, PAGE_TIMEOUT);
             // The excluded box: a row for the bucket in the DOM on every layout, drawn from `md` up (below it the boxes are one line).
             await expect(bucketRow).toHaveCount(1);
+            await expect(toggle).toHaveAttribute('aria-checked', 'false');
             if (await hasSideBoxes(page)) await expect(bucketRow).toBeVisible();
             await expect(tableRow(page, DASH, `excluded:bucket:${bucket}`)).toBeVisible();
             await expect.poll(async () => (await readStored(page, keys.dashboard))?.excludeBuckets ?? [], {message: 'the exclusion was not stored', timeout: PAGE_TIMEOUT}).toEqual([bucket]);
@@ -689,6 +691,117 @@ test.describe('«Allocazione» tab (lane 80, #89)', () => {
             await expect(results).toHaveAttribute('data-view', 'now');
             await expect(page.getByTestId(`${DASH}-results-history`)).toBeHidden();
             await expect(page.getByTestId(`${DASH}-results-chart`)).toBeVisible();
+        } finally {
+            await cleanUp(page, [keys.dashboard]);
+        }
+    });
+
+    test('a class kept in part asks for its type beside the other classes, is mixed and remembered, and one click on it turns all of it on', async ({page}) => {
+        test.setTimeout(150_000);
+        const calls = recordAllocations(page);
+        await login(page, TEST_USER);
+        const keys = await userStorageKeys(page);
+        await forgetStored(page, [keys.dashboard]);
+        // The mock portfolio may hold one type per class: the largest class of the answer also lists a second type, which the backend does not know.
+        let added: {assetClass: string; type: string} | null = null;
+        await page.route(`**${ALLOCATION_PATH}`, async (route) => {
+            const response = await route.fetch();
+            const answer = (await response.json()) as AllocationAnswer;
+            const item = answer.classes.find((row) => row.types.length > 0);
+            if (item) {
+                added = {assetClass: item.asset_class, type: item.types[0].asset_type};
+                item.types.push({asset_type: 'ETF_TEST', amount: '0.00'});
+            }
+            await route.fulfill({response, json: answer});
+        });
+        try {
+            const tab = await openDashboardTab(page);
+            const first = await answeredAfter(calls, 0, isFirstOpening, 'the tab never asked the first-opening question');
+            await expect.poll(() => added, {message: 'no class of the answer lists a type'}).not.toBeNull();
+            const {assetClass, type} = added!;
+            await openFilters(page, DASH);
+            const row = page.getByTestId(`${DASH}-filters-class-${assetClass}`);
+            await expect(row).toHaveAttribute('data-state', 'on');
+            await page.getByTestId(`${DASH}-filters-class-${assetClass}-toggle`).click();
+            await expect(page.getByTestId(`${DASH}-filters-type-${type}`)).toBeVisible();
+
+            const since = calls.length;
+            await page.getByTestId(`${DASH}-filters-type-ETF_TEST-switch`).click();
+            const others = first.answer.classes.map((item) => item.asset_class).filter((item) => item !== assetClass);
+            const part = await answeredAfter(calls, since, (body) => sameSet(body.classes, others) && sameSet(body.types, [type]), 'a type switched off never asked for the others on their own');
+            expectNavIdentity(part.answer, 'a class in part');
+            await waitForSettled(tab, PAGE_TIMEOUT);
+            await expect(row).toHaveAttribute('data-state', 'mixed');
+            await expect(page.getByTestId(`${DASH}-filters-class-${assetClass}-switch`)).toHaveAttribute('aria-checked', 'mixed');
+            await expect(page.getByTestId(`${DASH}-filters-classes-all`)).toHaveAttribute('aria-checked', 'mixed');
+            await expect.poll(async () => (await readStored(page, keys.dashboard))?.types ?? [], {timeout: PAGE_TIMEOUT}).toEqual([type]);
+
+            const sinceAll = calls.length;
+            await page.getByTestId(`${DASH}-filters-class-${assetClass}-switch`).click();
+            await answeredAfter(calls, sinceAll, isFirstOpening, 'the class switch from mixed never asked for everything');
+            await expect(row).toHaveAttribute('data-state', 'on');
+        } finally {
+            await cleanUp(page, [keys.dashboard]);
+        }
+    });
+
+    test('from Type to Asset and Sector the pie keeps nothing of the rings; the switches of the filters share one width and one right edge', async ({page}) => {
+        test.setTimeout(120_000);
+        const calls = recordAllocations(page);
+        await login(page, TEST_USER);
+        const keys = await userStorageKeys(page);
+        await forgetStored(page, [keys.dashboard]);
+        try {
+            // The mock portfolio holds no subtype, and Type draws its outer ring only for one: the largest typed slice becomes one.
+            await page.route(`**${ALLOCATION_PATH}`, async (route) => {
+                if ((route.request().postDataJSON() as AllocationBody).dimension !== 'type') return route.fallback();
+                const response = await route.fetch();
+                const answer = (await response.json()) as AllocationAnswer;
+                const slice = answer.slices.find(({key}) => key !== 'Liquidity' && key !== 'Unknown');
+                if (slice) slice.key = 'ETF_STOCK';
+                await route.fulfill({response, json: answer});
+            });
+            const tab = await openDashboardTab(page);
+            await answeredAfter(calls, 0, isFirstOpening, 'the tab never asked the first-opening question');
+            /** What ECharts itself holds: the option on screen, whatever was merged into it. */
+            const drawn = () =>
+                page.getByTestId(`${DASH}-results-chart`).evaluate((root) => {
+                    const host = [...root.querySelectorAll('div')].find((el) => '__lfChart' in el) as (HTMLElement & {__lfChart: {getOption: () => {series: Array<{id?: string; center: unknown}>; legend: Array<{show: boolean}>}}}) | undefined;
+                    const option = host?.__lfChart.getOption();
+                    return option ? {ids: option.series.map((series) => series.id ?? ''), legend: option.legend[0]?.show ?? false} : null;
+                });
+            const go = async (dimension: 'type' | 'asset' | 'sector') => {
+                const since = calls.length;
+                await chooseDimension(page, DASH, dimension);
+                await answeredAfter(calls, since, (body) => body.dimension === dimension, `choosing ${dimension} never asked for it`);
+                await expect(page.getByTestId(`${DASH}-results`)).toHaveAttribute('data-dimension', dimension);
+                await waitForSettled(tab, PAGE_TIMEOUT);
+            };
+
+            await go('type');
+            await expect.poll(async () => (await drawn())?.ids ?? [], {message: 'premise: with a subtype, Type draws two rings'}).toEqual(['alloc-base', 'alloc-outer']);
+            await go('asset');
+            await expect.poll(async () => ((await drawn())?.ids ?? ['none']).filter((id) => id.startsWith('alloc-')).length).toBe(0);
+            await expect.poll(async () => (await drawn())?.ids.length).toBe(1);
+            await go('sector');
+            await expect.poll(async () => (await drawn())?.ids.length).toBe(1);
+            expect((await drawn())?.legend, 'the legend the asset pie hides is back').toBe(true);
+
+            const button = page.getByTestId(`${DASH}-filters-button`);
+            if (await button.count()) await button.click();
+            await page.getByTestId(`${DASH}-filters-assets-toggle`).click();
+            const switches = page.getByTestId(`${DASH}-filters`).locator('[data-testid$="-switch"], [data-testid$="-all"]');
+            await expect(switches.first()).toBeVisible();
+            const boxes = await switches.evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect()).map(({width, right}) => ({width, right: Math.round(right)})));
+            expect(
+                boxes.map(({width}) => width),
+                'a switch beside a long name shrinks',
+            ).toEqual(boxes.map(() => 44));
+            const classEdges = await page
+                .getByTestId(`${DASH}-filters-classes`)
+                .getByRole('switch')
+                .evaluateAll((nodes) => nodes.map((node) => Math.round(node.getBoundingClientRect().right)));
+            expect(new Set(classEdges).size).toBe(1);
         } finally {
             await cleanUp(page, [keys.dashboard]);
         }
@@ -790,7 +903,7 @@ test.describe('«Allocazione» tab (lane 80, #89)', () => {
         }
     });
 
-    test('the Class × dimension matrix follows the answer, a click on a cell keeps its class alone and a second click gives every class back, it follows the dimension and is gone in Asset', async ({page}) => {
+    test('the Class × dimension matrix follows the answer, a click on a cell keeps its class alone and a second click gives every class back, it follows the dimension and is gone in Type and Asset', async ({page}) => {
         test.setTimeout(240_000);
         const calls = recordAllocations(page);
         await login(page, TEST_USER);
@@ -876,8 +989,8 @@ test.describe('«Allocazione» tab (lane 80, #89)', () => {
             };
             let exclusionDone = await tryExclusion('sector', first.answer, sectorMatrix);
 
-            // 3. Area and Type: the matrix is in the dimension of the answer on screen, with its columns; in Asset it is gone.
-            for (const dimension of ['geography', 'type'] as const) {
+            // 3. Area: the matrix is in the dimension of the answer on screen, with its columns; in Type and Asset it is gone (86, D-15).
+            for (const dimension of ['geography'] as const) {
                 const sinceDimension = calls.length;
                 await chooseDimension(page, DASH, dimension);
                 const answered = await answeredAfter(calls, sinceDimension, (body) => body.dimension === dimension && !('include_history' in body), `choosing ${dimension} never asked with that dimension`);
@@ -892,16 +1005,145 @@ test.describe('«Allocazione» tab (lane 80, #89)', () => {
             // Part 4 is required, as the bucket case of the Dashboard test above: the data must offer an excludable bucket (Unknown, Other) as a column.
             if (!exclusionDone) throw new Error('No dimension of the Dashboard answer has an excludable bucket (Unknown, Other) among its matrix columns: seed an asset with no sector, country or type in backend/test_scripts/test_db/populate_mock_data.py.');
 
-            const sinceAsset = calls.length;
-            await chooseDimension(page, DASH, 'asset');
-            const asset = await answeredAfter(calls, sinceAsset, (body) => body.dimension === 'asset' && !('include_history' in body), 'choosing Asset never asked with dimension asset');
-            expect(asset.answer.matrix ?? null, 'the asset answer carries a matrix').toBeNull();
-            await expect(results).toHaveAttribute('data-dimension', 'asset', {timeout: PAGE_TIMEOUT});
-            await expect(page.getByTestId(`${DASH}-results-center`), 'the asset pie is not drawn yet').toBeVisible({timeout: PAGE_TIMEOUT});
-            await waitForSettled(tab, PAGE_TIMEOUT);
-            await expect(page.getByTestId(MATRIX), 'the matrix is still on screen in the asset dimension').toHaveCount(0);
+            for (const dimension of ['type', 'asset'] as const) {
+                const sinceDimension = calls.length;
+                await chooseDimension(page, DASH, dimension);
+                const answered = await answeredAfter(calls, sinceDimension, (body) => body.dimension === dimension && !('include_history' in body), `choosing ${dimension} never asked with that dimension`);
+                expect(answered.answer.matrix ?? null, `the ${dimension} answer carries a matrix`).toBeNull();
+                await expect(results).toHaveAttribute('data-dimension', dimension, {timeout: PAGE_TIMEOUT});
+                await expect(page.getByTestId(`${DASH}-results-center`), `the ${dimension} pie is not drawn yet`).toBeVisible({timeout: PAGE_TIMEOUT});
+                await waitForSettled(tab, PAGE_TIMEOUT);
+                await expect(page.getByTestId(MATRIX), `the matrix is still on screen in the ${dimension} dimension`).toHaveCount(0);
+            }
         } finally {
             await cleanUp(page, [keys.dashboard]);
         }
+    });
+
+    test('the allocation card of Positions opens the tab on the Asset dimension; a row of an asset leads to its page (86, C1, C3)', async ({page}) => {
+        test.setTimeout(150_000);
+        const calls = recordAllocations(page);
+        await login(page, TEST_USER);
+        const keys = await userStorageKeys(page);
+        await forgetStored(page, [keys.dashboard]);
+        try {
+            await navigateTo(page, '/dashboard?tab=posizioni');
+            await expect(page.getByTestId('positions-panel')).toHaveAttribute('data-busy', 'false', {timeout: PAGE_TIMEOUT});
+            const badge = page.getByTestId('allocation-analyze');
+            await expect(badge, 'the allocation card of Positions has the «Analyze» badge').toBeVisible({timeout: PAGE_TIMEOUT});
+            await badge.click();
+            const first = await answeredAfter(calls, 0, (body) => body.dimension === 'asset', 'the tab opened from Positions never asked for the Asset dimension');
+            await expect(page.getByTestId(`${DASH}-results`)).toHaveAttribute('data-dimension', 'asset', {timeout: PAGE_TIMEOUT});
+            await waitForSettled(page.getByTestId(DASH), PAGE_TIMEOUT);
+
+            const slice = first.answer.slices.find((row) => row.asset_id !== null);
+            if (!slice) throw new Error('The asset answer has no asset slice. Check backend/test_scripts/test_db/populate_mock_data.py.');
+            const row = tableRow(page, DASH, `slice:${slice.key}`);
+            await row.click({button: 'right'});
+            await page.getByTestId('context-menu-action-view-asset').click();
+            await expect(page).toHaveURL(new RegExp(`/assets/${slice.asset_id}(\\?|$)`), {timeout: PAGE_TIMEOUT});
+        } finally {
+            await cleanUp(page, [keys.dashboard]);
+        }
+    });
+
+    test('a column made narrower keeps its names readable: a name that no longer fits scrolls (86, C2)', async ({page}, info) => {
+        test.skip(info.project.name !== 'desktop', 'the resize handle is dragged with the mouse');
+        test.setTimeout(150_000);
+        const calls = recordAllocations(page);
+        await login(page, TEST_USER);
+        const keys = await userStorageKeys(page);
+        await forgetStored(page, [keys.dashboard]);
+        const tableKeys = () => page.evaluate(() => Object.keys(localStorage).filter((key) => key.includes('dataTable_allocation-table')));
+        try {
+            await openDashboardTab(page);
+            const sector = await answeredAfter(calls, 0, isFirstOpening, 'the tab never asked the first-opening question');
+            const openable = sector.answer.slices.find((slice) => slice.key !== 'Liquidity' && slice.assets.length > 0);
+            if (!openable) throw new Error('The sector answer has no slice that lists assets. Check backend/test_scripts/test_db/populate_mock_data.py.');
+            const sliceRow = tableRow(page, DASH, `slice:${openable.key}`);
+            await expect(sliceRow).toBeVisible({timeout: PAGE_TIMEOUT});
+            await sliceRow.click();
+            await expect(tableRow(page, DASH, `detail:${openable.key}:${openable.assets[0].asset_id}`)).toBeVisible();
+
+            // The name column down to its least width: the handle is the last pixels of its heading.
+            const table = page.getByTestId(`${DASH}-results-table`);
+            const handle = table.getByTestId('dt-header-label').locator('.resize-handle');
+            const box = await handle.boundingBox();
+            if (!box) throw new Error('The name column has no resize handle on screen');
+            const from = {x: box.x + box.width / 2, y: box.y + box.height / 2};
+            await page.mouse.move(from.x, from.y);
+            await page.mouse.down();
+            await page.mouse.move(from.x - 150, from.y, {steps: 8});
+            await page.mouse.move(from.x - 300, from.y, {steps: 8});
+            await page.mouse.up();
+
+            // Every name that overflows its cell says so and scrolls; at this width at least one of the mock portfolio does.
+            await expect
+                .poll(
+                    () =>
+                        table.evaluate((root) => {
+                            const names = [...root.querySelectorAll<HTMLElement>('tr[data-row-id] .overflow-scroll-marquee')];
+                            const overflowing = names.filter((name) => name.scrollWidth - name.clientWidth > 1);
+                            return `${overflowing.length > 0} clipped, ${overflowing.filter((name) => name.dataset.overflowing !== 'true').length} not scrolling`;
+                        }),
+                    {timeout: PAGE_TIMEOUT, message: 'at its least width the name column clips a name, and a clipped name scrolls'},
+                )
+                .toBe('true clipped, 0 not scrolling');
+            expect(await tableKeys(), 'the new width is remembered under the one key of the table').not.toEqual([]);
+        } finally {
+            await page
+                .evaluate(() =>
+                    Object.keys(localStorage)
+                        .filter((key) => key.includes('dataTable_allocation-table'))
+                        .forEach((key) => localStorage.removeItem(key)),
+                )
+                .catch(() => undefined);
+            await cleanUp(page, [keys.dashboard]);
+        }
+    });
+
+    test('«Analyze» sits at the right: beside the dimensions when they leave it room, otherwise in the header before the buttons (86, C4)', async ({page}, info) => {
+        test.skip(info.project.name !== 'desktop', 'the widths are set here, one project is enough');
+        test.setTimeout(120_000);
+        await login(page, TEST_USER);
+        type Box = {x: number; y: number; width: number; height: number};
+        const box = async (testId: string): Promise<Box> => {
+            const found = await page.getByTestId(testId).boundingBox();
+            if (!found) throw new Error(`${testId} has no box: it is not on screen`);
+            return found;
+        };
+        const middle = (b: Box) => b.y + b.height / 2;
+        const across = (y: number, b: Box) => y >= b.y && y <= b.y + b.height;
+        /** Where the badge is: in the row of the dimensions at its right end, or in the header right before the view buttons
+         *  (one gap from them, 8 px: beside the title, as before C4, is 'elsewhere'). */
+        const place = async (): Promise<string> => {
+            const badge = await box('allocation-analyze');
+            const now = await box('allocation-view-now');
+            const gap = now.x - (badge.x + badge.width);
+            if (across(middle(badge), now) && gap >= 0 && gap <= 12) return 'header';
+            if ((await page.getByTestId('allocation-tab-type').count()) === 0) return 'elsewhere';
+            const first = await box('allocation-tab-type');
+            const last = await box('allocation-tab-asset');
+            const docs = await box('allocation-docs');
+            const oneLine = Math.abs(first.y - last.y) < 1;
+            const rightEnd = badge.x >= last.x + last.width && Math.abs(badge.x + badge.width - (docs.x + docs.width)) <= 1;
+            return oneLine && rightEnd && across(middle(badge), first) ? 'row' : 'elsewhere';
+        };
+
+        // A wide card (768: about 690 px of content) leaves the dimensions room for the badge, in every language.
+        await page.setViewportSize({width: 768, height: 1000});
+        await navigateTo(page, '/dashboard');
+        await expect(page.getByTestId('allocation-analyze')).toBeVisible({timeout: PAGE_TIMEOUT});
+        await expect.poll(place, {message: 'on a wide card «Analyze» is not at the right end of the dimensions', timeout: PAGE_TIMEOUT}).toBe('row');
+
+        // A narrow card (375: about 290 px) does not: the badge goes up, right before the view buttons.
+        await page.setViewportSize({width: 375, height: 1000});
+        await expect.poll(place, {message: 'on a narrow card «Analyze» is not in the header before the buttons', timeout: PAGE_TIMEOUT}).toBe('header');
+
+        // Positions has no row of dimensions: its badge is in the header at any width.
+        await page.setViewportSize({width: 768, height: 1000});
+        await navigateTo(page, '/dashboard?tab=posizioni');
+        await expect(page.getByTestId('allocation-analyze')).toBeVisible({timeout: PAGE_TIMEOUT});
+        await expect.poll(place, {message: 'on the Positions card «Analyze» is not in the header before the buttons', timeout: PAGE_TIMEOUT}).toBe('header');
     });
 });

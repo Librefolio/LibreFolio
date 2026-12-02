@@ -182,6 +182,32 @@ giorno dopo una cedola, a metà ciclo, fra due date di prezzo, e il caso BTP (pr
 
 **Stima**: circa un giorno, più i test.
 
+---
+
+## 🪦 Valute storiche (BGN, HRK, ITL…) — priorità molto bassa (02/12/2026)
+
+> **Decisione del developer (02/12/2026):** non ora, priorità **molto bassa**. Si riprende solo se un utente apre una
+> issue con una storia in una valuta che non è più in corso.
+
+### Contesto
+
+- La validazione delle valute legge l'elenco della libreria (babel) e accetta solo le valute **in corso**. Il lev
+  bulgaro (BGN) ne è uscito con l'ingresso della Bulgaria nell'euro (2026): chi ha transazioni o una coppia in BGN di
+  prima non le può più inserire. Stesso destino per la kuna (HRK, 2023) e per le valute dell'euro (ITL, DEM, FRF…).
+- Emerso col lock del 01/12/2026 (babel 2.19), durante il lotto DEPS della 82.
+
+### Cosa servirebbe (non è un lotto piccolo)
+
+- **Validazione per data**: una valuta storica valida solo nei giorni in cui era in corso. Le date di inizio e fine
+  le ha già la libreria (le valute di ogni territorio con il loro periodo): la regola resta nella libreria, nessun
+  elenco nostro da mantenere.
+- **Le fonti dei cambi, valuta per valuta**: la BCE ha la storia del BGN fino al 2025 e della HRK fino al 2022; per
+  le valute pre-euro (ITL…) nessun provider: solo cambi manuali.
+- **Dopo l'uscita**: il cambio fisso verso l'euro (BGN 1,95583; HRK 7,53450; ITL 1936,27) per convertire una
+  posizione rimasta in quella valuta.
+- **Dove tocca**: coppie FX, transazioni, asset (valuta di quotazione), import, visualizzazione (bandiera e simbolo
+  di una valuta non più in corso).
+
 ## 💱 Provider FX della Banca di Russia (CBR, lotto L9 sospeso)
 
 **Data aggiunta**: 20 Novembre 2026 · **Status**: ⏸️ SOSPESO (decisione D4 del developer, 16/11/2026) · **Priorità**: ⏬ Bassa
@@ -191,6 +217,24 @@ sezione «In attesa», lotto L9, r.273). Finora parcheggiato solo nel piano.
 «Niente Russia per ora»: il plugin CBR (`cbr.ru`, storia dal 01/01/1998, ~1,5 giorni) è descritto nel piano, pronto se la
 decisione cambia. Intanto il RUB arriva da altre banche che lo pubblicano ancora, senza contattare `cbr.ru`: BNR, RBI e
 SARB, entrati con la Q3 (b) dell'ondata 2 (19/11/2026). ECB, Norges Bank, Bank of Canada e Banca d'Italia l'hanno sospeso.
+
+## 🏦 Borsa Italiana: la capitalizzazione delle azioni nel profilo (P-33 b, 24/11/2026)
+
+**Data aggiunta**: 24 Novembre 2026, causa trovata il 1 Dicembre 2026 · **Status**: 📋 FUTURO — causa nota ·
+**Priorità**: 🔽 Bassa
+**Origine**: P-33 (b) della 1.4, corsia 83 (BI-PROF). Il developer: «se non si può fare, amen, mettilo in todo_futuri
+come una cosa da ricontrollare in seguito».
+
+- **Cosa si voleva**: riempire `market_cap` del profilo di un'azione dalla capitalizzazione di Borsa Italiana.
+- **Perché è vuota (trovato il 01/12/2026)**: la capitalizzazione non sta nella scheda dell'azione ma nella pagina
+  «dati completi», che la libreria `borsa-italiana-scraping` scarica solo se la scheda non ha il prezzo. Lo ha segnalato
+  @giulioboffo (`Librefolio/borsaItaliana-scraping` #8, 27/11/2026); verificato su ENI: scheda vuota, dati completi
+  «75.109.098.124», cioè euro in unità (non milioni).
+- **Da fare**: nella libreria, per le azioni, completare i campi mancanti dalla pagina «dati completi» come già si fa
+  per le obbligazioni, con un test su pagine salvate; poi l'arricchitore la usa
+  (`enricher_providers/borsa_italiana/plugin.py`, voce `market_cap`).
+- Dettagli: journal, `Release_2/Phase_2/83_xtbExcel/analisi-BI-PROF.md`.
+
 
 # Transazioni e import
 
@@ -595,17 +639,32 @@ in produzione.
 - Usarla nei calcoli di rischio/rendimento: livelli della Dashboard, pagina del broker, laboratorio di Asset Global.
 - Quando arriva: togliere la riga «solo prezzi» dall'interfaccia, l'avviso dal manuale e il TODO dal codice.
 
-## 💡 Traccia rischio/rendimento nel tempo («snail trail»)
+## 🌠 Rischio/rendimento come traiettoria mobile — comete, quadranti, retta che ruota (01/12/2026)
 
-**Data aggiunta**: 1 Ottobre 2026 · **Status**: 💡 IDEA · **Priorità**: Bassa
+**Data aggiunta**: 1 Dicembre 2026 · **Status**: 📋 FUTURO — prima il mockup · **Priorità**: 🔺 Alta, release dopo la 1.4
+(decisione del developer)
+**Origine**: discussione del developer con Gemini (01/12/2026). Richiesta intera e immagine di riferimento nel journal,
+`Release_2/Phase_0/idee-1.5/scatter-traiettoria-mobile/`. Assorbe l'idea «snail trail» del 01/10/2026.
 
-La proposta: con un periodo di 1A, un punto per trimestre uniti da una linea. A trimestri non regge: su un asset che non cambia, la
-media annualizzata di un trimestre si scosta per puro caso di 2σ (±40 punti per un ETF azionario, ±140 per una cripto), quindi si
-vedrebbe un'evoluzione che non c'è.
-
-**La versione onesta**: solo per l'asset selezionato, a segmenti di un anno solare (il rendimento davvero ottenuto), per periodi
-di almeno 3 anni, calcolata dal motore in `asset_set_risk_return`. Prima un prototipo sui dati veri. Per il rischio nel tempo
-esistono già Rolling Volatility e Rolling Sharpe.
+- **Cosa**: lo scatter «Sto venendo pagato per questo rischio?» diventa una vista nel tempo. Uno slider con Play/Pausa
+  scorre la data; ogni punto lascia una scia (cometa); Portafoglio e Benchmark la mostrano sempre, un asset quando lo
+  scegli dal grafico o dalla tabella, con le tappe datate. Lo sfondo ha quattro quadranti tenui (Efficienza, Crescita
+  volatile, Difensivo, Stress) centrati sul Benchmark del giorno, con un controllo discreto per cambiare il centro; la
+  retta da $(0, r_f)$ al Benchmark ruota con la data. La finestra di calcolo si sceglie come nella vista Rendimento
+  mobile.
+- **Vincoli del developer**: la **tabella resta** sopra il grafico e parla col grafico; **nessun interruttore
+  statico/mobile** (lo slider su «oggi» è la vista di oggi); tema, palette e componenti dell'app, non dell'immagine.
+- **Calcolo**: finestra scorrevole rettangolare (a oggi coincide coi numeri attuali), somme incrementali o Welford, un
+  solo posto in `financial_math/`; dati di riscaldamento prima dell'orizzonte, così lo slider non ha buchi.
+- **Da decidere prima del mockup**:
+  - **il rumore delle finestre corte**: il rendimento medio annualizzato su un trimestre si scosta per puro caso di
+    circa 2σ (±40 punti per un ETF azionario, ±140 per una cripto, misura del 01/10/2026): con 1M o 3M le comete si
+    muovono anche su un asset che non cambia. Finestre minime, asse non annualizzato o banda d'incertezza: si sceglie
+    con numeri veri;
+  - **il punto Portafoglio**: oggi misura la composizione di oggi; la traiettoria chiede i pesi di ogni giorno (serie
+    TWRR, o $w(t)^T \Sigma_t w(t)$ con covarianza scorrevole).
+- **Primo passo**: un mockup HTML interattivo partendo dalla pagina di oggi (tabella compresa), poi si itera col
+  developer.
 
 ## 📉 Risk Analysis — Tracking Error / Information Ratio con benchmark selezionabile
 
@@ -782,6 +841,22 @@ matematico del PAC si presta, può servire ad altri calcolatori.
 
 # Piattaforma
 
+## 📚 Documentazione: da Material for MkDocs a Zensical (1.5)
+
+**Data aggiunta**: 1 Dicembre 2026 · **Status**: 📋 FUTURO — da studiare nella 1.5 · **Priorità**: 🔼 Medio-alta
+**Origine**: avviso di Material for MkDocs durante il build, portato dal developer: Material for MkDocs arriva a fine
+vita il **5 maggio 2027** (correzioni critiche e di sicurezza fino ad allora); il successore mantenuto è **Zensical**,
+dello stesso gruppo, che legge il `mkdocs.yml` esistente (guida di migrazione:
+`https://zensical.org/docs/compatibility/mkdocs/migration/`).
+
+- **Da studiare prima di decidere**: quanto del nostro `mkdocs_src/mkdocs.yml` regge così com'è; i plugin che usiamo
+  (i18n con la strategia a suffisso, Mermaid, KaTeX/MathJax, i nostri hook, la galleria, il controllo dei link
+  `dev.py mkdocs check-links`, la pipeline di traduzione Aphra e i suoi timbri); il tema personalizzato e i CSS; il
+  build `--strict` nella CI e nell'immagine Docker; la documentazione servita dal backend.
+- **Primo passo**: provarlo accanto a MkDocs su una copia, confrontare il sito generato pagina per pagina (link, ancore,
+  traduzioni, formule, diagrammi) e scrivere cosa manca.
+- **Scadenza**: migrare prima del 5 maggio 2027, con margine.
+
 ## 🔐 Accesso con un provider OIDC esterno (SSO)
 
 **Data aggiunta**: 30 Settembre 2026 · **Status**: ⏳ IN ATTESA — dopo Release 2 · **Priorità**: Media ·
@@ -907,6 +982,88 @@ serializzabili. Se il processo cade si perde solo la cache. Alternativa: `diskca
 **Prerequisiti**: PostgreSQL e un bisogno reale di più worker (oltre 50 utenti concorrenti).
 
 **Nota**: la Fase B di SearXNG resta archiviata, finché `ddgs` regge.
+
+## 🧮 Gestore dei calcoli degli Strumenti come processo unico (idea del developer, 21/11/2026)
+
+**Data aggiunta**: 25 Novembre 2026 · **Status**: 📋 In attesa, nessun lotto aperto · **Priorità**: non detta
+
+**Il problema.** Ogni processo del server ha il suo esecutore dei calcoli (`backend/app/services/tools/executor.py`,
+`ToolExecutor`): la sua coda, i suoi posti, la sua regola «un piano alla volta» per utente. Con un processo solo, come
+nell'immagine Docker, va tutto bene. Con più processi (`dev.py server --workers N`) no:
+
+- **«Continua» può arrivare al processo sbagliato.** Con «pausa e riprendi» (lotti PAUSA, non cominciati il 25/11) un
+  piano resta in pausa dentro il processo che lo ha calcolato. La risposta dell'utente è una seconda richiesta, e il
+  sistema operativo sceglie a quale processo darla.
+- **I conti sono per processo.** Con tre processi i posti sono tre volte tanti, e «un piano alla volta» vale solo
+  dentro ciascuno.
+- **Ogni processo del server carica il risolutore.** Sono circa 24 MB l'uno: 81 MB col plugin, contro 57 MB col solo
+  modulo dell'anteprima, misurati dal consulente su una copia del codice del 20/11. Che il server carichi il plugin
+  all'avvio (`registry.auto_discover`) è letto sul codice, non misurato sul server vero.
+
+**L'idea, con le parole del developer.**
+
+- 21/11/2026, nella chat del consulente: «e se facessimo il calcolo come un processo singleton a parte? che viene
+  istanziato quando serve dal primo a cui serve, e se qualcunaltro arriva si mette in coda? così quando tutta la coda
+  si svuota il processo si auto termina e risparmia memoria, ed è compito del processo ricordare i vari calcoli
+  pendenti dei vari richiedenti, anzi evitiamo di caricare le librerie pesanti ed essendo un processo diverso, se
+  crasha il sistema operativo protegge il processo di libre, cosa ne pensi? è complicato da fare il motore così»
+- 21/11/2026, poco dopo: «[…] per altro potremmo comunque fare che il manager è un singleton processo unico a parte,
+  e i worker si collegano a lui, ma che dentro il processo unico continuiamo a usare multiprocesing per farlo in
+  reale parallelismo ed evitare che se uno dei processi crasha, si perdono gli altri, cosa ne pensi?»
+- 25/11/2026, riferite dal coordinatore: «per ora B, in attesa che realizziamo il processo singleton che avevo
+  pianificato, credo sia già in todo_futuri, se così non fosse fallo aggiungere all'agente progettista, ne avevo
+  parlato con lui» — superata lo stesso giorno: «facciamo quello che avevo scelto all'ora»
+
+**Cosa c'è già oggi.** Ogni calcolo gira in un processo suo, che finisce col calcolo. Se quel processo muore il
+server resta in piedi e l'utente vede un errore (`worker_crashed`). Ogni calcolo ha il suo tetto di memoria
+(`process_tree.py`, `OwnedProcessTree`). Manca solo il padrone unico: coda e posti (`_admit`, `_batches`) vivono
+dentro ogni processo del server.
+
+**La forma giudicata** (del consulente, sulla seconda frase del developer). Un gestore leggero, in un processo a
+parte, che non calcola:
+
+- lo avvia il primo processo del server che ne ha bisogno, e gli altri si collegano a lui;
+- per ogni calcolo avvia un processo figlio, come oggi: parallelismo vero, e un calcolo che muore non porta via gli
+  altri;
+- si spegne da solo quando non ha più calcoli.
+
+Un processo unico che calcola dentro di sé perderebbe il tetto di memoria per calcolo e l'isolamento dai crash.
+
+**Cosa sostituirebbe.**
+
+- **Il limite noto di «continua» e «va bene così»**: ogni processo del server parla con lo stesso gestore, quindi il
+  comando arriva sempre.
+- **I conti per processo:** una coda, i posti e «un piano alla volta» contati una volta sola per tutta la macchina.
+- **Il risolutore nei processi del server.** Questo si toglie anche senza il gestore, caricando il plugin più tardi.
+
+**Costi e punti aperti** (del consulente). Non cambia il motore: cambia la piattaforma degli Strumenti, perché il
+supervisore esce dal server e diventa un processo.
+
+- **L'avvio:** chi lo fa partire quando due processi arrivano insieme, e come gli altri lo trovano.
+- **Lo spegnimento da solo,** mentre arriva una richiesta nuova.
+- **Il crash del gestore:** si perdono i calcoli in corso di tutti gli utenti. Oggi si perdono solo quelli di un
+  processo.
+- **Le righe d'avanzamento:** ogni processo del server deve fare da tramite fra il gestore e la pagina.
+- **Tocca gli stessi file** che il lotto PAUSA-2 riscrive.
+- **A chi serve:** solo a chi avvia più processi. L'immagine Docker ne avvia uno.
+- **Nessuna stima.**
+
+**Fino ad allora.** Vale la scelta del developer del 21/11/2026, confermata il 25/11: «continua» è garantito solo con un
+processo del server, che è quello dell'immagine Docker; con più processi è un limite noto, scritto con una nota TODO nel
+codice, e nessun passaggio fra i processi viene costruito adesso («correggerlo subito era poco efficiente»).
+
+**Rapporto con «Cache Server Centralizzato per Multi-Worker Uvicorn»** (osservazione del consulente). Le due voci
+nascono dallo stesso fatto, più di un processo del server, e hanno la stessa forma: un processo per tutta la
+macchina, a cui gli altri si collegano. Hanno anche lo stesso punto delicato, cosa succede quando quel processo cade:
+lì si perde la cache, qui i calcoli in corso. Non sono un disegno solo: il cache server parte col server e resta
+acceso, il gestore parte quando serve e si spegne. Conviene guardarle insieme, almeno per scegliere un modo solo di
+avviare e trovare un servizio locale.
+
+**Prerequisiti** (del consulente): «pausa e riprendi» costruita, così il gestore si disegna sul protocollo
+definitivo; e un bisogno reale di più processi.
+
+**Dove sta il dettaglio**: `LibreFolio_developer_journal/Release_2/Phase_2/67_rebalancer/plan-phase02Step7SearchTime.prompt.md`,
+§3 punto 2 (le risposte del developer) e lotto PAUSA-2.
 
 ## ⚡ Migrazione a ORJSONResponse per performance JSON
 

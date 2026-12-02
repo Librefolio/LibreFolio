@@ -7,10 +7,10 @@
  * `testId`). Both halves of that sentence are dangerous, and this file pins
  * them:
  *
- *   1. THE DEFAULTS MUST STILL RENDER THE DASHBOARD BAR. The dashboard is the
- *      only existing caller and it passes `depositPct`/`withdrawPct` and
- *      nothing else. If a future prop changes what that call produces, the move
- *      stopped being invisible and the change is wrong.
+ *   1. THE DEFAULTS MUST STILL RENDER THE DASHBOARD BAR. The dashboard feeds
+ *      the bar with `depositPct`/`withdrawPct` (and, since ANIM, its value as a
+ *      number to tween). If a future prop changes what a flow pair alone
+ *      produces, the move stopped being invisible and the change is wrong.
  *   2. `width` MUST SURVIVE A NON-FINITE INPUT. `width: NaN%` is invalid CSS,
  *      so the declaration is discarded and the fill silently keeps its previous
  *      width — showing a stale figure as a current one. The test asserts the
@@ -21,7 +21,8 @@
  * translated string.
  */
 import {describe, expect, it} from 'vitest';
-import {render, screen, setupI18n} from '$test/component';
+import {render, screen, setupI18n, waitFor} from '$test/component';
+import {TWEEN_HYDRATION_CONTEXT} from '$lib/components/ui/TweenedValue.svelte';
 
 import KpiDivergingFlowBar from './KpiDivergingFlowBar.svelte';
 
@@ -184,8 +185,8 @@ describe('KpiDivergingFlowBar', () => {
         });
 
         it('leaves the value unlabelled when no valueTestId is given', async () => {
-            // The dashboard passes neither id, and an attribute that appears
-            // without being asked for is how a "no-op" prop stops being one.
+            // A caller that passes neither id gets none, and an attribute that
+            // appears without being asked for is how a "no-op" prop stops being one.
             await setupI18n();
             const {container} = render(KpiDivergingFlowBar, {props: {label: 'Net flow', value: '+120', depositPct: 10, withdrawPct: 0}});
 
@@ -244,6 +245,36 @@ describe('KpiDivergingFlowBar', () => {
 
             const cut = render(KpiDivergingFlowBar, {props: {label: long, value: 'x', signedPct: 1, layout: 'responsive'}});
             expect(cut.getByTitle(long).className).toContain('truncate');
+        });
+    });
+
+    /**
+     * ANIM (01/12/2026) — after a refresh the figure moves to its new value instead of jumping, as `KpiMetricBar`'s does.
+     * `numericValue` with `formatValue` puts a `TweenedValue` where `value` was; without them `value` is drawn as before.
+     * Mounted under the hydration context the page sets, so the first frame already holds the figure: a read right after
+     * a change still sees the old one (no animation frame has run), and the new one arrives after the tween.
+     */
+    describe('numericValue — the figure moves to a new value instead of jumping (ANIM)', () => {
+        const format = (v: number) => `${v.toFixed(2)} u`;
+        const hydrated = () => new Map([[TWEEN_HYDRATION_CONTEXT, () => true]]);
+
+        it.each(['stacked', 'inline', 'responsive'] as const)('%s: draws the formatted numericValue in place of value', async (layout) => {
+            await setupI18n();
+            render(KpiDivergingFlowBar, {props: {label: 'Net flow', value: 'not this', numericValue: 120, formatValue: format, signedPct: 10, layout, valueTestId: 'flow-value'}, context: hydrated()});
+
+            expect(screen.getByTestId('flow-value')).toHaveTextContent(/^120\.00 u$/);
+        });
+
+        it('moves from the old figure to the new one when the value changes', async () => {
+            await setupI18n();
+            const props = (numericValue: number) => ({label: 'Net flow', value: 'not this', numericValue, formatValue: format, signedPct: 10, valueTestId: 'flow-value'});
+            const {rerender} = render(KpiDivergingFlowBar, {props: props(100), context: hydrated()});
+            expect(screen.getByTestId('flow-value'), 'precondition: the first figure is on screen at once').toHaveTextContent(/^100\.00 u$/);
+
+            await rerender(props(300));
+
+            expect(screen.getByTestId('flow-value'), 'the figure jumped to its new value: no animation').toHaveTextContent(/^100\.00 u$/);
+            await waitFor(() => expect(screen.getByTestId('flow-value')).toHaveTextContent(/^300\.00 u$/), {timeout: 3000});
         });
     });
 });

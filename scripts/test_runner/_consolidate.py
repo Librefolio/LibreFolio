@@ -43,6 +43,8 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+from scripts.cli_base import NODE_HEAP_MB
+
 from . import _common, _coverage, _run_cache
 from ._archive import log_file_for
 from ._common import PROJECT_ROOT, Colors, print_error, print_info, print_success, print_warning
@@ -244,7 +246,7 @@ def run_playwright_group(specs: list[str], coverage: bool, project: str | None =
         # never the cause.
         node_opts = env.get("NODE_OPTIONS", "")
         if "max-old-space-size" not in node_opts:
-            env["NODE_OPTIONS"] = f"{node_opts} --max-old-space-size=8192".strip()
+            env["NODE_OPTIONS"] = f"{node_opts} --max-old-space-size={NODE_HEAP_MB}".strip()
     else:
         env.pop("COVERAGE_JS", None)
 

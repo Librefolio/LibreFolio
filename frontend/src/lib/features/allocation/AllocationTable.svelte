@@ -6,14 +6,22 @@
   Everything is the backend's; a share it did not send (base at or below zero) shows as «—». Amounts are personal money:
   masked with the privacy toggle (the columns are built again when it flips, so the cells follow it), the percentages stay.
 
-  Built on `DataTable` with the table's own helpers switched off (no sorting, filters, paging or selection): the order is the
-  backend's, largest first, and a detail row sits under its slice.
+  Built on `DataTable` (lane 86, C2–C3): no sorting, filters, paging or selection (the order is the backend's, largest first, and a
+  detail row sits under its slice), but the columns can be resized, moved and hidden with the table's own tools (the eye above it),
+  remembered once for every page. The numbers and their headings line up on the right, at a set width (a wide card shares its spare room among the columns); the names
+  scroll when they do not fit. A row of an asset (an asset of a slice, an asset of the Asset dimension, an excluded asset) has
+  the row menu with «View Asset».
 
   Test ids: `{testId}` (root, with `data-dimension`) and `{testId}-hint`; the rows are `DataTable`'s `tr[data-row-id]`, whose id says what
   they are: `slice:<bucket>`, `detail:<bucket>:<asset id>`, `excluded:bucket:<bucket>`, `excluded:asset:<id>`, `excluded:fixed:<reason>`.
 -->
 <script lang="ts">
+    import {onMount} from 'svelte';
     import {_} from '$lib/i18n';
+    import ColumnVisibilityToggle from '$lib/components/table/ColumnVisibilityToggle.svelte';
+    import {attachOverflowMarqueeToDescendants} from '$lib/actions/scrollOnOverflow';
+    import {overflowScrollTextClass} from '$lib/utils/overflowScroll';
+    import {assetRowActions} from '$lib/features/dashboard/assetActions';
     import DataTable from '$lib/components/table/DataTable.svelte';
     import type {CellContent, ColumnDef} from '$lib/components/table/types';
     import {escapeHtml} from '$lib/utils/core/escapeHtml';
@@ -34,6 +42,10 @@
     let {view, testId}: Props = $props();
 
     let expanded = $state<ReadonlySet<string>>(new Set());
+    let tableRef: DataTable<AllocationRow> | undefined = $state(undefined);
+    let wrapper: HTMLDivElement | undefined = $state(undefined);
+    // The names are drawn as HTML cells: the marquee attaches to them as they come and go.
+    onMount(() => (wrapper ? attachOverflowMarqueeToDescendants(wrapper) : undefined));
 
     // The country and sector names arrive from the stores: ask for them, and read their version so the labels are drawn again.
     $effect(() => {
@@ -69,10 +81,10 @@
 
     function labelHtml(row: AllocationRow): string {
         const label = labelOf(row);
-        const lead = label.iconUrl ? `<img src="${escapeHtml(label.iconUrl)}" alt="" class="inline-block h-4 w-4 object-contain align-text-bottom" /> ` : label.glyph ? `<span class="emoji-flag">${escapeHtml(label.glyph)}</span> ` : '';
-        const caret = row.kind === 'slice' && row.expandable ? `<span aria-hidden="true" class="text-lf-muted">${row.expanded ? '▾' : '▸'}</span> ` : row.kind === 'detail' ? '<span aria-hidden="true" class="text-lf-muted">↳</span> ' : '';
-        const suffix = row.kind === 'excluded' ? ` <span class="text-lf-muted">${escapeHtml(t('allocation.table.excluded'))}</span>` : '';
-        return `${caret}${lead}${escapeHtml(label.text)}${suffix}`;
+        const lead = label.iconUrl ? `<img src="${escapeHtml(label.iconUrl)}" alt="" class="inline-block h-4 w-4 shrink-0 object-contain" />` : label.glyph ? `<span class="emoji-flag shrink-0">${escapeHtml(label.glyph)}</span>` : '';
+        const caret = row.kind === 'slice' && row.expandable ? `<span aria-hidden="true" class="shrink-0 text-lf-muted">${row.expanded ? '▾' : '▸'}</span>` : row.kind === 'detail' ? '<span aria-hidden="true" class="shrink-0 text-lf-muted">↳</span>' : '';
+        const suffix = row.kind === 'excluded' ? `<span class="shrink-0 text-lf-muted">${escapeHtml(t('allocation.table.excluded'))}</span>` : '';
+        return `<span class="flex min-w-0 items-center gap-1">${caret}${lead}<span class="${overflowScrollTextClass} flex-1" title="${escapeHtml(label.text)}">${escapeHtml(label.text)}</span>${suffix}</span>`;
     }
 
     const html = (value: string): CellContent => ({type: 'html', html: value});
@@ -85,45 +97,57 @@
     const columns = $derived.by<ColumnDef<AllocationRow>[]>(() => {
         void isPrivacyEnabled();
         void sectorVersion;
-        const base = {sortable: false, filterable: false, resizable: false} as const;
+        const base = {sortable: false, filterable: false} as const;
+        /** A column of numbers: a fixed width, the heading over its numbers, on the right. */
+        const numbers = (width: number) => ({...base, type: 'text' as const, align: 'right' as const, width, minWidth: 60});
+        const right = (row: AllocationRow, extra: string, content: string) => html(`<span class="block whitespace-nowrap tabular-nums ${extra} ${strike(row)}">${content}</span>`);
         return [
-            {...base, id: 'label', minWidth: 170, header: () => $_(`allocation.dimension.${view.dimension}`), type: 'text', cell: (row) => html(`<span class="${strike(row)}">${labelHtml(row)}</span>`)},
-            {...base, id: 'amount', header: () => $_('allocation.table.amount'), type: 'text', cell: (row) => html(`<span class="block whitespace-nowrap text-right ${COMPACT_MONEY} ${strike(row)}">${amountHtml(row)}</span>`)},
+            {...base, id: 'label', width: 180, minWidth: 120, header: () => $_(`allocation.dimension.${view.dimension}`), type: 'text', cell: (row) => html(`<span class="${strike(row)}">${labelHtml(row)}</span>`)},
+            {...numbers(120), id: 'amount', header: () => $_('allocation.table.amount'), cell: (row) => right(row, COMPACT_MONEY, amountHtml(row))},
             {
-                ...base,
+                ...numbers(140),
                 id: 'shareOfSelection',
                 header: () => $_('allocation.table.shareOfSelection'),
-                type: 'text',
-                cell: (row) =>
-                    html(
-                        `<span class="block text-right ${row.kind === 'slice' ? 'font-semibold' : ''} ${strike(row)}">${row.kind === 'detail' ? escapeHtml(t('allocation.table.ofSlice', {values: {share: percent(row.shareOfSlice)}})) : row.kind === 'excluded' ? '—' : escapeHtml(percent(row.shareOfSelection))}</span>`,
-                    ),
+                cell: (row) => right(row, row.kind === 'slice' ? 'font-semibold' : '', row.kind === 'detail' ? escapeHtml(t('allocation.table.ofSlice', {values: {share: percent(row.shareOfSlice)}})) : row.kind === 'excluded' ? '—' : escapeHtml(percent(row.shareOfSelection))),
             },
-            {...base, id: 'shareOfPortfolio', header: () => $_('allocation.table.shareOfPortfolio'), type: 'text', cell: (row) => html(`<span class="block text-right ${strike(row)}">${row.kind === 'slice' ? escapeHtml(percent(row.shareOfPortfolio)) : row.kind === 'excluded' ? '—' : ''}</span>`)},
-            {...base, id: 'assets', header: () => $_('allocation.table.assets'), type: 'text', cell: (row) => html(`<span class="block text-right ${strike(row)}">${row.assetCount === null ? '' : row.assetCount}</span>`)},
+            {...numbers(140), id: 'shareOfPortfolio', header: () => $_('allocation.table.shareOfPortfolio'), cell: (row) => right(row, '', row.kind === 'slice' ? escapeHtml(percent(row.shareOfPortfolio)) : row.kind === 'excluded' ? '—' : '')},
+            {...numbers(70), id: 'assets', header: () => $_('allocation.table.assets'), cell: (row) => right(row, '', row.assetCount === null ? '' : String(row.assetCount))},
         ];
     });
+
+    /** The asset a row stands for: an asset of a slice, an excluded asset, a slice of the Asset dimension. The cash is none. */
+    const assetOf = (row: AllocationRow): number | null => (row.kind === 'detail' || (row.kind === 'excluded' && row.excluded === 'asset') || (row.kind === 'slice' && view.dimension === 'asset') ? (row.assetId ?? null) : null);
+    // «View Asset» only: this tab has no lots panel to analyse them in.
+    const rowActions = assetRowActions<AllocationRow>({t: (key) => $_(key), assetIdOf: assetOf, onAnalyze: () => undefined})
+        .filter((action) => action.id === 'view-asset')
+        .map((action) => ({...action, visible: (row: AllocationRow) => assetOf(row) !== null}));
 
     const rowClass = (row: AllocationRow): string => (row.kind === 'excluded' ? 'text-lf-muted' : row.kind === 'detail' ? 'bg-lf-panel text-lf-secondary' : row.expandable ? 'cursor-pointer' : '');
     const hint = $derived(view.base_share_of_portfolio == null ? $_('allocation.table.hintNoShare') : $_('allocation.table.hint', {values: {share: percent(view.base_share_of_portfolio)}}));
 </script>
 
-<div data-testid={testId} data-dimension={view.dimension} aria-label={$_('allocation.table.label')}>
+<div data-testid={testId} data-dimension={view.dimension} aria-label={$_('allocation.table.label')} bind:this={wrapper}>
+    <div class="mb-2 flex justify-end">
+        <ColumnVisibilityToggle {tableRef} />
+    </div>
     <DataTable
+        bind:this={tableRef}
         data={rows}
         {columns}
         getRowId={(row) => row.id}
         storageKey="allocation-table"
         enableSelection={false}
-        enableActions={false}
+        enableActions={true}
+        {rowActions}
+        actionsColumnWidth="64px"
         enableSorting={false}
         enableColumnFilters={false}
-        enableColumnResize={false}
+        enableColumnResize={true}
         enablePagination={false}
         enableColumnVisibility={false}
-        enableContextMenu={false}
+        enableContextMenu={true}
         stickyHeader={false}
-        tableLayout="auto"
+        tableLayout="fixed"
         emptyMessage={$_('allocation.table.empty')}
         getRowClass={rowClass}
         onRowClick={toggle}
