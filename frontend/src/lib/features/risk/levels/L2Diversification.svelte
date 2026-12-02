@@ -4,6 +4,7 @@
     import RiskMetricCard from '$lib/components/ui/display/RiskMetricCard.svelte';
     import KpiDivergingFlowBar from '$lib/components/ui/display/KpiDivergingFlowBar.svelte';
     import {_ as t} from '$lib/i18n';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import {currentLanguage} from '$lib/stores/app/language';
     import {riskOutput} from '$lib/features/risk/riskTypes';
     import type {RiskAnalyticResult} from '$lib/features/risk/riskStore.svelte';
@@ -343,9 +344,7 @@
             </div>
 
             {#if rows.length > visibleRows}
-                <button type="button" class="text-xs text-lf-link hover:underline" onclick={() => (expanded = !expanded)} data-testid="risk-l2-toggle-all">
-                    {expanded ? $t('risk.levels.l2.showLess') : $t('risk.levels.l2.showAll')}
-                </button>
+                <Button label={expanded ? $t('risk.levels.l2.showLess') : $t('risk.levels.l2.showAll')} variant="link" size="sm" aria-expanded={expanded} onclick={() => (expanded = !expanded)} data-testid="risk-l2-toggle-all" />
             {/if}
         {:else}
             <p class="text-sm text-lf-muted" data-testid="risk-l2-empty">{$t('risk.states.unavailable')}</p>

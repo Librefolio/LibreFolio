@@ -612,7 +612,8 @@
         "ratesMissing": "Taux en hausse ou en baisse : aucune duration dans le profil de ce titre.",
         "ratesMissingLink": "Ouvrir le Profil",
         "ratesPointsUnit": "points",
-        "ratesStale": "Duration confirmée le {date}, pas à jour."
+        "ratesStale": "Duration confirmée le {date}, pas à jour.",
+        "ratesStep": "Ampleur de la variation des taux"
       },
       "backtestNotice": "Avec un sous-ensemble actif, ces chiffres sont reconstruits à partir de la composition actuelle : ils disent ce qui *se serait* passé, pas ce qui s’est réellement passé.",
       "notice": {

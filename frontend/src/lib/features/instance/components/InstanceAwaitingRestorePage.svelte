@@ -7,6 +7,7 @@
     import {onMount} from 'svelte';
     import {DatabaseBackup} from 'lucide-svelte';
     import {_} from '$lib/i18n';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import {zodiosApi} from '$lib/api';
     import AnimatedBackground from '$lib/components/ui/AnimatedBackground.svelte';
 
@@ -63,9 +64,7 @@
         </section>
         <p class="mt-3 text-xs text-lf-muted" data-testid="instance-awaiting-restore-auto">{$_('instance.awaitingRestore.autoReload')}</p>
         <div class="mt-5 flex justify-end">
-            <button type="button" class="rounded-lg bg-lf-action px-4 py-2 text-sm font-medium text-lf-on-action hover:bg-lf-action-hover" onclick={() => onretry()} data-testid="instance-awaiting-restore-retry">
-                {$_('instance.awaitingRestore.retry')}
-            </button>
+            <Button label={$_('instance.awaitingRestore.retry')} variant="primary" onclick={() => onretry()} data-testid="instance-awaiting-restore-retry" />
         </div>
     </div>
 </div>

@@ -15,7 +15,9 @@
     import {generateUUID} from '$lib/utils/core/uuid';
     import {toasts} from '$lib/stores/app/toastStore.svelte';
     import {notify} from '$lib/stores/app/notify.svelte';
-    import {ExternalLink, FileUp, RefreshCw, Trash2, X} from 'lucide-svelte';
+    import {ExternalLink, FileUp, RefreshCw, Trash2} from 'lucide-svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
+    import CloseButton from '$lib/components/ui/button/CloseButton.svelte';
     import {fade} from 'svelte/transition';
     import InfoBanner from '$lib/components/ui/feedback/InfoBanner.svelte';
     import StorageLimitRefusal from '$lib/components/ui/feedback/StorageLimitRefusal.svelte';
@@ -344,9 +346,9 @@
                     {$_('brokers.importFiles')} - {brokerName}
                 </h2>
             </div>
-            <button class="close-btn shrink-0 sm:hidden" onclick={tryClose} title={$_('common.close')}>
-                <X size={20} />
-            </button>
+            <span class="shrink-0 sm:hidden">
+                <CloseButton onclick={tryClose} />
+            </span>
         </div>
         <div class="modal-header-toolbar">
             <a class="manage-link" href="/files?tab=brim&broker={brokerId}">
@@ -354,9 +356,9 @@
                 {$_('brokers.manageFiles')}
             </a>
             <ColumnVisibilityToggle tableRef={filesTableRef?.getTableRef()} />
-            <button class="close-btn shrink-0 hidden sm:inline-flex" onclick={tryClose} title={$_('common.close')}>
-                <X size={20} />
-            </button>
+            <span class="hidden shrink-0 sm:inline-flex">
+                <CloseButton onclick={tryClose} />
+            </span>
         </div>
     </div>
 
@@ -401,14 +403,8 @@
     <!-- Footer with actions -->
     <div class="modal-footer">
         <div class="footer-actions">
-            <button class="btn btn-ghost" disabled={loading} onclick={loadFiles} title={$_('common.refresh')}>
-                <RefreshCw class={loading ? 'animate-spin' : ''} size={16} />
-                {$_('common.refresh')}
-            </button>
-            <button class="btn {showUploader ? 'btn-secondary' : 'btn-primary'}" disabled={uploading} onclick={() => (showUploader = !showUploader)} data-testid="import-files-upload-toggle">
-                <FileUp size={16} />
-                {showUploader ? $_('common.close') : $_('uploads.upload')}
-            </button>
+            <Button label={$_('common.refresh')} icon={RefreshCw} variant="ghost" busy={loading} onclick={loadFiles} />
+            <Button label={showUploader ? $_('common.close') : $_('uploads.upload')} icon={FileUp} variant={showUploader ? 'secondary' : 'primary'} disabled={uploading} onclick={() => (showUploader = !showUploader)} data-testid="import-files-upload-toggle" />
         </div>
     </div>
 </ModalBase>
@@ -468,66 +464,6 @@
         justify-content: flex-end;
         gap: 0.5rem;
         flex-wrap: wrap;
-    }
-
-    .close-btn {
-        padding: 0.5rem;
-        border-radius: 0.5rem;
-        color: var(--lf-text-muted);
-        transition: all 0.15s;
-    }
-
-    .close-btn:hover {
-        background-color: var(--lf-surface-hover);
-        color: var(--lf-text-secondary);
-    }
-
-    .btn {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.375rem;
-        padding: 0.5rem 1rem;
-        font-size: 0.875rem;
-        font-weight: 500;
-        border-radius: 0.5rem;
-        transition: all 0.15s;
-    }
-
-    .btn-primary {
-        background-color: var(--lf-action);
-        color: var(--lf-on-action);
-    }
-
-    .btn-primary:hover {
-        background-color: var(--lf-action-hover);
-    }
-
-    /* The footer is a panel: the secondary button is a card on it, its edge drawn inside so that switching with the
-       primary (same button, `showUploader`) does not move it by the width of a border. */
-    .btn-secondary {
-        background-color: var(--lf-surface-card);
-        color: var(--lf-text-secondary);
-        box-shadow: inset 0 0 0 1px var(--lf-border-subtle);
-    }
-
-    .btn-secondary:hover {
-        background-color: var(--lf-surface-hover);
-        color: var(--lf-text-primary);
-    }
-
-    .btn-ghost {
-        color: var(--lf-text-muted);
-    }
-
-    /* On the footer's panel the hover is `neutral` (open question 3), where the muted text falls under 4.5:1. */
-    .btn-ghost:hover {
-        background-color: var(--lf-surface-neutral);
-        color: var(--lf-text-secondary);
-    }
-
-    .btn:disabled {
-        opacity: 0.5;
-        cursor: not-allowed;
     }
 
     .upload-area {

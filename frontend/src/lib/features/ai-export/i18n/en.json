@@ -387,6 +387,7 @@
       "line3Strong": "Use this prompt at your own discretion",
       "line3": "{strong}: we are not responsible for any errors the AI makes.",
       "accept": "I accept, copy the AI Export"
-    }
+    },
+    "detailLevelUnsupported": "This export has no such level of detail"
   }
 }

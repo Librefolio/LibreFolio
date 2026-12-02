@@ -12,6 +12,7 @@
 -->
 <script lang="ts">
     import {Save, X} from 'lucide-svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import {zodiosApi} from '$lib/api';
     import DataEditor from '$lib/components/ui/data-editor/DataEditor.svelte';
     import type {ColumnDef, DataRow} from '$lib/components/ui/data-editor/DataEditorTypes';
@@ -332,13 +333,7 @@
 
     <!-- Save / Cancel bar -->
     <div class="flex items-center justify-end gap-2 px-1">
-        <button data-testid="fx-editor-save-btn" class="flex items-center gap-1.5 px-4 py-2 text-sm bg-lf-action text-lf-on-action rounded-lg hover:bg-lf-action-hover disabled:opacity-50 transition-colors" disabled={saving || _dirtyCount === 0} onclick={handleSave}>
-            <Save size={15} />
-            {saving ? $t('dataEditor.saving') : $t('dataEditor.save', {values: {n: _dirtyCount}})}
-        </button>
-        <button data-testid="fx-editor-cancel-btn" class="flex items-center gap-1.5 px-4 py-2 text-sm bg-lf-panel text-lf-secondary rounded-lg hover:bg-lf-neutral transition-colors" onclick={handleCancel}>
-            <X size={15} />
-            {$t('common.cancel')}
-        </button>
+        <Button label={$t('dataEditor.save', {values: {n: _dirtyCount}})} icon={Save} variant="primary" busy={saving} busyLabel={$t('dataEditor.saving')} disabled={_dirtyCount === 0} onclick={handleSave} data-testid="fx-editor-save-btn" />
+        <Button label={$t('common.cancel')} icon={X} onclick={handleCancel} data-testid="fx-editor-cancel-btn" />
     </div>
 </div>

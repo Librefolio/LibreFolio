@@ -595,3 +595,14 @@ describe('SocialShareModal — copy and navigation flow', () => {
         expect(vi.getTimerCount()).toBe(0);
     });
 });
+
+/** 85 BTN-8a: the two closes are standard buttons named common.close; «Copy and go» keeps its brand look and its name. */
+describe('SocialShareModal — the buttons (85 BTN-8a)', () => {
+    it('the ✕ and the footer Close are named common.close; Copy and go is named support.copyAndGo', async () => {
+        mount();
+        const name = translation('en', 'common.close');
+        expect(await screen.findByTestId('support-social-share-close-icon')).toHaveAccessibleName(name);
+        expect(screen.getByTestId('support-social-share-close')).toHaveAccessibleName(name);
+        expect(screen.getByTestId('support-social-share-copy')).toHaveAccessibleName(new RegExp(translation('en', 'support.copyAndGo').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+    });
+});

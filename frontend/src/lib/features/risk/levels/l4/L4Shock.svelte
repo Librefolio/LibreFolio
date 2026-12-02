@@ -4,6 +4,7 @@
 
     import {schemas} from '$lib/api';
     import {_ as t} from '$lib/i18n';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import {currentLanguage} from '$lib/stores/app/language';
     import {ensureCountriesLoaded, getCountryInfo} from '$lib/stores/reference/countryStore';
     import {ensureSectorsLoaded, getSectorEmoji} from '$lib/stores/reference/sectorStore';
@@ -153,25 +154,12 @@
 <div class="space-y-3" data-testid="risk-shock">
     <div class="flex flex-wrap gap-2" data-testid="risk-shock-presets">
         {#each options as option (option.value)}
-            <button
-                type="button"
-                class="rounded-full border px-3 py-1 text-xs {presetId === option.value ? 'border-lf-checked bg-lf-checked text-lf-on-checked' : 'border-lf-input text-lf-secondary'}"
-                onclick={() => choose(option.value)}
-                disabled={controller.stressLoading}
-                data-testid="risk-shock-preset"
-                data-preset-id={option.value}
-                data-selected={presetId === option.value}
-            >
-                {option.label}
-            </button>
+            <Button label={option.label} pill size="sm" compact pressed={presetId === option.value} onclick={() => choose(option.value)} disabled={controller.stressLoading} data-testid="risk-shock-preset" data-preset-id={option.value} data-selected={presetId === option.value} />
         {/each}
     </div>
 
     {#if buckets.length > 0}
-        <button type="button" class="flex items-center gap-1.5 text-xs text-lf-muted hover:text-lf-secondary" onclick={() => (showDetail = !showDetail)} data-testid="risk-shock-detail-toggle" aria-expanded={showDetail}>
-            <SlidersHorizontal size={13} />
-            {$t(showDetail ? 'risk.levels.l4.shockHideDetail' : 'risk.levels.l4.shockShowDetail')}
-        </button>
+        <Button label={$t(showDetail ? 'risk.levels.l4.shockHideDetail' : 'risk.levels.l4.shockShowDetail')} icon={SlidersHorizontal} variant="ghost" size="sm" compact expanded={showDetail} onclick={() => (showDetail = !showDetail)} data-testid="risk-shock-detail-toggle" />
     {/if}
 
     {#if showDetail}
@@ -193,9 +181,7 @@
                     <span class="text-lf-muted">%</span>
                 </div>
             {/each}
-            <button type="button" class="col-span-full justify-self-start rounded-lg bg-lf-action px-3 py-1.5 text-sm text-lf-on-action hover:bg-lf-action-hover disabled:opacity-50" onclick={run} disabled={controller.stressLoading} data-testid="risk-shock-run">
-                {$t('risk.actions.runScenario')}
-            </button>
+            <Button label={$t('risk.actions.runScenario')} variant="primary" compact busy={controller.stressLoading} class="col-span-full justify-self-start" onclick={run} data-testid="risk-shock-run" />
         </div>
     {/if}
 

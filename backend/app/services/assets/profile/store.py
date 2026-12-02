@@ -7,7 +7,12 @@ Every value enters through ``catalogue.normalize_value`` and is stored as its JS
   scheduler's time zone) and the ``read_on`` of the voice's row now: a new row is always the last one, also on the day
   the scheduler's time zone moves the date back.
 - **Different from now.** A value is written only when its stored form differs from the voice's value now, whoever
-  wrote either («chiunque l'abbia scritto»): the source alone never makes a row. One exception, ``force_source`` (the
+  wrote either («chiunque l'abbia scritto»): the source alone never makes a row.
+- **One datum per day for a source** (87 B8, «as the price and FX providers do»). A source's value whose day is the
+  day of the voice's last row, written by that same source, overwrites that row (value, ``source_date``, a new
+  ``created_at``; ``read_on`` stays) instead of adding one. The day is the source's date when both say one («dati
+  al»), else the day of the reading. Only the last row is overwritten; another source adds its row (a source switched
+  off or on stays in the history), a row by hand is never overwritten, and two edits by hand stay two rows. One exception, ``force_source`` (the
   user's «use the source's value», ``{"from": …}``): the row is written in the source's name with the same value too,
   unless now is already that value from that source.
 - **Steps.** A read asks one or more assets, some voices (all when none), and a ``DateRangeModel`` or a
@@ -63,6 +68,8 @@ CHANGES_PAGE_SIZE = 20
 USER_SOURCE = "user"
 #: The source of a value copied from ``classification_params`` by migration 006.
 LEGACY_SOURCE = "legacy"
+#: The writers that are no source: their rows are never overwritten (87 B8).
+_NOT_A_SOURCE = frozenset({USER_SOURCE, LEGACY_SOURCE})
 
 
 class ProfileStoreError(Exception):
@@ -274,6 +281,9 @@ async def current_rows_of(session: AsyncSession, asset_ids: Sequence[int], keys:
 async def write_values(session: AsyncSession, asset_id: int, writes: Sequence[ProfileWrite], *, today: date) -> list[ProfileRow]:
     """Write each value that differs from now (or a ``force_source`` one); the rows written, in order. Not committed.
 
+    One datum per day for a source (87 B8): a source's value whose day is the day of the voice's last row, by the same
+    source, overwrites that row (``_same_day``) instead of adding one; the row overwritten is among those returned.
+
     Every value is checked first (``catalogue.ProfileValueError``): one refused value writes nothing.
     """
     prepared = [(write, normalize_value(write.key, write.value)) for write in writes]
@@ -281,25 +291,30 @@ async def write_values(session: AsyncSession, asset_id: int, writes: Sequence[Pr
         return []
     await begin_writes(session, AssetProfileUpdate)
     keys = list(dict.fromkeys(write.key for write, _ in prepared))
-    now = _last_by_key(await _rows_of(session, [asset_id], keys))
-    # «now» per voice as (same-value text, source, read_on): updated by each write of this call, so a second write of
-    # the same voice compares with the first
-    state: dict[str, tuple[str | None, str, date]] = {key: (_same_value_text(key, record.value), record.source, record.read_on) for key, record in now.items()}
+    # «now» per voice: its last row, replaced by each write of this call, so a second write of the same voice compares
+    # with the first
+    latest = _last_by_key(await _rows_of(session, [asset_id], keys))
     written: list[AssetProfileUpdate] = []
     for write, stored in prepared:
         text = None if stored is None else _dumps(stored)
-        current = state.get(write.key)
+        current = latest.get(write.key)
         if current is None:
             if text is None:
                 continue  # emptying a voice that holds nothing changes nothing
         else:
-            current_text, current_source, _ = current
-            same_value = current_text == text
+            same_value = _same_value_text(write.key, current.value) == text
             if same_value and not write.force_source:
                 continue
-            if same_value and current_source == write.source:
+            if same_value and current.source == write.source:
                 continue  # «use the source's value» when now is already that value from that source
-        read_on = today if current is None else max(today, current[2])
+        read_on = today if current is None else max(today, current.read_on)
+        if current is not None and _same_day(current, write, read_on):
+            current.value = text
+            current.source_date = write.source_date
+            current.created_at = utcnow()  # written again: newer than a page that read it before (`forget_updates`)
+            if not any(record is current for record in written):
+                written.append(current)
+            continue
         record = AssetProfileUpdate(
             asset_id=asset_id,
             key=write.key,
@@ -311,9 +326,21 @@ async def write_values(session: AsyncSession, asset_id: int, writes: Sequence[Pr
         )
         session.add(record)
         written.append(record)
-        state[write.key] = (text, write.source, read_on)
+        latest[write.key] = record
     await session.flush()
     return [_row(record) for record in written]
+
+
+def _same_day(current: AssetProfileUpdate, write: ProfileWrite, read_on: date) -> bool:
+    """A source's write that falls on the day of that same source's last row of the voice (87 B8): the source's date when
+    both say one («dati al»), else the day of the reading. A row by hand (or from before the profile) is never
+    overwritten, and a write by hand always adds a row: the rule is the price providers', for a source's data. Another
+    source adds its row, so a source switched off or on stays in the history (B2b)."""
+    if current.source in _NOT_A_SOURCE or current.source != write.source:
+        return False
+    if current.source_date is not None or write.source_date is not None:
+        return current.source_date == write.source_date
+    return current.read_on == read_on
 
 
 # =============================================================================

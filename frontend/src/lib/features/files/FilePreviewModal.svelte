@@ -2,6 +2,9 @@
     import {browser} from '$app/environment';
     import {t} from '$lib/i18n';
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
+    import ButtonGroup from '$lib/components/ui/button/ButtonGroup.svelte';
+    import CloseButton from '$lib/components/ui/button/CloseButton.svelte';
     import type {FilePreviewResponse} from '$lib/types';
     import {formatBytes} from '$lib/utils/files/upload';
     import {writeTextToClipboard} from '$lib/utils/clipboard';
@@ -9,7 +12,7 @@
     import {buildDarkSpreadsheetTheme, spreadsheetLightBorders, spreadsheetTargetRowBg} from '$lib/theme/drawnColors';
     import {chartRoles} from '$lib/theme/roleColors';
     import type {DocumentManagerCapability, TilingCapability} from '@embedpdf/snippet';
-    import {AlertCircle, Copy, Download, Eye, FileImage, FileSpreadsheet, FileText, LoaderCircle, Minus, Plus, RotateCcw, X} from 'lucide-svelte';
+    import {AlertCircle, Copy, Download, Eye, FileImage, FileSpreadsheet, FileText, LoaderCircle, Minus, Plus, RotateCcw} from 'lucide-svelte';
     import katex from 'katex';
     import 'katex/dist/katex.min.css';
     import {isDarkTheme, onThemeClassChange} from '$lib/theme/themeMode';
@@ -688,35 +691,22 @@
 
             <div class="preview-actions">
                 {#if previewType === 'markdown'}
-                    <div class="preview-toggle" data-testid="file-preview-markdown-toggle">
-                        <button class:active={markdownMode === 'rendered'} onclick={() => (markdownMode = 'rendered')} type="button" data-testid="file-preview-markdown-rendered-btn">
-                            {$t('uploads.previewRendered')}
-                        </button>
-                        <button class:active={markdownMode === 'raw'} onclick={() => (markdownMode = 'raw')} type="button" data-testid="file-preview-markdown-raw-btn">
-                            {$t('uploads.previewRaw')}
-                        </button>
-                    </div>
+                    <ButtonGroup label={$t('uploads.previewMode')} data-testid="file-preview-markdown-toggle">
+                        <Button label={$t('uploads.previewRendered')} size="sm" pressed={markdownMode === 'rendered'} onclick={() => (markdownMode = 'rendered')} data-testid="file-preview-markdown-rendered-btn" />
+                        <Button label={$t('uploads.previewRaw')} size="sm" pressed={markdownMode === 'raw'} onclick={() => (markdownMode = 'raw')} data-testid="file-preview-markdown-raw-btn" />
+                    </ButtonGroup>
                 {/if}
 
                 {#if previewType === 'image'}
-                    <div class="preview-toggle">
-                        <button type="button" onclick={zoomOut} aria-label={$t('uploads.zoomOut')}>
-                            <Minus size={16} />
-                        </button>
-                        <button type="button" onclick={resetZoom} aria-label={$t('common.reset')}>
-                            <RotateCcw size={16} />
-                        </button>
-                        <button type="button" onclick={zoomIn} aria-label={$t('uploads.zoomIn')} data-testid="file-preview-zoom-in">
-                            <Plus size={16} />
-                        </button>
-                    </div>
+                    <ButtonGroup label={$t('uploads.zoom')}>
+                        <Button label={$t('uploads.zoomOut')} icon={Minus} display="icon" onclick={zoomOut} />
+                        <Button label={$t('common.reset')} icon={RotateCcw} display="icon" onclick={resetZoom} />
+                        <Button label={$t('uploads.zoomIn')} icon={Plus} display="icon" onclick={zoomIn} data-testid="file-preview-zoom-in" />
+                    </ButtonGroup>
                 {/if}
 
                 {#if preview && (previewType === 'text' || previewType === 'markdown')}
-                    <button class="icon-btn" type="button" onclick={copyCurrentText} title={$t('uploads.previewCopy')} data-testid="file-preview-copy">
-                        <Copy size={16} />
-                        <span>{copied ? $t('common.copied') : $t('uploads.previewCopy')}</span>
-                    </button>
+                    <Button label={copied ? $t('common.copied') : $t('uploads.previewCopy')} icon={Copy} onclick={copyCurrentText} data-testid="file-preview-copy" />
                 {/if}
 
                 {#if preview}
@@ -726,9 +716,7 @@
                     </a>
                 {/if}
 
-                <button class="close-btn" type="button" onclick={onRequestClose} aria-label={$t('common.close')}>
-                    <X size={18} />
-                </button>
+                <CloseButton onclick={onRequestClose} />
             </div>
         </div>
 
@@ -894,42 +882,18 @@
         justify-content: flex-end;
     }
 
-    .preview-toggle {
-        display: inline-flex;
-        align-items: center;
-        border: 1px solid var(--lf-border-subtle);
-        border-radius: 0.5rem;
-        overflow: hidden;
-    }
-
-    .preview-toggle button,
-    .icon-btn,
-    .close-btn {
+    .icon-btn {
         display: inline-flex;
         align-items: center;
         gap: 0.35rem;
-        border: none;
+        border: 1px solid var(--lf-border-subtle);
+        border-radius: 0.5rem;
         background: var(--lf-surface-card);
         color: var(--lf-text-primary);
         cursor: pointer;
         text-decoration: none;
         padding: 0.55rem 0.8rem;
         font-size: 0.85rem;
-    }
-
-    .preview-toggle button.active {
-        background: var(--lf-checked);
-        color: var(--lf-on-checked);
-    }
-
-    .icon-btn,
-    .close-btn {
-        border: 1px solid var(--lf-border-subtle);
-        border-radius: 0.5rem;
-    }
-
-    .close-btn {
-        padding-inline: 0.65rem;
     }
 
     .preview-body {

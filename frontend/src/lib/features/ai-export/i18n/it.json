@@ -387,6 +387,7 @@
       "line3Strong": "Usa questo prompt a tua discrezione",
       "line3": "{strong}: noi non siamo responsabili per eventuali errori dell'IA.",
       "accept": "Accetto e copia l'AI Export"
-    }
+    },
+    "detailLevelUnsupported": "Questa esportazione non ha questo livello di dettaglio"
   }
 }

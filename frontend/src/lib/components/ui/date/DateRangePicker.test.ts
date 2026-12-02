@@ -282,7 +282,9 @@ describe('DateRangePicker — presets', () => {
 /**
  * The presets are standard segments (85 BTN-2d, C16), and the picker measures how many of its extra presets fit with
  * hidden copies (`aria-hidden`, only in the `align="start"` layout). A copy with classes of its own measured another
- * width once: here the two class strings are read off the DOM and compared, so neither side can drift.
+ * width once: here the two class strings are read off the DOM and compared, so neither side can drift. Since 85 BTN-8c
+ * the copies are inert `aria-hidden` spans styled with the same recipe, no longer buttons: nothing to press, nothing in
+ * the tab order, nothing a screen reader or the button gate counts.
  */
 describe('DateRangePicker — the presets are segments, and the hidden copies measure the same button (85 BTN-2d)', () => {
     it('the chosen preset is the one pressed, the others are not', async () => {
@@ -299,9 +301,14 @@ describe('DateRangePicker — the presets are segments, and the hidden copies me
         const {root} = setup({align: 'start', compact: true});
         const preset = screen.getByTestId('date-preset-1y');
         expect(preset, 'premise: an idle preset').toHaveAttribute('aria-pressed', 'false');
-        const copies = [...root.querySelectorAll<HTMLElement>('[aria-hidden="true"] button')];
+        const copies = [...root.querySelectorAll<HTMLElement>('[aria-hidden="true"] [inert]')];
         expect(copies.length, 'premise: the measuring copies are drawn').toBeGreaterThan(0);
         expect([...new Set(copies.map((copy) => copy.className.trim()))]).toEqual([preset.className.trim()]);
+        expect(
+            copies.map((copy) => [copy.tagName, copy.getAttribute('aria-hidden')]),
+            'a copy is an inert span, hidden from a screen reader: not a button',
+        ).toEqual(copies.map(() => ['SPAN', 'true']));
+        expect(root.querySelectorAll('[aria-hidden="true"] button'), 'no button is left among the measuring copies').toHaveLength(0);
         expect(
             copies.every((copy) => copy.tabIndex === -1),
             'a copy is never reached by the keyboard',

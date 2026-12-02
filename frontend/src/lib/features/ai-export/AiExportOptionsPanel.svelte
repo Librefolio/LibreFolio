@@ -1,8 +1,10 @@
 <script lang="ts">
     import {untrack} from 'svelte';
-    import {Activity, ArrowLeftRight, CalendarClock, CircleHelp, Compass, FileText, Landmark, LayoutDashboard, ListOrdered, LoaderCircle, Newspaper, Scale, Shield, TrendingUp, Wallet} from 'lucide-svelte';
+    import {Activity, ArrowLeftRight, CalendarClock, CircleHelp, Compass, FileText, Landmark, LayoutDashboard, ListOrdered, Newspaper, Scale, Shield, TrendingUp, Wallet} from 'lucide-svelte';
 
     import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
+    import {_} from '$lib/i18n';
     import SimpleSelect from '$lib/components/ui/select/SimpleSelect.svelte';
     import type {SelectOption} from '$lib/components/ui/select/types';
 
@@ -169,16 +171,7 @@
         <legend class="text-xs font-semibold text-lf-secondary">{labels.categoryLabel}</legend>
         <div class="grid grid-cols-2 gap-1 rounded-lg bg-lf-panel p-1">
             {#each selectionKinds as kind}
-                <button
-                    type="button"
-                    disabled={controlsDisabled}
-                    aria-pressed={selectionKind === kind}
-                    class="rounded-md px-2 py-1.5 text-xs font-medium transition-colors {selectionKind === kind ? 'bg-lf-card text-lf-ai shadow-sm' : 'text-lf-secondary'}"
-                    onclick={() => setCategory(kind)}
-                    data-testid={`ai-export-category-${kind}`}
-                >
-                    {labels.categoryLabels[kind]}
-                </button>
+                <Button label={labels.categoryLabels[kind]} segment size="sm" compact class="w-full" disabled={controlsDisabled} pressed={selectionKind === kind} onclick={() => setCategory(kind)} data-testid={`ai-export-category-${kind}`} />
             {/each}
         </div>
         <p class="text-[11px] leading-4 text-lf-muted" data-testid="ai-export-category-help">{labels.categoryHelp[selectionKind]}</p>
@@ -224,25 +217,21 @@
         <legend class="text-xs font-semibold text-lf-secondary">{labels.detailLevelLabel}</legend>
         <div class="grid grid-cols-3 gap-1 rounded-lg bg-lf-panel p-1">
             {#each AI_EXPORT_DETAIL_LEVELS as detail}
-                <div class="relative">
-                    <button
-                        type="button"
-                        disabled={controlsDisabled || !selected?.supportedDetailLevels.includes(detail)}
-                        aria-pressed={detailLevel === detail}
-                        class="w-full rounded-md py-1.5 pr-6 pl-2 text-xs font-medium {detailLevel === detail ? 'bg-lf-card text-lf-ai shadow-sm' : 'text-lf-secondary'}"
-                        onclick={() => (detailLevel = detail)}
-                        data-testid={`ai-export-detail-${detail}`}
-                    >
-                        {labels.detailLevelLabels[detail]}
-                    </button>
-                    <span class="absolute top-1/2 right-1 -translate-y-1/2">
-                        <Tooltip text={labels.detailLevelHelp[detail]} position="right" maxWidth="320px" interactiveChild>
-                            <button type="button" aria-label={`${labels.detailLevelLabels[detail]}: ${labels.detailLevelHelp[detail]}`} class="rounded-sm p-0.5 text-lf-muted" data-testid={`ai-export-detail-help-${detail}`}>
-                                <CircleHelp size={13} aria-hidden="true" />
-                            </button>
-                        </Tooltip>
-                    </span>
-                </div>
+                <!-- 85 BTN-R, rule R2: the level's explanation is the segment's own help (a long press or a rest shows it). -->
+                <Button
+                    label={labels.detailLevelLabels[detail]}
+                    help={labels.detailLevelHelp[detail]}
+                    segment
+                    size="sm"
+                    compact
+                    class="w-full"
+                    disabled={controlsDisabled || !selected?.supportedDetailLevels.includes(detail)}
+                    reason={!controlsDisabled && selected && !selected.supportedDetailLevels.includes(detail) ? $_('aiExport.detailLevelUnsupported') : undefined}
+                    reasonCode="detail-unsupported"
+                    pressed={detailLevel === detail}
+                    onclick={() => (detailLevel = detail)}
+                    data-testid={`ai-export-detail-${detail}`}
+                />
             {/each}
         </div>
     </fieldset>
@@ -250,20 +239,13 @@
     <fieldset class="flex flex-col gap-2">
         <div class="flex items-center gap-1.5">
             <legend class="text-xs font-semibold text-lf-secondary">{labels.periodLabel}</legend>
-            <Tooltip text={labels.periodHelp} position="right" maxWidth="320px" interactiveChild>
-                <button type="button" aria-label={`${labels.periodLabel}: ${labels.periodHelp}`} class="rounded-sm p-0.5 text-lf-muted" data-testid="ai-export-period-help"><CircleHelp size={13} /></button>
+            <Tooltip text={labels.periodHelp} label={$_('common.aboutLabel', {values: {label: labels.periodLabel}})} position="right" maxWidth="320px" testId="ai-export-period-help">
+                <span class="block rounded-sm p-0.5 text-lf-muted"><CircleHelp size={13} aria-hidden="true" /></span>
             </Tooltip>
         </div>
         <div class="flex min-w-0 items-center gap-1 rounded-lg bg-lf-panel p-1">
             {#each AI_EXPORT_PERIOD_PRESETS.filter((preset) => preset !== 'custom') as preset}
-                <button
-                    type="button"
-                    disabled={controlsDisabled}
-                    aria-pressed={periodPreset === preset}
-                    class="min-w-0 flex-1 rounded-md px-1 py-1.5 text-xs font-medium {periodPreset === preset ? 'bg-lf-card text-lf-ai shadow-sm' : 'text-lf-secondary'}"
-                    onclick={() => isPeriodPreset(preset) && (periodPreset = preset)}
-                    data-testid={`ai-export-period-${preset}`}>{labels.periodPresetLabels[preset]}</button
-                >
+                <Button label={labels.periodPresetLabels[preset]} segment size="sm" compact truncate class="flex-1" disabled={controlsDisabled} pressed={periodPreset === preset} onclick={() => isPeriodPreset(preset) && (periodPreset = preset)} data-testid={`ai-export-period-${preset}`} />
             {/each}
             {#if periodPreset === 'custom'}
                 <div class="inline-flex shrink-0 items-center gap-0.5 rounded-md border border-lf-ai-line bg-lf-ai-soft px-1.5 py-0.5" data-testid="ai-export-period-custom">
@@ -280,7 +262,7 @@
                     />
                 </div>
             {:else}
-                <button type="button" disabled={controlsDisabled} class="min-w-0 flex-1 rounded-md px-1 py-1.5 text-xs font-medium text-lf-secondary" onclick={() => (periodPreset = 'custom')} data-testid="ai-export-period-custom">{labels.periodPresetLabels.custom}</button>
+                <Button label={labels.periodPresetLabels.custom} segment size="sm" compact truncate class="flex-1" disabled={controlsDisabled} pressed={false} onclick={() => (periodPreset = 'custom')} data-testid="ai-export-period-custom" />
             {/if}
         </div>
     </fieldset>
@@ -310,13 +292,13 @@
             </p>
             <p class="mt-2 rounded-md px-2 py-1 text-xs font-medium {severityClasses(severity)}" data-testid="ai-export-token-severity">{labels.tokenSeverityLabels[severity]}</p>
             {#if copyRefused}
-                <button type="button" class="mt-2 w-full rounded-md bg-lf-ai px-2 py-1.5 text-xs font-semibold text-lf-on-ai disabled:opacity-50" disabled={controlsDisabled} onclick={oncopyanyway} data-testid="ai-export-copy-ready">{labels.copyReadyLabel}</button>
+                <Button label={labels.copyReadyLabel} variant="ai" size="sm" class="mt-2 w-full" disabled={controlsDisabled} onclick={oncopyanyway} data-testid="ai-export-copy-ready" />
             {:else if warningVisible}
                 <div class="mt-2 flex gap-2">
                     {#if currentOptions.detailLevel !== 'compact'}
-                        <button type="button" class="flex-1 rounded-md border px-2 py-1.5 text-xs font-semibold" onclick={() => onusecompact({...currentOptions, detailLevel: 'compact'})} data-testid="ai-export-use-compact">{labels.useCompactLabel}</button>
+                        <Button label={labels.useCompactLabel} variant="secondary" size="sm" class="flex-1" onclick={() => onusecompact({...currentOptions, detailLevel: 'compact'})} data-testid="ai-export-use-compact" />
                     {/if}
-                    <button type="button" class="flex-1 rounded-md bg-lf-ai px-2 py-1.5 text-xs font-semibold text-lf-on-ai" onclick={oncopyanyway} data-testid="ai-export-copy-anyway">{labels.copyAnywayLabel}</button>
+                    <Button label={labels.copyAnywayLabel} variant="ai" size="sm" class="flex-1" onclick={oncopyanyway} data-testid="ai-export-copy-anyway" />
                 </div>
             {/if}
         </section>
@@ -333,11 +315,8 @@
     {/if}
 
     <!-- While the export is prepared the button says so and turns: the menu icon already did (D2, 07/11/2026); `aria-busy` is the signal a
-         test and a screen reader read, the spinner is for the eye. -->
-    <button type="submit" disabled={controlsDisabled || !selected} aria-busy={loading} class="flex items-center justify-center gap-2 rounded-lg bg-lf-ai px-4 py-2 text-sm font-semibold text-lf-on-ai disabled:opacity-50" data-testid="ai-export-copy-button">
-        {#if loading}<LoaderCircle size={14} class="animate-spin" data-testid="ai-export-copy-spinner" aria-hidden="true" />{/if}
-        {loading ? labels.preparingLabel : labels.prepareLabel}
-    </button>
+         test and a screen reader read, the spinner is for the eye (85 BTN-R: Button's `busy` and `busyLabel`). -->
+    <Button type="submit" label={labels.prepareLabel} busyLabel={labels.preparingLabel} variant="ai" disabled={controlsDisabled || !selected} busy={loading} data-testid="ai-export-copy-button" />
 </form>
 
 <style>

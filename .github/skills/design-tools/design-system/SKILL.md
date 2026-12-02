@@ -331,6 +331,7 @@ D-T24): static copies of it, and of a few roles, live outside `tokens.css` (see 
   | `danger` | `text-lf-danger`, hover `bg-lf-danger-soft` `text-lf-danger-on-soft` | a destructive action in a light place: a delete icon, a «Reset all» |
   | `danger-solid` | `bg-lf-danger-solid` `text-lf-on-danger-solid`, hover `bg-lf-danger-hover` | the confirmation of a destructive change (`ConfirmModal` with `danger`) |
   | `warning` | `bg-lf-warning` `text-lf-on-status`, hover `bg-lf-warning-hover` | the confirmation of a warning (`ConfirmModal` with `warning`, «Discard and close») |
+  | `ai` | `bg-lf-ai` `text-lf-on-ai`, hover `bg-lf-ai/90` (the palette has no hover step of the accent) | an action of the AI accent (Q11): AI Export's «Prepare», «Copy anyway», «Copy the ready text». A choice inside the AI panel is a standard toggle or segment, not violet |
   | `link`, `link-muted` | `text-lf-link` (underlined on hover); `text-lf-muted`, the link's colour on hover | a link written as a button; the guide's icon (`DocsLink`) |
   | `chip` | `STATUS_TONES.bannerChip[tone]`: `bg-lf-card`, an edge in the state, the text in `X-on-soft` | a control inside a banner; `tone` is mandatory |
   | `bar-ghost`, `bar-solid`, `bar-link` | the sidebar's own roles (`text-lf-bar-text`, `bg-lf-bar-logout`, `text-lf-bar-muted`) | only on the green sidebar, with the bar's focus colour |
@@ -343,8 +344,13 @@ D-T24): static copies of it, and of a few roles, live outside `tokens.css` (see 
   `bg-lf-checked`; joined in a `ButtonGroup` `bg-lf-card` and muted, with the group's border and dividers in
   `border-lf-subtle`.
 - **Shapes, not colours**: `pill`, `compact` (one step less padding), `dense` (a 24 px finger target), `inline` (in a
-  line of text), `truncate` or `wrap`. `dashed` is the row that adds something or shows more, on `secondary` and
-  `chip` only: dashed means «add», never «off».
+  line of text), `truncate` or `wrap`, and `spread` (a button as wide as its row, with `class="w-full"`: the content
+  from the left edge, the ▾ of `expanded` or `menu` at the right). `dashed` is the row that adds something or shows
+  more, on `secondary` and `chip` only: dashed means «add», never «off».
+- **A colour that belongs to the data is content, not the button's fill**: a lot state or a series in a filter is a
+  swatch in `leading` beside the word, and the button keeps its variant (a toggle `pressed`). The official colours of an
+  external brand (`supportLinks.ts`) are the one case no variant draws: those buttons stay hand-written, in the gate's
+  `EXCEPTIONS`.
 - **Off and busy** are drawn by the base for every variant: `opacity-50` and the not-allowed cursor, the hover colours
   only on a live button (`not-disabled:not-aria-disabled:hover:`). Never a grey of its own for an off button.
 - **The focus** is the page's `outline-lf-focus`, outside the button, inside it on a segment; on the sidebar the bar's

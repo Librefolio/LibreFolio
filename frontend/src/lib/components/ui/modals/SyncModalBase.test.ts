@@ -271,6 +271,47 @@ describe('SyncModalBase — active sections', () => {
 // Parallelism and result ownership
 // =========================================================================
 
+describe('SyncModalBase — a section of the caller under the sync (87 B7)', () => {
+    it('turns Start on when only the section below has work, and starts it', async () => {
+        const alpha = answersWith('ok');
+        const onstart = vi.fn();
+        mount([{id: 'alpha', targetIds: [], doSyncFn: alpha}], {belowCount: 2, onstart});
+
+        expect(screen.getByTestId('harness-below')).toBeInTheDocument();
+        expect(startButton()).toBeEnabled();
+        await fireEvent.click(startButton());
+        expect(onstart).toHaveBeenCalledTimes(1);
+        expect(alpha).not.toHaveBeenCalled();
+    });
+
+    it('starts the sync and the section below with one click', async () => {
+        const alpha = answersWith('ok');
+        const onstart = vi.fn();
+        mount([{id: 'alpha', targetIds: ['a1'], doSyncFn: alpha}], {belowCount: 1, onstart});
+
+        await fireEvent.click(startButton());
+        await waitFor(() => expect(alpha).toHaveBeenCalledTimes(1));
+        expect(onstart).toHaveBeenCalledTimes(1);
+    });
+
+    it('a retry of the failed rows does not start the section below again', async () => {
+        const alpha = answersFrom({a1: 'failed'}, {a1: 'ok'});
+        const onstart = vi.fn();
+        mount([{id: 'alpha', targetIds: ['a1'], doSyncFn: alpha}], {belowCount: 1, onstart});
+
+        await fireEvent.click(startButton());
+        await waitFor(() => expect(rowOf('a1')).toHaveAttribute('data-status', 'failed'));
+        await fireEvent.click(startButton());
+        await waitFor(() => expect(rowOf('a1')).toHaveAttribute('data-status', 'ok'));
+        expect(onstart).toHaveBeenCalledTimes(1);
+    });
+
+    it('with nothing below and no targets, Start stays off', () => {
+        mount([{id: 'alpha', targetIds: [], doSyncFn: answersWith('ok')}], {belowCount: 0, onstart: vi.fn()});
+        expect(startButton()).toBeDisabled();
+    });
+});
+
 describe('SyncModalBase — a start that is blocked (81 U35)', () => {
     it('turns Start off and says why while a reason is given, and starts nothing on its own', () => {
         const alpha = answersWith('ok');

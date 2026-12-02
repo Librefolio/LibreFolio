@@ -6,6 +6,7 @@
 <script lang="ts">
     import {_} from '$lib/i18n';
     import {Check, Copy, Mail} from 'lucide-svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
     import {toasts} from '$lib/stores/app/toastStore.svelte';
     import {writeTextToClipboard} from '$lib/utils/clipboard';
@@ -57,13 +58,17 @@
                                 <Mail size={12} />
                                 {admin.email}
                             </a>
-                            <button type="button" class="p-1 rounded text-lf-muted hover:text-lf-secondary transition-colors" title={$_('changelog.copyEmail')} onclick={() => copyEmail(admin)} data-testid="ask-admin-copy">
-                                {#if copiedUsername === admin.username}
-                                    <Check size={13} class="text-lf-success" />
-                                {:else}
-                                    <Copy size={13} />
-                                {/if}
-                            </button>
+                            <Button
+                                label={$_('changelog.copyEmail')}
+                                icon={copiedUsername === admin.username ? Check : Copy}
+                                display="icon"
+                                variant="ghost"
+                                size="xs"
+                                dense
+                                tone={copiedUsername === admin.username ? 'success' : undefined}
+                                onclick={() => copyEmail(admin)}
+                                data-testid="ask-admin-copy"
+                            />
                         </div>
                     {/if}
                 </div>
@@ -71,8 +76,6 @@
         </div>
     </div>
     <div class="px-6 py-4 bg-lf-card border-t border-lf-subtle">
-        <button type="button" class="w-full px-4 py-2.5 text-sm font-medium rounded-lg bg-lf-action text-lf-on-action hover:bg-lf-action-hover transition-colors" onclick={onClose} data-testid="ask-admin-close">
-            {$_('common.close')}
-        </button>
+        <Button label={$_('common.close')} variant="primary" size="lg" onclick={onClose} data-testid="ask-admin-close" />
     </div>
 </ModalBase>

@@ -22,6 +22,7 @@
     import {Database, RefreshCw, Trash2} from 'lucide-svelte';
     import LoadingSpinner from '$lib/components/ui/feedback/LoadingSpinner.svelte';
     import ConfirmModal from '$lib/components/ui/modals/ConfirmModal.svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import {notify} from '$lib/stores/app/notify.svelte';
     import {formatFixed} from '$lib/utils/core/formatFixed';
 
@@ -132,6 +133,11 @@
     }
 </script>
 
+<!-- The sorted column's arrow, after its name -->
+{#snippet sortArrow()}
+    <span aria-hidden="true">{sortAsc ? '▲' : '▼'}</span>
+{/snippet}
+
 <div class="bg-lf-panel text-lf-primary rounded-lg px-4 py-3" data-testid="cache-panel">
     <div class="flex items-center justify-between">
         <div class="flex items-center gap-2 min-w-0">
@@ -146,14 +152,9 @@
             </div>
         </div>
         <div class="flex items-center gap-2 shrink-0">
-            <button class="text-xs text-lf-link hover:text-lf-link/80 font-medium disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center gap-1" type="button" data-testid="cache-refresh" disabled={loading || clearing} onclick={loadStatus}>
-                <RefreshCw size={12} class={loading ? 'animate-spin' : ''} />
-                {$t('settings.cache.refresh')}
-            </button>
+            <Button label={$t('settings.cache.refresh')} icon={RefreshCw} variant="link" size="sm" disabled={clearing} busy={loading} onclick={loadStatus} data-testid="cache-refresh" />
             {#if canEdit && caches.length > 0}
-                <button class="text-xs text-lf-danger hover:text-lf-danger/80 font-medium disabled:opacity-50 disabled:cursor-not-allowed" type="button" data-testid="cache-clear-all" disabled={clearing} onclick={() => (confirmTarget = 'all')}>
-                    {$t('settings.cache.clearAll')}
-                </button>
+                <Button label={$t('settings.cache.clearAll')} variant="danger" size="sm" compact disabled={clearing} onclick={() => (confirmTarget = 'all')} data-testid="cache-clear-all" />
             {/if}
         </div>
     </div>
@@ -172,19 +173,13 @@
                 <thead>
                     <tr class="text-left text-lf-muted border-b border-lf-subtle">
                         <th class="pb-1.5 font-medium">
-                            <button type="button" class="inline-flex items-center gap-0.5 hover:text-lf-secondary cursor-pointer" data-testid="cache-sort-name" onclick={() => toggleSort('name')}>
-                                {$t('settings.cache.colName')}{sortKey === 'name' ? (sortAsc ? ' ▲' : ' ▼') : ''}
-                            </button>
+                            <Button label={$t('settings.cache.colName')} variant="ghost" inline badge={sortKey === 'name' ? sortArrow : undefined} onclick={() => toggleSort('name')} data-testid="cache-sort-name" />
                         </th>
                         <th class="pb-1.5 font-medium text-right">
-                            <button type="button" class="inline-flex items-center gap-0.5 hover:text-lf-secondary cursor-pointer ml-auto" data-testid="cache-sort-size" onclick={() => toggleSort('size')}>
-                                {$t('settings.cache.colSize')}{sortKey === 'size' ? (sortAsc ? ' ▲' : ' ▼') : ''}
-                            </button>
+                            <Button label={$t('settings.cache.colSize')} variant="ghost" inline class="ml-auto" badge={sortKey === 'size' ? sortArrow : undefined} onclick={() => toggleSort('size')} data-testid="cache-sort-size" />
                         </th>
                         <th class="pb-1.5 font-medium text-right">
-                            <button type="button" class="inline-flex items-center gap-0.5 hover:text-lf-secondary cursor-pointer ml-auto" data-testid="cache-sort-ttl" onclick={() => toggleSort('ttl')}>
-                                {$t('settings.cache.colTtl')}{sortKey === 'ttl' ? (sortAsc ? ' ▲' : ' ▼') : ''}
-                            </button>
+                            <Button label={$t('settings.cache.colTtl')} variant="ghost" inline class="ml-auto" badge={sortKey === 'ttl' ? sortArrow : undefined} onclick={() => toggleSort('ttl')} data-testid="cache-sort-ttl" />
                         </th>
                         {#if canEdit}
                             <th class="pb-1.5 font-medium text-right w-16"></th>
@@ -203,10 +198,7 @@
                             </td>
                             {#if canEdit}
                                 <td class="py-1.5 text-right">
-                                    <button class="text-lf-danger hover:text-lf-danger/80 font-medium disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center gap-1" type="button" data-testid="cache-clear-{cache.name}" disabled={clearing} onclick={() => (confirmTarget = cache.name)}>
-                                        <Trash2 size={12} />
-                                        {$t('settings.cache.clear')}
-                                    </button>
+                                    <Button label={$t('settings.cache.clear')} icon={Trash2} variant="danger" size="sm" compact disabled={clearing} onclick={() => (confirmTarget = cache.name)} data-testid="cache-clear-{cache.name}" />
                                 </td>
                             {/if}
                         </tr>
