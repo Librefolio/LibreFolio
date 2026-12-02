@@ -655,6 +655,7 @@ def build_accounting(scenario: ExactPlannerScenario, evaluation: ExactEvaluation
         rounding_delta=_money(accounting.rounding_adjustment, currency),
         rounding_bound=_money(accounting.rounding_bound, currency),
         identity_delta=_money(accounting.identity_delta, currency),
+        trapped_loss=_money(accounting.trapped_loss, currency),
     )
 
 

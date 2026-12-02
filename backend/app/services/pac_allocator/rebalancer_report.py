@@ -181,8 +181,10 @@ def build_uninvested_row(scenario: ExactPlannerScenario, evaluation: ExactEvalua
     before_items = sum((before.get((entry.broker_id, entry.currency), _ZERO) for entry in scenario.cash_entries if entry.weight != _ZERO), _ZERO)
     before_value = wealth - accounting.current_invested - before_items
     # TL-5 of project 67: the row's two parts. The money lost is ``F − W`` (``wealth_loss``); what is left of ``N`` is the
-    # cash with no target and the contributions not deposited.
-    lost = accounting.wealth_loss
+    # cash with no target and the contributions not deposited. In the PAC the base is ``R``, and the cash outside it pays its
+    # own losses (SLIP, the developer's decision (b) of 02/12/2026): the row's «costs» is what the base lost, ``F − W`` less
+    # ``trapped_loss``. In the Rebalancer the base is all of ``F``.
+    lost = accounting.wealth_loss if scenario.product == "rebalancer" else accounting.wealth_loss - accounting.trapped_loss
 
     def part(before: ExactRatio, final: ExactRatio) -> RebalancerUninvestedPart:
         return RebalancerUninvestedPart(
