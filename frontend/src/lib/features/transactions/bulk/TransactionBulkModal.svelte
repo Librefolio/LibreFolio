@@ -3550,11 +3550,13 @@
         if (row.chargeOf === undefined || row.parentUnlink || !isUnderParent(row, ops)) return {};
         const owner = ops.find((d) => d.tempId === row.chargeOf);
         if (owner?.op !== 'create') return {};
-        return {_newParent: {key: `op-${owner.tempId}`, ref: bulkRowRef(owner), row: panelItem(owner)}};
+        // 66 TL-15: the other charges still linked to it, for the Form's «Delete» on a change of type (0 = this is the last).
+        const otherCharges = linkedChargesOf(owner, ops).filter((o) => o.tempId !== row.tempId).length;
+        return {_newParent: {key: `op-${owner.tempId}`, ref: bulkRowRef(owner), row: panelItem(owner), otherCharges}};
     }
 
     /** 66 F7-b: what the Form hands back about the linked charges, onto the operations (`bulkCharges.ts`). */
-    function applyChargePayload(tempId: string, payload: Record<string, unknown>, openedOnItself: boolean) {
+    function applyChargePayload(tempId: string, payload: Record<string, unknown>, openedOnItself: boolean, parentBefore?: DraftFields) {
         let target = ops.find((d) => d.tempId === tempId);
         if (!target) return;
         // §11.4: a create that followed its parent, opened and applied on its own, keeps the values it now shows.
@@ -3567,6 +3569,7 @@
         if (Array.isArray(payload._charges)) {
             const deps = {
                 get: txStoreGet,
+                parentBefore: parentBefore ? {broker_id: parentBefore.broker_id, asset_id: parentBefore.asset_id, date: parentBefore.date} : undefined,
                 editOpFromTx: (id: number) => (txStoreGet(id) ? editOpFromTx(id) : null),
                 newChargeOp: (draft: ChargeDraft, parent: PendingOp): PendingOp => ({
                     op: 'create',
@@ -3599,7 +3602,12 @@
             // §11.7: the charge keeps its owner (`chargeOf`); only the link goes. 66 C22c: a link made only here is dropped
             // instead (`unlinkCharge`), the charge back as before it.
             const before = ops;
+            const ownerTempId = before.find((d) => d.tempId === tempId)?.chargeOf;
             ops = ops.map((d) => (d.tempId === tempId ? unlinkCharge(d, before, txStoreGet) : d));
+            // 66 TL-15: «Delete the <type>» of the Form's window (a change of type that ends the role): unlinked first,
+            // then its parent, a new row of the Bulk of which it was the last charge, leaves. Never a saved row.
+            const owner = payload._parent_delete === true && ownerTempId !== undefined ? ops.find((d) => d.tempId === ownerTempId) : undefined;
+            if (owner?.op === 'create') removeRow(owner.tempId);
         }
         if (typeof payload._parent_link === 'number') {
             const parentId = payload._parent_link;
@@ -3637,31 +3645,36 @@
         const isDual = payload._dual === true;
         let pushedTempId: string | null = formEditingTempId;
         // 66 TL-3b: the row's broker and asset as shown before this «Apply», to tell what changed (`syncNewGroup`).
-        const editedBefore = formEditingTempId != null && !isDual ? ops.find((d) => d.tempId === formEditingTempId) : undefined;
-        const before = editedBefore ? followedFields(editedBefore) : undefined;
+        // 66 TL-15: also its date, for the new charges it frees (`parentBefore`), a pair included.
+        const editedRow = formEditingTempId != null ? ops.find((d) => d.tempId === formEditingTempId) : undefined;
+        const editedBefore = isDual ? undefined : editedRow;
+        const rowBefore = editedRow ? followedFields(editedRow) : undefined;
+        const before = editedBefore ? rowBefore : undefined;
         if (formEditingTempId != null) {
+            // §11.4: a create that followed its parent, applied in its own form, keeps what that form gives it. The flag
+            // goes before the patch, or `syncFollowers` would write the parent's broker, asset and date back over it
+            // (66 TL-15: a pair too, the type of a charge that left its role).
+            if (editedRow?.followsParent) {
+                const own = {...editedRow};
+                delete own.followsParent;
+                ops = ops.map((d) => (d.tempId === own.tempId ? own : d));
+            }
             // Patching an existing draft row
             if (isDual) {
                 patchDualRowFromForm(formEditingTempId, payload);
             } else {
-                // §11.4: a create that followed its parent, applied in its own form, keeps what that form gives it. The flag
-                // goes before the patch, or `syncFollowers` would write the parent's broker, asset and date back over it.
-                if (editedBefore?.followsParent) {
-                    const own = {...editedBefore};
-                    delete own.followsParent;
-                    ops = ops.map((d) => (d.tempId === own.tempId ? own : d));
-                }
                 patchRowFromForm(formEditingTempId, payload);
             }
         } else {
             // Adding a new draft row
             if (isDual) {
-                addDualRowFromForm(payload);
+                pushedTempId = addDualRowFromForm(payload);
             } else {
                 pushedTempId = addRowFromForm(payload);
             }
         }
-        if (!isDual && pushedTempId != null) applyChargePayload(pushedTempId, payload, formEditingTempId != null);
+        // 66 TL-15: a pair carries the link choices of a change of type too (`_parent_unlink`, `_parent_delete`, `_charges`).
+        if (pushedTempId != null) applyChargePayload(pushedTempId, payload, formEditingTempId != null, rowBefore);
         // 66 TL-3b (P-30): in an all-new group, the broker or asset changed on one row moves onto the others, both ways.
         if (before && pushedTempId != null) ops = syncNewGroup(ops, pushedTempId, {broker_id: before.broker_id, asset_id: before.asset_id}, {effective: (d) => followedFields(d), assetAllowed: (type) => getTypeRule(type as TransactionTypeCode).assetField !== 'forbidden'});
         formOpen = false;
@@ -3671,12 +3684,11 @@
         lastSuggestKey = ''; // B9: invalidate suggest after form push
     }
 
-    /** Add a paired draft row: single visible draft with partner payload stored. */
-    function addDualRowFromForm(payload: Record<string, unknown>) {
+    /** Add a paired draft row: single visible draft with partner payload stored. Returns the visible row's tempId (66 TL-15). */
+    function addDualRowFromForm(payload: Record<string, unknown>): string {
         const items = payload._items as Record<string, unknown>[];
         if (!items || items.length < 2) {
-            addRowFromForm(payload);
-            return;
+            return addRowFromForm(payload);
         }
 
         // Propagate cost_basis_mode to receiver item if present at top level
@@ -3698,6 +3710,7 @@
         if (typeof payload._wac_currency_hint === 'string') toOp.wacCurrencyHint = payload._wac_currency_hint;
 
         ops = [...ops, fromOp, toOp];
+        return fromOp.tempId;
     }
 
     /** Patch a paired draft row: update visible draft + hidden partner. */
