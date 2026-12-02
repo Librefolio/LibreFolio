@@ -164,8 +164,17 @@ def add_ledger_balance_constraints(
 
     for (broker_id, currency), terms in cells.items():
         kept = (reserves_by_cell or {}).get((broker_id, currency), []) if outer else []
-        model.addCons(sum(terms) + sum(kept, 0.0) >= 0, name=f"ledger_nonnegative:{broker_id}:{currency}")
+        _add_nonnegative_row(model, sum(terms) + sum(kept, 0.0), f"ledger_nonnegative:{broker_id}:{currency}")
     return cells
+
+
+def _add_nonnegative_row(model: Model, balance, name: str) -> None:
+    """``balance ≥ 0``. A cell no decision touches (SLIP of project 67) has a constant balance, which SCIP refuses as a row:
+    true, it needs no row; false, the model is infeasible by name. Only selected cash, never negative, is such a cell today."""
+    if not isinstance(balance, (int, float)):
+        model.addCons(balance >= 0, name=name)
+    elif balance < 0:
+        model.addCons(model.addVar(lb=0.0, ub=0.0, name=f"constant:{name}") >= 1, name=name)
 
 
 def _add_buy_terms(model: Model, route: ExactOrderRoute, facts: ScenarioFacts, variables: CompiledVariables, cells: dict, reserve: dict[str, float], reserves_by_cell: dict | None = None) -> None:
