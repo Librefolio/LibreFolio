@@ -13,6 +13,8 @@
     import {zodiosApi} from '$lib/api';
     import {getStart, getEnd, setDateRange, resolveDateSentinel, isMaxSentinel} from '$lib/stores/dateRangeStore.svelte';
     import {ArrowLeftRight, CalendarSync, ChartLine, Coins, Plus, RefreshCw, RotateCw, Settings, Trash2, X} from 'lucide-svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
+    import ButtonGroup from '$lib/components/ui/button/ButtonGroup.svelte';
     import PageBackButton from '$lib/components/layout/PageBackButton.svelte';
     import FxCard from '$lib/features/fx/FxCard.svelte';
     import type {FxRow} from '$lib/features/fx/FxTable.svelte';
@@ -23,7 +25,6 @@
     import {ConfirmModal} from '$lib/components/table';
     import DateRangePicker from '$lib/components/ui/date/DateRangePicker.svelte';
     import ViewModeToggle from '$lib/components/ui/ViewModeToggle.svelte';
-    import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
     import ColumnVisibilityToggle from '$lib/components/table/ColumnVisibilityToggle.svelte';
     import type {BulkAction} from '$lib/components/table/types';
     import {CurrencySearchSelect} from '$lib/components/ui/select';
@@ -59,7 +60,7 @@
     import PageToolbar from '$lib/components/ui/toolbar/PageToolbar.svelte';
     import {gotoDateRange} from '$lib/utils/url/dateRangeUrl';
     import {signalCatalogStore} from '$lib/features/signals/signalCatalogStore.svelte';
-    import {guideAnchor} from '$lib/features/onboarding/guideAnchors.svelte';
+    import {guideAnchor, guideAnchors} from '$lib/features/onboarding/guideAnchors.svelte';
     import {onboardingGuide} from '$lib/features/onboarding/onboardingGuide.svelte';
     import {getClientSessionGeneration, isClientSessionCurrent} from '$lib/stores/app/clientSession';
     import type {FxPairSyncCompleteDetail} from '$lib/services/fxCreationSync';
@@ -85,6 +86,21 @@
         pageAlive = false;
     });
     let loading = $state(true);
+
+    // The add and sync Buttons are the guide's anchors of their steps: a component takes no action, so each registers
+    // its own element (the target is the button itself, with its test id).
+    let addPairButton = $state<HTMLElement | undefined>(undefined);
+    let addFirstPairButton = $state<HTMLElement | undefined>(undefined);
+    let syncAllButton = $state<HTMLElement | undefined>(undefined);
+    $effect(() => {
+        if (addPairButton) return guideAnchors.register('fx.page.add', addPairButton);
+    });
+    $effect(() => {
+        if (addFirstPairButton) return guideAnchors.register('fx.add', addFirstPairButton);
+    });
+    $effect(() => {
+        if (syncAllButton) return guideAnchors.register('fx.page.sync', syncAllButton);
+    });
     let error = $state<string | null>(null);
 
     // Filters
@@ -1458,10 +1474,7 @@
         </div>
         <div class="flex flex-wrap items-center gap-2 justify-end ml-auto">
             <ViewModeToggle bind:mode={viewMode} storageKey="fxViewMode" />
-            <button class="flex items-center gap-1.5 px-3 py-2 text-sm bg-lf-action text-lf-on-action rounded-lg hover:bg-lf-action-hover transition-colors whitespace-nowrap" data-testid="fx-add-pair-button" use:guideAnchor={'fx.page.add'} onclick={handleAddPair}>
-                <Plus size={16} />
-                {$_('fx.actions.addPair')}
-            </button>
+            <Button label={$_('fx.actions.addPair')} icon={Plus} variant="primary" bind:element={addPairButton} onclick={handleAddPair} data-testid="fx-add-pair-button" />
             <DocsLink path="user/fx/" label={$_('fx.docsHelp.list')} icon="book" size={16} testId="fx-docs" />
         </div>
     </div>
@@ -1516,18 +1529,19 @@
                     <CurrencySearchSelect allowedCurrencies={allowedForFilter2} bind:value={filterCurrency2} disabled={!filterCurrency1} includeAll={true} maxVisibleItems={6} placeholder={$_('fx.filter.secondCurrency')} />
                 </div>
                 <!-- Reset filters button -->
-                <button
-                    class="p-1.5 rounded-md transition-colors {filterCurrency1 ? 'hover:bg-lf-hover text-lf-muted hover:text-lf-danger' : 'text-lf-muted/50 cursor-not-allowed'}"
-                    data-testid="fx-reset-filters"
+                <Button
+                    label={$_('fx.filter.resetFilters')}
+                    icon={X}
+                    display="icon"
+                    variant="ghost"
+                    size="sm"
                     disabled={!filterCurrency1}
                     onclick={() => {
                         filterCurrency1 = '';
                         filterCurrency2 = '';
                     }}
-                    title={$_('fx.filter.resetFilters')}
-                >
-                    <X size={16} />
-                </button>
+                    data-testid="fx-reset-filters"
+                />
             </div>
         {/snippet}
 
@@ -1537,100 +1551,97 @@
                 <ColumnVisibilityToggle tableRef={fxTableComponent?.getTableRef()} showLabel={showActionLabels} />
             {:else}
                 <!-- The cards' view (Y-40): absolute, percent, rolling return -->
-                <div class="flex rounded-lg border border-lf-subtle overflow-hidden" data-testid="fx-global-view" data-view={globalPrimaryView}>
-                    <Tooltip text={$_('chart.showAbsolute')} position="bottom" interactiveChild wrapperClass="flex-1" testId="fx-global-view-absolute-tooltip">
-                        <button
-                            type="button"
-                            class="w-full inline-flex items-center justify-center px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors {globalPrimaryView === 'absolute' ? 'bg-lf-checked text-lf-on-checked' : 'bg-lf-card text-lf-muted hover:bg-lf-hover'}"
-                            data-testid="fx-global-view-absolute"
-                            aria-pressed={globalPrimaryView === 'absolute'}
-                            aria-label={$_('chart.showAbsolute')}
-                            onclick={(event) => {
-                                event.stopPropagation();
-                                handleListPrimaryView('absolute');
-                            }}
-                        >
-                            <ChartLine size={14} />
-                        </button>
-                    </Tooltip>
-                    <Tooltip text={$_('chart.showPercentage')} position="bottom" interactiveChild wrapperClass="flex-1" testId="fx-global-view-percentage-tooltip">
-                        <button
-                            type="button"
-                            class="w-full px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors {globalPrimaryView === 'percentage' ? 'bg-lf-checked text-lf-on-checked' : 'bg-lf-card text-lf-muted hover:bg-lf-hover'}"
-                            data-testid="fx-global-view-percentage"
-                            aria-pressed={globalPrimaryView === 'percentage'}
-                            aria-label={$_('chart.showPercentage')}
-                            onclick={(event) => {
-                                event.stopPropagation();
-                                handleListPrimaryView('percentage');
-                            }}
-                        >
-                            %
-                        </button>
-                    </Tooltip>
-                    <Tooltip text={$_('signals.riskRollingReturn.name')} position="bottom" interactiveChild wrapperClass="flex-1" testId="fx-global-view-calendar-return-tooltip">
-                        <button
-                            type="button"
-                            class="w-full inline-flex items-center justify-center px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors {globalPrimaryView === 'calendar-return' ? 'bg-lf-checked text-lf-on-checked' : 'bg-lf-card text-lf-muted hover:bg-lf-hover'}"
-                            data-testid="fx-global-view-calendar-return"
-                            aria-pressed={globalPrimaryView === 'calendar-return'}
-                            aria-label={$_('signals.riskRollingReturn.name')}
-                            onclick={(event) => {
-                                event.stopPropagation();
-                                handleListPrimaryView('calendar-return');
-                            }}
-                        >
-                            <CalendarSync size={14} />
-                        </button>
-                    </Tooltip>
-                </div>
+                <!-- 85 BTN-7: the cards' view, a group of pressed Buttons; each names itself (rest, long press, Tab). -->
+                <ButtonGroup label={$_('chart.viewGroup')} class="w-full" data-testid="fx-global-view" data-view={globalPrimaryView}>
+                    <Button
+                        label={$_('chart.showAbsolute')}
+                        icon={ChartLine}
+                        display="icon"
+                        size="sm"
+                        compact
+                        class="flex-1"
+                        pressed={globalPrimaryView === 'absolute'}
+                        onclick={(event) => {
+                            event.stopPropagation();
+                            handleListPrimaryView('absolute');
+                        }}
+                        data-testid="fx-global-view-absolute"
+                    />
+                    <Button
+                        label={$_('chart.showPercentage')}
+                        shortLabel={$_('chart.viewPercentageShort')}
+                        size="sm"
+                        compact
+                        class="flex-1"
+                        pressed={globalPrimaryView === 'percentage'}
+                        onclick={(event) => {
+                            event.stopPropagation();
+                            handleListPrimaryView('percentage');
+                        }}
+                        data-testid="fx-global-view-percentage"
+                    />
+                    <Button
+                        label={$_('signals.riskRollingReturn.name')}
+                        icon={CalendarSync}
+                        display="icon"
+                        size="sm"
+                        compact
+                        class="flex-1"
+                        pressed={globalPrimaryView === 'calendar-return'}
+                        onclick={(event) => {
+                            event.stopPropagation();
+                            handleListPrimaryView('calendar-return');
+                        }}
+                        data-testid="fx-global-view-calendar-return"
+                    />
+                </ButtonGroup>
             {/if}
-            <!-- Settings. The three buttons say what they do in a delayed tooltip (Y5-F1); a click is theirs, so it
-                 stops before the tooltip's own click, which would pin the hint over the window it opens. -->
-            <Tooltip text={$_('sharedResource.settingsHint')} position="bottom" interactiveChild testId="fx-chart-settings-tooltip">
-                <button
-                    class="w-full flex items-center justify-center gap-1.5 px-2.5 py-1.5 text-xs whitespace-nowrap bg-lf-card border border-lf-subtle rounded-lg hover:bg-lf-hover text-lf-secondary transition-colors"
-                    data-testid="fx-chart-settings-button"
-                    onclick={(event) => {
-                        event.stopPropagation();
-                        handleGlobalSettings();
-                    }}
-                >
-                    <Settings size={14} />
-                    {#if showActionLabels}<span>{$_('sharedResource.settings')}</span>{/if}
-                </button>
-            </Tooltip>
-            <!-- Sync All -->
-            <Tooltip text={$_('sharedResource.syncAllHint')} position="bottom" interactiveChild testId="fx-sync-all-tooltip">
-                <button
-                    class="w-full flex items-center justify-center gap-1.5 px-2.5 py-1.5 text-xs whitespace-nowrap bg-lf-card border border-lf-subtle rounded-lg hover:bg-lf-hover text-lf-secondary transition-colors"
-                    data-testid="fx-sync-all-button"
-                    use:guideAnchor={'fx.page.sync'}
-                    onclick={(event) => {
-                        event.stopPropagation();
-                        handleSyncAll();
-                    }}
-                >
-                    <RotateCw size={14} />
-                    {#if showActionLabels}<span>{$_('sharedResource.syncAll')}</span>{/if}
-                </button>
-            </Tooltip>
-            <!-- Refresh All -->
-            <Tooltip text={$_('sharedResource.refreshAllHint')} position="bottom" interactiveChild testId="fx-refresh-tooltip">
-                <button
-                    class="w-full flex items-center justify-center gap-1.5 px-2.5 py-1.5 text-xs whitespace-nowrap bg-lf-card border border-lf-subtle rounded-lg hover:bg-lf-hover text-lf-secondary transition-colors disabled:opacity-50"
-                    data-testid="fx-refresh-all-button"
-                    data-busy={pageBusy.busy ? 'true' : 'false'}
-                    disabled={pageBusy.busy}
-                    onclick={(event) => {
-                        event.stopPropagation();
-                        handleRefreshAll();
-                    }}
-                >
-                    <RefreshCw class={pageBusy.busy ? 'animate-spin' : ''} size={14} />
-                    {#if showActionLabels}<span>{$_('sharedResource.refreshAll')}</span>{/if}
-                </button>
-            </Tooltip>
+            <!-- Settings, Sync All, Refresh All: what each does is its help (85 BTN-7, no Tooltip around them any more). -->
+            <Button
+                label={$_('sharedResource.settings')}
+                help={$_('sharedResource.settingsHint')}
+                icon={Settings}
+                display="auto"
+                hideWord={!showActionLabels}
+                size="sm"
+                class="w-full"
+                onclick={(event) => {
+                    event.stopPropagation();
+                    handleGlobalSettings();
+                }}
+                data-testid="fx-chart-settings-button"
+            />
+            <Button
+                label={$_('sharedResource.syncAll')}
+                help={$_('sharedResource.syncAllHint')}
+                icon={RotateCw}
+                display="auto"
+                hideWord={!showActionLabels}
+                size="sm"
+                class="w-full"
+                bind:element={syncAllButton}
+                onclick={(event) => {
+                    event.stopPropagation();
+                    handleSyncAll();
+                }}
+                data-testid="fx-sync-all-button"
+            />
+            <Button
+                label={$_('sharedResource.refreshAll')}
+                help={$_('sharedResource.refreshAllHint')}
+                icon={RefreshCw}
+                display="auto"
+                hideWord={!showActionLabels}
+                size="sm"
+                class="w-full"
+                busy={pageBusy.busy}
+                onclick={(event) => {
+                    event.stopPropagation();
+                    handleRefreshAll();
+                }}
+                data-testid="fx-refresh-all-button"
+                data-busy={pageBusy.busy ? 'true' : 'false'}
+            />
         {/snippet}
     </PageToolbar>
 
@@ -1645,9 +1656,7 @@
     {:else if error}
         <div class="bg-lf-danger-soft border border-lf-danger-line rounded-xl p-6 text-center">
             <p class="text-lf-danger-on-soft">{error}</p>
-            <button class="mt-3 px-4 py-2 text-sm bg-lf-danger-solid text-lf-on-danger-solid rounded-lg hover:bg-lf-danger-hover transition-colors" onclick={() => loadPairSources()}>
-                {$_('common.retry')}
-            </button>
+            <Button label={$_('common.retry')} variant="chip" tone="danger" class="mt-3" onclick={() => loadPairSources()} />
         </div>
     {:else if filteredPairs.length === 0}
         <div class="bg-lf-card rounded-xl shadow-sm shadow-lf-shadow-card p-12 text-center border border-lf-subtle">
@@ -1657,10 +1666,7 @@
             {#if pairs.length === 0}
                 <h3 class="text-lg font-semibold text-lf-secondary mb-2">{$_('fx.empty.noPairsTitle')}</h3>
                 <p class="text-lf-muted mb-4">{$_('fx.empty.noPairsDesc')}</p>
-                <button class="px-4 py-2 bg-lf-action text-lf-on-action rounded-lg hover:bg-lf-action-hover transition-colors" use:guideAnchor={'fx.add'} onclick={handleAddPair}>
-                    <Plus size={16} class="inline mr-1" />
-                    {$_('fx.empty.addFirstPair')}
-                </button>
+                <Button label={$_('fx.empty.addFirstPair')} icon={Plus} variant="primary" bind:element={addFirstPairButton} onclick={handleAddPair} />
             {:else}
                 <h3 class="text-lg font-semibold text-lf-secondary mb-2">{$_('common.noMatchesTitle')}</h3>
                 <p class="text-lf-muted">{$_('fx.empty.noMatchesDesc')}</p>

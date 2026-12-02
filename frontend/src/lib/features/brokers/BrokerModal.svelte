@@ -4,7 +4,9 @@
      */
     import {_} from '$lib/i18n';
     import {onDestroy} from 'svelte';
-    import {AlertTriangle, X} from 'lucide-svelte';
+    import {AlertTriangle} from 'lucide-svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
+    import CloseButton from '$lib/components/ui/button/CloseButton.svelte';
     import BrokerForm from './BrokerForm.svelte';
     import {zodiosApi} from '$lib/api';
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
@@ -274,9 +276,7 @@
             <h2 class="text-xl font-semibold text-lf-primary" data-testid="broker-modal-title" use:guideAnchor={'broker.modal'}>
                 {mode === 'create' ? $_('brokers.addBroker') : $_('brokers.editBroker')}
             </h2>
-            <button type="button" class="p-2 text-lf-muted hover:text-lf-secondary hover:bg-lf-hover rounded-lg transition-colors disabled:opacity-50" disabled={loading} onclick={handleClose} aria-label={$_('common.close')} data-testid="broker-modal-close">
-                <X size={20} />
-            </button>
+            <CloseButton disabled={loading} onclick={handleClose} data-testid="broker-modal-close" />
         </div>
 
         <!-- Error message -->
@@ -306,12 +306,8 @@
             {$_('brokers.discardChangesWarning')}
         </p>
         <div class="flex justify-end gap-3">
-            <button type="button" class="px-4 py-2 text-lf-secondary hover:bg-lf-hover rounded-lg transition-colors" onclick={cancelDiscard} data-testid="broker-modal-continue-editing">
-                {$_('common.continueEditing')}
-            </button>
-            <button type="button" class="px-4 py-2 bg-lf-warning text-lf-on-status rounded-lg hover:bg-lf-warning-hover transition-colors" onclick={confirmDiscard} data-testid="broker-modal-discard">
-                {$_('common.discardAndClose')}
-            </button>
+            <Button label={$_('common.continueEditing')} variant="secondary" onclick={cancelDiscard} data-testid="broker-modal-continue-editing" />
+            <Button label={$_('common.discardAndClose')} variant="warning" onclick={confirmDiscard} data-testid="broker-modal-discard" />
         </div>
     </div>
 </ModalBase>

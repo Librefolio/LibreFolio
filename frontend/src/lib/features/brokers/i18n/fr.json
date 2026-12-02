@@ -28,6 +28,7 @@
     "initialBalances": "Soldes Initiaux",
     "initialBalancesHint": "Ajouter des positions de trésorerie initiales dans différentes devises",
     "addCurrency": "Ajouter une Devise",
+    "removeBalance": "Retirer {currency}",
     "amount": "Montant",
     "duplicateCurrencies": "Devises en double détectées",
     "cashBalances": "Soldes de Trésorerie",
@@ -95,7 +96,8 @@
       "leaveDeletedBroker": "Courtier supprimé : vous étiez le dernier propriétaire",
       "selfDemoteDone": "Vous êtes maintenant lecteur",
       "leaveLastOwnerHint": "Si ce n'est pas ce que vous voulez, désignez d'abord un autre utilisateur comme propriétaire, puis quittez.",
-      "maxShare": "% (max {max})"
+      "maxShare": "% (max {max})",
+      "undoChanges": "Annuler les modifications"
     },
     "lots": {
       "unifiedLots": "Lots",
@@ -105,6 +107,7 @@
       "valueComparisonTitle": "Valeur des lots sélectionnés",
       "returnComparisonTitle": "Rendement depuis la date d'ouverture",
       "modeReturn": "Rendement",
+      "modeGroup": "Mode de comparaison",
       "selectLotsToCompare": "Sélectionnez un ou plusieurs lots à comparer",
       "noVisibleLots": "Aucun lot visible dans le graphique",
       "openingPriceReference": "Prix d'ouverture",

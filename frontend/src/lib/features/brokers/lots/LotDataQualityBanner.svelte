@@ -17,7 +17,8 @@
 <script lang="ts">
     import {_} from '$lib/i18n';
     import {formatAxisDate} from '$lib/utils/core/formatAxisDate';
-    import {AlertTriangle, AlertCircle, Info, ChevronDown, ChevronUp, Crosshair} from 'lucide-svelte';
+    import {AlertTriangle, AlertCircle, Info, Crosshair} from 'lucide-svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import type {DataQualityIssue} from '$lib/components/ui/feedback/DataQualityBanner.svelte';
     import {buildIssueGroups, groupedSeverity, type IssueGroup, type IssueSeverity} from './lotDataQualityHelpers';
     import {uiLocale} from '$lib/stores/app/uiLocale';
@@ -78,7 +79,7 @@
     {@const styles = severityStyles(groupedSeverity(errorCount, warningCount))}
     <div class="border rounded-xl text-sm {styles.container} flex flex-col" data-testid="lot-data-quality-banner" data-tone={styles.tone} role="status">
         <!-- Header — a toggle that folds/unfolds the whole list ("N warning(s)" when collapsed). -->
-        <button type="button" class="flex items-center gap-2 font-medium p-4 w-full text-left" onclick={() => (expanded = !expanded)} aria-expanded={expanded} data-testid="lot-data-quality-toggle">
+        {#snippet headerIcon()}
             {#if errorCount > 0}
                 <AlertCircle size={16} class="shrink-0 {styles.icon}" />
             {:else if warningCount > 0}
@@ -86,13 +87,8 @@
             {:else}
                 <Info size={16} class="shrink-0 {styles.icon}" />
             {/if}
-            <span class="flex-1 min-w-0">{headerText()}</span>
-            {#if expanded}
-                <ChevronUp size={16} class="shrink-0" />
-            {:else}
-                <ChevronDown size={16} class="shrink-0" />
-            {/if}
-        </button>
+        {/snippet}
+        <Button label={headerText()} leading={headerIcon} variant="ghost" tint={styles.tone} size="lg" spread wrap class="w-full" {expanded} onclick={() => (expanded = !expanded)} data-testid="lot-data-quality-toggle" />
 
         <!-- One row per category (revealed on expand): its message lines + affected-lot chips. -->
         {#if expanded}
@@ -117,10 +113,7 @@
                             <div class="flex flex-wrap items-center gap-1.5 mt-0.5">
                                 <span class="text-[11px]">{$_('dataQuality.affectedLots')}</span>
                                 {#each group.lots as lot (lot.lotId)}
-                                    <button type="button" class="inline-flex items-center gap-1 px-2 py-0.5 rounded {groupStyles.chip} transition-colors font-medium text-[11px] min-w-0" onclick={() => onLotClick?.(lot.lotId)} data-testid="lot-data-quality-chip-{lot.lotId}">
-                                        <Crosshair size={10} class="shrink-0" />
-                                        <span class="truncate">{lot.label}</span>
-                                    </button>
+                                    <Button label={lot.label} icon={Crosshair} variant="chip" tone={groupStyles.tone} size="xs" truncate class="min-w-0" onclick={() => onLotClick?.(lot.lotId)} data-testid="lot-data-quality-chip-{lot.lotId}" />
                                 {/each}
                             </div>
                         {/if}
