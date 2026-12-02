@@ -36,6 +36,71 @@ function keyOf(row: Pick<MergedTx, 'sourceFileId'>, name: string): string {
     return `${row.sourceFileId}\u0000${name}`;
 }
 
+/** Positions of the parents: for each file + name, the first row carrying that `ref`. */
+function parentPositions(rows: readonly MergedTx[]): Map<string, number> {
+    const parents = new Map<string, number>();
+    rows.forEach((row, position) => {
+        const ref = nameOf((row.tx as Names).ref);
+        if (ref && !parents.has(keyOf(row, ref))) parents.set(keyOf(row, ref), position);
+    });
+    return parents;
+}
+
+/** Position of the row a charge names, or undefined: no name, no row of its file with that `ref`, or itself. */
+function parentPositionOf(rows: readonly MergedTx[], parents: Map<string, number>, position: number): number | undefined {
+    const row = rows[position];
+    const parentRef = nameOf((row.tx as Names).parent_ref);
+    if (!parentRef) return undefined;
+    const parent = parents.get(keyOf(row, parentRef));
+    return parent !== undefined && parent !== position ? parent : undefined;
+}
+
+/**
+ * The links among `rows`, by the rule of `completeChargeNames`: charge index → parent index. A charge names its parent
+ * in `parent_ref`; the parent is the first row of the same file with that `ref`, never the charge itself. Called on the
+ * rows of one hand-over, it gives exactly the links the editor will receive (66 TL-18); the input is not mutated.
+ */
+export function chargeParents(rows: readonly MergedTx[]): Map<number, number> {
+    const parents = parentPositions(rows);
+    const links = new Map<number, number>();
+    rows.forEach((row, position) => {
+        const parent = parentPositionOf(rows, parents, position);
+        if (parent !== undefined) links.set(row.index, rows[parent].index);
+    });
+    return links;
+}
+
+/**
+ * The review's order (66 TL-18): every row where the file put it, except that each linked charge follows its parent,
+ * a parent's charges in the file's order. A chain (a charge that is itself a parent) nests; a row a cycle would hide
+ * keeps its place at the end. The same objects come back, as many as given; the input is not mutated.
+ */
+export function chargesUnderParents<T extends MergedTx>(rows: readonly T[]): T[] {
+    const parents = parentPositions(rows);
+    const childrenOf = new Map<number, number[]>();
+    const isCharge = new Set<number>();
+    rows.forEach((_, position) => {
+        const parent = parentPositionOf(rows, parents, position);
+        if (parent === undefined) return;
+        isCharge.add(position);
+        childrenOf.set(parent, [...(childrenOf.get(parent) ?? []), position]);
+    });
+    if (isCharge.size === 0) return [...rows];
+    const out: T[] = [];
+    const placed = new Set<number>();
+    const place = (position: number): void => {
+        if (placed.has(position)) return;
+        placed.add(position);
+        out.push(rows[position]);
+        for (const child of childrenOf.get(position) ?? []) place(child);
+    };
+    rows.forEach((_, position) => {
+        if (!isCharge.has(position)) place(position);
+    });
+    rows.forEach((_, position) => place(position));
+    return out;
+}
+
 /**
  * The rows chosen for one hand-over, with their names renewed (see the module's header). Each `ref` that a chosen
  * charge of the same file names gets a fresh name from `newName`, one per file + name, and those charges name it in
@@ -43,17 +108,10 @@ function keyOf(row: Pick<MergedTx, 'sourceFileId'>, name: string): string {
  * only. Rows without names come back as they are; the length and the order are kept; the input is not mutated.
  */
 export function completeChargeNames(rows: readonly MergedTx[], newName: () => string): MergedTx[] {
-    const parents = new Map<string, number>();
-    rows.forEach((row, position) => {
-        const ref = nameOf((row.tx as Names).ref);
-        if (ref && !parents.has(keyOf(row, ref))) parents.set(keyOf(row, ref), position);
-    });
+    const parents = parentPositions(rows);
     const named = new Set<string>();
     rows.forEach((row, position) => {
-        const parentRef = nameOf((row.tx as Names).parent_ref);
-        if (!parentRef) return;
-        const parent = parents.get(keyOf(row, parentRef));
-        if (parent !== undefined && parent !== position) named.add(keyOf(row, parentRef));
+        if (parentPositionOf(rows, parents, position) !== undefined) named.add(keyOf(row, nameOf((row.tx as Names).parent_ref) as string));
     });
 
     const fresh = new Map<string, string>();

@@ -118,7 +118,8 @@
         type SetPreviewState,
     } from '$lib/features/transactions/import/importReportSets';
     import {completePairsOnly, freshLinkFor, linkedPairs, setPairSelected} from '$lib/features/transactions/import/importPairs';
-    import {completeChargeNames, MAX_SPLIT_LEGS, SPLIT_LEG_INDEX_BASE, splitLegRows} from '$lib/features/transactions/import/importChargeNames';
+    import {chargeParents, chargesUnderParents, completeChargeNames, MAX_SPLIT_LEGS, SPLIT_LEG_INDEX_BASE, splitLegRows} from '$lib/features/transactions/import/importChargeNames';
+    import {formatCellDate} from '$lib/components/table/dataTableLogic';
     import {renderFromToHtml, renderImpliedRateHtml} from '$lib/features/transactions/import/pairCellHtml';
     import {buildGapFixRequests, buildGapFixView, defaultGapFixSelection, gapFixHasSomethingToShow, gapFixSelectedCount, resolveTruthAssetId, selectedGapFixCreates, truthSourcesOf, type GapFixOutcome, type GapFixView, type TruthSource} from '$lib/features/transactions/import/gapFixModel';
     import {groupPartitions as groupPartitionsPure, defaultKeeperIndices as defaultKeeperIndicesPure, resolverSelectionFor as resolverSelectionForPure, outlierIndexSet, carryResolverChoices, type ResolverChoices} from '$lib/features/transactions/import/importDuplicateResolver';
@@ -767,7 +768,34 @@
     let pairs = $derived(linkedPairs(mergedTransactions));
     let mergedByIndex = $derived(new Map(mergedTransactions.map((t) => [t.index, t])));
     let step4LegRows = $derived(mergedTransactions.filter((t) => !isResolvedAwayDuplicate(t) && (showBeforeHistory || !beforeHistoryIndices.has(t.index))));
-    let step4Rows = $derived(step4LegRows.filter((t) => !pairs.hidden.has(t.index)));
+    // 66 TL-18: each linked charge right under its parent, on every row of the step whatever is ticked, so a row never
+    // jumps under the user's finger. A pair's hidden leg is first set right after the row that shows it and dropped
+    // after the ordering, so a charge of that leg lands under the pair's row.
+    let step4Rows = $derived(chargesUnderParents(hiddenLegsAfterPartners(step4LegRows)).filter((t) => !pairs.hidden.has(t.index)));
+    /** The rows one hand-over takes (`buildFinalTxList`): ticked, not before opening or history, pairs whole. */
+    let handOverRows = $derived(
+        completePairsOnly(
+            mergedTransactions.filter((t) => t.selected && !beforeOpeningIndices.has(t.index) && !beforeHistoryIndices.has(t.index)),
+            pairs,
+        ),
+    );
+    /**
+     * 66 TL-18: the links the review draws, charge index → its parent's table row. Computed on the hand-over's rows with
+     * the hand-over's rule, so the table shows what the editor will receive (D10); a parent that is a pair's hidden leg
+     * answers through its shown partner.
+     */
+    let reviewChargeParents = $derived.by(() => {
+        const shown = new Map<number, number>();
+        for (const [charge, parent] of chargeParents(handOverRows)) shown.set(charge, pairs.hidden.has(parent) ? (pairs.partnerOf.get(parent) ?? parent) : parent);
+        return shown;
+    });
+    /** Whether the step holds a linked charge, ticked or not: the type column's minimum, steady under the ticks. */
+    let step4HasCharges = $derived(chargeParents(step4LegRows).size > 0);
+    let reviewChargeCounts = $derived.by(() => {
+        const counts = new Map<number, number>();
+        for (const parent of reviewChargeParents.values()) counts.set(parent, (counts.get(parent) ?? 0) + 1);
+        return counts;
+    });
     let step4SelectedCount = $derived(
         completePairsOnly(
             mergedTransactions.filter((t) => t.selected && !beforeOpeningIndices.has(t.index)),
@@ -775,6 +803,26 @@
         ).length,
     );
     let step4TotalCount = $derived(step4LegRows.filter((t) => !beforeOpeningIndices.has(t.index) && !beforeHistoryIndices.has(t.index)).length);
+
+    /** `rows` with each pair's hidden leg moved right after its shown partner (a leg whose partner is absent is kept in place). */
+    function hiddenLegsAfterPartners(rows: readonly MergedTx[]): MergedTx[] {
+        const present = new Set(rows.map((t) => t.index));
+        const legOf = new Map<number, MergedTx>();
+        for (const t of rows) {
+            const partner = pairs.partnerOf.get(t.index);
+            if (pairs.hidden.has(t.index) && partner !== undefined && present.has(partner)) legOf.set(partner, t);
+        }
+        if (legOf.size === 0) return [...rows];
+        const out: MergedTx[] = [];
+        for (const t of rows) {
+            const partner = pairs.partnerOf.get(t.index);
+            if (pairs.hidden.has(t.index) && partner !== undefined && present.has(partner)) continue;
+            out.push(t);
+            const leg = legOf.get(t.index);
+            if (leg) out.push(leg);
+        }
+        return out;
+    }
 
     /** The other leg of a pair's row, shown as its "To"; undefined for a row that is no pair. */
     function pairPartner(mt: MergedTx): MergedTx | undefined {
@@ -1352,9 +1400,9 @@
     function buildFinalTxList(): Array<{tx: TransactionCreateItem; todos: ImportTodo[]}> {
         // Whole pairs only, each under a fresh link_uuid: a plugin's ids repeat in every upload of one statement.
         const freshLinks = new Map<string, string>();
-        const chosen = mergedTransactions.filter((t) => t.selected && !beforeOpeningIndices.has(t.index) && !beforeHistoryIndices.has(t.index));
         // 66 P1b: the linked charges' names too, renewed for this hand-over, a name whose other end is not chosen dropped.
-        return completeChargeNames(completePairsOnly(chosen, pairs), generateUUID).map((t) => {
+        // The review draws its links on these same rows (66 TL-18).
+        return completeChargeNames(handOverRows, generateUUID).map((t) => {
             const tx = {...t.tx} as any;
             const link = freshLinkFor(t, freshLinks, generateUUID);
             if (link) tx.link_uuid = link;
@@ -2140,7 +2188,8 @@
                 sortable: true,
                 filterable: true,
                 width: 140,
-                minWidth: 100,
+                // 66 TL-18: the review lays out `auto`, where only the minimum holds: room for a parent's «N charges» chip.
+                minWidth: step4HasCharges ? 200 : 100,
                 getValue: (mt) => String(mt.tx.type ?? ''),
                 enumOptions: TX_TYPES.filter((tt) => mergedTransactions.some((mt) => String(mt.tx.type ?? '') === tt)).map((tt) => ({
                     value: tt,
@@ -2153,11 +2202,23 @@
                     const label = $t(`transactions.types.${type}`) || type;
                     const isPair = getTypeRule(type).requiresPair;
                     const arrow = isPair ? '<span class="shrink-0 mr-0.5">↔</span>' : '';
+                    // 66 TL-18: the Transactions table's language (TxTypeIconCell) — ↳ before a linked charge, «N charges» after its parent.
+                    const parentIndex = reviewChargeParents.get(mt.index);
+                    const parent = parentIndex === undefined ? undefined : mergedByIndex.get(parentIndex);
+                    const chargeArrow = parentIndex === undefined ? '' : `<span class="ml-1 inline-block align-middle text-base leading-none text-lf-muted" data-testid="import-wizard-charge-arrow-${mt.index}" data-charge-of="${parentIndex}" aria-hidden="true">↳</span>`;
+                    const count = reviewChargeCounts.get(mt.index) ?? 0;
+                    const badge =
+                        count > 0
+                            ? `<span class="inline-flex items-center whitespace-nowrap rounded-full bg-lf-neutral px-2 text-[11px] font-medium leading-5 text-lf-secondary" data-testid="import-wizard-charges-badge-${mt.index}" data-charges-count="${count}">${escapeHtml($t('transactions.table.chargesN', {values: {n: count}}) || `${count}`)}</span>`
+                            : '';
+                    const parentType = parent ? String(parent.tx.type ?? '') : '';
+                    const tooltip = parent ? {text: $t('transactions.linkTooltip.chargeOf', {values: {type: $t(`transactions.types.${parentType}`) || parentType, date: parent.tx.date ? formatCellDate(parent.tx.date) : ''}}), position: 'top' as const} : undefined;
                     return {
                         type: 'html',
-                        html: `<span class="inline-flex items-center gap-1.5 text-xs leading-snug">\
+                        html: `<span class="inline-flex items-center gap-1.5 text-xs leading-snug">${chargeArrow}\
 <img src="/icons/transactions/${slug}.png" alt="" style="width:1.5rem;height:1.5rem" class="object-contain shrink-0" data-hide-on-error="display"/>\
-${arrow}<span>${label}</span></span>`,
+${arrow}<span>${label}</span>${badge}</span>`,
+                        ...(tooltip ? {tooltip} : {}),
                     };
                 },
             },
