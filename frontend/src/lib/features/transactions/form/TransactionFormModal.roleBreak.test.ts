@@ -737,6 +737,114 @@ describe('TransactionFormModal — the window before a change of type ends a lin
     });
 
     // -----------------------------------------------------------------------------------------------------------
+    //  66 TL-15b: the charges a parent's «Unlink» sets free keep the broker, asset and date the parent had BEFORE.
+    //  The Bulk reads them from the row it edits; a row added with «+ Add row» has none, so the Form says them itself:
+    //  `_parent_before: {broker_id, asset_id, date}`, the draft's values at the moment of «Unlink» (before `applyType`
+    //  clears an asset the new type forbids), on the normal and on the `_dual` payload (`linkChoices`). Never sent when
+    //  nothing was freed (no break, Cancel, «Delete…»). No single (non-pair) type both ends the parent role and forbids
+    //  the asset (TX_TYPE_METADATA: FEE/TAX optional, ADJUSTMENT/REWARD required), so the single branch is checked on
+    //  BUY → TAX, where the date moved after the break is what tells «at the break» from «as sent».
+    // -----------------------------------------------------------------------------------------------------------
+
+    describe('66 TL-15b: _parent_before — what the parent was when «Unlink» set its new charges free', () => {
+        const BEFORE = {broker_id: BROKER.id, asset_id: ASSET.id, date: '2024-03-10'};
+        const TODAY_NONE = '66 TL-15b: the form sends no _parent_before today — a pair added with «+ Add row» frees its FEE with the leg’s broker and date and no asset';
+
+        /** The date of the form's main row (the single section, or the «from» half of a pair). */
+        async function setMainDate(wrapperTestId: 'tx-form-date-wrap' | 'tx-form-dual-from', date: string) {
+            const input = within(within(screen.getByTestId(wrapperTestId)).getByTestId('single-date-picker-root')).getByRole('textbox') as HTMLInputElement;
+            await fireEvent.input(input, {target: {value: date}});
+            await fireEvent.blur(input);
+            await waitFor(() => expect(input).toHaveValue(date));
+        }
+
+        /** → FX_CONVERSION, the window answered, the pair's two amounts typed. */
+        async function toPair(button: 'unlink' | 'delete') {
+            await chooseType('FX_CONVERSION');
+            await answerWindowAfter({case: 'parent', canDelete: true}, button);
+            await waitFor(() => expect(screen.getByTestId('tx-form-dual-split')).toBeInTheDocument());
+            await setCashAmount('tx-form-cash-from', '137');
+            await setCashAmount('tx-form-cash-to', '150');
+        }
+
+        it('the pair branch: → FX_CONVERSION, Unlink → the _dual payload carries _parent_before, the BUY’s broker, asset and date', async () => {
+            const {onPushDraft} = await buyWith([opDraft('n-fee')]);
+            await toPair('unlink');
+
+            const payload = await applied(onPushDraft);
+            expect(payload._dual, 'premise: the pair pushes its two legs').toBe(true);
+            expect(payload.asset_id ?? null, 'premise: the row itself lost its asset (FX_CONVERSION forbids one)').toBeNull();
+            expect(statesOf(payload), 'premise: the FEE is set free').toEqual([['op-n-fee', 'unlink']]);
+            expect(payload._parent_before, TODAY_NONE).toEqual(BEFORE);
+        });
+
+        it('the pair branch: a date moved AFTER «Unlink» is sent as the row’s; _parent_before keeps the date of the break', async () => {
+            const {onPushDraft} = await buyWith([opDraft('n-fee')]);
+            await toPair('unlink');
+            await setMainDate('tx-form-dual-from', '2024-03-15');
+
+            const payload = await applied(onPushDraft);
+            expect(payload.date, 'premise: the leg takes the new date').toBe('2024-03-15');
+            expect(payload._parent_before, TODAY_NONE).toEqual(BEFORE);
+        });
+
+        it('the single branch: → TAX, Unlink, then the date moved → _parent_before has the BUY’s values at the break', async () => {
+            const {onPushDraft} = await buyWith([opDraft('n-fee')]);
+            await chooseType('TAX');
+            await answerWindowAfter({case: 'parent', canDelete: true}, 'unlink');
+            await showsType('TAX');
+            await setMainDate('tx-form-date-wrap', '2024-03-15');
+
+            const payload = await applied(onPushDraft);
+            expect(payload, 'premise: the row is sent with its new type and date').toMatchObject({type: 'TAX', date: '2024-03-15'});
+            expect(statesOf(payload), 'premise: the FEE is set free').toEqual([['op-n-fee', 'unlink']]);
+            expect(payload._parent_before, '66 TL-15b: the form sends no _parent_before today — a row added with «+ Add row» frees its FEE with the date typed after the break').toEqual(BEFORE);
+        });
+
+        it('a date moved BEFORE the break is the parent’s date at «Unlink»: _parent_before carries it, not the one the form opened with', async () => {
+            const {onPushDraft} = await buyWith([opDraft('n-fee')]);
+            await setMainDate('tx-form-date-wrap', '2024-03-12');
+            await chooseType('TAX');
+            await answerWindowAfter({case: 'parent', canDelete: true}, 'unlink');
+
+            const payload = await applied(onPushDraft);
+            expect(payload._parent_before, '66 TL-15b: the form sends no _parent_before today').toEqual({...BEFORE, date: '2024-03-12'});
+        });
+
+        it('guard: a plain Apply, no change of type → no _parent_before', async () => {
+            const {onPushDraft} = await buyWith([opDraft('n-fee')]);
+            const payload = await applied(onPushDraft);
+            expect(statesOf(payload), 'premise: the FEE stays linked').toEqual([['op-n-fee', 'linked']]);
+            expect(payload).not.toHaveProperty('_parent_before');
+        });
+
+        it('guard: Cancel in the window → no _parent_before', async () => {
+            const {onPushDraft} = await buyWith([opDraft('n-fee')]);
+            await chooseType('TAX');
+            await answerWindowAfter({case: 'parent', canDelete: true}, 'cancel');
+            await showsType('BUY');
+            expect(await applied(onPushDraft)).not.toHaveProperty('_parent_before');
+        });
+
+        it('guard: «Delete…» (every charge new, nothing set free) → no _parent_before, single or pair', async () => {
+            const single = await buyWith([opDraft('n-fee')]);
+            await chooseType('TAX');
+            await answerWindowAfter({case: 'parent', canDelete: true}, 'delete');
+            const payload = await applied(single.onPushDraft);
+            expect(statesOf(payload), 'premise: the FEE goes').toEqual([['op-n-fee', 'delete']]);
+            expect(payload).not.toHaveProperty('_parent_before');
+            cleanup();
+
+            const pair = await buyWith([opDraft('n-fee')]);
+            await toPair('delete');
+            const dual = await applied(pair.onPushDraft);
+            expect(dual._dual, 'premise: the pair pushes its two legs').toBe(true);
+            expect(statesOf(dual), 'premise: the FEE goes').toEqual([['op-n-fee', 'delete']]);
+            expect(dual).not.toHaveProperty('_parent_before');
+        });
+    });
+
+    // -----------------------------------------------------------------------------------------------------------
     //  TL-15 review: a row of the Bulk PICKED with the charges picker in this opening (`pickedKeys`) was a free row
     //  before, not a charge of this parent. The Bulk never removes it on «delete» (`applyChargeDrafts` removes an `op-`
     //  only when it is the parent's own), so «Delete» must not be offered for it. The picker gets the Bulk's rows through

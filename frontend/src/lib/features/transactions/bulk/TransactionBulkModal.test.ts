@@ -4679,6 +4679,55 @@ describe('TransactionBulkModal — 66 F7-c1: the charges grouped under their par
                     expect(onlyCreateOf(body, 'TAX')).toMatchObject({date: '2026-09-20', description: NEW_BUY});
                     expect(linkedCreates(body)).toEqual([]);
                 });
+
+                // 66 TL-15b: a BUY written in a fresh Form, turned into a TAX («Unlink»), then moved to another broker and
+                // day: no row edited, so only the Form's `_parent_before` says what the BUY was.
+                it('66 TL-15b: added with «Add row» (BUY → TAX, «Unlink», broker and day moved after): the freed FEE takes _parent_before', async () => {
+                    mergeBrokers([{id: 88, name: 'TL15b other broker', user_role: 'OWNER'}]);
+                    await openEditor();
+
+                    await addRow(
+                        buyPayload({
+                            description: NEW_BUY,
+                            type: 'TAX',
+                            quantity: '0',
+                            broker_id: 88,
+                            date: '2026-09-20',
+                            _charges: [{...newDraft('FEE', '2', NEW_FEE), state: 'unlink'}],
+                            _parent_before: {broker_id: BUY.broker_id, asset_id: BUY.asset_id, date: BUY.date},
+                        }),
+                    );
+
+                    const freed = gridRows().filter((row) => rowDescription(row) === NEW_FEE);
+                    expect(freed, 'premise: the FEE is a row of its own').toHaveLength(1);
+                    expect(chargeOfCell(freed[0]), 'top level').toBeNull();
+                    const body = await saveAll();
+                    expect(onlyCreateOf(body, 'TAX'), 'premise: the row keeps its own broker and day').toMatchObject({broker_id: 88, date: '2026-09-20', description: NEW_BUY});
+                    const fee = onlyCreateOf(body, 'FEE');
+                    expect({broker_id: fee.broker_id, asset_id: fee.asset_id ?? null, date: fee.date}, '66 TL-15b: _parent_before is ignored today — the FEE takes the TAX’s broker 88 and day 2026-09-20').toEqual({broker_id: BUY.broker_id, asset_id: BUY.asset_id, date: BUY.date});
+                    expect(linkedCreates(body), 'nothing names a parent').toEqual([]);
+                });
+
+                it('66 TL-15b guard: an EDITED new BUY → TAX with a different _parent_before: the row’s own values of before win', async () => {
+                    mergeBrokers([{id: 88, name: 'TL15b other broker', user_role: 'OWNER'}]);
+                    await newBuyWithNewFee();
+                    await editRow(gridRowDescribed(NEW_BUY));
+
+                    await push(
+                        buyPayload({
+                            description: NEW_BUY,
+                            type: 'TAX',
+                            quantity: '0',
+                            asset_id: null,
+                            date: '2026-09-20',
+                            _charges: handedDrafts().map((draft): ChargeDraft => ({...draft, state: 'unlink'})),
+                            _parent_before: {broker_id: 88, asset_id: 102, date: '2026-09-25'},
+                        }),
+                    );
+
+                    const fee = onlyCreateOf(await saveAll(), 'FEE');
+                    expect(fee, 'the BUY’s values as the Bulk held them, never the payload’s').toMatchObject({broker_id: BUY.broker_id, asset_id: BUY.asset_id, date: BUY.date, description: NEW_FEE});
+                });
             });
 
             describe('66 TL-15: the _dual branch (a type of pair) carries the link choices too', () => {
@@ -4763,6 +4812,47 @@ describe('TransactionBulkModal — 66 F7-c1: the charges grouped under their par
                     // No «before» for a row added now: the FEE takes what the visible leg shows; only the broker is pinned.
                     expect(onlyCreateOf(body, 'FEE')).toMatchObject({broker_id: 77, description: NEW_FEE});
                     expect(linkedCreates(body), 'nothing names a parent').toEqual([]);
+                });
+
+                // 66 TL-15b: the Form says what the BUY was at «Unlink» (`_parent_before`); with no row edited it is the
+                // only «before» there is. Every value differs from the visible leg's, so each one tells the two apart.
+                it('66 TL-15b: the same pair with _parent_before: the freed FEE takes its broker, asset and date, not the leg’s', async () => {
+                    await openEditor();
+
+                    await addRow(
+                        cashTransferPayload(NEW_BUY, '10.000000', '2026-09-20', {
+                            _charges: [{...newDraft('FEE', '2', NEW_FEE), state: 'unlink'}],
+                            _parent_before: {broker_id: 88, asset_id: BUY.asset_id, date: BUY.date},
+                        }),
+                    );
+
+                    const freed = gridRows().filter((row) => rowDescription(row) === NEW_FEE);
+                    expect(freed, 'premise: the FEE is a row of its own').toHaveLength(1);
+                    expect(chargeOfCell(freed[0]), 'top level').toBeNull();
+                    const body = await saveAll();
+                    expect(
+                        (body.creates ?? []).filter((create) => create.type === 'CASH_TRANSFER'),
+                        'premise: both legs',
+                    ).toHaveLength(2);
+                    const fee = onlyCreateOf(body, 'FEE');
+                    expect({broker_id: fee.broker_id, asset_id: fee.asset_id ?? null, date: fee.date}, '66 TL-15b: _parent_before is ignored today — the FEE takes the visible leg’s broker 77 and day 2026-09-20, and no asset').toEqual({broker_id: 88, asset_id: BUY.asset_id, date: BUY.date});
+                    expect(fee).toMatchObject({description: NEW_FEE});
+                    expect(linkedCreates(body), 'nothing names a parent').toEqual([]);
+                });
+
+                it('66 TL-15b guard: an EDITED new BUY turned into a CASH_TRANSFER with a different _parent_before: the row’s own values of before win', async () => {
+                    await newBuyWithNewFee();
+                    await editRow(gridRowDescribed(NEW_BUY));
+
+                    await push(
+                        cashTransferPayload(NEW_BUY, '10.000000', '2026-09-20', {
+                            _charges: handedDrafts().map((draft): ChargeDraft => ({...draft, state: 'unlink'})),
+                            _parent_before: {broker_id: 88, asset_id: 102, date: '2026-09-25'},
+                        }),
+                    );
+
+                    const fee = onlyCreateOf(await saveAll(), 'FEE');
+                    expect(fee, 'the BUY’s values as the Bulk held them, never the payload’s').toMatchObject({broker_id: BUY.broker_id, asset_id: BUY.asset_id, date: BUY.date, description: NEW_FEE});
                 });
 
                 it('guard: the same pair added with «Delete»: both legs, no FEE at all', async () => {
