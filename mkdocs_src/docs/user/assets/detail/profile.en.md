@@ -149,7 +149,9 @@ the **Enrichers** window asks once, as for an asset that exists.
 - **Once a week**, on its own: by default on **Saturday at 03:00**, for every active asset with at least one enricher.
   The administrator sets the day and the time
   ([Market Data Scheduler](../../../admin/settings.md#market-data-scheduler)).
-- **Right after a save** that creates an asset with enrichers, or changes an asset's enrichers.
+- **Right after a save** that creates an asset with enrichers, or changes an asset's enrichers. When you save from the
+  asset's page, **Realign** on the **Profile** tab is busy meanwhile, and a notice says *Profile read from the enrichers*
+  when the read ends (or which sources did not answer).
 - **When you ask**, with [Realign](#refresh) in the toolbar of the **Profile** tab, or for many assets together with
   [**Realign the profiles**](#refresh-all) in the **Sync All** window of the Assets page.
 
