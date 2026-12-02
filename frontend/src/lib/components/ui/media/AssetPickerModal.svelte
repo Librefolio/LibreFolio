@@ -9,9 +9,9 @@
 
   Returns the selected URL or uploaded file URL.
 
-  The standard buttons (85 BTN-2b): the ✕ is `CloseButton`; «Existing» and «URL» keep their own markup (they look like
-  tabs, but a real ARIA tab list needs its arrow keys and panels, which `TabBar` has not either), with `use:pressable`
-  for the standard press (85 BTN-2d; their word is always in view, so they never need to show a name); «Upload» is an action beside them (it opens the file dialog, it is never selected), a `Button`; the grid/list
+  The standard buttons (85 BTN-2b): the ✕ is `CloseButton`; «Existing» and «URL» are tabs (`role="tab"` in a
+  `tablist`, as `TabBar` draws them, without arrow keys either), with `use:pressable` for the standard press (85 BTN-2d;
+  their word is always in view, so they never need to show a name); «Upload» is an action beside them (it opens the file dialog, it is never selected), a `Button`; the grid/list
   toggles are `pressed` buttons; the confirm is `busy` while a personal file is made common.
 -->
 <script lang="ts">
@@ -271,12 +271,21 @@
 
         <!-- Tabs -->
         <div class="picker-tabs">
-            <div class="picker-tablist">
-                <button class="tab-btn" class:active={activeTab === 'existing'} data-testid="asset-picker-existing-tab" use:pressable={{label: $_('uploads.existingFiles'), wordVisible: () => true}} on:click={() => (activeTab = 'existing')} type="button">
+            <div class="picker-tablist" role="tablist" aria-label={modalTitle}>
+                <button
+                    class="tab-btn"
+                    class:active={activeTab === 'existing'}
+                    role="tab"
+                    aria-selected={activeTab === 'existing'}
+                    data-testid="asset-picker-existing-tab"
+                    use:pressable={{label: $_('uploads.existingFiles'), wordVisible: () => true}}
+                    on:click={() => (activeTab = 'existing')}
+                    type="button"
+                >
                     <FolderOpen size={14} />
                     {$_('uploads.existingFiles')}
                 </button>
-                <button class="tab-btn" class:active={activeTab === 'url'} data-testid="asset-picker-url-tab" use:pressable={{label: $_('uploads.fromUrl'), wordVisible: () => true}} on:click={() => (activeTab = 'url')} type="button">
+                <button class="tab-btn" class:active={activeTab === 'url'} role="tab" aria-selected={activeTab === 'url'} data-testid="asset-picker-url-tab" use:pressable={{label: $_('uploads.fromUrl'), wordVisible: () => true}} on:click={() => (activeTab = 'url')} type="button">
                     <Link size={14} />
                     {$_('uploads.fromUrl')}
                 </button>

@@ -451,10 +451,10 @@ async function openFilterMenu(scope: HTMLElement, prefix: string, kind: FilterKi
     return within(scope).getByTestId(menu);
 }
 
-/** A menu's options by value: what carries a pressed state. The menu's button, panel and "clear" share the prefix and carry none. */
+/** A menu's options by value: what carries a selected state (85 BTN: `role="option"` + `aria-selected`, where it was `aria-pressed`). The menu's button, panel and "clear" share the prefix and carry none. */
 function menuOptions(menu: HTMLElement, prefix: string, kind: FilterKind): Map<string, HTMLElement> {
     const stem = `${prefix}-filter-${kind}-`;
-    const options = [...menu.querySelectorAll<HTMLElement>(`[data-testid^="${stem}"][aria-pressed]`)];
+    const options = [...menu.querySelectorAll<HTMLElement>(`[data-testid^="${stem}"][aria-selected]`)];
     return new Map(options.map((option): [string, HTMLElement] => [(option.getAttribute('data-testid') ?? '').slice(stem.length), option]));
 }
 
@@ -473,9 +473,9 @@ function menuCounts(menu: HTMLElement, prefix: string, kind: FilterKind): Record
 async function toggleFilter(scope: HTMLElement, prefix: string, kind: FilterKind, value: string): Promise<void> {
     const menu = await openFilterMenu(scope, prefix, kind);
     const option = within(menu).getByTestId(`${prefix}-filter-${kind}-${value}`);
-    const wasOn = option.getAttribute('aria-pressed') === 'true';
+    const wasOn = option.getAttribute('aria-selected') === 'true';
     await fireEvent.click(option);
-    expect(option).toHaveAttribute('aria-pressed', wasOn ? 'false' : 'true');
+    expect(option).toHaveAttribute('aria-selected', wasOn ? 'false' : 'true');
 }
 
 // ─── mode="multi": the lab's «+» ─────────────────────────────────────────────────────────────
@@ -797,7 +797,7 @@ describe('AssetPickerPanel, mode="multi": the lab’s «+»', () => {
         expect(clear()).toBeNull();
         expect(listedIds(panel)).toEqual([14, 11, 16, 15, 13]);
         for (const kind of ['type', 'currency'] as const) {
-            for (const option of menuOptions(await openFilterMenu(panel, MULTI, kind), MULTI, kind).values()) expect(option).toHaveAttribute('aria-pressed', 'false');
+            for (const option of menuOptions(await openFilterMenu(panel, MULTI, kind), MULTI, kind).values()) expect(option).toHaveAttribute('aria-selected', 'false');
         }
     });
 
@@ -818,7 +818,7 @@ describe('AssetPickerPanel, mode="multi": the lab’s «+»', () => {
         expect(checkedIds(panel)).toEqual([]);
         expect(multiConfirm(panel)).toBeDisabled();
         expect(listedIds(panel), 'EUR is still on').toEqual([11, 16, 15]);
-        expect(menuOptions(await openFilterMenu(panel, MULTI, 'currency'), MULTI, 'currency').get('EUR')).toHaveAttribute('aria-pressed', 'true');
+        expect(menuOptions(await openFilterMenu(panel, MULTI, 'currency'), MULTI, 'currency').get('EUR')).toHaveAttribute('aria-selected', 'true');
         expect(within(panel).getByTestId(`${MULTI}-filters-clear`)).toBeInTheDocument();
     });
 
