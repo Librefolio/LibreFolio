@@ -25,11 +25,11 @@
     import {_ as t, locale} from '$lib/i18n';
     import {untrack, onMount} from 'svelte';
     import {goto} from '$app/navigation';
-    import {BookOpen, Eye, Pencil, Copy, Trash2, Unlink} from 'lucide-svelte';
+    import {BookOpen, ChevronsDownUp, ChevronsUpDown, Eye, Pencil, Copy, Trash2, Unlink} from 'lucide-svelte';
 
     import DataTable from '$lib/components/table/DataTable.svelte';
     import DataTablePagination from '$lib/components/table/DataTablePagination.svelte';
-    import type {BulkAction, ColumnDef, CellContent, FilterValue, RowAction, SortState} from '$lib/components/table/types';
+    import type {BulkAction, ColumnDef, CellContent, FilterValue, HeaderAction, RowAction, SortState} from '$lib/components/table/types';
     import BrokerBadge from '$lib/components/ui/display/BrokerBadge.svelte';
 
     import {assetStoreVersion, ensureAssetsLoaded, getAssetInfo} from '$lib/stores/reference/assetStore';
@@ -67,7 +67,7 @@
 
     /** Display row = TXReadItem + decoration metadata for adjacency rendering (`txTableRows.ts`). */
     export type {DisplayRow} from './txTableRows';
-    import {foldCharges, paginateRows, type DisplayRow} from './txTableRows';
+    import {countsOnPage, foldCharges, paginateRows, type DisplayRow} from './txTableRows';
     import {formatCellDate, matchesColumnFilter} from '$lib/components/table/dataTableLogic';
 
     interface Props {
@@ -117,6 +117,9 @@
          * action on its own rows, with their number); absent, the page draws its own bar.
          */
         selectionActions?: BulkAction<TXReadItem>[];
+        /** 66 TL-19: the «open all / close all» button in the Type column's head, on the grouped list. Off where the table
+         *  is not a page of its own (the Bulk's picker). */
+        chargesToggleAll?: boolean;
     }
 
     let {
@@ -146,6 +149,7 @@
         compact = false,
         selectable = true,
         selectionActions,
+        chargesToggleAll = true,
     }: Props = $props();
 
     /** The panel's actions on the rows the table shows: each one reads the transaction of its row. */
@@ -468,9 +472,37 @@
      *  When "show selected only" is active inside DataTable, filter the count
      *  to match only selected rows — otherwise the paginator shows a stale total. */
     let externalPaginatorTotal = $derived.by(() => {
-        if (!showSelectedOnlyActive || selectedIdSet.size === 0) return filteredDisplayRows.length;
-        return filteredDisplayRows.filter((d) => selectedIdSet.has(getRowId(d))).length;
+        // 66 TL-19: the rows a page counts, not the charges open under their parent.
+        const counted = filteredDisplayRows.filter(countsOnPage);
+        if (!showSelectedOnlyActive || selectedIdSet.size === 0) return counted.length;
+        return counted.filter((d) => selectedIdSet.has(getRowId(d))).length;
     });
+
+    /** 66 TL-19: the parents of the page in view — the rows the «open all / close all» button acts on. */
+    let pageParentIds = $derived(chargesFolded ? visibleRows.filter((d) => !d.isChargeRow && (d.chargeCount ?? 0) > 0).map((d) => d.tx.id) : []);
+    let pageParentsAllOpen = $derived(pageParentIds.length > 0 && pageParentIds.every((id) => expandedIds.has(id)));
+
+    /** Open every parent of the page in view, or close them all when they are all open already. */
+    function toggleAllCharges() {
+        const next = new Set(expandedIds);
+        for (const id of pageParentIds) {
+            if (pageParentsAllOpen) next.delete(id);
+            else next.add(id);
+        }
+        expandedIds = next;
+    }
+
+    /** The button in the Type column's head: only on the grouped list, with a parent on the page in view. */
+    let chargesHeaderAction = $derived<HeaderAction | null>(
+        chargesToggleAll && !compact && chargesFolded && pageParentIds.length > 0
+            ? {
+                  label: pageParentsAllOpen ? $t('transactions.table.closeAllCharges') : $t('transactions.table.openAllCharges'),
+                  icon: pageParentsAllOpen ? ChevronsDownUp : ChevronsUpDown,
+                  onClick: toggleAllCharges,
+                  state: pageParentsAllOpen ? 'close-all' : 'open-all',
+              }
+            : null,
+    );
 
     // =========================================================================
     // Helpers
@@ -638,6 +670,7 @@
         {
             id: 'typeIcon',
             header: () => $t('common.type'),
+            headerAction: () => chargesHeaderAction,
             type: 'enum',
             width: 150,
             sortable: true,
