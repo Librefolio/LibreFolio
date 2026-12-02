@@ -525,6 +525,7 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/components/table/DataTable.rowCopy.test.ts",
             "src/lib/components/table/DataTable.rowMenu.test.ts",
             "src/lib/components/table/DataTable.copyRows.test.ts",
+            "src/lib/components/table/DataTable.headerAction.test.ts",
             "src/lib/components/table/rowTouch.test.ts",
             "src/lib/components/table/rowCopyText.test.ts",
             "src/lib/components/table/selectionDock.test.ts",

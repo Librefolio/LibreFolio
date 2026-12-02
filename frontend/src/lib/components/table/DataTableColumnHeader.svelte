@@ -1,7 +1,8 @@
 <script generics="T" lang="ts">
     /**
      * DataTable — the content of one data-column header (`th.th-data`): the sort button, the header HTML, the
-     * tooltip icon (a link or a gesture), the filter button with its popover, the resize handle.
+     * tooltip icon (a link or a gesture), the column's action (`headerAction`, 66 TL-19), the filter button with its
+     * popover, the resize handle.
      *
      * Cut out of `DataTable.svelte` (release 1.3, Y2). The `th` and everything structural stay in the parent, and
      * so do the state, the effects and the handlers: they arrive as props under their parent names, so the markup
@@ -10,8 +11,9 @@
      */
     import {ChevronDown, ChevronsUpDown, ChevronUp, Filter, Info} from 'lucide-svelte';
     import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import DataTableColumnFilter from './DataTableColumnFilter.svelte';
-    import type {ColumnDef, FilterValue, SortState} from './types';
+    import type {ColumnDef, FilterValue, HeaderAction, SortState} from './types';
     import {getColumnMinMax, getCurrencyMinMaxByCode, getCurrencyOptions, getEnumOptionsWithCounts, getMultiEnumOptions, getMultiEnumOptionsWithCounts} from './dataTableLogic';
 
     interface Props {
@@ -77,6 +79,11 @@
     function getColumnTooltip(col: ColumnDef<T>): string | null {
         if (!col.headerTooltip) return null;
         return typeof col.headerTooltip === 'function' ? col.headerTooltip() : col.headerTooltip;
+    }
+
+    function getHeaderAction(col: ColumnDef<T>): HeaderAction | null {
+        if (!col.headerAction) return null;
+        return typeof col.headerAction === 'function' ? col.headerAction() : col.headerAction;
     }
 
     function getColumnTooltipUrl(col: ColumnDef<T>): string | null {
@@ -159,6 +166,12 @@
                 </a>
             </Tooltip>
         {/if}
+    {/if}
+
+    <!-- The column's action (66 TL-19): outside the sort button, so a click never sorts. -->
+    {#if getHeaderAction(column)}
+        {@const action = getHeaderAction(column)!}
+        <Button variant="ghost" size="xs" display="icon" label={action.label} icon={action.icon} onclick={() => action.onClick()} data-testid={`dt-header-action-${column.id}`} data-state={action.state} />
     {/if}
 
     <!-- Filter button -->
