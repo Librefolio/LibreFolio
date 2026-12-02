@@ -31,6 +31,7 @@
     import AllocationFilterPanel from '$lib/features/allocation/AllocationFilterPanel.svelte';
     import AllocationChips from '$lib/features/allocation/AllocationChips.svelte';
     import AllocationResults from '$lib/features/allocation/AllocationResults.svelte';
+    import {setTweenHydration} from '$lib/components/ui/TweenedValue.svelte';
     import type {PortfolioScope} from './portfolioDataScope';
 
     interface Props {
@@ -53,6 +54,9 @@
 
     // One controller for the life of the tab: the page does not change under it (a broker's page is mounted per broker).
     const controller = createAllocationController(untrack(() => filtersStorageKey(page)));
+    // The tab's own answer, not the page's report, decides: its figures appear at their value when they first mount (the tab
+    // opened, or opened again) and move to every later answer, since the tiles stay mounted while a new answer loads.
+    setTweenHydration(() => true);
     onDestroy(() => controller.dispose());
     untrack(() => {
         if (initialDimension) controller.setDimension(initialDimension);
