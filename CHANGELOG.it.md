@@ -279,6 +279,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Nel caricamento dei file, Invio su modifica, rinomina o rimuovi di un file non apre più anche la scelta dei file; in un selettore ad albero (i segnali dei grafici), Invio sulla ✕ della ricerca la svuota invece di scegliere la voce evidenziata.
 - **Rischio › «Sto venendo pagato per questo rischio?»: cambiare il tasso privo di rischio non svuota più la tabella.** La riga del benchmark, beta e correlazione restano, e le cifre che dipendono dal tasso si muovono verso il nuovo valore quando arriva; anche i risultati di «Cosa succede se…?» di un asset restano.
 - **Ribilanciatore: un piano dimostrato ottimo lo dice.** Mostra «Ottimo dimostrato» e «Completato» invece di un falso «limite di tempo raggiunto».
+- **Nell'elenco raggruppato delle transazioni, le azioni della barra di selezione prendono tutte le righe selezionate**, anche quelle delle altre pagine, come dice il contatore: «Elimina» e le altre azioni prendevano solo le righe della pagina in vista.
 
 ### ⚠️ Modifiche incompatibili
 

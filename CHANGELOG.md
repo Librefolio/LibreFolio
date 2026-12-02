@@ -279,6 +279,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - In the file uploader, Enter on a file's edit, rename or remove button no longer also opens the file dialog; in a tree picker (the chart signals), Enter on the search's clear button empties the search instead of choosing the highlighted item.
 - **Risk › «Am I being paid for this risk?»: changing the risk-free rate no longer empties the table.** The benchmark's row, beta and correlation stay, and the figures the rate changes move to their new value when it arrives; the «What if…?» results of an asset are kept too.
 - **Portfolio rebalancer: a plan proven optimal says so.** It reads «Proven optimal» and «Completed» instead of a false «time limit reached».
+- **In the grouped transaction list, the selection bar's actions take every selected row**, those on other pages too, as its counter says: «Delete» and the other actions used to take only the rows of the page in view.
 
 ### ⚠️ Breaking changes
 

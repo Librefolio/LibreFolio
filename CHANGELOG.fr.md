@@ -279,6 +279,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Dans l'envoi de fichiers, Entrée sur modifier, renommer ou retirer un fichier n'ouvre plus aussi le choix de fichiers ; dans un sélecteur en arbre (les signaux des graphiques), Entrée sur la croix de la recherche la vide au lieu de choisir l'élément surligné.
 - **Risque › « Suis-je payé pour ce risque ? » : changer le taux sans risque ne vide plus le tableau.** La ligne de l'indice de référence, le bêta et la corrélation restent, et les chiffres qui dépendent du taux évoluent vers leur nouvelle valeur quand elle arrive ; les résultats « Et si… ? » d'un actif restent aussi.
 - **Rééquilibreur : un plan prouvé optimal le dit.** Il affiche « Optimum prouvé » et « Terminé » au lieu d'une fausse « limite de temps atteinte ».
+- **Dans la liste groupée des transactions, les actions de la barre de sélection prennent toutes les lignes sélectionnées**, celles des autres pages aussi, comme le dit son compteur : «Supprimer» et les autres actions ne prenaient que les lignes de la page affichée.
 
 ### ⚠️ Changements incompatibles
 
