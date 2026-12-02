@@ -454,6 +454,11 @@ class TestAnalysisCatalog:
         assert analysis_registry.get("broker.review").dataset_order == ("broker.overview_and_history",)
         assert analysis_registry.get("portfolio.fiscal_lots").dataset_order == ("portfolio.overview_and_history", "portfolio.fifo")
 
+    def test_fiscal_lots_suggest_no_additional_export(self, analysis_registry: AnalysisRegistry):
+        """78 L5a: a tax answer does not change with the technical history, so neither fiscal analysis suggests one."""
+        for analysis_id in ("portfolio.fiscal_lots", "broker.fiscal_lots"):
+            assert analysis_registry.get(analysis_id).additional_export_suggestions == ()
+
     def test_analyses_with_suggestions_have_valid_same_domain_dataset_ids(self, analysis_registry: AnalysisRegistry, dataset_registry: DatasetRegistry):
         for spec in analysis_registry:
             suggestions = spec.additional_export_suggestions
