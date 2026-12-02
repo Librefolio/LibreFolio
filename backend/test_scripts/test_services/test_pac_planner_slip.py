@@ -26,13 +26,15 @@ from pathlib import Path
 import pytest
 from pyscipopt import SCIP_PARAMSETTING
 
-from backend.app.schemas.pac_allocator.results import PAC_PLAN_INPUT_ADAPTER, PAC_PLAN_OUTPUT_ADAPTER
+from backend.app.schemas.pac_allocator.preview import REBALANCER_TOOL_INPUT_ADAPTER
+from backend.app.schemas.pac_allocator.results import PAC_PLAN_INPUT_ADAPTER, PAC_PLAN_OUTPUT_ADAPTER, REBALANCER_PLAN_INPUT_ADAPTER, REBALANCER_PLAN_OUTPUT_ADAPTER
 from backend.app.services.pac_allocator.compiler import compile_policy_program
 from backend.app.services.pac_allocator.evaluation.evaluator import build_exact_policy_view, evaluate_exact_candidate
 from backend.app.services.pac_allocator.evaluation.keys import exact_decision_id
 from backend.app.services.pac_allocator.models import FIDELITY_LEVEL_WEIGHTS, CandidateActionVector, CandidateDecision
-from backend.app.services.pac_allocator.normalize import normalize_pac_plan
-from backend.app.services.pac_allocator.planner import plan_pac_allocation
+from backend.app.services.pac_allocator.normalize import normalize_pac_plan, normalize_rebalancer_plan
+from backend.app.services.pac_allocator.planner import plan_pac_allocation, plan_rebalancing
+from backend.test_scripts.test_services import _reb_small_requests as reb
 
 _FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "pac_allocator"
 _SEEDS = (1, 2, 3)
@@ -354,3 +356,190 @@ def test_opposite_lanes_on_large_cells_publish_a_proven_plan_on_one_lane(size):
     wire = _plan(payload)
     assert (wire["result_state"], wire["proof"]["kind"]) == ("ready_incumbent", "optimal_proven")
     assert not {_LANE_TO_TWO, _LANE_TO_ONE} <= set(_funding(wire)), _funding(wire)
+
+
+# Cash that reaches no buy (SLIP of project 67, the developer's decision (b) of 02/12/2026; REB's form of the same day,
+# ``REB-forma-cassa-senza-strada-67-20261202.md``). The base of the targets keeps only the money with a road to a buy; the
+# cash with no road is counted at its final value, and what it loses on the way (``trapped_loss``, the spread and rounding of
+# its conversions) is a cost of the plan, never taken from the contribution. REB's drafts, as fixtures:
+#
+# * ``slip-noroad-max``: 2 000 € on broker 2, which buys nothing and has no route; a maximum of 1 000 € on those euros and a
+#   minimum of 0 € on broker 2's dollars, so the plan converts the excess there. No spread: the loss is the rounding alone.
+# * ``slip-noroad-min``: the same 2 000 €, a minimum of 40 € in dollars on broker 2, a route to a bank that buys nothing, a
+#   spread of 0.5 %.
+#
+# A contribution reaches broker 1, the one that buys, on its own route. Before the repair a selected cash no decision touches
+# stopped the model (a row with no variable), and the accounts took that cash's spread from the contribution.
+
+_NOROAD_RATE = {"slip-noroad-max": _RATE, "slip-noroad-min": Fraction("1.1184947647")}
+_SPREAD = "0.005"
+
+
+def _noroad(name: str, *, contribution: str | None = None, spread: str | None = None, cash_entries: str = "all") -> dict:
+    """A no-road draft, with a contribution routed to broker 1 (``contribution``), a spread, and its cash entries kept whole,
+    reduced to the euros' maximum (``"maximum"``) or dropped (``"none"``)."""
+    payload = _request(name)
+    if spread is not None:
+        payload["fx_spread_rate"] = spread
+    if cash_entries != "all":
+        keep = cash_entries == "maximum"
+        payload["target_weights"] = [item for item in payload["target_weights"] if item.get("kind") != "cash" or (keep and item["currency"] == "EUR")]
+    if contribution is not None:
+        payload["contributions"] = [{"contribution_id": "contribution:4", "label": "PAC", "amount": {"amount": contribution, "currency": "EUR"}, "provenance_id": "manual:contribution:4"}]
+        route = {"funding_route_id": "funding:broker:1/funding:14", "source": {"kind": "contribution", "contribution_id": "contribution:4"}, "broker_id": "broker:1", "currency": "EUR", "provenance_id": "manual:funding:14"}
+        payload["funding_routes"] = [route, *payload["funding_routes"]]
+    return payload
+
+
+def _conversions(wire: dict) -> list[tuple[str, Fraction, Fraction]]:
+    return [(row["broker_id"], Fraction(row["source_debit"]["amount"]), Fraction(row["destination_credit"]["amount"])) for row in wire["primary_solution"]["conversions"]]
+
+
+def _noroad_loss(wire: dict, rate: Fraction) -> Fraction:
+    """What broker 2's conversion lost, read off its own row: the euros it took less the dollars it gave, at the rate."""
+    return sum((debit - credit / rate for broker_id, debit, credit in _conversions(wire) if broker_id == "broker:2"), Fraction(0))
+
+
+def _assert_noroad_accounts(wire: dict, *, rebalancer: bool = False) -> None:
+    """The accounts of a plan with cash that reaches no buy: its loss lies between zero and that cash, the uninvested row's
+    «costs» is the money the base lost (``F − W − trapped_loss`` in the PAC; ``F − W`` in the Rebalancer, whose base is all of
+    ``F``), and what is left of it is the free cash."""
+    solution = wire["primary_solution"]
+    accounting = solution["accounting"]
+    loss = _eur(accounting["trapped_loss"])
+    assert 0 <= loss <= _eur(accounting["trapped_funding"])
+    lost = _eur(solution["score"]["wealth_loss"])
+    costs = _eur(solution["uninvested_row"]["costs"]["final_value"])
+    assert costs == (lost if rebalancer else lost - loss)
+    assert costs >= 0
+    if not rebalancer:
+        assert _eur(solution["uninvested_row"]["untargeted_cash"]["final_value"]) == _eur(accounting["free_cash"])
+        # The PAC's «Not invested» in two parts (the coordinator's form A, 02/12): the free cash and what the base lost.
+        assert _eur(accounting["shortfall"]) == _eur(accounting["free_cash"]) + costs
+
+
+# The nine drafts by hand of REB's note: (fixture, spread, contribution) → orders, broker 2's conversion debit, free cash. In
+# all nine the base pays nothing: every euro lost is broker 2's conversion.
+_NINE = [
+    pytest.param("slip-noroad-max", None, None, [], Fraction(1000), Fraction(0), id="max-nothing-rounding"),
+    pytest.param("slip-noroad-max", _SPREAD, None, [], Fraction(1000), Fraction(0), id="max-nothing-spread"),
+    pytest.param("slip-noroad-max", _SPREAD, "3", [], Fraction(1000), Fraction(3), id="max-3-spread"),
+    pytest.param("slip-noroad-max", _SPREAD, "55", [("route:40", "1")], Fraction(1000), Fraction("2.6"), id="max-55-spread"),
+    pytest.param("slip-noroad-max", _SPREAD, "100", [("route:40", "1")], Fraction(1000), Fraction("47.6"), id="max-100-spread"),
+    pytest.param("slip-noroad-max", None, "100", [("route:40", "1")], Fraction(1000), Fraction("47.6"), id="max-100-rounding"),
+    pytest.param("slip-noroad-min", None, "100", [("route:40", "1")], Fraction("40.22"), Fraction("47.6"), id="min-100"),
+    pytest.param("slip-noroad-min", None, "52.5", [("route:40", "1")], Fraction("40.22"), Fraction("0.1"), id="min-52.50"),
+    pytest.param("slip-noroad-min", None, "30", [], Fraction("40.22"), Fraction(30), id="min-30"),
+]
+
+
+@pytest.mark.parametrize(("name", "spread", "contribution", "orders", "debit", "free"), _NINE)
+def test_cash_with_no_road_pays_its_own_conversion(name, spread, contribution, orders, debit, free):
+    """Each draft publishes the plan the engine already held (REB's table): proven, the same orders and conversion, and the
+    contribution keeps its euros: free cash is the contribution less what it bought, the base loses nothing, and the loss
+    of the cash with no road is exactly broker 2's conversion. «min-30» used to be refused before the calculation, the
+    minimum of 40 € being above the base of 30 €: the cash with no road can convert into that cell."""
+    wire = _plan(_noroad(name, contribution=contribution, spread=spread))
+    assert (wire["result_state"], wire["proof"]["kind"]) == ("ready_incumbent", "optimal_proven")
+    assert _orders(wire) == orders
+    assert [(broker_id, source) for broker_id, source, _credit in _conversions(wire)] == [("broker:2", debit)]
+    accounting = wire["primary_solution"]["accounting"]
+    assert _eur(accounting["free_cash"]) == free
+    assert _eur(accounting["trapped_loss"]) == _noroad_loss(wire, _NOROAD_RATE[name]) > 0
+    assert _eur(wire["primary_solution"]["uninvested_row"]["costs"]["final_value"]) == 0
+    _assert_noroad_accounts(wire)
+
+
+@pytest.mark.parametrize(
+    ("name", "contribution", "orders"),
+    [
+        pytest.param("slip-noroad-max", "1000", [("route:16", "1"), ("route:18", "1"), ("route:40", "7")], id="max-1000"),
+        pytest.param("slip-noroad-min", "1000", [("route:16", "1"), ("route:18", "1"), ("route:40", "7")], id="min-1000"),
+        pytest.param("slip-noroad-max", "3000", [("route:16", "4"), ("route:18", "2"), ("route:40", "24")], id="max-3000"),
+    ],
+)
+def test_a_large_contribution_buys_as_before_and_pays_only_its_own_costs(name, contribution, orders):
+    """With a contribution large enough to split among the Assets the plan does not change (the quantities of today, REB's
+    table), and both pay: the base its own conversion on broker 1, the cash with no road its own on broker 2."""
+    wire = _plan(_noroad(name, contribution=contribution, spread=_SPREAD))
+    assert (wire["result_state"], wire["proof"]["kind"]) == ("ready_incumbent", "optimal_proven")
+    assert _orders(wire) == orders
+    loss = _eur(wire["primary_solution"]["accounting"]["trapped_loss"])
+    assert loss == _noroad_loss(wire, _NOROAD_RATE[name]) > 0
+    assert _eur(wire["primary_solution"]["uninvested_row"]["costs"]["final_value"]) > 0
+    _assert_noroad_accounts(wire)
+
+
+@pytest.mark.parametrize("contribution", [pytest.param("100", id="100"), pytest.param(None, id="nothing")])
+def test_a_maximum_alone_on_cash_with_no_road_is_proven_unsatisfiable(contribution):
+    """The euros' maximum without the dollars' minimum: no decision can move broker 2's cash (no route, and no conversion,
+    which opens towards a cash cell only with a weight or a minimum), so its ledger row has no variable. It used to stop the
+    model; it is decided as a constant now, and the maximum is a named outcome."""
+    wire = _plan(_noroad("slip-noroad-max", contribution=contribution, spread=_SPREAD, cash_entries="maximum"))
+    assert (wire["result_state"], wire["proof"]["kind"]) == ("ready_infeasible", "infeasibility_proven")
+    assert "allocation.bounds_unsatisfiable" in [issue["code"] for issue in wire["issues"]]
+
+
+@pytest.mark.parametrize(("contribution", "state", "orders"), [pytest.param("100", "ready_incumbent", [("route:40", "1")], id="100"), pytest.param(None, "ready_no_op", [], id="nothing")])
+def test_cash_with_no_road_and_no_limit_is_left_alone(contribution, state, orders):
+    """No cash entry at all: broker 2's 2 000 € are selected and nothing touches them (the same row with no variable). The
+    plan buys with the contribution, or does nothing, and that cash loses nothing."""
+    wire = _plan(_noroad("slip-noroad-max", contribution=contribution, spread=_SPREAD, cash_entries="none"))
+    assert (wire["result_state"], wire["proof"]["kind"]) == (state, "optimal_proven")
+    assert _orders(wire) == orders
+    assert _conversions(wire) == []
+    assert _eur(wire["primary_solution"]["accounting"]["trapped_loss"]) == 0
+    _assert_noroad_accounts(wire)
+
+
+def test_a_contribution_with_no_route_is_not_a_loss():
+    """A contribution with no route stays undeposited and reaches no buy: it is trapped, and it is still all there at the end,
+    so it counts in ``V`` and nothing is lost. Counted only as cells, it would read as 100 € lost."""
+    payload = _noroad("slip-noroad-max", contribution="100", spread=_SPREAD, cash_entries="none")
+    payload["funding_routes"] = [route for route in payload["funding_routes"] if route["source"]["kind"] != "contribution"]
+    wire = _plan(payload)
+    assert (wire["result_state"], wire["proof"]["kind"]) == ("ready_no_op", "optimal_proven")
+    accounting = wire["primary_solution"]["accounting"]
+    assert _eur(accounting["trapped_funding"]) == 2100
+    assert _eur(accounting["trapped_loss"]) == 0
+    _assert_noroad_accounts(wire)
+
+
+@pytest.mark.parametrize("spread", [pytest.param("0.005", id="spread"), pytest.param("0", id="no-spread")])
+def test_a_rebalancer_with_nothing_to_buy_and_two_cash_targets_publishes(spread):
+    """REB's ``r3_reb_cash_only``: one Broker, an Asset held with no buy route, 1 000 € of cash, targets of 25 % on the euros
+    and 25 % on dollars. With no route the score's priority stage has no variable, and its pin used to stop the model; then
+    all of the cash reaches no buy, and the accounts took its spread from the free cash (below zero, refused). Now it
+    converts about half into dollars, proven, and the uninvested row's «costs» stays ``F − W``: in the Rebalancer the base is
+    the whole of ``F``."""
+    payload = reb.request("cash-only", holdings={"asset-a": "1000"}, cash="1000", weights={"asset-a": "0.5"})
+    payload["order_routes"] = []
+    payload["target_weights"] += [{"kind": "cash", "broker_id": reb.BROKER, "currency": currency, "weight": "0.25", "minimum": None, "maximum": None} for currency in ("EUR", "USD")]
+    payload["fx_rates"] = {"EUR/USD": "1.10"}
+    payload["fx_spread_rate"] = spread
+    result = plan_rebalancing(REBALANCER_TOOL_INPUT_ADAPTER.validate_python(payload), solver_time_budget_seconds=_RUN_LIMIT_SECONDS, seeds=_SEEDS)
+    wire = result.model_dump(mode="json")
+    REBALANCER_PLAN_OUTPUT_ADAPTER.validate_python(wire)
+    assert (wire["result_state"], wire["proof"]["kind"]) == ("ready_incumbent", "optimal_proven")
+    assert [broker_id for broker_id, _debit, _credit in _conversions(wire)] == [reb.BROKER]
+    _assert_noroad_accounts(wire, rebalancer=True)
+
+
+@pytest.mark.parametrize("path", sorted(_FIXTURES.glob("*_plan_request.*.json")), ids=lambda path: path.name.split(".")[1] + ("-reb" if path.name.startswith("rebalancer") else ""))
+def test_doing_nothing_loses_nothing_of_the_cash_with_no_road(path):
+    """The loss of the cash that reaches no buy is zero on the do-nothing plan of every request fixture: ``V`` reads the same
+    predicate that splits a source into reachable and trapped, so the trapped cash, untouched, is all still there."""
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    if path.name.startswith("rebalancer"):
+        normalized = normalize_rebalancer_plan(REBALANCER_PLAN_INPUT_ADAPTER.validate_python(payload))
+    else:
+        payload.setdefault("target_fidelity", {"kind": "level", "level": "balanced"})
+        normalized = normalize_pac_plan(PAC_PLAN_INPUT_ADAPTER.validate_python(payload))
+    if normalized.normalized is None:
+        pytest.skip(f"{path.name} is refused before the calculation")
+    scenario = normalized.normalized
+    view = build_exact_policy_view(scenario)
+    decisions = tuple(CandidateDecision(decision_id=access.decision_id, quanta=access.baseline_quanta) for access in view.decisions)
+    evaluation = evaluate_exact_candidate(scenario, view, CandidateActionVector(view_id=view.view_id, candidate_id="nothing", decisions=decisions))
+    assert evaluation.accounting is not None
+    assert evaluation.accounting.trapped_loss == 0
