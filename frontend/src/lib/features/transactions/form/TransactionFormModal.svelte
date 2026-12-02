@@ -391,14 +391,17 @@
     type UnlinkItem = {id: number; type: string | null; cash: {amount: string; code: string} | null; rest: string};
     /** 66 TL-12: a change of broker or asset waiting for the confirmation, with the saved transactions it would unlink.
      *  Nothing of it reaches the draft before «Confirm». */
-    let pendingChange = $state.raw<{apply: () => void; chargeKeys: string[]; parent: boolean; items: UnlinkItem[]} | null>(null);
+    let pendingChange = $state.raw<{apply: () => void; chargeKeys: string[]; parent: boolean; siblings: number[]; items: UnlinkItem[]} | null>(null);
+    /** 66 TL-16: the saved charges beside this new charge under its new parent that «Unlink» took out of the group; the Bulk
+     *  unlinks them (`_sibling_unlink`) before the group moves together. */
+    let siblingUnlink = $state.raw<number[]>([]);
     /** Raised when a change is refused: the selects hold their own value, so they are drawn again on the draft's. */
     let revertSeq = $state(0);
     /** A row the role-break window names: a saved one by its id, a new one of the Bulk (or of this form) by its key. */
     type RoleBreakItem = {txId: number | null; rowKey: string | null; text: string};
     /** 66 TL-15: a change of type that would take this new row out of its role in a link, waiting for the answer. Nothing
      *  of it reaches the draft before «Unlink» or «Delete». */
-    let pendingRoleBreak = $state.raw<{type: TransactionTypeCode; found: RoleBreak; items: RoleBreakItem[]; deleteLabel: string | null} | null>(null);
+    let pendingRoleBreak = $state.raw<{apply: () => void; reason: 'type' | 'no-asset'; message: string; found: RoleBreak; items: RoleBreakItem[]; deleteLabel: string | null} | null>(null);
     /** 66 TL-15: «Delete the <type>» from a charge's window: its new parent leaves the Bulk on «Apply» (with `parentUnlinked`). */
     let parentDelete = $state(false);
     /** 66 TL-15: the parent's window answered, so `_charges` goes even when the new type hides the section. */
@@ -702,7 +705,15 @@
 
     /** The form's state as one string: the draft, the pair's other side and the linked charges. */
     function baselineKey(): string {
-        return JSON.stringify(draft) + JSON.stringify(dualTo) + chargesKey(charges) + (parentUnlinked ? '|parent-unlinked' : '') + (parentDelete ? '|parent-delete' : '') + (parentPending ? `|parent-link:${parentPending.id}` : '');
+        return (
+            JSON.stringify(draft) +
+            JSON.stringify(dualTo) +
+            chargesKey(charges) +
+            (parentUnlinked ? '|parent-unlinked' : '') +
+            (parentDelete ? '|parent-delete' : '') +
+            (parentPending ? `|parent-link:${parentPending.id}` : '') +
+            (siblingUnlink.length > 0 ? `|sibling-unlink:${siblingUnlink.join(',')}` : '')
+        );
     }
 
     /**
@@ -751,6 +762,7 @@
         parentUnlinked = false;
         parentDelete = false;
         parentPending = null;
+        siblingUnlink = [];
         pickerMode = null;
         pendingChange = null;
         pendingRoleBreak = null;
@@ -1631,6 +1643,8 @@
      *  other end is saved (`brokenSavedLinks`), a window names those transactions and asks first; otherwise it applies. */
     function changeContext(next: Partial<LinkContext>, apply: () => void) {
         const current: LinkContext = {broker_id: draft.broker_id, asset_id: draft.asset_id ?? null};
+        if (assetUnderNoAssetParent(current, next, apply)) return;
+        if (siblingsCannotFollow(current, next, apply)) return;
         const savedParentId = hasSavedParent && !parentUnlinked ? (mainRow?.parent_transaction_id ?? null) : null;
         const parentId = parentPending?.id ?? savedParentId;
         const parentShown = parentPending ?? parentRow;
@@ -1641,7 +1655,41 @@
         }
         const items: UnlinkItem[] = broken.charges.map((charge) => ({id: charge.id ?? 0, type: charge.type, cash: charge.cash, rest: charge.description}));
         if (broken.parent !== null) items.push(parentShown?.id === broken.parent ? {id: broken.parent, type: parentShown.type, cash: parentShown.cash ?? null, rest: parentShown.date} : {id: broken.parent, type: null, cash: null, rest: ''});
-        pendingChange = {apply, chargeKeys: broken.charges.map((charge) => charge.key), parent: broken.parent !== null, items};
+        pendingChange = {apply, chargeKeys: broken.charges.map((charge) => charge.key), parent: broken.parent !== null, siblings: [], items};
+    }
+
+    /** The new parent of the Bulk this NEW charge is still linked under, and only that (a parent picked here is a saved
+     *  one; a saved charge cannot change broker or asset, #58). */
+    function linkedNewParent(): HandedNewParent | null {
+        return newParent !== null && !parentUnlinked && !parentPending && rule.chargeRole === 'charge' && chargesEditable && mode === 'create' ? newParent : null;
+    }
+
+    /** 66 TL-16 (point 1, row 4 of TL-12): this new charge's broker or asset changes while saved charges sit beside it under
+     *  its new parent. They keep theirs, so the group could not move together: the window of TL-12 names them. «Unlink»
+     *  takes them out of the group (`_sibling_unlink`), then the parent and the new charges follow the change. */
+    function siblingsCannotFollow(current: LinkContext, next: Partial<LinkContext>, apply: () => void): boolean {
+        const parent = linkedNewParent();
+        if (!parent) return false;
+        const target = {...current, ...next};
+        if (target.broker_id === current.broker_id && target.asset_id === current.asset_id) return false;
+        const gone = new Set(siblingUnlink);
+        const siblings = (parent.savedSiblings ?? []).filter((sibling) => !gone.has(sibling.id));
+        if (siblings.length === 0) return false;
+        const items: UnlinkItem[] = siblings.map((sibling) => ({id: sibling.id, type: sibling.type, cash: sibling.cash, rest: sibling.description}));
+        pendingChange = {apply, chargeKeys: [], parent: false, siblings: siblings.map((sibling) => sibling.id), items};
+        return true;
+    }
+
+    /** 66 TL-16 (point 3): an asset given to this new charge under a new parent whose type has none (a deposit, a
+     *  withdrawal): the parent cannot follow it, so the link cannot stay. The window of TL-15 asks, for that reason. */
+    function assetUnderNoAssetParent(current: LinkContext, next: Partial<LinkContext>, apply: () => void): boolean {
+        const parent = linkedNewParent();
+        if (!parent || next.asset_id == null || next.asset_id === current.asset_id) return false;
+        if (getTypeRule(parent.row.type as TransactionTypeCode).assetField !== 'forbidden') return false;
+        const found: RoleBreak = {case: 'charge', charges: [], canDelete: (parent.otherCharges ?? 0) === 0};
+        const message = $t('transactions.form.roleBreak.noAssetMessage', {values: {type: $t(`transactions.types.${parent.row.type}`)}});
+        openRoleBreak(found, {apply, reason: 'no-asset', message, deleteType: null});
+        return true;
     }
 
     /** One transaction in the window, as the form's sections name it (the amount follows the privacy mode: read in the markup). */
@@ -1657,6 +1705,7 @@
         pendingChange = null;
         if (!change) return;
         charges = charges.filter((charge) => !change.chargeKeys.includes(charge.key));
+        if (change.siblings.length > 0) siblingUnlink = [...siblingUnlink, ...change.siblings];
         if (change.parent) {
             if (parentPending) parentPending = null;
             else parentUnlinked = true;
@@ -1678,6 +1727,7 @@
         if (parentUnlinked) out._parent_unlink = true;
         if (parentUnlinked && parentDelete) out._parent_delete = true;
         if (breakBefore) out._parent_before = breakBefore;
+        if (siblingUnlink.length > 0 && !parentUnlinked) out._sibling_unlink = [...siblingUnlink];
         return out;
     }
 
@@ -1685,7 +1735,8 @@
         const next = v as TransactionTypeCode;
         const found = typeRoleBreak(next);
         if (found) {
-            openRoleBreak(next, found);
+            const message = $t(found.case === 'charge' ? 'transactions.form.roleBreak.chargeMessage' : 'transactions.form.roleBreak.parentMessage', {values: {type: $t(`transactions.types.${next}`)}});
+            openRoleBreak(found, {apply: () => applyType(next), reason: 'type', message, deleteType: next});
             return;
         }
         applyType(next);
@@ -1705,8 +1756,10 @@
         return found;
     }
 
-    /** The window's rows and its «Delete» label, named as the sections name them (the amount follows the privacy mode). */
-    function openRoleBreak(next: TransactionTypeCode, found: RoleBreak) {
+    /** The window's rows and its «Delete» label, named as the sections name them (the amount follows the privacy mode).
+     *  `apply` is the change waiting for the answer; `deleteType` the row's new type, when that is the change (a new parent
+     *  of that same type is named by its row). */
+    function openRoleBreak(found: RoleBreak, change: {apply: () => void; reason: 'type' | 'no-asset'; message: string; deleteType: TransactionTypeCode | null}) {
         const typeName = (type: string) => $t(`transactions.types.${type}`);
         const amount = (cash: {amount: string; code: string} | null | undefined) => (cash && cash.amount !== '' ? formatCurrencyAmountPlain(Number(cash.amount), cash.code, {sensitivity: 'personal'}) : '');
         const join = (...parts: string[]) => parts.filter((part) => part).join(' · ');
@@ -1716,7 +1769,7 @@
             if (newParent !== null && !parentPending) {
                 const row = newParent.row;
                 items = [{txId: null, rowKey: newParent.key, text: join(`${typeName(row.type)} ${newParent.ref}`, row.description ?? '', amount(row.cash))}];
-                if (found.canDelete) deleteLabel = row.type === next ? $t('transactions.form.roleBreak.deleteOneRow', {values: {type: row.type, ref: newParent.ref}}) : $t('transactions.form.roleBreak.deleteOne', {values: {type: row.type}});
+                if (found.canDelete) deleteLabel = row.type === change.deleteType ? $t('transactions.form.roleBreak.deleteOneRow', {values: {type: row.type, ref: newParent.ref}}) : $t('transactions.form.roleBreak.deleteOne', {values: {type: row.type}});
             } else {
                 const shown = parentPending ?? parentRow;
                 const id = parentPending?.id ?? mainRow?.parent_transaction_id ?? 0;
@@ -1726,7 +1779,7 @@
             items = found.charges.map((charge) => ({txId: charge.id, rowKey: charge.id === null ? charge.key : null, text: join(charge.id !== null ? `${typeName(charge.type)} #${charge.id}` : typeName(charge.type), charge.description, amount(charge.cash))}));
             if (found.canDelete) deleteLabel = found.charges.length === 1 ? $t('transactions.form.roleBreak.deleteOne', {values: {type: found.charges[0].type}}) : $t('transactions.form.roleBreak.deleteMany', {values: {n: found.charges.length}});
         }
-        pendingRoleBreak = {type: next, found, items, deleteLabel};
+        pendingRoleBreak = {apply: change.apply, reason: change.reason, message: change.message, found, items, deleteLabel};
     }
 
     /** «Unlink»: the link goes, the row keeps its values (a new charge set free keeps the parent's), then the type changes. */
@@ -1743,7 +1796,7 @@
             chargesBroken = true;
             breakBefore = {broker_id: draft.broker_id, asset_id: draft.asset_id ?? null, date: draft.date};
         }
-        applyType(pending.type);
+        pending.apply();
     }
 
     /** «Delete…»: everything at the other end is new. A charge's parent leaves the Bulk on «Apply»; a parent's charges of
@@ -1760,7 +1813,7 @@
             charges = charges.flatMap((charge) => (!leaving.has(charge.key) ? [charge] : charge.key.startsWith('new-') ? [] : [{...charge, state: 'delete' as const}]));
             chargesBroken = true;
         }
-        applyType(pending.type);
+        pending.apply();
     }
 
     function cancelRoleBreak() {
@@ -2267,7 +2320,7 @@
 <ConfirmModal
     open={pendingChange !== null}
     title={$t('transactions.form.savedLinks.title', {values: {n: pendingChange?.items.length ?? 0}})}
-    message={$t('transactions.form.savedLinks.message', {values: {n: pendingChange?.items.length ?? 0}})}
+    message={$t((pendingChange?.siblings.length ?? 0) > 0 ? 'transactions.form.savedLinks.siblingMessage' : 'transactions.form.savedLinks.message', {values: {n: pendingChange?.items.length ?? 0}})}
     confirmText={$t('transactions.form.roleBreak.unlink')}
     cancelText={$t('common.cancel')}
     warning
@@ -2290,7 +2343,7 @@
 <ConfirmModal
     open={pendingRoleBreak !== null}
     title={$t('transactions.form.roleBreak.title')}
-    message={pendingRoleBreak ? $t(pendingRoleBreak.found.case === 'charge' ? 'transactions.form.roleBreak.chargeMessage' : 'transactions.form.roleBreak.parentMessage', {values: {type: $t(`transactions.types.${pendingRoleBreak.type}`)}}) : ''}
+    message={pendingRoleBreak?.message ?? ''}
     confirmText={$t('transactions.form.roleBreak.unlink')}
     cancelText={$t('common.cancel')}
     warning
@@ -2299,7 +2352,7 @@
     extraAction={pendingRoleBreak?.deleteLabel ? {label: pendingRoleBreak.deleteLabel, onclick: deleteRoleBreak, testId: 'tx-form-role-break-delete'} : undefined}
     zIndex={zIndex + 10}
     testId="tx-form-role-break"
-    headerData={{'data-case': pendingRoleBreak?.found.case}}
+    headerData={{'data-case': pendingRoleBreak?.found.case, 'data-reason': pendingRoleBreak?.reason}}
 >
     {#snippet details()}
         <ul class="my-2 list-disc pl-5 space-y-1 text-sm text-lf-primary">
