@@ -6,8 +6,11 @@
  * (`asset-sync-confirm`) that names how many it replaces and how many of them were entered by hand, and sends the sync only
  * on the user's yes; with none, the sync starts as before.
  *
- * Everything here is answered in the browser — the asset, its prices, the count and the sync — so nothing is written and no
- * provider is called; the tests create nothing, there is nothing to clean up.
+ * 87 B7: the same Sync reads the asset's enrichers with its prices when it has some (`POST /assets/profile/refresh` with
+ * its id, the event `asset.profile.refreshed`), and calls nothing more when it has none.
+ *
+ * Everything here is answered in the browser — the asset, its prices, the count, the sync and the enrichers — so nothing
+ * is written and no provider or source is called; the tests create nothing, there is nothing to clean up.
  */
 
 import {IntlMessageFormat} from 'intl-messageformat';
@@ -15,7 +18,7 @@ import {expect, test} from '../fixtures/playwright';
 import type {Locator, Page} from '../fixtures/playwright';
 import {login, navigateTo} from '../fixtures/auth-helpers';
 import {TEST_USER} from '../fixtures/test-users';
-import {waitForSettled} from '../fixtures/app-events';
+import {eventSeq, waitForEvent, waitForSettled} from '../fixtures/app-events';
 import {t} from '../fixtures/i18n-data';
 import {pageLanguage} from '../fixtures/sync-overwrite';
 
@@ -37,6 +40,13 @@ const ASSET = {
 
 type Counts = {stored_count: number; manual_count: number};
 
+const BINDING = {identifier_type: 'ISIN', identifier: 'ZZ0000000000'};
+
+/** The asset as `GET /assets?asset_ids=…` answers it (the schema the client checks), with or without an enricher. */
+function enrichersRow(enriched: boolean) {
+    return {asset_id: ASSET_ID, display_name: ASSET_NAME, currency: 'EUR', asset_type: 'STOCK', provider_code: 'mockprov', enrichers: enriched ? {config: {mockenrich: BINDING}, state: {}} : null};
+}
+
 /** The list with one asset that has a provider, an empty price answer, and the two calls under test recorded. */
 async function mockPage(page: Page, counts: Counts | 'fails') {
     const sent = {count: [] as unknown[], sync: [] as unknown[]};
@@ -46,6 +56,11 @@ async function mockPage(page: Page, counts: Counts | 'fails') {
         await route.fulfill({json: {items: requested.map(({asset_id}) => ({asset_id, prices: [], events: [], errors: [], signals: []}))}});
     });
     await page.route('**/api/v1/assets/prices/current*', (route) => route.fulfill({json: {results: [], success_count: 0, errors: []}}));
+    // Who has enrichers (87 B7: the Sync reads them too): nobody, unless the test answers otherwise (`mockEnrichers`)
+    await page.route(
+        (url) => url.pathname === '/api/v1/assets' && url.searchParams.has('asset_ids'),
+        (route) => route.fulfill({json: [enrichersRow(false)]}),
+    );
     await page.route('**/api/v1/assets/prices/stored-count', async (route) => {
         sent.count.push(route.request().postDataJSON());
         if (counts === 'fails') return route.fulfill({status: 500, json: {detail: 'boom'}});
@@ -147,5 +162,53 @@ test.describe('Asset card Sync asks before replacing stored prices (X-R61)', () 
 
         await expect.poll(() => sent.sync.length, {message: 'the sync is sent although the count failed'}).toBe(1);
         await expect(confirmDialog(page)).toHaveCount(0);
+    });
+});
+
+/** Who has enrichers (`GET /assets?asset_ids=…`) and their read, answered here over `mockPage`'s answer (a route added
+ * later is asked first); the reads asked are recorded. */
+async function mockEnrichers(page: Page, enriched: boolean) {
+    const refreshed: unknown[] = [];
+    await page.route(
+        (url) => url.pathname === '/api/v1/assets' && url.searchParams.has('asset_ids'),
+        (route) => route.fulfill({json: [enrichersRow(enriched)]}),
+    );
+    await page.route('**/api/v1/assets/profile/refresh', async (route) => {
+        refreshed.push(route.request().postDataJSON());
+        await route.fulfill({json: {results: [{asset_id: ASSET_ID, written: ['ter'], outcomes: [{code: 'mockenrich', identifier_type: 'ISIN', identifier: BINDING.identifier, status: 'ok'}], error: null, enrichers_read: 1}]}});
+    });
+    return refreshed;
+}
+
+test.describe('Asset card Sync reads the enrichers with the prices (87 B7)', () => {
+    test.beforeEach(async ({page}) => {
+        await login(page, TEST_USER);
+    });
+
+    test('an asset with enrichers: one click syncs its prices and reads its enrichers', async ({page}) => {
+        const sent = await mockPage(page, {stored_count: 0, manual_count: 0});
+        const refreshed = await mockEnrichers(page, true);
+        await openPage(page);
+
+        const since = await eventSeq(page);
+        await clickCardSync(page);
+
+        await expect.poll(() => sent.sync.length, {message: 'the prices are synced'}).toBe(1);
+        const event = await waitForEvent(page, 'asset.profile.refreshed', {since});
+        expect(event.detail as Record<string, unknown>).toMatchObject({asset_id: ASSET_ID, written: ['ter']});
+        expect(refreshed, 'one read, for this asset').toEqual([[ASSET_ID]]);
+        await expect(card(page).getByTestId('asset-card-sync-btn'), 'the card stops spinning when both have ended').toBeEnabled({timeout: 10_000});
+    });
+
+    test('an asset without enrichers: the prices alone, and no read', async ({page}) => {
+        const sent = await mockPage(page, {stored_count: 0, manual_count: 0});
+        const refreshed = await mockEnrichers(page, false);
+        await openPage(page);
+
+        await clickCardSync(page);
+
+        await expect.poll(() => sent.sync.length, {message: 'the prices are synced'}).toBe(1);
+        await expect(card(page).getByTestId('asset-card-sync-btn'), 'the card stops spinning when both have ended').toBeEnabled({timeout: 10_000});
+        expect(refreshed).toEqual([]);
     });
 });
