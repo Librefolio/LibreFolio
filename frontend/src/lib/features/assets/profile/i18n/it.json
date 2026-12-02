@@ -285,10 +285,8 @@
         "afterSavePartial": "Profilo letto dagli arricchitori; {count, plural, one {# fonte non ha risposto} other {# fonti non hanno risposto}}. Ci riproverà la lettura settimanale."
       },
       "bulk": {
-        "title": "Profilo",
-        "start": "Riallinea i profili",
+        "title": "Arricchitori",
         "description": "{count, plural, one {Legge gli arricchitori di # asset e salva ciò che è cambiato} other {Legge gli arricchitori di # asset e salva ciò che è cambiato}}. Ogni fonte si legge con calma: può durare qualche minuto, e continua anche se chiudi la finestra.",
-        "noAssets": "Nessuno di questi asset ha arricchitori: si scelgono nella finestra dell’asset, con «Arricchitori».",
         "unknown": "Non è stato possibile sapere quali asset hanno arricchitori.",
         "running": "Sto leggendo gli arricchitori…",
         "stillRunning": "Il server sta ancora leggendo gli arricchitori: i profili si aggiornano da soli quando finisce.",
