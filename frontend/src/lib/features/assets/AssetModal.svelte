@@ -15,7 +15,8 @@
     import {onDestroy, untrack} from 'svelte';
     import {zodiosApi} from '$lib/api';
     import {debug} from '$lib/debug';
-    import {ChevronDown, ChevronRight, Search, X} from 'lucide-svelte';
+    import {ChevronDown, ChevronRight, Search} from 'lucide-svelte';
+    import {Button, CloseButton} from '$lib/components/ui/button';
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
     import ConfirmModal from '$lib/components/ui/modals/ConfirmModal.svelte';
     import InfoBanner from '$lib/components/ui/feedback/InfoBanner.svelte';
@@ -1716,9 +1717,7 @@
     <!-- Header -->
     <div class="flex items-center justify-between px-6 py-4 border-b border-lf-subtle">
         <h2 class="text-lg font-semibold text-lf-primary">{title}</h2>
-        <button type="button" onclick={handleClose} disabled={saving} class="text-lf-muted hover:text-lf-secondary transition-colors">
-            <X size={20} />
-        </button>
+        <CloseButton disabled={saving} onclick={handleClose} data-testid="asset-modal-close" />
     </div>
 
     <!-- Body. The scroll box is this div, not the fieldset: when flex shrinks a fieldset that scrolls,
@@ -1746,9 +1745,11 @@
                             </span>
                             {#each initialSearchBadges as badge, i}
                                 {@const color = getIndexColor(i, 200)}
-                                <button type="button" style="background-color:{color.bg};color:{color.text}" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium transition-opacity hover:opacity-80" onclick={() => (activeSearchQuery = badge.value)}>
-                                    {badge.label}
-                                </button>
+                                <!-- The suggestion's colour belongs to the data: a swatch beside the word, the button keeps its look (rule 13) -->
+                                {#snippet swatch()}
+                                    <span class="inline-block h-2.5 w-2.5 shrink-0 rounded-full" style="background-color:{color.vivid}" aria-hidden="true"></span>
+                                {/snippet}
+                                <Button label={badge.label} size="xs" pill leading={swatch} data-testid="asset-modal-search-badge-{i}" onclick={() => (activeSearchQuery = badge.value)} />
                             {/each}
                         </div>
                         {#key activeSearchQuery}

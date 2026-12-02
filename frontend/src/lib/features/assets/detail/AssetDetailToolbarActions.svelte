@@ -14,7 +14,6 @@
     import Button from '$lib/components/ui/button/Button.svelte';
     import {formatProfileDay} from '$lib/features/assets/profile/profileTabState';
     import {uiLocale} from '$lib/stores/app/uiLocale';
-    import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
     import AiExportMenu, {type AiExportMenuLabels} from '$lib/features/ai-export/AiExportMenu.svelte';
     import type {AiExportStep, PreparedAiExport} from '$lib/features/ai-export/aiExportClipboard';
     import type {AiExportOptionsSelection} from '$lib/features/ai-export/aiExportOptions';
@@ -57,6 +56,8 @@
     let {showActionLabels, assetId, aiExportCompatibility, aiExportLabels, aiExportDisabled, onaiexportprepare, onaiexportcopied, editDisabled, onedit, syncBlocked, syncDisabledReason, syncing, isParametric, providerAssignmentLoaded, onsync, busy, onrefresh, realign = null}: Props = $props();
 
     const noEnrichers = $derived(realign?.enrichers?.count === 0);
+    /** Sync's word: «Ricalcola» for a parametric provider. */
+    const syncLabel = $derived(isParametric ? $t('assetDetail.recalculate') : $t('common.sync'));
     const realignHelp = $derived(realign?.enrichers?.lastRead ? $t('assets.profile.refresh.hint', {values: {date: formatProfileDay(realign.enrichers.lastRead, uiLocale())}}) : $t('assets.profile.refresh.hintNever'));
 </script>
 
@@ -72,16 +73,9 @@
     oncopied={onaiexportcopied}
     onerror={(error) => toasts.error(getAiExportErrorMessage($t, error))}
 />
-<button
-    class="flex items-center justify-center gap-1.5 px-2.5 py-1.5 text-xs whitespace-nowrap bg-lf-card border border-lf-subtle rounded-lg hover:bg-lf-hover text-lf-secondary transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-    data-testid="asset-detail-edit-btn"
-    disabled={editDisabled}
-    onclick={() => onedit()}
->
-    <Pencil size={14} />
-    {#if showActionLabels}<span>{$t('common.edit')}</span>{/if}
-</button>
+<Button label={$t('common.edit')} icon={Pencil} size="sm" display="auto" hideWord={!showActionLabels} disabled={editDisabled} data-testid="asset-detail-edit-btn" onclick={() => onedit()} />
 {#snippet struckRealign()}<span class="line-through">{$t('assets.profile.refresh.button')}</span>{/snippet}
+{#snippet struckSync()}<span class="line-through">{syncLabel}</span>{/snippet}
 {#if realign}
     <Button
         label={$t('assets.profile.refresh.button')}
@@ -89,7 +83,7 @@
         variant="secondary"
         size="sm"
         display="auto"
-        compact={!showActionLabels}
+        hideWord={!showActionLabels}
         help={noEnrichers ? undefined : realignHelp}
         disabled={realign.enrichers === null}
         reason={noEnrichers ? $t('assets.profile.refresh.noEnrichers') : undefined}
@@ -102,36 +96,22 @@
         data-last-read={realign.enrichers?.lastRead ?? ''}
         onclick={() => realign?.onrun()}
     />
-{:else if syncBlocked}
-    <Tooltip text={syncDisabledReason} position="top" maxWidth="320px" interactiveChild>
-        <button
-            class="w-full flex items-center justify-center gap-1.5 px-2.5 py-1.5 text-xs whitespace-nowrap bg-lf-card border border-lf-subtle rounded-lg hover:bg-lf-hover text-lf-secondary transition-colors opacity-50 cursor-not-allowed"
-            data-testid="asset-detail-sync-btn"
-            disabled={syncing || syncBlocked}
-            onclick={onsync}
-        >
-            <RotateCw class={syncing ? 'animate-spin' : ''} size={14} />
-            {#if showActionLabels}<span class="line-through">{syncing ? $t('common.syncing') : isParametric ? $t('assetDetail.recalculate') : $t('common.sync')}</span>{/if}
-        </button>
-    </Tooltip>
 {:else}
-    <button
-        class="flex items-center justify-center gap-1.5 px-2.5 py-1.5 text-xs whitespace-nowrap bg-lf-card border border-lf-subtle rounded-lg hover:bg-lf-hover text-lf-secondary transition-colors"
+    <!-- Blocked (manual only, or archived): off with its reason, the word crossed out (as «Riallinea» without enrichers). -->
+    <Button
+        label={syncLabel}
+        icon={RotateCw}
+        size="sm"
+        display="auto"
+        hideWord={!showActionLabels}
+        disabled={syncBlocked || !providerAssignmentLoaded}
+        reason={syncBlocked ? syncDisabledReason : undefined}
+        reasonCode={syncBlocked ? 'sync-blocked' : undefined}
+        busy={syncing}
+        busyLabel={$t('common.syncing')}
+        children={syncBlocked ? struckSync : undefined}
         data-testid="asset-detail-sync-btn"
-        disabled={syncing || syncBlocked || !providerAssignmentLoaded}
         onclick={onsync}
-    >
-        <RotateCw class={syncing ? 'animate-spin' : ''} size={14} />
-        {#if showActionLabels}<span>{syncing ? $t('common.syncing') : isParametric ? $t('assetDetail.recalculate') : $t('common.sync')}</span>{/if}
-    </button>
+    />
 {/if}
-<button
-    class="flex items-center justify-center gap-1.5 px-2.5 py-1.5 text-xs whitespace-nowrap bg-lf-card border border-lf-subtle rounded-lg hover:bg-lf-hover text-lf-secondary transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-    data-testid="asset-detail-refresh-btn"
-    data-busy={busy ? 'true' : 'false'}
-    disabled={busy}
-    onclick={() => onrefresh()}
->
-    <RefreshCw class={busy ? 'animate-spin' : ''} size={14} />
-    {#if showActionLabels}<span>{$t('common.refresh')}</span>{/if}
-</button>
+<Button label={$t('common.refresh')} icon={RefreshCw} size="sm" display="auto" hideWord={!showActionLabels} {busy} data-testid="asset-detail-refresh-btn" data-busy={busy ? 'true' : 'false'} onclick={() => onrefresh()} />

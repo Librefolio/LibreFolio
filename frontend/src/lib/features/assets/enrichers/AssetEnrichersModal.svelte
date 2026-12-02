@@ -25,6 +25,7 @@
     import {untrack} from 'svelte';
     import {ChevronDown, ChevronUp, LoaderCircle, Plus} from 'lucide-svelte';
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
+    import {Button} from '$lib/components/ui/button';
     import InfoBanner from '$lib/components/ui/feedback/InfoBanner.svelte';
     import OrderableList from '$lib/components/ui/OrderableList.svelte';
     import PluginSettingsModal from '$lib/features/plugin-settings/PluginSettingsModal.svelte';
@@ -329,16 +330,16 @@
 
             {#if others.length}
                 <section>
-                    <button
-                        type="button"
-                        class="w-full flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-dashed border-lf-success-line bg-lf-success-soft text-lf-success-on-soft hover:bg-lf-hover"
+                    <Button
+                        label={othersOpen ? $t('assets.enrichers.hideOthers') : $t('assets.enrichers.showOthers', {values: {count: others.length}})}
+                        icon={othersOpen ? ChevronUp : ChevronDown}
+                        size="sm"
+                        dashed
+                        class="w-full"
                         aria-expanded={othersOpen}
                         onclick={() => (othersOpen = !othersOpen)}
                         data-testid="enrichers-others-toggle"
-                    >
-                        {#if othersOpen}<ChevronUp size={14} aria-hidden="true" />{:else}<ChevronDown size={14} aria-hidden="true" />{/if}
-                        {othersOpen ? $t('assets.enrichers.hideOthers') : $t('assets.enrichers.showOthers', {values: {count: others.length}})}
-                    </button>
+                    />
                     {#if othersOpen}
                         <div class="mt-2 rounded-lg border border-lf-subtle bg-lf-panel p-3 space-y-2" data-testid="enrichers-others">
                             <h3 class="text-[11px] font-semibold tracking-wide uppercase text-lf-muted">{$t('assets.enrichers.others')}</h3>
@@ -363,13 +364,9 @@
                                         </p>
                                     </div>
                                     {#if row.reason === 'not_configured' && settingsVisible.has(row.code)}
-                                        <button type="button" class="shrink-0 px-2 py-1 text-xs font-medium rounded-md border border-lf-input bg-lf-card text-lf-link hover:bg-lf-hover" onclick={() => (configuring = row.info)} data-testid="enricher-configure-{row.code}">
-                                            {$t('assets.enrichers.configure')}
-                                        </button>
+                                        <Button label={$t('assets.enrichers.configure')} size="sm" compact onclick={() => (configuring = row.info)} data-testid="enricher-configure-{row.code}" />
                                     {:else if row.canAdd}
-                                        <button type="button" class="shrink-0 p-1 rounded text-lf-muted hover:text-lf-link hover:bg-lf-hover" title={$t('assets.enrichers.add')} aria-label={$t('assets.enrichers.add')} onclick={() => add(row)} data-testid="enricher-add-{row.code}">
-                                            <Plus size={16} />
-                                        </button>
+                                        <Button label={$t('assets.enrichers.add')} icon={Plus} display="icon" variant="ghost" size="sm" onclick={() => add(row)} data-testid="enricher-add-{row.code}" />
                                     {/if}
                                 </div>
                             {/each}
@@ -382,12 +379,8 @@
 
         <!-- Its bottom corners are rounded by ModalBase (allowOverflow: a footer at the bottom, 82 ENR-4c) -->
         <footer class="px-4 sm:px-6 py-3 border-t border-lf-subtle bg-lf-panel flex justify-end gap-2" data-testid="enrichers-footer">
-            <button type="button" class="px-4 py-2 text-sm font-medium rounded-lg border border-lf-subtle bg-lf-card text-lf-secondary hover:bg-lf-hover" onclick={close} data-testid="enrichers-cancel">
-                {$t('common.cancel')}
-            </button>
-            <button type="button" class="px-4 py-2 text-sm font-medium rounded-lg bg-lf-action text-lf-on-action hover:bg-lf-action-hover disabled:opacity-50 disabled:cursor-not-allowed" disabled={!valid} onclick={apply} data-testid="enrichers-apply">
-                {$t('assets.enrichers.apply')}
-            </button>
+            <Button label={$t('common.cancel')} onclick={close} data-testid="enrichers-cancel" />
+            <Button label={$t('assets.enrichers.apply')} variant="primary" disabled={!valid} onclick={apply} data-testid="enrichers-apply" />
         </footer>
     </div>
 </ModalBase>

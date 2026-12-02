@@ -14,7 +14,7 @@
   Pattern: Svelte 5 Runes, colour roles only.
 -->
 <script lang="ts">
-    import {ChevronDown, ChevronRight} from 'lucide-svelte';
+    import {Button} from '$lib/components/ui/button';
     import {_ as t} from '$lib/i18n';
     import ProfileChangesTable from './ProfileChangesTable.svelte';
     import type {ProfileChange} from './profileChanges';
@@ -107,10 +107,7 @@
 </script>
 
 <section class="rounded-xl border border-lf-subtle bg-lf-card shadow-sm shadow-lf-shadow-card" data-testid="profile-changes-panel" data-open={open ? 'true' : 'false'} data-status={status} data-busy={status === 'loading' ? 'true' : 'false'} aria-busy={status === 'loading'}>
-    <button type="button" class="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-medium text-lf-primary hover:bg-lf-hover focus-visible:outline-2 focus-visible:outline-lf-focus" data-testid="profile-changes-toggle" aria-expanded={open} onclick={() => (open = !open)}>
-        {#if open}<ChevronDown size={16} />{:else}<ChevronRight size={16} />{/if}
-        {$t('assets.profile.changes.title')}
-    </button>
+    <Button label={$t('assets.profile.changes.title')} variant="ghost-strong" expanded={open} spread class="w-full" data-testid="profile-changes-toggle" onclick={() => (open = !open)} />
     {#if open}
         <div class="border-t border-lf-subtle px-4 py-3">
             {#if status === 'failed'}

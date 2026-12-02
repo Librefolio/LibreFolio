@@ -13,6 +13,7 @@
 <script lang="ts">
     import {_ as t} from '$lib/i18n';
     import {getStringBadgeStyle} from '$lib/utils/colors';
+    import {Button} from '$lib/components/ui/button';
     import ProfileHistoryClock from './ProfileHistoryClock.svelte';
     import {isWebAddress, type DetailGroup} from './profileTabState';
     import ProfileVoiceIcon from './ProfileVoiceIcon.svelte';
@@ -78,7 +79,8 @@
                                         {#if onhistory}<ProfileHistoryClock voiceKey={cell.key} testId="profile-detail-{cell.key}-history" {onhistory} />{/if}
                                     </span>
                                 {:else if onhistory}
-                                    <button type="button" class="text-left hover:underline focus-visible:outline-2 focus-visible:outline-lf-focus rounded" data-testid="profile-detail-{cell.key}-history" onclick={() => onhistory?.(cell.key)}>{text}</button>
+                                    <!-- R2: the value is the button; its help names what it opens -->
+                                    <Button label={text} help={$t('assets.profile.tab.history', {values: {voice: $t(`assets.profile.voices.${cell.key}`)}})} variant="ghost-strong" inline wrap class="text-left" data-testid="profile-detail-{cell.key}-history" onclick={() => onhistory?.(cell.key)} />
                                 {:else}
                                     {text}
                                 {/if}

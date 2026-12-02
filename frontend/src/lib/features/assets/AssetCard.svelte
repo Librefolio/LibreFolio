@@ -26,6 +26,7 @@
     import {formatPrice} from '$lib/utils/core/formatFixed';
     import {formatPercent} from '$lib/utils/core/formatPercent';
     import {SIGN_TEXT} from '$lib/theme/toneClasses';
+    import {Button} from '$lib/components/ui/button';
 
     // =========================================================================
     // Props
@@ -225,27 +226,23 @@
                     </span>
                 {/if}
                 {#if !asset.provider_code}
-                    <span class="inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-medium rounded bg-lf-warning-soft text-lf-warning-on-soft"> ✏️ Manual </span>
+                    <span class="inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-medium rounded bg-lf-warning-soft text-lf-warning-on-soft"> ✏️ {$t('assetDetail.manualChip')} </span>
                 {/if}
-                <!-- One button, three views in turn (Y-40): it shows where it goes -->
-                <button
-                    class="p-1 rounded-md transition-colors {primaryView === 'absolute' ? 'text-lf-muted hover:bg-lf-neutral hover:text-lf-secondary' : 'bg-lf-selected text-lf-link'}"
+                <!-- One button, three views in turn (Y-40): it shows where it goes; in the info colour while the view is not the absolute one -->
+                <Button
+                    label={nextView === 'percentage' ? $t('chart.showPercentage') : nextView === 'absolute' ? $t('chart.showAbsolute') : $t('signals.riskRollingReturn.name')}
+                    icon={nextView === 'percentage' ? Percent : nextView === 'calendar-return' ? CalendarSync : ChartLine}
+                    display="icon"
+                    variant="ghost"
+                    tone={primaryView === 'absolute' ? undefined : 'info'}
+                    size="sm"
                     data-testid="asset-card-view-toggle"
                     data-next-view={nextView}
                     onclick={(e) => {
                         stop(e);
                         onprimaryviewchange?.(asset.id, nextView);
                     }}
-                    title={nextView === 'percentage' ? $t('chart.showPercentage') : nextView === 'absolute' ? $t('chart.showAbsolute') : $t('signals.riskRollingReturn.name')}
-                >
-                    {#if nextView === 'percentage'}
-                        <Percent size={14} />
-                    {:else if nextView === 'calendar-return'}
-                        <CalendarSync size={14} />
-                    {:else}
-                        <ChartLine size={14} />
-                    {/if}
-                </button>
+                />
                 <span class="w-2 h-2 rounded-full shrink-0 {asset.active ? 'bg-lf-success' : 'bg-lf-danger'}"></span>
                 {#if txCount !== undefined}
                     <span class="text-[10px] font-mono text-lf-muted shrink-0" title={$t('assets.table.txCountTooltip')} data-testid="asset-card-tx-count">
@@ -324,63 +321,71 @@
     <!-- Footer: actions -->
     <div class="px-4 py-2.5 flex items-center justify-between border-t border-lf-subtle">
         <div class="flex items-center gap-0.5">
-            <button
-                class="p-1.5 rounded-md hover:bg-lf-neutral text-lf-muted hover:text-lf-secondary transition-colors"
+            <Button
+                label={$t('chartSettings.title')}
+                icon={Settings}
+                display="icon"
+                variant="ghost"
+                size="sm"
                 data-testid="asset-card-settings"
                 onclick={(e) => {
                     stop(e);
                     onsettings?.(asset);
                 }}
-                title={$t('chartSettings.title')}
-            >
-                <Settings size={15} />
-            </button>
-            <button
-                class="p-1.5 rounded-md transition-colors {!asset.provider_code ? 'text-lf-muted/50 cursor-not-allowed' : 'hover:bg-lf-neutral text-lf-muted hover:text-lf-warning'}"
+            />
+            <!-- Off without a provider (the reason at the first tap: the click stops there, the card does not open); busy while it syncs. -->
+            <Button
+                label={$t('assetDetail.syncPrices')}
+                icon={RotateCw}
+                display="icon"
+                variant="ghost"
+                size="sm"
+                reason={asset.provider_code ? undefined : $t('assetDetail.syncDisabledManual')}
+                reasonCode="no-provider"
+                busy={syncing}
                 data-testid="asset-card-sync-btn"
-                disabled={!asset.provider_code || syncing}
                 onclick={(e) => {
                     stop(e);
                     if (asset.provider_code) onsync?.(asset);
                 }}
-                title={asset.provider_code ? 'Sync prices from provider' : 'No provider assigned'}
-            >
-                <RotateCw class={syncing ? 'animate-spin' : ''} size={15} />
-            </button>
-            <button
-                class="p-1.5 rounded-md hover:bg-lf-neutral text-lf-muted hover:text-lf-link transition-colors"
+            />
+            <Button
+                label={$t('common.refresh')}
+                icon={RefreshCw}
+                display="icon"
+                variant="ghost"
+                size="sm"
                 onclick={(e) => {
                     stop(e);
                     onrefresh?.(asset);
                 }}
-                title={$t('common.refresh')}
-            >
-                <RefreshCw size={15} />
-            </button>
+            />
         </div>
         <div class="flex items-center gap-0.5">
-            <button
-                class="p-1.5 rounded-md hover:bg-lf-neutral text-lf-muted hover:text-lf-link transition-colors"
+            <Button
+                label={$t('assets.merge.action')}
+                icon={Merge}
+                display="icon"
+                variant="ghost"
+                size="sm"
                 data-testid="asset-card-merge"
                 onclick={(e) => {
                     stop(e);
                     onmerge?.(asset);
                 }}
-                title={$t('assets.merge.action')}
-            >
-                <Merge size={15} />
-            </button>
-            <button
-                class="p-1.5 rounded-md hover:bg-lf-neutral text-lf-muted hover:text-lf-danger transition-colors"
+            />
+            <Button
+                label={$t('common.delete')}
+                icon={Trash2}
+                display="icon"
+                variant="danger"
+                size="sm"
                 data-testid="asset-card-delete-btn"
                 onclick={(e) => {
                     stop(e);
                     ondelete?.(asset);
                 }}
-                title={$t('common.delete')}
-            >
-                <Trash2 size={15} />
-            </button>
+            />
         </div>
     </div>
 </div>

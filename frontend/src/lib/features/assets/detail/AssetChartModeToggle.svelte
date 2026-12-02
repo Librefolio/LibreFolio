@@ -9,6 +9,7 @@
 <script lang="ts">
     import {_ as t} from '$lib/i18n';
     import {CalendarSync, ChartLine} from 'lucide-svelte';
+    import {Button, ButtonGroup} from '$lib/components/ui/button';
 
     interface Props {
         primaryMode: AssetChartPrimaryMode;
@@ -20,24 +21,11 @@
     let {primaryMode, onselect, idPrefix = 'asset'}: Props = $props();
 </script>
 
-<div class="flex rounded-lg overflow-hidden border border-lf-subtle text-xs font-medium">
-    <button
-        class="inline-flex items-center gap-1.5 px-3 py-1 transition-colors {primaryMode === 'price' ? 'bg-lf-checked text-lf-on-checked' : 'bg-lf-card text-lf-muted hover:bg-lf-hover'}"
-        data-testid={`${idPrefix}-chart-primary-price`}
-        aria-pressed={primaryMode === 'price'}
-        onclick={() => onselect('price')}
-    >
-        <ChartLine size={14} data-testid={`${idPrefix}-chart-primary-price-icon`} />
-        {$t('assetDetail.pricesTab')}
-    </button>
-    <button
-        class="inline-flex items-center gap-1.5 px-3 py-1 border-l border-lf-subtle transition-colors disabled:opacity-40 disabled:cursor-not-allowed {primaryMode === 'calendar-return' ? 'bg-lf-checked text-lf-on-checked' : 'bg-lf-card text-lf-muted hover:bg-lf-hover'}"
-        data-testid={`${idPrefix}-chart-primary-calendar-return`}
-        aria-pressed={primaryMode === 'calendar-return'}
-        onclick={() => onselect('calendar-return')}
-    >
-        <!-- The rolling-return icon of the list cards and of the Chart Settings (developer decision V-8b). -->
-        <CalendarSync size={14} data-testid={`${idPrefix}-chart-primary-calendar-return-icon`} />
-        {$t('signals.riskRollingReturn.name')}
-    </button>
-</div>
+<!-- The glyphs go in `leading`, not `icon`: each keeps its own test id (the specs read the shape it draws). -->
+{#snippet priceGlyph()}<ChartLine size={14} data-testid={`${idPrefix}-chart-primary-price-icon`} />{/snippet}
+<!-- The rolling-return icon of the list cards and of the Chart Settings (developer decision V-8b). -->
+{#snippet calendarGlyph()}<CalendarSync size={14} data-testid={`${idPrefix}-chart-primary-calendar-return-icon`} />{/snippet}
+<ButtonGroup label={$t('assets.chartView')}>
+    <Button label={$t('assetDetail.pricesTab')} leading={priceGlyph} size="sm" compact pressed={primaryMode === 'price'} data-testid={`${idPrefix}-chart-primary-price`} onclick={() => onselect('price')} />
+    <Button label={$t('signals.riskRollingReturn.name')} leading={calendarGlyph} size="sm" compact pressed={primaryMode === 'calendar-return'} data-testid={`${idPrefix}-chart-primary-calendar-return`} onclick={() => onselect('calendar-return')} />
+</ButtonGroup>
