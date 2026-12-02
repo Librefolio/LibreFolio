@@ -294,3 +294,34 @@ def transfer_relay_groups(scenario: ExactPlannerScenario, specs: tuple[FxDecisio
         )
         for broker_id, currency in sorted(giving)
     )
+
+
+def opposite_lane_pairs(scenario: ExactPlannerScenario) -> tuple[tuple[str, str], ...]:
+    """C3 of SLIP, «no back and forth» (project 67, SLIP-0 §4.5): every pair of funding routes from an existing cash that
+    move one currency between the same two Brokers in opposite directions, as ``(route_id, route_id)``, each pair and the
+    list sorted. Routes from a contribution, and a route that stays on its own Broker, are never in a pair.
+
+    A plan uses at most one route of a pair: if both carried money, taking the smaller amount off both would end every cash
+    cell the same with one move less, so the rule loses no plan. The argument needs every route free to go down to zero:
+    so it is, since a funding route's lower bound is 0 in the primary search, and the deployment pass freezes it at the
+    primary candidate the replay has verified, which already keeps the rule. The model reads it as an SOS1 constraint on
+    the two routes' amounts (``constraints.funding``), the exact replay as ``FUNDING_NO_OPPOSITE_LANES``. Today only the
+    PAC has such routes: the Rebalancer moves cash on its transfer lanes, under the cash rule (``transfer_relay_groups``).
+    """
+    cash_cells = {cash.cash_id: (cash.broker_id, cash.selected.currency) for cash in scenario.existing_cash}
+    lanes = []
+    for route in scenario.funding_routes:
+        if route.source_kind != "existing_cash":
+            continue
+        source_broker_id, currency = cash_cells[route.source_id]
+        if source_broker_id != route.broker_id:
+            lanes.append((source_broker_id, route.broker_id, currency, route.route_id))
+    pairs = {tuple(sorted((first[3], second[3]))) for first in lanes for second in lanes if (first[0], first[1], first[2]) == (second[1], second[0], second[2])}
+    return tuple(sorted(pairs))
+
+
+def opposite_lane_key(pair: tuple[str, str]) -> str:
+    """The key of a pair of ``opposite_lane_pairs`` in its fact and ref: ``len(first):first:second``, as
+    ``TransferRelayGroup.key`` prefixes the Broker's length, since a route id holds ``:`` itself."""
+    first, second = pair
+    return f"{len(first)}:{first}:{second}"
