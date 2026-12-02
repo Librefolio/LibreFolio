@@ -207,7 +207,8 @@ changed. The enrichers are still chosen asset by asset.
 - Each source is read slowly, so it can take a few minutes. There is no percentage to show: while it reads, the section
   says so. You can close the window: the read goes on, and a notice tells you when it ends.
 - At the end each asset has its line: how many data items were updated, *nothing changed*, or which source gave no
-  answer.
+  answer. An asset whose sources were read moments ago by another read (a save, or another **Realign**) says *read*:
+  that read may have saved the new values first, so there is no count. Then the final notice counts no data either.
 - The prices are apart: **Sync the prices**, at the bottom of the window, starts them.
 
 ### 🧭 No enricher configured {: #no-enricher }
