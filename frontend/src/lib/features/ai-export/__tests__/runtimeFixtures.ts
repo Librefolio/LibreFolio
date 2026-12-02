@@ -37,6 +37,7 @@ function additionalSuggestions(id: AiExportAnalysisId) {
         'portfolio.performance_market_drivers': [suggestion('portfolio.asset_history', 'deeperTechnical', '3m', 'standard')],
         'portfolio.fiscal_lots': [suggestion('portfolio.asset_history', 'deeperTechnical', '1y', 'compact')],
         'portfolio.protection_strategies': [suggestion('portfolio.asset_history', 'deeperTechnical', '3m', 'standard')],
+        'portfolio.market_regime': [suggestion('portfolio.asset_history', 'deeperTechnical', '3m', 'standard')],
         'broker.review': [suggestion('broker.asset_history', 'deeperTechnical', '3m', 'standard')],
         'broker.performance_market_drivers': [suggestion('broker.asset_history', 'deeperTechnical', '3m', 'standard')],
         'broker.fiscal_lots': [suggestion('broker.asset_history', 'deeperTechnical', '1y', 'compact')],
@@ -55,6 +56,7 @@ function analysisDatasetIds(id: AiExportAnalysisId): {required: readonly string[
         'portfolio.performance_market_drivers': {required: ['portfolio.overview_and_history'], optional: []},
         'portfolio.fiscal_lots': {required: ['portfolio.overview_and_history', 'portfolio.fifo'], optional: []},
         'portfolio.protection_strategies': {required: ['portfolio.overview_and_history', 'portfolio.risk_evidence'], optional: []},
+        'portfolio.market_regime': {required: ['portfolio.overview_and_history', 'portfolio.risk_evidence', 'portfolio.volatility_evidence'], optional: []},
         'broker.review': {required: ['broker.overview_and_history'], optional: []},
         'broker.performance_market_drivers': {required: ['broker.overview_and_history'], optional: []},
         'broker.fiscal_lots': {required: ['broker.overview_and_history', 'broker.fifo'], optional: []},
@@ -115,7 +117,10 @@ export function backendCatalogFixture(): AiExportBackendCatalogResponse {
                 supports_user_notes: true,
                 additional_export_suggestions: additionalSuggestions(id),
                 // 78 L4a, L4b: the PAC and the rebalancing send the user to their tools, as the backend catalog declares
-                suggested_tools: id === 'portfolio.pac_planning' ? [{tool_code: 'pac_allocator'}] : id === 'portfolio.rebalancing' ? [{tool_code: 'portfolio_rebalancer'}] : [],
+                suggested_tools: id === 'portfolio.pac_planning' ? [{tool_code: 'pac_allocator'}] : id === 'portfolio.rebalancing' ? [{tool_code: 'portfolio_rebalancer'}] : id === 'portfolio.market_regime' ? [{tool_code: 'portfolio_rebalancer'}, {tool_code: 'pac_allocator'}] : [],
+                // 78 R2b, R1: «Market regime» points to the protection analysis and asks the user to accept the notice first
+                suggested_analyses: id === 'portfolio.market_regime' ? ['portfolio.protection_strategies'] : [],
+                requires_acceptance: id === 'portfolio.market_regime',
             };
         }),
     });
