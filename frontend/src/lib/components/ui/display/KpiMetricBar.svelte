@@ -28,11 +28,13 @@
         valueColor?: string;
         marker?: number;
         markerTooltip?: string;
+        /** The marker's name for a screen reader (85 BTN-9): what it marks («Start market value»); its tooltip is the description. */
+        markerLabel?: string;
         /** Optional test anchor: ``testid`` on the bar, ``{testid}-value`` on its value. */
         testid?: string;
     }
 
-    let {label, value, numericValue, formatValue, tooltip = '', tooltipHtml = '', barPct, barColor = 'bg-lf-input', valueColor = 'text-lf-secondary', marker, markerTooltip = '', testid}: Props = $props();
+    let {label, value, numericValue, formatValue, tooltip = '', tooltipHtml = '', barPct, barColor = 'bg-lf-input', valueColor = 'text-lf-secondary', marker, markerTooltip = '', markerLabel = '', testid}: Props = $props();
 
     /**
      * Clamp to 0..100, and send anything non-finite to 0.
@@ -84,7 +86,7 @@
     {#if clampedMarker != null && clampedMarker > 0 && markerTooltip}
         <div class="relative w-full h-0">
             <div class="absolute transition-[left] duration-700 ease-out" style="left: {clampedMarker}%; transform: translateX(-50%); top: -15px;">
-                <Tooltip text={markerTooltip} position="top">
+                <Tooltip text={markerTooltip} label={markerLabel} position="top">
                     <div class="w-0 h-0 border-l-[4px] border-r-[4px] border-b-[5px] border-l-transparent border-r-transparent border-b-lf-secondary cursor-help"></div>
                 </Tooltip>
             </div>

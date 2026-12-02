@@ -136,4 +136,14 @@ describe('KpiMetricBar', () => {
             expect(screen.getByTitle('Developed markets ex-US')).toBeInTheDocument();
         });
     });
+
+    /** 85 BTN-9, the entry left to the 86: the caret is named by what it marks; its tooltip, with the amount, is the description. */
+    describe('the marker has a name', () => {
+        it('named by `markerLabel`, described by its tooltip', async () => {
+            await setupI18n();
+            render(KpiMetricBar, {props: {label: 'Equity', value: 'x', barPct: 50, marker: 30, markerLabel: 'Start market value', markerTooltip: 'Start market value: 1,000'}});
+            const sign = screen.getByRole('button', {name: 'Start market value'});
+            expect(sign).toHaveAccessibleDescription('Start market value: 1,000');
+        });
+    });
 });
