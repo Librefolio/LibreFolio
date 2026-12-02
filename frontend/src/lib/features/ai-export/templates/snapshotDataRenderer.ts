@@ -1218,7 +1218,8 @@ function renderEvents(componentId: string, payload: JsonRecord, directory: Entit
     const blocks = ['SUMMARY', pipeTable(['field', 'value'], summaryRows, diagnostics)];
     const unlistedEventInstances = compactUnlistedIds(payload.compact_unlisted_event_instance_ids);
     if (unlistedEventInstances) {
-        blocks.push(`compact_signal_set=reduced at Compact detail; events of these signal instances are not listed: ${unlistedEventInstances}; for them, no event row does not mean that no event happened; use Standard or Full for all of them`);
+        // 78 R2: `bozze-AIX.md` §10, the sentence on the counts added (the SUMMARY's event counts cover the listed instances only)
+        blocks.push(`compact_signal_set=reduced at Compact detail; events of these signal instances are not listed: ${unlistedEventInstances}; the counts above do not include their events; for them, no event row does not mean that no event happened; use Standard or Full for all of them`);
     }
     blocks.push('BUCKETS', pipeTable(['bucket_id', 'start', 'end', 'days', 'event_count'], bucketRows, diagnostics));
     let signalIndex = 0;
@@ -1366,11 +1367,29 @@ const NORMALIZED_RATIO_FIELDS = new Set([
     'worst_window_return_ratio',
     // 78 L8b: the risk share threshold of portfolio.correlated_pairs (a correlation is not a ratio: it stays a number)
     'min_risk_share_ratio',
+    // 78 R4: the recent volatility beside the long one (portfolio.recent_volatility), and its reading threshold
+    'portfolio_long_volatility_ratio',
+    'portfolio_recent_volatility_ratio',
+    'long_volatility_ratio',
+    'recent_volatility_ratio',
+    'noise_reading_threshold_ratio',
 ]);
 const SIGNED_NORMALIZED_RATIO_FIELDS = new Set(['current_drawdown_ratio', 'maximum_drawdown_ratio']);
 // 78 L8a: a holding's share of risk can pass 100% or go below 0 (it moves against the others); an annualized volatility can
 // pass 100%; the worst 30-day window keeps its sign and may be a gain.
-const UNBOUNDED_NORMALIZED_RATIO_FIELDS = new Set(['remaining_to_peak_ratio', 'distance_to_min_ratio', 'distance_to_max_ratio', 'risk_share_ratio', 'portfolio_volatility_ratio', 'worst_window_return_ratio']);
+// 78 R4: the recent and long volatilities are annualized too.
+const UNBOUNDED_NORMALIZED_RATIO_FIELDS = new Set([
+    'remaining_to_peak_ratio',
+    'distance_to_min_ratio',
+    'distance_to_max_ratio',
+    'risk_share_ratio',
+    'portfolio_volatility_ratio',
+    'worst_window_return_ratio',
+    'portfolio_long_volatility_ratio',
+    'portfolio_recent_volatility_ratio',
+    'long_volatility_ratio',
+    'recent_volatility_ratio',
+]);
 const MONETARY_RESIDUAL_FIELDS = new Set(['period_other_result', 'reconciliation_diff', 'residual']);
 /** Leaves whose value names a payload field (`unavailable[].field`, `missing_fields`), not free text. */
 const FIELD_REFERENCE_KEYS: ReadonlySet<string> = new Set(['field', 'missing_fields']);
@@ -1409,6 +1428,12 @@ const PUBLIC_RATIO_FIELD_NAMES: Readonly<Record<string, string>> = {
     expected_shortfall_loss_ratio: 'expected_shortfall_loss_percent',
     worst_window_return_ratio: 'worst_window_return_percent',
     min_risk_share_ratio: 'min_risk_share_percent',
+    // 78 R4
+    portfolio_long_volatility_ratio: 'portfolio_long_volatility_annualized_percent',
+    portfolio_recent_volatility_ratio: 'portfolio_recent_volatility_annualized_percent',
+    long_volatility_ratio: 'long_volatility_annualized_percent',
+    recent_volatility_ratio: 'recent_volatility_annualized_percent',
+    noise_reading_threshold_ratio: 'noise_reading_threshold_percent',
 };
 
 function finalPathKey(path: string): string {
@@ -1690,10 +1715,10 @@ const COMPACT_COMPONENT_VERSIONS: ReadonlyMap<string, ReadonlySet<number>> = new
     ['asset.positions_by_broker', new Set([1, 2])],
     // 78 L10b: `broker_scope_mode` names where the brokers come from, OWNED_BROKERS or REQUESTED_BROKERS.
     ['asset.position_scope', new Set([1, 2])],
-    ['asset.lot_detail', new Set([1, 2, 3, 4])],
-    ['portfolio.fifo_lots', new Set([1, 2, 3])],
+    ['asset.lot_detail', new Set([1, 2, 3, 4, 5])],
+    ['portfolio.fifo_lots', new Set([1, 2, 3, 4])],
     ['broker.fifo_lots', new Set([1, 2, 3])],
-    ['portfolio.fifo_summary', new Set([1, 2, 3])],
+    ['portfolio.fifo_summary', new Set([1, 2, 3, 4])],
     ['broker.fifo_summary', new Set([1, 2, 3])],
     ['portfolio.reconciliation', new Set([1, 2])],
     ['broker.reconciliation', new Set([1, 2])],

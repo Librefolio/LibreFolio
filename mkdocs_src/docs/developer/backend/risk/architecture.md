@@ -22,6 +22,7 @@ the first two is in [Risk UI](../../frontend/components/features/risk-lab.md).
 | Caller | Scope it sends | Entry point |
 |---|---|---|
 | Dashboard, **Risk** tab | `{kind: "portfolio", broker_ids}`: the brokers the user **owns** with a positive share, a share never set counting as 100% for the owner (`getOwnedBrokers()`, `stores/reference/brokerStore.ts`), or the subset the broker filter keeps: the brokers of the report on screen (`appliedBrokerIds`, RSK-F). The panel mounts only once they are known: without `broker_ids` the backend would widen the scope to every broker the user can see, editor and viewer ones included (`features/portfolio-view/PortfolioRiskTab.svelte`) | `levels/RiskLevelsPanel.svelte` |
+| AI Export recent volatility (78 R4) | the risk evidence's portfolio scope, `current_composition`, the last 60 calendar days: `risk_contribution`; `{kind: "asset_set", asset_ids}` of the holdings it measured over 12 months, `historical`, both windows: `asset_set_kpi`; and `asset_eligibility` over both windows | `RiskService.execute()` and `RiskService.asset_eligibility()`, called in-process by `backend/app/services/ai_export/components/recent_volatility.py` |
 | Broker Detail, **Risk** tab | `{kind: "portfolio", broker_ids: [id]}` | `levels/RiskLevelsPanel.svelte` |
 | Assets page, **Correlation** tab (the *Asset Global* lab) | `{kind: "asset_set", asset_ids: [...]}` | `AssetSetRiskPanel.svelte` |
 | Asset Detail, **Risk & Scenarios** tab | `{kind: "asset", asset_id}` | `AssetRiskTab.svelte` → `levels/RiskLevelsPanel.svelte` |

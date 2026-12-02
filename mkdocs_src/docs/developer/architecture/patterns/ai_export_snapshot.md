@@ -16,23 +16,23 @@ The component runtime contains:
 
 | Domain    | Components | Registered datasets | Registered analyses | Public data | Public analyses | Page      |
 | --------- | ---------: | ------------------: | ------------------: | ----------: | --------------: | --------- |
-| Portfolio |         24 |                  13 |                   5 |           2 |               5 | Dashboard |
+| Portfolio |         25 |                  14 |                   6 |           2 |               6 | Dashboard |
 | Broker    |         20 |                  12 |                   3 |           2 |               3 | Broker    |
 | Asset     |         15 |                   8 |                   2 |           2 |               2 | Asset     |
 | FX        |         12 |                   8 |                   2 |           2 |               2 | FX        |
-| **Total** |     **71** |              **41** |              **12** |       **8** |          **12** |           |
+| **Total** |     **72** |              **42** |              **13** |       **8** |          **13** |           |
 
 Components are the smallest buildable facts. Datasets can be `public` or
-`internal`; visibility defaults to `internal`. The twelve registered Analyses are
+`internal`; visibility defaults to `internal`. The thirteen registered Analyses are
 all public and may compose internal datasets. Direct requests accept only public
 selection IDs.
 
 ```mermaid
 flowchart LR
-    S["Authoritative sources and engines"] --> C["71 granular components"]
-    C --> D["41 registered datasets"]
+    S["Authoritative sources and engines"] --> C["72 granular components"]
+    C --> D["42 registered datasets"]
     D --> E["8 public Export Data"]
-    D --> A["12 public Analyses<br/>+ frontend contracts"]
+    D --> A["13 public Analyses<br/>+ frontend contracts"]
     A --> P["Request Analysis<br/>full prompt"]
 ```
 
@@ -52,7 +52,7 @@ sequenceDiagram
     participant C as Clipboard
 
     F->>A: GET /catalog
-    A-->>F: 8 datasets + 12 analyses, V1 identities
+    A-->>F: 8 datasets + 13 analyses, V1 identities
     U->>F: Export Data or Request Analysis
     F->>A: POST /snapshot with selected V1 contract
     A->>R: Authenticated request + broker scope (owned when none is named)
