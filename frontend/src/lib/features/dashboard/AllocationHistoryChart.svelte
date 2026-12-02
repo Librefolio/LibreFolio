@@ -385,7 +385,10 @@
             lineSeriesByName[name] = rows.map((row) => ({date: row.date, value: row.valuesByName[name] ?? 0}));
         }
 
-        const {avgWeights, sortedNames} = rankByAverageWeight(categoryNames, rows.map((row) => row.valuesByName));
+        const {avgWeights, sortedNames} = rankByAverageWeight(
+            categoryNames,
+            rows.map((row) => row.valuesByName),
+        );
         const seriesDataByName: Record<string, ReturnType<typeof namedPoint>[]> = {};
 
         for (const name of sortedNames) {
@@ -588,7 +591,10 @@
     function buildAllocationTooltipHeader(row: TemporalBucketRow, mutedColor: string): string {
         if (currentResolution === 'weekly') {
             const span = bucketSpanUpTo(row.date, row);
-            return buildTooltipHeader($t('chart.tooltip.weekRange', {values: {start: formatDay(span.bucketStart), end: formatDay(span.bucketEnd)}}), mutedColor, {from: span.bucketStart, to: span.bucketEnd}) + buildTooltipHeader($t('chart.tooltip.valueAt', {values: {date: formatDay(row.date)}}), mutedColor);
+            return (
+                buildTooltipHeader($t('chart.tooltip.weekRange', {values: {start: formatDay(span.bucketStart), end: formatDay(span.bucketEnd)}}), mutedColor, {from: span.bucketStart, to: span.bucketEnd}) +
+                buildTooltipHeader($t('chart.tooltip.valueAt', {values: {date: formatDay(row.date)}}), mutedColor)
+            );
         }
 
         if (currentResolution === 'monthly') {
@@ -737,45 +743,48 @@
         // changes, the colours do not.
         const styling: SeriesStyle[] = dimension === 'type' ? familyStyling(dataset, isDark) : keyedStyling(dataset, isDark);
 
-        const series: echarts.SeriesOption[] = applyLineShape(styling.map(({id, color, members}) => {
-            const emoji = getCategoryEmoji(id);
-            const averageWeight = members.reduce((sum, member) => sum + (dataset.avgWeights[member] ?? 0), 0);
-            const showLabel = averageWeight >= 3 && emoji;
+        const series: echarts.SeriesOption[] = applyLineShape(
+            styling.map(({id, color, members}) => {
+                const emoji = getCategoryEmoji(id);
+                const averageWeight = members.reduce((sum, member) => sum + (dataset.avgWeights[member] ?? 0), 0);
+                const showLabel = averageWeight >= 3 && emoji;
 
-            return {
-                id,
-                name: getDisplayName(id),
-                type: 'line',
-                stack: 'allocation',
-                // Positives stack up from 0, a negative cash share down from it (decision 49): said, not left to the default.
-                stackStrategy: 'samesign',
-                data:
-                    members.length === 1
-                        ? dataset.seriesDataByName[members[0]]
-                        : dataset.rows.map((row) =>
-                              namedPoint(
-                                  row.date,
-                                  members.reduce((sum, member) => sum + (row.valuesByName[member] ?? 0), 0),
+                return {
+                    id,
+                    name: getDisplayName(id),
+                    type: 'line',
+                    stack: 'allocation',
+                    // Positives stack up from 0, a negative cash share down from it (decision 49): said, not left to the default.
+                    stackStrategy: 'samesign',
+                    data:
+                        members.length === 1
+                            ? dataset.seriesDataByName[members[0]]
+                            : dataset.rows.map((row) =>
+                                  namedPoint(
+                                      row.date,
+                                      members.reduce((sum, member) => sum + (row.valuesByName[member] ?? 0), 0),
+                                  ),
                               ),
-                          ),
-                symbol: 'none',
-                lineStyle: {color, width: 1, opacity: 0.7},
-                areaStyle: {color: withHexAlpha(color, '88')},
-                itemStyle: {color},
-                emphasis: {focus: 'series'},
-                label: showLabel
-                    ? {
-                          show: true,
-                          position: 'inside',
-                          formatter: () => emoji,
-                          fontSize: 14,
-                          color: neutrals.allocation.historyAreaLabel,
-                          textShadowColor: neutrals.allocation.historyAreaLabelShadow,
-                          textShadowBlur: 2,
-                      }
-                    : {show: false},
-            };
-        }), lineShape());
+                    symbol: 'none',
+                    lineStyle: {color, width: 1, opacity: 0.7},
+                    areaStyle: {color: withHexAlpha(color, '88')},
+                    itemStyle: {color},
+                    emphasis: {focus: 'series'},
+                    label: showLabel
+                        ? {
+                              show: true,
+                              position: 'inside',
+                              formatter: () => emoji,
+                              fontSize: 14,
+                              color: neutrals.allocation.historyAreaLabel,
+                              textShadowColor: neutrals.allocation.historyAreaLabelShadow,
+                              textShadowBlur: 2,
+                          }
+                        : {show: false},
+                };
+            }),
+            lineShape(),
+        );
         // The stretch the caller asks to see (87 B3), on the first area: one shade over the whole stack
         if (highlight && series.length > 0) {
             const focus = chartRoles(isDark, chartContainer).color('--lf-focus');
