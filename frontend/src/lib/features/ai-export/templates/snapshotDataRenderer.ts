@@ -1218,7 +1218,8 @@ function renderEvents(componentId: string, payload: JsonRecord, directory: Entit
     const blocks = ['SUMMARY', pipeTable(['field', 'value'], summaryRows, diagnostics)];
     const unlistedEventInstances = compactUnlistedIds(payload.compact_unlisted_event_instance_ids);
     if (unlistedEventInstances) {
-        blocks.push(`compact_signal_set=reduced at Compact detail; events of these signal instances are not listed: ${unlistedEventInstances}; for them, no event row does not mean that no event happened; use Standard or Full for all of them`);
+        // 78 R2: `bozze-AIX.md` §10, the sentence on the counts added (the SUMMARY's event counts cover the listed instances only)
+        blocks.push(`compact_signal_set=reduced at Compact detail; events of these signal instances are not listed: ${unlistedEventInstances}; the counts above do not include their events; for them, no event row does not mean that no event happened; use Standard or Full for all of them`);
     }
     blocks.push('BUCKETS', pipeTable(['bucket_id', 'start', 'end', 'days', 'event_count'], bucketRows, diagnostics));
     let signalIndex = 0;
