@@ -7,9 +7,6 @@
     "history": "History",
     "allBrokers": "All brokers",
     "syncData": "Refresh",
-    "typeAllocation": "By Type",
-    "sectorAllocation": "By Sector",
-    "geoAllocation": "Geographic",
     "pct": "%",
     "cashValue": "Cash",
     "bookValue": "Purchase Cost",
@@ -153,7 +150,6 @@
     "startValueTooltip": "The position's value at the start of the period, worked out as the Value column of the Portfolio; 0 if the position did not exist yet. It is the base of the period's percentages.",
     "endValueTooltip": "The position's value at the end of the period, worked out as the Value column of the Portfolio; 0 if the position was already closed.",
     "transfersAtMarketValue": "Transfers at market value",
-    "assetAllocation": "By Asset",
     "positionsChart": {
       "title": "Return of the positions",
       "viewAbsolute": "Abs",
