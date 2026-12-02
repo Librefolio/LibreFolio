@@ -23,7 +23,7 @@
     import type {CsvColumnDef, ParsedRow} from '$lib/components/ui/data-editor/CsvEditor.svelte';
     import DataImportModal from '$lib/components/ui/data-editor/DataImportModal.svelte';
     import InfoBanner from '$lib/components/ui/feedback/InfoBanner.svelte';
-    import {BookOpen} from 'lucide-svelte';
+    import DocsLink from '$lib/components/ui/DocsLink.svelte';
     import {_ as t} from '$lib/i18n';
 
     // =========================================================================
@@ -53,12 +53,6 @@
         // provider's own events of an asset that has a provider (W-B16); never stored on a row
         {key: 'source', label: 'source', type: 'string', required: false},
     ];
-
-    function openDocs() {
-        const lang = localStorage.getItem('librefolio-locale') || 'en';
-        const prefix = lang !== 'en' ? `${lang}/` : '';
-        window.open(`/mkdocs/${prefix}user/assets/detail/events/`, '_blank');
-    }
 </script>
 
 <DataImportModal bind:open columns={eventColumns} {onclose} {onimport} title={$t('import.csv.titleEvents')}>
@@ -77,9 +71,7 @@
                     </p>
                     <p class="text-[11px] opacity-80">{$t('import.csv.extraColumnsIgnored')}</p>
                 </div>
-                <button class="p-1 text-lf-info hover:text-lf-info-on-soft shrink-0" onclick={openDocs} title="Open documentation" type="button">
-                    <BookOpen size={16} />
-                </button>
+                <DocsLink path="user/assets/detail/events/" icon="book" size={16} />
             </div>
         </InfoBanner>
     {/snippet}
