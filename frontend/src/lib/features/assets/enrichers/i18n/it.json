@@ -86,6 +86,12 @@
         "whoseAsset": "quello dell'asset",
         "confirmAdd": "Aggiungi comunque",
         "added": "{name} aggiunto all'elenco (#{n})"
+      },
+      "sources": {
+        "hint": "In ordine di priorità: per ogni dato vale il primo arricchitore che lo ha. Apri la pagina di una fonte per controllarne i dati.",
+        "open": "Apri",
+        "openOn": "Apri la pagina su {name}",
+        "noPage": "Nessuna pagina per questo asset"
       }
     }
   }

@@ -2,6 +2,8 @@
 Tests for settings_service user settings behavior.
 """
 
+import asyncio
+import json
 import uuid
 
 import pytest
@@ -1432,3 +1434,182 @@ class TestLenientUiPreferencesRead:
         assert (unknown.theme, unknown.chart_line_shape) == ("auto", "segments")
         stored = {key: (await session.execute(text("SELECT value FROM global_settings WHERE key = :k"), {"k": key})).scalar_one() for key in ("default_theme", "default_chart_line_shape")}
         assert stored == {"default_theme": "neon", "default_chart_line_shape": "curvy"}, "the read writes nothing"
+
+
+# ============================================================================
+# CONCURRENT update_user_settings (lane 82, lot PREF-SRV)
+# ============================================================================
+#
+# update_user_settings reads the row, merges ``ui_preferences`` in Python and commits. pysqlite opens the transaction
+# only at the first write, so the read runs outside it: two concurrent calls (two tabs, two devices, two uvicorn
+# processes) can both read the same row, and the later commit drops the other's key; with no row yet, both take the
+# create branch and the second INSERT breaks the unique user_id. The interleaving is made deterministic by holding each
+# caller's commit — the point between its read and its write — until both callers reach it. The hold has a timeout:
+# once the read and the write run in one write transaction, the second caller waits on SQLite's write lock before its
+# read and never reaches the gate while the first is held, so the first goes on alone after _GATE_TIMEOUT_S.
+
+#: How long a caller held at the commit gate waits for the other one before it goes on alone.
+_GATE_TIMEOUT_S = 1.0
+
+
+class _CommitGate:
+    """Holds every caller's first commit until ``parties`` callers reached it, or until ``_GATE_TIMEOUT_S`` passed."""
+
+    def __init__(self, parties: int = 2) -> None:
+        self._parties = parties
+        self._arrived = 0
+        self._all_here = asyncio.Event()
+
+    @property
+    def met(self) -> bool:
+        """True when every caller reached the gate: both reads ran before either write."""
+        return self._all_here.is_set()
+
+    async def wait(self) -> None:
+        self._arrived += 1
+        if self._arrived >= self._parties:
+            self._all_here.set()
+        try:
+            await asyncio.wait_for(self._all_here.wait(), _GATE_TIMEOUT_S)
+        except TimeoutError:
+            pass  # the other caller waits on the write lock: this one goes on alone, as it must
+
+
+class TestConcurrentUpdateUserSettings:
+    """Two concurrent ``update_user_settings`` of one user, each in its own session on the lane's engine (lot PREF-SRV)."""
+
+    @staticmethod
+    async def _user(session, marker: str, *, with_row: bool) -> int:
+        from sqlalchemy import select  # noqa: PLC0415
+
+        from backend.app.db.models import UserSettings  # noqa: PLC0415
+        from backend.app.schemas.settings import UserSettingsUpdate  # noqa: PLC0415
+        from backend.app.services.accounts import user_service  # noqa: PLC0415
+        from backend.app.services.accounts.settings_service import update_user_settings  # noqa: PLC0415
+
+        unique_id = uuid.uuid4().hex[:8]
+        user, error = await user_service.create_user(
+            session=session,
+            username=f"prefsrv_{marker}_{unique_id}",
+            email=f"prefsrv_{marker}_{unique_id}@example.com",
+            password="TestPass123!",
+        )
+        assert error is None and user is not None and user.id is not None
+        user_id = user.id  # capture now: the session expires ORM attrs on commit
+        _OWNED_ONBOARDING_USER_IDS.add(user_id)  # deleted by cleanup_owned_onboarding_service_users
+        if with_row:
+            await update_user_settings(user_id, UserSettingsUpdate(language="en"), session)
+        row = (await session.execute(select(UserSettings.id).where(UserSettings.user_id == user_id))).scalar_one_or_none()
+        assert (row is not None) == with_row, f"Setup: the user {'has' if with_row else 'has no'} user_settings row"
+        return user_id
+
+    @staticmethod
+    async def _update(user_id: int, changes: dict, gate: _CommitGate, monkeypatch, *, reached=None, before_commit=None):
+        """``update_user_settings`` of ``ui_preferences=changes`` in a session of its own, its commit held by ``gate``.
+
+        ``reached`` is set when the caller is at the gate (or failed before it); ``before_commit`` is awaited after the gate.
+        """
+        from sqlalchemy.ext.asyncio import AsyncSession  # noqa: PLC0415
+
+        from backend.app.db.session import get_async_engine  # noqa: PLC0415
+        from backend.app.schemas.settings import UIPreferences, UserSettingsUpdate  # noqa: PLC0415
+        from backend.app.services.accounts.settings_service import update_user_settings  # noqa: PLC0415
+
+        async with AsyncSession(get_async_engine(), expire_on_commit=False) as session:
+            real_commit = session.commit
+            held = False
+
+            async def gated_commit():
+                nonlocal held
+                if not held:
+                    held = True
+                    if reached is not None:
+                        reached.set()
+                    await gate.wait()
+                    if before_commit is not None:
+                        await before_commit()
+                await real_commit()
+
+            monkeypatch.setattr(session, "commit", gated_commit)
+            try:
+                return await update_user_settings(user_id, UserSettingsUpdate(ui_preferences=UIPreferences(**changes)), session)
+            finally:
+                if reached is not None:
+                    reached.set()
+
+    @staticmethod
+    async def _stored(user_id: int) -> dict:
+        """The committed ``ui_preferences`` of the user, read from a fresh session."""
+        from sqlalchemy import select  # noqa: PLC0415
+        from sqlalchemy.ext.asyncio import AsyncSession  # noqa: PLC0415
+
+        from backend.app.db.models import UserSettings  # noqa: PLC0415
+        from backend.app.db.session import get_async_engine  # noqa: PLC0415
+
+        async with AsyncSession(get_async_engine()) as session:
+            raw = (await session.execute(select(UserSettings.ui_preferences).where(UserSettings.user_id == user_id))).scalar_one()
+        return json.loads(raw) if raw is not None else {}
+
+    async def _two_keys_at_once(self, monkeypatch, *, with_row: bool) -> None:
+        from sqlalchemy.ext.asyncio import AsyncSession  # noqa: PLC0415
+
+        from backend.app.db.session import get_async_engine  # noqa: PLC0415
+
+        async with AsyncSession(get_async_engine(), expire_on_commit=False) as setup:
+            user_id = await self._user(setup, "row" if with_row else "norow", with_row=with_row)
+
+        gate = _CommitGate()
+        results = await asyncio.gather(
+            self._update(user_id, {"theme": "dark"}, gate, monkeypatch),
+            self._update(user_id, {"chart_line_shape": "spline"}, gate, monkeypatch),
+            return_exceptions=True,
+        )
+
+        failures = [repr(result) for result in results if isinstance(result, BaseException)]
+        assert not failures, f"Two concurrent updates of one user must both succeed (both reads before either write: {gate.met}): {failures}"
+        stored = await self._stored(user_id)
+        assert stored == {"theme": "dark", "chart_line_shape": "spline"}, f"Each caller wrote its own key: both must stay (both reads before either write: {gate.met}); stored {stored}"
+
+    @pytest.mark.asyncio
+    async def test_different_keys_on_an_existing_row_keep_both(self, monkeypatch):
+        """One caller sets ``theme``, the other ``chart_line_shape``, both after reading the same row: both keys stay."""
+        await self._two_keys_at_once(monkeypatch, with_row=True)
+
+    @pytest.mark.asyncio
+    async def test_different_keys_creating_the_row_keep_both(self, monkeypatch):
+        """No row yet: both callers find none; no IntegrityError on the unique user_id, and both keys stay."""
+        await self._two_keys_at_once(monkeypatch, with_row=False)
+
+    @pytest.mark.asyncio
+    async def test_same_key_last_writer_wins(self, monkeypatch):
+        """Both set ``theme``; B reads after A reached its commit and commits after A: no error, B's value is stored."""
+        from sqlalchemy.ext.asyncio import AsyncSession  # noqa: PLC0415
+
+        from backend.app.db.session import get_async_engine  # noqa: PLC0415
+        from backend.app.schemas.settings import UIPreferences, UserSettingsUpdate  # noqa: PLC0415
+        from backend.app.services.accounts.settings_service import update_user_settings  # noqa: PLC0415
+
+        async with AsyncSession(get_async_engine(), expire_on_commit=False) as setup:
+            user_id = await self._user(setup, "same", with_row=True)
+            await update_user_settings(user_id, UserSettingsUpdate(ui_preferences=UIPreferences(theme="auto")), setup)
+
+        gate = _CommitGate()
+        a_at_gate = asyncio.Event()
+        a_done = asyncio.Event()
+
+        async def first():
+            try:
+                return await self._update(user_id, {"theme": "dark"}, gate, monkeypatch, reached=a_at_gate)
+            finally:
+                a_done.set()
+
+        async def second():
+            await a_at_gate.wait()  # A has read (and, once the fix holds the lock, holds the write lock)
+            return await self._update(user_id, {"theme": "light"}, gate, monkeypatch, before_commit=a_done.wait)
+
+        results = await asyncio.gather(first(), second(), return_exceptions=True)
+
+        failures = [repr(result) for result in results if isinstance(result, BaseException)]
+        assert not failures, f"Two concurrent writes of one key must both succeed: {failures}"
+        assert results[1].ui_preferences.theme == "light", f"The second writer answers its own value: {results[1]}"
+        assert await self._stored(user_id) == {"theme": "light"}, "The last writer's value is the one stored"
