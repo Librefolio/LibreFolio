@@ -1,6 +1,6 @@
 """Public AI Export V1 analysis catalog.
 
-The component runtime exposes twelve task-oriented analyses. Granular datasets
+The component runtime exposes thirteen task-oriented analyses. Granular datasets
 remain internal composition blocks, but analyses themselves are public-only:
 there is no second legacy analysis registry or profile catalog.
 """
@@ -25,8 +25,8 @@ from backend.app.services.ai_export.components.types import DetailLevel, Domain
 from backend.app.services.ai_export.datasets.catalog import build_dataset_registry
 from backend.app.services.ai_export.datasets.spec import DatasetRegistry
 
-EXPECTED_ANALYSIS_COUNT = 12
-EXPECTED_PUBLIC_ANALYSIS_COUNT = 12
+EXPECTED_ANALYSIS_COUNT = 13
+EXPECTED_PUBLIC_ANALYSIS_COUNT = 13
 
 _DOMAIN_PAGES: dict[Domain, tuple[str, ...]] = {
     Domain.PORTFOLIO: ("dashboard",),
@@ -46,6 +46,8 @@ def _analysis(
     applicability_code: str = "always_applicable",
     suggestions: tuple[AdditionalExportSuggestion, ...] = (),
     tools: tuple[str, ...] = (),
+    analyses: tuple[str, ...] = (),
+    requires_acceptance: bool = False,
 ) -> AnalysisSpec:
     analysis_id = f"{domain.value}.{suffix}"
     return AnalysisSpec(
@@ -65,7 +67,9 @@ def _analysis(
         response_contract_version=AI_EXPORT_RESPONSE_CONTRACT_VERSION,
         additional_export_suggestions=suggestions,
         suggested_tools=tuple(ToolSuggestion(tool_code=tool_code) for tool_code in tools),
+        suggested_analyses=analyses,
         visibility=CatalogVisibility.PUBLIC,
+        requires_acceptance=requires_acceptance,
     )
 
 
@@ -151,6 +155,27 @@ PUBLIC_ANALYSES: tuple[AnalysisSpec, ...] = (
         icon="shield",
         # 78 L8a: the risk evidence (internal) beside the overview, as fiscal_lots takes portfolio.fifo
         required=("portfolio.overview_and_history", "portfolio.risk_evidence"),
+        suggestions=(
+            _suggest(
+                "portfolio.asset_history",
+                "deeperTechnical",
+                AdditionalExportPeriod.THREE_MONTHS,
+                DetailLevel.STANDARD,
+            ),
+        ),
+    ),
+    # 78 R2: which phase the most exposed group is in and which course fits now; it asks the AI for suggestions, so the
+    # interface asks the user to accept the developer's notice first (78 R1). Last of the portfolio's menu.
+    _analysis(
+        Domain.PORTFOLIO,
+        "market_regime",
+        icon="compass",
+        # the protection's data, plus the recent volatility beside the long one (78 R4)
+        required=("portfolio.overview_and_history", "portfolio.risk_evidence", "portfolio.volatility_evidence"),
+        # 78 R2b: the short pointers to the tools and to the protection analysis
+        tools=("portfolio_rebalancer", "pac_allocator"),
+        analyses=("portfolio.protection_strategies",),
+        requires_acceptance=True,
         suggestions=(
             _suggest(
                 "portfolio.asset_history",
@@ -269,7 +294,7 @@ if len(PUBLIC_ANALYSES) != EXPECTED_ANALYSIS_COUNT:
 def build_analysis_registry(
     dataset_registry: DatasetRegistry | None = None,
 ) -> AnalysisRegistry:
-    """Build the twelve-entry public V1 analysis registry."""
+    """Build the thirteen-entry public V1 analysis registry."""
 
     registry = dataset_registry or build_dataset_registry()
     return AnalysisRegistry(PUBLIC_ANALYSES, dataset_registry=registry)
