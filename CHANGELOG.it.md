@@ -191,6 +191,10 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Dashboard**: dopo un aggiornamento nessun numero delle schede di riepilogo salta più: anche le percentuali tra parentesi, il capitale netto versato, i saldi di cassa e gli importi dell'elenco di allocazione si spostano fino al nuovo valore, come già facevano i numeri principali.
 - **La spiegazione di una colonna sta nel suo titolo**: passaci sopra con il mouse, o al telefono tienilo premuto; l'icona ⓘ accanto al titolo non c'è più. Un titolo collegato a una guida chiude la spiegazione con **Guida ↗** (da tastiera, Maiusc+Invio sul titolo la apre), e un titolo che non ordina la tabella si spiega con un clic o un tocco.
 - **AI Export in Compatto: le tabelle storiche portano solo gli indicatori tecnici principali** (10 su 20 per gli asset, 7 su 12 per le coppie di valute), e il testo dice quali lascia fuori e dove trovarli; Standard e Completo non cambiano. Un prompt Compatto con la storia è più corto di circa un terzo per un portafoglio, un broker o un asset, di un quarto per una coppia di valute.
+- Dopo aver salvato gli arricchitori di un asset dalla sua pagina, **Riallinea** parte da solo: se la lettura avviata dal salvataggio è ancora in corso la aspetta invece di chiedere di nuovo alla fonte, e un avviso dice *Profilo letto dagli arricchitori*, o quali fonti non hanno risposto.
+- **Riallinea** non dice più *nessun dato è cambiato* quando una fonte è stata letta poco prima da un'altra lettura (un salvataggio, o un altro Riallinea): dice *Profilo letto dagli arricchitori*, senza conteggio. La lettura del profilo ora dice quando si è unita a una già in corso (`joined`).
+- **Riallinea i profili** (la finestra di **Sinc. Tutto**) non dice più *nessun dato è cambiato* per un asset le cui fonti sono state lette poco prima da un'altra lettura: la sua riga dice *letto*, e l'avviso finale dice *Letti i profili di N asset*, senza conteggio.
+- **Dashboard e pagina broker, scheda Allocazione**: dopo un aggiornamento le cifre delle tessere della base, la base al centro della torta e la base con la sua quota sotto la mappa si spostano fino al nuovo valore invece di saltare; aprendo la scheda compaiono subito.
 
 #### 🎯 Allocatore PAC e Strumenti
 
@@ -285,6 +289,8 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Ribilanciatore: un piano dimostrato ottimo lo dice.** Mostra «Ottimo dimostrato» e «Completato» invece di un falso «limite di tempo raggiunto».
 - **Rischio al telefono: «Confrontato con» e il «Tasso privo di rischio» hanno l'etichetta a sinistra e il campo a destra**, come i controlli del simulatore, nella Dashboard, in un broker, nel laboratorio e in un asset.
 - Un clic sul titolo di una colonna ordinabile ordina la tabella senza lasciarne aperta la spiegazione.
+- Le icone d'aiuto e i segni di stato hanno un nome corto per i lettori di schermo, e la loro spiegazione viene letta come descrizione, invece di un bottone senza nome o di tutto il testo come nome.
+- Esc chiude una spiegazione aperta; dentro una finestra, una spiegazione aperta con un clic o con Invio si chiude per prima, e un secondo Esc chiude la finestra.
 
 ### ⚠️ Modifiche incompatibili
 

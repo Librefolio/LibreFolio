@@ -191,6 +191,10 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **Panel**: tras una actualización ya no salta ninguna cifra de las tarjetas de resumen: los porcentajes entre paréntesis, el capital neto aportado, los saldos de efectivo y los importes de la lista de asignación también avanzan hasta su nuevo valor, como ya hacían las cifras principales.
 - **La explicación de una columna está en su título**: pasa el ratón por encima del título, o en el móvil mantenlo pulsado; el icono ⓘ junto al título desaparece. Un título enlazado a una guía termina su explicación con **Guía ↗** (con el teclado, Mayús+Intro sobre el título la abre), y un título que no ordena se explica con un clic o un toque.
 - **AI Export en Compacto: las tablas de historial llevan solo los indicadores técnicos principales** (10 de 20 para los activos, 7 de 12 para los pares de divisas), y el texto dice cuáles deja fuera y dónde encontrarlos; Estándar y Completo no cambian. Un prompt Compacto con historial es cerca de un tercio más corto para una cartera, un bróker o un activo, un cuarto para un par de divisas.
+- Tras guardar los enriquecedores de un activo desde su página, **Realinear** se ejecuta solo: si la lectura que inicia el guardado sigue en curso, la espera en lugar de consultar de nuevo la fuente, y un aviso indica *Perfil leído de los enriquecedores*, o qué fuentes no respondieron.
+- **Realinear** ya no indica *ningún dato ha cambiado* cuando una fuente acaba de ser leída por otra lectura (un guardado, u otro Realinear): indica *Perfil leído de los enriquecedores*, sin recuento. La lectura del perfil ahora indica cuándo se unió a una ya en curso (`joined`).
+- **Realinear los perfiles** (la ventana de **Sinc. Todo**) ya no indica *nada ha cambiado* para un activo cuyas fuentes acaban de ser leídas por otra lectura: su línea indica *leído*, y el aviso final indica *Perfiles de N activos leídos*, sin recuento.
+- **Panel y página del bróker, pestaña Asignación**: tras una actualización, las cifras de los mosaicos de la base, la base en el centro del gráfico circular y la base con su cuota bajo el mapa avanzan hasta su nuevo valor en lugar de saltar; al abrir la pestaña aparecen al instante.
 
 #### 🎯 Asignador PAC y Herramientas
 
@@ -285,6 +289,8 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **Rebalanceador: un plan demostrado óptimo lo dice.** Muestra «Óptimo demostrado» y «Completado» en lugar de un falso «límite de tiempo alcanzado».
 - **Riesgo en el móvil: «Comparado con» y la «Tasa libre de riesgo» llevan la etiqueta a la izquierda y el campo a la derecha**, como los controles del simulador, en el panel, un bróker, el laboratorio y un activo.
 - Un clic en el título de una columna ordenable ordena la tabla sin dejar su explicación abierta.
+- Los iconos de ayuda y los signos de estado tienen un nombre corto para los lectores de pantalla, y su explicación se lee como descripción, en lugar de un botón sin nombre o de todo el texto como nombre.
+- Esc cierra una explicación abierta; dentro de una ventana, una explicación abierta con un clic o con Intro se cierra primero, y un segundo Esc cierra la ventana.
 
 ### ⚠️ Cambios incompatibles
 

@@ -191,6 +191,10 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - **Tableau de bord** : après une actualisation, plus aucun chiffre des cartes de synthèse ne saute : les pourcentages entre parenthèses, le capital net versé, les soldes de trésorerie et les montants de la liste d'allocation glissent eux aussi jusqu'à leur nouvelle valeur, comme le faisaient déjà les chiffres principaux.
 - **L'explication d'une colonne est sur son titre** : survolez le titre, ou sur un téléphone appuyez longuement dessus ; l'icône ⓘ à côté du titre disparaît. Un titre lié à un guide termine son explication par **Guide ↗** (au clavier, Maj+Entrée sur le titre l'ouvre), et un titre qui ne trie pas s'explique d'un clic ou d'un toucher.
 - **AI Export en Compact : les tableaux d'historique ne portent que les principaux indicateurs techniques** (10 sur 20 pour les actifs, 7 sur 12 pour les paires de devises), et le texte dit lesquels il laisse de côté et où les trouver ; Standard et Complet ne changent pas. Un prompt Compact avec historique est plus court d'environ un tiers pour un portefeuille, un courtier ou un actif, d'un quart pour une paire de devises.
+- Après l'enregistrement des enrichisseurs d'un actif depuis sa page, **Réaligner** se lance seul : si la lecture lancée par l'enregistrement est encore en cours, il l'attend au lieu d'interroger de nouveau la source, et un avis indique *Profil lu depuis les enrichisseurs*, ou quelles sources n'ont pas répondu.
+- **Réaligner** n'indique plus *aucune donnée n'a changé* lorsqu'une source vient d'être lue par une autre lecture (un enregistrement, ou un autre Réaligner) : il indique *Profil lu depuis les enrichisseurs*, sans décompte. La lecture du profil indique désormais quand elle a rejoint une lecture déjà en cours (`joined`).
+- **Réaligner les profils** (la fenêtre de **Sync. Tout**) n'indique plus *rien n'a changé* pour un actif dont les sources viennent d'être lues par une autre lecture : sa ligne indique *lu*, et l'avis final indique *Profils de N actifs lus*, sans décompte.
+- **Tableau de bord et page du courtier, onglet Allocation** : après une actualisation, les chiffres des tuiles de la base, la base au centre du camembert et la base avec sa part sous la carte glissent jusqu'à leur nouvelle valeur au lieu de sauter ; à l'ouverture de l'onglet, ils s'affichent tout de suite.
 
 #### 🎯 Allocateur PAC et Outils
 
@@ -285,6 +289,8 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - **Rééquilibreur : un plan prouvé optimal le dit.** Il affiche « Optimum prouvé » et « Terminé » au lieu d'une fausse « limite de temps atteinte ».
 - **Risque sur téléphone : « Comparé à » et le « Taux sans risque » ont leur libellé à gauche et leur champ à droite**, comme les contrôles du simulateur, dans le tableau de bord, un courtier, le laboratoire et un actif.
 - Un clic sur le titre d'une colonne triable trie le tableau sans laisser son explication ouverte.
+- Les icônes d'aide et les signes d'état ont un nom court pour les lecteurs d'écran, et leur explication est lue comme description, au lieu d'un bouton sans nom ou de tout le texte comme nom.
+- Échap ferme une explication ouverte ; dans une fenêtre, une explication ouverte d'un clic ou avec Entrée se ferme d'abord, et un second Échap ferme la fenêtre.
 
 ### ⚠️ Changements incompatibles
 
