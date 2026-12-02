@@ -221,6 +221,8 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Après l'enregistrement des enrichisseurs d'un actif depuis sa page, **Réaligner** se lance seul : si la lecture lancée par l'enregistrement est encore en cours, il l'attend au lieu d'interroger de nouveau la source, et un avis indique *Profil lu depuis les enrichisseurs*, ou quelles sources n'ont pas répondu.
 - **Réaligner** n'indique plus *aucune donnée n'a changé* lorsqu'une source vient d'être lue par une autre lecture (un enregistrement, ou un autre Réaligner) : il indique *Profil lu depuis les enrichisseurs*, sans décompte. La lecture du profil indique désormais quand elle a rejoint une lecture déjà en cours (`joined`).
 - **Réaligner les profils** (la fenêtre de **Sync. Tout**) n'indique plus *rien n'a changé* pour un actif dont les sources viennent d'être lues par une autre lecture : sa ligne indique *lu*, et l'avis final indique *Profils de N actifs lus*, sans décompte.
+- Sur la page **Actifs**, une synchronisation lit ensemble les prix et les **enrichisseurs** : **Sync. Tout** et le **Synchroniser** des lignes choisies ont une section **Enrichisseurs** sous les prix, lancée par le même **Démarrer la synchronisation** (aussi pour les actifs sans fournisseur de prix), et le **Synchroniser** d'une carte ou d'une ligne lit aussi les enrichisseurs de cet actif. Enregistrer les enrichisseurs depuis la page Actifs les lit aussitôt, comme depuis la page de l'actif. **Réaligner** dans l'onglet **Profil** ouvre une petite fenêtre avec la même section, qui lit aussitôt. Le **Synchroniser** de la **Vue d'ensemble** d'un actif ne synchronise toujours que les prix.
+- Une lecture des enrichisseurs reste en cache **une heure** (avant 30 minutes) : un second **Réaligner** ou une synchronisation peu après ne rappellent pas les sources.
 
 #### 🔌 Sources de prix
 
@@ -291,6 +293,8 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - **L'explication d'une colonne est sur son titre** : survolez le titre, ou sur un téléphone appuyez longuement dessus ; l'icône ⓘ à côté du titre disparaît. Un titre lié à un guide termine son explication par **Guide ↗** (au clavier, Maj+Entrée sur le titre l'ouvre), et un titre qui ne trie pas s'explique d'un clic ou d'un toucher.
 - **Les libellés s'expliquent d'eux-mêmes** : dans les paramètres, les transactions, l'import, les investissements programmés, les résultats de synchronisation, les courtiers, les graphiques des signaux, la fenêtre de l'actif et le laboratoire de risque, c'est le libellé lui-même qui ouvre son explication (souris immobile, clic ou toucher) au lieu d'une icône ⓘ à part ; un appui long ouvre le guide quand il existe.
 - Les sélecteurs du type de graphique et Abs/%, l'échelle des axes et la forme de la ligne indiquent désormais leur nom dans votre langue (souris immobile ou appui long), comme tous les autres boutons.
+- Les paramètres, la connexion, les sauvegardes, l'e-mail, les courtiers, le FX, les fichiers, le laboratoire de risque, l'Export IA et la fenêtre **Synchroniser** utilisent maintenant les boutons standard. Un appui long, la souris immobile ou Tab affichent le nom de chaque bouton ; un enregistrement en cours affiche un indicateur et n'accepte qu'un clic, pas deux ; un choix indisponible dit pourquoi, aussi au clavier.
+- Les catégories des Paramètres sont annoncées comme des onglets aux lecteurs d'écran, et les choix des menus de filtre comme des options sélectionnables.
 
 #### ⚙️ Paramètres, plugins et comptes
 
@@ -348,6 +352,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 #### 🧬 Profil de l'actif et enrichisseurs
 
 - L'onglet **Profil** d'un actif n'affiche plus un profil périmé lorsque le profil a été écrit ailleurs — par la lecture hebdomadaire, par la lecture après un enregistrement des enrichisseurs, par une fusion ou dans un autre onglet du navigateur : ouvrir l'actif le relit, et une fusion actualise les deux actifs.
+- Le profil d'un actif garde **une donnée par jour et par source** : le relire le même jour, ou avec la même date de la source (**Réaligner** deux fois, une synchronisation peu après), met à jour la valeur de ce jour au lieu d'ajouter une version, et le menu de la **Classification** liste chaque date «données au» une seule fois.
 
 #### 🔌 Sources de prix
 
@@ -414,6 +419,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Échap ferme une explication ouverte ; dans une fenêtre, une explication ouverte d'un clic ou avec Entrée se ferme d'abord, et un second Échap ferme la fenêtre.
 - Les lecteurs d'écran lisent une formule dans un texte d'aide comme des mots, et non comme sa source LaTeX.
 - Un clic ailleurs dans une fenêtre ferme désormais une infobulle épinglée.
+- Les choix de style d'un signal du graphique (marqueurs, type de ligne, épaisseur) sont maintenant nommés dans ta langue, aussi pour les lecteurs d'écran, au lieu de codes anglais comme «arrow» ou «width 2».
 
 #### 🗂️ Fichiers et stockage
 
