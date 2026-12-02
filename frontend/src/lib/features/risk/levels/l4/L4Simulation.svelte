@@ -3,6 +3,7 @@
 
     import {schemas} from '$lib/api';
     import {_ as t} from '$lib/i18n';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import type {RenderedSignal} from '$lib/features/signals';
     import LineChart, {type LineDataPoint} from '$lib/components/charts/LineChart.svelte';
     import SimpleSelect from '$lib/components/ui/select/SimpleSelect.svelte';
@@ -306,9 +307,7 @@
                 <input type="number" bind:value={randomSeed} onchange={invalidate} class="w-28 rounded border border-lf-input bg-lf-field px-2 py-1 text-sm text-lf-primary hover:border-lf-input-hover focus:border-lf-focus focus:ring-1 focus:ring-lf-focus" data-testid="risk-simulation-seed" />
             </label>
         {/if}
-        <button type="button" class="self-end rounded-lg bg-lf-action px-3 py-1.5 text-sm sm:self-auto text-lf-on-action hover:bg-lf-action-hover disabled:opacity-50" onclick={run} disabled={controller.simulationLoading || !horizonValid} data-testid="risk-simulation-run">
-            {$t('risk.actions.simulate')}
-        </button>
+        <Button label={$t('risk.actions.simulate')} variant="primary" compact busy={controller.simulationLoading} disabled={!horizonValid} class="self-end sm:self-auto" onclick={run} data-testid="risk-simulation-run" />
     </div>
 
     {#if output}

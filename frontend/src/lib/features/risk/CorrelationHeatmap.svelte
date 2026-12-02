@@ -52,6 +52,8 @@
     import {scheduleFirstRenderStabilityFix} from '$lib/components/charts/echartsTooltipHelpers';
     import {createResizeWatcher} from '$lib/utils/core/resizeWatcher';
     import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
+    import ButtonGroup from '$lib/components/ui/button/ButtonGroup.svelte';
 
     import {_ as t} from '$lib/i18n';
     import type {RiskCorrelationOutput} from '$lib/features/risk/riskTypes';
@@ -619,38 +621,19 @@
 
 <div class="space-y-3">
     <div class="flex items-center justify-end">
-        <div class="inline-flex max-w-full overflow-x-auto rounded-lg border border-lf-subtle" role="group" aria-label={$t('risk.assetSet.ordering.label')}>
-            {#each MODES as mode (mode)}
-                {#if available.has(mode)}
-                    <button
-                        type="button"
-                        class="shrink-0 px-2.5 py-1 text-xs font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-lf-focus {ordering === mode
-                            ? 'bg-lf-checked text-lf-on-checked'
-                            : 'bg-lf-card text-lf-secondary hover:bg-lf-hover'}"
-                        aria-pressed={ordering === mode}
-                        onclick={() => (orderingOverride = mode)}
-                        data-testid="risk-correlation-ordering-{mode}"
-                    >
-                        {$t(`risk.assetSet.ordering.${mode}`)}
-                    </button>
-                {:else}
-                    {@const reason = unavailableReason(mode)}
-                    <!-- Offered, not available: aria-disabled, not disabled, so the button keeps the focus and the click
-                         that open its reason (a natively disabled button gives neither). -->
-                    <Tooltip text={reason.text} position="top" interactiveChild wrapperClass="shrink-0">
-                        <button
-                            type="button"
-                            class="cursor-not-allowed bg-lf-card px-2.5 py-1 text-xs font-medium whitespace-nowrap text-lf-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-lf-focus"
-                            aria-pressed="false"
-                            aria-disabled="true"
-                            data-disabled-reason={reason.code}
-                            data-testid="risk-correlation-ordering-{mode}"
-                        >
-                            {$t(`risk.assetSet.ordering.${mode}`)}
-                        </button>
-                    </Tooltip>
-                {/if}
-            {/each}
+        <!-- The wrapper keeps the sideways scroll on a narrow card; the group itself clips its segments (85 BTN). -->
+        <div class="max-w-full overflow-x-auto">
+            <ButtonGroup label={$t('risk.assetSet.ordering.label')}>
+                {#each MODES as mode (mode)}
+                    {#if available.has(mode)}
+                        <Button label={$t(`risk.assetSet.ordering.${mode}`)} size="sm" compact pressed={ordering === mode} onclick={() => (orderingOverride = mode)} data-testid="risk-correlation-ordering-{mode}" />
+                    {:else}
+                        {@const reason = unavailableReason(mode)}
+                        <!-- Offered, not available: `reason` keeps the focus and the click that open it (aria-disabled). -->
+                        <Button label={$t(`risk.assetSet.ordering.${mode}`)} size="sm" compact pressed={false} reason={reason.text} reasonCode={reason.code} data-testid="risk-correlation-ordering-{mode}" />
+                    {/if}
+                {/each}
+            </ButtonGroup>
         </div>
     </div>
 
