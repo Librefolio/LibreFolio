@@ -551,3 +551,38 @@ describe('WacPreviewSection — qualifying table: the effect column (W6-1)', () 
         expect.soft(label('add'), 'add and reduce are told apart').not.toBe(label('reduce'));
     });
 });
+
+/**
+ * 85 BTN-9: the label explains itself (R1: `<testid>-help`, a button named by its words, its tooltip the description);
+ * the «suggested» toggle carries the bulb and its hint (R2: a click still toggles the list, a rest shows the hint, the
+ * hint is the description).
+ */
+describe('WacPreviewSection — the label and the suggested toggle explain (85 BTN-9)', () => {
+    it('the label: a button named by the cost basis words, described by its tooltip', async () => {
+        mount();
+        const help = await screen.findByTestId(`${TESTID}-help`);
+        expect(help.tagName).toBe('BUTTON');
+        expect(help).toHaveAccessibleName(get(translate)('transactions.form.costBasis'));
+        expect(help).toHaveAccessibleDescription(get(translate)('transactions.costBasisOverride.tooltip'));
+        expect(help.querySelector('svg'), 'no ⓘ beside it').toBeNull();
+    });
+
+    it('the toggle: a click opens and closes the list; its hint is the description, and a rest shows it', async () => {
+        mount();
+        const toggle = await screen.findByTestId(`${TESTID}-show-qualifying`);
+        const hint = get(translate)('transactions.wacPreview.validateToRecalculate');
+        expect(toggle).toHaveAccessibleDescription(hint);
+        expect(toggle.querySelector('svg'), 'the bulb sits inside the button').not.toBeNull();
+        expect(screen.queryByTestId(`${TESTID}-qualifying-table`)).toBeNull();
+        await fireEvent.click(toggle);
+        expect(screen.getByTestId(`${TESTID}-qualifying-table`)).toBeInTheDocument();
+        await fireEvent.click(toggle);
+        expect(screen.queryByTestId(`${TESTID}-qualifying-table`)).toBeNull();
+
+        const enter = new MouseEvent('pointerenter', {bubbles: false});
+        Object.defineProperty(enter, 'pointerType', {value: 'mouse'});
+        toggle.dispatchEvent(enter);
+        expect((await screen.findByTestId('tooltip-content', {}, {timeout: 3_000})).textContent).toBe(hint);
+        expect(screen.queryByTestId(`${TESTID}-qualifying-table`), 'a rest does not toggle').toBeNull();
+    });
+});

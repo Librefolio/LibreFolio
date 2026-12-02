@@ -8,11 +8,11 @@
 <script lang="ts">
     import type {Snippet} from 'svelte';
     import {_ as t} from '$lib/i18n';
-    import {Info, Loader2, Plus, RefreshCw, Trash2, X} from 'lucide-svelte';
+    import {Loader2, Plus, RefreshCw, Trash2, X} from 'lucide-svelte';
     import DataTable from '$lib/components/table/DataTable.svelte';
     import type {BulkAction, ColumnDef as DTColumnDef, RowAction as DTRowAction} from '$lib/components/table/types';
     import TagInput from '$lib/components/ui/input/TagInput.svelte';
-    import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
+    import ExplainLabel from '$lib/components/ui/feedback/ExplainLabel.svelte';
     import {IDENTIFIER_TYPES} from '$lib/utils/assetTypes';
     import {generateUUID} from '$lib/utils/core/uuid';
     import {nextAvailableIdentifierType, type IdentifierRow} from './assetIdentifiers';
@@ -182,11 +182,8 @@
 
     <!-- OTHER / soft identifiers as removable tag badges -->
     <div class="space-y-1 pt-1">
-        <div class="flex items-center gap-1">
-            <div class="text-[10px] font-medium text-lf-muted">{$t('assets.identifiers.otherLabel')}</div>
-            <Tooltip text={$t('assets.identifiers.otherSeparatorsHint')} position="top" maxWidth="320px">
-                <Info size={12} class="text-lf-muted cursor-help" />
-            </Tooltip>
+        <div class="text-[10px] font-medium text-lf-muted">
+            <ExplainLabel text={$t('assets.identifiers.otherLabel')} help={$t('assets.identifiers.otherSeparatorsHint')} />
         </div>
         <TagInput value={otherIdentifiers} onchange={setOtherIdentifiers} placeholder={$t('assets.identifiers.otherPlaceholder')} />
     </div>

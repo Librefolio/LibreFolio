@@ -36,7 +36,7 @@
     import {escapeHtml, renderInlineMath} from '$lib/utils/inlineMath';
     import {sanitizeHtml} from '$lib/utils/core/sanitizeHtml';
     import {isOutsideClick} from '$lib/utils/core/clickOutside';
-    import {describedBy} from './describedBy';
+    import {describedBy, descriptionText} from './describedBy';
 
     interface Props {
         text?: string;
@@ -481,19 +481,13 @@
 
     /**
      * The help as one plain line, the wrapper's description (`describedBy`, 85 BTN-9 group 2): name = what the trigger
-     * is, description = the help, read on focus without opening anything (the body exists only while open). HTML gives
-     * its text; a formula reads as its MathML (KaTeX's HTML glyphs and TeX source dropped). The document is parsed
-     * inert, for its text only.
+     * is, description = the help, read on focus without opening anything (the body exists only while open). HTML and a
+     * formula through `descriptionText`.
      */
     let description = $derived.by(() => {
         if (external || insideControl || interactiveChild) return '';
         if (!math && !html) return text.replace(/\s+/g, ' ').trim();
-        if (typeof DOMParser === 'undefined') return '';
-        const doc = new DOMParser().parseFromString(renderedContent, 'text/html');
-        doc.querySelectorAll('.katex-html, annotation').forEach((node) => node.remove());
-        // A line break or a block adds no text of its own: without a space, its lines would read as one word.
-        doc.querySelectorAll('br, p, div, li').forEach((node) => node.after(' '));
-        return (doc.body.textContent ?? '').replace(/\s+/g, ' ').trim();
+        return descriptionText(renderedContent);
     });
 
     /** Escape closes an open tooltip, as it closes a `pressable` one (same listener, same phase). One Escape, one layer
@@ -514,7 +508,9 @@
             // the owner (`pressable`) attaches its outside and Escape listeners in the same call that sets `open`.
             const dismissable = !external;
             if (dismissable) {
-                document.addEventListener('click', handleClickOutside);
+                // Capture phase: a dialog stops the clicks inside it (`ModalBase`), and a click elsewhere in the dialog must
+                // still close a pinned tooltip, as `pressable`'s does.
+                document.addEventListener('click', handleClickOutside, true);
                 document.addEventListener('touchstart', handleTouchOutside);
                 document.addEventListener('keydown', handleEscape, true);
             }
@@ -524,7 +520,7 @@
             return () => {
                 listenersAttached = false;
                 if (dismissable) {
-                    document.removeEventListener('click', handleClickOutside);
+                    document.removeEventListener('click', handleClickOutside, true);
                     document.removeEventListener('touchstart', handleTouchOutside);
                     document.removeEventListener('keydown', handleEscape, true);
                 }

@@ -137,7 +137,7 @@ place of an ⓘ beside it. A button that only explains (`pressable` with `explai
 never in a table head, where `DataTableColumnHeader` does the same job.
 
 - `text` is the visible label and its name; `help` the explanation, shown in the bubble and read as the description
-  (`math` for inline `$…$` LaTeX)
+  (`math` for inline `$…$` LaTeX, which a screen reader hears as its MathML, never as TeX)
 - A resting mouse opens it, a click pins it, a second click closes it; a tap opens and closes it at the release, a finger
   that moves more than 10 px opens nothing; Enter and Space toggle it, Escape closes it (one layer, as the Tooltip)
 - `guideHref`: «Guide ↗» ends the bubble, and a long press or Shift+Enter opens the guide (`aria-keyshortcuts`)
@@ -147,4 +147,7 @@ never in a table head, where `DataTableColumnHeader` does the same job.
   Without it the text wraps and the dotted line follows every line
 - The button ratchet counts its `<button>` as an exception: a control with no action of its own
 
-**Used by**: the button lab (`/button-lab`, section «Texts that explain»); the free areas move to it in BTN-9 group 4.
+**Used by**: the About tab, the cost basis of a transaction, the import's fields to complete, the scheduled investment
+(interest type and day count, with their guide), the sync result («12↓», «3Δ»), a broker's operating profile and lot
+custody, the signal legend and parameters, the asset window («Active», «Benchmark», other identifiers: a switch keeps the
+label as its name through `labelledby`), the risk lab's benchmark; the button lab (`/button-lab`, «Texts that explain»).

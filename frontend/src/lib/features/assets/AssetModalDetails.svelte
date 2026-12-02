@@ -212,8 +212,9 @@
                         <label for="asset-quote-base-quantity" class="block text-xs font-medium text-lf-muted">
                             {$t('assets.modal.quoteBaseQuantity')} *
                         </label>
-                        <Tooltip text={$t('assets.modal.quoteBaseTooltip')} position="bottom" maxWidth="280px">
-                            <Info size={14} class="text-lf-muted cursor-help" />
+                        <!-- R3 (85 BTN-9): the label still leads into the field; the icon is named after it. -->
+                        <Tooltip text={$t('assets.modal.quoteBaseTooltip')} label={$t('common.aboutLabel', {values: {label: $t('assets.modal.quoteBaseQuantity')}})} position="bottom" maxWidth="280px">
+                            <Info size={14} class="text-lf-muted cursor-help" aria-hidden="true" />
                         </Tooltip>
                     </div>
                     <input
