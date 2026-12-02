@@ -307,6 +307,20 @@ A FEE or a TAX can point at the transaction it belongs to (project 66; the backe
       only the bin; an `op-` row picked in this opening is only taken back out (`pickedKeys`);
     - «Open» on them is `onOpenRow(tempId)`, behind the same discard confirmation, with `highlightKey` for a row that has
       no id.
+- **A change of type that ends the role (66 TL-15).** On a new row of the Bulk (`mode: 'create'`), `setType` first asks
+  `roleBreak` (`txCharges.ts`): a charge with a parent that becomes a type with another `chargeRole`, or a parent with
+  linked charges that becomes a type that cannot have them (pair types included). Then `ConfirmModal` `tx-form-role-break`
+  (`data-case` `charge` | `parent` on its header) names the other end (`tx-form-role-break-item`, `data-tx-id` for a saved
+  row, `data-row-ref` with the key for a new one) and TL-12's window never opens for the same change.
+    - «Unlink»: a charge sets `parentUnlinked` (or drops its pick); a parent puts its linked drafts in state `unlink`.
+    - «Delete…» (`extraAction`, `tx-form-role-break-delete`): only when the other end is all new — a charge under a new
+      parent of which it is the last (`_newParent.otherCharges === 0`) adds `_parent_delete`; a parent's `op-` drafts go
+      `delete`, its `new-` ones leave the list.
+    - `linkChoices()` puts `_parent_unlink`, `_parent_delete` and, after the parent's window, `_charges` on every payload,
+      the `_dual` one included, even when the new type hides the sections. The Bulk unlinks the charge, then removes the
+      parent; a new charge set free keeps the parent's broker, asset and date of before that «Apply» (`parentBefore`).
+      With no row of the Bulk edited («+ Add row»), those values come from the form: `_parent_before`, the row's broker,
+      asset and date when «Unlink» freed the charges, before the new type could drop the asset (66 TL-15b).
 - **The unsaved-changes baseline** (`baselineKey()`) includes the charges; a charge row without an amount is a local
   error that blocks «Apply».
 
