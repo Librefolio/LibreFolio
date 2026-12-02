@@ -17,9 +17,9 @@
   Pattern: Svelte 5 Runes, ModalBase, colour roles only.
 -->
 <script lang="ts">
-    import {X} from 'lucide-svelte';
     import {_ as t} from '$lib/i18n';
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
+    import {Button, CloseButton} from '$lib/components/ui/button';
     import {uiLocale} from '$lib/stores/app/uiLocale';
     import ProfileChangesTable from './ProfileChangesTable.svelte';
     import ProfileHistoryChart from './ProfileHistoryChart.svelte';
@@ -156,9 +156,7 @@
                 {#if voiceKey}<ProfileVoiceLabel {voiceKey} label={$t(`assets.profile.voices.${voiceKey}`)} size={16} class="align-middle" />{/if}
                 <span class="text-sm font-normal text-lf-muted">· {assetName}</span>
             </h2>
-            <button type="button" class="rounded p-1 text-lf-muted hover:bg-lf-hover hover:text-lf-primary focus-visible:outline-2 focus-visible:outline-lf-focus" aria-label={$t('common.close')} data-testid="profile-history-x" onclick={close}>
-                <X size={18} />
-            </button>
+            <CloseButton onclick={close} data-testid="profile-history-x" />
         </header>
 
         <div class="flex-1 space-y-4 overflow-y-auto px-4 py-4 sm:px-6">
@@ -204,9 +202,7 @@
 
         <footer class="flex flex-wrap items-center justify-between gap-2 border-t border-lf-subtle bg-lf-panel px-4 py-3 sm:px-6">
             <span class="text-xs text-lf-muted">{$t('assets.profile.history.writeHint', {values: {action: $t('assets.profile.tab.editData')}})}</span>
-            <button type="button" class="ml-auto rounded-lg border border-lf-subtle bg-lf-card px-4 py-2 text-sm font-medium text-lf-secondary hover:bg-lf-hover" data-testid="profile-history-close" onclick={close}>
-                {$t('common.close')}
-            </button>
+            <Button label={$t('common.close')} class="ml-auto" data-testid="profile-history-close" onclick={close} />
         </footer>
     </div>
 </ModalBase>
