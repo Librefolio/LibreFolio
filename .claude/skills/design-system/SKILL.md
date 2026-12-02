@@ -1,6 +1,6 @@
 ---
 name: design-system
-description: "Use this skill whenever you create or change any frontend UI (a component, a page, a dialog, a form, a badge, a chart), choose a colour, or touch the light or dark theme. It is the LibreFolio design system: the two themes «Stone and Sage» (light) and «Slate and Sage» (dark), every colour role and when to use it (both themes' values in palette.md), the shared colour folder frontend/src/lib/theme/, and the rules (roles only, no dark:, WCAG contrast, focus, tooltips, gain and loss, categories and asset type badges, toasts and banners and how serious a problem is, charts, how to get a new role). To convert legacy palette classes or touch the colour ratchet baseline, use theme-roles."
+description: "Use this skill whenever you create or change any frontend UI (a component, a page, a dialog, a form, a badge, a chart), choose a colour, or touch the light or dark theme. It is the LibreFolio design system: the two themes «Stone and Sage» (light) and «Slate and Sage» (dark), every colour role and when to use it (both themes' values in palette.md), the shared colour folder frontend/src/lib/theme/, and the rules (roles only, no dark:, WCAG contrast, focus, tooltips, gain and loss, categories and asset type badges, toasts and banners and how serious a problem is, the button variants and their roles, charts, how to get a new role). To convert legacy palette classes or touch the colour ratchet baseline, use theme-roles."
 ---
 
 # LibreFolio design system: two themes, one palette, the rules
@@ -312,6 +312,43 @@ D-T24): static copies of it, and of a few roles, live outside `tokens.css` (see 
   `X-on-soft` at rest, never at `opacity-60`, with the focus ring of rule 8. A link inside a banner is `text-lf-link`,
   underlined.
 - **A notice with no box** (the BRIM notices, on the card) is measured on the card, never on a tint it does not draw.
+
+### 13. Buttons: one recipe, the variants and their roles
+
+- **Every button takes its look from `buttonClasses()`** (`src/lib/components/ui/button/buttonClasses.ts`), through
+  `Button` or directly where a component cannot reach. Its colours are literals of roles; a state's colours come from
+  `BUTTON_TONES` and `STATUS_TONES.bannerChip` of `lib/theme/toneClasses.ts`, imported, never copied. `class` on a
+  `Button` carries size and position only: a colour there is refused by the button gate, because the colour gate cannot
+  see a class passed as a property. The behaviour and the gate: `frontend.instructions.md`, «Buttons».
+- **The variants**, by what the button does:
+
+  | `variant` | Roles | When |
+  |---|---|---|
+  | `primary` | `bg-lf-action` `text-lf-on-action`, hover `bg-lf-action-hover` | the one main action of a dialog or a page |
+  | `secondary` (default) | `border-lf-input` `bg-lf-card` `text-lf-secondary`, hover `bg-lf-hover` `text-lf-primary` | every other action with a word |
+  | `ghost` | `text-lf-muted`, hover `bg-lf-hover` `text-lf-secondary` | a light action, an icon in a row; a muted one |
+  | `ghost-strong` | `text-lf-secondary`, hover `bg-lf-hover` `text-lf-primary` | a light action that reads as text (the header's controls) |
+  | `danger` | `text-lf-danger`, hover `bg-lf-danger-soft` `text-lf-danger-on-soft` | a destructive action in a light place: a delete icon, a «Reset all» |
+  | `danger-solid` | `bg-lf-danger-solid` `text-lf-on-danger-solid`, hover `bg-lf-danger-hover` | the confirmation of a destructive change (`ConfirmModal` with `danger`) |
+  | `warning` | `bg-lf-warning` `text-lf-on-status`, hover `bg-lf-warning-hover` | the confirmation of a warning (`ConfirmModal` with `warning`, «Discard and close») |
+  | `link`, `link-muted` | `text-lf-link` (underlined on hover); `text-lf-muted`, the link's colour on hover | a link written as a button; the guide's icon (`DocsLink`) |
+  | `chip` | `STATUS_TONES.bannerChip[tone]`: `bg-lf-card`, an edge in the state, the text in `X-on-soft` | a control inside a banner; `tone` is mandatory |
+  | `bar-ghost`, `bar-solid`, `bar-link` | the sidebar's own roles (`text-lf-bar-text`, `bg-lf-bar-logout`, `text-lf-bar-muted`) | only on the green sidebar, with the bar's focus colour |
+
+- **`tone`** gives a state's colour: `ghost` in it (`BUTTON_TONES.ghost`), the chip of a banner, the fill of a pressed
+  toggle. **`tint`** is what the button stands on: a state's fill (the ✕ of a toast or a banner: the fill's text, the
+  hover a step down) or `current`, a fill of another colour whose text it inherits.
+- **A toggle** (`pressed`) replaces the variant: pressed `border-lf-checked bg-lf-checked text-lf-on-checked`, idle the
+  secondary edge in muted text. **A segment** has no border, so the width never moves: alone `bg-lf-panel`, pressed
+  `bg-lf-checked`; joined in a `ButtonGroup` `bg-lf-card` and muted, with the group's border and dividers in
+  `border-lf-subtle`.
+- **Shapes, not colours**: `pill`, `compact` (one step less padding), `dense` (a 24 px finger target), `inline` (in a
+  line of text), `truncate` or `wrap`. `dashed` is the row that adds something or shows more, on `secondary` and
+  `chip` only: dashed means «add», never «off».
+- **Off and busy** are drawn by the base for every variant: `opacity-50` and the not-allowed cursor, the hover colours
+  only on a live button (`not-disabled:not-aria-disabled:hover:`). Never a grey of its own for an off button.
+- **The focus** is the page's `outline-lf-focus`, outside the button, inside it on a segment; on the sidebar the bar's
+  `outline-lf-bar-focus`, inside (rule 8).
 
 ## Charts
 
