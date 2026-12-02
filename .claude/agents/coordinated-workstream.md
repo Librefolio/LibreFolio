@@ -166,6 +166,17 @@ same laptop.
   the pages you touched, `front check` after a move. Never `all-backend`, `all-frontend` or a whole category: the
   coordinator runs the full suites on the merged result, once enough changes have piled up across subsystems. A red
   found after the merge is fixed then.
+- **Your checkpoint is light; the coordinator's train is the heavy test** (developer decision, 02/12/2026). A lot no
+  longer queues its own heavy verification: the coordinator merges every ready lot into a train and runs one macro test
+  when the heavy lock frees, then sends each red to the lane that owns the files.
+  - You still prove red-then-green: the new test fails before the code and passes after, with single-file pytest or a
+    single Vitest file (`--maxWorkers=1`), outside the lock.
+  - Outside the lock you run only light checks: ruff/black, Prettier, `git diff --check`, `i18n check`, JSON validity,
+    `check-orphans` when you add a test file.
+  - No `front check`, wide Vitest, E2E or gallery per lot. Write in the note the E2E actions and gallery sections the
+    train must run for your lot.
+  - Deliver «CHECKPOINT READY (light)». A red the train finds comes back to you with the log; fix it as a small lot.
+  - Exceptions, under the lock: an E2E you need to develop or debug a behaviour, and photos for a mockup.
 - **The heavy lock is for the server.** A targeted run that starts the shared backend or Playwright goes under
   `flock /tmp/librefolio-heavy.lock`; docs builds, pure pytest and Vitest do not. The gallery still needs a slot from
   the coordinator, with a cut-off time. If a wait passes one hour, tell the coordinator.
