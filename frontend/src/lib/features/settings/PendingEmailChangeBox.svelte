@@ -8,7 +8,7 @@
 <script lang="ts">
     import {_} from '$lib/i18n';
     import {Clock, Send, X} from 'lucide-svelte';
-    import {STATUS_TONES} from '$lib/theme/toneClasses';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import {formatDateTime} from '$lib/utils/core/formatDateTime';
 
     interface Props {
@@ -25,8 +25,6 @@
     let {email, expiresAt, busy = false, onResend, onCancel}: Props = $props();
 
     const expiresLabel = $derived(formatDateTime(expiresAt));
-    /** The buttons inside a banner stand on the card, edged in the banner's state (design system, rule 12). */
-    const buttonTone = `${STATUS_TONES.bannerChip.info.base} ${STATUS_TONES.bannerChip.info.hover}`;
 </script>
 
 <div class="flex flex-col sm:flex-row sm:items-start gap-3 rounded-lg border border-lf-info-line bg-lf-info-soft text-lf-info-on-soft px-4 py-3 text-sm" data-testid="profile-email-pending" data-busy={busy ? 'true' : 'false'} data-expires-at={expiresAt} aria-busy={busy}>
@@ -45,25 +43,8 @@
         </div>
     </div>
     <div class="flex flex-wrap gap-2 sm:shrink-0">
-        <button
-            type="button"
-            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-medium transition-colors focus-visible:outline-lf-focus disabled:opacity-50 disabled:cursor-not-allowed {buttonTone}"
-            data-testid="profile-email-pending-resend"
-            disabled={busy}
-            onclick={() => !busy && onResend()}
-        >
-            <Send size={14} aria-hidden="true" />
-            {$_('settings.emailPending.resend')}
-        </button>
-        <button
-            type="button"
-            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-medium transition-colors focus-visible:outline-lf-focus disabled:opacity-50 disabled:cursor-not-allowed {buttonTone}"
-            data-testid="profile-email-pending-cancel"
-            disabled={busy}
-            onclick={() => !busy && onCancel()}
-        >
-            <X size={14} aria-hidden="true" />
-            {$_('settings.emailPending.cancel')}
-        </button>
+        <!-- The buttons inside a banner are its chips: on the card, edged in the banner's state (design system, rule 12) -->
+        <Button label={$_('settings.emailPending.resend')} icon={Send} variant="chip" tone="info" size="sm" {busy} onclick={() => !busy && onResend()} data-testid="profile-email-pending-resend" />
+        <Button label={$_('settings.emailPending.cancel')} icon={X} variant="chip" tone="info" size="sm" {busy} onclick={() => !busy && onCancel()} data-testid="profile-email-pending-cancel" />
     </div>
 </div>

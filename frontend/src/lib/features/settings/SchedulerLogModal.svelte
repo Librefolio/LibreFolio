@@ -17,7 +17,9 @@
     import {writeExportToClipboard} from '$lib/utils/clipboard';
     import {ensureAssetProvidersCached, getAssetProviderIconUrl, getFxProviderIconUrl, parseProviderChain, PROVIDER_COLORS, DEFAULT_PROVIDER_COLOR} from '$lib/utils/providerHelpers';
     import {getCurrencyInfo} from '$lib/stores/reference/currencyStore';
-    import {ChevronDown, ChevronRight, CheckCircle, CirclePause, XCircle, ClipboardList, X} from 'lucide-svelte';
+    import {CheckCircle, CirclePause, XCircle, ClipboardList} from 'lucide-svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
+    import CloseButton from '$lib/components/ui/button/CloseButton.svelte';
     import {clearTimer} from '$lib/utils/core/clearTimer';
     import {formatFixed} from '$lib/utils/core/formatFixed';
     import {uiLocale} from '$lib/stores/app/uiLocale';
@@ -336,9 +338,7 @@
                 {$_('settings.global.scheduler.log.title')}
             </h2>
         </div>
-        <button class="p-1.5 rounded-lg hover:bg-lf-hover text-lf-muted hover:text-lf-secondary transition-colors" onclick={() => (open = false)}>
-            <X size={18} />
-        </button>
+        <CloseButton onclick={() => (open = false)} />
     </div>
 
     <!-- Body -->
@@ -368,10 +368,14 @@
                     <div class="border border-lf-subtle rounded-lg overflow-hidden" data-testid="scheduler-log-entry" data-job={entry.job} data-status={entry.status} data-expanded={expanded ? 'true' : 'false'} data-has-detail={detail ? 'true' : 'false'}>
                         <!-- Entry header (clickable if has detail) -->
                         {#if detail}
-                            <button type="button" class="w-full flex items-center gap-3 px-4 py-3 bg-lf-panel cursor-pointer hover:bg-lf-neutral transition-colors text-left" onclick={() => toggleEntry(entry)}>
-                                <span class="w-2.5 h-2.5 rounded-full shrink-0 {statusDotClass(entry.status)}"></span>
-                                <div class="flex-1 min-w-0">
-                                    <div class="flex items-center gap-2 flex-wrap">
+                            <!-- The run's head: a disclosure named by the run (job, date, outcome); `segment` keeps the panel fill of the rows
+                                 without detail, and its focus drawn inside the clipped box -->
+                            <Button label={`${jobLabel(entry.job)} · ${formatTimestamp(entry.ts)} · ${summaryText(entry)}`} segment size="lg" spread wrap {expanded} onclick={() => toggleEntry(entry)}>
+                                {#snippet leading()}
+                                    <span class="w-2.5 h-2.5 rounded-full shrink-0 {statusDotClass(entry.status)}"></span>
+                                {/snippet}
+                                <span class="block min-w-0 font-normal">
+                                    <span class="flex items-center gap-2 flex-wrap">
                                         <span class="text-sm font-medium text-lf-primary">{jobLabel(entry.job)}</span>
                                         <span class="text-xs text-lf-muted">·</span>
                                         <span class="text-xs text-lf-muted">{formatTimestamp(entry.ts)}</span>
@@ -380,24 +384,17 @@
                                         {#if entry.retry_at}
                                             <span class="text-xs text-lf-warning" data-testid="scheduler-log-retry-at">{$_('settings.global.scheduler.log.retryAt', {values: {time: formatTimestamp(entry.retry_at)}})}</span>
                                         {/if}
-                                    </div>
-                                    <div class="flex items-center gap-2 mt-0.5">
+                                    </span>
+                                    <span class="flex items-center gap-2 mt-0.5">
                                         <span class="text-xs font-medium {entry.status === 'ok' ? 'text-lf-success' : entry.status === 'partial' ? 'text-lf-warning' : 'text-lf-danger'}" data-testid="scheduler-log-summary">
                                             {summaryText(entry)}
                                         </span>
                                         <span class="text-xs text-lf-muted truncate max-w-[300px]">
                                             {previewNames(entry)}
                                         </span>
-                                    </div>
-                                </div>
-                                <span class="text-lf-muted shrink-0">
-                                    {#if expanded}
-                                        <ChevronDown size={16} />
-                                    {:else}
-                                        <ChevronRight size={16} />
-                                    {/if}
+                                    </span>
                                 </span>
-                            </button>
+                            </Button>
                         {:else}
                             <div class="flex items-center gap-3 px-4 py-3 bg-lf-panel">
                                 <span class="w-2.5 h-2.5 rounded-full shrink-0 {statusDotClass(entry.status)}"></span>
@@ -653,8 +650,6 @@
 
     <!-- Footer -->
     <div class="flex justify-end gap-2 px-6 py-4 border-t border-lf-subtle">
-        <button type="button" data-testid="scheduler-log-close" class="px-4 py-2 text-sm font-medium bg-lf-panel text-lf-secondary rounded-lg hover:bg-lf-neutral transition-colors" onclick={() => (open = false)}>
-            {$_('common.close')}
-        </button>
+        <Button label={$_('common.close')} onclick={() => (open = false)} data-testid="scheduler-log-close" />
     </div>
 </ModalBase>

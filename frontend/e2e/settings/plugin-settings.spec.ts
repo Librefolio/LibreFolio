@@ -431,12 +431,12 @@ test.describe('Settings › Plugins — the menu (76 S1b)', () => {
         };
 
         const all = tab.getByTestId('plugin-settings-category-all');
-        await expect(all, '«All» is the first choice').toHaveAttribute('aria-pressed', 'true');
+        await expect(all, '«All» is the first choice').toHaveAttribute('aria-selected', 'true');
         await countIsShown(all);
 
         const prices = tab.getByTestId('plugin-settings-category-asset');
         await prices.click();
-        await expect(prices).toHaveAttribute('aria-pressed', 'true');
+        await expect(prices).toHaveAttribute('aria-selected', 'true');
         await expect(sections.and(tab.locator('[data-family="asset"]')), 'the price sources are shown').toHaveCount(1);
         await expect(tab.locator('[data-testid="plugin-settings-family"]:not([data-family="asset"])'), 'no other family').toHaveCount(0);
         await countIsShown(prices);
@@ -500,7 +500,7 @@ test.describe('Settings › Plugins — the address (76 S2c)', () => {
         const tab = page.getByTestId('plugin-settings-tab');
         await waitForSettled(tab);
 
-        await expect(tab.getByTestId('plugin-settings-category-fx')).toHaveAttribute('aria-pressed', 'true');
+        await expect(tab.getByTestId('plugin-settings-category-fx')).toHaveAttribute('aria-selected', 'true');
         await expect(tab.getByTestId('plugin-settings-search')).toHaveValue('swiss');
         await expect(tab.locator('[data-testid="plugin-settings-family"][data-family="fx"]').getByTestId('plugin-settings-form-SNB')).toBeVisible();
 
@@ -508,7 +508,7 @@ test.describe('Settings › Plugins — the address (76 S2c)', () => {
         await expect(page).toHaveURL(/\/settings\/plugins\?q=swiss$/);
         await page.goBack();
         await expect(page).toHaveURL(/\/settings\/plugins\?family=fx&q=swiss$/);
-        await expect(tab.getByTestId('plugin-settings-category-fx'), 'Back brings the choice back').toHaveAttribute('aria-pressed', 'true');
+        await expect(tab.getByTestId('plugin-settings-category-fx'), 'Back brings the choice back').toHaveAttribute('aria-selected', 'true');
         await expect(tab.getByTestId('plugin-settings-search')).toHaveValue('swiss');
     });
 });

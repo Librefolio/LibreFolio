@@ -33,6 +33,7 @@
     import {getInstanceStorage} from '$lib/features/backup/backupApi';
     import {SETTINGS_FIELD_PARAM} from '$lib/features/settings/settingsPaths';
     import DocsLink from '$lib/components/ui/DocsLink.svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
 
     // Props
     interface Props {
@@ -507,19 +508,16 @@
                         {#if !isLocked}
                             <SettingBulkActions hasChanges={hasAnyChanges} hasNonDefaults={hasAnyNonDefault} {isLocked} {isSaving} onsaveAll={saveAll} onundoAll={undoAll} onresetAll={resetAllToDefaults} />
                         {/if}
-                        <button
+                        <Button
+                            label={isLocked ? $_('settings.unlock') : $_('settings.lock')}
+                            icon={isLocked ? Lock : Unlock}
+                            display="icon"
+                            variant="ghost"
+                            tone={isLocked ? undefined : 'warning'}
+                            help={isLocked ? $_('settings.clickToEdit') : $_('settings.clickToLock')}
                             onclick={toggleLock}
                             data-testid="settings-lock-toggle"
-                            class="p-2 rounded-lg transition-all
-                                {isLocked ? 'bg-lf-panel text-lf-secondary hover:bg-lf-neutral' : 'bg-lf-warning-soft text-lf-warning hover:bg-lf-warning-line'}"
-                            title={isLocked ? $_('settings.clickToEdit') : $_('settings.clickToLock')}
-                        >
-                            {#if isLocked}
-                                <Lock size={18} />
-                            {:else}
-                                <Unlock size={18} />
-                            {/if}
-                        </button>
+                        />
                     {:else}
                         <div class="flex items-center space-x-2 px-3 py-2 bg-lf-panel text-lf-muted rounded-lg" data-testid="settings-readonly-indicator" title={$_('settings.readOnlyMode')}>
                             <ShieldOff size={18} />
@@ -791,9 +789,8 @@
                                     {/if}
                                 </div>
                             </div>
-                            <button class="text-xs text-lf-link hover:text-lf-link/80 font-medium shrink-0" type="button">
-                                {$_('settings.global.scheduler.status.details')}
-                            </button>
+                            <!-- Only a word: the whole row is the control that opens the log -->
+                            <span class="text-xs text-lf-link font-medium shrink-0">{$_('settings.global.scheduler.status.details')}</span>
                         </div>
                     </div>
 
@@ -817,9 +814,15 @@
                                     </p>
                                 </div>
                             </div>
-                            <button class="text-xs text-lf-link hover:text-lf-link/80 font-medium shrink-0 disabled:opacity-50 disabled:cursor-not-allowed" type="button" data-testid="scheduler-config-btn" disabled={isLocked} onclick={() => (showConfigModal = true)}>
-                                {$_('settings.global.scheduler.status.configure')}
-                            </button>
+                            <Button
+                                label={$_('settings.global.scheduler.status.configure')}
+                                variant="link"
+                                size="sm"
+                                reason={isLocked ? $_('settings.global.lockedReason') : undefined}
+                                reasonCode={isLocked ? 'locked' : undefined}
+                                onclick={() => (showConfigModal = true)}
+                                data-testid="scheduler-config-btn"
+                            />
                         </div>
                     </div>
                 {/if}

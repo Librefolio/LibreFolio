@@ -12,6 +12,7 @@ first, which keeps everything and can be undone. The deletion itself needs the u
     import {zodiosApi} from '$lib/api';
     import {notify} from '$lib/stores/app/notify.svelte';
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import {accountErrorText, describeAccountError, type AccountError} from './users/accountErrors';
 
     interface DeletionPreview {
@@ -129,15 +130,7 @@ first, which keeps everything and can be undone. The deletion itself needs the u
             <div class="rounded-md border border-lf-subtle bg-lf-panel p-3">
                 <p class="text-sm font-medium text-lf-primary">{$_('settings.accountDeletion.deactivateTitle')}</p>
                 <p class="mt-1 text-xs text-lf-muted">{$_('settings.accountDeletion.deactivateText')}</p>
-                <button
-                    class="mt-2 rounded-md bg-lf-action px-3 py-1.5 text-sm font-medium text-lf-on-action hover:bg-lf-action-hover disabled:cursor-not-allowed disabled:opacity-50"
-                    data-testid="{testIdPrefix}-deactivate"
-                    disabled={deactivating || deleting}
-                    onclick={deactivateInstead}
-                    type="button"
-                >
-                    {$_('settings.accountDeletion.deactivateAction')}
-                </button>
+                <Button label={$_('settings.accountDeletion.deactivateAction')} variant="primary" compact class="mt-2" disabled={deleting} busy={deactivating} onclick={deactivateInstead} data-testid="{testIdPrefix}-deactivate" />
             </div>
         {/if}
 
@@ -208,12 +201,8 @@ first, which keeps everything and can be undone. The deletion itself needs the u
         </div>
 
         <div class="flex justify-end gap-2">
-            <button class="rounded-md border border-lf-input bg-lf-card px-3 py-1.5 text-sm text-lf-secondary hover:bg-lf-hover" data-testid="{testIdPrefix}-cancel" onclick={onClose} type="button">
-                {$_('common.cancel')}
-            </button>
-            <button class="rounded-md bg-lf-danger px-3 py-1.5 text-sm font-medium text-lf-on-status disabled:cursor-not-allowed disabled:opacity-50" data-testid="{testIdPrefix}-confirm" disabled={!canDelete} onclick={confirmDeletion} type="button">
-                {deleting ? $_('common.deleting') : $_('settings.deleteAccountPermanently')}
-            </button>
+            <Button label={$_('common.cancel')} compact onclick={onClose} data-testid="{testIdPrefix}-cancel" />
+            <Button label={$_('settings.deleteAccountPermanently')} variant="danger-solid" compact disabled={!canDelete} busy={deleting} busyLabel={$_('common.deleting')} onclick={confirmDeletion} data-testid="{testIdPrefix}-confirm" />
         </div>
     </div>
 </ModalBase>
