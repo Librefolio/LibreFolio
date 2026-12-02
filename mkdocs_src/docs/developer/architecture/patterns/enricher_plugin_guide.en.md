@@ -366,7 +366,7 @@ Around your `read`, the core:
   state as they are and do not read it, so its voices go to the next enricher of the asset's order. Each result counts
   the enrichers it did read (`enrichers_read`): the weekly job skips in silence, «Refresh» tells the user when that
   count is zero («no active enricher: nothing was read»).
-- **Caches each read for 30 minutes** (named cache `enricher_read`, `READ_CACHE_TTL`), keyed by enricher and the whole
+- **Caches each read for one hour** (named cache `enricher_read`, `READ_CACHE_TTL`), keyed by enricher and the whole
   binding, parameters included. Only `OK` and `NOT_FOUND` are kept, never an error or a refusal. A read of some voices
   never answers a later request for more.
 - **Counts each binding** it is about to read against the instance's call limits, when `calls_external_service` is
