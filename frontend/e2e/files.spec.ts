@@ -7,6 +7,8 @@ import {eventSeq, waitForEvent, waitForSettled} from './fixtures/app-events';
 import {findAcrossPages} from './fixtures/paging';
 import {optionsClosed} from './fixtures/probe';
 import {uniqueSuffix} from './fixtures/unique';
+import {t} from './fixtures/i18n-data';
+import {pageLanguage} from './fixtures/sync-overwrite';
 import {readFileSync} from 'fs';
 import path from 'path';
 import {fileURLToPath} from 'url';
@@ -422,12 +424,25 @@ test.describe('Files Page', () => {
             ownedStaticFiles.push(await uploadStaticFile(page, `view-tooltip-${uniqueSuffix()}.md`, '# View tooltip\n', 'text/markdown'));
             await openStaticTab(page);
 
+            // 85 BTN-7: the Tooltip wrappers are gone; each view button is a `Button` of `ViewModeToggle`, named by its label,
+            // and shows that name in the design-system tooltip (`role="tooltip"`) on a resting mouse.
+            const lang = await pageLanguage(page);
+            const nameKey = {grid: 'sharedResource.viewGrid', list: 'sharedResource.viewTable'} as const;
             for (const mode of ['grid', 'list'] as const) {
+                const name = t(lang, nameKey[mode]);
+                expect(name, `the "${lang}" catalogue has ${nameKey[mode]}`).not.toBe(nameKey[mode]);
                 const button = page.getByTestId(`view-mode-${mode}`);
                 await expect(button).toBeVisible({timeout: 8_000});
-                await expect(button).not.toHaveAttribute('title', /.+/);
+                await expect(button, 'named by the catalogue: it is an icon').toHaveAccessibleName(name);
+                await expect(button, 'a title attribute is a browser tooltip, not the design system').not.toHaveAttribute('title');
+
+                // No tooltip of another control is open when this one is hovered.
+                await page.mouse.move(0, 0);
+                await expect(page.getByRole('tooltip')).toHaveCount(0, {timeout: 5_000});
                 await button.hover();
-                await expect(page.getByTestId(`view-mode-${mode}-tooltip`)).toBeVisible({timeout: 5_000});
+                const tooltip = page.getByRole('tooltip');
+                await expect(tooltip, 'a rest of the pointer opens the tooltip').toBeVisible({timeout: 5_000});
+                await expect(tooltip, 'the tooltip says what the button does').toContainText(name);
             }
         });
 
