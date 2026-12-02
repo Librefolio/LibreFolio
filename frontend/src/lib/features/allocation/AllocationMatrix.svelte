@@ -7,7 +7,8 @@
   - A click on a cell keeps only its class (and a click on that class again goes back to every class); a click on the class's name
     does the same. A column that is a bucket the dimension lets the user take out (Unknown, Other) toggles that exclusion.
   - Tinted with the checked role, in proportion to the heaviest cell: a drawing, not a number. The shares are the backend's,
-    percentages: shown whatever the privacy toggle says. The amount is in the tooltip and masked with it.
+    percentages: shown whatever the privacy toggle says, and they move to their new value after a new answer (86 ANIM step 2).
+    The amount is in the tooltip and masked with it.
   - What has no column (the cash in the geography, the securities in transit) is listed under the table with its reason, so the
     table and that line add up to the net worth.
   - Nothing is drawn in the type and asset dimensions (the answer has no matrix there: a type or an asset sits in one class only) and when no class is held.
@@ -26,6 +27,7 @@
     import {assetNamesOf, matrixModel} from './allocationView';
     import {classLabel, sliceLabel, type RowLabel, type Translate} from './allocationLabels';
     import {getAssetTypeIconUrl} from '$lib/utils/assetTypes';
+    import TweenedCell from '$lib/components/table/TweenedCell.svelte';
 
     interface Props {
         view: AllocationResponse;
@@ -53,6 +55,8 @@
     }
 
     const share = (value: string | null): string => (value == null ? '—' : formatPercent(parseFloat(value), {digits: 1, signed: false}));
+    /** The share drawn in a cell: it moves to its new value after a new answer (86 ANIM step 2). */
+    const sharePercent = (value: number): string => formatPercent(value, {digits: 1, signed: false});
 
     /** The tint of a cell: the checked role, from nothing to about a third of it (the text keeps its contrast on it). */
     const tint = (intensity: number): string => (intensity > 0 ? `background-color: color-mix(in srgb, var(--lf-checked) ${Math.round(intensity * 32)}%, transparent)` : '');
@@ -115,7 +119,7 @@
                                         data-selected={cell.selected ? 'true' : 'false'}
                                         data-share={cell.shareOfPortfolio ?? ''}
                                     >
-                                        {cell.present ? share(cell.shareOfPortfolio) : '·'}
+                                        {#if cell.present && cell.shareOfPortfolio != null}<TweenedCell value={parseFloat(cell.shareOfPortfolio)} format={sharePercent} />{:else}{cell.present ? share(cell.shareOfPortfolio) : '·'}{/if}
                                     </button>
                                 </td>
                             {/each}

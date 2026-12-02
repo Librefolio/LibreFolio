@@ -401,7 +401,8 @@
     "rowsCopied": "{count, plural, one {# fila copiada} other {# filas copiadas}}",
     "copy": "Copiar",
     "copyRowsN": "{count, plural, one {Copiar # fila} other {Copiar # filas}}",
-    "copyRowsWithHeaderN": "{count, plural, one {Copiar # fila con encabezado} other {Copiar # filas con encabezado}}"
+    "copyRowsWithHeaderN": "{count, plural, one {Copiar # fila con encabezado} other {Copiar # filas con encabezado}}",
+    "rowNotSelectable": "No seleccionable"
   },
   "date": {
     "today": "Hoy",

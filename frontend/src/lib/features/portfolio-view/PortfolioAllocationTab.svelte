@@ -17,7 +17,7 @@
 -->
 <script lang="ts">
     import {onDestroy, untrack} from 'svelte';
-    import {Filter} from 'lucide-svelte';
+    import {Filter, RefreshCw} from 'lucide-svelte';
     import {_} from '$lib/i18n';
     import {pageBusy} from '$lib/stores/app/pageBusy.svelte';
     import FilterButton from '$lib/components/ui/select/FilterButton.svelte';
@@ -116,7 +116,12 @@
                 <button type="button" class="mt-3 rounded-lg border border-lf-subtle px-3 py-1.5 text-sm text-lf-secondary hover:bg-lf-hover" onclick={retry} data-testid="{testId}-retry">{$_('allocation.retry')}</button>
             </div>
         {:else}
-            <div class="rounded-xl border border-lf-subtle bg-lf-card p-6 text-center text-sm text-lf-muted" data-testid="{testId}-loading">{$_('allocation.loading')}</div>
+            <!-- First load: the wheel of the other tabs (Risk, Transactions), and the sentence under it (developer, 02/12). A reload
+                 keeps the last answer on screen, whose figures move to the new one. -->
+            <div class="rounded-xl border border-lf-subtle bg-lf-card p-12 text-center text-sm text-lf-muted shadow-sm shadow-lf-shadow-card" data-testid="{testId}-loading">
+                <RefreshCw class="mx-auto animate-spin text-lf-link" size={28} aria-hidden="true" data-testid="{testId}-loading-spinner" />
+                <p class="mt-3">{$_('allocation.loading')}</p>
+            </div>
         {/if}
     {:else if nothingHeld}
         <div class="rounded-xl border border-lf-subtle bg-lf-card p-6 text-center text-sm italic text-lf-muted" data-testid="{testId}-empty">{$_('allocation.empty')}</div>
