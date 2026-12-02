@@ -28,7 +28,7 @@
 -->
 <script lang="ts">
     import {_} from '$lib/i18n';
-    import {AlertTriangle, ArrowLeftRight, Check, Info, Link, Loader2, Plus, Search, SlidersHorizontal, Trash2, X} from 'lucide-svelte';
+    import {AlertTriangle, ArrowLeftRight, Check, ChevronUp, Info, Link, Loader2, Plus, Search, SlidersHorizontal, Trash2, X} from 'lucide-svelte';
     import {findConversionPaths, fxProvidersVersion, getCachedFxProviders, refreshFxProviderReadiness} from '$lib/stores/currencyGraphStore';
     import {untrack} from 'svelte';
     import {getCurrencyInfo} from '$lib/stores/reference/currencyStore';
