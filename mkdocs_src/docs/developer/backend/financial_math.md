@@ -107,6 +107,7 @@ backend/app/services/financial_math/
     ├── change_days.py       the days the lots' series can change on (`price_candidate_days`, `lot_change_days`, through the top-level `with_next_days`), a lazy calendar (`DayRange`) and the series as steps (`history_steps`, D-P4)
     ├── summary.py           a lot's figures: the cost of its open quantity, value and P&L by direction, the lot summary
     ├── scope_boundary.py    transfer legs whose partner sits outside the scope, read at its edge: in at their cost, out at market
+    ├── ownership.py         the replay at the owner's share of each broker: each piece at the share of the broker that holds it, as the positions (J-43)
     └── average_cost_lines.py  per-broker and cumulative WAC history points
 ```
 
