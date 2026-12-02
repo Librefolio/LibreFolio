@@ -505,3 +505,149 @@ test.describe('Button Lab — a mouse (desktop)', () => {
         await expect(page.getByTestId('lab-details')).toHaveCount(0);
     });
 });
+
+/**
+ * 85 BTN-9 R1: a text that explains (`ExplainLabel`), on the Lab's own labels (`lab-explain*`, their texts the Lab's
+ * English props). The bubble is the help's `tooltip-content`, found by the help's text the Lab passes.
+ * - Desktop: a rest opens it; a click pins it and a second closes; Escape closes it.
+ * - Phone (390 × 844, Chromium touch through CDP): a tap opens at the release and the second tap closes; a finger that
+ *   moves more than 10 px opens nothing; a long press on the label with a guide opens the guide (the page's
+ *   `window.open`, recorded, never followed) and no help; the bubble of a cut label opens with its name, a label in view
+ *   without it; the touch target is at least 24 px high around the text.
+ */
+const EXPLAIN_HELP = 'Physical pixels per CSS pixel on this screen.';
+const helpBubble = (page: Page, help: string) => page.getByTestId('tooltip-content').filter({hasText: help});
+
+test.describe('Button Lab — a text that explains: the mouse (desktop)', () => {
+    test.beforeEach(async ({}, testInfo) => {
+        test.skip(testInfo.project.name !== 'desktop', 'mouse gestures: the desktop project');
+    });
+
+    test('a rest opens the help; a click pins it, a second closes it; Escape closes it', async ({page}) => {
+        await openLab(page);
+        const label = page.getByTestId('lab-explain');
+        const bubble = helpBubble(page, EXPLAIN_HELP);
+        await expect(label).toHaveAccessibleName('Device pixel ratio');
+        await expect(label).toHaveAccessibleDescription(EXPLAIN_HELP);
+
+        await label.hover();
+        await expect(bubble).toBeVisible({timeout: 3_000});
+        await label.click();
+        await page.mouse.move(1, 1);
+        // Pinned: the pointer is gone and the help stays. A rest's help would go 150 ms after the leave: the window is the
+        // subject, waited on the page's own clock.
+        await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 400)));
+        await expect(bubble).toBeVisible();
+        await label.click();
+        await expect(bubble).toHaveCount(0);
+
+        await label.click();
+        await expect(bubble).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(bubble).toHaveCount(0);
+    });
+});
+
+test.describe('Button Lab — a text that explains: a finger (mobile)', () => {
+    test.beforeEach(async ({page}, testInfo) => {
+        test.skip(testInfo.project.name !== 'mobile', 'touch gestures: the mobile project (Chromium with touch)');
+        await page.setViewportSize({width: 390, height: 844});
+    });
+
+    /** One finger down at `point`, then up: a tap, through Chromium's own touch input. */
+    async function tapAt(page: Page, point: {x: number; y: number}): Promise<void> {
+        const cdp = await page.context().newCDPSession(page);
+        try {
+            await cdp.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: [{...point, id: 0}]});
+            await cdp.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []});
+        } finally {
+            await cdp.detach();
+        }
+    }
+
+    test('a tap opens the help at its release; a second tap closes it', async ({page}) => {
+        await openLab(page);
+        const label = page.getByTestId('lab-explain');
+        const bubble = helpBubble(page, EXPLAIN_HELP);
+        const point = await centreOf(label);
+        await pressAt(page, point, async () => {
+            await expect(bubble, 'nothing while the finger is down').toHaveCount(0);
+        });
+        await expect(bubble, 'the release opens it').toBeVisible();
+        await tapAt(page, point);
+        await expect(bubble, 'the second tap closes it').toHaveCount(0);
+    });
+
+    test('a finger that moves more than 10 px opens nothing; a tap then does (the control)', async ({page}) => {
+        await openLab(page);
+        const label = page.getByTestId('lab-explain');
+        const bubble = helpBubble(page, EXPLAIN_HELP);
+        const point = await centreOf(label);
+        const cdp = await page.context().newCDPSession(page);
+        try {
+            await cdp.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: [{...point, id: 0}]});
+            await cdp.send('Input.dispatchTouchEvent', {type: 'touchMove', touchPoints: [{x: point.x + 30, y: point.y, id: 0}]});
+            await cdp.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []});
+        } finally {
+            await cdp.detach();
+        }
+        await expect(bubble).toHaveCount(0);
+        await tapAt(page, await centreOf(label));
+        await expect(bubble).toBeVisible();
+    });
+
+    test('a long press on a label with a guide opens the guide in a new tab, once, and no help', async ({page}) => {
+        await openLab(page);
+        // The guide is recorded, never followed: a popup would depend on the browser's own policy, the call does not.
+        await page.evaluate(() => {
+            const w = window as Window & {__lfOpened?: unknown[][]};
+            w.__lfOpened = [];
+            window.open = (...args: unknown[]) => {
+                w.__lfOpened?.push(args);
+                return null;
+            };
+        });
+        const opened = () => page.evaluate(() => (window as Window & {__lfOpened?: unknown[][]}).__lfOpened ?? []);
+        const label = page.getByTestId('lab-explain-guide');
+        await longPress(page, label, async () => {
+            await expect.poll(opened, {timeout: 5_000}).toHaveLength(1);
+        });
+        expect(await opened()).toEqual([['#lab-anchor', '_blank', 'noopener,noreferrer']]);
+        await expect(helpBubble(page, 'Simple: interest on the capital only.'), 'the long press opened no help').toHaveCount(0);
+        // A tap on the same label still explains, and its bubble ends with the guide link.
+        await tapAt(page, await centreOf(label));
+        const bubble = helpBubble(page, 'Simple: interest on the capital only.');
+        await expect(bubble).toBeVisible();
+        await expect(bubble.getByTestId('tip-guide-link')).toHaveAttribute('href', '#lab-anchor');
+        expect(await opened(), 'the tap opened no guide').toHaveLength(1);
+    });
+
+    test('the bubble of a cut label opens with its name; a label in view, without it', async ({page}) => {
+        await openLab(page);
+        const cut = page.getByTestId('lab-explain-truncated');
+        // Barrier: the label is cut by its 96 px box.
+        expect(await cut.locator('[data-explain-text]').evaluate((el) => el.scrollWidth > el.clientWidth + 1), 'the label is cut').toBe(true);
+        await tapAt(page, await centreOf(cut));
+        const cutBubble = helpBubble(page, 'The yearly rate, applied day by day.');
+        await expect(cutBubble).toBeVisible();
+        await expect(cutBubble.locator('strong')).toHaveText('Annual interest rate of the plan');
+
+        const whole = page.getByTestId('lab-explain');
+        await tapAt(page, await centreOf(whole));
+        const wholeBubble = helpBubble(page, EXPLAIN_HELP);
+        await expect(wholeBubble).toBeVisible();
+        await expect(cutBubble, 'one bubble at a time').toHaveCount(0);
+        await expect(wholeBubble.locator('strong')).toHaveCount(0);
+    });
+
+    test('the touch target is at least 24 px high around the text', async ({page}) => {
+        await openLab(page);
+        const label = page.getByTestId('lab-explain');
+        // The text's own box; the button's target (its ::after) lies over it, so the hit test is on the button.
+        const box = await boxOf(label.locator('[data-explain-text]'));
+        const centre = await centreOf(label);
+        // 11 px above and below the centre: outside a 20 px text, inside a 24 px target.
+        const hits = await label.evaluate((el, {x, y}) => [y - 11, y + 11].map((py) => el.contains(document.elementFromPoint(x, py))), centre);
+        expect(hits, `the points 11 px above and below the centre (text ${box.height} px high) touch the label`).toEqual([true, true]);
+    });
+});

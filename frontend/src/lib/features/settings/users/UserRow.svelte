@@ -18,6 +18,7 @@ another button.
     import {formatDateTime} from '$lib/utils/core/formatDateTime';
     import UserAvatar from '$lib/components/ui/media/UserAvatar.svelte';
     import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
+    import {describedBy} from '$lib/components/ui/feedback/describedBy';
     import type {AdminAccount, UserAction} from './types';
     import {settingsTabHref} from '$lib/features/settings/settingsPaths';
 
@@ -118,7 +119,13 @@ another button.
         </button>
         {#if pendingVerification}
             <Tooltip interactiveChild maxWidth="320px" position="left" text={$_('settings.usersTab.pendingVerificationHint')}>
-                <button aria-label={$_('settings.usersTab.pendingVerificationHint')} class="shrink-0 rounded p-1 text-lf-muted transition-colors hover:text-lf-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-lf-focus/70" data-testid="users-pending-verification-info" type="button">
+                <button
+                    aria-label={$_('common.aboutLabel', {values: {label: $_('settings.usersTab.badges.pendingVerification')}})}
+                    use:describedBy={$_('settings.usersTab.pendingVerificationHint')}
+                    class="shrink-0 rounded p-1 text-lf-muted transition-colors hover:text-lf-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-lf-focus/70"
+                    data-testid="users-pending-verification-info"
+                    type="button"
+                >
                     <Info aria-hidden="true" class="h-4 w-4" />
                 </button>
             </Tooltip>
