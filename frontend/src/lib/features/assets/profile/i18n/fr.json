@@ -298,7 +298,10 @@
         "rowUnanswered": "pas de réponse de {sources}",
         "noneActive": "Aucun enrichisseur actif : rien n’a été lu.",
         "done": "{read, plural, one {Profil de # actif lu} many {Profils de # actifs lus} other {Profils de # actifs lus}} : {written, plural, =0 {rien n’a changé} one {# donnée mise à jour} many {# données mises à jour} other {# données mises à jour}}",
-        "partial": "{read, plural, one {Profil de # actif lu} many {Profils de # actifs lus} other {Profils de # actifs lus}} : {written, plural, =0 {rien n’a changé} one {# donnée mise à jour} many {# données mises à jour} other {# données mises à jour}} ; {sources, plural, =0 {toutes les sources ont répondu} one {# source n’a pas répondu} many {# sources n’ont pas répondu} other {# sources n’ont pas répondu}}{failed, plural, =0 {} one {, # actif non lu} many {, # actifs non lus} other {, # actifs non lus}}."
+        "partial": "{read, plural, one {Profil de # actif lu} many {Profils de # actifs lus} other {Profils de # actifs lus}} : {written, plural, =0 {rien n’a changé} one {# donnée mise à jour} many {# données mises à jour} other {# données mises à jour}} ; {sources, plural, =0 {toutes les sources ont répondu} one {# source n’a pas répondu} many {# sources n’ont pas répondu} other {# sources n’ont pas répondu}}{failed, plural, =0 {} one {, # actif non lu} many {, # actifs non lus} other {, # actifs non lus}}.",
+        "rowRead": "lu",
+        "doneRead": "{read, plural, one {Profil de # actif lu} many {Profils de # actifs lus} other {Profils de # actifs lus}}",
+        "partialRead": "{read, plural, one {Profil de # actif lu} many {Profils de # actifs lus} other {Profils de # actifs lus}} ; {sources, plural, =0 {toutes les sources ont répondu} one {# source n’a pas répondu} many {# sources n’ont pas répondu} other {# sources n’ont pas répondu}}{failed, plural, =0 {} one {, # actif non lu} many {, # actifs non lus} other {, # actifs non lus}}."
       }
     }
   }
