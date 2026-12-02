@@ -267,7 +267,7 @@ describe('AssetModal — create submit', () => {
         await fireEvent.click(saveBtn());
 
         // No provider: no price sync starts (O-20).
-        await waitFor(() => expect(oncreated).toHaveBeenCalledWith(42, {syncing: false}));
+        await waitFor(() => expect(oncreated).toHaveBeenCalledWith(42, {syncing: false, enrichersSaved: false}));
         expect(createFn()).toHaveBeenCalledWith([
             expect.objectContaining({
                 display_name: 'Apple Inc.',
@@ -398,8 +398,9 @@ describe('AssetModal — opt-in creation success links', () => {
     }
 
     /**
-     * `oncreated` received exactly `expected`: after a creation, the id and whether its one price sync started —
-     * `[id, {syncing}]` (O-20); after a failed provider assignment, the id alone — `[id]`.
+     * `oncreated` received exactly `expected`: after a creation, the id, whether its one price sync started (O-20) and
+     * whether it saved enrichers (87 B7) — `[id, {syncing, enrichersSaved}]`; after a failed provider assignment no sync
+     * started — `{syncing: false}`.
      */
     async function expectCreationClosed(oncreated: OnCreated, expected: Parameters<OnCreated>) {
         await waitFor(() => expect(oncreated).toHaveBeenCalledWith(...expected));
@@ -437,7 +438,7 @@ describe('AssetModal — opt-in creation success links', () => {
 
         await fireEvent.click(saveBtn());
 
-        await expectCreationClosed(oncreated, [id, {syncing: false}]);
+        await expectCreationClosed(oncreated, [id, {syncing: false, enrichersSaved: false}]);
         const content = toastMarkup('success');
         const anchor = within(content).getByTestId('toast-asset-link');
         expect(anchor).toBeInstanceOf(HTMLAnchorElement);
@@ -460,7 +461,7 @@ describe('AssetModal — opt-in creation success links', () => {
 
         await fireEvent.click(saveBtn());
 
-        await expectCreationClosed(oncreated, [id, {syncing: false}]);
+        await expectCreationClosed(oncreated, [id, {syncing: false, enrichersSaved: false}]);
         const content = toastMarkup('success');
         expect(content).toHaveTextContent(name);
         expect(content.getElementsByTagName('a')).toHaveLength(0);
@@ -479,7 +480,7 @@ describe('AssetModal — opt-in creation success links', () => {
 
         await fireEvent.click(saveBtn());
 
-        await expectCreationClosed(oncreated, [id, {syncing: false}]);
+        await expectCreationClosed(oncreated, [id, {syncing: false, enrichersSaved: false}]);
         const content = toastMarkup('success');
         expect(content).toHaveTextContent(name);
         expect(content.getElementsByTagName('img')).toHaveLength(0);
@@ -518,7 +519,7 @@ describe('AssetModal — opt-in creation success links', () => {
 
             await saveWithUntestedProvider();
 
-            await expectCreationClosed(oncreated, [id, {syncing: true}]);
+            await expectCreationClosed(oncreated, [id, {syncing: true, enrichersSaved: false}]);
             expect(zodiosApi.assign_providers_bulk_api_v1_assets_provider_post).toHaveBeenCalledTimes(1);
             expect(zodiosApi.assign_providers_bulk_api_v1_assets_provider_post).toHaveBeenCalledWith([{asset_id: id, provider_code: PROVIDER_CODE, identifier: PROVIDER_IDENTIFIER, identifier_type: 'TICKER', provider_params: null}]);
             // X5-1: a new asset has no provider to lose, so the save asks no dry run.
@@ -552,7 +553,7 @@ describe('AssetModal — opt-in creation success links', () => {
         await saveWithUntestedProvider();
 
         // The assignment failure reports the id alone: no sync starts (O-20).
-        await expectCreationClosed(oncreated, [id]);
+        await expectCreationClosed(oncreated, [id, {syncing: false, enrichersSaved: false}]);
         expect(zodiosApi.assign_providers_bulk_api_v1_assets_provider_post).toHaveBeenCalledTimes(1);
         const content = toastMarkup('warning');
         expect(content).toHaveTextContent(name);
@@ -656,7 +657,7 @@ describe('AssetModal — opt-in creation success links', () => {
 
                 await saveWithUntestedProvider();
 
-                await expectCreationClosed(oncreated, [id, {syncing: true}]);
+                await expectCreationClosed(oncreated, [id, {syncing: true, enrichersSaved: false}]);
                 expect(zodiosApi.sync_prices_bulk_api_v1_assets_prices_sync_post).toHaveBeenCalledTimes(1);
                 // The request is out and unanswered: the sync has started, it has not ended.
                 expect(onsynced).not.toHaveBeenCalled();
@@ -692,7 +693,7 @@ describe('AssetModal — opt-in creation success links', () => {
 
             await saveWithUntestedProvider();
 
-            await expectCreationClosed(oncreated, [id, {syncing: true}]);
+            await expectCreationClosed(oncreated, [id, {syncing: true, enrichersSaved: false}]);
             await waitFor(() => expect(onsynced).toHaveBeenCalledWith(id, null));
             expect(onsynced).toHaveBeenCalledTimes(1);
             expect(zodiosApi.sync_prices_bulk_api_v1_assets_prices_sync_post).toHaveBeenCalledTimes(1);
@@ -708,7 +709,7 @@ describe('AssetModal — opt-in creation success links', () => {
 
             await fireEvent.click(saveBtn());
 
-            await expectCreationClosed(oncreated, [id, {syncing: false}]);
+            await expectCreationClosed(oncreated, [id, {syncing: false, enrichersSaved: false}]);
             // The sync, when there is one, is requested in the same synchronous step that calls oncreated: no
             // request now is none ever, and onsynced only answers a request.
             expect(zodiosApi.sync_prices_bulk_api_v1_assets_prices_sync_post).not.toHaveBeenCalled();
@@ -726,7 +727,7 @@ describe('AssetModal — opt-in creation success links', () => {
 
             await saveWithUntestedProvider();
 
-            await expectCreationClosed(oncreated, [id]);
+            await expectCreationClosed(oncreated, [id, {syncing: false, enrichersSaved: false}]);
             // Presence first: the assignment was attempted, and failed — the reason there is no sync.
             expect(zodiosApi.assign_providers_bulk_api_v1_assets_provider_post).toHaveBeenCalledTimes(1);
             // oncreated is the last step of that path: no request now is none ever.
@@ -762,7 +763,7 @@ describe('AssetModal — opt-in creation success links', () => {
 
             await saveWithUntestedProvider();
 
-            await expectCreationClosed(oncreated, [id, {syncing: true}]);
+            await expectCreationClosed(oncreated, [id, {syncing: true, enrichersSaved: false}]);
             // Precondition, verified: assigned WITH its schedule — without one the assignment, and the sync, are skipped.
             expect(zodiosApi.assign_providers_bulk_api_v1_assets_provider_post).toHaveBeenCalledTimes(1);
             const assignment = vi.mocked(zodiosApi.assign_providers_bulk_api_v1_assets_provider_post).mock.calls[0]?.[0]?.[0];
@@ -875,7 +876,7 @@ describe('AssetModal — prefill (create wizard)', () => {
         await waitFor(() => expect(screen.getByTestId('asset-modal-more-info')).toHaveAttribute('data-expanded', 'true'));
 
         await fireEvent.click(saveBtn());
-        await waitFor(() => expect(oncreated).toHaveBeenCalledWith(99, {syncing: false}));
+        await waitFor(() => expect(oncreated).toHaveBeenCalledWith(99, {syncing: false, enrichersSaved: false}));
         expect(createFn()).toHaveBeenCalledWith([expect.objectContaining({display_name: 'Apple Inc.', identifier_isin: 'US0378331005'})]);
     });
 
@@ -901,7 +902,7 @@ describe('AssetModal — prefill (create wizard)', () => {
         expect(screen.getByTestId('asset-modal-more-info')).toHaveAttribute('data-expanded', 'false');
 
         await fireEvent.click(saveBtn());
-        await waitFor(() => expect(oncreated).toHaveBeenCalledWith(101, {syncing: false}));
+        await waitFor(() => expect(oncreated).toHaveBeenCalledWith(101, {syncing: false, enrichersSaved: false}));
         expect(createFn()).toHaveBeenCalledWith([
             expect.objectContaining({
                 display_name: 'Vanguard FTSE',
