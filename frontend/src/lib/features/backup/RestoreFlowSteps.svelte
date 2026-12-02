@@ -11,6 +11,7 @@
     import {KeyRound, LoaderCircle, TriangleAlert, X} from 'lucide-svelte';
     import PasswordInput from '$lib/components/ui/input/PasswordInput.svelte';
     import {_} from '$lib/i18n';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import {formatBytes} from '$lib/utils/files/upload';
     import type {RestorePhase} from './backupApi';
     import type {RestoreFlowController} from './restoreFlow.svelte';
@@ -71,29 +72,8 @@
             </p>
         {/if}
         <div class="flex flex-wrap items-center gap-2">
-            <button
-                class="inline-flex items-center gap-2 rounded-lg bg-lf-action px-4 py-2 text-sm font-medium text-lf-on-action hover:bg-lf-action-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lf-focus disabled:cursor-not-allowed disabled:opacity-50"
-                type="submit"
-                data-testid="{testIdPrefix}-password-submit"
-                disabled={restorePassword === '' || controller.submitting}
-            >
-                {#if controller.submitting}
-                    <LoaderCircle class="animate-spin" size={16} aria-hidden="true" />
-                {:else}
-                    <KeyRound size={16} aria-hidden="true" />
-                {/if}
-                {$_('backup.restore.password.submit')}
-            </button>
-            <button
-                class="inline-flex items-center gap-2 rounded-lg border border-lf-subtle px-4 py-2 text-sm text-lf-secondary hover:bg-lf-neutral focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lf-focus disabled:cursor-not-allowed disabled:opacity-50"
-                type="button"
-                data-testid="{testIdPrefix}-password-cancel"
-                disabled={controller.submitting}
-                onclick={cancelPassword}
-            >
-                <X size={16} aria-hidden="true" />
-                {$_('backup.restore.password.cancel')}
-            </button>
+            <Button label={$_('backup.restore.password.submit')} icon={KeyRound} variant="primary" type="submit" disabled={restorePassword === ''} busy={controller.submitting} data-testid="{testIdPrefix}-password-submit" />
+            <Button label={$_('backup.restore.password.cancel')} icon={X} disabled={controller.submitting} onclick={cancelPassword} data-testid="{testIdPrefix}-password-cancel" />
         </div>
     </form>
 {/if}
@@ -114,15 +94,7 @@
         <div class="h-2 overflow-hidden rounded-full bg-lf-neutral" role="progressbar" aria-label={$_('backup.restore.uploading')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={uploadPercent ?? undefined}>
             <div class="h-full rounded-full bg-lf-checked transition-[width] duration-300" style:width="{uploadPercent ?? 0}%"></div>
         </div>
-        <button
-            class="inline-flex items-center gap-2 rounded-lg border border-lf-subtle px-4 py-2 text-sm text-lf-secondary hover:bg-lf-neutral focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lf-focus"
-            type="button"
-            data-testid="{testIdPrefix}-cancel-check"
-            onclick={() => controller.abortUpload()}
-        >
-            <X size={16} aria-hidden="true" />
-            {$_('backup.restore.cancelUpload')}
-        </button>
+        <Button label={$_('backup.restore.cancelUpload')} icon={X} onclick={() => controller.abortUpload()} data-testid="{testIdPrefix}-cancel-check" />
     </div>
 {/if}
 
@@ -147,15 +119,7 @@
         {#if controller.dropRequested}
             <p class="text-xs text-lf-muted" data-testid="{testIdPrefix}-drop-requested">{$_('backup.restore.dropWhenDone')}</p>
         {:else}
-            <button
-                class="inline-flex items-center gap-2 rounded-lg border border-lf-subtle px-4 py-2 text-sm text-lf-secondary hover:bg-lf-neutral focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lf-focus"
-                type="button"
-                data-testid="{testIdPrefix}-cancel-check"
-                onclick={() => controller.dropCheck()}
-            >
-                <X size={16} aria-hidden="true" />
-                {$_('backup.restore.cancelCheck')}
-            </button>
+            <Button label={$_('backup.restore.cancelCheck')} icon={X} onclick={() => controller.dropCheck()} data-testid="{testIdPrefix}-cancel-check" />
         {/if}
     </div>
 {/if}

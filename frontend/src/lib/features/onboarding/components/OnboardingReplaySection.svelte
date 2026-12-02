@@ -1,6 +1,7 @@
 <script lang="ts">
     import {goto} from '$app/navigation';
     import {_} from '$lib/i18n';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import {CheckCircle2, Compass, RotateCcw, X} from 'lucide-svelte';
     import {appBootstrap} from '$lib/features/onboarding/appBootstrap.svelte';
     import {onboardingGuide} from '$lib/features/onboarding/onboardingGuide.svelte';
@@ -173,16 +174,7 @@
                 </p>
             </div>
         </div>
-        <button
-            type="button"
-            class="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg border border-lf-input px-3 py-2 text-sm font-medium text-lf-secondary hover:bg-lf-hover disabled:opacity-50"
-            disabled={busyFlow !== null || flows.length === 0}
-            onclick={replayAll}
-            data-testid="onboarding-replay-all"
-        >
-            <RotateCcw size={15} />
-            {$_('onboarding.settings.replayAll')}
-        </button>
+        <Button label={$_('onboarding.settings.replayAll')} icon={RotateCcw} disabled={busyFlow !== null || flows.length === 0} onclick={replayAll} data-testid="onboarding-replay-all" />
     </div>
 
     {#if error}
@@ -196,9 +188,7 @@
             <span class="text-sm text-lf-secondary">
                 {onboarding.error ?? $_('onboarding.errors.loadDescription')}
             </span>
-            <button type="button" class="rounded-lg bg-lf-action px-3 py-2 text-sm font-medium text-lf-on-action hover:bg-lf-action-hover disabled:opacity-50" disabled={busyFlow !== null} onclick={retryLoad} data-testid="onboarding-replay-retry">
-                {$_('common.retry')}
-            </button>
+            <Button label={$_('common.retry')} variant="primary" disabled={busyFlow !== null} onclick={retryLoad} data-testid="onboarding-replay-retry" />
         </div>
     {:else}
         <div class="mt-2 space-y-5">
@@ -272,16 +262,7 @@
                                         </details>
                                     {/if}
                                 </div>
-                                <button
-                                    type="button"
-                                    class="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg border border-lf-input px-3 py-2 text-sm font-medium text-lf-secondary hover:bg-lf-hover disabled:opacity-50"
-                                    disabled={busyFlow !== null}
-                                    onclick={() => (armed ? cancelReplay(item) : replayFlow(item))}
-                                    data-testid={`onboarding-replay-${item.flow}`}
-                                >
-                                    {#if armed}<X size={14} />{/if}
-                                    {armed ? $_('onboarding.settings.cancelArmed') : replayActionLabel(item)}
-                                </button>
+                                <Button label={armed ? $_('onboarding.settings.cancelArmed') : replayActionLabel(item)} icon={armed ? X : undefined} disabled={busyFlow !== null} onclick={() => (armed ? cancelReplay(item) : replayFlow(item))} data-testid={`onboarding-replay-${item.flow}`} />
                             </div>
                         {/each}
                     </div>
