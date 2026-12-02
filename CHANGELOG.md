@@ -196,6 +196,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Realign** no longer says *nothing changed* when a source was read moments ago by another read (a save, or another Realign): it says *Profile read from the enrichers*, without a count. The profile read now tells when a read joined one already running (`joined`).
 - **Realign the profiles** (the **Sync All** window) no longer says *nothing changed* for an asset whose sources were read moments ago by another read: its line says *read*, and the final notice says *Profiles of N assets read*, without a count.
 - **Dashboard and broker page, Allocation tab**: after a refresh the figures of the base tiles, the base in the middle of the pie and the base with its share under the map move to their new value instead of jumping; opening the tab shows them at once.
+- **Labels explain themselves**: in settings, transactions, import, scheduled investments, sync results, brokers, signal charts, the asset window and the risk lab, the label itself opens its explanation (rest the mouse, click or tap) instead of a separate ⓘ icon; a long press opens the guide where there is one.
+- The chart's type and Abs/% switches, the axis scale and the line shape now name themselves in your language (rest the mouse or long-press them), like every other button.
+- **Dashboard and broker page, Allocation card**: the **Analyze** badge moves to the right. On a wide card it ends the row of the tabs; otherwise it sits before the view buttons.
 
 #### 🎯 PAC allocator and Tools
 
@@ -292,6 +295,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Clicking a sortable column title sorts the table without leaving its explanation stuck open.
 - Help icons and status signs have a short name for screen readers, and their explanation is read as the description, instead of an unnamed button or the whole text as its name.
 - Escape closes an open explanation; inside a dialog, an explanation opened with a click or Enter closes first, and a second Escape closes the dialog.
+- Screen readers read a formula in a help text as words, not as its LaTeX source.
+- A click elsewhere in a dialog now closes a pinned tooltip.
 
 ### ⚠️ Breaking changes
 
