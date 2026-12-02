@@ -32,7 +32,7 @@ import {describe, expect, it, vi} from 'vitest';
 import type {TXReadItem} from '../types';
 import type {DraftFields, PendingOp} from './txBulkTypes';
 import {chargeFromPicked, chargesFromRows, type ChargeDraft} from '../form/txCharges';
-import {magnitudeForRule} from '../txPayloadHelpers';
+import {magnitudeForRule, type ImportTodo} from '../txPayloadHelpers';
 import {adoptCharges, applyChargeDrafts, chargeDraftsFor, chargeParentFields, isUnderParent, parentNeedsRef, remapChargeOf} from './bulkCharges';
 // F7-c1: the two functions it adds, read through the namespace so that while they do not exist only their own cases fail.
 import * as bulkChargesModule from './bulkCharges';
@@ -1722,17 +1722,21 @@ describe('unlinkCharge — «unlink» only from a saved parent; a pending link i
 // ---------------------------------------------------------------------------
 
 /**
- * TL-3 (FEE consultant): cloning a parent that still has linked charges copies them too, linked to the parent's copy;
- * the copy of a charge is born linked to the same parent as its original. The pure half lives in `bulkCharges.ts`:
+ * TL-3 (FEE consultant): cloning a parent that still has linked charges copies them too, linked to the parent's copy.
+ * TL-10 (the developer, 25/11: «non lasciamola collegata alla madre e non ricreiamo la madre») reverses TL-3's other
+ * half: the copy of a charge cloned without its parent is born FREE — no `parentLinkId`, no `chargeOf` — and the parent
+ * is not cloned. The pure half lives in `bulkCharges.ts`:
  *
  *   - `PendingOp.clonedFields`  a charge copy brought by «Clona» with or under its parent holds the values it was born
  *                               with; `isUntouchedClone` = a create whose fields still equal them (`sameDraftFields`:
  *                               decimals exactly, `'10' == '10.00'`; tags by value).
- *   - `cloneChargeLink`         the link of the copy of a charge cloned ALONE inside the Bulk: its owner (decided by the
- *                               «Link» rule on a probe create), a saved parent, or free with a reason.
+ *   - `cloneChargeLink`         (TL-3) gone with TL-10, and `CloneLink` with it: a charge's copy has no link to decide.
+ *                               Pinned by its absence from the module (read through the namespace, so this file
+ *                               compiles before and after the function leaves).
  *   - `cloneChargesUnder`       the copies of the charges still linked under a parent, owned by the parent's copy.
- *   - `wireClonedRows`          the page's clone intent: cloned charges wired to their parent's clone (or to the saved
- *                               parent), the charges read added as copies under their parent's clone.
+ *   - `wireClonedRows`          the page's clone intent: a cloned charge whose parent is cloned too goes under the
+ *                               parent's clone; one cloned without it comes out as it went in (TL-10: free); the charges
+ *                               read added as copies under their parent's clone.
  *   - `withoutRows`             a parent's copy trashed takes its untouched charge copies with it; a touched one stays,
  *                               free.
  *   - `unlinkCharge`, `linkInBulk`, the «unlink» branch of `applyChargeDrafts`: `clonedFields` goes with the link.
@@ -1742,10 +1746,8 @@ describe('unlinkCharge — «unlink» only from a saved parent; a pending link i
  * `PendingOp` declares it.
  */
 type WithClone = PendingOp & {clonedFields?: DraftFields};
-type CloneLink = {kind: 'owner'; chargeOf: string} | {kind: 'saved'; parentLinkId: number} | {kind: 'free'; reason: string | null};
 type SameDraftFields = (a: DraftFields, b: DraftFields) => boolean;
 type IsUntouchedClone = (op: PendingOp) => boolean;
-type CloneChargeLink = (src: PendingOp, copyFields: DraftFields, ops: readonly PendingOp[], g: (id: number) => TXReadItem | undefined, opts: LinkOpts, typeOf?: (op: PendingOp) => string) => CloneLink;
 type CloneChargesUnder = (parent: PendingOp, parentCopyTempId: string, ops: readonly PendingOp[], makeCopy: (charge: PendingOp) => PendingOp) => PendingOp[];
 type WireClonedRows = (sources: readonly TXReadItem[], clones: readonly PendingOp[], readCharges: readonly TXReadItem[] | null, makeCreate: (tx: TXReadItem) => PendingOp) => {ops: PendingOp[]; expanded: string[]};
 type WithoutRowsFn = (ops: readonly PendingOp[], ids: Iterable<string>) => PendingOp[];
@@ -1754,7 +1756,6 @@ type LinkInBulkFn = (ops: readonly PendingOp[], parent: PendingOp, charges: read
 
 const sameDraftFields: SameDraftFields = (a, b) => c2<SameDraftFields>('sameDraftFields')(a, b);
 const isUntouchedClone: IsUntouchedClone = (op) => c2<IsUntouchedClone>('isUntouchedClone')(op);
-const cloneChargeLink: CloneChargeLink = (src, copyFields, ops, g, opts, typeOf) => c2<CloneChargeLink>('cloneChargeLink')(src, copyFields, ops, g, opts, typeOf);
 const cloneChargesUnder: CloneChargesUnder = (parent, copyId, ops, makeCopy) => c2<CloneChargesUnder>('cloneChargesUnder')(parent, copyId, ops, makeCopy);
 const wireClonedRows: WireClonedRows = (sources, clones, read, makeCreate) => c2<WireClonedRows>('wireClonedRows')(sources, clones, read, makeCreate);
 const tl3WithoutRows: WithoutRowsFn = (ops, ids) => c2<WithoutRowsFn>('withoutRows')(ops, ids);
@@ -1878,90 +1879,22 @@ describe('TL-3 isUntouchedClone — a copy brought by «Clona», as it was born'
     });
 });
 
-describe('TL-3 cloneChargeLink — the link of the copy of a charge cloned alone inside the Bulk', () => {
-    const ownerOk = (): PendingOp[] => adoptCharges([editOp(BUY_A), editOp(FEE_A), editOp(TAX_A)], get);
-
-    it('owner present and linkable: born under the same owner', () => {
-        const ops = ownerOk();
-        const src = byTxId(ops, FEE_A.id);
-        expect(cloneChargeLink(src, {...src.fields}, ops, get, LINK_OPTS)).toEqual({kind: 'owner', chargeOf: 't-501'});
+/**
+ * TL-10 (contract of the lane, 26/11): «Clona riga» in the Bulk on a charge — under its parent or not — gives a free
+ * copy, and so does «Clona» from the page on a charge whose parent is not cloned with it. There is no link left to
+ * decide, so `cloneChargeLink` (TL-3: owner / saved parent / free with a reason) and its `CloneLink` leave
+ * `bulkCharges.ts`; the Bulk's own behaviour is pinned in TransactionBulkModal.test.ts («66 TL-10»). What stays here is
+ * the module's surface, read through the namespace so this file compiles before and after: RED until the function goes.
+ */
+describe('TL-10 the copy of a charge cloned alone is free — `cloneChargeLink` leaves bulkCharges.ts', () => {
+    it('bulkCharges no longer exports cloneChargeLink: nothing decides a link for a charge’s copy', () => {
+        expect(Object.keys(bulkChargesModule), 'TL-10: cloneChargeLink is gone (its copy is born free)').not.toContain('cloneChargeLink');
     });
 
-    it('owner a new row of the Bulk (a parent copy): born under that create', () => {
-        const parent = copyOf('c-buy', BUY_D);
-        const src = broughtCopy('c-fee', FEE_D, 'c-buy');
-        expect(cloneChargeLink(src, {...src.fields}, [parent, src], get, LINK_OPTS)).toEqual({kind: 'owner', chargeOf: 'c-buy'});
-    });
-
-    it('the original already «scollega»: free, no reason (no toast)', () => {
-        const ops = ownerOk().map((op) => (op.op === 'edit' && op.txId === FEE_A.id ? ({...op, parentUnlink: true} as PendingOp) : op));
-        const src = byTxId(ops, FEE_A.id);
-        expect(cloneChargeLink(src, {...src.fields}, ops, get, LINK_OPTS)).toEqual({kind: 'free', reason: null});
-    });
-
-    it('owner marked «del» (its charges «del» with it): free, reason deleted', () => {
-        const ops = ownerOk().map((op) => (op.op === 'edit' ? ({...op, markedDelete: true, ...(op.txId === BUY_A.id ? {} : {byParentChoice: true})} as PendingOp) : op));
-        const src = byTxId(ops, FEE_A.id);
-        expect(src.chargeOf, 'premise: the FEE is still owned by the BUY').toBe('t-501');
-        expect(cloneChargeLink(src, {...src.fields}, ops, get, LINK_OPTS)).toEqual({kind: 'free', reason: 'deleted'});
-    });
-
-    it('owner a leg of a pair (a DEPOSIT with its hidden WITHDRAWAL): free, reason paired', () => {
-        const dep = row(640, 'DEPOSIT', {related_transaction_id: 641, cash: {code: 'EUR', amount: '100.000000'}, description: 'paired deposit'});
-        const wd = row(641, 'WITHDRAWAL', {related_transaction_id: 640, cash: {code: 'EUR', amount: '-100.000000'}, description: 'paired withdrawal'});
-        const pairStore = new Map<number, TXReadItem>([dep, wd].map((r) => [r.id, r]));
-        const pairGet = (id: number): TXReadItem | undefined => pairStore.get(id) ?? get(id);
-        const src = createOp('n-fee', fieldsOf(FEE_FREE), {chargeOf: 't-640'});
-        const ops = [editOp(dep), editOp(wd, {pairedWith: 't-640'}), src];
-        expect(cloneChargeLink(src, {...src.fields}, ops, pairGet, LINK_OPTS)).toEqual({kind: 'free', reason: 'paired'});
-    });
-
-    it('the «Link» rule reads the copy’s fields, not the original’s: a copy on another asset is free, reason otherAsset', () => {
-        const ops = ownerOk();
-        const src = byTxId(ops, FEE_A.id);
-        expect(cloneChargeLink(src, {...src.fields, asset_id: 202}, ops, get, LINK_OPTS)).toEqual({kind: 'free', reason: 'otherAsset'});
-    });
-
-    it('a «Link» that would be hidden (the user cannot edit the broker): free, reason hidden', () => {
-        const ops = ownerOk();
-        const src = byTxId(ops, FEE_A.id);
-        expect(cloneChargeLink(src, {...src.fields}, ops, get, {...LINK_OPTS, canEdit: () => false})).toEqual({kind: 'free', reason: 'hidden'});
-    });
-
-    it('typeOf is forwarded to the «Link» rule: an owner read as a type with no charge role hides it', () => {
-        const ops = ownerOk();
-        const src = byTxId(ops, FEE_A.id);
-        const typeOf = (op: PendingOp): string => (op.tempId === 't-501' ? 'TRANSFER' : op.fields.type);
-        expect(cloneChargeLink(src, {...src.fields}, ops, get, LINK_OPTS, typeOf)).toEqual({kind: 'free', reason: 'hidden'});
-    });
-
-    it('no owner, parentLinkId: born linked to that saved parent', () => {
-        const src = editOp(FEE_FREE, {parentLinkId: BUY_B.id});
-        expect(cloneChargeLink(src, {...src.fields}, [src], get, LINK_OPTS)).toEqual({kind: 'saved', parentLinkId: BUY_B.id});
-    });
-
-    it('no owner, a saved parent absent from the Bulk: born linked to that saved parent', () => {
-        const src = editOp(FEE_B);
-        expect(cloneChargeLink(src, {...src.fields}, [src], get, LINK_OPTS)).toEqual({kind: 'saved', parentLinkId: BUY_B.id});
-    });
-
-    it('a chargeOf naming nobody present falls back to the saved parent', () => {
-        const src = editOp(FEE_B, {chargeOf: 'ghost'});
-        expect(cloneChargeLink(src, {...src.fields}, [src], get, LINK_OPTS)).toEqual({kind: 'saved', parentLinkId: BUY_B.id});
-    });
-
-    it('a free charge, saved or new: free, no reason', () => {
-        const saved = editOp(FEE_FREE);
-        const fresh = createOp('n-fee', fieldsOf(FEE_FREE));
-        expect(cloneChargeLink(saved, {...saved.fields}, [saved], get, LINK_OPTS)).toEqual({kind: 'free', reason: null});
-        expect(cloneChargeLink(fresh, {...fresh.fields}, [fresh], get, LINK_OPTS)).toEqual({kind: 'free', reason: null});
-    });
-
-    it('reads its inputs as given', () => {
-        const ops = ownerOk();
-        const before = snapshot(ops);
-        cloneChargeLink(byTxId(ops, FEE_A.id), {...byTxId(ops, FEE_A.id).fields}, ops, get, LINK_OPTS);
-        expect(ops).toEqual(before);
+    it('guard: what «Clona» on a parent still needs is exported (cloneChargesUnder, wireClonedRows, isUntouchedClone)', () => {
+        for (const name of ['cloneChargesUnder', 'wireClonedRows', 'isUntouchedClone']) {
+            expect((bulkChargesModule as unknown as Record<string, unknown>)[name], `bulkCharges exports ${name}`).toBeTypeOf('function');
+        }
     });
 });
 
@@ -2023,15 +1956,45 @@ describe('TL-3 wireClonedRows — the page’s clone intent', () => {
         expect(expanded).toEqual(['c-buy']);
     });
 
-    it('a charge cloned alone: its clone is linked to the saved parent (parentLinkId), no clonedFields, nothing read added', () => {
+    // TL-10 reverses TL-3 here (the developer, 25/11): the copy of a charge cloned alone is free, its parent not cloned.
+    it('TL-10: a charge cloned alone: its clone comes out as it went in — free (no parentLinkId, no chargeOf, no clonedFields), nothing read added', () => {
         const cFee = copyOf('c-fee', FEE_D);
+        expect(FEE_D.parent_transaction_id, 'premise: the original FEE is linked to the BUY').toBe(BUY_D.id);
 
         const {ops, expanded} = wireClonedRows([FEE_D], [cFee], [], makeCreate);
 
-        expect(ops).toHaveLength(1);
+        expect(tempIds(ops), 'only the FEE’s clone: the parent is not cloned').toEqual(['c-fee']);
         const fee = ops[0] as WithClone;
-        expect({tempId: fee.tempId, parentLinkId: fee.parentLinkId, chargeOf: fee.chargeOf, clonedFields: fee.clonedFields}).toEqual({tempId: 'c-fee', parentLinkId: BUY_D.id, chargeOf: undefined, clonedFields: undefined});
+        expect({parentLinkId: fee.parentLinkId, chargeOf: fee.chargeOf, clonedFields: fee.clonedFields}, 'TL-10: a free copy').toEqual({parentLinkId: undefined, chargeOf: undefined, clonedFields: undefined});
+        expect(fee, 'the clone exactly as it went in').toEqual(cFee);
         expect(fee.fields.date).toBe(FEE_D.date);
+        expect(expanded).toEqual([]);
+    });
+
+    it('TL-10: a charge cloned beside another parent (not its own): free, and that parent’s group gets nothing of it', () => {
+        const cFee = copyOf('c-fee', FEE_D);
+        const cBuyB = copyOf('c-buyb', BUY_B);
+
+        const {ops, expanded} = wireClonedRows([FEE_D, BUY_B], [cFee, cBuyB], [FEE_B], makeCreate);
+
+        const fee = byTempId(ops, 'c-fee') as WithClone;
+        expect({parentLinkId: fee.parentLinkId, chargeOf: fee.chargeOf, clonedFields: fee.clonedFields}, 'TL-10: the FEE’s copy is free').toEqual({parentLinkId: undefined, chargeOf: undefined, clonedFields: undefined});
+        expect(byTempId(ops, `r-${FEE_B.id}`).chargeOf, 'guard: BUY B’s own charge read is copied under its clone').toBe('c-buyb');
+        expect(expanded, 'only BUY B’s clone opens').toEqual(['c-buyb']);
+    });
+
+    it('TL-10: two sibling charges cloned without their parent: both free, nothing opens, nothing read added', () => {
+        const cFee = copyOf('c-fee', FEE_D);
+        const cTax = copyOf('c-tax', TAX_D);
+        const spy = vi.fn(makeCreate);
+
+        const {ops, expanded} = wireClonedRows([FEE_D, TAX_D], [cFee, cTax], [], spy);
+
+        expect(tempIds(ops)).toEqual(['c-fee', 'c-tax']);
+        for (const op of ops as WithClone[]) {
+            expect({parentLinkId: op.parentLinkId, chargeOf: op.chargeOf, clonedFields: op.clonedFields}, `TL-10: ${op.tempId} is free`).toEqual({parentLinkId: undefined, chargeOf: undefined, clonedFields: undefined});
+        }
+        expect(spy).not.toHaveBeenCalled();
         expect(expanded).toEqual([]);
     });
 
@@ -2475,5 +2438,902 @@ describe('TL-2 applyChargeDrafts — a Bulk row picked, then taken back out of t
         expect(tempIds(out)).toEqual(tempIds(ops));
         expectStillFreeAndOffered(out, parent, fee);
         expect(ops).toEqual(before);
+    });
+});
+
+// ---------------------------------------------------------------------------
+// TL-3b — an all-new group keeps broker and asset in step (project 66, lot TL-3b)
+// ---------------------------------------------------------------------------
+
+/**
+ * TL-3b (developer's rule): in the Bulk a group is a parent row and the linked charges under it. When every row of the
+ * group is new (op `create`), a broker or an asset changed in the form of ANY of its rows is written on all of them;
+ * a group holding a saved row keeps today's behaviour (no sync: the Bulk flags the charge that differs).
+ *
+ *   - `newGroupOf(ops, tempId)`  the rows of the group of `tempId` (its parent first, then the charges still linked under
+ *                                it) when every one is new; else `null`. Not counted: a charge «scollega»
+ *                                (`parentUnlink`) and a saved charge marked «del». A pair leg is never a parent.
+ *   - `syncNewGroup(ops, tempId, before, opts)`  after the row `tempId` changed in its form, the broker and the asset
+ *                                that changed against `before` (its effective values before; «after» read through
+ *                                `opts.effective`) are written on every row of its all-new group. Only the changed field
+ *                                propagates (a divergent group is not straightened); an asset only when non-null and the
+ *                                parent's type allows one, and only onto members whose type allows one. The date never.
+ *                                Unchanged rows keep their reference; nothing changes outside an all-new group.
+ *   - `isUntouchedClone`         leaves broker and asset out: a clone copy that only followed a sync is still untouched.
+ *
+ * The operations are given in the state the Bulk holds them right after the form's patch: the edited row already
+ * carries its new values, `before` is passed apart. RED until `bulkCharges.ts` exports `newGroupOf` and `syncNewGroup`
+ * (read through the namespace, `c2`, so only these cases fail) and `isUntouchedClone` drops broker and asset.
+ */
+type BrokerAsset = {broker_id: number; asset_id: number | null};
+type SyncOpts = {effective: (op: PendingOp) => DraftFields; assetAllowed: (type: string) => boolean};
+type NewGroupOfFn = (ops: readonly PendingOp[], tempId: string) => PendingOp[] | null;
+type SyncNewGroupFn = (ops: readonly PendingOp[], tempId: string, before: BrokerAsset, opts: SyncOpts) => PendingOp[];
+
+const newGroupOf: NewGroupOfFn = (ops, tempId) => c2<NewGroupOfFn>('newGroupOf')(ops, tempId);
+const syncNewGroup: SyncNewGroupFn = (ops, tempId, before, opts) => c2<SyncNewGroupFn>('syncNewGroup')(ops, tempId, before, opts);
+
+/** The broker and the asset of BUY_D's family (`row()`), and the ones a form moves them to. */
+const OLD: BrokerAsset = {broker_id: 77, asset_id: 101};
+const NEW_BROKER = 88;
+const NEW_ASSET = 202;
+/** The types whose rule forbids an asset (`getTypeRule(type).assetField === 'forbidden'`), as the Bulk reads them. */
+const ASSET_FORBIDDEN = new Set(['DEPOSIT', 'WITHDRAWAL']);
+const assetAllowed = (type: string): boolean => !ASSET_FORBIDDEN.has(type);
+
+/** A local copy of the Bulk's `followedFields`: a create born in its parent's form shows the parent's broker, asset and
+ *  date until it is opened on its own. */
+function effectiveIn(ops: readonly PendingOp[]): (op: PendingOp) => DraftFields {
+    return (op) => {
+        if (op.op !== 'create' || !op.followsParent || op.chargeOf === undefined) return op.fields;
+        const owner = ops.find((other) => other.tempId === op.chargeOf);
+        if (!owner) return op.fields;
+        return {...op.fields, broker_id: owner.fields.broker_id, asset_id: owner.fields.asset_id, date: owner.fields.date};
+    };
+}
+
+function syncOpts(ops: readonly PendingOp[], allowed: (type: string) => boolean = assetAllowed): SyncOpts {
+    return {effective: effectiveIn(ops), assetAllowed: allowed};
+}
+
+/** An all-new group: a new BUY and two new charges under it, each charge on a day of its own; plus a new free FEE outside
+ *  any group, on the same broker and asset. */
+function newGroup(): PendingOp[] {
+    return [createOp('n-buy', fieldsOf(BUY_D)), createOp('n-fee', fieldsOf(FEE_D), {chargeOf: 'n-buy'}), createOp('n-tax', fieldsOf(TAX_D), {chargeOf: 'n-buy'}), createOp('n-free', {...fieldsOf(FEE_FREE), description: 'outside'})];
+}
+
+/** The operations as the Bulk holds them right after the form of `tempId` was applied: that row with these fields. */
+function patched(ops: readonly PendingOp[], tempId: string, change: Partial<DraftFields>): PendingOp[] {
+    return ops.map((op) => (op.tempId === tempId ? ({...op, fields: {...op.fields, ...change}} as PendingOp) : op));
+}
+
+const brokerAsset = (op: PendingOp): BrokerAsset => ({broker_id: op.fields.broker_id, asset_id: op.fields.asset_id ?? null});
+
+describe('TL-3b newGroupOf — the rows of an all-new group, or null', () => {
+    it('from the parent: the parent first, then its two charges', () => {
+        const group = newGroupOf(newGroup(), 'n-buy');
+        expect(group, 'an all-new group').not.toBeNull();
+        expect(group![0].tempId, 'the parent first').toBe('n-buy');
+        expect(tempIds(group!).sort()).toEqual(['n-buy', 'n-fee', 'n-tax']);
+    });
+
+    it('from a charge: the same group, its parent first', () => {
+        const group = newGroupOf(newGroup(), 'n-tax');
+        expect(group).not.toBeNull();
+        expect(group![0].tempId).toBe('n-buy');
+        expect(tempIds(group!).sort()).toEqual(['n-buy', 'n-fee', 'n-tax']);
+    });
+
+    it('a row alone (a free charge, a new parent with no charges): null', () => {
+        expect(newGroupOf(newGroup(), 'n-free'), 'a free charge').toBeNull();
+        expect(newGroupOf([createOp('lonely', fieldsOf(BUY_D))], 'lonely'), 'a parent without charges').toBeNull();
+    });
+
+    it('a saved charge under the new parent: null, from the parent and from a new sibling', () => {
+        const ops = [...newGroup(), editOp(FEE_A, {chargeOf: 'n-buy'})];
+        expect(newGroupOf(ops, 'n-buy')).toBeNull();
+        expect(newGroupOf(ops, 'n-fee')).toBeNull();
+    });
+
+    it('a saved parent with new charges: null', () => {
+        const ops = [editOp(BUY_D, {tempId: 's-buy'}), createOp('n-fee', fieldsOf(FEE_D), {chargeOf: 's-buy'}), createOp('n-tax', fieldsOf(TAX_D), {chargeOf: 's-buy'})];
+        expect(newGroupOf(ops, 's-buy')).toBeNull();
+        expect(newGroupOf(ops, 'n-tax')).toBeNull();
+    });
+
+    it('a saved charge marked «del» under the new parent does not count: still an all-new group, without it', () => {
+        const ops = [...newGroup(), editOp(FEE_A, {chargeOf: 'n-buy', markedDelete: true})];
+        const group = newGroupOf(ops, 'n-buy');
+        expect(group, 'the «del» charge leaves with the save: the rest is all new').not.toBeNull();
+        expect(tempIds(group!).sort()).toEqual(['n-buy', 'n-fee', 'n-tax']);
+    });
+
+    it('a charge «scollega» does not count: still an all-new group, without it', () => {
+        const ops = [...newGroup(), editOp(FEE_A, {chargeOf: 'n-buy', parentUnlink: true})];
+        const group = newGroupOf(ops, 'n-fee');
+        expect(group).not.toBeNull();
+        expect(tempIds(group!).sort()).toEqual(['n-buy', 'n-fee', 'n-tax']);
+    });
+
+    it('a follower (born in the parent’s form) is a member like any new charge', () => {
+        const ops = [...newGroup(), createOp('n-follow', fieldsOf(FEE_D), {chargeOf: 'n-buy', followsParent: true})];
+        expect(tempIds(newGroupOf(ops, 'n-follow') ?? []).sort()).toEqual(['n-buy', 'n-fee', 'n-follow', 'n-tax']);
+    });
+
+    it('a leg of a pair is never a parent: null', () => {
+        const legFields: DraftFields = {...fieldsOf(BUY_D), type: 'TRANSFER' as DraftFields['type'], cash: null};
+        const ops = [createOp('leg-a', legFields), createOp('leg-b', {...legFields, broker_id: NEW_BROKER}, {pairedWith: 'leg-a'}), createOp('n-fee', fieldsOf(FEE_D), {chargeOf: 'leg-a'})];
+        expect(newGroupOf(ops, 'leg-a')).toBeNull();
+        expect(newGroupOf(ops, 'n-fee')).toBeNull();
+    });
+
+    it('reads its input as given', () => {
+        const ops = newGroup();
+        const before = snapshot(ops);
+        newGroupOf(ops, 'n-fee');
+        expect(ops).toEqual(before);
+    });
+});
+
+describe('TL-3b syncNewGroup — a changed broker or asset written on every row of an all-new group', () => {
+    it('the broker changed on the parent: both charges take it; assets and dates unchanged; the row outside untouched', () => {
+        const ops = patched(newGroup(), 'n-buy', {broker_id: NEW_BROKER});
+        const out = syncNewGroup(ops, 'n-buy', OLD, syncOpts(ops));
+        for (const id of ['n-buy', 'n-fee', 'n-tax']) expect(brokerAsset(byTempId(out, id)), id).toEqual({broker_id: NEW_BROKER, asset_id: OLD.asset_id});
+        expect(byTempId(out, 'n-fee').fields.date, 'a charge keeps its own date').toBe(FEE_D.date);
+        expect(byTempId(out, 'n-tax').fields.date).toBe(TAX_D.date);
+        expect(byTempId(out, 'n-free'), 'outside the group: the same reference').toBe(byTempId(ops, 'n-free'));
+    });
+
+    it('the asset changed on the parent: both charges take it', () => {
+        const ops = patched(newGroup(), 'n-buy', {asset_id: NEW_ASSET});
+        const out = syncNewGroup(ops, 'n-buy', OLD, syncOpts(ops));
+        for (const id of ['n-buy', 'n-fee', 'n-tax']) expect(brokerAsset(byTempId(out, id)), id).toEqual({broker_id: OLD.broker_id, asset_id: NEW_ASSET});
+        expect(byTempId(out, 'n-free').fields.asset_id, 'outside the group').toBe(OLD.asset_id);
+    });
+
+    it('the asset changed on a charge: the parent and the sibling take it, the charge keeps it', () => {
+        const ops = patched(newGroup(), 'n-fee', {asset_id: NEW_ASSET});
+        const out = syncNewGroup(ops, 'n-fee', OLD, syncOpts(ops));
+        for (const id of ['n-buy', 'n-fee', 'n-tax']) expect(byTempId(out, id).fields.asset_id, id).toBe(NEW_ASSET);
+        expect(byTempId(out, 'n-buy').fields.date, 'the parent keeps its date').toBe(BUY_D.date);
+        expect(byTempId(out, 'n-tax').fields.date, 'the sibling keeps its date').toBe(TAX_D.date);
+    });
+
+    it('the broker changed on a charge: the parent and the sibling take it, the assets stay', () => {
+        const ops = patched(newGroup(), 'n-tax', {broker_id: NEW_BROKER});
+        const out = syncNewGroup(ops, 'n-tax', OLD, syncOpts(ops));
+        for (const id of ['n-buy', 'n-fee', 'n-tax']) expect(brokerAsset(byTempId(out, id)), id).toEqual({broker_id: NEW_BROKER, asset_id: OLD.asset_id});
+    });
+
+    it('broker and asset changed together on a charge: both written on every member', () => {
+        const ops = patched(newGroup(), 'n-fee', {broker_id: NEW_BROKER, asset_id: NEW_ASSET});
+        const out = syncNewGroup(ops, 'n-fee', OLD, syncOpts(ops));
+        for (const id of ['n-buy', 'n-fee', 'n-tax']) expect(brokerAsset(byTempId(out, id)), id).toEqual({broker_id: NEW_BROKER, asset_id: NEW_ASSET});
+    });
+
+    it('the date never syncs: a parent’s new date stays its own', () => {
+        const ops = patched(newGroup(), 'n-buy', {date: '2026-10-15', broker_id: NEW_BROKER});
+        const out = syncNewGroup(ops, 'n-buy', OLD, syncOpts(ops));
+        expect(byTempId(out, 'n-fee').fields.broker_id, 'premise: the group was synced').toBe(NEW_BROKER);
+        expect([byTempId(out, 'n-fee').fields.date, byTempId(out, 'n-tax').fields.date]).toEqual([FEE_D.date, TAX_D.date]);
+    });
+
+    it('an asset cleared on a charge (to none) is not propagated: the parent and the sibling keep theirs, same references', () => {
+        const ops = patched(newGroup(), 'n-fee', {asset_id: null});
+        const out = syncNewGroup(ops, 'n-fee', OLD, syncOpts(ops));
+        expect(byTempId(out, 'n-fee').fields.asset_id, 'the charge keeps what its form set').toBeNull();
+        expect(byTempId(out, 'n-buy'), 'the parent untouched').toBe(byTempId(ops, 'n-buy'));
+        expect(byTempId(out, 'n-tax'), 'the sibling untouched').toBe(byTempId(ops, 'n-tax'));
+    });
+
+    it('a DEPOSIT parent (no asset allowed): an asset set on a charge is not propagated, the broker is', () => {
+        const deposit: DraftFields = {...fieldsOf(BUY_D), type: 'DEPOSIT' as DraftFields['type'], asset_id: null, quantity: '0', cash: {code: 'EUR', amount: '100'}};
+        const charge = (id: string, r: TXReadItem): PendingOp => createOp(id, {...fieldsOf(r), asset_id: null}, {chargeOf: 'n-dep'});
+        const base = [createOp('n-dep', deposit), charge('n-fee', FEE_D), charge('n-tax', TAX_D)];
+        const ops = patched(base, 'n-fee', {asset_id: NEW_ASSET, broker_id: NEW_BROKER});
+        const out = syncNewGroup(ops, 'n-fee', {broker_id: OLD.broker_id, asset_id: null}, syncOpts(ops));
+        expect(brokerAsset(byTempId(out, 'n-dep')), 'the DEPOSIT takes the broker, never an asset').toEqual({broker_id: NEW_BROKER, asset_id: null});
+        expect(brokerAsset(byTempId(out, 'n-tax')), 'the sibling takes the broker only').toEqual({broker_id: NEW_BROKER, asset_id: null});
+    });
+
+    it('the asset is written only on members whose type allows one', () => {
+        const ops = patched(newGroup(), 'n-buy', {asset_id: NEW_ASSET});
+        const out = syncNewGroup(
+            ops,
+            'n-buy',
+            OLD,
+            syncOpts(ops, (type) => type !== 'TAX'),
+        );
+        expect(byTempId(out, 'n-fee').fields.asset_id).toBe(NEW_ASSET);
+        expect(byTempId(out, 'n-tax'), 'a type that forbids an asset: untouched').toBe(byTempId(ops, 'n-tax'));
+    });
+
+    it('a group holding a saved charge: no sync — every other row keeps its reference and its values', () => {
+        const ops = patched([...newGroup(), editOp(FEE_A, {chargeOf: 'n-buy'})], 'n-buy', {asset_id: NEW_ASSET, broker_id: NEW_BROKER});
+        const out = syncNewGroup(ops, 'n-buy', OLD, syncOpts(ops));
+        expect(out).toHaveLength(ops.length);
+        ops.forEach((op, at) => expect(out[at], op.tempId).toBe(op));
+    });
+
+    it('a saved charge marked «del» does not stop the sync, and is not written', () => {
+        const ops = patched([...newGroup(), editOp(FEE_A, {chargeOf: 'n-buy', markedDelete: true})], 'n-buy', {asset_id: NEW_ASSET});
+        const out = syncNewGroup(ops, 'n-buy', OLD, syncOpts(ops));
+        expect([byTempId(out, 'n-fee').fields.asset_id, byTempId(out, 'n-tax').fields.asset_id], 'the new charges follow').toEqual([NEW_ASSET, NEW_ASSET]);
+        expect(byTempId(out, 't-502'), 'the «del» charge untouched').toBe(byTempId(ops, 't-502'));
+    });
+
+    it('a charge «scollega» does not stop the sync, and keeps its values', () => {
+        const ops = patched([...newGroup(), editOp(FEE_A, {chargeOf: 'n-buy', parentUnlink: true})], 'n-buy', {asset_id: NEW_ASSET});
+        const out = syncNewGroup(ops, 'n-buy', OLD, syncOpts(ops));
+        expect([byTempId(out, 'n-fee').fields.asset_id, byTempId(out, 'n-tax').fields.asset_id]).toEqual([NEW_ASSET, NEW_ASSET]);
+        expect(byTempId(out, 't-502'), 'the unlinked charge untouched').toBe(byTempId(ops, 't-502'));
+    });
+
+    it('a follower member: its stored fields get the new values too', () => {
+        const base = [...newGroup(), createOp('n-follow', {...fieldsOf(FEE_D), description: 'follow'}, {chargeOf: 'n-buy', followsParent: true})];
+        const ops = patched(base, 'n-tax', {asset_id: NEW_ASSET});
+        const out = syncNewGroup(ops, 'n-tax', OLD, syncOpts(ops));
+        expect(byTempId(out, 'n-buy').fields.asset_id, 'the parent').toBe(NEW_ASSET);
+        expect(byTempId(out, 'n-follow').fields.asset_id, 'the follower').toBe(NEW_ASSET);
+    });
+
+    it('«after» is read through `effective`: a follower whose stored fields are stale but shows `before` propagates nothing', () => {
+        const stale: DraftFields = {...fieldsOf(FEE_D), broker_id: 55, asset_id: 999};
+        const ops = [...newGroup(), createOp('n-follow', stale, {chargeOf: 'n-buy', followsParent: true})];
+        const out = syncNewGroup(ops, 'n-follow', OLD, syncOpts(ops));
+        for (const id of ['n-buy', 'n-fee', 'n-tax']) expect(byTempId(out, id), `${id}: nothing changed`).toBe(byTempId(ops, id));
+    });
+
+    it('a divergent group is not straightened: only the changed field propagates', () => {
+        const ops = patched(patched(newGroup(), 'n-tax', {asset_id: 303}), 'n-buy', {broker_id: NEW_BROKER});
+        const out = syncNewGroup(ops, 'n-buy', OLD, syncOpts(ops));
+        expect(brokerAsset(byTempId(out, 'n-tax')), 'the broker follows; the asset it differed on stays').toEqual({broker_id: NEW_BROKER, asset_id: 303});
+        expect(brokerAsset(byTempId(out, 'n-fee'))).toEqual({broker_id: NEW_BROKER, asset_id: OLD.asset_id});
+    });
+
+    it('nothing changed (after equals before): every row keeps its reference', () => {
+        const ops = newGroup();
+        const out = syncNewGroup(ops, 'n-fee', OLD, syncOpts(ops));
+        ops.forEach((op, at) => expect(out[at], op.tempId).toBe(op));
+    });
+
+    it('a row alone: nothing else changes', () => {
+        const ops = patched(newGroup(), 'n-free', {asset_id: NEW_ASSET, broker_id: NEW_BROKER});
+        const out = syncNewGroup(ops, 'n-free', OLD, syncOpts(ops));
+        ops.forEach((op, at) => expect(out[at], op.tempId).toBe(op));
+    });
+
+    it('a leg of a pair: its charge is not written', () => {
+        const legFields: DraftFields = {...fieldsOf(BUY_D), type: 'TRANSFER' as DraftFields['type'], cash: null};
+        const base = [createOp('leg-a', legFields), createOp('leg-b', {...legFields, broker_id: 99}, {pairedWith: 'leg-a'}), createOp('n-fee', fieldsOf(FEE_D), {chargeOf: 'leg-a'})];
+        const ops = patched(base, 'leg-a', {asset_id: NEW_ASSET});
+        const out = syncNewGroup(ops, 'leg-a', OLD, syncOpts(ops));
+        expect(byTempId(out, 'n-fee')).toBe(byTempId(ops, 'n-fee'));
+        expect(byTempId(out, 'leg-b')).toBe(byTempId(ops, 'leg-b'));
+    });
+
+    it('reads its input as given', () => {
+        const ops = patched(newGroup(), 'n-fee', {asset_id: NEW_ASSET});
+        const before = snapshot(ops);
+        syncNewGroup(ops, 'n-fee', OLD, syncOpts(ops));
+        expect(ops).toEqual(before);
+    });
+
+    // An imported all-new group: the rows arrived without an asset, the charges with an import todo on it. The asset
+    // written by the sync answers that todo, as an asset typed in the row's own Form does (`patchRowFromForm` →
+    // `remainingTodos`): gone, and the `todos` key deleted once empty. A todo on a field still empty stays.
+    const assetTodo = (): ImportTodo => ({field: 'asset_id', severity: 'blocker', reasonCode: 'x', message: 'x'});
+    const quantityTodo = (): ImportTodo => ({field: 'quantity', severity: 'blocker', reasonCode: 'x', message: 'x'});
+
+    /** An imported group: a BUY and a FEE and a TAX with no asset; the charges hold an `asset_id` todo. */
+    function importedGroup(feeExtra: ImportTodo[] = [], feeQuantity = '0'): PendingOp[] {
+        const bare = (r: TXReadItem): DraftFields => ({...fieldsOf(r), asset_id: null});
+        return [createOp('i-buy', bare(BUY_D)), {...createOp('i-fee', {...bare(FEE_D), quantity: feeQuantity}, {chargeOf: 'i-buy'}), todos: [assetTodo(), ...feeExtra]}, {...createOp('i-tax', bare(TAX_D), {chargeOf: 'i-buy'}), todos: [assetTodo()]}];
+    }
+
+    it('an imported group: the asset set on the parent reaches the charges and answers their asset todo (the key gone once empty)', () => {
+        const ops = patched(importedGroup(), 'i-buy', {asset_id: NEW_ASSET});
+        const out = syncNewGroup(ops, 'i-buy', {broker_id: OLD.broker_id, asset_id: null}, syncOpts(ops));
+        for (const id of ['i-fee', 'i-tax']) {
+            const charge = byTempId(out, id);
+            expect(charge.fields.asset_id, `premise: ${id} took the asset`).toBe(NEW_ASSET);
+            expect('todos' in charge, `${id}: its asset todo is answered, the key deleted`).toBe(false);
+        }
+    });
+
+    it('guard: a todo on another field still empty stays; a member the sync did not change keeps its todos and its reference', () => {
+        const ops = patched(importedGroup([quantityTodo()], ''), 'i-buy', {asset_id: NEW_ASSET});
+        const out = syncNewGroup(
+            ops,
+            'i-buy',
+            {broker_id: OLD.broker_id, asset_id: null},
+            syncOpts(ops, (type) => type !== 'TAX'),
+        );
+        const fee = byTempId(out, 'i-fee');
+        expect(fee.fields.asset_id, 'premise: the FEE took the asset').toBe(NEW_ASSET);
+        expect(
+            fee.todos?.map((todo) => todo.field),
+            'only the quantity todo is left',
+        ).toEqual(['quantity']);
+        expect(byTempId(out, 'i-tax'), 'the TAX (no asset allowed here) is not written: same reference, its todo kept').toBe(byTempId(ops, 'i-tax'));
+    });
+
+    it('guard: the sync answers only the todos of the fields it wrote — a todo on another field stays, even one whose field holds a value', () => {
+        const ops = patched(importedGroup([quantityTodo()], '0'), 'i-buy', {asset_id: NEW_ASSET});
+        expect(byTempId(ops, 'i-fee').fields.quantity, 'premise: the FEE’s quantity is filled').toBe('0');
+        const out = syncNewGroup(ops, 'i-buy', {broker_id: OLD.broker_id, asset_id: null}, syncOpts(ops));
+        const fee = byTempId(out, 'i-fee');
+        expect(fee.fields.asset_id, 'premise: the FEE took the asset').toBe(NEW_ASSET);
+        expect(
+            fee.todos?.map((todo) => todo.field),
+            'the asset todo answered, the quantity todo untouched by the sync',
+        ).toEqual(['quantity']);
+    });
+});
+
+/**
+ * 66 TL-16 point 2 — a NEW parent whose new type forbids the asset (BUY → DEPOSIT, applied in its Form) drops it with
+ * the new charges of its all-new group: they lose the asset too (null), the ones that do not follow it included. Only when
+ * the edited row is the group's parent, its new type forbids the asset, and it had one before (`before.asset_id`). A
+ * manual clear on a type that takes an asset is still not propagated (TL-3b). RED FIRST: `syncNewGroup` propagates an
+ * asset only when it is not empty.
+ */
+describe('66 TL-16 point 2: syncNewGroup — a parent whose new type forbids the asset drops it with its new charges', () => {
+    /** The parent `n-buy` as its form applied it: turned into a DEPOSIT, no asset, no quantity. */
+    const toDeposit: Partial<DraftFields> = {type: 'DEPOSIT' as DraftFields['type'], asset_id: null, quantity: '0', cash: {code: 'EUR', amount: '100'}};
+
+    it('BUY → DEPOSIT: both charges (holding their own asset) take null; the broker untouched; the row outside untouched', () => {
+        const ops = patched(newGroup(), 'n-buy', toDeposit);
+        const out = syncNewGroup(ops, 'n-buy', OLD, syncOpts(ops));
+        expect(
+            ['n-fee', 'n-tax'].map((id) => byTempId(out, id).fields.asset_id ?? null),
+            `66 TL-16: the charges keep asset ${OLD.asset_id} today — a null asset is never propagated`,
+        ).toEqual([null, null]);
+        for (const id of ['n-fee', 'n-tax']) expect(byTempId(out, id).fields.broker_id, `${id}: its broker`).toBe(OLD.broker_id);
+        expect(byTempId(out, 'n-fee').fields.date, 'a charge keeps its own date').toBe(FEE_D.date);
+        expect(byTempId(out, 'n-free'), 'outside the group: the same reference').toBe(byTempId(ops, 'n-free'));
+    });
+
+    it('BUY → DEPOSIT with a new broker in the same Apply: the charges take the broker AND lose the asset', () => {
+        const ops = patched(newGroup(), 'n-buy', {...toDeposit, broker_id: NEW_BROKER});
+        const out = syncNewGroup(ops, 'n-buy', OLD, syncOpts(ops));
+        for (const id of ['n-fee', 'n-tax']) expect(brokerAsset(byTempId(out, id)), id).toEqual({broker_id: NEW_BROKER, asset_id: null});
+    });
+
+    it('guard: an asset cleared on a parent whose type takes one (INTEREST, asset optional) is not propagated — same references', () => {
+        const ops = patched(newGroup(), 'n-buy', {type: 'INTEREST' as DraftFields['type'], asset_id: null});
+        const out = syncNewGroup(ops, 'n-buy', OLD, syncOpts(ops));
+        expect(byTempId(out, 'n-fee'), 'the FEE untouched').toBe(byTempId(ops, 'n-fee'));
+        expect(byTempId(out, 'n-tax'), 'the TAX untouched').toBe(byTempId(ops, 'n-tax'));
+    });
+
+    it('guard: a parent that had no asset before (an imported group) turned into a DEPOSIT writes nothing on its charges', () => {
+        const bare = newGroup().map((op) => ({...op, fields: {...op.fields, asset_id: null}}) as PendingOp);
+        const ops = patched(bare, 'n-buy', toDeposit);
+        const out = syncNewGroup(ops, 'n-buy', {broker_id: OLD.broker_id, asset_id: null}, syncOpts(ops));
+        ops.forEach((op, at) => expect(out[at], op.tempId).toBe(op));
+    });
+
+    it('guard: a CHARGE turned asset-less is not a parent: nothing propagates (the TL-3b rule on a charge cleared)', () => {
+        const ops = patched(newGroup(), 'n-fee', {asset_id: null});
+        const out = syncNewGroup(ops, 'n-fee', OLD, syncOpts(ops));
+        expect(byTempId(out, 'n-buy')).toBe(byTempId(ops, 'n-buy'));
+        expect(byTempId(out, 'n-tax')).toBe(byTempId(ops, 'n-tax'));
+    });
+});
+
+describe('TL-3b isUntouchedClone — broker and asset are left out; sameDraftFields unchanged', () => {
+    it('a brought copy whose broker or asset only changed is still untouched', () => {
+        const op = broughtCopy('c-fee', FEE_D, 'c-buy');
+        expect(isUntouchedClone({...op, fields: {...op.fields, broker_id: NEW_BROKER}} as WithClone), 'broker').toBe(true);
+        expect(isUntouchedClone({...op, fields: {...op.fields, asset_id: NEW_ASSET}} as WithClone), 'asset').toBe(true);
+    });
+
+    it('another field changed with them: touched', () => {
+        const op = broughtCopy('c-fee', FEE_D, 'c-buy');
+        expect(isUntouchedClone({...op, fields: {...op.fields, asset_id: NEW_ASSET, cash: {code: 'EUR', amount: '7'}}} as WithClone)).toBe(false);
+        expect(isUntouchedClone({...op, fields: {...op.fields, broker_id: NEW_BROKER, date: '2026-10-09'}} as WithClone)).toBe(false);
+    });
+
+    it('the charge copies of a parent copy synced by its form stay untouched', () => {
+        const base: PendingOp[] = [copyOf('c-buy', BUY_D), broughtCopy('c-fee', FEE_D, 'c-buy'), broughtCopy('c-tax', TAX_D, 'c-buy')];
+        const ops = patched(base, 'c-buy', {asset_id: NEW_ASSET, broker_id: NEW_BROKER});
+        const out = syncNewGroup(ops, 'c-buy', OLD, syncOpts(ops));
+        for (const id of ['c-fee', 'c-tax']) {
+            expect(byTempId(out, id).fields.asset_id, `premise: ${id} followed the sync`).toBe(NEW_ASSET);
+            expect(isUntouchedClone(byTempId(out, id)), `${id}: still untouched`).toBe(true);
+        }
+    });
+
+    it('guard: sameDraftFields still tells broker and asset apart', () => {
+        const a = fieldsOf(FEE_D);
+        expect(sameDraftFields(a, {...a, broker_id: NEW_BROKER}), 'broker').toBe(false);
+        expect(sameDraftFields(a, {...a, asset_id: NEW_ASSET}), 'asset').toBe(false);
+        expect(sameDraftFields(a, {...a, asset_id: null}), 'asset cleared').toBe(false);
+    });
+});
+
+// ---------------------------------------------------------------------------
+// TL-4 — a checkbox on the charges under their parent, and «Scollega» on the selection bar (P-2 = C, P-19)
+// ---------------------------------------------------------------------------
+
+/**
+ * TL-4 (lane 66, the developer's P-2 = C): every charge sitting under its parent has its own checkbox, and the Bulk's
+ * selection bar gets «Scollega». Its pure half (signatures fixed by the lane):
+ *
+ *   unlinkableCharges(rows, ops): PendingOp[]
+ *       the ticked rows «Scollega» takes — charges still linked under their parent (`isUnderParent`, no `parentUnlink`),
+ *       one marked «del» too; in the order of `rows`. A parent ticked is not a charge; a charge already «scollega»,
+ *       a free charge, a charge under a leg of a pair are not taken.
+ *   unlinkSelectedCharges(ops, tempIds, get): PendingOp[]
+ *       «Scollega» on the selection: each of `tempIds` that is such a charge is unlinked as the form does
+ *       (`unlinkCharge`: a saved parent → `parentUnlink`; a link made only in this Bulk → dropped; a `followsParent`
+ *       create → a row of its own with the parent's broker, asset and date); a «del» one is no longer «del» (the step
+ *       Del → Scollega of the 16/11 diagram). Every other operation comes out as the same reference.
+ *
+ * And two existing functions, signatures unchanged:
+ *   planBulkDelete (P-19, the developer: «sì, ovviamente deve restare del»): a ticked parent going «del» together with
+ *       a ticked charge of it already «del» leaves that charge «del» (today the toggle restores it). A «del» charge
+ *       ticked alone still toggles back.
+ *   bulkLinkSelection: a charge under a NEW parent (a create) is linked to it — new parent + its charge → hidden (as for
+ *       a saved parent); another parent + that charge → off, `linked`.
+ *
+ * RED until `bulkCharges.ts` exports the two functions (read through the namespace, `c2`, so only their cases fail) and
+ * the two rules above hold. The cases marked «guard» pin today's behaviour and must stay green.
+ */
+type UnlinkableChargesFn = (rows: readonly PendingOp[], ops: readonly PendingOp[]) => PendingOp[];
+type UnlinkSelectedChargesFn = (ops: readonly PendingOp[], tempIds: readonly string[], g: (id: number) => TXReadItem | undefined) => PendingOp[];
+const unlinkableCharges: UnlinkableChargesFn = (rows, ops) => c2<UnlinkableChargesFn>('unlinkableCharges')(rows, ops);
+const unlinkSelectedCharges: UnlinkSelectedChargesFn = (ops, ids, g) => c2<UnlinkSelectedChargesFn>('unlinkSelectedCharges')(ops, ids, g);
+
+/** `markedDelete` of an operation, which only an edit carries (`undefined` for a create). */
+const deletedOf = (op: PendingOp): boolean | undefined => (op.op === 'edit' ? op.markedDelete : undefined);
+
+/** A new FEE whose own broker, asset and date differ from BUY_A's, so that taking the parent's shows. */
+const TL4_NEW_FEE_FIELDS: DraftFields = {...newBuyFields(), broker_id: 99, asset_id: 202, date: '2026-11-11', type: 'FEE' as DraftFields['type'], quantity: '0', cash: {code: 'EUR', amount: '1.000000'}, description: 'TL-4 new fee'};
+
+describe('TL-4 unlinkableCharges — the ticked rows «Scollega» takes', () => {
+    it('the charges still linked under their parent, saved and new, in the order of the selection', () => {
+        const buy = editOp(BUY_A);
+        const fee = editOp(FEE_A, {chargeOf: 't-501'});
+        const tax = editOp(TAX_A, {chargeOf: 't-501'});
+        const fresh = createOp('n-fee', {...TL4_NEW_FEE_FIELDS}, {chargeOf: 't-501', followsParent: true});
+        const ops = [buy, fee, tax, fresh];
+        expect(tempIds(unlinkableCharges([fresh, tax, fee], ops))).toEqual(['n-fee', 't-503', 't-502']);
+    });
+
+    it('a ticked parent is not taken, and does not bring its charges along', () => {
+        const buy = editOp(BUY_A);
+        const fee = editOp(FEE_A, {chargeOf: 't-501'});
+        const tax = editOp(TAX_A, {chargeOf: 't-501'});
+        const ops = [buy, fee, tax];
+        expect(unlinkableCharges([buy], ops), 'the parent alone: nothing').toEqual([]);
+        expect(tempIds(unlinkableCharges([buy, tax], ops)), 'the parent and the TAX: the TAX alone').toEqual(['t-503']);
+    });
+
+    it('a charge linked only in this Bulk (no saved parent) under its parent is taken', () => {
+        const buy = editOp(BUY_A);
+        const free = editOp(FEE_FREE, {chargeOf: 't-501'});
+        expect(tempIds(unlinkableCharges([free], [buy, free]))).toEqual(['t-520']);
+    });
+
+    it('a charge marked «del» under a parent that stays is taken', () => {
+        const buy = editOp(BUY_A);
+        const fee = editOp(FEE_A, {chargeOf: 't-501', markedDelete: true});
+        expect(tempIds(unlinkableCharges([fee], [buy, fee]))).toEqual(['t-502']);
+    });
+
+    it('a charge marked «del» under a parent «del» is taken (Del → Scollega)', () => {
+        const buy = editOp(BUY_A, {markedDelete: true});
+        const fee = {...editOp(FEE_A, {chargeOf: 't-501', markedDelete: true}), byParentChoice: true} as PendingOp;
+        expect(tempIds(unlinkableCharges([fee], [buy, fee]))).toEqual(['t-502']);
+    });
+
+    it('a charge already «scollega» under a parent «del» is not taken: it is no longer linked', () => {
+        const buy = editOp(BUY_A, {markedDelete: true});
+        const fee = editOp(FEE_A, {chargeOf: 't-501', parentUnlink: true});
+        expect(isUnderParent(fee, [buy, fee]), 'premise: it sits under the parent «del»').toBe(true);
+        expect(unlinkableCharges([fee], [buy, fee])).toEqual([]);
+    });
+
+    it('a charge «scollega» at top level, a free charge, a row of another type: none is taken', () => {
+        const buy = editOp(BUY_A);
+        const unlinked = editOp(TAX_A, {chargeOf: 't-501', parentUnlink: true});
+        const free = editOp(FEE_FREE);
+        const other = editOp(BUY_B);
+        const ops = [buy, unlinked, free, other];
+        expect(unlinkableCharges([unlinked, free, other], ops)).toEqual([]);
+    });
+
+    it('a charge whose owner is a leg of a pair is not under it (rule 8): not taken', () => {
+        const dep = createOp('n-dep', {...newBuyFields(), type: 'DEPOSIT' as DraftFields['type'], quantity: '0', description: 'TL-4 dep'});
+        const wd = createOp('n-wd', {...newBuyFields(), type: 'WITHDRAWAL' as DraftFields['type'], quantity: '0', description: 'TL-4 wd'}, {pairedWith: 'n-dep'});
+        const fee = editOp(FEE_FREE, {chargeOf: 'n-dep'});
+        const ops = [dep, wd, fee];
+        expect(isUnderParent(fee, ops), 'premise: not under a leg').toBe(false);
+        expect(unlinkableCharges([fee], ops)).toEqual([]);
+    });
+
+    it('nothing ticked: nothing', () => {
+        const buy = editOp(BUY_A);
+        const fee = editOp(FEE_A, {chargeOf: 't-501'});
+        expect(unlinkableCharges([], [buy, fee])).toEqual([]);
+    });
+});
+
+describe('TL-4 unlinkSelectedCharges — «Scollega» on the selection, as «Scollega» in the form', () => {
+    it('a charge with a saved parent: «scollega» (parentUnlink), the parent kept as owner; a row of its own; the payload sends 0', () => {
+        const ops = [editOp(BUY_A), editOp(FEE_A, {chargeOf: 't-501'}), editOp(TAX_A, {chargeOf: 't-501'})];
+        const out = unlinkSelectedCharges(ops, ['t-503'], get);
+        const tax = byTempId(out, 't-503');
+        expect({chargeOf: tax.chargeOf, parentUnlink: tax.parentUnlink, markedDelete: deletedOf(tax)}).toEqual({chargeOf: 't-501', parentUnlink: true, markedDelete: false});
+        expect(isUnderParent(tax, out), 'under a parent that stays: a top-level row').toBe(false);
+        expect(chargeParentFields(tax, out, get)).toEqual({parent_transaction_id: 0});
+        expect(
+            linkedChargesOf(byTempId(out, 't-501'), out).map((op) => op.tempId),
+            'the BUY keeps the FEE alone',
+        ).toEqual(['t-502']);
+    });
+
+    it('a charge linked only in this Bulk: the link dropped, the row back as it was, nothing sent about a parent', () => {
+        const ops = [editOp(BUY_A), editOp(FEE_FREE, {chargeOf: 't-501'})];
+        const out = unlinkSelectedCharges(ops, ['t-520'], get);
+        const free = byTempId(out, 't-520');
+        expect({chargeOf: free.chargeOf, parentUnlink: free.parentUnlink, parentLinkId: free.parentLinkId}).toEqual({chargeOf: undefined, parentUnlink: undefined, parentLinkId: undefined});
+        expect(chargeParentFields(free, out, get)).toBeNull();
+        expect(free.fields).toEqual(fieldsOf(FEE_FREE));
+    });
+
+    it('a new charge born in its parent’s form (followsParent): a new row of its own with the parent’s broker, asset and date', () => {
+        const buy = editOp(BUY_A);
+        const fresh = createOp('n-fee', {...TL4_NEW_FEE_FIELDS}, {chargeOf: 't-501', followsParent: true});
+        const out = unlinkSelectedCharges([buy, fresh], ['n-fee'], get);
+        const fee = byTempId(out, 'n-fee');
+        expect({op: fee.op, chargeOf: fee.chargeOf, followsParent: fee.followsParent, parentUnlink: fee.parentUnlink}).toEqual({op: 'create', chargeOf: undefined, followsParent: undefined, parentUnlink: undefined});
+        expect(fee.fields).toEqual({...TL4_NEW_FEE_FIELDS, broker_id: BUY_A.broker_id, asset_id: BUY_A.asset_id, date: BUY_A.date});
+        expect(chargeParentFields(fee, out, get)).toBeNull();
+    });
+
+    it('a ticked charge «del» under a parent that stays: «scollega», no longer «del» (Del → Scollega)', () => {
+        const ops = [editOp(BUY_A), editOp(FEE_A, {chargeOf: 't-501', markedDelete: true})];
+        const out = unlinkSelectedCharges(ops, ['t-502'], get);
+        const fee = byTempId(out, 't-502');
+        expect({markedDelete: deletedOf(fee), parentUnlink: fee.parentUnlink, chargeOf: fee.chargeOf}).toEqual({markedDelete: false, parentUnlink: true, chargeOf: 't-501'});
+        expect(chargeParentFields(fee, out, get), 'an update unlinking it, no longer a delete').toEqual({parent_transaction_id: 0});
+    });
+
+    it('a ticked charge «del» under a parent «del»: «scollega», no longer «del», still drawn under the parent', () => {
+        const ops = [editOp(BUY_A, {markedDelete: true}), {...editOp(FEE_A, {chargeOf: 't-501', markedDelete: true}), byParentChoice: true} as PendingOp];
+        const out = unlinkSelectedCharges(ops, ['t-502'], get);
+        const fee = byTempId(out, 't-502');
+        expect({markedDelete: deletedOf(fee), parentUnlink: fee.parentUnlink, chargeOf: fee.chargeOf}).toEqual({markedDelete: false, parentUnlink: true, chargeOf: 't-501'});
+        expect(isUnderParent(fee, out), 'a «scollega» charge keeps its place under a parent «del»').toBe(true);
+        expect(byTempId(out, 't-501'), 'the parent untouched').toBe(ops[0]);
+    });
+
+    // Derived (lane, not the spec's words): «a charge unlinked by hand stays» (`applyDeleteChoice`). A charge the user
+    // took out with «Scollega» from under a parent «del» must not be linked back when the parent is restored.
+    it('derived: a charge taken out with «Scollega» from under a parent «del» stays «scollega» when the parent is restored', () => {
+        const ops = [editOp(BUY_A, {markedDelete: true}), {...editOp(FEE_A, {chargeOf: 't-501', markedDelete: true}), byParentChoice: true} as PendingOp, {...editOp(TAX_A, {chargeOf: 't-501', markedDelete: true}), byParentChoice: true} as PendingOp];
+        const unlinked = unlinkSelectedCharges(ops, ['t-502'], get);
+        const restored = applyDeleteChoice(unlinked, planBulkDelete(unlinked, ['t-501'], allRead), 'keep', get);
+        const fee = byTempId(restored, 't-502');
+        expect({markedDelete: deletedOf(fee), parentUnlink: fee.parentUnlink}, 'the FEE the user unlinked stays unlinked').toEqual({markedDelete: false, parentUnlink: true});
+        const tax = byTempId(restored, 't-503');
+        expect({markedDelete: deletedOf(tax), parentUnlink: tax.parentUnlink}, 'guard: the TAX the parent’s choice set comes back linked').toEqual({markedDelete: false, parentUnlink: undefined});
+    });
+
+    it('a ticked parent does not drag its charges: only the ticked charge is unlinked; parent and the other charge are the same references', () => {
+        const ops = [editOp(BUY_A), editOp(FEE_A, {chargeOf: 't-501'}), editOp(TAX_A, {chargeOf: 't-501'})];
+        const out = unlinkSelectedCharges(ops, ['t-501', 't-503'], get);
+        expect(byTempId(out, 't-501'), 'the parent: same reference').toBe(ops[0]);
+        expect(byTempId(out, 't-502'), 'the FEE, not ticked: same reference').toBe(ops[1]);
+        expect(byTempId(out, 't-503').parentUnlink, 'the TAX unlinked').toBe(true);
+    });
+
+    it('the parent alone ticked: nothing changes, every operation the same reference', () => {
+        const ops = [editOp(BUY_A), editOp(FEE_A, {chargeOf: 't-501'}), editOp(TAX_A, {chargeOf: 't-501'})];
+        const out = unlinkSelectedCharges(ops, ['t-501'], get);
+        expect(out).toHaveLength(ops.length);
+        ops.forEach((op, i) => expect(out[i], op.tempId).toBe(op));
+    });
+
+    it('rows that are not linked charges are left as they are (same reference): a free FEE, a charge already «scollega», another parent', () => {
+        const ops = [editOp(BUY_A), editOp(TAX_A, {chargeOf: 't-501', parentUnlink: true}), editOp(FEE_FREE), editOp(BUY_B), editOp(FEE_B, {chargeOf: 't-511'})];
+        const out = unlinkSelectedCharges(ops, ['t-503', 't-520', 't-511', 't-512'], get);
+        for (const i of [0, 1, 2, 3]) expect(out[i], ops[i].tempId).toBe(ops[i]);
+        expect(byTempId(out, 't-512').parentUnlink, 'the one linked charge ticked is unlinked').toBe(true);
+    });
+
+    it('several charges of two parents at once, in one call', () => {
+        const ops = [editOp(BUY_A), editOp(FEE_A, {chargeOf: 't-501'}), editOp(TAX_A, {chargeOf: 't-501'}), editOp(BUY_B), editOp(FEE_B, {chargeOf: 't-511'})];
+        const out = unlinkSelectedCharges(ops, ['t-502', 't-512'], get);
+        expect(['t-502', 't-503', 't-512'].map((id) => byTempId(out, id).parentUnlink ?? false)).toEqual([true, false, true]);
+    });
+
+    it('reads its inputs as given: the operations are not mutated', () => {
+        const ops = [editOp(BUY_A), editOp(FEE_A, {chargeOf: 't-501', markedDelete: true}), createOp('n-fee', {...TL4_NEW_FEE_FIELDS}, {chargeOf: 't-501', followsParent: true})];
+        const before = snapshot(ops);
+        unlinkSelectedCharges(ops, ['t-502', 'n-fee'], get);
+        expect(ops).toEqual(before);
+    });
+});
+
+describe('TL-4 planBulkDelete — P-19: a parent going «del» with a ticked charge of it already «del» leaves that charge «del»', () => {
+    it('parent + its two charges ticked, the FEE already «del»: no panel; the parent «del», the TAX «del», the FEE still «del»', () => {
+        const ops = [editOp(BUY_A), editOp(FEE_A, {chargeOf: 't-501', markedDelete: true}), editOp(TAX_A, {chargeOf: 't-501'})];
+        const plan = planBulkDelete(ops, ['t-501', 't-502', 't-503'], allRead);
+        expect(plan.needsChoice, 'every charge of the parent is ticked: no panel').toEqual([]);
+        expect(plan.toggles, 'the FEE is not restored').not.toContainEqual({tempId: 't-502', deleted: false});
+        const out = applyDeleteChoice(ops, plan, 'keep', get);
+        expect(['t-501', 't-502', 't-503'].map((id) => deletedOf(byTempId(out, id)))).toEqual([true, true, true]);
+    });
+
+    it('parent + its FEE already «del» ticked, its only charge: no panel; both «del»', () => {
+        const buy = editOp(BUY_B);
+        const fee = editOp(FEE_B, {chargeOf: 't-511', markedDelete: true});
+        const ops = [buy, fee];
+        const plan = planBulkDelete(ops, ['t-511', 't-512'], allRead);
+        expect(plan.needsChoice).toEqual([]);
+        const out = applyDeleteChoice(ops, plan, 'keep', get);
+        expect({buy: deletedOf(byTempId(out, 't-511')), fee: deletedOf(byTempId(out, 't-512')), feeUnlink: byTempId(out, 't-512').parentUnlink}).toEqual({buy: true, fee: true, feeUnlink: undefined});
+    });
+
+    it.each(['keep', 'all'] as const)('parent + its FEE already «del» ticked, the TAX not: the panel asks for the TAX alone; after «%s» the FEE is still «del»', (choice) => {
+        const ops = [editOp(BUY_A), editOp(FEE_A, {chargeOf: 't-501', markedDelete: true}), editOp(TAX_A, {chargeOf: 't-501'})];
+        const plan = planBulkDelete(ops, ['t-501', 't-502'], allRead);
+        expect(plan.needsChoice, 'the TAX, linked and not ticked, asks').toEqual(['t-501']);
+        expect(plan.counts.keep, 'the panel counts the TAX alone').toBe(1);
+        expect(plan.toggles, 'the FEE is not restored').not.toContainEqual({tempId: 't-502', deleted: false});
+        const out = applyDeleteChoice(ops, plan, choice, get);
+        const fee = byTempId(out, 't-502');
+        expect({markedDelete: deletedOf(fee), parentUnlink: fee.parentUnlink}, 'the FEE stays «del»').toEqual({markedDelete: true, parentUnlink: undefined});
+        expect(deletedOf(byTempId(out, 't-501'))).toBe(true);
+    });
+
+    // Lane (not the developer's words, which name a parent going «del»): a NEW parent leaves instead of going «del».
+    it('a NEW parent ticked with its saved charge already «del»: the parent leaves, the charge stays «del», owned by nobody', () => {
+        const ops = [createOp('n-buy', newBuyFields()), editOp(FEE_FREE, {chargeOf: 'n-buy', markedDelete: true})];
+        const plan = planBulkDelete(ops, ['n-buy', 't-520'], allRead);
+        expect({removals: plan.removals, toggles: plan.toggles, needsChoice: plan.needsChoice}).toEqual({removals: ['n-buy'], toggles: [], needsChoice: []});
+        const out = applyDeleteChoice(ops, plan, 'keep', get);
+        expect(out.map((op) => op.tempId)).toEqual(['t-520']);
+        expect({markedDelete: deletedOf(out[0]), chargeOf: out[0].chargeOf}).toEqual({markedDelete: true, chargeOf: undefined});
+    });
+
+    it('guard: a «del» charge ticked ALONE still toggles back (restored, linked under a parent that stays)', () => {
+        const ops = [editOp(BUY_A), editOp(FEE_A, {chargeOf: 't-501', markedDelete: true}), editOp(TAX_A, {chargeOf: 't-501'})];
+        const plan = planBulkDelete(ops, ['t-502'], allRead);
+        expect(plan.toggles).toEqual([{tempId: 't-502', deleted: false}]);
+        const fee = byTempId(applyDeleteChoice(ops, plan, 'keep', get), 't-502');
+        expect({markedDelete: deletedOf(fee), parentUnlink: fee.parentUnlink}).toEqual({markedDelete: false, parentUnlink: undefined});
+    });
+
+    it('guard: a parent already «del» and its charge «del», ticked together, both come back (the parent is restored, not going «del»)', () => {
+        const ops = [editOp(BUY_A, {markedDelete: true}), {...editOp(FEE_A, {chargeOf: 't-501', markedDelete: true}), byParentChoice: true} as PendingOp, {...editOp(TAX_A, {chargeOf: 't-501', markedDelete: true}), byParentChoice: true} as PendingOp];
+        const plan = planBulkDelete(ops, ['t-501', 't-502'], allRead);
+        const out = applyDeleteChoice(ops, plan, 'keep', get);
+        expect(['t-501', 't-502', 't-503'].map((id) => deletedOf(byTempId(out, id)))).toEqual([false, false, false]);
+    });
+});
+
+describe('TL-4 bulkLinkSelection — a charge under a NEW parent is linked to it', () => {
+    /** A new BUY and its new FEE born in its form, plus a saved BUY_B: the operations of every case. */
+    function newGroup(): {p: PendingOp; c: PendingOp; q: PendingOp; ops: PendingOp[]} {
+        const p = createOp('n-buy', newBuyFields());
+        const c = createOp('n-fee', newFeeFields({date: '2026-10-20'}), {chargeOf: 'n-buy', followsParent: true});
+        const q = editOp(BUY_B);
+        return {p, c, q, ops: [p, c, q]};
+    }
+
+    it('new parent P + its charge C ticked: no «Link» (already linked to it), as for a saved parent', () => {
+        const {p, c, ops} = newGroup();
+        expect(bulkLinkSelection([p, c], ops, get, LINK_OPTS)).toEqual({kind: 'hidden'});
+    });
+
+    it('new parent P + a saved free FEE linked to P in this Bulk, ticked: no «Link»', () => {
+        const p = createOp('n-buy', newBuyFields());
+        const fee = editOp(FEE_FREE, {chargeOf: 'n-buy'});
+        expect(bulkLinkSelection([p, fee], [p, fee], get, LINK_OPTS)).toEqual({kind: 'hidden'});
+    });
+
+    it('a saved parent Q + C (under the new P): off, linked — «unlink it first»', () => {
+        const {c, q, ops} = newGroup();
+        const result = bulkLinkSelection([q, c], ops, get, LINK_OPTS);
+        expectOff(result, 'linked');
+        if (result.kind === 'disabled') expect((result.params as {op: PendingOp}).op.tempId, 'the row named is C').toBe('n-fee');
+    });
+
+    it('another new parent R + C (under the new P): off, linked', () => {
+        const {c, ops} = newGroup();
+        const r = createOp('n-buy-2', {...newBuyFields(), description: 'another new buy'});
+        expectOff(bulkLinkSelection([r, c], [...ops, r], get, LINK_OPTS), 'linked');
+    });
+
+    it('guard: a saved parent + its saved charge linked under it: no «Link»', () => {
+        const buy = editOp(BUY_A);
+        const fee = editOp(FEE_A, {chargeOf: 't-501'});
+        expect(bulkLinkSelection([buy, fee], [buy, fee], get, LINK_OPTS)).toEqual({kind: 'hidden'});
+    });
+
+    it('guard: another saved parent + a charge under a saved parent: off, linked', () => {
+        const a = editOp(BUY_A);
+        const fee = editOp(FEE_A, {chargeOf: 't-501'});
+        const b = editOp(BUY_B);
+        expectOff(bulkLinkSelection([b, fee], [a, fee, b], get, LINK_OPTS), 'linked');
+    });
+
+    it('guard: new parent + new free charge (no owner): ok, the ids of new rows never mistaken for a saved parent', () => {
+        const p = createOp('n-buy', newBuyFields());
+        const fee = createOp('n-fee', newFeeFields({date: '2026-10-20'}));
+        const saved = editOp(FEE_A, {chargeOf: undefined});
+        expectOk(bulkLinkSelection([p, fee], [saved, p, fee], get, LINK_OPTS), 'n-buy', ['n-fee']);
+    });
+
+    it('guard: C unlinked out of the new P (a row of its own again) + Q: ok', () => {
+        const p = createOp('n-buy', newBuyFields());
+        const c = createOp('n-fee', newFeeFields({date: BUY_B.date}));
+        const q = editOp(BUY_B);
+        expectOk(bulkLinkSelection([q, c], [p, c, q], get, LINK_OPTS), 't-511', ['n-fee']);
+    });
+});
+
+// ---------------------------------------------------------------------------
+// TL-14 — the saved charges a saved parent loses in this Bulk (D-12, contract of the lane 01/12)
+// ---------------------------------------------------------------------------
+
+/**
+ * TL-14 `lostCharges(ops, get): Map<parentTxId, PendingOp[]>` — the one rule behind the context row and «perde N spese».
+ * The contract's sentence: the `edit` operations with `parentUnlink`, not «del», grouped by their SAVED parent
+ * (`savedParentId`), with or without `chargeOf`. A saved charge linked here to another parent and then unlinked counts for
+ * its saved parent (guard: outside the developer's words). Pure: which parent is in the Bulk is the editor's question,
+ * not this rule's — the parent's own presence, «del» or a hidden half of a pair, changes nothing here.
+ *
+ * The operations are built by the module's own gestures (`unlinkCharge`, `linkInBulk`, `applyDeleteChoice`) wherever a
+ * gesture exists, so a state no gesture produces is never pinned.
+ *
+ * RED until `lostCharges` exists: each case fails on the lookup below, by name.
+ */
+describe('TL-14 lostCharges — the saved charges a saved parent loses in the Bulk', () => {
+    type LostCharges = (ops: readonly PendingOp[], get: (id: number) => TXReadItem | undefined) => Map<number, PendingOp[]>;
+    type Gestures = {
+        unlinkCharge: (op: PendingOp, ops: readonly PendingOp[], get: (id: number) => TXReadItem | undefined) => PendingOp;
+        linkInBulk: (ops: readonly PendingOp[], parent: PendingOp, charges: readonly PendingOp[]) => PendingOp[];
+    };
+
+    function lostCharges(): LostCharges {
+        const fn = (bulkChargesModule as unknown as {lostCharges?: LostCharges}).lostCharges;
+        if (typeof fn !== 'function') throw new Error('TL-14: bulkCharges.ts exports no lostCharges(ops, get)');
+        return fn;
+    }
+
+    const {unlinkCharge, linkInBulk} = bulkChargesModule as unknown as Gestures;
+
+    /** The map as plain data: parent id → the tempIds of its lost charges, in the order the rule gives them. */
+    function shape(map: Map<number, PendingOp[]>): Array<[number, string[]]> {
+        return [...map.entries()].map(([parentId, charges]) => [parentId, charges.map((op) => op.tempId)]);
+    }
+
+    /** `op` replaced in `ops` by the module's unlink of it. */
+    function unlinkIn(ops: PendingOp[], tempId: string): PendingOp[] {
+        return ops.map((op) => (op.tempId === tempId ? unlinkCharge(op, ops, get) : op));
+    }
+
+    it('a saved FEE alone in the Bulk (its BUY absent), «unlink» in its Form: one group, under the saved BUY, no chargeOf needed', () => {
+        const ops = unlinkIn([editOp(FEE_A), editOp(BUY_B)], 't-502');
+        expect(ops[0], 'premise: the unlink of a charge whose parent is absent carries no owner').toMatchObject({parentUnlink: true});
+        expect(ops[0].chargeOf, 'premise: no chargeOf').toBeUndefined();
+
+        expect(shape(lostCharges()(ops, get))).toEqual([[BUY_A.id, ['t-502']]]);
+    });
+
+    it('a saved FEE unlinked under its BUY present (chargeOf kept): the same group, under the saved BUY', () => {
+        const buy = editOp(BUY_A);
+        const ops = unlinkIn([buy, editOp(FEE_A, {chargeOf: buy.tempId}), editOp(TAX_A, {chargeOf: buy.tempId})], 't-502');
+        expect(ops[1], 'premise: the owner is kept').toMatchObject({parentUnlink: true, chargeOf: buy.tempId});
+
+        expect(shape(lostCharges()(ops, get)), 'the TAX, still linked, is not lost').toEqual([[BUY_A.id, ['t-502']]]);
+    });
+
+    it('two charges of the same BUY unlinked: ONE group of two, in the order of the operations', () => {
+        const ops = unlinkIn(unlinkIn([editOp(TAX_A), editOp(BUY_B), editOp(FEE_A)], 't-503'), 't-502');
+
+        expect(shape(lostCharges()(ops, get))).toEqual([[BUY_A.id, ['t-503', 't-502']]]);
+    });
+
+    it('charges of two BUYs unlinked: two groups, each under its own saved parent', () => {
+        const ops = unlinkIn(unlinkIn([editOp(FEE_A), editOp(FEE_B)], 't-502'), 't-512');
+        const map = lostCharges()(ops, get);
+
+        expect(map.get(BUY_A.id)?.map((op) => op.tempId)).toEqual(['t-502']);
+        expect(map.get(BUY_B.id)?.map((op) => op.tempId)).toEqual(['t-512']);
+        expect(map.size).toBe(2);
+    });
+
+    it('a charge unlinked and then marked «del» is not lost: the delete is what is sent', () => {
+        const unlinked = unlinkIn([editOp(FEE_A), editOp(TAX_A)], 't-502');
+        unlinked[1] = unlinkCharge(unlinked[1], unlinked, get);
+        const ops = unlinked.map((op) => (op.tempId === 't-502' && op.op === 'edit' ? ({...op, markedDelete: true} as PendingOp) : op));
+        expect(ops[0], 'premise: «del» with the unlink still on the operation').toMatchObject({parentUnlink: true, markedDelete: true});
+
+        expect(shape(lostCharges()(ops, get)), 'the TAX alone').toEqual([[BUY_A.id, ['t-503']]]);
+    });
+
+    it('new rows are never lost: a create carries no saved parent, whatever its flags', () => {
+        const newFee = createOp('n-fee', fieldsOf(FEE_FREE), {parentUnlink: true});
+        const ops = [newFee, editOp(BUY_A)];
+
+        expect(lostCharges()(ops, get).size).toBe(0);
+    });
+
+    it('guard: a saved charge with no saved parent, whatever its flags, is not lost (nothing to name)', () => {
+        const ops = [editOp(FEE_FREE, {parentUnlink: true}), editOp(BUY_A)];
+
+        expect(lostCharges()(ops, get).size).toBe(0);
+    });
+
+    it('guard: a charge still linked (under its BUY, or alone with no flag) is not lost', () => {
+        const buy = editOp(BUY_A);
+        const ops = [buy, editOp(FEE_A, {chargeOf: buy.tempId}), editOp(FEE_B)];
+
+        expect(lostCharges()(ops, get).size).toBe(0);
+    });
+
+    // The contract's rule counts every `parentUnlink` edit not «del»: a charge «Keep» unlinked under its parent going «del»
+    // (`byParentChoice`) is one. The parent table says a parent «del» in the Bulk brings «niente di nuovo»: that is the
+    // editor's filter (a guard in TransactionBulkModal.test.ts), not this rule's — this case pins the rule's own words.
+    it('a charge «Keep» unlinked under its BUY going «del» (byParentChoice): lost by the rule’s words, under the saved BUY', () => {
+        const buy = editOp(BUY_A);
+        const before = [buy, editOp(FEE_A, {chargeOf: buy.tempId}), editOp(TAX_A, {chargeOf: buy.tempId})];
+        const plan = bulkChargesModule.planBulkDelete(before, [buy.tempId], () => null);
+        const ops = bulkChargesModule.applyDeleteChoice(before, plan, 'keep', get);
+        expect(
+            ops.find((op) => op.tempId === buy.tempId),
+            'premise: the BUY is «del»',
+        ).toMatchObject({markedDelete: true});
+        expect(
+            ops.find((op) => op.tempId === 't-502'),
+            'premise: the FEE is unlinked by the choice, still owned',
+        ).toMatchObject({parentUnlink: true, byParentChoice: true, chargeOf: buy.tempId});
+
+        expect(shape(lostCharges()(ops, get))).toEqual([[BUY_A.id, ['t-502', 't-503']]]);
+    });
+
+    it('guard: a saved FEE of A unlinked, then linked to B with «Link» — while under B it is not lost; unlinked from B, it counts for A, its SAVED parent', () => {
+        const a = editOp(BUY_A);
+        const b = editOp(BUY_B);
+        let ops = unlinkIn([a, editOp(FEE_A, {chargeOf: a.tempId}), b], 't-502');
+        ops = linkInBulk(ops, b, [ops[1]]);
+        expect(ops[1], 'premise: the FEE sits under B, no unlink').toMatchObject({chargeOf: b.tempId});
+        expect(ops[1].parentUnlink, 'premise: «Link» dropped the unlink').toBeUndefined();
+        expect(lostCharges()(ops, get).size, 'linked to B: the rule names only `parentUnlink`').toBe(0);
+
+        ops = unlinkIn(ops, 't-502');
+        expect(ops[1], 'premise: unlinked from B, unlinked from A as before').toMatchObject({parentUnlink: true});
+
+        expect(shape(lostCharges()(ops, get))).toEqual([[BUY_A.id, ['t-502']]]);
+    });
+
+    it('pair halves: a FEE unlinked from a saved DEPOSIT that is now the hidden half of a pair queued here — still grouped under the DEPOSIT’s id', () => {
+        const dep = row(541, 'DEPOSIT', {asset_id: null, cash: {code: 'EUR', amount: '50.000000'}, charges_count: 1});
+        const wd = row(543, 'WITHDRAWAL', {asset_id: null, broker_id: 88, cash: {code: 'EUR', amount: '-50.000000'}});
+        const feeOfDep = row(542, 'FEE', {asset_id: null, parent_transaction_id: 541, cash: {code: 'EUR', amount: '-1.500000'}});
+        const local = new Map<number, TXReadItem>([dep, wd, feeOfDep].map((r) => [r.id, r]));
+        const getLocal = (id: number): TXReadItem | undefined => local.get(id) ?? get(id);
+        const depOp = editOp(dep, {pairedWith: 't-543', link_uuid: 'tl14-pair'});
+        const wdOp = editOp(wd, {link_uuid: 'tl14-pair'});
+        const feeOp = {...editOp(feeOfDep), parentUnlink: true} as PendingOp;
+
+        expect(shape(lostCharges()([wdOp, depOp, feeOp], getLocal))).toEqual([[dep.id, ['t-542']]]);
+    });
+
+    it('pure: the input is not mutated, and two calls give equal maps', () => {
+        const ops = unlinkIn([editOp(FEE_A), editOp(TAX_A)], 't-502');
+        const frozen = structuredClone(ops);
+        const first = shape(lostCharges()(ops, get));
+
+        expect(shape(lostCharges()(ops, get))).toEqual(first);
+        expect(ops).toEqual(frozen);
     });
 });

@@ -41,6 +41,25 @@ _CURRENCY_FLAG_OVERRIDES: dict[str, str] = {
     "ZAR": "🇿🇦",  # South Africa (not Lesotho 🇱🇸)
 }
 
+# Currencies no country uses any more, with the country that issued them: the ones the FX providers' history holds (the
+# ECB's reference rates since 1999). The map above takes only the currencies in use, so without this table they would
+# lose their flag the day their country adopts the euro (BGN with Babel 2.19, Bulgaria in the euro since 1/1/2026).
+# Written out: Babel's history cannot say which country a past currency belonged to (DEM was used last in Montenegro,
+# FRF first in the French Southern Territories).
+_HISTORICAL_CURRENCY_COUNTRY: dict[str, str] = {
+    "BGN": "BG",  # Bulgarian lev, euro since 2026
+    "HRK": "HR",  # Croatian kuna, euro since 2023
+    "LTL": "LT",  # Lithuanian litas, euro since 2015
+    "LVL": "LV",  # Latvian lats, euro since 2014
+    "EEK": "EE",  # Estonian kroon, euro since 2011
+    "SKK": "SK",  # Slovak koruna, euro since 2009
+    "CYP": "CY",  # Cypriot pound, euro since 2008
+    "MTL": "MT",  # Maltese lira, euro since 2008
+    "SIT": "SI",  # Slovenian tolar, euro since 2007
+    "ROL": "RO",  # Romanian leu before the 2005 redenomination (now RON)
+    "TRL": "TR",  # Turkish lira before the 2005 redenomination (now TRY)
+}
+
 
 @lru_cache(maxsize=1)
 def _build_currency_to_flag_map() -> dict[str, str]:
@@ -81,6 +100,10 @@ def _build_currency_to_flag_map() -> dict[str, str]:
             # Don't override multi-country currencies already set
             if code not in currency_to_flag:
                 currency_to_flag[code] = iso2_to_flag_emoji(iso2)
+
+    # A currency no country uses any more keeps its country's flag: a pair of the past stays recognisable
+    for code, iso2 in _HISTORICAL_CURRENCY_COUNTRY.items():
+        currency_to_flag.setdefault(code, iso2_to_flag_emoji(iso2))
 
     return currency_to_flag
 

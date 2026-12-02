@@ -54,7 +54,7 @@ import {afterEach, describe, expect, it, vi} from 'vitest';
 import {contrastRatio, parseTokens, readTokens, resolveColour, TOKEN_BLOCKS, tokenValue, toHex} from '../../../scripts/theme/theme-roles.mjs';
 import {ciede2000, deltaE00, labOf, OKLAB_XYZ, oklabOfXyz, oklchOf, SHARMA_PAIRS, SRGB_LAB, SRGB_OKLCH} from '$test/colorDistance';
 
-import {CATEGORY_BUCKETS, CATEGORY_KEYS, CATEGORY_ROLES, CATEGORY_SEQUENCE, categoryColor, type CategoryKind, type CategoryRef, COUNTRY_SEQUENCE, isUnclassifiedCountry, lookupKey, sequenceColor} from './chartCategories';
+import {CATEGORY_BUCKETS, CATEGORY_KEYS, CATEGORY_ROLES, CATEGORY_SEQUENCE, categoryColor, type CategoryKind, type CategoryRef, COUNTRY_SEQUENCE, countryColors, isUnclassifiedCountry, lookupKey, sequenceColor} from './chartCategories';
 import {growthBrokerColor} from './chartPalettes';
 import {familyShade, shadePoles} from './chartShades';
 import {setRoleReader} from './roleColors';
@@ -251,7 +251,7 @@ describe('categoryColor — the lookup', () => {
 const NAMESPACE: Record<string, unknown> = await vi.importActual('./chartCategories');
 
 /** What the module's header documents, the types aside (`CategoryKind` and `CategoryRef` are erased). */
-const DOCUMENTED_EXPORTS = ['CATEGORY_BUCKETS', 'CATEGORY_KEYS', 'CATEGORY_ROLES', 'CATEGORY_SEQUENCE', 'COUNTRY_SEQUENCE', 'categoryColor', 'isUnclassifiedCountry', 'lookupKey', 'sequenceColor'];
+const DOCUMENTED_EXPORTS = ['CATEGORY_BUCKETS', 'CATEGORY_KEYS', 'CATEGORY_ROLES', 'CATEGORY_SEQUENCE', 'COUNTRY_SEQUENCE', 'categoryColor', 'countryColors', 'isUnclassifiedCountry', 'lookupKey', 'sequenceColor'];
 
 /** Every path under `value`, at any depth, that holds a colour or a `{light, dark}` pair. */
 function colourLeaks(value: unknown, at: string): string[] {
@@ -446,6 +446,26 @@ describe('sequenceColor — a sequence in order, then one shade further at each 
         const colours = Array.from({length: 99}, (_, rank) => same(sequenceColor(COUNTRY_SEQUENCE, rank, dark, poles)));
         expect(new Set(colours.slice(0, 98)).size).toBe(98);
         expect(colours[98], 'rank 98 starts the cycle again at the first shade').toBe(colours[14]);
+    });
+});
+
+describe('countryColors — the countries in the order given take the country sequence (GR5, §1.4; 87 B3b)', () => {
+    it.each(THEME_CASES)('%s: the n-th classified country the n-th colour, the unclassified their own colour and no rank', (_theme, dark) => {
+        const poles = shadePoles(dark, DARK_CARD);
+        const colours = countryColors(['IND', 'Unknown', 'CHN', 'Other', 'TWN'], dark, poles);
+        const grey = categoryColor('sector', 'Unknown', dark);
+        expect(Object.fromEntries(colours)).toEqual({
+            IND: sequenceColor(COUNTRY_SEQUENCE, 0, dark, poles),
+            Unknown: grey,
+            CHN: sequenceColor(COUNTRY_SEQUENCE, 1, dark, poles),
+            Other: grey,
+            TWN: sequenceColor(COUNTRY_SEQUENCE, 2, dark, poles),
+        });
+    });
+
+    it('the order decides, not the key: the same country takes another colour at another place', () => {
+        const poles = shadePoles(false, DARK_CARD);
+        expect(countryColors(['CHN', 'IND'], false, poles).get('IND')).toBe(countryColors(['IND', 'CHN'], false, poles).get('CHN'));
     });
 });
 

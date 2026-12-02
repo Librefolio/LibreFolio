@@ -114,8 +114,9 @@ API. Which analytics each section asks for is the table in
 | L4° *What if…?* | `AssetSetReplaySection.svelte`, replay on demand | Never |
 
 - **Rates.** The reader's risk-free rate (RN-21): one value for every risk page, in percent, kept per user in the
-  browser (`riskFreeRateStore.svelte.ts`, 0 % until set) and set from the field under the period line
-  (`RiskFreeRateField.svelte`, mounted by `RiskPeriodLine`). L1° and L3° read it (`AssetSetComparisonLevels.svelte`);
+  browser (`riskFreeRateStore.svelte.ts`, 0 % until set) and set from `RiskFreeRateField.svelte`, beside «Compare with»
+  in the lab's benchmark row (on the single asset `RiskPanelHeader` draws it under the period line; on a phone its label
+  is on the left and its field at the row's right edge, TL-E). L1° and L3° read it (`AssetSetComparisonLevels.svelte`);
   correlation and replay keep `appliedRiskFreePercent: 0`, since nothing they ask reads a rate and a change would only
   re-ask them. Every analytic that declares the two parameters gets the same annual fraction for both
   (`riskFreeParameters()`, `riskFreeRate.ts`: the Sharpe's rate is the threshold of Sortino, Omega and the
@@ -318,7 +319,7 @@ levels, L1–L4. The two hosts pass the same props with a different scope. What 
 
 | Host | Scope | What differs |
 |---|---|---|
-| `frontend/src/routes/(app)/dashboard/+page.svelte:1109-1123` | `broker_ids: ownedBrokerIds` (l.230): the brokers the user owns with a share above 0 (`getOwnedBrokers()`, `frontend/src/lib/stores/reference/brokerStore.ts:262`) | The broker filter is not applied: `subtitle` becomes `risk.dashboardFullPortfolio` while it is on (l.1117), and `scopeValue` is `null` then (l.1115), because the summary follows the filter. `assetIds` are the summary's holdings (l.1114). |
+| `frontend/src/lib/features/portfolio-view/PortfolioRiskTab.svelte` | `broker_ids`: the brokers of the report on screen (`appliedBrokerIds`), the owned ones with a share above 0 (`getOwnedBrokers()`, `frontend/src/lib/stores/reference/brokerStore.ts`) or the subset the broker filter keeps (RSK-F) | With a filter on, `internalSubset` prints `risk.internalSubset`. `scopeValue` is the summary's net worth, which belongs to the same brokers. `assetIds` are the summary's holdings. |
 | `frontend/src/routes/(app)/brokers/[id]/+page.svelte:753-767` | `broker_ids: [broker.id]` | `scopeValue` is that broker's net worth (l.759); `internalSubset` prints `risk.internalSubset` (l.761). |
 
 - **No owned broker, no request.** The Dashboard host mounts the panel only when `canAsk` (l.234);
@@ -363,7 +364,7 @@ levels, L1–L4. The two hosts pass the same props with a different scope. What 
   (l.175-176), as stated at `levels/l1/ReturnHistogram.svelte:18` and applied by `barClass()` (l.40-43).
   A bar's `title` gives its range (l.68).
 - **Money.** `lossMoney()` is `scopeValue` × loss (`L1HowMuchItHurts.svelte:72`), shown only for a
-  positive `scopeValue` (l.65): on the Dashboard, never while a broker filter is on; on Broker Detail,
+  positive `scopeValue` (l.65): on the Dashboard, the net worth of the brokers the filter keeps; on Broker Detail,
   over that broker's own net worth (`frontend/src/routes/(app)/brokers/[id]/+page.svelte:759`).
 - **Labels and links.** Each card prints a `technicalName` line
   (`frontend/src/lib/components/ui/display/RiskMetricCard.svelte:108`, keys `risk.levels.l1.technical.*`)
@@ -402,8 +403,9 @@ current-composition `historical_kpi` and `asset_risk_return` and the on-demand `
 - **Benchmark.** Picker and store are [Benchmark and Eligibility](../../../backend/risk/architecture.md#benchmark).
   Instead of the lab's `labL3Waits()` ([Requests](#requests)): `measuredAssetIds={[]}`, so a held asset
   may be the benchmark (`L3Benchmark.svelte:158`); an effect asks the comparison once per
-  `baseEpoch|benchmark` when the picker reports `set` and the catalogue is `ready` (l.83-93); any other
-  state bumps the generation and drops the answer (l.101-107).
+  `baseEpoch|benchmark` when the picker reports `set` and the catalogue is `ready` — also when the answer on screen
+  is `comparisonStale`, kept across a change of the risk-free rate alone (D-24); any other state bumps the
+  generation and drops the answer.
 - **Rates.** The comparison runs on `current_composition` with the reader's risk-free rate as both parameters
   (`riskFreeParameters()` in `L3Benchmark.svelte`), the value `RiskLevelsPanel` reads from the shared store: the same
   rate as the lab ([Requests](#requests), *Rates*).
@@ -419,6 +421,9 @@ current-composition `historical_kpi` and `asset_risk_return` and the on-demand `
   Dashes: a blank figure has the `blankNote` tooltip (l.227), an uncalculated ratio a bare dash (l.224),
   the benchmark's own beta and correlation `referenceItself` (l.212), and a benchmark nobody holds
   `notHeld` under the weight (l.216).
+  A measured figure is a `RiskFigureCell` (D-24): it starts at its value, so a table drawn, sorted or paged never
+  counts up, and it moves from the old value to the new one only when a new answer changes the figure of the same row
+  (a new risk-free rate); a cell the table hands another row jumps. With `prefers-reduced-motion` it jumps.
 
 ### 🔮 What If…? {: #dashboard-what-if }
 

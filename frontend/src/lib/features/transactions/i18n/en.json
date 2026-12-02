@@ -138,7 +138,24 @@
         "undo": "Undo"
       },
       "openFailed": "The transaction could not be opened",
-      "candidatesFailed": "The transactions to link could not be loaded"
+      "candidatesFailed": "The transactions to link could not be loaded",
+      "groupSyncHint": "While the rows of this group (the transaction and its linked charges) are all new, they share broker and asset: changing them here changes every row of the group.",
+      "savedLinks": {
+        "title": "Unlink {n, plural, one {a saved transaction} other {# saved transactions}}?",
+        "message": "{n, plural, one {This transaction is already saved and keeps its broker and asset, so it cannot follow the change: if you go on, it is no longer linked to the one you are editing.} other {These transactions are already saved and keep their broker and asset, so they cannot follow the change: if you go on, they are no longer linked to the one you are editing.}}",
+        "siblingMessage": "{n, plural, one {This transaction is already saved and keeps its broker and asset, so it cannot follow the change: if you go on, it leaves the group, and the parent and the new charges follow the change.} other {These transactions are already saved and keep their broker and asset, so they cannot follow the change: if you go on, they leave the group, and the parent and the new charges follow the change.}}",
+        "wayOut": "To keep them together: cancel, clone them with the new asset or broker, and delete the originals."
+      },
+      "roleBreak": {
+        "title": "This link cannot stay",
+        "chargeMessage": "Only a fee or a tax can be linked to another transaction. As {type}, this row cannot stay linked to:",
+        "parentMessage": "A transaction of type {type} cannot have linked charges. These rows cannot stay linked:",
+        "noAssetMessage": "A transaction of type {type} has no asset. With an asset, this row cannot stay linked to:",
+        "unlink": "Unlink",
+        "deleteOne": "{type, select, BUY {Delete the buy} SELL {Delete the sale} DIVIDEND {Delete the dividend} INTEREST {Delete the interest} DEPOSIT {Delete the deposit} WITHDRAWAL {Delete the withdrawal} FEE {Delete the fee} TAX {Delete the tax} other {Delete the transaction}}",
+        "deleteOneRow": "{type, select, BUY {Delete the buy ({ref})} SELL {Delete the sale ({ref})} DIVIDEND {Delete the dividend ({ref})} INTEREST {Delete the interest ({ref})} DEPOSIT {Delete the deposit ({ref})} WITHDRAWAL {Delete the withdrawal ({ref})} FEE {Delete the fee ({ref})} TAX {Delete the tax ({ref})} other {Delete the transaction ({ref})}}",
+        "deleteMany": "Delete the charges ({n})"
+      }
     },
     "bulk": {
       "resetRow": "Reset row",
@@ -205,7 +222,15 @@
         "failed": "The prices could not be read: no value was filled. Try again."
       },
       "cloneChargesReadFailed": "Could not read the linked charges of {ids}: the copy was made without them.",
-      "cloneChargeFree": "{reason, select, deleted {The copy of the charge is not linked: its parent is marked for deletion.} paired {The copy of the charge is not linked: its parent is half of a pair.} other {The copy of the charge is not linked: it cannot be linked to the same transaction.}}"
+      "unlinkSelected": "Unlink the charges",
+      "context": {
+        "status": "View only",
+        "tip": "Not in this batch: shown because it loses linked charges here. Nothing is sent for it."
+      },
+      "lostCharges": "loses {n, plural, one {# charge} other {# charges}}",
+      "lostChargesTip": "Save all unlinks these charges from it.",
+      "wasUnder": "was under #{id}",
+      "wasUnderTip": "Go to the transaction it was linked to"
     },
     "commit": {
       "serverError": "Save failed — server error"
@@ -216,7 +241,8 @@
       "rewardLabel": "Value on receipt",
       "rewardTooltip": "What these units were worth on the day you received them: it is both the income of the reward and the cost of the lot it opens.",
       "warningReward": "The value on receipt is empty: the reward can't be saved without it. Enter what these units were worth on the day you received them, or 0 to count them at no cost.",
-      "rewardFromHistory": "From the price history: the close of {date}. Change it if the platform shows another value."
+      "rewardFromHistory": "From the price history: the close of {date}. Change it if the platform shows another value.",
+      "rewardUseClose": "Use the close of {date}"
     },
     "wacPreview": {
       "calculating": "Calculating...",
@@ -514,6 +540,10 @@
       "allAfter": "none of the {n} rows stays",
       "all": "Delete all ({n})",
       "loadFailed": "Could not read the charges of this transaction"
+    },
+    "chargesUnlink": {
+      "failed": "Unlinking the charges failed",
+      "target": "{n, plural, one {# charge no longer linked: it stays as a transaction of its own} other {# charges no longer linked: each stays as a transaction of its own}}"
     }
   }
 }

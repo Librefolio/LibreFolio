@@ -70,6 +70,7 @@ class ProfileGroup(StrEnum):
     FUND = "fund"
     COMPANY = "company"
     BOND = "bond"
+    CRYPTO = "crypto"
     IDENTITY = "identity"
 
 
@@ -95,9 +96,18 @@ class ProfileTopic(StrEnum):
     YIELD = "yield"
     DURATION = "duration"
     SIZE = "size"
+    FINANCIALS = "financials"
     LEGAL_FORM = "legal_form"
     ISSUER = "issuer"
+    CATEGORIES = "categories"
     DESCRIPTION = "description"
+
+
+class ProfilePeriod(StrEnum):
+    """The span a voice's value covers, when it is a figure of a period (BI-PROF): the tab names the period beside the
+    value, from the value's source date."""
+
+    FISCAL_YEAR = "fiscal_year"
 
 
 class FAProfileVoice(StrictModel):
@@ -116,6 +126,7 @@ class FAProfileVoice(StrictModel):
     choices: tuple[str, ...] = Field((), description="The codes a choice voice accepts; empty for the others")
     map_keys: Optional[ProfileMapKeys] = Field(None, description="What a map voice's keys are; None for the others")
     topic: ProfileTopic = Field(..., description="What the voice is about, in one word: the enrichers' window says what an enricher fills by its voices' topics")
+    period: Optional[ProfilePeriod] = Field(None, description="fiscal_year: the value is a figure of the fiscal year that ends on its source date; None for a voice that is not a period's figure")
 
 
 class FAProfileReadOutcome(StrictModel):
@@ -128,7 +139,8 @@ class FAProfileReadOutcome(StrictModel):
     voices: list[str] = Field(default_factory=list, description="The voices it gave, after the catalogue")
     error_code: Optional[str] = Field(None, description="RATE_LIMITED for a refusal for too many requests")
     retry_after: Optional[float] = None
-    from_cache: bool = False
+    from_cache: bool = Field(False, description="Served by the read cache: a read made before, maybe saved by the round that made it")
+    joined: bool = Field(False, description="Joined a read of the same binding already in flight: that round called the source, and may have saved it first")
 
 
 class FAProfileAskVoice(StrictModel):

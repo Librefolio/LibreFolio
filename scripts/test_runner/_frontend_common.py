@@ -9,7 +9,7 @@ import subprocess
 from pathlib import Path
 from types import SimpleNamespace
 
-from scripts.cli_base import auto_build_frontend, pipenv_prefix
+from scripts.cli_base import NODE_HEAP_MB, auto_build_frontend, pipenv_prefix
 
 from . import _common, _coverage
 from ._archive import log_file_for
@@ -106,7 +106,7 @@ def _ensure_frontend_build() -> bool:
         # failure. Unlike the coverage *accumulation* inside a Playwright worker
         # — where raising the limit only postponed a leak — this is a genuine
         # one-shot working set, so more headroom is the fix rather than a delay.
-        os.environ["NODE_OPTIONS"] = f"{node_backup + ' ' if node_backup else ''}--max-old-space-size=8192"
+        os.environ["NODE_OPTIONS"] = f"{node_backup + ' ' if node_backup else ''}--max-old-space-size={NODE_HEAP_MB}"
         print_info("Building the frontend instrumented for coverage (slower; not shippable)")
     else:
         os.environ.pop("COVERAGE_INSTRUMENT", None)

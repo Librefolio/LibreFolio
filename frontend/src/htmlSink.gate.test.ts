@@ -63,7 +63,7 @@ const REVIEWED_SINKS: readonly ReviewedSink[] = [
     {file: 'src/lib/components/table/DataTableCellContent.svelte', expr: 'cellContent.html', why: COLUMN_DEFS},
     {file: 'src/lib/components/table/DataTableColumnHeader.svelte', expr: 'getColumnHeaderHtml(column)', why: COLUMN_DEFS},
     {file: 'src/lib/components/ui/display/CurrencyAmount.svelte', expr: 'formatCurrencyAmountHtml(…)', why: CURRENCY_HTML},
-    {file: 'src/lib/features/portfolio-view/PortfolioOverviewTab.svelte', expr: 'formatCurrencyAmountHtml(…)', why: CURRENCY_HTML},
+    {file: 'src/lib/components/ui/display/CurrencyAmount.svelte', expr: 'formatCurrencyCodeHtml(…)', why: CURRENCY_HTML},
     {file: 'src/lib/features/transactions/wac/WacPreviewSection.svelte', expr: 'formatPairSlugHtml(…)', why: CURRENCY_HTML},
     {file: 'src/lib/features/transactions/wac/WacPreviewSection.svelte', expr: 'formatCurrencyPairHtml(…)', why: CURRENCY_HTML},
     {file: 'src/lib/features/transactions/bulk/TxBulkBanners.svelte', expr: 'formatCurrencyPairHtml(…)', why: CURRENCY_HTML},
@@ -81,6 +81,8 @@ const REVIEWED_SINKS: readonly ReviewedSink[] = [
     {file: 'src/lib/features/transactions/cells/TxLinksCell.svelte', expr: 'eventHtml', why: TX_CELL_BUILDERS},
     {file: 'src/lib/features/transactions/cells/TxLinksCell.svelte', expr: 'linkHtml', why: TX_CELL_BUILDERS},
     {file: 'src/lib/features/transactions/cells/TxTooltipCell.svelte', expr: 'html', why: TX_CELL_BUILDERS},
+    // 66 TL-14: the Bulk's Type cell, moved into a custom cell to carry the standard Button of «was under»; the same HTML DataTableCellContent rendered.
+    {file: 'src/lib/features/transactions/bulk/TxBulkTypeCell.svelte', expr: 'html', why: COLUMN_DEFS},
     {file: 'src/lib/features/transactions/import/TransactionCompareModal.svelte', expr: 'cell.display', why: TX_CELL_BUILDERS},
 ];
 

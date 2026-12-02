@@ -1,7 +1,7 @@
 {
  "source": "borsa_italiana",
  "asset": "swda",
- "version": "borsa-italiana-scraping 0.3.5",
+ "version": "borsa-italiana-scraping 0.3.5; dati-completi fields added with 32975fe on 2026-12-01",
  "recorded_at": "2026-11-10T17:06:32",
  "calls": {
   "scheda_en": {
@@ -24,6 +24,7 @@
     "apertura": "128.97",
     "minimo_giorno": "128.30",
     "massimo_giorno": "129.15",
+    "fase_mercato": null,
     "rendimento_lordo": null,
     "rendimento_netto": null,
     "rateo_lordo": null,

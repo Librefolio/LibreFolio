@@ -16,6 +16,7 @@ import type {TXReadItem} from '../types';
 import type {DraftFields, PendingOp} from './txBulkTypes';
 import {chargesFromRows, type ChargeDraft, type ChargeType} from '../form/txCharges';
 import {exactDecimalEqual} from '../txPayloadHelpers';
+import {remainingTodos} from './bulkTodos';
 import {linkSelection, type LinkOptions, type LinkReason} from '../chargeLinkRules';
 
 type StoreGet = (id: number) => TXReadItem | undefined;
@@ -34,6 +35,11 @@ export interface ChargeDraftDeps {
     newChargeOp: (draft: ChargeDraft, parent: PendingOp) => PendingOp;
     /** 66 C22c: the store, for `unlinkCharge` (a link made here undone back to what it was before it). */
     get: StoreGet;
+    /**
+     * 66 TL-15: the parent's broker, asset and date as they were before this «Apply». A new charge unlinked here keeps
+     * those (what it showed while it followed), not the ones the same «Apply» gives the parent. Absent: the parent's own.
+     */
+    parentBefore?: {broker_id: number; asset_id: number | null; date: string};
 }
 
 function isChargeType(type: string): type is ChargeType {
@@ -221,7 +227,8 @@ function withDraftValues(op: PendingOp, draft: ChargeDraft): PendingOp {
  *   - a create of the Bulk picked in the form (66 TL-2, `op-<tempId>` not under this parent) joins as «Link» joins it;
  *     a `delete` never takes it out of the Bulk;
  *   - a `linkNew` (a link made here, never saved) unlinked, or left out by the form, only undoes that link;
- *   - a new draft → a create from `newChargeOp`, owned by the parent and following it (`followsParent`);
+ *   - a new draft → a create from `newChargeOp`, owned by the parent and following it (`followsParent`); a new draft
+ *     `unlink` (66 TL-15) → a create of its own, with the parent's values of before (`parentBefore`);
  *   - a create of the parent (`op-<tempId>`) deleted, or left out by the form (trashed there), leaves the Bulk;
  *   - a `linkNew` absent from the Bulk is added from the store (`editOpFromTx`).
  * Every other operation comes out as it went in; the input is not mutated.
@@ -234,8 +241,16 @@ export function applyChargeDrafts(parent: PendingOp, ops: readonly PendingOp[], 
             const tempId = draft.key.startsWith('op-') ? draft.key.slice(3) : null;
             const at = tempId === null ? -1 : out.findIndex((op) => op.op === 'create' && op.tempId === tempId);
             if (at < 0) {
-                if (draft.state !== 'linked') continue;
+                if (draft.state === 'delete') continue;
                 const made = deps.newChargeOp(draft, parent);
+                if (draft.state === 'unlink') {
+                    // 66 TL-15: a row typed in the form and unlinked before it was ever saved: a create of its own, with
+                    // the values the parent had when the form opened.
+                    const {broker_id, asset_id, date} = deps.parentBefore ?? parent.fields;
+                    handled.add(made.tempId);
+                    out.push({...made, fields: {...made.fields, broker_id, asset_id, date}});
+                    continue;
+                }
                 handled.add(made.tempId);
                 out.push({...made, chargeOf: parent.tempId, followsParent: true});
                 continue;
@@ -248,8 +263,9 @@ export function applyChargeDrafts(parent: PendingOp, ops: readonly PendingOp[], 
             }
             const valued = withDraftValues(out[at], draft);
             if (draft.state === 'unlink') {
-                // A new charge taken out of its parent: a create of its own, with the values it followed.
-                const {broker_id, asset_id, date} = parent.fields;
+                // A new charge taken out of its parent: a create of its own, with the values it followed (66 TL-15: the
+                // parent's of before this «Apply», which may have changed them in the same go).
+                const {broker_id, asset_id, date} = deps.parentBefore ?? parent.fields;
                 const standalone = without(valued, 'chargeOf', 'followsParent', 'clonedFields');
                 out[at] = valued.followsParent ? {...standalone, fields: {...standalone.fields, broker_id, asset_id, date}} : standalone;
                 continue;
@@ -356,6 +372,23 @@ export function linkedChargesOf(parent: PendingOp, ops: readonly PendingOp[]): P
 }
 
 /**
+ * 66 TL-14 (D-12): the saved charges each saved parent loses in this Bulk — the `edit` operations that send «unlink»
+ * (`parentUnlink`), not «del», grouped by their SAVED parent id, in the order of the operations, with or without
+ * `chargeOf`. A charge linked here to another parent is not lost while that link holds: «Link» drops the unlink. Which
+ * parent the Bulk holds (present, «del», a hidden half of a pair) is the editor's question, not this rule's. Pure.
+ */
+export function lostCharges(ops: readonly PendingOp[], get: StoreGet): Map<number, PendingOp[]> {
+    const lost = new Map<number, PendingOp[]>();
+    for (const op of ops) {
+        if (op.op !== 'edit' || !op.parentUnlink || op.markedDelete) continue;
+        const parentId = savedParentId(op, get);
+        if (parentId === null) continue;
+        lost.set(parentId, [...(lost.get(parentId) ?? []), op]);
+    }
+    return lost;
+}
+
+/**
  * 66 C21: the rows (by `tempId`) that still hold linked charges, so no pair-promote may take them (rule 6): a charge
  * linked under them (`linkedChargesOf`), or a saved charge of theirs the Bulk does not hold yet — the saved count minus
  * the saved charges of that row held here, wherever they sit now (a charge moved to another parent with «Link» is held,
@@ -380,6 +413,15 @@ export function rowsWithLinkedCharges(ops: readonly PendingOp[], get: StoreGet):
     return result;
 }
 
+/** TL-4, P-19: a charge linked under its parent, the parent selected too and going «del» (a saved one not «del» yet) or
+ *  leaving (a new one) in the same delete. */
+function ownerLeavesWith(op: PendingOp, ops: readonly PendingOp[], selected: ReadonlySet<string>): boolean {
+    if (op.chargeOf === undefined || op.parentUnlink || !selected.has(op.chargeOf)) return false;
+    const owner = ownerOf(op, ops);
+    if (!owner || !isUnderParent(op, ops)) return false;
+    return owner.op === 'create' || !owner.markedDelete;
+}
+
 /**
  * The plan of a delete on these selected rows (a single «Delete» is a selection of one). A saved row flips; a new one
  * leaves; a saved row going «del» whose charges are not read (`unread`) waits or is skipped; a parent going «del» with
@@ -401,6 +443,9 @@ export function planBulkDelete(ops: readonly PendingOp[], selectedTempIds: reado
             continue;
         }
         const deleted = !op.markedDelete;
+        // TL-4, P-19 (the developer: «sì, ovviamente deve restare del»): a charge already «del» ticked together with its
+        // parent, which goes «del» (or leaves) in this same action, stays «del» — the toggle would restore it.
+        if (!deleted && ownerLeavesWith(op, ops, selected)) continue;
         if (deleted) {
             const state = unread(op);
             if (state === 'loading') {
@@ -513,7 +558,8 @@ export type BulkLinkSelection = {kind: 'hidden'} | {kind: 'disabled'; reason: Bu
 
 /**
  * «Link» on the selected rows of the Bulk, by the page's rules (`linkSelection`) read on mirror rows:
- *   - the values are the operation's (broker, asset, type, date); a create has a negative synthetic id;
+ *   - the values are the operation's (broker, asset, type, date); a create has a synthetic id, positive and far
+ *     above any saved one (TL-4: a charge under a new parent is linked to it);
  *   - the parent is the one in the Bulk (`chargeOf`), or `parentLinkId`, or the saved one — none after `parentUnlink`
  *     (an unlink already done here: «unlink first» is satisfied);
  *   - a pair is the Bulk's (`pairedWith`), as the payload sends it: a new pair counts, a saved pair split here does not
@@ -523,7 +569,9 @@ export type BulkLinkSelection = {kind: 'hidden'} | {kind: 'disabled'; reason: Bu
  */
 export function bulkLinkSelection(rows: readonly PendingOp[], ops: readonly PendingOp[], get: StoreGet, opts: LinkOptions, typeOf: (op: PendingOp) => string = (op) => op.fields.type): BulkLinkSelection {
     const synthetic = new Map<string, number>();
-    for (const op of [...ops, ...rows]) if (!synthetic.has(op.tempId)) synthetic.set(op.tempId, -(synthetic.size + 1));
+    // TL-4: positive, far above any saved id — `linkSelection` reads a parent id only when > 0, so a negative id made a
+    // charge under a NEW parent look free (its «Link» offered again, or another parent accepted).
+    for (const op of [...ops, ...rows]) if (!synthetic.has(op.tempId)) synthetic.set(op.tempId, Number.MAX_SAFE_INTEGER - synthetic.size);
     const mirrorId = (op: PendingOp): number => (op.op === 'edit' ? op.txId : synthetic.get(op.tempId)!);
     const parentIdOf = (op: PendingOp): number | null => {
         if (op.parentUnlink) return null;
@@ -578,6 +626,43 @@ export function linkInBulk(ops: readonly PendingOp[], parent: PendingOp, charges
 }
 
 // ---------------------------------------------------------------------------
+// TL-4 — «Scollega» on the Bulk's selection (P-2 = C)
+// ---------------------------------------------------------------------------
+
+/**
+ * The ticked rows «Scollega» takes, in their order: the charges still linked under their parent (`isUnderParent`, no
+ * `parentUnlink`), one marked «del» too. A parent is not a charge and brings none of its own; a charge already
+ * «scollega», a free one, one under a leg of a pair (rule 8) is not taken.
+ */
+export function unlinkableCharges(rows: readonly PendingOp[], ops: readonly PendingOp[]): PendingOp[] {
+    return rows.filter((row) => {
+        const op = ops.find((o) => o.tempId === row.tempId) ?? row;
+        return op.chargeOf !== undefined && !op.parentUnlink && isUnderParent(op, ops);
+    });
+}
+
+/**
+ * «Scollega» on the selection: each of `tempIds` that `unlinkableCharges` takes is unlinked as its form does
+ * (`unlinkCharge`); a «del» one is no longer «del» and no longer the parent's choice (the step Del → Scollega of the
+ * 16/11 diagram: restoring the parent later does not link it back). Every other operation keeps its reference.
+ */
+export function unlinkSelectedCharges(ops: readonly PendingOp[], tempIds: readonly string[], get: StoreGet): PendingOp[] {
+    const ids = new Set(tempIds);
+    const taken = new Set(
+        unlinkableCharges(
+            ops.filter((op) => ids.has(op.tempId)),
+            ops,
+        ).map((op) => op.tempId),
+    );
+    if (taken.size === 0) return [...ops];
+    return ops.map((op) => {
+        if (!taken.has(op.tempId)) return op;
+        const live = op.op === 'edit' && op.markedDelete ? ({...without(op, 'byParentChoice'), markedDelete: false} as PendingOp) : without(op, 'byParentChoice');
+        return unlinkCharge(live, ops, get);
+    });
+}
+
+// ---------------------------------------------------------------------------
 // TL-3 — «Clona» carries the linked-charges structure (FEE consultant, lot TL-3)
 // ---------------------------------------------------------------------------
 
@@ -602,37 +687,75 @@ export function sameDraftFields(a: DraftFields, b: DraftFields): boolean {
 
 /** A charge copy brought by «Clona» that nobody changed: a create whose fields still equal the ones it was born with. */
 export function isUntouchedClone(op: PendingOp): boolean {
-    return op.op === 'create' && op.clonedFields !== undefined && sameDraftFields(op.fields, op.clonedFields);
+    if (op.op !== 'create' || op.clonedFields === undefined) return false;
+    // 66 TL-3b: broker and asset are out of the comparison — a copy that only followed its all-new group (`syncNewGroup`)
+    // is still untouched.
+    return sameDraftFields({...op.fields, broker_id: op.clonedFields.broker_id, asset_id: op.clonedFields.asset_id}, op.clonedFields);
 }
 
-/** Where the copy of a charge cloned alone is born: under an owner of the Bulk, linked to a saved parent absent from it,
- *  or free — with the reason the user is told (`null`: nothing to tell). */
-export type CloneLink = {kind: 'owner'; chargeOf: string} | {kind: 'saved'; parentLinkId: number} | {kind: 'free'; reason: BulkLinkReason | 'hidden' | null};
+// ---------------------------------------------------------------------------
+// TL-3b — in an all-new group, broker and asset move together (the developer, P-30)
+// ---------------------------------------------------------------------------
 
 /**
- * The link of the copy of charge `src` cloned alone inside the Bulk (66 TL-3, the developer: «già collegata»): the same
- * parent as its original. `copyFields` are the copy's own fields (a charge that followed its parent is copied with what
- * it showed).
- *   - the original already «scollega» → free, nothing to tell;
- *   - its owner is in the Bulk → the «Link» rule decides (`bulkLinkSelection` on the owner and a probe of the copy), so a
- *     copy is never born with a link «Link» would refuse: ok → under the owner; off → free, with that reason (a «del»
- *     owner `deleted`, a leg of a pair `paired`); hidden → free, `hidden`;
- *   - no owner here: `parentLinkId`, else the saved parent, is the copy's `parentLinkId`; none → free.
- * Pure: reads its inputs as given.
+ * The rows of the group of `tempId` — its parent first, then the charges still linked under it — when every one is new;
+ * otherwise `null` (66 TL-3b). The parent is the owner of `tempId` when that row sits under it (`isUnderParent`), else
+ * the row itself. A charge unlinked (`parentUnlink`) or a saved one marked for deletion does not count. `null` when fewer
+ * than two rows remain, when one of them is saved, or when the parent is a leg of a pair (rule 8: no parent).
  */
-export function cloneChargeLink(src: PendingOp, copyFields: DraftFields, ops: readonly PendingOp[], get: StoreGet, opts: LinkOptions, typeOf: (op: PendingOp) => string = (op) => op.fields.type): CloneLink {
-    if (src.parentUnlink) return {kind: 'free', reason: null};
-    const owner = ownerOf(src, ops);
-    if (owner) {
-        const probe: PendingOp = {op: 'create', tempId: `${src.tempId}~clone-probe`, createdSeq: src.createdSeq, fields: copyFields, link_uuid: null};
-        const typeOfProbe = (op: PendingOp): string => (op === probe ? copyFields.type : typeOf(op));
-        const verdict = bulkLinkSelection([owner, probe], [...ops, probe], get, opts, typeOfProbe);
-        if (verdict.kind === 'ok') return {kind: 'owner', chargeOf: owner.tempId};
-        return {kind: 'free', reason: verdict.kind === 'disabled' ? verdict.reason : 'hidden'};
-    }
-    if (src.parentLinkId !== undefined) return {kind: 'saved', parentLinkId: src.parentLinkId};
-    const saved = savedParentId(src, get);
-    return saved !== null ? {kind: 'saved', parentLinkId: saved} : {kind: 'free', reason: null};
+export function newGroupOf(ops: readonly PendingOp[], tempId: string): PendingOp[] | null {
+    const row = ops.find((op) => op.tempId === tempId);
+    if (!row) return null;
+    const owner = row.chargeOf !== undefined && !row.parentUnlink && isUnderParent(row, ops) ? ownerOf(row, ops) : undefined;
+    const parent = owner ?? row;
+    if (isPairLeg(parent, ops)) return null;
+    const charges = ops.filter((op) => op.chargeOf === parent.tempId && op !== parent && !op.parentUnlink && !(op.op === 'edit' && op.markedDelete) && isUnderParent(op, ops));
+    const group = [parent, ...charges];
+    if (group.length < 2 || group.some((op) => op.op !== 'create')) return null;
+    return group;
+}
+
+/**
+ * After the row `tempId` changed in its form, the broker and the asset that changed — against `before`, its effective
+ * values before the change — are written on every row of its all-new group (`newGroupOf`), both ways (66 TL-3b). Only
+ * a changed field moves: a group already divergent is not straightened. The asset moves only when it is not empty and
+ * the parent's type takes one, and only onto the rows whose type takes one. One exception (66 TL-16): when the row is the
+ * group's parent and its new type has no asset (a deposit, a withdrawal) while it had one before, its new charges lose
+ * the asset with it. An asset cleared by hand on a type that takes one does not move. The date never moves. Rows that do not
+ * change keep their reference; outside an all-new group nothing changes. A row it writes loses the import todos on the fields it
+ * wrote that its new values answer (`remainingTodos`); every other todo stays. `effective` reads a row as it is shown (a charge that follows its parent shows the
+ * parent's values).
+ */
+export function syncNewGroup(ops: readonly PendingOp[], tempId: string, before: {broker_id: number; asset_id: number | null}, opts: {effective: (op: PendingOp) => DraftFields; assetAllowed: (type: string) => boolean}): PendingOp[] {
+    const group = newGroupOf(ops, tempId);
+    const row = ops.find((op) => op.tempId === tempId);
+    if (!group || !row) return [...ops];
+    const after = opts.effective(row);
+    const broker = after.broker_id !== before.broker_id ? after.broker_id : undefined;
+    const assetChanged = (after.asset_id ?? null) !== (before.asset_id ?? null) && after.asset_id != null && opts.assetAllowed(group[0].fields.type);
+    // 66 TL-16: a parent whose new type has no asset drops it with its charges.
+    const assetDropped = row === group[0] && before.asset_id != null && (after.asset_id ?? null) === null && !opts.assetAllowed(row.fields.type);
+    const asset = assetChanged ? after.asset_id : assetDropped ? null : undefined;
+    if (broker === undefined && asset === undefined) return [...ops];
+    const members = new Set(group.map((op) => op.tempId));
+    return ops.map((op) => {
+        if (!members.has(op.tempId)) return op;
+        const nextBroker = broker ?? op.fields.broker_id;
+        const nextAsset = asset === null ? null : asset !== undefined && opts.assetAllowed(op.fields.type) ? asset : op.fields.asset_id;
+        if (nextBroker === op.fields.broker_id && nextAsset === op.fields.asset_id) return op;
+        const next: PendingOp = {...op, fields: {...op.fields, broker_id: nextBroker, asset_id: nextAsset}};
+        // An imported row's todo on a field the sync wrote is answered, as `patchRowFromForm` does for the row of the form;
+        // a todo on any other field stays — the user never opened this row.
+        const written = new Set<string>();
+        if (nextBroker !== op.fields.broker_id) written.add('broker_id');
+        if (nextAsset !== op.fields.asset_id) written.add('asset_id');
+        if (next.todos?.length) {
+            const todos = next.todos.filter((todo) => !written.has(todo.field) || remainingTodos([todo], next.fields).length > 0);
+            if (todos.length) next.todos = todos;
+            else delete next.todos;
+        }
+        return next;
+    });
 }
 
 /** The copies of the charges still linked under `parent` (`linkedChargesOf`: neither «del» nor «scollega», new ones
@@ -648,7 +771,8 @@ export function cloneChargesUnder(parent: PendingOp, parentCopyTempId: string, o
 /**
  * The page's clone intent (66 TL-3): `sources[i]` is the saved original of `clones[i]`.
  *   - a cloned charge whose saved parent is cloned too: under that parent's clone, part of the structure (`clonedFields`);
- *   - a cloned charge alone: linked to its saved parent (`parentLinkId`), as the developer decided («già collegata»);
+ *   - a cloned charge alone: free, a row of its own (66 TL-10, the developer: «non lasciamola collegata alla madre e non
+ *     ricreiamo la madre»);
  *   - the charges read (`readCharges`, by `parent_transaction_id`) of each cloned source, not cloned themselves: copies
  *     made by `makeCreate`, under the source's clone (`clonedFields`). `null` (the read failed): none.
  * `expanded`: the clones that got charges (their group starts open: the user brought them). The clones keep their
@@ -667,11 +791,9 @@ export function wireClonedRows(sources: readonly TXReadItem[], clones: readonly 
         const parentId = sources[at]?.parent_transaction_id ?? null;
         if (parentId === null || parentId <= 0) return clone;
         const parentClone = cloneOf.get(parentId);
-        if (parentClone !== undefined && parentClone !== clone.tempId) {
-            open(parentClone);
-            return {...clone, chargeOf: parentClone, clonedFields: structuredClone(clone.fields)};
-        }
-        return {...clone, parentLinkId: parentId};
+        if (parentClone === undefined || parentClone === clone.tempId) return clone;
+        open(parentClone);
+        return {...clone, chargeOf: parentClone, clonedFields: structuredClone(clone.fields)};
     });
     if (readCharges !== null) {
         const seen = new Set<number>(sources.map((source) => source.id));

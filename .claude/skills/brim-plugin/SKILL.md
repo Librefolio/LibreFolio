@@ -116,6 +116,17 @@ converter.
       import did on purpose (a tax refund as interest, rows not settled yet, rows of another account) gets
       `importWizard.brimNotice.<code>` and `importWizard.brimEvidence.<code>` in EN/IT/FR/ES, whatever the file's
       language; the plugin's own text stays as the English fallback.
+    - **The maturity label says where the data came from** (the developer, 01/12/2026). Choose it, and change it, by
+      this rule only:
+      - **🧪 Beta**: no user behind it. The format comes from sample files found online, or from a source we cannot
+        ask (an unknown sender, a file whose owner does not answer).
+      - **🔬 Alpha**: a first version to refine, built with a real user who shares their exports (masked, as in
+        the `user-replies` skill) and helps us check it. Deblock started here (the user of #90).
+      - **No label**: built on real exports from users, and it covers every scenario they showed us with no doubt
+        left on our side.
+      The label lives in the user guide (the legend and the card of
+      `mkdocs_src/docs/user/transactions/import/index.*.md`, the warning at the top of the broker's page), in
+      `providers_list.md` and in the CHANGELOG line. Moving a plugin between labels is a CHANGELOG line too.
     - **Beta plugins.** While a plugin is in beta it may still write one plain string per skipped
       row (a `legacy` warning, no link): with no reliable reports there is no way yet to tell the
       safe rows from the unknown ones (decision of 19/10/2026, confirmed 22/10). That is a

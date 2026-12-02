@@ -132,7 +132,8 @@ import {
     settlePacShot,
 } from './fixtures/galleryPac';
 import {closeProviderCompare, fitScreenToCompareDialog, mockProviderCompare, openProviderCompare, restoreCompareScreen, settleProviderCompareShot} from './fixtures/galleryProviderCompare';
-import {serveGalleryEnrichers} from './fixtures/galleryEnrichers';
+import {GALLERY_ENRICHER_QUERY, GALLERY_RECOGNIZED_ASSET, serveGalleryEnricherAnswers, serveGalleryEnrichers} from './fixtures/galleryEnrichers';
+import {serveGalleryCountryHistory} from './fixtures/galleryProfileMap';
 import {expectGalleryEmailStatus, serveGalleryEmailStatus} from './fixtures/galleryEmail';
 import {expectGalleryBackupReady, serveGalleryBackupJob} from './fixtures/galleryBackup';
 import {openAiExportPanel, selectAiExportSelection} from './ai-export/helpers';
@@ -152,7 +153,7 @@ import {completeWelcome, prepareOnboardingAccount} from './fixtures/onboarding-a
 import {openSettingsTab} from './fixtures/settings-tabs';
 import {type Language, SUPPORTED_LANGUAGES, TEST_ADMIN, TEST_EMPTY, TEST_USER} from './fixtures/test-users';
 import {goToFxDetailPage, goToFxPage, openAddPairModal} from './fx/fx-helpers';
-import {goToAssetsPage} from './assets/assets-helpers';
+import {goToAssetsPage, openProfilePanels} from './assets/assets-helpers';
 import {schemas} from '../src/lib/api/generated';
 import * as path from 'path';
 import * as fs from 'fs';
@@ -2390,7 +2391,9 @@ test.describe('Gallery Screenshots', () => {
 
             await forEachLanguageAndTheme(page, async (lang, theme) => {
                 const shot = `${viewport}/${lang}/${theme}/settings/plugin-group-coingecko`;
-                await navigateTo(page, '/settings?tab=plugins');
+                // The shared groups are under «Shared», not in «All» (81 U37): the address chooses the family. The tab's own
+                // address (pluginsHref): the 1.2 `/settings?tab=plugins` is replaced by `/settings/plugins`, query dropped.
+                await navigateTo(page, '/settings/plugins?family=group');
                 await expect(page.getByTestId('settings-tab-plugins')).toHaveAttribute('aria-selected', 'true', {timeout: 10_000});
                 const tab = page.getByTestId('plugin-settings-tab');
                 await waitForSettled(tab, 15_000);
@@ -6490,7 +6493,7 @@ test.describe('Gallery Screenshots', () => {
             }
         });
 
-        test('Asset detail profile: latest changes, the history of the data, the enrichers window (plan 68, E12)', async ({page}, testInfo) => {
+        test('Asset detail profile: latest changes, the history of the data (plan 68, E12)', async ({page}, testInfo) => {
             // The seeded fund with a profile history (populate_mock_data.py, PROFILE_HISTORY_FUND): its TER read by justETF,
             // corrected by hand, read again; its fund size read three times; its enrichers justETF and Borsa Italiana. The
             // real enrichers' catalogue is served (galleryEnrichers.ts): a lane serves only mockenrich. Read only: windows
@@ -6534,8 +6537,66 @@ test.describe('Gallery Screenshots', () => {
                     await restoreTallScreen(page);
                     await page.getByTestId('profile-history-close').click();
                     await expect(history).toHaveCount(0);
+                }
+            }
+        });
 
-                    // 3. The enrichers window, over the asset window: justETF first, Borsa Italiana second, with their last read
+        test('Asset detail profile: the history of the countries, bars of a change (87 B3)', async ({page}, testInfo) => {
+            // The seeded fund's countries, with a history served by galleryProfileMap.ts (three values, two changes): the
+            // window opens on the newest change, as bars. Read only: the window opened and closed.
+            test.setTimeout(300_000);
+            const viewport = getViewport(testInfo);
+            await serveGalleryEnrichers(page);
+            await serveGalleryCountryHistory(page);
+
+            for (const lang of SUPPORTED_LANGUAGES) {
+                await setBrowserLocale(page, lang);
+                for (const theme of THEMES) {
+                    await goToAssetsPage(page);
+                    await setLanguage(page, lang);
+                    await setTheme(page, theme);
+                    await freezeAnimations(page);
+
+                    await openGalleryAsset(page, GALLERY_PROFILE_FUND);
+                    await page.getByTestId('asset-detail-tab-profile').click();
+                    await expect(page.getByTestId('asset-profile-tab')).toHaveAttribute('data-status', 'ready', {timeout: 15_000});
+                    await page.getByTestId('profile-classification-geography-history').click();
+                    const history = page.getByTestId('profile-history');
+                    await expect(history).toHaveAttribute('data-status', 'ready', {timeout: 10_000});
+                    const chart = history.getByTestId('profile-map-chart');
+                    await expect(chart, 'the bars open by default').toHaveAttribute('data-mode', 'bars');
+                    // The bars wait for the history: their colours are its order (87 B3b)
+                    await expect(chart, 'the history read').toHaveAttribute('data-steps', 'ready', {timeout: 10_000});
+                    await expect(chart.getByTestId('profile-map-chart-bars'), 'the countries that moved in the newest change').not.toHaveAttribute('data-shown', '0');
+                    await imagesSettled(history);
+                    if (viewport === 'desktop') await fitScreenToDialog(page, page.getByTestId('profile-history-modal'), `desktop/${lang}/${theme}/assets/detail-profile-history-map`);
+                    await screenshot(page, viewport, lang, theme, 'assets', 'detail-profile-history-map');
+                    await restoreTallScreen(page);
+                    await page.getByTestId('profile-history-close').click();
+                    await expect(history).toHaveCount(0);
+                }
+            }
+        });
+
+        test('Asset enrichers window: recognized on opening, search online (82 ENR-4)', async ({page}, testInfo) => {
+            // The seeded iShares Core MSCI World, no enrichers yet, opened in edit mode: «Riconosci» starts with the window
+            // and «Cerca online» searches by name. Both answered as the real enrichers would (galleryEnrichers.ts): justETF
+            // and ESMA know the ISIN and enter the list, Yahoo Finance found by the bare ticker waits in «Non in elenco»,
+            // the search shows three Yahoo listings. Read only: the window is closed without applying, nothing saved.
+            test.setTimeout(300_000);
+            const viewport = getViewport(testInfo);
+            await serveGalleryEnrichers(page);
+            await serveGalleryEnricherAnswers(page);
+
+            for (const lang of SUPPORTED_LANGUAGES) {
+                await setBrowserLocale(page, lang);
+                for (const theme of THEMES) {
+                    await goToAssetsPage(page);
+                    await setLanguage(page, lang);
+                    await setTheme(page, theme);
+                    await freezeAnimations(page);
+
+                    await openGalleryAsset(page, GALLERY_RECOGNIZED_ASSET.name);
                     const editBtn = page.getByTestId('asset-detail-edit-btn');
                     await expect(editBtn).toBeEnabled({timeout: 10_000});
                     await editBtn.click();
@@ -6543,9 +6604,17 @@ test.describe('Gallery Screenshots', () => {
                     await page.getByTestId('asset-modal-enrichers').click();
                     const enrichers = page.getByTestId('enrichers-modal');
                     await expect(enrichers).toBeVisible({timeout: 10_000});
+
+                    // «Riconosci» on opening: justETF and ESMA chosen, Yahoo Finance by its bare ticker left out
+                    await expect(enrichers.getByTestId('enrichers-recognition'), 'recognized on opening').toHaveAttribute('data-state', 'found', {timeout: 10_000});
                     await expect(enrichers.getByTestId('enricher-row-justetf')).toHaveAttribute('data-position', '1');
-                    await expect(enrichers.getByTestId('enricher-row-justetf')).toHaveAttribute('data-last-read', 'ok');
-                    await expect(enrichers.getByTestId('enricher-row-borsa_italiana')).toHaveAttribute('data-availability', 'ok');
+                    await expect(enrichers.getByTestId('enricher-row-esma')).toHaveAttribute('data-position', '2');
+                    await expect(enrichers.getByTestId('enricher-other-yfinance')).toHaveAttribute('data-ticker-only', 'true');
+
+                    // «Cerca online» by name: Yahoo Finance's listings, each with «+»
+                    await enrichers.getByTestId('enrichers-search-input').fill(GALLERY_ENRICHER_QUERY);
+                    await expect(enrichers.getByTestId('enrichers-search')).toHaveAttribute('data-status', 'done', {timeout: 10_000});
+                    await expect(enrichers.locator('[data-testid^="enrichers-search-row-"][data-code="yfinance"]'), 'three Yahoo listings').toHaveCount(3);
                     await imagesSettled(enrichers);
                     if (viewport === 'desktop') await fitScreenToDialog(page, enrichers, `desktop/${lang}/${theme}/assets/enrichers-window`);
                     await screenshot(page, viewport, lang, theme, 'assets', 'enrichers-window');
@@ -6838,6 +6907,8 @@ test.describe('Gallery Screenshots', () => {
                     await page.getByTestId('asset-modal-profile-row').click();
                     const profileWindow = page.getByTestId('profile-edit-modal');
                     await expect(profileWindow).toBeVisible({timeout: 10_000});
+                    // Folded until they change (87 B2): opened for the shots
+                    await openProfilePanels(profileWindow, 'sector', 'geography');
                     await expect(profileWindow.getByTestId('distribution-editor-sector')).toBeVisible({timeout: 5_000});
                     await expect(profileWindow.getByTestId('distribution-editor-geographic')).toBeVisible({timeout: 5_000});
                     // Populated distributions sum to 100% → both totals are in the valid state (data-state, not a colour)

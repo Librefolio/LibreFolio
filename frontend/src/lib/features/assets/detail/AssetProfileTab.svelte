@@ -13,16 +13,15 @@
   - Seams: `onedit` («Modifica i dati»: the page opens `AssetProfileEditor`, the profile window in save mode, E9b2),
     `onhistory` (the history of a voice, E6: the clock of a card, a detail row, and since E6b2 the clocks beside the
     countries, the sectors and «Descrizione»). Without them, no button.
-  - The asset's enrichers (E6c, `enrichers`: how many, and the last read). With some, «Aggiorna» beside «Modifica i dati»
-    (`onrefresh`: the page reads them again and saves, I13; only the icon on a phone; its hint says the last read): it is
-    busy (`data-state="running"`) until the page is done, and never on the next asset. With none, on top, the box
-    «Nessun arricchitore configurato» and its «Configura» (`onconfigure`: the page opens the asset window with the
-    enrichers' window on top). Not known yet (`null`): neither.
+  - The asset's enrichers (E6c, `enrichers`: how many, and the last read). With none, on top, the box «Nessun arricchitore
+    configurato» and its «Configura» (`onconfigure`: the page opens the asset window with the enrichers' window on top).
+    Not known yet (`null`): no box. Reading them again is «Riallinea» in the page header (87 B4, D-19): the tab has no
+    «Aggiorna» of its own any more.
 
   Pattern: Svelte 5 Runes, Tailwind CSS 4, colour roles only.
 -->
 <script lang="ts">
-    import {Layers, Pencil, RefreshCw} from 'lucide-svelte';
+    import {Layers, Pencil} from 'lucide-svelte';
     import {_ as t} from '$lib/i18n';
     import {currentLanguage} from '$lib/stores/app/language';
     import {uiLocale} from '$lib/stores/app/uiLocale';
@@ -32,11 +31,14 @@
     import ProfileDetails from '$lib/features/assets/profile/ProfileDetails.svelte';
     import ProfileHistoryClock from '$lib/features/assets/profile/ProfileHistoryClock.svelte';
     import ProfileKeyFigureCard from '$lib/features/assets/profile/ProfileKeyFigureCard.svelte';
+    import ProfileVoiceLabel from '$lib/features/assets/profile/ProfileVoiceLabel.svelte';
     import {loadProfileCatalogue, readAssetProfile, type ProfileVoice, type ProfileVoices} from '$lib/features/assets/profile/profileStore';
-    import {detailGroups, formatProfileDay, formatProfileValue, keyFigureCards, profileCell, profileReadRange, staleSince, type PagePeriod, type ProfileCell, type ProfileFormatContext} from '$lib/features/assets/profile/profileTabState';
+    import {detailGroups, formatProfileDay, formatProfileValue, keyFigureCards, periodLabel, profileCell, profileReadRange, staleSince, type PagePeriod, type ProfileCell, type ProfileFormatContext} from '$lib/features/assets/profile/profileTabState';
 
     interface Props {
         assetId: number;
+        /** The asset's type: which detail groups it shows (D-27). */
+        assetType?: string | null;
         /** The period chosen at the top of the page. */
         period: PagePeriod;
         /** The asset's identifiers, shown with the identity. */
@@ -54,28 +56,11 @@
         onhistory?: (key: string) => void;
         /** The asset's enrichers (E6c): how many are bound, and the day of the last read (`null`: never). `null`: not known yet. */
         enrichers?: {count: number; lastRead: string | null} | null;
-        /** «Aggiorna» (E6c): the page reads the enrichers again; the button is busy until it resolves. */
-        onrefresh?: () => Promise<unknown>;
         /** «Configura» of the box without enrichers (E6c). */
         onconfigure?: () => void;
     }
 
-    let {assetId, period, isin, ticker, otherIdentifiers = [], softIdentifiers = [], refreshKey = 0, onedit, onhistory, enrichers = null, onrefresh, onconfigure}: Props = $props();
-
-    /** The asset whose «Aggiorna» is running: the button is busy for that asset only, never for the next one. */
-    let refreshingFor = $state<number | null>(null);
-    const refreshing = $derived(refreshingFor !== null && refreshingFor === assetId);
-
-    async function refresh(): Promise<void> {
-        if (!onrefresh || refreshing) return;
-        const id = assetId;
-        refreshingFor = id;
-        try {
-            await onrefresh();
-        } finally {
-            if (refreshingFor === id) refreshingFor = null;
-        }
-    }
+    let {assetId, assetType = '', period, isin, ticker, otherIdentifiers = [], softIdentifiers = [], refreshKey = 0, onedit, onhistory, enrichers = null, onconfigure}: Props = $props();
 
     type Status = 'loading' | 'ready' | 'failed' | 'missing';
     let status = $state<Status>('loading');
@@ -118,11 +103,9 @@
         return {translate: (key: string) => translate(key), locale: uiLocale(), countryName: (iso3: string) => getCountryInfo(iso3).name};
     });
 
-    const refreshHint = $derived(enrichers?.lastRead ? $t('assets.profile.refresh.hint', {values: {date: formatProfileDay(enrichers.lastRead, uiLocale())}}) : $t('assets.profile.refresh.hintNever'));
-
     const cards = $derived(keyFigureCards(catalogue, voices));
     const voicesByKey = $derived(Object.fromEntries(catalogue.map((voice) => [voice.key, voice])));
-    const groups = $derived(detailGroups(catalogue, voices));
+    const groups = $derived(detailGroups(catalogue, voices, assetType ?? ''));
     const description = $derived.by((): ProfileCell | null => {
         const voice = catalogue.find((entry) => entry.key === 'description');
         return voice ? profileCell(voice, voices[voice.key]) : null;
@@ -131,7 +114,11 @@
     const texts = $derived.by(() => {
         const result: Record<string, string> = {};
         for (const cell of [...cards, ...groups.flatMap((group) => group.cells)]) {
-            if (cell.state === 'value') result[cell.key] = formatProfileValue(cell.voice, cell.step?.value, context);
+            if (cell.state !== 'value') continue;
+            const text = formatProfileValue(cell.voice, cell.step?.value, context);
+            // A fiscal year's figure names its year beside it (BI-PROF)
+            const period = periodLabel(cell, (year) => $t('assets.profile.tab.fiscalYear', {values: {year}}));
+            result[cell.key] = period && text ? `${text} (${period})` : text;
         }
         return result;
     });
@@ -177,7 +164,7 @@
 
         <section class="rounded-xl border border-lf-subtle bg-lf-card p-4 shadow-sm shadow-lf-shadow-card" data-testid="asset-profile-description" data-state={description?.state ?? 'unavailable'}>
             <div class="mb-2 flex items-start justify-between gap-2">
-                <h3 class="text-xs font-semibold uppercase tracking-wide text-lf-muted">{$t('assets.profile.voices.description')}</h3>
+                <h3 class="text-xs font-semibold uppercase tracking-wide text-lf-muted"><ProfileVoiceLabel voiceKey="description" label={$t('assets.profile.voices.description')} /></h3>
                 {#if onhistory && description && description.state !== 'unavailable'}<ProfileHistoryClock voiceKey="description" testId="asset-profile-description-history" {onhistory} />{/if}
             </div>
             {#if description?.state === 'value'}
@@ -191,23 +178,6 @@
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <h3 class="text-xs font-semibold uppercase tracking-wide text-lf-muted">{$t('assets.profile.tab.data')}</h3>
                 <div class="flex items-center gap-2">
-                    {#if onrefresh && enrichers && enrichers.count > 0}
-                        <button
-                            type="button"
-                            class="inline-flex items-center gap-1.5 rounded-lg border border-lf-subtle bg-lf-card px-2.5 py-1 text-xs text-lf-secondary hover:bg-lf-hover focus-visible:outline-2 focus-visible:outline-lf-focus disabled:cursor-wait disabled:opacity-60"
-                            aria-label={`${$t('assets.profile.refresh.button')} · ${refreshHint}`}
-                            title={refreshHint}
-                            disabled={refreshing}
-                            aria-busy={refreshing}
-                            data-state={refreshing ? 'running' : 'idle'}
-                            data-last-read={enrichers.lastRead ?? ''}
-                            data-testid="asset-profile-refresh"
-                            onclick={() => void refresh()}
-                        >
-                            <RefreshCw size={13} class={refreshing ? 'animate-spin' : ''} />
-                            <span class="hidden sm:inline">{$t('assets.profile.refresh.button')}</span>
-                        </button>
-                    {/if}
                     {#if onedit}
                         <button
                             type="button"

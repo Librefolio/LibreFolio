@@ -89,6 +89,13 @@ export function buildAiExportMenuLabels(t: AiExportTranslate, compatibility: AiE
             prepareLabel: t('aiExport.copy'),
             preparingLabel: t('aiExport.preparing'),
             copyAnywayLabel: t('aiExport.copyAnyway'),
+            copyReadyLabel: t('aiExport.copyReady'),
+            stepLabels: {
+                request: t('aiExport.step.request'),
+                render: t('aiExport.step.render'),
+                copy: t('aiExport.step.copy'),
+            },
+            progressLabel: t('aiExport.progress'),
             useCompactLabel: t('aiExport.useCompact'),
         },
     };
@@ -111,6 +118,8 @@ function problemMessage(t: AiExportTranslate, problem: AiExportProblemDetail): s
     if (problem.code === 'version_mismatch') return t('aiExport.contractMismatch');
     if (problem.code === 'unsupported_selection') return t('aiExport.catalogUnavailable');
     // J-50: the selection reads more days of prices over this period than one request may build — a shorter period helps.
+    // 78 L10b: the user owns no broker, so a selection that reads positions or exposure has nothing to read.
+    if (problem.code === 'selection_not_applicable' && problem.reason_code === 'no_owned_brokers') return t('aiExport.noOwnedBrokers');
     if (problem.code === 'selection_not_applicable') return t(problem.reason_code === 'too_many_price_days' ? 'aiExport.tooManyPriceDays' : 'aiExport.selectionNotApplicable');
     if (problem.code === 'broker_access_denied' || problem.code === 'entity_not_found') return t('aiExport.entityNotFound');
     return t('aiExport.sourceUnavailable');
@@ -122,6 +131,6 @@ export function getAiExportErrorMessage(t: AiExportTranslate, error: unknown): s
     if (error instanceof AiExportProblemError) return problemMessage(t, error.problem);
     if (error instanceof AiExportValidationError) return t('aiExport.validationFailed');
     if (error instanceof AiExportNetworkError) return t('aiExport.networkFailed');
-    if (error instanceof AiExportClipboardUnavailableError) return t('aiExport.clipboardUnavailable');
+    if (error instanceof AiExportClipboardUnavailableError) return t(error.reason === 'not_focused' ? 'aiExport.clipboardNotFocused' : 'aiExport.clipboardUnavailable');
     return t('aiExport.genericFailed');
 }

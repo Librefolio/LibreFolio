@@ -59,7 +59,7 @@ from backend.app.services.ai_export.components.technical_context import (
     FX_TECHNICAL_CONTEXT_COMPONENTS,
     PORTFOLIO_TECHNICAL_CONTEXT_COMPONENTS,
 )
-from backend.app.services.ai_export.components.types import BuildScope, DetailLevel, Domain, PeriodBehavior
+from backend.app.services.ai_export.components.types import BrokerScopeSource, BuildScope, DetailLevel, Domain, PeriodBehavior
 from backend.app.services.ai_export.dependencies import (
     BuildContext,
     build_bucket_plan_for_scope,
@@ -82,6 +82,9 @@ from backend.app.services.portfolio.portfolio_service import PortfolioService
 from backend.app.services.signal_plugins.drawdown.plugin import DrawdownParams, DrawdownPlugin
 from backend.app.services.signals.registry import SignalPluginRegistry
 from backend.app.services.signals.service import SignalService
+
+_OWNED_BROKERS: tuple[int, ...] = (1, 2)
+"""78 L10b: the brokers a whole-scope test reads, named (an empty scope means no broker)."""
 
 #: Frozen 20-instance Asset technical universe.
 ASSET_BUNDLE_INSTANCE_IDS = frozenset(
@@ -263,9 +266,14 @@ def _scope(**overrides) -> BuildScope:
         "period_start": date(2026, 1, 1),
         "period_end": date(2026, 2, 28),
         "target_currency": CURRENCY,
-        "broker_scope": (),
+        # 78 L10b: a whole scope is the owned brokers, named; an empty scope means no broker.
+        "broker_scope": _OWNED_BROKERS,
+        "broker_scope_source": BrokerScopeSource.OWNED,
+        "owned_broker_ids": _OWNED_BROKERS,
     }
     defaults.update(overrides)
+    if "broker_scope" in overrides and "broker_scope_source" not in overrides:
+        defaults["broker_scope_source"] = BrokerScopeSource.REQUESTED
     return BuildScope(**defaults)
 
 
@@ -522,7 +530,8 @@ def _envelope_payload(envelope: SectionEnvelope | None) -> dict:
 
 class TestCuratedBundleAcrossDetailLevels:
     @pytest.mark.asyncio
-    async def test_same_indicator_and_event_cardinality_across_detail_levels_asset(self, monkeypatch):
+    async def test_indicator_and_event_cardinality_across_detail_levels_asset(self, monkeypatch):
+        """Standard and Full publish the same 20 instances; Compact publishes its 10 of them (78 L7), with the same columns."""
         payloads = {}
         for detail_level in (DetailLevel.COMPACT, DetailLevel.STANDARD, DetailLevel.FULL):
             _patch_get_prices_bulk(monkeypatch)
@@ -539,13 +548,16 @@ class TestCuratedBundleAcrossDetailLevels:
         compact_keys = sorted((entry["instance_id"], column["column_key"]) for entry in compact_ind["indicators"] for column in entry["columns"])
         standard_keys = sorted((entry["instance_id"], column["column_key"]) for entry in standard_ind["indicators"] for column in entry["columns"])
         full_keys = sorted((entry["instance_id"], column["column_key"]) for entry in full_ind["indicators"] for column in entry["columns"])
-        assert compact_keys == standard_keys == full_keys
+        assert standard_keys == full_keys
+        assert compact_keys == [key for key in standard_keys if key[0] in technical_shared.ASSET_COMPACT_HISTORY_INSTANCE_IDS]
         assert compact_keys  # non-empty: curated bundle actually produced output series
-        assert len(compact_ind["indicators"]) == 20
-        assert all(entry["result_status"] in {"ok", "partial"} for entry in compact_ind["indicators"])
-        assert all((entry["partial_reason_code"] is not None) == (entry["result_status"] == "partial") for entry in compact_ind["indicators"])
+        assert len(standard_ind["indicators"]) == 20
+        assert len(compact_ind["indicators"]) == 10
+        assert all(entry["result_status"] in {"ok", "partial"} for entry in standard_ind["indicators"])
+        assert all((entry["partial_reason_code"] is not None) == (entry["result_status"] == "partial") for entry in standard_ind["indicators"])
 
-        assert compact_events["detected_event_count"] == standard_events["detected_event_count"] == full_events["detected_event_count"]
+        assert standard_events["detected_event_count"] == full_events["detected_event_count"]
+        assert compact_events["detected_event_count"] == _listed_detected_count(standard_events, technical_shared.build_asset_annotation_requests(), technical_shared.ASSET_COMPACT_HISTORY_INSTANCE_IDS)
         assert compact_events["exported_event_count"] <= standard_events["exported_event_count"] <= full_events["exported_event_count"]
 
         by_detail = {
@@ -579,6 +591,141 @@ class TestCuratedBundleAcrossDetailLevels:
         for instance_id in compact_by_id:
             assert compact_by_id[instance_id]["period_summary"] == full_by_id[instance_id]["period_summary"]
             assert compact_by_id[instance_id]["columns"] == full_by_id[instance_id]["columns"]
+
+
+# =============================================================================
+# 1a. The Compact history Signal set (78 L7, the developer's D5 of 23/11/2026)
+# =============================================================================
+#
+# Only Compact reduces the Signal set, and only in the history components: every instance is still computed, so the
+# summary components read the same results at every detail. Rule 1: what a history publishes is a subset of what is
+# computed. Rule 2: an event is published only when its instance is. Rule 3: the summary does not change (here,
+# coverage and breadth, the two summary components a history dataset holds; the probe compares every one, before and
+# after). Rule 4: Standard and Full are today's — every instance, and no declaration.
+
+
+def _annotation_instance(requests) -> dict[str, str]:
+    return {request.key: request.attach_to_instance_id for request in requests}
+
+
+def _listed_detected_count(events_payload: dict, requests, listed: frozenset[str]) -> int:
+    """The events a Standard history detected on the instances Compact lists: what Compact must detect."""
+    owner = _annotation_instance(requests)
+    return sum(summary["detected_count"] for summary in events_payload["selection_summaries"] if owner[summary["annotation_key"]] in listed)
+
+
+def _source_instances(request) -> set[str]:
+    sources = [getattr(request, name, None) for name in ("left", "right", "source")]
+    return {source.instance_id for source in sources if source is not None and getattr(source, "instance_id", None)}
+
+
+async def _history_payloads(monkeypatch, *, domain: str):
+    """The indicators and events payloads of one domain's history, at the three detail levels."""
+    components = {
+        "asset": ("asset.indicators", "asset.states_events"),
+        "fx": ("fx.indicators", "fx.states_events"),
+        "portfolio": ("portfolio.technical_indicators", "portfolio.technical_events"),
+    }[domain]
+    out = {}
+    for detail_level in (DetailLevel.COMPACT, DetailLevel.STANDARD, DetailLevel.FULL):
+        if domain == "fx":
+            _patch_convert_bulk(monkeypatch)
+            scope = _fx_scope(detail_level=detail_level)
+        else:
+            _patch_get_prices_bulk(monkeypatch)
+            scope = _asset_scope(detail_level=detail_level) if domain == "asset" else _scope(detail_level=detail_level)
+            if domain == "portfolio":
+                _patch_get_report(monkeypatch, _report(scope, [_contribution(asset_id) for asset_id in (1, 2, 3)]))
+        context = _make_context(scope)
+        indicators = _envelope_payload(await context.resolve(components[0], required=True))
+        events = _envelope_payload(await context.resolve(components[1], required=True))
+        out[detail_level] = (indicators, events)
+    return out
+
+
+def _published_instances(indicators: dict) -> set[str]:
+    if "assets" in indicators:
+        return {table["instance_id"] for asset in indicators["assets"] for table in asset["indicators"]}
+    return {table["instance_id"] for table in indicators["indicators"]}
+
+
+def _event_keys(events: dict) -> set[str]:
+    return {event["key"] for bucket in events["buckets"] for event in bucket["events"]} | {summary["annotation_key"] for summary in events["selection_summaries"]}
+
+
+class TestCompactHistorySignalSet:
+    @pytest.mark.parametrize("fx", [False, True])
+    def test_the_publication_sets(self, fx):
+        specs = technical_shared.FX_CURATED_SIGNALS if fx else technical_shared.ASSET_CURATED_SIGNALS
+        listed = technical_shared.FX_COMPACT_HISTORY_INSTANCE_IDS if fx else technical_shared.ASSET_COMPACT_HISTORY_INSTANCE_IDS
+        requests = technical_shared.build_fx_annotation_requests() if fx else technical_shared.build_asset_annotation_requests()
+        computed = {spec.instance_id for spec in specs}
+        assert len(listed) == (7 if fx else 10)
+        assert listed < computed, "rule 1: a history publishes a subset of what is computed"
+
+        compact = technical_shared.history_publication(fx=fx, detail_level=DetailLevel.COMPACT)
+        assert compact.listed_instance_ids == listed
+        assert compact.compact_unlisted_instance_ids == tuple(sorted(computed - listed)), "every requested instance not listed, in the coverage's order"
+        annotated = {request.attach_to_instance_id for request in requests}
+        assert compact.compact_unlisted_event_instance_ids == tuple(sorted((computed - listed) & annotated))
+        assert set(compact.compact_unlisted_event_instance_ids) == ({"stoch_rsi_14_3"} if fx else {"stoch_rsi_14_3", "mfi_14", "donchian_20"})
+
+        # Rule 2, on the topology: an annotation of a listed instance reads only listed series.
+        for request in requests:
+            if request.attach_to_instance_id in listed:
+                assert _source_instances(request) <= listed, request.key
+
+        for detail_level in (DetailLevel.STANDARD, DetailLevel.FULL):
+            publication = technical_shared.history_publication(fx=fx, detail_level=detail_level)
+            assert publication.listed_instance_ids is None
+            assert publication.compact_unlisted_instance_ids is None
+            assert publication.compact_unlisted_event_instance_ids is None
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("domain", ["asset", "fx", "portfolio"])
+    async def test_compact_publishes_its_set_and_standard_and_full_every_instance(self, monkeypatch, domain):
+        fx = domain == "fx"
+        listed = technical_shared.FX_COMPACT_HISTORY_INSTANCE_IDS if fx else technical_shared.ASSET_COMPACT_HISTORY_INSTANCE_IDS
+        requests = technical_shared.build_fx_annotation_requests() if fx else technical_shared.build_asset_annotation_requests()
+        owner = _annotation_instance(requests)
+        payloads = await _history_payloads(monkeypatch, domain=domain)
+        compact_ind, compact_events = payloads[DetailLevel.COMPACT]
+        standard_ind, standard_events = payloads[DetailLevel.STANDARD]
+        full_ind, full_events = payloads[DetailLevel.FULL]
+
+        # Rule 4: Standard and Full publish every computed instance, and declare nothing.
+        assert _published_instances(standard_ind) == _published_instances(full_ind)
+        assert len(_published_instances(standard_ind)) > len(listed), "presence barrier: the fixture computes more than the Compact set"
+        for indicators, events in ((standard_ind, standard_events), (full_ind, full_events)):
+            assert indicators["compact_unlisted_instance_ids"] is None
+            assert events["compact_unlisted_event_instance_ids"] is None
+        assert {owner[key] for key in _event_keys(standard_events)} - listed, "presence barrier: Standard has events on unlisted instances"
+
+        # Rule 1: Compact publishes the listed instances Standard has, and names the others.
+        assert _published_instances(compact_ind) == _published_instances(standard_ind) & listed
+        publication = technical_shared.history_publication(fx=fx, detail_level=DetailLevel.COMPACT)
+        assert tuple(compact_ind["compact_unlisted_instance_ids"]) == publication.compact_unlisted_instance_ids
+        assert tuple(compact_events["compact_unlisted_event_instance_ids"]) == publication.compact_unlisted_event_instance_ids
+
+        # Rule 2: no Compact event sits on an unlisted instance, and detection counts the listed instances only.
+        assert {owner[key] for key in _event_keys(compact_events)} <= listed
+        assert compact_events["detected_event_count"] == _listed_detected_count(standard_events, requests, listed)
+
+    @pytest.mark.asyncio
+    async def test_the_summary_reads_every_result_at_every_detail(self, monkeypatch):
+        """Rule 3: coverage and breadth, the summary components of a history dataset, are the same at every detail."""
+        by_detail = {}
+        for detail_level in (DetailLevel.COMPACT, DetailLevel.STANDARD, DetailLevel.FULL):
+            _patch_get_prices_bulk(monkeypatch)
+            scope = _scope(detail_level=detail_level)
+            _patch_get_report(monkeypatch, _report(scope, [_contribution(asset_id) for asset_id in (1, 2, 3)]))
+            context = _context_make_context(scope)  # the registry that holds the coverage component
+            coverage = _envelope_payload(await context.resolve("portfolio.technical_coverage", required=True))
+            breadth = _envelope_payload(await context.resolve("portfolio.technical_breadth", required=True))
+            by_detail[detail_level] = (coverage, breadth)
+        compact, standard, full = (by_detail[level] for level in (DetailLevel.COMPACT, DetailLevel.STANDARD, DetailLevel.FULL))
+        assert compact == standard == full
+        assert {row["instance_id"] for row in compact[0]["signals"]} == {spec.instance_id for spec in technical_shared.ASSET_CURATED_SIGNALS}, "Compact's coverage still counts every computed instance"
 
 
 # =============================================================================
@@ -1058,7 +1205,9 @@ class TestMultiOutputOhlc:
         table = technical_shared.build_indicator_table_payloads(
             (result,),
             context,
-        )[0].model_dump(mode="json")
+        )[
+            0
+        ].model_dump(mode="json")
         row = next(row for row in table["rows"] if row["start_date"] == bucket.start_date.isoformat() and row["end_date"] == bucket.end_date.isoformat())
 
         assert row["cells"]["bands.lower"]["min"]["date"] == middle.isoformat()
@@ -1661,6 +1810,17 @@ class TestFxNoVolume:
         populated = [bucket for bucket in payload["buckets"] if bucket["observation_count"] >= 2]
         assert populated
         assert any(bucket["volatility"] is not None for bucket in populated)
+
+    def test_fx_daily_returns_are_the_one_price_return(self):
+        """78 L6 S2b: each return is `price_return` of two consecutive rates, unrounded (the resource refuses a zero rate)."""
+        rates = [Decimal("1"), Decimal("1.1"), Decimal("1.1003"), Decimal("0.9"), Decimal("0.7")]
+        start = date(2026, 1, 5)
+        series = FxRateSeriesResource.from_observations(tuple(FxRateObservation(requested_date=start + timedelta(days=index), actual_date=start + timedelta(days=index), rate=rate, backward_filled=False) for index, rate in enumerate(rates)))
+        points = asset_fx_technical._daily_return_points(series, start=start, end=start + timedelta(days=len(rates) - 1))
+
+        assert [point.date for point in points] == [start + timedelta(days=day) for day in range(1, len(rates))]
+        # The same Decimals as the hand-written `current / previous - 1` gave
+        assert [point.values["return"] for point in points] == [later / earlier - Decimal(1) for earlier, later in zip(rates, rates[1:], strict=False)]
 
     def test_fx_carry_forward_is_excluded_from_returns_and_volatility(self):
         start = date(2026, 1, 2)

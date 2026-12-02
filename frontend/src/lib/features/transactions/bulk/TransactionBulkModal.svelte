@@ -27,6 +27,7 @@
     import {todayIso} from '$lib/utils/dateOnly';
     import {onDestroy, tick, untrack} from 'svelte';
     import {_ as t} from '$lib/i18n';
+    import {asFxSyncBusy, fxSyncBusyText, guardedFxSync} from '$lib/features/fx/fxSyncGuard.svelte';
     import {currentLanguage} from '$lib/stores/app/language';
     import {X, Plus, Pencil, Copy, Trash2, Check, Undo2, Save, Unlink, Link2, Lightbulb, Upload, ChevronDown, ChevronRight} from 'lucide-svelte';
 
@@ -107,22 +108,26 @@
         planBulkDelete,
         withoutRows,
         bulkLinkSelection,
+        unlinkableCharges,
+        unlinkSelectedCharges,
         linkInBulk,
         rowsWithLinkedCharges,
         unlinkCharge,
         type BulkDeletePlan,
         type ChargesUnread,
-        cloneChargeLink,
         cloneChargesUnder,
         wireClonedRows,
         bulkChargeCandidates,
         type BulkChargeProbe,
+        newGroupOf,
+        syncNewGroup,
+        lostCharges,
     } from './bulkCharges';
     import {SPLIT_TYPE_MAP, splitHalfType, postSplitType, splitTypeToSend} from './splitTypes';
     import {txRowRef} from '../chargeLinkRules';
     import {canEditBroker} from '$lib/stores/reference/brokerStore';
     import TxChargesActionModal from '../TxChargesActionModal.svelte';
-    import type {ChargeDraft} from '../form/txCharges';
+    import type {ChargeDraft, HandedNewParent, HandedSibling} from '../form/txCharges';
     import {toasts} from '$lib/stores/app/toastStore.svelte';
     import {notify} from '$lib/stores/app/notify.svelte';
     import {guideAnchor, guideAnchors} from '$lib/features/onboarding/guideAnchors.svelte';
@@ -133,6 +138,7 @@
     import type {DraftFields, PendingOp, PromoteSelection, SuggestEntry, WacResultEntry} from './txBulkTypes';
     import TxBulkBanners from './TxBulkBanners.svelte';
     import TxBulkToolbar from './TxBulkToolbar.svelte';
+    import TxBulkTypeCell from './TxBulkTypeCell.svelte';
     import type {TransactionCreateItem} from '$lib/types';
     import {formatFixed} from '$lib/utils/core/formatFixed';
     import {uiLocale} from '$lib/stores/app/uiLocale';
@@ -316,6 +322,154 @@
         for (const op of ops) if (op.chargeOf !== undefined && indentedIds.has(op.tempId)) under.set(op.chargeOf, [...(under.get(op.chargeOf) ?? []), op]);
         return under;
     });
+    // -------------------------------------------------------------------------
+    // 66 TL-14 (D-12): a saved charge unlinked here from its saved parent shows that parent
+    // -------------------------------------------------------------------------
+
+    /** The `tempId` prefix of a context row: never an operation, so never in `ops`. */
+    const CONTEXT_ROW_PREFIX = 'ctx-';
+    /** 66 TL-14: the saved charges each saved parent loses here (`lostCharges`), by the parent's id. */
+    let lostByParent = $derived(lostCharges(ops, txStoreGet));
+    /** 66 TL-14: the edit operation of each saved row the Bulk holds, by `txId` (a hidden half of a pair too). */
+    let bulkOpByTxId = $derived.by(() => {
+        const byTxId = new Map<number, PendingOp>();
+        for (const op of ops) if (op.op === 'edit' && !byTxId.has(op.txId)) byTxId.set(op.txId, op);
+        return byTxId;
+    });
+    /** 66 TL-14: the read by id of a saved parent the store does not hold — one per open, never repeated. */
+    let contextParentReads = $state<Map<number, 'loading' | 'ready' | 'error'>>(new Map());
+    /** 66 TL-14: the lost charges of the saved parents that are not rows of the Bulk: each gets a context row. */
+    let contextGroups = $derived.by(() => {
+        const groups = new Map<number, PendingOp[]>();
+        for (const [parentId, charges] of lostByParent) if (!bulkOpByTxId.has(parentId)) groups.set(parentId, charges);
+        return groups;
+    });
+    /** 66 TL-14: the context row of each such parent the store holds, with the saved parent's own values. */
+    let contextRowByParent = $derived.by(() => {
+        const rows = new Map<number, PendingOp>();
+        for (const parentId of contextGroups.keys()) {
+            const tx = txStoreGet(parentId);
+            if (tx) rows.set(parentId, {op: 'edit', tempId: `${CONTEXT_ROW_PREFIX}${parentId}`, createdSeq: 0, txId: parentId, fields: fieldsFromTx(tx), markedDelete: false});
+        }
+        return rows;
+    });
+    /** 66 TL-14: the lost charges a context row leads, by `tempId`: they follow it and open no page. */
+    let ledByContext = $derived.by(() => {
+        const led = new Set<string>();
+        for (const parentId of contextRowByParent.keys()) for (const charge of contextGroups.get(parentId) ?? []) led.add(charge.tempId);
+        return led;
+    });
+    /** 66 TL-14: «loses N» on the row of a saved parent the Bulk holds, by its visible row (the pair's, for a half);
+     *  nothing on a parent «del»: its charges stay under it, as they did. */
+    let lostOnRow = $derived.by(() => {
+        const counts = new Map<string, number>();
+        for (const [parentId, charges] of lostByParent) {
+            const parent = bulkOpByTxId.get(parentId);
+            if (!parent || (parent.op === 'edit' && parent.markedDelete)) continue;
+            const rowId = parent.pairedWith ?? parent.tempId;
+            counts.set(rowId, (counts.get(rowId) ?? 0) + charges.length);
+        }
+        return counts;
+    });
+    /** 66 TL-14: «was under #id» on each lost charge, by `tempId` (none under a parent «del»). */
+    let wasUnderOf = $derived.by(() => {
+        const parentOf = new Map<string, number>();
+        for (const [parentId, charges] of lostByParent) {
+            const parent = bulkOpByTxId.get(parentId);
+            if (parent?.op === 'edit' && parent.markedDelete) continue;
+            for (const charge of charges) parentOf.set(charge.tempId, parentId);
+        }
+        return parentOf;
+    });
+    /** 66 TL-14: the grid's rows with the context rows: each right above the first of its lost charges in the grid
+     *  order, the others right after it. Derived from the operations: undoing the unlink takes it away. */
+    let gridRowsShown = $derived.by(() => {
+        if (contextRowByParent.size === 0) return gridRows;
+        const position = new Map(gridRows.map((row, at) => [row.tempId, at]));
+        const leaderOf = new Map<string, number>();
+        for (const parentId of contextRowByParent.keys()) for (const charge of contextGroups.get(parentId) ?? []) leaderOf.set(charge.tempId, parentId);
+        const rows: PendingOp[] = [];
+        const placed = new Set<string>();
+        for (const row of gridRows) {
+            if (placed.has(row.tempId)) continue;
+            const parentId = leaderOf.get(row.tempId);
+            if (parentId === undefined) {
+                rows.push(row);
+                continue;
+            }
+            rows.push(contextRowByParent.get(parentId)!);
+            const led = (contextGroups.get(parentId) ?? []).filter((charge) => position.has(charge.tempId)).sort((a, b) => position.get(a.tempId)! - position.get(b.tempId)!);
+            for (const charge of led) {
+                rows.push(gridRows[position.get(charge.tempId)!]);
+                placed.add(charge.tempId);
+            }
+        }
+        return rows;
+    });
+    // 66 TL-14: a saved parent of a context row the store does not hold is read by id, once (as «Open» reads it).
+    $effect(() => {
+        const missing = [...contextGroups.keys()].filter((parentId) => !txStoreGet(parentId));
+        untrack(() => {
+            for (const parentId of missing) if (!contextParentReads.has(parentId)) void readContextParent(parentId);
+        });
+    });
+
+    async function readContextParent(parentId: number) {
+        const reads = contextParentReads;
+        contextParentReads = new Map(reads).set(parentId, 'loading');
+        let row: TXReadItem | null = null;
+        try {
+            const answer = (await zodiosApi.query_transactions_api_v1_transactions_get({queries: {ids: [parentId]}} as never)) as unknown;
+            row = Array.isArray(answer) ? ((answer as TXReadItem[]).find((r) => r.id === parentId) ?? null) : null;
+        } catch {
+            row = null;
+        }
+        // A new open reset the reads: this answer belongs to the previous one.
+        if (!contextParentReads.has(parentId)) return;
+        if (row) txStoreAddExtras([row]);
+        contextParentReads = new Map(contextParentReads).set(parentId, row ? 'ready' : 'error');
+    }
+
+    function isContextRow(row: PendingOp): boolean {
+        return row.tempId.startsWith(CONTEXT_ROW_PREFIX);
+    }
+
+    /** 66 TL-14: where «was under» jumps: the parent's visible row in the Bulk, or its context row; null while it has none. */
+    function wasUnderTarget(parentId: number): string | null {
+        const parent = bulkOpByTxId.get(parentId);
+        if (parent) return parent.pairedWith ?? parent.tempId;
+        return contextRowByParent.has(parentId) ? `${CONTEXT_ROW_PREFIX}${parentId}` : null;
+    }
+
+    /** 66 TL-14: «loses N» on a parent's row or a context row (the Type cell, under the type, as the charges chip). */
+    function lostChargesHtml(row: PendingOp): string {
+        if (isContextRow(row)) {
+            const n = row.op === 'edit' ? (contextGroups.get(row.txId)?.length ?? 0) : 0;
+            return `<span class="inline-flex items-center whitespace-nowrap rounded-full border border-lf-subtle bg-lf-card px-2 text-[11px] leading-5 text-lf-muted" data-testid="tx-bulk-context-lost" data-count="${n}" title="${escapeHtml($t('transactions.bulk.lostChargesTip'))}">${escapeHtml($t('transactions.bulk.lostCharges', {values: {n}}))}</span>`;
+        }
+        let html = '';
+        const lost = lostOnRow.get(row.tempId);
+        if (lost)
+            html += `<span class="inline-flex items-center whitespace-nowrap rounded-full border border-lf-subtle bg-lf-card px-2 text-[11px] leading-5 text-lf-muted" data-testid="tx-bulk-parent-lost" data-count="${lost}" title="${escapeHtml($t('transactions.bulk.lostChargesTip'))}">${escapeHtml($t('transactions.bulk.lostCharges', {values: {n: lost}}))}</span>`;
+        return html;
+    }
+
+    /** 66 TL-14: «↰ was under #id» on a lost charge, as the standard Button of a `custom` cell (`TxBulkTypeCell`). The jump
+     *  is caught in capture (`captureChargeChip`), so it never ticks the row. `null` on any other row. */
+    function wasUnderOfRow(row: PendingOp): {parentId: number; target: string | null; state: string; label: string; help: string} | null {
+        if (isContextRow(row)) return null;
+        const parentId = wasUnderOf.get(row.tempId);
+        if (parentId === undefined) return null;
+        const state = bulkOpByTxId.has(parentId) || txStoreGet(parentId) ? 'ready' : (contextParentReads.get(parentId) ?? 'loading');
+        return {parentId, target: wasUnderTarget(parentId), state, label: $t('transactions.bulk.wasUnder', {values: {id: parentId}}), help: $t('transactions.bulk.wasUnderTip')};
+    }
+
+    /** The Type cell: its HTML, or the custom cell when it carries «was under» (a standard Button cannot live in HTML). */
+    function typeCell(html: string, row: PendingOp): CellContent {
+        const wasUnder = wasUnderOfRow(row);
+        return wasUnder ? {type: 'custom', component: TxBulkTypeCell, props: {html, wasUnder}} : {type: 'html', html};
+    }
+
     /** 66 F7-b: whether any row is owned by another one (`chargeOf`); spares the scan of `parentNeedsRef` otherwise. */
     let hasChargeLinks = $derived(ops.some((o) => o.chargeOf !== undefined));
     /** Find the hidden partner op for a given main op's tempId. */
@@ -503,6 +657,7 @@
             ++chargesReadRequest; // a charges read still in flight belongs to the previous open
             restartChargesLoad(); // 66 F7-c1: and so does an entry load
             expandedParents = new Set();
+            contextParentReads = new Map(); // 66 TL-14: a read of the previous open is not this one's
             pendingSplits = [];
             pendingPromotes = [];
             promoteMergeOpen = false;
@@ -591,7 +746,7 @@
     function buildInitialOps(rows: TXReadItem[], initSt: 'delete' | undefined, clone?: {sources: TXReadItem[]; read: TXReadItem[] | null}): PendingOp[] {
         let next: PendingOp[] = initSt === 'delete' ? rows.filter((r) => r.id > 0).map((r) => editOpFromTx(r.id, {markedDelete: true})) : rows.map((r) => (r.id > 0 ? editOpFromTx(r.id) : createOpFromClone(r, (r as any).link_uuid)));
         if (clone) {
-            // 66 TL-3: each cloned charge under its parent's clone (or linked to its saved parent), and the charges read
+            // 66 TL-3: each cloned charge under its parent's clone (66 TL-10: one cloned alone is free), and the charges read
             // of each cloned parent as copies under its clone. Their groups start open: the user brought them.
             const wired = wireClonedRows(clone.sources, next, clone.read, (charge) => createOpFromClone(charge));
             next = wired.ops;
@@ -1233,8 +1388,8 @@
     /**
      * Clone a row as a new row. 66 TL-3: a parent brings a copy of each charge still linked under it (neither «del» nor
      * «scollega»), owned by its copy, whose group opens; a saved parent whose charges are not all read yet is read first,
-     * and copied alone if that read fails (a toast says so). A charge's copy is born linked to the same parent, when the
-     * «Link» rule allows it (`cloneChargeLink`), free otherwise, with a toast saying why. Every copy keeps its original's date.
+     * and copied alone if that read fails (a toast says so). A charge cloned alone gives a free copy (66 TL-10). Every copy
+     * keeps its original's date.
      */
     async function cloneRow(tempId: string) {
         let src = ops.find((d) => d.tempId === tempId);
@@ -1254,17 +1409,7 @@
         if (srcPartner) {
             added.push({...copyOf(srcPartner), link_uuid: clone.link_uuid, pairedWith: clone.tempId});
         }
-        if (src.fields.type === 'FEE' || src.fields.type === 'TAX') {
-            const link = cloneChargeLink(src, clone.fields, ops, txStoreGet, {roleOf: (type) => getTypeRule(type).chargeRole, canEdit: (brokerId) => canEditBroker(brokerId)}, (op) => postSplitType(op, pendingSplits));
-            if (link.kind === 'owner') {
-                clone.chargeOf = link.chargeOf;
-                openGroup(link.chargeOf);
-            } else if (link.kind === 'saved') {
-                clone.parentLinkId = link.parentLinkId;
-            } else if (link.reason !== null) {
-                notify({name: 'tx.bulk.clone.charge-free', detail: {reason: link.reason, tempId: clone.tempId}, toast: {variant: 'warning', message: $t('transactions.bulk.cloneChargeFree', {values: {reason: link.reason}})}});
-            }
-        } else if (!srcPartner) {
+        if (src.fields.type !== 'FEE' && src.fields.type !== 'TAX' && !srcPartner) {
             const charges = cloneChargesUnder(src, clone.tempId, ops, copyOf);
             added.push(...charges);
             if (charges.length > 0) openGroup(clone.tempId);
@@ -1943,11 +2088,14 @@
         const pairs = allPairs.map((p) => p.replace('/', '-'));
         syncFxLoading = true;
         try {
-            await zodiosApi.post('/api/v1/fx/currencies/sync', {pairs, start, end});
+            await guardedFxSync(pairs, () => zodiosApi.post('/api/v1/fx/currencies/sync', {pairs, start, end}));
             toasts.success($t('transactions.wac.syncSuccess') || 'FX rates synced');
             scheduler.trigger('change');
-        } catch {
-            toasts.error($t('transactions.wac.syncFailed') || 'Failed to sync FX rates');
+        } catch (error) {
+            // One sync per pair at a time (81 U35): a pair already syncing is said as that, not as a failure.
+            const busy = asFxSyncBusy(error);
+            if (busy) toasts.warning(fxSyncBusyText($t, busy));
+            else toasts.error($t('transactions.wac.syncFailed') || 'Failed to sync FX rates');
         } finally {
             syncFxLoading = false;
         }
@@ -2123,7 +2271,8 @@
     /** 66 F7-c1: the state of a linked charge (`linked` / `unlink` / `del`), or null for a row that is not one. */
     function chargeState(row: PendingOp): 'linked' | 'unlink' | 'del' | null {
         // 66 C21: a charge «del» of a row merged here is top-level (no parent is a leg of a pair) and keeps its state.
-        if (!indentedIds.has(row.tempId) && !(row.chargeOf !== undefined && (row.parentUnlink || (row.op === 'edit' && row.markedDelete)))) return null;
+        // 66 TL-14: a saved charge unlinked from a saved parent absent from the Bulk shows «unlink» too (`wasUnderOf`).
+        if (!indentedIds.has(row.tempId) && !(row.chargeOf !== undefined && (row.parentUnlink || (row.op === 'edit' && row.markedDelete))) && !wasUnderOf.has(row.tempId)) return null;
         return row.op === 'edit' && row.markedDelete ? 'del' : row.parentUnlink ? 'unlink' : 'linked';
     }
 
@@ -2191,6 +2340,13 @@
                 // independent so the new/edit badge is rarely actionable.
                 hiddenByDefault: false,
                 cell: (row): CellContent => {
+                    // 66 TL-14: a context row is no operation: its own status, never derived.
+                    if (isContextRow(row)) {
+                        return {
+                            type: 'html',
+                            html: `<span data-testid="tx-bulk-row-status" data-status="context" class="whitespace-nowrap px-1.5 py-0.5 text-[10px] rounded border border-lf-subtle bg-lf-card text-lf-muted" title="${escapeHtml($t('transactions.bulk.context.tip'))}">${escapeHtml($t('transactions.bulk.context.status'))}</span>`,
+                        };
+                    }
                     const st = deriveStatus(row);
                     // B5: split-queued badge takes priority
                     if (row.op === 'edit' && splitTxIdsSet.has((row as any).txId)) {
@@ -2272,12 +2428,15 @@
                             const targetType = postSplitType(row, pendingSplits);
                             const origSlug = origType.toLowerCase().replace(/_/g, '-');
                             const transition = `<span class="inline-flex items-center gap-1 text-[11px]"><img src="/icons/transactions/${origSlug}.png" alt="" style="width:1.5rem;height:1.5rem" class="object-contain shrink-0" data-hide-on-error="display"/> <span class="text-lf-muted">→</span> ${renderTypeHtml(targetType)}</span>`;
-                            const splitChip = chargesChipHtml(row);
+                            const splitChip = chargesChipHtml(row) + lostChargesHtml(row);
+                            if (wasUnderOf.has(row.tempId)) return typeCell(`${transition}${splitChip}`, row);
                             return {type: 'html', html: splitChip ? `<div class="flex flex-col items-start gap-1" style="white-space:normal">${transition}${splitChip}</div>` : transition};
                         }
                         return {type: 'html', html: `<span class="text-[11px]">${renderTypeHtml(row.fields.type)} → <span class="text-purple-600 dark:text-purple-400">✂️ ADJUSTMENT</span></span>`};
                     }
-                    const chip = chargesChipHtml(row);
+                    const chip = chargesChipHtml(row) + lostChargesHtml(row);
+                    // 66 TL-14: «was under» is a standard Button: the cell becomes `TxBulkTypeCell`, the HTML above it.
+                    if (wasUnderOf.has(row.tempId) && !isContextRow(row)) return typeCell(`${renderTypeHtml(row.fields.type)}${chip}`, row);
                     // 66 F7-c1: the chip goes under the type, inside the cell (side by side it overflows the column).
                     if (chip) return {type: 'html', html: `<div class="flex flex-col items-start gap-1" style="white-space:normal">${renderTypeHtml(row.fields.type)}${chip}</div>`};
                     return {type: 'html', html: renderTypeHtml(row.fields.type)};
@@ -2580,7 +2739,7 @@
             id: 'clone',
             icon: Copy,
             label: () => $t('transactions.bulk.cloneRow') || 'Clone row',
-            // 66 TL-3: offered on a charge under its parent again (the FEE consultant); its copy sits under the same parent.
+            // 66 TL-3: offered on a charge under its parent again (the FEE consultant); its copy is free (66 TL-10).
             onClick: (row: PendingOp) => void cloneRow(row.tempId),
         },
         {
@@ -2885,6 +3044,8 @@
     let formChargeEdits = $state(true);
     /** 66 F7-d: the saved row the Form highlights — the one the user came from with «Open». */
     let formHighlightTxId = $state<number | null>(null);
+    /** 66 TL-11: the same for a new row, which has no id: its key (`op-<tempId>`). */
+    let formHighlightKey = $state<string | null>(null);
     /** Guards the charges' read before a parent's Form: an answer for an older open is dropped. */
     let chargesReadRequest = 0;
 
@@ -3105,6 +3266,7 @@
         ++chargesReadRequest;
         formChargeEdits = true;
         formHighlightTxId = null;
+        formHighlightKey = null;
         formMode = 'create';
         formItems = null;
         formEditingTempId = null;
@@ -3113,20 +3275,20 @@
     }
 
     /** The highlight the «restore and edit» question carries to the Form it opens (66 F7-d, «Open»). */
-    let confirmEditDeleteHighlight: number | null = null;
+    let confirmEditDeleteHighlight: {txId: number | null; key: string | null} = {txId: null, key: null};
 
     /** B23 Step 4: intercept edit on deleted row — show confirm before restoring. `highlightTxId`: the row the Form
-     *  highlights (66 F7-d, the row «Open» came from). */
-    function handleEditRowClick(row: PendingOp, highlightTxId: number | null = null) {
+     *  highlights (66 F7-d, the row «Open» came from); `highlightKey` when that row is new (66 TL-11). */
+    function handleEditRowClick(row: PendingOp, highlightTxId: number | null = null, highlightKey: string | null = null) {
         // W4b: block edit if partner is inaccessible
         if (getPartnerOp(row.tempId)?.inaccessible) return;
         if (deriveStatus(row) === 'delete') {
             confirmEditDeleteRow = row;
-            confirmEditDeleteHighlight = highlightTxId;
+            confirmEditDeleteHighlight = {txId: highlightTxId, key: highlightKey};
             confirmEditDeleteOpen = true;
             return;
         }
-        openEditRowForm(row, highlightTxId);
+        openEditRowForm(row, highlightTxId, highlightKey);
     }
 
     /** B23 Step 4: user confirmed restore-and-edit on a deleted row. */
@@ -3138,8 +3300,8 @@
         const highlight = confirmEditDeleteHighlight;
         confirmEditDeleteOpen = false;
         confirmEditDeleteRow = null;
-        confirmEditDeleteHighlight = null;
-        openEditRowForm(row, highlight);
+        confirmEditDeleteHighlight = {txId: null, key: null};
+        openEditRowForm(row, highlight.txId, highlight.key);
     }
 
     /**
@@ -3180,7 +3342,18 @@
         const target = findSavedRow(id);
         if (!target) return;
         if (target.chargeOf !== undefined && isUnderParent(target, ops)) openGroup(target.chargeOf);
-        handleEditRowClick(target, fromTxId);
+        handleEditRowClick(target, fromTxId, fromOp && fromTxId === null ? `op-${fromOp.tempId}` : null);
+    }
+
+    /** 66 TL-11: «Open» in the Form on a new row of the Bulk, by its `tempId`: the same entry as `handleFormOpenTransaction`,
+     *  the group of a charge opened, the row the user came from highlighted (by its id, or its key when it is new too). */
+    function handleFormOpenRow(tempId: string) {
+        const from = formEditingTempId !== null ? ops.find((d) => d.tempId === formEditingTempId) : undefined;
+        const target = ops.find((d) => d.tempId === tempId);
+        if (!target) return;
+        if (target.chargeOf !== undefined && isUnderParent(target, ops)) openGroup(target.chargeOf);
+        const fromTxId = from ? (opTxId(from) ?? null) : null;
+        handleEditRowClick(target, fromTxId, from && fromTxId === null ? `op-${from.tempId}` : null);
     }
 
     /** The row on screen of the saved transaction `txId`: its own, or the visible half of its pair. */
@@ -3339,23 +3512,24 @@
         return current ? parentChargesMissing(current) : false;
     }
 
-    function openEditRowForm(row: PendingOp, highlightTxId: number | null = null) {
+    function openEditRowForm(row: PendingOp, highlightTxId: number | null = null, highlightKey: string | null = null) {
         const request = ++chargesReadRequest;
         const current = ops.find((d) => d.tempId === row.tempId);
         if (!current || !parentChargesMissing(current)) {
-            showRowForm(row.tempId, true, highlightTxId);
+            showRowForm(row.tempId, true, highlightTxId, highlightKey);
             return;
         }
         void ensureParentCharges(row.tempId).then((ok) => {
             if (request !== chargesReadRequest || !open) return;
-            showRowForm(row.tempId, ok, highlightTxId);
+            showRowForm(row.tempId, ok, highlightTxId, highlightKey);
         });
     }
 
-    function showRowForm(tempId: string, chargesEditable: boolean, highlightTxId: number | null = null) {
+    function showRowForm(tempId: string, chargesEditable: boolean, highlightTxId: number | null = null, highlightKey: string | null = null) {
         const row = ops.find((d) => d.tempId === tempId);
         if (!row) return;
         formHighlightTxId = highlightTxId;
+        formHighlightKey = highlightKey;
         // When editing a 'new' draft, open in create mode so type stays editable;
         // formEditingTempId is still set so handleFormPushed patches (not adds).
         formMode = deriveStatus(row) === 'new' ? 'create' : 'edit';
@@ -3365,14 +3539,43 @@
         // re-pairing them as the original transfer.
         const items = resolveFormItemsFromOps(row, ops, opToTxLikeForForm, txStoreGet);
         // 66 F7-b (§11.6): the parent's charges always handed over, `[]` too, so the Form in the Bulk never reads them.
-        formItems = items && items.length === 1 ? [{...items[0], _charges: chargeDraftsFor(row, ops, txStoreGet)} as TXReadItem] : items;
+        formItems = items && items.length === 1 ? [{...items[0], _charges: chargeDraftsFor(row, ops, txStoreGet), ...newParentOf(row)} as TXReadItem] : items;
         formChargeEdits = chargesEditable;
         formKey++;
         formOpen = true;
     }
 
+    /** 66 TL-11: the parent of a charge under a NEW row, handed to the charge's Form: it has no id the Form could read. */
+    function newParentOf(row: PendingOp): {_newParent?: HandedNewParent} {
+        if (row.chargeOf === undefined || row.parentUnlink || !isUnderParent(row, ops)) return {};
+        const owner = ops.find((d) => d.tempId === row.chargeOf);
+        if (owner?.op !== 'create') return {};
+        // 66 TL-15: the other charges still linked to it, for the Form's «Delete» on a change of type (0 = this is the last).
+        const others = linkedChargesOf(owner, ops).filter((o) => o.tempId !== row.tempId);
+        // 66 TL-16: the saved ones among them keep their broker and asset: the charge's Form asks before a change of either.
+        const savedSiblings: HandedSibling[] = others.flatMap((o) => {
+            if (o.op !== 'edit') return [];
+            const item = panelItem(o);
+            return [{id: o.txId, type: item.type, cash: item.cash ? {code: item.cash.code, amount: item.cash.amount} : null, description: item.description ?? ''}];
+        });
+        return {_newParent: {key: `op-${owner.tempId}`, ref: bulkRowRef(owner), row: panelItem(owner), otherCharges: others.length, savedSiblings}};
+    }
+
+    /** 66 TL-16: «Unlink» in the window of a charge's Form takes these saved charges out of its new parent's group
+     *  (`_sibling_unlink`), each back as it was before that link (`unlinkCharge`); the group, all new again, then moves
+     *  together (`syncNewGroup`). Only charges still linked under that same parent. */
+    function unlinkSiblings(tempId: string, payload: Record<string, unknown>) {
+        const raw = payload._sibling_unlink;
+        if (!Array.isArray(raw)) return;
+        const ids = new Set(raw.filter((id): id is number => typeof id === 'number'));
+        const ownerTempId = ops.find((d) => d.tempId === tempId)?.chargeOf;
+        if (ids.size === 0 || ownerTempId === undefined) return;
+        const before = ops;
+        ops = ops.map((d) => (d.op === 'edit' && ids.has(d.txId) && d.chargeOf === ownerTempId && !d.parentUnlink ? unlinkCharge(d, before, txStoreGet) : d));
+    }
+
     /** 66 F7-b: what the Form hands back about the linked charges, onto the operations (`bulkCharges.ts`). */
-    function applyChargePayload(tempId: string, payload: Record<string, unknown>, openedOnItself: boolean) {
+    function applyChargePayload(tempId: string, payload: Record<string, unknown>, openedOnItself: boolean, parentBefore?: ParentBefore) {
         let target = ops.find((d) => d.tempId === tempId);
         if (!target) return;
         // §11.4: a create that followed its parent, opened and applied on its own, keeps the values it now shows.
@@ -3385,6 +3588,7 @@
         if (Array.isArray(payload._charges)) {
             const deps = {
                 get: txStoreGet,
+                parentBefore: parentBefore ? {broker_id: parentBefore.broker_id, asset_id: parentBefore.asset_id, date: parentBefore.date} : undefined,
                 editOpFromTx: (id: number) => (txStoreGet(id) ? editOpFromTx(id) : null),
                 newChargeOp: (draft: ChargeDraft, parent: PendingOp): PendingOp => ({
                     op: 'create',
@@ -3417,7 +3621,12 @@
             // §11.7: the charge keeps its owner (`chargeOf`); only the link goes. 66 C22c: a link made only here is dropped
             // instead (`unlinkCharge`), the charge back as before it.
             const before = ops;
+            const ownerTempId = before.find((d) => d.tempId === tempId)?.chargeOf;
             ops = ops.map((d) => (d.tempId === tempId ? unlinkCharge(d, before, txStoreGet) : d));
+            // 66 TL-15: «Delete the <type>» of the Form's window (a change of type that ends the role): unlinked first,
+            // then its parent, a new row of the Bulk of which it was the last charge, leaves. Never a saved row.
+            const owner = payload._parent_delete === true && ownerTempId !== undefined ? ops.find((d) => d.tempId === ownerTempId) : undefined;
+            if (owner?.op === 'create') removeRow(owner.tempId);
         }
         if (typeof payload._parent_link === 'number') {
             const parentId = payload._parent_link;
@@ -3451,10 +3660,35 @@
         }
     }
 
+    type ParentBefore = {broker_id: number; asset_id: number | null; date: string};
+
+    /** 66 TL-15b: the form's `_parent_before`, when it is well formed. */
+    function parentBeforeOf(payload: Record<string, unknown>): ParentBefore | undefined {
+        const raw = payload._parent_before as Partial<ParentBefore> | undefined;
+        if (!raw || typeof raw.broker_id !== 'number' || typeof raw.date !== 'string') return undefined;
+        return {broker_id: raw.broker_id, asset_id: typeof raw.asset_id === 'number' ? raw.asset_id : null, date: raw.date};
+    }
+
     function handleFormPushed(payload: Record<string, unknown>) {
         const isDual = payload._dual === true;
         let pushedTempId: string | null = formEditingTempId;
+        // 66 TL-3b: the row's broker and asset as shown before this «Apply», to tell what changed (`syncNewGroup`).
+        // 66 TL-15: also its date, for the new charges it frees (`parentBefore`), a pair included.
+        const editedRow = formEditingTempId != null ? ops.find((d) => d.tempId === formEditingTempId) : undefined;
+        const editedBefore = isDual ? undefined : editedRow;
+        const rowBefore = editedRow ? followedFields(editedRow) : undefined;
+        const before = editedBefore ? rowBefore : undefined;
+        // 66 TL-15b: with no row of its own edited («Add row»), what the form says the parent was when «Unlink» freed them.
+        const freedBefore: ParentBefore | undefined = rowBefore ?? parentBeforeOf(payload);
         if (formEditingTempId != null) {
+            // §11.4: a create that followed its parent, applied in its own form, keeps what that form gives it. The flag
+            // goes before the patch, or `syncFollowers` would write the parent's broker, asset and date back over it
+            // (66 TL-15: a pair too, the type of a charge that left its role).
+            if (editedRow?.followsParent) {
+                const own = {...editedRow};
+                delete own.followsParent;
+                ops = ops.map((d) => (d.tempId === own.tempId ? own : d));
+            }
             // Patching an existing draft row
             if (isDual) {
                 patchDualRowFromForm(formEditingTempId, payload);
@@ -3464,12 +3698,16 @@
         } else {
             // Adding a new draft row
             if (isDual) {
-                addDualRowFromForm(payload);
+                pushedTempId = addDualRowFromForm(payload);
             } else {
                 pushedTempId = addRowFromForm(payload);
             }
         }
-        if (!isDual && pushedTempId != null) applyChargePayload(pushedTempId, payload, formEditingTempId != null);
+        // 66 TL-15: a pair carries the link choices of a change of type too (`_parent_unlink`, `_parent_delete`, `_charges`).
+        if (pushedTempId != null) applyChargePayload(pushedTempId, payload, formEditingTempId != null, freedBefore);
+        if (pushedTempId != null) unlinkSiblings(pushedTempId, payload);
+        // 66 TL-3b (P-30): in an all-new group, the broker or asset changed on one row moves onto the others, both ways.
+        if (before && pushedTempId != null) ops = syncNewGroup(ops, pushedTempId, {broker_id: before.broker_id, asset_id: before.asset_id}, {effective: (d) => followedFields(d), assetAllowed: (type) => getTypeRule(type as TransactionTypeCode).assetField !== 'forbidden'});
         formOpen = false;
         formEditingTempId = null;
         // R3-B2: trigger validation after FormModal pushes a draft
@@ -3477,12 +3715,11 @@
         lastSuggestKey = ''; // B9: invalidate suggest after form push
     }
 
-    /** Add a paired draft row: single visible draft with partner payload stored. */
-    function addDualRowFromForm(payload: Record<string, unknown>) {
+    /** Add a paired draft row: single visible draft with partner payload stored. Returns the visible row's tempId (66 TL-15). */
+    function addDualRowFromForm(payload: Record<string, unknown>): string {
         const items = payload._items as Record<string, unknown>[];
         if (!items || items.length < 2) {
-            addRowFromForm(payload);
-            return;
+            return addRowFromForm(payload);
         }
 
         // Propagate cost_basis_mode to receiver item if present at top level
@@ -3504,6 +3741,7 @@
         if (typeof payload._wac_currency_hint === 'string') toOp.wacCurrencyHint = payload._wac_currency_hint;
 
         ops = [...ops, fromOp, toOp];
+        return fromOp.tempId;
     }
 
     /** Patch a paired draft row: update visible draft + hidden partner. */
@@ -3566,11 +3804,13 @@
     // template attribute type-checking can't refine through the bind:this ref.
     // Doing this in script keeps the template free of `as` casts (parser-friendly).
     let tableRefForToggle = $derived(tableRef as never);
-    let rowActionsForTable = $derived(rowActions as never);
+    // 66 TL-14: a context row has no action, so no ⋮ and no menu.
+    let rowActionsForTable = $derived(((row: PendingOp) => (isContextRow(row) ? [] : rowActions)) as never);
 
     /** Row background tint by status for immediate visual recognition.
      *  Color is purely status-based — paired nature is visible from Da:/A: rendering. */
     function getRowClass(row: PendingOp): string {
+        if (isContextRow(row)) return 'tx-bulk-row-context';
         const highlight = highlightedIssueIds.has(row.tempId) ? 'highlighted ' : '';
         if (row.todos?.some((t) => t.severity === 'blocker')) return `${highlight}row-todo-blocker`;
         const st = deriveStatus(row);
@@ -3644,6 +3884,18 @@
             pointless: () => bulkLinkState.kind === 'hidden',
             blocked: () => (bulkLinkState.kind === 'disabled' ? {hint: () => bulkLinkHint, reason: bulkLinkState.reason} : null),
             onClick: () => openLinkPanel(),
+        },
+        {
+            // 66 TL-4 (P-2 = C): the ticked charges still linked under their parent, unlinked as «Scollega» in their Form
+            // does; no panel (nothing is saved before «Save all»; «Reset» links back a saved charge); the selection empties.
+            id: 'unlink-charges',
+            testid: 'tx-bulk-unlink-charges',
+            icon: Unlink,
+            label: () => $t('transactions.bulk.unlinkSelected') || 'Unlink the charges',
+            shortLabel: () => $t('transactions.form.charges.unlink') || 'Unlink',
+            appliesTo: (row) => unlinkableCharges([row], ops).length > 0,
+            pointless: (rows) => unlinkableCharges(rows, ops).length === 0,
+            onClick: (rows) => unlinkSelectedRows(rows.map((row) => row.tempId)),
         },
         {
             id: 'delete-selected',
@@ -4290,33 +4542,44 @@
 
     /** 66 F7-c1: a charge under its parent never opens a page (`DataTable`'s `opensPage`, `paginateFlat`). */
     function opensGridPage(row: PendingOp): boolean {
-        return !indentedIds.has(row.tempId);
+        // 66 TL-14: a context row opens a page; the lost charges it leads follow it.
+        return !indentedIds.has(row.tempId) && !ledByContext.has(row.tempId);
     }
 
-    /** 66 F7-c1 (§13.5): an indented row has no checkbox; the selection is of top-level rows. */
+    /** 66 TL-4 (P-2 = C, was F7-c1 §13.5): every drawn row has its checkbox, a charge under its parent too — ticking the
+     *  parent never ticks its charges, nor the reverse. Only the half a merge hides (`pairedWith`) is never selectable. */
     function isGridRowSelectable(row: PendingOp): boolean {
-        return !indentedIds.has(row.tempId);
+        // 66 TL-14: a context row is no operation: no checkbox, no click, no double-click.
+        return row.pairedWith === undefined && !isContextRow(row);
     }
 
-    // 66 F7-c1 (§14.6): a selected top-level row that goes under its parent (a «Restore», a link in the parent's Form)
-    // leaves the selection. 66 C21: so does the half a merge hides (`pairedWith`): «Reset selected» would reset it alone and
-    // break the pair still waiting for the save.
+    // 66 C21: the half a merge hides (`pairedWith`) leaves the selection: «Reset selected» would reset it alone and break
+    // the pair still waiting for the save. 66 TL-4: a selected row that goes under its parent (a «Restore», a link in the
+    // parent's Form) keeps its tick (it was F7-c1 §14.6).
     let hiddenPairHalves = $derived(new Set(ops.filter((op) => op.pairedWith !== undefined).map((op) => op.tempId)));
     $effect(() => {
-        const indented = indentedIds;
         const hidden = hiddenPairHalves;
         untrack(() => {
-            for (const row of bulkTableSelectedRows) if (indented.has(row.tempId) || hidden.has(row.tempId)) tableRef?.toggleRowSelectionById(row.tempId);
+            for (const row of bulkTableSelectedRows) if (hidden.has(row.tempId)) tableRef?.toggleRowSelectionById(row.tempId);
         });
     });
 
     /**
      * 66 F7-c1: clicks the grid's HTML cells cannot handle themselves, caught in the capture phase before the row's own
-     * handlers: the chip of a parent toggles its group and nothing else (no selection, no menu, no Form); a double-click
-     * on an indented row opens its Form (the table ignores a double-click on a row that cannot be selected).
+     * handlers: the chip of a parent toggles its group and nothing else (no selection, no menu, no Form). A double-click
+     * on an indented row reaches the table's own handler (66 TL-4: the row is selectable), so the Form opens once.
      */
     function captureChargeChip(node: HTMLElement) {
         const onClick = (ev: MouseEvent) => {
+            // 66 TL-14: «was under» jumps to the parent's row, and nothing else.
+            const wasUnder = (ev.target as HTMLElement | null)?.closest?.('[data-tx-bulk-was-under]') as HTMLElement | null;
+            if (wasUnder) {
+                ev.preventDefault();
+                ev.stopPropagation();
+                const target = wasUnder.getAttribute('data-tx-bulk-was-under');
+                if (target) void jumpToTodoRow(target);
+                return;
+            }
             const chip = (ev.target as HTMLElement | null)?.closest?.('[data-tx-bulk-charges-toggle]') as HTMLElement | null;
             if (!chip) return;
             ev.preventDefault();
@@ -4326,17 +4589,10 @@
         };
         const onDblClick = (ev: MouseEvent) => {
             const target = ev.target as HTMLElement | null;
-            if (target?.closest?.('[data-tx-bulk-charges-toggle]')) {
+            if (target?.closest?.('[data-tx-bulk-charges-toggle], [data-tx-bulk-was-under]')) {
                 ev.preventDefault();
                 ev.stopPropagation();
-                return;
             }
-            const rowId = (target?.closest?.('tbody tr[data-row-id]') as HTMLElement | null)?.getAttribute('data-row-id');
-            if (!rowId || !indentedIds.has(rowId)) return;
-            const row = ops.find((o) => o.tempId === rowId);
-            if (!row) return;
-            ev.stopPropagation();
-            handleEditRowClick(row);
         };
         node.addEventListener('click', onClick, true);
         node.addEventListener('dblclick', onDblClick, true);
@@ -4390,6 +4646,13 @@
         if (!parent || charges.length === 0) return;
         ops = linkInBulk(ops, parent, charges);
         openGroup(parent.tempId);
+        tableRef?.clearSelection();
+        bulkTableSelectedRows = [];
+    }
+
+    /** 66 TL-4: «Scollega» on the selection (`unlinkSelectedCharges`); the selection empties, as after «Link». */
+    function unlinkSelectedRows(tempIds: string[]) {
+        ops = unlinkSelectedCharges(ops, tempIds, txStoreGet);
         tableRef?.clearSelection();
         bulkTableSelectedRows = [];
     }
@@ -4479,7 +4742,8 @@
         <div class="flex-1 min-h-0 overflow-y-auto px-3 py-2" data-testid="tx-bulk-body" bind:this={bulkBodyEl} use:captureChargeChip>
             <DataTable
                 bind:this={tableRef}
-                data={gridRows}
+                data={gridRowsShown}
+                selectionData={visibleOps}
                 opensPage={opensGridPage}
                 isRowSelectable={isGridRowSelectable}
                 {columns}
@@ -4648,6 +4912,7 @@
     getBulkContext={() => getBulkContextExcluding(formEditingTempId)}
     allowChargeEdits={formChargeEdits}
     bulkCandidates={formBulkCandidates}
+    groupSync={formEditingTempId != null && newGroupOf(ops, formEditingTempId) !== null}
     getWacResult={(tempId) => {
         // Direct lookup (standalone ADJUSTMENT)
         const direct = wacResults.get(tempId);
@@ -4661,7 +4926,9 @@
     }}
     editingTempId={formEditingTempId}
     onOpenTransaction={(id) => void handleFormOpenTransaction(id)}
+    onOpenRow={handleFormOpenRow}
     highlightTxId={formHighlightTxId}
+    highlightKey={formHighlightKey}
     pendingTxIds={pendingTxIds.size > 0 ? pendingTxIds : null}
     onClose={() => {
         formOpen = false;
@@ -4733,3 +5000,14 @@
     onclose={() => (splitCreateEntry = null)}
 />
 <ImportWizardModal open={importWizardOpen} zIndex={70} {defaultBrokerId} {pendingCreateTransactions} {pendingDeleteTxIds} onClose={() => (importWizardOpen = false)} {onImportBatch} />
+
+<style>
+    /* 66 TL-14: the context row of a saved parent — grey, as the row's tint of DataTable (`--dt-row-tint`), muted text. */
+    :global(tr.tx-bulk-row-context:not(.highlighted)) {
+        --dt-row-tint: var(--lf-surface-panel) !important;
+    }
+
+    :global(tr.tx-bulk-row-context td) {
+        color: var(--lf-text-muted);
+    }
+</style>

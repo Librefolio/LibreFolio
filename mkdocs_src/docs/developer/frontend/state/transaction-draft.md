@@ -481,10 +481,31 @@ The title counts the top-level rows, as a pair already counts as one. The grid d
 - **The indented row.** It shows `↳` with `data-charge-of`, and keeps its `#id`. Its Status cell holds one chip: a
   charge «del» shows the row's «🔴 del», a charge «unlink» shows «Unlink» in place of «edit», a linked charge keeps
   the row's status with 🔗 beside it. The charge's state (`linked` / `unlink` / `del`) rides on a wrapper,
-  `tx-bulk-charge-state`, that draws nothing. It has no checkbox. Its menu offers «Edit row», «Delete» and
-  «Restore» (no clone, split, remove or reset), and keeps the ⋮ button, the only way to it on touch; a double-click
-  opens its own form too.
+  `tx-bulk-charge-state`, that draws nothing. It has its own checkbox (66 TL-4, as on the transactions page):
+  ticking the parent never ticks its charges, nor the reverse; only the half a merge hides is never selectable
+  (`isGridRowSelectable`). Its menu offers «Edit row», «Delete» and «Restore» (no clone, split, remove or reset), and
+  keeps the ⋮ button; a double-click opens its own form, as on any row of the workspace, and a long press on touch
+  opens the row menu, where «Edit row» opens the form (85 BTN-0d).
 - **A charge unlinked from a parent that stays** is a top-level row, with the chip «Unlink».
+- **The saved parent a saved charge leaves (66 TL-14, D-12).** `lostCharges(ops, get)` (`bulkCharges.ts`, pure) groups
+  the `edit` operations that send «unlink» (`parentUnlink`, not «del») by their **saved** parent, with or without
+  `chargeOf`; a charge linked here to another parent is not lost while that link holds («Link» drops the unlink). The
+  editor reads the groups three ways:
+    - the parent is a row of the Bulk (a hidden half of a pair too) → its visible row says «loses N»
+      (`tx-bulk-parent-lost[data-count]`), stays `original` and sends nothing; a parent «del» shows nothing new;
+    - the parent is not → a **context row** `ctx-<txId>` (`gridRowsShown`, added after `foldBulkCharges`) right above
+      the first of its lost charges, the others right after it. It is never an operation and never in `ops`: its values
+      are the saved parent's (the store, else one read by id per open, `contextParentReads`; a failed read draws no
+      row), its status is `data-status="context"`, «loses N» is `tx-bulk-context-lost`. Not selectable, no row action,
+      a double-click opens nothing; out of the title, the counters, the validation, «Save all» and the selection
+      (`selectionData` stays `visibleOps`). It opens a page; the charges it leads do not (`opensGridPage`). Grey through
+      `--dt-row-tint`;
+    - on each lost charge, the badge «Unlink» even with no `chargeOf`, and «was under #id» (`tx-bulk-was-under`,
+      `data-parent-id`, `data-parent-state` `loading|ready|error`): the standard `Button`, so the Type cell of that row
+      is the custom cell `TxBulkTypeCell` (its HTML, then the button), caught in capture, that jumps to the parent's
+      row as the banners do (`jumpToTodoRow`).
+  Everything is derived from the operations: bringing the parent in, removing it, resetting, relinking or deleting the
+  charge moves or removes the context with no state of its own.
 - **When a group opens by itself.** The parent is «del», the charges came in the intent with their parent, or a charge
   was created or linked in the parent's form, or a parent was picked after its charges were already rows; «Link» on
   the selection opens the parent's group, and «Open» onto a charge in a closed group opens it (`openGroup`). Charges
@@ -498,21 +519,58 @@ The title counts the top-level rows, as a pair already counts as one. The grid d
   half, and a parent, new or saved, takes along only the creates born in its Form that still follow it (`followsParent`)
   and the copies «Clone» brought with it that nobody changed (`isUntouchedClone`, below). Any other new charge stays, as a row of its own owned by nobody, as every saved charge does: one applied in its own Form,
   which drops `followsParent` (`applyChargePayload`), or one joined with «Link», which never followed (`linkInBulk`
-  leaves the flag as it is, and a charge under its parent has no checkbox to be selected).
+  leaves the flag as it is).
+- **The selection (66 TL-4).** A ticked charge keeps its tick when its group closes, as a row of another page does:
+  `DataTable` reads the selected rows from `selectionData` (`visibleOps`), not only from the rows drawn, so the bar
+  still counts it. A row that goes under its parent keeps its tick too; only a hidden half of a pair is dropped from the
+  selection. Select-all ticks the rows of the page as drawn: an open group's charges, not a closed one's.
+- **«Unlink» on the selection bar (66 TL-4, `tx-bulk-unlink-charges`).** It takes the ticked charges still linked under
+  their parent (`unlinkableCharges`) and says how many; without one it is not there. `unlinkSelectedCharges` unlinks each
+  as «Unlink» in its form does (`unlinkCharge`); one marked «del» is no longer «del», nor the parent's choice, so
+  restoring the parent later does not link it back. A ticked parent drags none of its charges. No panel: nothing is
+  saved before «Save all». «Reset» links back only a saved charge whose saved parent it was cut from; a new charge has no
+  reset, and a link made only here leaves nothing to reset: «Link» joins those again. The selection empties, as after
+  «Link».
+- **«Delete selected» on a parent and a charge of it already «del» (66 TL-4, P-19).** When the parent goes «del» (or a
+  new one leaves) in the same action, the charge stays «del»; ticked alone, it still toggles back.
+
+**An all-new group moves together (66 TL-3b, P-30).** A group is a parent and the charges still linked under it
+(`newGroupOf`, `bulk/bulkCharges.ts`: neither «unlink» nor a saved «del»). While every row of it is a create, its broker
+and asset are shared, both ways: `handleFormPushed` reads the edited row's broker and asset as shown (`followedFields`)
+before the patch, and after `applyChargePayload` `syncNewGroup` writes the one that changed on every row of the group.
+
+- Only a changed field moves, so a group already divergent stays flagged until one of its rows is rewritten; the date
+  never moves (a create that follows its parent takes it one way, as before).
+- The asset moves only when it is not empty and the parent's type takes one (not a Deposit or a Withdrawal), and only
+  onto rows whose type takes one. One exception (66 TL-16): the parent turned into a type with no asset (a Buy that
+  becomes a Deposit), after having one, drops it with its charges, which become `null` too, the ones that no longer
+  follow it included. An asset cleared by hand on a type that takes one does not move.
+- A row the sync writes loses the import todos on the fields it wrote that its new values answer (`remainingTodos`), as the row of the Form does (a todo on another field stays): an
+  imported group whose rows came without an asset is unblocked by the asset set on any one of them.
+- A group holding a saved row does not move: a saved row cannot. Its Form asks before a change that would break such a
+  link (66 TL-12, `changeContext`), so after «Confirm» only new rows are left and they follow. The same window asks
+  before a new charge leaves its saved parent, and before a new charge of a new parent changes broker or asset while
+  saved charges sit beside it (66 TL-16): `newParentOf` hands them on `_newParent.savedSiblings`, «Confirm» sends
+  `_sibling_unlink` and `handleFormPushed` unlinks them (`unlinkSiblings`, after `applyChargePayload`, before
+  `syncNewGroup`), so the group is all new again and follows. The batch's `chargeBrokerMismatch` /
+  `chargeAssetMismatch` stay the guard for what reaches it another way.
+- A create that follows its parent (`followsParent`), applied in its own Form, loses the flag before the patch, so the
+  broker, asset and date that Form gives it are kept (`syncFollowers` used to write the parent's back over them).
+- The Form of a row of such a group gets `groupSync`: a line under the broker says the group moves together.
 
 **«Clone» carries the structure (66 TL-3).** A copy keeps its original's date, as «Clone» always did.
 
 - **A parent** brings a copy of each charge still linked under it (`cloneChargesUnder`: neither «del» nor «unlink»), owned
   by the parent's copy, whose group opens. Each charge copy holds the values it was born with (`clonedFields`); while its
-  values still equal them (`isUntouchedClone`, `sameDraftFields`) it leaves with the parent's copy (`withoutRows`).
+  values still equal them, broker and asset aside (`isUntouchedClone`), it leaves with the parent's copy (`withoutRows`).
   `clonedFields` goes with the link (`unlinkCharge`, `linkInBulk`, «unlink» in the parent's Form) and is never sent.
 - **From the pages** (the `clone` intent): a cloned parent with `charges_count` reads its charges first
   (`GET ?parent_ids`, in batches), then `wireClonedRows` builds the rows: a charge selected with its parent sits under the
-  parent's copy, a charge cloned alone is linked to its saved parent (`parentLinkId`), the charges read become copies
+  parent's copy, a charge cloned alone is a free copy (66 TL-10), the charges read become copies
   under their parent's copy. A failed read copies the parents alone (`tx.bulk.clone.charges-read-failed`, a warning).
 - **«Clone row» in the workspace**, offered on a charge under its parent too: a saved parent whose charges are not all
-  read is read first; a charge's copy is linked to the same parent when the «Link» rule allows it (`cloneChargeLink`,
-  through `bulkLinkSelection`), free otherwise, with a warning that says why (`tx.bulk.clone.charge-free`, `reason`).
+  read is read first; a charge's copy is free, under its parent or not (66 TL-10: the developer wants no copy linked to
+  the parent, nor the parent cloned).
 
 **Deleting a parent and keeping its charges.** The same panel, `TxChargesActionModal` («Keep the charges» / «Delete
 all» / «Cancel»), asks on the Transactions page, on a broker's Transactions tab and inside the workspace. The two pages
@@ -573,11 +631,18 @@ calls `handleFormOpenTransaction(id)`:
 - a failed read gives the `tx.form.open.failed` toast; a late answer (the workspace or the Form closed, or the Form
   moved to another row) does nothing. The Form itself is open only while the workspace is (`open && formOpen`).
 
+On a new row, which has no id, the Form calls `handleFormOpenRow(tempId)` (66 TL-11): the row is in the workspace
+already, so nothing is read or added; a closed group opens, and the row the user came from is highlighted by its id, or
+by its key (`formHighlightKey`) when it is new too. `newParentOf` hands the Form of a charge its parent when that is a
+new row (`_newParent`); a saved parent keeps travelling as `parent_transaction_id` (`effectiveParentId`).
+
 **«Link» in the workspace (U3).** The toolbar's «Link» (`tx-bulk-link-charges` in `TxBulkToolbar`) joins one parent
 and its charges among the selected rows, new ones included. `bulkLinkSelection` (`bulk/bulkCharges.ts`) applies the
 page's rules, `linkSelection` of `chargeLinkRules.ts`, to mirror rows built from the operations:
 
-- each mirror takes the operation's broker, asset, type and date; a create gets a negative synthetic id;
+- each mirror takes the operation's broker, asset, type and date; a create gets a synthetic id, positive and far above
+  any saved one (66 TL-4: `linkSelection` reads a parent only when its id is above 0, so a negative id made a charge
+  under a new parent look free);
 - its parent is its owner in the workspace (`chargeOf`), else `parentLinkId`, else the saved one; none after
   `parentUnlink`, so a charge unlinked here is free to link;
 - a pair is read from the saved row's `related_transaction_id` (a new pair has no saved partner).

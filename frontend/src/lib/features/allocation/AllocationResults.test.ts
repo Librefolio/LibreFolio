@@ -5,7 +5,8 @@
  * and the History view's three states.
  */
 import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
-import {cleanup, fireEvent, render, screen, setupI18n} from '$test/component';
+import {cleanup, fireEvent, render, screen, setupI18n, waitFor} from '$test/component';
+import {TWEEN_HYDRATION_CONTEXT} from '$lib/components/ui/TweenedValue.svelte';
 
 const mocks = vi.hoisted(() => ({pie: vi.fn(), map: vi.fn(), history: vi.fn(), table: vi.fn(), matrix: vi.fn()}));
 vi.mock('$lib/components/charts/AllocationPieChart.svelte', () => ({default: mocks.pie}));
@@ -41,8 +42,10 @@ function mount(overrides: {view?: Partial<AllocationResponse>; dimension?: Alloc
     const onDimension = vi.fn();
     const onMode = vi.fn();
     const onFilters = vi.fn();
-    render(AllocationResults, {view: makeView({dimension, ...overrides.view}), dimension, onDimension, mode: overrides.mode ?? 'now', onMode, loading: overrides.loading ?? false, filters: emptyFilters(), onFilters, testId: 'r'});
-    return {onDimension, onMode};
+    const props = (view: Partial<AllocationResponse> | undefined) => ({view: makeView({dimension, ...view}), dimension, onDimension, mode: overrides.mode ?? 'now', onMode, loading: overrides.loading ?? false, filters: emptyFilters(), onFilters, testId: 'r'});
+    // Under the context the page sets once it holds a report: the base and its share are tweened (ANIM 1b) and start at their value.
+    const {rerender} = render(AllocationResults, {props: props(overrides.view), context: new Map([[TWEEN_HYDRATION_CONTEXT, () => true]])});
+    return {onDimension, onMode, update: (view: Partial<AllocationResponse>) => rerender(props(view))};
 }
 
 describe('Area', () => {
@@ -72,6 +75,12 @@ describe('Sector, Type, Asset', () => {
         expect((pie.data as Array<{name: string}>).map((entry) => entry.name)).toEqual(['USA', 'Unknown']);
         expect(screen.getByTestId('r-center').textContent).toContain('36');
         expect(screen.getByTestId('r-center')).toHaveStyle({top: dimension === 'asset' ? '50%' : '40%'});
+    });
+
+    it('the middle of the pie holds the amount and nothing else (86, A5)', () => {
+        mount();
+        expect(screen.getByTestId('r-center').children).toHaveLength(1);
+        expect(screen.getByTestId('r-center').firstElementChild).toHaveClass('font-semibold');
     });
 
     it('masks the base in the middle and shows it again, in place', async () => {
@@ -185,5 +194,52 @@ describe('History', () => {
         mount({mode: 'history', dimension: 'type', view: {dimension: 'sector', history: [step]}});
         expect(screen.getByTestId('r-history-loading')).toBeInTheDocument();
         expect(mocks.history).not.toHaveBeenCalled();
+    });
+});
+
+/**
+ * ANIM 1b (01/12/2026): after a new answer the base in the middle of the pie, and the base with its share under the map,
+ * move from the value on screen to the new one instead of jumping. Right after the change no animation frame has run.
+ */
+describe('after a new answer the base and its share move, none jumps (ANIM)', () => {
+    const AFTER = {portfolio_total: '90000.00', base: '50000.00', base_share_of_portfolio: '55.55'};
+
+    beforeEach(() => {
+        // The file's `matchMedia` answers yes to every query, «reduce motion» too, and then nothing would move: ask for motion.
+        const wide = window.matchMedia;
+        window.matchMedia = ((query: string) => ({...wide(query), matches: !query.includes('prefers-reduced-motion')})) as typeof window.matchMedia;
+    });
+
+    it.each([
+        ['sector', 'r-center'],
+        ['geography', 'r-map-caption'],
+    ] as const)('%s: %s moves to the new base', async (dimension, id) => {
+        const read = () => (screen.getByTestId(id).textContent ?? '').replace(/\s+/g, ' ').trim();
+        mount({dimension, view: {dimension, ...AFTER}});
+        const after = read();
+        cleanup();
+
+        const {update} = mount({dimension});
+        const before = read();
+        expect(before, 'control: the two answers read differently').not.toBe(after);
+
+        await update(AFTER);
+
+        expect(read(), 'the base jumped to its new value: no animation').toBe(before);
+        await waitFor(() => expect(read()).toBe(after), {timeout: 3000});
+    });
+});
+
+/**
+ * ANIM 1c (02/12/2026): the base in the middle of the pie and the caption under the map move, so their digits keep one width
+ * (`tabular-nums`): the figure does not shake and the caption's words do not slide.
+ */
+describe('the moving figures keep their width (ANIM)', () => {
+    it.each([
+        ['sector', 'r-center'],
+        ['geography', 'r-map-caption'],
+    ] as const)('%s: %s has tabular digits', (dimension, id) => {
+        mount({dimension});
+        expect(screen.getByTestId(id)).toHaveClass('tabular-nums');
     });
 });

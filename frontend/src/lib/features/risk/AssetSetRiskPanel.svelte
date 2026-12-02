@@ -876,7 +876,8 @@
          uses the benchmark, for beta, correlation and its dot. The help stays beside it. -->
     {#snippet benchmarkPicker()}
         <div class="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2" data-testid="risk-asset-set-benchmark-row">
-            <div class="flex w-full min-w-0 items-center gap-2 sm:w-auto">
+            <!-- TL-E: on a phone the label and its help on the left, the picker at the row's right edge, as on the Dashboard. -->
+            <div class="flex w-full min-w-0 items-center justify-between gap-2 sm:w-auto sm:justify-start">
                 <!-- R1 (85 BTN-9): the words explain themselves; the help's test id moves to them. -->
                 <ExplainLabel class="shrink-0 text-xs text-lf-muted" text={$t('risk.levels.l3.benchmark')} help={$t('risk.assetSet.benchmark.help')} tipPosition="bottom" testId="risk-asset-set-benchmark-help" />
                 <div class="min-w-0 w-64 max-w-full">

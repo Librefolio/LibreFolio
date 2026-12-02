@@ -375,6 +375,34 @@ describe('the «limited» notice says why the search stopped (F4a step 7)', () =
         expect(counts(notice)).toEqual(['1', '0']);
     });
 
+    /** A completed search whose fixed order ended as `canonical` says (SLIP-P of project 67). */
+    function completedResult(canonical: string, proof: object = {kind: 'optimal_proven'}): PlannerReadyResult {
+        const score = {
+            tie_breaks: [
+                {objective_code: 'operation_count', status: 'closed'},
+                {objective_code: 'route_priority', status: 'closed'},
+                {objective_code: 'canonical', status: canonical},
+            ],
+        };
+        return {result_state: 'ready_incumbent', stop_reason: 'completed', issues: [], proof, solver_evidence: {stages: SCORE_CLOSED.map((stage) => ({...stage, status: 'finished'}))}, primary_solution: {rounding_top_ups: [], score}} as unknown as PlannerReadyResult;
+    }
+
+    it('Rebalancer: a fixed order that could not be applied is a note, never a limit (SLIP-P)', async () => {
+        await mountRebalancer(completedResult('not_applied'));
+        const notice = screen.getByTestId('rebalancer-planner-state');
+        expect(notice).toHaveAttribute('data-state', 'tie_break');
+        expect(notice).not.toHaveAttribute('data-stop');
+    });
+
+    it('Rebalancer: no note beside a plan whose fixed order closed, or that is not proven (SLIP-P)', async () => {
+        await mountRebalancer(completedResult('closed'));
+        expect(screen.queryByTestId('rebalancer-planner-state')).toBeNull();
+        cleanup();
+        // «Proven the best» would be false: the proof panel alone says the fixed order is open.
+        await mountRebalancer(completedResult('not_applied', {kind: 'not_proven', reason_code: 'allocation.proof_not_confirmed'}));
+        expect(screen.queryByTestId('rebalancer-planner-state')).toBeNull();
+    });
+
     it('Rebalancer: an objective stopped: the search, counting the objectives only', async () => {
         await mountRebalancer(limitedResult(DISTANCE_STOPPED));
         const notice = screen.getByTestId('rebalancer-planner-state');

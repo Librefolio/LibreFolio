@@ -7,13 +7,18 @@
  *   null value was emptied on purpose; no step: not available;
  * - the key figure cards, the detail groups and their order come from the catalogue (`groups`, `key_figure`, `charted`),
  *   never from a list here; a voice with no group has no cell;
+ * - the detail groups follow the type of the asset (D-27): the coin's group on a cryptocurrency only, a value saved
+ *   elsewhere stays visible, a voice of two groups is shown once; `voiceOffered` is the editor's side of the rule;
  * - the «dati al» of the classification: the days a composition changed in the period, newest first, and the
  *   composition of the day chosen;
  * - the company's sector is the sector map of one sector at 100 %; a map of several sectors is a fund's, shown in the
  *   classification only;
  * - a charted key figure draws its steps; one that is not charted, or has no value in the period, draws nothing;
  * - values are written as the interface writes them: a percentage stored as a fraction in percent, a choice by its
- *   label, an amount with its currency (a public figure of the asset, never masked), a date without a time-zone shift.
+ *   label, an amount with its currency (a public figure of the asset, never masked), a date without a time-zone shift;
+ * - BI-PROF: a fiscal year's figure (`period: 'fiscal_year'`) names its year, the year of its step's `source_date`; any
+ *   other voice, a cell without a value or a step without a source date, nothing; a web address the tab may open is
+ *   http(s) only.
  */
 import {describe, expect, it} from 'vitest';
 import * as tab from './profileTabState';
@@ -140,6 +145,73 @@ describe('the detail groups', () => {
     });
 });
 
+/** The catalogue above, with the voices of a coin: one only a coin has, two it shares with a company and a fund. */
+const COIN_CATALOGUE: ProfileVoice[] = [...CATALOGUE, voice('inception_date', 'date', {groups: ['fund', 'crypto']}), voice('website', 'text', {groups: ['company', 'crypto']}), voice('crypto_categories', 'text', {groups: ['crypto']})];
+const coinVoice = (key: string) => COIN_CATALOGUE.find((entry) => entry.key === key)!;
+const shownAs = (voices: ProfileVoices, assetType?: string) => tab.detailGroups(COIN_CATALOGUE, voices, assetType).map((group) => [group.group, group.cells.map((cell) => cell.key)]);
+
+describe('the detail groups follow the type of the asset (D-27)', () => {
+    it('are the coin and the identity on a cryptocurrency, every voice of them even without a value', () => {
+        expect(shownAs({}, 'CRYPTO')).toEqual([
+            ['crypto', ['inception_date', 'website', 'crypto_categories']],
+            ['identity', ['legal_form']],
+        ]);
+    });
+
+    it.each(['STOCK', 'ETF', 'BOND', 'OTHER', undefined])('leave the coin out on %s, where the shared voices stay with the fund and the company', (assetType) => {
+        const groups = Object.fromEntries(shownAs({}, assetType) as [string, string[]][]);
+        expect(Object.keys(groups)).toEqual(['fund', 'company', 'identity', 'bond']);
+        expect(groups.fund).toContain('inception_date');
+        expect(groups.company).toContain('website');
+    });
+
+    it('keep visible a category saved on another asset, alone in the coin group', () => {
+        const groups = shownAs({crypto_categories: [step('2026-01-01', '2026-11-17', 'Meme', 'user')]}, 'STOCK');
+        expect(groups.map(([group]) => group)).toEqual(['fund', 'company', 'identity', 'bond', 'crypto']);
+        expect(groups.at(-1)).toEqual(['crypto', ['crypto_categories']]);
+    });
+
+    it('keep visible on a cryptocurrency a fund voice saved there, without its empty neighbours', () => {
+        expect(shownAs({fund_provider: [step('2026-01-01', '2026-11-17', 'A provider', 'user')]}, 'CRYPTO')).toEqual([
+            ['crypto', ['inception_date', 'website', 'crypto_categories']],
+            ['identity', ['legal_form']],
+            ['fund', ['fund_provider']],
+        ]);
+    });
+
+    it.each(['CRYPTO', 'STOCK', undefined])('show a voice of two groups once, with a value, on %s', (assetType) => {
+        const voices: ProfileVoices = {website: [step('2026-01-01', '2026-11-17', 'https://x.example')], inception_date: [step('2026-01-01', '2026-11-17', '2009-01-03')]};
+        const keys = shownAs(voices, assetType).flatMap(([, cells]) => cells as string[]);
+        expect(keys.filter((key) => key === 'website')).toHaveLength(1);
+        expect(keys.filter((key) => key === 'inception_date')).toHaveLength(1);
+    });
+
+    it('do not show what was emptied on purpose outside the groups of the type', () => {
+        expect(shownAs({crypto_categories: [step('2026-01-01', '2026-11-17', null, 'user')]}, 'STOCK').map(([group]) => group)).not.toContain('crypto');
+    });
+});
+
+describe('a voice offered for a type of asset, in the list of the editor', () => {
+    it('offers the categories on a cryptocurrency, or where they are already saved', () => {
+        const categories = coinVoice('crypto_categories');
+        expect(tab.voiceOffered(categories, 'CRYPTO', false)).toBe(true);
+        expect(tab.voiceOffered(categories, 'STOCK', false)).toBe(false);
+        expect(tab.voiceOffered(categories, 'STOCK', true)).toBe(true);
+    });
+
+    it.each([null, undefined, ''])('filters nothing when the type is unknown (%s)', (assetType) => {
+        expect(tab.voiceOffered(coinVoice('crypto_categories'), assetType)).toBe(true);
+    });
+
+    it('leaves it out of an ETF on cryptocurrencies, which is no coin', () => {
+        expect(tab.voiceOffered(coinVoice('crypto_categories'), 'ETF_CRYPTO')).toBe(false);
+    });
+
+    it.each(['website', 'inception_date', 'legal_form', 'issuer_lei', 'ter', 'geography'])('offers %s on every type', (key) => {
+        for (const type of ['CRYPTO', 'STOCK', 'ETF', 'BOND']) expect(tab.voiceOffered(coinVoice(key), type, false)).toBe(true);
+    });
+});
+
 describe('the composition and its «dati al»', () => {
     const voices: ProfileVoices = {
         geography: [step('2025-11-17', '2026-03-31', {USA: '0.6', JPN: '0.4'}), step('2026-04-01', '2026-11-17', {USA: '0.62', JPN: '0.38'})],
@@ -251,5 +323,48 @@ describe('«non aggiornato» (D1d)', () => {
         expect(tab.staleSince(tab.profileCell(DURATION, [step({})]))).toBeNull();
         expect(tab.staleSince(tab.profileCell(DURATION, [step({value: null, confirmed_on: '2026-09-18', stale: true})]))).toBeNull();
         expect(tab.staleSince(tab.profileCell(DURATION, []))).toBeNull();
+    });
+});
+
+describe('the year of a fiscal year figure (BI-PROF)', () => {
+    const revenue = voice('revenue', 'amount', {groups: ['company'], period: 'fiscal_year'} as Partial<ProfileVoice>);
+    const marketCap = voice('market_cap', 'amount', {groups: ['key_figures'], key_figure: true});
+    const dated = (source_date: string | null, value: unknown = {amount: '78057000000', currency: 'EUR'}) => ({...step('2026-01-01', '2026-11-17', value), source_date}) as ProfileStep;
+    const label = (year: string) => `FY ${year}`;
+
+    it('is the year of the source date, the end of that fiscal year, handed to the label as text', () => {
+        const seen: unknown[] = [];
+        expect(
+            tab.periodLabel(tab.profileCell(revenue, [dated('2025-12-31')]), (year) => {
+                seen.push(year);
+                return label(year);
+            }),
+        ).toBe('FY 2025');
+        expect(seen).toEqual(['2025']);
+        // a fiscal year ending early in the calendar year is still named by the year of its end
+        expect(tab.periodLabel(tab.profileCell(revenue, [dated('2025-03-31')]), label)).toBe('FY 2025');
+        expect(tab.periodLabel(tab.profileCell(revenue, [dated('2024-06-30'), dated('2025-06-30')]), label)).toBe('FY 2025');
+    });
+
+    it('is null for a voice that is not a period figure, whatever its step says', () => {
+        expect(tab.periodLabel(tab.profileCell(marketCap, [dated('2025-12-31')]), label)).toBeNull();
+        expect(tab.periodLabel(tab.profileCell(voice('website', 'text', {period: null} as Partial<ProfileVoice>), [dated('2025-12-31', 'https://www.enel.com')]), label)).toBeNull();
+    });
+
+    it('is null without a value or without a source date', () => {
+        expect(tab.periodLabel(tab.profileCell(revenue, [dated('2025-12-31', null)]), label), 'emptied').toBeNull();
+        expect(tab.periodLabel(tab.profileCell(revenue, []), label), 'unavailable').toBeNull();
+        expect(tab.periodLabel(tab.profileCell(revenue, [dated(null)]), label), 'no source date').toBeNull();
+        expect(tab.periodLabel(tab.profileCell(revenue, [step('2026-01-01', '2026-11-17', {amount: '1', currency: 'EUR'})]), label), 'no source date field').toBeNull();
+    });
+});
+
+describe('a web address the tab may open (BI-PROF)', () => {
+    it.each(['https://www.enel.com/investors/overview', 'http://www.enel.it', 'HTTPS://WWW.ENEL.COM', 'https://enel.com/a?b=c#d'])('opens %s', (text) => {
+        expect(tab.isWebAddress(text)).toBe(true);
+    });
+
+    it.each(['javascript:alert(1)', 'mailto:investor.relations@enel.com', 'ftp://ftp.enel.com', 'www.enel.com', 'enel.com', 'https://', 'http://', 'https://www.enel .com', ' https://www.enel.com', 'data:text/html,x', ''])('never opens %j', (text) => {
+        expect(tab.isWebAddress(text)).toBe(false);
     });
 });

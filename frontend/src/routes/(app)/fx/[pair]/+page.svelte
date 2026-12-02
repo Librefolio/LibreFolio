@@ -61,6 +61,7 @@
     import {currentLanguage} from '$lib/stores/app/language';
     import {defaultDisplayCurrency} from '$lib/stores/app/settings';
     import type {ViewMode} from '$lib/components/charts/ChartToolbar.svelte';
+    import {asFxSyncBusy, fxSyncBusyFor, fxSyncBusyText, guardedFxSync, isFxPairSyncing} from '$lib/features/fx/fxSyncGuard.svelte';
     import {apiResultsToCanonicalFxDataPoints, displayFxRate, ensureFxRangeLoaded, type FxDataPoint, getFxStore} from '$lib/features/fx/fxStoreRegistry';
     import {fetchFxPeriodChanges} from '$lib/utils/periodChanges';
     import type {RangeDelta} from '$lib/utils/rangeChange';
@@ -90,7 +91,7 @@
     import {collectConfigurableSecondaryAxes} from '$lib/components/charts/chartCoreHelpers';
     import {exchangeRateAxisLabel, percentageAxisLabel, secondaryAxisLabel} from '$lib/components/charts/axisLabelHelpers';
     import AiExportMenu from '$lib/features/ai-export/AiExportMenu.svelte';
-    import {prepareAiExport, type PreparedAiExport} from '$lib/features/ai-export/aiExportClipboard';
+    import {prepareAiExport, type AiExportStep, type PreparedAiExport} from '$lib/features/ai-export/aiExportClipboard';
     import type {AiExportOptionsSelection} from '$lib/features/ai-export/aiExportOptions';
     import {aiExportCatalogLoader, emptyAiExportCompatibility, type AiExportCatalogCompatibilityResult} from '$lib/features/ai-export/catalog/compatibility';
     import {buildAiExportMenuLabels, getAiExportErrorMessage, getAiExportSuccessMessages} from '$lib/features/ai-export/ui';
@@ -148,6 +149,8 @@
     /** Stores either a raw message or an i18n key prefixed with `_i18n:` for reactive translation */
     let error: string | null = $state(null);
     let syncing = $state(false);
+    /** A sync of this page's pair is running (81 U35): the toolbar's Sync is off, with the reason. */
+    let pairSyncing = $derived(isFxPairSyncing(data.canonicalSlug));
 
     /** Reactively resolved error message — translates i18n keys when language changes */
     let errorMessage = $derived.by(() => {
@@ -1355,19 +1358,22 @@
         }
     }
 
-    function handleFxAiExport(options: AiExportOptionsSelection): Promise<PreparedAiExport> {
-        return prepareAiExport({
-            context: {
-                domain: 'fx',
-                baseCurrency: data.canonicalBase,
-                quoteCurrency: data.canonicalQuote,
-                snapshotAsOf: dateEnd,
-                targetCurrency: fxAiExportTargetCurrency,
+    function handleFxAiExport(options: AiExportOptionsSelection, onstep: (step: AiExportStep) => void): Promise<PreparedAiExport> {
+        return prepareAiExport(
+            {
+                context: {
+                    domain: 'fx',
+                    baseCurrency: data.canonicalBase,
+                    quoteCurrency: data.canonicalQuote,
+                    snapshotAsOf: dateEnd,
+                    targetCurrency: fxAiExportTargetCurrency,
+                },
+                options,
+                compatibility: fxAiExportCompatibility,
+                translate: (key) => $t(key),
             },
-            options,
-            compatibility: fxAiExportCompatibility,
-            translate: (key) => $t(key),
-        });
+            {onstep},
+        );
     }
 
     function handleFxAiExportCopied(result: PreparedAiExport) {
@@ -1460,13 +1466,21 @@
     }
 
     async function handleSyncPair(slug: string) {
+        // One sync per pair at a time (81 U35): asked before `syncing` is set, so a refused press leaves the running sync's alone.
+        const busyNow = fxSyncBusyFor([slug]);
+        if (busyNow) {
+            toasts.warning(fxSyncBusyText(get(t), busyNow));
+            return;
+        }
         try {
             syncing = true;
-            const response = await zodiosApi.sync_rates_api_v1_fx_currencies_sync_post({
-                pairs: [slug],
-                start: syncDateStart,
-                end: dateEnd,
-            });
+            const response = await guardedFxSync([slug], () =>
+                zodiosApi.sync_rates_api_v1_fx_currencies_sync_post({
+                    pairs: [slug],
+                    start: syncDateStart,
+                    end: dateEnd,
+                }),
+            );
             const r = (response as any)?.results?.[0];
             if (r) {
                 const tr = get(t);
@@ -1483,7 +1497,10 @@
                 overlayDataVersion++;
             }
         } catch (e: any) {
-            toasts.error($t('fxDetail.syncFailed', {values: {error: e?.message || $t('common.unknownError')}}));
+            const busy = asFxSyncBusy(e);
+            // One sync per pair at a time (81 U35): say it and make the reader wait; nothing failed.
+            if (busy) toasts.warning(fxSyncBusyText(get(t), busy));
+            else toasts.error($t('fxDetail.syncFailed', {values: {error: e?.message || $t('common.unknownError')}}));
         } finally {
             syncing = false;
         }
@@ -1669,7 +1686,19 @@
                 onerror={(error) => toasts.error(getAiExportErrorMessage($t, error))}
             />
             <Button label={$t('common.providers')} icon={Wrench} display="auto" hideWord={!showActionLabels} size="sm" bind:element={providerButton} onclick={() => (showProviderModal = true)} data-testid="fx-detail-provider-btn" />
-            <Button label={$t('common.sync')} icon={RotateCw} display="auto" hideWord={!showActionLabels} size="sm" reason={isManualOnly ? $t('fxDetail.syncDisabledManual') : undefined} reasonCode="manual-only" onclick={handleSync} data-testid="fx-detail-sync-btn" />
+            <!-- One sync per pair at a time (81 U35): a pair that is syncing is off, with the reason. -->
+            <Button
+                label={$t('common.sync')}
+                icon={RotateCw}
+                display="auto"
+                hideWord={!showActionLabels}
+                size="sm"
+                reason={isManualOnly ? $t('fxDetail.syncDisabledManual') : pairSyncing ? $t('fx.sync.alreadyRunning', {values: {pairs: data.canonicalSlug.replace('-', '/')}}) : undefined}
+                reasonCode={isManualOnly ? 'manual-only' : 'pair-syncing'}
+                onclick={handleSync}
+                data-testid="fx-detail-sync-btn"
+                data-syncing={pairSyncing}
+            />
             <Button label={$t('common.refresh')} icon={RefreshCw} display="auto" hideWord={!showActionLabels} size="sm" busy={pageBusy.busy} onclick={() => void pageBusy.track('fx-detail-refresh', handleRefresh)} data-testid="fx-detail-refresh-btn" data-busy={pageBusy.busy ? 'true' : 'false'} />
         {/snippet}
     </PageToolbar>
@@ -1894,7 +1923,7 @@
                     {:else}
                         <p class="text-lf-muted mb-3">{$t('fxDetail.noData')}</p>
                         <div class="flex items-center gap-2 justify-center">
-                            <Button label={$t('fxDetail.syncRates')} variant="primary" onclick={handleSync} />
+                            <Button label={$t('fxDetail.syncRates')} variant="primary" reason={pairSyncing ? $t('fx.sync.alreadyRunning', {values: {pairs: data.canonicalSlug.replace('-', '/')}}) : undefined} reasonCode="pair-syncing" onclick={handleSync} />
                             <Button
                                 label={$t('fxDetail.insertManually')}
                                 icon={Pencil}

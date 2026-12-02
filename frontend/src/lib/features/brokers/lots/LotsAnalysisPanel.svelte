@@ -207,7 +207,10 @@
     let rewardAllocation = $state<'OWN_LOT' | 'MERGED'>('OWN_LOT');
     /** Whether the scope has a reward (its opening or merge rows, or its income): the switch shows only then, or while on. */
     const scopeHasRewards = $derived(lotEvents.some((event) => event.kind === 'REWARD' || event.kind === 'REWARD_MERGE') || incomeEvents.some((event) => event.type === 'REWARD'));
+    // P-27: the selector shows only when the panel's scope holds a REWARD. While MERGED is on it stays, so the user can always
+    // go back; MERGED is reachable only from a scope with rewards and starts over at OWN_LOT when the scope changes.
     const showRewardAllocation = $derived(scopeHasRewards || rewardAllocation === 'MERGED');
+    const REWARD_ALLOCATIONS = ['OWN_LOT', 'MERGED'] as const;
     /** The method whose block is on screen, published on the panel (`data-matching-method`): it follows `activeMethod` once the block is applied. */
     let shownMethod = $state<LotMatchingMethod | null>(null);
     /** The answers last put on screen: a reload that finds the same cached answer leaves the charts alone. */
@@ -400,11 +403,12 @@
         panelEl.scrollIntoView({behavior: 'smooth', block: 'start'});
     }
 
-    // Another asset, or the panel opened again: the rewards in lots of their own (STK-3). Declared before the loads, so the
-    // first request for the new asset is already OWN_LOT, never a MERGED one thrown away.
-    let allocationScope: number | null = null;
+    // Another asset, other brokers, or the panel opened again: the rewards in lots of their own (STK-3, P-27). Declared before
+    // the loads, so the first request for the new scope is already OWN_LOT, never a MERGED one thrown away; a scope with no
+    // reward never keeps MERGED, so the selector never shows there.
+    let allocationScope: string | null = null;
     $effect(() => {
-        const scope = open && assetId != null ? assetId : null;
+        const scope = open && assetId != null ? `${assetId}|${[...brokerIds].sort((a, b) => a - b).join(',')}` : null;
         if (scope === allocationScope) return;
         allocationScope = scope;
         untrack(() => (rewardAllocation = 'OWN_LOT'));
@@ -587,18 +591,22 @@
                     {/each}
                 </ButtonGroup>
                 {#if showRewardAllocation}
-                    <!-- Project 79, STK-3: the rewards' units spread over the lots held the day before, a view of its own (a request of its own) -->
-                    <Button
-                        label={$_('brokers.lots.rewardAllocation.label')}
-                        help={$_('brokers.lots.rewardAllocation.hint')}
-                        size="sm"
-                        compact
-                        class="mr-1"
-                        pressed={rewardAllocation === 'MERGED'}
-                        onclick={() => (rewardAllocation = rewardAllocation === 'MERGED' ? 'OWN_LOT' : 'MERGED')}
-                        data-testid="lots-reward-allocation-toggle"
-                        data-state={rewardAllocation}
-                    />
+                    <!-- Project 79, STK-3 / P-27: where the rewards' units go — lots of their own, or spread over the lots held
+                         the day before (a request of its own). Shown only when the scope holds a REWARD. 85 BTN: a group of
+                         pressed segments, like the matching method beside it; the hint is each segment's help. -->
+                    <ButtonGroup label={$_('brokers.lots.rewardAllocation.label')} class="mr-1" data-testid="lots-reward-allocation-selector" data-state={rewardAllocation}>
+                        {#each REWARD_ALLOCATIONS as allocation (allocation)}
+                            <Button
+                                label={$_(allocation === 'OWN_LOT' ? 'brokers.lots.rewardAllocation.ownLot' : 'brokers.lots.rewardAllocation.merged')}
+                                help={$_('brokers.lots.rewardAllocation.hint')}
+                                size="sm"
+                                compact
+                                pressed={rewardAllocation === allocation}
+                                onclick={() => (rewardAllocation = allocation)}
+                                data-testid="lots-reward-allocation-{allocation}"
+                            />
+                        {/each}
+                    </ButtonGroup>
                 {/if}
                 <Button label={$_('brokers.lots.viewAsset')} icon={ExternalLink} display="icon" variant="ghost" onclick={() => goto(`/assets/${assetId}`)} data-testid="lots-analysis-panel-asset-link" />
                 <DocsLink path="user/dashboard/positions/" label={$_('brokers.docsHelp.lots')} icon="book" size={16} testId="lots-analysis-docs" />
@@ -683,6 +691,7 @@
                         onGotoOpeningTransaction={handleGotoOpeningTransaction}
                         onRowDoubleClick={handleTableRowDoubleClick}
                         matchingMethod={activeMethod}
+                        {lotEvents}
                     />
 
                     <LotComparisonChart selectedLots={effectiveSelectedLots} {valueHistory} {returnHistory} range={selectionRange} {incomeEvents} {brokers} {currency} {xAxisRange} matchingMethod={activeMethod} />

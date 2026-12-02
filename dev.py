@@ -60,6 +60,7 @@ from scripts.cli_base import (
     get_server_port_for_db,
     get_test_database_path,
     get_test_server_port,
+    node_heap_env,
     pipenv_prefix,
     print_error,
     print_header,
@@ -724,6 +725,25 @@ def require_frontend_dependencies(names, *, purpose: str) -> int:
     return 1
 
 
+#: The type check of a plain frontend build: the app's code alone. `frontend/tsconfig.app.json` is `tsconfig.json` less the
+#: test files under src, and the one list of them (SC-1, 01/12/2026): the tests are about a quarter of svelte-check's peak.
+FRONTEND_APP_TSCONFIG = "./tsconfig.app.json"
+#: The whole project, tests included: what `front check` (`npm run check`), a debug build and a build in CI check.
+FRONTEND_FULL_TSCONFIG = "./tsconfig.json"
+
+
+def build_typecheck_tsconfig(debug: bool, environ=None) -> str:
+    """The tsconfig the build's svelte-check reads: the whole project with ``debug`` or in CI, the app's code alone otherwise.
+
+    The test runner and the gallery build in debug, and CI sets ``CI`` or ``GITHUB_ACTIONS``, so the tests are still
+    checked wherever something reads the result; a plain local build gets the lighter check (about 4.0 GB of peak instead
+    of 5.2 GB, measured in journal 86, ``notes/svelte-check-memoria.md``).
+    """
+    environ = os.environ if environ is None else environ
+    in_ci = any(environ.get(name, "").strip().lower() not in ("", "0", "false") for name in ("CI", "GITHUB_ACTIONS"))
+    return FRONTEND_FULL_TSCONFIG if debug or in_ci else FRONTEND_APP_TSCONFIG
+
+
 def cmd_fe_build(args):
     """Build frontend for production."""
     # Before anything that runs npm or npx: the API client generation and svelte-check below go through npx.
@@ -762,16 +782,18 @@ def cmd_fe_build(args):
     stamp_service_worker()
 
     # DIAGNOSTICS FOR GITHUB ACTIONS
-    print(Colors.info("[DEBUG] Running svelte-check..."))
-    run_command_live(["npx", "svelte-check", "--tsconfig", "./tsconfig.json"], cwd=PROJECT_ROOT / "frontend")
+    tsconfig = build_typecheck_tsconfig(args.debug)
+    scope = "the app's code, tests left out" if tsconfig == FRONTEND_APP_TSCONFIG else "the whole project, tests included"
+    print(Colors.info(f"[DEBUG] Running svelte-check on {scope} ({tsconfig})..."))
+    run_command_live(["npx", "svelte-check", "--tsconfig", tsconfig], cwd=PROJECT_ROOT / "frontend", env=node_heap_env())
     print(Colors.info("[DEBUG] END OF DIAGNOSTICS"))
 
     if args.debug:
         print(Colors.success("Building frontend in DEBUG mode (no minify, with sourcemaps)..."))
-        result = run_command_live(["npm", "run", "build:debug"], cwd=PROJECT_ROOT / "frontend")
+        result = run_command_live(["npm", "run", "build:debug"], cwd=PROJECT_ROOT / "frontend", env=node_heap_env())
     else:
         print(Colors.success("Building frontend for production..."))
-        result = run_command_live(["npm", "run", "build"], cwd=PROJECT_ROOT / "frontend")
+        result = run_command_live(["npm", "run", "build"], cwd=PROJECT_ROOT / "frontend", env=node_heap_env())
 
     if result == 0:
         # Record which mode this build was made in, so auto_build_frontend() can detect a
@@ -790,10 +812,10 @@ def cmd_fe_build(args):
 def cmd_fe_check(args):
     """Run svelte-check for type errors."""
     print(Colors.success("Running svelte-check for type errors..."))
-    result = run_command_live(["npm", "run", "check"], cwd=PROJECT_ROOT / "frontend")
+    result = run_command_live(["npm", "run", "check"], cwd=PROJECT_ROOT / "frontend", env=node_heap_env())
     # The E2E specs have their own tsconfig (I-07): svelte-check never sees them.
     print(Colors.success("Running tsc on the E2E specs..."))
-    e2e_result = run_command_live(["npm", "run", "check:e2e"], cwd=PROJECT_ROOT / "frontend")
+    e2e_result = run_command_live(["npm", "run", "check:e2e"], cwd=PROJECT_ROOT / "frontend", env=node_heap_env())
     return result or e2e_result
 
 
@@ -2796,8 +2818,12 @@ Examples:
     fe_p = fe_sub.add_parser("dev", help="Start dev server with HMR")
     fe_p.set_defaults(func=cmd_fe_dev)
 
-    fe_p = fe_sub.add_parser("build", help="Build for production")
-    fe_p.add_argument("--debug", "-d", action="store_true", help="Build in debug mode (no minify, with sourcemaps)")
+    fe_p = fe_sub.add_parser(
+        "build",
+        help="Build for production",
+        description="Build the frontend. Its svelte-check reads tsconfig.app.json (the app's code, tests left out); the whole project, tests included, is checked with --debug or when CI or GITHUB_ACTIONS is set, as `front check` always does.",
+    )
+    fe_p.add_argument("--debug", "-d", action="store_true", help="Build in debug mode (no minify, with sourcemaps); svelte-check covers the tests too")
     fe_p.set_defaults(func=cmd_fe_build)
 
     fe_p = fe_sub.add_parser("check", help="Type check with svelte-check")

@@ -8,10 +8,10 @@
 
 Choisissez votre courtier pour voir quel fichier exporter et à quoi faire attention. Les importateurs encore en cours de maturation portent une étiquette :
 
-- 🔬 **Alpha** — nouveau : attendez-vous à des imperfections et vérifiez chaque ligne ;
-- 🧪 **Bêta** — testé avec des fichiers d'exemple : des cas inhabituels peuvent ne pas être détectés.
+- 🔬 **Alpha** — une première version, construite avec un utilisateur qui partage de vrais exports et aide à l'affiner : vérifiez chaque ligne ;
+- 🧪 **Bêta** — construit à partir de fichiers d'exemple trouvés en ligne, sans utilisateur pour les confirmer : des cas inhabituels peuvent ne pas être détectés.
 
-Les importateurs sans étiquette sont bien testés et fiables pour les formats qu'ils prennent en charge.
+Les importateurs sans étiquette sont construits sur de vrais exports d'utilisateurs et couvrent leurs cas sans doute.
 
 <div class="grid cards" style="margin-top: 1.5rem; margin-bottom: 2rem;">
     <a href="ibkr/" class="card-link" style="flex-direction: column; align-items: stretch; gap: 0.5rem;">
@@ -54,7 +54,7 @@ Les importateurs sans étiquette sont bien testés et fiables pour les formats q
             <img src="https://assets.revolut.com/assets/favicons/favicon-32x32.png" width="24" height="24" style="object-fit: contain; border-radius: 4px;" alt="favicon de Revolut">
             <span class="card-title" style="margin: 0;">Revolut</span>
         </div>
-        <span class="card-desc">🧪 Bêta · Relevé de compte au format CSV</span>
+        <span class="card-desc">Relevé de compte au format CSV</span>
     </a>
     <a href="coinbase/" class="card-link" style="flex-direction: column; align-items: stretch; gap: 0.5rem;">
         <div style="display: flex; align-items: center; gap: 0.75rem;">
@@ -131,7 +131,7 @@ Les importateurs sans étiquette sont bien testés et fiables pour les formats q
     <img src="https://www.intesasanpaolo.com/favicon.ico" width="24" height="24" style="object-fit: contain; border-radius: 4px;" alt="favicon d'Intesa Sanpaolo">
     <span class="card-title" style="margin: 0;">Intesa Sanpaolo</span>
     </div>
-    <span class="card-desc">🧪 Bêta · Mouvements ou instantané “patrimonio”, au format CSV ou XLSX</span>
+    <span class="card-desc">🔬 Alpha · Mouvements ou instantané “patrimonio”, au format CSV ou XLSX</span>
     </a>
     <a href="credit_agricole/" class="card-link" style="flex-direction: column; align-items: stretch; gap: 0.5rem;">
     <div style="display: flex; align-items: center; gap: 0.75rem;">
@@ -145,7 +145,7 @@ Les importateurs sans étiquette sont bien testés et fiables pour les formats q
     <img src="https://danskebank.fi/favicon.ico" width="24" height="24" style="object-fit: contain; border-radius: 4px;" alt="favicon de Danske Bank">
     <span class="card-title" style="margin: 0;">Danske Bank</span>
     </div>
-    <span class="card-desc">🔬 Alpha · Compte d'épargne actions finlandais : le XLSX des titres et le CSV des liquidités, téléversés ensemble comme un seul lot de rapports</span>
+    <span class="card-desc">Compte d'épargne actions finlandais : le XLSX des titres et le CSV des liquidités, téléversés ensemble comme un seul lot de rapports</span>
     </a>
     <a href="scalable/" class="card-link" style="flex-direction: column; align-items: stretch; gap: 0.5rem;">
     <div style="display: flex; align-items: center; gap: 0.75rem;">
@@ -166,7 +166,7 @@ Les importateurs sans étiquette sont bien testés et fiables pour les formats q
     <img src="https://www.xtb.com/favicon.ico" width="24" height="24" style="object-fit: contain; border-radius: 4px;" alt="favicon de XTB">
     <span class="card-title" style="margin: 0;">XTB</span>
     </div>
-    <span class="card-desc">🧪 Bêta · Historique des transactions au format CSV</span>
+    <span class="card-desc">🔬 Alpha · Rapport d’historique (Excel)</span>
     </a>
     <a href="parqet/" class="card-link" style="flex-direction: column; align-items: stretch; gap: 0.5rem;">
     <div style="display: flex; align-items: center; gap: 0.75rem;">

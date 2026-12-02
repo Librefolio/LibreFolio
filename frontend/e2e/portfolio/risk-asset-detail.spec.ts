@@ -30,6 +30,7 @@ import {expect, test, type Locator, type Page, type Request} from '../fixtures/p
 
 import {login, navigateTo} from '../fixtures/auth-helpers';
 import {TEST_USER} from '../fixtures/test-users';
+import {measureFieldRow} from '../fixtures/phone-field-row';
 import {goToAssetsPage} from '../assets/assets-helpers';
 import {schemas} from '../../src/lib/api/generated';
 import {installRiskMocks, type RiskRequest} from './risk-mocks';
@@ -505,6 +506,61 @@ test.describe('Asset Detail Risk tab — the levels on one asset (RN-17)', () =>
         await expect(simulation.getByTestId('risk-l4-provenance')).toBeVisible();
         // The defaults on screen are the defaults on the wire: the block bootstrap, 8192 paths over a year, its seed.
         expect(parametersAbout(requests, subject.id, (code) => code === 'simulation')).toMatchObject({process: 'block_bootstrap', sampling_method: 'mc', path_count: 8192, horizon_days: 365, bootstrap_seed: 123456});
+    });
+
+    /**
+     * Testlist of 25/11: on a phone a period picker pushed its box out of the page, in the simulation's history (a fieldset is
+     * as wide as its content by default) and in the replay (so is a flex item). Measured, not looked at, at 375 px, with the
+     * three tools of L4 open.
+     */
+    test('the periods of L4 stay inside their boxes on a phone (TL 25/11)', async ({page}) => {
+        await page.setViewportSize({width: 375, height: 812});
+        await installRiskMocks(page);
+        await answerEligibility(page);
+        const subject = await marketSubject(page);
+        const panel = await openAssetRiskTab(page, subject.id);
+        const level4 = await openLevel4(panel);
+        const history = level4.getByTestId('risk-simulation-history');
+        await history.getByTestId('risk-simulation-history-chosen').click();
+        const period = history.getByTestId('risk-simulation-history-period');
+        await expect(period, 'the period picker did not appear').toBeVisible({timeout: 8_000});
+
+        // The fieldset is as wide as its parent, and nothing in it spills out
+        const sizes = await history.evaluate((fieldset) => {
+            const parent = fieldset.parentElement!;
+            const style = getComputedStyle(parent);
+            const inner = parent.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+            return {fieldset: fieldset.getBoundingClientRect().width, inner, spill: fieldset.scrollWidth - fieldset.clientWidth, page: document.documentElement.scrollWidth - document.documentElement.clientWidth};
+        });
+        expect(sizes.fieldset, 'the fieldset is wider than its box').toBeLessThanOrEqual(sizes.inner + 1);
+        expect(sizes.spill, 'the period sticks out of the fieldset').toBeLessThanOrEqual(1);
+        expect(sizes.page, 'the page scrolls sideways').toBeLessThanOrEqual(0);
+        const replay = level4.getByTestId('risk-replay-period');
+        const replaySizes = await replay.evaluate((box) => ({width: box.getBoundingClientRect().width, inner: box.parentElement!.clientWidth}));
+        expect(replaySizes.width, 'the replay’s period is wider than its box').toBeLessThanOrEqual(replaySizes.inner + 1);
+    });
+
+    /**
+     * TL-E (developer, 01/12/2026): on one asset the rate sits under the period line, and on a phone its label is on the left
+     * and its field ends at the right edge of the panel's header, as on the Dashboard; from `sm` up it is one compact group.
+     */
+    test('on a phone the rate ends at the right edge of the header (TL-E)', async ({page}) => {
+        await page.setViewportSize({width: 375, height: 812});
+        await installRiskMocks(page);
+        await answerEligibility(page);
+        const subject = await marketSubject(page);
+        const panel = await openAssetRiskTab(page, subject.id);
+        const header = panel.getByTestId('risk-panel-header');
+        const field = header.getByTestId('risk-free-rate-field');
+        await expect(field).toBeVisible({timeout: 10_000});
+        const edges = await measureFieldRow(field, header);
+        expect(Math.abs(edges.labelLeft - edges.boxLeft), 'the label is not at the header’s left edge').toBeLessThanOrEqual(1);
+        expect(Math.abs(edges.boxRight - edges.controlRight), 'the field does not end at the header’s right edge').toBeLessThanOrEqual(1);
+        expect(edges.centreGap, 'the label and the field are not on one line').toBeLessThanOrEqual(4);
+
+        await page.setViewportSize({width: 1280, height: 800});
+        const wide = await measureFieldRow(field, header);
+        expect(wide.controlRight - wide.labelLeft, 'from sm up the rate is no longer one compact group').toBeLessThanOrEqual(300);
     });
 
     /**
