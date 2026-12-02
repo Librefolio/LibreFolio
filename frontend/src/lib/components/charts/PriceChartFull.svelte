@@ -18,6 +18,8 @@
     import {_ as t} from '$lib/i18n';
     import type {ChartType, ViewMode} from './ChartToolbar.svelte';
     import ChartToolbar from './ChartToolbar.svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
+    import ButtonGroup from '$lib/components/ui/button/ButtonGroup.svelte';
     import type {LineDataPoint} from './LineChart.svelte';
     import CandlestickChart from './CandlestickChart.svelte';
     import ResolutionBadge from './ResolutionBadge.svelte';
@@ -33,8 +35,30 @@
     import {ChartLine, ChartCandlestick} from 'lucide-svelte';
     import {aggregateLineSeries, aggregateOHLCV, cascadeResolution, chooseInitialResolution, downsampleRenderedSignal, type ChartResolution} from './timeSeriesAggregation';
     import {buildResponsiveXAxisPolicy, categoryAxisLabelPatch, visiblePointCountFromZoom} from './responsiveXAxis';
-    import {buildDeltaHtml, buildEventScatterGroups, buildStaleTooltipHtml, type StaleLabel, bucketSpanUpTo, computeGhostSeries, computeZoomWindow, extendToOverlayDays, countBuckets, formatMonthLabel, formatTruncatedGhostLabel, getBucketInfo, getVisibleDailyPoints, resolveActivePointIndex, resolveZoomBounds, splitGhostLabel, synthesizeDailyOHLC, toAbsoluteValue, toDisplaySeries, type BucketInfo, type LogicalVisibleRange} from './priceChartHelpers';
-import {type CalendarReturnPointContext} from '$lib/components/charts/chartSignalContract';
+    import {
+        buildDeltaHtml,
+        buildEventScatterGroups,
+        buildStaleTooltipHtml,
+        type StaleLabel,
+        bucketSpanUpTo,
+        computeGhostSeries,
+        computeZoomWindow,
+        extendToOverlayDays,
+        countBuckets,
+        formatMonthLabel,
+        formatTruncatedGhostLabel,
+        getBucketInfo,
+        getVisibleDailyPoints,
+        resolveActivePointIndex,
+        resolveZoomBounds,
+        splitGhostLabel,
+        synthesizeDailyOHLC,
+        toAbsoluteValue,
+        toDisplaySeries,
+        type BucketInfo,
+        type LogicalVisibleRange,
+    } from './priceChartHelpers';
+    import {type CalendarReturnPointContext} from '$lib/components/charts/chartSignalContract';
     import {formatFixed, formatPrice} from '$lib/utils/core/formatFixed';
     import {uiLocale} from '$lib/stores/app/uiLocale';
     import {formatDay, formatDayWithWeekday} from '$lib/utils/core/formatAxisDate';
@@ -1140,28 +1164,22 @@ import {type CalendarReturnPointContext} from '$lib/components/charts/chartSigna
     <!-- Unified Chart -->
     <div class="relative">
         <div class="absolute top-2 left-12 z-10 flex flex-wrap items-center gap-1.5 pr-24">
+            <!-- 85 BTN-3: joined segments of pressed Buttons, named in the user's language; the wrapper keeps the faded look
+                 over the chart. -->
             {#if !disableCandlestick}
-                <div class="flex rounded-lg border border-lf-subtle/70 overflow-hidden shadow-sm opacity-75 hover:opacity-100 transition-opacity">
-                    <button class="p-1.5 transition-colors {chartType === 'line' ? 'bg-lf-checked text-lf-on-checked' : 'bg-lf-card/90 text-lf-muted hover:bg-lf-hover'}" data-testid="chart-type-line" title="Line chart" onclick={() => handleChartTypeChange('line')}><ChartLine size={14} /></button>
-                    <button class="p-1.5 transition-colors {chartType === 'candlestick' ? 'bg-lf-checked text-lf-on-checked' : 'bg-lf-card/90 text-lf-muted hover:bg-lf-hover'}" data-testid="chart-type-candlestick" title="Candlestick chart" onclick={() => handleChartTypeChange('candlestick')}
-                        ><ChartCandlestick size={14} /></button
-                    >
+                <div class="rounded-lg shadow-sm opacity-75 hover:opacity-100 transition-opacity">
+                    <ButtonGroup label={$t('chart.typeGroup')}>
+                        <Button label={$t('chart.typeLine')} icon={ChartLine} display="icon" size="sm" pressed={chartType === 'line'} onclick={() => handleChartTypeChange('line')} data-testid="chart-type-line" />
+                        <Button label={$t('chart.typeCandlestick')} icon={ChartCandlestick} display="icon" size="sm" pressed={chartType === 'candlestick'} onclick={() => handleChartTypeChange('candlestick')} data-testid="chart-type-candlestick" />
+                    </ButtonGroup>
                 </div>
             {/if}
             {#if hideToolbar && !hideViewModeToggle}
-                <div class="flex rounded-lg border border-lf-subtle/70 overflow-hidden shadow-sm opacity-75 hover:opacity-100 transition-opacity" data-testid="chart-view-mode-toggle">
-                    <button
-                        class="px-2.5 py-1 text-xs font-medium transition-colors {viewMode === 'absolute' ? 'bg-lf-checked text-lf-on-checked' : 'bg-lf-card/90 text-lf-muted hover:bg-lf-hover'}"
-                        data-testid="chart-view-absolute"
-                        aria-pressed={viewMode === 'absolute'}
-                        onclick={() => handleViewModeChange('absolute')}>Abs</button
-                    >
-                    <button
-                        class="px-2.5 py-1 text-xs font-medium transition-colors {viewMode === 'percentage' ? 'bg-lf-checked text-lf-on-checked' : 'bg-lf-card/90 text-lf-muted hover:bg-lf-hover'}"
-                        data-testid="chart-view-percentage"
-                        aria-pressed={viewMode === 'percentage'}
-                        onclick={() => handleViewModeChange('percentage')}>%</button
-                    >
+                <div class="rounded-lg shadow-sm opacity-75 hover:opacity-100 transition-opacity">
+                    <ButtonGroup label={$t('chart.viewGroup')} data-testid="chart-view-mode-toggle">
+                        <Button label={$t('chart.showAbsolute')} shortLabel={$t('chart.viewAbsoluteShort')} size="sm" compact pressed={viewMode === 'absolute'} onclick={() => handleViewModeChange('absolute')} data-testid="chart-view-absolute" />
+                        <Button label={$t('chart.showPercentage')} shortLabel={$t('chart.viewPercentageShort')} size="sm" compact pressed={viewMode === 'percentage'} onclick={() => handleViewModeChange('percentage')} data-testid="chart-view-percentage" />
+                    </ButtonGroup>
                 </div>
             {/if}
             <div class="pointer-events-none">
