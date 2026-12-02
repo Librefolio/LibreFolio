@@ -185,6 +185,11 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - La fenêtre **Données du profil** fonctionne comme l'éditeur Bulk : cochez plusieurs lignes et la barre de sélection propose **Demander**, **Laisser vide** ou **Retirer de la liste** ensemble ; chaque type de ligne (nouvelle, de la source, du fichier, laissée vide) a sa couleur et son compte sous le titre ; les pays et les secteurs restent repliés tant qu'ils ne changent pas. Les données d'une monnaie ne sont proposées que sur un actif crypto.
 - Sur téléphone, un appui long sur une ligne de n'importe quel tableau ouvre son menu : les actions de la ligne, **Sélectionner**, **Copier la cellule** et **Copier la ligne**. Il ne coche plus la ligne et ne l'ouvre plus. Un clic droit ouvre le même menu (avec du texte sélectionné dans la ligne, celui du navigateur, pour le copier) ; le guide du type d'une transaction est un élément de ce menu, et les listes de transactions en lecture seule y proposent aussi **Voir**. La barre de sélection n'affiche plus « Sélectionnez une ou plusieurs lignes… » avant qu'une ligne soit cochée.
 - Les chiffres animés restent immobiles quand votre système demande de réduire les animations.
+- L'historique des pays et des secteurs dessine le changement : **Barres** ne montre que les entrées qui ont bougé, la plus grande d'abord, avec l'écart en points (dix, puis **Afficher N autres**) ; **Aires** empile tout l'historique et met en évidence la période du changement. Le choix est mémorisé. Cliquez sur une ligne pour voir un autre changement. **Avant** et **Après** ne listent que les entrées qui ont bougé, les trois premières et combien d'autres. Dans **Dernières modifications**, **Afficher le graphique** ouvre le même graphique sous la ligne. Un pays a la même couleur dans les deux graphiques.
+- Sur l'onglet **Profil**, la barre affiche **Réaligner** à la place de **Synchroniser** : il exécute les enrichisseurs de l'actif et enregistre ce qui a changé, et son infobulle indique la dernière lecture. Sans enrichisseur, il est grisé et barré, avec la raison. Le **Actualiser** de l'onglet disparaît, et **Recharger** relit aussi le profil.
+- **Tableau de bord** : après une actualisation, plus aucun chiffre des cartes de synthèse ne saute : les pourcentages entre parenthèses, le capital net versé, les soldes de trésorerie et les montants de la liste d'allocation glissent eux aussi jusqu'à leur nouvelle valeur, comme le faisaient déjà les chiffres principaux.
+- **L'explication d'une colonne est sur son titre** : survolez le titre, ou sur un téléphone appuyez longuement dessus ; l'icône ⓘ à côté du titre disparaît. Un titre lié à un guide termine son explication par **Guide ↗** (au clavier, Maj+Entrée sur le titre l'ouvre), et un titre qui ne trie pas s'explique d'un clic ou d'un toucher.
+- **AI Export en Compact : les tableaux d'historique ne portent que les principaux indicateurs techniques** (10 sur 20 pour les actifs, 7 sur 12 pour les paires de devises), et le texte dit lesquels il laisse de côté et où les trouver ; Standard et Complet ne changent pas. Un prompt Compact avec historique est plus court d'environ un tiers pour un portefeuille, un courtier ou un actif, d'un quart pour une paire de devises.
 
 #### 🎯 Allocateur PAC et Outils
 
@@ -201,6 +206,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Changement d'e-mail : la page de confirmation affiche l'adresse que vous allez confirmer, et ses messages sont plus courts.
 - API : `POST /email/email-change/check` répond aussi `new_email` lorsque le lien est `ready`.
 - **AI Export : les prompts du PAC et du rééquilibrage se terminent par « Calculez-le dans LibreFolio ».** Ils disent où trouver l'Allocateur PAC et le Rééquilibreur de portefeuille et quoi saisir à chaque étape, avec les libellés que vous voyez dans l'app (pour le rééquilibreur, aussi quelle « Fidélité à la cible » convient au plan), afin que l'IA vous donne les valeurs et que l'outil calcule les parts et les ordres.
+- **Rééquilibrage du portefeuille** : le **?** de **Frais et commissions** (frais, écarts de change, marges sur le prix, impôts et arrondis) est aussi dans la preuve, à côté de sa part du score et dans l'étape de « Cible d'abord ».
 
 ### 🐛 Corrections
 
@@ -276,6 +282,8 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Dans l'envoi de fichiers, Entrée sur modifier, renommer ou retirer un fichier n'ouvre plus aussi le choix de fichiers ; dans un sélecteur en arbre (les signaux des graphiques), Entrée sur la croix de la recherche la vide au lieu de choisir l'élément surligné.
 - **Risque › « Suis-je payé pour ce risque ? » : changer le taux sans risque ne vide plus le tableau.** La ligne de l'indice de référence, le bêta et la corrélation restent, et les chiffres qui dépendent du taux évoluent vers leur nouvelle valeur quand elle arrive ; les résultats « Et si… ? » d'un actif restent aussi.
 - **Rééquilibreur : un plan prouvé optimal le dit.** Il affiche « Optimum prouvé » et « Terminé » au lieu d'une fausse « limite de temps atteinte ».
+- **Risque sur téléphone : « Comparé à » et le « Taux sans risque » ont leur libellé à gauche et leur champ à droite**, comme les contrôles du simulateur, dans le tableau de bord, un courtier, le laboratoire et un actif.
+- Un clic sur le titre d'une colonne triable trie le tableau sans laisser son explication ouverte.
 
 ### ⚠️ Changements incompatibles
 
