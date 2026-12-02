@@ -85,13 +85,23 @@ describe('mapAllocationPoints — the steps as the Dashboard chart reads them', 
             {date: '2026-06-30', through: '2026-07-31', value: null},
         ]);
         expect(points).toEqual([
-            {date: '2026-03-31', through: '2026-06-29', components: [{name: 'CHN', value: '34', amount: ''}, {name: 'IND', value: '66', amount: ''}]},
+            {
+                date: '2026-03-31',
+                through: '2026-06-29',
+                components: [
+                    {name: 'CHN', value: '34', amount: ''},
+                    {name: 'IND', value: '66', amount: ''},
+                ],
+            },
             {date: '2026-06-30', through: '2026-07-31', components: []},
         ]);
     });
 
     it('finds the step that holds a day', () => {
-        const steps = [{date: '2026-03-31', through: '2026-06-29'}, {date: '2026-06-30', through: '2026-09-30'}];
+        const steps = [
+            {date: '2026-03-31', through: '2026-06-29'},
+            {date: '2026-06-30', through: '2026-09-30'},
+        ];
         expect(stepHolding(steps, '2026-06-30')).toBe(steps[1]);
         expect(stepHolding(steps, '2026-06-29')).toBe(steps[0]);
         expect(stepHolding(steps, '2026-01-01')).toBeNull();
