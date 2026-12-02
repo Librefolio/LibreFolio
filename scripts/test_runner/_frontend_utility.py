@@ -192,6 +192,8 @@ def front_utility_unit(verbose: bool = False, ui: bool = False, headed: bool = F
             "src/lib/features/assets/profile/profileRefresh.test.ts",
             "src/lib/features/assets/profile/profileRealign.svelte.test.ts",
             "src/lib/features/assets/profile/profileVisit.svelte.test.ts",
+            "src/lib/features/assets/profile/profileEnrichers.test.ts",
+            "src/lib/features/assets/profile/ProfileRealignModal.test.ts",
             "src/lib/features/assets/assetMergeCache.test.ts",
             "src/lib/features/assets/profile/assetProfileDraft.test.ts",
             "src/lib/features/assets/enrichers/enrichersEditState.test.ts",

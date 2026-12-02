@@ -42,7 +42,9 @@
     import AssetProfileEditor from '$lib/features/assets/detail/AssetProfileEditor.svelte';
     import ProfileHistoryModal from '$lib/features/assets/profile/ProfileHistoryModal.svelte';
     import {invalidateAssetProfile} from '$lib/features/assets/profile/profileStore';
-    import {createProfileRealign} from '$lib/features/assets/profile/profileRealign.svelte';
+    import {onRealigned, profileRealign} from '$lib/features/assets/profile/profileRealign.svelte';
+    import {createProfileBulkRefresh, type ProfileBulkRefresh} from '$lib/features/assets/profile/profileBulkRefresh.svelte';
+    import ProfileRealignModal from '$lib/features/assets/profile/ProfileRealignModal.svelte';
     import {forgetProfileOnVisit} from '$lib/features/assets/profile/profileVisit.svelte';
     import {assetLastRead} from '$lib/features/assets/enrichers/enrichersEditState';
     import AssetDetailToolbarActions from '$lib/features/assets/detail/AssetDetailToolbarActions.svelte';
@@ -380,16 +382,36 @@
         editModalOpen = true;
     }
 
-    /** «Riallinea» of the header on the «Profilo» tab (87 B4, D-19): read the enrichers again; the tab, and the last read, follow. */
     // 87 B6: opening the page on an asset, or moving to another one, forgets that asset's profile reads — a profile
     // written while the user was elsewhere (weekly read, read after a save, merge, another browser tab) is read again
     forgetProfileOnVisit(() => data.assetId);
 
-    const profileRealign = createProfileRealign(async (id) => {
-        if (id !== data.assetId) return;
+    /** A read of this asset's enrichers ended: the «Profilo» tab, and the last read, follow (87 B4, B7). */
+    async function afterProfileRead(assetIds: number[]) {
+        if (!assetIds.includes(data.assetId)) return;
         profileRefreshKey += 1;
         await loadAssetEnrichers();
-    });
+    }
+
+    // The one «Riallinea» of the app (87 B7): the read after a save, started here or on the Asset page, ends here too
+    $effect(() => onRealigned((id) => afterProfileRead([id])));
+
+    /**
+     * «Riallinea» of the header on the «Profilo» tab (87 B4, B7): its window, with the «Arricchitori» section, reads at
+     * once. One run per asset, kept while the page lives: a read left going on one asset never blocks the next, and a
+     * click while it reads opens the window on it again.
+     */
+    const realignRuns = new Map<number, ProfileBulkRefresh>();
+    function realignRunOf(assetId: number): ProfileBulkRefresh {
+        let run = realignRuns.get(assetId);
+        if (!run) {
+            run = createProfileBulkRefresh({after: afterProfileRead});
+            realignRuns.set(assetId, run);
+        }
+        return run;
+    }
+    const realignRun = $derived(realignRunOf(data.assetId));
+    let realignOpen = $state(false);
 
     // Cross-domain data for signals
     let allConfiguredFxSlugs: string[] = $state([]);
@@ -2397,7 +2419,7 @@
      * now, joins that read (the source is read once) and stops spinning when it ends, with its notice and the tab read
      * again. It runs in the background of the reload, never holding it.
      */
-    async function handleAssetUpdated(detail?: {enrichersSaved: boolean}) {
+    async function handleAssetUpdated(detail?: {assetId: number; enrichersSaved: boolean}) {
         editModalOpen = false;
         if (detail?.enrichersSaved) void profileRealign.run(data.assetId, (key, values) => $t(key, {values}), {afterSave: true});
         const prevCurrency = assetInfo?.currency;
@@ -2546,8 +2568,9 @@
                 realign={activeTab === 'profile'
                     ? {
                           enrichers: profileEnrichers,
+                          // The read after a save; the window's own read shows in the window, which a click opens again
                           running: profileRealign.running(data.assetId),
-                          onrun: () => void profileRealign.run(data.assetId, (key, values) => $t(key, {values})),
+                          onrun: () => (realignOpen = true),
                       }
                     : null}
             />
@@ -3002,6 +3025,7 @@
                 }}
                 onclose={() => (profileHistoryKey = null)}
             />
+            <ProfileRealignModal open={realignOpen} asset={{id: data.assetId, display_name: assetInfo.display_name, icon_url: assetInfo.icon_url}} refresh={realignRun} onclose={() => (realignOpen = false)} />
         {:else}
             <div class="flex min-h-48 items-center justify-center" data-testid="asset-detail-profile-loading">
                 <RefreshCw size={24} class="animate-spin text-lf-link" />
