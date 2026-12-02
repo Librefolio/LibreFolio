@@ -4,7 +4,7 @@
 -->
 <script lang="ts">
     import {_ as t} from '$lib/i18n';
-    import {Loader2} from 'lucide-svelte';
+    import {Button} from '$lib/components/ui/button';
     import ExplainLabel from '$lib/components/ui/feedback/ExplainLabel.svelte';
     import Switch from '$lib/components/ui/input/Switch.svelte';
 
@@ -48,22 +48,9 @@
     </div>
 
     <div class="flex flex-wrap items-center justify-end gap-3 ml-auto">
-        <button type="button" onclick={oncancel} disabled={saving} data-testid="asset-modal-cancel" class="px-4 py-2 text-sm font-medium text-lf-secondary bg-lf-card border border-lf-subtle rounded-lg hover:bg-lf-hover transition-colors">
-            {$t('common.cancel')}
-        </button>
+        <Button label={$t('common.cancel')} disabled={saving} data-testid="asset-modal-cancel" onclick={oncancel} />
         {#if !tourPreview}
-            <button
-                type="button"
-                onclick={onsave}
-                disabled={!isValid || saving}
-                data-testid="asset-modal-save"
-                class="flex items-center gap-2 px-4 py-2 text-sm font-medium text-lf-on-action bg-lf-action rounded-lg hover:bg-lf-action-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-                {#if saving}
-                    <Loader2 size={14} class="animate-spin" />
-                {/if}
-                <span>{editMode ? $t('assets.modal.saveChanges') : $t('assets.modal.createAsset')}</span>
-            </button>
+            <Button label={editMode ? $t('assets.modal.saveChanges') : $t('assets.modal.createAsset')} variant="primary" busy={saving} busyLabel={$t('common.saving')} disabled={!isValid} data-testid="asset-modal-save" onclick={onsave} />
         {/if}
     </div>
 </div>
