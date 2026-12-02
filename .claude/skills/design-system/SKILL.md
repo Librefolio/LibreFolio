@@ -343,8 +343,13 @@ D-T24): static copies of it, and of a few roles, live outside `tokens.css` (see 
   `bg-lf-checked`; joined in a `ButtonGroup` `bg-lf-card` and muted, with the group's border and dividers in
   `border-lf-subtle`.
 - **Shapes, not colours**: `pill`, `compact` (one step less padding), `dense` (a 24 px finger target), `inline` (in a
-  line of text), `truncate` or `wrap`. `dashed` is the row that adds something or shows more, on `secondary` and
-  `chip` only: dashed means «add», never «off».
+  line of text), `truncate` or `wrap`, and `spread` (a button as wide as its row, with `class="w-full"`: the content
+  from the left edge, the ▾ of `expanded` or `menu` at the right). `dashed` is the row that adds something or shows
+  more, on `secondary` and `chip` only: dashed means «add», never «off».
+- **A colour that belongs to the data is content, not the button's fill**: a lot state or a series in a filter is a
+  swatch in `leading` beside the word, and the button keeps its variant (a toggle `pressed`). The official colours of an
+  external brand (`supportLinks.ts`) are the one case no variant draws: those buttons stay hand-written, in the gate's
+  `EXCEPTIONS`.
 - **Off and busy** are drawn by the base for every variant: `opacity-50` and the not-allowed cursor, the hover colours
   only on a live button (`not-disabled:not-aria-disabled:hover:`). Never a grey of its own for an off button.
 - **The focus** is the page's `outline-lf-focus`, outside the button, inside it on a segment; on the sidebar the bar's
