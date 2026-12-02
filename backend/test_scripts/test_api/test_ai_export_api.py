@@ -162,7 +162,7 @@ def _typed_problem(response: httpx.Response) -> AiExportProblem:
 
 
 @pytest.mark.asyncio
-async def test_catalog_returns_8_datasets_and_11_analyses():
+async def test_catalog_returns_8_datasets_and_13_analyses():
     app = _app()
     async with httpx.AsyncClient(
         transport=httpx.ASGITransport(app=app),
@@ -184,7 +184,7 @@ async def test_catalog_returns_8_datasets_and_11_analyses():
         "fx.market_and_exposure",
         "fx.market_history",
     }
-    assert len(payload["analyses"]) == 12
+    assert len(payload["analyses"]) == 13
     assert "asset.drawdown_recovery" not in {entry["id"] for entry in payload["analyses"]}
     assert "portfolio.market_events_review" not in {entry["id"] for entry in payload["analyses"]}
     assert "broker.concentration_context" not in {entry["id"] for entry in payload["analyses"]}
