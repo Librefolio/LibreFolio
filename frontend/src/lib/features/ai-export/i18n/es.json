@@ -66,6 +66,10 @@
         "protection_strategies": {
           "display": "Estrategias de protección",
           "description": "Evalúa si hoy tiene sentido proteger la cartera y, solo en ese caso, con qué estrategia."
+        },
+        "market_regime": {
+          "display": "Régimen de mercado y gestión del riesgo",
+          "description": "Indica en qué fase está la parte más expuesta de la cartera y qué camino tiene más sentido ahora: no hacer nada, reequilibrar, mantener liquidez por tramos o cubrirse."
         }
       },
       "broker": {
@@ -360,6 +364,12 @@
           "review": "una última comprobación y, después, {calculate}."
         },
         "returns": "cada activo y cada partida de efectivo antes del plan, en su objetivo y después, en importe y en porcentaje; los pasos en el orden en que ejecutarlos; el dinero que el plan pierde, partida por partida. Es una simulación: no se envía ninguna orden."
+      },
+      "shortIntro": "Para pasar del camino elegido a las cifras, LibreFolio tiene estas herramientas y este análisis. Indica al usuario, con el nombre escrito aquí, solo el que necesita el camino elegido; si no necesita ninguno, no indiques ninguno.",
+      "analysisPointer": {
+        "portfolio": {
+          "protection_strategies": "Este análisis indica si hace falta una cobertura ahora y, solo en ese caso, cuál y de qué tamaño. Está en {page}, {feature}."
+        }
       }
     },
     "copyReady": "Copiar el texto listo",
@@ -369,6 +379,14 @@
       "request": "Calculando los datos en el servidor…",
       "render": "Escribiendo el texto…",
       "copy": "Copiando al portapapeles…"
+    },
+    "acceptance": {
+      "title": "Atención",
+      "line1": "Con este prompt LibreFolio pedirá a la IA que elijas que te dé sugerencias financieras, dándole también los datos objetivos de tu cartera.",
+      "line2": "No somos asesores financieros y no tenemos forma de comprobar lo que la IA te sugerirá.",
+      "line3Strong": "Usa este prompt a tu discreción",
+      "line3": "{strong}: no somos responsables de los posibles errores de la IA.",
+      "accept": "Acepto, copiar la exportación IA"
     }
   }
 }
