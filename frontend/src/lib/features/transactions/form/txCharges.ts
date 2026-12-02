@@ -54,6 +54,17 @@ export interface HandedNewParent {
     row: TXReadItem;
     /** 66 TL-15: how many OTHER charges of that parent stay linked (not unlinked, not «del»): «Delete» needs 0. */
     otherCharges?: number;
+    /** 66 TL-16: the SAVED charges still linked under that parent, this row aside. They keep their broker and asset, so a
+     *  change of either on this row asks first (the window of TL-12) and «Unlink» sends their ids (`_sibling_unlink`). */
+    savedSiblings?: HandedSibling[];
+}
+
+/** A saved charge linked under a new parent of the Bulk, as the window names it (66 TL-16). */
+export interface HandedSibling {
+    id: number;
+    type: string;
+    cash: ChargeCash | null;
+    description: string;
 }
 
 /** The Bulk's row behind a key `op-<tempId>`; `null` for a saved row or one typed in the form. */

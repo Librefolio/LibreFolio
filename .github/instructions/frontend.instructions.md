@@ -185,37 +185,82 @@ test fails without it.
 - **No address → no link and no GitHub issue** (a public issue would publish the instance's address): a line tells the
   user to contact whoever provides the service. A check that passed has no support control.
 
-## Chart Components (`lib/components/charts/`)
+## Buttons (`lib/components/ui/button/`)
 
-14 files, ~5100 lines. Key components:
+Every button is the standard `Button` (project 85): a tap runs the action at its release; a long press, a resting
+mouse and Tab show its name, never the action. The full contract is the header comment of `Button.svelte`.
 
-| Component | Lines | Role |
-|-----------|-------|------|
-| `PriceChartFull` | 967 | Full chart for detail pages (single ECharts instance, signals, measure, edit) |
-| `ChartSignalsSection` | 734 | Signal overlay management (3 categorized dropdowns + style popovers) |
-| `LineChart` | 714 | Core line chart (multi Y-axis, visualMap, stale gradient) |
-| `MeasurePanel` | 569 | 2-click measurement overlay (Δabs, Δ%, days) |
-| `lineChartHelpers` | 515 | Extracted rendering helpers |
-| `ChartSettingsModal` | 354 | Aesthetics + signals modal |
-| `SemiDonutChart` | 310 | Half-donut for ownership distribution |
-| `GeographyMap` | 238 | Choropleth world map |
-| `SectorPieChart` | 190 | Sector pie chart |
-| `PriceChartCompact` | 58 | Mini-chart for cards |
+- **`label` is mandatory**, from an i18n key: the name for everyone (`aria-label` whenever the word in view is not it)
+  and the tooltip's text. The name shows only when the word is out of view
+- **`display`**: `text`, `icon-text` (the default with an `icon`), `icon`, `auto`. `auto` measures nothing: the word
+  hides by the rule the place already has, `hideWord={!showActionLabels}` of `PageToolbar` or `hideWordBelow`
+  (`sm`…`xl` a breakpoint, `@xs`…`@4xl` a container)
+- **Off**: `reason` (with `reasonCode`, published as `data-disabled-reason` for the tests) → `aria-disabled`, still
+  reachable, the reason at the first tap, click or focus. `disabled` alone → native `disabled`, except an icon, which
+  stays reachable for its name. `busy` (with `busyLabel`) → `aria-busy`, the spinner, clicks stopped, the focus kept
+- **Kinds**: `pressed` a toggle (`aria-pressed`); `menu` with `bind:open` a menu button; `expanded` a disclosure (never
+  with `menu`); `href` an `<a>` with the same look; `help` an explanation under the name (`math` for `$…$`)
+- **Look**: `variant`, `size` (`xs`…`lg`), `tone`, `tint` and the shape options (`compact`, `dense`, `inline`, `pill`,
+  `segment`, `dashed`, `truncate` or `wrap`, never both): what each one is and which roles it draws, skill
+  `design-system`, «Buttons»
+- **`class` takes size and position only** (`w-full`, `ml-auto`), never a colour: the gate refuses a colour role there.
+  Every `data-*` (the `data-testid` first) lands on the `<button>` itself
+- **`CloseButton`**: the ✕ of a dialog, a panel or a banner, named «Close» unless the caller gives a more precise name.
+  **`ButtonGroup`** (`label` mandatory): `Button`s joined into segments, toggles with `aria-pressed`, not radios
+- **Where a component cannot reach** (a button written as HTML in a table cell, an `<a>` that looks like a button):
+  `buttonClasses({…})` for the look and `use:pressable={{label, …}}` for the behaviour
+- **The gate** `src/button.gate.test.ts`, over `src/button.baseline.tsv`: per file, the hand-written `<button>`s only go
+  down (a file absent counts 0), so a new one fails. A `<button>` with a role of its own (`option`, `tab`, `menuitem`,
+  `switch`, `checkbox`…) does not count; the lasting exceptions are `EXCEPTIONS` in
+  `frontend/scripts/button/button-ratchet.mjs`, each with its reason. `node frontend/scripts/button/button-ratchet.mjs
+  --check` gives the verdict; `--update` tightens the baseline to what dropped (never widens it); `--move OLD NEW`
+  carries a moved or split file; `--accept FILE --reason R` only with the release coordinator's OK
 
-## Asset Components (`lib/features/assets/`)
+### Help beside a text (R1–R5)
 
-15 files, ~6300 lines. Key components:
+- **R1, a text that explains** → `ExplainLabel` (`ui/feedback/`): the text itself opens the explanation (a resting
+  mouse, a click, a tap; a long press opens `guideHref`), with a dotted line under it. Never in a table head: there a
+  column's `headerTooltip` does it
+- **R2, a text that is already a button** → its `help` (`Button`, or `pressable`): a long press or a rest shows it
+- **R3, a field's `<label for>`** stays a label (its click leads into the field): the ⓘ beside it stays a `Tooltip`
+  named `common.aboutLabel` («About {label}»), the icon `aria-hidden`
+- **R4, a sign without words** (an icon, «12↓») gets a short name: `name` of `ExplainLabel`, `label` of `Tooltip`
+  (`common.note`, `common.warning`, `common.error`); the help is its description, never its name
+- **R5, no help for the mouse alone**: every tooltip opens by tap and keyboard too, through R1 or R2
+- A hand-built help (`Tooltip interactiveChild`) describes itself with `use:describedBy={help}`
+  (`ui/feedback/describedBy.ts`); never the whole help as `aria-label`
 
-| Component | Lines | Role |
-|-----------|-------|------|
-| `ScheduledInvestmentEditor` | 1412 | Complex multi-step scheduled investment plan editor |
-| `AssetModal` | 1328 | Create/Edit modal with SearchAutocomplete + provider auto-assign |
-| `ProviderAssignmentSection` | 724 | Dynamic form from backend `params_schema` |
-| `AssetDataEditorSection` | 493 | Price/event inline editor (integrates EditBuffer) |
-| `AssetSearchAutocomplete` | 399 | Multi-provider parallel search with auto-fill |
-| `ProviderComparisonModal` | 323 | Provider vs DB data diff |
-| `AssetCard` | 287 | Card with mini-chart, type badge, price, Δ% |
-| `AssetTable` | 265 | DataTable with multi-period Δ columns |
+## Custom components
+
+The shared pieces to reach for before writing a new one. Paths under `lib/components/` unless said; the developer
+manual has a page for most of them (`mkdocs_src/docs/developer/frontend/components/`).
+
+| Component | Use it for | Where |
+|-----------|------------|-------|
+| `Button`, `CloseButton`, `ButtonGroup` | every button, the ✕, a group of toggles («Buttons» above) | `ui/button/` |
+| `Tooltip` | a help on an icon or a wrapped element: rest, tap, keyboard; `label` names an icon trigger | `ui/feedback/` |
+| `ExplainLabel` | a text that explains itself (R1) | `ui/feedback/` |
+| `HelpTip` | the planner's information icon | `features/tools/pac-allocator/planner/shared/` |
+| `InfoBanner` | an inline notice inside the content (not a toast) | `ui/feedback/` |
+| `DataQualityBanner` | data-quality issues (`DataQualityIssue`), grouped (dashboard) or flat (detail pages) | `ui/feedback/` |
+| `LoadingSpinner` | a loading state | `ui/feedback/` |
+| `DataTable` | every table: sort, filter, pin, selection, row menu, long press | `table/` |
+| `DataTableToolbar` | a table's selection bar and bulk actions | `table/` |
+| `PageToolbar` | a page's toolbar: filters, summary, actions, tabs, its responsive tiers (`showActionLabels`) | `ui/toolbar/` |
+| `ViewModeToggle` | grid/list, or any set of view modes | `ui/` |
+| `ModalBase` | the frame of every dialog: backdrop, Escape one layer at a time, the raised card | `ui/modals/` |
+| `ConfirmModal` | a confirmation | `ui/modals/` |
+| `SyncModalBase`, `PageSyncModal` | a sync dialog: range, progress, results, retry | `ui/modals/` |
+| `ContextMenu` | a row's menu (right click, long press), a blocked item with its reason | `ui/` |
+| `SimpleSelect`, `SearchSelect`, `TreeSelect`, `CheckMenu` | a choice: plain, searchable, hierarchical, several ticks | `ui/select/` |
+| `AssetSelect`, `AssetPickerPanel`, `FxProviderSelect`, `CurrencySearchSelect`, `CountrySearchSelect`, `SectorSearchSelect`, `BrokerSearchSelect`, `UserSearchSelect` | choosing one of the app's own things | `ui/select/` |
+| `Switch`, `TagInput`, `ExactDecimalInput`, `PasswordInput` | an on/off, a list of tags, an exact decimal, a password | `ui/input/` |
+| `DateRangePicker`, `SingleDatePicker` | a period, a day | `ui/date/` |
+| `CurrencyAmount` | a money amount in a legacy component (privacy, «Privacy masking») | `ui/display/` |
+| `KpiMetricBar` | a labelled bar for one metric | `ui/display/` |
+| `DocsLink` | a link to the user guide | `ui/` |
+| `DataEditor` | an inline grid editor over an `EditBuffer` | `ui/data-editor/` |
+| `PriceChartFull`, `LineChart`, `PriceChartCompact` | the detail chart (signals, measure, edit), the core line chart, a card's mini chart | `charts/` |
 
 ## i18n
 

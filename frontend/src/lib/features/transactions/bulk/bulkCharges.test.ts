@@ -2772,6 +2772,57 @@ describe('TL-3b syncNewGroup — a changed broker or asset written on every row 
     });
 });
 
+/**
+ * 66 TL-16 point 2 — a NEW parent whose new type forbids the asset (BUY → DEPOSIT, applied in its Form) drops it with
+ * the new charges of its all-new group: they lose the asset too (null), the ones that do not follow it included. Only when
+ * the edited row is the group's parent, its new type forbids the asset, and it had one before (`before.asset_id`). A
+ * manual clear on a type that takes an asset is still not propagated (TL-3b). RED FIRST: `syncNewGroup` propagates an
+ * asset only when it is not empty.
+ */
+describe('66 TL-16 point 2: syncNewGroup — a parent whose new type forbids the asset drops it with its new charges', () => {
+    /** The parent `n-buy` as its form applied it: turned into a DEPOSIT, no asset, no quantity. */
+    const toDeposit: Partial<DraftFields> = {type: 'DEPOSIT' as DraftFields['type'], asset_id: null, quantity: '0', cash: {code: 'EUR', amount: '100'}};
+
+    it('BUY → DEPOSIT: both charges (holding their own asset) take null; the broker untouched; the row outside untouched', () => {
+        const ops = patched(newGroup(), 'n-buy', toDeposit);
+        const out = syncNewGroup(ops, 'n-buy', OLD, syncOpts(ops));
+        expect(
+            ['n-fee', 'n-tax'].map((id) => byTempId(out, id).fields.asset_id ?? null),
+            `66 TL-16: the charges keep asset ${OLD.asset_id} today — a null asset is never propagated`,
+        ).toEqual([null, null]);
+        for (const id of ['n-fee', 'n-tax']) expect(byTempId(out, id).fields.broker_id, `${id}: its broker`).toBe(OLD.broker_id);
+        expect(byTempId(out, 'n-fee').fields.date, 'a charge keeps its own date').toBe(FEE_D.date);
+        expect(byTempId(out, 'n-free'), 'outside the group: the same reference').toBe(byTempId(ops, 'n-free'));
+    });
+
+    it('BUY → DEPOSIT with a new broker in the same Apply: the charges take the broker AND lose the asset', () => {
+        const ops = patched(newGroup(), 'n-buy', {...toDeposit, broker_id: NEW_BROKER});
+        const out = syncNewGroup(ops, 'n-buy', OLD, syncOpts(ops));
+        for (const id of ['n-fee', 'n-tax']) expect(brokerAsset(byTempId(out, id)), id).toEqual({broker_id: NEW_BROKER, asset_id: null});
+    });
+
+    it('guard: an asset cleared on a parent whose type takes one (INTEREST, asset optional) is not propagated — same references', () => {
+        const ops = patched(newGroup(), 'n-buy', {type: 'INTEREST' as DraftFields['type'], asset_id: null});
+        const out = syncNewGroup(ops, 'n-buy', OLD, syncOpts(ops));
+        expect(byTempId(out, 'n-fee'), 'the FEE untouched').toBe(byTempId(ops, 'n-fee'));
+        expect(byTempId(out, 'n-tax'), 'the TAX untouched').toBe(byTempId(ops, 'n-tax'));
+    });
+
+    it('guard: a parent that had no asset before (an imported group) turned into a DEPOSIT writes nothing on its charges', () => {
+        const bare = newGroup().map((op) => ({...op, fields: {...op.fields, asset_id: null}}) as PendingOp);
+        const ops = patched(bare, 'n-buy', toDeposit);
+        const out = syncNewGroup(ops, 'n-buy', {broker_id: OLD.broker_id, asset_id: null}, syncOpts(ops));
+        ops.forEach((op, at) => expect(out[at], op.tempId).toBe(op));
+    });
+
+    it('guard: a CHARGE turned asset-less is not a parent: nothing propagates (the TL-3b rule on a charge cleared)', () => {
+        const ops = patched(newGroup(), 'n-fee', {asset_id: null});
+        const out = syncNewGroup(ops, 'n-fee', OLD, syncOpts(ops));
+        expect(byTempId(out, 'n-buy')).toBe(byTempId(ops, 'n-buy'));
+        expect(byTempId(out, 'n-tax')).toBe(byTempId(ops, 'n-tax'));
+    });
+});
+
 describe('TL-3b isUntouchedClone — broker and asset are left out; sameDraftFields unchanged', () => {
     it('a brought copy whose broker or asset only changed is still untouched', () => {
         const op = broughtCopy('c-fee', FEE_D, 'c-buy');

@@ -143,12 +143,14 @@
       "savedLinks": {
         "title": "Délier {n, plural, one {une transaction enregistrée} other {# transactions enregistrées}} ?",
         "message": "{n, plural, one {Cette transaction est déjà enregistrée et garde son courtier et son actif : elle ne peut pas suivre la modification. Si vous continuez, elle n'est plus liée à celle que vous modifiez.} other {Ces transactions sont déjà enregistrées et gardent leur courtier et leur actif : elles ne peuvent pas suivre la modification. Si vous continuez, elles ne sont plus liées à celle que vous modifiez.}}",
+        "siblingMessage": "{n, plural, one {Cette transaction est déjà enregistrée et garde son courtier et son actif : elle ne peut pas suivre la modification. Si vous continuez, elle quitte le groupe, et la transaction parente et les nouveaux frais suivent la modification.} other {Ces transactions sont déjà enregistrées et gardent leur courtier et leur actif : elles ne peuvent pas suivre la modification. Si vous continuez, elles quittent le groupe, et la transaction parente et les nouveaux frais suivent la modification.}}",
         "wayOut": "Pour les garder ensemble : annulez, clonez-les avec le nouvel actif ou le nouveau courtier, puis supprimez les originaux."
       },
       "roleBreak": {
         "title": "Ce lien ne peut pas rester",
         "chargeMessage": "Seuls des frais ou un impôt peuvent être liés à une autre transaction. En tant que {type}, cette ligne ne peut pas rester liée à :",
         "parentMessage": "Une transaction de type {type} ne peut pas avoir de frais liés. Ces lignes ne peuvent pas rester liées :",
+        "noAssetMessage": "Une transaction de type {type} n'a pas d'actif. Avec un actif, cette ligne ne peut pas rester liée à :",
         "unlink": "Délier",
         "deleteOne": "{type, select, BUY {Supprimer l'achat} SELL {Supprimer la vente} DIVIDEND {Supprimer le dividende} INTEREST {Supprimer les intérêts} DEPOSIT {Supprimer le dépôt} WITHDRAWAL {Supprimer le retrait} FEE {Supprimer les frais} TAX {Supprimer l'impôt} other {Supprimer la transaction}}",
         "deleteOneRow": "{type, select, BUY {Supprimer l'achat ({ref})} SELL {Supprimer la vente ({ref})} DIVIDEND {Supprimer le dividende ({ref})} INTEREST {Supprimer les intérêts ({ref})} DEPOSIT {Supprimer le dépôt ({ref})} WITHDRAWAL {Supprimer le retrait ({ref})} FEE {Supprimer les frais ({ref})} TAX {Supprimer l'impôt ({ref})} other {Supprimer la transaction ({ref})}}",

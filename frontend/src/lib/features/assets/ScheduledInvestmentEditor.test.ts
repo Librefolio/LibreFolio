@@ -36,6 +36,8 @@
 import {describe, expect, it, vi} from 'vitest';
 import type {Mock} from 'vitest';
 import {fireEvent, render, screen, setupI18n, waitFor, within} from '$test/component';
+import {get} from 'svelte/store';
+import {_} from '$lib/i18n';
 import ScheduledInvestmentEditor from './ScheduledInvestmentEditor.svelte';
 import {daysBetween} from '$lib/utils/dateOnly';
 
@@ -959,5 +961,56 @@ describe('ScheduledInvestmentEditor — the bar in the section head (77 SEL-D2)'
         await fireEvent.click(screen.getByTestId('selection-toolbar-clear'));
         expect(screen.getByTestId(`dt-row-checkbox-${tableRows()[0].getAttribute('data-row-id')}`)).toHaveAttribute('data-state', 'unchecked');
         expect(screen.queryByTestId('selection-toolbar')).toBeNull();
+    });
+});
+
+/**
+ * 85 BTN-9 R1: «Interest type» and «Day count» explain themselves, each with its guide: a button named by its words,
+ * described by its tooltip; the long press opens the guide (once, in a new tab, noopener) and no help; Shift+Enter
+ * opens it too. Pointer events are MouseEvents of that name with `pointerType`, what `pressable` reads.
+ */
+describe('ScheduledInvestmentEditor — the labels explain, with their guide (85 BTN-9)', () => {
+    const GUIDES = [
+        {key: 'interestType', help: 'interestTypeTooltip', href: '/mkdocs/user/assets/providers/scheduled-investment/#how-value-is-calculated'},
+        {key: 'dayCount', help: 'dayCountTooltip', href: '/mkdocs/user/assets/providers/scheduled-investment/#interest-schedule-editor'},
+    ];
+
+    function pointer(element: Element, type: string) {
+        const event = new MouseEvent(type, {bubbles: true, cancelable: true, clientX: 10, clientY: 10});
+        Object.defineProperty(event, 'pointerType', {value: 'touch'});
+        element.dispatchEvent(event);
+    }
+
+    it.each(GUIDES)('$key: named by its words, described by its tooltip', async ({key, help}) => {
+        await setupI18n();
+        mount(twoPeriods());
+        const label = screen.getByRole('button', {name: get(_)(`assets.schedule.${key}`)});
+        expect(label).toHaveAccessibleDescription(get(_)(`assets.schedule.${help}`));
+        expect(label).toHaveAttribute('aria-keyshortcuts', 'Shift+Enter');
+    });
+
+    it.each(GUIDES)('$key: the long press opens the guide once, and no help; Shift+Enter opens it too', async ({key, href}) => {
+        await setupI18n();
+        const open = vi.spyOn(window, 'open').mockImplementation(() => null);
+        try {
+            mount(twoPeriods());
+            const label = screen.getByRole('button', {name: get(_)(`assets.schedule.${key}`)});
+            vi.useFakeTimers();
+            try {
+                pointer(label, 'pointerdown');
+                await vi.advanceTimersByTimeAsync(500);
+                pointer(label, 'pointerup');
+            } finally {
+                vi.runOnlyPendingTimers();
+                vi.useRealTimers();
+            }
+            expect(open).toHaveBeenCalledExactlyOnceWith(href, '_blank', 'noopener,noreferrer');
+            expect(screen.queryByTestId('tooltip-content')).toBeNull();
+            label.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', shiftKey: true, bubbles: true, cancelable: true}));
+            expect(open).toHaveBeenCalledTimes(2);
+            expect(open.mock.calls[1]).toEqual([href, '_blank', 'noopener,noreferrer']);
+        } finally {
+            open.mockRestore();
+        }
     });
 });

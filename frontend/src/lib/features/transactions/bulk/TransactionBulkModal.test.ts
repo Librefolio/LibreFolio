@@ -4888,6 +4888,176 @@ describe('TransactionBulkModal — 66 F7-c1: the charges grouped under their par
                     ]);
                 });
             });
+
+            // ---------------------------------------------------------------------------------------------------
+            // 66 TL-16 — three cases the TL-12 / TL-15 windows left open. The windows are the Form's
+            // (TransactionFormModal.savedLinks.test.ts point 1, TransactionFormModal.roleBreak.test.ts point 3); here the
+            // Form is a probe and its «Apply» is the payload the contract names. The server's verdict on «Save all» lives in
+            // E2E (tx-bulk-group-sync.spec.ts, case (f)): here the batch the Bulk would send is the evidence.
+            // ---------------------------------------------------------------------------------------------------
+
+            describe('66 TL-16 point 1: a new charge in a mixed group — savedSiblings handed, _sibling_unlink read before the sync', () => {
+                type Sibling = {id: number; type: string; cash?: {code: string; amount: string} | null; description: string};
+                /** The saved charges still linked under the new parent, as the Bulk hands them to a charge's Form. */
+                const siblingsHanded = () => (newParentOf() as unknown as {savedSiblings?: Sibling[]} | null)?.savedSiblings;
+
+                beforeEach(() => {
+                    mergeBrokers([{id: 88, name: 'TL16 other broker', user_role: 'OWNER'}]);
+                });
+
+                /** A new BUY with the saved FREE fee and a new FEE linked under it (a mixed group). The new FEE is born in the
+                 *  BUY's Form (it follows it), or is a row of the Bulk linked there. Returns the BUY's row id. */
+                async function mixedGroup(born: 'in the BUY’s Form' | 'a row of the Bulk linked there'): Promise<string> {
+                    await openEditor([DEP.id, FREE.id]);
+                    if (born === 'in the BUY’s Form') {
+                        await addRow(buyPayload({description: NEW_BUY, _charges: [pickedFree(), newDraft('FEE', '2', NEW_FEE)]}));
+                    } else {
+                        await addRow(chargePayload('FEE', NEW_FEE, {date: BUY.date}));
+                        const op: ChargeDraft = {...newDraft('FEE', '2', NEW_FEE), key: `op-${tempIdOf(NEW_FEE)}`};
+                        await addRow(buyPayload({description: NEW_BUY, _charges: [pickedFree(), op]}));
+                    }
+                    const buyId = tempIdOf(NEW_BUY);
+                    expect([chargeOfCell(gridRow(FREE.id)), chargeOfCell(gridRowDescribed(NEW_FEE))], 'premise: a mixed group').toEqual([buyId, buyId]);
+                    return buyId;
+                }
+
+                it('the new FEE’s Form is handed the saved sibling on _newParent.savedSiblings', async () => {
+                    await mixedGroup('in the BUY’s Form');
+                    await editRow(gridRowDescribed(NEW_FEE));
+
+                    expectNewBuyHanded();
+                    const siblings = siblingsHanded();
+                    expect(siblings, '66 TL-16: _newParent carries no savedSiblings').toBeDefined();
+                    expect(siblings!.map((s) => ({id: s.id, type: s.type, description: s.description}))).toEqual([{id: FREE.id, type: 'FEE', description: FREE.description}]);
+                    expect(siblings![0].cash?.code, 'its amount, as the window names it').toBe('EUR');
+                    expect(Math.abs(Number(siblings![0].cash?.amount))).toBe(1.5);
+                });
+
+                it('guard: the saved FEE’s own Form is not handed itself as a sibling', async () => {
+                    await mixedGroup('in the BUY’s Form');
+                    await editRow(gridRow(FREE.id));
+
+                    expectNewBuyHanded();
+                    expect(siblingsHanded() ?? [], 'never the row the Form is open on').toEqual([]);
+                });
+
+                it('guard: an all-new group hands no saved sibling', async () => {
+                    await newBuyWithNewFee();
+                    await editRow(gridRowDescribed(NEW_FEE));
+
+                    expectNewBuyHanded();
+                    expect(siblingsHanded() ?? []).toEqual([]);
+                });
+
+                for (const [field, value] of [
+                    ['asset_id', 102],
+                    ['broker_id', 88],
+                ] as const) {
+                    for (const born of ['in the BUY’s Form', 'a row of the Bulk linked there'] as const) {
+                        it(`a new ${field} on the new FEE (${born}) with _sibling_unlink: the saved FEE is free and untouched, the BUY and the new FEE take it, one valid batch`, async () => {
+                            const buyId = await mixedGroup(born);
+                            await editRow(gridRowDescribed(NEW_FEE));
+
+                            await push(shown({[field]: value, _sibling_unlink: [FREE.id]}));
+
+                            expect(chargeOfCell(gridRow(FREE.id)), '66 TL-16: _sibling_unlink is ignored today — the saved FEE is still under the new BUY').toBeNull();
+                            expectFreeUntouched();
+                            expect(chargeOfCell(gridRowDescribed(NEW_FEE)), 'the new FEE is still under the BUY').toBe(buyId);
+                            const body = await saveAll();
+                            const buy = onlyCreateOf(body, 'BUY');
+                            const fee = onlyCreateOf(body, 'FEE');
+                            expect(buy, 'the BUY follows the new FEE: the group is all new now (syncNewGroup after the unlink)').toMatchObject({[field]: value, description: NEW_BUY});
+                            expect(fee).toMatchObject({[field]: value, description: NEW_FEE});
+                            expect(fee.parent_ref, 'sent under the BUY').toBe(buy.ref);
+                            expect(updatesOf(body, FREE.id), 'the saved FEE sends nothing').toEqual([]);
+                            expect((body.deletes ?? []) as unknown[], 'nor is it deleted').not.toContain(FREE.id);
+                        });
+                    }
+                }
+            });
+
+            describe('66 TL-16 point 2: a new parent whose new type drops the asset — its new charges lose it too', () => {
+                /** A new BUY with a new FEE under it that does NOT follow it: born in the BUY's Form and then applied in its own
+                 *  Form, or a row of the Bulk linked there. Both on the BUY's asset. */
+                async function groupWithOwnFee(how: 'its own Form applied' | 'a row of the Bulk linked there'): Promise<void> {
+                    if (how === 'its own Form applied') {
+                        await newBuyWithNewFee();
+                        await editRow(gridRowDescribed(NEW_FEE));
+                        await push(shown());
+                    } else {
+                        await openEditor();
+                        await addRow(chargePayload('FEE', NEW_FEE, {date: BUY.date}));
+                        const op: ChargeDraft = {...newDraft('FEE', '2', NEW_FEE), key: `op-${tempIdOf(NEW_FEE)}`};
+                        await addRow(buyPayload({description: NEW_BUY, _charges: [op]}));
+                    }
+                    expect(chargeOfCell(gridRowDescribed(NEW_FEE)), 'premise: the FEE is under the new BUY').toBe(tempIdOf(NEW_BUY));
+                }
+
+                for (const how of ['its own Form applied', 'a row of the Bulk linked there'] as const) {
+                    it(`BUY → DEPOSIT (no asset allowed): the FEE (${how}) loses the asset with its parent, still linked`, async () => {
+                        await groupWithOwnFee(how);
+                        await editRow(gridRowDescribed(NEW_BUY));
+
+                        await push(buyPayload({description: NEW_BUY, type: 'DEPOSIT', asset_id: null, quantity: '0', cash: {code: 'EUR', amount: '50.000000'}, _charges: handedDrafts()}));
+
+                        const body = await saveAll();
+                        const deposit = onlyCreateOf(body, 'DEPOSIT');
+                        const fee = onlyCreateOf(body, 'FEE');
+                        expect(deposit.asset_id ?? null, 'premise: the DEPOSIT has no asset').toBeNull();
+                        expect(fee.parent_ref, 'premise: the FEE is still sent under it').toBe(deposit.ref);
+                        expect(fee.asset_id ?? null, `66 TL-16: the FEE keeps the BUY’s asset ${BUY.asset_id} today — the null is not propagated (syncNewGroup)`).toBeNull();
+                    });
+                }
+
+                it('guard: the asset cleared on a BUY (a type that takes one) is not propagated — the FEE keeps its own (TL-3b)', async () => {
+                    await groupWithOwnFee('its own Form applied');
+                    await editRow(gridRowDescribed(NEW_BUY));
+
+                    await push(buyPayload({description: NEW_BUY, asset_id: null, _charges: handedDrafts()}));
+
+                    const body = await saveAll();
+                    expect(onlyCreateOf(body, 'BUY').asset_id ?? null, 'premise: the BUY has no asset').toBeNull();
+                    expect(onlyCreateOf(body, 'FEE').asset_id, 'the FEE keeps its own').toBe(BUY.asset_id);
+                });
+            });
+
+            describe('66 TL-16 point 3: a new FEE under a new DEPOSIT, given an asset — the Bulk’s half of the window', () => {
+                const NEW_DEP = 'TL16 new deposit';
+
+                /** A new DEPOSIT with a new FEE born in its Form (no asset); the FEE's Form is open. */
+                async function feeFormUnderNewDeposit(): Promise<void> {
+                    await openEditor();
+                    await addRow({...depositPayload(NEW_DEP), _charges: [newDraft('FEE', '2', NEW_FEE)]});
+                    expect(chargeOfCell(gridRowDescribed(NEW_FEE)), 'premise: the FEE is under the new DEPOSIT').toBe(tempIdOf(NEW_DEP));
+                    await editRow(gridRowDescribed(NEW_FEE));
+                }
+
+                it('guard: _parent_unlink with an asset: the FEE is a row of its own WITH that asset, the DEPOSIT stays with none', async () => {
+                    await feeFormUnderNewDeposit();
+
+                    await push(shown({asset_id: 102, _parent_unlink: true}));
+
+                    expect(chargeOfCell(gridRowDescribed(NEW_FEE)), 'top level').toBeNull();
+                    const body = await saveAll();
+                    const fee = onlyCreateOf(body, 'FEE');
+                    expect(fee).toMatchObject({asset_id: 102, description: NEW_FEE});
+                    expect(fee).not.toHaveProperty('parent_ref');
+                    expect(fee).not.toHaveProperty('parent_transaction_id');
+                    expect(onlyCreateOf(body, 'DEPOSIT').asset_id ?? null).toBeNull();
+                });
+
+                it('guard: _parent_unlink and _parent_delete with an asset: the DEPOSIT leaves, the FEE stays free WITH that asset', async () => {
+                    await feeFormUnderNewDeposit();
+
+                    await push(shown({asset_id: 102, _parent_unlink: true, _parent_delete: true}));
+
+                    expect(gridRows().filter((row) => rowDescription(row) === NEW_DEP)).toHaveLength(0);
+                    const body = await saveAll();
+                    expect((body.creates ?? []).map((create) => create.type)).toEqual(['FEE']);
+                    expect(onlyCreateOf(body, 'FEE')).toMatchObject({asset_id: 102, description: NEW_FEE});
+                    expect(linkedCreates(body)).toEqual([]);
+                });
+            });
         });
 
         // -------------------------------------------------------------------

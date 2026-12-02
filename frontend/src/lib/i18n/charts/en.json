@@ -25,7 +25,15 @@
     },
     "marketPrice": "Market Price",
     "showPercentage": "Show percentage",
-    "showAbsolute": "Show absolute"
+    "showAbsolute": "Show absolute",
+    "typeGroup": "Chart type",
+    "typeLine": "Line chart",
+    "typeLineShort": "Line",
+    "typeCandlestick": "Candlestick chart",
+    "typeCandlestickShort": "Candles",
+    "viewGroup": "Values",
+    "viewAbsoluteShort": "Abs",
+    "viewPercentageShort": "%"
   },
   "chartSettings": {
     "title": "Chart Settings",

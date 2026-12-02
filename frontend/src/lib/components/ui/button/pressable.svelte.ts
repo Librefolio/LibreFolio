@@ -38,8 +38,8 @@
 import {mount, unmount} from 'svelte';
 import type {Action} from 'svelte/action';
 import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
-import {attachDescription} from '$lib/components/ui/feedback/describedBy';
-import {escapeHtml} from '$lib/utils/inlineMath';
+import {attachDescription, descriptionText} from '$lib/components/ui/feedback/describedBy';
+import {escapeHtml, renderInlineMath} from '$lib/utils/inlineMath';
 
 /** A long press lasts this long, the same everywhere in the app. */
 export const LONG_PRESS_MS = 500;
@@ -176,7 +176,8 @@ export const pressable: Action<HTMLElement, PressableOptions> = (element, initia
             element.removeAttribute('aria-keyshortcuts');
             ownShortcut = false;
         }
-        description.set(options.help ?? '');
+        // A formula is read as words (its MathML), never as its TeX source, as the plain `Tooltip` does.
+        description.set(options.help && options.math ? descriptionText(renderInlineMath(escapeHtml(options.help))) : (options.help ?? ''));
     }
 
     /** `partTips` with nothing to say: the long press has no tip to show, so it must not drop the click either. */

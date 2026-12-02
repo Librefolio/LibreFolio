@@ -22,7 +22,7 @@
     import type {BulkAction} from '$lib/components/table/types';
     import {_ as t} from '$lib/i18n';
     import {addDays, addMonths, daysBetween, midpointDate, todayIso as todayISO} from '$lib/utils/dateOnly';
-    import {Plus, Scissors, X, Link2, Trash2, CalendarDays, CalendarClock, Info} from 'lucide-svelte';
+    import {Plus, Scissors, X, Link2, Trash2, CalendarDays, CalendarClock} from 'lucide-svelte';
     import DataTable from '$lib/components/table/DataTable.svelte';
     import type {ColumnDef, RowAction, CellContent} from '$lib/components/table/types';
     import CellDateRange from './CellDateRange.svelte';
@@ -31,6 +31,7 @@
     import {CurrencySearchSelect} from '$lib/components/ui/select';
     import SingleDatePicker from '$lib/components/ui/date/SingleDatePicker.svelte';
     import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
+    import ExplainLabel from '$lib/components/ui/feedback/ExplainLabel.svelte';
     import Switch from '$lib/components/ui/input/Switch.svelte';
     import {generateUUID} from '$lib/utils/core/uuid';
 
@@ -1113,13 +1114,8 @@
             <div class="flex-1 min-w-0">
                 <div class="flex items-center gap-1 mb-1">
                     <span class="text-xs font-medium text-lf-muted">
-                        📐 {$t('assets.schedule.interestType')}
+                        📐 <ExplainLabel text={$t('assets.schedule.interestType')} help={$t('assets.schedule.interestTypeTooltip')} guideHref="/mkdocs/user/assets/providers/scheduled-investment/#how-value-is-calculated" />
                     </span>
-                    <Tooltip text={$t('assets.schedule.interestTypeTooltip')} position="top">
-                        <a href="/mkdocs/user/assets/providers/scheduled-investment/#how-value-is-calculated" target="_blank" rel="noopener noreferrer" class="text-lf-muted hover:text-lf-link transition-colors" onclick={(e) => e.stopPropagation()}>
-                            <Info size={12} />
-                        </a>
-                    </Tooltip>
                 </div>
                 <SimpleSelect
                     bind:value={interestType}
@@ -1134,13 +1130,8 @@
             <div class="flex-1 min-w-0">
                 <div class="flex items-center gap-1 mb-1">
                     <span class="text-xs font-medium text-lf-muted">
-                        📆 {$t('assets.schedule.dayCount')}
+                        📆 <ExplainLabel text={$t('assets.schedule.dayCount')} help={$t('assets.schedule.dayCountTooltip')} guideHref="/mkdocs/user/assets/providers/scheduled-investment/#interest-schedule-editor" />
                     </span>
-                    <Tooltip text={$t('assets.schedule.dayCountTooltip')} position="top">
-                        <a href="/mkdocs/user/assets/providers/scheduled-investment/#interest-schedule-editor" target="_blank" rel="noopener noreferrer" class="text-lf-muted hover:text-lf-link transition-colors" onclick={(e) => e.stopPropagation()}>
-                            <Info size={12} />
-                        </a>
-                    </Tooltip>
                 </div>
                 <SimpleSelect
                     bind:value={dayCount}

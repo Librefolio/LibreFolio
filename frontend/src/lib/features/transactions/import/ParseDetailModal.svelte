@@ -9,7 +9,7 @@
     import {_ as t} from '$lib/i18n';
     import {CheckCircle, HelpCircle, X, CircleAlert, FileText, Wrench, Info, Eye, Download, AlertTriangle} from 'lucide-svelte';
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
-    import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
+    import ExplainLabel from '$lib/components/ui/feedback/ExplainLabel.svelte';
     import BrokerIcon from '$lib/components/ui/display/BrokerIcon.svelte';
     import {getTransactionTypeIconUrl} from '$lib/features/transactions/transactionTypeStore';
     import {getIndexColor} from '$lib/utils/colors';
@@ -402,16 +402,13 @@
             <section>
                 <h3 class="text-sm font-semibold text-lf-secondary mb-2 flex items-center gap-1.5">
                     <span>
-                        {hasBlockerTodo ? $t('importWizard.manualFieldsRequired') : $t('importWizard.manualFieldsToVerify')}
                         {#if fieldTodoEntries.length > 0}
+                            <ExplainLabel text={hasBlockerTodo ? $t('importWizard.manualFieldsRequired') : $t('importWizard.manualFieldsToVerify')} help={$t('importWizard.manualFieldsTooltip')} tipPosition="right" />
                             <span class="ml-1 text-xs font-normal {hasBlockerTodo ? 'text-lf-danger' : 'text-lf-warning'}">({fieldTodoEntries.length})</span>
+                        {:else}
+                            {hasBlockerTodo ? $t('importWizard.manualFieldsRequired') : $t('importWizard.manualFieldsToVerify')}
                         {/if}
                     </span>
-                    {#if fieldTodoEntries.length > 0}
-                        <Tooltip text={$t('importWizard.manualFieldsTooltip')} position="right" maxWidth="320px">
-                            <Info size={13} class="shrink-0 text-lf-muted hover:text-lf-secondary" />
-                        </Tooltip>
-                    {/if}
                 </h3>
                 {#if fieldTodoEntries.length > 0}
                     <ul class="space-y-1.5">

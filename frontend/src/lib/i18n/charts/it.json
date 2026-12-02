@@ -25,7 +25,15 @@
     },
     "marketPrice": "Prezzo di mercato",
     "showPercentage": "Mostra percentuale",
-    "showAbsolute": "Mostra assoluto"
+    "showAbsolute": "Mostra assoluto",
+    "typeGroup": "Tipo di grafico",
+    "typeLine": "Grafico a linea",
+    "typeLineShort": "Linea",
+    "typeCandlestick": "Grafico a candele",
+    "typeCandlestickShort": "Candele",
+    "viewGroup": "Valori",
+    "viewAbsoluteShort": "Abs",
+    "viewPercentageShort": "%"
   },
   "chartSettings": {
     "title": "Impostazioni Grafico",
