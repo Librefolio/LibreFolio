@@ -217,6 +217,23 @@ An asset without enrichers shows, at the top of the tab, the box **No enricher c
 written by hand or arrived when the asset was created, and nothing keeps it up to date. Its **Configure** button opens
 the asset form with the **Asset enrichers** window already on top ([Choose the enrichers](#choose-enrichers)).
 
+### 🔗 Check a value on its source {: #enricher-sources }
+
+At the bottom of the tab, the **Asset enrichers** box lists the asset's enrichers in their order, **#1**, **#2**…, each
+with its icon and name. The order is their [priority](#enrichers): for each item, the first enricher that has it wins.
+
+Beside each enricher:
+
+- **Open** opens that source's own page for this asset, in a new tab, so you can check a value of the profile against
+  the source by eye. For example, Borsa Italiana for IT0005634800 opens
+  `https://www.borsaitaliana.it/borsa/search/scheda.html?code=IT0005634800&lang=it`.
+- **No page for this asset** means there is no page to open. ESMA (FIRDS), a public register, has none for a single
+  instrument. An enricher no longer installed, or turned off by the administrator (**The Active Providers** in
+  [Configuration: Accounts and Asset Search](../../../admin/configuration_accounts.md)), keeps its place in the list
+  but has no link, and shows its code instead of its name.
+
+An asset with no enrichers has no such box: see [No enricher configured](#no-enricher).
+
 ### ✏️ Edit data {: #edit-data }
 
 **Edit data** opens the **Profile data** window, to write the profile by hand:
