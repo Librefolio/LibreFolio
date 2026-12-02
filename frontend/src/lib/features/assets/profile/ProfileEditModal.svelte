@@ -22,6 +22,7 @@
     import type {BulkAction} from '$lib/components/table/types';
     import {zodiosApi} from '$lib/api';
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
+    import {Button} from '$lib/components/ui/button';
     import InfoBanner from '$lib/components/ui/feedback/InfoBanner.svelte';
     import SearchSelect from '$lib/components/ui/select/SearchSelect.svelte';
     import type {SelectOption} from '$lib/components/ui/select/types';
@@ -638,21 +639,9 @@
                 <!-- On the phone the two buttons take their own row, in equal parts (the developer, round 43) -->
                 <div class="grid auto-cols-fr grid-flow-col gap-2 sm:flex">
                     {#if canAsk}
-                        <button
-                            type="button"
-                            class="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-sm font-medium rounded-lg border border-lf-input bg-lf-card text-lf-link hover:bg-lf-hover disabled:opacity-50"
-                            disabled={asking !== null}
-                            onclick={() => askKeys(null, 'all')}
-                            data-testid="profile-edit-ask-all"
-                        >
-                            <Sparkles size={15} aria-hidden="true" />
-                            {asking ? $t('assets.profile.edit.asking') : $t('assets.profile.edit.askAll')}
-                        </button>
+                        <Button label={$t('assets.profile.edit.askAll')} icon={Sparkles} busy={asking !== null} busyLabel={$t('assets.profile.edit.asking')} onclick={() => askKeys(null, 'all')} data-testid="profile-edit-ask-all" />
                     {/if}
-                    <button type="button" class="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-sm font-medium rounded-lg border border-lf-input bg-lf-card text-lf-primary hover:bg-lf-hover" onclick={() => addRow(null)} data-testid="profile-edit-add-row">
-                        <Plus size={15} aria-hidden="true" />
-                        {$t('assets.profile.edit.addRow')}
-                    </button>
+                    <Button label={$t('assets.profile.edit.addRow')} icon={Plus} onclick={() => addRow(null)} data-testid="profile-edit-add-row" />
                 </div>
             </div>
 
@@ -761,17 +750,11 @@
                 {valid ? `✓ ${$t('assets.profile.edit.valid')}` : $t('assets.profile.edit.invalid', {values: {count: problemCount}})}
             </span>
             <div class="flex gap-2 ml-auto">
-                <button type="button" class="px-4 py-2 text-sm font-medium rounded-lg border border-lf-subtle bg-lf-card text-lf-secondary hover:bg-lf-hover" onclick={close} data-testid="profile-edit-cancel">
-                    {$t('common.cancel')}
-                </button>
+                <Button label={$t('common.cancel')} onclick={close} data-testid="profile-edit-cancel" />
                 {#if mode === 'keep'}
-                    <button type="button" class="px-4 py-2 text-sm font-medium rounded-lg bg-lf-action text-lf-on-action hover:bg-lf-action-hover disabled:opacity-50 disabled:cursor-not-allowed" disabled={!valid || saving} onclick={keep} data-testid="profile-edit-keep">
-                        {$t('assets.profile.edit.keep')}
-                    </button>
+                    <Button label={$t('assets.profile.edit.keep')} variant="primary" disabled={!valid} busy={saving} onclick={keep} data-testid="profile-edit-keep" />
                 {:else}
-                    <button type="button" class="px-4 py-2 text-sm font-medium rounded-lg bg-lf-action text-lf-on-action hover:bg-lf-action-hover disabled:opacity-50 disabled:cursor-not-allowed" disabled={!valid || saving || assetId === null} onclick={saveAll} data-testid="profile-edit-save">
-                        {$t('assets.profile.edit.saveAll')}
-                    </button>
+                    <Button label={$t('assets.profile.edit.saveAll')} variant="primary" disabled={!valid || assetId === null} busy={saving} onclick={saveAll} data-testid="profile-edit-save" />
                 {/if}
             </div>
         </footer>
