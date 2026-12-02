@@ -1272,6 +1272,10 @@ class ExactAccountingEvaluation:
     rounding_adjustment: ExactRatio
     rounding_bound: ExactRatio
     identity_delta: ExactRatio
+    # SLIP of project 67 (the developer's decision (b), 02/12/2026): what the cash that reaches no buy lost in the plan, the
+    # spread and rounding of its conversions. That cash is outside the base and counted at its final value, so the base's
+    # free cash never pays its cost: ``shortfall = free + reserves + losses + rounding − trapped_loss``.
+    trapped_loss: ExactRatio
     # B1 (project 67), specifica §5-§6: the wealth the plan starts from and ends with, the money lost on the way, and what is
     # neither in an Asset nor in a cash cell with a target. ``F`` counts every selected cash, trapped or not.
     initial_wealth: ExactRatio
@@ -1289,15 +1293,20 @@ class ExactAccountingEvaluation:
             "physical_reserves",
             "rounding_bound",
             "initial_wealth",
+            "trapped_loss",
         ):
             _require_nonnegative(getattr(self, field), field)
+        # What the base lost (SLIP of project 67) is the plan's money lost less the share of the cash that reaches no buy: that
+        # cash cannot lose more than itself, nor more than the whole plan.
+        if self.trapped_loss > min(self.trapped_funding, self.wealth_loss):
+            raise ValueError("the loss of the cash that reaches no buy cannot exceed that cash or the plan's money lost")
         if self.trapped_funding != self.selected_funding - self.reachable_funding:
             raise ValueError("trapped funding must equal selected less reachable")
         if self.fixed_reference != self.current_invested + self.reachable_funding:
             raise ValueError("fixed reference must equal current invested plus reachable funding")
         if self.shortfall != self.fixed_reference - self.final_invested:
             raise ValueError("shortfall must equal fixed reference less final invested")
-        expected_delta = self.shortfall - (self.free_cash + self.physical_reserves + self.economic_losses + self.rounding_adjustment)
+        expected_delta = self.shortfall - (self.free_cash + self.physical_reserves + self.economic_losses + self.rounding_adjustment - self.trapped_loss)
         if self.identity_delta != expected_delta:
             raise ValueError("accounting identity_delta does not reconcile")
         if self.initial_wealth != self.current_invested + self.selected_funding:

@@ -49,7 +49,7 @@ def _can_reach_buy(
     return False
 
 
-def _can_reach_buy_over_lanes(
+def can_reach_buy_over_lanes(
     scenario: ExactPlannerScenario,
     index: ScenarioIndex,
     *,
@@ -90,7 +90,7 @@ def source_reachability(
     # nonnegative and reconcile with `ExactFundingSourceEvaluation`'s
     # invariant, instead of raising before the violation can be reported.
     effective_remaining = max(remaining, _EXACT_ZERO)
-    if source_broker_id is not None and _can_reach_buy_over_lanes(
+    if source_broker_id is not None and can_reach_buy_over_lanes(
         scenario,
         index,
         broker_id=source_broker_id,
@@ -103,7 +103,7 @@ def source_reachability(
         check_budget(checkpoint)
         if route.source_kind != source_kind or route.source_id != source_id:
             continue
-        if not _can_reach_buy_over_lanes(scenario, index, broker_id=route.broker_id, currency=route.currency, checkpoint=checkpoint):
+        if not can_reach_buy_over_lanes(scenario, index, broker_id=route.broker_id, currency=route.currency, checkpoint=checkpoint):
             continue
         unused = route.transfer_cap.amount - transferred_by_route.get(route.route_id, _EXACT_ZERO)
         if unused > _EXACT_ZERO:
