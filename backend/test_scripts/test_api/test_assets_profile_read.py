@@ -33,9 +33,10 @@ a route: a route that sets ``enrichers`` starts a background read (B5b), which w
 polls ``GET /assets`` against a deadline, never a sleep in place of a condition.
 
 5. 87 B5b, a read done by another round: each outcome of ``ask`` and ``refresh`` says ``joined`` (the read joined one
-   already in flight, the plugin was not called for it) beside ``from_cache``. A refresh right after an ``ask`` of the
-   same fresh ISIN answers ``from_cache`` true and ``joined`` false; an outcome that joined a read answers ``joined``
-   true (the route's mapping: a join needs two reads at once, pinned in ``test_services/test_enricher_refresh.py``).
+   already in flight, the plugin was not called for it) beside ``from_cache``. The first read of a fresh ISIN answers
+   both false; an outcome that joined a read answers ``joined`` true (the route's mapping: a join needs two reads at
+   once, pinned in ``test_services/test_enricher_refresh.py``). The cache and the reads in flight live in each server
+   process, and the lane may run several: no assertion here expects a second read to meet the first (87 B5c).
    Red until 87 B5b: the outcome has no ``joined``.
 
 Not pinned: a PATCH that sets ``enrichers`` to ``{}`` or ``null`` (nothing is left to read, so a read would leave no
@@ -520,22 +521,17 @@ async def test_from_the_source_with_a_changed_seen_warns_and_writes_in_the_sourc
 
 
 @pytest.mark.asyncio
-async def test_a_refresh_served_by_the_cache_says_so_and_did_not_join(test_server):
+async def test_a_first_read_says_it_neither_joined_nor_came_from_the_cache(test_server):
     print_section("87 B5b: from_cache and joined on the refresh's outcome")
     isin = _fake_isin()
     async with httpx.AsyncClient() as client:
         await _login(client)
-        asset_id = await _create_bound(client, "BORROWED", isin)
+        asset_id = await _create_bound(client, "OWNREAD", isin)
         try:
-            asked = await _ask(client, {"asset_id": asset_id})
-            assert asked.status_code == 200, f"barrier: POST /assets/profile/ask: {asked.status_code} {asked.text}"
-            first = [outcome for outcome in asked.json()["outcomes"] if outcome["code"] == MOCK_CODE]
-            assert [(outcome["from_cache"], outcome.get("joined")) for outcome in first] == [(False, False)], f"the ask read the fresh ISIN itself: {first}"
-
             result = (await _refresh(client, [asset_id]))[asset_id]
 
             outcomes = [outcome for outcome in result["outcomes"] if outcome["code"] == MOCK_CODE]
-            assert [(outcome["status"], outcome["from_cache"], outcome.get("joined")) for outcome in outcomes] == [("ok", True, False)], f"the refresh read the ask's read: {outcomes}"
+            assert [(outcome["status"], outcome["from_cache"], outcome.get("joined")) for outcome in outcomes] == [("ok", False, False)], f"a fresh ISIN is read by this round: {outcomes}"
         finally:
             await _delete(client, [asset_id])
 
