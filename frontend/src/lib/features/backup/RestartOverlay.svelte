@@ -7,6 +7,7 @@
     import {LoaderCircle, TriangleAlert} from 'lucide-svelte';
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
     import {_} from '$lib/i18n';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import type {RestoreStatus} from './backupApi';
     import type {RestartOutcome} from './restoreFlow.svelte';
     import {restoreReasonKey, restoreWaitingKey} from './restoreText';
@@ -50,9 +51,7 @@
             <p class="text-sm text-lf-secondary" data-testid="restart-detail">
                 {detail}
             </p>
-            <button class="inline-flex items-center gap-2 rounded-lg border border-lf-subtle px-4 py-2 text-sm text-lf-secondary hover:bg-lf-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lf-focus" type="button" data-testid="restart-back" onclick={onBack}>
-                {$_('backup.restore.restart.back')}
-            </button>
+            <Button label={$_('backup.restore.restart.back')} onclick={onBack} data-testid="restart-back" />
         {:else}
             <!-- Waiting, or kept: the page is on its way to the sign-in page, with no message of success. -->
             <h2 id="restart-overlay-title" class="flex items-center gap-2 text-base font-semibold">
@@ -71,9 +70,7 @@
                     <TriangleAlert class="mt-0.5 shrink-0" size={16} aria-hidden="true" />
                     <span>{$_('backup.restore.restart.notStopped')}</span>
                 </p>
-                <button class="inline-flex items-center gap-2 rounded-lg border border-lf-subtle px-4 py-2 text-sm text-lf-secondary hover:bg-lf-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lf-focus" type="button" data-testid="restart-back" onclick={onBack}>
-                    {$_('backup.restore.restart.back')}
-                </button>
+                <Button label={$_('backup.restore.restart.back')} onclick={onBack} data-testid="restart-back" />
             {/if}
         {/if}
     </div>

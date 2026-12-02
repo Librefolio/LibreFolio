@@ -6,9 +6,11 @@
 -->
 <script lang="ts">
     import {untrack} from 'svelte';
-    import {CircleCheck, CircleX, Database, FileArchive, HardDrive, KeyRound, LoaderCircle, ShieldAlert, TriangleAlert, Users, X} from 'lucide-svelte';
+    import {CircleCheck, CircleX, Database, FileArchive, HardDrive, KeyRound, ShieldAlert, TriangleAlert, Users} from 'lucide-svelte';
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
     import {_} from '$lib/i18n';
+    import Button from '$lib/components/ui/button/Button.svelte';
+    import CloseButton from '$lib/components/ui/button/CloseButton.svelte';
     import {formatDateTime} from '$lib/utils/core/formatDateTime';
     import {formatBytes} from '$lib/utils/files/upload';
     import PasswordInput from '$lib/components/ui/input/PasswordInput.svelte';
@@ -154,9 +156,7 @@
                     </p>
                 </div>
             </div>
-            <button class="rounded-lg p-1 text-lf-muted hover:bg-lf-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lf-focus" type="button" aria-label={$_('backup.restore.report.close')} data-testid="restore-report-close" onclick={onClose}>
-                <X size={18} aria-hidden="true" />
-            </button>
+            <CloseButton label={$_('backup.restore.report.close')} onclick={onClose} data-testid="restore-report-close" />
         </header>
 
         <section class="space-y-2 text-sm" data-testid="restore-report-migrations" data-count={report.migrations.length}>
@@ -298,16 +298,7 @@
                         <label class="block text-xs font-medium text-lf-secondary" for="restore-verify-password">{$_('backup.restore.verify.password')}</label>
                         <PasswordInput neverSaved bind:value={verifyPassword} id="restore-verify-password" name="restore-verify-password" testId="restore-verify-password" on:input={() => (verifyState = 'idle')} />
                     </div>
-                    <button
-                        class="inline-flex items-center justify-center gap-2 rounded-lg border border-lf-subtle px-4 py-2 text-sm font-medium text-lf-primary enabled:hover:bg-lf-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lf-focus disabled:cursor-not-allowed disabled:opacity-50"
-                        type="button"
-                        disabled={verifyPassword === '' || verifyState === 'checking' || busy}
-                        data-testid="restore-verify-button"
-                        onclick={() => void verify()}
-                    >
-                        {#if verifyState === 'checking'}<LoaderCircle class="animate-spin" size={16} aria-hidden="true" />{/if}
-                        {$_('backup.restore.verify.button')}
-                    </button>
+                    <Button label={$_('backup.restore.verify.button')} disabled={verifyPassword === '' || busy} busy={verifyState === 'checking'} onclick={() => void verify()} data-testid="restore-verify-button" />
                 </div>
                 {#if verifyState === 'match'}
                     <p class="flex items-center gap-2 text-lf-success" role="status" data-testid="restore-verify-result" data-result="match"><CircleCheck size={16} aria-hidden="true" />{$_('backup.restore.verify.match')}</p>
@@ -397,36 +388,12 @@
         {/if}
 
         <footer class="flex flex-wrap items-center justify-end gap-2">
-            <button
-                class="inline-flex items-center gap-2 rounded-lg border border-lf-subtle px-4 py-2 text-sm text-lf-secondary enabled:hover:bg-lf-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lf-focus disabled:cursor-not-allowed disabled:opacity-50"
-                type="button"
-                disabled={busy}
-                data-testid="restore-drop"
-                onclick={onDrop}
-            >
-                {$_('backup.restore.report.drop')}
-            </button>
+            <Button label={$_('backup.restore.report.drop')} disabled={busy} onclick={onDrop} data-testid="restore-drop" />
             {#if onLater && !report.blockers.includes('storage_limit')}
-                <button
-                    class="inline-flex items-center gap-2 rounded-lg border border-lf-subtle px-4 py-2 text-sm text-lf-secondary enabled:hover:bg-lf-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lf-focus disabled:cursor-not-allowed disabled:opacity-50"
-                    type="button"
-                    disabled={busy}
-                    data-testid="restore-later"
-                    onclick={onLater}
-                >
-                    {$_('backup.restore.report.later')}
-                </button>
+                <Button label={$_('backup.restore.report.later')} disabled={busy} onclick={onLater} data-testid="restore-later" />
             {/if}
             {#if report.blockers.length === 0}
-                <button
-                    class="inline-flex items-center gap-2 rounded-lg bg-lf-danger-solid px-4 py-2 text-sm font-medium text-lf-on-danger-solid enabled:hover:bg-lf-danger-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lf-focus disabled:cursor-not-allowed disabled:opacity-50"
-                    type="button"
-                    disabled={!canConfirm}
-                    data-testid="restore-confirm"
-                    onclick={confirm}
-                >
-                    {$_('backup.restore.confirm.button')}
-                </button>
+                <Button label={$_('backup.restore.confirm.button')} variant="danger-solid" disabled={!canConfirm} onclick={confirm} data-testid="restore-confirm" />
             {/if}
         </footer>
     </div>

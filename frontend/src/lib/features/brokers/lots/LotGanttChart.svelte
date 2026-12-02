@@ -16,6 +16,8 @@
     import {formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
     import {type BrokerLike} from '$lib/utils/broker/brokerColors';
     import {lotStateColor} from './lotStateVisual';
+    import Button from '$lib/components/ui/button/Button.svelte';
+    import ButtonGroup from '$lib/components/ui/button/ButtonGroup.svelte';
     import {escapeHtml} from '$lib/utils/core/escapeHtml';
     import {translateOr} from '$lib/utils/core/translateOr';
     import {formatAxisDate, parseDisplayDate} from '$lib/utils/core/formatAxisDate';
@@ -1625,28 +1627,17 @@
             {$t('brokers.lots.ganttTitle') || 'Lot life & custody'}
         </h3>
 
-        <div class="flex w-fit overflow-hidden rounded-lg border border-lf-subtle text-xs font-medium" data-testid="lot-gantt-state-filter">
-            <button
-                class="px-3 py-1 transition-colors {openSelected ? '' : 'bg-lf-card text-lf-muted hover:bg-lf-hover'}"
-                style={openSelected ? `background-color:${lotStateColor('OPEN', isDark)};color:${neutrals.lots.gantt.stateChipText}` : ''}
-                onclick={() => onToggleOpen?.()}
-                data-testid="lot-gantt-filter-open"
-                aria-pressed={openSelected}
-                type="button"
-            >
-                {$t('brokers.lots.openOnly') || 'Open'}
-            </button>
-            <button
-                class="border-l border-lf-subtle px-3 py-1 transition-colors {closedSelected ? '' : 'bg-lf-card text-lf-muted hover:bg-lf-hover'}"
-                style={closedSelected ? `background-color:${lotStateColor('CLOSED', isDark)};color:${neutrals.lots.gantt.stateChipText}` : ''}
-                onclick={() => onToggleClosed?.()}
-                data-testid="lot-gantt-filter-closed"
-                aria-pressed={closedSelected}
-                type="button"
-            >
-                {$t('brokers.lots.closedOnly') || 'Closed'}
-            </button>
-        </div>
+        <!-- 85 BTN-7: a group of pressed Buttons; the lot state's chart colour stays as a swatch before each word. -->
+        {#snippet openSwatch()}
+            <span class="inline-block h-2.5 w-2.5 rounded-full" style={`background-color:${lotStateColor('OPEN', isDark)}`}></span>
+        {/snippet}
+        {#snippet closedSwatch()}
+            <span class="inline-block h-2.5 w-2.5 rounded-full" style={`background-color:${lotStateColor('CLOSED', isDark)}`}></span>
+        {/snippet}
+        <ButtonGroup label={$t('brokers.lots.status')} data-testid="lot-gantt-state-filter">
+            <Button label={$t('brokers.lots.openOnly')} leading={openSwatch} size="sm" compact pressed={openSelected} onclick={() => onToggleOpen?.()} data-testid="lot-gantt-filter-open" />
+            <Button label={$t('brokers.lots.closedOnly')} leading={closedSwatch} size="sm" compact pressed={closedSelected} onclick={() => onToggleClosed?.()} data-testid="lot-gantt-filter-closed" />
+        </ButtonGroup>
     </div>
 
     <div class="overflow-hidden rounded-lg border border-lf-subtle">

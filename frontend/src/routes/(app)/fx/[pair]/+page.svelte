@@ -22,7 +22,9 @@
     import {parseFxConvertWithSignalIsolation, type FxConvertAnswer} from '$lib/features/fx/fxDetailConvertQuery';
     import {canonicalCacheKey, comparisonSeriesAnswers, fxSignalAnswers} from '$lib/stores/signalResultCache';
     import {goBack} from '$lib/stores/app/navigationStore';
-    import {ArrowLeft, ArrowLeftRight, ChevronDown, Pencil, RefreshCw, RotateCw, Ruler, Settings, TrendingUp, Wrench, X} from 'lucide-svelte';
+    import {ArrowLeft, ArrowLeftRight, Pencil, Plus, RefreshCw, RotateCw, Ruler, Settings, TrendingUp, Wrench} from 'lucide-svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
+    import CloseButton from '$lib/components/ui/button/CloseButton.svelte';
     import {toasts} from '$lib/stores/app/toastStore.svelte';
     import {pageBusy} from '$lib/stores/app/pageBusy.svelte';
     import PageSyncModal from '$lib/components/ui/modals/PageSyncModal.svelte';
@@ -95,17 +97,23 @@
     import {buildAiExportMenuLabels, getAiExportErrorMessage, getAiExportSuccessMessages} from '$lib/features/ai-export/ui';
     import {signalCatalogStore} from '$lib/features/signals/signalCatalogStore.svelte';
     import {clientSessionUserId, getClientSessionGeneration, getClientSessionUserId, isClientSessionCurrent} from '$lib/stores/app/clientSession';
-    import {guideAnchor} from '$lib/features/onboarding/guideAnchors.svelte';
+    import {guideAnchor, guideAnchors} from '$lib/features/onboarding/guideAnchors.svelte';
     import {onboardingGuide} from '$lib/features/onboarding/onboardingGuide.svelte';
     import {subscribeFxCreationSyncCompleted} from '$lib/services/fxCreationSync';
     import DocsLink from '$lib/components/ui/DocsLink.svelte';
 
     const DISABLED_AI_EXPORT_COMPATIBILITY = emptyAiExportCompatibility();
 
-    /** Chart toolbar toggle at rest (measure, editor, aesthetics): the card, quiet text, a step into the page on hover. */
-    const TOOLBAR_TOGGLE_IDLE_CLASS = 'bg-lf-card/80 text-lf-muted hover:bg-lf-hover hover:text-lf-secondary';
-    /* The measure toggle keeps the violet of the measure tool (categorical: no role yet), so it lives in its own literal. */
-    const MEASURE_TOGGLE_ACTIVE_CLASS = 'bg-violet-100 dark:bg-violet-900/40 text-violet-600 dark:text-violet-400 ring-1 ring-violet-300 dark:ring-violet-700';
+    // The provider and editor Buttons are the guide's anchors of their steps: a component takes no action, so each
+    // registers its own element (the target is the button itself, with its test id).
+    let providerButton = $state<HTMLElement | undefined>(undefined);
+    let editButton = $state<HTMLElement | undefined>(undefined);
+    $effect(() => {
+        if (providerButton) return guideAnchors.register('fx.detail.provider', providerButton);
+    });
+    $effect(() => {
+        if (editButton) return guideAnchors.register('fx.detail.editor', editButton);
+    });
 
     // =========================================================================
     // Page data
@@ -1608,18 +1616,14 @@
     <!-- Header: pair info + back button -->
     <!-- ======================================================================= -->
     <div class="flex items-center gap-3" data-testid="fx-detail-header" use:guideAnchor={'fx.detail.header'}>
-        <button class="p-2 rounded-lg hover:bg-lf-hover text-lf-muted transition-colors" data-testid="fx-detail-back-btn" onclick={() => goBack('/fx')} title={$t('fxDetail.backToList')}>
-            <ArrowLeft size={20} />
-        </button>
+        <Button label={$t('fxDetail.backToList')} icon={ArrowLeft} display="icon" variant="ghost" onclick={() => goBack('/fx')} data-testid="fx-detail-back-btn" />
         <div class="flex items-center gap-2" data-testid="fx-detail-pair-label">
             <span class="text-2xl">{baseFlag}</span>
             <h2 class="text-xl font-bold text-lf-primary">{displayBase}</h2>
             <span class="text-lf-muted text-lg">→</span>
             <span class="text-2xl">{quoteFlag}</span>
             <h2 class="text-xl font-bold text-lf-primary">{displayQuote}</h2>
-            <button class="p-1.5 rounded-lg hover:bg-lf-hover text-lf-muted hover:text-lf-secondary transition-colors" data-testid="fx-detail-swap-btn" onclick={handleSwapDirection} title={$t('common.swapDirection')}>
-                <ArrowLeftRight size={16} />
-            </button>
+            <Button label={$t('common.swapDirection')} icon={ArrowLeftRight} display="icon" variant="ghost" size="sm" onclick={handleSwapDirection} data-testid="fx-detail-swap-btn" />
         </div>
         <div class="ml-auto">
             <DocsLink path="user/fx/detail/" label={$t('fx.docsHelp.detail')} icon="book" size={16} testId="fx-detail-docs" />
@@ -1630,7 +1634,9 @@
     {#if error}
         <div class="bg-lf-warning-soft border border-lf-warning-line rounded-xl p-4 text-sm text-lf-warning-on-soft flex items-center gap-2">
             <span>⚠️</span> <span>{errorMessage}</span>
-            <button class="ml-auto text-xs px-2 py-1 bg-lf-warning-line/50 rounded hover:bg-lf-warning-line" onclick={() => (error = null)}>{$t('common.close')}</button>
+            <span class="ml-auto">
+                <CloseButton size="xs" tint="warning" onclick={() => (error = null)} />
+            </span>
         </div>
     {/if}
 
@@ -1679,37 +1685,21 @@
                 oncopied={handleFxAiExportCopied}
                 onerror={(error) => toasts.error(getAiExportErrorMessage($t, error))}
             />
-            <button
-                class="flex items-center justify-center gap-1.5 px-2.5 py-1.5 text-xs whitespace-nowrap bg-lf-card border border-lf-subtle rounded-lg hover:bg-lf-hover text-lf-secondary transition-colors"
-                data-testid="fx-detail-provider-btn"
-                use:guideAnchor={'fx.detail.provider'}
-                onclick={() => (showProviderModal = true)}
-            >
-                <Wrench size={14} />
-                {#if showActionLabels}<span>{$t('common.providers')}</span>{/if}
-            </button>
-            <button
-                class="flex items-center justify-center gap-1.5 px-2.5 py-1.5 text-xs whitespace-nowrap bg-lf-card border border-lf-subtle rounded-lg hover:bg-lf-hover text-lf-secondary transition-colors
-                           {isManualOnly ? 'opacity-50 cursor-not-allowed' : ''}"
+            <Button label={$t('common.providers')} icon={Wrench} display="auto" hideWord={!showActionLabels} size="sm" bind:element={providerButton} onclick={() => (showProviderModal = true)} data-testid="fx-detail-provider-btn" />
+            <!-- One sync per pair at a time (81 U35): a pair that is syncing is off, with the reason. -->
+            <Button
+                label={$t('common.sync')}
+                icon={RotateCw}
+                display="auto"
+                hideWord={!showActionLabels}
+                size="sm"
+                reason={isManualOnly ? $t('fxDetail.syncDisabledManual') : pairSyncing ? $t('fx.sync.alreadyRunning', {values: {pairs: data.canonicalSlug.replace('-', '/')}}) : undefined}
+                reasonCode={isManualOnly ? 'manual-only' : 'pair-syncing'}
+                onclick={handleSync}
                 data-testid="fx-detail-sync-btn"
                 data-syncing={pairSyncing}
-                disabled={isManualOnly || pairSyncing}
-                onclick={handleSync}
-                title={isManualOnly ? $t('fxDetail.syncDisabledManual') : pairSyncing ? $t('fx.sync.alreadyRunning', {values: {pairs: data.canonicalSlug.replace('-', '/')}}) : ''}
-            >
-                <RotateCw size={14} />
-                {#if showActionLabels}<span>{$t('common.sync')}</span>{/if}
-            </button>
-            <button
-                class="flex items-center justify-center gap-1.5 px-2.5 py-1.5 text-xs whitespace-nowrap bg-lf-card border border-lf-subtle rounded-lg hover:bg-lf-hover text-lf-secondary transition-colors disabled:opacity-50"
-                data-testid="fx-detail-refresh-btn"
-                data-busy={pageBusy.busy ? 'true' : 'false'}
-                disabled={pageBusy.busy}
-                onclick={() => void pageBusy.track('fx-detail-refresh', handleRefresh)}
-            >
-                <RefreshCw class={pageBusy.busy ? 'animate-spin' : ''} size={14} />
-                {#if showActionLabels}<span>{$t('common.refresh')}</span>{/if}
-            </button>
+            />
+            <Button label={$t('common.refresh')} icon={RefreshCw} display="auto" hideWord={!showActionLabels} size="sm" busy={pageBusy.busy} onclick={() => void pageBusy.track('fx-detail-refresh', handleRefresh)} data-testid="fx-detail-refresh-btn" data-busy={pageBusy.busy ? 'true' : 'false'} />
         {/snippet}
     </PageToolbar>
 
@@ -1717,19 +1707,13 @@
     <!-- Foldable Panel: Signals (ABOVE chart, replaces old Aesthetics position) -->
     <!-- ======================================================================= -->
     <div class="bg-lf-card rounded-xl shadow-sm shadow-lf-shadow-card border border-lf-subtle">
-        <div class="relative">
-            <button type="button" class="absolute inset-0 z-0 w-full rounded-xl hover:bg-lf-hover" data-testid="fx-detail-signals-toggle" aria-expanded={showSignals} aria-label={$t('common.signals')} onclick={() => (showSignals = !showSignals)}></button>
-            <div class="relative z-10 pointer-events-none w-full flex items-center gap-1 px-2 py-1.5" data-testid="fx-detail-signals-header">
-                <span class="flex items-center gap-2 px-2 py-1 text-sm font-medium text-lf-secondary">
-                    <!-- colour: closest role, to review: the signals icon is a blue accent, not a state; info chosen, alternative text-lf-link -->
-                    <TrendingUp class="text-lf-info" size={15} />
-                    {$t('common.signals')}
-                </span>
-                <div class="flex-1"></div>
-                <span class="flex items-center px-1 py-1 text-lf-secondary" data-testid="fx-detail-signals-chevron">
-                    <ChevronDown class="transition-transform {showSignals ? 'rotate-180' : ''}" size={15} />
-                </span>
-            </div>
+        <!-- 85 BTN-7: the head is one disclosure Button as wide as the card; it draws its own ▾. -->
+        <div class="p-1.5" data-testid="fx-detail-signals-header">
+            {#snippet signalsIcon()}
+                <!-- colour: closest role, to review: the signals icon is a blue accent, not a state; info chosen, alternative text-lf-link -->
+                <TrendingUp class="text-lf-info" size={15} />
+            {/snippet}
+            <Button label={$t('common.signals')} leading={signalsIcon} variant="ghost-strong" spread class="w-full" expanded={showSignals} onclick={() => (showSignals = !showSignals)} data-testid="fx-detail-signals-toggle" />
         </div>
         {#if showSignals}
             <div data-testid="fx-detail-signals-panel" class="px-4 pb-4 border-t border-lf-subtle pt-3">
@@ -1794,9 +1778,9 @@
             <!-- Aesthetics panel (ABOVE chart, shown only when gear is active) -->
             {#if showAesthetics}
                 <div data-testid="fx-detail-aesthetics-panel" class="mb-3 pb-3 border-b border-lf-subtle relative">
-                    <button class="absolute top-0 right-0 p-1 rounded-lg text-lf-muted hover:text-lf-secondary hover:bg-lf-hover transition-colors" onclick={() => (showAesthetics = false)} title={$t('common.close')}>
-                        <X size={16} />
-                    </button>
+                    <div class="absolute top-0 right-0">
+                        <CloseButton size="sm" onclick={() => (showAesthetics = false)} />
+                    </div>
                     <ChartAestheticsSection
                         colorByBaseline={settings.colorByBaseline}
                         areaFill={settings.areaFill}
@@ -1833,9 +1817,12 @@
                     <!-- Right toolbar -->
                     <div class="absolute top-0 right-0 z-10 flex items-center gap-1.5">
                         {#if primaryMode === 'price'}
-                            <button
-                                data-testid="fx-detail-measure-btn"
-                                class="p-1.5 rounded-lg transition-colors {measureMode ? MEASURE_TOGGLE_ACTIVE_CLASS : TOOLBAR_TOGGLE_IDLE_CLASS}"
+                            <Button
+                                label={measureMode ? $t('common.exitMeasure') : $t('common.addMeasure')}
+                                icon={Ruler}
+                                display="icon"
+                                size="sm"
+                                pressed={measureMode}
                                 onclick={async () => {
                                     if (measureMode) {
                                         measurePanel?.stopMeasureMode();
@@ -1845,15 +1832,17 @@
                                         measurePanel?.startMeasureMode();
                                     }
                                 }}
-                                title={measureMode ? $t('common.exitMeasure') : $t('common.addMeasure')}
-                            >
-                                <Ruler size={16} />
-                            </button>
+                                data-testid="fx-detail-measure-btn"
+                            />
                             <!-- colour: closest role, to review: the editor toggle's amber is the warning tint (as the editor panel it opens); no role for a toolbar accent -->
-                            <button
-                                data-testid="fx-detail-edit-btn"
-                                use:guideAnchor={'fx.detail.editor'}
-                                class="p-1.5 rounded-lg transition-colors {showDataEditor ? 'bg-lf-warning-soft text-lf-warning-on-soft ring-1 ring-lf-warning-line' : TOOLBAR_TOGGLE_IDLE_CLASS}"
+                            <Button
+                                label={showDataEditor ? $t('common.closeEditor') : $t('fxDetail.editRates')}
+                                icon={Pencil}
+                                display="icon"
+                                size="sm"
+                                pressed={showDataEditor}
+                                tone="warning"
+                                bind:element={editButton}
                                 onclick={() => {
                                     if (showDataEditor) {
                                         showDataEditor = false;
@@ -1872,21 +1861,12 @@
                                         showDataEditor = true;
                                     }
                                 }}
-                                title={showDataEditor ? $t('common.closeEditor') : $t('fxDetail.editRates')}
-                            >
-                                <Pencil size={16} />
-                            </button>
+                                data-testid="fx-detail-edit-btn"
+                            />
                         {/if}
                         <!-- colour: closest role, to review: the aesthetics toggle's emerald is an accent, not a state; success tint chosen, alternative bg-lf-selected text-lf-link -->
-                        <button
-                            data-testid="fx-detail-aesthetics-toggle"
-                            aria-expanded={showAesthetics}
-                            class="p-1.5 rounded-lg transition-colors {showAesthetics ? 'bg-lf-success-soft text-lf-success-on-soft ring-1 ring-lf-success-line' : TOOLBAR_TOGGLE_IDLE_CLASS}"
-                            onclick={() => (showAesthetics = !showAesthetics)}
-                            title={$t('common.aesthetics')}
-                        >
-                            <Settings size={16} />
-                        </button>
+                        <!-- A toggle that also discloses its panel: `aria-expanded` passed through (no ▾ beside an icon). -->
+                        <Button label={$t('common.aesthetics')} icon={Settings} display="icon" size="sm" pressed={showAesthetics} tone="success" aria-expanded={showAesthetics} onclick={() => (showAesthetics = !showAesthetics)} data-testid="fx-detail-aesthetics-toggle" />
                     </div>
 
                     <PriceChartFull
@@ -1933,30 +1913,25 @@
                         <p class="text-lf-muted mb-3">
                             {$t('fxDetail.noDataManual')}
                         </p>
-                        <button
-                            class="px-4 py-2 text-sm bg-lf-warning text-lf-on-status rounded-lg hover:bg-lf-warning-hover transition-colors"
+                        <Button
+                            label={$t('fxDetail.insertManually')}
+                            variant="warning"
                             onclick={() => {
                                 showDataEditor = true;
                             }}
-                        >
-                            {$t('fxDetail.insertManually')}
-                        </button>
+                        />
                     {:else}
                         <p class="text-lf-muted mb-3">{$t('fxDetail.noData')}</p>
                         <div class="flex items-center gap-2 justify-center">
-                            <button class="px-4 py-2 text-sm bg-lf-action text-lf-on-action rounded-lg hover:bg-lf-action-hover transition-colors disabled:opacity-50" disabled={pairSyncing} onclick={handleSync}>
-                                {$t('fxDetail.syncRates')}
-                            </button>
-                            <button
-                                class="px-4 py-2 text-sm bg-lf-panel text-lf-secondary rounded-lg hover:bg-lf-neutral transition-colors"
-                                data-testid="fx-detail-add-rates-manually"
+                            <Button label={$t('fxDetail.syncRates')} variant="primary" reason={pairSyncing ? $t('fx.sync.alreadyRunning', {values: {pairs: data.canonicalSlug.replace('-', '/')}}) : undefined} reasonCode="pair-syncing" onclick={handleSync} />
+                            <Button
+                                label={$t('fxDetail.insertManually')}
+                                icon={Pencil}
                                 onclick={() => {
                                     showDataEditor = true;
                                 }}
-                            >
-                                <Pencil class="inline mr-1" size={14} />
-                                {$t('fxDetail.insertManually')}
-                            </button>
+                                data-testid="fx-detail-add-rates-manually"
+                            />
                         </div>
                     {/if}
                 </div>
@@ -1974,8 +1949,10 @@
                     <Pencil size={15} />
                     {$t('fxDetail.editRates')}
                 </span>
-                <button
-                    class="text-lf-muted hover:text-lf-secondary transition-colors"
+                <CloseButton
+                    label={$t('common.closeEditor')}
+                    size="sm"
+                    tint="warning"
                     onclick={() => {
                         showDataEditor = false;
                         pendingPreviewSignal = null;
@@ -1986,9 +1963,7 @@
                             savedPanelStates = null;
                         }
                     }}
-                    title={$t('common.closeEditor')}
-                    >✕
-                </button>
+                />
             </div>
             <p class="px-4 pt-2 text-xs text-lf-warning-on-soft/70">
                 💡 {pageLayoutMode === 'oneColumn' ? $t('dataEditor.editorTipMobile') : $t('dataEditor.editorTipDesktop')}
@@ -2038,30 +2013,29 @@
     <!-- ======================================================================= -->
     <div class="bg-lf-card rounded-xl shadow-sm shadow-lf-shadow-card border border-lf-subtle">
         <div class="flex items-center justify-between px-4 py-2.5">
-            <button class="flex items-center gap-2 text-sm font-medium text-lf-secondary hover:text-lf-primary transition-colors" data-testid="fx-detail-measures-toggle" onclick={() => (showMeasures = !showMeasures)}>
+            {#snippet measuresIcon()}
                 <Ruler class="text-violet-500" size={15} />
-                {$t('common.measures')}
+            {/snippet}
+            {#snippet measureActiveBadge()}
                 {#if measureMode}
                     <span class="text-[10px] px-1.5 py-0.5 bg-violet-100 dark:bg-violet-900/40 text-violet-600 dark:text-violet-400 rounded-full">{$t('measure.active')}</span>
                 {/if}
-                <ChevronDown class="transition-transform {showMeasures ? 'rotate-180' : ''}" size={15} />
-            </button>
-            <button
-                type="button"
-                class="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium rounded-md
-                           bg-violet-50 dark:bg-violet-900/30 text-violet-600 dark:text-violet-400
-                           hover:bg-violet-100 dark:hover:bg-violet-900/50
-                           transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            {/snippet}
+            <Button label={$t('common.measures')} leading={measuresIcon} badge={measureActiveBadge} variant="ghost-strong" compact expanded={showMeasures} onclick={() => (showMeasures = !showMeasures)} data-testid="fx-detail-measures-toggle" />
+            <Button
+                label={$t('common.addMeasure')}
+                icon={Plus}
+                display="icon"
+                variant="secondary"
+                dashed
+                size="xs"
                 disabled={lineData.length < 2}
                 onclick={(e) => {
                     e.stopPropagation();
                     showMeasures = true;
                     measurePanel?.addMeasureFromChartData();
                 }}
-                title={$t('common.addMeasure')}
-            >
-                <span class="text-sm leading-none">+</span>
-            </button>
+            />
         </div>
         <!-- Single MeasurePanel instance — always mounted, hidden via CSS to preserve state -->
         <div class={showMeasures ? 'px-4 pb-4 border-t border-lf-subtle pt-3' : 'hidden'} data-testid="fx-detail-measures-panel">

@@ -12,6 +12,7 @@
 <script lang="ts">
     import {Send} from 'lucide-svelte';
     import {_} from '$lib/i18n';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import {notify} from '$lib/stores/app/notify.svelte';
     import {forgotFailureMessage, NOTICE_CLASSES, OUTCOME_CLASSES} from './emailText';
     import {readForgotFailure, requestPasswordResetEmail, type ForgotFailure} from './forgotPasswordApi';
@@ -73,22 +74,25 @@
         maxlength="254"
         type="text"
     />
-    <button
-        class="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-lf-action py-3 font-bold text-lf-on-action shadow-md hover:bg-lf-action-hover disabled:cursor-not-allowed disabled:opacity-50"
-        data-testid="forgot-email-submit"
-        disabled={sending || waiting || !identifier.trim()}
+    <!-- While waiting, the word is the countdown: a rich word keeps its span (and its data-seconds) inside the button. -->
+    <Button
+        label={waiting ? $_('email.forgot.wait', {values: {time: formatWait(waitS)}}) : $_('email.forgot.submit')}
+        icon={Send}
+        variant="primary"
+        size="lg"
         type="submit"
+        disabled={waiting || !identifier.trim()}
+        busy={sending}
+        busyLabel={$_('email.forgot.sending')}
+        data-testid="forgot-email-submit"
     >
-        <Send class="h-4 w-4" aria-hidden="true" />
-        {#if sending}
-            {$_('email.forgot.sending')}
-        {:else if waiting}
+        {#if waiting}
             <!-- Not a live region: a value that changes every second would flood a screen reader. -->
             <span data-testid="forgot-email-countdown" data-seconds={waitS}>{$_('email.forgot.wait', {values: {time: formatWait(waitS)}})}</span>
         {:else}
             {$_('email.forgot.submit')}
         {/if}
-    </button>
+    </Button>
     {#if outcome}
         <p aria-live="polite" class={outcome.kind === 'accepted' ? NOTICE_CLASSES.info : OUTCOME_CLASSES.failed} data-testid="forgot-email-outcome" data-outcome={outcome.kind}>
             {outcome.kind === 'accepted' ? $_('email.forgot.accepted') : forgotFailureMessage($_, outcome.failure)}

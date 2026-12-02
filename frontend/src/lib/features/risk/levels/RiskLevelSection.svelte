@@ -4,6 +4,7 @@
 
     import {_ as t} from '$lib/i18n';
     import DocsLink from '$lib/components/ui/DocsLink.svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
 
     import type {ResultHealth, ResultReason} from './levelHelpers';
     import type {LevelMetadataRow} from './levelHelpers';
@@ -153,10 +154,10 @@
              `<button>` is invalid HTML, and a click on the icon must open the manual, not fold
              the level. Tab order follows the reading order: the toggle first, then the icon. -->
         <div class="flex items-start gap-2 p-4">
-            <button type="button" class="flex min-w-0 flex-1 items-start justify-between gap-3 text-left" onclick={toggle} data-testid="{testId}-toggle" aria-expanded={open}>
+            <!-- A standard disclosure (85 BTN): the head is its rich word, the ▾ at the right edge. -->
+            <Button label={title} variant="ghost" spread wrap class="min-w-0 flex-1" expanded={open} onclick={toggle} data-testid="{testId}-toggle">
                 {@render header()}
-                <ChevronDown size={18} class="shrink-0 text-lf-muted transition-transform {open ? 'rotate-180' : ''}" />
-            </button>
+            </Button>
             {#if actions}
                 {@render actions()}
             {/if}

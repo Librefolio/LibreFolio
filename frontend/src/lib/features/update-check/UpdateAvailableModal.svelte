@@ -10,6 +10,7 @@
     import {ArrowRight, ArrowUpCircle, BookOpen, ExternalLink} from 'lucide-svelte';
     import {getStringBadgeStyle} from '$lib/utils/colors';
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import {updateAvailable} from '$lib/features/update-check/updateCheckStore.svelte';
 
     interface Props {
@@ -63,12 +64,8 @@
         </div>
 
         <div class="flex flex-col sm:flex-row gap-2 px-6 py-4 bg-lf-card border-t border-lf-subtle">
-            <button type="button" class="order-2 sm:order-1 flex-1 px-4 py-2.5 text-sm font-medium rounded-lg text-lf-muted hover:bg-lf-hover transition-colors" onclick={() => updateAvailable.skipVersion()} data-testid="update-available-skip">
-                {$_('updateCheck.skipVersion')}
-            </button>
-            <button type="button" class="order-1 sm:order-2 flex-1 px-4 py-2.5 text-sm font-medium rounded-lg bg-lf-action text-lf-on-action hover:bg-lf-action-hover transition-colors" onclick={() => updateAvailable.close()} data-testid="update-available-later">
-                {$_('updateCheck.laterButton')}
-            </button>
+            <Button label={$_('updateCheck.skipVersion')} variant="ghost" size="lg" class="order-2 flex-1 sm:order-1" onclick={() => updateAvailable.skipVersion()} data-testid="update-available-skip" />
+            <Button label={$_('updateCheck.laterButton')} variant="primary" size="lg" class="order-1 flex-1 sm:order-2" onclick={() => updateAvailable.close()} data-testid="update-available-later" />
         </div>
     {/if}
 </ModalBase>

@@ -15,7 +15,8 @@
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
     import PluginSettingsForm from './PluginSettingsForm.svelte';
     import {fetchPluginEntry, type PluginSettingsEntry, type SettingsFamily} from './pluginSettingsApi';
-    import {entryTitle, NOTE_CLASSES, SECONDARY_BUTTON_CLASS} from './pluginSettingsForm';
+    import Button from '$lib/components/ui/button/Button.svelte';
+    import {entryTitle, NOTE_CLASSES} from './pluginSettingsForm';
 
     interface Props {
         open: boolean;
@@ -138,7 +139,7 @@
         </div>
 
         <div class="flex shrink-0 justify-end px-5 pb-5">
-            <button class={SECONDARY_BUTTON_CLASS} data-testid="plugin-settings-modal-close" onclick={onClose} type="button">{$_('common.close')}</button>
+            <Button label={$_('common.close')} compact onclick={onClose} data-testid="plugin-settings-modal-close" />
         </div>
     </div>
 </ModalBase>

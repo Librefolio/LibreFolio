@@ -12,7 +12,8 @@
     import DataImportModal from '$lib/components/ui/data-editor/DataImportModal.svelte';
     import InfoBanner from '$lib/components/ui/feedback/InfoBanner.svelte';
     import {CurrencySearchSelect} from '$lib/components/ui/select';
-    import {ArrowRight} from 'lucide-svelte';
+    import {ArrowLeftRight, ArrowRight} from 'lucide-svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import {t} from '$lib/i18n';
 
     // =========================================================================
@@ -196,16 +197,7 @@
 
         <!-- Swap ⇄ + InfoBanner on the same row -->
         <div class="flex items-center gap-2">
-            <button
-                aria-label={$t('common.swapDirection')}
-                class="flex items-center justify-center w-9 h-9 rounded-lg bg-lf-panel border border-lf-subtle
-                       text-lf-muted hover:bg-lf-neutral hover:text-lf-secondary
-                       transition-colors text-base font-bold shrink-0"
-                onclick={handleSwap}
-                title={$t('common.swapDirection')}
-                data-testid="fx-import-swap"
-                >⇄
-            </button>
+            <Button label={$t('common.swapDirection')} icon={ArrowLeftRight} display="icon" onclick={handleSwap} data-testid="fx-import-swap" />
             <div class="flex-1">
                 <InfoBanner variant="info">
                     <span>{$t('csvImport.ratesInterpretedAs', {values: {from: displayFrom, to: displayTo}})}</span>

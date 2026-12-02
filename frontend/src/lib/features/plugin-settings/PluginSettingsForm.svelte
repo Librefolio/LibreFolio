@@ -17,6 +17,7 @@
     import {Activity, Lock, Puzzle, Share2} from 'lucide-svelte';
     import {_} from '$lib/i18n';
     import {SimpleSelect} from '$lib/components/ui/select';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import PasswordInput from '$lib/components/ui/input/PasswordInput.svelte';
     import {notify} from '$lib/stores/app/notify.svelte';
     import {formatDateTime} from '$lib/utils/core/formatDateTime';
@@ -35,18 +36,15 @@
         fieldDescription,
         fieldLabel,
         INPUT_CLASS,
-        LINK_BUTTON_CLASS,
         NOTE_CLASSES,
         optionLabel,
         own,
-        PRIMARY_BUTTON_CLASS,
         PROBLEM_KEYS,
         readOnlyReason,
         refusalKey,
         refusalsByField,
         restored,
         SCOPE_KEYS,
-        SECONDARY_BUTTON_CLASS,
         secretState,
         shownChoice,
         shownText,
@@ -201,7 +199,7 @@
                 <span>{$_('pluginSettings.group.inGroup', {values: {group: groupNames[name] ?? name}})}</span>
             </span>
             {#if onopengroup && (!openableGroups || openableGroups.includes(name))}
-                <button class={LINK_BUTTON_CLASS} data-testid="plugin-settings-open-group" onclick={() => onopengroup(name)} type="button">{$_('pluginSettings.group.open')}</button>
+                <Button label={$_('pluginSettings.group.open')} variant="link" size="sm" onclick={() => onopengroup(name)} data-testid="plugin-settings-open-group" />
             {/if}
         </div>
     {/each}
@@ -213,7 +211,7 @@
                 <span>{$_('pluginSettings.group.countsOn', {values: {group: groupNames[name] ?? name}})}</span>
             </span>
             {#if onopengroup && (!openableGroups || openableGroups.includes(name))}
-                <button class={LINK_BUTTON_CLASS} data-testid="plugin-settings-calls-open-group" onclick={() => onopengroup(name)} type="button">{$_('pluginSettings.group.open')}</button>
+                <Button label={$_('pluginSettings.group.open')} variant="link" size="sm" onclick={() => onopengroup(name)} data-testid="plugin-settings-calls-open-group" />
             {/if}
         </div>
     {/each}
@@ -268,18 +266,12 @@
                             {#if edit?.kind === 'clear'}
                                 <div class="flex flex-wrap items-center gap-2">
                                     <p class="text-sm text-lf-secondary" data-testid="plugin-setting-secret-state" data-state="clearing">{$_('pluginSettings.secret.willClear')}</p>
-                                    <button class={LINK_BUTTON_CLASS} data-testid="plugin-setting-undo" disabled={saving} onclick={() => update(field.key, restored(form, field.key))} type="button">
-                                        {$_('common.undo')}
-                                    </button>
+                                    <Button label={$_('common.undo')} variant="link" size="sm" disabled={saving} onclick={() => update(field.key, restored(form, field.key))} data-testid="plugin-setting-undo" />
                                 </div>
                             {:else if secret === 'set' && !replaced}
                                 <div class="flex flex-wrap gap-2">
-                                    <button class={SECONDARY_BUTTON_CLASS} data-testid="plugin-setting-replace" disabled={saving} onclick={() => startReplace(field)} type="button">
-                                        {$_('pluginSettings.secret.replace')}
-                                    </button>
-                                    <button class={SECONDARY_BUTTON_CLASS} data-testid="plugin-setting-clear" disabled={saving} onclick={() => update(field.key, cleared(form, field.key))} type="button">
-                                        {$_('pluginSettings.secret.clear')}
-                                    </button>
+                                    <Button label={$_('pluginSettings.secret.replace')} compact disabled={saving} onclick={() => startReplace(field)} data-testid="plugin-setting-replace" />
+                                    <Button label={$_('pluginSettings.secret.clear')} compact disabled={saving} onclick={() => update(field.key, cleared(form, field.key))} data-testid="plugin-setting-clear" />
                                 </div>
                             {:else}
                                 <div class="flex flex-wrap items-center gap-2">
@@ -296,9 +288,7 @@
                                         />
                                     </div>
                                     {#if replaced}
-                                        <button class={LINK_BUTTON_CLASS} data-testid="plugin-setting-cancel-replace" disabled={saving} onclick={() => stopReplace(field)} type="button">
-                                            {$_('common.cancel')}
-                                        </button>
+                                        <Button label={$_('common.cancel')} variant="link" size="sm" disabled={saving} onclick={() => stopReplace(field)} data-testid="plugin-setting-cancel-replace" />
                                     {/if}
                                 </div>
                                 <p class={NOTE_CLASSES.muted}>{$_('pluginSettings.secret.writeOnly')}</p>
@@ -354,14 +344,10 @@
                         {#if edit?.kind === 'clear'}
                             <div class="flex flex-wrap items-center gap-2">
                                 <p class={NOTE_CLASSES.muted} data-note="toDefault" data-testid="plugin-setting-note">{$_('pluginSettings.field.willUseDefault')}</p>
-                                <button class={LINK_BUTTON_CLASS} data-testid="plugin-setting-undo" disabled={saving} onclick={() => update(field.key, restored(form, field.key))} type="button">
-                                    {$_('common.undo')}
-                                </button>
+                                <Button label={$_('common.undo')} variant="link" size="sm" disabled={saving} onclick={() => update(field.key, restored(form, field.key))} data-testid="plugin-setting-undo" />
                             </div>
                         {:else}
-                            <button class={LINK_BUTTON_CLASS} data-testid="plugin-setting-default" disabled={saving} onclick={() => update(field.key, cleared(form, field.key))} type="button">
-                                {$_('pluginSettings.field.useDefault')}
-                            </button>
+                            <Button label={$_('pluginSettings.field.useDefault')} variant="link" size="sm" disabled={saving} onclick={() => update(field.key, cleared(form, field.key))} data-testid="plugin-setting-default" />
                         {/if}
                     {/if}
 
@@ -397,12 +383,8 @@
 
     {#if editable}
         <footer class="flex justify-end gap-2">
-            <button class={SECONDARY_BUTTON_CLASS} data-testid="plugin-settings-discard" disabled={!dirty || saving} onclick={discard} type="button">
-                {$_('common.discard')}
-            </button>
-            <button class={PRIMARY_BUTTON_CLASS} data-testid="plugin-settings-save" disabled={!savable} onclick={save} type="button">
-                {$_('common.save')}
-            </button>
+            <Button label={$_('common.discard')} compact disabled={!dirty || saving} onclick={discard} data-testid="plugin-settings-discard" />
+            <Button label={$_('common.save')} variant="primary" compact disabled={!savable} busy={saving} onclick={save} data-testid="plugin-settings-save" />
         </footer>
     {/if}
 </section>

@@ -10,6 +10,7 @@
     import {untrack} from 'svelte';
     import {Crown, ShieldCheck, UserX} from 'lucide-svelte';
     import {_} from '$lib/i18n';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
     import {sameEmail} from '$lib/features/auth/emailCase';
 
@@ -121,12 +122,8 @@
         </div>
 
         <div class="flex flex-wrap justify-end gap-2">
-            <button class="rounded-md border border-lf-input px-3 py-1.5 text-sm font-medium text-lf-secondary hover:bg-lf-hover disabled:cursor-not-allowed disabled:opacity-50" data-testid="owner-choice-cancel" disabled={busy} onclick={onCancel} type="button">
-                {$_('backup.ownerChoice.cancel')}
-            </button>
-            <button class="rounded-md bg-lf-action px-3 py-1.5 text-sm font-medium text-lf-on-action hover:bg-lf-action-hover disabled:cursor-not-allowed disabled:opacity-50" data-testid="owner-choice-confirm" disabled={busy || selected === null} onclick={confirm} type="button">
-                {$_('backup.ownerChoice.confirm')}
-            </button>
+            <Button label={$_('backup.ownerChoice.cancel')} compact disabled={busy} onclick={onCancel} data-testid="owner-choice-cancel" />
+            <Button label={$_('backup.ownerChoice.confirm')} variant="primary" compact disabled={busy || selected === null} onclick={confirm} data-testid="owner-choice-confirm" />
         </div>
     </div>
 </ModalBase>

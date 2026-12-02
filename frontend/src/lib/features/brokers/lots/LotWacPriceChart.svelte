@@ -7,6 +7,8 @@
     import {z} from 'zod';
     import {schemas} from '$lib/api';
     import {_} from '$lib/i18n';
+    import Button from '$lib/components/ui/button/Button.svelte';
+    import ButtonGroup from '$lib/components/ui/button/ButtonGroup.svelte';
     import {CHART_ANIMATION_CONFIG, CHART_SET_OPTION_OPTS, namedPoint} from '$lib/components/charts/echartsAnimationConfig';
     import {buildDataZoom} from '$lib/components/charts/chartCoreHelpers';
     import ResolutionBadge from '$lib/components/charts/ResolutionBadge.svelte';
@@ -1851,44 +1853,26 @@
 
         <div class="flex items-center gap-2">
             {#if displayMode === 'absolute'}
-                <div class="flex overflow-hidden rounded-lg border border-lf-subtle text-xs font-medium" data-testid="lot-wac-yaxis-toggle">
-                    <button type="button" class="px-3 py-1 transition-colors {!absYFromZero ? 'bg-lf-checked text-lf-on-checked' : 'bg-lf-card text-lf-muted hover:bg-lf-hover'}" onclick={() => (absYFromZero = false)} aria-pressed={!absYFromZero} data-testid="lot-wac-yaxis-auto">
-                        {labels.yAuto}
-                    </button>
-                    <button
-                        type="button"
-                        class="border-l border-lf-subtle px-3 py-1 transition-colors {absYFromZero ? 'bg-lf-checked text-lf-on-checked' : 'bg-lf-card text-lf-muted hover:bg-lf-hover'}"
-                        onclick={() => (absYFromZero = true)}
-                        aria-pressed={absYFromZero}
-                        data-testid="lot-wac-yaxis-zero"
-                    >
-                        {labels.yFromZero}
-                    </button>
-                </div>
+                <ButtonGroup label={$_('chartSettings.yAxisScale')} data-testid="lot-wac-yaxis-toggle">
+                    <Button label={labels.yAuto} size="sm" compact pressed={!absYFromZero} onclick={() => (absYFromZero = false)} data-testid="lot-wac-yaxis-auto" />
+                    <Button label={labels.yFromZero} size="sm" compact pressed={absYFromZero} onclick={() => (absYFromZero = true)} data-testid="lot-wac-yaxis-zero" />
+                </ButtonGroup>
             {/if}
 
-            <div class="flex overflow-hidden rounded-lg border border-lf-subtle text-xs font-medium">
-                <button
-                    type="button"
-                    class="px-3 py-1 transition-colors {displayMode === 'absolute' ? 'bg-lf-checked text-lf-on-checked' : 'bg-lf-card text-lf-muted hover:bg-lf-hover'}"
-                    onclick={() => (displayMode = 'absolute')}
-                    aria-pressed={displayMode === 'absolute'}
-                    data-testid="lot-wac-toggle-absolute"
-                >
-                    {labels.abs}
-                </button>
-                <button
-                    type="button"
-                    class="border-l border-lf-subtle px-3 py-1 transition-colors {displayMode === 'percentage' ? 'bg-lf-checked text-lf-on-checked' : 'bg-lf-card text-lf-muted hover:bg-lf-hover'} {!hasPercentData ? 'cursor-not-allowed opacity-50' : ''}"
+            <ButtonGroup label={$_('chart.viewGroup')}>
+                <Button label={$_('chart.showAbsolute')} shortLabel={labels.abs} size="sm" compact pressed={displayMode === 'absolute'} onclick={() => (displayMode = 'absolute')} data-testid="lot-wac-toggle-absolute" />
+                <Button
+                    label={$_('chart.showPercentage')}
+                    shortLabel={labels.pct}
+                    size="sm"
+                    compact
+                    pressed={displayMode === 'percentage'}
+                    reason={!hasPercentData ? labels.noData : undefined}
+                    reasonCode="no-percent-data"
                     onclick={() => hasPercentData && (displayMode = 'percentage')}
-                    aria-pressed={displayMode === 'percentage'}
-                    disabled={!hasPercentData}
-                    title={!hasPercentData ? labels.noData : ''}
                     data-testid="lot-wac-toggle-percentage"
-                >
-                    {labels.pct}
-                </button>
-            </div>
+                />
+            </ButtonGroup>
         </div>
     </div>
 

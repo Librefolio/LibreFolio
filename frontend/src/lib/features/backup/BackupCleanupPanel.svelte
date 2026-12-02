@@ -10,10 +10,11 @@
 -->
 <script lang="ts">
     import {onMount} from 'svelte';
-    import {Eraser, LoaderCircle, TriangleAlert} from 'lucide-svelte';
+    import {Eraser, TriangleAlert} from 'lucide-svelte';
     import {managedConfirmed} from '$lib/features/instance/profile';
     import FoldPanel from '$lib/components/ui/display/FoldPanel.svelte';
     import {_} from '$lib/i18n';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import {notify} from '$lib/stores/app/notify.svelte';
     import {cleanupSaveCode, getCleanupSettings, saveCleanupSettings} from './backupApi';
 
@@ -111,18 +112,7 @@
         {/if}
 
         <div class="flex flex-wrap items-center gap-3">
-            <button
-                class="inline-flex items-center gap-2 rounded-lg bg-lf-action px-4 py-2 text-sm font-medium text-lf-on-action hover:bg-lf-action-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lf-focus disabled:cursor-not-allowed disabled:opacity-50"
-                type="button"
-                data-testid="backup-cleanup-save"
-                disabled={!canSave}
-                onclick={() => void save()}
-            >
-                {#if panelState === 'saving'}
-                    <LoaderCircle class="animate-spin" size={16} aria-hidden="true" />
-                {/if}
-                {$_('backup.cleanup.save')}
-            </button>
+            <Button label={$_('backup.cleanup.save')} variant="primary" disabled={!canSave} busy={panelState === 'saving'} onclick={() => void save()} data-testid="backup-cleanup-save" />
         </div>
     </FoldPanel>
 </div>

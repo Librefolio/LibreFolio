@@ -5,13 +5,15 @@
      * Responsive layout for settings pages
      * - Desktop: 2-column (sidebar + content)
      * - Mobile: custom dropdown + content
-     * - Every category button publishes a `data-testid` and its selected state as `aria-pressed`
+     * - Every category entry publishes a `data-testid` and its selected state as `aria-selected` (a tab in the
+     *   sidebar, an option in the dropdown: project 85)
      * - The menu, sidebar and dropdown, is the shared `SettingsCategoryNav` (project 76, S1a)
      */
     import {_} from '$lib/i18n';
     import {Lock, Unlock} from 'lucide-svelte';
     import SettingBulkActions from './SettingBulkActions.svelte';
     import SettingsCategoryNav from './SettingsCategoryNav.svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
 
     interface Category {
         id: string;
@@ -70,18 +72,7 @@
                     <div class="flex items-center gap-1 flex-shrink-0">
                         <SettingBulkActions {hasChanges} {hasNonDefaults} {isLocked} {isSaving} {onsaveAll} {onundoAll} {onresetAll} />
                         {#if showLock}
-                            <button
-                                type="button"
-                                on:click={() => ontoggleLock?.()}
-                                class="p-2 rounded-lg transition-all {isLocked ? 'bg-lf-danger-soft text-lf-danger hover:bg-lf-danger-line' : 'bg-lf-success-soft text-lf-success hover:bg-lf-success-line'}"
-                                title={isLocked ? $_('settings.unlock') : $_('settings.lock')}
-                            >
-                                {#if isLocked}
-                                    <Lock size={18} />
-                                {:else}
-                                    <Unlock size={18} />
-                                {/if}
-                            </button>
+                            <Button label={isLocked ? $_('settings.unlock') : $_('settings.lock')} icon={isLocked ? Lock : Unlock} display="icon" variant="ghost" tone={isLocked ? 'danger' : 'success'} onclick={() => ontoggleLock?.()} />
                         {/if}
                     </div>
                 {/if}
