@@ -10,7 +10,7 @@
  * - the filter panel is mounted once: a column on a wide screen, behind the «Filters» button on a narrow one.
  */
 import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
-import {cleanup, fireEvent, render, screen, setupI18n, waitFor} from '$test/component';
+import {cleanup, fireEvent, render, screen, setupI18n, waitFor, within} from '$test/component';
 
 const mocks = vi.hoisted(() => ({fetch: vi.fn(), results: vi.fn()}));
 // The chart, the map and the table have their own specs; here they would need a canvas.
@@ -79,6 +79,14 @@ describe('asking', () => {
         await Promise.resolve();
         expect(mocks.fetch).not.toHaveBeenCalled();
         expect(screen.getByTestId('alloc-loading')).toBeInTheDocument();
+    });
+
+    it('the first load turns the wheel of the other tabs, beside its sentence (developer, 02/12)', async () => {
+        render(PortfolioAllocationTab, props({scope: null}));
+        await Promise.resolve();
+        const loading = screen.getByTestId('alloc-loading');
+        expect(within(loading).getByTestId('alloc-loading-spinner')).toBeInTheDocument();
+        expect(loading.textContent?.trim(), 'the sentence stays').not.toBe('');
     });
 
     it('asks once with the report’s scope and the first-opening filters, busy until the answer lands', async () => {
@@ -322,6 +330,7 @@ describe('the figures of the first answer (ANIM)', () => {
         mocks.fetch.mockImplementation(async () => later);
         await rerender(props({refreshVersion: 1}));
         await waitFor(() => expect(mocks.fetch).toHaveBeenCalledTimes(2));
+        expect(screen.queryByTestId('alloc-loading-spinner'), 'a reload keeps the figures, never the wheel').toBeNull();
         await waitFor(() => expect(screen.getByTestId('alloc')).toHaveAttribute('data-busy', 'false'));
 
         expect(read(), 'the later answer jumped').not.toEqual(after);

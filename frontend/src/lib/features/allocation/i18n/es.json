@@ -32,7 +32,6 @@
       "assets": "Activos incluidos",
       "countOf": "{on} de {total}",
       "clear": "Quitar filtros",
-      "remembered": "Recordado para esta página",
       "searchAssets": "Buscar activos",
       "noMatch": "Ningún activo coincide.",
       "noAssets": "Ningún activo en los tipos activados."
