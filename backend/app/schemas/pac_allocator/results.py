@@ -99,9 +99,12 @@ def _validate_accounting_summary(accounting: PlannerAccountingSummary, *, top_up
         raise ValueError("Rounding delta must remain inside its exact bound")
     if money_fraction(accounting.shortfall) + top_up_value < -money_fraction(accounting.rounding_bound):
         raise ValueError("Shortfall cannot exceed the favorable rounding bound")
-    decomposition = money_fraction(accounting.free_cash) + money_fraction(accounting.physical_reserves) + money_fraction(accounting.economic_losses) + money_fraction(accounting.rounding_delta)
+    if not 0 <= money_fraction(accounting.trapped_loss) <= money_fraction(accounting.trapped_funding):
+        raise ValueError("The loss of the cash that reaches no buy must lie between zero and that cash")
+    # SLIP of project 67: the cash that reaches no buy pays its own losses, outside the base (``trapped_loss``).
+    decomposition = money_fraction(accounting.free_cash) + money_fraction(accounting.physical_reserves) + money_fraction(accounting.economic_losses) + money_fraction(accounting.rounding_delta) - money_fraction(accounting.trapped_loss)
     if money_fraction(accounting.shortfall) != decomposition:
-        raise ValueError("Shortfall must equal free cash, physical reserves, economic losses, and rounding")
+        raise ValueError("Shortfall must equal free cash, physical reserves, economic losses, and rounding, less the loss of the cash that reaches no buy")
     if money_fraction(accounting.identity_delta) != 0:
         raise ValueError("Published accounting identity delta must be zero")
 
@@ -201,6 +204,14 @@ def _validate_rebalancer_uninvested(solution: PlannerPlanSolution, items: list, 
             raise ValueError("The items and the uninvested row must add up to the initial wealth")
     if money_fraction(uninvested.final_value) != money_fraction(accounts.uninvested):
         raise ValueError("The uninvested row must match the plan accounts")
+    # The row's «costs» is what the base lost (TL-5; SLIP of project 67): ``F − W`` in the Rebalancer, whose base is all of
+    # ``F``; in the PAC less the loss of the cash that reaches no buy, which is outside the base. The PAC's «Not invested»
+    # reads it as its second part, beside the free cash.
+    lost = money_fraction(solution.score.wealth_loss)
+    if isinstance(solution, PacPlanSolution):
+        lost -= money_fraction(solution.accounting.trapped_loss)
+    if lost < 0 or money_fraction(uninvested.costs.final_value) != lost:
+        raise ValueError("The uninvested row's costs must be what the base lost, never below zero")
 
 
 def _validate_rebalancer_score(solution: PlannerPlanSolution, items: list, wealth: Fraction) -> None:
