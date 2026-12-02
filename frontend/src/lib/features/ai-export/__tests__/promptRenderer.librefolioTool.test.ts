@@ -16,11 +16,13 @@ import itCatalogue from '$lib/i18n/it.json';
 import {reconcileAiExportCatalog} from '../catalog/compatibility';
 import type {AiExportCompatibleSelection} from '../catalog/shared';
 import {renderAiExportPromptDiagnostics, type AiExportPromptTranslate} from '../templates/promptRenderer';
-import {AI_EXPORT_TOOL_GUIDES, AI_EXPORT_TOOLS_NAV_KEY} from '../templates/toolGuides';
+import {AI_EXPORT_ANALYSIS_POINTER_KEYS, AI_EXPORT_TOOL_GUIDES, AI_EXPORT_TOOLS_NAV_KEY} from '../templates/toolGuides';
 import {backendCatalogFixture, compatibilityFixture, selectionFixture, snapshotFixture} from './runtimeFixtures';
 
 const PAC = selectionFixture('analysis', 'portfolio.pac_planning');
 const REBALANCING = selectionFixture('analysis', 'portfolio.rebalancing');
+/** 78 R2b: the short form, the two tools without their steps and the pointer to the protection analysis. */
+const MARKET_REGIME = selectionFixture('analysis', 'portfolio.market_regime');
 /** Each analysis that suggests a tool, with its tool's guide. */
 const SUGGESTING = [
     ['portfolio.pac_planning', PAC, AI_EXPORT_TOOL_GUIDES.pac_allocator],
@@ -74,8 +76,52 @@ describe('the PAC prompt', () => {
     });
 });
 
+describe('78 R2b: the short form points to the tools and to an analysis, without the steps', () => {
+    it('opens with its own sentence, then each tool with «When to use it» and the way to it, and no step or return', () => {
+        const content = toolSection(MARKET_REGIME);
+        expect(content).toContain('aiExport.tool.shortIntro');
+        expect(content).not.toContain('aiExport.tool.intro');
+        for (const guide of [AI_EXPORT_TOOL_GUIDES.portfolio_rebalancer, AI_EXPORT_TOOL_GUIDES.pac_allocator]) {
+            expect(content).toContain(
+                `### ${guide.nameKey}\n\n- **aiExport.tool.when**: ${guide.whenKey}\n- **aiExport.additionalData.path**:\n  1. aiExport.additionalData.steps.openLibreFolio\n  2. aiExport.tool.steps.sidebar: "${AI_EXPORT_TOOLS_NAV_KEY}"\n  3. aiExport.tool.steps.card: "${guide.nameKey}"`,
+            );
+            expect(content).not.toContain(guide.returnsKey);
+            for (const step of guide.steps) expect(content).not.toContain(step.explanationKey);
+        }
+        expect(content).not.toContain('aiExport.tool.inputs');
+        expect(content.indexOf(AI_EXPORT_TOOL_GUIDES.portfolio_rebalancer.nameKey)).toBeLessThan(content.indexOf(AI_EXPORT_TOOL_GUIDES.pac_allocator.nameKey));
+    });
+
+    it('names the protection analysis by its own key, last, with the page and the feature quoted', () => {
+        const content = toolSection(MARKET_REGIME);
+        const pointer = AI_EXPORT_ANALYSIS_POINTER_KEYS['portfolio.protection_strategies'];
+        expect(content.endsWith(`### aiExport.analysis.portfolio.protection_strategies.display\n\n- ${pointer} "nav.dashboard" "dashboard.aiExport"`)).toBe(true);
+    });
+
+    it('the long form of the PAC and the rebalancing is untouched', () => {
+        for (const [, selection] of SUGGESTING) {
+            const content = toolSection(selection);
+            expect(content).toContain('aiExport.tool.intro');
+            expect(content).not.toContain('aiExport.tool.shortIntro');
+            expect(content).not.toContain('aiExport.tool.analysisPointer');
+        }
+    });
+
+    it.each([
+        ['itself', 'portfolio.market_regime'],
+        ['another domain', 'broker.review'],
+        ['an analysis without a pointer sentence', 'portfolio.fiscal_lots'],
+    ])('a suggested analysis that is %s closes the catalog', (_label, suggested) => {
+        const catalog = backendCatalogFixture();
+        const analyses = catalog.analyses.map((entry) => (entry.id === 'portfolio.market_regime' ? {...entry, suggested_analyses: [suggested]} : entry));
+        const result = reconcileAiExportCatalog({...catalog, analyses});
+        expect(result.status).toBe('disabled');
+        expect(result.reasonCodes).toContain('analysis_suggestion_mismatch');
+    });
+});
+
 describe('only an analysis that suggests a tool has the block', () => {
-    const analyses = compatibilityFixture().selections.filter((selection) => selection.kind === 'analysis' && !SUGGESTING.some(([id]) => id === selection.id));
+    const analyses = compatibilityFixture().selections.filter((selection) => selection.kind === 'analysis' && selection.id !== 'portfolio.market_regime' && !SUGGESTING.some(([id]) => id === selection.id));
 
     it.each(analyses.map((selection) => [selection.id, selection] as const))('%s has no tool block', (_id, selection) => {
         expect(render(selection).sections.map((section) => section.id)).not.toContain('librefolio_tool');
@@ -98,7 +144,14 @@ describe('every key of the block is in the four catalogues', () => {
     const CATALOGUES: Record<SupportedLocale, unknown> = {en, it: itCatalogue, fr, es};
     const FIXED = ['aiExport.tool.heading', 'aiExport.tool.intro', 'aiExport.tool.when', 'aiExport.tool.inputs', 'aiExport.tool.returns', 'aiExport.tool.steps.sidebar', 'aiExport.tool.steps.card', 'aiExport.additionalData.steps.openLibreFolio'];
     const GUIDES = SUGGESTING.map(([, , guide]) => guide);
-    const ALL = [...FIXED, AI_EXPORT_TOOLS_NAV_KEY, ...GUIDES.flatMap((guide) => [guide.nameKey, guide.whenKey, guide.returnsKey, ...guide.steps.flatMap((step) => [step.labelKey, step.explanationKey, ...Object.values(step.values ?? {})])])];
+    const ALL = [
+        ...FIXED,
+        'aiExport.tool.shortIntro',
+        'aiExport.additionalData.path',
+        ...Object.values(AI_EXPORT_ANALYSIS_POINTER_KEYS),
+        AI_EXPORT_TOOLS_NAV_KEY,
+        ...GUIDES.flatMap((guide) => [guide.nameKey, guide.whenKey, guide.returnsKey, ...guide.steps.flatMap((step) => [step.labelKey, step.explanationKey, ...Object.values(step.values ?? {})])]),
+    ];
 
     function leaf(catalogue: unknown, key: string): unknown {
         return key.split('.').reduce<unknown>((node, part) => (node !== null && typeof node === 'object' ? (node as Record<string, unknown>)[part] : undefined), catalogue);
@@ -111,6 +164,10 @@ describe('every key of the block is in the four catalogues', () => {
         for (const step of GUIDES.flatMap((guide) => guide.steps)) {
             const sentence = leaf(catalogue, step.explanationKey) as string;
             for (const placeholder of Object.keys(step.values ?? {})) expect(sentence, `${locale} ${step.explanationKey}`).toContain(`{${placeholder}}`);
+        }
+        for (const key of Object.values(AI_EXPORT_ANALYSIS_POINTER_KEYS)) {
+            const sentence = leaf(catalogue, key) as string;
+            for (const placeholder of ['page', 'feature']) expect(sentence, `${locale} ${key}`).toContain(`{${placeholder}}`);
         }
     });
 });

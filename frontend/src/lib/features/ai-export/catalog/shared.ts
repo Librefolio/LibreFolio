@@ -171,6 +171,14 @@ export const AI_EXPORT_PUBLIC_CATALOG_CONFIG = [
     },
     {
         group: 'analysis',
+        id: 'portfolio.market_regime',
+        domain: 'portfolio',
+        icon: 'compass',
+        displayI18nKey: 'aiExport.analysis.portfolio.market_regime.display',
+        descriptionI18nKey: 'aiExport.analysis.portfolio.market_regime.description',
+    },
+    {
+        group: 'analysis',
         id: 'broker.review',
         domain: 'broker',
         icon: 'landmark',

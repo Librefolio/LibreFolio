@@ -19,14 +19,23 @@ import {findAiExportResponseContract} from '../templates/responseContracts';
 import {findAiExportAnalysisInstruction} from '../templates/sharedInstructions';
 import {compatibilityFixture, selectionFixture, snapshotFixture} from './runtimeFixtures';
 
-/** The analyses in the new shape: the two market-driver analyses (L1) and Protection Strategies (L3). */
-const NEW_SHAPE_IDS = ['portfolio.performance_market_drivers', 'broker.performance_market_drivers', 'portfolio.protection_strategies', 'portfolio.pac_planning', 'portfolio.rebalancing'] as const satisfies readonly AiExportAnalysisId[];
+/** The analyses in the new shape: the market drivers (L1), Protection Strategies (L3), PAC (L4a), rebalancing (L4b), market regime (R2), the fiscal lots (L5a). */
+const NEW_SHAPE_IDS = [
+    'portfolio.performance_market_drivers',
+    'broker.performance_market_drivers',
+    'portfolio.protection_strategies',
+    'portfolio.pac_planning',
+    'portfolio.rebalancing',
+    'portfolio.market_regime',
+    'portfolio.fiscal_lots',
+    'broker.fiscal_lots',
+] as const satisfies readonly AiExportAnalysisId[];
 const OLD_SHAPE_IDS = AI_EXPORT_ANALYSIS_IDS.filter((id) => !(NEW_SHAPE_IDS as readonly string[]).includes(id));
 
 const NEW_ORDER = ['task', 'rules_of_reasoning', 'how_to_answer', 'ground_rules', 'snapshot_metadata', 'snapshot_data', 'additional_librefolio_data', 'domain_notes', 'legal_notice', 'user_question', 'response_language'];
-/** 78 L4a, L4b: an analysis that suggests a LibreFolio tool carries its block right after Additional LibreFolio Data. */
+/** 78 L4a, L4b, R2b: an analysis that suggests a LibreFolio tool carries its block right after Additional LibreFolio Data. */
 function newOrder(id: AiExportAnalysisId): string[] {
-    if (id !== 'portfolio.pac_planning' && id !== 'portfolio.rebalancing') return NEW_ORDER;
+    if (id !== 'portfolio.pac_planning' && id !== 'portfolio.rebalancing' && id !== 'portfolio.market_regime') return NEW_ORDER;
     const at = NEW_ORDER.indexOf('additional_librefolio_data') + 1;
     return [...NEW_ORDER.slice(0, at), 'librefolio_tool', ...NEW_ORDER.slice(at)];
 }
@@ -137,5 +146,35 @@ describe('AI Export prompt renderer — the new shape (78 L1)', () => {
         const expected = (NEW_SHAPE_IDS as readonly string[]).includes(id) ? ['task', 'follow_ups'] : ['sections', 'sections'];
         expect([instruction.shape, contract.shape]).toEqual(expected);
         expect([instruction.id, instruction.version, contract.id, contract.version]).toEqual([`${id}.instructions`, 1, `${id}.response`, 1]);
+    });
+});
+
+describe('the fiscal lots: one text, a variant for the broker (78 L5a)', () => {
+    const task = (id: AiExportAnalysisId) => {
+        const template = findAiExportAnalysisInstruction(id);
+        if (template.shape !== 'task') throw new Error(`${id} is not in the new shape`);
+        return template;
+    };
+
+    it('the broker changes only the first paragraph of the task', () => {
+        const [portfolioFirst, ...portfolioRest] = task('portfolio.fiscal_lots').task.split('\n\n');
+        const [brokerFirst, ...brokerRest] = task('broker.fiscal_lots').task.split('\n\n');
+        expect(brokerFirst).not.toBe(portfolioFirst);
+        expect(brokerRest).toEqual(portfolioRest);
+    });
+
+    it('the broker replaces the rule on brokers, in its place, and keeps every other rule', () => {
+        const portfolio = task('portfolio.fiscal_lots').rules;
+        const broker = task('broker.fiscal_lots').rules;
+        expect(broker).toHaveLength(portfolio.length);
+        const changed = portfolio.flatMap((rule, index) => (rule === broker[index] ? [] : [index]));
+        expect(changed).toHaveLength(1);
+        expect(portfolio[changed[0]].startsWith('Brokers:')).toBe(true);
+    });
+
+    it('both share the same usual follow-ups', () => {
+        const portfolio = findAiExportResponseContract('portfolio.fiscal_lots');
+        const broker = findAiExportResponseContract('broker.fiscal_lots');
+        expect(portfolio.shape === 'follow_ups' && broker.shape === 'follow_ups' && portfolio.followUps === broker.followUps).toBe(true);
     });
 });

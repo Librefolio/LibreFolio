@@ -242,6 +242,10 @@ async def test_a1_a2_guard_fifo_summary_with_no_failed_asset_keeps_its_totals(se
 # --------------------------------------------------------------------------- #
 
 
+# 78 Q moves the portfolio's FIFO lots on to 4 (the owner's share); the broker's stay at 3 (J-12).
+_FIFO_LOTS_VERSION = {"portfolio": 4, "broker": 3}
+
+
 @pytest.mark.asyncio
 @pytest.mark.parametrize("domain", MULTI_ASSET_DOMAINS)
 async def test_a3_fifo_lots_v3_declares_the_failed_asset_and_exports_no_lot_of_it(session, domain):
@@ -267,7 +271,7 @@ async def test_a3_fifo_lots_v3_declares_the_failed_asset_and_exports_no_lot_of_i
         "unavailable_amount_lot_count": payload["unavailable_amount_lot_count"],
     }
     assert observed == {
-        "component_version": 3,
+        "component_version": _FIFO_LOTS_VERSION[domain],
         "failed_reconstruction_asset_count": 1,
         "failed_lot_reconstructions": [_failed_row(book.failed)],
         "assets of the lot rows": [book.complete.id],
@@ -294,7 +298,7 @@ async def test_a3_fifo_lots_with_no_failed_asset_says_zero(session, domain):
         "assets of the lot rows": sorted(row["asset_id"] for row in payload["lots"]),
         "lot_count": payload["lot_count"],
     }
-    assert observed == {"component_version": 3, "failed_reconstruction_asset_count": 0, "failed_lot_reconstructions": [], "assets of the lot rows": [book.complete.id], "lot_count": 1}
+    assert observed == {"component_version": _FIFO_LOTS_VERSION[domain], "failed_reconstruction_asset_count": 0, "failed_lot_reconstructions": [], "assets of the lot rows": [book.complete.id], "lot_count": 1}
 
 
 # --------------------------------------------------------------------------- #
@@ -334,7 +338,7 @@ async def test_a4_lot_detail_v4_states_the_reconstruction_status(session, which,
         "unavailable_amount_lot_count": payload["unavailable_amount_lot_count"],
     }
     assert observed == {
-        "component_version": 4,
+        "component_version": 5,  # 78 Q: the lots at the owner's share (J-12: 4)
         "lot_reconstruction_status": status,
         "failure_codes": codes,
         "lots": lot_count,

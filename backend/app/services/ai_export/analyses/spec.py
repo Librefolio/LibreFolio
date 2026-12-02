@@ -122,6 +122,10 @@ class AnalysisSpec:
       contract reference used for the fail-closed handshake.
     - `supports_notes`: whether user-provided notes are accepted for this analysis.
     - `visibility`: direct public selection boundary; defaults internal/fail-closed.
+    - `suggested_analyses`: other analyses of the same domain the prompt points the user to, by id only (78 R2b); the
+      frontend writes the pointer in the interface language.
+    - `requires_acceptance`: the analysis asks the AI for suggestions LibreFolio takes no responsibility for, so the
+      interface asks the user to accept a notice before it prepares the export (78 R1); off by default.
     """
 
     analysis_id: str
@@ -141,7 +145,9 @@ class AnalysisSpec:
     supports_notes: bool = True
     additional_export_suggestions: tuple[AdditionalExportSuggestion, ...] = ()
     suggested_tools: tuple[ToolSuggestion, ...] = ()
+    suggested_analyses: tuple[str, ...] = ()
     visibility: CatalogVisibility = CatalogVisibility.INTERNAL
+    requires_acceptance: bool = False
 
     def __post_init__(self) -> None:  # noqa: C901 — flat field-validation chain
         if not _ANALYSIS_ID_PATTERN.fullmatch(self.analysis_id):
@@ -192,6 +198,12 @@ class AnalysisSpec:
         if len(tool_codes) != len(set(tool_codes)):
             raise AnalysisSpecError(f"{self.analysis_id}: suggested tool codes must be unique")
         object.__setattr__(self, "suggested_tools", tools)
+        suggested_analyses = _validate_code_tuple(self.suggested_analyses, label="suggested_analyses", analysis_id=self.analysis_id, pattern=_ANALYSIS_ID_PATTERN, allow_empty=True)
+        if self.analysis_id in suggested_analyses:
+            raise AnalysisSpecError(f"{self.analysis_id}: an analysis cannot suggest itself")
+        object.__setattr__(self, "suggested_analyses", suggested_analyses)
+        if not isinstance(self.requires_acceptance, bool):
+            raise AnalysisSpecError(f"{self.analysis_id}: requires_acceptance must be a bool, got {self.requires_acceptance!r}")
         if not isinstance(self.visibility, CatalogVisibility):
             raise AnalysisSpecError(f"{self.analysis_id}: visibility must be a CatalogVisibility member, got {self.visibility!r}")
 
@@ -251,6 +263,15 @@ class AnalysisRegistry:
                     raise AnalysisDatasetDomainMismatchError(f"{spec.analysis_id}: suggested dataset {suggestion.dataset_id!r} belongs to domain {dataset_spec.domain.value!r}, expected {spec.domain.value!r}")
                 if spec.visibility is CatalogVisibility.PUBLIC and dataset_spec.visibility is not CatalogVisibility.PUBLIC:
                     raise AnalysisSuggestionVisibilityError(f"{spec.analysis_id}: public additional export suggestion {suggestion.dataset_id!r} must reference a public dataset")
+        for spec in ordered.values():
+            for suggested_id in spec.suggested_analyses:
+                suggested = ordered.get(suggested_id)
+                if suggested is None:
+                    raise UnknownAnalysisError(f"{spec.analysis_id} suggests unknown analysis {suggested_id!r}")
+                if suggested.domain != spec.domain:
+                    raise AnalysisRegistryError(f"{spec.analysis_id}: suggested analysis {suggested_id!r} belongs to domain {suggested.domain.value!r}, expected {spec.domain.value!r}")
+                if spec.visibility is CatalogVisibility.PUBLIC and suggested.visibility is not CatalogVisibility.PUBLIC:
+                    raise AnalysisSuggestionVisibilityError(f"{spec.analysis_id}: public suggested analysis {suggested_id!r} must be public")
         self._specs: MappingProxyType[str, AnalysisSpec] = MappingProxyType(ordered)
         self._dataset_registry = dataset_registry
 

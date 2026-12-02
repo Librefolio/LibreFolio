@@ -2,7 +2,7 @@ import {schemas} from '$lib/api';
 
 import {findAiExportResponseContract} from '../templates/responseContracts';
 import {findAiExportAnalysisInstruction} from '../templates/sharedInstructions';
-import {isAiExportToolCode} from '../templates/toolGuides';
+import {isAiExportAnalysisPointer, isAiExportToolCode} from '../templates/toolGuides';
 import {
     AI_EXPORT_ANALYSIS_IDS,
     AI_EXPORT_CATALOG_VERSION,
@@ -31,7 +31,8 @@ export type AiExportCompatibilityReasonCode =
     | 'selection_metadata_mismatch'
     | 'instruction_contract_mismatch'
     | 'response_contract_mismatch'
-    | 'tool_suggestion_mismatch';
+    | 'tool_suggestion_mismatch'
+    | 'analysis_suggestion_mismatch';
 
 export interface AiExportCatalogCompatibilityResult {
     readonly status: 'compatible' | 'disabled';
@@ -61,12 +62,27 @@ function analysisContractsMatch(entry: AiExportAnalysisCatalogEntry): boolean {
     if (!isAiExportAnalysisId(entry.id)) return false;
     const instruction = findAiExportAnalysisInstruction(entry.id);
     const responseContract = findAiExportResponseContract(entry.id);
-    return instruction?.id === entry.instruction_template_id && instruction.version === entry.instruction_template_version && responseContract?.id === entry.response_contract_id && responseContract.version === entry.response_contract_version && suggestedToolsKnown(entry);
+    return (
+        instruction?.id === entry.instruction_template_id &&
+        instruction.version === entry.instruction_template_version &&
+        responseContract?.id === entry.response_contract_id &&
+        responseContract.version === entry.response_contract_version &&
+        suggestedToolsKnown(entry) &&
+        suggestedAnalysesKnown(entry)
+    );
 }
 
 /** 78 L4a: every tool the backend suggests is one the frontend can write; otherwise the catalog closes (fail closed). */
 function suggestedToolsKnown(entry: AiExportAnalysisCatalogEntry): boolean {
     return (entry.suggested_tools ?? []).every((tool) => isAiExportToolCode(tool.tool_code));
+}
+
+/**
+ * 78 R2b: every analysis the backend suggests is one of the same domain, not the analysis itself, whose pointer the
+ * frontend can write; otherwise the catalog closes. That it exists in the catalog is the analysis ids' own check.
+ */
+function suggestedAnalysesKnown(entry: AiExportAnalysisCatalogEntry): boolean {
+    return (entry.suggested_analyses ?? []).every((id) => id !== entry.id && id.startsWith(`${entry.domain}.`) && isAiExportAnalysisPointer(id));
 }
 
 function selectionMetadataMatches(entry: AiExportCatalogEntry): boolean {
@@ -129,6 +145,7 @@ export function reconcileAiExportCatalog(catalog: AiExportBackendCatalogResponse
             const responseContract = isAiExportAnalysisId(entry.id) ? findAiExportResponseContract(entry.id) : undefined;
             if (responseContract?.id !== entry.response_contract_id || responseContract?.version !== entry.response_contract_version) reasons.push('response_contract_mismatch');
             if (!suggestedToolsKnown(entry)) reasons.push('tool_suggestion_mismatch');
+            if (!suggestedAnalysesKnown(entry)) reasons.push('analysis_suggestion_mismatch');
         }
     }
 

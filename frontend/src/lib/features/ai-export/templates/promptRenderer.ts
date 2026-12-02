@@ -3,7 +3,7 @@ import {AI_EXPORT_PAGE_FEATURE_LABEL_KEYS, AI_EXPORT_PAGE_LABEL_KEYS, AI_EXPORT_
 import {renderFencedSection, serializeYaml} from '../serialization';
 import {findAiExportResponseContract, type AiExportFollowUpsResponseContract, type AiExportSectionsResponseContract} from './responseContracts';
 import {renderSnapshotDataText, type RenderedSnapshotDataText, type SnapshotFormatDiagnostics, type SnapshotSignalMetric} from './snapshotDataRenderer';
-import {AI_EXPORT_TOOL_GUIDES, AI_EXPORT_TOOLS_NAV_KEY} from './toolGuides';
+import {AI_EXPORT_ANALYSIS_POINTER_KEYS, AI_EXPORT_SHORT_TOOL_POINTER_ANALYSES, AI_EXPORT_TOOL_GUIDES, AI_EXPORT_TOOLS_NAV_KEY} from './toolGuides';
 import {
     AI_EXPORT_ANSWER_FOCUS_INSTRUCTIONS,
     AI_EXPORT_DATA_RECEIVED_KEY,
@@ -336,14 +336,30 @@ function renderSnapshotData(
 /** The way to the tool, the first points of the list: open LibreFolio, the sidebar's Tools, the tool's card. */
 const TOOL_PATH_STEPS = 3;
 
-function renderLibreFolioTool(entry: AiExportAnalysisCatalogEntry, translate: AiExportPromptTranslate = (key) => key): string | null {
+function renderLibreFolioTool(entry: AiExportAnalysisCatalogEntry, analyses: readonly AiExportAnalysisCatalogEntry[], translate: AiExportPromptTranslate = (key) => key): string | null {
     const tools = entry.suggested_tools ?? [];
-    if (tools.length === 0) return null;
-    const lines = [`## ${translate('aiExport.tool.heading')}`, '', translate('aiExport.tool.intro')];
+    const suggestedAnalyses = entry.suggested_analyses ?? [];
+    if (tools.length === 0 && suggestedAnalyses.length === 0) return null;
+    // 78 R2b: the short form names each tool and the way to it, without its steps, then the analyses it points to
+    const short = AI_EXPORT_SHORT_TOOL_POINTER_ANALYSES.has(entry.id);
+    const lines = [`## ${translate('aiExport.tool.heading')}`, '', translate(short ? 'aiExport.tool.shortIntro' : 'aiExport.tool.intro')];
     for (const {tool_code: toolCode} of tools) {
         const guide = AI_EXPORT_TOOL_GUIDES[toolCode];
         if (!guide) throw new AiExportPromptRenderError('incompatible_selection', `Unknown suggested tool: ${toolCode}`);
         const name = translate(guide.nameKey);
+        if (short) {
+            lines.push(
+                '',
+                `### ${name}`,
+                '',
+                `- **${translate('aiExport.tool.when')}**: ${translate(guide.whenKey)}`,
+                `- **${translate('aiExport.additionalData.path')}**:`,
+                `  1. ${translate('aiExport.additionalData.steps.openLibreFolio')}`,
+                `  2. ${translate('aiExport.tool.steps.sidebar')}: "${translate(AI_EXPORT_TOOLS_NAV_KEY)}"`,
+                `  3. ${translate('aiExport.tool.steps.card')}: "${name}"`,
+            );
+            continue;
+        }
         lines.push(
             '',
             `### ${name}`,
@@ -360,6 +376,18 @@ function renderLibreFolioTool(entry: AiExportAnalysisCatalogEntry, translate: Ai
             }),
             `- **${translate('aiExport.tool.returns')}**: ${translate(guide.returnsKey)}`,
         );
+    }
+    for (const analysisId of suggestedAnalyses) {
+        const target = analyses.find((candidate) => candidate.id === analysisId);
+        const pointerKey = AI_EXPORT_ANALYSIS_POINTER_KEYS[analysisId];
+        const pageCode = target?.applicable_pages[0];
+        const pageLabelKey = pageCode ? AI_EXPORT_PAGE_LABEL_KEYS[pageCode] : undefined;
+        const featureLabelKey = pageCode ? AI_EXPORT_PAGE_FEATURE_LABEL_KEYS[pageCode] : undefined;
+        if (!target || target.domain !== entry.domain || !pointerKey || !pageLabelKey || !featureLabelKey) {
+            throw new AiExportPromptRenderError('incompatible_selection', `Suggested analysis does not resolve a same-domain pointer: ${analysisId}`);
+        }
+        const values = {page: `"${translate(pageLabelKey)}"`, feature: `"${translate(featureLabelKey)}"`};
+        lines.push('', `### ${translate(target.display_i18n_key)}`, '', `- ${translate(pointerKey, values)}`);
     }
     return lines.join('\n');
 }
@@ -519,7 +547,7 @@ function buildAiExportPrompt(input: RenderAiExportPromptInput, diagnostics: bool
             sections.push({id: 'snapshot_data', content: snapshotData.content});
             sections.push({id: 'additional_librefolio_data', content: renderAdditionalData(input)});
             // 78 L4a: «Calcolalo in LibreFolio», the tool the analysis sends the user to, after the data it suggests
-            const tool = renderLibreFolioTool(entry, input.translate);
+            const tool = renderLibreFolioTool(entry, input.compatibility.catalog.analyses, input.translate);
             if (tool !== null) sections.push({id: 'librefolio_tool', content: tool});
             sections.push({id: 'domain_notes', content: renderDomainNotes(input.snapshot)});
             sections.push({id: 'legal_notice', content: renderLegalNotice()});

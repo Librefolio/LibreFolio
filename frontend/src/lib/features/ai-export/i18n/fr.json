@@ -66,6 +66,10 @@
         "protection_strategies": {
           "display": "Stratégies de protection",
           "description": "Évalue s'il est judicieux de protéger le portefeuille aujourd'hui et, seulement dans ce cas, avec quelle stratégie."
+        },
+        "market_regime": {
+          "display": "Régime de marché et gestion du risque",
+          "description": "Indique dans quelle phase se trouve la partie la plus exposée du portefeuille et quelle voie a le plus de sens maintenant : ne rien faire, rééquilibrer, garder des liquidités par paliers ou se couvrir."
         }
       },
       "broker": {
@@ -191,6 +195,10 @@
         "risk_evidence": {
           "display": "Éléments de Risque du Portefeuille",
           "description": "Mesures de risque déterministes sur les positions actuelles, sur une fenêtre allant jusqu'à 12 mois qui ne dépend pas de la période IA : où le risque se concentre, la perte d'un mauvais mois et les paires de positions qui évoluent ensemble, avec fenêtre mesurée, couverture et exclusions."
+        },
+        "volatility_evidence": {
+          "display": "Éléments de Volatilité du Portefeuille",
+          "description": "La volatilité récente du portefeuille et de chacune des positions actuelles à côté de celle d'une longue fenêtre allant jusqu'à 12 mois, toutes deux annualisées par le moteur de risque, avec l'intervalle mesuré et les observations de chaque fenêtre et les cotations des positions."
         }
       },
       "broker": {
@@ -356,6 +364,12 @@
           "review": "une dernière vérification, puis {calculate}."
         },
         "returns": "chaque actif et chaque poste de liquidités avant le plan, à sa cible et après, en montant et en pourcentage ; les étapes dans l’ordre où les exécuter ; l’argent que le plan perd, poste par poste. C’est une simulation : aucun ordre n’est envoyé."
+      },
+      "shortIntro": "Pour passer de la voie choisie aux chiffres, LibreFolio propose ces outils et cette analyse. Indiquez à l’utilisateur, sous le nom écrit ici, seulement celui dont la voie choisie a besoin ; si elle n’en a besoin d’aucun, n’en indiquez aucun.",
+      "analysisPointer": {
+        "portfolio": {
+          "protection_strategies": "Cette analyse indique si une couverture est nécessaire maintenant et, seulement dans ce cas, laquelle et de quelle taille. Elle se trouve dans {page}, {feature}."
+        }
       }
     },
     "copyReady": "Copier le texte prêt",
@@ -365,6 +379,14 @@
       "request": "Calcul des données sur le serveur…",
       "render": "Rédaction du texte…",
       "copy": "Copie dans le presse-papiers…"
+    },
+    "acceptance": {
+      "title": "Attention",
+      "line1": "Avec ce prompt, LibreFolio demandera à l'IA de votre choix de vous fournir des suggestions financières, en lui donnant aussi les données objectives de votre portefeuille.",
+      "line2": "Nous ne sommes pas des conseillers financiers et nous n'avons aucun moyen de contrôler ce que l'IA vous suggérera.",
+      "line3Strong": "Utilisez ce prompt à votre discrétion",
+      "line3": "{strong} : nous ne sommes pas responsables des éventuelles erreurs de l'IA.",
+      "accept": "J’accepte, copier l’export IA"
     }
   }
 }
