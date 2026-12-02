@@ -331,7 +331,7 @@ def _compose(source: dict, hand: _HandWritten, *, product: str) -> dict:
         "target_weights": [{"kind": "asset", "asset_id": _asset_key(source, asset_id), "weight": weight} for asset_id, weight in hand.targets.items()],  # HAND (P3)
     }
     if product == PAC:
-        return request | {"funding_routes": [], "policy": "proportional"}  # HAND (P3): strategy.
+        return request | {"funding_routes": [], "policy": "proportional", "target_fidelity": {"kind": "level", "level": "balanced"}}  # HAND (P3): strategy.
     holdings = [
         {
             "holding_id": row["holding_id"],

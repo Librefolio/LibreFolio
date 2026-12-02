@@ -600,8 +600,8 @@ def _validate_product_shape(scenario: ExactPlannerScenario) -> None:
         raise ValueError("invest-only scenarios cannot contain SELL context")
     if scenario.policy == "invest_and_sell" and scenario.sell_context is None:
         raise ValueError("invest-and-sell scenarios require SELL context")
-    if (scenario.product == "rebalancer") != (scenario.target_fidelity is not None):
-        raise ValueError("a Rebalancer scenario requires a target fidelity and a PAC scenario has none")
+    if scenario.product == "rebalancer" and scenario.target_fidelity is None:
+        raise ValueError("a Rebalancer scenario requires a target fidelity")
 
 
 @dataclass(frozen=True, slots=True)
@@ -626,7 +626,7 @@ class ExactPlannerScenario:
     sell_context: ExactSellContext | None
     transfer_lanes: tuple[ExactTransferLane, ...] = ()
     cash_entries: tuple[ExactCashEntry, ...] = ()
-    # B1 (project 67): the Rebalancer's target fidelity, required there; the PAC has none.
+    # B1 (project 67): the target fidelity, required in the Rebalancer; the PAC's request carries it since SLIP-A2.
     target_fidelity: ExactTargetFidelity | None = None
 
     def __post_init__(self) -> None:
