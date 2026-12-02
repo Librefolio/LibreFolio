@@ -66,7 +66,7 @@ from backend.app.schemas.risk.vocabulary import RiskDrawdownRecoveryStatus, Risk
 from backend.app.schemas.signals.inputs import SignalExecutionContext, SignalPricePoint
 from backend.app.schemas.signals.vocabulary import SignalCadence, SignalDomain
 from backend.app.services.ai_export.analyses.catalog import EXPECTED_ANALYSIS_COUNT
-from backend.app.services.ai_export.components import broker_cost_efficiency, broker_financial, drawdown_context, portfolio_financial, portfolio_income, risk_evidence
+from backend.app.services.ai_export.components import broker_cost_efficiency, broker_financial, drawdown_context, portfolio_financial, portfolio_income, recent_volatility, risk_evidence
 from backend.app.services.ai_export.components import portfolio_broker_registry as portfolio_broker_registry_module
 from backend.app.services.ai_export.components.catalog import (
     ALL_FOUNDATION_COMPONENTS,
@@ -584,6 +584,9 @@ def _patch_risk_evidence(monkeypatch: pytest.MonkeyPatch) -> None:
             )
 
     monkeypatch.setattr(risk_evidence, "RiskService", _FakeRiskService)
+    # 78 R4: `portfolio.recent_volatility` asks Risk too (its long measure is the risk evidence's, unavailable here, so it
+    # asks no eligibility); the same answer keeps it off the database.
+    monkeypatch.setattr(recent_volatility, "RiskService", _FakeRiskService)
 
 
 def _patch_income_timeline(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -718,10 +721,10 @@ def _setup_broker_scenario(monkeypatch: pytest.MonkeyPatch, scope: BuildScope, b
 
 class TestPortfolioBrokerFragmentSanity:
     def test_exact_component_counts(self):
-        assert len(PORTFOLIO_BROKER_COMPONENTS) == 44
-        assert PORTFOLIO_REAL_COMPONENT_COUNT == 24
+        assert len(PORTFOLIO_BROKER_COMPONENTS) == 45
+        assert PORTFOLIO_REAL_COMPONENT_COUNT == 25
         assert BROKER_REAL_COMPONENT_COUNT == 20
-        assert len(PORTFOLIO_REAL_COMPONENT_IDS) == 24
+        assert len(PORTFOLIO_REAL_COMPONENT_IDS) == 25
         assert len(BROKER_REAL_COMPONENT_IDS) == 20
 
     def test_no_duplicate_component_ids(self):
@@ -758,6 +761,8 @@ class TestPortfolioBrokerFragmentSanity:
             "portfolio.risk_concentration",
             "portfolio.tail_risk",
             "portfolio.correlated_pairs",
+            # 78 R4: the recent volatility beside the long one
+            "portfolio.recent_volatility",
         }
         assert set(PORTFOLIO_REAL_COMPONENT_IDS) == expected
 
@@ -831,7 +836,7 @@ class TestComponentRegistryConstruction:
     def test_merged_registry_has_68_components(self):
         registry = build_portfolio_broker_component_registry()
         # D5 (plan 68): asset.profile is the 68th component (before D5: 67)
-        assert len(registry) == 71
+        assert len(registry) == 72
 
     def test_pb_component_ids_resolve_to_real_specs(self):
         registry = build_portfolio_broker_component_registry()
@@ -891,7 +896,7 @@ def registry_placeholder(component_id: str):
 class TestDatasetAndAnalysisRegistryConstruction:
     def test_dataset_registry_has_40_datasets(self):
         registry = build_portfolio_broker_dataset_registry()
-        assert len(registry) == EXPECTED_DATASET_COUNT == 41
+        assert len(registry) == EXPECTED_DATASET_COUNT == 42
 
     def test_analysis_registry_has_11_analyses(self):
         dataset_registry = build_portfolio_broker_dataset_registry()
@@ -918,6 +923,8 @@ class TestDatasetAndAnalysisRegistryConstruction:
             "portfolio.asset_history",
             # 78 L8a: internal, required by portfolio.protection_strategies
             "portfolio.risk_evidence",
+            # 78 R4: internal, for «Market regime» (R2)
+            "portfolio.volatility_evidence",
         }
         assert broker_ids == {
             "broker.overview",
@@ -1617,8 +1624,8 @@ class TestImportCycleSafety:
         result = subprocess.run([sys.executable, "-c", probe], capture_output=True, text=True, timeout=60)
         assert result.returncode == 0, f"fresh-process registry construction failed:\nstdout={result.stdout}\nstderr={result.stderr}"
         # D5 (plan 68): asset.profile is the 68th component (before D5: "67 40 11"); 78 L3: the 12th analysis; 78 L8a: two
-        # risk evidence components and the internal portfolio.risk_evidence dataset
-        assert result.stdout.strip() == "71 41 12"
+        # risk evidence components and the internal portfolio.risk_evidence dataset; 78 R4: the recent volatility and its dataset
+        assert result.stdout.strip() == "72 42 12"
 
 
 # =============================================================================

@@ -74,6 +74,7 @@ EXPECTED_INTERNAL_DATASET_IDS = (
     "portfolio.asset_comparison",
     "portfolio.drawdown_context",
     "portfolio.risk_evidence",  # 78 L8a
+    "portfolio.volatility_evidence",  # 78 R4
     "portfolio.income_evidence",
     "portfolio.technical",
     "portfolio.fifo",
@@ -153,14 +154,14 @@ def analysis_registry(dataset_registry: DatasetRegistry) -> AnalysisRegistry:
 
 class TestDatasetCatalog:
     def test_expected_dataset_counts(self):
-        assert EXPECTED_DATASET_COUNT == 41
+        assert EXPECTED_DATASET_COUNT == 42
         assert EXPECTED_PUBLIC_DATASET_COUNT == 8
         assert len(PUBLIC_DATASETS) == 8
 
     def test_dataset_registry_has_public_and_internal_entries(self, dataset_registry: DatasetRegistry):
-        assert len(dataset_registry) == 41
+        assert len(dataset_registry) == 42
         assert len(dataset_registry.for_visibility(CatalogVisibility.PUBLIC)) == 8
-        assert len(dataset_registry.for_visibility(CatalogVisibility.INTERNAL)) == 33
+        assert len(dataset_registry.for_visibility(CatalogVisibility.INTERNAL)) == 34
 
     def test_dataset_ids_and_visibility_match_v1_contract(self, dataset_registry: DatasetRegistry):
         actual_ids = {spec.dataset_id for spec in dataset_registry}
@@ -182,16 +183,16 @@ class TestDatasetCatalog:
 
 
 class TestIntegratedComponentCatalog:
-    def test_production_registry_has_all_71_real_components_in_frozen_order(
+    def test_production_registry_has_all_72_real_components_in_frozen_order(
         self,
         component_registry: ComponentRegistry,
     ):
-        """D5 (plan 68): asset.profile is the 68th component (before D5: 67); 78 L8a adds two risk evidence components, L8b the third."""
+        """D5 (plan 68): asset.profile is the 68th component (before D5: 67); 78 L8a adds two risk evidence components, L8b the third, R4 the recent volatility."""
         expected_order = tuple(spec.component_id for spec in ALL_FOUNDATION_COMPONENTS)
 
-        assert len(ALL_FOUNDATION_COMPONENTS) == 71
-        assert len(ALL_REAL_COMPONENTS) == 71
-        assert len(ALL_COMPONENTS) == 71
+        assert len(ALL_FOUNDATION_COMPONENTS) == 72
+        assert len(ALL_REAL_COMPONENTS) == 72
+        assert len(ALL_COMPONENTS) == 72
         assert component_registry.canonical_order == expected_order
         assert tuple(spec.component_id for spec in ALL_COMPONENTS) == expected_order
         assert all(spec.output_model is not FoundationComponentPayload for spec in component_registry)
