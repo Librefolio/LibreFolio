@@ -191,6 +191,7 @@ A notice tells you how it went:
 |---|---|
 | *3 data items updated* | The sources gave new values; the tab shows them. |
 | *Enrichers read again: nothing changed* | Every source answered, with the values you already had. |
+| *Profile read from the enrichers* | A source was read moments ago by another read (a save, or another **Realign**), and LibreFolio used that read: the profile is up to date, but no count, because that read may have saved the new values first. |
 | *1 source did not answer; 2 data items updated…* | Some sources failed; the others were saved. The weekly read will try again. |
 | *No active enricher: nothing was read…* | Every enricher of the asset is turned off or not configured on this instance. |
 | *The enrichers could not be read…* | Nothing could be read: try again later. |
