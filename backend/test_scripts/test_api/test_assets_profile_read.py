@@ -32,6 +32,13 @@ test's own assets only. ``_create_bound`` binds straight on the lane's database 
 a route: a route that sets ``enrichers`` starts a background read (B5b), which would race the read under test. A wait
 polls ``GET /assets`` against a deadline, never a sleep in place of a condition.
 
+5. 87 B5b, a read done by another round: each outcome of ``ask`` and ``refresh`` says ``joined`` (the read joined one
+   already in flight, the plugin was not called for it) beside ``from_cache``. The first read of a fresh ISIN answers
+   both false; an outcome that joined a read answers ``joined`` true (the route's mapping: a join needs two reads at
+   once, pinned in ``test_services/test_enricher_refresh.py``). The cache and the reads in flight live in each server
+   process, and the lane may run several: no assertion here expects a second read to meet the first (87 B5c).
+   Red until 87 B5b: the outcome has no ``joined``.
+
 Not pinned: a PATCH that sets ``enrichers`` to ``{}`` or ``null`` (nothing is left to read, so a read would leave no
 trace to observe). A POST item that fails has no asset to observe: pinned only that the batch's created items are still
 read, their ``config`` as sent.
@@ -57,9 +64,12 @@ import pytest
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from backend.app.api.v1.assets.profile import _read_outcome
 from backend.app.config import get_settings
 from backend.app.db.session import get_async_engine
 from backend.app.services.assets.profile.catalogue import normalize_value
+from backend.app.services.enrichers.base import EnricherBinding, EnricherReadStatus
+from backend.app.services.enrichers.refresh import ReadOutcome
 from backend.test_scripts.test_server_helper import _TestingServerManager
 from backend.test_scripts.test_utils import print_section, print_success, unique_id
 
@@ -503,3 +513,33 @@ async def test_from_the_source_with_a_changed_seen_warns_and_writes_in_the_sourc
             assert [(row["key"], row["stored"], row["source"], row["user_id"], str(row["source_date"])) for row in rows] == [("ter", "0.0022", MOCK_CODE, None, mock.SOURCE_DATE.isoformat())], f"the row in mockenrich's name: {rows}"
         finally:
             await _delete(client, [asset_id])
+
+
+# =============================================================================
+# 5. 87 B5b: a read done by another round
+# =============================================================================
+
+
+@pytest.mark.asyncio
+async def test_a_first_read_says_it_neither_joined_nor_came_from_the_cache(test_server):
+    print_section("87 B5b: from_cache and joined on the refresh's outcome")
+    isin = _fake_isin()
+    async with httpx.AsyncClient() as client:
+        await _login(client)
+        asset_id = await _create_bound(client, "OWNREAD", isin)
+        try:
+            result = (await _refresh(client, [asset_id]))[asset_id]
+
+            outcomes = [outcome for outcome in result["outcomes"] if outcome["code"] == MOCK_CODE]
+            assert [(outcome["status"], outcome["from_cache"], outcome.get("joined")) for outcome in outcomes] == [("ok", False, False)], f"a fresh ISIN is read by this round: {outcomes}"
+        finally:
+            await _delete(client, [asset_id])
+
+
+def test_an_outcome_that_joined_a_read_says_joined():
+    binding = EnricherBinding(identifier_type="ISIN", identifier="ZP0000000001")
+    joined = _read_outcome(ReadOutcome(owner=1, code=MOCK_CODE, binding=binding, status=EnricherReadStatus.OK, values={"ter": "0.0022"}, joined=True))
+    own = _read_outcome(ReadOutcome(owner=1, code=MOCK_CODE, binding=binding, status=EnricherReadStatus.OK, values={"ter": "0.0022"}))
+
+    assert (joined.model_dump().get("joined"), joined.from_cache) == (True, False), joined
+    assert own.model_dump().get("joined") is False, own

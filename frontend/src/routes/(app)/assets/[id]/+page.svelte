@@ -2387,8 +2387,14 @@
         goto(`/fx/${slug}?start=${urlDateStart}&end=${urlDateEnd}`);
     }
 
-    async function handleAssetUpdated() {
+    /**
+     * The asset window saved. A save that wrote enrichers starts their read on the server (87 B5, B-7): «Riallinea» runs
+     * now, joins that read (the source is read once) and stops spinning when it ends, with its notice and the tab read
+     * again. It runs in the background of the reload, never holding it.
+     */
+    async function handleAssetUpdated(detail?: {enrichersSaved: boolean}) {
         editModalOpen = false;
+        if (detail?.enrichersSaved) void profileRealign.run(data.assetId, (key, values) => $t(key, {values}), {afterSave: true});
         const prevCurrency = assetInfo?.currency;
         await reloadMetadata();
         // The asset window writes the profile too (A4): the «Profilo» tab reads again
@@ -3010,7 +3016,7 @@
     <!-- AssetModal for editing -->
     <!-- ======================================================================= -->
     {#if assetInfo}
-        <AssetModal bind:open={editModalOpen} editMode={true} editData={editDataForModal} enrichersOnOpen={editModalEnrichers} onupdated={() => void pageBusy.track('asset-reload', () => handleAssetUpdated())} onclose={() => (editModalOpen = false)} />
+        <AssetModal bind:open={editModalOpen} editMode={true} editData={editDataForModal} enrichersOnOpen={editModalEnrichers} onupdated={(detail) => void pageBusy.track('asset-reload', () => handleAssetUpdated(detail))} onclose={() => (editModalOpen = false)} />
 
         <!-- FX Pair Add Modal (opened from FX warning or banner) -->
         {@const fxCreateDefaults = fxPairCreateDefaults(fxPairCreateSlug, assetInfo.currency, displayCurrency)}

@@ -2,7 +2,7 @@
  * assetPayload — pure unit tests for the shared save-path builders.
  */
 import {describe, expect, it} from 'vitest';
-import {normalizeQuoteBaseQuantity, normalizeDistribution, buildCreateItem, buildPatchItem, buildProviderAssignItem} from './assetPayload';
+import {normalizeQuoteBaseQuantity, normalizeDistribution, buildCreateItem, buildPatchItem, buildProviderAssignItem, savesEnrichers} from './assetPayload';
 import type {AssetFormFields, ProviderAssignment} from './assetPayload';
 import type {IdentifierRow} from './assetIdentifiers';
 
@@ -193,6 +193,14 @@ describe('the enrichers on the asset (plan 68, E8a)', () => {
         expect(buildPatchItem(1, form({enrichers: {yahoo_finance: YAHOO, justetf: JUSTETF}}), initial).enrichers).toEqual({yahoo_finance: YAHOO, justetf: JUSTETF});
         expect(buildPatchItem(1, form({enrichers: {justetf: JUSTETF, yahoo_finance: {...YAHOO, identifier: 'VWRA.L'}}}), initial)).toHaveProperty('enrichers');
         expect(buildPatchItem(1, form({enrichers: {}}), initial).enrichers).toEqual({});
+    });
+
+    it('a save writes enrichers to read only when the list changed and is not empty, as the server reads it (87 B5)', () => {
+        const initial = {justetf: JUSTETF};
+        expect(savesEnrichers(buildPatchItem(1, form({enrichers: {yahoo_finance: YAHOO, justetf: JUSTETF}}), initial))).toBe(true);
+        expect(savesEnrichers(buildPatchItem(1, form({enrichers: {justetf: {...JUSTETF}}}), initial)), 'unchanged').toBe(false);
+        expect(savesEnrichers(buildPatchItem(1, form({enrichers: {}}), initial)), 'emptied').toBe(false);
+        expect(savesEnrichers(null)).toBe(false);
     });
 });
 

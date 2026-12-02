@@ -10,6 +10,7 @@ import {expect, test} from '../fixtures/playwright';
 import {login} from '../fixtures/auth-helpers';
 import {TEST_USER} from '../fixtures/test-users';
 import {uniqueToken} from '../fixtures/unique';
+import {eventSeq, waitForEvent} from '../fixtures/app-events';
 import {API_BASE, goToAssetDetailPage, openEditAssetModal} from './assets-helpers';
 
 test.describe('Asset enrichers from the asset window (plan 68, E8a)', () => {
@@ -50,10 +51,18 @@ test.describe('Asset enrichers from the asset window (plan 68, E8a)', () => {
             await expect(window).toBeHidden();
             await expect(button).toHaveAttribute('data-count', '1');
 
+            const since = await eventSeq(page);
+            const realign = page.waitForRequest((request) => request.method() === 'POST' && new URL(request.url()).pathname === `${API_BASE}/assets/profile/refresh`, {timeout: 15_000});
             const [patch] = await Promise.all([page.waitForRequest((request) => request.method() === 'PATCH' && new URL(request.url()).pathname === `${API_BASE}/assets`), page.getByTestId('asset-modal-save').click()]);
             const sent = (patch.postDataJSON() as Array<Record<string, unknown>>)[0];
             expect(sent.enrichers, 'the asset window sends the list the window handed back').toMatchObject({mockenrich: {identifier: isin}});
             await expect(page.getByTestId('asset-modal-form')).toBeHidden({timeout: 15_000});
+
+            // 87 B5 (B-7): the save wrote enrichers, so the page runs «Riallinea» for this asset; its notice is the one after
+            // a save, which never counts the voices written (the server's read after the save may have written first)
+            expect((await realign).postDataJSON(), '«Riallinea» asks for this asset').toEqual([assetId]);
+            const refreshed = await waitForEvent(page, 'asset.profile.refreshed', {since});
+            expect(refreshed.detail as Record<string, unknown>).toMatchObject({asset_id: assetId, after_save: true});
 
             // Saved: the asset's enrichers, as GET /assets answers them
             await expect

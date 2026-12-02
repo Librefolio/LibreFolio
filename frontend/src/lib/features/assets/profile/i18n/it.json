@@ -280,7 +280,9 @@
         "failed": "Non è stato possibile leggere gli arricchitori. Riprova più tardi.",
         "noneActive": "Nessun arricchitore attivo: non è stato letto niente. Gli arricchitori di questo asset sono spenti o non configurati su questa istanza.",
         "busy": "Riallineamento…",
-        "noEnrichers": "Nessun arricchitore: scegline uno con «Configura»"
+        "noEnrichers": "Nessun arricchitore: scegline uno con «Configura»",
+        "afterSave": "Profilo letto dagli arricchitori",
+        "afterSavePartial": "Profilo letto dagli arricchitori; {count, plural, one {# fonte non ha risposto} other {# fonti non hanno risposto}}. Ci riproverà la lettura settimanale."
       },
       "bulk": {
         "title": "Profilo",
@@ -296,7 +298,10 @@
         "rowUnanswered": "nessuna risposta da {sources}",
         "noneActive": "Nessun arricchitore attivo: non è stato letto niente.",
         "done": "{read, plural, one {Letto il profilo di # asset} other {Letti i profili di # asset}}: {written, plural, =0 {nessun dato è cambiato} one {# dato aggiornato} other {# dati aggiornati}}",
-        "partial": "{read, plural, one {Letto il profilo di # asset} other {Letti i profili di # asset}}: {written, plural, =0 {nessun dato è cambiato} one {# dato aggiornato} other {# dati aggiornati}}; {sources, plural, =0 {tutte le fonti hanno risposto} one {# fonte non ha risposto} other {# fonti non hanno risposto}}{failed, plural, =0 {} one {, # asset non letto} other {, # asset non letti}}."
+        "partial": "{read, plural, one {Letto il profilo di # asset} other {Letti i profili di # asset}}: {written, plural, =0 {nessun dato è cambiato} one {# dato aggiornato} other {# dati aggiornati}}; {sources, plural, =0 {tutte le fonti hanno risposto} one {# fonte non ha risposto} other {# fonti non hanno risposto}}{failed, plural, =0 {} one {, # asset non letto} other {, # asset non letti}}.",
+        "rowRead": "letto",
+        "doneRead": "{read, plural, one {Letto il profilo di # asset} other {Letti i profili di # asset}}",
+        "partialRead": "{read, plural, one {Letto il profilo di # asset} other {Letti i profili di # asset}}; {sources, plural, =0 {tutte le fonti hanno risposto} one {# fonte non ha risposto} other {# fonti non hanno risposto}}{failed, plural, =0 {} one {, # asset non letto} other {, # asset non letti}}."
       }
     }
   }

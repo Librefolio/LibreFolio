@@ -6,7 +6,8 @@
   The server gives no progress, so none is drawn: while it reads the section says so, then it lists each asset with what
   happened. Closing the window does not stop the read (`profileBulkRefresh.svelte.ts` keeps it).
 
-  It publishes `data-status`, `data-run`, `data-count`; a row publishes `data-outcome`.
+  It publishes `data-status`, `data-run`, `data-count`; a row publishes `data-outcome`, `data-note` (what it says, as a
+  kind) and, for an asset read by another round (87 B5c), `data-read-elsewhere`: that row says «read», never a count.
 
   Pattern: Svelte 5 Runes, Tailwind CSS 4, colour roles only.
 -->
@@ -17,7 +18,7 @@
     import {STATUS_ICONS, type SyncStatus} from '$lib/utils/sync/syncHelpers';
     import {STATUS_TONES} from '$lib/theme/toneClasses';
     import type {ProfileBulkRefresh} from './profileBulkRefresh.svelte';
-    import {failedSources, refreshOutcome, type ProfileRefreshOutcome} from './profileRefresh';
+    import {failedSources, readElsewhere, refreshOutcome, type ProfileRefreshOutcome} from './profileRefresh';
     import {loadProfileSources, profileSourceName, type ProfileSource} from './profileSources';
     import type {ProfileRefreshResult} from './profileStore';
 
@@ -36,14 +37,26 @@
 
     const STATUS: Record<ProfileRefreshOutcome, SyncStatus> = {written: 'ok', unchanged: 'ok', partial: 'partial', none: 'skipped', failed: 'failed'};
 
-    function rowText(result: ProfileRefreshResult, outcome: ProfileRefreshOutcome): string {
+    /** What a row says, as a kind (`data-note`): a row read by another round (87 B5c) says «read», never a count nor
+     * «nothing changed», since that round may have saved first. */
+    type RowNote = 'written' | 'unchanged' | 'read' | 'none' | 'failed' | 'unanswered';
+
+    function rowNote(outcome: ProfileRefreshOutcome, elsewhere: boolean): RowNote {
+        if (outcome === 'none' || outcome === 'failed') return outcome;
+        if (outcome === 'partial') return 'unanswered';
+        return elsewhere ? 'read' : outcome;
+    }
+
+    function rowText(result: ProfileRefreshResult, note: RowNote, elsewhere: boolean): string {
         const written = $t('assets.profile.refresh.written', {values: {count: (result.written ?? []).length}});
-        if (outcome === 'written') return written;
-        if (outcome === 'unchanged') return $t('assets.profile.bulk.rowUnchanged');
-        if (outcome === 'none') return $t('assets.profile.bulk.rowNone');
-        if (outcome === 'failed') return $t('assets.profile.bulk.rowFailed');
+        if (note === 'written') return written;
+        if (note === 'unchanged') return $t('assets.profile.bulk.rowUnchanged');
+        if (note === 'read') return $t('assets.profile.bulk.rowRead');
+        if (note === 'none') return $t('assets.profile.bulk.rowNone');
+        if (note === 'failed') return $t('assets.profile.bulk.rowFailed');
         const names = failedSources(result).map((code) => profileSourceName(code, (key) => $t(key), sources));
         const unanswered = $t('assets.profile.bulk.rowUnanswered', {values: {sources: names.join(', ')}});
+        if (elsewhere) return `${$t('assets.profile.bulk.rowRead')} · ${unanswered}`;
         return (result.written ?? []).length ? `${written} · ${unanswered}` : unanswered;
     }
 
@@ -97,14 +110,16 @@
         <ul class="space-y-1.5" data-testid="asset-sync-profile-results">
             {#each refresh.results as result (result.asset_id)}
                 {@const outcome = refreshOutcome(result)}
+                {@const elsewhere = outcome !== 'failed' && outcome !== 'none' && readElsewhere(result)}
+                {@const note = rowNote(outcome, elsewhere)}
                 {@const asset = assets.get(result.asset_id)}
                 {@const status = STATUS[outcome]}
                 {@const StatusIcon = STATUS_ICONS[status]}
-                <li class="flex items-center gap-2 text-xs text-lf-secondary" data-testid="asset-sync-profile-row" data-asset-id={result.asset_id} data-outcome={outcome}>
+                <li class="flex items-center gap-2 text-xs text-lf-secondary" data-testid="asset-sync-profile-row" data-asset-id={result.asset_id} data-outcome={outcome} data-note={note} data-read-elsewhere={elsewhere ? 'true' : undefined}>
                     <StatusIcon size={14} class="{STATUS_TONES.syncIcon[status]} shrink-0" />
                     {#if asset?.icon_url}<img src={asset.icon_url} alt="" class="h-4 w-4 shrink-0 rounded-sm object-contain" />{/if}
                     <span class="max-w-[45%] shrink-0 truncate font-medium" title={asset?.display_name}>{asset?.display_name ?? `#${result.asset_id}`}</span>
-                    <span class="min-w-0 break-words text-lf-muted">{rowText(result, outcome)}</span>
+                    <span class="min-w-0 break-words text-lf-muted">{rowText(result, note, elsewhere)}</span>
                 </li>
             {/each}
         </ul>
