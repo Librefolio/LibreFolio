@@ -490,6 +490,7 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/components/ui/feedback/ToastContainer.test.ts",
             "src/lib/components/ui/feedback/Tooltip.test.ts",
             "src/lib/components/ui/feedback/describedBy.test.ts",
+            "src/lib/components/ui/feedback/ExplainLabel.test.ts",
             "src/lib/components/ui/feedback/InfoBanner.test.ts",
             "src/lib/components/ui/feedback/DataQualityIssueActions.test.ts",
             "src/lib/components/ui/button/Button.test.ts",
