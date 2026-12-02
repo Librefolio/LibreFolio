@@ -566,6 +566,7 @@ describe('ScheduledInvestmentEditor — asset events', () => {
         };
         const {onchange} = mount(value);
 
+        expect(screen.getByTestId('schedule-event-delete-1'), 'the ✕ of a row has a name (BTN-5e)').toHaveAccessibleName(get(_)('common.remove'));
         await fireEvent.click(screen.getByTestId('schedule-event-delete-1'));
 
         const events = lastPayload(onchange)?.asset_events;
