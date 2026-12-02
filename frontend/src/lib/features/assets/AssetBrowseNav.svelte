@@ -18,6 +18,7 @@
     import {navigating} from '$app/stores';
     import {ChevronLeft, ChevronRight} from 'lucide-svelte';
     import {_ as t} from '$lib/i18n';
+    import {Button} from '$lib/components/ui/button';
     import {zodiosApi} from '$lib/api';
     import {expectReplaceNavigation} from '$lib/stores/app/navigationStore';
     import {browseNeighbours, defaultAssetBrowseOrder, getAssetListOrder} from './assetBrowse';
@@ -92,20 +93,14 @@
         expectReplaceNavigation(url);
         void goto(url, {replaceState: true, keepFocus: true});
     }
-
-    const buttonClass = 'p-2 rounded-lg text-lf-muted transition-colors hover:bg-lf-hover disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent';
 </script>
 
 <div class="contents" data-testid="asset-browse" data-state={browseState} data-source={source ?? undefined}>
     {#if browseState === 'ready' && position}
         <nav class="ml-auto flex shrink-0 items-center gap-0.5" data-testid="asset-browse-nav" aria-label={$t('assetDetail.browse.position', {values: {current: position.index + 1, total: position.total}})}>
-            <button type="button" class={buttonClass} data-testid="asset-browse-prev" disabled={position.previous === null} aria-label={$t('assetDetail.browse.previous')} title={$t('assetDetail.browse.previous')} onclick={() => browseTo(position?.previous ?? null)}>
-                <ChevronLeft size={20} />
-            </button>
+            <Button label={$t('assetDetail.browse.previous')} icon={ChevronLeft} display="icon" variant="ghost" size="lg" disabled={position.previous === null} data-testid="asset-browse-prev" onclick={() => browseTo(position?.previous ?? null)} />
             <span class="text-xs tabular-nums whitespace-nowrap text-lf-muted" data-testid="asset-browse-position" aria-hidden="true">{position.index + 1}/{position.total}</span>
-            <button type="button" class={buttonClass} data-testid="asset-browse-next" disabled={position.next === null} aria-label={$t('assetDetail.browse.next')} title={$t('assetDetail.browse.next')} onclick={() => browseTo(position?.next ?? null)}>
-                <ChevronRight size={20} />
-            </button>
+            <Button label={$t('assetDetail.browse.next')} icon={ChevronRight} display="icon" variant="ghost" size="lg" disabled={position.next === null} data-testid="asset-browse-next" onclick={() => browseTo(position?.next ?? null)} />
         </nav>
     {/if}
 </div>
