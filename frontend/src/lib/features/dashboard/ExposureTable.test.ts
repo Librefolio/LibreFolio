@@ -50,7 +50,7 @@ vi.stubGlobal('localStorage', {
     removeItem: (key: string) => void storage.delete(key),
 });
 
-import {fireEvent, render, screen, setupI18n, waitFor, within} from '$test/component';
+import {cleanup, fireEvent, render, screen, setupI18n, waitFor, within} from '$test/component';
 import {flushSync, tick} from 'svelte';
 import {get} from 'svelte/store';
 import {_, locale, waitLocale} from 'svelte-i18n';
@@ -1217,5 +1217,33 @@ describe('ExposureTable — the YOC buttons: a short name, the rest as the descr
         expect(button).toHaveAccessibleName(lines[0]);
         expect(button).toHaveAccessibleDescription(lines.slice(1).join(' '));
         expect(button.getAttribute('aria-label')).not.toContain('\n');
+    });
+});
+
+/**
+ * 86 ANIM step 2 (the developer's decision of 01/12/2026): after a new answer the figures of the table move from the value
+ * on screen to the new one instead of jumping. Right after the change no animation frame has run: a figure that already
+ * reads its new value jumped. The new values are read from a fresh mount of the new answer, so the test assumes no format.
+ * jsdom has no `matchMedia`: motion is on.
+ */
+describe('ExposureTable — after a new answer the figures move (86 ANIM step 2)', () => {
+    it('every figure moves to its new value, none jumps', async () => {
+        const read = (columns: string[]) => Object.fromEntries(columns.map((column) => [column, (document.querySelector(`tbody tr[data-row-id="11-1"] td[data-column-id="${column}"]`)?.textContent ?? '').trim()]));
+        const IDS = ['value', 'weight'];
+        render(ExposureTable, {holdings: [holding(11, 1, {currentValue: '12345', navWeightPercent: '40', yieldOnCost: noIncomeYieldOnCost()})], displayCurrency: 'EUR'});
+        await waitFor(() => expect(document.querySelectorAll('tbody tr[data-row-id]')).toHaveLength(1));
+        const after = read(IDS);
+        cleanup();
+
+        const {rerender} = render(ExposureTable, {holdings: [holding(11, 1, {currentValue: '11000', navWeightPercent: '30', yieldOnCost: noIncomeYieldOnCost()})], displayCurrency: 'EUR'});
+        await waitFor(() => expect(document.querySelectorAll('tbody tr[data-row-id]')).toHaveLength(1));
+        const before = read(IDS);
+        for (const id of IDS) expect(before[id], `control: ${id} differs between the two answers`).not.toBe(after[id]);
+
+        await rerender({holdings: [holding(11, 1, {currentValue: '12345', navWeightPercent: '40', yieldOnCost: noIncomeYieldOnCost()})], displayCurrency: 'EUR'});
+        await tick();
+        const moving = read(IDS);
+        for (const id of IDS) expect(moving[id], `${id} jumped to its new value`).not.toBe(after[id]);
+        await waitFor(() => expect(read(IDS)).toEqual(after), {timeout: 3000});
     });
 });

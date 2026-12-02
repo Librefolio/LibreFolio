@@ -17,6 +17,7 @@
     import DataTable from '$lib/components/table/DataTable.svelte';
     import BrokerBadge from '$lib/components/ui/display/BrokerBadge.svelte';
     import YieldOnCostCell from './YieldOnCostCell.svelte';
+    import TweenedCell from '$lib/components/table/TweenedCell.svelte';
     import {ensureAssetsLoaded, getAssetInfo} from '$lib/stores/reference/assetStore';
     import type {BrokerLike} from '$lib/utils/broker/brokerColors';
     import {makePositionKey} from '$lib/features/dashboard/positionKey';
@@ -165,22 +166,26 @@
         return tableRef;
     }
 
+    /**
+     * A figure that moves to its new value after a refresh (86 ANIM step 2, `TweenedCell`). Its colour and its sign follow
+     * the new value; a new display currency is another figure, so it jumps. Digits of one width (`tabular-nums`), so it does
+     * not shake while it moves.
+     */
+    function figureCell(value: number, format: (shown: number) => string, classes = '') {
+        return {type: 'custom' as const, component: TweenedCell, props: {value, format, jumpKey: displayCurrency, class: `tabular-nums ${classes}`}};
+    }
+
     function signedAmountCell(value: number | null) {
         if (value == null) return '—';
         const classes = value > 0 ? SIGN_TEXT.portfolio.gain : value < 0 ? SIGN_TEXT.portfolio.loss : SIGN_TEXT.portfolio.zero;
-        return {
-            type: 'html' as const,
-            html: `<span class="font-medium ${classes}">${escapeHtml(formatCurrencyAmountPlain(value, displayCurrency, {showSign: value !== 0}))}</span>`,
-        };
+        const showSign = value !== 0;
+        return figureCell(value, (shown) => formatCurrencyAmountPlain(shown, displayCurrency, {showSign}), `font-medium ${classes}`);
     }
 
     function percentChangeCell(value: number | null) {
         if (value == null) return '—';
         const classes = value >= 0 ? SIGN_TEXT.portfolio.gain : SIGN_TEXT.portfolio.loss;
-        return {
-            type: 'html' as const,
-            html: `<span class="font-medium ${classes}">${formatPercent(value, {scale: 100})}</span>`,
-        };
+        return figureCell(value, (shown) => formatPercent(shown, {scale: 100}), `font-medium ${classes}`);
     }
 
     /** A position quantity, up to the 10 decimals a quantity keeps (C-97c); masked under privacy (D5′), an em dash when absent. */
@@ -188,10 +193,10 @@
         return value == null ? '—' : maskableQuantity(value.toLocaleString(uiLocale(), {minimumFractionDigits: 0, maximumFractionDigits: 10}));
     }
 
-    /** A price per unit, public: the decimals its first 4 significant digits need, at least 2, so a price under a cent is not 0.00 (C-97c). */
-    function formatUnitPrice(value: number): string {
+    /** A price per unit, public: the decimals its first 4 significant digits need, at least 2, so a price under a cent is not 0.00 (C-97c). The decimals are the new price's, kept while it moves. */
+    function unitPriceCell(value: number) {
         const {min, max} = priceFractionDigits(value);
-        return formatCurrencyAmountPlain(value, displayCurrency, {minFraction: min, maxFraction: max, sensitivity: 'public'});
+        return figureCell(value, (shown) => formatCurrencyAmountPlain(shown, displayCurrency, {minFraction: min, maxFraction: max, sensitivity: 'public'}));
     }
 
     function label(key: string, fallback: string): string {
@@ -445,7 +450,7 @@
                 resizable: true,
                 sortable: true,
                 getValue: (row) => row.currentValue ?? 0,
-                cell: (row) => (row.currentValue == null ? '—' : formatCurrencyAmountPlain(row.currentValue, displayCurrency)),
+                cell: (row) => (row.currentValue == null ? '—' : figureCell(row.currentValue, (shown) => formatCurrencyAmountPlain(shown, displayCurrency))),
             },
             {
                 id: 'weight',
@@ -458,7 +463,7 @@
                 resizable: true,
                 sortable: true,
                 getValue: (row) => row.navWeight ?? 0,
-                cell: (row) => formatPercent(row.navWeight, {signed: false, digits: 1}),
+                cell: (row) => (row.navWeight == null ? formatPercent(row.navWeight, {signed: false, digits: 1}) : figureCell(row.navWeight, (shown) => formatPercent(shown, {signed: false, digits: 1}))),
             },
             {
                 id: 'quantity',
@@ -489,7 +494,7 @@
                 // on purpose: the row also carried `quantity`, visible by D5, and
                 // quantity × price reconstructs `value`. D5′ masks the quantity beside it,
                 // so the reason is gone, and a market price is not patrimony.
-                cell: (row) => (row.price == null ? '—' : formatUnitPrice(row.price)),
+                cell: (row) => (row.price == null ? '—' : unitPriceCell(row.price)),
             },
             {
                 id: 'pmc',
@@ -505,7 +510,7 @@
                 hiddenByDefault: true,
                 getValue: (row) => row.wacPerUnit ?? 0,
                 // The WAC per unit is admissible (product owner, 2026-09-22); masked only while the quantity was visible.
-                cell: (row) => (row.wacPerUnit == null ? '—' : formatUnitPrice(row.wacPerUnit)),
+                cell: (row) => (row.wacPerUnit == null ? '—' : unitPriceCell(row.wacPerUnit)),
             },
             {
                 id: 'oldest-open-lot',
