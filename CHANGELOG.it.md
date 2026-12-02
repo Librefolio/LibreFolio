@@ -71,6 +71,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **«Riallinea i profili» in «Sinc. Tutto»** nella pagina Asset: sotto i prezzi, una sezione «Profilo» legge gli arricchitori di ogni asset che ne ha, anche senza provider dei prezzi, ed elenca com'è andata per ciascuno. Continua anche se chiudi la finestra.
 - **Storia del dato**: l'orologio su una card di cifra chiave, accanto a paesi, settori e descrizione, o su una riga dei dettagli, apre la sua storia: per un numero, un grafico del valore dal primo giorno, ogni tratto colorato secondo chi l'ha dato; per ogni voce, le sue variazioni con lo stesso «Dimentica».
 - **«Aggiorna»** accanto a «Modifica i dati» nella scheda Profilo rilegge subito gli arricchitori dell'asset (i prezzi non si toccano), e il suggerimento dice quando hanno letto l'ultima volta. Un asset senza arricchitori dice che nessuno ne aggiorna i dati, e «Configura» apre la finestra dell'asset con quella degli arricchitori sopra. Se nessun arricchitore dell'asset è attivo, «Aggiorna» lo dice e che non è stato letto niente.
+- In fondo alla scheda **Profilo** di un asset, l'elenco dei suoi arricchitori in ordine di priorità, ognuno con il link alla pagina della fonte per quell'asset (per esempio la pagina di Borsa Italiana di un'obbligazione).
 
 #### 🔌 Fonti dei prezzi
 
@@ -293,7 +294,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **La spiegazione di una colonna sta nel suo titolo**: passaci sopra con il mouse, o al telefono tienilo premuto; l'icona ⓘ accanto al titolo non c'è più. Un titolo collegato a una guida chiude la spiegazione con **Guida ↗** (da tastiera, Maiusc+Invio sul titolo la apre), e un titolo che non ordina la tabella si spiega con un clic o un tocco.
 - **Le etichette si spiegano da sole**: nelle impostazioni, nelle transazioni, nell'import, nei piani d'investimento, nei risultati della sincronizzazione, nei broker, nei grafici dei segnali, nella finestra dell'asset e nel laboratorio di rischio è l'etichetta stessa ad aprire la sua spiegazione (mouse fermo, clic o tocco) al posto di un'icona ⓘ a parte; una pressione lunga apre la guida, dove c'è.
 - I selettori del tipo di grafico e Abs/%, la scala degli assi e la forma della linea ora dicono il loro nome nella tua lingua (mouse fermo o pressione lunga), come tutti gli altri bottoni.
-- Impostazioni, accesso, backup, e-mail, broker, FX, file, laboratorio di rischio, AI Export e la finestra **Sincronizza** usano ora i bottoni standard. Una pressione lunga, il mouse fermo o Tab mostrano il nome di ogni bottone; un salvataggio in corso mostra una rotellina e accetta un clic solo, non due; una scelta non disponibile dice perché, anche da tastiera.
+- Impostazioni, accesso, backup, e-mail, broker, FX, file, laboratorio di rischio, AI Export, le pagine degli asset e la finestra **Sincronizza** usano ora i bottoni standard. Una pressione lunga, il mouse fermo o Tab mostrano il nome di ogni bottone; un salvataggio in corso mostra una rotellina e accetta un clic solo, non due; una scelta non disponibile dice perché, anche da tastiera.
 - Le categorie delle Impostazioni sono annunciate come schede ai lettori di schermo, e le scelte dei menu dei filtri come opzioni selezionabili.
 
 #### ⚙️ Impostazioni, plugin e account
