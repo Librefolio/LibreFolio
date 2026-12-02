@@ -285,10 +285,8 @@
         "afterSavePartial": "Perfil leído de los enriquecedores; {count, plural, one {# fuente no respondió} other {# fuentes no respondieron}}. La lectura semanal lo volverá a intentar."
       },
       "bulk": {
-        "title": "Perfil",
-        "start": "Realinear los perfiles",
+        "title": "Enriquecedores",
         "description": "{count, plural, one {Lee los enriquecedores de # activo y guarda lo que ha cambiado} other {Lee los enriquecedores de # activos y guarda lo que ha cambiado}}. Cada fuente se lee despacio: puede durar unos minutos y continúa aunque cierres la ventana.",
-        "noAssets": "Ninguno de estos activos tiene enriquecedores: se eligen en la ventana del activo, con «Enriquecedores».",
         "unknown": "No se pudo saber qué activos tienen enriquecedores.",
         "running": "Leyendo los enriquecedores…",
         "stillRunning": "El servidor sigue leyendo los enriquecedores: los perfiles se actualizan solos cuando termina.",
