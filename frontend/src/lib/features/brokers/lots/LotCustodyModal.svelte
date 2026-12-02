@@ -3,7 +3,7 @@
     import {assetStoreVersion, getAssetInfo} from '$lib/stores/reference/assetStore';
     import {schemas} from '$lib/api';
     import AssetIcon from '$lib/features/assets/AssetIcon.svelte';
-    import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
+    import ExplainLabel from '$lib/components/ui/feedback/ExplainLabel.svelte';
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
     import BrokerBadge from '$lib/components/ui/display/BrokerBadge.svelte';
     import type {BrokerLike} from '$lib/utils/broker/brokerColors';
@@ -439,13 +439,8 @@
             <section class="space-y-3" data-testid="lot-custody-modal-current-custody">
                 <div class="flex items-center gap-2">
                     <h3 class="text-xs font-semibold uppercase tracking-[0.18em] text-lf-muted">
-                        {$_('brokers.lots.modal.currentCustody')}
+                        <ExplainLabel text={$_('brokers.lots.modal.currentCustody')} help={$_('brokers.lots.modal.absoluteQuantityTooltip')} testId="lot-custody-modal-absolute-quantity-info" />
                     </h3>
-                    <Tooltip text={$_('brokers.lots.modal.absoluteQuantityTooltip')} position="top" maxWidth="280px">
-                        <span class="inline-flex text-lf-muted hover:text-lf-link" data-testid="lot-custody-modal-absolute-quantity-info">
-                            <Info size={14} />
-                        </span>
-                    </Tooltip>
                 </div>
 
                 {#if currentCustody.length > 0}

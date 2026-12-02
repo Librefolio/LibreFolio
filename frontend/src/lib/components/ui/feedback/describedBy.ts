@@ -8,6 +8,19 @@
  * `data-lf-description`.
  */
 
+/**
+ * A help written as HTML, as one plain line for a description: its text, a formula read as its MathML (KaTeX's HTML
+ * glyphs and TeX source dropped), a space after a line break or a block so its lines do not read as one word. The
+ * document is parsed inert, for its text only. Shared by the plain `Tooltip` and `pressable` (a `math` help).
+ */
+export function descriptionText(html: string): string {
+    if (typeof DOMParser === 'undefined') return '';
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    doc.querySelectorAll('.katex-html, annotation').forEach((node) => node.remove());
+    doc.querySelectorAll('br, p, div, li').forEach((node) => node.after(' '));
+    return (doc.body.textContent ?? '').replace(/\s+/g, ' ').trim();
+}
+
 /** The ids of the descriptions, unique in the page. */
 let describedCount = 0;
 
