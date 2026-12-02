@@ -48,6 +48,10 @@ const PERFORMANCE_MARKET_DRIVER_FOLLOW_UPS =
 const PROTECTION_STRATEGIES_FOLLOW_UPS =
     "Usual follow-ups for this analysis: the risk measures holding by holding; the hedging instruments the user's brokers offer, with the capital each needs and its costs; what a hedge of a given size would cost and avoid here; what funding a hedge by selling holdings really amounts to; the tax side of each option under the user's regime; the signals to watch so as to decide earlier next time; the detail of one holding.";
 
+/** Market Regime's usual follow-ups (78 R2): version 1.3 of `78_aiExportPrompts/bozze-AIX.md` §11, copied as written. */
+const MARKET_REGIME_FOLLOW_UPS =
+    "Usual follow-ups for this analysis: the plan for one of the other courses; the thresholds holding by holding; whether a hedge is worth it, and which one (LibreFolio's Protection Strategies analysis); the orders for a rebalance or for a tranche (LibreFolio's tools); the risk measures holding by holding; the tax side of a sale under the user's regime; the detail of one holding.";
+
 /** The PAC's usual follow-ups (78 L4a, L4b): version 5 of `78_aiExportPrompts/bozze-AIX.md` §4, copied as written. */
 const PAC_PLANNING_FOLLOW_UPS = "Usual follow-ups for this analysis: each alternative plan in detail; investing at once compared with investing in stages; what the plan does to the concentration of the whole portfolio; the brokers' fees and minimum orders; the detail of one holding.";
 
@@ -110,6 +114,7 @@ export const AI_EXPORT_RESPONSE_CONTRACTS: Readonly<Record<AiExportAnalysisId, A
     'portfolio.performance_market_drivers': followUps('portfolio.performance_market_drivers', PERFORMANCE_MARKET_DRIVER_FOLLOW_UPS),
     'portfolio.fiscal_lots': contract('portfolio.fiscal_lots', [facts, ...fiscalSections, limits]),
     'portfolio.protection_strategies': followUps('portfolio.protection_strategies', PROTECTION_STRATEGIES_FOLLOW_UPS),
+    'portfolio.market_regime': followUps('portfolio.market_regime', MARKET_REGIME_FOLLOW_UPS),
     'broker.review': contract('broker.review', [
         facts,
         section('Holdings, Cash, and Concentration', 'Describe only the selected broker scope. Separate position, asset type, sector, geography, currency, and cash dimensions and disclose coverage gaps.'),
