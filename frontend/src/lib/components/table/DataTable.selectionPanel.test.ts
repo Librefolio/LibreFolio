@@ -367,3 +367,49 @@ describe('the bar in a section head (77 SEL-D)', () => {
         expect(screen.queryByTestId('selection-toolbar')).toBeNull();
     });
 });
+
+/**
+ * 66 BULK-SEL: a table whose other pages a parent keeps outside it (`fullData`: the grouped Transactions list,
+ * `data` = the page in view) counts every selected row in its bar and copies them all; its own actions must take the
+ * same rows, or the counter says 3 and «Delete» acts on 1. `selectionData` without `fullData` (the Bulk editor: a closed
+ * group's ticked charges) keeps reading the selected rows from `selectionData`.
+ */
+describe('the actions take every selected row, the ones a page outside the table keeps included (66 BULK-SEL)', () => {
+    const one = () => {
+        const run = vi.fn();
+        const list: BulkAction<Row>[] = [{id: 'run', icon: Link2, label: 'Run', onClick: run}];
+        return {run, list};
+    };
+
+    it('a row of the page in view and one of a page kept outside (fullData): the action takes both, in the table order', async () => {
+        const all = rowsOf(4);
+        const {run, list} = one();
+        mount(all.slice(0, 2), {fullData: all, bulkActions: list, selectionPanel: true, initialSelectedIds: ['r1', 'r4']});
+        expect(screen.getByTestId('selection-toolbar')).toHaveAttribute('data-selected-count', '2');
+        await fireEvent.click(screen.getByTestId('toolbar-action-run'));
+        expect(run).toHaveBeenCalledExactlyOnceWith([expect.objectContaining({id: 'r1'}), expect.objectContaining({id: 'r4'})]);
+        // The action's number is the rows it takes.
+        expect(screen.getByTestId('toolbar-action-run-count').textContent?.trim()).toBe('2');
+    });
+
+    it('only rows of pages kept outside the table (fullData): the action is offered and takes both', async () => {
+        const all = rowsOf(4);
+        const {run, list} = one();
+        mount(all.slice(0, 2), {fullData: all, bulkActions: list, selectionPanel: true, initialSelectedIds: ['r3', 'r4']});
+        expect(screen.getByTestId('selection-toolbar')).toHaveAttribute('data-selected-count', '2');
+        expect(screen.queryByTestId('toolbar-action-run')).toBeInTheDocument();
+        expect(screen.getByTestId('toolbar-action-run-count').textContent?.trim()).toBe('2');
+        await fireEvent.click(screen.getByTestId('toolbar-action-run'));
+        expect(run).toHaveBeenCalledExactlyOnceWith([expect.objectContaining({id: 'r3'}), expect.objectContaining({id: 'r4'})]);
+    });
+
+    it('selectionData without fullData (the Bulk): the action takes the rows read from selectionData, as before', async () => {
+        const all = rowsOf(3);
+        const {run, list} = one();
+        mount(all.slice(0, 2), {selectionData: all, bulkActions: list, selectionPanel: true, initialSelectedIds: ['r1', 'r3']});
+        expect(screen.getByTestId('selection-toolbar')).toHaveAttribute('data-selected-count', '2');
+        expect(screen.getByTestId('toolbar-action-run-count').textContent?.trim()).toBe('2');
+        await fireEvent.click(screen.getByTestId('toolbar-action-run'));
+        expect(run).toHaveBeenCalledExactlyOnceWith([expect.objectContaining({id: 'r1'}), expect.objectContaining({id: 'r3'})]);
+    });
+});
