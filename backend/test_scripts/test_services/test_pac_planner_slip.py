@@ -24,9 +24,14 @@ from fractions import Fraction
 from pathlib import Path
 
 import pytest
+from pyscipopt import SCIP_PARAMSETTING
 
 from backend.app.schemas.pac_allocator.results import PAC_PLAN_INPUT_ADAPTER, PAC_PLAN_OUTPUT_ADAPTER
-from backend.app.services.pac_allocator.models import FIDELITY_LEVEL_WEIGHTS
+from backend.app.services.pac_allocator.compiler import compile_policy_program
+from backend.app.services.pac_allocator.evaluation.evaluator import build_exact_policy_view, evaluate_exact_candidate
+from backend.app.services.pac_allocator.evaluation.keys import exact_decision_id
+from backend.app.services.pac_allocator.models import FIDELITY_LEVEL_WEIGHTS, CandidateActionVector, CandidateDecision
+from backend.app.services.pac_allocator.normalize import normalize_pac_plan
 from backend.app.services.pac_allocator.planner import plan_pac_allocation
 
 _FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "pac_allocator"
@@ -252,3 +257,100 @@ def test_nothing_selected_is_today_s_proven_no_op():
     assert (wire["result_state"], wire["proof"]["kind"], wire["issues"]) == ("ready_no_op", "optimal_proven", [])
     assert _eur(wire["scenario_basis"]["initial_wealth"]) == 0
     _assert_nothing_on_the_reference(wire)
+
+
+# ---------------------------------------------------------------------------
+# A3 of SLIP: C3, «no back and forth» (SLIP-0 §4.5)
+# ---------------------------------------------------------------------------
+#
+# ``slip-opposite`` is REB's probe ``oppositeF``: broker 1 holds 300 € and broker 2 2 000 €, and each may send its cash to
+# the other (``funding:broker:2/funding:21``, broker 1 → broker 2, and ``funding:broker:1/funding:12``, broker 2 → broker
+# 1). Two opposite lanes in one currency are never used together: taking the smaller amount off both ends the cells the
+# same with one move less, so the rule loses no plan.
+
+_LANE_TO_TWO = "funding:broker:2/funding:21"  # broker 1's EUR cash → broker 2
+_LANE_TO_ONE = "funding:broker:1/funding:12"  # broker 2's EUR cash → broker 1
+
+
+def _opposite_scenario(broker_two_cash: str | None = None):
+    payload = _request("slip-opposite")
+    if broker_two_cash is not None:
+        for cash in payload["existing_cash"]:
+            if cash["cash_id"] == "cash:broker:2:EUR":
+                cash["available"]["amount"] = cash["selected"]["amount"] = broker_two_cash
+    scenario = normalize_pac_plan(PAC_PLAN_INPUT_ADAPTER.validate_python(payload)).normalized
+    assert scenario is not None
+    return scenario
+
+
+def _both_lanes_one_quantum(scenario, view) -> CandidateActionVector:
+    """The do-nothing plan with one cent on each of the two opposite lanes."""
+    lanes = {exact_decision_id("funding_transfer", route_id) for route_id in (_LANE_TO_TWO, _LANE_TO_ONE)}
+    decisions = tuple(CandidateDecision(decision_id=access.decision_id, quanta=1 if access.decision_id in lanes else access.baseline_quanta) for access in view.decisions)
+    assert {decision.decision_id for decision in decisions} >= lanes
+    return CandidateActionVector(view_id=view.view_id, candidate_id="plan:both-lanes", decisions=decisions)
+
+
+def test_the_replay_refuses_two_opposite_lanes_used_together():
+    """The exact replay's twin of the model row: a plan that moves one cent each way is not a valid plan."""
+    scenario = _opposite_scenario()
+    view = build_exact_policy_view(scenario)
+    evaluation = evaluate_exact_candidate(scenario, view, _both_lanes_one_quantum(scenario, view))
+    assert "FUNDING_NO_OPPOSITE_LANES" in evaluation.conflict_codes, evaluation.conflict_codes
+    assert not evaluation.feasible
+
+
+@pytest.mark.parametrize(
+    "broker_two_cash",
+    [
+        pytest.param(None, id="2000-eur"),
+        pytest.param("20000", id="20000-eur"),
+        # 2·10^10 cents on the lane broker 2 → broker 1: one cent of it is 5·10^-11 of the lane's upper bound, below SCIP's
+        # integrality tolerance (1e-9). A rule written on the routes' switches (``amount <= upper * active``) let both lanes
+        # through here, with presolve, propagation, heuristics and cuts off; the SOS1 constraint on the amounts does not.
+        pytest.param("200000000", id="200-million-eur"),
+    ],
+)
+def test_the_model_holds_no_plan_with_two_opposite_lanes(broker_two_cash):
+    """Both lanes pinned at one cent each, every other decision free, presolve, propagation, heuristics and cuts off (so the
+    answer is the rule's, not a deduction made around it): the model has no such plan."""
+    scenario = _opposite_scenario(broker_two_cash)
+    view = build_exact_policy_view(scenario)
+    program = compile_policy_program(scenario, view)
+    model = program.model
+    model.setPresolve(SCIP_PARAMSETTING.OFF)
+    model.setHeuristics(SCIP_PARAMSETTING.OFF)
+    model.setSeparating(SCIP_PARAMSETTING.OFF)
+    model.setIntParam("propagating/maxrounds", 0)
+    model.setIntParam("propagating/maxroundsroot", 0)
+    for route_id in (_LANE_TO_TWO, _LANE_TO_ONE):
+        variable = program.variables.quanta[exact_decision_id("funding_transfer", route_id)]
+        model.chgVarLb(variable, 1)
+        model.chgVarUb(variable, 1)
+    model.setObjective(0)
+    model.optimize()
+    assert model.getStatus() == "infeasible"
+
+
+def test_the_rule_on_opposite_lanes_loses_no_plan():
+    """``slip-opposite`` publishes the plan it published before the rule (recorded on bcfe51665): the same score to the
+    last digit, the same deposits and orders, proven. The plan uses one lane only."""
+    wire = _plan(_request("slip-opposite"))
+    solution = wire["primary_solution"]
+    assert wire["proof"]["kind"] == "optimal_proven"
+    assert _eur(solution["score"]["plan_score"]) == Fraction(156294141905610479850333737, 25620260160437855422640000)
+    assert _funding(wire) == {_LANE_TO_ONE: Fraction("1992.91"), "funding:broker:1/funding:13": 1200, "funding:broker:1/funding:14": 500}
+    assert _orders(wire) == [("route:16", "5"), ("route:18", "3"), ("route:40", "29")]
+
+
+@pytest.mark.parametrize("size", ["20000", "2000000"])
+def test_opposite_lanes_on_large_cells_publish_a_proven_plan_on_one_lane(size):
+    """Both brokers' cash raised to ``size`` €, through the product and its three searches: a proven plan, never both
+    routes of the pair (the replay would refuse it, and the planner would fail)."""
+    payload = _request("slip-opposite")
+    for cash in payload["existing_cash"]:
+        if cash["cash_id"] in ("cash:broker:1:EUR", "cash:broker:2:EUR"):
+            cash["available"]["amount"] = cash["selected"]["amount"] = size
+    wire = _plan(payload)
+    assert (wire["result_state"], wire["proof"]["kind"]) == ("ready_incumbent", "optimal_proven")
+    assert not {_LANE_TO_TWO, _LANE_TO_ONE} <= set(_funding(wire)), _funding(wire)
