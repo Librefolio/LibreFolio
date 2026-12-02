@@ -159,3 +159,10 @@ describe('tightenBaseline — never widens', () => {
         expect(next.has('lib/components/ui/button/Button.svelte')).toBe(false);
     });
 });
+
+describe('EXCEPTIONS — the buttons in the colours of external brands (85 BTN-8a)', () => {
+    it.each(['lib/features/support/SupportActions.svelte', 'lib/features/support/SocialShareModal.svelte'])('%s: one, with its reason', (file) => {
+        expect(allowanceOf(file)).toBe(1);
+        expect(EXCEPTIONS.find((entry) => entry.file === file)?.reason.trim()).not.toBe('');
+    });
+});
