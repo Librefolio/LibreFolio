@@ -255,6 +255,20 @@ describe('the PAC’s «Not invested» with the cash by currency (TL-5)', () => 
         expect(cashRows('shortfall', pac).map((row) => row.currency)).toEqual(['EUR', 'USD']);
         expect(document.querySelector(`[data-testid="${pac}-kpi-item"][data-kpi="final_cash"]`), 'the Rebalancer’s tile only').toBeNull();
     });
+
+    // SLIP of project 67 (the coordinator's form A, 02/12): two parts, as the uninvested row — the free cash, and what the
+    // base lost, read off the row's «costs» (costs, reserves and rounding, less what the cash that reaches no buy paid).
+    it('splits it into the free cash and the base’s costs, read off the uninvested row', () => {
+        const result = structuredClone(browser.result) as Json;
+        const solution = result.primary_solution;
+        render(ProfileHarness, {props: {profile: PAC_PLANNER_PROFILE, child: KpiCards, childProps: {solution, result: result as unknown as PlannerReadyResult, metrics: METRICS, digits: catalogCurrencyDigits(result.catalogs.currencies)}}});
+        flushSync();
+        const pac = 'pac-planner';
+        const chips = [...document.querySelectorAll(`[data-testid="${pac}-kpi-item"][data-kpi="shortfall"] [data-testid="${pac}-kpi-chip"]`)];
+        expect(chips.map((item) => item.getAttribute('data-chip'))).toEqual(['free_cash', 'base_costs']);
+        const costs = chips[1].textContent?.replace(/\s+/g, ' ').trim();
+        expect(costs).toContain(formatExactMoneyPlain(solution.uninvested_row.costs.final_value, {digits: catalogCurrencyDigits(result.catalogs.currencies)}));
+    });
 });
 
 /**
