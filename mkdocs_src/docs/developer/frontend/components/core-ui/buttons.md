@@ -238,6 +238,7 @@ Never add a grey of your own.
 | `danger` | A destructive action in a light place: a delete icon, «Reset all» |
 | `danger-solid` | The confirmation of a destructive change (`ConfirmModal` with `danger`) |
 | `warning` | The confirmation of a warning («Discard and close») |
+| `ai` | An action of the AI accent: AI Export's «Prepare», «Copy anyway», «Copy the ready text». A choice inside the AI panel stays a standard toggle or segment |
 | `link`, `link-muted` | A link written as a button; the guide's icon (`DocsLink`, muted at rest, the link's colour on hover) |
 | `chip` | A control inside a banner; needs a `tone` (it throws without one) |
 | `bar-ghost`, `bar-solid`, `bar-link` | Only on the green sidebar, with the bar's own focus colour |

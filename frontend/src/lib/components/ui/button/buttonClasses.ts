@@ -22,7 +22,7 @@
 import './button.css';
 import {BUTTON_TONES, STATUS_TONES} from '$lib/theme/toneClasses';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'ghost-strong' | 'danger' | 'danger-solid' | 'warning' | 'link' | 'link-muted' | 'chip' | 'bar-ghost' | 'bar-solid' | 'bar-link';
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'ghost-strong' | 'danger' | 'danger-solid' | 'warning' | 'ai' | 'link' | 'link-muted' | 'chip' | 'bar-ghost' | 'bar-solid' | 'bar-link';
 export type ButtonSize = 'xs' | 'sm' | 'md' | 'lg';
 /** A state's colour: with `ghost` the button in that colour, with `chip` the chip of a banner, with `pressed` the fill. */
 export type ButtonTone = 'success' | 'warning' | 'danger' | 'info';
@@ -109,6 +109,9 @@ const VARIANTS: Record<Exclude<ButtonVariant, 'chip'>, string> = {
     danger: BUTTON_TONES.ghost.danger,
     'danger-solid': 'bg-lf-danger-solid text-lf-on-danger-solid not-disabled:not-aria-disabled:hover:bg-lf-danger-hover',
     warning: 'bg-lf-warning text-lf-on-status not-disabled:not-aria-disabled:hover:bg-lf-warning-hover',
+    /** The AI accent's action (AI Export: prepare, copy anyway, copy the ready text), on its own roles (Q11). The palette has
+     *  no hover step of the accent, so the hover is the same fill, a little lighter. */
+    ai: 'bg-lf-ai text-lf-on-ai not-disabled:not-aria-disabled:hover:bg-lf-ai/90',
     link: 'text-lf-link not-disabled:not-aria-disabled:hover:underline',
     /** Grey at rest, the link's colour on hover: the sign that it opens the guide (C12, `DocsLink`). */
     'link-muted': 'text-lf-muted not-disabled:not-aria-disabled:hover:text-lf-link',
