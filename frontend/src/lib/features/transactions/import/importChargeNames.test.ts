@@ -29,6 +29,9 @@ import {describe, expect, it} from 'vitest';
 import type {TransactionCreateItem} from '$lib/types';
 import type {MergedTx} from './importTypes';
 import {completeChargeNames, splitLegRows} from './importChargeNames';
+// 66 TL-18: the two planned exports are read through the namespace, so this file loads (and its P1b cases stay green)
+// before they exist; each TL-18 case first asserts that the export is a function.
+import * as chargeNames from './importChargeNames';
 
 // ---------------------------------------------------------------------------
 // Rows
@@ -371,5 +374,217 @@ describe('splitLegRows — the legs are born linked to the trade (D10)', () => {
         const {legs} = splitLegRows(splitParent(), FEE_AND_TAX);
         const out = completeChargeNames(legs, names().newName);
         expect(out.map(parentRefOf)).toEqual([null, null]);
+    });
+});
+
+// ---------------------------------------------------------------------------
+// 66 TL-18 — the review shows the links: chargeParents and chargesUnderParents
+// ---------------------------------------------------------------------------
+
+/**
+ * The import's last table («Rivedi e importa») draws a linked charge as the Transactions table does: `↳` before the
+ * charge, «N charges» after its parent. Which links it draws is ONE definition with the hand-over: `chargeParents(rows)`
+ * answers charge `index` → parent `index` among `rows` only, under the rule of `completeChargeNames` (key = file + name;
+ * the FIRST row of a file carrying a `ref` is the parent of that name; a charge's `parent_ref` names it; a row never
+ * parents itself). `chargesUnderParents(rows)` orders the table: each linked charge right after its parent (after that
+ * parent's earlier charges), every other row in its relative order; same rows, same length, input not mutated.
+ *
+ * RED until TL-18: both are read through the module namespace (the import above), so a missing export fails its own
+ * cases only. The parent is chosen by POSITION and the answer is given by INDEX: the fixtures keep the two apart.
+ * Chains (a charge that is itself a parent) are not specified and not pinned here.
+ */
+
+type ChargeParents = (rows: readonly MergedTx[]) => Map<number, number>;
+type ChargesUnderParents = <T extends MergedTx>(rows: readonly T[]) => T[];
+const planned = chargeNames as unknown as {chargeParents?: unknown; chargesUnderParents?: unknown};
+
+function parentsOf(rows: readonly MergedTx[]): Map<number, number> {
+    expect(typeof planned.chargeParents, 'importChargeNames.ts exports chargeParents').toBe('function');
+    return (planned.chargeParents as ChargeParents)(rows);
+}
+
+function underParents<T extends MergedTx>(rows: readonly T[]): T[] {
+    expect(typeof planned.chargesUnderParents, 'importChargeNames.ts exports chargesUnderParents').toBe('function');
+    return (planned.chargesUnderParents as ChargesUnderParents)(rows);
+}
+
+/** A map's entries, charge index ascending: two answers compare whatever their insertion order. */
+function links(map: Map<number, number>): Array<[number, number]> {
+    return [...map.entries()].sort((a, b) => a[0] - b[0]);
+}
+
+function order(rows: readonly MergedTx[]): number[] {
+    return rows.map((r) => r.index);
+}
+
+/** The links the hand-over makes: a charge's `parent_ref` equals its parent's (fresh) `ref`. */
+function handOverLinks(rows: readonly MergedTx[]): Array<[number, number]> {
+    const out = completeChargeNames(rows, names('link-').newName);
+    const found: Array<[number, number]> = [];
+    for (const charge of out) {
+        const parentRef = parentRefOf(charge);
+        if (!parentRef) continue;
+        const parent = out.find((candidate) => refOf(candidate) === parentRef);
+        if (parent) found.push([charge.index, parent.index]);
+    }
+    return found.sort((a, b) => a[0] - b[0]);
+}
+
+/** Split legs of row 12 (unnamed: the wizard names it `split:12`), as the wizard lays them out: after the other rows. */
+function splitFixture(): MergedTx[] {
+    const {parent, legs} = splitLegRows(splitParent(), FEE_AND_TAX);
+    return [parent, row(13, FILE_A, 'DEPOSIT'), ...legs];
+}
+
+/** The fixtures of this section, named: the guard below runs the hand-over over each of them. */
+function tl18Fixtures(): Record<string, MergedTx[]> {
+    return {
+        'two charges under one parent, indices apart from positions': [row(7, FILE_A, 'BUY', {ref: 'r1'}), row(3, FILE_A, 'FEE', {parent_ref: 'r1'}), row(5, FILE_A, 'TAX', {parent_ref: 'r1'}), row(1, FILE_A, 'DEPOSIT')],
+        'a charge before its parent': [row(0, FILE_A, 'FEE', {parent_ref: 'r1'}), row(1, FILE_A, 'DEPOSIT'), row(2, FILE_A, 'BUY', {ref: 'r1'})],
+        'one ref in two files': [row(0, FILE_A, 'BUY', {ref: 'r1'}), row(1, FILE_B, 'BUY', {ref: 'r1'}), row(2, FILE_B, 'FEE', {parent_ref: 'r1'}), row(3, FILE_A, 'FEE', {parent_ref: 'r1'})],
+        'a ref twice in one file': [row(0, FILE_A, 'BUY', {ref: 'r1'}), row(1, FILE_A, 'SELL', {ref: 'r1'}), row(2, FILE_A, 'FEE', {parent_ref: 'r1'})],
+        'a row naming itself': [row(0, FILE_A, 'FEE', {ref: 's', parent_ref: 's'}), row(1, FILE_A, 'TAX', {parent_ref: 's'})],
+        'a parent absent from the rows': [row(0, FILE_A, 'FEE', {parent_ref: 'r1'}), row(1, FILE_A, 'DEPOSIT'), row(2, FILE_B, 'BUY', {ref: 'r1'})],
+        'split legs': splitFixture(),
+    };
+}
+
+describe('chargeParents — the links the review draws, one definition with the hand-over (66 TL-18)', () => {
+    it('two charges under one parent: charge index → parent index, nothing for the parent or a plain row', () => {
+        const map = parentsOf(tl18Fixtures()['two charges under one parent, indices apart from positions']);
+        expect(links(map), 'keys and values are merged indices, not positions').toEqual([
+            [3, 7],
+            [5, 7],
+        ]);
+    });
+
+    it('a charge placed before its parent is still its charge', () => {
+        expect(links(parentsOf(tl18Fixtures()['a charge before its parent']))).toEqual([[0, 2]]);
+    });
+
+    it('the same ref in two files: each charge names the parent of its own file, never the other', () => {
+        expect(links(parentsOf(tl18Fixtures()['one ref in two files']))).toEqual([
+            [2, 1],
+            [3, 0],
+        ]);
+    });
+
+    it('a ref used twice in one file: only the first row carrying it is the parent', () => {
+        expect(links(parentsOf(tl18Fixtures()['a ref twice in one file']))).toEqual([[2, 0]]);
+    });
+
+    it('a row whose ref is its own parent_ref is no charge of itself — another row may still name it', () => {
+        expect(links(parentsOf(tl18Fixtures()['a row naming itself']))).toEqual([[1, 0]]);
+        expect(links(parentsOf([row(0, FILE_A, 'FEE', {ref: 's', parent_ref: 's'})])), 'alone: no link at all').toEqual([]);
+    });
+
+    it('a charge whose parent is not among the rows is linked to nothing (the same name in another file does not count)', () => {
+        expect(links(parentsOf(tl18Fixtures()['a parent absent from the rows']))).toEqual([]);
+    });
+
+    it('split legs are linked charges of their trade', () => {
+        expect(links(parentsOf(splitFixture()))).toEqual([
+            [SPLIT_LEG_INDEX_BASE * 1 + 12, 12],
+            [SPLIT_LEG_INDEX_BASE * 2 + 12, 12],
+        ]);
+    });
+
+    it('rows without names: an empty map', () => {
+        expect(parentsOf([row(0, FILE_A, 'BUY'), row(1, FILE_A, 'FEE')]).size).toBe(0);
+    });
+
+    it('never mutates its input', () => {
+        const input = tl18Fixtures()['a ref twice in one file'];
+        const before = snapshot(input);
+        parentsOf(input);
+        expect(input).toEqual(before);
+    });
+
+    it.each(Object.keys(tl18Fixtures()))('%s: the same links the hand-over makes (completeChargeNames)', (name) => {
+        const rows = tl18Fixtures()[name];
+        expect(links(parentsOf(rows)), 'the review and the editor see one set of links').toEqual(handOverLinks(rows));
+    });
+});
+
+describe('chargesUnderParents — the review’s order: each charge under its parent (66 TL-18)', () => {
+    it('a charge before its parent moves right after it; the other rows keep their order', () => {
+        expect(order(underParents(tl18Fixtures()['a charge before its parent']))).toEqual([1, 2, 0]);
+    });
+
+    it('charges far from their parent follow it in their file order, after its earlier charges', () => {
+        const input = [row(0, FILE_A, 'TAX', {parent_ref: 'r1'}), row(1, FILE_A, 'DEPOSIT'), row(2, FILE_A, 'BUY', {ref: 'r1'}), row(3, FILE_A, 'DEPOSIT'), row(4, FILE_A, 'FEE', {parent_ref: 'r1'})];
+        expect(order(underParents(input))).toEqual([1, 2, 0, 4, 3]);
+    });
+
+    it('two parents, their charges interleaved: each charge under its own parent', () => {
+        const input = [row(0, FILE_A, 'BUY', {ref: 'r1'}), row(1, FILE_A, 'SELL', {ref: 'r2'}), row(2, FILE_A, 'FEE', {parent_ref: 'r1'}), row(3, FILE_A, 'FEE', {parent_ref: 'r2'})];
+        expect(order(underParents(input))).toEqual([0, 2, 1, 3]);
+    });
+
+    it('the same ref in another file moves nothing', () => {
+        const input = [row(0, FILE_A, 'BUY', {ref: 'r1'}), row(1, FILE_B, 'DEPOSIT'), row(2, FILE_B, 'FEE', {parent_ref: 'r1'})];
+        expect(order(underParents(input))).toEqual([0, 1, 2]);
+    });
+
+    it('a ref used twice in one file: the charge goes under the first row carrying it', () => {
+        const input = [row(0, FILE_A, 'BUY', {ref: 'r1'}), row(1, FILE_A, 'SELL', {ref: 'r1'}), row(2, FILE_A, 'DEPOSIT'), row(3, FILE_A, 'FEE', {parent_ref: 'r1'})];
+        expect(order(underParents(input))).toEqual([0, 3, 1, 2]);
+    });
+
+    it('a row naming itself, or a charge whose parent is absent, stays where it is', () => {
+        const self = [row(0, FILE_A, 'DEPOSIT'), row(1, FILE_A, 'FEE', {ref: 's', parent_ref: 's'}), row(2, FILE_A, 'DEPOSIT')];
+        expect(order(underParents(self))).toEqual([0, 1, 2]);
+        expect(order(underParents(tl18Fixtures()['a parent absent from the rows']))).toEqual([0, 1, 2]);
+    });
+
+    it('split legs laid out after other rows come right under their trade', () => {
+        expect(order(underParents(splitFixture()))).toEqual([12, SPLIT_LEG_INDEX_BASE * 1 + 12, SPLIT_LEG_INDEX_BASE * 2 + 12, 13]);
+    });
+
+    it('indices apart from positions: the order follows the parent row, not its index', () => {
+        // Parent index 7 at position 0, its charges 3 and 5 after a plain row: they move up under it.
+        const input = [row(7, FILE_A, 'BUY', {ref: 'r1'}), row(1, FILE_A, 'DEPOSIT'), row(5, FILE_A, 'TAX', {parent_ref: 'r1'}), row(3, FILE_A, 'FEE', {parent_ref: 'r1'})];
+        expect(order(underParents(input))).toEqual([7, 5, 3, 1]);
+    });
+
+    it('rows without links come back in their order', () => {
+        const input = [row(4, FILE_A, 'DEPOSIT'), row(0, FILE_A, 'BUY'), row(9, FILE_B, 'FEE')];
+        expect(order(underParents(input))).toEqual([4, 0, 9]);
+    });
+
+    it('same rows (the very objects, extra fields kept), same length, input not mutated', () => {
+        type Tagged = MergedTx & {probe: string};
+        const input: Tagged[] = [row(0, FILE_A, 'FEE', {parent_ref: 'r1'}), row(1, FILE_A, 'DEPOSIT'), row(2, FILE_A, 'BUY', {ref: 'r1'})].map((r) => ({...r, probe: `p${r.index}`}));
+        const before = snapshot(input);
+
+        const out = underParents(input);
+
+        expect(out).toHaveLength(input.length);
+        for (const item of out) expect(input.includes(item), `row #${item.index} is one of the input's objects`).toBe(true);
+        expect(out.map((item) => item.probe)).toEqual(['p1', 'p2', 'p0']);
+        expect(input, 'the input is untouched').toEqual(before);
+    });
+});
+
+describe('completeChargeNames — unchanged by the TL-18 refactor (guard, green today)', () => {
+    it('a charge before its parent, a ref used twice, a row naming itself: today’s names, pinned', () => {
+        const input = [row(0, FILE_A, 'FEE', {parent_ref: 'r1'}), row(1, FILE_A, 'BUY', {ref: 'r1'}), row(2, FILE_A, 'SELL', {ref: 'r1'}), row(3, FILE_A, 'TAX', {ref: 's', parent_ref: 's'}), row(4, FILE_B, 'FEE', {parent_ref: 'r1'})];
+        const before = snapshot(input);
+
+        const out = completeChargeNames(input, names().newName);
+
+        expect(out.map((r) => [r.index, refOf(r), parentRefOf(r)])).toEqual([
+            [0, null, 'n1'],
+            [1, 'n1', null],
+            [2, null, null],
+            [3, null, null],
+            [4, null, null],
+        ]);
+        expect(input).toEqual(before);
+    });
+
+    it.each(Object.keys(tl18Fixtures()))('%s: every row keeps its index and its place', (name) => {
+        const rows = tl18Fixtures()[name];
+        expect(order(completeChargeNames(rows, names().newName))).toEqual(order(rows));
     });
 });
