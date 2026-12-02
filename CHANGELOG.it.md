@@ -185,6 +185,11 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - La finestra **Dati del profilo** funziona come l'editor Bulk: spunta più righe e la barra della selezione offre **Chiedi**, **Lascia vuoto** o **Togli dall'elenco** insieme; ogni tipo di riga (nuova, dalla fonte, dal file, lasciata vuota) ha il suo colore e il suo conteggio sotto il titolo; paesi e settori restano chiusi finché non cambiano. I dati di una moneta sono offerti solo su un asset crypto.
 - Sul telefono, tenendo premuta una riga di qualsiasi tabella si apre il suo menu: le azioni della riga, **Seleziona**, **Copia cella** e **Copia riga**. Non spunta più la riga e non la apre. Il tasto destro apre lo stesso menu (con del testo selezionato nella riga, quello del browser, per copiarlo); la guida del tipo di una transazione è una voce di quel menu, e gli elenchi di transazioni in sola lettura vi offrono anche **Vedi**. La barra della selezione non mostra più «Seleziona una o più righe…» prima di spuntare qualcosa.
 - Le cifre animate restano ferme quando il sistema chiede di ridurre il movimento.
+- La storia di paesi e settori disegna il cambiamento: **Barre** mostra solo le voci che si sono mosse, la più grande prima, con la differenza in punti (dieci, poi **Mostra altre N**); **Area** impila tutta la storia ed evidenzia il periodo del cambiamento. La scelta viene ricordata. Clicca una riga per vedere un altro cambiamento. **Prima** e **Dopo** elencano solo le voci che si sono mosse, le prime tre e quante altre. In **Ultime variazioni**, **Mostra il grafico** apre lo stesso grafico sotto la riga. Un paese ha lo stesso colore nei due grafici.
+- Sul tab **Profilo** la barra mostra **Riallinea** al posto di **Sincronizza**: esegue gli arricchitori dell'asset e salva ciò che cambia, e il suggerimento dice l'ultima lettura. Senza arricchitori è spento e barrato, con il motivo. L'**Aggiorna** del tab non c'è più, e **Ricarica** ora rilegge anche il profilo.
+- **Dashboard**: dopo un aggiornamento nessun numero delle schede di riepilogo salta più: anche le percentuali tra parentesi, il capitale netto versato, i saldi di cassa e gli importi dell'elenco di allocazione si spostano fino al nuovo valore, come già facevano i numeri principali.
+- **La spiegazione di una colonna sta nel suo titolo**: passaci sopra con il mouse, o al telefono tienilo premuto; l'icona ⓘ accanto al titolo non c'è più. Un titolo collegato a una guida chiude la spiegazione con **Guida ↗** (da tastiera, Maiusc+Invio sul titolo la apre), e un titolo che non ordina la tabella si spiega con un clic o un tocco.
+- **AI Export in Compatto: le tabelle storiche portano solo gli indicatori tecnici principali** (10 su 20 per gli asset, 7 su 12 per le coppie di valute), e il testo dice quali lascia fuori e dove trovarli; Standard e Completo non cambiano. Un prompt Compatto con la storia è più corto di circa un terzo per un portafoglio, un broker o un asset, di un quarto per una coppia di valute.
 
 #### 🎯 Allocatore PAC e Strumenti
 
@@ -201,6 +206,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Cambio email: la pagina di conferma mostra l'indirizzo che stai per confermare e i suoi messaggi sono più brevi.
 - API: `POST /email/email-change/check` risponde anche `new_email` quando il link è `ready`.
 - **AI Export: i prompt del PAC e del ribilanciamento finiscono con «Calcolalo in LibreFolio».** Dicono dove trovare l'Allocatore PAC e il Ribilanciatore e cosa inserire a ogni passo, con le etichette che vedi nell'app (per il Ribilanciatore anche quale «Fedeltà al target» si adatta al piano), così l'AI ti passa i valori e lo strumento calcola quote e ordini.
+- **Ribilanciatore del portafoglio**: la cassa si chiama «cassa» in tutti i suoi testi, e il **?** di **Costi e commissioni** (commissioni, spread dei cambi, margini sul prezzo, tasse e arrotondamenti) c'è anche nella prova, accanto alla sua parte del punteggio e nella tappa di «Prima il target».
 
 ### 🐛 Corretto
 
@@ -276,6 +282,8 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Nel caricamento dei file, Invio su modifica, rinomina o rimuovi di un file non apre più anche la scelta dei file; in un selettore ad albero (i segnali dei grafici), Invio sulla ✕ della ricerca la svuota invece di scegliere la voce evidenziata.
 - **Rischio › «Sto venendo pagato per questo rischio?»: cambiare il tasso privo di rischio non svuota più la tabella.** La riga del benchmark, beta e correlazione restano, e le cifre che dipendono dal tasso si muovono verso il nuovo valore quando arriva; anche i risultati di «Cosa succede se…?» di un asset restano.
 - **Ribilanciatore: un piano dimostrato ottimo lo dice.** Mostra «Ottimo dimostrato» e «Completato» invece di un falso «limite di tempo raggiunto».
+- **Rischio al telefono: «Confrontato con» e il «Tasso privo di rischio» hanno l'etichetta a sinistra e il campo a destra**, come i controlli del simulatore, nella Dashboard, in un broker, nel laboratorio e in un asset.
+- Un clic sul titolo di una colonna ordinabile ordina la tabella senza lasciarne aperta la spiegazione.
 
 ### ⚠️ Modifiche incompatibili
 

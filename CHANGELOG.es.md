@@ -185,6 +185,11 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - La ventana **Datos del perfil** funciona como el editor Bulk: marca varias filas y la barra de selección ofrece **Preguntar**, **Dejar vacío** o **Quitar de la lista** a la vez; cada tipo de fila (nueva, de la fuente, del archivo, dejada vacía) tiene su color y su recuento bajo el título; los países y los sectores siguen plegados hasta que cambian. Los datos de una moneda solo se ofrecen en un activo cripto.
 - En el móvil, mantener pulsada una fila de cualquier tabla abre su menú: las acciones de la fila, **Seleccionar**, **Copiar celda** y **Copiar fila**. Ya no marca la fila ni la abre. El clic derecho abre el mismo menú (con texto seleccionado en la fila, el del navegador, para copiarlo); la guía del tipo de una transacción es una opción de ese menú, y las listas de transacciones de solo lectura ofrecen ahí también **Ver**. La barra de selección ya no muestra «Selecciona una o más filas…» antes de marcar nada.
 - Las cifras animadas se quedan quietas cuando tu sistema pide reducir el movimiento.
+- El historial de los países y los sectores dibuja el cambio: **Barras** muestra solo las entradas que se movieron, la mayor primero, con la diferencia en puntos (diez, luego **Mostrar N más**); **Área** apila todo el historial y resalta el periodo del cambio. La elección se recuerda. Haz clic en una fila para ver otro cambio. **Antes** y **Después** listan solo las entradas que se movieron, las tres primeras y cuántas más. En **Últimos cambios**, **Mostrar el gráfico** abre el mismo gráfico debajo de la fila. Un país tiene el mismo color en los dos gráficos.
+- En la pestaña **Perfil**, la barra muestra **Realinear** en lugar de **Sincronizar**: ejecuta los enriquecedores del activo y guarda lo que cambió, y su descripción indica la última lectura. Sin enriquecedores aparece apagado y tachado, con el motivo. El **Actualizar** de la pestaña desaparece, y **Recargar** ahora también vuelve a leer el perfil.
+- **Panel**: tras una actualización ya no salta ninguna cifra de las tarjetas de resumen: los porcentajes entre paréntesis, el capital neto aportado, los saldos de efectivo y los importes de la lista de asignación también avanzan hasta su nuevo valor, como ya hacían las cifras principales.
+- **La explicación de una columna está en su título**: pasa el ratón por encima del título, o en el móvil mantenlo pulsado; el icono ⓘ junto al título desaparece. Un título enlazado a una guía termina su explicación con **Guía ↗** (con el teclado, Mayús+Intro sobre el título la abre), y un título que no ordena se explica con un clic o un toque.
+- **AI Export en Compacto: las tablas de historial llevan solo los indicadores técnicos principales** (10 de 20 para los activos, 7 de 12 para los pares de divisas), y el texto dice cuáles deja fuera y dónde encontrarlos; Estándar y Completo no cambian. Un prompt Compacto con historial es cerca de un tercio más corto para una cartera, un bróker o un activo, un cuarto para un par de divisas.
 
 #### 🎯 Asignador PAC y Herramientas
 
@@ -201,6 +206,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Cambio de correo: la página de confirmación muestra la dirección que vas a confirmar y sus mensajes son más cortos.
 - API: `POST /email/email-change/check` responde también `new_email` cuando el enlace está `ready`.
 - **AI Export: los prompts del PAC y del reequilibrio terminan con «Calcúlalo en LibreFolio».** Dicen dónde encontrar el Asignador PAC y el Reequilibrador de cartera y qué introducir en cada paso, con las etiquetas que ves en la app (para el reequilibrador, también qué «Fidelidad al objetivo» conviene al plan), para que la IA te dé los valores y la herramienta calcule unidades y órdenes.
+- **Rebalanceador de la cartera**: el efectivo se llama «liquidez» en todos sus textos, y el **?** de **Costes y comisiones** (comisiones, diferenciales de cambio, márgenes sobre el precio, impuestos y redondeos) también está en la prueba, junto a su parte de la puntuación y en la etapa de «Primero el objetivo».
 
 ### 🐛 Corregido
 
@@ -276,6 +282,8 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - En la carga de archivos, Intro en editar, renombrar o quitar un archivo ya no abre también la elección de archivos; en un selector en árbol (las señales de los gráficos), Intro en la ✕ de la búsqueda la vacía en vez de elegir el elemento resaltado.
 - **Riesgo › «¿Me están pagando por este riesgo?»: cambiar la tasa libre de riesgo ya no vacía la tabla.** La fila del índice de referencia, la beta y la correlación se quedan, y las cifras que dependen de la tasa se mueven hacia su nuevo valor cuando llega; los resultados de «¿Qué pasa si…?» de un activo también se mantienen.
 - **Rebalanceador: un plan demostrado óptimo lo dice.** Muestra «Óptimo demostrado» y «Completado» en lugar de un falso «límite de tiempo alcanzado».
+- **Riesgo en el móvil: «Comparado con» y la «Tasa libre de riesgo» llevan la etiqueta a la izquierda y el campo a la derecha**, como los controles del simulador, en el panel, un bróker, el laboratorio y un activo.
+- Un clic en el título de una columna ordenable ordena la tabla sin dejar su explicación abierta.
 
 ### ⚠️ Cambios incompatibles
 

@@ -185,6 +185,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The **Profile data** window works like the Bulk editor: tick several rows and the selection bar offers to **Ask**, **Leave empty** or **Remove from the list** them together; each kind of row (new, from the source, from the file, left empty) has its colour and its count under the title; the countries and the sectors stay folded until they change. A coin's items are offered only on a crypto asset.
 - On a phone, pressing and holding a row of any table opens its menu: the row's actions, **Select**, **Copy cell** and **Copy row**. It no longer ticks the row or opens it. A right click opens the same menu (with text selected in the row, the browser's menu, so the text can be copied); the guide of a transaction's type is an item of that menu, and read-only transaction lists offer **View** there too. The selection bar no longer shows «Select one or more rows…» before anything is ticked.
 - Animated figures stand still when your system asks for reduced motion.
+- The history of the countries and the sectors draws the change: **Bars** show only the entries that moved, the largest first, with the difference in points (ten, then **Show N more**); **Area** stacks the whole history and shades the period of the change. The choice is remembered. Click a row to see another change. **Before** and **After** list only the entries that moved, the first three and how many more. In **Latest changes**, **Show the chart** opens the same chart under the row. A country has the same colour in both charts.
+- On the **Profile** tab, the toolbar shows **Realign** in place of **Sync**: it runs the asset's enrichers and saves what changed, and its tooltip says the last read. Without enrichers it is greyed out and crossed out, with the reason. The tab's own **Refresh** is gone, and **Reload** now reads the profile again too.
+- **Dashboard**: after a refresh no figure of the summary cards jumps any more: the percentages in brackets, the net deposited capital, the cash balances and the amounts of the allocation list also move to their new value, as the main figures already did.
+- **A column's explanation lives on its title**: hover the title, or on a phone press and hold it; the ⓘ icon beside the title is gone. A title that links to a guide ends its explanation with **Guide ↗** (with the keyboard, Shift+Enter on the title opens it), and a title that cannot be sorted explains itself with a click or a tap.
+- **AI Export at Compact: the history tables carry only the main technical indicators** (10 of 20 for assets, 7 of 12 for FX pairs), and the text says which ones it leaves out and where to find them; Standard and Full are unchanged. A Compact history prompt is about a third shorter for a portfolio, a broker or an asset, a quarter shorter for an FX pair.
 
 #### 🎯 PAC allocator and Tools
 
@@ -201,6 +206,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Email change: the confirmation page shows the address you are about to confirm, and its messages are shorter.
 - API: `POST /email/email-change/check` also answers `new_email` when the link is `ready`.
 - **AI Export: the PAC and rebalancing prompts end with «Calculate it in LibreFolio».** They say where to find the PAC allocator and the Portfolio rebalancer and what to enter at each step, with the labels you see in the app (for the rebalancer also which «Target fidelity» suits the plan), so the AI hands you the values and the tool calculates units and orders.
+- **Portfolio rebalancer**: the **?** of **Costs and fees** (fees, currency exchange spreads, price margins, taxes and rounding) is also in the proof, beside its part of the score and in the step of «Target first».
 
 ### 🐛 Fixed
 
@@ -276,6 +282,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - In the file uploader, Enter on a file's edit, rename or remove button no longer also opens the file dialog; in a tree picker (the chart signals), Enter on the search's clear button empties the search instead of choosing the highlighted item.
 - **Risk › «Am I being paid for this risk?»: changing the risk-free rate no longer empties the table.** The benchmark's row, beta and correlation stay, and the figures the rate changes move to their new value when it arrives; the «What if…?» results of an asset are kept too.
 - **Portfolio rebalancer: a plan proven optimal says so.** It reads «Proven optimal» and «Completed» instead of a false «time limit reached».
+- **Risk on a phone: «Compared with» and the «Risk-free rate» put their label on the left and their field on the right**, as the simulator's controls do, on the Dashboard, a broker, the lab and an asset.
+- Clicking a sortable column title sorts the table without leaving its explanation stuck open.
 
 ### ⚠️ Breaking changes
 
