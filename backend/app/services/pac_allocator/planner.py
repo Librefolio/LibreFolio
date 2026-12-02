@@ -187,6 +187,8 @@ class _Product:
     basis: Callable[[ExactPlannerScenario, ExactEvaluation], object]
     solution_parts: Callable[[ExactPlannerScenario, ExactPolicyView, ExactEvaluation, tuple[ExactRoundingTopUp, ...], SolverRunResult], dict]
     is_no_op: Callable[[ExactEvaluation], bool]
+    # The common engine's result form (SLIP of project 67): its proof carries no ``tie_break_closed`` and may carry a margin.
+    common_form: bool
 
 
 @dataclass(frozen=True, slots=True)
@@ -588,7 +590,7 @@ def _ready_result(
     product: _Product,
 ):
     common = _common_ready_fields(scenario, view, search, evaluation, issues, product)
-    proof = _wire_proof(conclusion, rebalancer=product.incumbent is RebalancerPlannerReadyIncumbentResult)
+    proof = _wire_proof(conclusion, common_form=product.common_form)
     parts = product.solution_parts(scenario, view, evaluation, top_ups, search.solver)
 
     # The no-op decision is made *before* choosing the solution model, not
@@ -773,6 +775,7 @@ _PAC = _Product(
     basis=report.build_scenario_basis,
     solution_parts=_build_solution_parts,
     is_no_op=_is_no_op,
+    common_form=False,
 )
 
 
@@ -796,12 +799,13 @@ def _rebalancer_product(fidelity) -> _Product:
         basis=basis,
         solution_parts=_rebalancer_solution_parts,
         is_no_op=_is_rebalancer_no_op,
+        common_form=True,
     )
 
 
-def _wire_proof(conclusion: PlanConclusion, *, rebalancer: bool = False):
-    """Project a published plan's conclusion onto the wire union; the Rebalancer's optimum has no ``tie_break_closed``."""
-    if isinstance(conclusion, OptimalProvenConclusion) and rebalancer:
+def _wire_proof(conclusion: PlanConclusion, *, common_form: bool = False):
+    """Project a published plan's conclusion onto the wire union; the common form's optimum has no ``tie_break_closed``."""
+    if isinstance(conclusion, OptimalProvenConclusion) and common_form:
         return RebalancerOptimalProvenProof(kind="optimal_proven", proof_source="solver_status", witness=_wire_solver_witness(conclusion.witness))
     if isinstance(conclusion, OptimalProvenConclusion):
         return OptimalProvenProof(
