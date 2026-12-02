@@ -77,42 +77,15 @@ const drawdownContext = section(
     'Never infer a missing Risk metric from Drawdown. Drawdown is historical and not by itself a forecast, buy/sell signal, volatility measure, Sharpe ratio, VaR, or broader Risk metric.',
 );
 
-const fiscalSections = [
-    section(
-        'User Tax-Loss Inventory',
-        'Before proposing any strategy, ask for country of tax residence or jurisdiction when absent, tax regime, account or wrapper type, and the official tax-loss inventory or equivalent statement, such as the Italian "cassetto fiscale".',
-        'For each legal category or bucket, request original amount, remaining usable amount, amount already used or reserved, recognition or origin date, expiry date, eligible gain categories, offset order and limits, source document, and document date.',
-        'Ask whether balances span multiple brokers or accounts and whether they can legally be pooled or transferred. Mark these answers indispensable; treat execution preferences as optional refinements.',
-    ),
-    section(
-        'Economic FIFO Candidate Map',
-        'Present supplied acquisition and closure chronology, open and partial lots, residual quantity and cost, current value, realized and unrealized economic gain or loss, income, recorded fees and taxes, age, currency, valuation source, shorts or transfers, and coverage.',
-        'Group candidate lots by economic gain or loss and relevant date, but never label a lot legally offsettable until the user-supplied jurisdiction and tax rules support that conclusion.',
-    ),
-    section(
-        'Legal Offset Eligibility Boundary',
-        'Separate LibreFolio economic FIFO evidence from legal basis rules, eligible gain/loss categories, matching elections, wash-sale or anti-avoidance rules, exemptions, withholding, reporting, and timing.',
-        'Identify every eligibility question that remains unresolved. Do not state a definitive tax liability, deductible loss, optimized sale, or legal compliance conclusion.',
-    ),
-    section(
-        'Expiry and Decision Timeline',
-        'Order user-supplied tax-loss buckets by expiry and show which dates create genuine decision windows.',
-        'Estimate gains needed for an offset only when amount, legal category, eligibility, and remaining usable balance are supplied. Otherwise present formulas and conditional examples without inventing values.',
-    ),
-    scenarioThesis,
-    section(
-        'Conditional Offset Strategies',
-        'Compare taking no tax-driven action, realizing legally eligible gains before expiry, staged realization aligned with rebalancing, and loss harvesting only when relevant to the stated objective and applicable rules.',
-        'For each path show economic amount, expiry window, fees, market exposure changed or preserved, concentration, liquidity, replacement risk, holding-period constraints, wash-sale or anti-abuse uncertainty, and user decisions.',
-        'Never recommend a transaction solely for tax reasons and never issue an automatic trade instruction.',
-    ),
-] as const;
+/** The fiscal lots' usual follow-ups (78 L5a): version 1 of `78_aiExportPrompts/bozze-AIX.md` §5a, copied as written; both domains. */
+const FISCAL_LOTS_FOLLOW_UPS =
+    "Usual follow-ups for this analysis: the lots of one holding in the order a sale would take them; the rules of the user's country one by one, with sources; each way forward in detail; the cost of selling and buying back a holding; the picture broker by broker; what was realized in the period, holding by holding.";
 
 export const AI_EXPORT_RESPONSE_CONTRACTS: Readonly<Record<AiExportAnalysisId, AiExportResponseContractTemplate>> = {
     'portfolio.pac_planning': followUps('portfolio.pac_planning', PAC_PLANNING_FOLLOW_UPS),
     'portfolio.rebalancing': followUps('portfolio.rebalancing', REBALANCING_FOLLOW_UPS),
     'portfolio.performance_market_drivers': followUps('portfolio.performance_market_drivers', PERFORMANCE_MARKET_DRIVER_FOLLOW_UPS),
-    'portfolio.fiscal_lots': contract('portfolio.fiscal_lots', [facts, ...fiscalSections, limits]),
+    'portfolio.fiscal_lots': followUps('portfolio.fiscal_lots', FISCAL_LOTS_FOLLOW_UPS),
     'portfolio.protection_strategies': followUps('portfolio.protection_strategies', PROTECTION_STRATEGIES_FOLLOW_UPS),
     'portfolio.market_regime': followUps('portfolio.market_regime', MARKET_REGIME_FOLLOW_UPS),
     'broker.review': contract('broker.review', [
@@ -125,7 +98,7 @@ export const AI_EXPORT_RESPONSE_CONTRACTS: Readonly<Record<AiExportAnalysisId, A
         limits,
     ]),
     'broker.performance_market_drivers': followUps('broker.performance_market_drivers', PERFORMANCE_MARKET_DRIVER_FOLLOW_UPS),
-    'broker.fiscal_lots': contract('broker.fiscal_lots', [facts, ...fiscalSections, limits]),
+    'broker.fiscal_lots': followUps('broker.fiscal_lots', FISCAL_LOTS_FOLLOW_UPS),
     'asset.position_review': contract('asset.position_review', [
         facts,
         section(
