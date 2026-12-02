@@ -384,6 +384,18 @@ def front_tx_bulk_charges_context(verbose: bool = False, ui: bool = False, heade
     return _run_playwright("transactions/tx-bulk-charges-context.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
 
 
+def front_tx_bulk_role_break(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """A change of type that takes a new row of the Bulk out of its role asks first: Cancel, Unlink, Delete (project 66, TL-15)."""
+    print_section("Frontend TX Bulk Role Break Tests")
+    if not _ensure_frontend_build():
+        return False
+    if not _ensure_db_populated():
+        return False
+    if not _ensure_test_users():
+        return False
+    return _run_playwright("transactions/tx-bulk-role-break.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
+
+
 def front_tx_bulk_new_group_nav(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
     """In the Bulk, moving between a new parent and its charges, and unlinking them, from both forms (project 66, TL-11)."""
     print_section("Frontend TX Bulk New Group Navigation Tests")
@@ -1105,6 +1117,14 @@ def populate_registry(registry: dict) -> None:
         name="TX Bulk Charges Context Tests",
         desc="Project 66 TL-14 (D-12): a saved FEE unlinked in the Bulk from its saved BUY — the BUY absent: a grey context row of the BUY above the FEE («perde 1», never an operation), the FEE «era sotto #BUY»; the BUY in the Bulk: no context row, «perde 1» on its own row; «Save all» frees the FEE and leaves the BUY counting its TAX — read back from the server",
         tests="transactions/tx-bulk-charges-context.spec.ts",
+    )
+    add_test(
+        cat,
+        "tx-bulk-role-break",
+        front_tx_bulk_role_break,
+        name="TX Bulk Role Break Tests",
+        desc="Project 66 TL-15: a change of type that takes a new row of the Bulk out of its role opens one window (tx-form-role-break) — a new FEE under a new BUY turned into a DEPOSIT, «Delete the buy» → saved as a free DEPOSIT with no asset and no BUY; a new BUY turned into a TAX on another day, «Unlink» → both free, the FEE on the BUY's old broker, asset and day; at 375 px the three buttons fit with no sideways scroll — read back by id",
+        tests="transactions/tx-bulk-role-break.spec.ts",
     )
     add_test(
         cat,
