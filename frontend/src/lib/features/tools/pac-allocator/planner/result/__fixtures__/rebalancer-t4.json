@@ -953,6 +953,13 @@
             "value": "0"
           },
           "currency": "EUR"
+        },
+        "trapped_loss": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
         }
       },
       "costs": {
