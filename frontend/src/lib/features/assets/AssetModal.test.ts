@@ -142,6 +142,8 @@ describe('AssetModal — rendering & mode', () => {
         await waitForForm();
         expect(nameInput().value).toBe('');
         expect(saveBtn()).toBeDisabled();
+        // The ✕ of the header has a name (85 D7, BTN-5e)
+        expect(within(screen.getByTestId('asset-modal')).getByRole('button', {name: get(_)('common.close')})).toBeInTheDocument();
     });
 
     it('prefills every field from editData in edit mode', async () => {
@@ -1136,6 +1138,27 @@ describe('AssetModal — the report of a search carries the form (P20)', () => {
         expect(lines.filter((line) => line.startsWith('In the form:'))).toEqual(['In the form: currency CHF, type ETF, ISIN IE00BK5BQT80']);
     });
 
+    it('a suggestion badge, a button drawn by hand (its colours are the data’s), puts its query in the search field', async () => {
+        searchFindingNothing();
+        const OTHER = 'IE00BK5BQT80';
+        render(AssetModal, {
+            open: true,
+            editMode: false,
+            initialSearchQuery: QUERY,
+            initialSearchBadges: [
+                {label: `Name: ${QUERY}`, value: QUERY},
+                {label: `ISIN: ${OTHER}`, value: OTHER},
+            ],
+            oncreated: vi.fn(),
+        });
+        await waitForForm();
+        const field = () => within(document.querySelector<HTMLElement>('[data-search-autocomplete]')!).getByRole('combobox') as HTMLInputElement;
+        await waitFor(() => expect(field().value).toBe(QUERY));
+        const badge = screen.getByTestId('asset-modal-search-badge-1');
+        await fireEvent.click(badge);
+        await waitFor(() => expect(field().value).toBe(OTHER));
+    });
+
     /** The online search finds nothing; any other request gets this file's default answer. */
     function searchFindingNothing(): void {
         vi.mocked(zodiosApi.list_providers_api_v1_assets_provider_get).mockResolvedValue(searchable);
@@ -1149,7 +1172,7 @@ describe('AssetModal — the report of a search carries the form (P20)', () => {
     async function searchFor(query: string): Promise<void> {
         const box = document.querySelector<HTMLElement>('[data-search-autocomplete]');
         expect(box, 'the form shows its online search').not.toBeNull();
-        await fireEvent.input(within(box!).getByRole('textbox'), {target: {value: query}});
+        await fireEvent.input(within(box!).getByRole('combobox'), {target: {value: query}});
     }
 
     /** The report of the search for `query` once it has found nothing: its body, line by line, decoded from the link. */
@@ -1338,7 +1361,7 @@ describe('AssetModal — the quote base: the plugin’s suggestion, else the typ
     function searchBox(): HTMLElement {
         const box = document.querySelector<HTMLElement>('[data-search-autocomplete]');
         expect(box, 'the form shows its online search').not.toBeNull();
-        return within(box!).getByRole('textbox');
+        return within(box!).getByRole('combobox');
     }
 
     /** Picks `line` among the search results; the focus reopens a dropdown an earlier pick closed. */
@@ -1756,7 +1779,7 @@ describe("AssetModal — a provider's own code from the search (76 P3)", () => {
 
         const box = document.querySelector<HTMLElement>('[data-search-autocomplete]');
         expect(box, 'the form shows its online search').not.toBeNull();
-        await fireEvent.focusIn(within(box!).getByRole('textbox'));
+        await fireEvent.focusIn(within(box!).getByRole('combobox'));
         const row = await waitFor(
             () => {
                 const found = document.querySelector<HTMLElement>('[data-testid^="asset-search-result-"][data-identifier="bitcoin"]');
