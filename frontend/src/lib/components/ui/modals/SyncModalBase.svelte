@@ -13,10 +13,10 @@
 -->
 <script lang="ts">
     import {onDestroy} from 'svelte';
-    import {Clock, Info, RefreshCw, SkipForward, Timer, X} from 'lucide-svelte';
+    import {Clock, RefreshCw, SkipForward, Timer, X} from 'lucide-svelte';
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
     import InfoBanner from '$lib/components/ui/feedback/InfoBanner.svelte';
-    import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
+    import ExplainLabel from '$lib/components/ui/feedback/ExplainLabel.svelte';
     import {_ as t} from '$lib/i18n';
     import type {SyncResult, SyncSection} from '$lib/utils/sync/syncHelpers';
     import {formatTime, syncRequestTimeoutMs} from '$lib/utils/sync/syncHelpers';
@@ -490,14 +490,8 @@
                         {$t('fx.sync.synced') ?? 'Synced'}
                         {successCount}/{allResults.length}
                         ·
-                        <span>{totalPointsFetched}↓</span>
-                        <Tooltip text={$t('fx.sync.tooltipFetched')} position="top">
-                            <Info size={12} class="text-lf-muted hover:text-lf-link cursor-help transition-colors" />
-                        </Tooltip>
-                        <span>{totalPointsChanged}Δ</span>
-                        <Tooltip text={$t('fx.sync.tooltipChanged')} position="top">
-                            <Info size={12} class="text-lf-muted hover:text-lf-link cursor-help transition-colors" />
-                        </Tooltip>
+                        <ExplainLabel text="{totalPointsFetched}↓" name={$t('fx.sync.fetchedName', {values: {n: totalPointsFetched}})} help={$t('fx.sync.tooltipFetched')} />
+                        <ExplainLabel text="{totalPointsChanged}Δ" name={$t('fx.sync.changedName', {values: {n: totalPointsChanged}})} help={$t('fx.sync.tooltipChanged')} />
                     </span>
                 </InfoBanner>
             </div>

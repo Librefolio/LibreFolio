@@ -3,9 +3,9 @@
     import {LOCALE_NAMES, type SupportedLocale} from '$lib/i18n';
     import {zodiosApi} from '$lib/api';
     import {onDestroy, onMount} from 'svelte';
-    import {AppWindow, Check, ChevronDown, Container, Copy, ExternalLink, Github, Globe, HardDrive, Heart, Info, Languages, Layers, Maximize2, Monitor, Scale, SunMoon, Tag} from 'lucide-svelte';
+    import {AppWindow, Check, ChevronDown, Container, Copy, ExternalLink, Github, Globe, HardDrive, Heart, Languages, Layers, Maximize2, Monitor, Scale, SunMoon, Tag} from 'lucide-svelte';
     import LoadingSpinner from '$lib/components/ui/feedback/LoadingSpinner.svelte';
-    import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
+    import ExplainLabel from '$lib/components/ui/feedback/ExplainLabel.svelte';
     import SupportActions from '$lib/features/support/SupportActions.svelte';
     import LegalNotice from '$lib/features/legal/LegalNotice.svelte';
     import SocialShareModal from '$lib/features/support/SocialShareModal.svelte';
@@ -421,11 +421,8 @@ Generated: ${new Date().toISOString()}
                 <div class="flex items-start space-x-3 p-3 bg-lf-panel rounded-lg">
                     <Layers size={18} class="text-lf-link mt-0.5 shrink-0" />
                     <div>
-                        <p class="text-lf-muted text-xs flex items-center gap-1">
-                            {$_('settings.devicePixelRatio')}
-                            <Tooltip text={$_('settings.devicePixelRatioHint')} position="top">
-                                <Info size={12} class="text-lf-muted hover:text-lf-link cursor-help transition-colors" />
-                            </Tooltip>
+                        <p class="text-lf-muted text-xs">
+                            <ExplainLabel text={$_('settings.devicePixelRatio')} help={$_('settings.devicePixelRatioHint')} />
                         </p>
                         <p class="font-medium text-lf-secondary">{devicePixelRatio}x</p>
                     </div>
