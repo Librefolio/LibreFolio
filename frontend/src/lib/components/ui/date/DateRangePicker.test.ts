@@ -1348,9 +1348,10 @@ describe('DateRangePicker — the count presets are labelled from the catalogues
 
     it('labels the jolly year presets the toolbar adds the same way, and measures the labels it draws', async () => {
         // jsdom has no layout: every box measures zero, the toolbar finds no room and draws no jolly
-        // preset. Here a button is 40px wide and anything else 2000px: room for all six.
+        // preset. Here a preset is 40px wide and anything else 2000px: room for all six. A preset is a drawn button or
+        // one of its measuring copies, an inert span drawn with the same `lf-btn` recipe.
         const room = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
-            const width = this.tagName === 'BUTTON' ? 40 : 2000;
+            const width = this.tagName === 'BUTTON' || this.classList.contains('lf-btn') ? 40 : 2000;
             return {x: 0, y: 0, top: 0, left: 0, right: width, bottom: 20, width, height: 20, toJSON: () => ({})} as DOMRect;
         });
         try {
@@ -1360,7 +1361,7 @@ describe('DateRangePicker — the count presets are labelled from the catalogues
             const drawn = Object.fromEntries(jollies.map((id) => [id, screen.getByTestId(id).textContent?.trim() ?? '']));
 
             // The toolbar sizes its jolly presets from a hidden copy of them: it must measure what it draws.
-            const measured = [...container.querySelectorAll('[aria-hidden="true"] button')].map((button) => button.textContent?.trim() ?? '');
+            const measured = [...container.querySelectorAll('[aria-hidden="true"] [inert]')].map((copy) => copy.textContent?.trim() ?? '');
             expect(measured.sort(), 'the toolbar measures other labels than the jolly presets it draws').toEqual(Object.values(drawn).sort());
             expect(await keysCarried(JOLLY_COUNTS, preset), 'a jolly preset no longer hands its own key to activePreset').toEqual(Object.fromEntries(JOLLY_COUNTS.map(({key}) => [key, key])));
             expect(drawn).toEqual({
