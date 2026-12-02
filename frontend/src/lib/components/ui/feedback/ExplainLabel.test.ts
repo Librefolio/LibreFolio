@@ -320,3 +320,11 @@ describe('ExplainLabel — maths', () => {
         expect(body()?.textContent).not.toContain('$');
     });
 });
+
+describe('ExplainLabel — a formula’s description', () => {
+    it('a screen reader hears the formula as words, not its TeX source', () => {
+        const button = mount({help: 'Ratio $\\frac{x}{z}$ per year', math: true});
+        expect(button).toHaveAccessibleDescription(/^Ratio .* per year$/);
+        expect(button).not.toHaveAccessibleDescription(/\$|\\frac/);
+    });
+});
