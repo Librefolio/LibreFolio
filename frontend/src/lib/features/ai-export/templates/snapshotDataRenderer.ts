@@ -1715,10 +1715,10 @@ const COMPACT_COMPONENT_VERSIONS: ReadonlyMap<string, ReadonlySet<number>> = new
     ['asset.positions_by_broker', new Set([1, 2])],
     // 78 L10b: `broker_scope_mode` names where the brokers come from, OWNED_BROKERS or REQUESTED_BROKERS.
     ['asset.position_scope', new Set([1, 2])],
-    ['asset.lot_detail', new Set([1, 2, 3, 4])],
-    ['portfolio.fifo_lots', new Set([1, 2, 3])],
+    ['asset.lot_detail', new Set([1, 2, 3, 4, 5])],
+    ['portfolio.fifo_lots', new Set([1, 2, 3, 4])],
     ['broker.fifo_lots', new Set([1, 2, 3])],
-    ['portfolio.fifo_summary', new Set([1, 2, 3])],
+    ['portfolio.fifo_summary', new Set([1, 2, 3, 4])],
     ['broker.fifo_summary', new Set([1, 2, 3])],
     ['portfolio.reconciliation', new Set([1, 2])],
     ['broker.reconciliation', new Set([1, 2])],

@@ -332,7 +332,7 @@ def _build_portfolio_provenance(context: BuildContext, dependencies: Mapping[str
         scoped_broker_count=len(scope.broker_scope),
         broker_scope=list(scope.broker_scope),
         engine_source="PortfolioCalculationEngine via a single PortfolioService.get_report call per request",
-        fifo_methodology="FIFO lots are computed at runtime by FifoLotEngine via LotsAnalysisService; never persisted.",
+        fifo_methodology="FIFO lots are computed at runtime by FifoLotEngine via LotsAnalysisService; never persisted. Their quantities and amounts count the user's share of each broker, as the positions do: each piece of a lot at the share of the broker that holds it.",
         valuation_semantics="wac_per_unit and open_cost_basis are the historical Weighted Average Cost in the target currency: each acquisition is converted at the exchange rate of its own date, so the cost does not move with later rates, and an acquisition recorded without a cost basis adds quantity at zero cost; a REWARD (tokens received in kind, e.g. staking) is an acquisition at its value on receipt, also counted as income, and moves no cash; realized P&L compares each sale's proceeds, or the value an outgoing ADJUSTMENT hands over at its cost basis, converted at its date, with that cost. FIFO lot original_cost/residual_cost_basis are converted at the lot opening date. current_value/current_price/open_value are mark-to-market via the valuation hierarchy (MARKET_PRICE > LAST_TRADE_PRICE > ESTIMATED_AT_COST > MISSING) at the valuation date's rate, so unrealized P&L includes the exchange-rate effect; ESTIMATED_AT_COST (no market quote, no BUY or SELL) counts the book cost instead, with no current_price or unit_price and no unrealized P&L. An ADJUSTMENT is never a price.",
         notes=[
             ProvenanceNote(subject="currency", text=f"All monetary amounts are expressed in {scope.target_currency}."),
@@ -758,8 +758,9 @@ PORTFOLIO_RECONCILIATION_COMPONENT = ComponentSpec(
 PORTFOLIO_FIFO_SUMMARY_COMPONENT = ComponentSpec(
     component_id="portfolio.fifo_summary",
     # v2 (B3b): unvalued lot amounts are null; v3 (MF-E, T-B8): open value and unrealized P&L sum the same lots, and
-    # (J-12) a FAILED lot reconstruction is declared, never summed — still v3, at most +1 over v1.2.1
-    version=3,
+    # (J-12) a FAILED lot reconstruction is declared, never summed — still v3, at most +1 over v1.2.1; v4 (78 Q): the lots
+    # count the owner's share of each broker, as the positions
+    version=4,
     domains=frozenset({Domain.PORTFOLIO}),
     output_model=PortfolioFifoSummaryPayload,
     builder=_build_portfolio_fifo_summary,
@@ -768,7 +769,9 @@ PORTFOLIO_FIFO_SUMMARY_COMPONENT = ComponentSpec(
 
 PORTFOLIO_FIFO_LOTS_COMPONENT = ComponentSpec(
     component_id="portfolio.fifo_lots",
-    version=3,  # v2 (B3b): unvalued lot amounts are null; v3 (J-12): a FAILED lot reconstruction is declared, no lot row
+    # v2 (B3b): unvalued lot amounts are null; v3 (J-12): a FAILED lot reconstruction is declared, no lot row; v4 (78 Q):
+    # the lots count the owner's share of each broker, as the positions
+    version=4,
     domains=frozenset({Domain.PORTFOLIO}),
     output_model=PortfolioFifoLotsPayload,
     builder=_build_portfolio_fifo_lots,
