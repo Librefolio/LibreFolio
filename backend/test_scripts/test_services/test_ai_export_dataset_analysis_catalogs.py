@@ -277,18 +277,20 @@ class TestIntegratedComponentCatalog:
             "schema_version": 1,
         }
 
-    @pytest.mark.parametrize("component_id", ["portfolio.fifo_summary", "broker.fifo_summary"])
-    def test_fifo_summary_components_are_version_3_on_both_sides_of_the_catalog(
+    @pytest.mark.parametrize(("component_id", "version"), [("portfolio.fifo_summary", 4), ("broker.fifo_summary", 3)])
+    def test_fifo_summary_components_are_versioned_on_both_sides_of_the_catalog(
         self,
         component_registry: ComponentRegistry,
         component_id: str,
+        version: int,
     ):
         """MF-E1 (T-B8): an asset's open value and unrealized P&L sum the same open lots, those valued in
         full, so the FIFO summary components move to version 3 — on the real spec AND on its frozen
         placeholder, which the replacement validation requires to be equal. The payload shape does not
         change: schema_version stays 1. Pins the numbers, so a bump on one side only cannot stay green.
 
-        Before MF-E1: version 2 on the three sides."""
+        Before MF-E1: version 2 on the three sides. 78 Q: the portfolio's counts the user's share of each broker
+        in its lots, version 4; the broker's keeps the whole broker, version 3."""
         placeholder = next(spec for spec in ALL_FOUNDATION_COMPONENTS if spec.component_id == component_id)
         real = next(spec for spec in ALL_REAL_COMPONENTS if spec.component_id == component_id)
         registered = component_registry.get(component_id)
@@ -302,9 +304,9 @@ class TestIntegratedComponentCatalog:
             "registered version": registered.version,
             "schema_version": real.schema_version,
         } == {
-            "placeholder version": 3,
-            "real version": 3,
-            "registered version": 3,
+            "placeholder version": version,
+            "real version": version,
+            "registered version": version,
             "schema_version": 1,
         }
 

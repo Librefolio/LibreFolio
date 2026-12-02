@@ -42,6 +42,7 @@ AI_EXPORT_SERVICE_TEST_PATHS = (
     "backend/test_scripts/test_services/test_ai_export_export_scope.py",
     "backend/test_scripts/test_services/test_ai_export_fifo_failed_reconstruction.py",
     "backend/test_scripts/test_services/test_ai_export_linked_charges.py",
+    "backend/test_scripts/test_services/test_ai_export_lots_ownership_share.py",
     "backend/test_scripts/test_services/test_ai_export_owned_broker_scope.py",
     "backend/test_scripts/test_services/test_ai_export_portfolio_fifo_summary_in_transit.py",
     "backend/test_scripts/test_services/test_ai_export_price_day_budget.py",

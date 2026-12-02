@@ -1014,7 +1014,8 @@ class TestAssetDomainValidations:
             assert "transaction_id" not in row
             assert "opening_transaction_id" not in row
         # Independently re-derive via a direct LotsAnalysisService call and cross-check quantities line up
-        # (never a bespoke/standalone FIFO computation of its own).
+        # (never a bespoke/standalone FIFO computation of its own). Read as the component reads it, at the user's
+        # share (78 Q), and compared as numbers: the share's scale may add zeros to the text.
         direct = await LotsAnalysisService(session).get_lots_analysis(
             user_id=test_user.id,
             asset_id=scenario.usd_asset.id,
@@ -1024,9 +1025,10 @@ class TestAssetDomainValidations:
             target_currency=CURRENCY,
             selected_lot_ids=None,
             requested_analyses=[LotAnalysisType.LOT_SUMMARY],
+            apply_ownership_share=True,
         )
-        direct_open_quantities = sorted(str(lot.open_quantity) for lot in (direct.lots or []) if lot.open_quantity != 0)
-        component_open_quantities = sorted(row["open_quantity"] for row in envelope.payload["lots"] if Decimal(row["open_quantity"]) != 0)
+        direct_open_quantities = sorted(lot.open_quantity for lot in (direct.lots or []) if lot.open_quantity != 0)
+        component_open_quantities = sorted(Decimal(row["open_quantity"]) for row in envelope.payload["lots"] if Decimal(row["open_quantity"]) != 0)
         assert direct_open_quantities == component_open_quantities
 
 
