@@ -498,12 +498,12 @@ degrade independently. Fiscal Analyses add the internal full-FIFO dataset.
 | `portfolio.pac_planning`               | `portfolio.overview_and_history` | `portfolio.asset_history`    |
 | `portfolio.rebalancing`                | `portfolio.overview_and_history` | `portfolio.asset_history`    |
 | `portfolio.performance_market_drivers` | `portfolio.overview_and_history` | `portfolio.asset_history`    |
-| `portfolio.fiscal_lots`                | general + internal full FIFO     | `portfolio.asset_history`    |
+| `portfolio.fiscal_lots`                | general + internal full FIFO     | none (78 L5a)                |
 | `portfolio.protection_strategies`      | general + internal risk evidence | `portfolio.asset_history`    |
 | `portfolio.market_regime`              | general + internal risk and volatility evidence | `portfolio.asset_history` |
 | `broker.review`                        | `broker.overview_and_history`    | `broker.asset_history`       |
 | `broker.performance_market_drivers`    | `broker.overview_and_history`    | `broker.asset_history`       |
-| `broker.fiscal_lots`                   | general + internal full FIFO     | `broker.asset_history`       |
+| `broker.fiscal_lots`                   | general + internal full FIFO     | none (78 L5a)                |
 | `asset.position_review`                | `asset.position_and_history`     | `asset.market_history`       |
 | `asset.market_analysis`                | `asset.market_history`           | `asset.position_and_history` |
 | `fx.pair_analysis`                     | `fx.market_history`              | `fx.market_and_exposure`     |
@@ -630,7 +630,9 @@ analysis take the same shape, or the renderer fails closed (`incompatible_select
 
 Today the two market-driver analyses (`portfolio.performance_market_drivers`,
 `broker.performance_market_drivers`), the market regime (`portfolio.market_regime`, 78 R2), the protection strategies (`portfolio.protection_strategies`), the PAC
-(`portfolio.pac_planning`, 78 L4a) and the rebalancing (`portfolio.rebalancing`, 78 L4b). The answer is written for a person: the answer first,
+(`portfolio.pac_planning`, 78 L4a), the rebalancing (`portfolio.rebalancing`, 78 L4b) and the two fiscal lots
+(`portfolio.fiscal_lots`, `broker.fiscal_lots`, 78 L5a: one text, the broker's variant changes the task's first
+sentence and the rule on brokers). The answer is written for a person: the answer first,
 about 700 words, and a closing list of the follow-up questions worth asking.
 
 1. **Your Task** — the analysis's own task (`task` of its instruction template)
