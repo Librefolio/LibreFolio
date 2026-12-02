@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 from fractions import Fraction
-from typing import Annotated, Literal
+from typing import Annotated, ClassVar, Literal
 
 from pydantic import Field, model_validator
 
@@ -39,13 +39,13 @@ from backend.app.schemas.pac_allocator.rows import (
 )
 
 
-def _validate_action_ids_and_sequences(solution: PacPlanSolution | RebalancerPlanSolution, label: str) -> None:
+def _validate_action_ids_and_sequences(solution: PacPlanSolution | PlannerPlanSolution, label: str) -> None:
     """IDs unique across every action section; sequences unique across the sequenced ones.
 
     A manual conversion is a step of its own; an automatic one happens inside the orders, so it has no sequence.
     """
     # The PAC has no transfers (specification §15 n. 2); the Rebalancer's are numbered steps like its deposits.
-    transfers = solution.transfers if isinstance(solution, RebalancerPlanSolution) else []
+    transfers = solution.transfers if isinstance(solution, PlannerPlanSolution) else []
     ids = [
         *(row.action_id for row in solution.funding_actions),
         *(row.conversion_id for row in solution.conversions),
@@ -161,10 +161,12 @@ class PacPlanSolution(AllocationStrictModel):
         return self
 
 
-class RebalancerPlanSolution(AllocationStrictModel):
-    """A Rebalancer plan (contract §6): the items before, at their target and after (Asset rows, cash items, uninvested),
-    the steps in one executable order (deposits, conversions, transfers, orders), the ledger with its rounding top-ups, the
-    plan's accounts, the score and the tax parts. In «Invest only» the tax parts are empty."""
+class PlannerPlanSolution(AllocationStrictModel):
+    """The common engine's plan (SLIP of project 67): the Rebalancer's form, the one both Tools are moving to. The checks
+    of this form read this base; a product's own rules stay with its class."""
+
+    # The label of the messages: the product's name.
+    _LABEL: ClassVar[str] = "Planner"
 
     solution_id: PlannerId
     solution_kind: Literal["primary"]
@@ -190,24 +192,33 @@ class RebalancerPlanSolution(AllocationStrictModel):
     objectives: PlannerObjectiveResults
 
     @model_validator(mode="after")
-    def validate_authoritative_rows(self) -> RebalancerPlanSolution:
-        require_unique([row.asset_id for row in self.asset_rows], "Rebalancer Asset rows")
-        require_unique([(row.broker_id, row.currency) for row in self.cash_rows], "Rebalancer cash item rows")
+    def validate_authoritative_rows(self) -> PlannerPlanSolution:
+        label = self._LABEL
+        require_unique([row.asset_id for row in self.asset_rows], f"{label} Asset rows")
+        require_unique([(row.broker_id, row.currency) for row in self.cash_rows], f"{label} cash item rows")
         for row in [*self.asset_rows, *self.cash_rows]:
             if row.minimum is not None and row.maximum is not None and money_fraction(row.minimum) > money_fraction(row.maximum):
                 raise ValueError("A row's minimum cannot exceed its maximum")
-        _validate_action_ids_and_sequences(self, "Rebalancer")
-        _validate_conversions(self, "Rebalancer")
-        require_unique([(row.source_broker_id, row.destination_broker_id, row.amount.currency) for row in self.transfers], "Rebalancer transfer lanes")
-        require_unique([(row.broker_id, row.currency) for row in self.ledger_rows], "Rebalancer ledger scopes")
-        _validate_rounding_top_ups(self, "Rebalancer")
-        _validate_cash_by_currency(self, "Rebalancer")
-        require_unique([(row.dimension, row.kind, getattr(row, "category_id", "")) for row in self.exposure_rows], "Rebalancer exposure rows")
-        require_unique([(row.scope.model_dump_json(), row.basket_id) for row in self.tax_basket_rows], "Rebalancer tax basket rows")
-        require_unique([row.scope.model_dump_json() for row in self.tax_scope_rows], "Rebalancer tax scope rows")
-        require_unique([(row.broker_id, row.amount.currency) for row in self.tax_reserves], "Rebalancer tax reserves")
-        require_unique([row.asset_class or "" for row in self.asset_type_tax_rows], "Rebalancer asset type tax rows")
+        _validate_action_ids_and_sequences(self, label)
+        _validate_conversions(self, label)
+        require_unique([(row.source_broker_id, row.destination_broker_id, row.amount.currency) for row in self.transfers], f"{label} transfer lanes")
+        require_unique([(row.broker_id, row.currency) for row in self.ledger_rows], f"{label} ledger scopes")
+        _validate_rounding_top_ups(self, label)
+        _validate_cash_by_currency(self, label)
+        require_unique([(row.dimension, row.kind, getattr(row, "category_id", "")) for row in self.exposure_rows], f"{label} exposure rows")
+        require_unique([(row.scope.model_dump_json(), row.basket_id) for row in self.tax_basket_rows], f"{label} tax basket rows")
+        require_unique([row.scope.model_dump_json() for row in self.tax_scope_rows], f"{label} tax scope rows")
+        require_unique([(row.broker_id, row.amount.currency) for row in self.tax_reserves], f"{label} tax reserves")
+        require_unique([row.asset_class or "" for row in self.asset_type_tax_rows], f"{label} asset type tax rows")
         return self
+
+
+class RebalancerPlanSolution(PlannerPlanSolution):
+    """A Rebalancer plan (contract §6): the items before, at their target and after (Asset rows, cash items, uninvested),
+    the steps in one executable order (deposits, conversions, transfers, orders), the ledger with its rounding top-ups, the
+    plan's accounts, the score and the tax parts. In «Invest only» the tax parts are empty."""
+
+    _LABEL: ClassVar[str] = "Rebalancer"
 
 
 def _validate_no_op_common(solution: PacPlanSolution | RebalancerPlanSolution) -> None:
