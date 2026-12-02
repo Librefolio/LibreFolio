@@ -1335,8 +1335,9 @@ class AssetProviderAssignment(SQLModel, table=True):
 class AssetProfileUpdate(SQLModel, table=True):
     """One change of one voice of an asset's profile: its TER, its countries, the maturity of a bond… (plan 68, §3.1).
 
-    A row is never updated. A new value is a new row, written only when it differs from the voice's value now
-    (``services/assets/profile/store.py``); «now» is the voice's last row in (``read_on``, ``id``) order, the order of
+    A new value is a new row, written only when it differs from the voice's value now; a source's reading of the same
+    day as the voice's last row, by that same source, overwrites that row instead (87 B8, one datum per day)
+    (``services/assets/profile/store.py``). «Now» is the voice's last row in (``read_on``, ``id``) order, the order of
     its steps. A row can be deleted, to
     forget a change (``DELETE /assets/profile``), and every row goes with its asset.
 
