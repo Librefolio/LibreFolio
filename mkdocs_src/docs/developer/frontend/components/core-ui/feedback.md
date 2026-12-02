@@ -127,3 +127,24 @@ A simple **animated spinner** for async loading states (`ui/feedback/LoadingSpin
   even on a phone (77 SEL-M)
 
 **Used by**: Toolbar buttons, icon-only buttons, info badges, `DocsLink`.
+
+---
+
+## 🔎 ExplainLabel { #explainlabel }
+
+A **text that explains** (`ui/feedback/ExplainLabel.svelte`, project 85, rule R1): the label itself is the trigger, in
+place of an ⓘ beside it. A button that only explains (`pressable` with `explainOnly`), with a dotted line under the text;
+never in a table head, where `DataTableColumnHeader` does the same job.
+
+- `text` is the visible label and its name; `help` the explanation, shown in the bubble and read as the description
+  (`math` for inline `$…$` LaTeX)
+- A resting mouse opens it, a click pins it, a second click closes it; a tap opens and closes it at the release, a finger
+  that moves more than 10 px opens nothing; Enter and Space toggle it, Escape closes it (one layer, as the Tooltip)
+- `guideHref`: «Guide ↗» ends the bubble, and a long press or Shift+Enter opens the guide (`aria-keyshortcuts`)
+- `name`: the word for a symbol or a figure («12↓» → «Downloaded: 12»): the screen reader's name, and the bubble's first
+  line. Without it the bubble names the label only when the label is not all in view
+- `truncate`: one line cut with an ellipsis, for a narrow cell or a legend; the cut is measured when the bubble opens.
+  Without it the text wraps and the dotted line follows every line
+- The button ratchet counts its `<button>` as an exception: a control with no action of its own
+
+**Used by**: the button lab (`/button-lab`, section «Texts that explain»); the free areas move to it in BTN-9 group 4.
