@@ -44,7 +44,8 @@ The `DataTable` is a powerful, generic table component built with Svelte 5 Runes
   With `selectionPanel` the safe actions of the bar end with **Copy ▾** (`selection-copy`, no number of its own, a
   menu): **Copy N rows** and **Copy N rows with header** (`selection-copy-rows`, `selection-copy-rows-header`) copy every
   selected row, other pages and `fullData` included, in the table's order, tab-separated; the header line has the visible
-  columns only. The bar counts those rows; the table's own actions take the rows of `data`, each with its number.
+  columns only. The bar counts those rows, and the table's own actions take the same rows (other pages and `fullData`
+  included), each with its number.
   **Copy ▾** is left out of a narrow section head (the `dt-head` container) and of the bar at the top below 640 px: there
   the dock keeps it, and the row menu of a selected row offers **Copy N rows** (`context-menu-copy-rows`) while two or
   more rows are selected. While nothing is selected the bar draws nothing.
@@ -153,7 +154,7 @@ The source of truth is the `Props` interface of `lib/components/table/DataTable.
 | `columns` | `ColumnDef<T>[]` | **Required** | Column definitions. |
 | `getRowId` | `(row: T) => string` | **Required** | Unique id of a row. |
 | `storageKey` | `string` | **Required** | Key of the persisted preferences. |
-| `fullData` | `T[]` | — | Full dataset for the filter boundaries (min/max, currencies) when `data` is a pre-paginated slice. |
+| `fullData` | `T[]` | — | Full dataset when `data` is a pre-paginated slice: the filter boundaries (min/max, currencies), and the selected rows the bar counts, copies and hands to its actions. |
 | `isLoading` | `boolean` | `false` | Shows a loading row (`dt-loading`). |
 | `emptyMessage` | `string` | `common.noData` | Text of the empty table. |
 | `tableLayout` | `'fixed' \| 'auto'` | `'fixed'` | `fixed` sizes the columns from their header cells' widths; `auto` from their content as well, so a width becomes a preference — see [Column resize](#column-resize). |
