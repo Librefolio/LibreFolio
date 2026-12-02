@@ -13,7 +13,7 @@
 <script lang="ts">
     import type {Snippet} from 'svelte';
     import {t} from '$lib/i18n';
-    import {AlertTriangle, Check, ChevronDown, ChevronUp, XCircle} from 'lucide-svelte';
+    import {AlertTriangle, Check, XCircle} from 'lucide-svelte';
     import {fade} from 'svelte/transition';
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
     import Button from '$lib/components/ui/button/Button.svelte';
@@ -123,16 +123,10 @@
             {#if items.length > 0}
                 <div class="items-section">
                     {#if items.length > 1}
-                        <button type="button" class="items-toggle" aria-expanded={shouldShowItems} onclick={() => (showItems = !showItems)}>
-                            <span class="items-label">
-                                {itemsLabel || `${items.length} ${$t('table.items')}`}
-                            </span>
-                            {#if shouldShowItems}
-                                <ChevronUp size={16} />
-                            {:else}
-                                <ChevronDown size={16} />
-                            {/if}
-                        </button>
+                        <!-- The panel strip stays on a wrapper: a Button takes no colour in `class` (85 BTN). -->
+                        <div class="bg-lf-panel">
+                            <Button label={itemsLabel || `${items.length} ${$t('table.items')}`} variant="ghost" spread class="w-full" expanded={shouldShowItems} onclick={() => (showItems = !showItems)} />
+                        </div>
                     {/if}
 
                     {#if shouldShowItems}
@@ -237,25 +231,7 @@
         overflow: hidden;
     }
 
-    .items-toggle {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        width: 100%;
-        padding: 0.625rem 0.875rem;
-        background: var(--lf-surface-panel);
-        border: none;
-        color: var(--lf-text-muted);
-        font-size: 0.875rem;
-        cursor: pointer;
-        transition: background 0.15s;
-    }
-
     /* On a panel the hover is `neutral` (open question 3), where the muted text falls under 4.5:1: secondary. */
-    .items-toggle:hover {
-        background: var(--lf-surface-neutral);
-        color: var(--lf-text-secondary);
-    }
 
     .items-list {
         list-style: none;

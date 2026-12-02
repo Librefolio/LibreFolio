@@ -46,28 +46,29 @@
 
     // Both sizes keep the knob centred on its track: 4 px from each end in `md`, 3 px / 4 px in `sm` (a 14 px knob on 36 px).
     let knobPosition = $derived(size === 'sm' ? (checked ? 'translate-x-[18px]' : 'translate-x-[3px]') : checked ? 'translate-x-6' : 'translate-x-1');
-</script>
+    let trackClass = $derived(
+        `relative inline-flex items-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lf-focus ${size === 'sm' ? 'h-5 w-9' : 'h-6 w-11'} ${checked ? 'bg-lf-checked' : 'bg-lf-switch-off'} ${disabled ? (dim ? 'cursor-not-allowed opacity-50' : 'cursor-not-allowed') : 'cursor-pointer'} ${extra}`,
+    );
 
-<button
-    {...rest}
-    type="button"
-    role={semantics === 'switch' ? 'switch' : undefined}
-    aria-checked={semantics === 'switch' ? checked : undefined}
-    aria-pressed={semantics === 'pressed' ? checked : undefined}
-    aria-label={label}
-    aria-labelledby={labelledby}
-    {disabled}
-    data-testid={testId}
-    onclick={(event) => {
+    function press(event: MouseEvent & {currentTarget: EventTarget & HTMLButtonElement}): void {
         if (disabled) return;
         onclick?.(event);
         if (!event.defaultPrevented) onchange?.(!checked, event);
-    }}
-    class="relative inline-flex items-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lf-focus {size === 'sm' ? 'h-5 w-9' : 'h-6 w-11'} {checked ? 'bg-lf-checked' : 'bg-lf-switch-off'} {disabled
-        ? dim
-            ? 'cursor-not-allowed opacity-50'
-            : 'cursor-not-allowed'
-        : 'cursor-pointer'} {extra}"
->
+    }
+</script>
+
+{#snippet knob()}
     <span class="inline-block transform rounded-full transition-transform {size === 'sm' ? 'h-3.5 w-3.5 shadow-sm' : 'h-4 w-4'} {knobPosition} {checked ? 'bg-lf-switch-knob-on' : 'border border-lf-input bg-lf-switch-knob-off'}"></span>
-</button>
+{/snippet}
+
+<!-- Two literal branches (85 BTN): the button gate reads `role="switch"` as a control of its own; the `pressed` lever
+     stays a hand-written button, a lasting exception of the gate (Button cannot draw a track and a knob). -->
+{#if semantics === 'switch'}
+    <button {...rest} type="button" role="switch" aria-checked={checked} aria-label={label} aria-labelledby={labelledby} {disabled} data-testid={testId} onclick={press} class={trackClass}>
+        {@render knob()}
+    </button>
+{:else}
+    <button {...rest} type="button" aria-pressed={checked} aria-label={label} aria-labelledby={labelledby} {disabled} data-testid={testId} onclick={press} class={trackClass}>
+        {@render knob()}
+    </button>
+{/if}
