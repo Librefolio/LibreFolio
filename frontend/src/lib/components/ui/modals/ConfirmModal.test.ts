@@ -82,3 +82,52 @@ describe('ConfirmModal — the standard buttons (85 BTN-2a)', () => {
         expect(screen.getByText('b')).toBeInTheDocument();
     });
 });
+
+/**
+ * A third, optional button (66 TL-15): `extraAction: {label, onclick, testId}`, drawn as the buttons that delete
+ * (`danger-solid`). The form's role-break window offers «Delete…» with it beside «Cancel» and «Unlink». The look is read
+ * from `data-tone="danger"` on that button, as the confirm button publishes its own — never a class. Without it, nothing
+ * of today's two buttons changes. RED until ConfirmModal takes `extraAction`.
+ */
+describe('ConfirmModal — the optional third button (66 TL-15)', () => {
+    type ExtraAction = {label: string; onclick: () => void; testId: string};
+    const base = () => ({open: true, title: 't', message: 'm', onConfirm: vi.fn(), onCancel: vi.fn()});
+
+    /** The buttons of the footer (the one that holds «Cancel»), in their order. */
+    function footerButtons(): HTMLElement[] {
+        const cancel = screen.getByTestId('confirm-modal-cancel');
+        return [...(cancel.parentElement?.querySelectorAll<HTMLElement>('button') ?? [])];
+    }
+
+    it('with extraAction: three buttons in the footer, the third its own, with the deleting tone; a click calls it alone', async () => {
+        const props = base();
+        const extra: ExtraAction = {label: 'Extra label of the test', onclick: vi.fn(), testId: 'tl15-extra'};
+        render(ConfirmModal, {...props, extraAction: extra} as never);
+
+        const button = screen.queryByTestId('tl15-extra');
+        expect(button, '66 TL-15: ConfirmModal draws no extraAction button').not.toBeNull();
+        expect(
+            footerButtons().map((b) => b.getAttribute('data-testid')),
+            'the three buttons of the footer',
+        ).toEqual(expect.arrayContaining(['confirm-modal-cancel', 'confirm-modal-confirm', 'tl15-extra']));
+        expect(footerButtons()).toHaveLength(3);
+        expect(button, 'named by its label').toHaveAccessibleName('Extra label of the test');
+        expect(button, 'the look of the buttons that delete').toHaveAttribute('data-tone', 'danger');
+
+        await fireEvent.click(button!);
+        expect(extra.onclick).toHaveBeenCalledTimes(1);
+        expect(props.onConfirm).not.toHaveBeenCalled();
+        expect(props.onCancel).not.toHaveBeenCalled();
+    });
+
+    it('with extraAction and warning: the confirm button keeps its own tone, the third stays danger', () => {
+        render(ConfirmModal, {...base(), warning: true, extraAction: {label: 'x', onclick: vi.fn(), testId: 'tl15-extra'}} as never);
+        expect(screen.getByTestId('confirm-modal-confirm')).toHaveAttribute('data-tone', 'warning');
+        expect(screen.queryByTestId('tl15-extra'), '66 TL-15: no extraAction button').toHaveAttribute('data-tone', 'danger');
+    });
+
+    it('guard: without extraAction, the footer holds today’s two buttons, nothing else', () => {
+        render(ConfirmModal, base());
+        expect(footerButtons().map((b) => b.getAttribute('data-testid'))).toEqual(['confirm-modal-cancel', 'confirm-modal-confirm']);
+    });
+});

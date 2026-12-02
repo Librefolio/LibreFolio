@@ -473,3 +473,142 @@ describe('brokenSavedLinks (TL-12)', () => {
         expect(charges).toEqual(before);
     });
 });
+
+// ---------------------------------------------------------------------------------------------------------------
+//  TL-15 — a change of TYPE that takes a NEW row out of its role (a charge that stops being one, a parent that can no
+//  longer have charges). The form asks before it; this pure rule says whether it must ask, about whom, and whether
+//  «Delete…» is offered. RED until `roleBreak` exists.
+//
+//  Assumed signature (stated in the lot's report, the lane implements to it):
+//
+//      roleBreak({from, to, parent, otherCharges, charges}): {case: 'charge' | 'parent'; charges: ChargeDraft[]; canDelete: boolean} | null
+//
+//    from / to       the `chargeRole` of the current and of the chosen type ('charge' | 'parent' | null; pair types null)
+//    parent          a charge's parent as the form shows it: 'saved' (a saved id, not unlinked), 'new' (`_newParent`,
+//                    not unlinked), 'picked' (chosen with the selector in this opening), null (none, or unlinked)
+//    otherCharges    with parent 'new': how many OTHER charges of that parent stay linked (the Bulk's count, without the
+//                    «unlink» and «del» ones)
+//    charges         a parent's section, every draft in every state
+//
+//  `charges` in the answer: the linked drafts of the section, in their order (case 'parent'); [] for case 'charge'.
+// ---------------------------------------------------------------------------------------------------------------
+
+type ChargeRoleT = 'charge' | 'parent' | null;
+type RoleBreakInput = {from: ChargeRoleT; to: ChargeRoleT; parent: 'saved' | 'new' | 'picked' | null; otherCharges?: number; charges: readonly ChargeDraft[]};
+type RoleBreakAnswer = {case: 'charge' | 'parent'; charges: ChargeDraft[]; canDelete: boolean} | null;
+
+/** The helper, read at call time: a missing export fails these cases only. */
+function roleBreak(input: RoleBreakInput): RoleBreakAnswer {
+    const helper = (txCharges as unknown as {roleBreak?: (input: RoleBreakInput) => RoleBreakAnswer}).roleBreak;
+    expect(helper, '66 TL-15: txCharges exports no roleBreak — today a change of type that ends the role asks nothing').toBeTypeOf('function');
+    return helper!(input);
+}
+
+/** The roles as the backend declares them (TX_TYPE_METADATA.charge_role): six parents, two charges, the rest none. */
+const ROLE: Record<string, ChargeRoleT> = {
+    BUY: 'parent',
+    SELL: 'parent',
+    DIVIDEND: 'parent',
+    INTEREST: 'parent',
+    DEPOSIT: 'parent',
+    WITHDRAWAL: 'parent',
+    FEE: 'charge',
+    TAX: 'charge',
+    ADJUSTMENT: null,
+    REWARD: null,
+    TRANSFER: null,
+    CASH_TRANSFER: null,
+    FX_CONVERSION: null,
+};
+const PAIR_TYPES = ['TRANSFER', 'CASH_TRANSFER', 'FX_CONVERSION'] as const;
+const NOT_A_CHARGE = Object.keys(ROLE).filter((type) => ROLE[type] !== 'charge');
+const NOT_A_PARENT = Object.keys(ROLE).filter((type) => ROLE[type] !== 'parent');
+
+/** A new charge of the Bulk, as it hands it (`op-<tempId>`). */
+const opCharge = (tempId: string, over: Partial<ChargeDraft> = {}): ChargeDraft => added(0, {key: `op-${tempId}`, ...over});
+
+describe('roleBreak — a charge that stops being one (TL-15, cases C3 and C4)', () => {
+    const charge = (to: string, parent: RoleBreakInput['parent'], otherCharges?: number) => roleBreak({from: 'charge', to: ROLE[to], parent, otherCharges, charges: []});
+
+    it('C3, a new parent of the Bulk and this its only charge left linked: the window, with «Delete»', () => {
+        for (const to of NOT_A_CHARGE) expect(charge(to, 'new', 0), `FEE → ${to}`).toEqual({case: 'charge', charges: [], canDelete: true});
+    });
+
+    it('C3, a new parent with other charges still linked: the window, no «Delete»', () => {
+        expect(charge('DEPOSIT', 'new', 1)).toEqual({case: 'charge', charges: [], canDelete: false});
+        expect(charge('BUY', 'new', 3)).toEqual({case: 'charge', charges: [], canDelete: false});
+    });
+
+    it('C4, a saved parent: the window, never «Delete» (a saved row never leaves the batch)', () => {
+        for (const to of NOT_A_CHARGE) expect(charge(to, 'saved'), `FEE → ${to}`).toEqual({case: 'charge', charges: [], canDelete: false});
+    });
+
+    it('a parent picked with the selector in this opening: the window, no «Delete» (the pick simply drops)', () => {
+        expect(charge('DEPOSIT', 'picked')).toEqual({case: 'charge', charges: [], canDelete: false});
+    });
+
+    it('the pair types end the role too (their chargeRole is null): the same window', () => {
+        for (const to of PAIR_TYPES) {
+            expect(charge(to, 'new', 0), `→ ${to}, new parent`).toEqual({case: 'charge', charges: [], canDelete: true});
+            expect(charge(to, 'saved'), `→ ${to}, saved parent`).toEqual({case: 'charge', charges: [], canDelete: false});
+        }
+    });
+
+    it('no window: FEE ↔ TAX keeps the role, and a charge with no parent (or one unlinked) has no link to break', () => {
+        expect(charge('TAX', 'new', 0)).toBeNull();
+        expect(charge('TAX', 'saved')).toBeNull();
+        for (const to of NOT_A_CHARGE) expect(charge(to, null), `→ ${to} with no parent`).toBeNull();
+    });
+});
+
+describe('roleBreak — a parent that can no longer have charges (TL-15, cases M6 and M7)', () => {
+    const parentTo = (to: string, charges: ChargeDraft[]) => roleBreak({from: 'parent', to: ROLE[to], parent: null, charges});
+
+    it('M6, every linked charge new (op- of the Bulk, new- of the form): the window names them in order, with «Delete»', () => {
+        const charges = [opCharge('a'), added(1), opCharge('b', {type: 'TAX'})];
+        for (const to of NOT_A_PARENT) expect(parentTo(to, charges), `BUY → ${to}`).toEqual({case: 'parent', charges, canDelete: true});
+    });
+
+    it('M6 with a single new charge', () => {
+        const charges = [opCharge('a')];
+        expect(parentTo('FEE', charges)).toEqual({case: 'parent', charges, canDelete: true});
+    });
+
+    it('M7, at least one saved charge (really saved here, or linked here with linkNew): the window, no «Delete»', () => {
+        const savedHere = saved(21);
+        const linkedHere = saved(22, {linkNew: true});
+        expect(parentTo('REWARD', [opCharge('a'), savedHere])).toEqual({case: 'parent', charges: [opCharge('a'), savedHere], canDelete: false});
+        expect(parentTo('ADJUSTMENT', [linkedHere, added(1)])).toEqual({case: 'parent', charges: [linkedHere, added(1)], canDelete: false});
+    });
+
+    it('the pair types end the role too: the same window, M6 and M7', () => {
+        for (const to of PAIR_TYPES) {
+            expect(parentTo(to, [opCharge('a')]), `→ ${to}, all new`).toEqual({case: 'parent', charges: [opCharge('a')], canDelete: true});
+            expect(parentTo(to, [opCharge('a'), saved(21)]), `→ ${to}, one saved`).toEqual({case: 'parent', charges: [opCharge('a'), saved(21)], canDelete: false});
+        }
+    });
+
+    it('a charge taken out of the section (unlink, delete) counts as absent: not named, and a saved one does not stop «Delete»', () => {
+        const kept = opCharge('a');
+        const answer = parentTo('FEE', [saved(21, {state: 'unlink'}), kept, saved(22, {state: 'delete'}), saved(23, {linkNew: true, state: 'unlink'})]);
+        expect(answer).toEqual({case: 'parent', charges: [kept], canDelete: true});
+    });
+
+    it('no window: a parent type to a parent type (BUY → DEPOSIT, TL-12 decides), or no linked charge at all', () => {
+        expect(parentTo('DEPOSIT', [opCharge('a'), saved(21)])).toBeNull();
+        expect(parentTo('SELL', [opCharge('a')])).toBeNull();
+        expect(parentTo('FEE', [])).toBeNull();
+        expect(parentTo('FEE', [saved(21, {state: 'unlink'}), saved(22, {state: 'delete'})])).toBeNull();
+    });
+
+    it('a row with no role (a new ADJUSTMENT) turned into anything: no window', () => {
+        for (const to of Object.keys(ROLE)) expect(roleBreak({from: null, to: ROLE[to], parent: null, charges: []}), `ADJUSTMENT → ${to}`).toBeNull();
+    });
+
+    it('does not touch the drafts it is given', () => {
+        const charges = [opCharge('a'), saved(21, {state: 'unlink'})];
+        const before = structuredClone(charges);
+        roleBreak({from: 'parent', to: 'charge', parent: null, charges});
+        expect(charges).toEqual(before);
+    });
+});

@@ -487,6 +487,25 @@ The title counts the top-level rows, as a pair already counts as one. The grid d
   keeps the ⋮ button; a double-click opens its own form, as on any row of the workspace, and a long press on touch
   opens the row menu, where «Edit row» opens the form (85 BTN-0d).
 - **A charge unlinked from a parent that stays** is a top-level row, with the chip «Unlink».
+- **The saved parent a saved charge leaves (66 TL-14, D-12).** `lostCharges(ops, get)` (`bulkCharges.ts`, pure) groups
+  the `edit` operations that send «unlink» (`parentUnlink`, not «del») by their **saved** parent, with or without
+  `chargeOf`; a charge linked here to another parent is not lost while that link holds («Link» drops the unlink). The
+  editor reads the groups three ways:
+    - the parent is a row of the Bulk (a hidden half of a pair too) → its visible row says «loses N»
+      (`tx-bulk-parent-lost[data-count]`), stays `original` and sends nothing; a parent «del» shows nothing new;
+    - the parent is not → a **context row** `ctx-<txId>` (`gridRowsShown`, added after `foldBulkCharges`) right above
+      the first of its lost charges, the others right after it. It is never an operation and never in `ops`: its values
+      are the saved parent's (the store, else one read by id per open, `contextParentReads`; a failed read draws no
+      row), its status is `data-status="context"`, «loses N» is `tx-bulk-context-lost`. Not selectable, no row action,
+      a double-click opens nothing; out of the title, the counters, the validation, «Save all» and the selection
+      (`selectionData` stays `visibleOps`). It opens a page; the charges it leads do not (`opensGridPage`). Grey through
+      `--dt-row-tint`;
+    - on each lost charge, the badge «Unlink» even with no `chargeOf`, and «was under #id» (`tx-bulk-was-under`,
+      `data-parent-id`, `data-parent-state` `loading|ready|error`): the standard `Button`, so the Type cell of that row
+      is the custom cell `TxBulkTypeCell` (its HTML, then the button), caught in capture, that jumps to the parent's
+      row as the banners do (`jumpToTodoRow`).
+  Everything is derived from the operations: bringing the parent in, removing it, resetting, relinking or deleting the
+  charge moves or removes the context with no state of its own.
 - **When a group opens by itself.** The parent is «del», the charges came in the intent with their parent, or a charge
   was created or linked in the parent's form, or a parent was picked after its charges were already rows; «Link» on
   the selection opens the parent's group, and «Open» onto a charge in a closed group opens it (`openGroup`). Charges
@@ -523,13 +542,18 @@ before the patch, and after `applyChargePayload` `syncNewGroup` writes the one t
 - Only a changed field moves, so a group already divergent stays flagged until one of its rows is rewritten; the date
   never moves (a create that follows its parent takes it one way, as before).
 - The asset moves only when it is not empty and the parent's type takes one (not a Deposit or a Withdrawal), and only
-  onto rows whose type takes one.
+  onto rows whose type takes one. One exception (66 TL-16): the parent turned into a type with no asset (a Buy that
+  becomes a Deposit), after having one, drops it with its charges, which become `null` too, the ones that no longer
+  follow it included. An asset cleared by hand on a type that takes one does not move.
 - A row the sync writes loses the import todos on the fields it wrote that its new values answer (`remainingTodos`), as the row of the Form does (a todo on another field stays): an
   imported group whose rows came without an asset is unblocked by the asset set on any one of them.
 - A group holding a saved row does not move: a saved row cannot. Its Form asks before a change that would break such a
   link (66 TL-12, `changeContext`), so after «Confirm» only new rows are left and they follow. The same window asks
-  before a new charge leaves its saved parent. The batch's `chargeBrokerMismatch` / `chargeAssetMismatch` stay the guard
-  for a new charge of a new parent changed in its own Form while a saved charge sits beside it.
+  before a new charge leaves its saved parent, and before a new charge of a new parent changes broker or asset while
+  saved charges sit beside it (66 TL-16): `newParentOf` hands them on `_newParent.savedSiblings`, «Confirm» sends
+  `_sibling_unlink` and `handleFormPushed` unlinks them (`unlinkSiblings`, after `applyChargePayload`, before
+  `syncNewGroup`), so the group is all new again and follows. The batch's `chargeBrokerMismatch` /
+  `chargeAssetMismatch` stay the guard for what reaches it another way.
 - A create that follows its parent (`followsParent`), applied in its own Form, loses the flag before the patch, so the
   broker, asset and date that Form gives it are kept (`syncFollowers` used to write the parent's back over them).
 - The Form of a row of such a group gets `groupSync`: a line under the broker says the group moves together.

@@ -20,6 +20,7 @@
     import {untrack} from 'svelte';
     import {Copy, Info, Plus, Trash2} from 'lucide-svelte';
     import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
+    import ExplainLabel from '$lib/components/ui/feedback/ExplainLabel.svelte';
     import {_} from '$lib/i18n';
     import CurrencySearchSelect from '$lib/components/ui/select/CurrencySearchSelect.svelte';
     import SimpleSelect from '$lib/components/ui/select/SimpleSelect.svelte';
@@ -235,7 +236,7 @@
                     <label class="block min-w-0 space-y-1">
                         <span class="flex items-center gap-1 text-xs font-medium text-lf-secondary">
                             {$_(`${P}.step`)}
-                            <Tooltip text={$_(`${P}.stepHelp`)} maxWidth="320px"><Info size={14} class="text-lf-muted" aria-hidden="true" /></Tooltip>
+                            <Tooltip text={$_(`${P}.stepHelp`)} label={$_('common.aboutLabel', {values: {label: $_(`${P}.step`)}})} maxWidth="320px"><Info size={14} class="text-lf-muted" aria-hidden="true" /></Tooltip>
                         </span>
                         <ExactDecimalInput
                             value={rule.step}
@@ -258,9 +259,8 @@
                 </div>
                 {#if shows('buyFee')}
                     <div class="space-y-2 border-t border-lf-subtle pt-3" data-testid={id('group')} data-group="buyFee">
-                        <p class="flex items-center gap-1 text-sm font-medium">
-                            {$_(`${P}.buyFee`)}
-                            <Tooltip text={$_(`${P}.feeHelp`)} maxWidth="320px"><Info size={14} class="text-lf-muted" aria-hidden="true" /></Tooltip>
+                        <p class="text-sm font-medium">
+                            <ExplainLabel text={$_(`${P}.buyFee`)} help={$_(`${P}.feeHelp`)} />
                         </p>
                         {@render feeFields(rule, 'buy')}
                     </div>

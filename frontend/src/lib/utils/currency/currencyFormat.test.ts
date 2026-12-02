@@ -65,7 +65,7 @@ import {isPrivacyEnabled, setPrivacyEnabled} from '$lib/stores/app/privacyStore.
 import * as currencyStore from '$lib/stores/reference/currencyStore';
 import {PRIVACY_PLACEHOLDER} from '$lib/utils/privacy/maskable';
 
-import {formatCurrencyAmountHtml, formatCurrencyAmountPlain, formatCurrencyCodeHtml, formatCurrencyPairHtml, formatCurrencyPairPlain, formatPairSlugHtml, formatPairSlugPlain, type CurrencyAmountFormatOptions} from './currencyFormat';
+import {formatCurrencyAmountHtml, formatCurrencyAmountNumber, formatCurrencyAmountPlain, formatCurrencyCodeHtml, formatCurrencyPairHtml, formatCurrencyPairPlain, formatPairSlugHtml, formatPairSlugPlain, type CurrencyAmountFormatOptions} from './currencyFormat';
 
 const AMOUNT = 1234.5;
 
@@ -288,6 +288,33 @@ describe('formatCurrencyAmountHtml', () => {
         expect(clear).toContain(suffix);
         expect(clear).toContain(localAmount(AMOUNT));
         expect(clear).toContain(`<span class="currency-amount">+${localAmount(AMOUNT)}</span>`);
+    });
+});
+
+/**
+ * The amount alone (ANIM, 01/12/2026): the part both formatters above write before the currency — sign, number in the
+ * interface locale, masked under privacy (D8) — for a figure that moves on its own (`TweenedValue`) beside the currency
+ * written by `formatCurrencyCodeHtml`. The two together are exactly `formatCurrencyAmountHtml`, masked or not.
+ */
+describe('formatCurrencyAmountNumber — the amount alone, as the formatters write it', () => {
+    const CASES: [number, CurrencyAmountFormatOptions][] = [
+        [AMOUNT, {}],
+        [-AMOUNT, {}],
+        [AMOUNT, {showSign: true}],
+        [-AMOUNT, {showSign: true}],
+        [0, {showSign: true}],
+    ];
+
+    it.each([false, true])('privacy %s: with the currency it is exactly formatCurrencyAmountHtml', (privacy) => {
+        setPrivacyEnabled(privacy);
+        for (const [amount, options] of CASES) expect(`<span class="currency-amount">${formatCurrencyAmountNumber(amount, options)}</span> ${formatCurrencyCodeHtml('USD')}`, `${amount} ${JSON.stringify(options)}`).toBe(formatCurrencyAmountHtml(amount, 'USD', options));
+    });
+
+    it('masks the magnitude and keeps the sign; a public amount stays readable', () => {
+        setPrivacyEnabled(true);
+        expect(formatCurrencyAmountNumber(-AMOUNT)).toBe(`-${PRIVACY_PLACEHOLDER}`);
+        expect(formatCurrencyAmountNumber(AMOUNT, {showSign: true, sensitivity: 'personal'})).toBe(`+${PRIVACY_PLACEHOLDER}`);
+        expect(formatCurrencyAmountNumber(AMOUNT, {sensitivity: 'public'})).toBe(localAmount(AMOUNT));
     });
 });
 

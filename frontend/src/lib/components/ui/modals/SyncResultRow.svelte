@@ -107,7 +107,7 @@
              name is «Retry»; the status line the caller gives (an FX chain's legs) is its help. -->
         <Button variant="ghost" tone={result.status === 'failed' ? 'danger' : 'warning'} size="xs" dense icon={RotateCw} display="icon" label={$t('common.retry')} help={statusTooltip} tipPosition="top" onclick={() => onRetry(result.id)} data-testid="sync-retry-row" />
     {:else if statusTooltip}
-        <Tooltip text={statusTooltip} position="top">
+        <Tooltip text={statusTooltip} label={$t('common.status')} position="top">
             <StatusIcon size={14} class="{STATUS_TONES.syncIcon[result.status] ?? STATUS_TONES.syncIcon.unknown} shrink-0 cursor-help" />
         </Tooltip>
     {:else}

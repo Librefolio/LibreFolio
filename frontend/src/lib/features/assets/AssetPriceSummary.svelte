@@ -103,7 +103,7 @@
                     {/key}
                     <span class="text-xs text-lf-muted">{livePriceConversionFailed ? assetCurrency : displayCurrency}</span>
                     {#if livePriceConversionFailed}
-                        <Tooltip text={$t('assetDetail.livePriceConversionFailed', {values: {currency: assetCurrency}})} position="bottom">
+                        <Tooltip text={$t('assetDetail.livePriceConversionFailed', {values: {currency: assetCurrency}})} label={$t('common.warning')} position="bottom">
                             <span class="text-lf-warning">
                                 <AlertTriangle size={13} />
                             </span>

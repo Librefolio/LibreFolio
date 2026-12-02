@@ -67,6 +67,15 @@ export function sameEnrichers(left: Record<string, EnricherBinding>, right: Reco
 }
 
 /**
+ * Whether a patch saves enrichers to read (87 B5): it carries the list (it changed) and the list is not empty. The server
+ * starts the read after such a save on the same condition; the asset page then runs «Riallinea», which joins it.
+ */
+export function savesEnrichers(patch: object | null | undefined): boolean {
+    const enrichers = (patch as {enrichers?: unknown} | null | undefined)?.enrichers;
+    return !!enrichers && typeof enrichers === 'object' && Object.keys(enrichers).length > 0;
+}
+
+/**
  * The item of the create request. An empty icon or user URL is omitted; the identifier columns come from the rows.
  */
 export function buildCreateItem(form: AssetFormFields) {

@@ -51,6 +51,7 @@ from backend.app.services.ai_export.components.technical_shared import (
     build_indicator_table_payloads,
     build_price_buckets,
     coherent_price_currency,
+    history_publication,
     latest_point_value,
     load_asset_price_results,
     load_fx_rate_series,
@@ -134,13 +135,15 @@ async def _build_asset_indicators(context: BuildContext, dependencies: Mapping[s
     price_results = await load_asset_price_results(context)
     result = price_results.by_asset_id.get(scope.asset_id)
     signals = result.signals if result is not None else ()
-    indicators = build_indicator_table_payloads(signals, context)
-    return SingleTargetIndicatorsPayload(indicators=indicators)
+    publication = history_publication(fx=False, detail_level=scope.detail_level)
+    indicators = build_indicator_table_payloads(publication.listed_results(signals), context)
+    return SingleTargetIndicatorsPayload(indicators=indicators, compact_unlisted_instance_ids=publication.compact_unlisted_instance_ids)
 
 
 ASSET_INDICATORS_SPEC = ComponentSpec(
     component_id="asset.indicators",
-    version=1,
+    # 78 L7: at Compact the reduced history Signal set, and the instances it does not list
+    version=2,
     domains=frozenset({Domain.ASSET}),
     output_model=SingleTargetIndicatorsPayload,
     builder=_build_asset_indicators,
@@ -161,17 +164,20 @@ async def _build_asset_states_events(context: BuildContext, dependencies: Mappin
     price_results = await load_asset_price_results(context)
     result = price_results.by_asset_id.get(scope.asset_id)
     signals = result.signals if result is not None else ()
+    publication = history_publication(fx=False, detail_level=scope.detail_level)
     events = signal_results_to_discrete_events(
         signals,
         entity_id=f"asset:{scope.asset_id}",
         asset_id=scope.asset_id,
+        publication=publication,
     )
-    return build_events_payload(events, context)
+    return build_events_payload(events, context, publication=publication)
 
 
 ASSET_STATES_EVENTS_SPEC = ComponentSpec(
     component_id="asset.states_events",
-    version=1,
+    # 78 L7: at Compact only the events of the listed instances, and the unlisted instances that carry events
+    version=2,
     domains=frozenset({Domain.ASSET}),
     output_model=TechnicalEventsPayload,
     builder=_build_asset_states_events,
@@ -282,13 +288,15 @@ FX_RETURNS_VOLATILITY_SPEC = ComponentSpec(
 
 async def _build_fx_indicators(context: BuildContext, dependencies: Mapping[str, SectionEnvelope]) -> SingleTargetIndicatorsPayload:
     bundle = await load_fx_technical_bundle(context)
-    indicators = build_indicator_table_payloads(bundle.signal_results, context)
-    return SingleTargetIndicatorsPayload(indicators=indicators)
+    publication = history_publication(fx=True, detail_level=context.scope.detail_level if context.scope is not None else None)
+    indicators = build_indicator_table_payloads(publication.listed_results(bundle.signal_results), context)
+    return SingleTargetIndicatorsPayload(indicators=indicators, compact_unlisted_instance_ids=publication.compact_unlisted_instance_ids)
 
 
 FX_INDICATORS_SPEC = ComponentSpec(
     component_id="fx.indicators",
-    version=1,
+    # 78 L7: at Compact the reduced history Signal set, and the instances it does not list
+    version=2,
     domains=frozenset({Domain.FX}),
     output_model=SingleTargetIndicatorsPayload,
     builder=_build_fx_indicators,
@@ -307,16 +315,19 @@ async def _build_fx_states_events(context: BuildContext, dependencies: Mapping[s
     scope = context.scope
     assert scope is not None and scope.base_currency is not None and scope.quote_currency is not None
     bundle = await load_fx_technical_bundle(context)
+    publication = history_publication(fx=True, detail_level=scope.detail_level)
     events = signal_results_to_discrete_events(
         bundle.signal_results,
         entity_id=f"fx:{scope.base_currency}/{scope.quote_currency}",
+        publication=publication,
     )
-    return build_events_payload(events, context)
+    return build_events_payload(events, context, publication=publication)
 
 
 FX_STATES_EVENTS_SPEC = ComponentSpec(
     component_id="fx.states_events",
-    version=1,
+    # 78 L7: at Compact only the events of the listed instances, and the unlisted instances that carry events
+    version=2,
     domains=frozenset({Domain.FX}),
     output_model=TechnicalEventsPayload,
     builder=_build_fx_states_events,

@@ -1,15 +1,16 @@
 <script generics="T" lang="ts">
     /**
-     * DataTable — the content of one data-column header (`th.th-data`): the sort button, the header HTML, the
-     * tooltip icon (a link or a gesture), the filter button with its popover, the resize handle.
+     * DataTable — the content of one data-column header (`th.th-data`): the sort button, the header HTML with its help
+     * (`pressable`, 85 BTN-9), the filter button with its popover, the resize handle.
      *
      * Cut out of `DataTable.svelte` (release 1.3, Y2). The `th` and everything structural stay in the parent, and
      * so do the state, the effects and the handlers: they arrive as props under their parent names, so the markup
-     * moved verbatim. `openFilterColumnId` is bound: the parent owns it. The header tooltip's long-press timer stays
-     * in the parent too, whose `onDestroy` cancels it.
+     * moved verbatim. `openFilterColumnId` is bound: the parent owns it. The help's gestures are `pressable`'s, which
+     * cleans up after itself.
      */
-    import {ChevronDown, ChevronsUpDown, ChevronUp, Filter, Info} from 'lucide-svelte';
-    import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
+    import {_} from 'svelte-i18n';
+    import {ChevronDown, ChevronsUpDown, ChevronUp, Filter} from 'lucide-svelte';
+    import {pressable} from '$lib/components/ui/button/pressable.svelte';
     import DataTableColumnFilter from './DataTableColumnFilter.svelte';
     import type {ColumnDef, FilterValue, SortState} from './types';
     import {getColumnMinMax, getCurrencyMinMaxByCode, getCurrencyOptions, getEnumOptionsWithCounts, getMultiEnumOptions, getMultiEnumOptionsWithCounts} from './dataTableLogic';
@@ -29,34 +30,9 @@
         toggleSort: (columnId: string) => void;
         applyColumnFilter: (columnId: string, filter: FilterValue | null) => void;
         startResize: (columnId: string, event: PointerEvent) => void;
-        handleHeaderTooltipGestureClick: (event: MouseEvent) => void;
-        handleHeaderTooltipDblClick: (event: MouseEvent, url: string) => void;
-        handleHeaderTooltipKeydown: (event: KeyboardEvent, url: string) => void;
-        handleHeaderTooltipTouchStart: (url: string) => void;
-        cancelHeaderTooltipLongPress: () => void;
     }
 
-    let {
-        column,
-        sortDir,
-        hasFilter,
-        enableSorting,
-        enableColumnFilters,
-        enableColumnResize,
-        resizing,
-        columnFilters,
-        data,
-        boundaryData,
-        openFilterColumnId = $bindable(),
-        toggleSort,
-        applyColumnFilter,
-        startResize,
-        handleHeaderTooltipGestureClick,
-        handleHeaderTooltipDblClick,
-        handleHeaderTooltipKeydown,
-        handleHeaderTooltipTouchStart,
-        cancelHeaderTooltipLongPress,
-    }: Props = $props();
+    let {column, sortDir, hasFilter, enableSorting, enableColumnFilters, enableColumnResize, resizing, columnFilters, data, boundaryData, openFilterColumnId = $bindable(), toggleSort, applyColumnFilter, startResize}: Props = $props();
 
     /** The filter button: the anchor of the fixed-position filter popover. */
     let filterBtn = $state<HTMLButtonElement | null>(null);
@@ -83,82 +59,72 @@
         if (!col.headerTooltipUrl) return null;
         return typeof col.headerTooltipUrl === 'function' ? col.headerTooltipUrl() : col.headerTooltipUrl;
     }
+
+    let sortable = $derived(column.sortable !== false && enableSorting);
+    let tooltipText = $derived(getColumnTooltip(column));
+    let tooltipUrl = $derived(getColumnTooltipUrl(column));
+
+    function openGuide() {
+        if (tooltipUrl) window.open(tooltipUrl, '_blank', 'noopener,noreferrer');
+    }
+
+    /** The title is in view when it is neither cut by its cell nor wider than it: then the help needs no name line. */
+    function headerTextInView(button: HTMLElement): boolean {
+        const text = button.querySelector('.header-text');
+        const cell = button.closest('th');
+        if (!text) return true;
+        if (text.scrollWidth > text.clientWidth + 1) return false;
+        return !cell || text.getBoundingClientRect().right <= cell.getBoundingClientRect().right + 1;
+    }
 </script>
 
 <div class="header-content" style={column.align === 'center' ? 'justify-content:center' : column.align === 'right' ? 'justify-content:flex-end' : ''}>
-    {#if getColumnTooltip(column)}
-        {@const tooltipText = getColumnTooltip(column) ?? ''}
-        <Tooltip text={tooltipText} position="top" math={tooltipText.includes('$')}>
-            <button type="button" class="header-sort-btn" data-testid="dt-sort-{column.id}" onclick={() => toggleSort(column.id)} disabled={column.sortable === false || !enableSorting}>
-                {#if getColumnHeaderHtml(column)}
-                    <span class="header-text">{@html getColumnHeaderHtml(column)}</span>
-                {:else}
-                    <span class="header-text">{getColumnLabel(column)}</span>
-                {/if}
-                {#if column.sortable !== false && enableSorting}
-                    <span class="sort-icon">
-                        {#if sortDir === 'asc'}
-                            <ChevronUp size={14} />
-                        {:else if sortDir === 'desc'}
-                            <ChevronDown size={14} />
-                        {:else}
-                            <ChevronsUpDown size={14} />
-                        {/if}
-                    </span>
-                {/if}
-            </button>
-        </Tooltip>
-    {:else}
-        <button type="button" class="header-sort-btn" data-testid="dt-sort-{column.id}" onclick={() => toggleSort(column.id)} disabled={column.sortable === false || !enableSorting}>
-            {#if getColumnHeaderHtml(column)}
-                <span class="header-text">{@html getColumnHeaderHtml(column)}</span>
-            {:else}
-                <span class="header-text">{getColumnLabel(column)}</span>
-            {/if}
-            {#if column.sortable !== false && enableSorting}
-                <span class="sort-icon">
-                    {#if sortDir === 'asc'}
-                        <ChevronUp size={14} />
-                    {:else if sortDir === 'desc'}
-                        <ChevronDown size={14} />
-                    {:else}
-                        <ChevronsUpDown size={14} />
-                    {/if}
-                </span>
-            {/if}
-        </button>
-    {/if}
-
-    <!-- Header tooltip info icon: only when the column has both a tooltip and a documentation URL -->
-    {#if getColumnTooltip(column) && getColumnTooltipUrl(column)}
-        {@const tooltipText = getColumnTooltip(column) ?? ''}
-        {@const tooltipUrl = getColumnTooltipUrl(column) ?? ''}
-        {#if column.headerTooltipLinkMode === 'gesture'}
-            <Tooltip text={tooltipText} position="top" math={tooltipText.includes('$')} interactiveChild={true}>
-                <button
-                    type="button"
-                    class="header-tooltip-icon header-tooltip-gesture"
-                    aria-label={tooltipText}
-                    aria-keyshortcuts="Shift+Enter"
-                    data-testid={`dt-header-tooltip-${column.id}`}
-                    onclick={handleHeaderTooltipGestureClick}
-                    ondblclick={(event) => handleHeaderTooltipDblClick(event, tooltipUrl)}
-                    onkeydown={(event) => handleHeaderTooltipKeydown(event, tooltipUrl)}
-                    ontouchstart={() => handleHeaderTooltipTouchStart(tooltipUrl)}
-                    ontouchend={cancelHeaderTooltipLongPress}
-                    ontouchmove={cancelHeaderTooltipLongPress}
-                    ontouchcancel={cancelHeaderTooltipLongPress}
-                >
-                    <Info size={12} />
-                </button>
-            </Tooltip>
+    {#snippet headerLabel()}
+        {#if getColumnHeaderHtml(column)}
+            <span class="header-text">{@html getColumnHeaderHtml(column)}</span>
         {:else}
-            <Tooltip text={tooltipText} position="top" math={tooltipText.includes('$')}>
-                <a href={tooltipUrl} target="_blank" rel="noopener noreferrer" class="header-tooltip-icon header-tooltip-link" data-testid={`dt-header-tooltip-${column.id}`} onclick={(e) => e.stopPropagation()}>
-                    <Info size={12} />
-                </a>
-            </Tooltip>
+            <span class="header-text">{getColumnLabel(column)}</span>
         {/if}
+        {#if sortable}
+            <span class="sort-icon">
+                {#if sortDir === 'asc'}
+                    <ChevronUp size={14} />
+                {:else if sortDir === 'desc'}
+                    <ChevronDown size={14} />
+                {:else}
+                    <ChevronsUpDown size={14} />
+                {/if}
+            </span>
+        {/if}
+    {/snippet}
+    {#if tooltipText}
+        <!-- The help sits on the title (85 BTN-9, R2 and R1): no ⓘ, no dots in a head. Sortable: the click sorts, a
+             resting mouse and a long press explain. Not sortable: the click, a tap or Enter open and close the help,
+             a long press opens the guide. A guide ends the help with a link; Shift+Enter opens it. -->
+        <button
+            type="button"
+            class="header-sort-btn"
+            class:explain-only={!sortable}
+            data-testid="dt-sort-{column.id}"
+            onclick={() => {
+                if (sortable) toggleSort(column.id);
+            }}
+            use:pressable={{
+                label: getColumnLabel(column),
+                help: tooltipText,
+                math: tooltipText.includes('$'),
+                wordVisible: headerTextInView,
+                explainOnly: !sortable,
+                guide: tooltipUrl ? {href: tooltipUrl, label: $_('common.guide')} : undefined,
+                onlongpress: !sortable && tooltipUrl ? openGuide : undefined,
+            }}
+        >
+            {@render headerLabel()}
+        </button>
+    {:else}
+        <button type="button" class="header-sort-btn" data-testid="dt-sort-{column.id}" onclick={() => toggleSort(column.id)} disabled={!sortable}>
+            {@render headerLabel()}
+        </button>
     {/if}
 
     <!-- Filter button -->
@@ -215,38 +181,14 @@
         cursor: pointer;
     }
 
-    .header-sort-btn:disabled {
+    .header-sort-btn:disabled,
+    .header-sort-btn.explain-only {
         cursor: default;
     }
 
     .sort-icon {
         display: flex;
         color: var(--lf-text-muted);
-    }
-
-    .header-tooltip-icon {
-        display: flex;
-        align-items: center;
-        color: var(--lf-text-muted);
-        cursor: pointer;
-        flex-shrink: 0;
-    }
-
-    .header-tooltip-link {
-        text-decoration: none;
-        transition: color 0.15s;
-    }
-
-    .header-tooltip-gesture {
-        padding: 0;
-        border: 0;
-        background: transparent;
-        transition: color 0.15s;
-    }
-
-    .header-tooltip-link:hover,
-    .header-tooltip-gesture:hover {
-        color: var(--lf-link);
     }
 
     /* The same rules as the "show selected only" button of DataTable.svelte's selection header, which keeps its own copy. */

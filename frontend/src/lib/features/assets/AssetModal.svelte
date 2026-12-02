@@ -59,7 +59,7 @@
     import {searchResultAssetType, searchResultAssignmentType, searchResultIdentifier, searchResultProviderParams} from './assetSearchSelection';
     import {compareMetadata, type ComparisonAction, type ComparisonScope, type ComparisonSnapshot} from './assetMetadataComparison';
     import {hasSomethingToLose, loadCurrencyChangeImpact, type CurrencyChangeImpact} from './currencyImpact';
-    import {buildCreateItem, buildPatchItem, buildProviderAssignItem, type AssetFormFields, type ProviderAssignment} from './assetPayload';
+    import {buildCreateItem, buildPatchItem, buildProviderAssignItem, savesEnrichers, type AssetFormFields, type ProviderAssignment} from './assetPayload';
     import {isQuoteBaseQuantityInvalid, quoteBaseQuantityErrorKey, defaultQuoteBaseQuantity, proposeQuoteBase, quoteBaseNote, computeHasProvider, computeProviderDirty, groupImportNotices, type QuoteBaseSource, type QuoteBaseSuggestion} from './assetFormState';
     import {ensureAssetProvidersCached, getAssetProviderAcceptedTypes, getAssetProviderName, getAssetProviderParamKeys, isParametricProvider} from '$lib/utils/providerHelpers';
     import type {AssetCreateSyncResult} from '$lib/utils/sync/syncHelpers';
@@ -177,7 +177,8 @@
         /** The one price sync after a creation ended (O-20): its result for the asset, or null when the request failed.
          * Never called when no sync starts (no provider, or its assignment failed). */
         onsynced?: (assetId: number, result: AssetCreateSyncResult | null) => void;
-        onupdated?: () => void;
+        /** The asset was saved. `enrichersSaved`: the save wrote a list of enrichers, which the server starts reading (87 B5). */
+        onupdated?: (detail: {enrichersSaved: boolean}) => void;
         onclose?: () => void;
     }
 
@@ -1665,7 +1666,7 @@
 
         toasts.success($t('assets.modal.saveSuccess', {values: {name: displayName}}));
         open = false;
-        onupdated?.();
+        onupdated?.({enrichersSaved: savesEnrichers(patchItem)});
     }
 
     /**
@@ -1681,7 +1682,7 @@
             invalidateAfterMutation(id);
         }
         open = false;
-        onupdated?.();
+        onupdated?.({enrichersSaved: savesEnrichers(payload)});
     }
 
     // =========================================================================

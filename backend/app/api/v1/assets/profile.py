@@ -68,6 +68,7 @@ def _read_outcome(outcome: ReadOutcome) -> FAProfileReadOutcome:
         error_code=outcome.error_code,
         retry_after=outcome.retry_after,
         from_cache=outcome.from_cache,
+        joined=outcome.joined,
     )
 
 

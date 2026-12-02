@@ -6,6 +6,9 @@
     zoom left for later in round 24. A point per step, in its source's colour; under it the legend of the sources.
   - Under it, the same table as «Ultime variazioni» (`ProfileChangesTable`), with every row of this voice
     (`changes: {key}`), twenty a page, without the «Dato» column, and the same «Dimentica».
+  - For a distribution (the countries, the sectors) with several entries, the chart of one change instead
+    (`ProfileMapChart`, 87 B3): «Barre», what the change did, or «Area», the whole history. It shows the newest change of
+    the page at first; a click on a row of the table shows that one (the row is tinted).
   - «Dimentica» sends back the `as_of` of the changes read, tells the page (`onchanged`: the tab reads again) and reads
     the window again. To write a new value, the footer points at «Modifica i dati».
 
@@ -20,12 +23,14 @@
     import {uiLocale} from '$lib/stores/app/uiLocale';
     import ProfileChangesTable from './ProfileChangesTable.svelte';
     import ProfileHistoryChart from './ProfileHistoryChart.svelte';
+    import ProfileMapChart from './ProfileMapChart.svelte';
+    import {mapHasChart} from './profileMapDiff';
     import ProfileVoiceLabel from './ProfileVoiceLabel.svelte';
     import type {ProfileChange} from './profileChanges';
     import {forgetChanges} from './profileForget';
     import {historyCharted, historyPoints, type HistoryPoint} from './profileHistory';
     import {loadProfileSources, profileSourceName, type ProfileSource} from './profileSources';
-    import {loadProfileCatalogue, profileVoice, readAssetProfile, type ProfileVoice} from './profileStore';
+    import {loadProfileCatalogue, profileVoice, readAssetProfile, type ProfileStep, type ProfileVoice} from './profileStore';
     import {formatProfileDay, formatProfileValue} from './profileTabState';
 
     interface Props {
@@ -48,6 +53,10 @@
     let status = $state<Status>('loading');
     let voices = $state<Record<string, ProfileVoice>>({});
     let points = $state<HistoryPoint[]>([]);
+    /** The steps of a distribution from its first day: the «Area» of its chart (87 B3). */
+    let mapSteps = $state<ProfileStep[]>([]);
+    /** The change the chart of a distribution shows; the newest of the page when none was picked, or it left the page. */
+    let chosenId = $state<number | null>(null);
     let rows = $state<ProfileChange[]>([]);
     let total = $state(0);
     let page = $state(0);
@@ -60,8 +69,11 @@
 
     const voice = $derived(voiceKey ? voices[voiceKey] : undefined);
     /** A text's two values need more room than a figure's (87, A3); the catalogue is in memory before the window opens. */
-    const width = $derived(((voiceKey ? profileVoice(voiceKey) : undefined) ?? voice)?.shape === 'text' ? '6xl' : '4xl');
+    const width = $derived(['text', 'map'].includes(((voiceKey ? profileVoice(voiceKey) : undefined) ?? voice)?.shape ?? '') ? '6xl' : '4xl');
     const charted = $derived(voice ? historyCharted(voice) : false);
+    const chosen = $derived(voice?.shape === 'map' ? (rows.find((row) => row.id === chosenId) ?? rows[0] ?? null) : null);
+    /** The chart of a distribution: only for a change with several entries on a side (a share's country has none). */
+    const mapChart = $derived(chosen && mapHasChart(chosen.has_previous ? chosen.previous : null, chosen.value) ? chosen : null);
 
     function today(): string {
         const now = new Date();
@@ -90,6 +102,7 @@
                 voices = Object.fromEntries(catalogue.map((entry) => [entry.key, entry]));
                 const found = catalogue.find((entry) => entry.key === key);
                 points = found && steps.kind === 'found' && historyCharted(found) ? historyPoints(found, steps.voices[key] ?? []) : [];
+                mapSteps = found?.shape === 'map' && steps.kind === 'found' ? (steps.voices[key] ?? []) : [];
                 const page_ = changes.kind === 'found' ? changes.changes : null;
                 if (page_ && page_.items.length === 0 && asked > 0) {
                     page = asked - 1;
@@ -166,7 +179,26 @@
                         </div>
                     </section>
                 {/if}
-                <ProfileChangesTable {rows} {voices} {total} {page} {sources} busy={status === 'loading'} storageKey="profileHistoryModal" onforget={forget} onpage={(next) => (page = next)} />
+                {#if mapChart && voice}
+                    {@const shown = mapChart}
+                    {#key shown.id}
+                        <ProfileMapChart {voice} previous={shown.has_previous ? shown.previous : null} value={shown.value} day={shown.read_on} steps={() => Promise.resolve(mapSteps)} />
+                    {/key}
+                    <p class="text-xs text-lf-muted" data-testid="profile-history-pick-hint">{$t('assets.profile.history.map.pickHint')}</p>
+                {/if}
+                <ProfileChangesTable
+                    {rows}
+                    {voices}
+                    {total}
+                    {page}
+                    {sources}
+                    busy={status === 'loading'}
+                    storageKey="profileHistoryModal"
+                    onforget={forget}
+                    onpage={(next) => (page = next)}
+                    chosenId={mapChart?.id ?? null}
+                    onchoose={voice?.shape === 'map' ? (row) => (chosenId = row.id) : undefined}
+                />
             {/if}
         </div>
 

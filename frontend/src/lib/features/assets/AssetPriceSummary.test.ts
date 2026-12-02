@@ -26,7 +26,7 @@
  * `AssetTable.test.ts`.
  */
 import {beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
-import {writable} from 'svelte/store';
+import {get, writable} from 'svelte/store';
 import {render, setupI18n, within} from '$test/component';
 
 // CurrencySearchSelect (embedded) talks to the currency and FX-route stores, which hit the API — jsdom has no server.
@@ -55,6 +55,7 @@ vi.mock('$lib/utils/providerHelpers', () => ({
 
 import {uiLocale} from '$lib/stores/app/uiLocale';
 import AssetPriceSummary from './AssetPriceSummary.svelte';
+import {_} from '$lib/i18n';
 
 /** Mount the summary of a USD asset shown in USD, with `lastPrice` and the absolute Δ `deltaAbs`, and no Δ%; answer its container. */
 function mountSummary(lastPrice: number, deltaAbs: number | null = null): HTMLElement {
@@ -123,5 +124,19 @@ describe('AssetPriceSummary — no attribution line under the price (76 TL42)', 
         const summary = render(AssetPriceSummary, {lastPrice: 1, deltaPercent: null, deltaAbs: null, displayCurrency: 'USD', assetCurrency: 'USD', layoutMode, filtersStacked}).container;
         expect(within(summary).getByTestId('asset-detail-live-price')).toBeInTheDocument();
         expect(within(summary).queryByTestId('provider-attribution-link')).toBeNull();
+    });
+});
+
+/** 85 BTN-9, group 2: the triangle of a failed live-price conversion is named «Warning», its sentence is the description. */
+describe('AssetPriceSummary — the failed conversion sign (85 BTN-9)', () => {
+    it('is a trigger named by common.warning, described by livePriceConversionFailed', () => {
+        const {container} = render(AssetPriceSummary, {lastPrice: 100, deltaPercent: null, deltaAbs: null, displayCurrency: 'EUR', assetCurrency: 'USD', layoutMode: 'oneRow', filtersStacked: false, livePriceConversionFailed: true});
+        const trigger = within(container).getByRole('button', {name: get(_)('common.warning')});
+        expect(trigger).toHaveAccessibleDescription(get(_)('assetDetail.livePriceConversionFailed', {values: {currency: 'USD'}}));
+    });
+
+    it('without a failure there is no such trigger', () => {
+        const {container} = render(AssetPriceSummary, {lastPrice: 100, deltaPercent: null, deltaAbs: null, displayCurrency: 'USD', assetCurrency: 'USD', layoutMode: 'oneRow', filtersStacked: false});
+        expect(within(container).queryByRole('button', {name: get(_)('common.warning')})).toBeNull();
     });
 });

@@ -143,8 +143,18 @@
       "savedLinks": {
         "title": "Scollegare {n, plural, one {una transazione salvata} other {# transazioni salvate}}?",
         "message": "{n, plural, one {Questa transazione è già salvata e tiene il suo broker e il suo asset, quindi non può seguire la modifica: se continui, non è più collegata a quella che stai modificando.} other {Queste transazioni sono già salvate e tengono il loro broker e il loro asset, quindi non possono seguire la modifica: se continui, non sono più collegate a quella che stai modificando.}}",
-        "wayOut": "Per tenerle insieme: annulla, clonale con l'asset o il broker nuovo ed elimina gli originali.",
-        "confirm": "Scollega e cambia"
+        "siblingMessage": "{n, plural, one {Questa transazione è già salvata e tiene il suo broker e il suo asset, quindi non può seguire la modifica: se continui, esce dal gruppo, e la madre e le spese nuove seguono la modifica.} other {Queste transazioni sono già salvate e tengono il loro broker e il loro asset, quindi non possono seguire la modifica: se continui, escono dal gruppo, e la madre e le spese nuove seguono la modifica.}}",
+        "wayOut": "Per tenerle insieme: annulla, clonale con l'asset o il broker nuovo ed elimina gli originali."
+      },
+      "roleBreak": {
+        "title": "Il legame non può restare",
+        "chargeMessage": "Solo una commissione o un'imposta può essere collegata a un'altra transazione. Come {type}, questa riga non può restare collegata a:",
+        "parentMessage": "Una transazione di tipo {type} non può avere spese collegate. Queste righe non possono restare collegate:",
+        "noAssetMessage": "Una transazione di tipo {type} non ha un asset. Con un asset, questa riga non può restare collegata a:",
+        "unlink": "Scollega",
+        "deleteOne": "{type, select, BUY {Elimina l'acquisto} SELL {Elimina la vendita} DIVIDEND {Elimina il dividendo} INTEREST {Elimina l'interesse} DEPOSIT {Elimina il deposito} WITHDRAWAL {Elimina il prelievo} FEE {Elimina la commissione} TAX {Elimina l'imposta} other {Elimina la transazione}}",
+        "deleteOneRow": "{type, select, BUY {Elimina l'acquisto ({ref})} SELL {Elimina la vendita ({ref})} DIVIDEND {Elimina il dividendo ({ref})} INTEREST {Elimina l'interesse ({ref})} DEPOSIT {Elimina il deposito ({ref})} WITHDRAWAL {Elimina il prelievo ({ref})} FEE {Elimina la commissione ({ref})} TAX {Elimina l'imposta ({ref})} other {Elimina la transazione ({ref})}}",
+        "deleteMany": "Elimina le spese ({n})"
       }
     },
     "bulk": {
@@ -212,7 +222,15 @@
         "failed": "Non è stato possibile leggere i prezzi: nessun valore è stato riempito. Riprova."
       },
       "cloneChargesReadFailed": "Impossibile leggere le spese collegate di {ids}: la copia è stata fatta senza.",
-      "unlinkSelected": "Scollega le spese"
+      "unlinkSelected": "Scollega le spese",
+      "context": {
+        "status": "Solo vista",
+        "tip": "Non è in questo lotto: compare perché qui perde spese collegate. Per lei non si invia nulla."
+      },
+      "lostCharges": "perde {n, plural, one {# spesa} other {# spese}}",
+      "lostChargesTip": "Con «Salva tutto» queste spese si scollegano da lei.",
+      "wasUnder": "era sotto #{id}",
+      "wasUnderTip": "Vai alla transazione a cui era collegata"
     },
     "commit": {
       "serverError": "Salvataggio impossibile — errore del server"

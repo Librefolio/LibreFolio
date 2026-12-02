@@ -198,7 +198,7 @@ The **Asset Allocation** panel shows how your portfolio is split, today and over
 
 The panel remembers the view and the tab in this browser, for each user, and shares them with the broker pages.
 
-To look at only a part of your portfolio, with filters, a table and a class-by-dimension matrix, click the **Analyze** badge beside the panel's title: it opens the [Allocation tab](allocation.md).
+To look at only a part of your portfolio, with filters, a table and a class-by-dimension matrix, click the **Analyze** badge at the panel's right: it ends the row of the tabs when the panel is wide enough, otherwise it sits before the view buttons. It opens the [Allocation tab](allocation.md).
 
 ### 🧩 By Asset {: #allocation-by-asset }
 

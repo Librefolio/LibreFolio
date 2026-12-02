@@ -66,7 +66,9 @@ vi.mock('$lib/api', async () => {
     return {zodiosApi: inert(answers), axiosInstance: inert({}), ApiError, schemas: generated.schemas};
 });
 
-import {fireEvent, render, screen, setupI18n} from '$test/component';
+import {fireEvent, render, screen, setupI18n, within} from '$test/component';
+import {get} from 'svelte/store';
+import {_} from '$lib/i18n';
 import {addMessages} from 'svelte-i18n';
 import {setPrivacyEnabled} from '$lib/stores/app/privacyStore.svelte';
 import {ensureCurrenciesLoaded} from '$lib/stores/reference/currencyStore';
@@ -706,5 +708,15 @@ describe('ParseDetailModal — B-51: the warnings and the notes apart', () => {
             expect(noticeMessages(the('parse-detail-notice-section', {severity: 'warning'})), 'the warnings, file by file').toEqual([WARNING_CASH.message, WARNING_LEFT_OUT.message]);
             expect(noticeMessages(the('parse-detail-notice-section', {severity: 'info'})), 'the notes, file by file').toEqual([NOTE_TRANSFERS.message, NOTE_RATE.message, NOTE_BETA.message]);
         });
+    });
+});
+
+/** 85 BTN-9 R1: the «manual fields» title explains itself, a button inside the h3; its count stays outside it. */
+describe('ParseDetailModal — the manual fields title explains (85 BTN-9)', () => {
+    it('with a blocker: a button named «required», described by the tooltip', async () => {
+        const root = await mountSingle();
+        const title = within(root).getByRole('button', {name: get(_)('importWizard.manualFieldsRequired')});
+        expect(title).toHaveAccessibleDescription(get(_)('importWizard.manualFieldsTooltip'));
+        expect(title.closest('h3'), 'the button is the title’s words, inside its heading').not.toBeNull();
     });
 });

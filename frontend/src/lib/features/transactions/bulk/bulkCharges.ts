@@ -35,6 +35,11 @@ export interface ChargeDraftDeps {
     newChargeOp: (draft: ChargeDraft, parent: PendingOp) => PendingOp;
     /** 66 C22c: the store, for `unlinkCharge` (a link made here undone back to what it was before it). */
     get: StoreGet;
+    /**
+     * 66 TL-15: the parent's broker, asset and date as they were before this «Apply». A new charge unlinked here keeps
+     * those (what it showed while it followed), not the ones the same «Apply» gives the parent. Absent: the parent's own.
+     */
+    parentBefore?: {broker_id: number; asset_id: number | null; date: string};
 }
 
 function isChargeType(type: string): type is ChargeType {
@@ -222,7 +227,8 @@ function withDraftValues(op: PendingOp, draft: ChargeDraft): PendingOp {
  *   - a create of the Bulk picked in the form (66 TL-2, `op-<tempId>` not under this parent) joins as «Link» joins it;
  *     a `delete` never takes it out of the Bulk;
  *   - a `linkNew` (a link made here, never saved) unlinked, or left out by the form, only undoes that link;
- *   - a new draft → a create from `newChargeOp`, owned by the parent and following it (`followsParent`);
+ *   - a new draft → a create from `newChargeOp`, owned by the parent and following it (`followsParent`); a new draft
+ *     `unlink` (66 TL-15) → a create of its own, with the parent's values of before (`parentBefore`);
  *   - a create of the parent (`op-<tempId>`) deleted, or left out by the form (trashed there), leaves the Bulk;
  *   - a `linkNew` absent from the Bulk is added from the store (`editOpFromTx`).
  * Every other operation comes out as it went in; the input is not mutated.
@@ -235,8 +241,16 @@ export function applyChargeDrafts(parent: PendingOp, ops: readonly PendingOp[], 
             const tempId = draft.key.startsWith('op-') ? draft.key.slice(3) : null;
             const at = tempId === null ? -1 : out.findIndex((op) => op.op === 'create' && op.tempId === tempId);
             if (at < 0) {
-                if (draft.state !== 'linked') continue;
+                if (draft.state === 'delete') continue;
                 const made = deps.newChargeOp(draft, parent);
+                if (draft.state === 'unlink') {
+                    // 66 TL-15: a row typed in the form and unlinked before it was ever saved: a create of its own, with
+                    // the values the parent had when the form opened.
+                    const {broker_id, asset_id, date} = deps.parentBefore ?? parent.fields;
+                    handled.add(made.tempId);
+                    out.push({...made, fields: {...made.fields, broker_id, asset_id, date}});
+                    continue;
+                }
                 handled.add(made.tempId);
                 out.push({...made, chargeOf: parent.tempId, followsParent: true});
                 continue;
@@ -249,8 +263,9 @@ export function applyChargeDrafts(parent: PendingOp, ops: readonly PendingOp[], 
             }
             const valued = withDraftValues(out[at], draft);
             if (draft.state === 'unlink') {
-                // A new charge taken out of its parent: a create of its own, with the values it followed.
-                const {broker_id, asset_id, date} = parent.fields;
+                // A new charge taken out of its parent: a create of its own, with the values it followed (66 TL-15: the
+                // parent's of before this «Apply», which may have changed them in the same go).
+                const {broker_id, asset_id, date} = deps.parentBefore ?? parent.fields;
                 const standalone = without(valued, 'chargeOf', 'followsParent', 'clonedFields');
                 out[at] = valued.followsParent ? {...standalone, fields: {...standalone.fields, broker_id, asset_id, date}} : standalone;
                 continue;
@@ -354,6 +369,23 @@ export interface BulkDeletePlan {
 /** The charges still linked to a parent (§17.1): under it, not «del», not unlinked; new ones included; in ops order. */
 export function linkedChargesOf(parent: PendingOp, ops: readonly PendingOp[]): PendingOp[] {
     return ops.filter((op) => op !== parent && op.chargeOf === parent.tempId && !op.parentUnlink && !(op.op === 'edit' && op.markedDelete) && isUnderParent(op, ops));
+}
+
+/**
+ * 66 TL-14 (D-12): the saved charges each saved parent loses in this Bulk — the `edit` operations that send «unlink»
+ * (`parentUnlink`), not «del», grouped by their SAVED parent id, in the order of the operations, with or without
+ * `chargeOf`. A charge linked here to another parent is not lost while that link holds: «Link» drops the unlink. Which
+ * parent the Bulk holds (present, «del», a hidden half of a pair) is the editor's question, not this rule's. Pure.
+ */
+export function lostCharges(ops: readonly PendingOp[], get: StoreGet): Map<number, PendingOp[]> {
+    const lost = new Map<number, PendingOp[]>();
+    for (const op of ops) {
+        if (op.op !== 'edit' || !op.parentUnlink || op.markedDelete) continue;
+        const parentId = savedParentId(op, get);
+        if (parentId === null) continue;
+        lost.set(parentId, [...(lost.get(parentId) ?? []), op]);
+    }
+    return lost;
 }
 
 /**
@@ -687,7 +719,9 @@ export function newGroupOf(ops: readonly PendingOp[], tempId: string): PendingOp
  * After the row `tempId` changed in its form, the broker and the asset that changed — against `before`, its effective
  * values before the change — are written on every row of its all-new group (`newGroupOf`), both ways (66 TL-3b). Only
  * a changed field moves: a group already divergent is not straightened. The asset moves only when it is not empty and
- * the parent's type takes one, and only onto the rows whose type takes one. The date never moves. Rows that do not
+ * the parent's type takes one, and only onto the rows whose type takes one. One exception (66 TL-16): when the row is the
+ * group's parent and its new type has no asset (a deposit, a withdrawal) while it had one before, its new charges lose
+ * the asset with it. An asset cleared by hand on a type that takes one does not move. The date never moves. Rows that do not
  * change keep their reference; outside an all-new group nothing changes. A row it writes loses the import todos on the fields it
  * wrote that its new values answer (`remainingTodos`); every other todo stays. `effective` reads a row as it is shown (a charge that follows its parent shows the
  * parent's values).
@@ -699,13 +733,15 @@ export function syncNewGroup(ops: readonly PendingOp[], tempId: string, before: 
     const after = opts.effective(row);
     const broker = after.broker_id !== before.broker_id ? after.broker_id : undefined;
     const assetChanged = (after.asset_id ?? null) !== (before.asset_id ?? null) && after.asset_id != null && opts.assetAllowed(group[0].fields.type);
-    const asset = assetChanged ? after.asset_id : undefined;
+    // 66 TL-16: a parent whose new type has no asset drops it with its charges.
+    const assetDropped = row === group[0] && before.asset_id != null && (after.asset_id ?? null) === null && !opts.assetAllowed(row.fields.type);
+    const asset = assetChanged ? after.asset_id : assetDropped ? null : undefined;
     if (broker === undefined && asset === undefined) return [...ops];
     const members = new Set(group.map((op) => op.tempId));
     return ops.map((op) => {
         if (!members.has(op.tempId)) return op;
         const nextBroker = broker ?? op.fields.broker_id;
-        const nextAsset = asset !== undefined && asset !== null && opts.assetAllowed(op.fields.type) ? asset : op.fields.asset_id;
+        const nextAsset = asset === null ? null : asset !== undefined && opts.assetAllowed(op.fields.type) ? asset : op.fields.asset_id;
         if (nextBroker === op.fields.broker_id && nextAsset === op.fields.asset_id) return op;
         const next: PendingOp = {...op, fields: {...op.fields, broker_id: nextBroker, asset_id: nextAsset}};
         // An imported row's todo on a field the sync wrote is answered, as `patchRowFromForm` does for the row of the form;

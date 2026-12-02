@@ -289,11 +289,24 @@ describe('ExposureTable — Yield on Cost', () => {
         expect(annualizedIndex).toBeGreaterThanOrEqual(0);
         expect(yieldOnCostIndex).toBe(annualizedIndex + 1);
 
+        // 85 BTN-9: the help and its guide sit on the title itself; no ⓘ, no link in the head.
         const header = screen.getByTestId('dt-header-yield-on-cost');
-        const guideTrigger = within(header).getByTestId('dt-header-tooltip-yield-on-cost');
-        expect(guideTrigger).toHaveAttribute('type', 'button');
-        expect(guideTrigger).not.toHaveAttribute('href');
-        expect(guideTrigger).not.toHaveAttribute('title');
+        expect(header.querySelectorAll('[data-testid^="dt-header-tooltip-"]')).toHaveLength(0);
+        expect(header.querySelectorAll('a')).toHaveLength(0);
+        const title = within(header).getByTestId('dt-sort-yield-on-cost');
+        expect(title).toHaveAttribute('type', 'button');
+        expect(title).not.toHaveAttribute('title');
+        expect(title, 'the help is the title’s description').toHaveAccessibleDescription(/\S/);
+        expect(title).toHaveAttribute('aria-keyshortcuts', 'Shift+Enter');
+        const open = vi.spyOn(window, 'open').mockImplementation(() => null);
+        try {
+            const shifted = new KeyboardEvent('keydown', {key: 'Enter', shiftKey: true, bubbles: true, cancelable: true});
+            title.dispatchEvent(shifted);
+            expect(shifted.defaultPrevented).toBe(true);
+            expect(open).toHaveBeenCalledExactlyOnceWith('/mkdocs/financial-theory/technical-analysis/performance-metrics/portfolio-engine/yield-on-cost/', '_blank', 'noopener,noreferrer');
+        } finally {
+            open.mockRestore();
+        }
         expect(within(rowEl(11, 1)).getByTestId('yield-on-cost-value')).toHaveTextContent('2.50%');
     });
 
@@ -359,7 +372,7 @@ describe('ExposureTable — Yield on Cost', () => {
         await waitFor(() => expect(document.querySelectorAll('tbody tr[data-row-id]')).toHaveLength(3));
 
         const available = within(rowEl(11, 1)).getByTestId('yield-on-cost-value');
-        await waitFor(() => expect(available.getAttribute('aria-label')).toContain('$ 🇨🇦 CAD → EUR 🇪🇺 €'));
+        await waitFor(() => expect(available).toHaveAccessibleDescription(/\$ 🇨🇦 CAD → EUR 🇪🇺 €/));
         const availableLines = await tooltipLines(available);
         expect(availableLines).toHaveLength(4);
         expect(availableLines[0]).toMatch(/10\.00%$/);
@@ -377,7 +390,7 @@ describe('ExposureTable — Yield on Cost', () => {
         expect(noIncomeLines[2]).toContain('Sep 11, 2026');
 
         const unavailable = within(rowEl(33, 1)).getByTestId('yield-on-cost-info');
-        await waitFor(() => expect(unavailable.getAttribute('aria-label')).toContain('¥ 🇯🇵 JPY / EUR 🇪🇺 €'));
+        await waitFor(() => expect(unavailable).toHaveAccessibleDescription(/¥ 🇯🇵 JPY \/ EUR 🇪🇺 €/));
         const unavailableLines = await tooltipLines(unavailable);
         expect(unavailableLines).toHaveLength(2);
         expect(unavailableLines[1]).toBe('The ¥ 🇯🇵 JPY / EUR 🇪🇺 € exchange rate required for the calculation is missing on Jun 20, 2026.');
@@ -413,7 +426,9 @@ describe('ExposureTable — Yield on Cost', () => {
         expect(row.getByTestId('yield-on-cost-unavailable')).toHaveTextContent('-');
         expect(row.queryByTestId('yield-on-cost-value')).not.toBeInTheDocument();
         const info = row.getByTestId('yield-on-cost-info');
-        expect(info.getAttribute('aria-label')).toBe(`${title}\n${reason}`);
+        // 85 BTN-9, group 2: the first line of the help is the name, the rest the description.
+        expect(info).toHaveAccessibleName(title);
+        expect(info).toHaveAccessibleDescription(reason);
 
         const lines = await tooltipLines(info);
         expect(lines).toHaveLength(2);
@@ -488,7 +503,7 @@ describe('ExposureTable — Yield on Cost', () => {
         await waitFor(() => expect(rowEl(11, 1)).toBeInTheDocument());
 
         const available = within(rowEl(11, 1)).getByTestId('yield-on-cost-value');
-        await waitFor(() => expect(available.getAttribute('aria-label')).toContain('$ 🇨🇦 CAD → EUR 🇪🇺 €'));
+        await waitFor(() => expect(available).toHaveAccessibleDescription(/\$ 🇨🇦 CAD → EUR 🇪🇺 €/));
         const lines = await tooltipLines(available);
         const conversionLines = lines.filter((line) => line.includes(' → '));
 
@@ -1181,5 +1196,26 @@ describe('ExposureTable — «Globale» (project 74): the brokers of a summed ro
         const stack = screen.getByTestId('broker-badge-stack');
         expect(stack.getAttribute('data-count')).toBe('2');
         expect(stack.closest('tr')?.getAttribute('data-row-id')).toBe('11-0');
+    });
+});
+
+/**
+ * 85 BTN-9, group 2: a YOC button is named by the first line of its help and described by the rest, joined by spaces —
+ * the whole help as the name was read in full at every focus. The lines are the tooltip's own, read by opening it.
+ */
+describe('ExposureTable — the YOC buttons: a short name, the rest as the description (85 BTN-9)', () => {
+    it.each([
+        {state: 'available', testId: 'yield-on-cost-value', yieldOnCost: () => availableYieldOnCost()},
+        {state: 'no income', testId: 'yield-on-cost-no-income', yieldOnCost: () => noIncomeYieldOnCost()},
+        {state: 'unavailable', testId: 'yield-on-cost-info', yieldOnCost: () => unavailableYieldOnCost()},
+    ])('$state: the name is the first line, the description the others', async ({testId, yieldOnCost}) => {
+        render(ExposureTable, {holdings: [holding(11, 1, {yieldOnCost: yieldOnCost()})], displayCurrency: 'EUR'});
+        await waitFor(() => expect(rowEl(11, 1)).toBeInTheDocument());
+        const button = within(rowEl(11, 1)).getByTestId(testId);
+        const lines = await tooltipLines(button);
+        expect(lines.length, 'barrier: a help of more than one line').toBeGreaterThan(1);
+        expect(button).toHaveAccessibleName(lines[0]);
+        expect(button).toHaveAccessibleDescription(lines.slice(1).join(' '));
+        expect(button.getAttribute('aria-label')).not.toContain('\n');
     });
 });
