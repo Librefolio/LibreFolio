@@ -117,7 +117,9 @@ CELL_SEMANTICS = (
     "A holding's *_quotes are its real quotes in that window; *_notes are Risk's eligibility reasons. A blocking reason "
     "(no_price_history, no_prices, too_few_quotes, missing_fx) withholds the figure; starts_late and stale_at_end keep "
     "it. A holding quoted less often than daily reads carried prices on the other days, so its figure rests on its "
-    "quotes, not on n_observations. The portfolio's recent figure includes the holdings whose own recent figure is withheld."
+    "quotes, not on n_observations. eligibility_unavailable: Risk's check could not be read for that window, so the "
+    "figure is kept unchecked and its quotes are null; it may rest on fewer real quotes than the window suggests. "
+    "The portfolio's recent figure includes the holdings whose own recent figure is withheld."
 )
 NOISE_SEMANTICS = "The noise reading threshold is estimated for this recent window's length; it is a reading threshold, not a measurement: a relative difference between the recent and the long figure below it is within the noise of the recent estimate."
 
