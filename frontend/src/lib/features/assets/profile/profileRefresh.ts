@@ -11,6 +11,9 @@
  * this round's count would then say «nothing changed» while the save changed the profile. So that round never counts:
  * success says the profile was read, a partial read names only the sources that did not answer; «none» and an error as
  * above.
+ * A read done by another round (87 B5b: a source served by the read cache, or joined to a read in flight) is the same
+ * case: that round may have saved first, so the notice is the one after a save, without a count, and the event says
+ * `read_elsewhere`. When every read is this round's own, the count stays.
  * «Riallinea i profili» (87, A5) does the same for many assets in one call, and says it with one toast: how many assets were
  * read, how many data changed, how many sources did not answer. Its call has no progress to show and may outlast the wait:
  * then the server goes on by itself, and the toast says so (`running`), never «failed».
@@ -36,10 +39,17 @@ export function refreshOutcome(result: ProfileRefreshResult): ProfileRefreshOutc
     return (result.written ?? []).length ? 'written' : 'unchanged';
 }
 
-/** The notice of one asset's refresh that went through. After a save (`afterSave`) it never counts the voices written. */
-function refreshToast(outcome: ProfileRefreshOutcome, written: number, sourcesFailed: number, afterSave: boolean, translate: Translate) {
+/** A source of this refresh was read by another round (served by the cache, or joined to a read in flight): that round
+ * may have saved it first, so this round's count says nothing about what changed (87 B5b). */
+export function readElsewhere(result: ProfileRefreshResult): boolean {
+    return (result.outcomes ?? []).some((outcome) => outcome.from_cache || outcome.joined);
+}
+
+/** The notice of one asset's refresh that went through. `uncounted` (after a save, or a read done by another round): it
+ * never counts the voices written. */
+function refreshToast(outcome: ProfileRefreshOutcome, written: number, sourcesFailed: number, uncounted: boolean, translate: Translate) {
     if (outcome === 'none') return {variant: 'warning' as const, message: translate('assets.profile.refresh.noneActive')};
-    if (afterSave) {
+    if (uncounted) {
         return outcome === 'partial' ? {variant: 'warning' as const, message: translate('assets.profile.refresh.afterSavePartial', {count: sourcesFailed})} : {variant: 'success' as const, message: translate('assets.profile.refresh.afterSave')};
     }
     if (outcome === 'partial') return {variant: 'warning' as const, message: translate('assets.profile.refresh.partial', {count: sourcesFailed, written})};
@@ -65,8 +75,9 @@ export async function refreshProfile(assetId: number, translate: Translate, {aft
     const sourcesFailed = failedSources(result);
     const enrichersRead = result.enrichers_read ?? 0;
     const outcome = refreshOutcome(result);
-    const toast = refreshToast(outcome, written.length, sourcesFailed.length, afterSave, translate);
-    notify({name: 'asset.profile.refreshed', detail: {asset_id: assetId, written, failed: sourcesFailed, enrichers_read: enrichersRead, ...(afterSave ? {after_save: true} : {})}, toast});
+    const elsewhere = readElsewhere(result);
+    const toast = refreshToast(outcome, written.length, sourcesFailed.length, afterSave || elsewhere, translate);
+    notify({name: 'asset.profile.refreshed', detail: {asset_id: assetId, written, failed: sourcesFailed, enrichers_read: enrichersRead, ...(afterSave ? {after_save: true} : {}), ...(elsewhere ? {read_elsewhere: true} : {})}, toast});
     return outcome;
 }
 
