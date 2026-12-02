@@ -977,6 +977,141 @@ describe('TransactionFormModal — the window before a change of type ends a lin
             expect(within(dialog).getByTestId('confirm-modal-confirm')).toHaveAccessibleName(catalogue('unlink', {}));
         });
     });
+
+    // -----------------------------------------------------------------------------------------------------------
+    //  66 TL-16 point 3 — a NEW charge under a NEW DEPOSIT of the Bulk given an asset: the parent cannot take one, so it
+    //  cannot follow. RED FIRST (verified here: today nothing asks, the asset is taken; that the Bulk then flags the charge is the brief's claim, not exercised).
+    //
+    //  Planned: the TL-15 window (`tx-form-role-break`) opens, its header publishing the reason as data
+    //  (`data-reason="no-asset"`; `data-case` is not pinned here), naming the DEPOSIT by its key (`data-row-ref`), with the
+    //  same choices: Cancel (the asset as before, nothing sent) · Unlink (`_parent_unlink`, the asset applies) · «Delete»
+    //  (`tx-form-role-break-delete`) only when this FEE is the deposit's only charge (`otherCharges === 0`;
+    //  `_parent_unlink` + `_parent_delete`, the asset applies).
+    //
+    //  Not expressible here: «clearing the asset (null) under a DEPOSIT asks nothing» — the asset field offers no empty
+    //  choice (`TxFormAssetField` calls `onchange(number)`), so a FEE's asset reaches null only through a change of type.
+    // -----------------------------------------------------------------------------------------------------------
+
+    describe('66 TL-16 point 3: a new FEE under a new DEPOSIT of the Bulk, given an asset — the role-break window, reason no-asset', () => {
+        const ASSET_NINE = {id: 9, display_name: 'Invented asset nine', currency: 'USD'};
+        const DEP_KEY = 'op-tl16-dep';
+
+        beforeEach(() => {
+            mergeAssets([ASSET_NINE].map((asset) => ({...asset, quote_base_quantity: 1, active: true})) as never);
+        });
+
+        /** The new DEPOSIT of the Bulk a charge is handed under, with how many OTHER charges of it stay linked. */
+        const handedDeposit = (otherCharges: number) => ({key: DEP_KEY, ref: 'row 2', row: txRow({id: -1, type: 'DEPOSIT', asset_id: null, quantity: '0', cash: {code: 'EUR', amount: '500'}, description: 'the new deposit'}), otherCharges});
+
+        /** A new FEE with no asset under the new DEPOSIT of the Bulk. */
+        async function feeUnderNewDeposit(otherCharges: number) {
+            const mounted = bulkNewRow(newFee({asset_id: null, _newParent: handedDeposit(otherCharges)}));
+            await formSettled();
+            await waitFor(() => expect(parentBox()).toHaveAttribute('data-state', 'ready'));
+            return mounted;
+        }
+
+        const chooseAsset = (id: number) => choose(assetTrigger, id);
+
+        /** What is on screen instead of the window. */
+        const assetToday = () => `today: nothing asks — the asset select shows «${assetTrigger().textContent?.trim()}», ${screen.queryAllByRole('dialog').length} dialog(s) on screen`;
+
+        /** The window is up, alone, for the reason «no asset», naming the DEPOSIT by its key, with or without «Delete». */
+        async function noAssetWindow(canDelete: boolean): Promise<HTMLElement> {
+            await waitFor(() => expect(roleWindow(), `66 TL-16: no role-break window for an asset under a DEPOSIT — ${assetToday()}`).not.toBeNull());
+            expect(unlinkSavedWindow(), 'one window only: never also TL-12’s').toBeNull();
+            const header = roleWindow()!;
+            expect(header, 'the reason, published as data').toHaveAttribute('data-reason', 'no-asset');
+            const dialog = header.closest<HTMLElement>('[role="dialog"]')!;
+            const items = within(dialog).queryAllByTestId('tx-form-role-break-item');
+            expect(
+                items.map((item) => item.getAttribute('data-row-ref')),
+                'the DEPOSIT, named by its key',
+            ).toEqual([DEP_KEY]);
+            expect((items[0].textContent ?? '').trim(), 'an item says which row it is').not.toBe('');
+            expect(within(dialog).getByTestId('confirm-modal-cancel')).toBeVisible();
+            expect(within(dialog).getByTestId('confirm-modal-confirm')).toBeVisible();
+            const del = within(dialog).queryByTestId('tx-form-role-break-delete');
+            if (canDelete) expect(del, '«Delete the deposit» is offered').not.toBeNull();
+            else expect(del, 'no «Delete»: the deposit keeps another charge').toBeNull();
+            expect(dialog.textContent, 'no text is missing').not.toMatch(/\b(?:transactions|common)(?:\.[A-Za-z]+)+/);
+            return dialog;
+        }
+
+        it('its only charge: the window opens for the reason no-asset, names the DEPOSIT, three buttons', async () => {
+            await feeUnderNewDeposit(0);
+            await chooseAsset(ASSET.id);
+            await noAssetWindow(true);
+        });
+
+        it('Cancel: the FEE keeps no asset and its link; nothing about the parent is sent', async () => {
+            const {onPushDraft} = await feeUnderNewDeposit(0);
+            await chooseAsset(ASSET.id);
+            await noAssetWindow(true);
+            await answerWindow('cancel');
+
+            await waitFor(() => expect(assetTrigger(), 'the refused asset is not left on screen').not.toHaveTextContent(ASSET.display_name));
+            expect(parentBox()).toHaveAttribute('data-state', 'ready');
+            const payload = await applied(onPushDraft);
+            expect(payload).toMatchObject({type: 'FEE'});
+            expect(payload.asset_id ?? null, 'no asset').toBeNull();
+            expect(payload).not.toHaveProperty('_parent_unlink');
+            expect(payload).not.toHaveProperty('_parent_delete');
+        });
+
+        it('Unlink: the asset applies and _parent_unlink goes; the DEPOSIT stays', async () => {
+            const {onPushDraft} = await feeUnderNewDeposit(0);
+            await chooseAsset(ASSET.id);
+            await noAssetWindow(true);
+            await answerWindow('unlink');
+
+            await showsAsset(ASSET.display_name);
+            const payload = await applied(onPushDraft);
+            expect(payload).toMatchObject({type: 'FEE', asset_id: ASSET.id, _parent_unlink: true});
+            expect(payload).not.toHaveProperty('_parent_delete');
+        });
+
+        it('Delete the deposit: the asset applies, _parent_unlink and _parent_delete', async () => {
+            const {onPushDraft} = await feeUnderNewDeposit(0);
+            await chooseAsset(ASSET.id);
+            await noAssetWindow(true);
+            await answerWindow('delete');
+
+            await showsAsset(ASSET.display_name);
+            expect(await applied(onPushDraft)).toMatchObject({type: 'FEE', asset_id: ASSET.id, _parent_unlink: true, _parent_delete: true});
+        });
+
+        it('two charges under the DEPOSIT (otherCharges 1): the window, Cancel and Unlink only', async () => {
+            const {onPushDraft} = await feeUnderNewDeposit(1);
+            await chooseAsset(ASSET.id);
+            await noAssetWindow(false);
+            await answerWindow('unlink');
+
+            const payload = await applied(onPushDraft);
+            expect(payload).toMatchObject({asset_id: ASSET.id, _parent_unlink: true});
+            expect(payload).not.toHaveProperty('_parent_delete');
+        });
+
+        // --- guards: green today, and they stay so ---
+
+        it('guard: a FEE under a new BUY (it takes an asset) changing asset asks nothing — it follows (TL-3b)', async () => {
+            const {onPushDraft} = await feeUnderNewBuy(0);
+            await chooseAsset(ASSET_NINE.id);
+            await showsAsset(ASSET_NINE.display_name);
+            noRoleWindow();
+            expect(unlinkSavedWindow()).toBeNull();
+            const payload = await applied(onPushDraft);
+            expect(payload).toMatchObject({asset_id: ASSET_NINE.id});
+            expect(payload).not.toHaveProperty('_parent_unlink');
+        });
+
+        it('guard: the role-break window of a change of TYPE does not publish the reason no-asset', async () => {
+            await feeUnderNewBuy(0);
+            await chooseType('DEPOSIT');
+            await windowShows({case: 'charge', rowRefs: ['op-tl15-buy'], canDelete: true});
+            expect(roleWindow()).not.toHaveAttribute('data-reason', 'no-asset');
+        });
+    });
 });
 
 /** The window is up for this case (its items not checked again), then answered. */

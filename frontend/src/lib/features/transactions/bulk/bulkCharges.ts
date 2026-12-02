@@ -719,7 +719,9 @@ export function newGroupOf(ops: readonly PendingOp[], tempId: string): PendingOp
  * After the row `tempId` changed in its form, the broker and the asset that changed — against `before`, its effective
  * values before the change — are written on every row of its all-new group (`newGroupOf`), both ways (66 TL-3b). Only
  * a changed field moves: a group already divergent is not straightened. The asset moves only when it is not empty and
- * the parent's type takes one, and only onto the rows whose type takes one. The date never moves. Rows that do not
+ * the parent's type takes one, and only onto the rows whose type takes one. One exception (66 TL-16): when the row is the
+ * group's parent and its new type has no asset (a deposit, a withdrawal) while it had one before, its new charges lose
+ * the asset with it. An asset cleared by hand on a type that takes one does not move. The date never moves. Rows that do not
  * change keep their reference; outside an all-new group nothing changes. A row it writes loses the import todos on the fields it
  * wrote that its new values answer (`remainingTodos`); every other todo stays. `effective` reads a row as it is shown (a charge that follows its parent shows the
  * parent's values).
@@ -731,13 +733,15 @@ export function syncNewGroup(ops: readonly PendingOp[], tempId: string, before: 
     const after = opts.effective(row);
     const broker = after.broker_id !== before.broker_id ? after.broker_id : undefined;
     const assetChanged = (after.asset_id ?? null) !== (before.asset_id ?? null) && after.asset_id != null && opts.assetAllowed(group[0].fields.type);
-    const asset = assetChanged ? after.asset_id : undefined;
+    // 66 TL-16: a parent whose new type has no asset drops it with its charges.
+    const assetDropped = row === group[0] && before.asset_id != null && (after.asset_id ?? null) === null && !opts.assetAllowed(row.fields.type);
+    const asset = assetChanged ? after.asset_id : assetDropped ? null : undefined;
     if (broker === undefined && asset === undefined) return [...ops];
     const members = new Set(group.map((op) => op.tempId));
     return ops.map((op) => {
         if (!members.has(op.tempId)) return op;
         const nextBroker = broker ?? op.fields.broker_id;
-        const nextAsset = asset !== undefined && asset !== null && opts.assetAllowed(op.fields.type) ? asset : op.fields.asset_id;
+        const nextAsset = asset === null ? null : asset !== undefined && opts.assetAllowed(op.fields.type) ? asset : op.fields.asset_id;
         if (nextBroker === op.fields.broker_id && nextAsset === op.fields.asset_id) return op;
         const next: PendingOp = {...op, fields: {...op.fields, broker_id: nextBroker, asset_id: nextAsset}};
         // An imported row's todo on a field the sync wrote is answered, as `patchRowFromForm` does for the row of the form;

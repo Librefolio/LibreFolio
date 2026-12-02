@@ -47,7 +47,9 @@
       "failed": "Sync failed",
       "retryFailed": "Retry {n} failed",
       "overwriteWarning": "{existing, plural, one {# of {total} already has} other {# of {total} already have}} data stored in this range: syncing replaces it with the provider's values, manual edits included.",
-      "alreadyRunning": "A sync of {pairs} is already running: wait for it to finish."
+      "alreadyRunning": "A sync of {pairs} is already running: wait for it to finish.",
+      "fetchedName": "Downloaded: {n}",
+      "changedName": "Changed: {n}"
     },
     "route": {
       "title": "Conversion Routes",

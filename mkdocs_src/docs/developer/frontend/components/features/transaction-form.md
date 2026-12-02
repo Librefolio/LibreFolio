@@ -321,6 +321,16 @@ A FEE or a TAX can point at the transaction it belongs to (project 66; the backe
       parent; a new charge set free keeps the parent's broker, asset and date of before that «Apply» (`parentBefore`).
       With no row of the Bulk edited («+ Add row»), those values come from the form: `_parent_before`, the row's broker,
       asset and date when «Unlink» freed the charges, before the new type could drop the asset (66 TL-15b).
+- **A new charge in a group that cannot follow it (66 TL-16).** `changeContext` asks two questions before TL-12's, both
+  only for a new charge still linked under a new parent of the Bulk (`linkedNewParent()`):
+    - an asset given to it while the parent's type has none (a Deposit, a Withdrawal): TL-15's window, with
+      `data-reason="no-asset"` on its header (`type` for a change of type) and the message `roleBreak.noAssetMessage`.
+      The same three answers: «Unlink» sets `parentUnlinked`, «Delete…» (last charge only) adds `_parent_delete`, and
+      the asset applies; «Cancel» redraws the select. `pendingRoleBreak` carries the change waiting (`apply`), not a type;
+    - a broker or asset changed while saved charges sit beside it under that parent (`_newParent.savedSiblings`): TL-12's
+      window names them, with the message `savedLinks.siblingMessage` (they leave the group, they are not linked to this
+      row). «Confirm» keeps this charge's link, applies the change and adds their ids to `_sibling_unlink`; the Bulk
+      unlinks them, then the group, all new, moves together.
 - **The unsaved-changes baseline** (`baselineKey()`) includes the charges; a charge row without an amount is a local
   error that blocks «Apply».
 

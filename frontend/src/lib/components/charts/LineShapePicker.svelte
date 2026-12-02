@@ -3,8 +3,11 @@
 
   A controlled segmented choice: it never changes `value`, it calls `onchange(next)`.
   Used by: ChartAestheticsSection (detail pages and the chart settings), the welcome tour, the user settings.
+  85 BTN-3: a `ButtonGroup` of `pressed` Buttons; off, each button is natively disabled.
 -->
 <script lang="ts">
+    import Button from '$lib/components/ui/button/Button.svelte';
+    import ButtonGroup from '$lib/components/ui/button/ButtonGroup.svelte';
     import {_ as t} from '$lib/i18n';
     import {LINE_SHAPES, type LineShape} from './lineShape';
 
@@ -25,19 +28,8 @@
     };
 </script>
 
-<div class="flex rounded-lg border border-lf-subtle overflow-hidden {disabled ? 'opacity-40 pointer-events-none' : ''}" data-testid={testIdPrefix} data-value={value} role="group" aria-label={$t('chartSettings.lineShape')}>
+<ButtonGroup label={$t('chartSettings.lineShape')} data-testid={testIdPrefix} data-value={value}>
     {#each LINE_SHAPES as shape (shape)}
-        <button
-            aria-pressed={value === shape}
-            class="px-2.5 py-1 text-sm sm:text-xs transition-colors {value === shape ? 'bg-lf-checked text-lf-on-checked' : 'bg-lf-card text-lf-muted hover:bg-lf-hover'}"
-            data-testid="{testIdPrefix}-{shape}"
-            {disabled}
-            onclick={() => {
-                if (!disabled) onchange(shape);
-            }}
-            type="button"
-        >
-            {$t(LABEL_KEY[shape])}
-        </button>
+        <Button label={$t(LABEL_KEY[shape])} size="sm" compact pressed={value === shape} {disabled} onclick={() => onchange(shape)} data-testid="{testIdPrefix}-{shape}" />
     {/each}
-</div>
+</ButtonGroup>

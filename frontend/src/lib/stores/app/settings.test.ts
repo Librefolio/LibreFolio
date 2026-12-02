@@ -46,6 +46,7 @@ vi.mock('$lib/api', () => {
 import {zodiosApi} from '$lib/api';
 import {defaultDisplayCurrency, userSettings, type UserSettings} from '$lib/stores/app/settings';
 import {globalSettings} from '$lib/stores/app/globalSettings';
+import {transitionClientSession} from '$lib/stores/app/clientSession';
 
 /** User settings naming this Default Currency, everything else at what a new account gets. */
 function settingsWith(base_currency: string): UserSettings {
@@ -193,6 +194,262 @@ describe('userSettings.updateUiPreference — optimistic write of one interface 
 
         expect(userSettings.get()?.ui_preferences, 'no own key again').toEqual({});
         expect('chart_line_shape' in (userSettings.get()?.ui_preferences ?? {})).toBe(false);
+    });
+
+    /*
+     * Writes in a row (UIP queue). Seen in an E2E log: the user picks `spline`, then `steps` 6 ms later; the two PUTs
+     * raced on a two-process server, spline committed last, and a late answer also overwrote the newer choice on the
+     * client. The contract: one PUT in flight at a time, sent in call order; the answer of a write that a later call
+     * (any key) superseded never replaces the store; a failed write puts its key back only when no later call wrote that
+     * key; a write still queued when the client session changes is never sent. Every answer below is a promise settled
+     * by hand, every one queued before the first call, and every one settled in `finally`: the store is a singleton, so a
+     * write left pending would hold the queue of every later case.
+     */
+    interface Deferred<T> {
+        promise: Promise<T>;
+        resolve: (value: T) => void;
+        reject: (reason: unknown) => void;
+        settled: boolean;
+    }
+
+    function deferred<T>(): Deferred<T> {
+        const d = {settled: false} as Deferred<T>;
+        d.promise = new Promise<T>((resolve, reject) => {
+            d.resolve = (value) => {
+                d.settled = true;
+                resolve(value);
+            };
+            d.reject = (reason) => {
+                d.settled = true;
+                reject(reason);
+            };
+        });
+        return d;
+    }
+
+    /** Queue one hand-settled answer per PUT, in the order the PUTs leave. */
+    function answerPutsWith(...answers: Deferred<UserSettings>[]): void {
+        for (const answer of answers) putSettings.mockImplementationOnce(() => answer.promise as never);
+    }
+
+    /** Let every pending continuation run: no timer, only the microtask queue. */
+    async function flush(): Promise<void> {
+        for (let i = 0; i < 20; i++) await Promise.resolve();
+    }
+
+    /** Settle whatever a failed assertion left open, then wait for every write to finish. */
+    async function settleAll(answers: Deferred<UserSettings>[], pending: Promise<boolean>[]): Promise<void> {
+        for (const answer of answers) if (!answer.settled) answer.resolve(withOwn({}));
+        await Promise.allSettled(pending);
+        await flush();
+    }
+
+    function putBody(call: number): unknown {
+        return putSettings.mock.calls[call]?.[0];
+    }
+
+    it('sends one PUT at a time, in call order: the second leaves only after the first settles (queue)', async () => {
+        userSettings.setDirect(withOwn({}));
+        const first = deferred<UserSettings>();
+        const second = deferred<UserSettings>();
+        answerPutsWith(first, second);
+        const pending: Promise<boolean>[] = [];
+        try {
+            pending.push(userSettings.updateUiPreference('chart_line_shape', 'spline'));
+            pending.push(userSettings.updateUiPreference('chart_line_shape', 'steps'));
+
+            expect(userSettings.get()?.ui_preferences, 'optimistic: the newest choice shows at once').toEqual({chart_line_shape: 'steps'});
+            await flush();
+            expect(putSettings, 'only one PUT in flight while the first is unanswered').toHaveBeenCalledTimes(1);
+            expect(putBody(0), 'the first PUT carries the first choice').toEqual({ui_preferences: {chart_line_shape: 'spline'}});
+
+            first.resolve(withOwn({chart_line_shape: 'spline'}));
+            await vi.waitFor(() => expect(putSettings, 'the second PUT leaves once the first settled').toHaveBeenCalledTimes(2));
+            expect(putBody(1), 'the second PUT carries the newest choice').toEqual({ui_preferences: {chart_line_shape: 'steps'}});
+            expect(userSettings.get()?.ui_preferences, 'the superseded answer (spline) does not replace the store').toEqual({chart_line_shape: 'steps'});
+
+            second.resolve(withOwn({chart_line_shape: 'steps'}));
+            expect(await Promise.all(pending), 'both writes succeed').toEqual([true, true]);
+            expect(userSettings.get()?.ui_preferences).toEqual({chart_line_shape: 'steps'});
+        } finally {
+            await settleAll([first, second], pending);
+        }
+    });
+
+    it('keeps the newest choice of a key when the older answer arrives last', async () => {
+        userSettings.setDirect(withOwn({}));
+        const first = deferred<UserSettings>();
+        const second = deferred<UserSettings>();
+        answerPutsWith(first, second);
+        const pending: Promise<boolean>[] = [];
+        try {
+            pending.push(userSettings.updateUiPreference('chart_line_shape', 'spline'));
+            pending.push(userSettings.updateUiPreference('chart_line_shape', 'steps'));
+
+            // The answer to the newest write is ready before the older one: queued, it is simply waiting for its PUT.
+            second.resolve(withOwn({chart_line_shape: 'steps'}));
+            await flush();
+            first.resolve(withOwn({chart_line_shape: 'spline'}));
+
+            expect(await Promise.all(pending), 'both writes succeed').toEqual([true, true]);
+            expect(userSettings.get()?.ui_preferences, 'the late answer of the older write does not overwrite the newer choice').toEqual({chart_line_shape: 'steps'});
+        } finally {
+            await settleAll([first, second], pending);
+        }
+    });
+
+    it('discards the answer of a write superseded by a write of another key', async () => {
+        userSettings.setDirect(withOwn({}));
+        const first = deferred<UserSettings>();
+        const second = deferred<UserSettings>();
+        answerPutsWith(first, second);
+        const pending: Promise<boolean>[] = [];
+        try {
+            pending.push(userSettings.updateUiPreference('theme', 'dark'));
+            pending.push(userSettings.updateUiPreference('chart_line_shape', 'steps'));
+            expect(userSettings.get()?.ui_preferences, 'optimistic: both choices show at once').toEqual({theme: 'dark', chart_line_shape: 'steps'});
+
+            // The server answers the theme write while the line shape write is still queued: it knows only the theme.
+            first.resolve(withOwn({theme: 'dark'}));
+            expect(await pending[0], 'the theme write succeeded').toBe(true);
+            await flush();
+            expect(userSettings.get()?.ui_preferences, 'the superseded answer does not drop the queued choice').toEqual({theme: 'dark', chart_line_shape: 'steps'});
+
+            second.resolve(withOwn({theme: 'dark', chart_line_shape: 'steps'}));
+            expect(await pending[1], 'the line shape write succeeded').toBe(true);
+            expect(userSettings.get()?.ui_preferences, 'the latest answer replaces the store').toEqual({theme: 'dark', chart_line_shape: 'steps'});
+        } finally {
+            await settleAll([first, second], pending);
+        }
+    });
+
+    it('keeps both keys written together when the answers arrive in reverse order', async () => {
+        userSettings.setDirect(withOwn({}));
+        const first = deferred<UserSettings>();
+        const second = deferred<UserSettings>();
+        answerPutsWith(first, second);
+        const pending: Promise<boolean>[] = [];
+        try {
+            pending.push(userSettings.updateUiPreference('theme', 'dark'));
+            pending.push(userSettings.updateUiPreference('chart_line_shape', 'steps'));
+
+            // The newest answer (both keys) is ready first, the older one (theme only, the server before the second
+            // write) last: whatever order they come in, the store ends with both.
+            second.resolve(withOwn({theme: 'dark', chart_line_shape: 'steps'}));
+            await flush();
+            first.resolve(withOwn({theme: 'dark'}));
+
+            expect(await Promise.all(pending), 'both writes succeed').toEqual([true, true]);
+            expect(userSettings.get()?.ui_preferences, 'the most recent choice of every key wins').toEqual({theme: 'dark', chart_line_shape: 'steps'});
+        } finally {
+            await settleAll([first, second], pending);
+        }
+    });
+
+    it('does not undo a newer choice of the same key when the superseded write fails', async () => {
+        userSettings.setDirect(withOwn({}));
+        const first = deferred<UserSettings>();
+        const second = deferred<UserSettings>();
+        answerPutsWith(first, second);
+        const pending: Promise<boolean>[] = [];
+        const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+        try {
+            pending.push(userSettings.updateUiPreference('chart_line_shape', 'spline'));
+            pending.push(userSettings.updateUiPreference('chart_line_shape', 'steps'));
+
+            await flush();
+            first.reject(new Error('boom'));
+            expect(await pending[0], 'the spline write failed').toBe(false);
+            await flush();
+            expect(userSettings.get()?.ui_preferences, 'the failure of the older write leaves the newer choice in place').toEqual({chart_line_shape: 'steps'});
+
+            second.resolve(withOwn({chart_line_shape: 'steps'}));
+            expect(await pending[1], 'the steps write succeeded').toBe(true);
+            expect(userSettings.get()?.ui_preferences).toEqual({chart_line_shape: 'steps'});
+        } finally {
+            await settleAll([first, second], pending);
+            consoleError.mockRestore();
+        }
+    });
+
+    it('does not undo a newer choice of the same key when the superseded write fails after the newer answer', async () => {
+        userSettings.setDirect(withOwn({}));
+        const first = deferred<UserSettings>();
+        const second = deferred<UserSettings>();
+        answerPutsWith(first, second);
+        const pending: Promise<boolean>[] = [];
+        const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+        try {
+            pending.push(userSettings.updateUiPreference('chart_line_shape', 'spline'));
+            pending.push(userSettings.updateUiPreference('chart_line_shape', 'steps'));
+
+            // The newer answer is ready first; the older write fails last. Only a resolve is staged ahead: a rejection
+            // staged before its PUT leaves would go unhandled.
+            second.resolve(withOwn({chart_line_shape: 'steps'}));
+            await flush();
+            first.reject(new Error('boom'));
+
+            expect(await Promise.all(pending), 'the spline write failed, the steps write succeeded').toEqual([false, true]);
+            expect(userSettings.get()?.ui_preferences, 'the late failure does not put back the value before spline').toEqual({chart_line_shape: 'steps'});
+        } finally {
+            await settleAll([first, second], pending);
+            consoleError.mockRestore();
+        }
+    });
+
+    it('still puts back the previous value of a failed write when no later call wrote that key (guard, green today)', async () => {
+        userSettings.setDirect(withOwn({theme: 'light'}));
+        const first = deferred<UserSettings>();
+        const second = deferred<UserSettings>();
+        answerPutsWith(first, second);
+        const pending: Promise<boolean>[] = [];
+        const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+        try {
+            pending.push(userSettings.updateUiPreference('theme', 'dark'));
+            pending.push(userSettings.updateUiPreference('chart_line_shape', 'steps'));
+
+            await flush();
+            first.reject(new Error('boom'));
+            expect(await pending[0], 'the theme write failed').toBe(false);
+            await flush();
+            expect(userSettings.get()?.ui_preferences, 'theme back to light, the queued line shape untouched').toEqual({theme: 'light', chart_line_shape: 'steps'});
+
+            second.resolve(withOwn({theme: 'light', chart_line_shape: 'steps'}));
+            expect(await pending[1], 'the line shape write succeeded').toBe(true);
+            expect(userSettings.get()?.ui_preferences).toEqual({theme: 'light', chart_line_shape: 'steps'});
+        } finally {
+            await settleAll([first, second], pending);
+            consoleError.mockRestore();
+        }
+    });
+
+    it('never sends a write still queued when the client session changes, and returns false', async () => {
+        // A fresh identity each run: the same id twice does not move the generation.
+        const run = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+        transitionClientSession(`settings-test-before-${run}`);
+        userSettings.setDirect(withOwn({}));
+        const first = deferred<UserSettings>();
+        const second = deferred<UserSettings>();
+        answerPutsWith(first, second);
+        const pending: Promise<boolean>[] = [];
+        try {
+            pending.push(userSettings.updateUiPreference('theme', 'dark'));
+            pending.push(userSettings.updateUiPreference('chart_line_shape', 'steps'));
+
+            // Logout/login while the theme write is in flight and the line shape write is queued.
+            transitionClientSession(`settings-test-after-${run}`);
+            await flush();
+            expect(putSettings, 'only the write in flight has left').toHaveBeenCalledTimes(1);
+            first.resolve(withOwn({theme: 'dark'}));
+
+            expect(await Promise.all(pending), 'neither write counts for the new session').toEqual([false, false]);
+            await flush();
+            expect(putSettings, 'the queued write never left').toHaveBeenCalledTimes(1);
+            expect(userSettings.get(), 'the old session answer does not fill the new session store').toBeNull();
+        } finally {
+            await settleAll([first, second], pending);
+            transitionClientSession(null);
+        }
     });
 });
 

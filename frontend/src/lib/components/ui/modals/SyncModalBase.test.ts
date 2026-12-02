@@ -1429,3 +1429,19 @@ describe('SyncModalBase — its own sentences come from the catalogue', () => {
         });
     });
 });
+
+/** 85 BTN-9 R1: the tallies «N↓» and «NΔ» explain themselves, named by the word (fx.sync.fetchedName / changedName). */
+describe('SyncModalBase — the tallies are named by their word (85 BTN-9)', () => {
+    it('«5↓» is «Downloaded: 5» and «2Δ» «Changed: 2», each described by its tooltip', async () => {
+        mount([{id: 'alpha', targetIds: ['a1'], doSyncFn: vi.fn(async () => [result('a1', 'ok', 5, 2)])}]);
+        await fireEvent.click(startButton());
+        await settled();
+        const results = screen.getByTestId('sync-modal-results');
+        const fetched = within(results).getByRole('button', {name: get(_)('fx.sync.fetchedName', {values: {n: 5}})});
+        expect(fetched).toHaveAccessibleDescription(get(_)('fx.sync.tooltipFetched'));
+        expect(fetched.textContent?.trim(), 'the screen shows the symbol').toBe('5↓');
+        const changed = within(results).getByRole('button', {name: get(_)('fx.sync.changedName', {values: {n: 2}})});
+        expect(changed).toHaveAccessibleDescription(get(_)('fx.sync.tooltipChanged'));
+        expect(get(_)('fx.sync.fetchedName', {values: {n: 5}}), 'control: the key is in the catalogue').not.toBe('fx.sync.fetchedName');
+    });
+});
