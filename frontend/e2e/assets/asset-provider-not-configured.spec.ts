@@ -140,7 +140,6 @@ async function openSearch(page: Page, account: NonNullable<Parameters<typeof log
     const search = page.getByTestId('asset-modal').getByTestId('asset-tour-search');
     const chip = search.getByTestId(`asset-search-provider-${UNCONFIGURED}`);
     await expect(chip, `the list says ${UNCONFIGURED} is not configured: its chip is switched off`).toHaveAttribute('data-configured', 'false', {timeout: 10_000});
-    await expect(chip).toHaveAttribute('aria-disabled', 'true');
     await expect(chip, 'never selected').toHaveAttribute('data-selected', 'false');
     await expect(search.locator('[data-testid^="asset-search-provider-"][data-configured="true"][data-selected="true"]').first(), 'the configured providers are drawn, selected').toBeVisible();
     expect(simulation.problems, 'the list was read from the backend and patched as planned').toEqual([]);
@@ -148,15 +147,13 @@ async function openSearch(page: Page, account: NonNullable<Parameters<typeof log
 }
 
 /**
- * Touch the switched-off chip: the common window, once it is drawn. The chip is `aria-disabled` on purpose — reachable, so
- * a touch can say why — and Playwright reads `aria-disabled` as «not enabled», so the click is forced; the window open
- * right after is the proof it landed on the chip.
+ * Touch the not-configured chip: the common window, once it is drawn. The chip is a working button (85, BTN-5e): its
+ * state is `data-configured`, never `aria-disabled`, so a plain click lands; the window open right after is the proof.
  */
 async function openWindow(page: Page, chip: Locator): Promise<Locator> {
-    // Forced, so the hit-target check is skipped: prove first that the chip is on screen, whole.
     await chip.scrollIntoViewIfNeeded();
     await expect(chip).toBeInViewport({ratio: 1});
-    await chip.click({force: true});
+    await chip.click();
     const modal = page.getByTestId('plugin-not-configured-modal');
     await expect(modal).toBeVisible({timeout: 5_000});
     await expect(modal).toHaveAttribute('data-plugin', UNCONFIGURED);
