@@ -81,6 +81,8 @@ const REVIEWED_SINKS: readonly ReviewedSink[] = [
     {file: 'src/lib/features/transactions/cells/TxLinksCell.svelte', expr: 'eventHtml', why: TX_CELL_BUILDERS},
     {file: 'src/lib/features/transactions/cells/TxLinksCell.svelte', expr: 'linkHtml', why: TX_CELL_BUILDERS},
     {file: 'src/lib/features/transactions/cells/TxTooltipCell.svelte', expr: 'html', why: TX_CELL_BUILDERS},
+    // 66 TL-14: the Bulk's Type cell, moved into a custom cell to carry the standard Button of «was under»; the same HTML DataTableCellContent rendered.
+    {file: 'src/lib/features/transactions/bulk/TxBulkTypeCell.svelte', expr: 'html', why: COLUMN_DEFS},
     {file: 'src/lib/features/transactions/import/TransactionCompareModal.svelte', expr: 'cell.display', why: TX_CELL_BUILDERS},
 ];
 
