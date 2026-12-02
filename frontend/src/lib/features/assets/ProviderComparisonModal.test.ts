@@ -222,6 +222,17 @@ describe('ProviderComparisonModal — selection and the apply payload', () => {
         // open is flipped to false, so ModalBase unmounts the whole dialog.
         await waitFor(() => expect(screen.queryByTestId('comparison-modal')).toBeNull());
     });
+
+    it('names its ✕ «Close» (BTN-5d: it had no name), and the ✕ cancels', async () => {
+        await setupI18n();
+        const {onapply, oncancel} = mount([stringDiff('currency', 'USD', 'EUR')]);
+        await settled();
+
+        const close = within(screen.getByTestId('comparison-modal')).getByRole('button', {name: get(_)('common.close')});
+        await fireEvent.click(close);
+        expect(oncancel).toHaveBeenCalledTimes(1);
+        expect(onapply).not.toHaveBeenCalled();
+    });
 });
 
 describe('ProviderComparisonModal — the asset profile (plan 68, E10b)', () => {
