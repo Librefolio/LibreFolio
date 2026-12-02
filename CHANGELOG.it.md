@@ -196,6 +196,9 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Riallinea** non dice più *nessun dato è cambiato* quando una fonte è stata letta poco prima da un'altra lettura (un salvataggio, o un altro Riallinea): dice *Profilo letto dagli arricchitori*, senza conteggio. La lettura del profilo ora dice quando si è unita a una già in corso (`joined`).
 - **Riallinea i profili** (la finestra di **Sinc. Tutto**) non dice più *nessun dato è cambiato* per un asset le cui fonti sono state lette poco prima da un'altra lettura: la sua riga dice *letto*, e l'avviso finale dice *Letti i profili di N asset*, senza conteggio.
 - **Dashboard e pagina broker, scheda Allocazione**: dopo un aggiornamento le cifre delle tessere della base, la base al centro della torta e la base con la sua quota sotto la mappa si spostano fino al nuovo valore invece di saltare; aprendo la scheda compaiono subito.
+- **Le etichette si spiegano da sole**: nelle impostazioni, nelle transazioni, nell'import, nei piani d'investimento, nei risultati della sincronizzazione, nei broker, nei grafici dei segnali, nella finestra dell'asset e nel laboratorio di rischio è l'etichetta stessa ad aprire la sua spiegazione (mouse fermo, clic o tocco) al posto di un'icona ⓘ a parte; una pressione lunga apre la guida, dove c'è.
+- I selettori del tipo di grafico e Abs/%, la scala degli assi e la forma della linea ora dicono il loro nome nella tua lingua (mouse fermo o pressione lunga), come tutti gli altri bottoni.
+- **Dashboard e pagina broker, card Allocazione**: il badge **Analizza** passa a destra. Su una card larga chiude la riga delle schede; altrimenti sta prima dei bottoni della vista.
 
 #### 🎯 Allocatore PAC e Strumenti
 
@@ -292,6 +295,8 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Un clic sul titolo di una colonna ordinabile ordina la tabella senza lasciarne aperta la spiegazione.
 - Le icone d'aiuto e i segni di stato hanno un nome corto per i lettori di schermo, e la loro spiegazione viene letta come descrizione, invece di un bottone senza nome o di tutto il testo come nome.
 - Esc chiude una spiegazione aperta; dentro una finestra, una spiegazione aperta con un clic o con Invio si chiude per prima, e un secondo Esc chiude la finestra.
+- I lettori di schermo leggono una formula in un testo d'aiuto come parole, non come il suo sorgente LaTeX.
+- Un clic altrove in una finestra ora chiude un suggerimento fissato.
 
 ### ⚠️ Modifiche incompatibili
 

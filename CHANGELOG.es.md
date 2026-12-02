@@ -196,6 +196,9 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **Realinear** ya no indica *ningún dato ha cambiado* cuando una fuente acaba de ser leída por otra lectura (un guardado, u otro Realinear): indica *Perfil leído de los enriquecedores*, sin recuento. La lectura del perfil ahora indica cuándo se unió a una ya en curso (`joined`).
 - **Realinear los perfiles** (la ventana de **Sinc. Todo**) ya no indica *nada ha cambiado* para un activo cuyas fuentes acaban de ser leídas por otra lectura: su línea indica *leído*, y el aviso final indica *Perfiles de N activos leídos*, sin recuento.
 - **Panel y página del bróker, pestaña Asignación**: tras una actualización, las cifras de los mosaicos de la base, la base en el centro del gráfico circular y la base con su cuota bajo el mapa avanzan hasta su nuevo valor en lugar de saltar; al abrir la pestaña aparecen al instante.
+- **Las etiquetas se explican solas**: en los ajustes, las transacciones, la importación, las inversiones programadas, los resultados de sincronización, los brókers, los gráficos de señales, la ventana del activo y el laboratorio de riesgo, la propia etiqueta abre su explicación (ratón quieto, clic o toque) en lugar de un icono ⓘ aparte; una pulsación larga abre la guía cuando existe.
+- Los selectores del tipo de gráfico y Abs/%, la escala de los ejes y la forma de la línea ahora dicen su nombre en tu idioma (ratón quieto o pulsación larga), como todos los demás botones.
+- **Panel y página del bróker, tarjeta Asignación**: la insignia **Analizar** pasa a la derecha. En una tarjeta ancha cierra la fila de pestañas; si no, se coloca antes de los botones de vista.
 
 #### 🎯 Asignador PAC y Herramientas
 
@@ -292,6 +295,8 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Un clic en el título de una columna ordenable ordena la tabla sin dejar su explicación abierta.
 - Los iconos de ayuda y los signos de estado tienen un nombre corto para los lectores de pantalla, y su explicación se lee como descripción, en lugar de un botón sin nombre o de todo el texto como nombre.
 - Esc cierra una explicación abierta; dentro de una ventana, una explicación abierta con un clic o con Intro se cierra primero, y un segundo Esc cierra la ventana.
+- Los lectores de pantalla leen una fórmula de un texto de ayuda como palabras, no como su código LaTeX.
+- Un clic en otro punto de una ventana cierra ahora una descripción fijada.
 
 ### ⚠️ Cambios incompatibles
 

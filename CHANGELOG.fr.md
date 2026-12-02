@@ -196,6 +196,9 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - **Réaligner** n'indique plus *aucune donnée n'a changé* lorsqu'une source vient d'être lue par une autre lecture (un enregistrement, ou un autre Réaligner) : il indique *Profil lu depuis les enrichisseurs*, sans décompte. La lecture du profil indique désormais quand elle a rejoint une lecture déjà en cours (`joined`).
 - **Réaligner les profils** (la fenêtre de **Sync. Tout**) n'indique plus *rien n'a changé* pour un actif dont les sources viennent d'être lues par une autre lecture : sa ligne indique *lu*, et l'avis final indique *Profils de N actifs lus*, sans décompte.
 - **Tableau de bord et page du courtier, onglet Allocation** : après une actualisation, les chiffres des tuiles de la base, la base au centre du camembert et la base avec sa part sous la carte glissent jusqu'à leur nouvelle valeur au lieu de sauter ; à l'ouverture de l'onglet, ils s'affichent tout de suite.
+- **Les libellés s'expliquent d'eux-mêmes** : dans les paramètres, les transactions, l'import, les investissements programmés, les résultats de synchronisation, les courtiers, les graphiques des signaux, la fenêtre de l'actif et le laboratoire de risque, c'est le libellé lui-même qui ouvre son explication (souris immobile, clic ou toucher) au lieu d'une icône ⓘ à part ; un appui long ouvre le guide quand il existe.
+- Les sélecteurs du type de graphique et Abs/%, l'échelle des axes et la forme de la ligne indiquent désormais leur nom dans votre langue (souris immobile ou appui long), comme tous les autres boutons.
+- **Tableau de bord et page du courtier, carte Allocation** : le badge **Analyser** passe à droite. Sur une carte large, il termine la rangée des onglets ; sinon, il se place avant les boutons de vue.
 
 #### 🎯 Allocateur PAC et Outils
 
@@ -292,6 +295,8 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Un clic sur le titre d'une colonne triable trie le tableau sans laisser son explication ouverte.
 - Les icônes d'aide et les signes d'état ont un nom court pour les lecteurs d'écran, et leur explication est lue comme description, au lieu d'un bouton sans nom ou de tout le texte comme nom.
 - Échap ferme une explication ouverte ; dans une fenêtre, une explication ouverte d'un clic ou avec Entrée se ferme d'abord, et un second Échap ferme la fenêtre.
+- Les lecteurs d'écran lisent une formule dans un texte d'aide comme des mots, et non comme sa source LaTeX.
+- Un clic ailleurs dans une fenêtre ferme désormais une infobulle épinglée.
 
 ### ⚠️ Changements incompatibles
 
