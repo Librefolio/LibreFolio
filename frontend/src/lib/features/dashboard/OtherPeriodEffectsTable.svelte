@@ -12,6 +12,7 @@
     import {getBrokerInfo} from '$lib/stores/reference/brokerStore';
     import {_} from '$lib/i18n';
     import DataTable from '$lib/components/table/DataTable.svelte';
+    import TweenedCell from '$lib/components/table/TweenedCell.svelte';
     import type {ColumnDef} from '$lib/components/table/types';
     import BrokerBadge from '$lib/components/ui/display/BrokerBadge.svelte';
     import type {PositionsContribution} from '$lib/stores/portfolio/portfolioStore.svelte';
@@ -152,10 +153,13 @@
             resizable: true,
             align: 'right',
             getValue: (row) => row.periodPnl ?? 0,
-            cell: (row) => ({
-                type: 'html' as const,
-                html: `<span class="font-medium tabular-nums ${amountColorClass(row.periodPnl)}">${escapeHtml(formatAmount(row.periodPnl))}</span>`,
-            }),
+            // Moves to its new value after a refresh (86 ANIM step 2); a new display currency jumps.
+            cell: (row) => {
+                const value = row.periodPnl;
+                if (value == null) return {type: 'html' as const, html: `<span class="font-medium tabular-nums ${amountColorClass(value)}">${escapeHtml(formatAmount(value))}</span>`};
+                const showSign = value !== 0;
+                return {type: 'custom' as const, component: TweenedCell, props: {value, format: (shown: number) => formatCurrencyAmountPlain(shown, displayCurrency, {showSign}), jumpKey: displayCurrency, class: `font-medium tabular-nums ${amountColorClass(value)}`}};
+            },
         },
         {
             id: 'broker',
