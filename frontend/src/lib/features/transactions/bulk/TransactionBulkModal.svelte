@@ -138,6 +138,7 @@
     import type {DraftFields, PendingOp, PromoteSelection, SuggestEntry, WacResultEntry} from './txBulkTypes';
     import TxBulkBanners from './TxBulkBanners.svelte';
     import TxBulkToolbar from './TxBulkToolbar.svelte';
+    import TxBulkTypeCell from './TxBulkTypeCell.svelte';
     import type {TransactionCreateItem} from '$lib/types';
     import {formatFixed} from '$lib/utils/core/formatFixed';
     import {uiLocale} from '$lib/stores/app/uiLocale';
@@ -440,8 +441,7 @@
         return contextRowByParent.has(parentId) ? `${CONTEXT_ROW_PREFIX}${parentId}` : null;
     }
 
-    /** 66 TL-14: «was under #id» on a lost charge, and «loses N» on a parent's row or a context row (the Type cell, under
-     *  the type, as the charges chip). The jump is caught in capture (`captureChargeChip`), so it never ticks the row. */
+    /** 66 TL-14: «loses N» on a parent's row or a context row (the Type cell, under the type, as the charges chip). */
     function lostChargesHtml(row: PendingOp): string {
         if (isContextRow(row)) {
             const n = row.op === 'edit' ? (contextGroups.get(row.txId)?.length ?? 0) : 0;
@@ -451,13 +451,23 @@
         const lost = lostOnRow.get(row.tempId);
         if (lost)
             html += `<span class="inline-flex items-center whitespace-nowrap rounded-full border border-lf-subtle bg-lf-card px-2 text-[11px] leading-5 text-lf-muted" data-testid="tx-bulk-parent-lost" data-count="${lost}" title="${escapeHtml($t('transactions.bulk.lostChargesTip'))}">${escapeHtml($t('transactions.bulk.lostCharges', {values: {n: lost}}))}</span>`;
-        const parentId = wasUnderOf.get(row.tempId);
-        if (parentId !== undefined) {
-            const target = wasUnderTarget(parentId);
-            const state = bulkOpByTxId.has(parentId) || txStoreGet(parentId) ? 'ready' : (contextParentReads.get(parentId) ?? 'loading');
-            html += `<button type="button" class="inline-flex items-center gap-0.5 whitespace-nowrap rounded-full border border-lf-input bg-lf-card px-2 text-[11px] font-medium leading-5 text-lf-link hover:bg-lf-hover disabled:text-lf-muted disabled:hover:bg-lf-card" data-testid="tx-bulk-was-under" data-tx-bulk-was-under="${escapeHtml(target ?? '')}" data-parent-id="${parentId}" data-parent-state="${state}"${target ? '' : ' disabled'} title="${escapeHtml($t('transactions.bulk.wasUnderTip'))}">↰ ${escapeHtml($t('transactions.bulk.wasUnder', {values: {id: parentId}}))}</button>`;
-        }
         return html;
+    }
+
+    /** 66 TL-14: «↰ was under #id» on a lost charge, as the standard Button of a `custom` cell (`TxBulkTypeCell`). The jump
+     *  is caught in capture (`captureChargeChip`), so it never ticks the row. `null` on any other row. */
+    function wasUnderOfRow(row: PendingOp): {parentId: number; target: string | null; state: string; label: string; help: string} | null {
+        if (isContextRow(row)) return null;
+        const parentId = wasUnderOf.get(row.tempId);
+        if (parentId === undefined) return null;
+        const state = bulkOpByTxId.has(parentId) || txStoreGet(parentId) ? 'ready' : (contextParentReads.get(parentId) ?? 'loading');
+        return {parentId, target: wasUnderTarget(parentId), state, label: $t('transactions.bulk.wasUnder', {values: {id: parentId}}), help: $t('transactions.bulk.wasUnderTip')};
+    }
+
+    /** The Type cell: its HTML, or the custom cell when it carries «was under» (a standard Button cannot live in HTML). */
+    function typeCell(html: string, row: PendingOp): CellContent {
+        const wasUnder = wasUnderOfRow(row);
+        return wasUnder ? {type: 'custom', component: TxBulkTypeCell, props: {html, wasUnder}} : {type: 'html', html};
     }
 
     /** 66 F7-b: whether any row is owned by another one (`chargeOf`); spares the scan of `parentNeedsRef` otherwise. */
@@ -2419,11 +2429,14 @@
                             const origSlug = origType.toLowerCase().replace(/_/g, '-');
                             const transition = `<span class="inline-flex items-center gap-1 text-[11px]"><img src="/icons/transactions/${origSlug}.png" alt="" style="width:1.5rem;height:1.5rem" class="object-contain shrink-0" data-hide-on-error="display"/> <span class="text-lf-muted">→</span> ${renderTypeHtml(targetType)}</span>`;
                             const splitChip = chargesChipHtml(row) + lostChargesHtml(row);
+                            if (wasUnderOf.has(row.tempId)) return typeCell(`${transition}${splitChip}`, row);
                             return {type: 'html', html: splitChip ? `<div class="flex flex-col items-start gap-1" style="white-space:normal">${transition}${splitChip}</div>` : transition};
                         }
                         return {type: 'html', html: `<span class="text-[11px]">${renderTypeHtml(row.fields.type)} → <span class="text-purple-600 dark:text-purple-400">✂️ ADJUSTMENT</span></span>`};
                     }
                     const chip = chargesChipHtml(row) + lostChargesHtml(row);
+                    // 66 TL-14: «was under» is a standard Button: the cell becomes `TxBulkTypeCell`, the HTML above it.
+                    if (wasUnderOf.has(row.tempId) && !isContextRow(row)) return typeCell(`${renderTypeHtml(row.fields.type)}${chip}`, row);
                     // 66 F7-c1: the chip goes under the type, inside the cell (side by side it overflows the column).
                     if (chip) return {type: 'html', html: `<div class="flex flex-col items-start gap-1" style="white-space:normal">${renderTypeHtml(row.fields.type)}${chip}</div>`};
                     return {type: 'html', html: renderTypeHtml(row.fields.type)};
