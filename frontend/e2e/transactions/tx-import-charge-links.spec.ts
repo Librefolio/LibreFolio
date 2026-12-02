@@ -8,9 +8,10 @@
  * `tx-bulk-import-handoff.spec.ts` F1-D4 extends its todos): the BUY gets `ref: 'r1'`, the FEE `parent_ref: 'r1'` and
  * the BUY's fake asset id (a generic CSV gives a FEE without an asset none).
  *
- *   (a) RED — import BUY + FEE → the editor shows the FEE in the BUY's group, closed (§5: the chip counts 1) → Save all
- *       → the server reads the FEE with `parent_transaction_id` = the BUY. Today the editor drops the names: the FEE is
- *       saved free.
+ *   (a) RED — import BUY + FEE → the review already draws the link (66 TL-18: `↳` on the FEE naming the BUY's merged
+ *       index, the badge «1 charge» on the BUY) → the editor shows the FEE in the BUY's group, closed (§5: the chip
+ *       counts 1) → Save all → the server reads the FEE with `parent_transaction_id` = the BUY. Today the editor drops
+ *       the names: the FEE is saved free.
  *   (b) GUARD — the BUY already saved (unlinked), then BUY + FEE imported: the BUY is a database duplicate, unticked in
  *       the review; the FEE is saved FREE, nothing is refused (`CHARGE_PARENT_REF_NOT_FOUND`), and the old BUY is not
  *       linked. Green today because the editor drops every name.
@@ -34,6 +35,8 @@
  *
  * Key data-testids: tx-import-button · import-wizard-* (fixtures/import-wizard.ts) · import-wizard-step4
  * [data-selected-count] · tbody tr[data-row-id=<merged index>] · td[data-column-id="selected"] button[aria-pressed] ·
+ * td[data-column-id="type"] import-wizard-charge-arrow-<index>[data-charge-of] ·
+ * import-wizard-charges-badge-<index>[data-charges-count] ·
  * tx-bulk-modal-root [data-validate-runs] · tx-bulk-body · tx-bulk-charges-toggle-<rowId>[data-charges-count]
  * [aria-expanded] · tx-bulk-commit.
  */
@@ -284,6 +287,11 @@ function reviewSwitch(review: Locator, index: number): Locator {
     return review.locator(`tbody tr[data-row-id="${index}"] td[data-column-id="selected"] button[aria-pressed]`);
 }
 
+/** The review's type cell of the row of merged index `index`: where the charge's `↳` and the parent's badge live. */
+function reviewTypeCell(review: Locator, index: number): Locator {
+    return review.locator(`tbody tr[data-row-id="${index}"] td[data-column-id="type"]`);
+}
+
 function editorRoot(page: Page): Locator {
     return page.getByTestId('tx-bulk-modal-root');
 }
@@ -323,8 +331,18 @@ async function saveAll(page: Page, root: Locator): Promise<BatchAnswer> {
 test.describe('Import → editor: the linked charges a plugin names (66 P1b)', () => {
     test('(a) BUY + FEE named by the file: the FEE arrives under the BUY, closed, and is saved linked to it', async ({page, request, owned}) => {
         const seed = await seedAccount(page, request, owned, 'p1b-a');
-        const {review} = await importToReview(page, owned, seed);
+        const {review, buyIndex, feeIndex} = await importToReview(page, owned, seed);
         await expect(review, 'both rows are selected').toHaveAttribute('data-selected-count', '2', {timeout: UI_TIMEOUT});
+        // 66 TL-18: the review draws the link the hand-over will make, in the row's type cell.
+        const feeArrow = reviewTypeCell(review, feeIndex).getByTestId(`import-wizard-charge-arrow-${feeIndex}`);
+        await expect(feeArrow, 'the FEE row shows ↳, naming the BUY').toHaveAttribute('data-charge-of', String(buyIndex), {timeout: UI_TIMEOUT});
+        const buyCell = reviewTypeCell(review, buyIndex);
+        const badge = buyCell.getByTestId(`import-wizard-charges-badge-${buyIndex}`);
+        await expect(badge, 'the BUY counts its one charge').toHaveAttribute('data-charges-count', '1');
+        // The chip is whole: the type column leaves it room (its minimum), it is never cut at the cell's edge.
+        const [cellBox, badgeBox] = [await buyCell.boundingBox(), await badge.boundingBox()];
+        expect(cellBox && badgeBox, 'the type cell and its badge are laid out').toBeTruthy();
+        expect(badgeBox!.x + badgeBox!.width, 'the badge ends inside its cell').toBeLessThanOrEqual(cellBox!.x + cellBox!.width);
 
         const root = await importToEditor(page);
         const buyRowLocator = editorRow(root, seed.buy);
