@@ -2,6 +2,7 @@
     import ImagePickerWrapper from '$lib/components/ui/media/ImagePickerWrapper.svelte';
     import type {WelcomeCopy, WelcomeDraft} from '$lib/features/onboarding/welcome';
     import WelcomeForm from './WelcomeForm.svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import LegalNotice from '$lib/features/legal/LegalNotice.svelte';
 
     interface Props {
@@ -54,9 +55,7 @@
                 </span>
                 {copy.productName}
             </span>
-            <button type="button" class="rounded-lg px-3 py-2 text-sm text-lf-secondary hover:bg-lf-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lf-focus" onclick={onlogout} data-testid="welcome-logout">
-                {copy.logout}
-            </button>
+            <Button label={copy.logout} variant="ghost-strong" onclick={onlogout} data-testid="welcome-logout" />
         </header>
 
         <section class="rounded-3xl border border-lf-subtle bg-lf-card p-5 shadow-xl shadow-lf-shadow-card sm:p-8">

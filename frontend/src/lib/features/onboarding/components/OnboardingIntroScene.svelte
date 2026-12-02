@@ -1,7 +1,9 @@
 <script lang="ts">
     import {onMount} from 'svelte';
     import {_, locale} from '$lib/i18n';
-    import {Play, X} from 'lucide-svelte';
+    import {Play} from 'lucide-svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
+    import CloseButton from '$lib/components/ui/button/CloseButton.svelte';
 
     interface Props {
         open?: boolean;
@@ -119,16 +121,7 @@
     >
         <div class="relative w-full max-w-2xl rounded-3xl border border-lf-raised bg-lf-card p-6 text-center shadow-2xl shadow-lf-shadow sm:p-10">
             <div class="mb-8 flex items-start justify-end">
-                <button
-                    type="button"
-                    class="rounded-lg p-2 text-lf-muted hover:bg-lf-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lf-focus"
-                    aria-label={closeLabel || $_('onboarding.actions.close')}
-                    onclick={close}
-                    disabled={busy}
-                    data-testid="onboarding-intro-close"
-                >
-                    <X size={20} />
-                </button>
+                <CloseButton label={closeLabel || $_('onboarding.actions.close')} size="lg" disabled={busy} onclick={close} data-testid="onboarding-intro-close" />
             </div>
 
             <div class="flex min-h-52 flex-col items-center justify-center">
@@ -169,16 +162,7 @@
                 </div>
             </div>
 
-            <button
-                type="button"
-                class="mt-8 inline-flex items-center gap-2 rounded-xl bg-lf-action px-6 py-3 font-semibold text-lf-on-action hover:bg-lf-action-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lf-focus"
-                onclick={start}
-                disabled={busy}
-                data-testid="onboarding-intro-start"
-            >
-                <Play size={18} />
-                {$_('onboarding.intro.start')}
-            </button>
+            <Button label={$_('onboarding.intro.start')} icon={Play} variant="primary" size="lg" class="mt-8 max-w-xs" disabled={busy} onclick={start} data-testid="onboarding-intro-start" />
         </div>
     </div>
 {/if}

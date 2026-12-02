@@ -6,6 +6,7 @@
      */
     import {Users} from 'lucide-svelte';
     import {_} from '$lib/i18n';
+    import Button from '$lib/components/ui/button/Button.svelte';
 
     interface Props {
         onlogout: () => void;
@@ -31,12 +32,8 @@
             </div>
         </div>
         <div class="mt-5 flex flex-wrap items-center justify-end gap-2">
-            <button type="button" class="rounded-lg px-4 py-2 text-sm font-medium text-lf-link hover:bg-lf-hover hover:underline" onclick={oncheck} data-testid="user-limit-check-again">
-                {$_('instance.userLimit.checkAgain')}
-            </button>
-            <button type="button" class="rounded-lg px-4 py-2 text-sm text-lf-secondary hover:bg-lf-hover" onclick={onlogout} data-testid="user-limit-logout">
-                {$_('auth.logout')}
-            </button>
+            <Button label={$_('instance.userLimit.checkAgain')} variant="link" onclick={oncheck} data-testid="user-limit-check-again" />
+            <Button label={$_('auth.logout')} variant="ghost-strong" onclick={onlogout} data-testid="user-limit-logout" />
         </div>
     </section>
 </div>
