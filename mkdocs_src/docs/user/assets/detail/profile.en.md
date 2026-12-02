@@ -149,13 +149,14 @@ the **Enrichers** window asks once, as for an asset that exists.
 - **Once a week**, on its own: by default on **Saturday at 03:00**, for every active asset with at least one enricher.
   The administrator sets the day and the time
   ([Market Data Scheduler](../../../admin/settings.md#market-data-scheduler)).
-- **Right after a save** that creates an asset with enrichers, or changes an asset's enrichers. When you save from the
-  asset's page, **Realign** on the **Profile** tab is busy meanwhile, and a notice says *Profile read from the enrichers*
-  when the read ends (or which sources did not answer).
-- **When you ask**, with [Realign](#refresh) in the toolbar of the **Profile** tab, or for many assets together with
-  [**Realign the profiles**](#refresh-all) in the **Sync All** window of the Assets page.
+- **Right after a save** that creates an asset with enrichers, or changes an asset's enrichers, from the asset's page or
+  from the Assets page. **Realign** on the **Profile** tab is busy meanwhile, and a notice says *Profile read from the
+  enrichers* when the read ends (or which sources did not answer).
+- **When you ask**, with [Realign](#refresh) in the toolbar of the **Profile** tab.
+- **With the prices, on the Assets page**: **Sync All**, the **Sync** of the selected rows, and the **Sync** of a card
+  or a row read the enrichers of the assets that have some, [together with their prices](#refresh-all).
 
-Prices are not part of this: they stay with the toolbar's **Sync**.
+On the asset's page, the **Sync** of the **Overview** reads the prices only.
 
 ---
 
@@ -182,40 +183,68 @@ Good to know:
 
 On the **Profile** tab, the toolbar shows **Realign** where the other tabs show **Sync**: it runs the asset's enrichers
 **now** and saves what changed. Its tooltip says when they last read (*last read: …*, or *never read yet*). On a phone
-it shows as an icon only, a circular arrow with a dot, so you do not mistake it for **Sync**. While it reads, it says
-**Realigning…** with a spinner. **Reload**, beside it, reads again what LibreFolio has stored, the profile included.
+it shows as an icon only, a circular arrow with a dot, so you do not mistake it for **Sync**. **Reload**, beside it,
+reads again what LibreFolio has stored, the profile included.
 
-A notice tells you how it went:
+**Realign** opens a small window with the **Enrichers** section, the same as in the
+[**Sync All** window](#refresh-all), for this asset alone. The read starts at once: there is nothing else to choose.
+While it reads, the section says so, and **Realign** in the toolbar spins. You can close the window: the read goes on,
+and the tab shows the new values when it ends.
 
-| Notice | What it means |
+At the end the asset has its line, and a notice tells you how it went:
+
+| Line | What it means |
 |---|---|
 | *3 data items updated* | The sources gave new values; the tab shows them. |
-| *Enrichers read again: nothing changed* | Every source answered, with the values you already had. |
-| *Profile read from the enrichers* | A source was read moments ago by another read (a save, or another **Realign**), and LibreFolio used that read: the profile is up to date, but no count, because that read may have saved the new values first. |
-| *1 source did not answer; 2 data items updated…* | Some sources failed; the others were saved. The weekly read will try again. |
-| *No active enricher: nothing was read…* | Every enricher of the asset is turned off or not configured on this instance. |
-| *The enrichers could not be read…* | Nothing could be read: try again later. |
+| *nothing changed* | Every source answered, with the values you already had. |
+| *read* | A source was read moments ago by another read (a save, or another **Realign**), and LibreFolio used that read: the profile is up to date, but no count, because that read may have saved the new values first. |
+| *no answer from …* | Some sources failed; the others were saved. The weekly read will try again. |
+| *no active enricher* | Every enricher of the asset is turned off or not configured on this instance. |
+| *not read* | Nothing could be read: try again later. |
 
 Without enrichers, **Realign** is greyed out and crossed out: its tooltip says to choose one with **Configure**.
 
 #### 🔁 All the profiles together {: #refresh-all }
 
-On the [Assets page](../index.md), the **Sync All** window has a **Profile** section under the prices: **Realign the
-profiles** reads the enrichers of every asset that has some, also of an asset without a price provider, and saves what
-changed. The enrichers are still chosen asset by asset.
+On the [Assets page](../index.md), a sync reads the prices and the enrichers together:
+
+- the **Sync All** window, and the window of the **Sync** of the selected rows, have an **Enrichers** section under the
+  prices. The window's one **Start** syncs the prices and reads the enrichers of every asset that has some, also of an
+  asset without a price provider (then **Start** is on for the enrichers alone). With no asset that has enrichers, the
+  section is not shown;
+- the **Sync** of a card or a row syncs that asset's prices and, when it has enrichers, reads them too, with a notice
+  of its own. The card spins until both have ended.
+
+The enrichers are still chosen asset by asset. In the **Enrichers** section:
 
 - Each source is read slowly, so it can take a few minutes. There is no percentage to show: while it reads, the section
   says so. You can close the window: the read goes on, and a notice tells you when it ends.
 - At the end each asset has its line: how many data items were updated, *nothing changed*, or which source gave no
   answer. An asset whose sources were read moments ago by another read (a save, or another **Realign**) says *read*:
   that read may have saved the new values first, so there is no count. Then the final notice counts no data either.
-- The prices are apart: **Sync the prices**, at the bottom of the window, starts them.
 
 ### 🧭 No enricher configured {: #no-enricher }
 
 An asset without enrichers shows, at the top of the tab, the box **No enricher configured**: the data on the tab was
 written by hand or arrived when the asset was created, and nothing keeps it up to date. Its **Configure** button opens
 the asset form with the **Asset enrichers** window already on top ([Choose the enrichers](#choose-enrichers)).
+
+### 🔗 Check a value on its source {: #enricher-sources }
+
+At the bottom of the tab, the **Asset enrichers** box lists the asset's enrichers in their order, **#1**, **#2**…, each
+with its icon and name. The order is their [priority](#enrichers): for each item, the first enricher that has it wins.
+
+Beside each enricher:
+
+- **Open** opens that source's own page for this asset, in a new tab, so you can check a value of the profile against
+  the source by eye. For example, Borsa Italiana for IT0005634800 opens
+  `https://www.borsaitaliana.it/borsa/search/scheda.html?code=IT0005634800&lang=it`.
+- **No page for this asset** means there is no page to open. ESMA (FIRDS), a public register, has none for a single
+  instrument. An enricher no longer installed, or turned off by the administrator (**The Active Providers** in
+  [Configuration: Accounts and Asset Search](../../../admin/configuration_accounts.md)), keeps its place in the list
+  but has no link, and shows its code instead of its name.
+
+An asset with no enrichers has no such box: see [No enricher configured](#no-enricher).
 
 ### ✏️ Edit data {: #edit-data }
 

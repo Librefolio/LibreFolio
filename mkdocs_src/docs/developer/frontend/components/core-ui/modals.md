@@ -142,7 +142,7 @@ Implement `onCancel` as "close this dialog" and nothing else — never as "disca
 
 ---
 
-## 🔄 Sync modals
+## 🔄 Sync modals {: #sync-modals }
 
 `SyncModalBase.svelte` is the shared shell of the provider-sync dialogs: header, date-range bar,
 timeout setting, progress bar with countdown, one result list per section, per-item and
@@ -158,7 +158,7 @@ be longer than the field.
 
 | Component | Syncs | Used by |
 |---|---|---|
-| `AssetSyncModal` (`features/assets/`) | Asset prices; below, a **Profile** section of its own (`profileAssets`) calls the assets' enrichers together | Assets list |
+| `AssetSyncModal` (`features/assets/`) | Asset prices; below, an **Enrichers** section of its own (`profileAssets`) reads the assets' enrichers together, started by the same Start | Assets list (Sync All, the selection's Sync) |
 | `FxSyncModal` (`features/fx/`) | FX rates | FX list, transaction form, PAC planner |
 | `PageSyncModal` (`ui/modals/`) | Asset prices **and** the FX pairs they need, in parallel | Asset detail, FX detail, risk panels |
 
@@ -166,11 +166,23 @@ be longer than the field.
 current run came back `ok` or `partial`, so callers refresh only after a run that changed something.
 `SyncResultRow.svelte` renders one result line for the three modals.
 
-**A section of the caller's own** (`below`, a snippet) sits under the sync's results: it is no `SyncSection`, it starts by
-itself and never enters the countdown or the summary. `startLabel` then names what the Start button starts.
-`AssetSyncModal` puts `ProfileBulkRefreshSection` there, on the state of `profileBulkRefresh.svelte.ts`: one
-`POST /assets/profile/refresh` with every asset that has enrichers, its own 15-minute wait (a wait that ends first is
-«the server is still reading», never a failure), no progress drawn, and the run outlives a closed window.
+**A section of the caller's own** (`below`, a snippet) sits under the sync's results: it is no `SyncSection` and never
+enters the countdown or the summary. `onstart` starts it with the sync (Start only, never a retry), and `belowCount`
+says how much work it has: Start is on when the sync or the section has some. `AssetSyncModal` puts
+`ProfileBulkRefreshSection` there, on the state of `profileBulkRefresh.svelte.ts`: one `POST /assets/profile/refresh`
+with every asset that has enrichers (`assetsWithEnrichers`, `profileEnrichers.ts`), its own 15-minute wait (a wait that
+ends first is «the server is still reading», never a failure), no progress drawn, and the run outlives a closed window.
+A Start that comes while the section still asks who has enrichers starts it when the answer arrives. With no asset
+that has enrichers the section draws nothing, as a `SyncSection` with no targets. The same section, for one asset and
+nothing else, is the window of «Riallinea» on the Profile tab (`ProfileRealignModal.svelte`): it reads at once.
+
+**Which syncs read the enrichers too** (87 B7, the developer's rule): the syncs the user asks for on the Assets page —
+**Sync All**, the Sync of the selected rows (the window above), the Sync of a card or a row (`refreshIfEnriched`, with
+its own notice) — and «Riallinea». The others read the prices only, because they repair data or read it for something
+else: the asset page's **Sync** (`PageSyncModal`), the sync of a compared asset on a chart, the stale-prices banner, the
+sync after a creation or a provider change, the rebuild after a currency change. After a save that wrote enrichers, the
+asset page and the Assets page start `profileRealign`, the one «Riallinea» of the app (`profileRealign.svelte.ts`):
+the asset page hears its end (`onRealigned`) and reads its tab again.
 
 **The warning before the start (C-66).** A sync replaces the stored rows of its period with the
 provider's values, manual edits included. A section's optional `existingIds` lists the targets whose

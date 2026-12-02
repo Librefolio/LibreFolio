@@ -10,7 +10,7 @@ Under test, as its module docstring and dataclasses state the contract:
    ``retry_after``.
 2. **Filter.** ``ok`` values come out in their stored form (``catalogue.normalize_value``); a voice the catalogue
    refuses (``ter: "-1"``), an unknown voice and a ``None`` are dropped and logged, the plugin's other voices kept.
-3. **Cache** (``enricher_read``, ``READ_CACHE_TTL`` 1800 s). The key is the enricher and the whole binding, parameters
+3. **Cache** (``enricher_read``, ``READ_CACHE_TTL`` 3600 s, 87 B8). The key is the enricher and the whole binding, parameters
    included: a second read within the TTL does not call the plugin (``from_cache``), other parameters do. ``ok`` and
    ``not_found`` are kept, ``error`` and ``RATE_LIMITED`` never. An entry read for some voices never answers a request
    for more (all, or a wider set); one read for all answers any subset. ``use_cache=False`` always calls.
@@ -565,8 +565,9 @@ async def test_values_come_out_in_stored_form_and_refused_unknown_or_none_voices
 # =============================================================================
 
 
-def test_the_read_cache_lives_thirty_minutes() -> None:
-    assert refresh.READ_CACHE_TTL == 1800
+def test_the_read_cache_lives_one_hour() -> None:
+    """87 B8: an hour, so a second «Riallinea» or a sync soon after asks no source again."""
+    assert refresh.READ_CACHE_TTL == 3600
 
 
 def test_ask_takes_no_session() -> None:

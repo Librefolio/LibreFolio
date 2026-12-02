@@ -31,6 +31,12 @@ Test Suite: the enrichers and the profile of an asset through the asset routes (
    ``POST /assets/enrichers/{code}/test``: mockenrich's answer for the binding (found, name, page, the LEI; not found
    for ``UNKNOWN…``); unknown code → 404; an asset of the test bound to the same binding is unchanged after it.
 
+7. ENR-LINK (lane 82), ``enrichers.page_urls`` on ``GET /assets``: code → the source's page for the asset, beside a
+   ``config`` unchanged and in its order. Bound on the lane's database (no background read): mockenrich answers
+   ``https://mockenrich.invalid/<identifier>``; a code not installed and esma (``page_url`` None) have no key; only
+   codes not installed → ``{}``; an asset without enrichers still answers ``enrichers: null`` (guard, green before the
+   field). Red until ENR-LINK: ``FAAssetEnrichers`` has no ``page_urls``.
+
 Every test registers its own user and creates its own assets under unique names; the rows of the database are read
 for those assets only (``asset_profile_updates``, ``asset_enrichers``, ``assets``). Bodies are raw dicts: a
 ``model_dump`` would send ``enrichers: null`` and ``profile: null``, which mean «clear» here.
@@ -882,5 +888,90 @@ async def test_test_route_writes_nothing_on_an_asset_bound_to_the_same_binding(t
             assert resp.status_code == 200 and resp.json()["status"] == "found", f"barrier: the test ran: {resp.status_code} {resp.text}"
             after = (await _read(client, asset_id)).get("enrichers")
             assert after == before, f"the test writes nothing: {before} → {after}"
+        finally:
+            await _delete(client, [asset_id])
+
+
+# =============================================================================
+# 7. ENR-LINK: enrichers.page_urls on GET /assets (lane 82)
+# =============================================================================
+
+ESMA_CODE = "esma"
+NOT_INSTALLED_CODE = "nosuchenricher"
+
+
+@pytest.mark.asyncio
+async def test_get_assets_answers_the_page_url_of_each_enricher_that_has_one(test_server):
+    """ENR-LINK: ``enrichers.page_urls`` (code → URL) beside ``config``, which stays as stored, in its order.
+
+    One asset bound, straight on the lane's database (no background read), in an order that is not alphabetical: a code
+    not installed with a free key, mockenrich, esma. Only mockenrich answers a URL, ``https://mockenrich.invalid/<id>``;
+    the code not installed and esma (``page_url`` None when installed, not served otherwise: absent either way) have
+    no key. Red until ENR-LINK: ``page_urls`` is not in the answer.
+    """
+    from backend.app.services.enrichers import bindings  # noqa: PLC0415 — the service writing the config, as the routes do
+
+    print_section("ENR-LINK: GET /assets enrichers.page_urls")
+    isin = _fake_isin()
+    config = {
+        NOT_INSTALLED_CODE: {"identifier_type": "ISIN", "identifier": isin, "mic": "MTA"},
+        MOCK_CODE: {"identifier_type": "ISIN", "identifier": isin},
+        ESMA_CODE: {"identifier_type": "ISIN", "identifier": isin},
+    }
+    async with httpx.AsyncClient() as client:
+        await _login(client)
+        listed = await client.get(f"{API_BASE}/assets/enrichers", timeout=TIMEOUT)
+        assert listed.status_code == 200, f"GET /assets/enrichers: {listed.status_code} {listed.text}"
+        esma_served = any(info["code"] == ESMA_CODE for info in listed.json()["enrichers"])
+        asset_id = await _create(client, _item("ENR_LINK"))
+        try:
+            async with AsyncSession(get_async_engine()) as session:
+                await bindings.save_config(session, asset_id, config)
+                await session.commit()
+
+            enrichers = (await _read(client, asset_id)).get("enrichers")
+
+            assert enrichers is not None, "barrier: GET /assets answers the bound asset's enrichers"
+            assert list(enrichers["config"]) == list(config) and enrichers["config"] == config, f"barrier: config as stored, in its order: {enrichers['config']}"
+            assert "page_urls" in enrichers, f"enrichers.page_urls is answered: {sorted(enrichers)}"
+            assert enrichers["page_urls"] == {MOCK_CODE: f"https://mockenrich.invalid/{isin}"}, f"only mockenrich has a page: {enrichers['page_urls']}"
+            print_success(f"page_urls answered for mockenrich only (esma {'served, no page' if esma_served else 'not served here'})")
+        finally:
+            await _delete(client, [asset_id])
+
+
+@pytest.mark.asyncio
+async def test_get_assets_page_urls_is_empty_when_no_enricher_has_a_page(test_server):
+    """ENR-LINK: an asset bound only to codes not installed answers ``page_urls == {}``, its config unchanged. Red until
+    ENR-LINK: ``page_urls`` is not in the answer."""
+    from backend.app.services.enrichers import bindings  # noqa: PLC0415 — the service writing the config, as the routes do
+
+    config = {NOT_INSTALLED_CODE: {"identifier_type": "ISIN", "identifier": _fake_isin(), "platform": "ETF"}}
+    async with httpx.AsyncClient() as client:
+        await _login(client)
+        asset_id = await _create(client, _item("ENR_LINK_NONE"))
+        try:
+            async with AsyncSession(get_async_engine()) as session:
+                await bindings.save_config(session, asset_id, config)
+                await session.commit()
+
+            enrichers = (await _read(client, asset_id)).get("enrichers")
+
+            assert enrichers is not None and enrichers["config"] == config, f"barrier: the binding is stored as sent: {enrichers}"
+            assert enrichers.get("page_urls") == {}, f"no enricher with a page: {enrichers}"
+        finally:
+            await _delete(client, [asset_id])
+
+
+@pytest.mark.asyncio
+async def test_get_assets_an_asset_without_enrichers_still_answers_null(test_server):
+    """ENR-LINK guard (green today): an asset with no enrichers row answers ``enrichers: null``, as before the field."""
+    async with httpx.AsyncClient() as client:
+        await _login(client)
+        asset_id = await _create(client, _item("ENR_LINK_NULL"))
+        try:
+            asset = await _read(client, asset_id)
+            assert "enrichers" in asset, f"barrier: the field is answered: {sorted(asset)}"
+            assert asset["enrichers"] is None, f"no enrichers → null: {asset['enrichers']}"
         finally:
             await _delete(client, [asset_id])
