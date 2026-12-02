@@ -52,7 +52,23 @@
     "style": {
       "color": "Colore",
       "width": "Spessore",
-      "lineType": "Stile"
+      "lineType": "Stile",
+      "markerStart": "Marcatore iniziale",
+      "markerEnd": "Marcatore finale",
+      "marker": {
+        "none": "Nessun marcatore",
+        "arrow": "Freccia",
+        "circle": "Cerchio",
+        "diamond": "Rombo",
+        "rect": "Quadrato",
+        "pin": "Puntina"
+      },
+      "line": {
+        "solid": "Continua",
+        "dashed": "Tratteggiata",
+        "dotted": "Punteggiata"
+      },
+      "widthPx": "{n} px"
     },
     "discardTitle": "Scartare le modifiche?",
     "discardMessage": "Hai modifiche non salvate nelle impostazioni del grafico. Scartarle?",
@@ -178,7 +194,9 @@
       "deltaPct": "Δ %",
       "annualized": "Δ%/anno"
     },
-    "days": "{days}g"
+    "days": "{days}g",
+    "expand": "Espandi",
+    "collapse": "Comprimi"
   },
   "signals": {
     "groups": {
