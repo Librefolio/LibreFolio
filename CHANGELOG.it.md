@@ -415,6 +415,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Nel Profilo i campi nome utente ed email sono larghi quanto quello della password, così un indirizzo lungo non viene più tagliato.
 - Impostazioni › Informazioni ora elenca anche i plugin di Rischio e Strumenti che non si caricano.
 - Impostazioni › Plugin: scrivere una chiave API o un token non fa più proporre al browser di salvare una password (i campi delle chiavi sono campi di testo mascherati, non campi password).
+- Scegliendo più preferenze in fretta (per esempio due forme della linea di fila) non resta più salvata una scelta precedente: le preferenze si salvano una alla volta, e vince l'ultima.
 
 #### 🐳 Docker, backup e documentazione
 

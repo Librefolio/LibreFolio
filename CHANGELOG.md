@@ -415,6 +415,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - In Profile, the username and email fields are as wide as the password field, so a long address is no longer cut.
 - Settings › About now also lists the Risk and Tools plugins that fail to load.
 - Settings › Plugins: typing an API key or a token no longer makes the browser offer to save a password (the key fields are masked text fields, not password fields).
+- Choosing several preferences quickly (for example two line shapes in a row) no longer saves an earlier choice: the preferences are saved one at a time, and the last one wins.
 
 #### 🐳 Docker, backups and documentation
 

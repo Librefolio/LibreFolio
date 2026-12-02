@@ -415,6 +415,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Dans le Profil, les champs nom d'utilisateur et e-mail sont aussi larges que celui du mot de passe : une longue adresse n'est plus coupée.
 - Paramètres › À propos liste désormais aussi les plugins Risque et Outils qui ne se chargent pas.
 - Paramètres › Plugins : saisir une clé d'API ou un jeton ne fait plus proposer au navigateur d'enregistrer un mot de passe (les champs de clé sont des champs de texte masqués, pas des champs de mot de passe).
+- Choisir plusieurs préférences rapidement (par exemple deux formes de ligne à la suite) n'enregistre plus un choix précédent : les préférences sont enregistrées une à une, et la dernière l'emporte.
 
 #### 🐳 Docker, sauvegardes et documentation
 
