@@ -35,6 +35,11 @@ export interface ChargeDraftDeps {
     newChargeOp: (draft: ChargeDraft, parent: PendingOp) => PendingOp;
     /** 66 C22c: the store, for `unlinkCharge` (a link made here undone back to what it was before it). */
     get: StoreGet;
+    /**
+     * 66 TL-15: the parent's broker, asset and date as they were before this «Apply». A new charge unlinked here keeps
+     * those (what it showed while it followed), not the ones the same «Apply» gives the parent. Absent: the parent's own.
+     */
+    parentBefore?: {broker_id: number; asset_id: number | null; date: string};
 }
 
 function isChargeType(type: string): type is ChargeType {
@@ -222,7 +227,8 @@ function withDraftValues(op: PendingOp, draft: ChargeDraft): PendingOp {
  *   - a create of the Bulk picked in the form (66 TL-2, `op-<tempId>` not under this parent) joins as «Link» joins it;
  *     a `delete` never takes it out of the Bulk;
  *   - a `linkNew` (a link made here, never saved) unlinked, or left out by the form, only undoes that link;
- *   - a new draft → a create from `newChargeOp`, owned by the parent and following it (`followsParent`);
+ *   - a new draft → a create from `newChargeOp`, owned by the parent and following it (`followsParent`); a new draft
+ *     `unlink` (66 TL-15) → a create of its own, with the parent's values of before (`parentBefore`);
  *   - a create of the parent (`op-<tempId>`) deleted, or left out by the form (trashed there), leaves the Bulk;
  *   - a `linkNew` absent from the Bulk is added from the store (`editOpFromTx`).
  * Every other operation comes out as it went in; the input is not mutated.
@@ -235,8 +241,16 @@ export function applyChargeDrafts(parent: PendingOp, ops: readonly PendingOp[], 
             const tempId = draft.key.startsWith('op-') ? draft.key.slice(3) : null;
             const at = tempId === null ? -1 : out.findIndex((op) => op.op === 'create' && op.tempId === tempId);
             if (at < 0) {
-                if (draft.state !== 'linked') continue;
+                if (draft.state === 'delete') continue;
                 const made = deps.newChargeOp(draft, parent);
+                if (draft.state === 'unlink') {
+                    // 66 TL-15: a row typed in the form and unlinked before it was ever saved: a create of its own, with
+                    // the values the parent had when the form opened.
+                    const {broker_id, asset_id, date} = deps.parentBefore ?? parent.fields;
+                    handled.add(made.tempId);
+                    out.push({...made, fields: {...made.fields, broker_id, asset_id, date}});
+                    continue;
+                }
                 handled.add(made.tempId);
                 out.push({...made, chargeOf: parent.tempId, followsParent: true});
                 continue;
@@ -249,8 +263,9 @@ export function applyChargeDrafts(parent: PendingOp, ops: readonly PendingOp[], 
             }
             const valued = withDraftValues(out[at], draft);
             if (draft.state === 'unlink') {
-                // A new charge taken out of its parent: a create of its own, with the values it followed.
-                const {broker_id, asset_id, date} = parent.fields;
+                // A new charge taken out of its parent: a create of its own, with the values it followed (66 TL-15: the
+                // parent's of before this «Apply», which may have changed them in the same go).
+                const {broker_id, asset_id, date} = deps.parentBefore ?? parent.fields;
                 const standalone = without(valued, 'chargeOf', 'followsParent', 'clonedFields');
                 out[at] = valued.followsParent ? {...standalone, fields: {...standalone.fields, broker_id, asset_id, date}} : standalone;
                 continue;
