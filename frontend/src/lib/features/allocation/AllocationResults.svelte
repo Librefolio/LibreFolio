@@ -23,6 +23,7 @@
     import GeographyMap from '$lib/components/charts/GeographyMap.svelte';
     import AllocationHistoryChart from '$lib/features/dashboard/AllocationHistoryChart.svelte';
     import CurrencyAmount from '$lib/components/ui/display/CurrencyAmount.svelte';
+    import TweenedValue from '$lib/components/ui/TweenedValue.svelte';
     import {formatPercent} from '$lib/utils/core/formatPercent';
     import {formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
     import AllocationDimensionSelect from './AllocationDimensionSelect.svelte';
@@ -54,7 +55,8 @@
     const geo = $derived(geoData(view));
     const entries = $derived(pieEntries(view));
     const ranks = $derived(colorRanksOf(view));
-    const share = $derived(view.base_share_of_portfolio == null ? '' : formatPercent(parseFloat(view.base_share_of_portfolio), {digits: 0, signed: false}));
+    /** The base's share of the portfolio under the map; it moves to a new value instead of jumping (ANIM). */
+    const sharePercent = (value: number) => formatPercent(value, {digits: 0, signed: false});
     /** The history chart reads `geo` where the answer says `geography`. */
     const historyDimension = $derived(view.dimension === 'geography' ? 'geo' : view.dimension);
     /** The pie's middle: 50 % in the asset pie (no legend), 40 % where the legend goes below. */
@@ -120,14 +122,14 @@
             <GeographyMap data={geo.data} amounts={geo.amounts} currency={view.currency} height="320px" language={$currentLanguage} />
             <p class="mt-1 text-center text-sm text-lf-secondary {COMPACT_MONEY}" data-testid="{testId}-map-caption">
                 {$_('allocation.map.captionBefore')}
-                <CurrencyAmount amount={parseFloat(view.base)} code={view.currency} options={PERSONAL} />{#if share}, {share} {$_('allocation.map.captionAfter')}{/if}
+                <CurrencyAmount amount={parseFloat(view.base)} code={view.currency} options={PERSONAL} tweened />{#if view.base_share_of_portfolio != null}, <TweenedValue value={parseFloat(view.base_share_of_portfolio)} format={sharePercent} /> {$_('allocation.map.captionAfter')}{/if}
             </p>
         </div>
     {:else}
         <div class="relative" data-testid="{testId}-chart">
             <AllocationPieChart data={entries} mode={pieMode} colorRanks={ranks} legendPosition="bottom" currency={view.currency} height="320px" />
             <div class="pointer-events-none absolute left-1/2 -translate-x-1/2 -translate-y-1/2 text-center text-lf-primary [&_.emoji-flag]:hidden [&:has(.currency-symbol)_.currency-code]:hidden" style="top: {centerTop}" data-testid="{testId}-center">
-                <div class="text-xs font-semibold"><CurrencyAmount amount={parseFloat(view.base)} code={view.currency} options={PERSONAL} /></div>
+                <div class="text-xs font-semibold"><CurrencyAmount amount={parseFloat(view.base)} code={view.currency} options={PERSONAL} tweened /></div>
             </div>
         </div>
     {/if}
