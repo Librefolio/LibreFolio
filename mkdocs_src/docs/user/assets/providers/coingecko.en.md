@@ -123,7 +123,7 @@ LibreFolio's, so the two counts can differ.
 The [profile](#profile) spends the same credits, apart from the table:
 
 - **The weekly read: one credit per coin**, about 4–5 a month for each coin bound to CoinGecko's profile. A read you ask
-  for (**Refresh**, **Ask**) costs the same, unless the same data were already read in the last 30 minutes.
+  for (**Realign**, **Ask**) costs the same, unless the same data were already read in the last hour.
 - **One credit each time LibreFolio asks CoinGecko who a coin is**: when the **Enrichers** window recognises it, for each
   search, and for each **Test the binding**.
 

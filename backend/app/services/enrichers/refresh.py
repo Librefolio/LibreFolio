@@ -8,7 +8,7 @@ never answers (it stopped early, raised, gave an index out of the list) comes ou
 it refuses, an unknown voice, or a ``None`` (a source never empties a voice) is dropped and logged, and the plugin's
 other voices go on. Values come out in their stored form.
 
-**Cache** (``enricher_read``, 30 minutes, like «Chiedi al Provider»): the key is the enricher and the whole binding,
+**Cache** (``enricher_read``, an hour since 87 B8): the key is the enricher and the whole binding,
 parameters included; the entry keeps which voices were read (``None``: all), so a partial read never answers a request
 for more. Only ``ok`` and ``not_found`` are kept: an error or a refusal for too many requests never is.
 
@@ -62,8 +62,9 @@ from backend.app.services.platform import call_counter
 from backend.app.utils.datetime_utils import ensure_utc, utcnow
 from backend.app.utils.runtime.cache import get_ttl_cache
 
-#: How long a read stays in the cache, in seconds (as ``asset_metadata_fetch``).
-READ_CACHE_TTL = 1800
+#: How long a read stays in the cache, in seconds: an hour (87 B8), so a second «Riallinea» or a sync soon after asks no
+#: source again.
+READ_CACHE_TTL = 3600
 
 
 @dataclass(frozen=True, slots=True)
