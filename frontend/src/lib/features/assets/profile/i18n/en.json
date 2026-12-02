@@ -298,7 +298,10 @@
         "rowUnanswered": "no answer from {sources}",
         "noneActive": "No active enricher: nothing was read.",
         "done": "{read, plural, one {Profile of # asset read} other {Profiles of # assets read}}: {written, plural, =0 {nothing changed} one {# data item updated} other {# data items updated}}",
-        "partial": "{read, plural, one {Profile of # asset read} other {Profiles of # assets read}}: {written, plural, =0 {nothing changed} one {# data item updated} other {# data items updated}}; {sources, plural, =0 {every source answered} one {# source did not answer} other {# sources did not answer}}{failed, plural, =0 {} one {, # asset not read} other {, # assets not read}}."
+        "partial": "{read, plural, one {Profile of # asset read} other {Profiles of # assets read}}: {written, plural, =0 {nothing changed} one {# data item updated} other {# data items updated}}; {sources, plural, =0 {every source answered} one {# source did not answer} other {# sources did not answer}}{failed, plural, =0 {} one {, # asset not read} other {, # assets not read}}.",
+        "rowRead": "read",
+        "doneRead": "{read, plural, one {Profile of # asset read} other {Profiles of # assets read}}",
+        "partialRead": "{read, plural, one {Profile of # asset read} other {Profiles of # assets read}}; {sources, plural, =0 {every source answered} one {# source did not answer} other {# sources did not answer}}{failed, plural, =0 {} one {, # asset not read} other {, # assets not read}}."
       }
     }
   }
