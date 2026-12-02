@@ -515,3 +515,19 @@ describe('SyncResultRow — the first day the source has prices for (76 P2b)', (
         expect(within(rowOf('pepe')).queryByTestId('sync-row-history-starts')).toBeNull();
     });
 });
+
+/** 85 BTN-9, group 2: the status icon a caller explains is named «Status», and its explanation is the description. */
+describe('SyncResultRow — the explained status icon has a name (85 BTN-9)', () => {
+    it('named by common.status, described by the caller’s status line', () => {
+        mount(res('told', 'ok'), {statusTooltip: 'ecb → frankfurter'});
+        const trigger = (rowOf('told').querySelector('svg') as SVGElement).closest<HTMLElement>('[role="button"]');
+        expect(trigger, 'a plain trigger around the icon').not.toBeNull();
+        expect(trigger).toHaveAccessibleName(get(_)('common.status'));
+        expect(trigger).toHaveAccessibleDescription('ecb → frankfurter');
+    });
+
+    it('a status nobody explains is no trigger at all', () => {
+        mount(res('untold', 'ok'));
+        expect((rowOf('untold').querySelector('svg') as SVGElement).closest('[role="button"]')).toBeNull();
+    });
+});

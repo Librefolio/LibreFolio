@@ -582,7 +582,7 @@
                                         <Loader2 size={14} class="animate-spin" />
                                     </span>
                                 {:else if issue}
-                                    <Tooltip text={issue.message} position="top" maxWidth="min(34rem, calc(100vw - 16px))">
+                                    <Tooltip text={issue.message} label={$t({notice: 'common.note', warning: 'common.warning', error: 'common.error'}[issue.severity])} position="top" maxWidth="min(34rem, calc(100vw - 16px))">
                                         {#if issue.severity === 'notice'}
                                             <span class="-my-2 flex h-9 w-9 shrink-0 items-center justify-center text-lf-muted sm:my-0 sm:h-4 sm:w-4" data-testid="signal-issue" data-severity="notice" data-problem-code={issue.code}>
                                                 <Info size={14} class="cursor-help" />

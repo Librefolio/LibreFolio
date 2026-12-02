@@ -363,7 +363,7 @@
                 <span class="text-sm text-lf-secondary">{$_('brokers.allowOverdraft')}</span>
             </label>
             {#if !allowOverdraft}
-                <Tooltip text={$_('brokers.allowOverdraftHint')} position="left" maxWidth="320px">
+                <Tooltip text={$_('brokers.allowOverdraftHint')} label={$_('common.aboutLabel', {values: {label: $_('brokers.allowOverdraft')}})} position="left" maxWidth="320px">
                     <span class="p-1 text-lf-muted hover:text-lf-secondary cursor-help">
                         <Info size={16} />
                     </span>
@@ -381,7 +381,7 @@
                 <span class="text-sm text-lf-secondary">{$_('brokers.allowShorting')}</span>
             </label>
             {#if !allowShorting}
-                <Tooltip text={$_('brokers.allowShortingHint')} position="left" maxWidth="320px">
+                <Tooltip text={$_('brokers.allowShortingHint')} label={$_('common.aboutLabel', {values: {label: $_('brokers.allowShorting')}})} position="left" maxWidth="320px">
                     <span class="p-1 text-lf-muted hover:text-lf-secondary cursor-help">
                         <Info size={16} />
                     </span>

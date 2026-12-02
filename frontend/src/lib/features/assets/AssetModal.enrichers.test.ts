@@ -332,20 +332,39 @@ describe('in edit mode', () => {
     const EDIT = {id: 7, display_name: 'Vanguard FTSE All-World', currency: 'EUR', asset_type: 'ETF', quote_base_quantity: 1, active: true, identifier_isin: ISIN, enrichers: {config: {justetf: JUSTETF}, state: {}}};
 
     it('never starts «Riconosci», and an untouched save sends no enrichers', async () => {
-        patchFn().mockResolvedValue({results: [{success: true, asset_id: 7}], success_count: 1} as never);
-        render(AssetModal, {open: true, editMode: true, editData: EDIT, onupdated: vi.fn()});
+        patchFn().mockResolvedValue({results: [{success: true, asset_id: 7}], success_count: 1, committed: true, issues: []} as never);
+        const onupdated = vi.fn();
+        render(AssetModal, {open: true, editMode: true, editData: EDIT, onupdated});
         await waitFor(() => expect(button()).toHaveAttribute('data-count', '1'));
         expect(calls).toHaveLength(0);
         await fireEvent.input(screen.getByTestId('asset-modal-display-name'), {target: {value: 'Vanguard FTSE All-World UCITS'}});
         await fireEvent.click(screen.getByTestId('asset-modal-save'));
         await waitFor(() => expect(patchFn()).toHaveBeenCalled());
         expect((patchFn().mock.calls[0][0] as Array<Record<string, unknown>>)[0]).not.toHaveProperty('enrichers');
+        // 87 B5: the page realigns only after a save that wrote enrichers
+        await waitFor(() => expect(onupdated).toHaveBeenCalledWith({enrichersSaved: false}));
+    });
+
+    it('a list emptied is saved, and says no enrichers were saved to read (87 B5)', async () => {
+        patchFn().mockResolvedValue({results: [{success: true, asset_id: 7}], success_count: 1, committed: true, issues: []} as never);
+        const onupdated = vi.fn();
+        render(AssetModal, {open: true, editMode: true, editData: EDIT, onupdated});
+        await waitFor(() => expect(button()).toHaveAttribute('data-count', '1'));
+        await fireEvent.click(button());
+        await waitFor(() => expect(windowStandIn.mounts.length).toBeGreaterThan(0));
+        lastWindow().onapply({});
+        await waitFor(() => expect(button()).toHaveAttribute('data-count', '0'));
+        await fireEvent.click(screen.getByTestId('asset-modal-save'));
+        await waitFor(() => expect(patchFn()).toHaveBeenCalled());
+        expect((patchFn().mock.calls[0][0] as Array<Record<string, unknown>>)[0]).toHaveProperty('enrichers', {});
+        await waitFor(() => expect(onupdated).toHaveBeenCalledWith({enrichersSaved: false}));
     });
 
     it('sends the list the user applied, and hands the window the last reads', async () => {
-        patchFn().mockResolvedValue({results: [{success: true, asset_id: 7}], success_count: 1} as never);
+        patchFn().mockResolvedValue({results: [{success: true, asset_id: 7}], success_count: 1, committed: true, issues: []} as never);
         const state = {justetf: {last_read: '2026-11-08', outcome: 'ok'}};
-        render(AssetModal, {open: true, editMode: true, editData: {...EDIT, enrichers: {config: {justetf: JUSTETF}, state}}, onupdated: vi.fn()});
+        const onupdated = vi.fn();
+        render(AssetModal, {open: true, editMode: true, editData: {...EDIT, enrichers: {config: {justetf: JUSTETF}, state}}, onupdated});
         await waitFor(() => expect(button()).toHaveAttribute('data-count', '1'));
         await fireEvent.click(button());
         await waitFor(() => expect(windowStandIn.mounts.length).toBeGreaterThan(0));
@@ -356,6 +375,8 @@ describe('in edit mode', () => {
         await waitFor(() => expect(patchFn()).toHaveBeenCalled());
         const sent = (patchFn().mock.calls[0][0] as Array<Record<string, unknown>>)[0];
         expect(Object.keys(sent.enrichers as object)).toEqual(['yahoo_finance', 'justetf']);
+        // 87 B5: the save wrote enrichers, the page realigns
+        await waitFor(() => expect(onupdated).toHaveBeenCalledWith({enrichersSaved: true}));
     });
 
     describe('the identifiers the search found (ENR-3, R7)', () => {

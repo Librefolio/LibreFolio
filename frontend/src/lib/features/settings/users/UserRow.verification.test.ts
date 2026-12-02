@@ -49,7 +49,9 @@ import {afterEach, describe, expect, it, vi} from 'vitest';
 import {readable} from 'svelte/store';
 import {cleanup, fireEvent, render, screen, within} from '$test/component';
 
-vi.mock('$lib/i18n', () => ({_: readable((key: string) => key)}));
+// The catalogue answers keys; the spy keeps the values each call passed, so a name built from another key can be read.
+const translate = vi.hoisted(() => vi.fn((key: string, _options?: unknown) => key));
+vi.mock('$lib/i18n', () => ({_: readable(translate)}));
 vi.mock('$lib/utils/core/formatDateTime', () => ({formatDateTime: () => '2026-10-16'}));
 
 import UserRow from './UserRow.svelte';
@@ -188,7 +190,11 @@ describe('UserRow — an account waiting for its email verification (E-7)', () =
         expect(badge, "the explanation is the icon's, not a title").not.toHaveAttribute('title');
         const icon = within(row).getByTestId(INFO);
         expect(icon.tagName, 'a real button, so keyboard and touch reach it').toBe('BUTTON');
-        expect(icon, 'named by the hint').toHaveAccessibleName(HINT_PENDING_VERIFICATION);
+        // 85 BTN-9, group 2: named about the badge (common.aboutLabel; this file's catalogue answers keys), the hint is
+        // its description, read on focus: the whole hint as the name was read at every focus.
+        expect(icon, 'named about the badge').toHaveAccessibleName('common.aboutLabel');
+        expect(translate, 'the name says what it is about: the badge').toHaveBeenCalledWith('common.aboutLabel', {values: {label: BADGE_PENDING_VERIFICATION}});
+        expect(icon, 'the hint is the description').toHaveAccessibleDescription(HINT_PENDING_VERIFICATION);
         expect(icon.querySelector('svg'), 'a lucide icon').not.toBeNull();
         expect(within(row).getByTestId('users-row-toggle').contains(icon), 'not inside the toggle button').toBe(false);
         expectNoInactiveBadge(row);

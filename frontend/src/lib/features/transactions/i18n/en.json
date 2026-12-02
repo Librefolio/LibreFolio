@@ -143,8 +143,16 @@
       "savedLinks": {
         "title": "Unlink {n, plural, one {a saved transaction} other {# saved transactions}}?",
         "message": "{n, plural, one {This transaction is already saved and keeps its broker and asset, so it cannot follow the change: if you go on, it is no longer linked to the one you are editing.} other {These transactions are already saved and keep their broker and asset, so they cannot follow the change: if you go on, they are no longer linked to the one you are editing.}}",
-        "wayOut": "To keep them together: cancel, clone them with the new asset or broker, and delete the originals.",
-        "confirm": "Unlink and change"
+        "wayOut": "To keep them together: cancel, clone them with the new asset or broker, and delete the originals."
+      },
+      "roleBreak": {
+        "title": "This link cannot stay",
+        "chargeMessage": "Only a fee or a tax can be linked to another transaction. As {type}, this row cannot stay linked to:",
+        "parentMessage": "A transaction of type {type} cannot have linked charges. These rows cannot stay linked:",
+        "unlink": "Unlink",
+        "deleteOne": "{type, select, BUY {Delete the buy} SELL {Delete the sale} DIVIDEND {Delete the dividend} INTEREST {Delete the interest} DEPOSIT {Delete the deposit} WITHDRAWAL {Delete the withdrawal} FEE {Delete the fee} TAX {Delete the tax} other {Delete the transaction}}",
+        "deleteOneRow": "{type, select, BUY {Delete the buy ({ref})} SELL {Delete the sale ({ref})} DIVIDEND {Delete the dividend ({ref})} INTEREST {Delete the interest ({ref})} DEPOSIT {Delete the deposit ({ref})} WITHDRAWAL {Delete the withdrawal ({ref})} FEE {Delete the fee ({ref})} TAX {Delete the tax ({ref})} other {Delete the transaction ({ref})}}",
+        "deleteMany": "Delete the charges ({n})"
       }
     },
     "bulk": {
@@ -212,7 +220,15 @@
         "failed": "The prices could not be read: no value was filled. Try again."
       },
       "cloneChargesReadFailed": "Could not read the linked charges of {ids}: the copy was made without them.",
-      "unlinkSelected": "Unlink the charges"
+      "unlinkSelected": "Unlink the charges",
+      "context": {
+        "status": "View only",
+        "tip": "Not in this batch: shown because it loses linked charges here. Nothing is sent for it."
+      },
+      "lostCharges": "loses {n, plural, one {# charge} other {# charges}}",
+      "lostChargesTip": "Save all unlinks these charges from it.",
+      "wasUnder": "was under #{id}",
+      "wasUnderTip": "Go to the transaction it was linked to"
     },
     "commit": {
       "serverError": "Save failed — server error"

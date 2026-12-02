@@ -10,6 +10,7 @@
 import type {z} from 'zod';
 import type {schemas} from '$lib/api';
 import {compareDecimal} from '$lib/utils/core/exactDecimal';
+import {LINES_SHOWN, mapDiff, mapHasChart, shownPart} from './profileMapDiff';
 import type {ProfileVoice} from './profileStore';
 
 /** One change of the profile, as `POST /assets/profile/query` answers it with `changes`. */
@@ -52,13 +53,16 @@ export function changeKind(change: ProfileChange, voice: ProfileVoice | undefine
 
 /** What `changeParts` needs from its caller: the translation with values, and the formatters of the page. */
 export interface ChangePartsContext {
-    translate: (key: string, values?: Record<string, string>) => string;
+    translate: (key: string, values?: Record<string, string | number>) => string;
     /** A stored value as the profile writes it (`formatProfileValue`). */
     format: (voice: ProfileVoice, value: unknown) => string;
     /** A day as the profile writes it (`formatProfileDay`). */
     day: (iso: string) => string;
     /** A source's name: an enricher's declared name, the profile's words for `user` and `legacy`. */
     source: (code: string) => string;
+    /** One entry of a distribution with its weight in percent (null: not in the map on that side). Without it, a
+     *  distribution is written whole (`format`). */
+    mapEntry?: (voice: ProfileVoice, key: string, percent: string | null) => string;
 }
 
 /** A change as the table shows it: the value before and after («» when there is none), and a note the two values alone
@@ -77,12 +81,33 @@ const PLAIN = new Set<ChangeKind>(['up', 'down', 'changed']);
 export function changeParts(change: ProfileChange, voice: ProfileVoice | undefined, context: ChangePartsContext): ChangeParts {
     const kind = changeKind(change, voice);
     const show = (value: unknown) => (value === null || value === undefined ? '' : voice ? context.format(voice, value) : String(value));
-    let values: Record<string, string> = {};
+    let values: Record<string, string | number> = {};
     if (kind === 'backFromHand') {
         const date = text(change.previous_read_on);
         values = {date: date ? context.day(date) : '', name: text(change.previous_user_name) ?? context.translate('assets.profile.changes.who.deletedUser'), source: context.source(change.source)};
     } else if (kind === 'newSourceDate') {
         values = {date: context.day(text(change.source_date) ?? ''), previousDate: context.day(text(change.previous_source_date) ?? '')};
     }
-    return {kind, before: change.has_previous ? show(change.previous) : '', after: show(change.value), note: PLAIN.has(kind) ? '' : context.translate(`assets.profile.changes.note.${kind}`, values)};
+    const note = PLAIN.has(kind) ? '' : context.translate(`assets.profile.changes.note.${kind}`, values);
+    const moved = voice ? movedEntries(change, voice, context) : null;
+    if (moved) return {kind, ...moved, note};
+    return {kind, before: change.has_previous ? show(change.previous) : '', after: show(change.value), note};
+}
+
+/**
+ * «Prima» and «Dopo» of a distribution with several entries (87 B3): only the entries that moved, the three largest
+ * moves, then how many more. Null where the whole value says it better: a single country, a map emptied, no entry
+ * that moved, no `mapEntry`.
+ */
+function movedEntries(change: ProfileChange, voice: ProfileVoice, context: ChangePartsContext): {before: string; after: string} | null {
+    const mapEntry = context.mapEntry;
+    const previous = change.has_previous ? change.previous : null;
+    if (voice.shape !== 'map' || !mapEntry || change.value === null || change.value === undefined || !mapHasChart(previous, change.value)) return null;
+    const {changed} = mapDiff(previous, change.value);
+    // Only the source's date moved: the whole value, beside its note
+    if (changed.length === 0) return null;
+    const {shown, hidden} = shownPart(changed, LINES_SHOWN);
+    const more = hidden ? [context.translate('assets.profile.changes.moreEntries', {count: hidden})] : [];
+    const side = (pick: 'before' | 'after') => [...shown.map((entry) => mapEntry(voice, entry.key, entry[pick])), ...more].join('\n');
+    return {before: previous === null || previous === undefined ? '' : side('before'), after: side('after')};
 }

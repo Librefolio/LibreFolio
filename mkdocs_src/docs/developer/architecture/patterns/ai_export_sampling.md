@@ -127,35 +127,68 @@ from normalized parameters; central policy resolves the matrix row.
 ### 🗂️ Initial Instance Mapping
 
 The Asset bundle has 20 instances. Portfolio and Broker reuse it per eligible
-asset. FX uses the marked 12-instance subset.
+asset. FX uses the marked 12-instance subset. Every instance is computed at every
+detail level; the two Compact columns mark what a history publishes at Compact
+(see «The Compact history Signal set» below).
 
-| Instance | Signal | Temporal class | In FX |
-|---|---|---|:---:|
-| `ema_20` | EMA(20) | Medium | ✓ |
-| `ema_50` | EMA(50) | Slow | ✓ |
-| `ema_200` | EMA(200) | Very Slow | ✓ |
-| `sma_50` | SMA(50) | Slow | ✓ |
-| `sma_200` | SMA(200) | Very Slow | ✓ |
-| `kama_20` | KAMA(20) | Medium | ✓ |
-| `aroon_25` | Aroon(25) | Medium | |
-| `adx_14` | ADX(14) | Medium | |
-| `donchian_20` | Donchian(20) | Medium Fast | |
-| `rsi_14` | RSI(14) | Very Fast | ✓ |
-| `macd_12_26_9` | MACD(12,26,9) | Medium Fast | ✓ |
-| `ppo_12_26_9` | PPO(12,26,9) | Medium Fast | ✓ |
-| `roc_20` | ROC(20) | Fast | ✓ |
-| `stoch_rsi_14_3` | StochRSI(14,3) | Very Fast | ✓ |
-| `cci_20` | CCI(20) | Fast | |
-| `bollinger_20_2` | Bollinger(20,2) | Medium Fast | ✓ |
-| `atr_14` | ATR(14) | Fast | |
-| `natr_14` | NATR(14) | Fast | |
-| `mfi_14` | MFI(14) | Very Fast | |
-| `obv` | OBV | Medium | |
+| Instance | Signal | Temporal class | In FX | Compact history (Asset) | Compact history (FX) |
+|---|---|---|:---:|:---:|:---:|
+| `ema_20` | EMA(20) | Medium | ✓ | ✓ | ✓ |
+| `ema_50` | EMA(50) | Slow | ✓ | ✓ | ✓ |
+| `ema_200` | EMA(200) | Very Slow | ✓ | ✓ | ✓ |
+| `sma_50` | SMA(50) | Slow | ✓ | | |
+| `sma_200` | SMA(200) | Very Slow | ✓ | | |
+| `kama_20` | KAMA(20) | Medium | ✓ | | |
+| `aroon_25` | Aroon(25) | Medium | | | |
+| `adx_14` | ADX(14) | Medium | | ✓ | |
+| `donchian_20` | Donchian(20) | Medium Fast | | | |
+| `rsi_14` | RSI(14) | Very Fast | ✓ | ✓ | ✓ |
+| `macd_12_26_9` | MACD(12,26,9) | Medium Fast | ✓ | ✓ | |
+| `ppo_12_26_9` | PPO(12,26,9) | Medium Fast | ✓ | | ✓ |
+| `roc_20` | ROC(20) | Fast | ✓ | ✓ | ✓ |
+| `stoch_rsi_14_3` | StochRSI(14,3) | Very Fast | ✓ | | |
+| `cci_20` | CCI(20) | Fast | | | |
+| `bollinger_20_2` | Bollinger(20,2) | Medium Fast | ✓ | ✓ | ✓ |
+| `atr_14` | ATR(14) | Fast | | | |
+| `natr_14` | NATR(14) | Fast | | ✓ | |
+| `mfi_14` | MFI(14) | Very Fast | | | |
+| `obv` | OBV | Medium | | ✓ | |
 
 EMA and SMA use exact parameter-match rules because one plugin produces multiple
 time horizons. Other listed plugins use one fixed class for their current curated
 instances. Unknown or ambiguous matches raise; official plugins do not silently
 fall back.
+
+### 🗜️ The Compact history Signal set
+
+Only Compact reduces the Signal set; Standard and Full differ from it in density
+only (the developer's decision D5, plan 78 L7). It is a publication rule, never a
+computation one:
+
+```mermaid
+flowchart LR
+    C["Computed<br/>20 Asset · 12 FX instances<br/>at every detail"] --> S["Summary components<br/>coverage, breadth, digest,<br/>context events, market contexts"]
+    C --> D{"Detail"}
+    D -->|Compact| R["History components<br/>10 Asset · 7 FX instances"]
+    D -->|Standard, Full| A["History components<br/>every instance"]
+```
+
+- **The history components** are `{portfolio,broker}.technical_{indicators,events}`,
+  `asset.{indicators,states_events}` and `fx.{indicators,states_events}`, which
+  only history datasets hold. `history_publication()` in `technical_shared.py`
+  owns the two sets (`ASSET_COMPACT_HISTORY_INSTANCE_IDS`,
+  `FX_COMPACT_HISTORY_INSTANCE_IDS`).
+- **Summary components read every result at every detail**, so they are identical
+  at Compact, Standard and Full; an event's value bounds also read every result.
+- **The Asset set keeps MACD, the FX set PPO**: each domain's events sit on that
+  one. Every crossover between two instances joins two kept EMAs.
+- **The history declares what it leaves out.** At Compact the indicator payloads
+  carry `compact_unlisted_instance_ids` (every requested instance not listed,
+  whatever its status: `technical_coverage` states the status) and the events
+  payloads `compact_unlisted_event_instance_ids` (those of them that carry
+  annotations, so it never promises events that no detail has). Both are null at
+  Standard and Full, and the renderer prints its `compact_signal_set=` line only
+  when the list is full: the text of Standard and Full does not change.
 
 ## 🧺 Multi-output Indicators
 
@@ -184,8 +217,9 @@ indicator buckets for each entity and Signal instance:
 | Full | All |
 
 Compact and Standard select rows uniformly across the full exported period,
-including the first and last non-empty rows. This does not change the Signal set,
-Asset scope, output columns, latest values, or full-period summary. The public
+including the first and last non-empty rows. This does not change the Asset
+scope, output columns, latest values, or full-period summary; the Signal set
+changes at Compact only, as above. The public
 manifest exposes `indicator_history_row_limit`; each indicator payload retains
 source bucket and source non-empty row counts.
 

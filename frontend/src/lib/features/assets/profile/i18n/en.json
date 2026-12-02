@@ -246,23 +246,43 @@
           "backFromHand": "Back to the value of {source}: on {date} {name} had corrected it by hand",
           "newSourceDate": "Data of {date} (before, of {previousDate})",
           "refilled": "Value given again"
-        }
+        },
+        "moreEntries": "{count, plural, one {and # more} other {and # more}}"
       },
       "history": {
         "byHand": "written by hand",
         "valuesInPercent": "values in %",
         "writeHint": "To write a new value: «{action}»",
-        "loadFailed": "The history of this data could not be read."
+        "loadFailed": "The history of this data could not be read.",
+        "map": {
+          "modeLabel": "Chart type",
+          "modeBars": "Bars",
+          "modeArea": "Area",
+          "barsTitle": "What changed on {date}",
+          "areaTitle": "The whole history",
+          "legendBefore": "before",
+          "legendAfter": "after, in the entry's colour",
+          "legendDelta": "difference in percentage points",
+          "unchanged": "{count, plural, one {# entry unchanged, not drawn} other {# entries unchanged, not drawn}}",
+          "showMore": "{count, plural, one {Show # more} other {Show # more}}",
+          "showChart": "Show the chart",
+          "hideChart": "Hide the chart",
+          "pickHint": "Click a row to see that change"
+        }
       },
       "refresh": {
-        "button": "Refresh",
-        "hint": "Reads this asset's enrichers again · last read: {date}",
-        "hintNever": "Reads this asset's enrichers again · never read yet",
+        "button": "Realign",
+        "hint": "Runs this asset's enrichers and saves what changed · last read: {date}",
+        "hintNever": "Runs this asset's enrichers and saves what changed · never read yet",
         "written": "{count, plural, one {# data item updated} other {# data items updated}}",
         "unchanged": "Enrichers read again: nothing changed",
         "partial": "{count, plural, one {# source did not answer} other {# sources did not answer}}; {written, plural, one {# data item updated} other {# data items updated}}. The weekly read will try again.",
         "failed": "The enrichers could not be read. Try again later.",
-        "noneActive": "No active enricher: nothing was read. The enrichers of this asset are turned off or not configured on this instance."
+        "noneActive": "No active enricher: nothing was read. The enrichers of this asset are turned off or not configured on this instance.",
+        "busy": "Realigning…",
+        "noEnrichers": "No enricher: choose one with «Configure»",
+        "afterSave": "Profile read from the enrichers",
+        "afterSavePartial": "Profile read from the enrichers; {count, plural, one {# source did not answer} other {# sources did not answer}}. The weekly read will try again."
       },
       "bulk": {
         "title": "Profile",
@@ -278,7 +298,10 @@
         "rowUnanswered": "no answer from {sources}",
         "noneActive": "No active enricher: nothing was read.",
         "done": "{read, plural, one {Profile of # asset read} other {Profiles of # assets read}}: {written, plural, =0 {nothing changed} one {# data item updated} other {# data items updated}}",
-        "partial": "{read, plural, one {Profile of # asset read} other {Profiles of # assets read}}: {written, plural, =0 {nothing changed} one {# data item updated} other {# data items updated}}; {sources, plural, =0 {every source answered} one {# source did not answer} other {# sources did not answer}}{failed, plural, =0 {} one {, # asset not read} other {, # assets not read}}."
+        "partial": "{read, plural, one {Profile of # asset read} other {Profiles of # assets read}}: {written, plural, =0 {nothing changed} one {# data item updated} other {# data items updated}}; {sources, plural, =0 {every source answered} one {# source did not answer} other {# sources did not answer}}{failed, plural, =0 {} one {, # asset not read} other {, # assets not read}}.",
+        "rowRead": "read",
+        "doneRead": "{read, plural, one {Profile of # asset read} other {Profiles of # assets read}}",
+        "partialRead": "{read, plural, one {Profile of # asset read} other {Profiles of # assets read}}; {sources, plural, =0 {every source answered} one {# source did not answer} other {# sources did not answer}}{failed, plural, =0 {} one {, # asset not read} other {, # assets not read}}."
       }
     }
   }

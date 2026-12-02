@@ -9,7 +9,7 @@
     "selection": "Conjunto de datos o análisis",
     "detailLevel": "Nivel de detalle",
     "detailLevelHelp": {
-      "compact": "Mismo universo de datos, con intervalos temporales de hasta 30 días para los precios y de hasta 84 días para los indicadores más lentos.",
+      "compact": "Mismos datos, pero las tablas de histórico solo llevan los principales indicadores técnicos; intervalos temporales de hasta 30 días para los precios y de hasta 84 días para los indicadores más lentos.",
       "standard": "Mismo universo de datos, con intervalos temporales de hasta 14 días para los precios y de hasta 28 días para los indicadores más lentos.",
       "full": "Mismo universo de datos, con intervalos temporales de hasta 7 días para los precios y de hasta 14 días para los indicadores más lentos."
     },

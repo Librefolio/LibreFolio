@@ -9,7 +9,7 @@
     "selection": "Dataset o analisi",
     "detailLevel": "Livello di dettaglio",
     "detailLevelHelp": {
-      "compact": "Stesso universo dati, con bucket temporali fino a 30 giorni per i prezzi e fino a 84 giorni per gli indicatori più lenti.",
+      "compact": "Stessi dati, ma le tabelle di storico portano solo gli indicatori tecnici principali; bucket temporali fino a 30 giorni per i prezzi e fino a 84 giorni per gli indicatori più lenti.",
       "standard": "Stesso universo dati, con bucket temporali fino a 14 giorni per i prezzi e fino a 28 giorni per gli indicatori più lenti.",
       "full": "Stesso universo dati, con bucket temporali fino a 7 giorni per i prezzi e fino a 14 giorni per gli indicatori più lenti."
     },
