@@ -86,6 +86,12 @@
         "whoseAsset": "el del activo",
         "confirmAdd": "Añadir igualmente",
         "added": "{name} añadido a la lista (#{n})"
+      },
+      "sources": {
+        "hint": "Por orden de prioridad: para cada dato vale el primer enriquecedor que lo tiene. Abre la página de una fuente para comprobar sus datos.",
+        "open": "Abrir",
+        "openOn": "Abrir la página en {name}",
+        "noPage": "Ninguna página para este activo"
       }
     }
   }
