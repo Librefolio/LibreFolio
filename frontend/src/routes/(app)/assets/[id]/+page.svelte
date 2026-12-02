@@ -43,6 +43,7 @@
     import ProfileHistoryModal from '$lib/features/assets/profile/ProfileHistoryModal.svelte';
     import {invalidateAssetProfile} from '$lib/features/assets/profile/profileStore';
     import {createProfileRealign} from '$lib/features/assets/profile/profileRealign.svelte';
+    import {forgetProfileOnVisit} from '$lib/features/assets/profile/profileVisit.svelte';
     import {assetLastRead} from '$lib/features/assets/enrichers/enrichersEditState';
     import AssetDetailToolbarActions from '$lib/features/assets/detail/AssetDetailToolbarActions.svelte';
     import {pageBusy} from '$lib/stores/app/pageBusy.svelte';
@@ -380,6 +381,10 @@
     }
 
     /** «Riallinea» of the header on the «Profilo» tab (87 B4, D-19): read the enrichers again; the tab, and the last read, follow. */
+    // 87 B6: opening the page on an asset, or moving to another one, forgets that asset's profile reads — a profile
+    // written while the user was elsewhere (weekly read, read after a save, merge, another browser tab) is read again
+    forgetProfileOnVisit(() => data.assetId);
+
     const profileRealign = createProfileRealign(async (id) => {
         if (id !== data.assetId) return;
         profileRefreshKey += 1;
