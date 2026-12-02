@@ -14,6 +14,7 @@
     import {ArrowLeftRight, Coins, ExternalLink, Info, Loader2, RotateCw, Trash2, AlertTriangle} from 'lucide-svelte';
     import {_ as t} from '$lib/i18n';
     import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
+    import ExplainLabel from '$lib/components/ui/feedback/ExplainLabel.svelte';
     import DocsLink from '$lib/components/ui/DocsLink.svelte';
     import OrderableList from '$lib/components/ui/OrderableList.svelte';
     import SimpleSelect from '$lib/components/ui/select/SimpleSelect.svelte';
@@ -634,13 +635,10 @@
                                         />
                                     {:else}
                                         <div class="flex items-center gap-1.5" data-testid={`signal-param-${signal.id}-${desc.key}`}>
-                                            <span class="text-[10px] text-lf-muted uppercase">
-                                                {$t(`chartSettings.params.${desc.key}`) !== `chartSettings.params.${desc.key}` ? $t(`chartSettings.params.${desc.key}`) : desc.label}
-                                            </span>
                                             {#if desc.tooltip}
-                                                <Tooltip text={$t(desc.tooltip)} math position="top">
-                                                    <Info size={12} class="text-lf-muted hover:text-lf-link cursor-help transition-colors" />
-                                                </Tooltip>
+                                                <ExplainLabel class="text-[10px] text-lf-muted uppercase" text={$t(`chartSettings.params.${desc.key}`) !== `chartSettings.params.${desc.key}` ? $t(`chartSettings.params.${desc.key}`) : desc.label} help={$t(desc.tooltip)} math />
+                                            {:else}
+                                                <span class="text-[10px] text-lf-muted uppercase">{$t(`chartSettings.params.${desc.key}`) !== `chartSettings.params.${desc.key}` ? $t(`chartSettings.params.${desc.key}`) : desc.label}</span>
                                             {/if}
                                             {#if desc.type === 'number'}
                                                 <div class="flex items-center gap-1">

@@ -1,8 +1,6 @@
 <script lang="ts">
-    import {Info} from 'lucide-svelte';
-
     import {_ as t} from '$lib/i18n';
-    import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
+    import ExplainLabel from '$lib/components/ui/feedback/ExplainLabel.svelte';
     import {resolveVisualSignalStyle, type SignalConfig, type SignalDefinition, type SignalStyle, type SignalVisualComponent, type SignalVisualPartition} from '$lib/features/signals';
     import {humanizeKey} from '$lib/utils/text';
     import SignalStyleEditor from './SignalStyleEditor.svelte';
@@ -144,10 +142,7 @@
                         <div class="min-w-0 rounded-md bg-lf-panel p-2" data-testid="signal-component-style-{component.key}">
                             <div class="mb-1.5 flex min-w-0 items-center gap-1.5 text-[10px] text-lf-secondary">
                                 {@render componentPreview(component, effectiveStyle, customized)}
-                                <span class="min-w-0 flex-1 truncate font-medium">{componentLabel(component)}</span>
-                                <Tooltip text={componentDescription(component)} position="top">
-                                    <Info size={11} class="shrink-0 text-lf-muted" />
-                                </Tooltip>
+                                <ExplainLabel class="flex-1 font-medium" text={componentLabel(component)} help={componentDescription(component)} truncate />
                             </div>
                             <SignalStyleEditor style={effectiveStyle} simplified={component.kind !== 'line'} hideLineType={component.kind === 'bar'} hideWidth={component.kind === 'bar'} onstylechange={(key, value) => updateComponentStyle(component, index, key, value)} />
                         </div>
@@ -168,10 +163,7 @@
                             <div class="min-w-0 rounded-md bg-lf-panel p-2" data-testid="signal-partition-style-{partition.key}">
                                 <div class="mb-1.5 flex min-w-0 items-center gap-1.5 text-[10px] text-lf-secondary">
                                     {@render linePreview(effectiveStyle)}
-                                    <span class="min-w-0 flex-1 truncate font-medium">{partitionLabel(partition)}</span>
-                                    <Tooltip text={partitionDescription(partition)} position="top">
-                                        <Info size={11} class="shrink-0 text-lf-muted" />
-                                    </Tooltip>
+                                    <ExplainLabel class="flex-1 font-medium" text={partitionLabel(partition)} help={partitionDescription(partition)} truncate />
                                 </div>
                                 <SignalStyleEditor style={effectiveStyle} simplified onstylechange={(key, value) => updatePartitionStyle(partition, key, value)} />
                             </div>
