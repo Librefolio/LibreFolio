@@ -35,7 +35,8 @@
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
     import AssetSelect from '$lib/components/ui/select/AssetSelect.svelte';
     import IdentifierPrimaryChooser, {type IdentifierChoice} from '$lib/features/assets/IdentifierPrimaryChooser.svelte';
-    import {getAssetInfo, getAllAssets, ensureAssetsLoaded, refreshAllAssets, invalidateAfterMutation, type AssetInfo} from '$lib/stores/reference/assetStore';
+    import {getAssetInfo, getAllAssets, ensureAssetsLoaded, refreshAllAssets, type AssetInfo} from '$lib/stores/reference/assetStore';
+    import {forgetMergedAssets} from '$lib/features/assets/assetMergeCache';
     import {toasts} from '$lib/stores/app/toastStore.svelte';
 
     interface Props {
@@ -170,10 +171,9 @@
                 identifier_primaries: Object.keys(primaries).length > 0 ? primaries : undefined,
                 dry_run: false,
             });
-            // The source is gone and the target changed identity: evict both from the
-            // shared cache so every other page stops showing the duplicate.
-            invalidateAfterMutation(sourceAsset.id);
-            invalidateAfterMutation(survivorId);
+            // The source is gone, the target changed identity and received the source's
+            // profile voices: forget both, from the shared cache and the profile memory (87 B6).
+            forgetMergedAssets(sourceAsset.id, survivorId);
             await refreshAllAssets();
             toasts.success(
                 $t('assets.merge.toastOk', {
