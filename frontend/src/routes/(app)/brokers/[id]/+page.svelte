@@ -13,25 +13,17 @@
     import {zodiosApi} from '$lib/api';
     import {goBack} from '$lib/stores/app/navigationStore';
     import {formatPercent} from '$lib/utils/core/formatPercent';
-    import {ArrowLeft, ArrowRightLeft, Briefcase, Copy, ExternalLink, FileText, Pencil, Plus, RefreshCw, Share2, Trash2, Upload, Users} from 'lucide-svelte';
+    import {ArrowLeft, Briefcase, ExternalLink, Pencil, RefreshCw, Share2, Users} from 'lucide-svelte';
     import BrokerModal from '$lib/features/brokers/BrokerModal.svelte';
     import BrokerQuotaBadge from '$lib/features/brokers/BrokerQuotaBadge.svelte';
     import BrokerIcon from '$lib/components/ui/display/BrokerIcon.svelte';
     import BrokerImportFilesModal from '$lib/features/brokers/BrokerImportFilesModal.svelte';
     import BrokerSharingPanel from '$lib/features/brokers/BrokerSharingPanel.svelte';
     import PortfolioView from '$lib/features/portfolio-view/PortfolioView.svelte';
+    import PortfolioTransactionsBar from '$lib/features/portfolio-view/PortfolioTransactionsBar.svelte';
+    import PortfolioTransactionsWriterModals from '$lib/features/portfolio-view/PortfolioTransactionsWriterModals.svelte';
+    import {createTransactionsWriter} from '$lib/features/portfolio-view/transactionsWriter.svelte';
     import TransactionsTable from '$lib/features/transactions/TransactionsTable.svelte';
-    import TransactionBulkModal, {type WorkspaceIntent} from '$lib/features/transactions/bulk/TransactionBulkModal.svelte';
-    import TxChargesActionModal from '$lib/features/transactions/TxChargesActionModal.svelte';
-    import {createChargesDeleteFlow} from '$lib/features/transactions/chargesDeleteFlow.svelte';
-    import {createChargesLinkFlow} from '$lib/features/transactions/chargesLinkFlow.svelte';
-    import {createChargesUnlinkFlow} from '$lib/features/transactions/chargesUnlinkFlow.svelte';
-    import ColumnVisibilityToggle from '$lib/components/table/ColumnVisibilityToggle.svelte';
-    import type {BulkAction} from '$lib/components/table/types';
-    import {txStoreSetAll, txStoreCanEdit} from '$lib/features/transactions/txStore.svelte';
-    import {guardEditableRows} from '$lib/features/transactions/bulk/selectionGuards';
-    import type {TXReadItem} from '$lib/features/transactions/types';
-    import type {FilterValue} from '$lib/components/table/types';
     import {buildTransactionsFiltersUrl, applyTransactionColumnFilters} from '$lib/features/transactions/filterState';
     import {guideAnchor} from '$lib/features/onboarding/guideAnchors.svelte';
     import {onboardingGuide} from '$lib/features/onboarding/onboardingGuide.svelte';
@@ -40,7 +32,6 @@
     import type {Broker} from '$lib/types';
     import {safeString} from '$lib/types';
     import type {BrokerLike} from '$lib/utils/broker/brokerColors';
-    import {toasts} from '$lib/stores/app/toastStore.svelte';
     import {pageBusy} from '$lib/stores/app/pageBusy.svelte';
     import {uiLocaleStore} from '$lib/stores/app/uiLocale';
     import DocsLink from '$lib/components/ui/DocsLink.svelte';
@@ -55,15 +46,7 @@
     let editModalOpen = $state(false);
     let importFilesModalOpen = $state(false);
 
-    /** Bulk workspace (create / import) — same engine as /transactions, pre-populated
-     *  with this page's broker (still editable, never skips a step). */
-    let bulkOpen = $state(false);
-    let bulkIntent = $state<WorkspaceIntent | undefined>(undefined);
-
-    /** The rows ticked in the Transactions tab; the bar below shows only to who can edit this broker. */
-    let txSelectedRows = $state<TXReadItem[]>([]);
     let txTable = $state<TransactionsTable | undefined>(undefined);
-    let txColumnFilters = $state<Record<string, FilterValue>>({});
 
     const canEdit = $derived(broker ? ['OWNER', 'EDITOR'].includes(safeString(broker.user_role) || '') : false);
 
@@ -86,7 +69,7 @@
      *  returns to this exact broker view (see navigationStore.goBack). */
     function transactionsPageUrl(period: {start: string | undefined; end: string | undefined}): string {
         if (!broker) return '/transactions';
-        return buildTransactionsFiltersUrl({...(applyTransactionColumnFilters({}, txColumnFilters) ?? {}), date_start: period.start, date_end: period.end, broker_id: broker.id});
+        return buildTransactionsFiltersUrl({...(applyTransactionColumnFilters({}, tx.columnFilters) ?? {}), date_start: period.start, date_end: period.end, broker_id: broker.id});
     }
 
     async function loadBroker() {
@@ -121,102 +104,14 @@
         await pageBusy.track('broker-reload', loadBroker);
     }
 
-    // ---- what writes -------------------------------------------------------------------------------------------------
+    // ---- what writes ----------------------------------------------------------------------------------------------
 
-    function openImportTransactions() {
-        bulkIntent = {action: 'import'};
-        bulkOpen = true;
-    }
-
-    function openNewTransaction() {
-        bulkIntent = {action: 'create'};
-        bulkOpen = true;
-    }
-
-    /** The bulk workspace from a selection or a row of the Transactions tab (FB-17), as the Transactions page opens it. */
-    function openBulkIntent(intent: WorkspaceIntent) {
-        bulkIntent = intent;
-        bulkOpen = true;
-    }
-
-    /** Empty both selections: the table's own (the checkboxes) and this page's (the bar). */
-    function clearTxSelection() {
-        txTable?.getTableRef()?.clearSelection();
-        txSelectedRows = [];
-    }
-
-    /** The selected rows the user can edit, with the reason shown when some or all are left out (`selectionGuards.ts`, shared with the Transactions page). */
-    function editableTxSelection(selected: TXReadItem[] = txSelectedRows): TXReadItem[] | null {
-        return guardEditableRows(selected, txStoreCanEdit, toasts, $_);
-    }
-
-    function editSelectedTx(selected: TXReadItem[] = txSelectedRows) {
-        if (selected.length === 0) return;
-        const rows = editableTxSelection(selected);
-        if (rows) openBulkIntent({action: 'edit', txIds: rows.map((r) => r.id)});
-    }
-
-    function cloneSelectedTx(selected: TXReadItem[] = txSelectedRows) {
-        if (selected.length === 0) return;
-        openBulkIntent({action: 'clone', txIds: selected.map((r) => r.id)});
-    }
-
-    /** «Delete» from the bar or a row's menu: a parent with charges asks first, as on the Transactions page (66 F7-d). */
-    const chargesDelete = createChargesDeleteFlow({
-        openBulk: (intent) => openBulkIntent(intent),
-        onReadFailed: () => toasts.error($_('transactions.chargesDelete.loadFailed') || 'Could not read the charges of this transaction'),
-    });
-
-    function deleteSelectedTx(selected: TXReadItem[] = txSelectedRows) {
-        if (selected.length === 0) return;
-        const rows = editableTxSelection(selected);
-        if (rows) void chargesDelete.start(rows);
-    }
-
-    /** «Link the charges» from the bar, as on the Transactions page (66 TL-5): the same rules, panel and save. */
-    const chargesLink = createChargesLinkFlow({
-        selection: () => txSelectedRows,
-        onLinked: async () => {
-            clearTxSelection();
-            await view?.refresh();
-        },
-    });
-
-    /** «Unlink the charges» from the bar, as on the Transactions page (66 TL-9). It needs no type rules: one ticked charge is enough. */
-    const chargesUnlink = createChargesUnlinkFlow({
-        onUnlinked: async () => {
-            clearTxSelection();
-            await view?.refresh();
-        },
-    });
-
-    /** The workspace saved something: the rows the selection pointed at may have changed or gone, and the page asks again. */
-    async function handleBulkCommitted() {
-        clearTxSelection();
-        await view?.refresh();
-    }
-
-    /** 77 SEL-B: the bulk actions of the table's selection panel. Edit and Delete take the rows the user can edit, with their number; «Link the charges» is decided by the whole selection (66 TL-5); «Unlink the charges» takes the linked ones among the rows (66 TL-9). */
-    const txBulkActions = $derived<BulkAction<TXReadItem>[]>([
-        {id: 'edit', icon: Pencil, label: () => $_('common.edit'), primary: true, appliesTo: (row) => txStoreCanEdit(row.id), onClick: (rows) => editSelectedTx(rows)},
-        {id: 'clone', icon: Copy, label: () => $_('transactions.actions.clone'), onClick: (rows) => cloneSelectedTx(rows)},
-        chargesLink.action,
-        chargesUnlink.action,
-        {id: 'delete', icon: Trash2, label: () => $_('common.delete'), variant: 'danger', appliesTo: (row) => txStoreCanEdit(row.id), onClick: (rows) => deleteSelectedTx(rows)},
-    ]);
-
-    /** What the Transactions tab needs of a page that writes: the actions of the rows show only to who can edit this broker. */
-    const transactionsWriter = $derived({
-        hideActions: !canEdit,
-        onSelectionChange: (rows: TXReadItem[]) => (txSelectedRows = rows),
-        onEditRow: (row: TXReadItem) => openBulkIntent({action: 'edit', txIds: [row.id]}),
-        onCloneRow: (row: TXReadItem) => openBulkIntent({action: 'clone', txIds: [row.id]}),
-        onDeleteRow: (row: TXReadItem) => void chargesDelete.start([row]),
-        onFiltersChange: (filters: Record<string, FilterValue>) => (txColumnFilters = filters),
-        // The bulk workspace reads the originals of a selected row from the store (FB-17), as the Transactions page fills it.
-        onLoaded: (mainRows: TXReadItem[], partnerRows: TXReadItem[]) => txStoreSetAll(mainRows, partnerRows),
-        // Who cannot edit this broker gets no checkboxes: nothing would act on them (Q-SEL-16).
-        selectionActions: canEdit ? txBulkActions : undefined,
+    /** The bulk workspace (create / import / a selection's Edit and Clone, pre-populated with this broker, still editable),
+     *  the charge flows and the selection bar: shared with the Dashboard (66 TL-13a). Only who owns or edits the broker writes. */
+    const tx = createTransactionsWriter({
+        canWrite: () => canEdit,
+        refresh: () => view?.refresh(),
+        clearTableSelection: () => txTable?.getTableRef()?.clearSelection(),
     });
 
     // ---- formatting ----------------------------------------------------------------------------------------------------
@@ -244,7 +139,21 @@
     }
 </script>
 
-<PortfolioView bind:this={view} bind:transactionsTable={txTable} scope={{kind: 'broker', brokerId: data.brokerId}} broker={panelBroker} gated={!broker} extraLoad={loadBroker} onFirstLoaded={handleFirstLoaded} {actionsBefore} {header} {gate} {infoTab} {transactionsBar} {transactionsWriter} />
+<PortfolioView
+    bind:this={view}
+    bind:transactionsTable={txTable}
+    scope={{kind: 'broker', brokerId: data.brokerId}}
+    broker={panelBroker}
+    gated={!broker}
+    extraLoad={loadBroker}
+    onFirstLoaded={handleFirstLoaded}
+    {actionsBefore}
+    {header}
+    {gate}
+    {infoTab}
+    {transactionsBar}
+    transactionsWriter={tx.writer}
+/>
 
 {#snippet header()}
     <div class="flex items-center space-x-4" use:guideAnchor={'broker.detail.header'} data-testid="broker-detail-header">
@@ -318,31 +227,7 @@
 {/snippet}
 
 {#snippet transactionsBar({table, period}: {table: TransactionsTable | undefined; period: {start: string | undefined; end: string | undefined}})}
-    <div class="flex flex-wrap items-center justify-between gap-2" data-testid="broker-transactions-actions">
-        <div class="flex items-center gap-2">
-            <button class="flex items-center justify-center gap-1 px-2.5 py-1.5 text-xs bg-lf-panel text-lf-secondary rounded-lg hover:bg-lf-neutral transition-all" onclick={() => (importFilesModalOpen = true)} data-testid="broker-show-import-history">
-                <FileText size={15} />
-                <span class="hidden sm:inline">{$_('brokers.showImportHistory')}</span>
-            </button>
-            <a href={transactionsPageUrl(period)} class="flex items-center justify-center gap-1 px-2.5 py-1.5 text-xs bg-lf-panel text-lf-secondary rounded-lg hover:bg-lf-neutral transition-all" title={$_('brokers.viewInTransactionsHint')} data-testid="broker-view-in-transactions">
-                <ArrowRightLeft size={15} />
-                <span class="hidden sm:inline">{$_('brokers.viewInTransactions')}</span>
-            </a>
-        </div>
-        <div class="flex items-center gap-2">
-            <ColumnVisibilityToggle tableRef={table?.getTableRef()} />
-            {#if canEdit}
-                <button class="flex items-center justify-center gap-1 px-2.5 py-1.5 text-xs bg-lf-panel text-lf-secondary rounded-lg hover:bg-lf-neutral transition-all" onclick={openImportTransactions} data-testid="broker-import-transactions">
-                    <Upload size={15} />
-                    <span class="hidden sm:inline">{$_('common.import')}</span>
-                </button>
-                <button class="flex items-center justify-center gap-1 px-2.5 py-1.5 text-xs bg-lf-action text-lf-on-action rounded-lg hover:bg-lf-action-hover transition-all" onclick={openNewTransaction} data-testid="broker-new-transaction">
-                    <Plus size={15} />
-                    <span class="hidden sm:inline">{$_('transactions.addTransaction')}</span>
-                </button>
-            {/if}
-        </div>
-    </div>
+    <PortfolioTransactionsBar {table} transactionsUrl={transactionsPageUrl(period)} canWrite={canEdit} showReports={true} onShowReports={() => (importFilesModalOpen = true)} onImport={tx.openImport} onNew={tx.openNew} />
 {/snippet}
 
 {#snippet infoTab()}
@@ -419,27 +304,7 @@
         onupdated={handleUpdated}
     />
 
-    <TransactionBulkModal
-        open={bulkOpen}
-        intent={bulkIntent}
-        defaultBrokerId={broker.id}
-        onClose={() => {
-            bulkOpen = false;
-            bulkIntent = undefined;
-        }}
-        onCommitted={handleBulkCommitted}
-    />
-    <TxChargesActionModal open={chargesLink.open} mode="link" parents={chargesLink.parent ? [chargesLink.parent] : []} charges={chargesLink.charges} loading={chargesLink.linking} onConfirm={chargesLink.confirm} onCancel={chargesLink.cancel} />
-    <TxChargesActionModal open={chargesUnlink.open} mode="unlink" parents={[]} charges={chargesUnlink.charges} loading={chargesUnlink.unlinking} onConfirm={chargesUnlink.confirm} onCancel={chargesUnlink.cancel} />
-    <TxChargesActionModal
-        open={chargesDelete.panel != null}
-        mode="deleteParent"
-        parents={chargesDelete.panel?.plan.map((e) => e.parent) ?? []}
-        charges={chargesDelete.panel?.plan.flatMap((e) => e.charges) ?? []}
-        counts={chargesDelete.counts}
-        onChoose={chargesDelete.choose}
-        onCancel={chargesDelete.cancel}
-    />
+    <PortfolioTransactionsWriterModals writer={tx} defaultBrokerId={broker.id} />
 
     <BrokerImportFilesModal open={importFilesModalOpen} brokerId={broker.id} brokerName={broker.name} onClose={() => (importFilesModalOpen = false)} />
 {/if}

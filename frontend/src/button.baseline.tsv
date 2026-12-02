@@ -277,7 +277,7 @@ lib/features/update-check/UpdateAvailableModal.svelte	2
 routes/(app)/assets/+page.svelte	19
 routes/(app)/assets/[id]/+page.svelte	11
 routes/(app)/brokers/+page.svelte	4
-routes/(app)/brokers/[id]/+page.svelte	7
+routes/(app)/brokers/[id]/+page.svelte	4
 routes/(app)/files/+page.svelte	12
 routes/(app)/fx/+page.svelte	10
 routes/(app)/fx/[pair]/+page.svelte	17

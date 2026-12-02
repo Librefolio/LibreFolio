@@ -126,6 +126,19 @@ def front_broker_tx_view_edit(verbose: bool = False, ui: bool = False, headed: b
         return False
     return _run_playwright("brokers/broker-tx-view-edit.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
 
+
+def front_broker_tx_bar(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """The commands of the broker's Transactions bar are as tall as «Columns», at 1280 and 375 px (project 66, TL-13a)."""
+    print_section("Frontend Broker Transactions Bar Tests")
+    if not _ensure_frontend_build():
+        return False
+    if not _ensure_db_populated():
+        return False
+    if not _ensure_test_users():
+        return False
+    return _run_playwright("brokers/broker-tx-bar.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
+
+
 def front_broker_page_roles(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
     """Run the broker page's per-role E2E: owner, editor and viewer (shared, share 0) see what their role allows."""
     print_section("Frontend Broker Page Roles Tests")
@@ -258,6 +271,14 @@ def populate_registry(registry: dict) -> None:
         name="Broker Transactions View Edit Tests",
         desc="Project 66 TL-1b: at 375 px, a row of the broker's Transactions tab opened read-only (a FEE linked to a BUY, and the BUY) offers the edit pencil inside the screen; a tap opens that row in edit; the Dashboard's Transactions tab (hideActions) offers no pencil",
         tests="brokers/broker-tx-view-edit.spec.ts",
+    )
+    add_test(
+        cat,
+        "broker-tx-bar",
+        front_broker_tx_bar,
+        name="Broker Transactions Bar Tests",
+        desc="Project 66 TL-13a: on the broker's Transactions tab, for the owner, every command of the bar (Uploaded reports, View in Transactions, Import, Add transaction) is as tall as Columns (±0.5 px) and inside the viewport, at 1280×800 and 375×812",
+        tests="brokers/broker-tx-bar.spec.ts",
     )
     add_test(
         cat,
