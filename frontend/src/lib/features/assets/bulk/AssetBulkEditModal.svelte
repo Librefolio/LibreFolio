@@ -30,7 +30,8 @@
 <script lang="ts">
     import {untrack} from 'svelte';
     import {_ as t} from '$lib/i18n';
-    import {Ban, Check, Loader2, Trash2, Undo, Upload, X} from 'lucide-svelte';
+    import {Ban, Check, Trash2, Undo, Upload} from 'lucide-svelte';
+    import {Button, CloseButton} from '$lib/components/ui/button';
     import {zodiosApi} from '$lib/api';
     import {notify} from '$lib/stores/app/notify.svelte';
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
@@ -350,9 +351,7 @@
 {#snippet undoSlot(field: BulkFieldKey)}
     <span class="flex h-[30px] w-[30px] shrink-0 items-center justify-center">
         {#if isModified(field)}
-            <button type="button" class="rounded-lg bg-lf-panel p-1.5 text-lf-secondary transition-colors hover:bg-lf-neutral" title={$t('common.undo')} aria-label={$t('common.undo')} data-testid="asset-bulk-reset-{field}" onclick={() => resetField(field)}>
-                <Undo size={14} />
-            </button>
+            <Button label={$t('common.undo')} icon={Undo} display="icon" variant="ghost-strong" size="sm" data-testid="asset-bulk-reset-{field}" onclick={() => resetField(field)} />
         {/if}
     </span>
 {/snippet}
@@ -407,14 +406,7 @@
 {/snippet}
 
 {#snippet removeButton(label: string, tone: 'block' | 'warning', testId: string, ids: number[])}
-    <button
-        type="button"
-        class="rounded-lg border bg-lf-card px-3 py-1 text-xs font-medium transition-colors hover:bg-lf-hover {tone === 'block' ? 'border-lf-danger-line text-lf-danger-on-soft' : 'border-lf-warning-line text-lf-warning-on-soft'}"
-        data-testid={testId}
-        onclick={() => removeFromEdit(ids)}
-    >
-        {label}
-    </button>
+    <Button {label} variant="chip" tone={tone === 'block' ? 'danger' : 'warning'} size="sm" compact data-testid={testId} onclick={() => removeFromEdit(ids)} />
 {/snippet}
 
 {#snippet verifyBanners()}
@@ -468,9 +460,7 @@
                 </ul>
                 <div class="mt-2 flex flex-wrap gap-2">
                     {@render removeButton($t('assets.bulkEdit.removeFromEdit'), 'warning', `asset-bulk-warning-${group.code}-remove`, ids)}
-                    <button type="button" class="rounded-lg border border-lf-warning-line bg-lf-card px-3 py-1 text-xs font-medium text-lf-warning-on-soft transition-colors hover:bg-lf-hover" data-testid="asset-bulk-warning-{group.code}-ok" onclick={() => (warningsAccepted = true)}>
-                        {$t('assets.bulkEdit.warnOk')}
-                    </button>
+                    <Button label={$t('assets.bulkEdit.warnOk')} variant="chip" tone="warning" size="sm" compact data-testid="asset-bulk-warning-{group.code}-ok" onclick={() => (warningsAccepted = true)} />
                 </div>
             </TransactionResultBanner>
         {/each}
@@ -495,13 +485,9 @@
             </div>
             <div class="flex shrink-0 items-center gap-2">
                 {#if modifiedCount > 0 && step === 'fields'}
-                    <button type="button" class="rounded-lg bg-lf-panel p-2 text-lf-secondary transition-all hover:bg-lf-neutral" title={$t('common.undoAll')} aria-label={$t('common.undoAll')} data-testid="asset-bulk-reset-all" onclick={resetAll}>
-                        <Undo size={18} />
-                    </button>
+                    <Button label={$t('common.undoAll')} icon={Undo} display="icon" variant="ghost-strong" data-testid="asset-bulk-reset-all" onclick={resetAll} />
                 {/if}
-                <button type="button" class="text-lf-muted transition-colors hover:text-lf-secondary" aria-label={$t('common.close')} data-testid="asset-bulk-close" onclick={handleClose}>
-                    <X size={20} />
-                </button>
+                <CloseButton data-testid="asset-bulk-close" onclick={handleClose} />
             </div>
         </div>
 
@@ -534,9 +520,7 @@
                     <div class="mb-1.5 flex items-center gap-2">
                         <span class="text-xs font-semibold uppercase tracking-wider text-lf-muted">{$t('assets.bulkEdit.selected', {values: {count: selection.length}})}</span>
                         {#if assets.length > CHIPS_SHOWN}
-                            <button type="button" class="text-xs text-lf-link hover:underline" data-testid="asset-bulk-selected-toggle" onclick={() => (showAllSelected = !showAllSelected)}>
-                                {showAllSelected ? $t('assets.bulkEdit.showLess') : $t('assets.bulkEdit.showAll')}
-                            </button>
+                            <Button label={showAllSelected ? $t('assets.bulkEdit.showLess') : $t('assets.bulkEdit.showAll')} variant="link" size="sm" expanded={showAllSelected} data-testid="asset-bulk-selected-toggle" onclick={() => (showAllSelected = !showAllSelected)} />
                         {/if}
                     </div>
                     <div class="flex flex-wrap gap-1.5">
@@ -567,38 +551,28 @@
                             <div class="w-full [&>div]:justify-center">{@render fieldHead('icon_url', $t('common.icon'), undefined, 'asset-bulk-icon-label')}</div>
                             <!-- The round button is the block's centre: its Undo hangs beside it, out of the flow, so it does not push it off the axis -->
                             <div class="relative flex items-center justify-center">
-                                <button
-                                    type="button"
-                                    class="group relative flex h-16 w-16 shrink-0 items-center justify-center rounded-full {iconUrl ? '' : 'border-2 border-dashed border-lf-input text-lf-muted hover:border-lf-input-hover'}"
-                                    aria-labelledby="asset-bulk-icon-label"
-                                    title={$t('assets.bulkEdit.iconPick')}
-                                    data-testid="asset-bulk-icon-pick"
-                                    onclick={() => (showImagePicker = true)}
-                                >
-                                    {#if iconUrl}
-                                        <AssetIcon {iconUrl} size="lg" />
-                                        <span class="absolute inset-0 flex items-center justify-center rounded-full bg-lf-overlay opacity-0 transition-opacity group-hover:opacity-100">
-                                            <Upload class="text-lf-on-overlay" size={16} />
+                                <!-- An avatar in a ghost pill (BTN-5d): the picture, its hover veil and the dashed ring of «no icon» are
+                                     the button's `leading`, a 64 px disc of their own; the button carries the name and the behaviour. -->
+                                <Button label={$t('assets.bulkEdit.iconPick')} display="icon" variant="ghost" pill class="h-16 w-16" data-testid="asset-bulk-icon-pick" onclick={() => (showImagePicker = true)}>
+                                    {#snippet leading()}
+                                        <span class="group relative flex h-16 w-16 shrink-0 items-center justify-center rounded-full {iconUrl ? '' : 'border-2 border-dashed border-lf-input text-lf-muted hover:border-lf-input-hover'}">
+                                            {#if iconUrl}
+                                                <AssetIcon {iconUrl} size="lg" />
+                                                <span class="absolute inset-0 flex items-center justify-center rounded-full bg-lf-overlay opacity-0 transition-opacity group-hover:opacity-100">
+                                                    <Upload class="text-lf-on-overlay" size={16} />
+                                                </span>
+                                            {:else if clearIcon}
+                                                <Ban size={20} />
+                                            {:else}
+                                                <Upload size={20} />
+                                            {/if}
                                         </span>
-                                    {:else if clearIcon}
-                                        <Ban size={20} />
-                                    {:else}
-                                        <Upload size={20} />
-                                    {/if}
-                                </button>
+                                    {/snippet}
+                                </Button>
                                 <span class="absolute left-full top-1/2 ml-2 -translate-y-1/2">{@render undoSlot('icon_url')}</span>
                             </div>
                             {#if current.icon.with > 0}
-                                <button
-                                    type="button"
-                                    class="mt-2 inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors {clearIcon ? 'border-lf-danger-line bg-lf-danger-soft text-lf-danger-on-soft' : 'border-lf-input bg-lf-field text-lf-secondary hover:bg-lf-hover'}"
-                                    aria-pressed={clearIcon}
-                                    data-testid="asset-bulk-icon-remove"
-                                    onclick={toggleClearIcon}
-                                >
-                                    <Trash2 size={12} />
-                                    {$t('assets.bulkEdit.removeIcon')}
-                                </button>
+                                <Button label={$t('assets.bulkEdit.removeIcon')} icon={Trash2} pressed={clearIcon} tone="danger" size="sm" compact class="mt-2" data-testid="asset-bulk-icon-remove" onclick={toggleClearIcon} />
                             {/if}
                             <p class="mt-1 text-[11px] text-lf-muted" data-testid="asset-bulk-icon_url-now">
                                 {$t('assets.bulkEdit.now')}
@@ -619,18 +593,7 @@
                                     class="min-w-0 flex-1 rounded-lg border border-lf-input bg-lf-field px-3 py-2 text-sm text-lf-primary placeholder:text-lf-placeholder hover:border-lf-input-hover focus:border-lf-focus focus:outline-none focus:ring-2 focus:ring-lf-focus/50 disabled:cursor-not-allowed disabled:opacity-60"
                                 />
                                 {#if current.user_url.distinct > 0}
-                                    <button
-                                        type="button"
-                                        class="inline-flex shrink-0 items-center gap-1 rounded-lg border px-2.5 py-2 text-xs font-medium transition-colors {clearUserUrl
-                                            ? 'border-lf-danger-line bg-lf-danger-soft text-lf-danger-on-soft'
-                                            : 'border-lf-input bg-lf-field text-lf-secondary hover:bg-lf-hover'}"
-                                        aria-pressed={clearUserUrl}
-                                        data-testid="asset-bulk-user-url-remove"
-                                        onclick={toggleClearUserUrl}
-                                    >
-                                        <Trash2 size={12} />
-                                        {$t('assets.bulkEdit.removeUrl')}
-                                    </button>
+                                    <Button label={$t('assets.bulkEdit.removeUrl')} icon={Trash2} pressed={clearUserUrl} tone="danger" size="sm" data-testid="asset-bulk-user-url-remove" onclick={toggleClearUserUrl} />
                                 {/if}
                                 {@render undoSlot('user_url')}
                             </div>
@@ -725,45 +688,21 @@
         {#if step === 'fields'}
             <div class="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-lf-subtle px-6 py-4" data-testid="asset-bulk-footer-fields">
                 <div class="flex items-center gap-2">
-                    <button
-                        type="button"
-                        class="inline-flex items-center gap-1 rounded-lg px-3 py-2 text-sm text-lf-secondary transition-colors hover:bg-lf-hover disabled:cursor-not-allowed disabled:opacity-50"
-                        disabled={!canContinue || verifyRun === 'running'}
-                        title={$t('transactions.validate.now')}
-                        data-testid="asset-bulk-verify"
-                        onclick={handleVerify}
-                    >
-                        {#if verifyRun === 'running'}
-                            <Loader2 size={14} class="animate-spin" />
-                        {:else}
-                            ⚡
-                        {/if}
-                        <span>{$t('transactions.validate.now')}</span>
-                    </button>
+                    <Button label={$t('transactions.validate.now')} variant="ghost-strong" disabled={!canContinue} busy={verifyRun === 'running'} data-testid="asset-bulk-verify" onclick={handleVerify}>
+                        {#snippet leading()}⚡{/snippet}
+                    </Button>
                     {#if verifyRun === 'running'}
                         <span class="text-[11px] text-lf-muted" data-testid="asset-bulk-verifying">{$t('transactions.validate.validating')}</span>
                     {/if}
                 </div>
                 <div class="flex flex-wrap items-center justify-end gap-3">
-                    <button type="button" class="rounded-lg bg-lf-panel px-4 py-2 text-sm font-medium text-lf-secondary transition-colors hover:bg-lf-neutral" data-testid="asset-bulk-cancel" onclick={handleClose}>
-                        {$t('common.cancel')}
-                    </button>
-                    <button
-                        type="button"
-                        class="rounded-lg bg-lf-action px-4 py-2 text-sm font-medium text-lf-on-action transition-colors hover:bg-lf-action-hover disabled:cursor-not-allowed disabled:opacity-50"
-                        disabled={!canContinue || verifyRun === 'running'}
-                        data-testid="asset-bulk-continue"
-                        onclick={handleContinue}
-                    >
-                        {$t('assets.bulkEdit.continue')}
-                    </button>
+                    <Button label={$t('common.cancel')} data-testid="asset-bulk-cancel" onclick={handleClose} />
+                    <Button label={$t('assets.bulkEdit.continue')} variant="primary" disabled={!canContinue || verifyRun === 'running'} data-testid="asset-bulk-continue" onclick={handleContinue} />
                 </div>
             </div>
         {:else}
             <div class="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-lf-subtle px-6 py-4" data-testid="asset-bulk-footer-summary">
-                <button type="button" class="rounded-lg px-3 py-2 text-sm text-lf-secondary transition-colors hover:bg-lf-hover disabled:cursor-not-allowed disabled:opacity-50" disabled={saving} data-testid="asset-bulk-back" onclick={handleBack}>
-                    {$t('common.back')}
-                </button>
+                <Button label={$t('common.back')} variant="ghost-strong" disabled={saving} data-testid="asset-bulk-back" onclick={handleBack} />
                 <div class="flex flex-wrap items-center justify-end gap-3">
                     {#if saved}
                         <span class="inline-flex items-center gap-1.5 text-sm font-medium text-lf-success" role="status" data-testid="asset-bulk-saved">
@@ -771,21 +710,8 @@
                             {$t('assets.bulkEdit.saved')}
                         </span>
                     {/if}
-                    <button type="button" class="rounded-lg bg-lf-panel px-4 py-2 text-sm font-medium text-lf-secondary transition-colors hover:bg-lf-neutral disabled:opacity-50" disabled={saving} data-testid="asset-bulk-cancel" onclick={handleClose}>
-                        {saved ? $t('common.close') : $t('common.cancel')}
-                    </button>
-                    <button
-                        type="button"
-                        class="inline-flex items-center gap-1.5 rounded-lg bg-lf-action px-4 py-2 text-sm font-medium text-lf-on-action transition-colors hover:bg-lf-action-hover disabled:cursor-not-allowed disabled:opacity-50"
-                        disabled={!canSave}
-                        data-testid="asset-bulk-save"
-                        onclick={handleSave}
-                    >
-                        {#if saving}
-                            <Loader2 size={14} class="animate-spin" />
-                        {/if}
-                        {$t('assets.bulkEdit.save', {values: {count: summary.changing}})}
-                    </button>
+                    <Button label={saved ? $t('common.close') : $t('common.cancel')} disabled={saving} data-testid="asset-bulk-cancel" onclick={handleClose} />
+                    <Button label={$t('assets.bulkEdit.save', {values: {count: summary.changing}})} variant="primary" disabled={!canSave} busy={saving} data-testid="asset-bulk-save" onclick={handleSave} />
                 </div>
             </div>
         {/if}

@@ -24,6 +24,7 @@
     import {addDays, addMonths, daysBetween, midpointDate, todayIso as todayISO} from '$lib/utils/dateOnly';
     import {Plus, Scissors, X, Link2, Trash2, CalendarDays, CalendarClock} from 'lucide-svelte';
     import DataTable from '$lib/components/table/DataTable.svelte';
+    import {Button} from '$lib/components/ui/button';
     import type {ColumnDef, RowAction, CellContent} from '$lib/components/table/types';
     import CellDateRange from './CellDateRange.svelte';
     import BoundaryDateModal from './BoundaryDateModal.svelte';
@@ -1047,18 +1048,7 @@
 
         <!-- Add Period (right-most) -->
         {#if !readonly && !disabled}
-            <button
-                type="button"
-                data-testid="schedule-add-period"
-                onclick={handleAddPeriod}
-                class="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg
-                       border border-lf-subtle
-                       text-lf-secondary bg-lf-card
-                       hover:bg-lf-hover transition-colors"
-            >
-                <Plus size={14} />
-                <span class="hidden sm:inline">{$t('assets.schedule.addPeriod')}</span>
-            </button>
+            <Button label={$t('assets.schedule.addPeriod')} icon={Plus} display="auto" hideWordBelow="sm" size="sm" compact data-testid="schedule-add-period" onclick={handleAddPeriod} />
         {/if}
     </div>
 {/snippet}
@@ -1159,16 +1149,7 @@
                 {$t('assets.schedule.emptyHint')}
             </p>
             {#if !readonly && !disabled}
-                <button
-                    type="button"
-                    data-testid="schedule-add-first-period"
-                    onclick={handleAddPeriod}
-                    class="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium rounded-lg
-                           bg-lf-action text-lf-on-action hover:bg-lf-action-hover transition-colors"
-                >
-                    <Plus size={14} />
-                    {$t('assets.schedule.addFirstPeriod')}
-                </button>
+                <Button label={$t('assets.schedule.addFirstPeriod')} icon={Plus} variant="primary" data-testid="schedule-add-first-period" onclick={handleAddPeriod} />
             {/if}
         </div>
     {:else}
@@ -1217,18 +1198,7 @@
                 <span class="text-xs font-medium text-lf-muted">{$t('assets.schedule.assetEvents')}</span>
             </div>
             {#if !readonly && !disabled}
-                <button
-                    type="button"
-                    data-testid="schedule-add-event"
-                    onclick={handleAddEvent}
-                    class="flex items-center gap-1 px-2 py-1 text-xs rounded-md
-                           border border-lf-subtle
-                           text-lf-secondary bg-lf-card
-                           hover:bg-lf-hover transition-colors"
-                >
-                    <Plus size={12} />
-                    <span class="hidden sm:inline">{$t('assets.schedule.addEvent')}</span>
-                </button>
+                <Button label={$t('assets.schedule.addEvent')} icon={Plus} display="auto" hideWordBelow="sm" size="xs" data-testid="schedule-add-event" onclick={handleAddEvent} />
             {/if}
         </div>
         {#if assetEvents.length > 0}
@@ -1281,9 +1251,7 @@
                                 </td>
                                 <td class="px-2 py-1">
                                     {#if !readonly && !disabled}
-                                        <button type="button" data-testid="schedule-event-delete-{idx}" onclick={() => handleDeleteEvent(idx)} class="text-lf-danger hover:text-lf-danger-on-soft transition-colors">
-                                            <X size={14} />
-                                        </button>
+                                        <Button label={$t('common.remove')} icon={X} display="icon" variant="danger" size="sm" data-testid="schedule-event-delete-{idx}" onclick={() => handleDeleteEvent(idx)} />
                                     {/if}
                                 </td>
                             </tr>

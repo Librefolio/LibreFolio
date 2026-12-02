@@ -19,7 +19,8 @@
   Uses Svelte 5 runes.
 -->
 <script lang="ts">
-    import {AlertTriangle, Download, X} from 'lucide-svelte';
+    import {AlertTriangle, Download} from 'lucide-svelte';
+    import {Button, CloseButton} from '$lib/components/ui/button';
     import {get} from 'svelte/store';
     import {zodiosApi} from '$lib/api';
     import {downloadAssetBackup, type BackupFormat, type BackupKind} from '$lib/api/backupDownload';
@@ -138,9 +139,9 @@
             <h2 id="currency-change-title" class="text-base font-semibold text-lf-danger-on-soft">
                 {$t('assetDetail.currencyChange.title', {values: {from: impact.from, to: impact.to}})}
             </h2>
-            <button type="button" class="ml-auto p-1 rounded text-lf-danger hover:bg-lf-danger-line transition-colors disabled:opacity-50" onclick={handleCancel} disabled={inProgress} aria-label={$t('common.cancel')} data-testid="currency-change-close-x">
-                <X size={18} />
-            </button>
+            <span class="ml-auto text-lf-danger">
+                <CloseButton label={$t('common.cancel')} tint="danger" disabled={inProgress} onclick={handleCancel} data-testid="currency-change-close-x" />
+            </span>
         </div>
 
         <!-- Body -->
@@ -191,48 +192,12 @@
                 </div>
                 <div class="flex gap-2 flex-wrap">
                     {#if impact.prices > 0}
-                        <button
-                            type="button"
-                            class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs bg-lf-card border border-lf-input rounded hover:bg-lf-neutral text-lf-secondary transition-colors"
-                            onclick={() => exportBackup('prices', 'csv')}
-                            disabled={inProgress}
-                            data-testid="currency-change-export-prices-csv"
-                        >
-                            <Download size={13} />
-                            {$t('assetDetail.currencyChange.exportPricesCsv')}
-                        </button>
-                        <button
-                            type="button"
-                            class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs bg-lf-card border border-lf-input rounded hover:bg-lf-neutral text-lf-secondary transition-colors"
-                            onclick={() => exportBackup('prices', 'json')}
-                            disabled={inProgress}
-                            data-testid="currency-change-export-prices-json"
-                        >
-                            <Download size={13} />
-                            {$t('assetDetail.currencyChange.exportPricesJson')}
-                        </button>
+                        <Button label={$t('assetDetail.currencyChange.exportPricesCsv')} icon={Download} size="sm" disabled={inProgress} onclick={() => exportBackup('prices', 'csv')} data-testid="currency-change-export-prices-csv" />
+                        <Button label={$t('assetDetail.currencyChange.exportPricesJson')} icon={Download} size="sm" disabled={inProgress} onclick={() => exportBackup('prices', 'json')} data-testid="currency-change-export-prices-json" />
                     {/if}
                     {#if totalEvents > 0}
-                        <button
-                            type="button"
-                            class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs bg-lf-card border border-lf-input rounded hover:bg-lf-neutral text-lf-secondary transition-colors"
-                            onclick={() => exportBackup('events', 'csv')}
-                            disabled={inProgress}
-                            data-testid="currency-change-export-events-csv"
-                        >
-                            <Download size={13} />
-                            {$t('assetDetail.currencyChange.exportEventsCsv')}
-                        </button>
-                        <button
-                            type="button"
-                            class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs bg-lf-card border border-lf-input rounded hover:bg-lf-neutral text-lf-secondary transition-colors"
-                            onclick={() => exportBackup('events', 'json')}
-                            disabled={inProgress}
-                            data-testid="currency-change-export-events-json"
-                        >
-                            <Download size={13} />
-                            {$t('assetDetail.currencyChange.exportEventsJson')}
-                        </button>
+                        <Button label={$t('assetDetail.currencyChange.exportEventsCsv')} icon={Download} size="sm" disabled={inProgress} onclick={() => exportBackup('events', 'csv')} data-testid="currency-change-export-events-csv" />
+                        <Button label={$t('assetDetail.currencyChange.exportEventsJson')} icon={Download} size="sm" disabled={inProgress} onclick={() => exportBackup('events', 'json')} data-testid="currency-change-export-events-json" />
                     {/if}
                 </div>
             </div>
@@ -250,12 +215,8 @@
                     {/if}
                 </span>
             {/if}
-            <button type="button" class="px-4 py-2 text-sm bg-lf-neutral text-lf-secondary rounded hover:bg-lf-input/30 transition-colors disabled:opacity-50" onclick={handleCancel} disabled={inProgress} data-testid="currency-change-cancel">
-                {$t('common.cancel')}
-            </button>
-            <button type="button" class="px-4 py-2 text-sm bg-lf-danger-solid hover:bg-lf-danger-hover text-lf-on-danger-solid rounded font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed" onclick={handleConfirm} disabled={inProgress} data-testid="currency-change-confirm">
-                {inProgress ? $t('assetDetail.currencyChange.working') : $t('assetDetail.currencyChange.confirm')}
-            </button>
+            <Button label={$t('common.cancel')} disabled={inProgress} onclick={handleCancel} data-testid="currency-change-cancel" />
+            <Button label={$t('assetDetail.currencyChange.confirm')} variant="danger-solid" busy={inProgress} busyLabel={$t('assetDetail.currencyChange.working')} onclick={handleConfirm} data-testid="currency-change-confirm" />
         </div>
     </ModalBase>
 {/if}

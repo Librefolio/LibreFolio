@@ -110,3 +110,24 @@ describe('AssetDetailToolbarActions — «Riallinea» on the Profile tab (87 B4)
         expect(screen.queryByTestId('asset-detail-realign-btn')).toBeNull();
     });
 });
+
+describe('AssetDetailToolbarActions — Sync and Refresh as standard buttons (87 BTN-5b)', () => {
+    it('Sync blocked (manual only or archived): off with its reason, the word crossed out; a click does nothing', async () => {
+        const props = mount(null, {syncBlocked: true, syncDisabledReason: 'manual'});
+        const button = screen.getByTestId('asset-detail-sync-btn');
+        expect(button).toHaveAttribute('aria-disabled', 'true');
+        expect(button).toHaveAttribute('data-disabled-reason', 'sync-blocked');
+        expect(button.querySelector('.line-through'), 'the word crossed out').not.toBeNull();
+        await fireEvent.click(button);
+        expect(props.onsync).not.toHaveBeenCalled();
+    });
+
+    it('Refresh while the page is busy: aria-busy, data-busy, and a click does nothing', async () => {
+        const props = mount(null, {busy: true});
+        const button = screen.getByTestId('asset-detail-refresh-btn');
+        expect(button).toHaveAttribute('aria-busy', 'true');
+        expect(button).toHaveAttribute('data-busy', 'true');
+        await fireEvent.click(button);
+        expect(props.onrefresh).not.toHaveBeenCalled();
+    });
+});

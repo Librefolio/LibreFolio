@@ -73,7 +73,8 @@
       "measures": "Scegli due giorni sul grafico e leggi di quanto sono cambiati, tra l'uno e l'altro, l'asset e le linee disegnate con lui.",
       "dataEditor": "Correggi e completa a mano i dati dell'asset: i prezzi giornalieri e gli eventi, come dividendi e frazionamenti.",
       "profile": "Cos'è l'asset: paesi e settori, descrizione, numeri chiave e dettagli, letti dai suoi arricchitori o scritti a mano."
-    }
+    },
+    "addMeasureNoPoints": "Niente da misurare: servono almeno due punti sul grafico"
   },
   "assets": {
     "create": "Nuovo asset",
@@ -225,7 +226,6 @@
       "quoteBaseMin": "Deve essere almeno 1",
       "quoteBaseInteger": "Solo numeri interi",
       "currencyHelp": "Valuta in cui vengono salvati i prezzi dell'asset.",
-      "currencyHelpLabel": "Informazioni sulla valuta dell’asset",
       "nameRequired": "Inserisci il nome dell'asset per continuare.",
       "descriptionPlaceholder": "Breve descrizione dell'asset…",
       "planSplitAdjustmentsWithoutCost": "Il provider non è stato cambiato né tolto: lo split del {date}, generato dal provider, ha {n, plural, one {# rettifica collegata} other {# rettifiche collegate}} senza costo d'acquisto{hidden, plural, =0 {} one { (# in un broker che non puoi vedere)} other { (# in broker che non puoi vedere)}}{more, plural, =0 {} one {, e anche # altro split} other {, e anche altri # split}}. Cambiare i parametri o il provider, o toglierlo, cancella gli eventi che ha generato, e quelle unità conterebbero come comprate a un prezzo sconosciuto: dai prima un costo d'acquisto alle rettifiche.",
@@ -390,7 +390,8 @@
       },
       "reportCopied": "Dettagli della ricerca copiati: incollali nella pagina di supporto.",
       "reportCopyFailed": "Impossibile copiare i dettagli della ricerca: descrivi la tua ricerca nella pagina di supporto.",
-      "failed": "La ricerca non è riuscita. Riprova."
+      "failed": "La ricerca non è riuscita. Riprova.",
+      "openProviderPage": "Apri la pagina del provider"
     },
     "comparison": {
       "title": "Confronto Dati Provider",
@@ -516,7 +517,8 @@
     },
     "docsHelp": {
       "list": "Tutti gli asset che LibreFolio segue, con la fonte dei prezzi, l'ultimo prezzo e la variazione. Aprine uno per grafico, eventi e dati."
-    }
+    },
+    "chartView": "Vista del grafico"
   },
   "events": {
     "deleteSuccess": "{n, plural, one {# evento eliminato} other {# eventi eliminati}}",

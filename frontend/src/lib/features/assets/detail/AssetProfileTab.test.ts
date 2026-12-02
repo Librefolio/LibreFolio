@@ -220,6 +220,32 @@ describe('AssetProfileTab', () => {
     });
 });
 
+describe('AssetProfileTab — the sources at its foot (82 ENR-LINK, mounted by 87 B9)', () => {
+    beforeAll(async () => {
+        await setupI18n();
+    });
+    beforeEach(() => {
+        store.loadProfileCatalogue.mockReset().mockResolvedValue(CATALOGUE);
+        store.readAssetProfile.mockReset().mockResolvedValue(FOUND);
+    });
+
+    it('lists the enrichers in their order, each with its page on the source', async () => {
+        const sources = {config: {justetf: {identifier_type: 'ISIN', identifier: 'IE00BK5BQT80'}, esma: {identifier_type: 'ISIN', identifier: 'IE00BK5BQT80'}}, page_urls: {justetf: 'https://www.justetf.com/en/etf-profile.html?isin=IE00BK5BQT80'}};
+        render(AssetProfileTab, {props: {assetId: 7, period: PERIOD, isin: 'IE00BK5BQT80', ticker: null, sources}});
+        await waitFor(() => expect(screen.getByTestId('asset-profile-tab')).toHaveAttribute('data-status', 'ready'));
+
+        expect(screen.getByTestId('asset-enricher-sources')).toBeInTheDocument();
+        expect(screen.getByTestId('asset-enricher-source-justetf')).toHaveAttribute('data-has-page', 'true');
+        expect(screen.getByTestId('asset-enricher-source-esma')).toHaveAttribute('data-has-page', 'false');
+    });
+
+    it('draws no list without enrichers', async () => {
+        render(AssetProfileTab, {props: {assetId: 7, period: PERIOD, isin: null, ticker: null, sources: null}});
+        await waitFor(() => expect(screen.getByTestId('asset-profile-tab')).toHaveAttribute('data-status', 'ready'));
+        expect(screen.queryByTestId('asset-enricher-sources')).toBeNull();
+    });
+});
+
 describe('AssetProfileTab — the company figures of a fiscal year (BI-PROF)', () => {
     const COMPANY = [
         ...CATALOGUE,

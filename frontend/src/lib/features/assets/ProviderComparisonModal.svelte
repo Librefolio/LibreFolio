@@ -21,7 +21,8 @@
 <script lang="ts">
     import {_ as t} from '$lib/i18n';
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
-    import {Info, X} from 'lucide-svelte';
+    import {Info} from 'lucide-svelte';
+    import {Button, CloseButton} from '$lib/components/ui/button';
     import {assetTypeBadgeClass, assetTypeBadgeDotClass, getAssetTypeIconUrl, sectorI18nKey} from '$lib/utils/assetTypes';
     import IdentifierPrimaryChooser, {type IdentifierChoice} from './IdentifierPrimaryChooser.svelte';
     import {formatPercent} from '$lib/utils/core/formatPercent';
@@ -314,9 +315,7 @@
         <h2 class="text-lg font-semibold text-lf-primary" data-testid="comparison-title">
             {title ?? $t('assets.comparison.title')}
         </h2>
-        <button type="button" onclick={handleCancel} class="text-lf-muted hover:text-lf-secondary transition-colors">
-            <X size={20} />
-        </button>
+        <CloseButton onclick={handleCancel} data-testid="comparison-close" />
     </div>
 
     <!-- Body -->
@@ -418,22 +417,16 @@
 
         <!-- Select All / Deselect All -->
         <div class="flex items-center gap-3 pt-2">
-            <button type="button" onclick={selectAll} data-testid="comparison-select-all" class="text-xs text-lf-link hover:text-lf-link/80 font-medium transition-colors">
-                {$t('common.selectAll')}
-            </button>
-            <button type="button" onclick={deselectAll} data-testid="comparison-deselect-all" class="text-xs text-lf-muted hover:text-lf-secondary font-medium transition-colors">
-                {$t('common.deselectAll')}
-            </button>
+            <Button label={$t('common.selectAll')} variant="link" size="sm" onclick={selectAll} data-testid="comparison-select-all" />
+            <Button label={$t('common.deselectAll')} variant="link-muted" size="sm" onclick={deselectAll} data-testid="comparison-deselect-all" />
         </div>
     </div>
 
     <!-- Footer -->
     <div class="flex items-center justify-end gap-3 px-6 py-4 border-t border-lf-subtle">
-        <button type="button" onclick={handleCancel} data-testid="comparison-cancel" class="px-4 py-2 text-sm font-medium text-lf-secondary bg-lf-card border border-lf-subtle rounded-lg hover:bg-lf-hover transition-colors">
-            {$t('common.cancel')}
-        </button>
-        <button type="button" onclick={handleApply} disabled={selectedCount === 0} data-testid="comparison-apply" class="px-4 py-2 text-sm font-medium text-lf-on-action bg-lf-action rounded-lg hover:bg-lf-action-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
-            ✅ {$t('assets.comparison.applySelected', {values: {count: selectedCount, total: totalCount}})}
-        </button>
+        <Button label={$t('common.cancel')} onclick={handleCancel} data-testid="comparison-cancel" />
+        <Button label={$t('assets.comparison.applySelected', {values: {count: selectedCount, total: totalCount}})} variant="primary" disabled={selectedCount === 0} onclick={handleApply} data-testid="comparison-apply">
+            {#snippet leading()}✅{/snippet}
+        </Button>
     </div>
 </ModalBase>

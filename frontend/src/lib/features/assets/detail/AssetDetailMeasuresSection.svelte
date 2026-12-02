@@ -6,7 +6,8 @@
 <script lang="ts">
     import type {Snippet} from 'svelte';
     import {_ as t} from '$lib/i18n';
-    import {ChevronDown, Ruler} from 'lucide-svelte';
+    import {ChevronDown, Plus, Ruler} from 'lucide-svelte';
+    import {Button} from '$lib/components/ui/button';
     import DocsLink from '$lib/components/ui/DocsLink.svelte';
 
     interface Props {
@@ -51,23 +52,22 @@
                 {/if}
             </div>
             <div class="flex items-center gap-1.5">
-                <button
-                    type="button"
-                    class="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium rounded-md
-                               bg-violet-50 dark:bg-violet-900/30 text-violet-600 dark:text-violet-400
-                               hover:bg-violet-100 dark:hover:bg-violet-900/50
-                               transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                    disabled={!canAddMeasure}
+                <Button
+                    label={$t('common.addMeasure')}
+                    icon={Plus}
+                    variant="secondary"
+                    dashed
+                    size="xs"
+                    display="auto"
+                    hideWordBelow="sm"
+                    reason={canAddMeasure ? undefined : $t('assetDetail.addMeasureNoPoints')}
+                    reasonCode={canAddMeasure ? undefined : 'no-points'}
                     data-testid="asset-detail-add-measure-btn"
                     onclick={(e) => {
                         e.stopPropagation();
                         onaddmeasure();
                     }}
-                    title={$t('common.addMeasure')}
-                >
-                    <span class="text-sm leading-none">+</span>
-                    <span class="hidden sm:inline">{$t('common.addMeasure')}</span>
-                </button>
+                />
                 <ChevronDown class="transition-transform text-lf-muted {open ? 'rotate-180' : ''}" size={15} />
             </div>
         </div>
