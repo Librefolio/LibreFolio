@@ -436,8 +436,4 @@ export const NOTE_CLASSES: Record<'muted' | 'warning' | 'error', string> = {
 
 export const INPUT_CLASS = 'w-full rounded-md border border-lf-input bg-lf-field px-3 py-2 text-sm text-lf-primary placeholder:text-lf-placeholder hover:border-lf-input-hover focus:outline-none focus:ring-2 focus:ring-lf-focus disabled:cursor-not-allowed disabled:opacity-50';
 
-export const SECONDARY_BUTTON_CLASS = 'inline-flex items-center gap-1 rounded-md border border-lf-input bg-lf-card px-3 py-1.5 text-sm text-lf-secondary hover:bg-lf-hover disabled:cursor-not-allowed disabled:opacity-50';
-
-export const PRIMARY_BUTTON_CLASS = 'rounded-md bg-lf-action px-3 py-1.5 text-sm font-medium text-lf-on-action hover:bg-lf-action-hover disabled:cursor-not-allowed disabled:opacity-50';
-
 export const LINK_BUTTON_CLASS = 'text-xs text-lf-link hover:underline disabled:cursor-not-allowed disabled:opacity-50';

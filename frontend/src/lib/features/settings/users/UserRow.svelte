@@ -9,8 +9,11 @@ An account that asked for a new address from its Profile wears the badge «Email
 the address shown is still the old one, and the link waits in the account links, where it can be revoked.
 
 An account waiting for its email verification wears an information icon beside its badge (E7-Q4, 23/10/2026): its
-explanation opens in a tooltip on hover, focus, click and tap. The icon is outside the toggle button, which cannot hold
-another button.
+explanation opens in a tooltip on hover, focus, click and tap (a plain `Tooltip` named «About …», R3/R4 of project 85).
+The icon is outside the toggle button, which cannot hold another control.
+
+The toggle and the actions are the standard `Button` (project 85). An action turned off carries its reason
+(`reason`, `reasonCode` = the reason's code, published as `data-disabled-reason`).
 -->
 <script lang="ts">
     import {ChevronRight, Clock, Info, KeyRound, Link2Off, LogOut, RotateCcw, ShieldCheck, ShieldOff, Trash2, UserCheck, UserX} from 'lucide-svelte';
@@ -18,7 +21,7 @@ another button.
     import {formatDateTime} from '$lib/utils/core/formatDateTime';
     import UserAvatar from '$lib/components/ui/media/UserAvatar.svelte';
     import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
-    import {describedBy} from '$lib/components/ui/feedback/describedBy';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import type {AdminAccount, UserAction} from './types';
     import {settingsTabHref} from '$lib/features/settings/settingsPaths';
 
@@ -66,8 +69,8 @@ another button.
     const protectedReason = $derived<Reason | null>(account.protected ? 'protected' : null);
     const reasons = $derived([...new Set([account.is_active ? deactivateReason : pendingSetup ? cancelReason : reactivateReason, account.is_superuser ? demoteReason : null, deleteReason].filter((reason): reason is Reason => reason !== null))]);
 
-    const ACTION_BUTTON = 'inline-flex items-center gap-1.5 rounded-md border border-lf-input bg-lf-card px-2.5 py-1.5 text-xs font-medium text-lf-secondary hover:bg-lf-hover disabled:cursor-not-allowed disabled:opacity-50';
-    const DANGER_BUTTON = 'inline-flex items-center gap-1.5 rounded-md border border-lf-danger-line bg-lf-danger-soft px-2.5 py-1.5 text-xs font-medium text-lf-danger-on-soft disabled:cursor-not-allowed disabled:opacity-50';
+    /** The reason's sentence, for an action turned off; nothing for one that is on. */
+    const reasonText = (reason: Reason | null): string | undefined => (reason ? $_(REASON_KEY[reason]) : undefined);
 </script>
 
 <li
@@ -84,10 +87,16 @@ another button.
     data-username={account.username}
 >
     <div class="flex items-center gap-2">
-        <button aria-controls="{uid}-panel" aria-expanded={expanded} class="flex min-w-0 flex-1 items-center gap-3 text-left" data-testid="users-row-toggle" onclick={() => (expanded = !expanded)} type="button">
-            <ChevronRight class="h-4 w-4 shrink-0 text-lf-muted transition-transform {expanded ? 'rotate-90' : ''}" />
-            <UserAvatar username={account.username} avatarUrl={account.avatar_url ?? null} testId="users-row-avatar" />
-            <span class="min-w-0 flex-1">
+        <!-- A disclosure named by the account; the chevron stays before the avatar, so `aria-expanded` is passed as it is
+             (the `expanded` prop would draw its ▾ after the word) -->
+        <Button label={account.username} variant="ghost" spread wrap class="min-w-0 flex-1" aria-controls="{uid}-panel" aria-expanded={expanded} onclick={() => (expanded = !expanded)} data-testid="users-row-toggle">
+            {#snippet leading()}
+                <span class="flex items-center gap-3">
+                    <ChevronRight class="h-4 w-4 shrink-0 text-lf-muted transition-transform {expanded ? 'rotate-90' : ''}" />
+                    <UserAvatar username={account.username} avatarUrl={account.avatar_url ?? null} testId="users-row-avatar" />
+                </span>
+            {/snippet}
+            <span class="block min-w-0 font-normal">
                 <span class="flex flex-wrap items-center gap-1.5">
                     <span class="truncate font-medium text-lf-primary">{account.username}</span>
                     {#if isSelf}
@@ -116,18 +125,12 @@ another button.
                     {account.email} · {$_('settings.usersTab.createdOn', {values: {date: formatDateTime(account.created_at)}})}
                 </span>
             </span>
-        </button>
+        </Button>
         {#if pendingVerification}
-            <Tooltip interactiveChild maxWidth="320px" position="left" text={$_('settings.usersTab.pendingVerificationHint')}>
-                <button
-                    aria-label={$_('common.aboutLabel', {values: {label: $_('settings.usersTab.badges.pendingVerification')}})}
-                    use:describedBy={$_('settings.usersTab.pendingVerificationHint')}
-                    class="shrink-0 rounded p-1 text-lf-muted transition-colors hover:text-lf-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-lf-focus/70"
-                    data-testid="users-pending-verification-info"
-                    type="button"
-                >
+            <Tooltip label={$_('common.aboutLabel', {values: {label: $_('settings.usersTab.badges.pendingVerification')}})} maxWidth="320px" position="left" testId="users-pending-verification-info" text={$_('settings.usersTab.pendingVerificationHint')} wrapperClass="shrink-0">
+                <span class="block p-1 text-lf-muted hover:text-lf-primary">
                     <Info aria-hidden="true" class="h-4 w-4" />
-                </button>
+                </span>
             </Tooltip>
         {/if}
     </div>
@@ -142,40 +145,22 @@ another button.
             {:else}
                 <div class="flex flex-wrap gap-2">
                     {#if account.is_active}
-                        <button class={ACTION_BUTTON} data-disabled-reason={deactivateReason ?? undefined} data-testid="users-action-deactivate" disabled={deactivateReason !== null} onclick={() => onAction('deactivate', account)} type="button">
-                            <UserX class="h-3.5 w-3.5" />{$_('settings.usersTab.actions.deactivate')}
-                        </button>
+                        <Button label={$_('settings.usersTab.actions.deactivate')} icon={UserX} size="sm" reason={reasonText(deactivateReason)} reasonCode={deactivateReason ?? undefined} onclick={() => onAction('deactivate', account)} data-testid="users-action-deactivate" />
                     {:else if pendingSetup}
                         <!-- The waiting initial administrator's setup link revoked: the cancellation (A-43) -->
-                        <button class={ACTION_BUTTON} data-disabled-reason={cancelReason ?? undefined} data-testid="users-action-cancel-setup" disabled={cancelReason !== null} onclick={() => onAction('cancel-setup', account)} type="button">
-                            <Link2Off class="h-3.5 w-3.5" />{$_('settings.usersTab.actions.cancelSetup')}
-                        </button>
+                        <Button label={$_('settings.usersTab.actions.cancelSetup')} icon={Link2Off} size="sm" reason={reasonText(cancelReason)} reasonCode={cancelReason ?? undefined} onclick={() => onAction('cancel-setup', account)} data-testid="users-action-cancel-setup" />
                     {:else}
-                        <button class={ACTION_BUTTON} data-disabled-reason={reactivateReason ?? undefined} data-testid="users-action-reactivate" disabled={reactivateReason !== null} onclick={() => onAction('reactivate', account)} type="button">
-                            <UserCheck class="h-3.5 w-3.5" />{$_('settings.usersTab.actions.reactivate')}
-                        </button>
+                        <Button label={$_('settings.usersTab.actions.reactivate')} icon={UserCheck} size="sm" reason={reasonText(reactivateReason)} reasonCode={reactivateReason ?? undefined} onclick={() => onAction('reactivate', account)} data-testid="users-action-reactivate" />
                     {/if}
                     {#if account.is_superuser}
-                        <button class={ACTION_BUTTON} data-disabled-reason={demoteReason ?? undefined} data-testid="users-action-demote" disabled={demoteReason !== null} onclick={() => onAction('demote', account)} type="button">
-                            <ShieldOff class="h-3.5 w-3.5" />{$_('settings.usersTab.actions.demote')}
-                        </button>
+                        <Button label={$_('settings.usersTab.actions.demote')} icon={ShieldOff} size="sm" reason={reasonText(demoteReason)} reasonCode={demoteReason ?? undefined} onclick={() => onAction('demote', account)} data-testid="users-action-demote" />
                     {:else}
-                        <button class={ACTION_BUTTON} data-testid="users-action-promote" onclick={() => onAction('promote', account)} type="button">
-                            <ShieldCheck class="h-3.5 w-3.5" />{$_('settings.usersTab.actions.promote')}
-                        </button>
+                        <Button label={$_('settings.usersTab.actions.promote')} icon={ShieldCheck} size="sm" onclick={() => onAction('promote', account)} data-testid="users-action-promote" />
                     {/if}
-                    <button class={ACTION_BUTTON} data-disabled-reason={protectedReason ?? undefined} data-testid="users-action-reset-link" disabled={protectedReason !== null} onclick={() => onAction('reset-link', account)} type="button">
-                        <KeyRound class="h-3.5 w-3.5" />{$_('settings.usersTab.actions.resetLink')}
-                    </button>
-                    <button class={ACTION_BUTTON} data-disabled-reason={protectedReason ?? undefined} data-testid="users-action-sign-out" disabled={protectedReason !== null} onclick={() => onAction('sign-out', account)} type="button">
-                        <LogOut class="h-3.5 w-3.5" />{$_('settings.usersTab.actions.signOut')}
-                    </button>
-                    <button class={ACTION_BUTTON} data-testid="users-action-restart-guides" onclick={() => onAction('restart-guides', account)} type="button">
-                        <RotateCcw class="h-3.5 w-3.5" />{$_('settings.usersTab.actions.restartGuides')}
-                    </button>
-                    <button class={DANGER_BUTTON} data-disabled-reason={deleteReason ?? undefined} data-testid="users-action-delete" disabled={deleteReason !== null} onclick={() => onAction('delete', account)} type="button">
-                        <Trash2 class="h-3.5 w-3.5" />{$_('settings.usersTab.actions.delete')}
-                    </button>
+                    <Button label={$_('settings.usersTab.actions.resetLink')} icon={KeyRound} size="sm" reason={reasonText(protectedReason)} reasonCode={protectedReason ?? undefined} onclick={() => onAction('reset-link', account)} data-testid="users-action-reset-link" />
+                    <Button label={$_('settings.usersTab.actions.signOut')} icon={LogOut} size="sm" reason={reasonText(protectedReason)} reasonCode={protectedReason ?? undefined} onclick={() => onAction('sign-out', account)} data-testid="users-action-sign-out" />
+                    <Button label={$_('settings.usersTab.actions.restartGuides')} icon={RotateCcw} size="sm" onclick={() => onAction('restart-guides', account)} data-testid="users-action-restart-guides" />
+                    <Button label={$_('settings.usersTab.actions.delete')} icon={Trash2} variant="danger" size="sm" reason={reasonText(deleteReason)} reasonCode={deleteReason ?? undefined} onclick={() => onAction('delete', account)} data-testid="users-action-delete" />
                 </div>
                 {#if pendingSetup}
                     <p class="mt-2 text-xs text-lf-muted" data-testid="users-pending-setup-hint">{$_('settings.usersTab.pendingSetupHint')}</p>

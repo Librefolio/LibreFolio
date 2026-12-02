@@ -672,11 +672,12 @@ describe('PluginSettingsTab — the menu (76 S1b)', () => {
         render(PluginSettingsTab);
         await loaded();
 
+        // Project 85: the sidebar entries are tabs of a tablist, the selection is `aria-selected`.
         const nav = within(tab()).getByRole('navigation');
         expect(
             within(nav)
-                .getAllByRole('button')
-                .map((button) => [button.getAttribute('data-testid'), button.getAttribute('data-count'), button.getAttribute('aria-pressed')]),
+                .getAllByRole('tab')
+                .map((entry) => [entry.getAttribute('data-testid'), entry.getAttribute('data-count'), entry.getAttribute('aria-selected')]),
         ).toEqual([
             ['plugin-settings-category-all', '5', 'true'],
             ['plugin-settings-category-unconfigured', '3', 'false'],
@@ -701,7 +702,7 @@ describe('PluginSettingsTab — the menu (76 S1b)', () => {
 
         await fireEvent.click(sidebarItem('fx'));
         expect(groups()).toEqual([{family: 'fx', plugins: ['ecb', 'mockfx']}]);
-        expect(sidebarItem('fx')).toHaveAttribute('aria-pressed', 'true');
+        expect(sidebarItem('fx')).toHaveAttribute('aria-selected', 'true');
 
         await fireEvent.click(sidebarItem('all'));
         expect(groups().map((group) => group.family)).toEqual(['asset', 'fx', 'group']);
@@ -730,7 +731,7 @@ describe('PluginSettingsTab — the menu (76 S1b)', () => {
         await fireEvent.click(within(form('justetf')).getByTestId('plugin-settings-open-group'));
 
         await waitFor(() => expect(scrolled).toHaveBeenCalled());
-        expect(sidebarItem('group')).toHaveAttribute('aria-pressed', 'true');
+        expect(sidebarItem('group')).toHaveAttribute('aria-selected', 'true');
         expect(document.getElementById(groupFormId('coingecko'))).not.toBeNull();
         await waitFor(() => expect(document.activeElement).toBe(within(form('coingecko')).getByRole('heading', {level: 4})));
     });
@@ -748,7 +749,7 @@ describe('PluginSettingsTab — the menu (76 S1b)', () => {
         await fireEvent.click(within(form('mockfx')).getByTestId('plugin-settings-save'));
 
         await waitFor(() => expect(sidebarItem('unconfigured')).toHaveAttribute('data-count', '0'));
-        expect(sidebarItem('unconfigured')).toHaveAttribute('aria-pressed', 'true');
+        expect(sidebarItem('unconfigured')).toHaveAttribute('aria-selected', 'true');
         expect(groups()).toEqual([]);
         expect(screen.getByTestId('plugin-settings-nothing-unconfigured')).toHaveTextContent('pluginSettings.menu.nothingUnconfigured');
     });
@@ -762,8 +763,8 @@ describe('PluginSettingsTab — the menu (76 S1b)', () => {
         const menu = screen.getByTestId('plugin-settings-mobile-category-menu');
         expect(
             within(menu)
-                .getAllByRole('button')
-                .map((button) => button.getAttribute('data-testid')),
+                .getAllByRole('option')
+                .map((option) => option.getAttribute('data-testid')),
         ).toEqual(['plugin-settings-mobile-category-all', 'plugin-settings-mobile-category-unconfigured', 'plugin-settings-mobile-category-asset', 'plugin-settings-mobile-category-fx', 'plugin-settings-mobile-category-group']);
         await fireEvent.click(screen.getByTestId('plugin-settings-mobile-category-group'));
         expect(groups()).toEqual([{family: 'group', plugins: ['coingecko']}]);
@@ -816,7 +817,7 @@ describe('PluginSettingsTab — the search (76 S2b)', () => {
         expect(groups()).toEqual([]);
         expect(screen.getByTestId('plugin-settings-no-matches')).toHaveTextContent('pluginSettings.search.noMatchFamily {family=pluginSettings.menu.asset, query=swiss}');
         await fireEvent.click(screen.getByTestId('plugin-settings-search-all'));
-        expect(sidebarItem('all')).toHaveAttribute('aria-pressed', 'true');
+        expect(sidebarItem('all')).toHaveAttribute('aria-selected', 'true');
         expect(groups()).toEqual([{family: 'fx', plugins: ['snb']}]);
         expect(search(), 'the search stays').toHaveValue('swiss');
     });
@@ -851,7 +852,7 @@ describe('PluginSettingsTab — the address (76 S2c)', () => {
         render(PluginSettingsTab);
         await loaded();
 
-        expect(sidebarItem('fx')).toHaveAttribute('aria-pressed', 'true');
+        expect(sidebarItem('fx')).toHaveAttribute('aria-selected', 'true');
         expect(search()).toHaveValue('swiss');
         expect(groups()).toEqual([{family: 'fx', plugins: ['snb']}]);
         expect(goto, 'reading the address writes nothing').not.toHaveBeenCalled();
@@ -874,9 +875,9 @@ describe('PluginSettingsTab — the address (76 S2c)', () => {
         await loaded();
 
         at('?family=fx');
-        await waitFor(() => expect(sidebarItem('fx')).toHaveAttribute('aria-pressed', 'true'));
+        await waitFor(() => expect(sidebarItem('fx')).toHaveAttribute('aria-selected', 'true'));
         at('?q=borsa');
-        await waitFor(() => expect(sidebarItem('all')).toHaveAttribute('aria-pressed', 'true'));
+        await waitFor(() => expect(sidebarItem('all')).toHaveAttribute('aria-selected', 'true'));
         expect(search()).toHaveValue('borsa');
         expect(groups()).toEqual([{family: 'asset', plugins: ['borsa_italiana']}]);
     });
@@ -905,6 +906,6 @@ describe('PluginSettingsTab — the address (76 S2c)', () => {
         fake.fetchAll.mockResolvedValueOnce(ANSWER());
         render(PluginSettingsTab);
         await loaded();
-        expect(sidebarItem('all')).toHaveAttribute('aria-pressed', 'true');
+        expect(sidebarItem('all')).toHaveAttribute('aria-selected', 'true');
     });
 });

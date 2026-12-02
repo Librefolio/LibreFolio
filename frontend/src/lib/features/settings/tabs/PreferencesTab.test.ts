@@ -18,9 +18,10 @@
  *
  * On not asserting translated text. `$lib/i18n` is mocked with an identity
  * translator, so every label renders as its own i18n *key*. The three per-row
- * action buttons are addressed by `title="common.save" | "common.undo" |
- * "common.reset"` — a key, stable across EN/IT/FR/ES, not a sentence. The theme
- * radios are likewise `settings.themeLight|Dark|Auto`. Nothing here reads a CSS
+ * action buttons are addressed by their accessible name (the standard `Button`'s
+ * `label`, project 85) `common.save | common.undo | common.reset` — a key, stable
+ * across EN/IT/FR/ES, not a sentence. The theme toggles are likewise
+ * `settings.themeLight|Dark|Auto`. Nothing here reads a CSS
  * class: "this row is modified" is asserted through the *presence of the save
  * button*, which is what the user can actually act on.
  *
@@ -267,9 +268,9 @@ async function chooseCurrency(code: string) {
     await fireEvent.click(await within(currencyRow()).findByTestId(`search-select-option-${code}`));
 }
 
-/** The per-row action buttons, keyed by their (untranslated) title key. */
+/** The per-row action buttons, keyed by their (untranslated) name key. */
 function rowButton(row: HTMLElement, action: 'save' | 'undo' | 'reset'): HTMLElement | null {
-    return within(row).queryByTitle(`common.${action}`);
+    return within(row).queryByRole('button', {name: `common.${action}`});
 }
 
 /** The error banner, or null while there is nothing to report. */
@@ -687,8 +688,8 @@ describe('PreferencesTab — when the save fails', () => {
 
 // =========================================================================
 describe('PreferencesTab — save all', () => {
-    /** The layout's header buttons, addressed by their (untranslated) title key. */
-    const bulk = (action: 'saveAll' | 'undoAll' | 'resetAll') => screen.queryByTitle(`common.${action}`);
+    /** The layout's header buttons, addressed by their (untranslated) name key. */
+    const bulk = (action: 'saveAll' | 'undoAll' | 'resetAll') => screen.queryByRole('button', {name: `common.${action}`});
 
     it('offers no bulk action while nothing is modified', async () => {
         await mount();
@@ -916,8 +917,8 @@ describe('PreferencesTab — save all', () => {
 
 // =========================================================================
 describe('PreferencesTab — the category filter', () => {
-    /** The desktop category nav renders one button per category, labelled by key. */
-    const navButton = (key: string) => screen.getAllByRole('button', {name: key})[0];
+    /** The desktop category nav renders one tab per category, labelled by key (project 85: `role="tab"`). */
+    const navButton = (key: string) => screen.getByRole('tab', {name: key});
 
     it('shows all three rows under the default (no category selected)', async () => {
         await mount();
@@ -968,8 +969,8 @@ describe('PreferencesTab — the category filter', () => {
 
 // =========================================================================
 describe('PreferencesTab — onboarding replay section placement', () => {
-    /** The desktop category nav renders one button per category, labelled by key. */
-    const navButton = (key: string) => screen.getAllByRole('button', {name: key})[0];
+    /** The desktop category nav renders one tab per category, labelled by key (project 85: `role="tab"`). */
+    const navButton = (key: string) => screen.getByRole('tab', {name: key});
     const onboardingProbe = () => screen.queryByTestId('onboarding-replay-section-probe');
 
     it('appears under the default (no category selected, i.e. "All")', async () => {
@@ -1000,9 +1001,9 @@ describe('PreferencesTab — onboarding replay section placement', () => {
 
 // =========================================================================
 describe('PreferencesTab — Runes read boundaries', () => {
-    // The layout root contains only the desktop navigation. The mobile trigger
-    // lives outside it, so even the selected category has one matching button.
-    const category = (key: string) => within(within(screen.getByTestId('settings-layout')).getByRole('navigation')).getByRole('button', {name: key});
+    // The layout root contains only the desktop navigation, a tablist of
+    // `role="tab"` entries (project 85); the mobile trigger lives outside it.
+    const category = (key: string) => within(within(screen.getByTestId('settings-layout')).getByRole('navigation')).getByRole('tab', {name: key});
 
     const expectInitialReadsOnly = () => {
         expect(globalGet().mock.calls).toEqual([[]]);

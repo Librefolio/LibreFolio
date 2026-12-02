@@ -21,7 +21,8 @@
     import InfoBanner from '$lib/components/ui/feedback/InfoBanner.svelte';
     import PluginSettingsModal from './PluginSettingsModal.svelte';
     import {fetchPluginEntry, type PluginSettingsEntry, type SettingField, type SettingsFamily} from './pluginSettingsApi';
-    import {fieldLabel, LINK_BUTTON_CLASS, pluginsHref, PRIMARY_BUTTON_CLASS, SECONDARY_BUTTON_CLASS} from './pluginSettingsForm';
+    import Button from '$lib/components/ui/button/Button.svelte';
+    import {fieldLabel, LINK_BUTTON_CLASS, pluginsHref} from './pluginSettingsForm';
     import {notConfiguredCase, type NotConfiguredCase, type ProviderReadiness} from './notConfigured';
 
     interface Props {
@@ -138,9 +139,9 @@
             {/if}
             {#if kase !== 'managed'}
                 <div class="flex justify-end gap-2">
-                    <button class={SECONDARY_BUTTON_CLASS} data-testid="plugin-not-configured-close" onclick={onClose} type="button">{$_('common.close')}</button>
+                    <Button label={$_('common.close')} compact onclick={onClose} data-testid="plugin-not-configured-close" />
                     {#if kase === 'missing_admin'}
-                        <button class={PRIMARY_BUTTON_CLASS} data-testid="plugin-not-configured-configure" onclick={() => (configuring = true)} type="button">{$_('pluginSettings.configure')}</button>
+                        <Button label={$_('pluginSettings.configure')} variant="primary" compact onclick={() => (configuring = true)} data-testid="plugin-not-configured-configure" />
                     {/if}
                 </div>
             {/if}
