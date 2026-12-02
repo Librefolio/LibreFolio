@@ -1,6 +1,6 @@
 /**
  * «Export Scope» (plan 78, L10): a Portfolio export filtered so that it leaves out a broker the user owns opens every
- * prompt — an analysis in the new shape, an analysis in the old shape, Export Data — with the brokers it covers. The
+ * prompt — an analysis, Export Data — with the brokers it covers (since 78 L5a no Portfolio analysis keeps the old shape). The
  * sentence is fixed and local; the brokers' names, included and left out (D12 (b)), are the user's own text and stay
  * data, serialized safely under it. Without the backend's scope fact the prompt is the one of before L10.
  *
@@ -18,7 +18,6 @@ import {compatibilityFixture, selectionFixture, snapshotFixture} from './runtime
 /** One selection of each prompt shape. */
 const SHAPES: readonly [string, AiExportCompatibleSelection][] = [
     ['an analysis in the new shape', selectionFixture('analysis', 'portfolio.protection_strategies')],
-    ['an analysis in the old shape', selectionFixture('analysis', 'portfolio.fiscal_lots')],
     ['Export Data', selectionFixture('dataset', 'portfolio.overview_and_history')],
 ];
 
