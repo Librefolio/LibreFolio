@@ -2,10 +2,6 @@
 # One line per file: <path under src> TAB <count> [TAB <reason, for a file taken as it is>]. Counts only go down.
 # Written only by `node frontend/scripts/button/button-ratchet.mjs` (--init, --update, --move, --accept).
 # Merge conflict: for each file keep the lower count, then run the gate on the merged tree. Never raise a line to pass.
-lib/components/charts/ChartAestheticsSection.svelte	1
-lib/components/charts/ChartToolbar.svelte	4
-lib/components/charts/LineShapePicker.svelte	1
-lib/components/charts/PriceChartFull.svelte	4
 lib/components/layout/ChangelogModal.svelte	4
 lib/components/layout/ConnectionSecurityIndicator.svelte	2
 lib/components/layout/Header.svelte	1
