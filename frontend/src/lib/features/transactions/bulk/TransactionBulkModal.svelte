@@ -3556,7 +3556,7 @@
     }
 
     /** 66 F7-b: what the Form hands back about the linked charges, onto the operations (`bulkCharges.ts`). */
-    function applyChargePayload(tempId: string, payload: Record<string, unknown>, openedOnItself: boolean, parentBefore?: DraftFields) {
+    function applyChargePayload(tempId: string, payload: Record<string, unknown>, openedOnItself: boolean, parentBefore?: ParentBefore) {
         let target = ops.find((d) => d.tempId === tempId);
         if (!target) return;
         // §11.4: a create that followed its parent, opened and applied on its own, keeps the values it now shows.
@@ -3641,6 +3641,15 @@
         }
     }
 
+    type ParentBefore = {broker_id: number; asset_id: number | null; date: string};
+
+    /** 66 TL-15b: the form's `_parent_before`, when it is well formed. */
+    function parentBeforeOf(payload: Record<string, unknown>): ParentBefore | undefined {
+        const raw = payload._parent_before as Partial<ParentBefore> | undefined;
+        if (!raw || typeof raw.broker_id !== 'number' || typeof raw.date !== 'string') return undefined;
+        return {broker_id: raw.broker_id, asset_id: typeof raw.asset_id === 'number' ? raw.asset_id : null, date: raw.date};
+    }
+
     function handleFormPushed(payload: Record<string, unknown>) {
         const isDual = payload._dual === true;
         let pushedTempId: string | null = formEditingTempId;
@@ -3650,6 +3659,8 @@
         const editedBefore = isDual ? undefined : editedRow;
         const rowBefore = editedRow ? followedFields(editedRow) : undefined;
         const before = editedBefore ? rowBefore : undefined;
+        // 66 TL-15b: with no row of its own edited («Add row»), what the form says the parent was when «Unlink» freed them.
+        const freedBefore: ParentBefore | undefined = rowBefore ?? parentBeforeOf(payload);
         if (formEditingTempId != null) {
             // §11.4: a create that followed its parent, applied in its own form, keeps what that form gives it. The flag
             // goes before the patch, or `syncFollowers` would write the parent's broker, asset and date back over it
@@ -3674,7 +3685,7 @@
             }
         }
         // 66 TL-15: a pair carries the link choices of a change of type too (`_parent_unlink`, `_parent_delete`, `_charges`).
-        if (pushedTempId != null) applyChargePayload(pushedTempId, payload, formEditingTempId != null, rowBefore);
+        if (pushedTempId != null) applyChargePayload(pushedTempId, payload, formEditingTempId != null, freedBefore);
         // 66 TL-3b (P-30): in an all-new group, the broker or asset changed on one row moves onto the others, both ways.
         if (before && pushedTempId != null) ops = syncNewGroup(ops, pushedTempId, {broker_id: before.broker_id, asset_id: before.asset_id}, {effective: (d) => followedFields(d), assetAllowed: (type) => getTypeRule(type as TransactionTypeCode).assetField !== 'forbidden'});
         formOpen = false;

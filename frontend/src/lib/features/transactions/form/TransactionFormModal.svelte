@@ -403,6 +403,9 @@
     let parentDelete = $state(false);
     /** 66 TL-15: the parent's window answered, so `_charges` goes even when the new type hides the section. */
     let chargesBroken = $state(false);
+    /** 66 TL-15b: the row's broker, asset and date when «Unlink» set its charges free (the parent's window), before the
+     *  new type could drop the asset; the Bulk gives them to the new charges freed when no row of its own was edited. */
+    let breakBefore = $state.raw<{broker_id: number; asset_id: number | null; date: string} | null>(null);
     /** Bug5-fix: broker_id of partner that the user cannot access.
      *  When set, the "To" side shows a locked placeholder instead of empty. */
     let inaccessiblePartnerBrokerId = $state<number | null>(null);
@@ -712,6 +715,7 @@
         const request = ++chargesRequest;
         pickedKeys = new Set();
         chargesBroken = false;
+        breakBefore = null;
         const handed = (row as unknown as {_charges?: unknown} | null)?._charges;
         if (Array.isArray(handed)) {
             charges = handed as ChargeDraft[];
@@ -1673,6 +1677,7 @@
         if (chargesBroken && !showCharges) out._charges = $state.snapshot(charges);
         if (parentUnlinked) out._parent_unlink = true;
         if (parentUnlinked && parentDelete) out._parent_delete = true;
+        if (breakBefore) out._parent_before = breakBefore;
         return out;
     }
 
@@ -1736,6 +1741,7 @@
             const leaving = new Set(pending.found.charges.map((charge) => charge.key));
             charges = charges.map((charge) => (leaving.has(charge.key) ? {...charge, state: 'unlink' as const} : charge));
             chargesBroken = true;
+            breakBefore = {broker_id: draft.broker_id, asset_id: draft.asset_id ?? null, date: draft.date};
         }
         applyType(pending.type);
     }
