@@ -4510,19 +4510,293 @@ describe('TransactionBulkModal — 66 F7-c1: the charges grouped under their par
                 expect(deposits[0]).not.toHaveProperty('parent_transaction_id');
             });
 
-            // Outside D-26's words (the lane's note): a type change that ends the charge role but keeps the asset asks
-            // nothing; the Bulk still names the parent, and the backend answers chargeNotACharge, a flag, never a silent unlink.
-            it('66 TL-12 guard: a new FEE with no asset under a saved DEPOSIT, turned into a DEPOSIT without unlinking: still sent with its parent', async () => {
+            // The TL-12 guard «a new FEE with no asset under a saved DEPOSIT, turned into a DEPOSIT without unlinking: still
+            // sent with its parent», reversed by 66 TL-15: that change takes the FEE out of the charge role, so the Form asks
+            // first (case C4, TransactionFormModal.roleBreak.test.ts, where it is red) and its «Unlink» sends `_parent_unlink`.
+            // The Bulk's half of it already exists: a guard, green.
+            it('66 TL-15 guard (was TL-12’s): a new FEE with no asset under a saved DEPOSIT, turned into a DEPOSIT with the Form’s Unlink: sent with no parent', async () => {
                 await openEditor([DEP.id, BUY_L.id]);
                 await openRowForm(DEP.id);
                 await push(shown({_charges: [newDraft('FEE', '2', NEW_FEE)]}));
                 await editRow(gridRowDescribed(NEW_FEE));
 
-                await push(shown({type: 'DEPOSIT', quantity: '0', cash: {code: 'EUR', amount: '2.000000'}}));
+                await push(shown({type: 'DEPOSIT', quantity: '0', cash: {code: 'EUR', amount: '2.000000'}, _parent_unlink: true}));
 
+                expect(chargeOfCell(gridRowDescribed(NEW_FEE)), 'top level').toBeNull();
                 const deposits = ((await validateNow()).creates ?? []).filter((create) => create.type === 'DEPOSIT' && create.description === NEW_FEE);
                 expect(deposits).toHaveLength(1);
-                expect(deposits[0].parent_transaction_id, 'the parent is still named: the backend flags it').toBe(DEP.id);
+                expect(deposits[0], 'no parent: the role ended, the link went with it').not.toHaveProperty('parent_transaction_id');
+                expect(deposits[0]).not.toHaveProperty('parent_ref');
+            });
+
+            // ---------------------------------------------------------------------------------------------------
+            // 66 TL-15 — what the Bulk hands the Form, and does with what it hands back, when a change of type takes a
+            // NEW row out of its role. The window is the Form's (TransactionFormModal.roleBreak.test.ts); here the Form is
+            // a probe and its «Apply» is the payload the contract names: `_parent_unlink`, `_parent_delete`, `_charges`
+            // (also on the `_dual` branch). RED until the Bulk reads them.
+            // ---------------------------------------------------------------------------------------------------
+
+            const NEW_TAX = 'TL15 new tax';
+            /** How many OTHER charges of its new parent stay linked, as the Bulk hands it to a charge's Form. */
+            const otherChargesHanded = () => (newParentOf() as unknown as {otherCharges?: unknown} | null)?.otherCharges;
+
+            /** A new BUY with a new FEE and a new TAX born in its Form; the group is open. */
+            async function newBuyWithFeeAndTax(): Promise<void> {
+                await openEditor();
+                await addRow(buyPayload({description: NEW_BUY, _charges: [newDraft('FEE', '2', NEW_FEE), {...newDraft('TAX', '1', NEW_TAX), key: 'new-2'}]}));
+                const buyId = tempIdOf(NEW_BUY);
+                expect([chargeOfCell(gridRowDescribed(NEW_FEE)), chargeOfCell(gridRowDescribed(NEW_TAX))], 'premise: both under the new BUY').toEqual([buyId, buyId]);
+            }
+
+            /** A pair the Form pushes back (`_dual`): a CASH_TRANSFER from broker 77 to broker 88, `over` on the visible half. */
+            function cashTransferPayload(description: string, amount: string, date: string, extra: Record<string, unknown> = {}): Record<string, unknown> {
+                const from = {broker_id: 77, type: 'CASH_TRANSFER', date, quantity: '0', asset_id: null, cash: {code: 'EUR', amount: `-${amount}`}, link_uuid: 'tl15-pair', description};
+                const to = {broker_id: 88, type: 'CASH_TRANSFER', date, quantity: '0', asset_id: null, cash: {code: 'EUR', amount}, link_uuid: 'tl15-pair', description};
+                return {...from, _dual: true, _items: [from, to], _partnerBrokerId: 88, _partnerCash: to.cash, _partnerDate: date, _cost_basis_mode: null, _wac_currency_hint: null, ...extra};
+            }
+
+            /** The creates of a body that name a parent. */
+            const linkedCreates = (body: Payload) => (body.creates ?? []).filter((create) => 'parent_ref' in create || 'parent_transaction_id' in create);
+
+            describe('66 TL-15: _newParent.otherCharges — the other charges of a new parent that stay linked', () => {
+                it('a new FEE alone under its new BUY: 0', async () => {
+                    await newBuyWithNewFee();
+                    await editRow(gridRowDescribed(NEW_FEE));
+                    expect(newParentOf(), 'premise: the Form is handed the new BUY').not.toBeNull();
+                    expect(otherChargesHanded(), '66 TL-15: _newParent carries no otherCharges').toBe(0);
+                });
+
+                it('a new FEE with a new TAX under the same BUY: 1, for either of them', async () => {
+                    await newBuyWithFeeAndTax();
+                    await editRow(gridRowDescribed(NEW_FEE));
+                    expect(otherChargesHanded(), '66 TL-15: _newParent carries no otherCharges').toBe(1);
+                    await push(shown());
+                    await editRow(gridRowDescribed(NEW_TAX));
+                    expect(otherChargesHanded()).toBe(1);
+                });
+
+                it('a sister unlinked in the BUY’s Form is not counted: 0', async () => {
+                    await newBuyWithFeeAndTax();
+                    await editRow(gridRowDescribed(NEW_BUY));
+                    await push(buyPayload({description: NEW_BUY, _charges: handedDrafts().map((draft): ChargeDraft => (draft.description === NEW_TAX ? {...draft, state: 'unlink'} : draft))}));
+                    expect(chargeOfCell(gridRowDescribed(NEW_TAX)), 'premise: the TAX is a row of its own').toBeNull();
+
+                    await editRow(gridRowDescribed(NEW_FEE));
+                    expect(otherChargesHanded(), '66 TL-15: _newParent carries no otherCharges').toBe(0);
+                });
+
+                it('a saved sister linked here and then marked «del» is not counted: 0', async () => {
+                    await openEditor([DEP.id, FREE.id]);
+                    await addRow(buyPayload({description: NEW_BUY, _charges: [pickedFree(), newDraft('FEE', '2', NEW_FEE)]}));
+                    await editRow(gridRowDescribed(NEW_BUY));
+                    await push(buyPayload({description: NEW_BUY, _charges: handedDrafts().map((draft): ChargeDraft => (draft.id === FREE.id ? {...draft, state: 'delete'} : draft))}));
+                    expect(rowStatus(gridRow(FREE.id)), 'premise: the saved FEE is «del»').toBe('delete');
+
+                    await editRow(gridRowDescribed(NEW_FEE));
+                    expect(otherChargesHanded(), '66 TL-15: _newParent carries no otherCharges').toBe(0);
+                });
+            });
+
+            describe('66 TL-15: _parent_delete from a charge’s Form — unlinked first, then its new parent leaves', () => {
+                it('the FEE turned into a DEPOSIT with «Delete the buy»: the BUY leaves the Bulk, the row being changed stays, free', async () => {
+                    await newBuyWithNewFee();
+                    await editRow(gridRowDescribed(NEW_FEE));
+
+                    await push(shown({type: 'DEPOSIT', asset_id: null, quantity: '0', cash: {code: 'EUR', amount: '2.000000'}, _parent_unlink: true, _parent_delete: true}));
+
+                    expect(
+                        gridRows().filter((row) => rowDescription(row) === NEW_BUY),
+                        '66 TL-15: _parent_delete is ignored today — the new BUY is still a row of the Bulk',
+                    ).toHaveLength(0);
+                    const kept = gridRowDescribed(NEW_FEE);
+                    expect(chargeOfCell(kept), 'top level').toBeNull();
+                    expect(rowStatus(kept)).toBe('new');
+                    const body = await saveAll();
+                    expect(
+                        (body.creates ?? []).map((create) => create.type),
+                        'only the row that changed type',
+                    ).toEqual(['DEPOSIT']);
+                    const deposit = onlyCreateOf(body, 'DEPOSIT');
+                    expect(deposit).toMatchObject({description: NEW_FEE});
+                    expect(deposit.asset_id ?? null, 'no asset (a create omits a null asset_id, txPayloadHelpers)').toBeNull();
+                    expect(deposit).not.toHaveProperty('parent_ref');
+                    expect(deposit).not.toHaveProperty('parent_transaction_id');
+                });
+
+                it('the sisters not counted stay: a new one unlinked is a row of its own, a saved one «del» stays «del» with no parent', async () => {
+                    await openEditor([DEP.id, FREE.id]);
+                    await addRow(buyPayload({description: NEW_BUY, _charges: [pickedFree(), newDraft('FEE', '2', NEW_FEE), {...newDraft('TAX', '1', NEW_TAX), key: 'new-2'}]}));
+                    await editRow(gridRowDescribed(NEW_BUY));
+                    await push(
+                        buyPayload({
+                            description: NEW_BUY,
+                            _charges: handedDrafts().map((draft): ChargeDraft => (draft.id === FREE.id ? {...draft, state: 'delete'} : draft.description === NEW_TAX ? {...draft, state: 'unlink'} : draft)),
+                        }),
+                    );
+                    await editRow(gridRowDescribed(NEW_FEE));
+
+                    await push(shown({type: 'DEPOSIT', asset_id: null, quantity: '0', cash: {code: 'EUR', amount: '2.000000'}, _parent_unlink: true, _parent_delete: true}));
+
+                    expect(
+                        gridRows().filter((row) => rowDescription(row) === NEW_BUY),
+                        '66 TL-15: _parent_delete is ignored today',
+                    ).toHaveLength(0);
+                    expect(rowStatus(gridRow(FREE.id)), 'the saved FEE stays «del»').toBe('delete');
+                    const body = await saveAll();
+                    expect((body.deletes ?? []) as unknown[], 'and is deleted').toContain(FREE.id);
+                    expect((body.creates ?? []).map((create) => create.type).sort()).toEqual(['DEPOSIT', 'TAX']);
+                    expect(linkedCreates(body), 'nothing names a parent').toEqual([]);
+                });
+            });
+
+            describe('66 TL-15: a new parent that can no longer have charges — _charges from its Form', () => {
+                it('a new- charge unlinked (written in the Form, «Unlink» of the window): a create of its own, with no parent', async () => {
+                    await openEditor();
+                    await addRow(buyPayload({description: NEW_BUY, _charges: []}));
+                    await editRow(gridRowDescribed(NEW_BUY));
+
+                    await push(buyPayload({description: NEW_BUY, type: 'TAX', quantity: '0', _charges: [{...newDraft('FEE', '2', NEW_FEE), state: 'unlink'}]}));
+
+                    const freed = gridRows().filter((row) => rowDescription(row) === NEW_FEE);
+                    expect(freed, '66 TL-15: applyChargeDrafts drops a new- draft in state unlink today').toHaveLength(1);
+                    expect(chargeOfCell(freed[0]), 'top level').toBeNull();
+                    const body = await saveAll();
+                    const fee = onlyCreateOf(body, 'FEE');
+                    expect(fee).toMatchObject({broker_id: BUY.broker_id, asset_id: BUY.asset_id, date: BUY.date, description: NEW_FEE});
+                    expect(linkedCreates(body), 'nothing names a parent').toEqual([]);
+                });
+
+                it('an op- charge freed keeps the broker, asset and date the BUY had BEFORE this Apply (not the new ones)', async () => {
+                    await newBuyWithNewFee();
+                    await editRow(gridRowDescribed(NEW_BUY));
+
+                    // BUY → TAX, its asset cleared and its day moved in the same Apply: the FEE shows the old ones.
+                    await push(buyPayload({description: NEW_BUY, type: 'TAX', quantity: '0', asset_id: null, date: '2026-09-20', _charges: handedDrafts().map((draft): ChargeDraft => ({...draft, state: 'unlink'}))}));
+
+                    expect(chargeOfCell(gridRowDescribed(NEW_FEE)), 'top level').toBeNull();
+                    const body = await saveAll();
+                    expect(onlyCreateOf(body, 'FEE'), '66 TL-15: syncFollowers runs before the unlink today — the FEE takes the new day and loses its asset').toMatchObject({broker_id: BUY.broker_id, asset_id: BUY.asset_id, date: BUY.date, description: NEW_FEE});
+                    expect(onlyCreateOf(body, 'TAX')).toMatchObject({date: '2026-09-20', description: NEW_BUY});
+                    expect(linkedCreates(body)).toEqual([]);
+                });
+            });
+
+            describe('66 TL-15: the _dual branch (a type of pair) carries the link choices too', () => {
+                beforeEach(() => {
+                    mergeBrokers([{id: 88, name: 'TL15 other broker', user_role: 'OWNER'}]);
+                });
+
+                it('a new FEE under a saved BUY turned into a CASH_TRANSFER with _parent_unlink: no leg names a parent', async () => {
+                    await openEditor([DEP.id, BUY_L.id]);
+                    await openRowForm(BUY_L.id);
+                    await push(buyPayload({description: BUY_L.description, _charges: [newDraft('FEE', '2', NEW_FEE)]}));
+                    await editRow(gridRowDescribed(NEW_FEE));
+
+                    // Another day than the BUY's: a leg must keep the pair's own values, never get the parent's back.
+                    await push(cashTransferPayload(NEW_FEE, '2.000000', '2026-09-20', {_parent_unlink: true}));
+
+                    const body = await saveAll();
+                    const legs = (body.creates ?? []).filter((create) => create.type === 'CASH_TRANSFER');
+                    expect(legs, 'premise: both legs are created').toHaveLength(2);
+                    expect(linkedCreates(body), '66 TL-15: patchDualRowFromForm never reads _parent_unlink today — a leg is sent under the BUY').toEqual([]);
+                    expect(
+                        legs.map((leg) => [leg.date, leg.asset_id ?? null]),
+                        'the legs keep the pair’s day and no asset',
+                    ).toEqual([
+                        ['2026-09-20', null],
+                        ['2026-09-20', null],
+                    ]);
+                });
+
+                it('a new FEE under a new BUY turned into a CASH_TRANSFER with «Delete the buy» (_parent_unlink, _parent_delete): the BUY leaves, the pair stays, nothing names a parent', async () => {
+                    await newBuyWithNewFee();
+                    await editRow(gridRowDescribed(NEW_FEE));
+
+                    await push(cashTransferPayload(NEW_FEE, '2.000000', '2026-09-20', {_parent_unlink: true, _parent_delete: true}));
+
+                    expect(
+                        gridRows().filter((row) => rowDescription(row) === NEW_BUY),
+                        '66 TL-15: the _dual branch never reads _parent_delete today — the new BUY is still a row',
+                    ).toHaveLength(0);
+                    const body = await saveAll();
+                    expect((body.creates ?? []).map((create) => create.type)).toEqual(['CASH_TRANSFER', 'CASH_TRANSFER']);
+                    expect(linkedCreates(body)).toEqual([]);
+                    expect(
+                        (body.creates ?? []).map((leg) => [leg.date, leg.asset_id ?? null]),
+                        'the legs keep the pair’s day and no asset: the BUY’s values are not written back on the row that followed it',
+                    ).toEqual([
+                        ['2026-09-20', null],
+                        ['2026-09-20', null],
+                    ]);
+                });
+
+                it('a new BUY turned into a CASH_TRANSFER, «Unlink»: both legs created, the FEE free with the BUY’s values of before', async () => {
+                    await newBuyWithNewFee();
+                    await editRow(gridRowDescribed(NEW_BUY));
+
+                    await push(cashTransferPayload(NEW_BUY, '10.000000', '2026-09-20', {_charges: handedDrafts().map((draft): ChargeDraft => ({...draft, state: 'unlink'}))}));
+
+                    const body = await saveAll();
+                    expect(
+                        (body.creates ?? []).filter((create) => create.type === 'CASH_TRANSFER'),
+                        'the hidden half is created',
+                    ).toHaveLength(2);
+                    expect(linkedCreates(body), '66 TL-15: the _dual branch never reads _charges today — the FEE is sent under a leg').toEqual([]);
+                    expect(onlyCreateOf(body, 'FEE')).toMatchObject({broker_id: BUY.broker_id, asset_id: BUY.asset_id, date: BUY.date, description: NEW_FEE});
+                });
+
+                // TL-15 review: a pair pushed through «+ Add row» (no row edited: `addDualRowFromForm`, not the patch) — a BUY
+                // whose type became CASH_TRANSFER in a fresh Form, its charge written there, «Unlink» in the window.
+                it('a pair added with «Add row» (a fresh BUY turned into a CASH_TRANSFER, «Unlink»): both legs and a FEE of its own, nothing names a parent', async () => {
+                    await openEditor();
+
+                    await addRow(cashTransferPayload(NEW_BUY, '10.000000', '2026-09-20', {_charges: [{...newDraft('FEE', '2', NEW_FEE), state: 'unlink'}]}));
+
+                    const freed = gridRows().filter((row) => rowDescription(row) === NEW_FEE);
+                    expect(freed, '66 TL-15: addDualRowFromForm hands nothing back today, so applyChargePayload never runs — the unlinked FEE is lost').toHaveLength(1);
+                    expect(chargeOfCell(freed[0]), 'top level').toBeNull();
+                    const body = await saveAll();
+                    expect(
+                        (body.creates ?? []).filter((create) => create.type === 'CASH_TRANSFER'),
+                        'both legs are created',
+                    ).toHaveLength(2);
+                    // No «before» for a row added now: the FEE takes what the visible leg shows; only the broker is pinned.
+                    expect(onlyCreateOf(body, 'FEE')).toMatchObject({broker_id: 77, description: NEW_FEE});
+                    expect(linkedCreates(body), 'nothing names a parent').toEqual([]);
+                });
+
+                it('guard: the same pair added with «Delete»: both legs, no FEE at all', async () => {
+                    await openEditor();
+
+                    await addRow(cashTransferPayload(NEW_BUY, '10.000000', '2026-09-20', {_charges: [{...newDraft('FEE', '2', NEW_FEE), state: 'delete'}]}));
+
+                    expect(gridRows().filter((row) => rowDescription(row) === NEW_FEE)).toHaveLength(0);
+                    const body = await saveAll();
+                    expect((body.creates ?? []).map((create) => create.type)).toEqual(['CASH_TRANSFER', 'CASH_TRANSFER']);
+                    expect(linkedCreates(body)).toEqual([]);
+                });
+
+                it('a new BUY turned into a CASH_TRANSFER, «Delete the fee»: the FEE leaves the Bulk, both legs created', async () => {
+                    await newBuyWithNewFee();
+                    await editRow(gridRowDescribed(NEW_BUY));
+
+                    await push(cashTransferPayload(NEW_BUY, '10.000000', '2026-09-20', {_charges: handedDrafts().map((draft): ChargeDraft => ({...draft, state: 'delete'}))}));
+
+                    expect(
+                        gridRows().filter((row) => rowDescription(row) === NEW_FEE),
+                        '66 TL-15: the _dual branch never reads _charges today — the FEE is still a row',
+                    ).toHaveLength(0);
+                    const body = await saveAll();
+                    expect((body.creates ?? []).map((create) => create.type)).toEqual(['CASH_TRANSFER', 'CASH_TRANSFER']);
+                    expect(linkedCreates(body)).toEqual([]);
+                    expect(
+                        (body.creates ?? []).map((leg) => [leg.date, leg.asset_id ?? null]),
+                        'the legs keep the pair’s day and no asset',
+                    ).toEqual([
+                        ['2026-09-20', null],
+                        ['2026-09-20', null],
+                    ]);
+                });
             });
         });
 
