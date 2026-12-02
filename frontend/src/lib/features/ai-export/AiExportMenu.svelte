@@ -1,7 +1,8 @@
 <script lang="ts">
     import {onDestroy, tick, untrack} from 'svelte';
     import {get} from 'svelte/store';
-    import {Brain, LoaderCircle} from 'lucide-svelte';
+    import {Brain} from 'lucide-svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
 
     import {clientSessionUserId, getClientSessionGeneration, getClientSessionUserId, isClientSessionCurrent} from '$lib/stores/app/clientSession';
     import {currentLanguage} from '$lib/stores/app/language';
@@ -52,7 +53,7 @@
     const panelId = `${componentId}-panel`;
     let open = $state(false);
     let loading = $state(false);
-    let triggerEl = $state<HTMLButtonElement | null>(null);
+    let triggerEl = $state<HTMLElement | undefined>(undefined);
     let panelEl = $state<HTMLDivElement | null>(null);
     let position = $state({left: 8, top: 8});
     let activeMemoryKey = $state<AiExportMemoryKey>(untrack(() => memoryKey));
@@ -131,7 +132,7 @@
 
     async function reposition() {
         await tick();
-        if (open) position = getFixedDropdownPosition(triggerEl, panelEl, align);
+        if (open) position = getFixedDropdownPosition(triggerEl ?? null, panelEl, align);
     }
 
     async function openMenu() {
@@ -318,22 +319,24 @@
     });
 </script>
 
-<button
-    bind:this={triggerEl}
-    type="button"
-    disabled={disabled || loading}
-    aria-busy={loading}
-    aria-expanded={open}
+<!-- 85 BTN-R: the standard Button. It opens a dialog, not a menu: `aria-expanded` and `aria-haspopup="dialog"` go through,
+     always defined (an undefined `aria-*` there would wipe Button's own). `busy` while the export is prepared. -->
+<Button
+    bind:element={triggerEl}
+    label={labels.triggerLabel}
+    icon={Brain}
+    display="auto"
+    hideWord={!showLabel}
+    size="sm"
+    compact
+    {disabled}
+    busy={loading}
+    aria-expanded={open ? 'true' : 'false'}
     aria-controls={panelId}
     aria-haspopup="dialog"
-    aria-label={labels.triggerLabel}
-    class="flex items-center justify-center gap-1.5 rounded-lg border border-lf-subtle bg-lf-card px-2.5 py-1.5 text-xs font-medium text-lf-secondary transition-colors hover:bg-lf-hover disabled:cursor-not-allowed disabled:opacity-50"
     onclick={() => (open ? closeMenu() : void openMenu())}
     data-testid="ai-export-button"
->
-    {#if loading}<LoaderCircle size={14} class="animate-spin" />{:else}<Brain size={14} />{/if}
-    {#if showLabel}<span>{labels.triggerLabel}</span>{/if}
-</button>
+/>
 
 {#if open}
     <div
