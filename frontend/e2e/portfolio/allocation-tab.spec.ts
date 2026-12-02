@@ -235,8 +235,6 @@ async function matches(page: Page, query: string): Promise<boolean> {
 
 /** `lg`: the filter panel is a column; below it, behind the «Filters» button, with the choices as chips. */
 const isWide = (page: Page) => matches(page, '(min-width: 1024px)');
-/** `sm`: the dimension is four buttons; below it, one select. */
-const isRoomy = (page: Page) => matches(page, '(min-width: 640px)');
 /** `md`: the «Outside the filter» and «Excluded» boxes of the tiles are drawn; below it, one line under the base. */
 const hasSideBoxes = (page: Page) => matches(page, '(min-width: 768px)');
 
@@ -304,18 +302,11 @@ async function pressClassSwitch(page: Page, tabId: string, assetClass: string, f
 // Dimension and view
 // ---------------------------------------------------------------------------------------------------------------------------------
 
-/** The dimension the way a user picks it: a button from `sm` up, the select below. Ends on the choice made. */
+/** The dimension the way a user picks it: its button, at every width (86 ICONE). Ends on the choice made. */
 async function chooseDimension(page: Page, tabId: string, dimension: 'sector' | 'geography' | 'type' | 'asset'): Promise<void> {
-    if (await isRoomy(page)) {
-        const button = page.getByTestId(`${tabId}-results-dimension-${dimension}`);
-        await button.click();
-        await expect(button).toHaveAttribute('aria-pressed', 'true');
-        return;
-    }
-    await page.getByTestId(`${tabId}-results-dimension-select-button`).click();
-    const option = page.getByTestId(`${tabId}-results-dimension-select-option-${dimension}`);
-    await option.click();
-    await expect(option).toBeHidden();
+    const button = page.getByTestId(`${tabId}-results-dimension-${dimension}`);
+    await button.click();
+    await expect(button).toHaveAttribute('aria-pressed', 'true');
 }
 
 /** A CSS attribute-selector string value. */
@@ -1145,5 +1136,48 @@ test.describe('«Allocazione» tab (lane 80, #89)', () => {
         await navigateTo(page, '/dashboard?tab=posizioni');
         await expect(page.getByTestId('allocation-analyze')).toBeVisible({timeout: PAGE_TIMEOUT});
         await expect.poll(place, {message: 'on the Positions card «Analyze» is not in the header before the buttons', timeout: PAGE_TIMEOUT}).toBe('header');
+    });
+
+    test('the dimension names fold to icons only when they do not fit, in the card and in the tab (86 ICONE)', async ({page}, info) => {
+        // Developer, 02/12: «solo se il testo non entra … su telefoni grandi potrebbe bastare lo spazio». The names are measured
+        // against the room the header gives them, never guessed from the screen: shown ⇔ the row with its names fits the room.
+        test.skip(info.project.name !== 'desktop', 'the widths are set here, one project is enough');
+        test.setTimeout(120_000);
+        await login(page, TEST_USER);
+        /** The state the toggle publishes, and both widths it compares: the room, the group with every name (its hidden copy). */
+        const fold = (room: string) =>
+            page.getByTestId(room).evaluate((element) => {
+                const copy = element.querySelector<HTMLElement>('[aria-hidden="true"] > div');
+                const group = element.querySelector<HTMLElement>('[role="group"]');
+                return {
+                    labels: element.getAttribute('data-labels'),
+                    room: element.getBoundingClientRect().width,
+                    needed: copy?.getBoundingClientRect().width ?? -1,
+                    groupRight: group?.getBoundingClientRect().right ?? -1,
+                    roomRight: element.getBoundingClientRect().right,
+                };
+            });
+        const noSideScroll = () => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
+        const seen: string[] = [];
+        for (const width of [1440, 768, 430, 375]) {
+            await page.setViewportSize({width, height: 1000});
+            for (const [where, room, open] of [
+                ['card', 'allocation-tabs-room', () => navigateTo(page, '/dashboard')],
+                ['tab', `${DASH}-results-dimension-room`, () => openDashboardTab(page)],
+            ] as const) {
+                await open();
+                await expect(page.getByTestId(room)).toBeVisible({timeout: PAGE_TIMEOUT});
+                await expect.poll(async () => (await fold(room)).needed > 0, {message: `${where} at ${width}: the names were measured`, timeout: PAGE_TIMEOUT}).toBe(true);
+                const state = await fold(room);
+                seen.push(`${where}@${width}: ${state.labels} (room ${Math.round(state.room)}, names ${Math.round(state.needed)})`);
+                expect(state.labels, `${where} at ${width}: names shown exactly when they fit (${JSON.stringify(state)})`).toBe(state.needed <= state.room ? 'shown' : 'hidden');
+                expect(state.groupRight, `${where} at ${width}: the buttons stay in their room`).toBeLessThanOrEqual(state.roomRight + 1);
+                expect(await noSideScroll(), `${where} at ${width}: the measuring copy widens nothing`).toBe(true);
+                // A large phone (430 px) keeps the names too, in the card and in the tab: what the developer asked for.
+                if (width >= 430) expect(state.labels, `${where} at ${width}: a wide screen or a large phone keeps the names`).toBe('shown');
+            }
+        }
+        info.annotations.push({type: 'fold', description: seen.join(' · ')});
+        console.log(`[86 ICONE] ${seen.join(' · ')}`);
     });
 });
