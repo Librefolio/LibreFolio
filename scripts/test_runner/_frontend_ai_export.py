@@ -19,6 +19,7 @@ AI_EXPORT_UNIT_TEST_PATHS = (
     "src/lib/features/ai-export/__tests__/catalogCompatibility.test.ts",
     "src/lib/features/ai-export/__tests__/drawdownContextCatalog.test.ts",
     "src/lib/features/ai-export/__tests__/riskEvidenceRendering.test.ts",
+    "src/lib/features/ai-export/__tests__/recentVolatilityRendering.test.ts",
     "src/lib/features/ai-export/__tests__/promptRenderer.test.ts",
     "src/lib/features/ai-export/__tests__/promptRenderer.newShape.test.ts",
     "src/lib/features/ai-export/__tests__/promptRenderer.exportScope.test.ts",
