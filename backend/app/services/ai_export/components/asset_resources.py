@@ -37,6 +37,7 @@ from backend.app.schemas.portfolio.lots import LotAnalysisType, LotsAnalysisResp
 from backend.app.schemas.portfolio.report import PortfolioReportQuery, PortfolioReportResponse
 from backend.app.schemas.prices import FAPriceQueryItem, FAPriceQueryResult
 from backend.app.services.ai_export.components.broker_scope import scope_broker_ids
+from backend.app.services.ai_export.components.payloads.portfolio_broker import counts_ownership_share
 from backend.app.services.ai_export.components.resources import PriceResultsResource
 from backend.app.services.ai_export.components.types import BuildScope, ResourceKey
 from backend.app.services.assets.manager import AssetSourceManager
@@ -306,6 +307,8 @@ def load_asset_lots(scope: BuildScope):
             requested_analyses=[LotAnalysisType.LOT_SUMMARY],
             # The AI Export reads the lots in FIFO and says so (project 69, D7).
             matching_method=LotMatchingMethod.FIFO,
+            # 78 Q: the lots at the owner's share of each broker, as the asset's positions (`load_asset_report`)
+            apply_ownership_share=counts_ownership_share(scope),
         )
 
     return _load

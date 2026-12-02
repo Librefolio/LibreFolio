@@ -224,6 +224,16 @@ describe('remove filters', () => {
         await fireEvent.click(screen.getByTestId('f-clear'));
         expect(onchange).toHaveBeenCalledWith(emptyFilters());
     });
+
+    it('is the only thing under the panels: no line with no choice, no note beside the button (developer, 02/12)', () => {
+        mount();
+        expect(screen.queryByTestId('f-footer')).toBeNull();
+        cleanup();
+
+        mount(makeView(), {classes: ['STOCK'], types: [], excludeBuckets: [], excludeAssetIds: []});
+        const footer = screen.getByTestId('f-footer');
+        expect(footer.textContent?.trim()).toBe(screen.getByTestId('f-clear').textContent?.trim());
+    });
 });
 
 describe('privacy', () => {

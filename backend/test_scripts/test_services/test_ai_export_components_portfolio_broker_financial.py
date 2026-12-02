@@ -1933,10 +1933,10 @@ class TestFifoComponentVersion:
     @pytest.mark.parametrize(
         ("component_id", "components", "version"),
         [
-            # Before MF-E1: 2.
-            pytest.param("portfolio.fifo_summary", portfolio_financial.PORTFOLIO_FINANCIAL_COMPONENTS, 3, id="portfolio-fifo-summary"),
-            # Before J-12: 2.
-            pytest.param("portfolio.fifo_lots", portfolio_financial.PORTFOLIO_FINANCIAL_COMPONENTS, 3, id="portfolio-fifo-lots"),
+            # Before MF-E1: 2; before 78 Q (the lots at the owner's share): 3.
+            pytest.param("portfolio.fifo_summary", portfolio_financial.PORTFOLIO_FINANCIAL_COMPONENTS, 4, id="portfolio-fifo-summary"),
+            # Before J-12: 2; before 78 Q: 3.
+            pytest.param("portfolio.fifo_lots", portfolio_financial.PORTFOLIO_FINANCIAL_COMPONENTS, 4, id="portfolio-fifo-lots"),
             # Before MF-E1: 2.
             pytest.param("broker.fifo_summary", broker_financial.BROKER_FINANCIAL_COMPONENTS, 3, id="broker-fifo-summary"),
             # Before J-12: 2.

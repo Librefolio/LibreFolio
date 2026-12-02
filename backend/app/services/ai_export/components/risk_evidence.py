@@ -322,6 +322,15 @@ def _result(response: RiskQueryResponse | None, instance_id: str) -> RiskAnalyti
     return next((item for item in response.items if item.instance_id == instance_id), None)
 
 
+async def risk_concentration_result(context: BuildContext, scope: BuildScope) -> RiskAnalyticResult | None:
+    """The Risk `risk_contribution` result of the 12-month window, from the one memoized risk evidence request.
+
+    The recent volatility (78 R4, `recent_volatility.py`) reads its long-window figures here, so the portfolio's
+    volatility over 12 months and its holdings are the ones `portfolio.risk_concentration` prints, to the digit.
+    """
+    return _result(await _load_risk_evidence(context, scope), _CONTRIBUTION_INSTANCE_ID)
+
+
 def _window_fields(result: RiskAnalyticResult | None, scope: BuildScope) -> dict:
     """The facts of the window and of the scope, from a result's metadata and warnings (both may be missing)."""
     window = risk_evidence_window(scope)
@@ -562,6 +571,7 @@ __all__ = [
     "RiskEvidenceExcludedAsset",
     "RiskEvidenceShortenedBy",
     "RiskEvidenceStatus",
+    "risk_concentration_result",
     "risk_evidence_window",
     "select_correlated_pairs",
 ]

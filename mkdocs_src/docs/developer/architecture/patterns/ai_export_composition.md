@@ -361,8 +361,8 @@ observations do not span the whole period.
 
 ## 🛡️ Risk Evidence {: #risk-evidence }
 
-`portfolio.risk_evidence` is an internal dataset, required by `portfolio.protection_strategies` beside
-`portfolio.overview_and_history`. Its three components (`ai_export/components/risk_evidence.py`, version 1) copy the
+`portfolio.risk_evidence` is an internal dataset, required by `portfolio.protection_strategies` and
+`portfolio.market_regime` beside `portfolio.overview_and_history`. Its three components (`ai_export/components/risk_evidence.py`, version 1) copy the
 results of one `RiskService.execute` call, cached for the request, so they share one joint calendar and one measured
 window. They compute nothing; the pairs are a selection of the correlation matrix.
 
@@ -409,6 +409,46 @@ window. They compute nothing; the pairs are a selection of the correlation matri
   cash included, with cash, value in transit and the excluded holdings at zero risk. The renderer prints them under
   names that say what they are: `value_at_risk_loss_percent`, `expected_shortfall_loss_percent`,
   `worst_window_return_percent`, `risk_share_percent` ([Snapshot Data Tables](#snapshot-data-tables)).
+
+### 🌡️ Recent Volatility {: #recent-volatility }
+
+`portfolio.volatility_evidence` is an internal dataset with one component, `portfolio.recent_volatility`
+(`ai_export/components/recent_volatility.py`, version 1, plan 78 R4), for `portfolio.market_regime` («Market Regime
+and Risk Management», 78 R2) only: no other analysis reads it, so the protection prompt does not change. It puts the recent
+volatility of the portfolio and of each holding beside that of a long window, and computes nothing: Risk annualizes
+every figure with the observed factor of its window's joint calendar.
+
+```mermaid
+flowchart LR
+    Y["risk_contribution, 12 months<br/>(the risk evidence's call, memoized)"] --> C["portfolio.recent_volatility"]
+    M["risk_contribution, recent window"] --> C
+    AY["asset_set_kpi, 12 months"] --> C
+    AM["asset_set_kpi, recent window"] --> C
+    E["asset_eligibility, both windows<br/>(each holding's quotes and reasons)"] --> C
+```
+
+- **Two windows.** The long one is the risk evidence's 12 months; the recent one the last
+  `RECENT_VOLATILITY_WINDOW_DAYS` (60) calendar days up to the end of the export period. Each of the four measures
+  (portfolio and holdings, long and recent) states its status, its requested and measured range, its observations,
+  its annualization factor and the holdings that shortened it.
+- **The portfolio reads `risk_contribution` in both windows**: today's weights over the net worth, cash at zero risk,
+  held fixed over the window. Its long figure is `portfolio.risk_concentration`'s, to the digit, so a prompt holds one
+  portfolio volatility. The «current composition» KPIs (`historical_kpi`, `asset_risk_return`) measure another thing:
+  the same weights left to drift (buy and hold), which the Dashboard's risk/return table shows.
+- **Each holding reads `asset_set_kpi`**, its own series on the set's joint calendar, and Risk's eligibility verdict
+  for each window (`RiskService.asset_eligibility`): its real quotes and the reasons. A blocking reason
+  (`no_price_history`, `no_prices`, `too_few_quotes`, `missing_fx`) withholds that cell; `starts_late` and
+  `stale_at_end` keep the figure and annotate it. Without it, a fund quoted weekly would read carried prices on the
+  other days and look measured on every day of the window.
+- **Comparable by length.** A pair is comparable when both windows are measured and the long one spans at least
+  `COMPARABLE_LONG_WINDOW_MULTIPLE` (3) recent windows: the long window contains the recent one, so a short long window
+  cannot move. A holding whose stored prices start late (newly listed, a manual asset, a provider with little history)
+  shortens the windows for every holding.
+- **The reading threshold travels with the window.** `NOISE_READING_THRESHOLD_RATIO_BY_RECENT_WINDOW_DAYS` binds the
+  recent window to the relative difference under which the two figures read as the same (25 % at 60 days, a third at
+  30): an estimate of the noise of the recent figure, printed as `noise_reading_threshold_percent`, not a measurement.
+- **Never a failed snapshot**, as in the risk evidence: a Risk refusal is `unavailable`, a Risk error `failed`, with a
+  `reason_code`. The renderer prints the volatilities as `*_volatility_annualized_percent`.
 
 ## 🧾 Task-specific Evidence Datasets
 
@@ -458,11 +498,12 @@ degrade independently. Fiscal Analyses add the internal full-FIFO dataset.
 | `portfolio.pac_planning`               | `portfolio.overview_and_history` | `portfolio.asset_history`    |
 | `portfolio.rebalancing`                | `portfolio.overview_and_history` | `portfolio.asset_history`    |
 | `portfolio.performance_market_drivers` | `portfolio.overview_and_history` | `portfolio.asset_history`    |
-| `portfolio.fiscal_lots`                | general + internal full FIFO     | `portfolio.asset_history`    |
+| `portfolio.fiscal_lots`                | general + internal full FIFO     | none (78 L5a)                |
 | `portfolio.protection_strategies`      | general + internal risk evidence | `portfolio.asset_history`    |
+| `portfolio.market_regime`              | general + internal risk and volatility evidence | `portfolio.asset_history` |
 | `broker.review`                        | `broker.overview_and_history`    | `broker.asset_history`       |
 | `broker.performance_market_drivers`    | `broker.overview_and_history`    | `broker.asset_history`       |
-| `broker.fiscal_lots`                   | general + internal full FIFO     | `broker.asset_history`       |
+| `broker.fiscal_lots`                   | general + internal full FIFO     | none (78 L5a)                |
 | `asset.position_review`                | `asset.position_and_history`     | `asset.market_history`       |
 | `asset.market_analysis`                | `asset.market_history`           | `asset.position_and_history` |
 | `fx.pair_analysis`                     | `fx.market_history`              | `fx.market_and_exposure`     |
@@ -588,8 +629,10 @@ analysis take the same shape, or the renderer fails closed (`incompatible_select
 #### The new shape
 
 Today the two market-driver analyses (`portfolio.performance_market_drivers`,
-`broker.performance_market_drivers`), the protection strategies (`portfolio.protection_strategies`), the PAC
-(`portfolio.pac_planning`, 78 L4a) and the rebalancing (`portfolio.rebalancing`, 78 L4b). The answer is written for a person: the answer first,
+`broker.performance_market_drivers`), the market regime (`portfolio.market_regime`, 78 R2), the protection strategies (`portfolio.protection_strategies`), the PAC
+(`portfolio.pac_planning`, 78 L4a), the rebalancing (`portfolio.rebalancing`, 78 L4b) and the two fiscal lots
+(`portfolio.fiscal_lots`, `broker.fiscal_lots`, 78 L5a: one text, the broker's variant changes the task's first
+sentence and the rule on brokers). The answer is written for a person: the answer first,
 about 700 words, and a closing list of the follow-up questions worth asking.
 
 1. **Your Task** — the analysis's own task (`task` of its instruction template)
@@ -601,7 +644,8 @@ about 700 words, and a closing list of the follow-up questions worth asking.
 6. **Snapshot Data**
 7. **Additional LibreFolio Data**
 8. **Calcolalo in LibreFolio** (section `librefolio_tool`, 78 L4a), only for an analysis whose catalog entry
-   suggests a tool (`suggested_tools`; today the PAC, `pac_allocator`, and the rebalancing, `portfolio_rebalancer`)
+   suggests a tool or an analysis (`suggested_tools`, `suggested_analyses`; today the PAC, `pac_allocator`, the
+   rebalancing, `portfolio_rebalancer`, and the market regime, both tools and `portfolio.protection_strategies`)
 9. **Domain Notes**
 10. **Legal Notice**
 11. **User Question**, only when the user wrote one: a trusted sentence (it directs and
@@ -619,6 +663,33 @@ i18n key (`tools.pacAllocator.planner.steps.*`, `…review.calculate`…), quote
 changes in the prompt; the AI Export writes only the sentences around them (`aiExport.tool.*`), whose `{name}`
 placeholders take those labels through the caller's `translate`. A suggested code the frontend cannot write closes the
 catalog (`tool_suggestion_mismatch`).
+
+**The short form (78 R2b).** An analysis listed in `AI_EXPORT_SHORT_TOOL_POINTER_ANALYSES` (`toolGuides.ts`; today
+`portfolio.market_regime`) writes each tool with «When to use it» and the way to it only, no inputs and no returns,
+under its own opening sentence (`aiExport.tool.shortIntro`). Then each analysis it suggests (`suggested_analyses`, ids
+of the same domain, validated by the registry): its name as a `###` heading and one sentence of what it does
+(`aiExport.tool.analysisPointer.<id>`), whose `{page}` and `{feature}` take the same page labels as Additional
+LibreFolio Data. A suggested analysis the frontend has no sentence for, of another domain, or the analysis itself closes
+the catalog (`analysis_suggestion_mismatch`).
+
+**The acceptance notice (78 R1).** An analysis that asks the AI for suggestions LibreFolio takes no responsibility for
+declares `requires_acceptance` (`AnalysisSpec`, published on the catalog entry, off by default; today only
+`portfolio.market_regime` turns it on). Before such an analysis is requested, `AiExportMenu` opens a `ConfirmModal` with the developer's notice
+(`aiExport.acceptance.*`, the third line's bold opening placed by `{strong}`), above the panel. Nothing is remembered:
+every press of the panel's button asks again, while what follows from an accepted press («Use Compact», «Copy anyway»,
+«Copy the ready text») does not. The gate is in the interface only: the API answers without it.
+
+```mermaid
+flowchart TD
+    P["the panel's «Copy AI Export»"] --> F{"catalog entry:<br/>requires_acceptance?"}
+    F -->|no| G["request, render, copy"]
+    F -->|yes| M["the notice (ConfirmModal)"]
+    M -->|Cancel, Escape, backdrop| X["notice closed, panel open,<br/>nothing requested"]
+    M -->|Accept| G
+```
+
+While the notice is open the menu's own outside-click and Escape listeners stand down, so a click on the notice does
+not close the menu under it, and Escape closes the notice only.
 
 There is no Analysis Objective, Shared Verification Instructions, Response Contract or
 Answer Focus in this shape. The texts are copied from the plan's drafts

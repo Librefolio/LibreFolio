@@ -114,7 +114,8 @@ All analysis payload sections are `None` unless explicitly requested — and, wi
 read flat: the common fields and one block's, each declared once. It is not an API response; it is derived from the
 answer by `LotsAnalysisMethodsResponse.reading(method)`, never built by hand.
 `LotsAnalysisService.get_lots_analysis(..., matching_method=FIFO)` returns it: the AI Export reads the lots through it,
-in FIFO explicitly (decision D7), and so do the Python tests.
+in FIFO explicitly (decision D7), at the owner's share outside the broker page (`apply_ownership_share`, see
+[the owner's share](#owner-share)), and so do the Python tests.
 
 ---
 
@@ -195,7 +196,22 @@ The proof that FIFO alone answers as before (L3): a pytest plugin replayed every
 the service before the change and compared the JSON byte for byte, and each method asked beside the other against the
 same method asked alone.
 
-Step 1's broker scope comes from `_get_scope_broker_ids()`: every broker the user can access, in any role, intersected with `broker_ids` when given. No owner share is applied anywhere in the analysis — quantities, values and P&L are each broker's full figures, unlike the portfolio summary, which scales an OWNER's brokers by their `share_percentage`. The lot modal says so next to its quantities (`brokers.lots.modal.absoluteQuantityTooltip`).
+Step 1's broker scope comes from `_get_scope_broker_ids()`: every broker the user can access, in any role, intersected with `broker_ids` when given. By default no owner share is applied — quantities, values and P&L are each broker's full figures, unlike the portfolio summary, which scales an OWNER's brokers by their `share_percentage`. The lot modal says so next to its quantities (`brokers.lots.modal.absoluteQuantityTooltip`).
+
+#### 🧮 At the owner's share {: #owner-share }
+
+`get_lots_analysis(..., apply_ownership_share=True)` (78 Q, default `False`) reads the lots at the share each broker counts for the user, as the positions do: an OWNER its `share_percentage`, any other role the whole broker (`native_cash.broker_shares`). The AI Export asks for it outside the broker page, so its lots and its positions say the same quantities; the broker page and the lots page read every broker whole.
+
+The engine replays the whole quantities — scaling the rows first would break a transfer between brokers owned at different shares — and `financial_math/lots/ownership.py` reads the result piece by piece:
+
+| Piece | Share |
+|---|---|
+| An open fragment | the broker that holds it; in transit, the broker it left (as the positions value it) |
+| A closure | the broker of the fragment it closed |
+| The lot's base (original quantity and cost; a short's opening proceeds) | the lot's effective share: its scaled pieces over its whole ones |
+| An income, fee or tax event | the broker that paid or charged it, before the allocation (its pools are per broker) |
+
+Across two shares the base follows the pieces, so the lot's market and realized P&L are the positions'; the gap a transfer between two shares opens stays where the positions report it (`ShareMismatch`, J-43). A lot owned at 0 % leaves the answer. Only the lot summary reads the share: asked with an analysis that reads the replay otherwise (histories, Gantt, custody, events), the call is refused.
 
 ### ↔️ Transfers Across the Scope's Edge {: #scope-edge-transfers }
 
