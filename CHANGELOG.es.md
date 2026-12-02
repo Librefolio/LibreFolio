@@ -415,6 +415,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - En el Perfil, los campos de nombre de usuario y correo son tan anchos como el de la contraseña, así que una dirección larga ya no se corta.
 - Ajustes › Acerca de ahora también lista los plugins de Riesgo y Herramientas que no se cargan.
 - Configuración › Plugins: escribir una clave de API o un token ya no hace que el navegador ofrezca guardar una contraseña (los campos de clave son campos de texto enmascarados, no campos de contraseña).
+- Elegir varias preferencias rápidamente (por ejemplo, dos formas de línea seguidas) ya no guarda una elección anterior: las preferencias se guardan una a una, y gana la última.
 
 #### 🐳 Docker, copias de seguridad y documentación
 
