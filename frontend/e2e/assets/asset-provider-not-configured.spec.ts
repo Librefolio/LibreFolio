@@ -147,13 +147,16 @@ async function openSearch(page: Page, account: NonNullable<Parameters<typeof log
 }
 
 /**
- * Touch the not-configured chip: the common window, once it is drawn. The chip is a working button (85, BTN-5e): its
- * state is `data-configured`, never `aria-disabled`, so a plain click lands; the window open right after is the proof.
+ * Touch a not-configured provider: the common window, once it is drawn. The search chip is a working button (85,
+ * BTN-5e): its state is `data-configured`, never `aria-disabled`, so a plain click lands. The provider select's option is
+ * `aria-disabled` on purpose — reachable, so choosing it can say why — and Playwright reads `aria-disabled` as «not
+ * enabled»: for it the click is forced (`switchedOff`). Either way the window open right after is the proof it landed.
  */
-async function openWindow(page: Page, chip: Locator): Promise<Locator> {
-    await chip.scrollIntoViewIfNeeded();
-    await expect(chip).toBeInViewport({ratio: 1});
-    await chip.click();
+async function openWindow(page: Page, target: Locator, {switchedOff = false}: {switchedOff?: boolean} = {}): Promise<Locator> {
+    // A forced click skips the hit-target check: prove first that the target is on screen, whole.
+    await target.scrollIntoViewIfNeeded();
+    await expect(target).toBeInViewport({ratio: 1});
+    await target.click({force: switchedOff});
     const modal = page.getByTestId('plugin-not-configured-modal');
     await expect(modal).toBeVisible({timeout: 5_000});
     await expect(modal).toHaveAttribute('data-plugin', UNCONFIGURED);
@@ -405,7 +408,7 @@ test.describe('Search online — a provider that is not configured', () => {
         await expect(option, 'never selected').toHaveAttribute('aria-selected', 'false');
         const before = await selectedOptions(dropdown);
 
-        const modal = await openWindow(page, option);
+        const modal = await openWindow(page, option, {switchedOff: true});
         await expect(modal).toHaveAttribute('data-case', 'missing_member');
         await expect(dropdown, 'choosing it closes the list').toHaveCount(0);
         await modal.getByTestId('plugin-not-configured-close').click();
