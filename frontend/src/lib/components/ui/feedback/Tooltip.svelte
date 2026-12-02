@@ -36,6 +36,7 @@
     import {escapeHtml, renderInlineMath} from '$lib/utils/inlineMath';
     import {sanitizeHtml} from '$lib/utils/core/sanitizeHtml';
     import {isOutsideClick} from '$lib/utils/core/clickOutside';
+    import {describedBy} from './describedBy';
 
     interface Props {
         text?: string;
@@ -84,6 +85,10 @@
          *  holds no active element. */
         bodyRole?: 'tooltip' | 'group';
         bodyLabel?: string;
+        /** The trigger's accessible name (85 BTN-9, group 2), for a trigger whose content has none — an icon: say what
+         *  the icon is about («About Leverage»), never the help itself, which is the description. Plain mode only, the
+         *  one whose wrapper is the button; a trigger with words keeps its words as its name. */
+        label?: string;
         children?: Snippet;
     }
 
@@ -106,6 +111,7 @@
         onbodypointer,
         bodyRole = 'tooltip',
         bodyLabel = '',
+        label = '',
         children,
     }: Props = $props();
 
@@ -473,6 +479,34 @@
         return content;
     });
 
+    /**
+     * The help as one plain line, the wrapper's description (`describedBy`, 85 BTN-9 group 2): name = what the trigger
+     * is, description = the help, read on focus without opening anything (the body exists only while open). HTML gives
+     * its text; a formula reads as its MathML (KaTeX's HTML glyphs and TeX source dropped). The document is parsed
+     * inert, for its text only.
+     */
+    let description = $derived.by(() => {
+        if (external || insideControl || interactiveChild) return '';
+        if (!math && !html) return text.replace(/\s+/g, ' ').trim();
+        if (typeof DOMParser === 'undefined') return '';
+        const doc = new DOMParser().parseFromString(renderedContent, 'text/html');
+        doc.querySelectorAll('.katex-html, annotation').forEach((node) => node.remove());
+        // A line break or a block adds no text of its own: without a space, its lines would read as one word.
+        doc.querySelectorAll('br, p, div, li').forEach((node) => node.after(' '));
+        return (doc.body.textContent ?? '').replace(/\s+/g, ' ').trim();
+    });
+
+    /** Escape closes an open tooltip, as it closes a `pressable` one (same listener, same phase). One Escape, one layer
+     *  (`ModalBase.escapeLayers.test.ts`): a help pinned by its own trigger (a click, a tap, Enter) is a layer, so the key
+     *  stops there and the dialog around it stays open; a help that opened on a rest or a focus is none, nor one pinned
+     *  by the click of an interactive child's action, and the key goes on. */
+    function handleEscape(event: KeyboardEvent) {
+        if (event.key !== 'Escape') return;
+        // The click of an interactive child is its action's, not a request for the help: that pin is no layer.
+        if (pinned && !interactiveChild) event.stopPropagation();
+        hide();
+    }
+
     // Keep fixed coordinates aligned while nested panels or the page scroll.
     $effect(() => {
         if (visible) {
@@ -482,6 +516,7 @@
             if (dismissable) {
                 document.addEventListener('click', handleClickOutside);
                 document.addEventListener('touchstart', handleTouchOutside);
+                document.addEventListener('keydown', handleEscape, true);
             }
             document.addEventListener('scroll', schedulePositionUpdate, {capture: true, passive: true});
             window.addEventListener('resize', schedulePositionUpdate);
@@ -491,6 +526,7 @@
                 if (dismissable) {
                     document.removeEventListener('click', handleClickOutside);
                     document.removeEventListener('touchstart', handleTouchOutside);
+                    document.removeEventListener('keydown', handleEscape, true);
                 }
                 document.removeEventListener('scroll', schedulePositionUpdate, true);
                 window.removeEventListener('resize', schedulePositionUpdate);
@@ -563,6 +599,8 @@
         ontouchend={handleTouchEnd}
         role="button"
         tabindex="0"
+        aria-label={label || undefined}
+        use:describedBy={description}
     >
         {#if children}
             {@render children()}

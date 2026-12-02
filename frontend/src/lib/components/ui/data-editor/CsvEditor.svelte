@@ -553,7 +553,7 @@
                         <span class="text-lf-warning">⚠</span>
                     {:else if !v.valid}
                         {#if v.error}
-                            <Tooltip text={v.error} position="right">
+                            <Tooltip text={v.error} label={$t('common.error')} position="right">
                                 <span class="text-lf-danger" data-state="invalid">✗</span>
                             </Tooltip>
                         {:else}

@@ -953,6 +953,89 @@ describe('pressable — explaining texts, a long press of their own, a guide (85
         });
     });
 
+    /**
+     * One Escape, one layer (the rule of `ModalBase.escapeLayers.test.ts`): a tip the user asked for — a long press, the
+     * reason of an off button on a click, the toggle of an explaining text (a tap, a click, Enter) — stops the key; one
+     * that opened by itself — a resting mouse, a Tab focus — closes and lets the key go on.
+     */
+    describe('Escape: a chosen tip stops the key, one that opened by itself does not', () => {
+        /** Escape at the element; returns whether a listener after it (the dialog, the page) heard it. */
+        async function escapeHeard(element: HTMLElement): Promise<boolean> {
+            const outer = vi.fn();
+            document.body.addEventListener('keydown', outer);
+            try {
+                element.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true, cancelable: true}));
+                flushSync();
+            } finally {
+                document.body.removeEventListener('keydown', outer);
+            }
+            expect(body(), 'Escape closes the tip either way').toBeNull();
+            return outer.mock.calls.length > 0;
+        }
+
+        it('a long press: stopped', async () => {
+            const {element} = host({});
+            pointer(element, 'pointerdown', 'touch');
+            await advance(LONG_PRESS_MS);
+            pointer(element, 'pointerup', 'touch');
+            expect(body(), 'barrier').not.toBeNull();
+            expect(await escapeHeard(element)).toBe(false);
+        });
+
+        it('the reason of an off button, on a click: stopped', async () => {
+            const {element} = host({reason: 'Not now.'});
+            clickAt(element);
+            expect(body(), 'barrier').not.toBeNull();
+            expect(await escapeHeard(element)).toBe(false);
+        });
+
+        it.each([
+            {how: 'a tap', open: (element: HTMLElement) => tap(element)},
+            {how: 'a click', open: (element: HTMLElement) => mouseClick(element)},
+            {how: 'Enter', open: (element: HTMLElement) => void clickAt(element, 0)},
+        ])('an explaining text opened by $how: stopped', async ({open}) => {
+            const {element} = host({explainOnly: true});
+            open(element);
+            expect(body(), 'barrier').not.toBeNull();
+            expect(await escapeHeard(element)).toBe(false);
+        });
+
+        it('a rest that a click then pinned (an explaining text): stopped', async () => {
+            const {element} = host({explainOnly: true});
+            pointer(element, 'pointerenter', 'mouse');
+            await advance(HOVER_DELAY_MS);
+            mouseClick(element);
+            expect(body(), 'barrier').not.toBeNull();
+            expect(await escapeHeard(element)).toBe(false);
+        });
+
+        it('a resting mouse: the key goes on', async () => {
+            const {element} = host({});
+            pointer(element, 'pointerenter', 'mouse');
+            await advance(HOVER_DELAY_MS);
+            expect(body(), 'barrier').not.toBeNull();
+            expect(await escapeHeard(element)).toBe(true);
+        });
+
+        it('a Tab focus: the key goes on', async () => {
+            const {element} = host({});
+            document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Tab', bubbles: true}));
+            element.focus();
+            flushSync();
+            expect(body(), 'barrier').not.toBeNull();
+            expect(await escapeHeard(element)).toBe(true);
+        });
+
+        it('with no tip open, Escape is left alone', () => {
+            const {element} = host({});
+            const outer = vi.fn();
+            document.body.addEventListener('keydown', outer);
+            element.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true}));
+            document.body.removeEventListener('keydown', outer);
+            expect(outer).toHaveBeenCalledTimes(1);
+        });
+    });
+
     describe('onlongpress', () => {
         it('the long press runs it instead of the tip, once, and drops the release’s click', async () => {
             const onlongpress = vi.fn();
