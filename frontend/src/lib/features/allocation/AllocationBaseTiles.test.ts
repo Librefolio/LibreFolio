@@ -133,3 +133,14 @@ describe('after a new answer every figure moves, none jumps (ANIM)', () => {
         await waitFor(() => expect(read()).toEqual(after), {timeout: 3000});
     });
 });
+
+/**
+ * ANIM 1c (02/12/2026): a figure that moves keeps the width of its digits (`tabular-nums`), so while it counts it does not
+ * shake, nor push the words beside it.
+ */
+describe('the moving figures keep their width (ANIM)', () => {
+    it.each(['base-amount', 'base-share', 'outside-amount', 'excluded-amount'])('%s has tabular digits', (id) => {
+        renderTiles({view: makeView(), testId: 't'});
+        expect(screen.getByTestId(`t-${id}`)).toHaveClass('tabular-nums');
+    });
+});

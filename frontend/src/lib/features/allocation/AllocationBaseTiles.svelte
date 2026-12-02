@@ -27,7 +27,7 @@
     let {view, testId}: Props = $props();
 
     const t = (key: string, options?: Parameters<Translate>[1]) => $_(key, options as never);
-    /** Every amount here is personal money: masked with the privacy toggle (`CurrencyAmount` follows it both ways). Every figure moves to a new value instead of jumping (ANIM). */
+    /** Every amount here is personal money: masked with the privacy toggle (`CurrencyAmount` follows it both ways). Every figure moves to a new value instead of jumping (ANIM), with digits of one width (`tabular-nums`) so it does not shake. */
     const PERSONAL = {sensitivity: 'personal'} as const;
     const percent = (value: number) => formatPercent(value, {signed: false, digits: 1});
 
@@ -44,8 +44,8 @@
 <div class="grid grid-cols-1 gap-3 md:grid-cols-3 {COMPACT_MONEY}" data-testid={testId}>
     <div class={card} data-testid="{testId}-base">
         <div class={label}>{$_('allocation.tiles.base')}</div>
-        <div class="mt-1 text-2xl font-semibold text-lf-primary" data-testid="{testId}-base-amount"><CurrencyAmount amount={parseFloat(view.base)} code={view.currency} options={PERSONAL} tweened /></div>
-        <div class="mt-1 text-sm text-lf-secondary" data-testid="{testId}-base-share">
+        <div class="mt-1 text-2xl font-semibold text-lf-primary tabular-nums" data-testid="{testId}-base-amount"><CurrencyAmount amount={parseFloat(view.base)} code={view.currency} options={PERSONAL} tweened /></div>
+        <div class="mt-1 text-sm text-lf-secondary tabular-nums" data-testid="{testId}-base-share">
             {#if view.base_share_of_portfolio != null}<TweenedValue value={parseFloat(view.base_share_of_portfolio)} format={percent} />{/if}
             {$_('allocation.tiles.ofPortfolio')} (<CurrencyAmount amount={parseFloat(view.portfolio_total)} code={view.currency} options={PERSONAL} tweened />)
         </div>
@@ -62,7 +62,7 @@
 
     <div class="{card} hidden md:block" data-testid="{testId}-outside">
         <div class={label}>{$_('allocation.tiles.outside')}</div>
-        <div class="mt-1 text-2xl font-semibold text-lf-primary" data-testid="{testId}-outside-amount"><CurrencyAmount amount={parseFloat(view.outside.amount)} code={view.currency} options={PERSONAL} tweened /></div>
+        <div class="mt-1 text-2xl font-semibold text-lf-primary tabular-nums" data-testid="{testId}-outside-amount"><CurrencyAmount amount={parseFloat(view.outside.amount)} code={view.currency} options={PERSONAL} tweened /></div>
         <div class="mt-1 text-sm text-lf-secondary">
             {#if view.outside.by_class.length === 0}
                 {$_('allocation.tiles.none')}
@@ -76,7 +76,7 @@
 
     <div class="{card} hidden md:block" data-testid="{testId}-excluded">
         <div class={label}>{$_('allocation.tiles.excluded')}</div>
-        <div class="mt-1 text-2xl font-semibold text-lf-primary" data-testid="{testId}-excluded-amount"><CurrencyAmount amount={parseFloat(view.excluded.amount)} code={view.currency} options={PERSONAL} tweened /></div>
+        <div class="mt-1 text-2xl font-semibold text-lf-primary tabular-nums" data-testid="{testId}-excluded-amount"><CurrencyAmount amount={parseFloat(view.excluded.amount)} code={view.currency} options={PERSONAL} tweened /></div>
         <div class="mt-1 space-y-0.5 text-sm text-lf-secondary">
             {#if !hasExcludedRows}
                 {$_('allocation.tiles.none')}

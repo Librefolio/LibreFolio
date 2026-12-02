@@ -229,3 +229,17 @@ describe('after a new answer the base and its share move, none jumps (ANIM)', ()
         await waitFor(() => expect(read()).toBe(after), {timeout: 3000});
     });
 });
+
+/**
+ * ANIM 1c (02/12/2026): the base in the middle of the pie and the caption under the map move, so their digits keep one width
+ * (`tabular-nums`): the figure does not shake and the caption's words do not slide.
+ */
+describe('the moving figures keep their width (ANIM)', () => {
+    it.each([
+        ['sector', 'r-center'],
+        ['geography', 'r-map-caption'],
+    ] as const)('%s: %s has tabular digits', (dimension, id) => {
+        mount({dimension});
+        expect(screen.getByTestId(id)).toHaveClass('tabular-nums');
+    });
+});

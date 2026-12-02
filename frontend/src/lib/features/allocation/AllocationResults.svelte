@@ -120,7 +120,7 @@
     {:else if view.dimension === 'geography'}
         <div data-testid="{testId}-chart">
             <GeographyMap data={geo.data} amounts={geo.amounts} currency={view.currency} height="320px" language={$currentLanguage} />
-            <p class="mt-1 text-center text-sm text-lf-secondary {COMPACT_MONEY}" data-testid="{testId}-map-caption">
+            <p class="mt-1 text-center text-sm text-lf-secondary tabular-nums {COMPACT_MONEY}" data-testid="{testId}-map-caption">
                 {$_('allocation.map.captionBefore')}
                 <CurrencyAmount amount={parseFloat(view.base)} code={view.currency} options={PERSONAL} tweened />{#if view.base_share_of_portfolio != null}, <TweenedValue value={parseFloat(view.base_share_of_portfolio)} format={sharePercent} /> {$_('allocation.map.captionAfter')}{/if}
             </p>
@@ -128,7 +128,7 @@
     {:else}
         <div class="relative" data-testid="{testId}-chart">
             <AllocationPieChart data={entries} mode={pieMode} colorRanks={ranks} legendPosition="bottom" currency={view.currency} height="320px" />
-            <div class="pointer-events-none absolute left-1/2 -translate-x-1/2 -translate-y-1/2 text-center text-lf-primary [&_.emoji-flag]:hidden [&:has(.currency-symbol)_.currency-code]:hidden" style="top: {centerTop}" data-testid="{testId}-center">
+            <div class="pointer-events-none absolute left-1/2 -translate-x-1/2 -translate-y-1/2 text-center text-lf-primary tabular-nums [&_.emoji-flag]:hidden [&:has(.currency-symbol)_.currency-code]:hidden" style="top: {centerTop}" data-testid="{testId}-center">
                 <div class="text-xs font-semibold"><CurrencyAmount amount={parseFloat(view.base)} code={view.currency} options={PERSONAL} tweened /></div>
             </div>
         </div>
