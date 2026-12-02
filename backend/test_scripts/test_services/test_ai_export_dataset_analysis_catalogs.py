@@ -120,6 +120,7 @@ EXPECTED_PUBLIC_ANALYSIS_MAPPING = {
     "portfolio.performance_market_drivers": (("portfolio.overview_and_history",), ()),
     "portfolio.fiscal_lots": (("portfolio.overview_and_history", "portfolio.fifo"), ()),
     "portfolio.protection_strategies": (("portfolio.overview_and_history", "portfolio.risk_evidence"), ()),
+    "portfolio.market_regime": (("portfolio.overview_and_history", "portfolio.risk_evidence", "portfolio.volatility_evidence"), ()),
     "broker.review": (("broker.overview_and_history",), ()),
     "broker.performance_market_drivers": (("broker.overview_and_history",), ()),
     "broker.fiscal_lots": (("broker.overview_and_history", "broker.fifo"), ()),
@@ -421,13 +422,13 @@ class TestAssetProfileWiring:
 
 class TestAnalysisCatalog:
     def test_expected_analysis_counts(self):
-        assert EXPECTED_ANALYSIS_COUNT == 12
-        assert EXPECTED_PUBLIC_ANALYSIS_COUNT == 12
-        assert len(PUBLIC_ANALYSES) == 12
+        assert EXPECTED_ANALYSIS_COUNT == 13
+        assert EXPECTED_PUBLIC_ANALYSIS_COUNT == 13
+        assert len(PUBLIC_ANALYSES) == 13
 
     def test_analysis_registry_is_public_only(self, analysis_registry: AnalysisRegistry):
-        assert len(analysis_registry) == 12
-        assert len(analysis_registry.for_visibility(CatalogVisibility.PUBLIC)) == 12
+        assert len(analysis_registry) == 13
+        assert len(analysis_registry.for_visibility(CatalogVisibility.PUBLIC)) == 13
         assert analysis_registry.for_visibility(CatalogVisibility.INTERNAL) == ()
 
     def test_analysis_ids_match_public_mapping(self, analysis_registry: AnalysisRegistry):
@@ -473,7 +474,7 @@ class TestAnalysisCatalog:
         catalog = AiExportSnapshotService.get_catalog()
         assert catalog.catalog_version == AI_EXPORT_CATALOG_VERSION
         assert len(catalog.datasets) == 8
-        assert len(catalog.analyses) == 12
+        assert len(catalog.analyses) == 13
         assert {entry.id for entry in catalog.datasets} == set(EXPECTED_PUBLIC_DATASET_IDS)
         assert {entry.id for entry in catalog.analyses} == set(EXPECTED_PUBLIC_ANALYSIS_MAPPING)
         for entry in catalog.analyses:

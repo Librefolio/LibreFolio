@@ -422,7 +422,7 @@ class TestWindowAndThreshold:
 
 
 class TestCatalogWiring:
-    def test_an_internal_dataset_no_analysis_reads_yet(self):
+    def test_an_internal_dataset_only_market_regime_reads(self):
         components = build_component_registry()
         datasets = build_dataset_registry(components)
         analyses = build_analysis_registry(datasets)
@@ -432,6 +432,5 @@ class TestCatalogWiring:
         dataset = datasets.get("portfolio.volatility_evidence")
         assert dataset.version == 2 and dataset.visibility.value == "internal"
         assert dataset.required_component_ids == ("portfolio.recent_volatility",)
-        # 78 R4: only «Market regime» (R2) will read it; until then no analysis does, so the protection prompt cannot change.
-        assert not [analysis.analysis_id for analysis in analyses if "portfolio.volatility_evidence" in analysis.required_dataset_ids]
-        assert "portfolio.volatility_evidence" not in analyses.get("portfolio.protection_strategies").required_dataset_ids
+        # 78 R4, R2: only «Market regime» reads it, so the protection prompt cannot change.
+        assert [analysis.analysis_id for analysis in analyses if "portfolio.volatility_evidence" in analysis.required_dataset_ids] == ["portfolio.market_regime"]
