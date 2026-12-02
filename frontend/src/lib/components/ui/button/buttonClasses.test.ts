@@ -385,3 +385,27 @@ describe('WORD_HIDDEN_BELOW — literal Tailwind classes', () => {
         expect(source.includes(`'${cls}'`), `«${cls}» must appear quoted whole in buttonClasses.ts, or Tailwind never generates it`).toBe(true);
     });
 });
+
+/** 85: `spread` — a button as wide as its row, its word to the left (the ▾ then sits at the right edge). */
+describe('buttonClasses — spread', () => {
+    const tokens = (options: ButtonClassOptions = {}) => buttonClasses(options).split(/\s+/);
+
+    it('off: centred, never justify-start', () => {
+        expect(tokens()).toContain('justify-center');
+        expect(tokens()).not.toContain('justify-start');
+    });
+
+    it('on: justify-start and text-left, never justify-center', () => {
+        const spread = tokens({spread: true});
+        expect(spread).toContain('justify-start');
+        expect(spread).toContain('text-left');
+        expect(spread).not.toContain('justify-center');
+    });
+
+    it('with truncate: both kept', () => {
+        const both = tokens({spread: true, truncate: true});
+        expect(both).toContain('justify-start');
+        expect(both).not.toContain('justify-center');
+        expect(buttonClasses({spread: true, truncate: true})).toBe(buttonClasses({truncate: true}).replace('justify-center', 'justify-start text-left'));
+    });
+});

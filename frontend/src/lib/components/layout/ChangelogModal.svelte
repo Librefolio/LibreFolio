@@ -13,7 +13,7 @@
     import {_, locale} from '$lib/i18n';
     import {marked} from 'marked';
     import {onDestroy, tick} from 'svelte';
-    import {ChevronDown, ChevronsDownUp, ChevronsUpDown, ExternalLink, RefreshCw, Search} from 'lucide-svelte';
+    import {ChevronsDownUp, ChevronsUpDown, ExternalLink, RefreshCw, Search} from 'lucide-svelte';
     import AskAdminModal from '$lib/features/update-check/AskAdminModal.svelte';
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
     import Button from '$lib/components/ui/button/Button.svelte';
@@ -347,9 +347,7 @@
             <div class="flex flex-wrap items-center gap-1.5 px-4 py-2 border-b border-lf-subtle shrink-0" data-testid="changelog-search-results">
                 <span class="text-[11px] text-lf-muted">{$_('changelog.searchResults')}</span>
                 {#each searchHits as hit (hit.key)}
-                    <button type="button" class="px-2 py-0.5 text-[11px] font-medium rounded-full bg-lf-info-soft text-lf-info-on-soft hover:bg-lf-info-line transition-colors" onclick={() => jumpToHit(hit)} data-testid="changelog-hit-{hit.key}">
-                        {hit.label}
-                    </button>
+                    <Button label={hit.label} variant="chip" tone="info" pill size="xs" onclick={() => jumpToHit(hit)} data-testid="changelog-hit-{hit.key}" />
                 {/each}
             </div>
         {/if}
@@ -377,23 +375,21 @@
             <div class="flex-1 overflow-y-auto p-4 space-y-3" data-testid="changelog-chapters">
                 {#each chapters as chapter, ci (chapter.version + chapter.date)}
                     <section class="rounded-lg border border-lf-subtle overflow-hidden" data-testid="changelog-chapter-{ci}" data-version={chapter.version} lang={chapter.lang}>
-                        <button
-                            type="button"
-                            class="flex w-full items-center gap-2 px-3 py-2 text-left bg-lf-panel hover:bg-lf-neutral transition-colors"
-                            onclick={() => (openChapters = {...openChapters, [ci]: !openChapters[ci]})}
-                            aria-expanded={isChapterOpen(ci, chapter)}
-                            data-testid="changelog-chapter-toggle-{ci}"
-                        >
-                            <ChevronDown size={14} class="shrink-0 text-lf-muted transition-transform {isChapterOpen(ci, chapter) ? 'rotate-180' : ''}" />
-                            <span class="text-sm font-semibold {hitClass(chapter.version, 'text-lf-link')}">v{chapter.version}</span>
-                            {#if chapter.date}
-                                <span class="text-xs text-lf-muted">{chapter.date}</span>
-                            {/if}
-                            {#if chapter.lang !== uiLanguage}
-                                <!-- An English chapter in a translated interface: its translation is not out yet. -->
-                                <span class="rounded-full border border-lf-subtle px-1.5 text-[10px] font-medium leading-4 text-lf-muted" lang={uiLanguage} data-testid="changelog-not-translated-{ci}">{$_('changelog.notTranslated')}</span>
-                            {/if}
-                        </button>
+                        <!-- The panel strip that sets the chapter's head apart sits on a wrapper: a Button takes no colour in `class`. -->
+                        <div class="bg-lf-panel">
+                            <Button label={`v${chapter.version}`} variant="ghost-strong" size="sm" spread class="w-full" expanded={isChapterOpen(ci, chapter)} onclick={() => (openChapters = {...openChapters, [ci]: !openChapters[ci]})} data-testid="changelog-chapter-toggle-{ci}">
+                                <span class="inline-flex items-center gap-2">
+                                    <span class="text-sm font-semibold {hitClass(chapter.version, 'text-lf-link')}">v{chapter.version}</span>
+                                    {#if chapter.date}
+                                        <span class="text-xs font-normal text-lf-muted">{chapter.date}</span>
+                                    {/if}
+                                    {#if chapter.lang !== uiLanguage}
+                                        <!-- An English chapter in a translated interface: its translation is not out yet. -->
+                                        <span class="rounded-full border border-lf-subtle px-1.5 text-[10px] font-medium leading-4 text-lf-muted" lang={uiLanguage} data-testid="changelog-not-translated-{ci}">{$_('changelog.notTranslated')}</span>
+                                    {/if}
+                                </span>
+                            </Button>
+                        </div>
                         {#if isChapterOpen(ci, chapter)}
                             <div class="px-3 py-2 space-y-1">
                                 {#each chapter.sections as section, si}
@@ -408,16 +404,19 @@
                                         {/each}
                                     {:else}
                                         <div class="rounded-md" data-testid="changelog-section-{ci}-{si}">
-                                            <button
-                                                type="button"
-                                                class="flex w-full items-center gap-1.5 px-1.5 py-1 text-left rounded hover:bg-lf-hover transition-colors"
+                                            <Button
+                                                label={section.title ?? ''}
+                                                variant="ghost-strong"
+                                                size="sm"
+                                                compact
+                                                spread
+                                                class="w-full"
+                                                expanded={isSectionOpen(ci, si, section)}
                                                 onclick={() => (openSections = {...openSections, [`${ci}:${si}`]: !openSections[`${ci}:${si}`]})}
-                                                aria-expanded={isSectionOpen(ci, si, section)}
                                                 data-testid="changelog-section-toggle-{ci}-{si}"
                                             >
-                                                <ChevronDown size={12} class="shrink-0 text-lf-muted transition-transform {isSectionOpen(ci, si, section) ? 'rotate-180' : ''}" />
                                                 <span class="text-[13px] font-medium {hitClass(section.title ?? '', 'text-lf-secondary')}">{section.title}</span>
-                                            </button>
+                                            </Button>
                                             {#if isSectionOpen(ci, si, section)}
                                                 <div class="pl-6 pr-1 py-1 space-y-1">
                                                     {#if section.body.trim().length > 0}
@@ -445,16 +444,18 @@
 <!-- #### subsection block -->
 {#snippet subBlock(ci: number, si: number, ssi: number, title: string, body: string)}
     <div class="rounded-md" data-testid="changelog-subsection-{ci}-{si}-{ssi}">
-        <button
-            type="button"
-            class="flex w-full items-center gap-1.5 px-1.5 py-1 text-left rounded hover:bg-lf-hover transition-colors"
+        <Button
+            label={title}
+            variant="ghost-strong"
+            size="xs"
+            spread
+            class="w-full"
+            expanded={isSubsectionOpen(ci, si, ssi, title, body)}
             onclick={() => (openSections = {...openSections, [`${ci}:${si}:${ssi}`]: !openSections[`${ci}:${si}:${ssi}`]})}
-            aria-expanded={isSubsectionOpen(ci, si, ssi, title, body)}
             data-testid="changelog-subsection-toggle-{ci}-{si}-{ssi}"
         >
-            <ChevronDown size={11} class="shrink-0 text-lf-muted transition-transform {isSubsectionOpen(ci, si, ssi, title, body) ? 'rotate-180' : ''}" />
             <span class="text-xs font-medium {hitClass(title, 'text-lf-secondary')}">{title}</span>
-        </button>
+        </Button>
         {#if isSubsectionOpen(ci, si, ssi, title, body)}
             <div class="changelog-body pl-7 pr-1 py-1 text-sm text-lf-secondary leading-relaxed" data-testid="changelog-subsection-body-{ci}-{si}-{ssi}">
                 {@html sanitizeHtml(renderHighlighted(body))}

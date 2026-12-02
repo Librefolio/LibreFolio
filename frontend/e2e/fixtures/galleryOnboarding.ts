@@ -279,26 +279,27 @@ export async function chartsDrawn(scope: Locator, what: string, timeout = 30_000
 /**
  * Narrow Preferences to its Onboarding category, through the control each layout offers
  * (SettingsLayout.svelte): the sidebar on a desktop, the category dropdown on a phone. Every load
- * opens on All. The end state is read on the sidebar's button, which publishes the one selection
- * both layouts share and stays in the DOM on a phone, where the dropdown closes on the choice.
+ * opens on All. The end state is read on the sidebar's tab (`aria-selected`, project 85), which
+ * publishes the one selection both layouts share and stays in the DOM on a phone, where the dropdown
+ * closes on the choice.
  */
 export async function chooseOnboardingCategory(page: Page, viewport: 'desktop' | 'mobile'): Promise<void> {
     const all = page.getByTestId('settings-category-all');
     const onboarding = page.getByTestId('settings-category-onboarding');
-    await expect(all, 'Preferences opens on All').toHaveAttribute('aria-pressed', 'true');
-    await expect(onboarding).toHaveAttribute('aria-pressed', 'false');
+    await expect(all, 'Preferences opens on All').toHaveAttribute('aria-selected', 'true');
+    await expect(onboarding).toHaveAttribute('aria-selected', 'false');
     if (viewport === 'mobile') {
         const option = page.getByTestId('settings-mobile-category-onboarding');
         await page.getByTestId('settings-mobile-category-trigger').click();
         await expect(option).toBeVisible();
-        await expect(option).toHaveAttribute('aria-pressed', 'false');
+        await expect(option).toHaveAttribute('aria-selected', 'false');
         await option.click();
         await expect(option, 'the dropdown closes on the choice').toHaveCount(0);
     } else {
         await onboarding.click();
     }
-    await expect(onboarding, 'the Onboarding category is the one selected').toHaveAttribute('aria-pressed', 'true');
-    await expect(all).toHaveAttribute('aria-pressed', 'false');
+    await expect(onboarding, 'the Onboarding category is the one selected').toHaveAttribute('aria-selected', 'true');
+    await expect(all).toHaveAttribute('aria-selected', 'false');
 }
 
 /** The areas of the Onboarding category, in order (OnboardingReplaySection.svelte): the first two open on every load. */

@@ -104,7 +104,9 @@
     "quality": "Qualità",
     "ellipsePreview": "Anteprima rotonda",
     "aspectFree": "Libero",
-    "editorNotReady": "L'immagine è ancora in preparazione: un attimo"
+    "editorNotReady": "L'immagine è ancora in preparazione: un attimo",
+    "previewMode": "Modalità di anteprima",
+    "zoom": "Zoom"
   },
   "files": {
     "deleteFailed": "Impossibile eliminare il file"

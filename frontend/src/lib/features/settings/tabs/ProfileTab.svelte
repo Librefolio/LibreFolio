@@ -19,6 +19,7 @@
     import ProtectedEmailModal from '$lib/features/settings/ProtectedEmailModal.svelte';
     import PendingEmailChangeBox from '$lib/features/settings/PendingEmailChangeBox.svelte';
     import DocsLink from '$lib/components/ui/DocsLink.svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
 
     /** The change of address a user waits for, read from the account. The generated type of the field is `PendingEmailChangeRead | null | an array of them` (a quirk of the client generator, as for `whats_new`): only an object with both values counts. */
     function readPendingChange(value: unknown): {email: string; expires_at: string} | null {
@@ -493,26 +494,11 @@
         </div>
         <div class="flex items-center space-x-1">
             {#if !isLocked && hasAnyChanges}
-                <button on:click={saveAll} disabled={saving || emailNeedsPassword} class="p-2 rounded-lg transition-all bg-lf-action text-lf-on-action hover:bg-lf-action-hover disabled:opacity-50" title={$_('common.saveAll')} data-testid="profile-save-all">
-                    <Save size={18} />
-                </button>
-                <button on:click={undoAll} class="p-2 rounded-lg transition-all bg-lf-panel text-lf-secondary hover:bg-lf-neutral" title={$_('common.undoAll')} data-testid="profile-undo-all">
-                    <Undo size={18} />
-                </button>
+                <Button label={$_('common.saveAll')} icon={Save} display="icon" variant="primary" disabled={emailNeedsPassword} reason={emailNeedsPassword ? $_('settings.emailPasswordHint') : undefined} reasonCode="email-password" busy={saving} onclick={saveAll} data-testid="profile-save-all" />
+                <Button label={$_('common.undoAll')} icon={Undo} display="icon" onclick={undoAll} data-testid="profile-undo-all" />
             {/if}
             <!-- Edit toggle button -->
-            <button
-                class="p-2 rounded-lg transition-all {isLocked ? 'bg-lf-panel text-lf-muted hover:bg-lf-neutral' : 'bg-lf-warning-soft text-lf-warning hover:bg-lf-warning-line'}"
-                data-testid="profile-edit-toggle"
-                on:click={toggleLock}
-                title={isLocked ? $_('settings.enableEditing') : $_('settings.disableEditing')}
-            >
-                {#if isLocked}
-                    <Pencil size={18} />
-                {:else}
-                    <PencilOff size={18} />
-                {/if}
-            </button>
+            <Button label={isLocked ? $_('settings.enableEditing') : $_('settings.disableEditing')} icon={isLocked ? Pencil : PencilOff} display="icon" variant="ghost" tone={isLocked ? undefined : 'warning'} onclick={toggleLock} data-testid="profile-edit-toggle" />
             <DocsLink path="user/settings/profile/" label={$_('settings.docsHelp.profile')} icon="book" size={16} testId="profile-docs" />
         </div>
     </div>
@@ -567,12 +553,8 @@
                     <!-- Action buttons - next to label on mobile, hidden on desktop -->
                     {#if !isLocked && usernameModified}
                         <div class="flex items-center space-x-1 sm:hidden">
-                            <button type="button" on:click={() => saveField('username')} disabled={saving} class="p-1.5 bg-lf-action text-lf-on-action rounded-lg hover:bg-lf-action-hover transition-colors disabled:opacity-50" title={$_('common.save')}>
-                                <Save size={14} />
-                            </button>
-                            <button type="button" on:click={() => undoField('username')} class="p-1.5 bg-lf-panel text-lf-secondary rounded-lg hover:bg-lf-neutral transition-colors" title={$_('common.undo')}>
-                                <Undo size={14} />
-                            </button>
+                            <Button label={$_('common.save')} icon={Save} display="icon" variant="primary" size="sm" busy={saving} onclick={() => saveField('username')} />
+                            <Button label={$_('common.undo')} icon={Undo} display="icon" size="sm" onclick={() => undoField('username')} />
                         </div>
                     {/if}
                 </div>
@@ -585,12 +567,8 @@
                 {#if !isLocked}
                     <div class="hidden sm:flex items-center space-x-1">
                         {#if usernameModified}
-                            <button type="button" on:click={() => saveField('username')} disabled={saving} class="p-1.5 bg-lf-action text-lf-on-action rounded-lg hover:bg-lf-action-hover transition-colors disabled:opacity-50" title={$_('common.save')}>
-                                <Save size={14} />
-                            </button>
-                            <button type="button" on:click={() => undoField('username')} class="p-1.5 bg-lf-panel text-lf-secondary rounded-lg hover:bg-lf-neutral transition-colors" title={$_('common.undo')}>
-                                <Undo size={14} />
-                            </button>
+                            <Button label={$_('common.save')} icon={Save} display="icon" variant="primary" size="sm" busy={saving} onclick={() => saveField('username')} />
+                            <Button label={$_('common.undo')} icon={Undo} display="icon" size="sm" onclick={() => undoField('username')} />
                         {/if}
                     </div>
                 {/if}
@@ -621,19 +599,20 @@
                     <!-- Action buttons - next to label on mobile, hidden on desktop -->
                     {#if !isLocked && emailModified}
                         <div class="flex items-center space-x-1 sm:hidden">
-                            <button
-                                type="button"
-                                on:click={() => saveField('email')}
-                                disabled={saving || emailNeedsPassword}
-                                class="p-1.5 bg-lf-action text-lf-on-action rounded-lg hover:bg-lf-action-hover transition-colors disabled:opacity-50"
-                                title={$_('common.save')}
+                            <Button
+                                label={$_('common.save')}
+                                icon={Save}
+                                display="icon"
+                                variant="primary"
+                                size="sm"
+                                disabled={emailNeedsPassword}
+                                reason={emailNeedsPassword ? $_('settings.emailPasswordHint') : undefined}
+                                reasonCode="email-password"
+                                busy={saving}
+                                onclick={() => saveField('email')}
                                 data-testid="profile-email-save"
-                            >
-                                <Save size={14} />
-                            </button>
-                            <button type="button" on:click={() => undoField('email')} class="p-1.5 bg-lf-panel text-lf-secondary rounded-lg hover:bg-lf-neutral transition-colors" title={$_('common.undo')} data-testid="profile-email-undo">
-                                <Undo size={14} />
-                            </button>
+                            />
+                            <Button label={$_('common.undo')} icon={Undo} display="icon" size="sm" onclick={() => undoField('email')} data-testid="profile-email-undo" />
                         </div>
                     {/if}
                 </div>
@@ -648,19 +627,20 @@
                     {#if !isLocked}
                         <div class="hidden sm:flex items-center space-x-1">
                             {#if emailModified}
-                                <button
-                                    type="button"
-                                    on:click={() => saveField('email')}
-                                    disabled={saving || emailNeedsPassword}
-                                    class="p-1.5 bg-lf-action text-lf-on-action rounded-lg hover:bg-lf-action-hover transition-colors disabled:opacity-50"
-                                    title={$_('common.save')}
+                                <Button
+                                    label={$_('common.save')}
+                                    icon={Save}
+                                    display="icon"
+                                    variant="primary"
+                                    size="sm"
+                                    disabled={emailNeedsPassword}
+                                    reason={emailNeedsPassword ? $_('settings.emailPasswordHint') : undefined}
+                                    reasonCode="email-password"
+                                    busy={saving}
+                                    onclick={() => saveField('email')}
                                     data-testid="profile-email-save"
-                                >
-                                    <Save size={14} />
-                                </button>
-                                <button type="button" on:click={() => undoField('email')} class="p-1.5 bg-lf-panel text-lf-secondary rounded-lg hover:bg-lf-neutral transition-colors" title={$_('common.undo')} data-testid="profile-email-undo">
-                                    <Undo size={14} />
-                                </button>
+                                />
+                                <Button label={$_('common.undo')} icon={Undo} display="icon" size="sm" onclick={() => undoField('email')} data-testid="profile-email-undo" />
                             {/if}
                         </div>
                     {/if}
@@ -737,9 +717,7 @@
                     <div class="text-sm font-medium text-lf-secondary">{$_('settings.changePassword')}</div>
                     <p class="text-xs text-lf-muted mt-1">{$_('settings.changePasswordDescription')}</p>
                 </div>
-                <button class="px-4 py-2 bg-lf-action text-lf-on-action text-sm rounded-lg hover:bg-lf-action-hover transition-colors w-full sm:w-auto" data-testid="change-password-button" on:click={() => (showPasswordModal = true)}>
-                    {$_('settings.changePassword')}
-                </button>
+                <Button label={$_('settings.changePassword')} variant="primary" class="w-full sm:w-auto" onclick={() => (showPasswordModal = true)} data-testid="change-password-button" />
             </div>
 
             <!-- Delete Account -->
@@ -748,9 +726,7 @@
                     <div class="text-sm font-medium text-lf-danger">{$_('settings.deleteAccount')}</div>
                     <p class="text-xs text-lf-muted mt-1">{$_('settings.deleteAccountDescription')}</p>
                 </div>
-                <button class="px-4 py-2 bg-lf-danger-solid text-lf-on-danger-solid text-sm rounded-lg hover:bg-lf-danger-hover transition-colors w-full sm:w-auto" data-testid="delete-account-button" on:click={() => (showDeleteModal = true)}>
-                    {$_('settings.deleteAccount')}
-                </button>
+                <Button label={$_('settings.deleteAccount')} variant="danger-solid" class="w-full sm:w-auto" onclick={() => (showDeleteModal = true)} data-testid="delete-account-button" />
             </div>
         </div>
     </div>
@@ -772,12 +748,8 @@
                 {$_('settings.discardChangesWarning')}
             </p>
             <div class="flex justify-end gap-3">
-                <button on:click={cancelDiscard} class="px-4 py-2 text-lf-secondary hover:bg-lf-hover rounded-lg transition-colors">
-                    {$_('common.continueEditing')}
-                </button>
-                <button on:click={confirmDiscard} class="px-4 py-2 bg-lf-warning text-lf-on-status rounded-lg hover:bg-lf-warning-hover transition-colors">
-                    {$_('settings.discardAndLock')}
-                </button>
+                <Button label={$_('common.continueEditing')} onclick={cancelDiscard} />
+                <Button label={$_('settings.discardAndLock')} variant="warning" onclick={confirmDiscard} />
             </div>
         </div>
     </div>

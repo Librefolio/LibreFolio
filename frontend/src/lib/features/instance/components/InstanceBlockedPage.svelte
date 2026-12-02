@@ -2,6 +2,7 @@
     import {onMount} from 'svelte';
     import {ExternalLink, Lock} from 'lucide-svelte';
     import {_} from '$lib/i18n';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import {zodiosApi} from '$lib/api';
     import {auth} from '$lib/stores/app/auth';
     import {uiLocale} from '$lib/stores/app/uiLocale';
@@ -77,9 +78,7 @@
                         <ExternalLink class="h-4 w-4" aria-hidden="true" />
                     </a>
                 {/if}
-                <button type="button" class="rounded-lg px-4 py-2 text-sm text-lf-secondary hover:bg-lf-hover" onclick={onlogout} data-testid="instance-blocked-logout">
-                    {$_('auth.logout')}
-                </button>
+                <Button label={$_('auth.logout')} variant="ghost-strong" onclick={onlogout} data-testid="instance-blocked-logout" />
             </div>
         </section>
         <!-- Outside the alert: a screen reader announces the block, not the backup card and its progress -->

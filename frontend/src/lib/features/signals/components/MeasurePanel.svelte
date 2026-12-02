@@ -12,7 +12,8 @@
 <script lang="ts">
     import {escapeHtml} from '$lib/utils/core/escapeHtml';
     import {_ as t} from '$lib/i18n';
-    import {ChevronDown, Trash2} from 'lucide-svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
+    import {ChevronDown, ChevronUp, Trash2} from 'lucide-svelte';
     import type {LineDataPoint} from '$lib/components/charts/LineChart.svelte';
     import type {RenderedSignal} from '$lib/features/signals';
     import type {MeasurementResult} from '$lib/features/signals/MeasureSignal';
@@ -562,9 +563,7 @@
                                     hover:bg-lf-neutral transition-colors"
                     >
                         <!-- 1. Chevron -->
-                        <button type="button" class="flex items-center text-xs font-mono text-lf-secondary shrink-0 self-center" onclick={() => toggleExpand(measure.id)}>
-                            <ChevronDown size={13} class="transition-transform shrink-0 {isExpanded ? 'rotate-180' : ''}" />
-                        </button>
+                        <Button label={isExpanded ? $t('measure.collapse') : $t('measure.expand')} icon={isExpanded ? ChevronUp : ChevronDown} display="icon" variant="ghost" size="xs" dense class="shrink-0 self-center" aria-expanded={isExpanded} onclick={() => toggleExpand(measure.id)} />
 
                         <!-- 2. DateRangePicker (or collapsed summary) -->
                         {#if isExpanded}

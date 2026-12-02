@@ -10,6 +10,7 @@
     import {currentLanguage} from '$lib/stores/app/language';
     import {ArrowLeftRight, CalendarSync, ChartLine, Percent, RefreshCw, RotateCw, Settings, Trash2} from 'lucide-svelte';
     import PriceChartCompact from '$lib/components/charts/PriceChartCompact.svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import {displayFxRate, type FxDataPoint} from '$lib/features/fx/fxStoreRegistry';
     import type {RangeDelta} from '$lib/utils/rangeChange';
     import {ensureCurrenciesLoaded, getCurrencyInfo} from '$lib/stores/reference/currencyStore';
@@ -192,41 +193,38 @@
                     <span class="font-semibold text-lf-primary">{displayQuote}</span>
                 </span>
 
-                <button
-                    class="p-1 rounded-md hover:bg-lf-neutral text-lf-muted hover:text-lf-secondary transition-colors"
-                    data-testid="fx-swap-btn"
+                <Button
+                    label={$t('common.swapDirection')}
+                    icon={ArrowLeftRight}
+                    display="icon"
+                    variant="ghost"
+                    size="xs"
                     onclick={(e) => {
                         stop(e);
                         inverted = !inverted;
                         setCardInverted(slug, inverted);
                         oninversionchange?.({slug, inverted});
                     }}
-                    title={$t('common.swapDirection')}
-                >
-                    <ArrowLeftRight size={14} />
-                </button>
+                    data-testid="fx-swap-btn"
+                />
             </div>
 
             <div class="flex items-center gap-1.5 shrink-0">
                 <!-- One button, three views in turn (Y-40): it shows where it goes -->
-                <button
-                    class="p-1 rounded-md transition-colors {primaryView === 'absolute' ? 'text-lf-muted hover:bg-lf-neutral hover:text-lf-secondary' : 'bg-lf-selected text-lf-link'}"
-                    data-testid="fx-card-view-toggle"
-                    data-next-view={nextView}
+                <Button
+                    label={nextView === 'percentage' ? $t('chart.showPercentage') : nextView === 'absolute' ? $t('chart.showAbsolute') : $t('signals.riskRollingReturn.name')}
+                    icon={nextView === 'percentage' ? Percent : nextView === 'calendar-return' ? CalendarSync : ChartLine}
+                    display="icon"
+                    variant="ghost"
+                    tone={primaryView === 'absolute' ? undefined : 'info'}
+                    size="xs"
                     onclick={(e) => {
                         stop(e);
                         onprimaryviewchange?.(slug, nextView);
                     }}
-                    title={nextView === 'percentage' ? $t('chart.showPercentage') : nextView === 'absolute' ? $t('chart.showAbsolute') : $t('signals.riskRollingReturn.name')}
-                >
-                    {#if nextView === 'percentage'}
-                        <Percent size={14} />
-                    {:else if nextView === 'calendar-return'}
-                        <CalendarSync size={14} />
-                    {:else}
-                        <ChartLine size={14} />
-                    {/if}
-                </button>
+                    data-testid="fx-card-view-toggle"
+                    data-next-view={nextView}
+                />
                 {#if manualOnly}
                     <span class="inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-medium rounded bg-lf-warning-soft text-lf-warning-on-soft"> ✏️ Manual </span>
                 {/if}
@@ -293,53 +291,59 @@
     <!-- Footer: left actions (settings, sync, refresh) | right actions (edit, delete) -->
     <div class="px-4 py-2.5 flex items-center justify-between border-t border-lf-subtle">
         <div class="flex items-center gap-0.5">
-            <button
-                class="p-1.5 rounded-md hover:bg-lf-neutral text-lf-muted hover:text-lf-secondary transition-colors"
-                data-testid="fx-card-settings"
+            <Button
+                label={$t('chartSettings.title')}
+                icon={Settings}
+                display="icon"
+                variant="ghost"
+                size="sm"
                 onclick={(e) => {
                     stop(e);
                     onsettings?.({slug});
                 }}
-                title={$t('chartSettings.title')}
-            >
-                <Settings size={15} />
-            </button>
-            <!-- A pair that is syncing is off, with the reason (81 U35): one sync per pair at a time -->
-            <button
-                class="p-1.5 rounded-md transition-colors {manualOnly || pairSyncing ? 'text-lf-muted/50 cursor-not-allowed' : 'hover:bg-lf-neutral text-lf-muted hover:text-lf-warning'}"
-                disabled={manualOnly || pairSyncing}
+                data-testid="fx-card-settings"
+            />
+            <!-- 85 BTN-7: no busy here: `loading` is the card's own read, and the sync stays clickable meanwhile (as before).
+                 A pair that is syncing is off, with the reason (81 U35): one sync per pair at a time. -->
+            <Button
+                label={$t('fx.card.syncFromProvider')}
+                icon={RotateCw}
+                display="icon"
+                variant="ghost"
+                size="sm"
+                reason={manualOnly ? $t('fx.card.manualOnly') : pairSyncing ? $t('fx.sync.alreadyRunning', {values: {pairs: `${base}/${quote}`}}) : undefined}
+                reasonCode={manualOnly ? 'manual-only' : 'pair-syncing'}
                 data-testid="fx-pair-sync-{slug}"
                 data-syncing={pairSyncing}
                 onclick={(e) => {
                     stop(e);
                     if (!manualOnly && !pairSyncing) onsync?.({slug, base, quote});
                 }}
-                title={manualOnly ? $t('fx.card.manualOnly') : pairSyncing ? $t('fx.sync.alreadyRunning', {values: {pairs: `${base}/${quote}`}}) : $t('fx.card.syncFromProvider')}
-            >
-                <RotateCw class={loading ? 'animate-spin' : ''} size={15} />
-            </button>
-            <button
-                class="p-1.5 rounded-md hover:bg-lf-neutral text-lf-muted hover:text-lf-link transition-colors"
+            />
+            <Button
+                label={$t('common.refresh')}
+                icon={RefreshCw}
+                display="icon"
+                variant="ghost"
+                size="sm"
                 onclick={(e) => {
                     stop(e);
                     onrefresh?.({slug});
                 }}
-                title={$t('common.refresh')}
-            >
-                <RefreshCw size={15} />
-            </button>
+            />
         </div>
         <div class="flex items-center gap-0.5">
-            <button
-                class="p-1.5 rounded-md hover:bg-lf-neutral text-lf-muted hover:text-lf-danger transition-colors"
+            <Button
+                label={$t('fx.deletePair')}
+                icon={Trash2}
+                display="icon"
+                variant="danger"
+                size="sm"
                 onclick={(e) => {
                     stop(e);
                     ondelete?.({base, quote, slug});
                 }}
-                title={$t('fx.deletePair')}
-            >
-                <Trash2 size={15} />
-            </button>
+            />
         </div>
     </div>
 </div>

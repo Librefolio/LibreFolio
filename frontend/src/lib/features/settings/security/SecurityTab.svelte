@@ -16,6 +16,7 @@
     import {securityChecks, type SecurityChecksStore} from './securityChecks.svelte';
     import type {FindingSeverity} from './securityFindings';
     import DocsLink from '$lib/components/ui/DocsLink.svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
 
     interface Props {
         /** The state to show: the shared one, which the badge reads too, unless a test hands its own. */
@@ -59,16 +60,7 @@
     <div class="space-y-1">
         <div class="flex items-center justify-between gap-3" data-testid="security-header">
             <h2 class="min-w-0 flex-1 text-lg font-semibold text-lf-primary" data-testid="security-title">{$_('settings.securityTab.title')}</h2>
-            <button
-                type="button"
-                class="inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-lg border border-lf-input px-3 py-2 text-sm font-medium text-lf-secondary hover:bg-lf-hover disabled:cursor-not-allowed disabled:opacity-50"
-                data-testid="security-refresh"
-                disabled={loading}
-                onclick={() => void checks.reload()}
-            >
-                <RefreshCw class={loading ? 'h-4 w-4 animate-spin' : 'h-4 w-4'} aria-hidden="true" />
-                {$_('settings.securityTab.refresh')}
-            </button>
+            <Button label={$_('settings.securityTab.refresh')} icon={RefreshCw} busy={loading} onclick={() => void checks.reload()} data-testid="security-refresh" />
             <DocsLink path="admin/configuration_security/" label={$_('settings.docsHelp.security')} icon="book" size={16} testId="security-docs" />
         </div>
         <p class="text-sm text-lf-muted">{$_('settings.securityTab.description')}</p>
@@ -78,9 +70,7 @@
         <div class={FINDING_CLASSES.error} role="alert" data-testid="security-load-error">
             <AlertCircle class={ICON_CLASSES.error} aria-hidden="true" />
             <p class="flex-1">{$_('settings.securityTab.loadError')}</p>
-            <button type="button" class="shrink-0 font-medium underline" data-testid="security-retry" onclick={() => void checks.reload()}>
-                {$_('settings.securityTab.retry')}
-            </button>
+            <Button label={$_('settings.securityTab.retry')} variant="chip" tone="danger" size="sm" onclick={() => void checks.reload()} data-testid="security-retry" />
         </div>
     {/if}
 

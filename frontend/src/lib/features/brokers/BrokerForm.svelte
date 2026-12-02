@@ -2,7 +2,7 @@
     /**
      * BrokerForm - Form for creating or editing a broker
      */
-    import {createEventDispatcher, onMount} from 'svelte';
+    import {createEventDispatcher, onDestroy, onMount} from 'svelte';
     import {_} from '$lib/i18n';
     import {userSettings} from '$lib/stores/app/settings';
     import {CurrencySearchSelect, ImportPluginSelect} from '$lib/components/ui/select';
@@ -13,7 +13,8 @@
     import {Info, Plus, Trash2, Upload} from 'lucide-svelte';
 
     import {numericArrows} from '$lib/actions/numericArrows';
-    import {guideAnchor} from '$lib/features/onboarding/guideAnchors.svelte';
+    import {guideAnchor, guideAnchors} from '$lib/features/onboarding/guideAnchors.svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import BrokerOperatingProfileBox from './profile/BrokerOperatingProfileBox.svelte';
     import {draftsEqual, fromDraft, profileProblems, type OperatingProfileDocument, type ProfileDraft} from './profile/brokerOperatingProfile';
     type _DispatchEvents = {
@@ -171,6 +172,19 @@
     // Image picker state (uses ImagePickerWrapper)
     let showImagePicker = false;
 
+    // The icon picker is a Button, and a component takes no action: it registers its own element as the guide's anchor
+    // of the icon step (the target is the button itself, `broker-icon-trigger`).
+    let iconTrigger: HTMLElement | undefined;
+    let releaseIconAnchor: (() => void) | null = null;
+
+    function anchorIconTrigger(element: HTMLElement | undefined) {
+        releaseIconAnchor?.();
+        releaseIconAnchor = element ? guideAnchors.register('broker.icon', element) : null;
+    }
+
+    $: anchorIconTrigger(iconTrigger);
+    onDestroy(() => releaseIconAnchor?.());
+
     function handleImagePickerChange(url: string) {
         iconUrl = url;
         showImagePicker = false;
@@ -302,15 +316,13 @@
             {$_('brokers.iconUrl')}
         </span>
         <div class="flex items-center gap-3">
-            <!-- Clickable Icon Preview - opens AssetPickerModal -->
-            <!-- svelte-ignore a11y_click_events_have_key_events -->
-            <!-- svelte-ignore a11y_no_static_element_interactions -->
-            <div class="icon-picker-trigger group relative cursor-pointer" data-testid="broker-icon-trigger" use:guideAnchor={'broker.icon'} on:click={() => (showImagePicker = true)} title={$_('uploads.selectIcon') || 'Select Icon'}>
+            <!-- The icon preview opens the image picker (85 D15: a Button, no longer a clickable div). -->
+            <Button label={$_('uploads.selectIcon')} variant="ghost" inline pill class="group" bind:element={iconTrigger} onclick={() => (showImagePicker = true)} data-testid="broker-icon-trigger">
                 <BrokerIcon altText="Icon" {iconUrl} pluginCode={defaultImportPlugin} {portalUrl} size="lg" />
-                <div class="absolute inset-0 rounded-full bg-lf-overlay opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
+                <span class="absolute inset-0 rounded-full bg-lf-overlay opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
                     <Upload class="text-lf-on-overlay" size={16} />
-                </div>
-            </div>
+                </span>
+            </Button>
             <div class="flex-1 min-w-0">
                 <p class="text-xs text-lf-muted">{$_('brokers.iconUrlHint')}</p>
                 {#if iconUrl}
@@ -422,10 +434,7 @@
                     <h4 class="text-sm font-medium text-lf-secondary">{$_('brokers.initialBalances')}</h4>
                     <p class="text-xs text-lf-muted mt-0.5">{$_('brokers.initialBalancesHint')}</p>
                 </div>
-                <button type="button" on:click={addBalance} class="flex items-center space-x-1 px-3 py-1.5 text-sm bg-lf-selected text-lf-link rounded-lg hover:bg-lf-checked/20 transition-colors disabled:opacity-50">
-                    <Plus size={16} />
-                    <span>{$_('brokers.addCurrency')}</span>
-                </button>
+                <Button label={$_('brokers.addCurrency')} icon={Plus} variant="secondary" dashed compact onclick={addBalance} />
             </div>
 
             {#if initialBalances.length > 0}
@@ -451,9 +460,7 @@
                             </div>
 
                             <!-- Remove -->
-                            <button type="button" on:click={() => removeBalance(i)} class="p-2 text-lf-muted hover:text-lf-danger hover:bg-lf-danger-soft rounded-lg transition-colors shrink-0">
-                                <Trash2 size={18} />
-                            </button>
+                            <Button label={$_('brokers.removeBalance', {values: {currency: balance.code || '—'}})} icon={Trash2} display="icon" variant="danger" class="shrink-0" onclick={() => removeBalance(i)} />
                         </div>
                     {/each}
                 </div>
@@ -471,25 +478,8 @@
 
 <!-- Actions (sempre visibili - fuori dal form scrollabile) -->
 <div class="flex items-center justify-end space-x-3 pt-4 mt-4 border-t border-lf-subtle bg-lf-card sticky bottom-0 pb-4 px-4 -mx-4 -mb-4 rounded-b-2xl">
-    <button class="px-4 py-2 text-lf-secondary hover:bg-lf-hover rounded-lg transition-colors" disabled={loading} on:click={handleCancel} type="button">
-        {$_('common.cancel')}
-    </button>
+    <Button label={$_('common.cancel')} disabled={loading} onclick={handleCancel} />
     {#if !tourPreview}
-        <button
-            class="px-4 py-2 bg-lf-action text-lf-on-action rounded-lg hover:bg-lf-action-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-            data-testid="broker-form-submit"
-            disabled={!isValid || loading || hasDuplicateCurrencies || profileBlocked}
-            on:click={handleSubmit}
-            type="button"
-        >
-            {#if loading}
-                <span class="inline-flex items-center space-x-2">
-                    <span class="animate-spin">⏳</span>
-                    <span>{$_('common.loading')}</span>
-                </span>
-            {:else}
-                {mode === 'create' ? $_('common.create') : $_('common.save')}
-            {/if}
-        </button>
+        <Button label={mode === 'create' ? $_('common.create') : $_('common.save')} variant="primary" busy={loading} busyLabel={$_('common.loading')} disabled={!isValid || hasDuplicateCurrencies || profileBlocked} onclick={handleSubmit} data-testid="broker-form-submit" />
     {/if}
 </div>

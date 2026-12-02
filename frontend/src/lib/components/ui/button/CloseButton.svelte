@@ -2,7 +2,7 @@
   The ✕ of a dialog, a panel or a banner (project 85, BTN-0): the standard button, icon only, ghost, named
   «Close» in the user's language unless the caller gives a more precise name («Close editor»). Fixes D7: a ✕ never
   comes without a name. `variant="bar-ghost"` on the green sidebar; `tint` on a fill of a state (a toast, a banner: the
-  fill's text, the hover a step down the family). A position goes on a wrapper, never in `class` (BTN-2·0).
+  fill's text, the hover a step down the family). `class` takes a size or a position only, never a colour (BTN-2·0).
 -->
 <script lang="ts">
     import {X} from 'lucide-svelte';

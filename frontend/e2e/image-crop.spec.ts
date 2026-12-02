@@ -17,6 +17,8 @@ import path from 'path';
 import {fileURLToPath} from 'url';
 import {samplePath} from './fixtures/brimSamples';
 import {appears} from './fixtures/probe';
+import {t} from './fixtures/i18n-data';
+import {pageLanguage} from './fixtures/sync-overwrite';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -625,9 +627,15 @@ test.describe('Files Page - Grid View', () => {
         if (!(await openGrid(page))) return;
         const cards = page.locator('.file-card');
         await expect(cards.first()).toBeVisible({timeout: 5_000});
-        // First card should have actions: download, copy, delete
-        await expect(cards.first().locator('.card-actions .action-btn')).not.toHaveCount(0);
-        expect(await cards.first().locator('.card-actions .action-btn').count()).toBeGreaterThanOrEqual(3);
+        // First card should have actions: download, copy, and one more (preview, scope or delete). 85 BTN-7: they are standard
+        // Buttons, found by role and name, no longer by the `.action-btn` class; download stays a link (`download` attribute).
+        const card = cards.first();
+        const download = card.locator('a[download]');
+        await expect(download, 'download is a link that downloads the file').toHaveCount(1);
+        await expect(download).toHaveAttribute('href', /[?&]download=true\b/);
+        await expect(download, 'named for a screen reader: it is an icon').toHaveAccessibleName(t(await pageLanguage(page), 'uploads.download'));
+        await expect(card.getByRole('button', {name: t(await pageLanguage(page), 'uploads.copyLink'), exact: true}), 'the copy-link action').toHaveCount(1);
+        await expect.poll(async () => (await download.count()) + (await card.getByRole('button').count()), {message: 'at least three actions on the card'}).toBeGreaterThanOrEqual(3);
     });
 
     test('G4: delete button styled as danger', async ({page}) => {
@@ -635,12 +643,35 @@ test.describe('Files Page - Grid View', () => {
         const cards = page.locator('.file-card');
         await expect(cards.first()).toBeVisible({timeout: 5_000});
         // Delete is offered only on the files the user may manage (canManage), which depends on who owns the grid's files, not on
-        // the first card: the danger button of any card that has one is the subject; no such card means nothing is manageable.
-        const danger = cards.locator('.action-btn.danger');
-        if ((await danger.count()) === 0) {
-            await expect(page.locator('.file-card .action-btn.danger')).toHaveCount(0);
+        // the first card: the delete button of any card that has one is the subject; no such card means nothing is manageable.
+        const deletes = page.locator('[data-testid^="file-grid-delete-"]');
+        if ((await deletes.count()) === 0) {
+            await expect(deletes).toHaveCount(0);
             return;
         }
-        await expect(danger.first()).toBeVisible();
+        // One delete, by its own testid: the card below is filtered on it, so it is one card by construction.
+        const delTestId = await deletes.first().getAttribute('data-testid');
+        if (!delTestId) throw new Error('a file-grid delete button without its testid');
+        const del = page.getByTestId(delTestId);
+        await expect(del).toBeVisible();
+        await expect(del, 'named by the catalogue: it is an icon').toHaveAccessibleName(t(await pageLanguage(page), 'common.delete'));
+        // «Styled as danger» is the colour a user sees at rest (85 BTN-7: the danger variant, red at rest), read as the
+        // effective colour against the theme's `--lf-danger`, never as a class. The pointer is moved away first: the hover
+        // changes the colour.
+        await page.mouse.move(0, 0);
+        const danger = await page.evaluate(() => {
+            const probe = document.createElement('span');
+            probe.style.color = 'var(--lf-danger)';
+            document.body.appendChild(probe);
+            const resolved = getComputedStyle(probe).color;
+            probe.remove();
+            return resolved;
+        });
+        await expect.poll(() => del.evaluate((element) => getComputedStyle(element).color), {timeout: 5_000, message: 'the delete button draws in the danger colour'}).toBe(danger);
+        // The negative has teeth: a neighbour on the same card is not drawn in it.
+        const card = cards.filter({has: del});
+        const copy = card.getByRole('button', {name: t(await pageLanguage(page), 'uploads.copyLink'), exact: true});
+        await expect(copy, 'premise: the same card offers copy link').toBeVisible();
+        expect(await copy.evaluate((element) => getComputedStyle(element).color), 'copy link is not a danger action').not.toBe(danger);
     });
 });

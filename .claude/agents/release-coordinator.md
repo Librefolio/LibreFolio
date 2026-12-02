@@ -259,6 +259,19 @@ at load 78 failed five green tests with 30 s `ReadTimeout`s that passed alone.
   several subsystems since the previous full run: not at every merge. A red found after a merge is fixed then; a
   change that is broad by nature (a column type on every model, a move across the whole backend) earns a full run of
   its own side before its merge. Docs builds do not take the heavy lock.
+- **One macro test per train, not one heavy run per lot** (developer decision, 02/12/2026). With one heavy lock and
+  six to eight lanes, each lot's own heavy verification waited hours in the queue while its code was already done.
+  So the train *is* the test:
+  - children deliver «CHECKPOINT READY (light)»: red-then-green proof and light checks only, with the E2E and gallery
+    sections to run written in the note;
+  - while the lock is busy you commit and merge everything ready into the next train; when the lock frees, one run
+    covers it all: API client in sync (`api sync` without diff), `i18n check`, `mkdocs build` and `check-links` (checks,
+    not translations), `front check` and `check:e2e`, the button and colour ratchets, full Vitest (`--maxWorkers=4`),
+    the backend suites the lots touch (all of them when many), the E2E named in the notes, the gallery of the pages
+    touched;
+  - reds go to the lane that owns the files, with the log lines; their fixes ride the next train. A lot that blocks the
+    train is taken out, and the rest goes in;
+  - a child still takes the lock for an E2E it needs to develop or debug, and for mockup photos.
 - **Light checks wait for the load.** `front check`, single unit files, Vitest of a few
   files, ruff/black/Prettier, docs builds: only while the 1-minute load
   (`sysctl -n vm.loadavg`) is below 50, so that they never starve a running slot.

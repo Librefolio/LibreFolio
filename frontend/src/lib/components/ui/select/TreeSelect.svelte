@@ -330,20 +330,38 @@
 {#snippet option(item: T)}
     {@const navigationId = itemNavigationId(item.value)}
     {@const isActive = activeEntry?.id === navigationId}
-    <button
-        type="button"
-        id={navigationId}
-        role={flat ? 'option' : 'treeitem'}
-        aria-selected={isActive}
-        tabindex="-1"
-        class="w-full px-4 py-2 text-left transition-colors
-            {isActive ? 'bg-lf-selected' : 'hover:bg-lf-selected'}"
-        onclick={() => select(item)}
-        onmouseenter={() => activateEntry(navigationId)}
-        data-testid="{testIdPrefix}-option-{item.value}"
-    >
-        {@render itemContent(item)}
-    </button>
+    <!-- Two literal roles (85 BTN): the button gate reads a written role, never a computed one. -->
+    {#if flat}
+        <button
+            type="button"
+            id={navigationId}
+            role="option"
+            aria-selected={isActive}
+            tabindex="-1"
+            class="w-full px-4 py-2 text-left transition-colors
+                {isActive ? 'bg-lf-selected' : 'hover:bg-lf-selected'}"
+            onclick={() => select(item)}
+            onmouseenter={() => activateEntry(navigationId)}
+            data-testid="{testIdPrefix}-option-{item.value}"
+        >
+            {@render itemContent(item)}
+        </button>
+    {:else}
+        <button
+            type="button"
+            id={navigationId}
+            role="treeitem"
+            aria-selected={isActive}
+            tabindex="-1"
+            class="w-full px-4 py-2 text-left transition-colors
+                {isActive ? 'bg-lf-selected' : 'hover:bg-lf-selected'}"
+            onclick={() => select(item)}
+            onmouseenter={() => activateEntry(navigationId)}
+            data-testid="{testIdPrefix}-option-{item.value}"
+        >
+            {@render itemContent(item)}
+        </button>
+    {/if}
 {/snippet}
 
 <div bind:this={containerRef} class="relative text-lf-primary" data-testid={testId}>
