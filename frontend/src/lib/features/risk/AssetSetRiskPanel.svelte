@@ -69,7 +69,7 @@
      * telling the page when there is nothing to sync.
      */
     import {onDestroy, untrack} from 'svelte';
-    import {AlertTriangle, Briefcase, CheckCheck, ChevronDown, FlipHorizontal, Info, RefreshCw, Square, Wallet, X} from 'lucide-svelte';
+    import {AlertTriangle, Briefcase, CheckCheck, ChevronDown, FlipHorizontal, RefreshCw, Square, Wallet, X} from 'lucide-svelte';
 
     import {goto} from '$app/navigation';
     import {_ as t} from '$lib/i18n';
@@ -78,6 +78,7 @@
     import BrokerIcon from '$lib/components/ui/display/BrokerIcon.svelte';
     import {DataQualityBanner} from '$lib/components/ui/feedback';
     import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
+    import ExplainLabel from '$lib/components/ui/feedback/ExplainLabel.svelte';
     import SelectPopover from '$lib/components/ui/select/SelectPopover.svelte';
     import PageSyncModal from '$lib/components/ui/modals/PageSyncModal.svelte';
     import {singleValue} from '$lib/features/risk/riskTypes';
@@ -875,12 +876,8 @@
         <div class="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2" data-testid="risk-asset-set-benchmark-row">
             <!-- TL-E: on a phone the label and its help on the left, the picker at the row's right edge, as on the Dashboard. -->
             <div class="flex w-full min-w-0 items-center justify-between gap-2 sm:w-auto sm:justify-start">
-                <span class="flex shrink-0 items-center gap-2">
-                    <span class="text-xs text-lf-muted">{$t('risk.levels.l3.benchmark')}</span>
-                    <Tooltip text={$t('risk.assetSet.benchmark.help')} position="bottom" maxWidth="320px">
-                        <span class="inline-flex text-lf-muted" data-testid="risk-asset-set-benchmark-help"><Info size={14} aria-hidden="true" /></span>
-                    </Tooltip>
-                </span>
+                <!-- R1 (85 BTN-9): the words explain themselves; the help's test id moves to them. -->
+                <ExplainLabel class="shrink-0 text-xs text-lf-muted" text={$t('risk.levels.l3.benchmark')} help={$t('risk.assetSet.benchmark.help')} tipPosition="bottom" testId="risk-asset-set-benchmark-help" />
                 <div class="min-w-0 w-64 max-w-full">
                     <BenchmarkSelect bind:value={benchmarkValue} bind:state={benchmarkState} verdicts={eligibilityView} boxClass="w-full" testid="risk-asset-set-benchmark" />
                 </div>
