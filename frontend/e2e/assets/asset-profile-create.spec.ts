@@ -2,7 +2,8 @@
  * The profile's data of a new asset (plan 68, E8b2): a whole ISIN in the identifiers starts «Riconosci» by itself;
  * once it is done the automatic «Chiedi» reads the enrichers it found and fills the empty voices «dalla fonte». The
  * «Dati del profilo» row counts the fills, and «Crea Asset» sends them as `{from, seen}`, so the profile is written in
- * the source's name.
+ * the source's name. 87 B7: created from the Asset page with enrichers, «Riallinea» runs after the save (event
+ * `asset.profile.refreshed` with `after_save`), as on the asset page.
  *
  * The lane serves only `mockenrich` (`./dev.py server --test`, E8a): it finds any ISIN and, for a stock, gives its own
  * description. The asset is the test's own (a unique name and ISIN under the user-assigned «ZZ» prefix), deleted by
@@ -13,6 +14,7 @@ import {login} from '../fixtures/auth-helpers';
 import {TEST_USER} from '../fixtures/test-users';
 import {uniqueToken} from '../fixtures/unique';
 import {todayIso} from '../fixtures/dates';
+import {eventSeq, waitForEvent} from '../fixtures/app-events';
 import {API_BASE, goToAssetsPage, openCreateAssetModal} from './assets-helpers';
 
 test.describe('Profile data of a new asset (plan 68, E8b2)', () => {
@@ -54,6 +56,7 @@ test.describe('Profile data of a new asset (plan 68, E8b2)', () => {
             await expect(page.getByTestId('asset-modal-enrichers')).toHaveAttribute('data-count', '1', {timeout: 15_000});
             await expect(row).not.toHaveAttribute('data-count', '0', {timeout: 15_000});
 
+            const since = await eventSeq(page);
             const [post] = await Promise.all([page.waitForRequest((request) => request.method() === 'POST' && new URL(request.url()).pathname === `${API_BASE}/assets`), page.getByTestId('asset-modal-save').click()]);
             // The id first, so the finally deletes the asset even when a check below fails
             const response = await post.response();
@@ -64,6 +67,9 @@ test.describe('Profile data of a new asset (plan 68, E8b2)', () => {
             expect(sent.enrichers, 'the list «Riconosci» proposed leaves with the asset').toMatchObject({mockenrich: {identifier: isin}});
             expect(sent.profile, 'the fills leave in the source name').toMatchObject({description: {from: 'mockenrich'}});
             await expect(page.getByTestId('asset-modal-form')).toBeHidden({timeout: 15_000});
+            // 87 B7: created with enrichers from the Asset page, so «Riallinea» runs after the save, as on the asset page
+            const realigned = await waitForEvent(page, 'asset.profile.refreshed', {since, timeout: 15_000});
+            expect(realigned.detail as Record<string, unknown>).toMatchObject({asset_id: assetId, after_save: true});
 
             // Created: the profile of today holds the description, written by the enricher
             await expect

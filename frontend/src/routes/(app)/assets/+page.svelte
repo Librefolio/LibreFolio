@@ -32,6 +32,8 @@
     import {ASSET_LIST_LIVE_INTERVAL_MS} from '$lib/features/live-updates/cadence';
     import LiveUpdatesStatus from '$lib/features/live-updates/LiveUpdatesStatus.svelte';
     import AssetSyncModal from '$lib/features/assets/AssetSyncModal.svelte';
+    import {profileRealign} from '$lib/features/assets/profile/profileRealign.svelte';
+    import {refreshIfEnriched} from '$lib/features/assets/profile/profileEnrichers';
     import AssetModal from '$lib/features/assets/AssetModal.svelte';
     import {entityDetailLinkHtml} from '$lib/utils/core/entityLink';
     import {escapeHtml} from '$lib/utils/core/escapeHtml';
@@ -1481,11 +1483,20 @@
     }
 
     /** A new asset is listed at once; with a provider, its card shows the one sync AssetModal runs for it (O-20). */
-    async function handleAssetCreated(assetId: number, detail?: {syncing: boolean}) {
+    async function handleAssetCreated(assetId: number, detail?: {syncing: boolean; enrichersSaved: boolean}) {
         if (detail?.syncing) syncingAssetIds = new Set([...syncingAssetIds, assetId]);
+        realignAfterSave(assetId, detail?.enrichersSaved);
         // A reload after the user's own write: it holds the page's Refresh button (Y11). The sync that follows has
         // the card's indicator, and the reload after it (`handleCreatedAssetSynced`) does not hold the button (P3).
         await pageBusy.track('assets-reload', () => loadAssets({soft: true}));
+    }
+
+    /**
+     * A save of the asset window that wrote enrichers (creation or edit) starts their read on the server: «Riallinea»
+     * runs now, as on the asset page (87 B5, B7), with its notice; it joins that read, and the asset page hears its end.
+     */
+    function realignAfterSave(assetId: number, enrichersSaved: boolean | undefined) {
+        if (enrichersSaved) void profileRealign.run(assetId, (key, values) => $t(key, {values}), {afterSave: true});
     }
 
     /** The one sync of a new asset ended (AssetModal, O-20): its toast, then the price data again. */
@@ -1528,8 +1539,18 @@
         if (pending) await runSyncAsset(pending.asset);
     }
 
+    /** The card's or row's Sync: the prices and, when the asset has some, its enrichers, together (87 B7); the card
+     * spins until both have ended, and each tells how it went with its own notice. */
     async function runSyncAsset(asset: any) {
         syncingAssetIds = new Set([...syncingAssetIds, asset.id]);
+        try {
+            await Promise.all([runSyncAssetPrices(asset), refreshIfEnriched(asset.id, (key, values) => $t(key, {values}))]);
+        } finally {
+            syncingAssetIds = new Set([...syncingAssetIds].filter((id) => id !== asset.id));
+        }
+    }
+
+    async function runSyncAssetPrices(asset: any) {
         try {
             const response = await zodiosApi.sync_prices_bulk_api_v1_assets_prices_sync_post([
                 {
@@ -1549,8 +1570,6 @@
                     ': ' +
                     (e?.message || 'unknown'),
             );
-        } finally {
-            syncingAssetIds = new Set([...syncingAssetIds].filter((id) => id !== asset.id));
         }
     }
 
@@ -2688,7 +2707,10 @@
     linkCreatedAsset
     oncreated={handleAssetCreated}
     onsynced={handleCreatedAssetSynced}
-    onupdated={() => void pageBusy.track('assets-reload', () => loadAssets({soft: true}))}
+    onupdated={(detail) => {
+        realignAfterSave(detail.assetId, detail.enrichersSaved);
+        void pageBusy.track('assets-reload', () => loadAssets({soft: true}));
+    }}
     onclose={() => {
         assetModalOpen = false;
         assetTourPreview = false;
