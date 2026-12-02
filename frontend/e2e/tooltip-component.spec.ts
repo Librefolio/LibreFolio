@@ -13,50 +13,46 @@
  * via a touch-enabled browser context (a tap made the tooltip disappear at
  * exactly t=5s even with sustained touch contact) before fixing.
  *
- * Uses the "Cost basis override" info tooltip in the ADJUSTMENT transaction
- * form as a real, already-present trigger — no dedicated test page needed.
+ * The trigger is a real plain-mode Tooltip (the `role="button"` wrapper around an icon), always present: the ⓘ beside
+ * «Allow leveraged buying» in the broker create form, drawn while the option is off (its default). It is found by the
+ * name the app gives it (`common.aboutLabel` with `brokers.allowOverdraft`, read from the catalogue of the page's
+ * language), never by a class. (Until 85 BTN-9 the trigger was the cost-basis ⓘ of the ADJUSTMENT form, which became a
+ * text that explains itself, `ExplainLabel`, and is no plain Tooltip any more.)
+ *
+ * A click «outside» is a click inside the broker modal, on its name field: a click on the backdrop would close the
+ * modal, and the tooltip with it, for the wrong reason.
  */
 import {expect, test, type Locator, type Page} from './fixtures/playwright';
-import {login} from './fixtures/auth-helpers';
+import {login, navigateTo} from './fixtures/auth-helpers';
 import {TEST_USER} from './fixtures/test-users';
-import {validateRuns, waitForValidateRun} from './fixtures/app-events';
-import {canEdit, listBrokers, seededAssetId} from './fixtures/owned-pair';
-import {optionsClosed} from './fixtures/probe';
+import {t} from './fixtures/i18n-data';
+import {pageLanguage} from './fixtures/sync-overwrite';
 
-/** Open a SearchSelect inside `wrap` and pick the option whose value is `value` — by id, never by position. */
-async function pickOption(page: Page, wrap: Locator, value: number | string) {
-    await wrap.locator("button, [role='combobox']").first().click();
-    const option = wrap.getByTestId(`search-select-option-${value}`);
-    await expect(option).toBeVisible({timeout: 5_000});
-    await option.click();
-    await optionsClosed(page);
+/**
+ * Open the broker create form and return the trigger of its «Allow leveraged buying» help: a plain Tooltip, drawn while
+ * the option is off (the default of a new broker), named «About <the option>» in the page's language.
+ */
+async function openBrokerOverdraftHelpTrigger(page: Page): Promise<Locator> {
+    await navigateTo(page, '/brokers');
+    await page.getByTestId('add-broker-button').click();
+    const modal = page.getByTestId('broker-modal');
+    await expect(modal).toBeVisible({timeout: 5_000});
+    const lang = await pageLanguage(page);
+    const name = t(lang, 'common.aboutLabel').replace('{label}', t(lang, 'brokers.allowOverdraft'));
+    expect(name, 'the catalogue holds both keys').not.toContain('common.aboutLabel');
+    const trigger = modal.getByRole('button', {name, exact: true});
+    await expect(trigger).toBeVisible({timeout: 3_000});
+    // A plain-mode Tooltip: the wrapper is the trigger, its help is the description.
+    await expect(trigger).toHaveAccessibleDescription(t(lang, 'brokers.allowOverdraftHint'));
+    // The modal slides in: the box the hover tests measure must be the one it rests at. A trial hover waits for the
+    // trigger to be stable, and moves nothing.
+    await trigger.hover({trial: true});
+    return trigger;
 }
 
-async function openAdjustmentCostBasisTooltipTrigger(page: Page) {
-    // A broker the signed-in user can write on and a seeded asset, read from the API rather than taken from the
-    // top of a dropdown that other specs keep adding to.
-    const broker = (await listBrokers(page)).find(canEdit);
-    if (!broker) throw new Error(`${TEST_USER.username} has no editable broker — check populate_mock_data.py`);
-    const assetId = await seededAssetId(page, 'AAPL');
-
-    await page.goto('/transactions');
-    await page.getByTestId('tx-add-button').click();
-    await expect(page.getByTestId('tx-form-modal')).toBeVisible({timeout: 5_000});
-    const root = page.getByTestId('tx-form-modal-root');
-
-    await pickOption(page, page.getByTestId('tx-form-type'), 'ADJUSTMENT');
-    await pickOption(page, page.getByTestId('tx-form-broker-wrap'), broker.id);
-    await pickOption(page, page.getByTestId('tx-form-asset-wrap'), assetId);
-
-    // The quantity triggers a validation whose issue banner lands above the section and shifts the trigger down
-    // (~100 px): measure only once that run has answered and the form is idle, or the mouse hovers empty space.
-    const runsBefore = await validateRuns(root);
-    await page.getByTestId('tx-form-quantity').fill('5');
-    await waitForValidateRun(root, runsBefore);
-
-    const costBasisWrap = page.getByTestId('tx-form-cost-basis-inline');
-    await expect(costBasisWrap).toBeVisible({timeout: 3_000});
-    return costBasisWrap.locator('.tooltip-wrapper').first();
+/** A click inside the broker modal, away from the trigger and the tooltip: the name field. */
+async function clickElsewhereInModal(page: Page): Promise<void> {
+    await page.getByTestId('broker-name-input').click();
 }
 
 test.describe('Tooltip component — pinned hover/click model', () => {
@@ -65,7 +61,7 @@ test.describe('Tooltip component — pinned hover/click model', () => {
     });
 
     test('plain hover shows the tooltip and hides it promptly on mouse-leave', async ({page}) => {
-        const trigger = await openAdjustmentCostBasisTooltipTrigger(page);
+        const trigger = await openBrokerOverdraftHelpTrigger(page);
         const box = await trigger.boundingBox();
         expect(box).toBeTruthy();
         if (!box) return;
@@ -81,7 +77,7 @@ test.describe('Tooltip component — pinned hover/click model', () => {
 
     test('click pins the tooltip open — stays visible well past the old 5s timer while hovered', async ({page}) => {
         test.setTimeout(20_000);
-        const trigger = await openAdjustmentCostBasisTooltipTrigger(page);
+        const trigger = await openBrokerOverdraftHelpTrigger(page);
         await trigger.click();
         await expect(page.getByTestId('tooltip-content')).toBeVisible({timeout: 1_000});
 
@@ -93,7 +89,7 @@ test.describe('Tooltip component — pinned hover/click model', () => {
 
     test('after pinning via click, moving the mouse away dismisses after 30 seconds', async ({page}) => {
         test.setTimeout(20_000);
-        const trigger = await openAdjustmentCostBasisTooltipTrigger(page);
+        const trigger = await openBrokerOverdraftHelpTrigger(page);
         await trigger.click();
         await expect(page.getByTestId('tooltip-content')).toBeVisible({timeout: 1_000});
 
@@ -107,7 +103,7 @@ test.describe('Tooltip component — pinned hover/click model', () => {
     });
 
     test('clicking an already-pinned-open tooltip closes it (explicit toggle-off)', async ({page}) => {
-        const trigger = await openAdjustmentCostBasisTooltipTrigger(page);
+        const trigger = await openBrokerOverdraftHelpTrigger(page);
         await trigger.click();
         await expect(page.getByTestId('tooltip-content')).toBeVisible({timeout: 1_000});
 
@@ -116,7 +112,7 @@ test.describe('Tooltip component — pinned hover/click model', () => {
     });
 
     test('moving the pointer from the trigger into the tooltip body keeps it open', async ({page}) => {
-        const trigger = await openAdjustmentCostBasisTooltipTrigger(page);
+        const trigger = await openBrokerOverdraftHelpTrigger(page);
         const box = await trigger.boundingBox();
         expect(box).toBeTruthy();
         if (!box) return;
@@ -135,7 +131,7 @@ test.describe('Tooltip component — pinned hover/click model', () => {
     });
 
     test('click-outside dismisses a pinned tooltip immediately', async ({page}) => {
-        const trigger = await openAdjustmentCostBasisTooltipTrigger(page);
+        const trigger = await openBrokerOverdraftHelpTrigger(page);
         await trigger.click();
         const tooltip = page.getByTestId('tooltip-content');
         await expect(tooltip).toBeVisible({timeout: 1_000});
@@ -149,7 +145,8 @@ test.describe('Tooltip component — pinned hover/click model', () => {
         // have hidden it rather than fixed it.
         await expect(tooltip).toHaveAttribute('data-dismissable', 'true', {timeout: 2_000});
 
-        await page.mouse.click(10, 10);
+        await clickElsewhereInModal(page);
+        await expect(page.getByTestId('broker-modal'), 'the modal is still open: the click was outside the tooltip, not the modal').toBeVisible();
         // Retrying assertion: it returns as soon as the tooltip is gone, so the
         // generous ceiling costs nothing when things are fast.
         await expect(tooltip).not.toBeVisible({timeout: 5_000});
@@ -176,7 +173,7 @@ test.describe('Tooltip component — hover-open delay (T2)', () => {
     });
 
     test('hover under the delay does not open; crossing it does', async ({page}) => {
-        const trigger = await openAdjustmentCostBasisTooltipTrigger(page);
+        const trigger = await openBrokerOverdraftHelpTrigger(page);
         const box = await trigger.boundingBox();
         expect(box).toBeTruthy();
         if (!box) return;
@@ -194,7 +191,7 @@ test.describe('Tooltip component — hover-open delay (T2)', () => {
     });
 
     test('leaving before the delay elapses cancels the pending open', async ({page}) => {
-        const trigger = await openAdjustmentCostBasisTooltipTrigger(page);
+        const trigger = await openBrokerOverdraftHelpTrigger(page);
         const box = await trigger.boundingBox();
         expect(box).toBeTruthy();
         if (!box) return;
@@ -211,7 +208,7 @@ test.describe('Tooltip component — hover-open delay (T2)', () => {
     });
 
     test('click and keyboard open instantly, inside the hover-delay window', async ({page}) => {
-        const trigger = await openAdjustmentCostBasisTooltipTrigger(page);
+        const trigger = await openBrokerOverdraftHelpTrigger(page);
         const box = await trigger.boundingBox();
         expect(box).toBeTruthy();
         if (!box) return;

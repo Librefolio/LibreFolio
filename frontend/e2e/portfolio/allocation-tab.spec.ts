@@ -1101,4 +1101,49 @@ test.describe('«Allocazione» tab (lane 80, #89)', () => {
             await cleanUp(page, [keys.dashboard]);
         }
     });
+
+    test('«Analyze» sits at the right: beside the dimensions when they leave it room, otherwise in the header before the buttons (86, C4)', async ({page}, info) => {
+        test.skip(info.project.name !== 'desktop', 'the widths are set here, one project is enough');
+        test.setTimeout(120_000);
+        await login(page, TEST_USER);
+        type Box = {x: number; y: number; width: number; height: number};
+        const box = async (testId: string): Promise<Box> => {
+            const found = await page.getByTestId(testId).boundingBox();
+            if (!found) throw new Error(`${testId} has no box: it is not on screen`);
+            return found;
+        };
+        const middle = (b: Box) => b.y + b.height / 2;
+        const across = (y: number, b: Box) => y >= b.y && y <= b.y + b.height;
+        /** Where the badge is: in the row of the dimensions at its right end, or in the header right before the view buttons
+         *  (one gap from them, 8 px: beside the title, as before C4, is 'elsewhere'). */
+        const place = async (): Promise<string> => {
+            const badge = await box('allocation-analyze');
+            const now = await box('allocation-view-now');
+            const gap = now.x - (badge.x + badge.width);
+            if (across(middle(badge), now) && gap >= 0 && gap <= 12) return 'header';
+            if ((await page.getByTestId('allocation-tab-type').count()) === 0) return 'elsewhere';
+            const first = await box('allocation-tab-type');
+            const last = await box('allocation-tab-asset');
+            const docs = await box('allocation-docs');
+            const oneLine = Math.abs(first.y - last.y) < 1;
+            const rightEnd = badge.x >= last.x + last.width && Math.abs(badge.x + badge.width - (docs.x + docs.width)) <= 1;
+            return oneLine && rightEnd && across(middle(badge), first) ? 'row' : 'elsewhere';
+        };
+
+        // A wide card (768: about 690 px of content) leaves the dimensions room for the badge, in every language.
+        await page.setViewportSize({width: 768, height: 1000});
+        await navigateTo(page, '/dashboard');
+        await expect(page.getByTestId('allocation-analyze')).toBeVisible({timeout: PAGE_TIMEOUT});
+        await expect.poll(place, {message: 'on a wide card «Analyze» is not at the right end of the dimensions', timeout: PAGE_TIMEOUT}).toBe('row');
+
+        // A narrow card (375: about 290 px) does not: the badge goes up, right before the view buttons.
+        await page.setViewportSize({width: 375, height: 1000});
+        await expect.poll(place, {message: 'on a narrow card «Analyze» is not in the header before the buttons', timeout: PAGE_TIMEOUT}).toBe('header');
+
+        // Positions has no row of dimensions: its badge is in the header at any width.
+        await page.setViewportSize({width: 768, height: 1000});
+        await navigateTo(page, '/dashboard?tab=posizioni');
+        await expect(page.getByTestId('allocation-analyze')).toBeVisible({timeout: PAGE_TIMEOUT});
+        await expect.poll(place, {message: 'on the Positions card «Analyze» is not in the header before the buttons', timeout: PAGE_TIMEOUT}).toBe('header');
+    });
 });

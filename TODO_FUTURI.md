@@ -182,6 +182,32 @@ giorno dopo una cedola, a metà ciclo, fra due date di prezzo, e il caso BTP (pr
 
 **Stima**: circa un giorno, più i test.
 
+---
+
+## 🪦 Valute storiche (BGN, HRK, ITL…) — priorità molto bassa (02/12/2026)
+
+> **Decisione del developer (02/12/2026):** non ora, priorità **molto bassa**. Si riprende solo se un utente apre una
+> issue con una storia in una valuta che non è più in corso.
+
+### Contesto
+
+- La validazione delle valute legge l'elenco della libreria (babel) e accetta solo le valute **in corso**. Il lev
+  bulgaro (BGN) ne è uscito con l'ingresso della Bulgaria nell'euro (2026): chi ha transazioni o una coppia in BGN di
+  prima non le può più inserire. Stesso destino per la kuna (HRK, 2023) e per le valute dell'euro (ITL, DEM, FRF…).
+- Emerso col lock del 01/12/2026 (babel 2.19), durante il lotto DEPS della 82.
+
+### Cosa servirebbe (non è un lotto piccolo)
+
+- **Validazione per data**: una valuta storica valida solo nei giorni in cui era in corso. Le date di inizio e fine
+  le ha già la libreria (le valute di ogni territorio con il loro periodo): la regola resta nella libreria, nessun
+  elenco nostro da mantenere.
+- **Le fonti dei cambi, valuta per valuta**: la BCE ha la storia del BGN fino al 2025 e della HRK fino al 2022; per
+  le valute pre-euro (ITL…) nessun provider: solo cambi manuali.
+- **Dopo l'uscita**: il cambio fisso verso l'euro (BGN 1,95583; HRK 7,53450; ITL 1936,27) per convertire una
+  posizione rimasta in quella valuta.
+- **Dove tocca**: coppie FX, transazioni, asset (valuta di quotazione), import, visualizzazione (bandiera e simbolo
+  di una valuta non più in corso).
+
 ## 💱 Provider FX della Banca di Russia (CBR, lotto L9 sospeso)
 
 **Data aggiunta**: 20 Novembre 2026 · **Status**: ⏸️ SOSPESO (decisione D4 del developer, 16/11/2026) · **Priorità**: ⏬ Bassa

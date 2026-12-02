@@ -1777,3 +1777,54 @@ describe("AssetModal — a provider's own code from the search (76 P3)", () => {
         await waitFor(() => expect(screen.getByTestId('asset-modal-form').querySelector(`img[src="${LOGO}"]`), 'the logo is the icon').not.toBeNull());
     });
 });
+
+// =========================================================================
+/**
+ * 85 BTN-9 (group 5): the labels of the asset window explain themselves, and the fields keep their names.
+ * - R1: «Active»/«Inactive» and «Benchmark» are texts that explain (a button named by its words, the help its
+ *   description); each switch keeps its name through `labelledby` — the same words, no help joined to it.
+ * - R3: the quote-base help stays an icon beside its label, named «About <the label>»; the label still names the field
+ *   (`label for`), and a click on it focuses the field.
+ * Names and descriptions are read as a reader computes them, by key.
+ */
+describe('AssetModal — the labels explain, the fields keep their names (85 BTN-9)', () => {
+    const tr = (key: string, values?: Record<string, string>) => get(_)(key, values ? {values} : undefined);
+
+    it('Active: the label is a button named by its words and described by the help; the switch is named by the words alone', async () => {
+        render(AssetModal, {open: true, editMode: false, oncreated: vi.fn()});
+        await waitForForm();
+        const toggle = screen.getByTestId('asset-active-toggle');
+        expect(toggle, 'barrier: a new asset is active').toHaveAttribute('aria-checked', 'true');
+        const label = screen.getByRole('button', {name: tr('common.active')});
+        expect(label).toHaveAccessibleDescription(tr('assets.modal.activeTooltip'));
+        // Exactly the words: no help joined to the switch's name.
+        expect(toggle).toHaveAccessibleName(tr('common.active'));
+
+        // The words follow the switch, the switch's name with them.
+        await fireEvent.click(toggle);
+        await waitFor(() => expect(toggle).toHaveAttribute('aria-checked', 'false'));
+        expect(toggle).toHaveAccessibleName(tr('assets.edit.status.inactive'));
+        expect(screen.getByRole('button', {name: tr('assets.edit.status.inactive')})).toHaveAccessibleDescription(tr('assets.modal.activeTooltip'));
+    });
+
+    it('Benchmark: the label is a button named by its words and described by the help; the switch is named «Benchmark»', async () => {
+        render(AssetModal, {open: true, editMode: false, oncreated: vi.fn()});
+        await waitForForm();
+        const label = screen.getByRole('button', {name: tr('assets.modal.benchmark')});
+        expect(label).toHaveAccessibleDescription(tr('assets.modal.benchmarkTooltip'));
+        expect(screen.getByTestId('asset-benchmark-toggle')).toHaveAccessibleName(tr('assets.modal.benchmark'));
+    });
+
+    it('the quote base: the icon is named about the label and described by the help; the field keeps the label’s name', async () => {
+        render(AssetModal, {open: true, editMode: false, oncreated: vi.fn()});
+        await waitForForm();
+        const icon = screen.getByRole('button', {name: tr('common.aboutLabel', {label: tr('assets.modal.quoteBaseQuantity')})});
+        expect(icon).toHaveAccessibleDescription(tr('assets.modal.quoteBaseTooltip'));
+        const field = screen.getByTestId('asset-modal-quote-base-quantity');
+        // The label's words and the required mark, never the icon's «About …».
+        expect(field).toHaveAccessibleName(`${tr('assets.modal.quoteBaseQuantity')} *`);
+        const label = document.querySelector<HTMLLabelElement>(`label[for="${field.id}"]`);
+        expect(label?.control, 'the label still leads into the field (a click on it focuses it)').toBe(field);
+        expect(label?.contains(icon), 'the icon sits beside the label, not inside it').toBe(false);
+    });
+});

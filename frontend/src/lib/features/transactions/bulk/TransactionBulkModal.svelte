@@ -127,7 +127,7 @@
     import {txRowRef} from '../chargeLinkRules';
     import {canEditBroker} from '$lib/stores/reference/brokerStore';
     import TxChargesActionModal from '../TxChargesActionModal.svelte';
-    import type {ChargeDraft, HandedNewParent} from '../form/txCharges';
+    import type {ChargeDraft, HandedNewParent, HandedSibling} from '../form/txCharges';
     import {toasts} from '$lib/stores/app/toastStore.svelte';
     import {notify} from '$lib/stores/app/notify.svelte';
     import {guideAnchor, guideAnchors} from '$lib/features/onboarding/guideAnchors.svelte';
@@ -3551,8 +3551,27 @@
         const owner = ops.find((d) => d.tempId === row.chargeOf);
         if (owner?.op !== 'create') return {};
         // 66 TL-15: the other charges still linked to it, for the Form's «Delete» on a change of type (0 = this is the last).
-        const otherCharges = linkedChargesOf(owner, ops).filter((o) => o.tempId !== row.tempId).length;
-        return {_newParent: {key: `op-${owner.tempId}`, ref: bulkRowRef(owner), row: panelItem(owner), otherCharges}};
+        const others = linkedChargesOf(owner, ops).filter((o) => o.tempId !== row.tempId);
+        // 66 TL-16: the saved ones among them keep their broker and asset: the charge's Form asks before a change of either.
+        const savedSiblings: HandedSibling[] = others.flatMap((o) => {
+            if (o.op !== 'edit') return [];
+            const item = panelItem(o);
+            return [{id: o.txId, type: item.type, cash: item.cash ? {code: item.cash.code, amount: item.cash.amount} : null, description: item.description ?? ''}];
+        });
+        return {_newParent: {key: `op-${owner.tempId}`, ref: bulkRowRef(owner), row: panelItem(owner), otherCharges: others.length, savedSiblings}};
+    }
+
+    /** 66 TL-16: «Unlink» in the window of a charge's Form takes these saved charges out of its new parent's group
+     *  (`_sibling_unlink`), each back as it was before that link (`unlinkCharge`); the group, all new again, then moves
+     *  together (`syncNewGroup`). Only charges still linked under that same parent. */
+    function unlinkSiblings(tempId: string, payload: Record<string, unknown>) {
+        const raw = payload._sibling_unlink;
+        if (!Array.isArray(raw)) return;
+        const ids = new Set(raw.filter((id): id is number => typeof id === 'number'));
+        const ownerTempId = ops.find((d) => d.tempId === tempId)?.chargeOf;
+        if (ids.size === 0 || ownerTempId === undefined) return;
+        const before = ops;
+        ops = ops.map((d) => (d.op === 'edit' && ids.has(d.txId) && d.chargeOf === ownerTempId && !d.parentUnlink ? unlinkCharge(d, before, txStoreGet) : d));
     }
 
     /** 66 F7-b: what the Form hands back about the linked charges, onto the operations (`bulkCharges.ts`). */
@@ -3686,6 +3705,7 @@
         }
         // 66 TL-15: a pair carries the link choices of a change of type too (`_parent_unlink`, `_parent_delete`, `_charges`).
         if (pushedTempId != null) applyChargePayload(pushedTempId, payload, formEditingTempId != null, freedBefore);
+        if (pushedTempId != null) unlinkSiblings(pushedTempId, payload);
         // 66 TL-3b (P-30): in an all-new group, the broker or asset changed on one row moves onto the others, both ways.
         if (before && pushedTempId != null) ops = syncNewGroup(ops, pushedTempId, {broker_id: before.broker_id, asset_id: before.asset_id}, {effective: (d) => followedFields(d), assetAllowed: (type) => getTypeRule(type as TransactionTypeCode).assetField !== 'forbidden'});
         formOpen = false;
