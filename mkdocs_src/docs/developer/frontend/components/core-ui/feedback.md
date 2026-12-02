@@ -149,4 +149,5 @@ never in a table head, where `DataTableColumnHeader` does the same job.
 
 **Used by**: the About tab, the cost basis of a transaction, the import's fields to complete, the scheduled investment
 (interest type and day count, with their guide), the sync result («12↓», «3Δ»), a broker's operating profile and lot
-custody, the signal legend and parameters; the button lab (`/button-lab`, «Texts that explain»).
+custody, the signal legend and parameters, the asset window («Active», «Benchmark», other identifiers: a switch keeps the
+label as its name through `labelledby`), the risk lab's benchmark; the button lab (`/button-lab`, «Texts that explain»).
