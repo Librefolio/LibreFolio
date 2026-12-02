@@ -10,7 +10,9 @@
       "broker": "Courtier",
       "links": "Liens",
       "unitPrice": "Prix unitaire",
-      "chargesN": "{n, plural, one {# frais} other {# frais}}"
+      "chargesN": "{n, plural, one {# frais} other {# frais}}",
+      "openAllCharges": "Ouvrir tous les frais",
+      "closeAllCharges": "Fermer tous les frais"
     },
     "actions": {
       "clone": "Cloner",

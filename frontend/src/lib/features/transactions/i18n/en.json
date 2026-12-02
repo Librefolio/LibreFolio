@@ -10,7 +10,9 @@
       "broker": "Broker",
       "links": "Links",
       "unitPrice": "Unit price",
-      "chargesN": "{n, plural, one {# charge} other {# charges}}"
+      "chargesN": "{n, plural, one {# charge} other {# charges}}",
+      "openAllCharges": "Open all charges",
+      "closeAllCharges": "Close all charges"
     },
     "actions": {
       "clone": "Clone",
