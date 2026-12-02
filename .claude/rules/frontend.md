@@ -189,7 +189,8 @@ test fails without it.
 ## Buttons (`lib/components/ui/button/`)
 
 Every button is the standard `Button` (project 85): a tap runs the action at its release; a long press, a resting
-mouse and Tab show its name, never the action. The full contract is the header comment of `Button.svelte`.
+mouse and Tab show its name, never the action. The full contract is the header comment of `Button.svelte`; the
+explained version, with examples, is the developer page `components/core-ui/buttons.md` of the MkDocs site.
 
 - **`label` is mandatory**, from an i18n key: the name for everyone (`aria-label` whenever the word in view is not it)
   and the tooltip's text. The name shows only when the word is out of view
@@ -202,14 +203,29 @@ mouse and Tab show its name, never the action. The full contract is the header c
 - **Kinds**: `pressed` a toggle (`aria-pressed`); `menu` with `bind:open` a menu button; `expanded` a disclosure (never
   with `menu`); `href` an `<a>` with the same look; `help` an explanation under the name (`math` for `$…$`)
 - **Look**: `variant`, `size` (`xs`…`lg`), `tone`, `tint` and the shape options (`compact`, `dense`, `inline`, `pill`,
-  `segment`, `dashed`, `truncate` or `wrap`, never both): what each one is and which roles it draws, skill
-  `design-system`, «Buttons»
+  `segment`, `dashed`, `truncate` or `wrap`, never both, and `spread`: a button as wide as its row, the ▾ at the right
+  edge): what each one is and which roles it draws, skill `design-system`, «Buttons»
+- **Content**: `leading` (a logo, a flag, a status icon, a category's colour swatch), `children` (a rich word: `label`
+  stays the accessible name), `badge`
 - **`class` takes size and position only** (`w-full`, `ml-auto`), never a colour: the gate refuses a colour role there.
   Every `data-*` (the `data-testid` first) lands on the `<button>` itself
 - **`CloseButton`**: the ✕ of a dialog, a panel or a banner, named «Close» unless the caller gives a more precise name.
   **`ButtonGroup`** (`label` mandatory): `Button`s joined into segments, toggles with `aria-pressed`, not radios
 - **Where a component cannot reach** (a button written as HTML in a table cell, an `<a>` that looks like a button):
-  `buttonClasses({…})` for the look and `use:pressable={{label, …}}` for the behaviour
+  `buttonClasses({…})` for the look and `use:pressable={{label, …}}` for the behaviour. An element that writes `lf-btn`
+  by hand also carries `relative`: the 40 px finger target (`button.css`) is an absolute `::after`, and without it, on a
+  phone, it covers the whole container
+- **A choice is not a button**: an entry of a list → `role="option"` in a `listbox` (`aria-multiselectable` for ticks),
+  `aria-selected`; a category or view switcher → `role="tab"` in a `tablist`; a set of exclusive values →
+  `role="radio"` in a named `radiogroup`. The role is written literally on the element
+- **Rest props win**: an `aria-*` passed to a `Button` lands after its own, so it replaces it. Never pass one as
+  `undefined` (`aria-expanded={cond ? x : undefined}` wipes the value `expanded` sets): pass a defined value
+- **A guide anchor on a `Button`**: `bind:element={el}` and `$effect(() => { if (el) return guideAnchors.register('id',
+  el); })` (a legacy component: the Sidebar pattern, `$:` and `onDestroy`), on the element that carries the step's test
+  id. There is no `guide` prop: `ui/` never imports from `features/onboarding`
+- **Tests**: a button is found by its accessible name from the i18n key, never by a `title` (it has none);
+  `aria-busy`, `aria-disabled` and `data-disabled-reason` say why it is off. The `toBeDisabled` of `$test/component`
+  counts `aria-disabled`, as Playwright's does
 - **The gate** `src/button.gate.test.ts`, over `src/button.baseline.tsv`: per file, the hand-written `<button>`s only go
   down (a file absent counts 0), so a new one fails. A `<button>` with a role of its own (`option`, `tab`, `menuitem`,
   `switch`, `checkbox`…) does not count; the lasting exceptions are `EXCEPTIONS` in

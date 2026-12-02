@@ -18,6 +18,7 @@
     import {connectionSecurityDocsUrl, type ConnectionLevel, type ConnectionReason} from '$lib/utils/security/connectionSecurity';
     import {securityChecks} from '$lib/features/settings/security/securityChecks.svelte';
     import {settingsTabHref} from '$lib/features/settings/settingsPaths';
+    import Button from '$lib/components/ui/button/Button.svelte';
 
     interface Props {
         /** The sidebar shows icons only. */
@@ -55,7 +56,7 @@
     let detailsOpen = $state(false);
     let pointerInside = $state(false);
     let focusInDetails = $state(false);
-    let toggleEl: HTMLButtonElement | undefined = $state();
+    let toggleEl: HTMLElement | undefined = $state();
 
     // The handle lives in the closure: a teardown clears the timer its own run armed, never one a later run replaced.
     $effect(() => {
@@ -108,7 +109,7 @@
     }
 
     /** A keyboard user keeps their place: a reason that held the focus hands it back to the toggle. */
-    function closeFromReason(event: MouseEvent & {currentTarget: EventTarget & HTMLButtonElement}): void {
+    function closeFromReason(event: MouseEvent): void {
         const heldFocus = document.activeElement === event.currentTarget;
         closeDetails();
         if (heldFocus) toggleEl?.focus();
@@ -132,33 +133,38 @@
     onpointerenter={() => (pointerInside = true)}
     onpointerleave={() => (pointerInside = false)}
 >
-    <button
-        bind:this={toggleEl}
-        type="button"
-        class="w-full flex items-center rounded-lg px-2 py-1.5 text-xs transition-colors hover:bg-lf-bar-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-lf-bar-focus {collapsed ? 'justify-center' : 'gap-2'} {level === 'insecure' ? 'bg-lf-bar-danger/20' : ''}"
-        data-testid="connection-security-toggle"
-        aria-expanded={detailsOpen}
+    <!-- 85 BTN: the standard button on the bar. The level shows through the icon's own bar state colour (`leading`), never
+         through a tint of the button; collapsed, the line is its icon and its name the tooltip, and `aria-expanded` is
+         always passed through the rest props (an `undefined` there would wipe the one `expanded` sets), so a collapsed
+         line stays a disclosure without the ▾ beside its icon. -->
+    <Button
+        bind:element={toggleEl}
+        label={toggleName ?? label}
+        variant="bar-ghost"
+        size="sm"
+        spread={!collapsed}
+        class="w-full"
+        display={collapsed ? 'icon' : 'icon-text'}
+        expanded={collapsed ? undefined : detailsOpen}
+        aria-expanded={detailsOpen ? 'true' : 'false'}
         aria-controls={collapsed ? undefined : 'connection-security-details'}
-        aria-label={toggleName}
-        title={collapsed ? toggleName : undefined}
         onclick={toggle}
+        data-testid="connection-security-toggle"
     >
-        <span class="relative inline-flex flex-shrink-0">
-            <Icon size={16} class={LEVEL_TONES[level]} aria-hidden="true" />
-            {#if severity}
-                <span class="absolute -right-1 -top-1 h-2 w-2 rounded-full ring-2 ring-lf-bar {severity === 'error' ? 'bg-lf-bar-danger' : 'bg-lf-bar-warning'}" data-testid="connection-security-attention-dot" data-severity={severity} aria-hidden="true"></span>
-            {/if}
-        </span>
-        {#if !collapsed}
-            <span class="flex-1 truncate text-left text-lf-bar-text" data-testid="connection-security-label">{label}</span>
-        {/if}
-    </button>
+        {#snippet leading()}
+            <span class="relative inline-flex flex-shrink-0">
+                <Icon size={16} class={LEVEL_TONES[level]} aria-hidden="true" />
+                {#if severity}
+                    <span class="absolute -right-1 -top-1 h-2 w-2 rounded-full ring-2 ring-lf-bar {severity === 'error' ? 'bg-lf-bar-danger' : 'bg-lf-bar-warning'}" data-testid="connection-security-attention-dot" data-severity={severity} aria-hidden="true"></span>
+                {/if}
+            </span>
+        {/snippet}
+        <span class="truncate" data-testid="connection-security-label">{label}</span>
+    </Button>
 
     {#if detailsOpen && !collapsed}
         <div id="connection-security-details" class="mt-1 space-y-2 rounded-lg bg-lf-bar-hover px-3 py-2 text-xs leading-relaxed text-lf-bar-text" data-testid="connection-security-details" onfocusin={() => (focusInDetails = true)} onfocusout={releaseFocus}>
-            <button type="button" class="block w-full cursor-pointer text-left rounded focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-lf-bar-focus" data-testid="connection-security-reason" title={$_('common.close')} onclick={closeFromReason}
-                >{$_(REASON_KEYS[$connectionSecurity.reason])}</button
-            >
+            <Button label={$_(REASON_KEYS[$connectionSecurity.reason])} help={$_('common.close')} variant="bar-ghost" size="sm" wrap spread class="w-full" onclick={closeFromReason} data-testid="connection-security-reason" />
             {#if severity}
                 <a
                     class="flex items-center gap-1.5 rounded border px-2 py-1 transition-colors hover:text-lf-on-bar-active focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-lf-bar-focus {severity === 'error' ? 'border-lf-bar-danger' : 'border-lf-bar-warning'}"

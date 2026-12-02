@@ -6,11 +6,13 @@
  * the two copies those pages had. The pages' own tests (`SettingsLayout.test.ts`, `GlobalSettingsTab.test.ts`) stay
  * as they were and prove that nothing they had is lost; this file pins the component's own contract:
  *
- *   - **sidebar**: one button per entry, «All» first, each with `{prefix}-category-{key}` and `aria-pressed`; a click
- *     reports the entry's id; an entry's icon is drawn, «All» has none;
- *   - **phone**: the «Category» label and a trigger with the page's label and icon; the list opens and closes on the
- *     trigger, a choice reports its id and closes it, a click outside closes it, a click inside does not; the listener
- *     goes with the block;
+ *   - **sidebar**: a vertical `tablist`, one `tab` per entry, «All» first, each with `{prefix}-category-{key}` and
+ *     `aria-selected` (project 85: a choice in a list, not a toggle); a click reports the entry's id; an entry's icon is
+ *     drawn, «All» has none;
+ *   - **phone**: the «Category» label and a trigger (the standard `Button`, a disclosure with `aria-expanded`) with the
+ *     page's label and icon; the list (a `listbox` of `option`s with `aria-selected`) opens and closes on the trigger,
+ *     a choice reports its id and closes it, a click outside closes it, a click inside does not; the listener goes with
+ *     the block;
  *   - **keys**: an entry's test id ends with its `testKey` when it has one (Preferences' «All», whose id is '').
  *
  * `$lib/i18n` is mocked with an identity translator: the label reads `settings.category`.
@@ -55,20 +57,21 @@ afterEach(() => {
 });
 
 describe('SettingsCategoryNav — the sidebar', () => {
-    it('draws one button per entry, in order, each with its test id', () => {
+    it('draws one tab per entry, in order, each with its test id, in a vertical tablist', () => {
         const {container} = mount();
         const nav = container.querySelector('nav');
         expect(nav).not.toBeNull();
+        expect(within(nav as HTMLElement).getByRole('tablist')).toHaveAttribute('aria-orientation', 'vertical');
         expect(
             within(nav as HTMLElement)
-                .getAllByRole('button')
-                .map((button) => button.getAttribute('data-testid')),
+                .getAllByRole('tab')
+                .map((tab) => tab.getAttribute('data-testid')),
         ).toEqual(['nav-category-all', 'nav-category-profile', 'nav-category-global']);
     });
 
-    it('presses the selected entry alone', () => {
+    it('selects the selected entry alone', () => {
         mount({selected: 'global'});
-        expect(['all', 'profile', 'global'].map((key) => screen.getByTestId(`nav-category-${key}`).getAttribute('aria-pressed'))).toEqual(['false', 'false', 'true']);
+        expect(['all', 'profile', 'global'].map((key) => screen.getByTestId(`nav-category-${key}`).getAttribute('aria-selected'))).toEqual(['false', 'false', 'true']);
     });
 
     it('reports the id of the entry clicked, «All» included', async () => {
@@ -105,14 +108,17 @@ describe('SettingsCategoryNav — the phone dropdown', () => {
         expect(within(block()).getAllByRole('button')).toHaveLength(1);
     });
 
-    it('opens on the trigger, listing every entry with its test id, the selected one pressed', async () => {
+    it('opens on the trigger, listing every entry with its test id, the selected one selected', async () => {
         phone();
+        expect(screen.getByTestId('nav-mobile-category-trigger')).toHaveAttribute('aria-expanded', 'false');
         await fireEvent.click(screen.getByTestId('nav-mobile-category-trigger'));
+        expect(screen.getByTestId('nav-mobile-category-trigger')).toHaveAttribute('aria-expanded', 'true');
         const menu = screen.getByTestId('nav-mobile-category-menu');
+        expect(menu).toHaveAttribute('role', 'listbox');
         expect(
             within(menu)
-                .getAllByRole('button')
-                .map((button) => [button.getAttribute('data-testid'), button.getAttribute('aria-pressed')]),
+                .getAllByRole('option')
+                .map((option) => [option.getAttribute('data-testid'), option.getAttribute('aria-selected')]),
         ).toEqual([
             ['nav-mobile-category-all', 'false'],
             ['nav-mobile-category-profile', 'false'],

@@ -20,6 +20,8 @@ import {assetComparison, assetIdByName, pairComparison, seedChartComparisons} fr
 import {expectPairLineDrawn, expectPairLineReaches} from '../fixtures/pairLine';
 import {daysAgoIso, localIso, todayIso} from '../fixtures/dates';
 import {TEST_USER} from '../fixtures/test-users';
+import {t} from '../fixtures/i18n-data';
+import {pageLanguage} from '../fixtures/sync-overwrite';
 import {goToFxDetailPage} from './fx-helpers';
 import {createOwnedAsset, deleteOwned, type Owned} from '../assets/asset-events-owned';
 
@@ -1721,12 +1723,13 @@ test.describe('FX Detail Page', () => {
         await rangeSync.entered.wait;
         assertAssetSyncRequest(rangeSync.requestBody, fixture.peer.id, fixture.range);
         await expect(syncAssetButton).toBeDisabled();
-        await expect(syncAssetButton.locator('svg')).toHaveClass(/animate-spin/);
+        await expect(syncAssetButton).toHaveAttribute('aria-busy', 'true');
 
         // The page owns this per-peer pending state. Collapsing the section
         // destroys ChartSignalsSection; its replacement must still render the
-        // same peer action disabled and spinning. A native click() on the
-        // disabled remounted button must not admit a second request.
+        // same peer action busy (85 BTN-8: aria-busy and aria-disabled, the
+        // click dispatched and dropped by the button itself). A native click()
+        // on the busy remounted button must not admit a second request.
         await signalsToggle.click();
         await expect(signalsToggle).toHaveAttribute('aria-expanded', 'false');
         await expect(signalsPanel).toHaveCount(0);
@@ -1735,7 +1738,7 @@ test.describe('FX Detail Page', () => {
         await expect(signalsPanel).toBeVisible();
         const remountedSyncAssetButton = signalsPanel.getByTestId(`signal-sync-asset-${fixture.signal.id}`);
         await expect(remountedSyncAssetButton).toBeDisabled();
-        await expect(remountedSyncAssetButton.locator('svg')).toHaveClass(/animate-spin/);
+        await expect(remountedSyncAssetButton).toHaveAttribute('aria-busy', 'true');
         await remountedSyncAssetButton.evaluate((button) => {
             if (!(button instanceof HTMLButtonElement)) throw new Error('FX comparison Asset sync control is not a button');
             button.click();
@@ -2208,7 +2211,8 @@ test.describe('FX Detail Page', () => {
         await expect(styleToggle).toBeVisible();
         await styleToggle.click();
         await expect(stylePopover).toBeVisible();
-        await signalStyle.getByRole('button', {name: 'dashed', exact: true}).click();
+        // 85 BTN-8: a line type is a radio of its radiogroup, named in the page's language.
+        await signalStyle.getByRole('radio', {name: t(await pageLanguage(page), 'chartSettings.style.line.dashed'), exact: true}).click();
         await expect.poll(readPersistedSignalState).toMatchObject({
             assetId: String(fixture.replacementPeer.id),
             lineType: 'dashed',

@@ -45,7 +45,8 @@
  * rendered, so the guards have no caller. What *is* asserted is the surface: that
  * a read-only panel offers no way in. The load-failed guards are asserted through
  * their public state (`data-access-state`) and by synthetic save dispatch, because
- * the real button is disabled.
+ * the real button is disabled (natively: a Save button off without a reason, 85 BTN-7;
+ * only `busy` is `aria-disabled`, and the Button drops those clicks itself).
  *
  * The last block switches the UI language to French and reads the percentages the
  * panel prints — formatted numbers, never translated text. Its notes are beside it.
@@ -665,16 +666,12 @@ describe('BrokerSharingPanel — save', () => {
         expect(saveBtn()).toBeEnabled();
     });
 
-    it('has no re-entrancy guard of its own: a second dispatch in flight starts a second write', async () => {
-        // Pinning a property of the component, not a claim about the browser.
-        // `disabled={!hasChanges || saving}` is the only thing between the user
-        // and two concurrent writes of the access list; `handleSave` itself never
-        // looks at `saving`. jsdom's synthetic dispatch reaches the handler of a
-        // disabled button where a real click would be swallowed, which is what
-        // makes the absence observable here — and also why this is a latent risk
-        // rather than a live bug: every present-day caller goes through that
-        // button. The day a guard is added, or a second caller appears, this test
-        // is the one that says so.
+    it('drops a second press while a save is in flight: one write, never two (85 BTN-7: the Save button is busy)', async () => {
+        // Until 85 BTN-7 this case pinned the opposite: `disabled={!hasChanges || saving}` was the only thing between
+        // the user and two concurrent writes, and jsdom's synthetic dispatch reached the handler of that disabled
+        // button, so a second dispatch started a second PUT. The Save button is now the standard Button with
+        // `busy={saving}`: `aria-busy` and `aria-disabled` while the write is in flight, the focus kept, and every
+        // click dropped by the button itself before it reaches `handleSave` — the guard the old case was waiting for.
         await setupI18n();
         await mountPanel({accesses: [access(1, 'alice', 'OWNER', 1), access(2, 'bob', 'VIEWER')]});
         const flight = deferred<unknown>();
@@ -686,32 +683,43 @@ describe('BrokerSharingPanel — save', () => {
         await waitFor(() => expect(saveBtn()).toBeEnabled());
 
         await fireEvent.click(saveBtn());
-        await waitFor(() => expect(saveBtn()).toBeDisabled());
+        await waitFor(() => expect(saveBtn(), 'in flight, the Save button says it is busy').toHaveAttribute('aria-busy', 'true'));
+        expect(saveBtn(), 'busy is off for the user').toBeDisabled();
+        expect(saveBtn(), 'and never natively disabled: the focus stays on it').not.toHaveAttribute('disabled');
+        expect(api[PUT], 'positive control: the first press started the write').toHaveBeenCalledTimes(1);
+
         await fireEvent.click(saveBtn());
 
-        expect(api[PUT]).toHaveBeenCalledTimes(2);
+        expect(api[PUT], 'the second press, in flight, is dropped: one write').toHaveBeenCalledTimes(1);
         flight.resolve({results: [], success_count: 0});
-        await waitFor(() => expect(saveBtn()).toBeDisabled());
+        await waitFor(() => expect(saveBtn()).not.toHaveAttribute('aria-busy'));
+        expect(saveBtn(), 'saved, nothing left to save').toBeDisabled();
+        expect(api[PUT], 'and no write was queued behind the first').toHaveBeenCalledTimes(1);
     });
 
     it('Reset puts the loaded configuration back and withdraws the offer to save', async () => {
         await setupI18n();
         await mountPanel({accesses: [access(1, 'alice', 'OWNER', 1), access(2, 'bob', 'VIEWER')]});
         // No Reset control until something is actually different.
-        expect(screen.queryByTitle('Reset')).not.toBeInTheDocument();
+        expect(screen.queryByTestId('sharing-reset-btn')).not.toBeInTheDocument();
 
         const dialog = await openEdit(2);
         await pickRole(dialog, 'EDITOR', {triggerIndex: 1});
         await fireEvent.click(screen.getByTestId('sharing-confirm-edit'));
         await waitFor(() => expect(columnOf(2)).toBe('EDITOR'));
 
-        // Reached by its hard-coded `title` — the one control in this panel whose
-        // label never went through the catalogue. See the report.
-        await fireEvent.click(screen.getByTitle('Reset'));
+        // Its hard-coded English `title` («Reset») is gone (85 BTN-7): the icon Button is named by the catalogue,
+        // `brokers.sharing.undoChanges`, as its accessible name, and carries no `title` at all.
+        const reset = screen.getByTestId('sharing-reset-btn');
+        const undoName = get(translate)('brokers.sharing.undoChanges');
+        expect(undoName, 'premise: the catalogue words the name (svelte-i18n echoes a missing key back)').not.toBe('brokers.sharing.undoChanges');
+        expect(reset).toHaveAccessibleName(undoName);
+        expect(reset, 'no browser tooltip: the name is the accessible name').not.toHaveAttribute('title');
+        await fireEvent.click(reset);
 
         await waitFor(() => expect(columnOf(2)).toBe('VIEWER'));
         expect(saveBtn()).toBeDisabled();
-        expect(screen.queryByTitle('Reset')).not.toBeInTheDocument();
+        expect(screen.queryByTestId('sharing-reset-btn')).not.toBeInTheDocument();
         expect(api[PUT]).not.toHaveBeenCalled();
     });
 });
@@ -1014,7 +1022,8 @@ describe('BrokerSharingPanel — read-only', () => {
         await setupI18n();
         await mountPanel({accesses: [access(1, 'alice', 'OWNER', 1)], props: {readOnly: true}});
 
-        expect(screen.queryByTitle('Reset')).not.toBeInTheDocument();
+        expect(screen.getByTestId('broker-sharing-panel'), 'presence barrier: the panel is drawn').toBeInTheDocument();
+        expect(screen.queryByTestId('sharing-reset-btn')).not.toBeInTheDocument();
         expect(screen.queryByTestId('sharing-add-user-modal')).not.toBeInTheDocument();
     });
 });

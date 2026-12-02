@@ -9,6 +9,7 @@
     import CurrencyAmount from '$lib/components/ui/display/CurrencyAmount.svelte';
     import {Crown, ExternalLink, Eye, Pencil, Share2, Trash2, Wallet} from 'lucide-svelte';
     import BrokerIcon from '$lib/components/ui/display/BrokerIcon.svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import {overflowScrollTextClass} from '$lib/utils/overflowScroll';
     import {scrollOnOverflow} from '$lib/actions/scrollOnOverflow';
     import {SIGN_TEXT} from '$lib/theme/toneClasses';
@@ -113,22 +114,14 @@
 
             <!-- Actions -->
             <div class="flex items-center space-x-1 ml-2">
-                <button class="p-2 text-lf-muted hover:text-lf-link hover:bg-lf-selected rounded-lg transition-colors" data-testid="broker-share-{broker.id}" on:click={handleShare} title={$_('brokers.sharing.title')}>
-                    <Share2 size={18} />
-                </button>
-                <button class="p-2 text-lf-muted hover:text-lf-info hover:bg-lf-info-soft rounded-lg transition-colors" data-testid="broker-edit-{broker.id}" on:click={handleEdit} title={$_('common.edit')}>
-                    <Pencil size={18} />
-                </button>
-                <button class="p-2 text-lf-muted hover:text-lf-danger hover:bg-lf-danger-soft rounded-lg transition-colors" data-testid="broker-delete-{broker.id}" on:click={handleDelete} title={$_('common.delete')}>
-                    <Trash2 size={18} />
-                </button>
+                <Button label={$_('brokers.sharing.title')} icon={Share2} display="icon" variant="ghost" onclick={handleShare} data-testid="broker-share-{broker.id}" />
+                <Button label={$_('common.edit')} icon={Pencil} display="icon" variant="ghost" onclick={handleEdit} data-testid="broker-edit-{broker.id}" />
+                <Button label={$_('common.delete')} icon={Trash2} display="icon" variant="danger" onclick={handleDelete} data-testid="broker-delete-{broker.id}" />
                 {#if broker.portal_url}
-                    <button type="button" class="p-2 text-lf-muted hover:text-lf-link hover:bg-lf-selected rounded-lg transition-colors" data-testid="broker-portal-{broker.id}" on:click={handleOpenPortal} title={$_('brokers.openPortal')} aria-label={$_('brokers.openPortal')}>
-                        <ExternalLink size={18} />
-                    </button>
+                    <Button label={$_('brokers.openPortal')} icon={ExternalLink} display="icon" variant="ghost" onclick={handleOpenPortal} data-testid="broker-portal-{broker.id}" />
                 {:else}
                     <span class="p-2 text-lf-muted rounded-lg" aria-hidden="true">
-                        <ExternalLink size={18} />
+                        <ExternalLink size={16} />
                     </span>
                 {/if}
             </div>

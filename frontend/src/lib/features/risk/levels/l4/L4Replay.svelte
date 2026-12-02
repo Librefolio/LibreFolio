@@ -3,6 +3,7 @@
 
     import {schemas} from '$lib/api';
     import {_ as t} from '$lib/i18n';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import {currentLanguage} from '$lib/stores/app/language';
     import DateRangePicker from '$lib/components/ui/date/DateRangePicker.svelte';
     import SimpleSelect from '$lib/components/ui/select/SimpleSelect.svelte';
@@ -247,10 +248,7 @@
         </div>
     </div>
     <div class="flex justify-end">
-        <button type="button" class="flex items-center gap-1.5 rounded-lg bg-lf-action px-3 py-1.5 text-sm text-lf-on-action hover:bg-lf-action-hover disabled:opacity-50" onclick={run} disabled={controller.replayLoading} data-testid="risk-replay-run">
-            <Play size={14} />
-            {$t('risk.actions.runReplay')}
-        </button>
+        <Button label={$t('risk.actions.runReplay')} icon={Play} variant="primary" compact busy={controller.replayLoading} onclick={run} data-testid="risk-replay-run" />
     </div>
 
     {#if output}
@@ -328,19 +326,18 @@
 {#snippet suggestionButton()}
     {#if suggestion}
         <div class="flex flex-wrap items-center gap-2">
-            <button
-                type="button"
-                class="flex items-center gap-1.5 rounded-lg border border-lf-link px-2.5 py-1 text-xs text-lf-link hover:bg-lf-selected disabled:opacity-50"
+            <Button
+                label={$t('risk.levels.l4.replaySuggested', {values: {start: formatReplayDate(suggestion.start, uiLocale()), end: formatReplayDate(suggestion.end, uiLocale()), count: suggestion.recovers.length}})}
+                icon={RotateCcw}
+                size="sm"
+                compact
                 onclick={applySuggestion}
                 disabled={controller.replayLoading}
                 data-testid="risk-replay-suggested"
                 data-start={suggestion.start}
                 data-end={suggestion.end}
                 data-recovers={suggestion.recovers.length}
-            >
-                <RotateCcw size={13} />
-                {$t('risk.levels.l4.replaySuggested', {values: {start: formatReplayDate(suggestion.start, uiLocale()), end: formatReplayDate(suggestion.end, uiLocale()), count: suggestion.recovers.length}})}
-            </button>
+            />
             {#if partOfCrisis}
                 <span class="text-lf-muted" data-testid="risk-replay-suggested-partial">{$t('risk.levels.l4.replaySuggestedPartial')}</span>
             {/if}

@@ -285,10 +285,8 @@
         "afterSavePartial": "Profile read from the enrichers; {count, plural, one {# source did not answer} other {# sources did not answer}}. The weekly read will try again."
       },
       "bulk": {
-        "title": "Profile",
-        "start": "Realign the profiles",
+        "title": "Enrichers",
         "description": "{count, plural, one {Reads the enrichers of # asset and saves what changed} other {Reads the enrichers of # assets and saves what changed}}. Each source is read slowly: it can take a few minutes, and it goes on if you close this window.",
-        "noAssets": "None of these assets has enrichers: you choose them in the asset window, with «Enrichers».",
         "unknown": "The assets with enrichers could not be read.",
         "running": "Reading the enrichers…",
         "stillRunning": "The server is still reading the enrichers: the profiles update by themselves when it ends.",

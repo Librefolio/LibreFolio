@@ -52,7 +52,23 @@
     "style": {
       "color": "Couleur",
       "width": "Épaisseur",
-      "lineType": "Style"
+      "lineType": "Style",
+      "markerStart": "Marqueur de début",
+      "markerEnd": "Marqueur de fin",
+      "marker": {
+        "none": "Aucun marqueur",
+        "arrow": "Flèche",
+        "circle": "Cercle",
+        "diamond": "Losange",
+        "rect": "Carré",
+        "pin": "Épingle"
+      },
+      "line": {
+        "solid": "Continue",
+        "dashed": "Tirets",
+        "dotted": "Pointillés"
+      },
+      "widthPx": "{n} px"
     },
     "discardTitle": "Rejeter les modifications ?",
     "discardMessage": "Vous avez des modifications non enregistrées. Les rejeter ?",
@@ -178,7 +194,9 @@
       "deltaPct": "Δ %",
       "annualized": "Δ%/an"
     },
-    "days": "{days}j"
+    "days": "{days}j",
+    "expand": "Développer",
+    "collapse": "Réduire"
   },
   "signals": {
     "groups": {

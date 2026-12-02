@@ -89,6 +89,21 @@ pagamento vedi `RESIDUO_CLOUD.md`.
 - `LibreFolio_developer_journal/Release_2/Phase_1/PROSSIMI_LAVORI.md` (#50, #51, #52).
 - «💱 Settlement multicurrency ed esposizione»: F-MC-1 e F-MC-2 restano lì.
 
+## 🗓️ Profilo: le versioni su un asse del tempo, al posto del selettore (1.5, 02/12/2026)
+
+**Data aggiunta**: 2 Dicembre 2026 · **Status**: 📋 FUTURO — per la 1.5 · **Priorità**: 🔽 Media-bassa
+**Origine**: il developer, guardando il selettore «dati al» delle Classificazioni nella scheda «Profilo» (corsia 87,
+lotto B8, che ne ha tolto i doppioni: un dato per giorno per fonte, una voce per «dati al»).
+
+Oggi le versioni di paesi e settori si scelgono da un menu a tendina (`ProfileClassification.svelte`,
+`compositionDays` in `profileTabState.ts`). L'idea: un **asse del tempo tipo Gantt**, con una barra per ogni voce
+(paesi, settori) e un segno per ogni versione, nel colore della sua fonte. Si sceglie una versione **puntando e
+cliccando** sul segno; con molte versioni, lo **zoom** sull'asse (e lo scorrimento). Il giorno scelto resta quello che
+oggi sceglie il menu, e i due grafici sotto lo seguono.
+
+Da decidere quando si progetta: se l'asse vale anche per le altre voci con storia (la finestra «Storia del dato» ha già
+un grafico per le voci numeriche), e come si presenta su un telefono.
+
 ## 🔀 Split e prezzi rettificati dai fornitori (MF-SPL1, 23/10/2026)
 
 **Il problema.** Dopo uno split, Yahoo **riscrive all'indietro** le chiusure (e i dividendi) nelle unità di oggi, anche

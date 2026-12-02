@@ -8,7 +8,8 @@
     import HelpMenu from '$lib/components/layout/HelpMenu.svelte';
     import {getDocumentScrollY} from '$lib/utils/layout/headerScroll';
     import {clearHeaderOffset, publishHeaderOffset} from '$lib/utils/layout/headerOffset';
-    import {guideAnchor} from '$lib/features/onboarding/guideAnchors.svelte';
+    import {guideAnchors} from '$lib/features/onboarding/guideAnchors.svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import {connectionSecurity} from '$lib/stores/app/connectionSecurityStore';
     import {auth} from '$lib/stores/app/auth';
     import {securityChecks} from '$lib/features/settings/security/securityChecks.svelte';
@@ -32,6 +33,12 @@
     const menuAttention = $derived($auth.user?.is_superuser === true ? securityChecks.attentionCount : 0);
     const menuDot = $derived(insecure || (menuAttention > 0 && securityChecks.attentionSeverity === 'error') ? 'error' : menuAttention > 0 ? 'warning' : null);
     const menuLabel = $derived([$_('nav.toggleMenu'), insecure ? $_('connectionSecurity.level.insecure') : null, menuAttention > 0 ? $_('connectionSecurity.attention', {values: {count: menuAttention}}) : null].filter(Boolean).join(' — '));
+
+    // The burger is the onboarding guide's anchor on a phone (85 BTN: `bind:element`, no action on a component).
+    let burgerEl: HTMLElement | undefined = $state();
+    $effect(() => {
+        if (burgerEl) return guideAnchors.register('nav.toggle.mobile', burgerEl);
+    });
 
     const HIDE_SCROLL_THRESHOLD = 8;
     const SHOW_SCROLL_THRESHOLD = 4;
@@ -255,12 +262,14 @@
     <div class="flex items-center justify-between">
         <!-- The sidebar's connection line hides behind the burger on a phone: an insecure level, or an administrator's
              security warnings, mark it (plan 36, N69-1). -->
-        <button aria-label={menuLabel} class="relative lg:hidden p-2 rounded-lg transition-colors hover:bg-lf-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lf-focus" data-testid="mobile-menu-toggle" use:guideAnchor={'nav.toggle.mobile'} onclick={onToggleSidebar}>
-            <Menu class="text-lf-primary" size={24} />
-            {#if menuDot}
-                <span class="absolute top-1 right-1 h-2.5 w-2.5 rounded-full ring-2 ring-lf-header {menuDot === 'error' ? 'bg-lf-danger' : 'bg-lf-warning'}" data-testid="mobile-menu-security-dot" data-severity={menuDot} aria-hidden="true"></span>
-            {/if}
-        </button>
+        <Button bind:element={burgerEl} label={menuLabel} display="icon" variant="ghost-strong" class="lg:hidden" onclick={onToggleSidebar} data-testid="mobile-menu-toggle">
+            {#snippet leading()}
+                <Menu size={24} />
+                {#if menuDot}
+                    <span class="absolute top-1 right-1 h-2.5 w-2.5 rounded-full ring-2 ring-lf-header {menuDot === 'error' ? 'bg-lf-danger' : 'bg-lf-warning'}" data-testid="mobile-menu-security-dot" data-severity={menuDot} aria-hidden="true"></span>
+                {/if}
+            {/snippet}
+        </Button>
 
         <div class="hidden lg:block"></div>
 

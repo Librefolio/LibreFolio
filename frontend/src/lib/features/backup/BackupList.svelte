@@ -16,6 +16,7 @@
     import {ArchiveRestore, Download, RefreshCw, Trash2, TriangleAlert} from 'lucide-svelte';
     import {DataTable, type ColumnDef, type RowAction} from '$lib/components/table';
     import {_} from '$lib/i18n';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import {notify} from '$lib/stores/app/notify.svelte';
     import {writeTextToClipboard} from '$lib/utils/clipboard';
     import {escapeHtml} from '$lib/utils/core/escapeHtml';
@@ -213,15 +214,7 @@
         <div class="flex flex-wrap items-center gap-3 rounded-lg border border-lf-danger-line bg-lf-danger-soft p-3 text-sm text-lf-danger-on-soft" role="alert" data-testid="backup-list-error" data-error-code={errorCode}>
             <TriangleAlert class="shrink-0" size={16} aria-hidden="true" />
             <span class="min-w-0 flex-1">{$_('backup.list.errors.load')}</span>
-            <button
-                class="inline-flex items-center gap-2 rounded-lg border border-lf-subtle px-3 py-1.5 text-sm text-lf-secondary hover:bg-lf-neutral focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lf-focus"
-                type="button"
-                data-testid="backup-list-retry"
-                onclick={() => void load()}
-            >
-                <RefreshCw size={14} aria-hidden="true" />
-                {$_('backup.list.retry')}
-            </button>
+            <Button label={$_('backup.list.retry')} icon={RefreshCw} variant="chip" tone="danger" compact onclick={() => void load()} data-testid="backup-list-retry" />
         </div>
     {:else}
         <DataTable

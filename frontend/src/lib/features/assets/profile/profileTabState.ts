@@ -210,13 +210,26 @@ const COMPOSITION_KEYS = ['geography', 'sector'] as const;
 /**
  * The days a composition (countries, sectors) changed in the period, newest first. An emptying is a change too: the
  * newest day is always the state at the end of the period, so the default never shows a composition emptied since.
+ * Days that say the same source date («dati al») are one choice, the newest (87 B8).
  */
 export function compositionDays(voices: ProfileVoices): string[] {
     const days = new Set<string>();
     for (const key of COMPOSITION_KEYS) {
         for (const point of voices[key] ?? []) days.add(point.date);
     }
-    return [...days].sort().reverse();
+    // One day for each «dati al» (87 B8): days whose label is the same source date show the same data of the source, so
+    // the newest stands for them all. A label of another kind keeps its days: an emptying by hand changes no label.
+    const seen = new Set<string>();
+    return [...days]
+        .sort()
+        .reverse()
+        .filter((day) => {
+            const label = compositionLabel(voices, day);
+            if (label?.kind !== 'source_date') return true;
+            if (seen.has(label.day)) return false;
+            seen.add(label.day);
+            return true;
+        });
 }
 
 /** The countries and the sectors of one day, as fractions; null where the day has none. */

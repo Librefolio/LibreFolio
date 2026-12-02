@@ -7,6 +7,7 @@
 <script lang="ts">
     import {MailCheck} from 'lucide-svelte';
     import {_} from '$lib/i18n';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import {notify} from '$lib/stores/app/notify.svelte';
     import {OUTCOME_CLASSES, resendFailureMessage} from './emailText';
     import {readResendFailure, resendEmailVerification, type ResendFailure} from './verificationApi';
@@ -48,15 +49,8 @@
             <MailCheck class="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             <span>{$_('email.verification.loginRequired')}</span>
         </p>
-        <button
-            class="inline-flex items-center gap-1.5 rounded-md border border-lf-input bg-lf-card px-3 py-1.5 text-sm text-lf-secondary hover:bg-lf-hover disabled:cursor-not-allowed disabled:opacity-50"
-            data-testid="email-verification-resend"
-            disabled={sending || !username || !password}
-            onclick={resend}
-            type="button"
-        >
-            {sending ? $_('email.verification.resending') : $_('email.verification.resend')}
-        </button>
+        <!-- A control inside the info banner: the banner's chip (design-system §13). -->
+        <Button label={$_('email.verification.resend')} variant="chip" tone="info" compact disabled={!username || !password} busy={sending} busyLabel={$_('email.verification.resending')} onclick={resend} data-testid="email-verification-resend" />
     </div>
     {#if outcome}
         <p aria-live="polite" class={OUTCOME_CLASSES[outcome.kind]} data-testid="email-verification-outcome" data-outcome={outcome.kind}>

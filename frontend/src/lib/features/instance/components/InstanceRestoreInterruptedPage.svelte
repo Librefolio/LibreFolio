@@ -15,6 +15,7 @@
     import {onMount} from 'svelte';
     import {ExternalLink, LifeBuoy, TriangleAlert} from 'lucide-svelte';
     import {_} from '$lib/i18n';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import {zodiosApi} from '$lib/api';
     import {currentLanguage} from '$lib/stores/app/language';
     import AnimatedBackground from '$lib/components/ui/AnimatedBackground.svelte';
@@ -120,9 +121,7 @@
                     <LifeBuoy class="h-4 w-4" aria-hidden="true" />
                 </a>
             {/if}
-            <button type="button" class="rounded-lg bg-lf-action px-4 py-2 text-sm font-medium text-lf-on-action hover:bg-lf-action-hover" onclick={() => onretry()} data-testid="instance-restore-interrupted-retry">
-                {$_('instance.awaitingRestore.retry')}
-            </button>
+            <Button label={$_('instance.awaitingRestore.retry')} variant="primary" onclick={() => onretry()} data-testid="instance-restore-interrupted-retry" />
         </div>
     </div>
 </div>

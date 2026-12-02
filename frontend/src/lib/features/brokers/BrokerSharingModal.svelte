@@ -10,7 +10,8 @@
 -->
 <script lang="ts">
     import {_} from '$lib/i18n';
-    import {Users, X} from 'lucide-svelte';
+    import {Users} from 'lucide-svelte';
+    import CloseButton from '$lib/components/ui/button/CloseButton.svelte';
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
     import {ConfirmModal} from '$lib/components/table';
     import BrokerSharingPanel from './BrokerSharingPanel.svelte';
@@ -55,9 +56,7 @@
                         {$_('brokers.sharing.title')} — {brokerName}
                     </h2>
                 </div>
-                <button class="p-1.5 text-lf-muted hover:text-lf-secondary rounded-lg transition-colors" on:click={handleRequestClose} type="button">
-                    <X size={20} />
-                </button>
+                <CloseButton onclick={handleRequestClose} />
             </div>
         </div>
 

@@ -2,6 +2,7 @@
     import type {ComponentType} from 'svelte';
     import {Eye, EyeOff} from 'lucide-svelte';
     import {_} from '$lib/i18n';
+    import Button from '$lib/components/ui/button/Button.svelte';
 
     type AutoFill = 'current-password' | 'new-password' | 'off' | 'on';
 
@@ -65,20 +66,10 @@
         spellcheck="false"
         type={showPassword || neverSaved ? 'text' : 'password'}
     />
-    <button
-        aria-label={$_(showPassword ? 'auth.hidePassword' : 'auth.showPassword')}
-        class="absolute right-3 top-1/2 -translate-y-1/2 text-lf-muted hover:text-lf-primary transition-colors p-1"
-        {disabled}
-        on:click={toggleVisibility}
-        title={$_(showPassword ? 'auth.hidePassword' : 'auth.showPassword')}
-        type="button"
-    >
-        {#if showPassword}
-            <EyeOff size={20} />
-        {:else}
-            <Eye size={20} />
-        {/if}
-    </button>
+    <!-- The position goes on a wrapper: the standard button keeps its own (85 BTN). -->
+    <div class="absolute right-3 top-1/2 -translate-y-1/2">
+        <Button label={$_(showPassword ? 'auth.hidePassword' : 'auth.showPassword')} icon={showPassword ? EyeOff : Eye} display="icon" variant="ghost" dense {disabled} onclick={toggleVisibility} />
+    </div>
 </div>
 
 <style>
