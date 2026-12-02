@@ -28,7 +28,8 @@
     import ContextMenu from '$lib/components/ui/ContextMenu.svelte';
     import type {ContextMenuItem} from '$lib/components/ui/ContextMenu.svelte';
     import type {BulkAction, ColumnDef, ColumnWidthsState, FilterValue, FooterCellContent, FooterCells, PaginationState, RowAction, RowActions, SelectionState, SortState, VisibilityState} from './types';
-    import {compareRowsByColumn, holdRowOrder, matchesColumnFilter, paginateFlat, reorderKeepingAbsent, withNewColumns} from './dataTableLogic';
+    import {compareRowsByColumn, holdRowOrder, matchesColumnFilter, paginateFlat, reorderKeepingAbsent, uniqueRowKeys, withNewColumns} from './dataTableLogic';
+    import {setTableMotion, TABLE_MOTION_MAX_ROWS} from './TweenedCell.svelte';
     import {writeTextToClipboard} from '$lib/utils/clipboard';
     import {notify} from '$lib/stores/app/notify.svelte';
     import {cellScreenText, rowScreenText} from './rowCopyText';
@@ -228,6 +229,10 @@
 
     /** Dataset used for computing filter boundaries (min/max, currency ranges). */
     let boundaryData = $derived(fullData ?? data);
+
+    // The figures of the cells move to a new value (`TweenedCell`, 86 ANIM step 2) with 50 rows in view at most; beyond
+    // they jump: hundreds of animations at once cost more than they show.
+    setTableMotion(() => paginatedData.length <= TABLE_MOTION_MAX_ROWS);
 
     // Derived: effective selection mode
     let effectiveSelectionMode = $derived(!enableSelection ? 'none' : selectionMode);
@@ -429,6 +434,11 @@
         if (flatPages) return flatPages[Math.min(pagination.pageIndex, flatPages.length - 1)];
         const start = pagination.pageIndex * pagination.pageSize;
         return sortedData.slice(start, start + pagination.pageSize);
+    });
+    /** The rows drawn with their keys: the row's id, or the id with its rank for a second row with the same id. */
+    let keyedRows = $derived.by(() => {
+        const keys = uniqueRowKeys(paginatedData.map((row) => String(getRowId(row))));
+        return paginatedData.map((row, index) => ({row, key: keys[index]}));
     });
 
     // Report the display order (every page) when it changes. The last report is a plain variable:
@@ -1315,7 +1325,9 @@
                             </td>
                         </tr>
                     {:else}
-                        {#each paginatedData as row}
+                        <!-- Keyed by the row's id (86 ANIM step 2): a row moves with its cells, never hands them to another row. -->
+                        {#each keyedRows as entry (entry.key)}
+                            {@const row = entry.row}
                             {@const rowId = getRowId(row)}
                             {@const isSelected = rowSelection[rowId]}
                             {@const visibleRowActions = getVisibleRowActions(row)}
@@ -1374,7 +1386,7 @@
                                             {:else}
                                                 {@const dTooltip = disabledRowTooltip?.(row) ?? null}
                                                 {#if dTooltip}
-                                                    <Tooltip html={dTooltip} position="right" maxWidth="280px">
+                                                    <Tooltip html={dTooltip} label={$t('table.rowNotSelectable')} position="right" maxWidth="280px">
                                                         <span class="disabled-select-icon"><Ban size={16} /></span>
                                                     </Tooltip>
                                                 {:else}
@@ -1387,8 +1399,8 @@
                                     </td>
                                 {/if}
 
-                                <!-- Data cells -->
-                                {#each visibleColumns as column}
+                                <!-- Data cells, keyed by the column: a hidden or moved column takes its cells with it. -->
+                                {#each visibleColumns as column (column.id)}
                                     {@const cellContent = column.cell(row)}
                                     <td
                                         class="td-data"

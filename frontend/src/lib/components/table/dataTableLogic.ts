@@ -435,3 +435,17 @@ export function holdRowOrder<R>(rows: readonly R[], order: readonly string[], ge
     known.sort((a, b) => (position.get(getRowId(a)) as number) - (position.get(getRowId(b)) as number));
     return [...known, ...added];
 }
+
+/**
+ * The key of each row drawn (86 ANIM step 2): its id, so Svelte moves a row with its cells when the rows are sorted,
+ * filtered or paged, and a cell with a state (a figure that moves, an edited field) stays with its row. A second row with
+ * an id already used is keyed with its rank after a separator no id carries: both are drawn, never an error.
+ */
+export function uniqueRowKeys(ids: readonly string[]): string[] {
+    const seen = new Map<string, number>();
+    return ids.map((id) => {
+        const rank = (seen.get(id) ?? 0) + 1;
+        seen.set(id, rank);
+        return rank === 1 ? id : `${id}\u0000${rank}`;
+    });
+}
