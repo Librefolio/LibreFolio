@@ -769,8 +769,9 @@ def _has_unavailable_amount(row: AssetLotDetailRow) -> bool:
 ASSET_LOT_DETAIL_SPEC = ComponentSpec(
     component_id="asset.lot_detail",
     # v2 (F6): opening_reference_unit_price/_source + opening_market_value; v3 (B3b): unvalued amounts are null;
-    # v4 (J-12): lot_reconstruction_status + failure_codes, and a FAILED reconstruction exports no lot
-    version=4,
+    # v4 (J-12): lot_reconstruction_status + failure_codes, and a FAILED reconstruction exports no lot; v5 (78 Q): the lots
+    # count the owner's share of each broker, as the asset's positions
+    version=5,
     domains=frozenset({Domain.ASSET}),
     output_model=AssetLotDetailPayload,
     builder=_build_lot_detail,

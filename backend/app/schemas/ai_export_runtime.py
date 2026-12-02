@@ -257,6 +257,10 @@ class AiExportAnalysisCatalogEntry(AiExportModel):
     supports_user_notes: bool = True
     additional_export_suggestions: tuple[AiExportAdditionalExportSuggestion, ...] = ()
     suggested_tools: tuple[AiExportToolSuggestion, ...] = ()
+    # 78 R2b: other analyses of the same domain the prompt points to, by id
+    suggested_analyses: tuple[SelectionId, ...] = ()
+    # 78 R1: the interface asks the user to accept a notice before it prepares this analysis
+    requires_acceptance: bool = False
 
     @model_validator(mode="after")
     def validate_entry(self) -> Self:
@@ -269,6 +273,10 @@ class AiExportAnalysisCatalogEntry(AiExportModel):
             raise ValueError("additional export suggestion dataset IDs must be unique")
         if any(not dataset_id.startswith(f"{self.domain.value}.") for dataset_id in suggestion_ids):
             raise ValueError("additional export suggestions must belong to the analysis domain")
+        if len(self.suggested_analyses) != len(set(self.suggested_analyses)) or self.id in self.suggested_analyses:
+            raise ValueError("suggested analyses must be unique and must not include the analysis itself")
+        if any(not analysis_id.startswith(f"{self.domain.value}.") for analysis_id in self.suggested_analyses):
+            raise ValueError("suggested analyses must belong to the analysis domain")
         return self
 
 

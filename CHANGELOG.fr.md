@@ -141,6 +141,8 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - **AI Export : « Stratégies de protection »**, une nouvelle analyse du Tableau de bord : elle dit s'il est utile de protéger votre portefeuille maintenant et, seulement si c'est le cas, comment. Elle lit les mesures de risque de LibreFolio : la part de risque de chaque position à côté de son poids, la perte d'un mauvais mois et les positions qui évoluent ensemble, mesurées sur les positions d'aujourd'hui sur les 12 mois jusqu'à la fin de la période choisie.
 - **AI Export : un export filtré dit quels courtiers il couvre** : quand le Tableau de bord est filtré, le prompt s'ouvre sur la liste des courtiers inclus et de ceux laissés de côté.
 - **AI Export : la volatilité journalière de chaque actif dans les données Portefeuille et Courtier, et les liquidités de chaque courtier**, à votre part pour un courtier en copropriété, avec les liquidités en transit entre courtiers sur une ligne à part.
+- **AI Export : « Régime de marché et gestion du risque »**, une nouvelle analyse du Tableau de bord. Elle dit dans quelle phase se trouve la partie la plus exposée de votre portefeuille (de l'euphorie à une baisse avancée, ou mixte) et laquelle de quatre voies a le plus de sens maintenant : ne rien faire, rééquilibrer ou fixer des bandes de poids, garder des liquidités par paliers ou se couvrir, avec le plan de cette voie et les niveaux qui la feraient changer. Elle lit les mesures de risque de LibreFolio et, pour le portefeuille et chaque position, la volatilité des 60 derniers jours à côté de celle des 12 derniers mois ; quand elle renvoie à un outil, elle dit où trouver le Rééquilibreur de portefeuille, l'Allocateur PAC ou « Stratégies de protection ».
+- **Un avertissement avant de copier cette analyse.** Elle demande des suggestions financières à une IA : « Copier l’export IA » ouvre donc d'abord un avertissement, qui dit que les suggestions sont celles de l'IA et que LibreFolio ne peut pas les contrôler. Rien n'est préparé tant que vous n'appuyez pas sur « J’accepte, copier l’export IA », et il est redemandé à chaque appui sur le bouton.
 
 #### 🖥️ Interface et accessibilité
 
@@ -192,6 +194,8 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - **Tableau de bord** : après une actualisation, plus aucun chiffre des cartes de synthèse ne saute : les pourcentages entre parenthèses, le capital net versé, les soldes de trésorerie et les montants de la liste d'allocation glissent eux aussi jusqu'à leur nouvelle valeur, comme le faisaient déjà les chiffres principaux.
 - **Tableau de bord et page du courtier, onglet Allocation** : après une actualisation, les chiffres des tuiles de la base, la base au centre du camembert et la base avec sa part sous la carte glissent jusqu'à leur nouvelle valeur au lieu de sauter ; à l'ouverture de l'onglet, ils s'affichent tout de suite.
 - **Tableau de bord et page du courtier, carte Allocation** : le badge **Analyser** passe à droite. Sur une carte large, il termine la rangée des onglets ; sinon, il se place avant les boutons de vue.
+- **Tableau de bord et page du courtier, tableaux des positions et de l'allocation** : après une actualisation, les chiffres des cellules glissent jusqu'à leur nouvelle valeur au lieu de sauter. Dans un tableau de plus de 50 lignes visibles, ils changent d'un coup.
+- **Allocation** : le panneau des filtres ne se termine plus par la note « Mémorisé pour cette page » (les filtres restent mémorisés), et au premier chargement apparaît la roue de chargement des autres onglets du tableau de bord.
 
 #### 📦 Actifs : liste, recherche et modification
 
@@ -269,6 +273,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - **AI Export : « Notes pour l'IA » devient « Votre question ».** Ce que vous y écrivez est la question à laquelle l'IA répond en premier, dans chaque analyse.
 - **L'AI Export ne compte que les courtiers que vous possédez.** Les exports d'actif et de devise, et un export sans filtre de courtiers, lisent les courtiers que vous possédez, chacun à votre part, comme le tableau de bord ; les courtiers partagés avec vous sont laissés de côté. La comparaison d'un courtier le mesure à vos propres courtiers. Si vous ne possédez aucun courtier, les analyses qui lisent des positions ou une exposition le disent, et celles de marché seul restent disponibles.
 - **AI Export : les prompts du PAC et du rééquilibrage se terminent par « Calculez-le dans LibreFolio ».** Ils disent où trouver l'Allocateur PAC et le Rééquilibreur de portefeuille et quoi saisir à chaque étape, avec les libellés que vous voyez dans l'app (pour le rééquilibreur, aussi quelle « Fidélité à la cible » convient au plan), afin que l'IA vous donne les valeurs et que l'outil calcule les parts et les ordres.
+- **AI Export : « Stratégies de compensation des moins-values » demande d'abord, puis compare.** Sans vos moins-values, elle montre ce que contiennent vos lots et pose jusqu'à cinq questions ; avec elles, elle recherche les règles de votre pays et compare les voies possibles. Dans l'export d'un courtier, elle prévient que les transferts entre courtiers ressemblent à des achats et des ventes.
 
 #### 🖥️ Interface et accessibilité
 
@@ -338,6 +343,10 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - La fenêtre «Configuration du Planning» défile à l'intérieur quand elle est plus haute que l'écran : «Enregistrer» n'est plus coupé sur une petite fenêtre.
 - Tableau des actifs : les colonnes du dernier prix et des Δ sont assez larges pour leurs chiffres ; un prix long ou un « +423,30 % » ne déborde plus sur la colonne voisine.
 
+#### 🧬 Profil de l'actif et enrichisseurs
+
+- L'onglet **Profil** d'un actif n'affiche plus un profil périmé lorsque le profil a été écrit ailleurs — par la lecture hebdomadaire, par la lecture après un enregistrement des enrichisseurs, par une fusion ou dans un autre onglet du navigateur : ouvrir l'actif le relit, et une fusion actualise les deux actifs.
+
 #### 🔌 Sources de prix
 
 - La clôture d'un jour passé n'est plus écrasée par une cotation en temps réel : une cotation lue avant minuit ne remplit qu'un jour manquant. Hors heures de marché, le dernier jour de cotation d'un actif garde aussi sa bougie complète (ouverture, plus haut, plus bas) au lieu du seul cours de clôture.
@@ -383,6 +392,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - **AI Export : une copie refusée par le navigateur n'est pas perdue.** Si la fenêtre n'était pas active, l'export reste prêt et « Copier le texte prêt » le copie sans le recalculer ; le message dit pourquoi.
 - AI Export : l'aperçu technique ne liste plus comme « non disponibles » les indicateurs qu'il ne rapporte pas (Portefeuille, Courtier, Actif et FX), et l'export de l'actif gagne sa volatilité quotidienne.
 - AI Export : plus de traînes d'arrondi dans les rendements de l'aperçu technique (« -8.000000000000007% » → « -8% »).
+- **AI Export : les lots FIFO comptent votre part d'un courtier partagé.** Sur un courtier que vous ne possédez qu'en partie, les lots de l'export du portefeuille ou d'un actif comptent désormais votre part, comme le faisaient déjà les positions ; auparavant ils comptaient le compte entier. L'export depuis la page d'un courtier compte toujours ce courtier en entier, et la page des lots ne change pas.
 
 #### 🖥️ Interface et accessibilité
 
@@ -416,6 +426,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Paramètres › À propos liste désormais aussi les plugins Risque et Outils qui ne se chargent pas.
 - Paramètres › Plugins : saisir une clé d'API ou un jeton ne fait plus proposer au navigateur d'enregistrer un mot de passe (les champs de clé sont des champs de texte masqués, pas des champs de mot de passe).
 - Choisir plusieurs préférences rapidement (par exemple deux formes de ligne à la suite) n'enregistre plus un choix précédent : les préférences sont enregistrées une à une, et la dernière l'emporte.
+- Des préférences modifiées au même moment depuis deux onglets ou deux appareils, l'une le thème, l'autre la forme des lignes, sont toutes deux conservées ; avant, le dernier enregistrement pouvait effacer l'autre. Le défaut existait déjà dans la 1.3.0.
 
 #### 🐳 Docker, sauvegardes et documentation
 

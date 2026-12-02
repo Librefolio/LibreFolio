@@ -451,6 +451,8 @@ class AiExportSnapshotService:
                         for suggestion in analysis.additional_export_suggestions
                     ),
                     suggested_tools=tuple(AiExportToolSuggestion(tool_code=tool.tool_code) for tool in analysis.suggested_tools),
+                    suggested_analyses=analysis.suggested_analyses,
+                    requires_acceptance=analysis.requires_acceptance,
                 )
             )
         return AiExportCatalogResponse(

@@ -420,7 +420,8 @@
     // Table Edit Handlers
     // =========================================================================
 
-    /** A rowId for a new row on `date`: the date itself, then `date#2`, `date#3`… */
+    /** A rowId for a new row born on `date`: the date itself, then `date#2`, `date#3`… It never changes afterwards (DE-KEY):
+     *  the table keys its rows by id, so an id that followed the date would draw the row again and drop the focus. */
     function uniqueRowId(date: string): string {
         const taken = new Set(rows.map((r) => r.rowId));
         if (!taken.has(date)) return date;
@@ -434,8 +435,7 @@
         const row = rows.find((r) => r.rowId === rowId && r.status === 'appended');
         if (!row || row.date === newDate) return;
         if (takenDates(row).has(newDate)) return;
-        row.date = newDate;
-        row.rowId = uniqueRowId(newDate); // the date itself for price rows
+        row.date = newDate; // the id stays the one the row was born with (DE-KEY)
         rows = [...rows];
         emitDirty();
     }
@@ -520,7 +520,7 @@
             newDate = todayStr;
         }
         const newRow: DataRow = {
-            rowId: newDate,
+            rowId: uniqueRowId(newDate),
             date: newDate,
             status: 'appended',
             originalStatus: 'appended',
@@ -626,15 +626,9 @@
     // Public API
     // =========================================================================
 
-    /** Scroll to a specific date in the table (finds by rowId first, then by date field) */
+    /** Scroll to a specific date in the table: the row of that date, whatever its id (a price row's date, an event's
+     *  number, a new row's date of birth). */
     export function scrollToDate(date: string) {
-        // Try direct rowId match first (works for prices where rowId = date)
-        const directMatch = rows.find((r) => r.rowId === date);
-        if (directMatch) {
-            dataTableRef?.navigateToRowId(date);
-            return;
-        }
-        // Fallback: find first row with matching date (for events where rowId = numeric id)
         const dateMatch = rows.find((r) => r.date === date);
         if (dateMatch) {
             dataTableRef?.navigateToRowId(dateMatch.rowId);
