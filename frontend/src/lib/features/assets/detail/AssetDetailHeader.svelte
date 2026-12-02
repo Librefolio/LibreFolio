@@ -18,6 +18,7 @@
     import {getAssetTypeIconUrl} from '$lib/utils/assetTypes';
     import {overflowScrollTextClass} from '$lib/utils/overflowScroll';
     import DocsLink from '$lib/components/ui/DocsLink.svelte';
+    import {Button} from '$lib/components/ui/button';
 
     interface Props {
         /** The asset the page shows, for its browse navigation; known before its details load. */
@@ -55,9 +56,8 @@
 </script>
 
 <div class="flex flex-wrap sm:flex-nowrap items-start lg:items-center gap-x-3 gap-y-2" data-testid="asset-detail-header" use:guideAnchor={'asset.detail.header'}>
-    <button class="p-2 rounded-lg hover:bg-lf-hover text-lf-muted transition-colors focus-visible:outline-lf-focus" data-testid="asset-detail-back-btn" onclick={() => goBack('/assets')} title={$t('assetDetail.backToList')} aria-label={$t('assetDetail.backToList')}>
-        <ArrowLeft size={20} />
-    </button>
+    <!-- The ← of the detail pages, drawn as PageBackButton's: its name by long press, rest or Tab; no browser `title`. -->
+    <Button label={$t('assetDetail.backToList')} icon={ArrowLeft} display="icon" variant="ghost" size="lg" data-testid="asset-detail-back-btn" onclick={() => goBack('/assets')} />
 
     {#if assetInfo}
         <!-- min-w-0 on both wrappers: without it their minimum width is the whole title on one
