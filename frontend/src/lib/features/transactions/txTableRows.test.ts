@@ -11,6 +11,11 @@
  *  2. Lot F5 (project 66, linked charges — contract `66-F5-contract.md` §2): `foldCharges(rows, {folded, expandedIds,
  *     passes})` folds a parent's FEE/TAX (`parent_transaction_id`) under it, and `paginateRows` keeps an open group on
  *     one page as it keeps a pair.
+ *     Lot TL-19 (developer decision, 02/12/2026): in grouped mode a charge shown under its open parent takes no room —
+ *     the page size counts only the rows that open a page, so opening or closing a parent never moves a row to another
+ *     page. Pairs keep their rule (the receiver stays with its giver). The decision names grouped mode only: the flat
+ *     branch (`paginateFlat`, shared with the Bulk's grid, also used while the charges fold under a filter that is not
+ *     on the type) keeps its characterization below until that is settled.
  *
  * The module is imported as a namespace, so a function that does not exist yet fails its own tests and not the
  * characterization ones in the same file.
@@ -320,7 +325,7 @@ describe('foldCharges — flat (not folded): annotate only', () => {
 // ---------------------------------------------------------------------------
 
 describe('paginateRows — grouped mode with an open parent', () => {
-    it('a charge under its parent never starts a page: it overflows with its group', () => {
+    it('a charge under its parent never starts a page: it stays with its group', () => {
         const parent = row(tx(100, 'BUY'), {chargeCount: 2});
         const fee = charge(101, 100, 'FEE');
         const tax = charge(102, 100, 'TAX');
@@ -331,13 +336,18 @@ describe('paginateRows — grouped mode with an open parent', () => {
         expect(pageIds(pages)).toEqual([[1, 100, 101, 102], [2]]);
     });
 
-    it('a parent arriving on a full page takes its open charges to the next one', () => {
+    // TL-19: rewritten. It pinned the F5 rule (the charge took a place, so 3 went to a third page); now the charge takes
+    // no room and the page of the parent still has a place for 3.
+    it('a parent arriving on a full page takes its open charges to the next one, which they do not fill (TL-19)', () => {
         const parent = row(tx(100, 'BUY'), {chargeCount: 1});
         const under = row(tx(101, 'FEE', {parent_transaction_id: 100}), {isChargeRow: true, chargeOfId: 100, followTx: parent.tx});
 
         const pages = txRows.paginateRows([standalone(1), standalone(2), parent, under, standalone(3)], 2, true);
 
-        expect(pageIds(pages)).toEqual([[1, 2], [100, 101], [3]]);
+        expect(pageIds(pages)).toEqual([
+            [1, 2],
+            [100, 101, 3],
+        ]);
     });
 
     it('a charge standing on its own (no parent shown) is an ordinary row: it starts a page like any other', () => {
@@ -353,6 +363,96 @@ describe('paginateRows — grouped mode with an open parent', () => {
 });
 
 // ---------------------------------------------------------------------------
+// 2b. Lot 66 TL-19 — grouped mode: an open charge takes no room on its page
+// ---------------------------------------------------------------------------
+
+/** An open charge of `parentId`, as `foldCharges` emits it under its open parent. */
+function under(id: number, parent: DisplayRow, type: 'FEE' | 'TAX' = 'FEE'): DisplayRow {
+    return row(tx(id, type, {parent_transaction_id: parent.tx.id}), {isChargeRow: true, chargeOfId: parent.tx.id, followTx: parent.tx});
+}
+
+/** The rows that open a page (what the page size counts), page by page. */
+function openerIds(pages: DisplayRow[][]): number[][] {
+    return pages.map((page) => ids(page.filter((d) => d.chargeOfId == null)));
+}
+
+describe('paginateRows — grouped mode, open charges take no room (TL-19)', () => {
+    it('rows after an open group stay on its page while the page has room for them', () => {
+        const parent = row(tx(100, 'BUY'), {chargeCount: 2});
+
+        const pages = txRows.paginateRows([parent, under(101, parent), under(102, parent, 'TAX'), standalone(1), standalone(2)], 2, true);
+
+        // Page size 2 counts the BUY and 1; the two charges ride along. F5 sent 1 to page 2.
+        expect(pageIds(pages)).toEqual([[100, 101, 102, 1], [2]]);
+    });
+
+    it('a page of N holds N rows that open a page, whatever the number of open charges among them', () => {
+        const parents = [100, 200, 300].map((id) => row(tx(id, 'BUY'), {chargeCount: 3}));
+        const rows = parents.flatMap((p) => [p, under(p.tx.id + 1, p), under(p.tx.id + 2, p, 'TAX'), under(p.tx.id + 3, p)]);
+
+        const pages = txRows.paginateRows([...rows, standalone(1)], 3, true);
+
+        expect(openerIds(pages)).toEqual([[100, 200, 300], [1]]);
+        expect(pages[0]).toHaveLength(12);
+    });
+
+    it('a pair after an open group keeps its rule: the receiver stays with its giver, the charges take no room', () => {
+        const parent = row(tx(100, 'BUY'), {chargeCount: 1});
+        const [g, r] = pair(11, 12);
+
+        // Size 2: the BUY and the giver fill the page (the FEE takes no room); the receiver follows its giver (N+1).
+        const pages = txRows.paginateRows([parent, under(101, parent), g, r, standalone(1)], 2, true);
+
+        expect(pageIds(pages)).toEqual([[100, 101, 11, 12], [1]]);
+    });
+
+    /**
+     * The invariant behind the rule: the same list, folded with every parent closed and with every parent open, gives the
+     * same number of pages and the same rows opening each page. A list with parents of 0–3 charges, pairs, a lone charge
+     * and plain rows, at every page size.
+     */
+    it.each([1, 2, 3, 4, 5, 7, 999999])('page size %s: opening every parent moves no row and adds no page', (size) => {
+        const p1 = tx(100, 'BUY');
+        const p2 = tx(200, 'SELL');
+        const p3 = tx(300, 'BUY');
+        const charges = [
+            tx(101, 'FEE', {parent_transaction_id: 100}),
+            tx(102, 'TAX', {parent_transaction_id: 100}),
+            tx(201, 'FEE', {parent_transaction_id: 200}),
+            tx(301, 'FEE', {parent_transaction_id: 300}),
+            tx(302, 'TAX', {parent_transaction_id: 300}),
+            tx(303, 'FEE', {parent_transaction_id: 300}),
+        ];
+        const lone = tx(901, 'FEE', {parent_transaction_id: 999});
+        const [g1, r1] = pair(11, 12);
+        const [g2, r2] = pair(21, 22);
+        const listed: DisplayRow[] = [row(p1), standalone(1), g1, r1, row(charges[0]), row(charges[1]), row(p2), row(charges[2]), standalone(2), row(lone), row(p3), g2, r2, ...charges.slice(3).map((c) => row(c)), standalone(3), standalone(4)];
+        const fold = (expandedIds: ReadonlySet<number>) => txRows.foldCharges(listed, {folded: true, expandedIds, passes: () => true});
+
+        const closed = txRows.paginateRows(fold(new Set()), size, true);
+        const open = txRows.paginateRows(fold(new Set([100, 200, 300])), size, true);
+
+        // Barrier: the open fold really shows the six charges, under their parents.
+        expect(open.flat().filter((d) => d.chargeOfId != null)).toHaveLength(6);
+        expect(open.length, 'the number of pages').toBe(closed.length);
+        expect(openerIds(open), 'the rows opening each page').toEqual(openerIds(closed));
+    });
+
+    it('opening one parent moves no row of a later page', () => {
+        const parent = row(tx(100, 'BUY'));
+        const listed = [parent, row(tx(101, 'FEE', {parent_transaction_id: 100})), row(tx(102, 'TAX', {parent_transaction_id: 100})), standalone(1), standalone(2), standalone(3), standalone(4)];
+        const fold = (expandedIds: ReadonlySet<number>) => txRows.foldCharges(listed, {folded: true, expandedIds, passes: () => true});
+
+        const closed = txRows.paginateRows(fold(new Set()), 2, true);
+        const open = txRows.paginateRows(fold(new Set([100])), 2, true);
+
+        expect(pageIds(closed)).toEqual([[100, 1], [2, 3], [4]]);
+        // F5 gave [[100, 101, 102], [1, 2], [3, 4]]: every later row moved one place.
+        expect(pageIds(open)).toEqual([[100, 101, 102, 1], [2, 3], [4]]);
+    });
+});
+
+// ---------------------------------------------------------------------------
 // 3. Lot 66 F7-c1 — the flat branch is `paginateFlat` (one implementation, D2; contract 66-F7 §14.4)
 // ---------------------------------------------------------------------------
 
@@ -364,17 +464,20 @@ describe('paginateRows — flat mode with an open parent (characterization, gree
         expect(pageIds(txRows.paginateRows([standalone(1), parent, ...under, standalone(2)], 2, false))).toEqual([[1, 100, 101, 102], [2]]);
     });
 
-    it('a parent arriving on a full page starts the next one with its open charges', () => {
+    it('a parent arriving on a full page starts the next one with its open charges, which take no room there (TL-19)', () => {
         const parent = row(tx(100, 'BUY'), {chargeCount: 1});
         const under = row(tx(101, 'FEE', {parent_transaction_id: 100}), {isChargeRow: true, chargeOfId: 100, followTx: parent.tx});
 
-        expect(pageIds(txRows.paginateRows([standalone(1), standalone(2), parent, under, standalone(3)], 2, false))).toEqual([[1, 2], [100, 101], [3]]);
+        expect(pageIds(txRows.paginateRows([standalone(1), standalone(2), parent, under, standalone(3)], 2, false))).toEqual([
+            [1, 2],
+            [100, 101, 3],
+        ]);
     });
 });
 
-type PaginateFlat = <R>(rows: readonly R[], pageSize: number, opensPage: (row: R) => boolean) => R[][];
+type PaginateFlat = <R>(rows: readonly R[], pageSize: number, opensPage: (row: R) => boolean, fill?: 'rows' | 'openers') => R[][];
 
-describe('paginateRows — flat mode is paginateFlat(rows, size, r => r.chargeOfId == null)', () => {
+describe("paginateRows — flat mode is paginateFlat(rows, size, r => r.chargeOfId == null, 'openers')", () => {
     /** `paginateFlat` from the table's own module, where the component can import it without reaching into `features`. */
     async function paginateFlat(): Promise<PaginateFlat> {
         const mod = (await import('$lib/components/table/dataTableLogic')) as unknown as {paginateFlat?: PaginateFlat};
@@ -404,8 +507,16 @@ describe('paginateRows — flat mode is paginateFlat(rows, size, r => r.chargeOf
         const flat = await paginateFlat();
         for (const rows of shapes()) {
             const viaRows = txRows.paginateRows(rows, size, false);
-            const viaFlat = flat(rows, size, (d: DisplayRow) => d.chargeOfId == null);
+            const viaFlat = flat(rows, size, (d: DisplayRow) => d.chargeOfId == null, 'openers');
             expect(pageIds(viaFlat), `rows ${JSON.stringify(ids(rows))}`).toEqual(pageIds(viaRows));
         }
+    });
+
+    it("paginateFlat's default (the Bulk's grid) still fills a page with every row: an open group overflows it (TL-19)", async () => {
+        const flat = await paginateFlat();
+        const parent = row(tx(100, 'BUY'), {chargeCount: 1});
+        const under = row(tx(101, 'FEE', {parent_transaction_id: 100}), {isChargeRow: true, chargeOfId: 100, followTx: parent.tx});
+        const rows = [standalone(1), standalone(2), parent, under, standalone(3)];
+        expect(pageIds(flat(rows, 2, (d: DisplayRow) => d.chargeOfId == null))).toEqual([[1, 2], [100, 101], [3]]);
     });
 });
