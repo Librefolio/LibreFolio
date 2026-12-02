@@ -52,6 +52,7 @@ export const EXCEPTIONS = [
     {file: 'lib/components/ui/button/Button.svelte', count: 1, reason: 'the standard button itself'},
     {file: 'lib/components/table/DataTableColumnHeader.svelte', count: 1, reason: 'the ⓘ of a table header: an information icon, tap = explanation, long press = guide (Q-BTN-3)'},
     {file: 'lib/features/tools/pac-allocator/planner/shared/HelpTip.svelte', count: 1, reason: 'an information icon: no action, tap = explanation (Q-BTN-3)'},
+    {file: 'lib/components/ui/feedback/ExplainLabel.svelte', count: 1, reason: 'a text that explains: no action, tap = explanation, long press = guide (rule R1, C20)'},
     {
         file: 'lib/components/ui/date/CalendarMonth.svelte',
         count: 1,
