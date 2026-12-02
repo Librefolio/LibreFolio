@@ -141,6 +141,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **AI Export: Protection Strategies**, a new Dashboard analysis: it says whether protecting your portfolio makes sense now and, only if it does, how. It reads LibreFolio's own risk measures: each holding's share of the portfolio's risk next to its weight, the loss of a bad month, and the holdings that move together, measured on today's holdings over the 12 months up to the end of the selected period.
 - **AI Export: a filtered export says which brokers it covers**: when the Dashboard is filtered, the prompt opens by listing the included brokers and the ones left out.
 - **AI Export: each asset's daily volatility in the Portfolio and Broker data, and the cash of each broker**, at your share for a broker you co-own, with the cash moving between brokers on its own line.
+- **AI Export: «Market Regime and Risk Management»**, a new Dashboard analysis. It says which phase the most exposed part of your portfolio is in (from euphoria to an advanced sell-off, or mixed) and which of four courses makes most sense now: do nothing, rebalance or set weight bands, hold cash in stages, or hedge, with the plan for that course and the levels that would make it change. It reads LibreFolio's risk measures and, for the portfolio and each holding, the volatility of the last 60 days beside that of the last 12 months; when it points to a tool, it says where to find the Portfolio rebalancer, the PAC allocator or «Protection Strategies».
+- **A notice before that analysis is copied.** It asks an AI for financial suggestions, so «Copy AI Export» first opens a warning: the suggestions are the AI's, and LibreFolio cannot check them. Nothing is prepared until you press «I accept, copy the AI Export», and it asks again every time you press the button.
 
 #### 🖥️ Interface and accessibility
 
@@ -192,6 +194,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Dashboard**: after a refresh no figure of the summary cards jumps any more: the percentages in brackets, the net deposited capital, the cash balances and the amounts of the allocation list also move to their new value, as the main figures already did.
 - **Dashboard and broker page, Allocation tab**: after a refresh the figures of the base tiles, the base in the middle of the pie and the base with its share under the map move to their new value instead of jumping; opening the tab shows them at once.
 - **Dashboard and broker page, Allocation card**: the **Analyze** badge moves to the right. On a wide card it ends the row of the tabs; otherwise it sits before the view buttons.
+- **Dashboard and broker page, position and allocation tables**: after a refresh, the figures in the cells move to their new value instead of jumping. In a table with more than 50 rows in view they change at once.
+- **Allocation**: the filters panel no longer ends with the «Remembered for this page» note (the filters are still remembered), and the first load shows the loading wheel of the other Dashboard tabs.
 
 #### 📦 Assets: list, search and editing
 
@@ -269,6 +273,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **AI Export: «Notes for the AI» becomes «Your question».** What you write there is the question the AI answers first, in every analysis.
 - **AI Export counts only the brokers you own.** Asset and currency exports, and an export with no broker filter, read the brokers you own, each at your share, as the Dashboard does; brokers shared with you are left out. The broker comparison measures a broker against your own brokers. If you own no broker, the analyses that read positions or exposure say so, and the market-only ones stay available.
 - **AI Export: the PAC and rebalancing prompts end with «Calculate it in LibreFolio».** They say where to find the PAC allocator and the Portfolio rebalancer and what to enter at each step, with the labels you see in the app (for the rebalancer also which «Target fidelity» suits the plan), so the AI hands you the values and the tool calculates units and orders.
+- **AI Export: «Capital-Loss Offset Strategies» asks first, then compares.** Without your tax losses it shows what your lots hold and asks up to five questions; with them, it looks up your country's rules and compares the ways forward. On a broker export it warns that transfers between brokers look like trades.
 
 #### 🖥️ Interface and accessibility
 
@@ -338,6 +343,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The «Schedule Configuration» window scrolls inside when it is taller than the screen, so «Save» is never cut off on a small window.
 - Assets table: the last-price and Δ columns are wide enough for their figures, so a long price or a French «+423,30 %» no longer runs into the next column.
 
+#### 🧬 Asset profile and enrichers
+
+- An asset's **Profile** tab no longer shows an old profile after the profile was written elsewhere — by the weekly read, by the read after a save of the enrichers, by a merge or in another browser tab: opening the asset reads it again, and a merge refreshes both assets.
+
 #### 🔌 Price sources
 
 - A past day's close is never overwritten by a live quote: a quote read before midnight only fills a day that is missing. Outside market hours an asset's last trading day also keeps its full candle (open, high, low) instead of a close-only point.
@@ -383,6 +392,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **AI Export: a copy the browser refuses is not lost.** When the window was not active, the export stays ready and «Copy the ready text» copies it without computing it again; the message says why.
 - AI Export: the technical overview no longer lists as «unavailable» the indicators it does not report (Portfolio, Broker, Asset and FX), and the asset's own export gains its daily volatility.
 - AI Export: no rounding tails in the returns of the technical overview («-8.000000000000007%» → «-8%»).
+- **AI Export: the FIFO lots count your share of a shared broker.** On a broker you own only in part, the lots of a portfolio or asset export now count your share, as the positions already did; before, they counted the whole account. The export of a single broker page still counts that broker whole, and the lots page is unchanged.
 
 #### 🖥️ Interface and accessibility
 
@@ -416,6 +426,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Settings › About now also lists the Risk and Tools plugins that fail to load.
 - Settings › Plugins: typing an API key or a token no longer makes the browser offer to save a password (the key fields are masked text fields, not password fields).
 - Choosing several preferences quickly (for example two line shapes in a row) no longer saves an earlier choice: the preferences are saved one at a time, and the last one wins.
+- Preferences changed at the same time from two tabs or two devices — one the theme, the other the line shape — are both kept; before, the later save could drop the other one. The defect was already in 1.3.0.
 
 #### 🐳 Docker, backups and documentation
 
