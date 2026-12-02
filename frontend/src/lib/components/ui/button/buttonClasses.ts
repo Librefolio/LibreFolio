@@ -13,7 +13,8 @@
  * - The hover colours apply only to a live button: `not-disabled:not-aria-disabled:hover:` — not natively disabled, not
  *   disabled with a reason, not busy.
  * - `class` on a button never corrects the base (`relative`, `shrink-0`, `whitespace-nowrap`, the focus): what changes
- *   the base is an option here (`truncate`, `segment`, `pill`, `dense`), and a position goes on a wrapper.
+ *   the base is an option here (`truncate`, `segment`, `pill`, `dense`); `class` adds only a size or a position
+ *   (`w-full`, `ml-auto`).
  * - `lf-btn` carries what classes cannot say (`button.css`): no callout and no text selection under a long press, the
  *   finger's target, the growing outline of a long press. `lf-btn-bar`, `lf-btn-inset`, `lf-btn-dense` and
  *   `lf-btn-segment` tell `button.css` the outline's colour and side and the target's size.

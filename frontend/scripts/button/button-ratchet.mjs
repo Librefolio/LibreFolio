@@ -26,7 +26,7 @@
  *       the colour gate cannot see a class passed as a property.
  *
  * Command line, from any directory:
- *   node frontend/scripts/button/button-ratchet.mjs --report                 the count per file and the verdict
+ *   node frontend/scripts/button/button-ratchet.mjs --report                 the total, the files that dropped, and the verdict
  *   node frontend/scripts/button/button-ratchet.mjs --check                  the gate's verdict; exit 1 on a violation
  *   node frontend/scripts/button/button-ratchet.mjs --update                 tighten the baseline to what dropped
  *   node frontend/scripts/button/button-ratchet.mjs --move OLD NEW           carry OLD's record to NEW (a move or split)
