@@ -279,6 +279,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - En la carga de archivos, Intro en editar, renombrar o quitar un archivo ya no abre también la elección de archivos; en un selector en árbol (las señales de los gráficos), Intro en la ✕ de la búsqueda la vacía en vez de elegir el elemento resaltado.
 - **Riesgo › «¿Me están pagando por este riesgo?»: cambiar la tasa libre de riesgo ya no vacía la tabla.** La fila del índice de referencia, la beta y la correlación se quedan, y las cifras que dependen de la tasa se mueven hacia su nuevo valor cuando llega; los resultados de «¿Qué pasa si…?» de un activo también se mantienen.
 - **Rebalanceador: un plan demostrado óptimo lo dice.** Muestra «Óptimo demostrado» y «Completado» en lugar de un falso «límite de tiempo alcanzado».
+- **En la lista agrupada de transacciones, las acciones de la barra de selección toman todas las filas seleccionadas**, también las de otras páginas, como indica su contador: «Eliminar» y las demás acciones solo tomaban las filas de la página visible.
 
 ### ⚠️ Cambios incompatibles
 
