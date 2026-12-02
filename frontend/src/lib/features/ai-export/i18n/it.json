@@ -191,6 +191,10 @@
         "risk_evidence": {
           "display": "Evidenze di Rischio del Portafoglio",
           "description": "Misure di rischio deterministiche sulle posizioni di oggi, su una finestra fino a 12 mesi che non dipende dal periodo AI: dove si concentra il rischio, la perdita di un mese brutto e le coppie di posizioni che si muovono insieme, con finestra misurata, copertura ed esclusioni."
+        },
+        "volatility_evidence": {
+          "display": "Evidenze di Volatilità del Portafoglio",
+          "description": "La volatilità recente del portafoglio e di ogni posizione di oggi accanto a quella di una finestra lunga fino a 12 mesi, entrambe annualizzate dal motore di rischio, con l'intervallo misurato e le osservazioni di ogni finestra e le quotazioni delle posizioni."
         }
       },
       "broker": {

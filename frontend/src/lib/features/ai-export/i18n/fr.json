@@ -191,6 +191,10 @@
         "risk_evidence": {
           "display": "Éléments de Risque du Portefeuille",
           "description": "Mesures de risque déterministes sur les positions actuelles, sur une fenêtre allant jusqu'à 12 mois qui ne dépend pas de la période IA : où le risque se concentre, la perte d'un mauvais mois et les paires de positions qui évoluent ensemble, avec fenêtre mesurée, couverture et exclusions."
+        },
+        "volatility_evidence": {
+          "display": "Éléments de Volatilité du Portefeuille",
+          "description": "La volatilité récente du portefeuille et de chacune des positions actuelles à côté de celle d'une longue fenêtre allant jusqu'à 12 mois, toutes deux annualisées par le moteur de risque, avec l'intervalle mesuré et les observations de chaque fenêtre et les cotations des positions."
         }
       },
       "broker": {
