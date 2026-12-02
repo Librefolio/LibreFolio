@@ -280,7 +280,9 @@
         "failed": "Non è stato possibile leggere gli arricchitori. Riprova più tardi.",
         "noneActive": "Nessun arricchitore attivo: non è stato letto niente. Gli arricchitori di questo asset sono spenti o non configurati su questa istanza.",
         "busy": "Riallineamento…",
-        "noEnrichers": "Nessun arricchitore: scegline uno con «Configura»"
+        "noEnrichers": "Nessun arricchitore: scegline uno con «Configura»",
+        "afterSave": "Profilo letto dagli arricchitori",
+        "afterSavePartial": "Profilo letto dagli arricchitori; {count, plural, one {# fonte non ha risposto} other {# fonti non hanno risposto}}. Ci riproverà la lettura settimanale."
       },
       "bulk": {
         "title": "Profilo",
