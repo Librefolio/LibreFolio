@@ -10,7 +10,7 @@ from backend.app.services.financial_math.fees import calculate_fee
 from backend.app.services.pac_allocator.evaluation.bounds import current_invested, selected_funding, transfer_decision_id
 from backend.app.services.pac_allocator.evaluation.errors import ExactScenarioContractError
 from backend.app.services.pac_allocator.evaluation.keys import entity_refs, exact_decision_id, source_key
-from backend.app.services.pac_allocator.evaluation.reachability import fx_decision_specs, source_reachability
+from backend.app.services.pac_allocator.evaluation.reachability import can_reach_buy_over_lanes, fx_decision_specs, source_reachability
 from backend.app.services.pac_allocator.evaluation.references import ledger_keys
 from backend.app.services.pac_allocator.evaluation.scenario import ScenarioIndex, convert_currency, fx_rate, order_prices, to_valuation, valuation_rate_of
 from backend.app.services.pac_allocator.ledger import (
@@ -725,6 +725,28 @@ def _evaluate_costs(
     )
 
 
+def _no_road_final_value(
+    scenario: ExactPlannerScenario,
+    index: ScenarioIndex,
+    final_cash: Mapping[tuple[str, str], ExactRatio],
+    funding_sources: tuple[ExactFundingSourceEvaluation, ...],
+    checkpoint: Checkpoint | None,
+) -> ExactRatio:
+    """``V`` of SLIP (project 67): the final value of the cells no buy can be reached from, plus the part of the contributions
+    not deposited that has no road, in the valuation currency. The same predicate splits a source into reachable and
+    trapped (``source_reachability``): with no decision every trapped euro sits in such a cell or in such a contribution, so
+    ``V`` is at least the trapped cash and its loss is zero. ``V`` can be more: a cell partly reachable is counted whole."""
+    value = _EXACT_ZERO
+    for (broker_id, currency), cash in final_cash.items():
+        check_budget(checkpoint)
+        if not can_reach_buy_over_lanes(scenario, index, broker_id=broker_id, currency=currency, checkpoint=checkpoint):
+            value += cash
+    for source in funding_sources:
+        if source.source_kind == "contribution":
+            value += to_valuation(index, source.structurally_trapped_amount, source.currency)
+    return value
+
+
 def evaluate_economic_state(
     scenario: ExactPlannerScenario,
     index: ScenarioIndex,
@@ -823,7 +845,11 @@ def evaluate_economic_state(
     final_cash = final_cash_by_cell(index, ledgers)
     broker_spendable_cash = sum(final_cash.values(), _EXACT_ZERO)
     cash_targets = _evaluate_cash_targets(scenario, final_cash, target_reference)
-    free_cash = broker_spendable_cash + external_contribution_cash - trapped_funding
+    # SLIP of project 67 (the developer's decision (b), 02/12/2026): the cash that reaches no buy stays outside the base and is
+    # counted at its final value, so what it lost on the way (its own conversions' spread and rounding) is a cost of the
+    # plan, never the free cash's. In a cell partly reachable (a route with a cap) the base pays first.
+    trapped_loss = max(_EXACT_ZERO, trapped_funding - _no_road_final_value(scenario, index, final_cash, funding_sources, checkpoint))
+    free_cash = broker_spendable_cash + external_contribution_cash - trapped_funding + trapped_loss
     physical_reserves = costs.self_reserved_tax
     economic_losses = costs.buy_fees + costs.sell_fees + costs.fx_spread_loss + costs.execution_margin_loss + costs.broker_withheld_tax
     rounding_adjustment = sum(
@@ -854,7 +880,7 @@ def evaluate_economic_state(
         _EXACT_ZERO,
     )
     shortfall = fixed_reference - final_invested
-    identity_delta = shortfall - (free_cash + physical_reserves + economic_losses + rounding_adjustment)
+    identity_delta = shortfall - (free_cash + physical_reserves + economic_losses + rounding_adjustment - trapped_loss)
     final_wealth = final_invested + broker_spendable_cash + external_contribution_cash
     accounting = ExactAccountingEvaluation(
         current_invested=invested_value,
@@ -870,6 +896,7 @@ def evaluate_economic_state(
         rounding_adjustment=rounding_adjustment,
         rounding_bound=rounding_bound,
         identity_delta=identity_delta,
+        trapped_loss=trapped_loss,
         initial_wealth=initial_wealth,
         final_wealth=final_wealth,
         wealth_loss=initial_wealth - final_wealth,
