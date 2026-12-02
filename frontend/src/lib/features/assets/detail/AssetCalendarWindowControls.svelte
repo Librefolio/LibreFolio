@@ -5,6 +5,7 @@
 <script lang="ts">
     import {_ as t} from '$lib/i18n';
     import DocsLink from '$lib/components/ui/DocsLink.svelte';
+    import {Button} from '$lib/components/ui/button';
     import CompactDurationBadge from '$lib/components/ui/date/CompactDurationBadge.svelte';
     import {CALENDAR_RETURN_PRESETS, CALENDAR_RETURN_UNIT_LABEL_KEYS, calendarReturnWindowDays, type CalendarReturnPresetKey, type CalendarReturnWindowSelection, type CalendarReturnWindowUnit} from '$lib/components/charts/calendarReturnWindow';
 
@@ -43,15 +44,18 @@
 <div class="flex flex-wrap items-center gap-1.5" data-testid={`${idPrefix}-calendar-window-controls`}>
     <span class="text-xs text-lf-muted">{$t('chartSettings.params.window')}</span>
     {#each CALENDAR_RETURN_PRESETS as preset}
-        <button
-            class="min-w-10 px-2 py-1 rounded-md border text-xs font-medium transition-colors {selection.kind === 'preset' && selection.preset === preset.key ? 'border-lf-checked bg-lf-checked text-lf-on-checked' : 'border-lf-subtle text-lf-secondary hover:bg-lf-hover'}"
+        <!-- A preset of the window: a segment, as the period presets of DateRangePicker and the custom badge beside it. -->
+        <Button
+            label={$t(CALENDAR_RETURN_UNIT_LABEL_KEYS[preset.unit], {values: {n: preset.count}})}
+            help={`${$t('chartSettings.params.window')}: ${preset.windowDays} ${$t('chartSettings.units.days')}`}
+            size="sm"
+            compact
+            segment
+            pressed={selection.kind === 'preset' && selection.preset === preset.key}
+            class="min-w-10"
             data-testid={`${idPrefix}-calendar-window-${preset.key}`}
-            aria-pressed={selection.kind === 'preset' && selection.preset === preset.key}
-            title={`${$t('chartSettings.params.window')}: ${preset.windowDays} ${$t('chartSettings.units.days')}`}
             onclick={() => onpreset(preset.key)}
-        >
-            {$t(CALENDAR_RETURN_UNIT_LABEL_KEYS[preset.unit], {values: {n: preset.count}})}
-        </button>
+        />
     {/each}
     <CompactDurationBadge
         bind:amount={customAmount}

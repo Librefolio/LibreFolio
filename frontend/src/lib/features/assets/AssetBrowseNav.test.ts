@@ -22,7 +22,7 @@
  *     entry, whose page the `(app)` layout shows late) gets no callback, so it follows the default
  *     order on mount; a `from: null` call arriving after that decision fetches nothing more;
  *   - `ready` renders `asset-browse-nav` (a `<nav>` with an aria-label) holding the buttons
- *     `asset-browse-prev` / `asset-browse-next` (aria-label and title, disabled at the edges) and
+ *     `asset-browse-prev` / `asset-browse-next` (aria-label, no `title`, disabled at the edges) and
  *     `asset-browse-position` (`{index+1}/{total}`);
  *   - a click calls `expectReplaceNavigation(url)` and THEN `goto(url, {replaceState: true,
  *     keepFocus: true})`, where `url = '/assets/' + targetId + window.location.search`: the live
@@ -248,7 +248,8 @@ describe('AssetBrowseNav — arriving from the list', () => {
             expect(button.tagName).toBe('BUTTON');
             expect(button).toBeEnabled();
             expect(button).toHaveAttribute('aria-label', expect.stringMatching(/\S/));
-            expect(button).toHaveAttribute('title', expect.stringMatching(/\S/));
+            // The standard button's name (long press, rest, Tab), never a mouse-only `title` (85, rule 13).
+            expect(button).not.toHaveAttribute('title');
         }
         expect(mocks.listAssets).not.toHaveBeenCalled();
     });
