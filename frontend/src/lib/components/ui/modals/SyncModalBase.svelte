@@ -45,10 +45,12 @@
         maxWidth?: string;
         /** Why starting is off right now (a pair of the sync is already syncing, 81 U35): the Start button is off and says it. */
         startBlockedReason?: string | null;
-        /** The word of the Start button, where the window holds more than this sync (87, A5: the assets' profiles). */
-        startLabel?: string;
-        /** A section of the caller's own under the sync's: it is no `SyncSection`, and starts by itself (87, A5). */
+        /** A section of the caller's own under the sync's: it is no `SyncSection` (87 A5: the assets' enrichers). */
         below?: Snippet;
+        /** How much work `below` has (87 B7): Start is on when the sync or `below` has some. */
+        belowCount?: number;
+        /** Called when Start starts the sync, so `below` starts with it (87 B7); never by a retry. */
+        onstart?: () => void;
     }
 
     let {
@@ -67,8 +69,9 @@
         zIndex = 50,
         maxWidth = 'max-w-md',
         startBlockedReason = null,
-        startLabel,
         below,
+        belowCount = 0,
+        onstart,
     }: Props = $props();
 
     // =========================================================================
@@ -273,6 +276,7 @@
     /** Sync all sections in parallel */
     async function handleSyncAll() {
         const epoch = session;
+        onstart?.();
         syncing = true;
         error = null;
         isTimeout = false;
@@ -538,7 +542,7 @@
                 data-busy={syncing}
                 data-testid="sync-modal-start"
                 onclick={hasResults && failedItems.length > 0 ? handleRetryFailed : handleSyncAll}
-                disabled={syncing || itemCount === 0 || !!startBlockedReason}
+                disabled={syncing || itemCount + belowCount === 0 || !!startBlockedReason}
             >
                 <RefreshCw size={15} class={syncing ? 'animate-spin' : ''} />
                 {#if failedItems.length > 0 && hasResults}
@@ -546,7 +550,7 @@
                 {:else if syncing}
                     {$t('common.syncing') ?? 'Syncing...'}
                 {:else}
-                    {startLabel ?? $t('fx.sync.start') ?? 'Start Sync'}
+                    {$t('fx.sync.start') ?? 'Start Sync'}
                 {/if}
             </button>
         {/if}
