@@ -149,7 +149,9 @@ the **Enrichers** window asks once, as for an asset that exists.
 - **Once a week**, on its own: by default on **Saturday at 03:00**, for every active asset with at least one enricher.
   The administrator sets the day and the time
   ([Market Data Scheduler](../../../admin/settings.md#market-data-scheduler)).
-- **Right after a save** that creates an asset with enrichers, or changes an asset's enrichers.
+- **Right after a save** that creates an asset with enrichers, or changes an asset's enrichers. When you save from the
+  asset's page, **Realign** on the **Profile** tab is busy meanwhile, and a notice says *Profile read from the enrichers*
+  when the read ends (or which sources did not answer).
 - **When you ask**, with [Realign](#refresh) in the toolbar of the **Profile** tab, or for many assets together with
   [**Realign the profiles**](#refresh-all) in the **Sync All** window of the Assets page.
 
@@ -189,6 +191,7 @@ A notice tells you how it went:
 |---|---|
 | *3 data items updated* | The sources gave new values; the tab shows them. |
 | *Enrichers read again: nothing changed* | Every source answered, with the values you already had. |
+| *Profile read from the enrichers* | A source was read moments ago by another read (a save, or another **Realign**), and LibreFolio used that read: the profile is up to date, but no count, because that read may have saved the new values first. |
 | *1 source did not answer; 2 data items updated…* | Some sources failed; the others were saved. The weekly read will try again. |
 | *No active enricher: nothing was read…* | Every enricher of the asset is turned off or not configured on this instance. |
 | *The enrichers could not be read…* | Nothing could be read: try again later. |
@@ -204,7 +207,8 @@ changed. The enrichers are still chosen asset by asset.
 - Each source is read slowly, so it can take a few minutes. There is no percentage to show: while it reads, the section
   says so. You can close the window: the read goes on, and a notice tells you when it ends.
 - At the end each asset has its line: how many data items were updated, *nothing changed*, or which source gave no
-  answer.
+  answer. An asset whose sources were read moments ago by another read (a save, or another **Realign**) says *read*:
+  that read may have saved the new values first, so there is no count. Then the final notice counts no data either.
 - The prices are apart: **Sync the prices**, at the bottom of the window, starts them.
 
 ### 🧭 No enricher configured {: #no-enricher }

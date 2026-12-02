@@ -2,13 +2,19 @@
  * «Riallinea» and «Configura» of the «Profilo» tab (plan 68, E6c; 87 B4, D-19, D-20):
  * - on the Profile tab, the header shows «Riallinea» where the other tabs show «Sincronizza»: with enrichers it carries
  *   the last read, and a click reads the enrichers of that asset again (`POST /assets/profile/refresh` with its id) and
- *   never touches the prices. The tab has no «Aggiorna» of its own any more;
+ *   never touches the prices. The tab has no «Aggiorna» of its own any more. A source the server says another round
+ *   read (`from_cache`, `joined`) makes the event say `read_elsewhere`, and the notice counts nothing (87 B5b);
  * - E6c2 (PROF 19/11): with only enrichers this instance cannot use, «Riallinea» stays, and says nothing was read
  *   (`enrichers_read` 0 in the event), never «nothing changed»;
  * - an asset without enrichers: «Riallinea» is off with its reason (B-5), and the box «Nessun arricchitore configurato»:
  *   its «Configura» opens the asset window with the enrichers' window on top, for that opening only;
  * - «Ricarica» reads the profile again (B-8), not only the prices;
- * - 87 A5: the Assets list's «Sync All» window calls the enrichers of every asset that has some, with its own button.
+ * - 87 A5: the Assets list's «Sync All» window calls the enrichers of every asset that has some, with its own button;
+ *   87 B5c: a row the server says another round read says «read» (`data-note`), never «nothing changed».
+ *
+ * The read cache and the reads in flight live in each server process, and the lane runs several: whether a read meets
+ * an earlier one is never left to chance. The specs that need a read done elsewhere say so in the answer they receive
+ * (`markReadElsewhere`), the request untouched.
  *
  * The lane serves only `mockenrich` (`./dev.py server --test`, E8a): no step reaches a real site. Each asset is the
  * test's own (a unique name and ISIN under the user-assigned «ZZ» prefix), created over the API and deleted by id. Read
@@ -22,6 +28,18 @@ import {eventSeq, waitForEvent} from '../fixtures/app-events';
 import {API_BASE, goToAssetDetailPage, openEditAssetModal} from './assets-helpers';
 
 type AssetRow = {asset_id: number; enrichers?: {state?: Record<string, {read_at?: string | null}>} | null};
+
+/** The server's answer to `POST /assets/profile/refresh`, each source marked as read by another round (`from_cache`). */
+async function markReadElsewhere(page: import('@playwright/test').Page): Promise<void> {
+    await page.route(
+        (url) => url.pathname === `${API_BASE}/assets/profile/refresh`,
+        async (route) => {
+            const response = await route.fetch();
+            const body = (await response.json()) as {results: Array<{outcomes?: Array<Record<string, unknown>>}>};
+            await route.fulfill({response, json: {results: body.results.map((result) => ({...result, outcomes: (result.outcomes ?? []).map((outcome) => ({...outcome, from_cache: true}))}))}});
+        },
+    );
+}
 
 async function createEtf(page: import('@playwright/test').Page, name: string, isin: string, enrichers?: Record<string, unknown>): Promise<number> {
     const created = await page.request.post(`${API_BASE}/assets`, {data: [{display_name: name, currency: 'EUR', asset_type: 'ETF', identifier_isin: isin, ...(enrichers ? {enrichers} : {})}]});
@@ -66,11 +84,14 @@ test.describe('«Riallinea» and «Configura» on the Profilo tab (plan 68, E6c;
 
             const paths: string[] = [];
             page.on('request', (request) => paths.push(`${request.method()} ${new URL(request.url()).pathname}`));
+            await markReadElsewhere(page);
             const since = await eventSeq(page);
             const [refresh] = await Promise.all([page.waitForRequest((request) => request.method() === 'POST' && new URL(request.url()).pathname === `${API_BASE}/assets/profile/refresh`), button.click()]);
             expect(refresh.postDataJSON(), 'the refresh asks for this asset only').toEqual([assetId]);
             const event = await waitForEvent(page, 'asset.profile.refreshed', {since});
             expect((event.detail as {asset_id: number}).asset_id).toBe(assetId);
+            // 87 B5b: a source read by another round, so this round counts nothing
+            expect(event.detail as Record<string, unknown>, 'the answer says another round read it').toMatchObject({read_elsewhere: true});
             await expect(button).toHaveAttribute('data-state', 'idle', {timeout: 10_000});
             await expect(tab).toHaveAttribute('data-busy', 'false', {timeout: 10_000});
             expect(
@@ -168,6 +189,7 @@ test.describe('«Riallinea» and «Configura» on the Profilo tab (plan 68, E6c;
             await page.waitForSelector('[data-testid="assets-page"][data-busy="false"]', {timeout: 20_000});
             const paths: string[] = [];
             page.on('request', (request) => paths.push(`${request.method()} ${new URL(request.url()).pathname}`));
+            await markReadElsewhere(page);
             await page.getByTestId('assets-sync-all-button').click();
             const section = page.getByTestId('asset-sync-profile');
             await expect(section).toHaveAttribute('data-status', 'ready', {timeout: 10_000});
@@ -177,9 +199,13 @@ test.describe('«Riallinea» and «Configura» on the Profilo tab (plan 68, E6c;
             const [refresh] = await Promise.all([page.waitForRequest((request) => request.method() === 'POST' && new URL(request.url()).pathname === `${API_BASE}/assets/profile/refresh`), page.getByTestId('asset-sync-profile-start').click()]);
             expect(refresh.postDataJSON()).toEqual([assetId]);
             const event = await waitForEvent(page, 'asset.profiles.refreshed', {since});
-            expect(event.detail as Record<string, unknown>).toMatchObject({assets: 1, read: 1, failed: 0});
+            expect(event.detail as Record<string, unknown>).toMatchObject({assets: 1, read: 1, failed: 0, read_elsewhere: 1});
             await expect(section).toHaveAttribute('data-run', 'done');
-            await expect(section.getByTestId('asset-sync-profile-row')).toHaveAttribute('data-outcome', /^(written|unchanged)$/);
+            const row = section.getByTestId('asset-sync-profile-row');
+            await expect(row).toHaveAttribute('data-outcome', /^(written|unchanged)$/);
+            // 87 B5c: read by another round, so «read», never «nothing changed» nor a count
+            await expect(row).toHaveAttribute('data-read-elsewhere', 'true');
+            await expect(row).toHaveAttribute('data-note', 'read');
             expect(
                 paths.filter((path) => path.endsWith('/prices/sync')),
                 'the prices start by their own button',

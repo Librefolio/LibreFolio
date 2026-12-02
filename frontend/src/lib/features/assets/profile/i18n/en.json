@@ -280,7 +280,9 @@
         "failed": "The enrichers could not be read. Try again later.",
         "noneActive": "No active enricher: nothing was read. The enrichers of this asset are turned off or not configured on this instance.",
         "busy": "Realigning…",
-        "noEnrichers": "No enricher: choose one with «Configure»"
+        "noEnrichers": "No enricher: choose one with «Configure»",
+        "afterSave": "Profile read from the enrichers",
+        "afterSavePartial": "Profile read from the enrichers; {count, plural, one {# source did not answer} other {# sources did not answer}}. The weekly read will try again."
       },
       "bulk": {
         "title": "Profile",
@@ -296,7 +298,10 @@
         "rowUnanswered": "no answer from {sources}",
         "noneActive": "No active enricher: nothing was read.",
         "done": "{read, plural, one {Profile of # asset read} other {Profiles of # assets read}}: {written, plural, =0 {nothing changed} one {# data item updated} other {# data items updated}}",
-        "partial": "{read, plural, one {Profile of # asset read} other {Profiles of # assets read}}: {written, plural, =0 {nothing changed} one {# data item updated} other {# data items updated}}; {sources, plural, =0 {every source answered} one {# source did not answer} other {# sources did not answer}}{failed, plural, =0 {} one {, # asset not read} other {, # assets not read}}."
+        "partial": "{read, plural, one {Profile of # asset read} other {Profiles of # assets read}}: {written, plural, =0 {nothing changed} one {# data item updated} other {# data items updated}}; {sources, plural, =0 {every source answered} one {# source did not answer} other {# sources did not answer}}{failed, plural, =0 {} one {, # asset not read} other {, # assets not read}}.",
+        "rowRead": "read",
+        "doneRead": "{read, plural, one {Profile of # asset read} other {Profiles of # assets read}}",
+        "partialRead": "{read, plural, one {Profile of # asset read} other {Profiles of # assets read}}; {sources, plural, =0 {every source answered} one {# source did not answer} other {# sources did not answer}}{failed, plural, =0 {} one {, # asset not read} other {, # assets not read}}."
       }
     }
   }

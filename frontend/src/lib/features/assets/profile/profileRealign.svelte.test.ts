@@ -33,7 +33,7 @@ describe('profileRealign', () => {
         expect(after).not.toHaveBeenCalled();
         refresh.resolve('written');
         await expect(run).resolves.toBe('written');
-        expect(refreshProfile).toHaveBeenCalledWith(7, translate);
+        expect(refreshProfile).toHaveBeenCalledWith(7, translate, {afterSave: false});
         expect(after).toHaveBeenCalledWith(7);
         expect(realign.running(7)).toBe(false);
     });
@@ -74,5 +74,13 @@ describe('profileRealign', () => {
         second.resolve('unchanged');
         await two;
         expect(realign.running(2)).toBe(false);
+    });
+
+    it('after a save of the enrichers, the refresh says it read the profile, never how many voices changed (87 B5)', async () => {
+        refreshProfile.mockReset();
+        refreshProfile.mockResolvedValueOnce('written');
+        const realign = createProfileRealign(async () => undefined);
+        await realign.run(5, translate, {afterSave: true});
+        expect(refreshProfile).toHaveBeenCalledWith(5, translate, {afterSave: true});
     });
 });

@@ -280,7 +280,9 @@
         "failed": "No se pudieron leer los enriquecedores. Inténtelo más tarde.",
         "noneActive": "Ningún enriquecedor activo: no se ha leído nada. Los enriquecedores de este activo están desactivados o sin configurar en esta instancia.",
         "busy": "Realineando…",
-        "noEnrichers": "Ningún enriquecedor: elige uno con «Configurar»"
+        "noEnrichers": "Ningún enriquecedor: elige uno con «Configurar»",
+        "afterSave": "Perfil leído de los enriquecedores",
+        "afterSavePartial": "Perfil leído de los enriquecedores; {count, plural, one {# fuente no respondió} other {# fuentes no respondieron}}. La lectura semanal lo volverá a intentar."
       },
       "bulk": {
         "title": "Perfil",
@@ -296,7 +298,10 @@
         "rowUnanswered": "sin respuesta de {sources}",
         "noneActive": "Ningún enriquecedor activo: no se ha leído nada.",
         "done": "{read, plural, one {Perfil de # activo leído} other {Perfiles de # activos leídos}}: {written, plural, =0 {nada ha cambiado} one {# dato actualizado} other {# datos actualizados}}",
-        "partial": "{read, plural, one {Perfil de # activo leído} other {Perfiles de # activos leídos}}: {written, plural, =0 {nada ha cambiado} one {# dato actualizado} other {# datos actualizados}}; {sources, plural, =0 {todas las fuentes han respondido} one {# fuente no ha respondido} other {# fuentes no han respondido}}{failed, plural, =0 {} one {, # activo no leído} other {, # activos no leídos}}."
+        "partial": "{read, plural, one {Perfil de # activo leído} other {Perfiles de # activos leídos}}: {written, plural, =0 {nada ha cambiado} one {# dato actualizado} other {# datos actualizados}}; {sources, plural, =0 {todas las fuentes han respondido} one {# fuente no ha respondido} other {# fuentes no han respondido}}{failed, plural, =0 {} one {, # activo no leído} other {, # activos no leídos}}.",
+        "rowRead": "leído",
+        "doneRead": "{read, plural, one {Perfil de # activo leído} other {Perfiles de # activos leídos}}",
+        "partialRead": "{read, plural, one {Perfil de # activo leído} other {Perfiles de # activos leídos}}; {sources, plural, =0 {todas las fuentes han respondido} one {# fuente no ha respondido} other {# fuentes no han respondido}}{failed, plural, =0 {} one {, # activo no leído} other {, # activos no leídos}}."
       }
     }
   }
