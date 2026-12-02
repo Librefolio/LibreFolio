@@ -16,9 +16,12 @@ The model (``constraints.cells``) and the replay's value «as the solver sees it
 table, keyed by the replay's posting ids, so they agree on every plan. The reserve is not a coefficient of ours (P5): it is
 the currency's minor unit.
 
-``RESERVE_ENABLED`` is the switch the developer has not decided yet (the coordinator recommends it on). Off, the model
-spends cash to its last fraction of a cent and the replay may leave a cell a few cents short, which the plan then
-publishes as a rounding top-up.
+``RESERVE_ENABLED`` is on, in both Tools alike: the developer's decision of 02/12/2026 (project 67, SLIP), «devono essere
+uniformi», since the PAC is a sub-problem of the Rebalancer. Without it the plan loses drafts it can pay to the cent: on
+the consultant's 24 requests of specification §16.16 (02/12/2026, in memory), on: 11 plans; off: none, 20 «infeasible,
+proven» and 4 «no plan», among them clean drafts such as EUR 30.00 of cash under a limit band of 0 to 0, falsely proven
+infeasible. The switch stays only for tests that measure the model without it; off, the model spends cash to its last
+fraction of a cent and the replay may leave a cell a few cents short, which the plan then publishes as a rounding top-up.
 """
 
 from __future__ import annotations
