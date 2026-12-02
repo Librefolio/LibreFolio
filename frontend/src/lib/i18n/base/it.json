@@ -401,7 +401,8 @@
     "rowsCopied": "{count, plural, one {# riga copiata} other {# righe copiate}}",
     "copy": "Copia",
     "copyRowsN": "{count, plural, one {Copia # riga} other {Copia # righe}}",
-    "copyRowsWithHeaderN": "{count, plural, one {Copia # riga con intestazione} other {Copia # righe con intestazione}}"
+    "copyRowsWithHeaderN": "{count, plural, one {Copia # riga con intestazione} other {Copia # righe con intestazione}}",
+    "rowNotSelectable": "Non selezionabile"
   },
   "date": {
     "today": "Oggi",
