@@ -190,8 +190,8 @@ def fx_decision_specs(
         if route.side != "buy":
             continue
         destinations.append((route.broker_id, index.assets[route.asset_id].quote.price.currency))
-    if scenario.product == "rebalancer":
-        destinations += [(entry.broker_id, entry.currency) for entry in scenario.cash_entries if entry.weight > _EXACT_ZERO or entry.minimum is not None]
+    # Both Tools (the PAC since SLIP of project 67, specification §17.3): a cash item with a weight or a minimum.
+    destinations += [(entry.broker_id, entry.currency) for entry in scenario.cash_entries if entry.weight > _EXACT_ZERO or entry.minimum is not None]
     for broker_id, quote_currency in destinations:
         check_budget(checkpoint)
         for currency in buy_pool_currencies(

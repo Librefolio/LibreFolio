@@ -873,7 +873,8 @@ def evaluate_economic_state(
         initial_wealth=initial_wealth,
         final_wealth=final_wealth,
         wealth_loss=initial_wealth - final_wealth,
-        uninvested=initial_wealth - final_invested - sum((row.final_value for row in cash_targets), _EXACT_ZERO),
+        # N = R − invested − the cash items with a target (SLIP-0 §6.2): R is the targets' base, F in the Rebalancer.
+        uninvested=target_reference - final_invested - sum((row.final_value for row in cash_targets), _EXACT_ZERO),
     )
     check_budget(checkpoint)
     return EconomicState(

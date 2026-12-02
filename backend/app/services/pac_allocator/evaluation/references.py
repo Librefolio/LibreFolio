@@ -576,14 +576,6 @@ def _objective_codes(
             "incremental_cost",
             "incremental_order_rows",
         )
-    if scenario.policy == "proportional":
-        return (
-            "fixed_l2",
-            "shortfall",
-            "route_priority",
-            "explicit_cost",
-            "active_order_rows",
-        )
     if scenario.policy == "min_fragmentation":
         return (
             "fixed_l2",
@@ -593,7 +585,8 @@ def _objective_codes(
             "route_priority",
             "explicit_cost",
         )
-    # The Rebalancer (specifica §6.3): a weighted fidelity is one score, «Target first» the distance then the money lost.
+    # Both Tools (specifica §6.3; the PAC's ``proportional`` since SLIP of project 67): a weighted fidelity is one score,
+    # «Target first» the distance then the money lost.
     # Then the tie-breaks of specifica §6.4, which choose only among plans equal on what precedes them.
     tie_breaks: tuple[ExactObjectiveCode, ...] = ("operation_count", "route_priority")
     if scenario.target_fidelity is not None and scenario.target_fidelity.kind == "target_first":

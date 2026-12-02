@@ -141,6 +141,7 @@ PAC_PLANNER_CENTS_OUTSIDE_TEST_PATH = "backend/test_scripts/test_services/test_p
 PAC_PLANNER_SOUNDNESS_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_soundness.py"
 PAC_PLANNER_PREVIEW_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_preview.py"
 PAC_PLANNER_REFERENCE_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_reference.py"
+PAC_PLANNER_SLIP_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_slip.py"
 
 
 def services_pac_planner_core(verbose: bool = False, test_names: list = None) -> bool:
@@ -255,6 +256,13 @@ def services_pac_planner_reference(verbose: bool = False, test_names: list = Non
     print_section("Services: PAC Reference Values")
     cmd = _build_pytest_cmd(PAC_PLANNER_REFERENCE_TEST_PATH, test_names)
     return run_command(cmd, "PAC reference values tests", verbose=verbose)
+
+
+def services_pac_planner_slip(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the PAC on the common engine (SLIP of project 67): REB's probes of SLIP-0 §3, seeded."""
+    print_section("Services: PAC on the Common Engine")
+    cmd = _build_pytest_cmd(PAC_PLANNER_SLIP_TEST_PATH, test_names)
+    return run_command(cmd, "PAC on the common engine tests", verbose=verbose)
 
 
 def services_fx_conversion(verbose: bool = False, test_names: list = None) -> bool:
@@ -3121,6 +3129,14 @@ Note: No backend server required.
         services_pac_planner_reference,
         name="PAC Reference Values",
         desc="The plans the PAC published before the planner became general, frozen in a file (written once by diagnostics/pac_reference_recorder.py), and the rules R1-R7 that hold later plans to them: no worse objective vector, no more conversions, no new pair, differences only in a file of accepted ones; every corpus case replanned in the Tool's engine window",
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "pac-planner-slip",
+        services_pac_planner_slip,
+        name="PAC on the Common Engine",
+        desc="SLIP of project 67: REB's probes of SLIP-0 §3 planned with three seeded searches — stranded cash outside the reference R, a route cap, a chain of three Brokers, a priority that is only a tie-break, the common result form and the score recounted from the rows",
         isolation="pure",
     )
     add_test(cat, "asset-source", services_asset_source, name="Asset Source", desc="Provider assignment, synthetic yield")

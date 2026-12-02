@@ -204,7 +204,7 @@ def _coarse_funding_fx_scenario() -> ExactPlannerScenario:
     )
 
 
-def _credit_tie_fx_scenario(*, price: ExactRatio, cap: ExactRatio, fee_rate: ExactRatio = ZERO) -> ExactPlannerScenario:
+def _credit_tie_fx_scenario(*, price: ExactRatio, cap: ExactRatio, fee_rate: ExactRatio = ZERO, rate: ExactRatio = R(3, 2)) -> ExactPlannerScenario:
     """A funding+FX+buy scenario in which an exact **credit** tie is
     reachable and, by default, every debit sits on a quantum multiple.
 
@@ -224,7 +224,9 @@ def _credit_tie_fx_scenario(*, price: ExactRatio, cap: ExactRatio, fee_rate: Exa
     credit enters every ledger `>= 0` row with a `+` sign and no objective at
     all. On this fixture the compiled model's feasible set must therefore
     equal the exact one. 5 EUR of existing cash at the source broker is the
-    only money; the destination broker holds the USD route.
+    only money; the destination broker holds the USD route. ``rate`` (3/2 by
+    default) is the EUR/USD rate: a whole one never makes a tie, so no credit
+    ever rounds (SLIP of project 67: the prudent model's reserve is then zero).
     """
     capability = _capability("capability:usd")
     buy_fee = _fee("fee:buy:usd", capability.capability_id, "buy", currency="USD", rate=fee_rate)  # zero by default: no fee posted
@@ -259,7 +261,7 @@ def _credit_tie_fx_scenario(*, price: ExactRatio, cap: ExactRatio, fee_rate: Exa
                 priority=5,
             ),
         ),
-        fx_rates=(_fx_rate("EUR", "USD", R(3, 2)),),
+        fx_rates=(_fx_rate("EUR", "USD", rate),),
         fx_spread_rate=ZERO,
         currency_quantums=(("EUR", ONE), ("USD", ONE)),
     )
@@ -537,19 +539,17 @@ def test_objective_codes_match_view_objectives_sorted_by_ascending_ordinal(
 
 
 def test_pac_proportional_cascade_matches_documented_contract() -> None:
-    """The PAC `proportional` cascade is a real, specific product contract
-    (`plan-phase00PacRebalancerPolicies.prompt.md` §5-6), so unlike the
-    test above, this one is allowed to hardcode it.
+    """The PAC `proportional` cascade is a real, specific product contract, so unlike the test above, this one is allowed to
+    hardcode it: since SLIP of project 67 it is the common one (SLIP-0 §5.2, §6.4), the score then the tie-breaks
+    «fewest operations» and «route priority»; the PAC's five stages are retired.
     """
     scenario = _pac_scenario()
     view = build_exact_policy_view(scenario)
     result = run_exhaustive_oracle(scenario, view)
     assert result.objective_codes == (
-        "fixed_l2",
-        "shortfall",
+        "plan_score",
+        "operation_count",
         "route_priority",
-        "explicit_cost",
-        "active_order_rows",
     )
 
 
@@ -708,23 +708,25 @@ def test_multi_decision_composition_ties_are_full_length_and_best_is_never_reder
 def test_exact_fx_credit_tie_optimum_matches_the_hand_derived_one() -> None:
     """On `_credit_tie_fx_scenario(price=2, cap=4)`, by hand:
 
-    * Optimum. The proportional cascade opens with `fixed_l2`. The only
-      asset's target is all 5 EUR of reachable funding, and `b` units at 2 USD
-      are worth `4b/3` EUR at the 3/2 rate, so the residual `4b/3 - 5` squares
-      to 25, 121/9, 49/9, 1 and 1/9 for b = 0..4: 4 units (the route cap)
-      would be the unique minimum. They cost 8 USD, and the only USD is the
+    * Optimum. The cascade opens with the score (SLIP of project 67),
+      `J = (residual² + N²) / R + C` at «Balanced», with `R` = 5 EUR of
+      reachable funding. The only asset's target is all of `R`, and `b` units
+      at 2 USD are worth `4b/3` EUR at the 3/2 rate, so the residual and the
+      uninvested `N` are both `5 - 4b/3` and `D` is twice its square: 50,
+      242/9, 98/9, 2 and 2/9 for b = 0..4. 4 units (the route cap) would be
+      the unique minimum. They cost 8 USD, and the only USD is the
       conversion of at most 5 EUR (the funding cap): exactly 7.5 USD, a tie
       of the USD quantum, which a credit -- rounded against the plan -- posts
       at its floor, 7 USD. 4 units never fit, so 3 units (6 USD, with
       `fixed_l2 == 1`) are the best. They need a posted credit of at least
       6 USD: fx = 4 (an exact 6, posted 6) or fx = 5 (7.5, posted 7), with
       funding >= fx (the destination's EUR cell cannot go below zero) -- the
-      points (funding, fx) = (4, 4), (5, 4) and (5, 5). All three buy the
-      same 3 units through the same two routes at a zero fee and spread, so
-      they tie on every later cascade stage too, and the canonical tie-break
-      (ascending funding, fx, buy quanta) picks the least EUR moved:
-      `{buy: 3, funding: 4, fx: 4}` -- an exact 6 USD credit, no rounding at
-      all.
+      points (funding, fx) = (4, 4), (5, 4) and (5, 5). (5, 5) loses the
+      half dollar the floor keeps, 1/3 EUR of `C`; (4, 4) and (5, 4) lose
+      nothing, `J = 2/5`, and tie on the three operations and the priority, so
+      the canonical tie-break (ascending funding, fx, buy quanta) picks the
+      least EUR moved: `{buy: 3, funding: 4, fx: 4}` -- an exact 6 USD credit,
+      no rounding at all.
     * Feasible count. A point is feasible iff fx <= funding (destination EUR
       cell) and 2 * buy <= posted(3/2 * fx) (destination USD cell). The
       posted credits for fx = 0..5 are the floors 0, 1, 3, 4, 6 and 7 USD,
@@ -753,7 +755,7 @@ def test_exact_fx_credit_tie_optimum_matches_the_hand_derived_one() -> None:
 
     best = result.best_evaluation
     assert {decision.decision_id: decision.quanta for decision in result.best_candidate.decisions} == {buy: 3, funding: 4, fx: 4}
-    assert _objective_map(view, best)["fixed_l2"] == R(1)
+    assert _objective_map(view, best)["plan_score"] == R(2, 5)
 
     # The optimum stands on no rounding at all: an exact 6 USD credit, posted 6.
     fx_evaluation = next(item for item in best.fx if item.source_currency == "EUR")

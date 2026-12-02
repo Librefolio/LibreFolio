@@ -27,12 +27,11 @@ from backend.app.schemas.pac_allocator.base import PlannerNonNegativeMoneyInput,
 from backend.app.schemas.pac_allocator.evidence import CanonicalKeyUnit, CountUnit, OrdinalPenaltyUnit, ReportedFloatingSolverEvidence, SolverSettingEvidence, SolverStageEvidence, SolverToleranceEvidence, ValuationMoneySquaredUnit, ValuationMoneyUnit
 from backend.app.schemas.pac_allocator.exact import AvailableExactNumber, ExactFxRate, ExactMoney, UnavailableExactNumber
 from backend.app.schemas.pac_allocator.request import ContributionFundingSourceRef, CurrencySpec, DomainCopyProvenance, ExistingCashFundingSourceRef, ManualProvenance, PlannerProvenance
-from backend.app.schemas.pac_allocator.results import PacScenarioBasis, PlannerResultSnapshot
+from backend.app.schemas.pac_allocator.results import PlannerResultSnapshot
 from backend.app.schemas.pac_allocator.rows import (
     ExactEconomicQuantity,
     MonetaryAmountInstruction,
     ObjectiveStageResult,
-    PacAssetPlanRow,
     PacCashEntryRow,
     PacExposurePlanRow,
     PlannerAccountingSummary,
@@ -76,7 +75,6 @@ __all__ = [
     "build_planner_catalogs",
     "build_planner_provenance",
     "build_result_snapshot",
-    "build_scenario_basis",
 ]
 
 _EXACT_ZERO = ExactRatio(0)
@@ -165,11 +163,6 @@ def build_planner_provenance(scenario: ExactPlannerScenario) -> list[PlannerProv
                 )
             )
     return records
-
-
-def build_scenario_basis(scenario: ExactPlannerScenario, evaluation: ExactEvaluation) -> PacScenarioBasis:
-    """Project the scenario-level accounting basis and its object counts."""
-    return PacScenarioBasis(**scenario_basis_fields(scenario, evaluation))
 
 
 def scenario_basis_fields(scenario: ExactPlannerScenario, evaluation: ExactEvaluation) -> dict:
@@ -436,38 +429,6 @@ def _exact_of(value) -> ExactRatio:
 # --------------------------------------------------------------------------
 # Solution rows — pure projections of figures the evaluation already produced
 # --------------------------------------------------------------------------
-
-
-def build_asset_rows(scenario: ExactPlannerScenario, evaluation: ExactEvaluation) -> list[PacAssetPlanRow]:
-    """One authoritative row per catalog Asset.
-
-    ``final_weight`` follows the same two-world rule the exposure tables do
-    (`_validate_available_weight_identities`): undefined when nothing is
-    invested, a real share otherwise.
-    """
-    accounting = _require_accounting(evaluation)
-    currency = scenario.valuation_currency
-    final_invested = accounting.final_invested
-    zero_denominator = final_invested == _EXACT_ZERO
-    bounds = resolve_scenario_limits(scenario, plan_reference(scenario, accounting)).assets()
-    rows: list[PacAssetPlanRow] = []
-    for row in evaluation.assets:
-        limit = bounds.get(row.asset_id)
-        share = UnavailableExactNumber(kind="unavailable", reason="zero_final_invested") if zero_denominator else AvailableExactNumber(kind="available", value=ratio_to_exact_number(row.final_value / final_invested))
-        rows.append(
-            PacAssetPlanRow(
-                asset_id=row.asset_id,
-                target_weight=ratio_to_exact_number(row.target_weight),
-                target_value=_money(row.target_value, currency),
-                final_value=_money(row.final_value, currency),
-                residual=_money(row.residual, currency),
-                final_weight=share,
-                buy_mid_value=_money(row.buy_mid_value, currency),
-                minimum=_money(limit.minimum, currency) if limit is not None and limit.minimum is not None else None,
-                maximum=_money(limit.maximum, currency) if limit is not None and limit.maximum is not None else None,
-            )
-        )
-    return rows
 
 
 def build_cash_rows(scenario: ExactPlannerScenario, evaluation: ExactEvaluation) -> list[PacCashEntryRow]:
@@ -922,9 +883,6 @@ def build_solver_evidence(scenario: ExactPlannerScenario, view: ExactPolicyView,
     instead (``_published_gap``).
     """
     unit_by_code = {ref.code: ref.unit for ref in view.objectives}
-    # The Rebalancer's canonical vector has its own entry in ``score.tie_breaks`` (B3 of project 67): no row is borrowed.
-    tie_unfinished = scenario.product != "rebalancer" and any(report.status == "unfinished" and report.objective_code not in unit_by_code for report in result.stages)
-    last_ordinal = max((report.ordinal for report in result.stages if report.objective_code in unit_by_code), default=None)
     settings = [SolverSettingEvidence(name=setting.name, value=setting.value) for setting in result.settings]
     tolerances = SolverToleranceEvidence(
         feasibility=_tolerance_text(result.tolerances.feasibility),
@@ -947,7 +905,7 @@ def build_solver_evidence(scenario: ExactPlannerScenario, view: ExactPolicyView,
                 stage=report.stage,
                 objective_code=report.objective_code,
                 ordinal=report.ordinal,
-                status="unfinished" if tie_unfinished and report.ordinal == last_ordinal else report.status,
+                status=report.status,
                 scope=report.scope,
                 sense=report.sense,
                 unit=_objective_unit(unit_by_code[report.objective_code], scenario.valuation_currency),

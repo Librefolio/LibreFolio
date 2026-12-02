@@ -1,20 +1,11 @@
-"""Objective-stage builders for the PAC/Rebalancer SCIP compiler (Step 3).
+"""Objective-stage builders for the planner's SCIP compiler (Step 3).
 
-The Rebalancer (B2 of project 67) has its own cascade, built from the same probe: one score ``J`` (SCIP minimizes
-``λ·D + F·C``, the stage's ``scale`` is ``F``) or the «Target first» chain ``D`` then ``C``, then ``operation_count``,
-``route_priority`` and the canonical vector as tie-breaks (``_rebalancer_cascade``). What follows describes the PAC's.
-
-Scope: PAC ``proportional`` policy, ``primary`` purpose only — the same
-scope as the ``constraints`` package (see that module's docstring and Step3
-§16.6/§16.9). Builds the exact cascade ``evaluation/facts.py``'s ``objective_value_map``
-uses for this purpose, confirmed from ``evaluation/references.py``'s ``build_objective_refs``/
-``_objective_codes``:
-
-    fixed_l2 -> shortfall -> route_priority -> explicit_cost -> active_order_rows
-
-followed by the canonical tie-break vector (``view.tie_breaks[0].decision_ids``,
-read directly off the view rather than re-derived, per the same
-public-contract-only discipline as the exhaustive oracle of the test tree).
+One cascade for both Tools (B2 of project 67; the PAC since SLIP, which retired the PAC's five stages ``fixed_l2``,
+``shortfall``, ``route_priority``, ``explicit_cost``, ``active_order_rows``): one score ``J`` (SCIP minimizes ``λ·D/R + C``)
+or the «Target first» chain ``D`` then ``C``, then ``operation_count``, ``route_priority`` and the canonical vector as
+tie-breaks (``_rebalancer_cascade``). ``R`` is ``evaluation.limits.plan_reference``: ``F`` in the Rebalancer, the reachable
+cash ``fixed_reference`` in the PAC. The canonical vector is ``view.tie_breaks[0].decision_ids``, read directly off the
+view rather than re-derived, per the same public-contract-only discipline as the exhaustive oracle of the test tree.
 
 Each builder returns an ``ObjectiveStage`` (a name plus the linear/quadratic
 SCIP expression to *minimize* for that stage). The actual lexicographic
@@ -28,7 +19,6 @@ value agree up to the float/exact projection error.
 from __future__ import annotations
 
 import math
-from collections import defaultdict
 from dataclasses import dataclass, field
 from fractions import Fraction
 from typing import TYPE_CHECKING
@@ -36,12 +26,9 @@ from typing import TYPE_CHECKING
 from backend.app.services.pac_allocator.constraints import (
     CompiledVariables,
     ScenarioFacts,
-    order_notional,
-    order_prices,
-    planning_fx_rate,
     valuation_rate,
 )
-from backend.app.services.pac_allocator.constraints.facts import as_float, asset_final_value_exprs, buy_measure_expr, buy_mid_value_expr
+from backend.app.services.pac_allocator.constraints.facts import as_float, asset_final_value_exprs
 from backend.app.services.pac_allocator.evaluation.keys import exact_decision_id
 from backend.app.services.pac_allocator.models import ExactPlannerScenario, ExactPolicyView, ExactTargetFidelity
 
@@ -53,13 +40,9 @@ if TYPE_CHECKING:  # pragma: no cover - typing only, avoids a hard pyscipopt imp
 __all__ = [
     "ObjectiveInputs",
     "ObjectiveStage",
-    "build_active_order_rows_stage",
     "build_canonical_tie_stages",
-    "build_explicit_cost_stage",
-    "build_fixed_l2_stage",
     "build_objective_cascade",
     "build_route_priority_stage",
-    "build_shortfall_stage",
     "compute_objective_inputs",
 ]
 
@@ -101,8 +84,8 @@ class ObjectiveInputs:
 
     target_value_by_asset: dict[str, float]
     fixed_reference: float
-    # The Rebalancer (B2 of project 67), from the same probe: F exactly, the target of every cash cell that has one, and the
-    # fidelity. The PAC leaves them empty.
+    # The common engine (B2 of project 67), from the same probe: F exactly, the target of every cash cell that has one, and
+    # the fidelity.
     initial_wealth: Fraction = Fraction(0)
     # ``R`` (lot SLIP, ``evaluation.limits.plan_reference``): the targets' base, the uninvested ``N`` and the distance's scale.
     # ``F`` in the Rebalancer; ``initial_wealth`` keeps ``F`` for the money lost ``C = F − W``.
@@ -113,47 +96,6 @@ class ObjectiveInputs:
 
 def compute_objective_inputs(target_value_by_asset: dict[str, float], fixed_reference: float, **rebalancer) -> ObjectiveInputs:
     return ObjectiveInputs(target_value_by_asset=dict(target_value_by_asset), fixed_reference=fixed_reference, **rebalancer)
-
-
-def build_fixed_l2_stage(model: Model, scenario: ExactPlannerScenario, facts: ScenarioFacts, variables: CompiledVariables, inputs: ObjectiveInputs) -> ObjectiveStage:
-    """``fixed_l2 = sum((final_value_a - target_value_a)^2)`` (PAC has no
-    holdings, so ``final_value_a`` reduces to the sum of this Asset's own BUY
-    ``mid_value`` contributions). One continuous epigraph variable per Asset:
-    the square of a real number is always convex, so — unlike the fee cap in
-    ``constraints`` — a plain ``>=`` epigraph row is exact here, not an
-    approximation: minimizing pushes ``residual_sq_a`` down to precisely
-    ``residual_a**2`` at optimality.
-    """
-    buy_value_by_asset: dict[str, LinearTerm] = defaultdict(float)
-    for route in scenario.order_routes:
-        if route.side != "buy":
-            continue
-        measure = buy_measure_expr(facts, variables, route)
-        buy_value_by_asset[route.asset_id] = buy_value_by_asset[route.asset_id] + buy_mid_value_expr(facts, route, measure)
-
-    total: LinearTerm = 0.0
-    for asset_id, target_value in inputs.target_value_by_asset.items():
-        residual_expr = buy_value_by_asset[asset_id] - target_value
-        residual_sq = model.addVar(vtype="C", lb=0.0, name=f"residual_sq:{asset_id}")
-        model.addCons(residual_sq >= residual_expr**2, name=f"fixed_l2_epigraph:{asset_id}")
-        total = total + residual_sq
-    return ObjectiveStage(code="fixed_l2", expression=total, band=len(scenario.target_weights) * _QUADRATIC_ROW_TOLERANCE)
-
-
-def build_shortfall_stage(model: Model, scenario: ExactPlannerScenario, facts: ScenarioFacts, variables: CompiledVariables, inputs: ObjectiveInputs) -> ObjectiveStage:
-    """``shortfall = fixed_reference - final_invested``; ``fixed_reference``
-    is the decision-independent probe constant, ``final_invested`` is the
-    sum of every Asset's ``final_value`` (same BUY ``mid_value`` sum as
-    ``fixed_l2`` — recomputed here rather than threaded through, since each
-    stage builder must stay independently readable and cheap to re-derive).
-    """
-    final_invested: LinearTerm = 0.0
-    for route in scenario.order_routes:
-        if route.side != "buy":
-            continue
-        measure = buy_measure_expr(facts, variables, route)
-        final_invested = final_invested + buy_mid_value_expr(facts, route, measure)
-    return ObjectiveStage(code="shortfall", expression=inputs.fixed_reference - final_invested)
 
 
 def build_route_priority_stage(model: Model, scenario: ExactPlannerScenario, facts: ScenarioFacts, variables: CompiledVariables, inputs: ObjectiveInputs) -> ObjectiveStage:
@@ -171,51 +113,6 @@ def build_route_priority_stage(model: Model, scenario: ExactPlannerScenario, fac
             continue
         total = total + route.priority * variables.buy_active[route.route_id]
     return ObjectiveStage(code="route_priority", expression=total, integral=True)
-
-
-def build_explicit_cost_stage(model: Model, scenario: ExactPlannerScenario, facts: ScenarioFacts, variables: CompiledVariables, inputs: ObjectiveInputs) -> ObjectiveStage:
-    """``explicit_cost = buy_fees + fx_spread_loss + execution_margin_loss``
-    (SELL-only terms are always zero for PAC ``proportional``), all three
-    valued in the scenario's valuation currency, mirroring
-    ``_evaluate_costs`` exactly.
-    """
-    total: LinearTerm = 0.0
-    for route in scenario.order_routes:
-        if route.side != "buy":
-            continue
-        quote_currency = facts.assets_by_id[route.asset_id]
-        quote_valuation_rate = valuation_rate(facts, quote_currency)
-        capability = facts.capability_by_key[(route.broker_id, route.capability_id)]
-        measure = buy_measure_expr(facts, variables, route)
-        notional_expr = order_notional(facts, route, capability, measure)
-
-        total = total + variables.buy_fee[route.route_id] * quote_valuation_rate
-
-        mid_native, execution_native = order_prices(facts, route)
-        if capability.kind == "whole_quantity":
-            native_mid_value = measure * mid_native
-        else:
-            native_mid_value = measure * (mid_native / execution_native)
-        execution_margin_loss = (notional_expr - native_mid_value) * quote_valuation_rate
-        total = total + execution_margin_loss
-    for spec in facts.fx_decisions:
-        debit_expr = facts.currency_quantum[spec.source_currency] * variables.quanta[spec.decision_id]
-        credit_expr = debit_expr * planning_fx_rate(facts, spec.source_currency, spec.destination_currency)
-        spread_loss = debit_expr * valuation_rate(facts, spec.source_currency) - credit_expr * valuation_rate(facts, spec.destination_currency)
-        total = total + spread_loss
-    return ObjectiveStage(code="explicit_cost", expression=total)
-
-
-def build_active_order_rows_stage(model: Model, scenario: ExactPlannerScenario, facts: ScenarioFacts, variables: CompiledVariables, inputs: ObjectiveInputs) -> ObjectiveStage:
-    """``active_order_rows = len(state.orders)`` = count of BUY routes with a
-    nonzero decision, i.e. the sum of every ``buy_active`` binary.
-    """
-    total: LinearTerm = 0.0
-    for route in scenario.order_routes:
-        if route.side != "buy":
-            continue
-        total = total + variables.buy_active[route.route_id]
-    return ObjectiveStage(code="active_order_rows", expression=total, integral=True)
 
 
 def build_canonical_tie_stages(variables: CompiledVariables, view: ExactPolicyView) -> list[ObjectiveStage]:
@@ -336,17 +233,7 @@ def build_objective_cascade(
     view: ExactPolicyView,
     cells: dict | None = None,
 ) -> list[ObjectiveStage]:
-    """Return the complete ordered cascade of the ``primary`` view: the PAC's five named stages, or the Rebalancer's, then
-    the canonical tie-break vector.
+    """Return the complete ordered cascade of the ``primary`` view, the same for both Tools (SLIP of project 67): the score
+    or the «Target first» chain, the tie-breaks, then the canonical tie-break vector.
     """
-    if scenario.product == "rebalancer":
-        return _rebalancer_cascade(model, scenario, facts, variables, inputs, view, cells or {})
-    stages = [
-        build_fixed_l2_stage(model, scenario, facts, variables, inputs),
-        build_shortfall_stage(model, scenario, facts, variables, inputs),
-        build_route_priority_stage(model, scenario, facts, variables, inputs),
-        build_explicit_cost_stage(model, scenario, facts, variables, inputs),
-        build_active_order_rows_stage(model, scenario, facts, variables, inputs),
-    ]
-    stages.extend(build_canonical_tie_stages(variables, view))
-    return stages
+    return _rebalancer_cascade(model, scenario, facts, variables, inputs, view, cells or {})

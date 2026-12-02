@@ -338,24 +338,27 @@ _OPEN_STAGE = (
 
 
 @pytest.mark.parametrize("opening", _OPEN_STAGE)
-def test_optimal_requires_every_stage_closed_tie_breaks_included(perfect_run: _Run, opening: dict[str, str]) -> None:
-    """Leave any single stage open and the optimum is not proven.
+def test_optimal_requires_the_score_closed_and_not_the_tie_breaks(perfect_run: _Run, opening: dict[str, str]) -> None:
+    """Leave the score open and the optimum is not proven; leave a tie-break open and it stands.
 
-    Each stage of the perfect run is reopened in turn — a canonical `tie:*`
-    stage exactly like a normative one, because an open tie-break leaves the
-    published candidate one optimum among several, not the canonical one —
-    while SCIP's candidate is still the one published, so the open stage is
-    the only fact that changed. Both SCIP facts are read: a stage is closed
-    only when it is `finished` *and* SCIP's status for it is `optimal`.
+    Since SLIP of project 67 the PAC runs the common cascade, and its rule is the Rebalancer's (D4, specifica §15 n. 10):
+    the proof is about ``J``. Each stage of the perfect run is reopened in turn while SCIP's candidate is still the one
+    published, so the open stage is the only fact that changed. Both SCIP facts are read: a stage is closed only when it is
+    `finished` *and* SCIP's status for it is `optimal`. The score stage open downgrades the proof; a tie-break open — the
+    named ones, ``operation_count`` and ``route_priority``, and the canonical vector alike — does not.
     """
     result = perfect_run.result
-    reopened: dict[str, list[str]] = {"tie": [], "normative": []}
+    reopened: dict[str, list[str]] = {"tie-break": [], "score": []}
     for stage in result.stages:
         variant = _with_stage(result, stage.stage, **opening)
         conclusion = conclude_with_solver(variant, objective_codes=perfect_run.objective_codes, published=variant.candidate)
-        assert isinstance(conclusion, UnprovenConclusion), f"stage {stage.stage!r} left open, yet {conclusion!r}"
-        reopened["tie" if _is_tie(stage) else "normative"].append(stage.stage)
-    assert reopened["tie"] and reopened["normative"], reopened
+        if stage.tie_break:
+            assert isinstance(conclusion, OptimalProvenConclusion), f"tie-break {stage.stage!r} left open, yet {conclusion!r}"
+            reopened["tie-break"].append(stage.stage)
+        else:
+            assert isinstance(conclusion, UnprovenConclusion), f"stage {stage.stage!r} left open, yet {conclusion!r}"
+            reopened["score"].append(stage.stage)
+    assert reopened["score"] == ["plan_score"] and any(_is_tie(result_stage) for result_stage in result.stages if result_stage.stage in reopened["tie-break"]), reopened
 
 
 # --------------------------------------------------------------------------

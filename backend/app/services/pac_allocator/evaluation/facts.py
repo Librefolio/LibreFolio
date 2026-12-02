@@ -684,7 +684,9 @@ def objective_value_map(
         "incremental_order_rows": ExactRatio(incremental_order_rows),
         "route_priority": ExactRatio(route_priority),
     }
-    if scenario.product == "rebalancer":
+    # The common score (both Tools since SLIP of project 67); a PAC view kept only by the tests (``min_fragmentation``, the
+    # deployment) has no fidelity and reads none of it.
+    if scenario.target_fidelity is not None:
         values |= rebalancer_score(scenario.target_fidelity, state.assets, state.cash_targets, state.accounting, reference=plan_reference(scenario, state.accounting))
         values["operation_count"] = _operation_count(view, quanta, state)
     expected = {item.code for item in view.objectives}

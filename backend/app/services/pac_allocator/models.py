@@ -600,8 +600,8 @@ def _validate_product_shape(scenario: ExactPlannerScenario) -> None:
         raise ValueError("invest-only scenarios cannot contain SELL context")
     if scenario.policy == "invest_and_sell" and scenario.sell_context is None:
         raise ValueError("invest-and-sell scenarios require SELL context")
-    if scenario.product == "rebalancer" and scenario.target_fidelity is None:
-        raise ValueError("a Rebalancer scenario requires a target fidelity")
+    if scenario.target_fidelity is None and scenario.policy != "min_fragmentation":
+        raise ValueError(f"a {'Rebalancer' if scenario.product == 'rebalancer' else 'PAC'} scenario requires a target fidelity")
 
 
 @dataclass(frozen=True, slots=True)
