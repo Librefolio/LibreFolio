@@ -217,6 +217,12 @@ frontend/src/routes/
     - The charges stay folded under any filter that is not on the type: the filters read the parent and the rows on
       their own, and a charge follows its parent. The table then pages the rows itself, and a page never splits an open
       group.
+    - An open charge takes no room on its page (`countsOnPage`, 66 TL-19, the developer's choice): a page of 10 holds 10
+      parents or rows of their own and every charge open under them, so opening or closing moves no row to another page;
+      the grouped pager's total counts the same rows. The flat branch pages with `paginateFlat(…, 'openers')`.
+    - The head of the Type column carries «Open all / Close all» (`dt-header-action-typeIcon`, `data-state`
+      `open-all` | `close-all`): it opens the parents of the page in view, or closes them when they are all open. It shows
+      only on the folded list with a parent on the page; the Bulk's picker turns it off (`chargesToggleAll={false}`).
     - A sort, or a filter on the type, makes the table flat. Every charge is then a row of its own with `↳`, and the
       `DataTable` filters, sorts and pages.
     - Pairs keep their own rules: legs side by side and ghost partners, with no filter and no sort.
