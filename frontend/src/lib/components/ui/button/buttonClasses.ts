@@ -79,6 +79,12 @@ export interface ButtonClassOptions {
      * that have an edge, `secondary` and `chip`; elsewhere it changes nothing. Dashed means «add», never «off».
      */
     dashed?: boolean;
+    /**
+     * A button as wide as its row (a disclosure head, a filter's field): the content starts at the left edge and the word
+     * takes the free space, so the ▾ (`expanded`, `menu`) or a badge sit at the right edge. The width is the caller's
+     * (`class="w-full"`).
+     */
+    spread?: boolean;
 }
 
 const BASE = 'lf-btn relative inline-flex items-center justify-center font-medium transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-busy:cursor-progress';
@@ -201,7 +207,7 @@ function colours({variant = 'secondary', pressed, tone, tint, segment, joined}: 
 
 /** The classes of a standard button. */
 export function buttonClasses(options: ButtonClassOptions = {}): string {
-    const {variant = 'secondary', size = 'md', shape = 'default', pressed, segment = false, joined = false, compact = false, pill = false, truncate = false, dense = false, inline = false, dashed = false, wrap = false} = options;
+    const {variant = 'secondary', size = 'md', shape = 'default', pressed, segment = false, joined = false, compact = false, pill = false, truncate = false, dense = false, inline = false, dashed = false, wrap = false, spread = false} = options;
     const link = isLink(variant) && pressed === undefined && !segment;
     const box = inline ? INLINE_BOX : link ? LINK_SIZES[size] : shape === 'icon' ? ICON_SIZES[size] : compact ? COMPACT_SIZES[size] : SIZES[size];
     const radius = segment && joined ? 'rounded-none' : pill ? 'rounded-full' : link || inline ? 'rounded' : 'rounded-lg';
@@ -210,5 +216,5 @@ export function buttonClasses(options: ButtonClassOptions = {}): string {
     const marks = [segment && joined ? 'lf-btn-segment' : '', dense || inline ? 'lf-btn-dense' : ''].filter(Boolean).join(' ');
     const edged = !options.tint && !segment && pressed === undefined && (variant === 'secondary' || variant === 'chip');
     const edge = dashed && edged ? 'border-dashed' : '';
-    return [BASE, flex, focus, box, radius, colours(options), edge, marks].filter(Boolean).join(' ');
+    return [spread ? BASE.replace('justify-center', 'justify-start text-left') : BASE, flex, focus, box, radius, colours(options), edge, marks].filter(Boolean).join(' ');
 }

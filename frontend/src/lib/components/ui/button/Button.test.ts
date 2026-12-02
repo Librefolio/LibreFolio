@@ -1216,3 +1216,37 @@ describe('pressable — explaining texts, a long press of their own, a guide (85
         });
     });
 });
+
+/** 85: `spread` — the word takes the row (flex-1, to the left), so the ▾ of a disclosure sits at the right edge. */
+describe('Button — spread', () => {
+    const word = (button: HTMLElement) => button.querySelector<HTMLElement>('[data-lf-word]')!;
+
+    it('off: centred, the word not stretched', () => {
+        const {button} = renderButton({label: 'Options'});
+        expect(button.classList.contains('justify-center')).toBe(true);
+        expect(button.classList.contains('justify-start')).toBe(false);
+        expect(word(button).classList.contains('flex-1')).toBe(false);
+    });
+
+    it('on: justify-start, the word flex-1 and text-left', () => {
+        const {button} = renderButton({label: 'Options', spread: true, class: 'w-full'});
+        expect(button.classList.contains('justify-start')).toBe(true);
+        expect(button.classList.contains('justify-center')).toBe(false);
+        expect(button.classList.contains('w-full'), 'the width stays the caller’s').toBe(true);
+        expect(word(button).classList.contains('flex-1')).toBe(true);
+        expect(word(button).classList.contains('text-left')).toBe(true);
+    });
+
+    it('with expanded: the chevron comes after the word', () => {
+        const {button} = renderButton({label: 'Options', spread: true, expanded: false});
+        const chevron = button.querySelector('[data-lf-chevron]');
+        expect(chevron, 'barrier: a disclosure draws its chevron').not.toBeNull();
+        expect(word(button).compareDocumentPosition(chevron!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it('with truncate: the word keeps both truncate and flex-1', () => {
+        const {button} = renderButton({label: 'A rather long option name', spread: true, truncate: true});
+        expect(word(button).classList.contains('truncate')).toBe(true);
+        expect(word(button).classList.contains('flex-1')).toBe(true);
+    });
+});
