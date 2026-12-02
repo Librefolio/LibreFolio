@@ -2241,11 +2241,11 @@ async function openFilterMenu(page: Page, kind: FilterMenu): Promise<Locator> {
 }
 
 /**
- * A menu's options: what carries a pressed state. Its own "clear" shares the
+ * A menu's options: what carries a selected state (85 BTN: `role="option"` + `aria-selected`). Its own "clear" shares the
  * testid prefix and has none, and so do the menu's button and panel — which is
  * what an unscoped `risk-asset-add-filter-type-*` used to catch.
  */
-const filterOptions = (page: Page, kind: FilterMenu) => page.getByTestId(`risk-asset-add-filter-${kind}-panel`).locator(`[data-testid^="risk-asset-add-filter-${kind}-"][aria-pressed]`);
+const filterOptions = (page: Page, kind: FilterMenu) => page.getByTestId(`risk-asset-add-filter-${kind}-panel`).locator(`[data-testid^="risk-asset-add-filter-${kind}-"][aria-selected]`);
 
 /**
  * A type filter that leaves a workable set of rows in the "+".
@@ -2270,13 +2270,13 @@ async function chooseTypeFilter(page: Page): Promise<{testId: string; candidates
     for (const testId of testIds) {
         const option = page.getByTestId(testId);
         await option.click();
-        // `aria-pressed` and the rows are both driven by the picker's `filters`, so
-        // they land in the same flush: once the option reports pressed, the list is
+        // `aria-selected` and the rows are both driven by the picker's `filters`, so
+        // they land in the same flush: once the option reports selected, the list is
         // the filtered one and the one-shot count below cannot be early.
-        await expect(option).toHaveAttribute('aria-pressed', 'true');
+        await expect(option).toHaveAttribute('aria-selected', 'true');
         const listed = await pickerRows(page).count();
         await option.click();
-        await expect(option).toHaveAttribute('aria-pressed', 'false');
+        await expect(option).toHaveAttribute('aria-selected', 'false');
         partitionSum += listed;
         if (listed >= 2 && (best === null || listed < best.candidates)) best = {testId, candidates: listed};
     }
@@ -4204,12 +4204,12 @@ test.describe('Asset Global risk laboratory', () => {
         expect(candidates, 'the chosen filter must be a strict subset for the checks below to mean anything').toBeLessThan(unfiltered);
 
         await option.click();
-        await expect(option).toHaveAttribute('aria-pressed', 'true');
+        await expect(option).toHaveAttribute('aria-selected', 'true');
 
         // The guard against `problems/datatable-filter-options-disappear`: deriving
         // the options from the *filtered* result is how the option that applies a
         // filter vanishes the moment it is applied, leaving a filter with no way
-        // back. Every option must survive, the pressed one above all.
+        // back. Every option must survive, the selected one above all.
         await expect(typeOptions).toHaveCount(options);
         await expect(option).toBeVisible();
         await expect(option).toBeEnabled();
@@ -4228,7 +4228,7 @@ test.describe('Asset Global risk laboratory', () => {
         // Switched off by the very same control…
         await openFilterMenu(page, 'type');
         await option.click();
-        await expect(option).toHaveAttribute('aria-pressed', 'false');
+        await expect(option).toHaveAttribute('aria-selected', 'false');
         await expect(rows).toHaveCount(unfiltered);
 
         // …by its menu's own "clear", which only exists while one of its values is on…
@@ -4237,24 +4237,24 @@ test.describe('Asset Global risk laboratory', () => {
         await expect(menuClear).toHaveCount(0);
         await expect(clear).toHaveCount(0);
         await option.click();
-        await expect(option).toHaveAttribute('aria-pressed', 'true');
+        await expect(option).toHaveAttribute('aria-selected', 'true');
         await expect(menuClear).toBeVisible();
         await menuClear.click();
         await expect(menuClear).toHaveCount(0);
-        await expect(option).toHaveAttribute('aria-pressed', 'false');
+        await expect(option).toHaveAttribute('aria-selected', 'false');
         await expect(rows).toHaveCount(unfiltered);
 
         // …and by "clear filters", which only exists while a filter is on. It sits
         // beside the menus and is pressed with the Type menu still open, the way a
         // user reaches it: one press has to do it.
         await option.click();
-        await expect(option).toHaveAttribute('aria-pressed', 'true');
+        await expect(option).toHaveAttribute('aria-selected', 'true');
         await expect(clear).toBeVisible();
         await clear.click();
         await expect(clear).toHaveCount(0);
         await expect(rows).toHaveCount(unfiltered);
         await openFilterMenu(page, 'type');
-        await expect(option).toHaveAttribute('aria-pressed', 'false');
+        await expect(option).toHaveAttribute('aria-selected', 'false');
     });
 
     test('one press on the currency menu opens it, even with the type menu hanging below the fold and the page scrolled into it', async ({page}) => {

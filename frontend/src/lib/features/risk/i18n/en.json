@@ -613,7 +613,8 @@
         "ratesMissing": "Rates rising or falling: no duration in the profile of this security.",
         "ratesMissingLink": "Open the Profile",
         "ratesPointsUnit": "points",
-        "ratesStale": "Duration confirmed on {date}, not up to date."
+        "ratesStale": "Duration confirmed on {date}, not up to date.",
+        "ratesStep": "Size of the rate move"
       },
       "backtestNotice": "With a slice active, these figures are rebuilt from today’s composition: they say how it *would* have gone, not how it actually went.",
       "notice": {

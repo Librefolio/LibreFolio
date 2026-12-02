@@ -6,6 +6,7 @@
     import {DataQualityBanner} from '$lib/components/ui/feedback';
     import PageSyncModal from '$lib/components/ui/modals/PageSyncModal.svelte';
     import {_ as t} from '$lib/i18n';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import {assetStoreVersion, getAssetInfo} from '$lib/stores/reference/assetStore';
     import {fxRoutesVersion, getConfiguredPairSlugs} from '$lib/stores/reference/fxRoutesStore';
     import type {RiskPanelController} from '$lib/features/risk/riskPanelController.svelte';
@@ -91,16 +92,7 @@
     </div>
     <div class="flex items-center gap-2">
         {#if showActions}
-            <button
-                type="button"
-                class="flex items-center gap-1.5 rounded-lg border border-lf-subtle bg-lf-card px-3 py-1.5 text-xs text-lf-secondary disabled:opacity-50"
-                onclick={() => (syncOpen = true)}
-                disabled={syncTargets.assets.length === 0 && syncTargets.fxPairs.length === 0}
-                data-testid="risk-sync-button"
-            >
-                <RotateCw size={14} />
-                {$t('common.sync')}
-            </button>
+            <Button label={$t('common.sync')} icon={RotateCw} size="sm" onclick={() => (syncOpen = true)} disabled={syncTargets.assets.length === 0 && syncTargets.fxPairs.length === 0} data-testid="risk-sync-button" />
         {/if}
         {#if oneAsset}
             <DocsLink path="user/assets/detail/" label={$t('risk.docsHelp.headerAsset')} icon="book" size={16} testId="risk-levels-docs" />

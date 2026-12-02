@@ -22,7 +22,7 @@
     import {Plus} from 'lucide-svelte';
 
     import {_ as t} from '$lib/i18n';
-    import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import AssetPickerPanel from '$lib/components/ui/select/AssetPickerPanel.svelte';
     import type {PickerAsset} from '$lib/components/ui/select/assetPicker';
     import {nameOrder} from './correlationHelpers';
@@ -64,21 +64,21 @@
 
 <AssetPickerPanel mode="multi" assets={ordered} {selected} {room} verdicts={eligibility} blockedLabel={$t('risk.assetSet.picker.notAnalysable')} fullLabel={$t('risk.assetSet.maxAssets')} {searchText} testId="risk-asset-add" {onadd}>
     {#snippet trigger({toggle})}
-        <Tooltip text={room > 0 ? $t('risk.assetSet.addAsset') : $t('risk.assetSet.maxAssets')} position="top" interactiveChild>
-            <button
-                type="button"
-                class="inline-flex h-7 items-center gap-1 rounded-full border border-dashed border-lf-input px-2.5 text-xs font-medium text-lf-muted transition-colors hover:border-lf-link hover:text-lf-link disabled:opacity-40 disabled:hover:border-lf-input disabled:hover:text-lf-muted"
-                onclick={(event) => {
-                    // Not up to the Tooltip wrapper: its click would pin the hint over the list.
-                    event.stopPropagation();
-                    toggle();
-                }}
-                disabled={room <= 0}
-                aria-label={$t('risk.assetSet.addAsset')}
-                data-testid="risk-asset-add-button"
-            >
-                <Plus size={14} />
-            </button>
-        </Tooltip>
+        <!-- 85 BTN: the name is «add», the full list is its reason; no Tooltip around it. -->
+        <Button
+            label={$t('risk.assetSet.addAsset')}
+            icon={Plus}
+            display="icon"
+            dashed
+            pill
+            size="sm"
+            reason={room <= 0 ? $t('risk.assetSet.maxAssets') : undefined}
+            reasonCode={room <= 0 ? 'full' : undefined}
+            onclick={(event) => {
+                event.stopPropagation();
+                toggle();
+            }}
+            data-testid="risk-asset-add-button"
+        />
     {/snippet}
 </AssetPickerPanel>

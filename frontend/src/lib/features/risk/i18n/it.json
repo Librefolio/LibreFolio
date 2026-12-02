@@ -613,7 +613,8 @@
         "ratesMissing": "Tassi in salita o in discesa: nessuna duration nel profilo di questo titolo.",
         "ratesMissingLink": "Apri il Profilo",
         "ratesPointsUnit": "punti",
-        "ratesStale": "Duration confermata il {date}, non aggiornata."
+        "ratesStale": "Duration confermata il {date}, non aggiornata.",
+        "ratesStep": "Ampiezza della variazione dei tassi"
       },
       "backtestNotice": "Con una fetta attiva, questi numeri sono ricostruiti sulla composizione di oggi: dicono come *sarebbe* andata, non come è andata davvero.",
       "notice": {

@@ -613,7 +613,8 @@
         "ratesMissing": "Tipos al alza o a la baja: ninguna duración en el perfil de este título.",
         "ratesMissingLink": "Abrir el Perfil",
         "ratesPointsUnit": "puntos",
-        "ratesStale": "Duración confirmada el {date}, sin actualizar."
+        "ratesStale": "Duración confirmada el {date}, sin actualizar.",
+        "ratesStep": "Magnitud de la variación de los tipos"
       },
       "backtestNotice": "Con un subconjunto activo, estas cifras se reconstruyen sobre la composición de hoy: dicen cómo *habría* ido, no cómo fue en realidad.",
       "notice": {
