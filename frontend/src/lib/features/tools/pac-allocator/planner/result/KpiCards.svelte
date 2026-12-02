@@ -152,6 +152,7 @@
         if (profile.text === 'rebalancer') return rebalancerTiles(solution as unknown as RebalancerSolution);
         const accounting = solution.accounting;
         const costs = solution.costs;
+        const costsOfTheBase = solution.uninvested_row.costs.final_value;
         const explicitCost = objectiveStage(solution.objectives.stages, 'explicit_cost');
         const reachable = () => part('reachable_funding', text('parts.reachable', 'Reachable cash'), accounting.reachable_funding);
 
@@ -163,9 +164,9 @@
         const shortfall: Chip[] = shown(accounting.shortfall)
             ? [
                   ...(shown(accounting.free_cash) ? [part('free_cash', text('parts.freeCash', 'Free cash'), accounting.free_cash)] : []),
-                  ...(shown(accounting.economic_losses) ? [part('economic_losses', text('explicitCost', 'Costs'), accounting.economic_losses)] : []),
-                  ...(shown(accounting.physical_reserves) ? [part('physical_reserves', $t(`${RESULT_KEY}.ledger.fields.self_reserved_tax`, {default: 'Tax reserved by you'}), accounting.physical_reserves)] : []),
-                  ...(shown(accounting.rounding_delta) ? [part('rounding_delta', $t(`${RESULT_KEY}.ledger.fields.rounding_delta`, {default: 'Rounding'}), accounting.rounding_delta)] : []),
+                  // SLIP of project 67: what the base lost, as the uninvested row's «costs» (TL-5): costs, reserves and rounding,
+                  // less what the cash that reaches no buy paid itself. The backend computes it; the two parts close to the shortfall.
+                  ...(shown(costsOfTheBase) ? [part('base_costs', text('explicitCost', 'Costs'), costsOfTheBase)] : []),
               ]
             : [{id: 'all_invested', label: text('allInvested', 'All invested'), tone: 'success'}];
 
