@@ -651,7 +651,7 @@
                             {@const provColor = getProviderColor(step.provider)}
                             <span class="text-sm flex-shrink-0 emoji-flag">{fromInfo.flag_emoji}</span>
                             <span class="font-medium text-[11px] text-lf-secondary">{step.from}</span>
-                            <Tooltip html={providerTooltipHtml(step.provider)} position="top">
+                            <Tooltip html={providerTooltipHtml(step.provider)} label={getProviderName(step.provider)} position="top">
                                 <span class="inline-flex items-center gap-0.5 px-1 py-0.5 rounded border flex-shrink-0" style="background: var(--prov-bg); border-color: var(--prov-border); --prov-bg: {provColor.bg}; --prov-border: {provColor.border}">
                                     <ArrowLeftRight size={10} class="text-lf-muted flex-shrink-0" />
                                     {@render providerMark(step.provider, 'md')}
@@ -671,7 +671,7 @@
                                         <span class="text-sm emoji-flag">{fromInfo.flag_emoji}</span>
                                         <span class="font-medium text-[11px] text-lf-secondary">{step.from}</span>
                                     {/if}
-                                    <Tooltip html={providerTooltipHtml(step.provider)} position="top">
+                                    <Tooltip html={providerTooltipHtml(step.provider)} label={getProviderName(step.provider)} position="top">
                                         <span class="inline-flex items-center gap-0.5 px-1 py-0.5 rounded border flex-shrink-0" style="background: var(--prov-bg); border-color: var(--prov-border); --prov-bg: {provColor.bg}; --prov-border: {provColor.border}">
                                             <ArrowLeftRight size={8} class="text-lf-muted flex-shrink-0" />
                                             {@render providerMark(step.provider, 'sm')}
@@ -695,7 +695,7 @@
                         {/if}
                         <!-- Provider warnings triangle -->
                         {#if getRouteWarnings(route).length > 0}
-                            <Tooltip html={warningsTooltipHtml(getRouteWarnings(route))} position="top">
+                            <Tooltip html={warningsTooltipHtml(getRouteWarnings(route))} label={$_(getRouteWarningLevel(route) === 'info' ? 'common.note' : 'common.warning')} position="top">
                                 {@render noteIcon(getRouteWarningLevel(route), 13)}
                             </Tooltip>
                         {/if}

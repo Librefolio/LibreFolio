@@ -84,6 +84,11 @@ describe('EXCEPTIONS — the hand-written buttons that stay', () => {
         expect(EXCEPTIONS.find((entry) => entry.file === 'lib/components/ui/date/CalendarMonth.svelte')?.reason.trim()).not.toBe('');
         expect(allowanceOf('lib/x/Unknown.svelte')).toBe(0);
     });
+
+    it('the text that explains is one, with its reason (R1)', () => {
+        expect(allowanceOf('lib/components/ui/feedback/ExplainLabel.svelte')).toBe(1);
+        expect(EXCEPTIONS.find((entry) => entry.file === 'lib/components/ui/feedback/ExplainLabel.svelte')?.reason.trim()).not.toBe('');
+    });
 });
 
 describe('measureSource — the class of a Button carries no colour (B4)', () => {

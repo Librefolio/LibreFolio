@@ -78,8 +78,8 @@ describe('changeKind', () => {
 });
 
 describe('changeParts', () => {
-    const asked: Array<{key: string; values: Record<string, string>}> = [];
-    const translate = (key: string, values: Record<string, string> = {}) => {
+    const asked: Array<{key: string; values: Record<string, string | number>}> = [];
+    const translate = (key: string, values: Record<string, string | number> = {}) => {
         asked.push({key, values});
         return key;
     };
@@ -119,6 +119,40 @@ describe('changeParts', () => {
         const dated = parts({key: 'geography', has_previous: true, previous: {USA: '1'}, value: {USA: '0.6'}, previous_source: 'justetf', source_date: '2026-09-30', previous_source_date: '2026-08-31'}, GEOGRAPHY);
         expect(dated).toMatchObject({kind: 'newSourceDate', before: '«{"USA":"1"}»', after: '«{"USA":"0.6"}»'});
         expect(asked.at(-1)).toEqual({key: 'assets.profile.changes.note.newSourceDate', values: {date: '[2026-09-30]', previousDate: '[2026-08-31]'}});
+    });
+
+    describe('a distribution lists only what moved (87 B3)', () => {
+        const mapEntry = (_voice: ProfileVoice, key: string, percent: string | null) => `${key} ${percent ?? '—'}`;
+        const mapParts = (fields: Partial<ProfileChange>) => changeParts(change({key: 'geography', ...fields}), GEOGRAPHY, {translate, format, day, source, mapEntry});
+        const before = {CHN: '0.312', IND: '0.244', TWN: '0.236', KOR: '0.141', THA: '0.027', IDN: '0.02', MYS: '0.015', PHL: '0.005'};
+        const after = {CHN: '0.304', IND: '0.231', TWN: '0.252', KOR: '0.146', THA: '0.027', IDN: '0.02', MYS: '0.015', PHL: '0.005'};
+
+        it('the three largest moves on both sides, then how many more', () => {
+            asked.length = 0;
+            const result = mapParts({has_previous: true, previous: before, value: after, previous_source: 'justetf'});
+            expect(result.before).toBe('TWN 23.6\nIND 24.4\nCHN 31.2\nassets.profile.changes.moreEntries');
+            expect(result.after).toBe('TWN 25.2\nIND 23.1\nCHN 30.4\nassets.profile.changes.moreEntries');
+            expect(asked).toContainEqual({key: 'assets.profile.changes.moreEntries', values: {count: 1}});
+        });
+
+        it('an entry that came in has a dash before; nothing more when all fit', () => {
+            const result = mapParts({has_previous: true, previous: {CHN: '0.6', IND: '0.4'}, value: {CHN: '0.6', TWN: '0.4'}, previous_source: 'justetf'});
+            expect(result).toMatchObject({before: 'TWN —\nIND 40', after: 'TWN 40\nIND —'});
+        });
+
+        it('the same weights under a new source date: the whole value, and the note', () => {
+            const same = mapParts({has_previous: true, previous: {CHN: '0.6', IND: '0.4'}, value: {CHN: '0.6', IND: '0.4'}, previous_source: 'justetf', source_date: '2026-09-30', previous_source_date: '2026-08-31'});
+            expect(same).toMatchObject({kind: 'newSourceDate', after: '«{"CHN":"0.6","IND":"0.4"}»'});
+        });
+
+        it('the first value has nothing before', () => {
+            expect(mapParts({has_previous: false, value: {CHN: '0.7', IND: '0.3'}})).toMatchObject({kind: 'first', before: '', after: 'CHN 70\nIND 30'});
+        });
+
+        it('a single country, and a map emptied, keep the whole value', () => {
+            expect(mapParts({has_previous: true, previous: {USA: '1'}, value: {DEU: '1'}, previous_source: 'justetf'})).toMatchObject({before: '«{"USA":"1"}»', after: '«{"DEU":"1"}»'});
+            expect(mapParts({has_previous: true, previous: before, value: null, source: 'user'})).toMatchObject({kind: 'emptied', after: ''});
+        });
     });
 
     it('shows a value of a voice the catalogue does not list as it is stored', () => {

@@ -925,3 +925,56 @@ describe('FxProviderSelect — the standard buttons (85 BTN-2c)', () => {
         expect(header).toHaveAttribute('aria-expanded', 'false');
     });
 });
+
+/**
+ * 85 BTN-9, group 2: the parts of a selected route are plain-mode Tooltips. A provider's mark is named by the provider,
+ * and its tooltip (the name in bold, the description under it) is its description; the notes' sign is named «Note» when
+ * every note is information, «Warning» otherwise, and its notes are the description. A description is one line of
+ * words: the lines of the tooltip must not run into each other.
+ */
+describe('FxProviderSelect — the parts of a selected route have a name (85 BTN-9)', () => {
+    const ECB_DESCRIBED: ProviderInfo = {...ECB, description: 'Daily reference rates'};
+
+    it('the provider mark: named by the provider, described by its name and its description, as two words apart', async () => {
+        await setupI18n();
+        graphReturns([DIRECT, CHAIN], [ECB_DESCRIBED, FED, BOE, MANUAL]);
+        mount({selectedRoutes: [DIRECT]});
+        await settled();
+        const mark = within(selectedRow(DIRECT_KEY)).getByRole('button', {name: 'European Central Bank'});
+        expect(mark).toHaveAccessibleDescription('European Central Bank Daily reference rates');
+    });
+
+    it('a chain: each step’s mark is named by its own provider', async () => {
+        await setupI18n();
+        graphReturns([DIRECT, CHAIN]);
+        mount({selectedRoutes: [CHAIN]});
+        await settled();
+        const row = selectedRow(CHAIN_KEY);
+        expect(within(row).getByRole('button', {name: 'European Central Bank'})).toBeInTheDocument();
+        expect(within(row).getByRole('button', {name: 'Federal Reserve'})).toBeInTheDocument();
+    });
+
+    it('the notes’ sign: «Note» for information, described by the note', async () => {
+        await setupI18n();
+        graphReturns([DIRECT, CHAIN], [{...ECB, warning_i18n: {en: 'Published weekly'}, warning_level: 'info'}, FED, BOE, MANUAL]);
+        mount({selectedRoutes: [DIRECT]});
+        await settled();
+        const row = selectedRow(DIRECT_KEY);
+        expect(row, 'barrier: the route carries an information note').toHaveAttribute('data-warning-level', 'info');
+        const sign = within(row).getByRole('button', {name: get(_)('common.note')});
+        // The note as the tooltip writes it, the provider before it.
+        expect(sign).toHaveAccessibleDescription(/European Central Bank: Published weekly$/);
+    });
+
+    it('the notes’ sign: «Warning» when one note is a warning, described by every note, apart', async () => {
+        await setupI18n();
+        graphReturns([DIRECT, CHAIN], [{...ECB, warning_i18n: {en: 'Published weekly'}, warning_level: 'info'}, {...FED, warning_i18n: {en: 'Monthly only'}, warning_level: 'warning'}, BOE, MANUAL]);
+        mount({selectedRoutes: [CHAIN]});
+        await settled();
+        const row = selectedRow(CHAIN_KEY);
+        expect(row, 'barrier: the warning wins').toHaveAttribute('data-warning-level', 'warning');
+        const sign = within(row).getByRole('button', {name: get(_)('common.warning')});
+        // The tooltip puts the notes on lines of their own: read as one line, a space stays between them.
+        expect(sign).toHaveAccessibleDescription(/Published weekly\s.*Monthly only$/);
+    });
+});

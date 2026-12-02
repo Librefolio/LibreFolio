@@ -54,6 +54,7 @@ from backend.app.services.ai_export.components.technical_shared import (
     build_indicator_table_payloads,
     build_price_buckets,
     coherent_price_currency,
+    history_publication,
     latest_point_value,
     load_series_gaps,
     load_technical_universe_bundle,
@@ -163,13 +164,14 @@ BROKER_TECHNICAL_PRICES_SPEC = ComponentSpec(
 
 async def _build_universe_technical_indicators(context: BuildContext, *, universe_kwargs: Mapping[str, object]) -> UniverseIndicatorsPayload:
     universe: TechnicalUniverseBundle = await load_technical_universe_bundle(context, **universe_kwargs)
+    publication = history_publication(fx=False, detail_level=context.scope.detail_level if context.scope is not None else None)
 
     prepared_assets = []
     for asset_id in universe.asset_ids:
         result = universe.price_results.by_asset_id.get(asset_id)
         if result is None:
             continue
-        indicators = build_indicator_table_payloads(result.signals, context)
+        indicators = build_indicator_table_payloads(publication.listed_results(result.signals), context)
         weight = universe.weights.get(asset_id)
         prepared_assets.append(
             (
@@ -213,6 +215,7 @@ async def _build_universe_technical_indicators(context: BuildContext, *, univers
         eligible_portfolio_weight_ratio=eligible_portfolio_weight,
         covered_portfolio_weight_ratio=covered_portfolio_weight,
         covered_weight_ratio=(covered_portfolio_weight / eligible_portfolio_weight if eligible_portfolio_weight else 0.0),
+        compact_unlisted_instance_ids=publication.compact_unlisted_instance_ids,
     )
 
 
@@ -226,7 +229,8 @@ async def _build_broker_technical_indicators(context: BuildContext, dependencies
 
 PORTFOLIO_TECHNICAL_INDICATORS_SPEC = ComponentSpec(
     component_id="portfolio.technical_indicators",
-    version=1,
+    # 78 L7: at Compact the reduced history Signal set, and the instances it does not list
+    version=2,
     domains=frozenset({Domain.PORTFOLIO}),
     output_model=UniverseIndicatorsPayload,
     builder=_build_portfolio_technical_indicators,
@@ -237,7 +241,8 @@ PORTFOLIO_TECHNICAL_INDICATORS_SPEC = ComponentSpec(
 
 BROKER_TECHNICAL_INDICATORS_SPEC = ComponentSpec(
     component_id="broker.technical_indicators",
-    version=1,
+    # 78 L7: at Compact the reduced history Signal set, and the instances it does not list
+    version=2,
     domains=frozenset({Domain.BROKER}),
     output_model=UniverseIndicatorsPayload,
     builder=_build_broker_technical_indicators,
@@ -288,6 +293,7 @@ BROKER_TECHNICAL_BREADTH_SPEC = ComponentSpec(
 
 async def _build_universe_technical_events(context: BuildContext, *, universe_kwargs: Mapping[str, object]) -> TechnicalEventsPayload:
     universe: TechnicalUniverseBundle = await load_technical_universe_bundle(context, **universe_kwargs)
+    publication = history_publication(fx=False, detail_level=context.scope.detail_level if context.scope is not None else None)
 
     events = []
     for asset_id in universe.asset_ids:
@@ -299,10 +305,11 @@ async def _build_universe_technical_events(context: BuildContext, *, universe_kw
                 result.signals,
                 entity_id=f"asset:{asset_id}",
                 asset_id=asset_id,
+                publication=publication,
             )
         )
 
-    return build_events_payload(tuple(events), context)
+    return build_events_payload(tuple(events), context, publication=publication)
 
 
 async def _build_portfolio_technical_events(context: BuildContext, dependencies: Mapping[str, SectionEnvelope]) -> TechnicalEventsPayload:
@@ -315,7 +322,8 @@ async def _build_broker_technical_events(context: BuildContext, dependencies: Ma
 
 PORTFOLIO_TECHNICAL_EVENTS_SPEC = ComponentSpec(
     component_id="portfolio.technical_events",
-    version=1,
+    # 78 L7: at Compact only the events of the listed instances, and the unlisted instances that carry events
+    version=2,
     domains=frozenset({Domain.PORTFOLIO}),
     output_model=TechnicalEventsPayload,
     builder=_build_portfolio_technical_events,
@@ -324,7 +332,8 @@ PORTFOLIO_TECHNICAL_EVENTS_SPEC = ComponentSpec(
 
 BROKER_TECHNICAL_EVENTS_SPEC = ComponentSpec(
     component_id="broker.technical_events",
-    version=1,
+    # 78 L7: at Compact only the events of the listed instances, and the unlisted instances that carry events
+    version=2,
     domains=frozenset({Domain.BROKER}),
     output_model=TechnicalEventsPayload,
     builder=_build_broker_technical_events,

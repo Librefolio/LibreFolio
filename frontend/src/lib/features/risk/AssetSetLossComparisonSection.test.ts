@@ -94,6 +94,7 @@ import type {z} from 'zod';
 
 import {showAllRows} from '$test/tablePaging';
 import {cleanup, fireEvent, render, screen, setupI18n, waitFor, within} from '$test/component';
+import {mouseRest} from '$test/longPress';
 import {OVERFLOW_MARQUEE_SELECTOR} from '$lib/actions/scrollOnOverflow';
 import type {schemas} from '$lib/api';
 import {_, SUPPORTED_LOCALES, type SupportedLocale} from '$lib/i18n';
@@ -730,35 +731,36 @@ describe('AssetSetLossComparisonSection — the headers explain, they do not lin
         const headerRow = l1Table().querySelector('thead tr');
         expect(headerRow).not.toBeNull();
         expect(headerRow?.querySelectorAll('a'), "a link in the header row: the documentation is the frame's manual, the header only explains").toHaveLength(0);
-        expect(document.querySelectorAll('[data-testid^="dt-header-tooltip-"]'), 'an ⓘ beside a title: DataTable draws one only for a tooltip with a URL, and these have none').toHaveLength(0);
+        expect(document.querySelectorAll('[data-testid^="dt-header-tooltip-"]'), 'an ⓘ beside a title: DataTable draws none, the help is the title itself').toHaveLength(0);
         expect(document.querySelectorAll('[data-testid^="risk-asset-set-l1-docs-"]'), 'the per-column documentation links are gone').toHaveLength(0);
     });
 
     it.each(VALUE_COLUMNS)('%s: its title reveals the help worded from its own columnHelp key', async (column) => {
         mountSortFixture();
 
-        // Revealed the way `DataTableHeaderTooltip.test.ts` reveals a sortable title's tooltip: a
-        // press pins it open. The press also sorts, which is not this case's subject.
-        await fireEvent.click(screen.getByTestId(`dt-sort-${column}`));
-        const help = await screen.findByRole('tooltip');
+        // Revealed as `DataTableHeaderTooltip.test.ts` reveals a sortable title's help: a resting mouse
+        // (85 BTN-9: the click sorts, and shows nothing).
+        const help = await mouseRest(screen.getByTestId(`dt-sort-${column}`));
 
         expect(normalize(help.textContent), `${column}: the tooltip is not the message of ${helpKey(column)}`).toBe(normalize(get(_)(helpKey(column))));
     });
 
-    it('name: the same press on its title reveals nothing — the one column without help', async () => {
+    it('name: its title carries no help — the one column without one', async () => {
         mountSortFixture();
 
-        // Positive control: on this very mount, the press does reveal a value column's help.
-        await fireEvent.click(screen.getByTestId('dt-sort-badDay'));
-        const help = await screen.findByRole('tooltip');
-        await waitFor(() => expect(help).toHaveAttribute('data-dismissable', 'true'));
-        await fireEvent.click(document.body);
-        await waitFor(() => expect(screen.queryByRole('tooltip')).toBeNull());
+        // Positive control: on this very mount, a value column's title does carry its help, and a rest shows it.
+        expect(screen.getByTestId('dt-sort-badDay'), 'barrier: a value column’s help is its description').toHaveAccessibleDescription(/\S/);
+        const open = await mouseRest(screen.getByTestId('dt-sort-badDay'));
 
-        await fireEvent.click(screen.getByTestId('dt-sort-name'));
-        // The press landed — the column sorted — so the absence below is about a press that happened.
+        const name = screen.getByTestId('dt-sort-name');
+        expect(name, 'the asset column has no help of its own: no description').not.toHaveAccessibleDescription();
+        await fireEvent.click(name);
+        // The press landed — the column sorted — and opened nothing of its own.
         expect(screen.getByTestId('dt-header-name')).toHaveAttribute('data-sort', 'asc');
-        expect(screen.queryByRole('tooltip'), 'the asset column has no help of its own to show').toBeNull();
+        expect(
+            screen.queryAllByRole('tooltip').filter((tip) => tip !== open),
+            'no help of its own beside the value column’s',
+        ).toEqual([]);
     });
 });
 

@@ -30,6 +30,7 @@ import {expect, test, type Locator, type Page, type Request} from '../fixtures/p
 
 import {login, navigateTo} from '../fixtures/auth-helpers';
 import {TEST_USER} from '../fixtures/test-users';
+import {measureFieldRow} from '../fixtures/phone-field-row';
 import {goToAssetsPage} from '../assets/assets-helpers';
 import {schemas} from '../../src/lib/api/generated';
 import {installRiskMocks, type RiskRequest} from './risk-mocks';
@@ -537,6 +538,29 @@ test.describe('Asset Detail Risk tab — the levels on one asset (RN-17)', () =>
         const replay = level4.getByTestId('risk-replay-period');
         const replaySizes = await replay.evaluate((box) => ({width: box.getBoundingClientRect().width, inner: box.parentElement!.clientWidth}));
         expect(replaySizes.width, 'the replay’s period is wider than its box').toBeLessThanOrEqual(replaySizes.inner + 1);
+    });
+
+    /**
+     * TL-E (developer, 01/12/2026): on one asset the rate sits under the period line, and on a phone its label is on the left
+     * and its field ends at the right edge of the panel's header, as on the Dashboard; from `sm` up it is one compact group.
+     */
+    test('on a phone the rate ends at the right edge of the header (TL-E)', async ({page}) => {
+        await page.setViewportSize({width: 375, height: 812});
+        await installRiskMocks(page);
+        await answerEligibility(page);
+        const subject = await marketSubject(page);
+        const panel = await openAssetRiskTab(page, subject.id);
+        const header = panel.getByTestId('risk-panel-header');
+        const field = header.getByTestId('risk-free-rate-field');
+        await expect(field).toBeVisible({timeout: 10_000});
+        const edges = await measureFieldRow(field, header);
+        expect(Math.abs(edges.labelLeft - edges.boxLeft), 'the label is not at the header’s left edge').toBeLessThanOrEqual(1);
+        expect(Math.abs(edges.boxRight - edges.controlRight), 'the field does not end at the header’s right edge').toBeLessThanOrEqual(1);
+        expect(edges.centreGap, 'the label and the field are not on one line').toBeLessThanOrEqual(4);
+
+        await page.setViewportSize({width: 1280, height: 800});
+        const wide = await measureFieldRow(field, header);
+        expect(wide.controlRight - wide.labelLeft, 'from sm up the rate is no longer one compact group').toBeLessThanOrEqual(300);
     });
 
     /**

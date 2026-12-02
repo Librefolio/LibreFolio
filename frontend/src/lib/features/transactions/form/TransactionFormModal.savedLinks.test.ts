@@ -863,34 +863,9 @@ describe('TransactionFormModal — the window before a saved transaction is unli
             });
         }
 
-        it('handed, the type changed to one with no asset: the window names the parent; Cancel keeps the FEE, its asset and its link', async () => {
-            const {onPushDraft} = await feeUnderSavedParent();
-
-            await TYPE_CHANGE.make();
-            await windowNames([10]);
-            await answerWindow('cancel');
-
-            await showsType('FEE');
-            await showsAsset(ASSET.display_name);
-            expect(parentBox()).toHaveAttribute('data-state', 'ready');
-            const payload = await applied(onPushDraft);
-            expect(payload).toMatchObject({type: 'FEE', asset_id: ASSET.id});
-            expect(payload).not.toHaveProperty('_parent_unlink');
-        });
-
-        // Lane, after the code (no red): Confirm on a change of type that hides «Linked to» still sends the unlink.
-        it('handed, the type changed to one with no asset, Confirm: Apply still carries _parent_unlink, though the form is no longer a charge', async () => {
-            const {onPushDraft} = await feeUnderSavedParent();
-
-            await TYPE_CHANGE.make();
-            await windowNames([10]);
-            await answerWindow('confirm');
-
-            await showsType('DEPOSIT');
-            const payload = await applied(onPushDraft);
-            expect(payload).toMatchObject({type: 'DEPOSIT', _parent_unlink: true});
-            expect(payload).not.toHaveProperty('_parent_link');
-        });
+        // 66 TL-15: a FEE under its saved BUY turned into a DEPOSIT leaves the charge role. The asset goes too, but only the
+        // role's window opens (tx-form-role-break, case C4), never this one: the two cases that stood here («handed, the type
+        // changed to one with no asset», Cancel and Confirm) moved, reversed, to TransactionFormModal.roleBreak.test.ts.
 
         for (const button of ['confirm', 'cancel'] as const) {
             it(`handed and still loading: the window names it by its id; ${button}, then the parent arrives`, async () => {

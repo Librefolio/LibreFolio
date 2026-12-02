@@ -143,8 +143,16 @@
       "savedLinks": {
         "title": "¿Desenlazar {n, plural, one {una transacción guardada} other {# transacciones guardadas}}?",
         "message": "{n, plural, one {Esta transacción ya está guardada y conserva su bróker y su activo, así que no puede seguir el cambio: si continúas, deja de estar vinculada a la que estás editando.} other {Estas transacciones ya están guardadas y conservan su bróker y su activo, así que no pueden seguir el cambio: si continúas, dejan de estar vinculadas a la que estás editando.}}",
-        "wayOut": "Para mantenerlas juntas: cancela, clónalas con el nuevo activo o bróker y elimina los originales.",
-        "confirm": "Desenlazar y cambiar"
+        "wayOut": "Para mantenerlas juntas: cancela, clónalas con el nuevo activo o bróker y elimina los originales."
+      },
+      "roleBreak": {
+        "title": "Este vínculo no puede quedarse",
+        "chargeMessage": "Solo una comisión o un impuesto puede vincularse a otra transacción. Como {type}, esta fila no puede seguir vinculada a:",
+        "parentMessage": "Una transacción de tipo {type} no puede tener gastos vinculados. Estas filas no pueden seguir vinculadas:",
+        "unlink": "Desenlazar",
+        "deleteOne": "{type, select, BUY {Eliminar la compra} SELL {Eliminar la venta} DIVIDEND {Eliminar el dividendo} INTEREST {Eliminar el interés} DEPOSIT {Eliminar el depósito} WITHDRAWAL {Eliminar el retiro} FEE {Eliminar la comisión} TAX {Eliminar el impuesto} other {Eliminar la transacción}}",
+        "deleteOneRow": "{type, select, BUY {Eliminar la compra ({ref})} SELL {Eliminar la venta ({ref})} DIVIDEND {Eliminar el dividendo ({ref})} INTEREST {Eliminar el interés ({ref})} DEPOSIT {Eliminar el depósito ({ref})} WITHDRAWAL {Eliminar el retiro ({ref})} FEE {Eliminar la comisión ({ref})} TAX {Eliminar el impuesto ({ref})} other {Eliminar la transacción ({ref})}}",
+        "deleteMany": "Eliminar los gastos ({n})"
       }
     },
     "bulk": {
@@ -212,7 +220,15 @@
         "failed": "No se pudieron leer los precios: no se rellenó ningún valor. Inténtalo de nuevo."
       },
       "cloneChargesReadFailed": "No se pudieron leer los gastos vinculados de {ids}: la copia se hizo sin ellos.",
-      "unlinkSelected": "Desenlazar los gastos"
+      "unlinkSelected": "Desenlazar los gastos",
+      "context": {
+        "status": "Solo vista",
+        "tip": "No está en este lote: aparece porque aquí pierde gastos enlazados. No se envía nada para ella."
+      },
+      "lostCharges": "pierde {n, plural, one {# gasto} other {# gastos}}",
+      "lostChargesTip": "Con «Guardar todo» estos gastos se desenlazan de ella.",
+      "wasUnder": "estaba bajo #{id}",
+      "wasUnderTip": "Ir a la transacción a la que estaba enlazado"
     },
     "commit": {
       "serverError": "Guardado imposible — error del servidor"

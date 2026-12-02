@@ -9,7 +9,7 @@
     "selection": "Dataset or analysis",
     "detailLevel": "Detail level",
     "detailLevelHelp": {
-      "compact": "Same data universe, with temporal buckets up to 30 days for prices and up to 84 days for the slowest indicators.",
+      "compact": "Same data, but the history tables carry only the main technical indicators; temporal buckets up to 30 days for prices and up to 84 days for the slowest indicators.",
       "standard": "Same data universe, with temporal buckets up to 14 days for prices and up to 28 days for the slowest indicators.",
       "full": "Same data universe, with temporal buckets up to 7 days for prices and up to 14 days for the slowest indicators."
     },
