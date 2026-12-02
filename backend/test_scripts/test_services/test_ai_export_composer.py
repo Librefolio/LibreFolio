@@ -335,7 +335,7 @@ class TestFoundationCatalogComposition:
         foundation_analysis_registry,
     ):
         assert len(foundation_dataset_registry) == 42
-        assert len(foundation_analysis_registry) == 12
+        assert len(foundation_analysis_registry) == 13
 
 
 def test_production_component_registry_contains_only_real_specs():
