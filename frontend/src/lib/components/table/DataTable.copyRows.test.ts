@@ -11,7 +11,7 @@
  *   - **Every selected row**, the ones on other pages and the ones a page outside the table keeps (`fullData`) included,
  *     in the table's sort order: cells joined by tabs, rows by newlines.
  *   - **The bar counts them all** (`data-selected-count`, its presence): a selection on a page kept outside the table keeps
- *     the bar. The table's own actions still take the rows of `data` only, each with its number.
+ *     the bar. The table's own actions take the same rows, each with its number (66 BULK-SEL).
  *   - **The same cells**: a row that is not drawn is drawn off screen through them, read, and taken away, so a masked
  *     value stays masked and no `[data-copy-row-id]` is left in the page — after a refused write neither.
  *   - **The heads** (the visible columns only, in their order) are a line of their own, with the second action alone.
@@ -285,7 +285,7 @@ describe('DataTable — the rows copied', () => {
         expect(offscreen()).toHaveLength(0);
     });
 
-    it('the bar counts every selected row, the table’s own actions the rows of the page it holds (fullData)', async () => {
+    it('the bar and the table’s own actions take every selected row, the pages it does not hold included (fullData, 66 BULK-SEL)', async () => {
         const all = rowsOf(4);
         const link = vi.fn();
         const list: BulkAction<Row>[] = [{id: 'link', icon: Link2, label: 'Link', onClick: link}];
@@ -293,14 +293,14 @@ describe('DataTable — the rows copied', () => {
         const {rerender} = mount('copy-rows-full-data-counts', props);
         expect(screen.getByTestId('selection-toolbar')).toHaveAttribute('data-selected-count', '3');
         expect(copyCount()).toBe('3');
-        expect(screen.getByTestId('toolbar-action-link-count').textContent?.trim()).toBe('1');
+        expect(screen.getByTestId('toolbar-action-link-count').textContent?.trim()).toBe('3');
         await fireEvent.click(screen.getByTestId('toolbar-action-link'));
-        expect(link).toHaveBeenCalledExactlyOnceWith([expect.objectContaining({id: 'r1'})]);
+        expect(link).toHaveBeenCalledExactlyOnceWith([expect.objectContaining({id: 'r1'}), expect.objectContaining({id: 'r3'}), expect.objectContaining({id: 'r4'})]);
 
-        // The next page: the same selection, the action on its own rows there.
+        // The next page: the same selection, the same rows for the action.
         await rerender({data: all.slice(2)} as never);
         expect(screen.getByTestId('selection-toolbar')).toHaveAttribute('data-selected-count', '3');
-        expect(screen.getByTestId('toolbar-action-link-count').textContent?.trim()).toBe('2');
+        expect(screen.getByTestId('toolbar-action-link-count').textContent?.trim()).toBe('3');
 
         // The × clears them all, the ones on the other page too.
         await fireEvent.click(screen.getByTestId('selection-toolbar-clear'));

@@ -438,13 +438,10 @@
         untrack(() => report(rowIds));
     });
 
-    // Selected rows
-    let selectedRows = $derived(
-        Object.keys(rowSelection)
-            .filter((id) => rowSelection[id])
-            .map((id) => (selectionData ?? data).find((row) => getRowId(row) === id))
-            .filter((r): r is T => r !== undefined),
-    );
+    /** The selected rows of every page, in the order of their source: what the bar's actions take and count. The ones a
+     *  page outside the table keeps (`fullData`: the grouped Transactions list, 66 BULK-SEL) and the ones a selected id is
+     *  read from out of `data` (`selectionData`) included, as the bar's counter counts them. */
+    let selectedRows = $derived((fullData ?? selectionData ?? data).filter((row) => rowSelection[getRowId(row)]));
 
     let footerSourceRows = $derived(selectedRows.length > 0 ? selectedRows : filteredData);
 
@@ -454,7 +451,7 @@
     /** The selected rows of every page, in the order of the table (85 BTN-0d): what «Copy rows» copies and what the bar
      *  counts. The ones a page outside the table keeps (`fullData`), the ones a selected id is read from out of `data`
      *  (`selectionData`: a closed group's ticked charges in the Bulk, 66 TL-4) and the ones a filter hides included; the
-     *  table's own actions take `selectedRows`, and each says how many. */
+     *  table's own actions take the same rows (`selectedRows`, unsorted), and each says how many. */
     let rowsToCopy = $derived.by<T[]>(() => {
         if (!panelOn) return [];
         const chosen = (fullData ?? selectionData ?? data).filter((row) => rowSelection[getRowId(row)]);
