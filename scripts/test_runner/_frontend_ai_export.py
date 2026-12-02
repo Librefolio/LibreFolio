@@ -49,6 +49,7 @@ AI_EXPORT_E2E_SPECS = (
     "ai-export/ai-export-catalog.spec.ts",
     "ai-export/ai-export-memory.spec.ts",
     "ai-export/ai-export-contract.spec.ts",
+    "ai-export/ai-export-acceptance.spec.ts",
 )
 
 
@@ -105,8 +106,13 @@ def front_ai_export_contract(verbose: bool = False, ui: bool = False, headed: bo
     return _run_ai_export_e2e(AI_EXPORT_E2E_SPECS[3], "Frontend AI Export Contract Tests", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
 
 
+def front_ai_export_acceptance(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """Run the AI Export acceptance notice E2E tests (78 R1)."""
+    return _run_ai_export_e2e(AI_EXPORT_E2E_SPECS[4], "Frontend AI Export Acceptance Tests", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
+
+
 def front_ai_export_cutover(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
-    """Compatibility alias: run all four AI Export E2E concerns."""
+    """Compatibility alias: run all five AI Export E2E concerns."""
     return _run_ai_export_e2e(list(AI_EXPORT_E2E_SPECS), "Frontend AI Export Cutover Tests", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
 
 
@@ -178,11 +184,20 @@ def populate_registry(registry: dict) -> None:
     )
     add_test(
         cat,
+        "acceptance",
+        front_ai_export_acceptance,
+        name="AI Export Acceptance Tests",
+        desc="The notice before a flagged analysis: accept, cancel, a new press, the other selections, three widths",
+        tests=AI_EXPORT_E2E_SPECS[4],
+        in_all=False,  # run by "cutover" in a single Playwright invocation
+    )
+    add_test(
+        cat,
         "cutover",
         front_ai_export_cutover,
         name="AI Export Cutover Tests",
-        desc="Compatibility alias running panel, catalog, memory, and contract E2E specs",
+        desc="Compatibility alias running panel, catalog, memory, contract, and acceptance E2E specs",
         tests=", ".join(AI_EXPORT_E2E_SPECS),
     )
-    add_test(cat, "all", front_ai_export_all, test_names=False, name="All AI Export Tests", desc="Run unit tests, then all four E2E concerns")
+    add_test(cat, "all", front_ai_export_all, test_names=False, name="All AI Export Tests", desc="Run unit tests, then all five E2E concerns")
     registry["front-ai-export"] = cat
