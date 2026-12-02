@@ -18,7 +18,7 @@
   - BTN-2·0 (the consultant's C1–C9): `tone` (a state's colour: `ghost` in it, the `chip` of a banner, the `pressed`
     fill), `tint` (on a fill of that state), `pill`, `size="xs"`, `truncate` (the word cuts, and the name shows while it
     is cut), `dense` (24 px target), `expanded` (a disclosure: `aria-expanded` and a turning ▾; never with `menu`),
-    `leading` (a logo or a flag instead of the icon) and `children` (a rich word: `label` stays the name, always in
+    `spread` (as wide as its row: the ▾ at the right edge), `leading` (a logo or a flag instead of the icon) and `children` (a rich word: `label` stays the name, always in
     `aria-label`). Inside a `ButtonGroup` the button is a segment.
   - `class` takes size and position only (`w-full`, `ml-auto`), never a colour: the gate refuses colour roles there.
   - Every `data-*` (the `data-testid` first) lands on the `<button>` itself.
@@ -73,6 +73,8 @@
         dashed?: boolean;
         /** A disclosure: `aria-expanded` and a ▾ that turns while open. Never with `menu`, which has its own. */
         expanded?: boolean;
+        /** As wide as its row (`class="w-full"`): the content from the left edge, the word takes the free space, the ▾ at the right edge. */
+        spread?: boolean;
         /** What stands before the word instead of an icon: a logo, a flag (hidden from the reader: `label` names it). */
         leading?: Snippet;
         /** A rich word (HTML, flags) instead of the plain one: `label` stays the name, and `aria-label` carries it. */
@@ -135,6 +137,7 @@
         inline = false,
         dashed = false,
         expanded,
+        spread = false,
         leading,
         children,
         help,
@@ -180,12 +183,12 @@
     let word = $derived(busy && busyLabel ? busyLabel : (shortLabel ?? label));
     /** The word's own class: hidden for an icon, below the threshold for `auto`. */
     let hideClass = $derived(shown === 'auto' ? (hideWord ? 'hidden' : hideWordBelow ? WORD_HIDDEN_BELOW[hideWordBelow] : '') : '');
-    let wordClass = $derived(truncate ? `${hideClass} truncate`.trim() : hideClass);
+    let wordClass = $derived(`${hideClass}${truncate ? ' truncate' : ''}${spread ? ' flex-1 text-left' : ''}`.trim());
     /** A rich word, unless the busy word takes its place. */
     let richWord = $derived(!!children && !(busy && busyLabel));
     let hasWord = $derived(shown !== 'icon' && !(shown === 'auto' && hideWord));
     let iconOnly = $derived(shown === 'icon');
-    let classes = $derived(`${buttonClasses({variant, size, shape: iconOnly ? 'icon' : 'default', pressed, tone, tint, segment, joined, compact, pill, truncate, wrap, dense, inline, dashed})} ${className}`.trim());
+    let classes = $derived(`${buttonClasses({variant, size, shape: iconOnly ? 'icon' : 'default', pressed, tone, tint, segment, joined, compact, pill, truncate, wrap, dense, inline, dashed, spread})} ${className}`.trim());
     let px = $derived(ICON_PX[size]);
     /** The accessible name: given whenever the word in view is not the label, or may be hidden. */
     let ariaLabel = $derived(richWord ? label : shown === 'text' || shown === 'icon-text' ? (word === label ? undefined : label) : label);
