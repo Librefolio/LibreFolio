@@ -365,6 +365,7 @@
       "request": "Calculando los datos en el servidor…",
       "render": "Escribiendo el texto…",
       "copy": "Copiando al portapapeles…"
-    }
+    },
+    "detailLevelUnsupported": "Esta exportación no tiene este nivel de detalle"
   }
 }
