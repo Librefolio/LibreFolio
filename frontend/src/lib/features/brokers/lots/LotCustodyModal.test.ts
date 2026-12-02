@@ -624,3 +624,14 @@ describe('J-68 — a same-day transfer names its origin in the History', () => {
         expect(text(2), 'the arrival does not repeat the origin').not.toContain(ALFA.name);
     });
 });
+
+/** 85 BTN-9 R1: the «current custody» title explains itself; its testid stays on the explaining button. */
+describe('LotCustodyModal — the current custody title explains (85 BTN-9)', () => {
+    it('lot-custody-modal-absolute-quantity-info is a button named by the title, described by the tooltip', () => {
+        render(LotCustodyModal, {open: true, lot: closedLot({original_quantity: '10', opening_unit_price: '10', original_cost: '100'}), history: [], brokers: [], currency: CURRENCY, onClose: vi.fn()});
+        const title = screen.getByTestId('lot-custody-modal-absolute-quantity-info');
+        expect(title.tagName).toBe('BUTTON');
+        expect(title).toHaveAccessibleName(get(_)('brokers.lots.modal.currentCustody'));
+        expect(title).toHaveAccessibleDescription(get(_)('brokers.lots.modal.absoluteQuantityTooltip'));
+    });
+});

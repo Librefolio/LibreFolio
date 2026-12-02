@@ -196,3 +196,12 @@ describe('BrokerOperatingProfileBox — the help icon of the step (85 BTN-9)', (
         expect(input).toHaveAccessibleName(get(_)('brokers.operatingProfile.step'));
     });
 });
+
+/** 85 BTN-9 R1: the buy fee title explains itself: a button named by its words, the fee help its description. */
+describe('BrokerOperatingProfileBox — the buy fee title explains (85 BTN-9)', () => {
+    it('named by brokers.operatingProfile.buyFee, described by feeHelp', () => {
+        mount(toDraft(DOCUMENT));
+        const title = within(block('EUR')).getByRole('button', {name: get(_)('brokers.operatingProfile.buyFee')});
+        expect(title).toHaveAccessibleDescription(get(_)('brokers.operatingProfile.feeHelp'));
+    });
+});
