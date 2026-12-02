@@ -501,8 +501,9 @@ The title counts the top-level rows, as a pair already counts as one. The grid d
       (`selectionData` stays `visibleOps`). It opens a page; the charges it leads do not (`opensGridPage`). Grey through
       `--dt-row-tint`;
     - on each lost charge, the badge «Unlink» even with no `chargeOf`, and «was under #id» (`tx-bulk-was-under`,
-      `data-parent-id`, `data-parent-state` `loading|ready|error`): a button, caught in capture, that jumps to the
-      parent's row as the banners do (`jumpToTodoRow`).
+      `data-parent-id`, `data-parent-state` `loading|ready|error`): the standard `Button`, so the Type cell of that row
+      is the custom cell `TxBulkTypeCell` (its HTML, then the button), caught in capture, that jumps to the parent's
+      row as the banners do (`jumpToTodoRow`).
   Everything is derived from the operations: bringing the parent in, removing it, resetting, relinking or deleting the
   charge moves or removes the context with no state of its own.
 - **When a group opens by itself.** The parent is «del», the charges came in the intent with their parent, or a charge
