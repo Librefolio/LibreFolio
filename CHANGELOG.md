@@ -191,6 +191,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Dashboard**: after a refresh no figure of the summary cards jumps any more: the percentages in brackets, the net deposited capital, the cash balances and the amounts of the allocation list also move to their new value, as the main figures already did.
 - **A column's explanation lives on its title**: hover the title, or on a phone press and hold it; the ⓘ icon beside the title is gone. A title that links to a guide ends its explanation with **Guide ↗** (with the keyboard, Shift+Enter on the title opens it), and a title that cannot be sorted explains itself with a click or a tap.
 - **AI Export at Compact: the history tables carry only the main technical indicators** (10 of 20 for assets, 7 of 12 for FX pairs), and the text says which ones it leaves out and where to find them; Standard and Full are unchanged. A Compact history prompt is about a third shorter for a portfolio, a broker or an asset, a quarter shorter for an FX pair.
+- After you save an asset's enrichers on its page, **Realign** runs by itself: while the read the save starts is still running it waits for it instead of asking the source again, and a notice says *Profile read from the enrichers*, or which sources did not answer.
+- **Realign** no longer says *nothing changed* when a source was read moments ago by another read (a save, or another Realign): it says *Profile read from the enrichers*, without a count. The profile read now tells when a read joined one already running (`joined`).
+- **Realign the profiles** (the **Sync All** window) no longer says *nothing changed* for an asset whose sources were read moments ago by another read: its line says *read*, and the final notice says *Profiles of N assets read*, without a count.
+- **Dashboard and broker page, Allocation tab**: after a refresh the figures of the base tiles, the base in the middle of the pie and the base with its share under the map move to their new value instead of jumping; opening the tab shows them at once.
 
 #### 🎯 PAC allocator and Tools
 
@@ -285,6 +289,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Portfolio rebalancer: a plan proven optimal says so.** It reads «Proven optimal» and «Completed» instead of a false «time limit reached».
 - **Risk on a phone: «Compared with» and the «Risk-free rate» put their label on the left and their field on the right**, as the simulator's controls do, on the Dashboard, a broker, the lab and an asset.
 - Clicking a sortable column title sorts the table without leaving its explanation stuck open.
+- Help icons and status signs have a short name for screen readers, and their explanation is read as the description, instead of an unnamed button or the whole text as its name.
+- Escape closes an open explanation; inside a dialog, an explanation opened with a click or Enter closes first, and a second Escape closes the dialog.
 
 ### ⚠️ Breaking changes
 
