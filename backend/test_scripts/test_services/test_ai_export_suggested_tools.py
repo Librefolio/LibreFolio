@@ -9,7 +9,8 @@ rounding together: the PAC prompt sends the user there step by step (developer, 
 AI Export would send the user to a tool they cannot find: every suggested code must be a tool of the registry.
 
 The cases:
-- ST-01: the PAC suggests `pac_allocator`, the rebalancing `portfolio_rebalancer` (78 L4b); no other analysis a tool.
+- ST-01: the PAC suggests `pac_allocator`, the rebalancing `portfolio_rebalancer` (78 L4b), «Market regime» both (78
+  R2b, the short form); no other analysis a tool.
 - ST-02: every suggested code is a tool of the tool registry, the one the Tools page lists.
 - ST-03: the runtime catalog entry carries the codes, in order; an analysis without tools carries an empty tuple.
 - ST-04: a malformed code, a duplicate, or a value that is not a `ToolSuggestion` is refused at declaration.
@@ -39,7 +40,7 @@ def _suggesting() -> dict[str, tuple[str, ...]]:
 
 
 def test_st01_the_pac_and_the_rebalancing_suggest_their_tools_and_nothing_else_does():
-    assert _suggesting() == {PAC: ("pac_allocator",), "portfolio.rebalancing": ("portfolio_rebalancer",)}
+    assert _suggesting() == {PAC: ("pac_allocator",), "portfolio.rebalancing": ("portfolio_rebalancer",), "portfolio.market_regime": ("portfolio_rebalancer", "pac_allocator")}
 
 
 def test_st02_every_suggested_code_is_a_tool_of_the_registry():
