@@ -365,6 +365,7 @@
       "request": "Calcul des données sur le serveur…",
       "render": "Rédaction du texte…",
       "copy": "Copie dans le presse-papiers…"
-    }
+    },
+    "detailLevelUnsupported": "Cet export n’a pas ce niveau de détail"
   }
 }

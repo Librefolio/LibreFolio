@@ -365,6 +365,7 @@
       "request": "Calcolo dei dati sul server…",
       "render": "Scrittura del testo…",
       "copy": "Copia negli appunti…"
-    }
+    },
+    "detailLevelUnsupported": "Questa esportazione non ha questo livello di dettaglio"
   }
 }

@@ -365,6 +365,7 @@
       "request": "Computing the data on the server…",
       "render": "Writing the text…",
       "copy": "Copying to the clipboard…"
-    }
+    },
+    "detailLevelUnsupported": "This export has no such level of detail"
   }
 }
