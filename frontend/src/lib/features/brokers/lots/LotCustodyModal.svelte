@@ -12,7 +12,9 @@
     import {maskableQuantity} from '$lib/utils/privacy/maskable';
     import {SIGN_TEXT} from '$lib/theme/toneClasses';
     import {safeDecimal} from '$lib/types';
-    import {ArrowRightLeft, Info, Minus, Plus, X} from 'lucide-svelte';
+    import {ArrowRightLeft, Info, Minus, Plus} from 'lucide-svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
+    import CloseButton from '$lib/components/ui/button/CloseButton.svelte';
     import type {z} from 'zod';
     import {formatPercent as sharedFormatPercent} from '$lib/utils/core/formatPercent';
     import {closureValueLabelKey, compareHistoryEvents, eventMarkerKind, getBroker as sharedGetBroker, groupCustodySlices, historyKey, unwrapScalar, type EventMarkerKind} from './lotCustodyModalHelpers';
@@ -297,9 +299,7 @@
                     #{lot.lot_id}
                 </p>
             </div>
-            <button type="button" class="rounded-lg p-2 text-lf-muted transition-colors hover:bg-lf-hover hover:text-lf-secondary" onclick={onClose} aria-label={$_('common.close')} data-testid="lot-custody-modal-close">
-                <X size={18} />
-            </button>
+            <CloseButton onclick={onClose} data-testid="lot-custody-modal-close" />
         </div>
 
         <div class="max-h-[70vh] space-y-5 overflow-y-auto px-5 py-5">
@@ -501,7 +501,8 @@
                 </h3>
 
                 {#if sortedHistory.length > 0}
-                    <div class="space-y-2">
+                    <!-- 85 BTN-7: one row chosen among the history, a choice in a list: options of a named listbox. -->
+                    <div class="space-y-2" role="listbox" aria-label={$_('brokers.lots.modal.history')}>
                         {#each sortedHistory as event, index}
                             {@const rowKey = historyKey(event)}
                             {@const markerKind = eventMarkerKind(event)}
@@ -510,7 +511,8 @@
                                 type="button"
                                 class="flex w-full items-start gap-3 rounded-xl border px-4 py-3 text-left transition-colors {activeHistoryKey === rowKey ? 'border-lf-checked bg-lf-selected' : 'border-lf-subtle bg-lf-card hover:bg-lf-hover'}"
                                 onclick={() => (selectedHistoryKey = rowKey)}
-                                aria-pressed={activeHistoryKey === rowKey}
+                                role="option"
+                                aria-selected={activeHistoryKey === rowKey}
                                 data-testid={`lot-custody-modal-history-row-${index}`}
                             >
                                 <div class="flex w-14 shrink-0 items-center pt-0.5 text-xs font-semibold tabular-nums text-lf-muted">
@@ -564,18 +566,8 @@
         </div>
 
         <div class="flex items-center justify-end gap-3 border-t border-lf-subtle px-5 py-4">
-            <button type="button" class="rounded-lg bg-lf-panel px-4 py-2 text-sm font-medium text-lf-secondary transition-colors hover:bg-lf-neutral" onclick={onClose} data-testid="lot-custody-modal-footer-close">
-                {$_('common.close')}
-            </button>
-            <button
-                type="button"
-                class="rounded-lg bg-lf-action px-4 py-2 text-sm font-medium text-lf-on-action transition-colors hover:bg-lf-action-hover disabled:cursor-not-allowed disabled:opacity-50"
-                onclick={handleGotoTransaction}
-                disabled={!canGotoTransaction}
-                data-testid="lot-custody-modal-footer-goto-transaction"
-            >
-                {$_('brokers.lots.modal.goToTransaction')}
-            </button>
+            <Button label={$_('common.close')} onclick={onClose} data-testid="lot-custody-modal-footer-close" />
+            <Button label={$_('brokers.lots.modal.goToTransaction')} variant="primary" disabled={!canGotoTransaction} onclick={handleGotoTransaction} data-testid="lot-custody-modal-footer-goto-transaction" />
         </div>
     {/if}
 </ModalBase>

@@ -28,6 +28,7 @@
     "initialBalances": "Initial Balances",
     "initialBalancesHint": "Add starting cash positions in different currencies",
     "addCurrency": "Add Currency",
+    "removeBalance": "Remove {currency}",
     "amount": "Amount",
     "duplicateCurrencies": "Duplicate currencies detected",
     "cashBalances": "Cash Balances",
@@ -95,7 +96,8 @@
       "leaveDeletedBroker": "Broker deleted: you were the last owner",
       "selfDemoteDone": "You are now a viewer",
       "leaveLastOwnerHint": "If that's not what you want, assign another user as owner first, then leave.",
-      "maxShare": "% (max {max})"
+      "maxShare": "% (max {max})",
+      "undoChanges": "Undo changes"
     },
     "lots": {
       "unifiedLots": "Lots",
@@ -105,6 +107,7 @@
       "valueComparisonTitle": "Value of selected lots",
       "returnComparisonTitle": "Return from opening date",
       "modeReturn": "Return",
+      "modeGroup": "Comparison mode",
       "selectLotsToCompare": "Select one or more lots to compare",
       "noVisibleLots": "No visible lots in chart",
       "openingPriceReference": "Opening price",

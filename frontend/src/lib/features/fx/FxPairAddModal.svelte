@@ -20,7 +20,9 @@
     import {get} from 'svelte/store';
     import {zodiosApi} from '$lib/api';
     import {trySave} from '$lib/utils/trySave';
-    import {ArrowDownUp, ArrowLeftRight, Lock, X} from 'lucide-svelte';
+    import {ArrowDownUp, ArrowLeftRight, Lock} from 'lucide-svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
+    import CloseButton from '$lib/components/ui/button/CloseButton.svelte';
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
     import {getClientSessionGeneration, isClientSessionCurrent} from '$lib/stores/app/clientSession';
     import {notify} from '$lib/stores/app/notify.svelte';
@@ -397,9 +399,7 @@
             <h2 class="text-lg font-semibold text-lf-primary">
                 {editMode ? $_('fx.addPair.titleEdit') : $_('fx.addPair.title')}
             </h2>
-            <button class="p-2 text-lf-muted hover:text-lf-secondary hover:bg-lf-hover rounded-lg transition-colors disabled:opacity-50" disabled={saving} onclick={handleClose}>
-                <X size={20} />
-            </button>
+            <CloseButton disabled={saving} onclick={handleClose} />
         </div>
 
         <!-- ============================================================= -->
@@ -503,23 +503,9 @@
         <!-- Footer -->
         <!-- ============================================================= -->
         <div class="flex justify-end gap-2 px-5 py-3 border-t border-lf-subtle shrink-0">
-            <button class="px-3 py-1.5 text-sm bg-lf-panel text-lf-secondary rounded-lg hover:bg-lf-neutral transition-colors" disabled={saving} onclick={handleClose} type="button">
-                {$_('common.cancel')}
-            </button>
+            <Button label={$_('common.cancel')} compact disabled={saving} onclick={handleClose} />
             {#if !tourPreview}
-                <button
-                    class="px-3 py-1.5 text-sm bg-lf-action text-lf-on-action rounded-lg hover:bg-lf-action-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5"
-                    data-testid="fx-add-pair-save"
-                    disabled={!isValid || pairAlreadyExists || saving}
-                    onclick={handleSave}
-                    type="button"
-                >
-                    {#if saving}
-                        {$_('common.saving')}
-                    {:else}
-                        {$_('common.saveConfiguration')}
-                    {/if}
-                </button>
+                <Button label={$_('common.saveConfiguration')} variant="primary" compact busy={saving} busyLabel={$_('common.saving')} disabled={!isValid || pairAlreadyExists} onclick={handleSave} data-testid="fx-add-pair-save" />
             {/if}
         </div>
     </div>

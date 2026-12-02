@@ -4,7 +4,9 @@
      */
     import {createEventDispatcher} from 'svelte';
     import {_} from '$lib/i18n';
-    import {AlertTriangle, X} from 'lucide-svelte';
+    import {AlertTriangle} from 'lucide-svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
+    import CloseButton from '$lib/components/ui/button/CloseButton.svelte';
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
     import InfoBanner from '$lib/components/ui/feedback/InfoBanner.svelte';
 
@@ -48,9 +50,7 @@
             <AlertTriangle size={24} />
             <h2 class="text-xl font-semibold">{isBlocked ? $_('brokers.deleteBlockedTitle') : $_('brokers.deleteBroker')}</h2>
         </div>
-        <button class="p-2 text-lf-muted hover:text-lf-secondary hover:bg-lf-hover rounded-lg transition-colors disabled:opacity-50" disabled={loading} on:click={handleCancel}>
-            <X size={20} />
-        </button>
+        <CloseButton disabled={loading} onclick={handleCancel} />
     </div>
 
     <!-- Content -->
@@ -72,20 +72,12 @@
 
     <!-- Actions -->
     <div class="flex items-center justify-end space-x-3 p-4 border-t border-lf-subtle">
-        <button class="px-4 py-2 text-lf-secondary hover:bg-lf-hover rounded-lg transition-colors" data-testid="delete-broker-cancel" disabled={loading} on:click={handleCancel}>
-            {$_('common.cancel')}
-        </button>
+        <Button label={$_('common.cancel')} disabled={loading} onclick={handleCancel} data-testid="delete-broker-cancel" />
         {#if isBlocked}
-            <button class="px-4 py-2 text-lf-link hover:bg-lf-hover rounded-lg transition-colors disabled:opacity-50" data-testid="delete-broker-view-transactions" disabled={loading} on:click={handleViewTransactions}>
-                {$_('brokers.goToTransactions')}
-            </button>
-            <button on:click={() => handleConfirm(true)} disabled={loading} class="px-4 py-2 bg-lf-danger-solid text-lf-on-danger-solid rounded-lg hover:bg-lf-danger-hover transition-colors disabled:opacity-50" data-testid="delete-broker-force-delete">
-                {loading ? $_('common.loading') : $_('brokers.forceCascadeDelete')}
-            </button>
+            <Button label={$_('brokers.goToTransactions')} disabled={loading} onclick={handleViewTransactions} data-testid="delete-broker-view-transactions" />
+            <Button label={$_('brokers.forceCascadeDelete')} variant="danger-solid" busy={loading} busyLabel={$_('common.loading')} onclick={() => handleConfirm(true)} data-testid="delete-broker-force-delete" />
         {:else}
-            <button on:click={() => handleConfirm(false)} disabled={loading} class="px-4 py-2 bg-lf-danger-solid text-lf-on-danger-solid rounded-lg hover:bg-lf-danger-hover transition-colors disabled:opacity-50" data-testid="delete-broker-confirm">
-                {loading ? $_('common.loading') : $_('common.delete')}
-            </button>
+            <Button label={$_('common.delete')} variant="danger-solid" busy={loading} busyLabel={$_('common.loading')} onclick={() => handleConfirm(false)} data-testid="delete-broker-confirm" />
         {/if}
     </div>
 </ModalBase>
