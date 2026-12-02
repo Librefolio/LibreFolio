@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from backend.app.services.pac_allocator.evaluation.keys import asset_broker_key, entity_refs
 from backend.app.services.pac_allocator.evaluation.limits import limited_entries
-from backend.app.services.pac_allocator.evaluation.reachability import fx_decision_specs, fx_relay_groups, transfer_relay_groups
+from backend.app.services.pac_allocator.evaluation.reachability import fx_decision_specs, fx_relay_groups, opposite_lane_key, opposite_lane_pairs, transfer_relay_groups
 from backend.app.services.pac_allocator.evaluation.scenario import ScenarioIndex
 from backend.app.services.pac_allocator.models import (
     Checkpoint,
@@ -250,6 +250,24 @@ def _transfer_relay_constraint_refs(
         )
         for group in transfer_relay_groups(scenario, fx_decision_specs(scenario, index, checkpoint))
     ]
+
+
+def _opposite_lane_constraint_refs(scenario: ExactPlannerScenario, checkpoint: Checkpoint | None) -> list[ConstraintRef]:
+    """C3 of SLIP: one ref per pair of opposite routes (``FUNDING_NO_OPPOSITE_LANES``, ``reachability.opposite_lane_pairs``)."""
+    refs = []
+    for pair in opposite_lane_pairs(scenario):
+        check_budget(checkpoint)
+        refs.append(
+            _constraint_ref(
+                code="FUNDING_NO_OPPOSITE_LANES",
+                key=opposite_lane_key(pair),
+                scope="funding_route",
+                entity_refs=entity_refs(*(("funding_route", route_id) for route_id in pair)),
+                unit=ExactUnit(kind="count"),
+                bound_source="of two opposite routes between the same Brokers in one currency, one at most (C3 of SLIP)",
+            )
+        )
+    return refs
 
 
 def _limit_constraint_refs(
@@ -534,6 +552,7 @@ def build_constraint_refs(
     )
     refs.extend(_fx_relay_constraint_refs(scenario, index, checkpoint))
     refs.extend(_transfer_relay_constraint_refs(scenario, index, checkpoint))
+    refs.extend(_opposite_lane_constraint_refs(scenario, checkpoint))
     refs.extend(_limit_constraint_refs(scenario, index, valuation_unit, checkpoint))
     refs.extend(
         _order_constraint_refs(
