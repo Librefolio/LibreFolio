@@ -134,19 +134,12 @@ PUBLIC_ANALYSES: tuple[AnalysisSpec, ...] = (
             ),
         ),
     ),
+    # 78 L5a: no additional export; the technical history does not change a tax answer (consultant, 02/12)
     _analysis(
         Domain.PORTFOLIO,
         "fiscal_lots",
         icon="list-ordered",
         required=("portfolio.overview_and_history", "portfolio.fifo"),
-        suggestions=(
-            _suggest(
-                "portfolio.asset_history",
-                "deeperTechnical",
-                AdditionalExportPeriod.ONE_YEAR,
-                DetailLevel.COMPACT,
-            ),
-        ),
     ),
     # 78 L3: whether protecting the portfolio makes sense now and, only if it does, how; last of the portfolio's menu
     _analysis(
@@ -213,19 +206,12 @@ PUBLIC_ANALYSES: tuple[AnalysisSpec, ...] = (
             ),
         ),
     ),
+    # 78 L5a: no additional export; the technical history does not change a tax answer (consultant, 02/12)
     _analysis(
         Domain.BROKER,
         "fiscal_lots",
         icon="list-ordered",
         required=("broker.overview_and_history", "broker.fifo"),
-        suggestions=(
-            _suggest(
-                "broker.asset_history",
-                "deeperTechnical",
-                AdditionalExportPeriod.ONE_YEAR,
-                DetailLevel.COMPACT,
-            ),
-        ),
     ),
     _analysis(
         Domain.ASSET,
