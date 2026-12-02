@@ -378,10 +378,10 @@ async def _plan(client: httpx.AsyncClient, tool_code: str, parameters: dict) -> 
 
 
 def _in_process(product: str, request: dict, budget_seconds: float) -> dict:
-    """The same request planned in this process, in the same engine window, dumped as the wire dumps it. The Rebalancer
-    plans three times with the test server's seeds (lot SEEDS of project 67), as the server does."""
+    """The same request planned in this process, in the same engine window, dumped as the wire dumps it. Both Tools plan
+    three times with the test server's seeds (lot SEEDS of project 67; the PAC since SLIP), as the server does."""
     if product == PAC:
-        return PAC_PLAN_OUTPUT_ADAPTER.dump_python(plan_pac_allocation(PAC_PLAN_INPUT_ADAPTER.validate_python(request), solver_time_budget_seconds=budget_seconds), mode="json", by_alias=True)
+        return PAC_PLAN_OUTPUT_ADAPTER.dump_python(plan_pac_allocation(PAC_PLAN_INPUT_ADAPTER.validate_python(request), solver_time_budget_seconds=budget_seconds, seeds=TEST_SERVER_PLANNER_SEEDS), mode="json", by_alias=True)
     return REBALANCER_PLAN_OUTPUT_ADAPTER.dump_python(plan_rebalancing(REBALANCER_PLAN_INPUT_ADAPTER.validate_python(request), solver_time_budget_seconds=budget_seconds, seeds=TEST_SERVER_PLANNER_SEEDS), mode="json", by_alias=True)
 
 
@@ -461,7 +461,8 @@ async def test_pac_plan_over_http_equals_the_in_process_plan(test_server):
 
     assert (plan["result_state"], plan["proof"]["kind"]) == ("ready_incumbent", "optimal_proven"), plan.get("issues")
     assert plan["primary_solution"]["order_rows"], "positive control: the case must buy something"
-    assert plan == _in_process(PAC, request, budget)
+    # Without the time limits, as for the Rebalancer: on fewer usable CPUs than runs, a later run has the time left.
+    assert without_time_limits(plan) == without_time_limits(_in_process(PAC, request, budget))
 
 
 @pytest.mark.asyncio

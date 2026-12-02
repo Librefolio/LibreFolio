@@ -391,7 +391,7 @@ def _unfinished_report(stage: ObjectiveStage, ordinal: int, scope: Literal["glob
     )
 
 
-def _apply_engine_settings(model: Model, time_budget_seconds: float, node_limit: int | None, *, product: str = "pac", seed: int | None = None) -> list[SolverSetting]:
+def _apply_engine_settings(model: Model, time_budget_seconds: float, node_limit: int | None, *, seed: int | None = None) -> list[SolverSetting]:
     """Apply the settings that survive the whole run, and report only those.
 
     ``limits/time`` is deliberately **not** listed here: it is re-armed before
@@ -400,20 +400,18 @@ def _apply_engine_settings(model: Model, time_budget_seconds: float, node_limit:
     describe a configuration that was never executed. The overall budget is
     reported separately as ``time_budget``.
 
-    The Rebalancer also sets ``expr/pow/expandmaxexponent`` to 1 (row 6 of lot
-    CR, specification §16.8): SCIP never expands the square of its distance
-    back into products after simplifying. Without it, on G5 «one route» with
-    money continuous, 4 closures of 10 were «optimal» up to 0.98 € above a
-    plan of the same model; with it, 10 of 10 closed on the same value. The
-    PAC's settings do not change.
+    Both Tools set ``expr/pow/expandmaxexponent`` to 1 (row 6 of lot CR,
+    specification §16.8; the PAC since SLIP): SCIP never expands the square of
+    its distance back into products after simplifying. Without it, on G5 «one
+    route» with money continuous, 4 closures of 10 were «optimal» up to 0.98 €
+    above a plan of the same model; with it, 10 of 10 closed on the same value.
     """
     settings = [SolverSetting(name="time_budget", value=f"{time_budget_seconds:g}")]
     if node_limit is not None:
         model.setParam("limits/nodes", node_limit)
         settings.append(SolverSetting(name="limits/nodes", value=str(node_limit)))
-    if product == "rebalancer":
-        model.setParam("expr/pow/expandmaxexponent", 1)
-        settings.append(SolverSetting(name="expr/pow/expandmaxexponent", value="1"))
+    model.setParam("expr/pow/expandmaxexponent", 1)
+    settings.append(SolverSetting(name="expr/pow/expandmaxexponent", value="1"))
     if seed is not None:
         # Lot SEEDS of project 67: one of the Rebalancer's runs, its seed on record so the run can be replayed.
         model.setParam("randomization/randomseedshift", seed)
@@ -444,7 +442,7 @@ def solve_policy_program(
     raises ``SolverStageError`` (lot CR of project 67).
     """
     model = program.model
-    settings = _apply_engine_settings(model, time_budget_seconds, node_limit, product=program.scenario.product, seed=seed)
+    settings = _apply_engine_settings(model, time_budget_seconds, node_limit, seed=seed)
     tolerances = _read_tolerances(model)
     started = time.monotonic()
 

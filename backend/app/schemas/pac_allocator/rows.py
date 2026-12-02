@@ -86,18 +86,6 @@ class PlannerScenarioBasis(AllocationStrictModel):
     fixed_reference: ExactMoney
 
 
-class PacAssetPlanRow(AllocationStrictModel):
-    asset_id: PlannerId
-    target_weight: ExactNumber
-    target_value: ExactMoney
-    final_value: ExactMoney
-    residual: ExactMoney
-    final_weight: ExactNumberAvailability
-    buy_mid_value: ExactMoney
-    minimum: ExactMoney | None = Field(description="The Asset's minimum final value as an amount in the valuation currency, whichever form the request gave it; null when not set.")
-    maximum: ExactMoney | None = Field(description="The Asset's maximum final value as an amount in the valuation currency, whichever form the request gave it; null when not set.")
-
-
 class PacCashEntryRow(AllocationStrictModel):
     """A cash entry with a limit: the final spendable cash of one Broker in one currency, valued in the valuation currency, and its limits."""
 

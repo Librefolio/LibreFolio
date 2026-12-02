@@ -1318,11 +1318,11 @@ _TURN_ROWS = {
 
 
 @pytest.mark.parametrize("cpus", [None, 1, 2, 3, 16])
-def test_the_rebalancer_plan_limits_follow_the_turns_and_the_pac_stays(cpus):
-    """TURNI step 4 (the plan's ``test_rebalancer_plan_limits_follow_the_turns``): the Rebalancer's plan takes the row of
-    the CPUs counted, three turns on one, two on two, one from three up; the platform lowers no time of any row.
-    The PAC keeps today's 30 / 44 / 45 / 59 / 65 s bit for bit on every machine (the coordinator's condition, 21/11). Both
-    previews keep theirs."""
+def test_both_plan_limits_follow_the_turns(cpus):
+    """TURNI step 4 (the plan's ``test_rebalancer_plan_limits_follow_the_turns``): each Tool's plan takes the row of the
+    CPUs counted, three turns on one, two on two, one from three up; the platform lowers no time of any row. The PAC since
+    SLIP of project 67 (S4: three searches, T7 retired — and with it the coordinator's condition of 21/11 that the PAC kept
+    30 / 44 / 45 / 59 / 65 s on every machine). Both previews keep theirs."""
     rows = {}
     for tool_code in ("pac_allocator", "portfolio_rebalancer"):
         definition = ToolPluginRegistry.get_definition(tool_code)
@@ -1333,9 +1333,8 @@ def test_the_rebalancer_plan_limits_follow_the_turns_and_the_pac_stays(cpus):
         rows[tool_code] = chosen
     times = list(_TURN_ROWS[3])
     expected = _TURN_ROWS[3] if cpus is None or cpus >= 3 else _TURN_ROWS[cpus]
-    assert rows["portfolio_rebalancer"]["plan"].model_dump(include=set(times)) == expected
-    assert rows["pac_allocator"]["plan"].model_dump(include=set(times)) == _TURN_ROWS[3]
-    assert rows["pac_allocator"]["plan"].model_dump(include=set(_TODAY_S_PLAN_LIMITS)) == _TODAY_S_PLAN_LIMITS
+    for tool_code in rows:
+        assert rows[tool_code]["plan"].model_dump(include=set(times)) == expected, tool_code
     for tool_code in rows:
         assert rows[tool_code]["preview"].model_dump(include=set(_TODAY_S_PREVIEW_LIMITS)) == _TODAY_S_PREVIEW_LIMITS
 
@@ -1357,12 +1356,13 @@ def test_the_turn_rule_is_tied_to_the_grace_and_the_run_count():
         ("portfolio_rebalancer", 100_000, {"solver_time_budget_seconds": 30.0, "solver_window_seconds": 100.0}),
         ("portfolio_rebalancer", 65_000, {"solver_time_budget_seconds": 30.0, "solver_window_seconds": 65.0}),
         ("portfolio_rebalancer", 30_000, {"solver_time_budget_seconds": 30.0, "solver_window_seconds": 30.0}),
-        ("pac_allocator", 30_000, {"solver_time_budget_seconds": 30.0}),
+        ("pac_allocator", 100_000, {"solver_time_budget_seconds": 30.0, "solver_window_seconds": 100.0}),
+        ("pac_allocator", 30_000, {"solver_time_budget_seconds": 30.0, "solver_window_seconds": 30.0}),
     ],
 )
-def test_compute_gives_each_search_its_limit_and_the_rebalancer_its_window(monkeypatch, tool_code, window_ms, expected):
-    """TURNI step 4: the Rebalancer's claimed window is the whole of its turns, and each search keeps its own 30 s; the
-    PAC's single search has the whole window, as before. Never the window as one search's budget."""
+def test_compute_gives_each_search_its_limit_and_the_tool_its_window(monkeypatch, tool_code, window_ms, expected):
+    """TURNI step 4: the claimed window is the whole of the turns, and each search keeps its own 30 s; both Tools, the PAC
+    since SLIP of project 67 (three searches). Never the window as one search's budget."""
     seen = {}
 
     def spy(parameters, **kwargs):
@@ -1465,7 +1465,7 @@ def test_registered_pac_allocator_service_is_the_v2_planner_card():
 def test_both_services_declare_plan_and_preview():
     """B4 test 13 (contract §11): each planner service answers ``plan`` and ``preview``; the preview claims no engine window
     of its own (the platform's short defaults) and returns a small result; both services declare the same two policies,
-    the plan's one-turn row. Only the Rebalancer adds its rows by usable CPUs (TURNI of project 67)."""
+    the plan's one-turn row, and the same rows by usable CPUs (TURNI of project 67; the PAC since SLIP, three searches)."""
     pac = ToolPluginRegistry.get_definition("pac_allocator").descriptor
     rebalancer = ToolPluginRegistry.get_definition("portfolio_rebalancer").descriptor
     for descriptor in (pac, rebalancer):
@@ -1475,8 +1475,9 @@ def test_both_services_declare_plan_and_preview():
         assert policies["preview"].request_timeout_ms < policies["plan"].request_timeout_ms
         assert policies["preview"].max_result_bytes <= policies["plan"].max_result_bytes
     assert pac.operations == rebalancer.operations
-    assert ToolPluginRegistry.get_definition("pac_allocator").service.operations_by_usable_cpus == ()
-    assert [cpus for cpus, _operations in ToolPluginRegistry.get_definition("portfolio_rebalancer").service.operations_by_usable_cpus] == [1, 2, 3]
+    for tool_code in ("pac_allocator", "portfolio_rebalancer"):
+        assert [cpus for cpus, _operations in ToolPluginRegistry.get_definition(tool_code).service.operations_by_usable_cpus] == [1, 2, 3], tool_code
+    assert ToolPluginRegistry.get_definition("pac_allocator").service.operations_by_usable_cpus == ToolPluginRegistry.get_definition("portfolio_rebalancer").service.operations_by_usable_cpus
 
 
 def test_registered_portfolio_rebalancer_service_is_published():

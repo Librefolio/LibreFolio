@@ -1,0 +1,254 @@
+"""The PAC on the common engine (SLIP of project 67): the PAC is the planner's «Invest only» problem with three differences —
+no holdings, money moves only on the routes the user declares (each with its cap and priority), and the reference is
+``R = fixed_reference``, the cash those routes can bring to a purchase. In the Rebalancer ``R = F``.
+
+The requests are REB's probes of SLIP-0 §3 (``REB-SLIP/slip0/probes/``), at the rate of the note (EUR/USD 1.1553627626) and
+at «Balanced»:
+
+* ``slip-stranded`` (``strandedB``): 300 $ caps on both lanes of the bank's dollars, so 600 $ of the 1 200 $ selected cannot
+  leave. Targets, the uninvested row and ``D`` stand on ``R``; the money lost and the initial wealth on ``F``
+  (SLIP-0 §5.2.1, the table «Quale base per ogni conto»).
+* ``slip-cap`` (``capA``): a 500 € cap on the lane broker 2 → broker 1.
+* ``slip-chain`` (``chainD``): the bank also has 1 000 €, with one lane only, to broker 2, which then sends on to broker 1.
+* ``slip-priority`` (``prioE``): priority 2 on the contribution's route to broker 1. A tie-break under the score and the
+  operation count (SLIP-0 §4.3), so it never changes the plan.
+
+Every plan here runs the three seeded searches of the common engine (seeds 1, 2, 3, the prototype's), each with the Tool's
+30 s limit; each closes in about a second.
+"""
+
+import copy
+import json
+from decimal import Decimal
+from fractions import Fraction
+from pathlib import Path
+
+import pytest
+
+from backend.app.schemas.pac_allocator.results import PAC_PLAN_INPUT_ADAPTER, PAC_PLAN_OUTPUT_ADAPTER
+from backend.app.services.pac_allocator.models import FIDELITY_LEVEL_WEIGHTS
+from backend.app.services.pac_allocator.planner import plan_pac_allocation
+
+_FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "pac_allocator"
+_SEEDS = (1, 2, 3)
+_RUN_LIMIT_SECONDS = 30.0
+_RATE = Fraction("1.1553627626")  # USD per EUR, as the probes of SLIP-0 §3
+
+
+def _request(name: str) -> dict:
+    return json.loads((_FIXTURES / f"pac_plan_request.{name}.2-0-0.json").read_text(encoding="utf-8"))
+
+
+def _plan(payload: dict) -> dict:
+    """Plan a PAC request with the three seeded searches and return the wire result, revalidated through the output union."""
+    result = plan_pac_allocation(PAC_PLAN_INPUT_ADAPTER.validate_python(payload), solver_time_budget_seconds=_RUN_LIMIT_SECONDS, seeds=_SEEDS)
+    wire = result.model_dump(mode="json")
+    PAC_PLAN_OUTPUT_ADAPTER.validate_python(wire)
+    return wire
+
+
+def _num(node: dict) -> Fraction:
+    """An exact number of the wire (``ExactNumber`` or ``ExactMoney``), as a Fraction: either branch of the union."""
+    number = node["value"] if "currency" in node else node
+    if number["kind"] == "finite_decimal":
+        return Fraction(Decimal(number["value"]))
+    return Fraction(int(number["numerator"]), int(number["denominator"]))
+
+
+def _eur(node: dict) -> Fraction:
+    assert node["currency"] == "EUR", node
+    return _num(node)
+
+
+def _funding(wire: dict) -> dict[str, Fraction]:
+    """The amount each declared route carries, by route id, in its own currency (a decimal of the wire)."""
+    return {row["funding_route_id"]: Fraction(row["amount"]["amount"]) for row in wire["primary_solution"]["funding_actions"]}
+
+
+def _orders(wire: dict) -> list[tuple[str, str]]:
+    rows = []
+    for row in wire["primary_solution"]["order_rows"]:
+        instruction = row["instruction"]
+        rows.append((row["route_id"], instruction.get("quantity") or instruction["amount"]["amount"]))
+    return sorted(rows)
+
+
+# The stranded probe, read off the request: what the routes can bring (R) and what was selected (F), in EUR.
+_CONTRIBUTION = Fraction(500)
+_BROKER_TWO_EUR = Fraction(2000)
+_BANK_USD_SELECTED = Fraction(1200)
+_BANK_USD_REACHABLE = Fraction(600)  # two lanes, 300 $ each
+_STRANDED_R = _CONTRIBUTION + _BROKER_TWO_EUR + _BANK_USD_REACHABLE / _RATE
+_STRANDED_F = _CONTRIBUTION + _BROKER_TWO_EUR + _BANK_USD_SELECTED / _RATE
+
+
+@pytest.fixture(scope="module")
+def stranded() -> dict:
+    return _plan(_request("slip-stranded"))
+
+
+def test_stranded_request_reads_as_the_probe(stranded):
+    """The request's own figures: 600 $ cannot leave the bank, so ``F − R`` is 600 $ at the rate (519.32 €)."""
+    accounting = stranded["primary_solution"]["accounting"]
+    assert stranded["result_state"] == "ready_incumbent"
+    assert _eur(accounting["fixed_reference"]) == _STRANDED_R
+    assert _eur(accounting["trapped_funding"]) == _STRANDED_F - _STRANDED_R
+    assert _eur(accounting["current_invested"]) == 0
+
+
+def test_stranded_cash_keeps_weights_and_distance_on_the_reference(stranded):
+    """SLIP-0 §6.2: targets ``T_a = w_a · R``, the uninvested row before the plan worth ``R``, ``D / R``. With ``F`` in place
+    of ``R`` every one of these is off by the 519.32 € that cannot leave."""
+    solution = stranded["primary_solution"]
+    for row in solution["asset_rows"]:
+        assert _eur(row["target_value"]) == _num(row["target_weight"]) * _STRANDED_R, row["asset_id"]
+        assert _eur(row["before_value"]) == 0, row["asset_id"]
+    assert _eur(solution["uninvested_row"]["before_value"]) == _STRANDED_R
+    score = solution["score"]
+    assert _eur(score["distance_per_wealth"]) == _num(score["target_distance"]) / _STRANDED_R
+
+
+def test_stranded_cash_keeps_the_money_lost_on_the_initial_wealth(stranded):
+    """``C = F − W`` and the initial wealth stay on ``F``, even in the PAC: the trapped cash is in both ``F`` and ``W`` and
+    cancels (SLIP-0 §6.2)."""
+    solution = stranded["primary_solution"]
+    accounts = solution["plan_accounts"]
+    assert _eur(stranded["scenario_basis"]["initial_wealth"]) == _STRANDED_F
+    assert _eur(accounts["initial_wealth"]) == _STRANDED_F
+    assert _eur(solution["score"]["wealth_loss"]) == _STRANDED_F - _eur(accounts["final_wealth"])
+
+
+def test_stranded_cash_is_not_uninvested(stranded):
+    """SLIP-0 §5.2.1: the uninvested value is ``R`` less the invested value, the accounting's shortfall; the cash with no
+    target after the plan is the accounting's free cash. The trapped cash is in neither."""
+    solution = stranded["primary_solution"]
+    accounting = solution["accounting"]
+    invested = sum((_eur(row["final_value"]) for row in solution["asset_rows"]), Fraction(0))
+    assert _eur(solution["plan_accounts"]["uninvested"]) == _STRANDED_R - invested
+    assert _eur(solution["plan_accounts"]["uninvested"]) == _eur(accounting["shortfall"])
+    assert _eur(solution["uninvested_row"]["untargeted_cash"]["final_value"]) == _eur(accounting["free_cash"])
+
+
+def test_stranded_cash_respects_both_dollar_caps(stranded):
+    funding = _funding(stranded)
+    assert funding["funding:broker:2/funding:8"] <= 300
+    assert funding["funding:broker:1/funding:13"] <= 300
+
+
+@pytest.mark.parametrize("name", ["slip-stranded", "slip-cost", "slip-chain"])
+def test_the_score_is_recounted_from_the_rows(name):
+    """The oracle of ``J`` (SLIP-0 §6.2): ``λ · (Σ residual² + N²) / R + (F − W)``, recounted from the published rows; the PAC
+    has no cash with a target, so ``N`` is the uninvested value."""
+    wire = _plan(_request(name))
+    solution = wire["primary_solution"]
+    reference = _eur(solution["accounting"]["fixed_reference"])
+    accounts = solution["plan_accounts"]
+    squares = sum(((_eur(row["final_value"]) - _eur(row["target_value"])) ** 2 for row in solution["asset_rows"]), Fraction(0))
+    uninvested = _eur(accounts["uninvested"])
+    lost = _eur(accounts["initial_wealth"]) - _eur(accounts["final_wealth"])
+    weight = Fraction(str(FIDELITY_LEVEL_WEIGHTS["balanced"]))
+    assert _num(solution["score"]["target_distance"]) == squares + uninvested**2
+    assert _eur(solution["score"]["plan_score"]) == weight * (squares + uninvested**2) / reference + lost
+
+
+@pytest.mark.parametrize("name", ["min", "slip-cost"])
+def test_the_pac_result_has_the_common_form(name):
+    """SLIP-0 §5.2: the Rebalancer's form with the PAC's product rules — a score and an uninvested row, no transfer and no
+    tax part, nothing held before the plan, the PAC's own exposure rows (no cash row), and a ready empty portfolio."""
+    wire = _plan(_request(name))
+    assert wire["result_state"] in {"ready_no_op", "ready_incumbent"}
+    assert _eur(wire["scenario_basis"]["current_invested"]) == 0
+    assert wire["scenario_basis"]["target_fidelity"] == {"kind": "level", "level": "balanced"}
+    solution = wire["primary_solution"]
+    assert "score" in solution and "uninvested_row" in solution
+    for section in ("transfers", "tax_basket_rows", "tax_scope_rows", "tax_reserves", "asset_type_tax_rows"):
+        assert solution[section] == [], section
+    assert all(_eur(row["before_value"]) == 0 for row in solution["asset_rows"])
+    assert all("kind" not in row and "before_weight" not in row for row in solution["exposure_rows"])
+    codes = [stage["objective_code"] for stage in solution["objectives"]["stages"]]
+    assert not {"fixed_l2", "shortfall", "explicit_cost", "active_order_rows"} & set(codes), codes
+
+
+def test_a_route_cap_is_respected():
+    """SLIP-0 §3, «Tetto che stringe»: the 500 € cap on the lane broker 2 → broker 1 holds, and the plan is proven. Among plans
+    of the same score the split between the routes is not fixed (REB, 02/12/2026): the cap is checked, not the split."""
+    wire = _plan(_request("slip-cap"))
+    assert wire["proof"]["kind"] == "optimal_proven"
+    assert _funding(wire)["funding:broker:1/funding:12"] <= 500
+
+
+def test_a_chain_of_three_brokers_is_a_plan():
+    """SLIP-0 §3, «Catena»: the bank's euros reach broker 2 on their one lane, and broker 2 sends euros on to broker 1 — a
+    Broker that receives and sends the same currency, which a rule of one signed balance per cell would forbid (§4.2).
+    Broker 2 sends all its 2 000 € and buys with the bank's money. How much each route carries is not fixed among plans of
+    the same score (the prototype's 1 000 € and 500 € from the contribution, or 952.82 € and 465.63 €): only the chain is."""
+    wire = _plan(_request("slip-chain"))
+    funding = _funding(wire)
+    assert funding["funding:broker:2/funding:20"] > 0
+    assert funding["funding:broker:1/funding:12"] == 2000
+    assert any(route_id == "route:39" for route_id, _ in _orders(wire))  # broker 2 buys, with the money it received
+
+
+@pytest.mark.parametrize("rate", ["1.1553627626", "1.1230"])
+def test_a_route_priority_is_only_a_tie_break(rate):
+    """SLIP-0 §3, «Priorità che costa»: at 1.1230 today's PAC sends the contribution to broker 2 and pays 1.31 € more; on the
+    common engine the priority decides only between plans equal on the score and the operation count, so the plan with
+    and without it is the same."""
+    with_priority = _request("slip-priority")
+    with_priority["fx_rates"] = {"EUR/USD": rate}
+    without = copy.deepcopy(with_priority)
+    for route in without["funding_routes"]:
+        route.pop("priority", None)
+    first, second = _plan(with_priority), _plan(without)
+    assert _orders(first) == _orders(second)
+    assert _funding(first) == _funding(second)
+    assert first["primary_solution"]["score"]["plan_score"] == second["primary_solution"]["score"]["plan_score"]
+
+
+# R = 0 (SLIP-0 §5.2.2): nothing the routes can bring to a purchase. ``slip-trapped-only`` is the stranded probe with every
+# selected cash trapped: broker 2's 2 000 € may go only to the bank, which buys nothing, and broker 2 buys nothing. Today's PAC
+# (before SLIP) answered a proven no-op, and so does the common engine; a weight is read by ``weight × R = value``, so every
+# value of an Asset and of the uninvested row is 0, every weight 0, D/R 0, and J = C.
+
+
+def _assert_nothing_on_the_reference(wire: dict) -> None:
+    solution = wire["primary_solution"]
+    assert _eur(solution["accounting"]["fixed_reference"]) == 0
+    for row in [*solution["asset_rows"], solution["uninvested_row"]]:
+        for side in ("before", "final"):
+            assert (_eur(row[f"{side}_value"]), _num(row[f"{side}_weight"])) == (0, 0), row
+    score = solution["score"]
+    assert _eur(score["distance_per_wealth"]) == 0
+    assert _eur(score["plan_score"]) == _eur(score["wealth_loss"])
+
+
+def test_all_cash_trapped_is_today_s_proven_no_op():
+    wire = _plan(_request("slip-trapped-only"))
+    assert (wire["result_state"], wire["proof"]["kind"]) == ("ready_no_op", "optimal_proven")
+    assert _eur(wire["primary_solution"]["accounting"]["trapped_funding"]) == 2000
+    assert _eur(wire["scenario_basis"]["initial_wealth"]) == 2000
+    _assert_nothing_on_the_reference(wire)
+
+
+def test_a_maximum_on_the_trapped_cell_moves_its_cash_at_a_zero_reference():
+    """R = 0 is not always «no operation»: a maximum of 1 000 € on broker 2's cash sends the excess to the bank on its one
+    route, as today's PAC does (a proven plan, one deposit, nothing bought, nothing lost)."""
+    payload = _request("slip-trapped-only")
+    payload["target_weights"].append({"kind": "cash", "broker_id": "broker:2", "currency": "EUR", "weight": "0", "minimum": None, "maximum": {"kind": "amount", "amount": {"amount": "1000", "currency": "EUR"}}})
+    wire = _plan(payload)
+    assert (wire["result_state"], wire["proof"]["kind"]) == ("ready_incumbent", "optimal_proven")
+    assert _funding(wire) == {"funding:manual-broker:6/funding:99": 1000}
+    assert [(row["broker_id"], _eur(row["final_value"])) for row in wire["primary_solution"]["cash_rows"]] == [("broker:2", 1000)]
+    _assert_nothing_on_the_reference(wire)
+
+
+def test_nothing_selected_is_today_s_proven_no_op():
+    """``min`` with no cash selected: R = F = 0. Today's PAC answered a proven no-op with no issue, and so does the common
+    engine (before SLIP-0 §5.2.2 its report divided by R)."""
+    payload = _request("min")
+    for cash in payload["existing_cash"]:
+        cash["selected"]["amount"] = "0"
+    wire = _plan(payload)
+    assert (wire["result_state"], wire["proof"]["kind"], wire["issues"]) == ("ready_no_op", "optimal_proven", [])
+    assert _eur(wire["scenario_basis"]["initial_wealth"]) == 0
+    _assert_nothing_on_the_reference(wire)

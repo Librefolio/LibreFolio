@@ -27,8 +27,8 @@ falls into exactly one of three buckets here:
    ``FUNDING_WITHIN_SELECTED`` (funding-source pooling),
    ``NO_SHORT_OR_LEVERAGE`` (Broker×currency ledger balance, folding in
    ``FX_SOURCE_CASH``'s spendable-cash floor), ``FX_CREDIT_POSITIVE`` (an
-   active conversion posts a nonzero credit: the ``:active`` row of its
-   posted credit, ``_posted_units_term``), ``ORDER_MIN_IF_ACTIVE`` (semi-continuous:
+   active conversion credits at least one minor unit: ``fx_credit_positive``
+   in ``cells._add_fx_terms``), ``ORDER_MIN_IF_ACTIVE`` (semi-continuous:
    measure is either exactly zero or at least the active floor), and the
    fee epigraph (linearizes ``financial_math.fees.calculate_fee``'s ``fixed +
    clamp(rate * notional, floor, cap)`` for the ``explicit_cost`` objective).

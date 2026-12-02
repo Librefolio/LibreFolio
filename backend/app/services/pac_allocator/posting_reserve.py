@@ -45,11 +45,9 @@ def _rounds(generators: tuple[ExactRatio, ...], quantum: ExactRatio) -> bool:
 
 
 def posting_reserves(scenario: ExactPlannerScenario) -> dict[str, ExactRatio]:
-    """The reserve of every rounded posting a Rebalancer scenario can make, by the replay's posting id (``buy-debit:<route>``,
+    """The reserve of every rounded posting a scenario can make, by the replay's posting id (``buy-debit:<route>``,
     ``buy-fee:<route>``, ``fx-credit:<key>``): one minor unit where the posting can round, zero where it cannot or when the
-    reserve is off. Empty for the PAC, which keeps its rounded postings in the model."""
-    if scenario.product != "rebalancer":
-        return {}
+    reserve is off. Both Tools (the PAC since SLIP of project 67, specification §17.3)."""
     index = build_scenario_index(scenario)
     reserves: dict[str, ExactRatio] = {}
 

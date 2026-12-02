@@ -183,13 +183,6 @@ class SolverStatusWitness(AllocationStrictModel):
         return self
 
 
-class OptimalProvenProof(AllocationStrictModel):
-    kind: Literal["optimal_proven"]
-    proof_source: Literal["solver_status"]
-    witness: SolverStatusWitness
-    tie_break_closed: Literal[True]
-
-
 class ProofMargin(AllocationStrictModel):
     """Lot MG of project 67: how far below the published plan the best plan can still be, by the solver's bounds, in the
     valuation currency, rounded up to its minor unit (never zero)."""
@@ -222,12 +215,6 @@ class InfeasibilityProvenProof(AllocationStrictModel):
         if len(self.witness.objective_codes) != 1:
             raise ValueError("An infeasibility proof names exactly the first objective stage")
         return self
-
-
-type ReadyPlanProof = Annotated[
-    Union[OptimalProvenProof, NotProvenProof],
-    Field(discriminator="kind"),
-]
 
 
 class RebalancerOptimalProvenProof(AllocationStrictModel):

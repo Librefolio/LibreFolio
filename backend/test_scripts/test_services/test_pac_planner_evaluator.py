@@ -379,7 +379,8 @@ def _scenario(
         target_weights=targets,
         sell_context=sell_context,
         # A Rebalancer scenario is «Balanced» unless the test names another fidelity (B1 of project 67).
-        target_fidelity=target_fidelity if target_fidelity is not None or product == "pac" else pac_models.BALANCED_FIDELITY,
+        # Every scenario the engine plans has a fidelity, the PAC since SLIP of project 67; ``min_fragmentation`` stays out of SCIP.
+        target_fidelity=target_fidelity if target_fidelity is not None or policy == "min_fragmentation" else pac_models.BALANCED_FIDELITY,
     )
 
 
@@ -1605,7 +1606,7 @@ def test_tampered_policy_metadata_is_rejected_with_typed_error(
             constraints=tuple(changed if item.ref_id == ref_id else item for item in view.constraints),
         )
     elif case == "objective":
-        ref_id = "objective:01:fixed_l2"
+        ref_id = "objective:01:plan_score"
         ref = _by_id(view.objectives, "ref_id", ref_id)
         changed = replace(ref, report_field="tampered_field")
         tampered = replace(
@@ -3944,19 +3945,17 @@ def test_exact_objective_sequences_and_values(case: str) -> None:
                 },
             ),
         )
+        # The common cascade (SLIP of project 67): «Balanced», λ = 1. The residual is −70 (fixed_l2 4 900), the uninvested
+        # N = R − invested = 70, R = 100, no money lost: J = (4 900 + 70²) / 100 + 0 = 98.
         expected_codes = (
-            "fixed_l2",
-            "shortfall",
+            "plan_score",
+            "operation_count",
             "route_priority",
-            "explicit_cost",
-            "active_order_rows",
         )
         expected_values = {
-            "fixed_l2": R(4_900),
-            "shortfall": R(70),
+            "plan_score": R(98),
+            "operation_count": ONE,
             "route_priority": R(7),
-            "explicit_cost": ZERO,
-            "active_order_rows": ONE,
         }
     elif case == "min-fragmentation":
         scenario = _min_fragmentation_scenario()
@@ -4092,9 +4091,10 @@ def test_deployment_objectives_measure_incremental_cost_and_rows() -> None:
     assert evaluation.costs.explicit_cost == ONE
 
 
-def test_shortfall_objective_carries_the_ceiling_rounding_cost() -> None:
-    # One unit of 100.004 is a buy debit posted at its ceiling, 100.01: the 0.006
-    # the rounding costs is the shortfall, inside the one-cent band.
+def test_the_money_lost_carries_the_ceiling_rounding_cost() -> None:
+    # One unit of 100.004 is a buy debit posted at its ceiling, 100.01: the 0.006 the rounding costs is the shortfall and,
+    # on the common cascade (SLIP of project 67), the money lost C and the uninvested N, inside the one-cent band.
+    # J = C + λ·(residual² + N²)/R = 0.006 + 2·0.006²/100.01.
     scenario = _pac_scenario(
         price=ONE,
         capability_kind="monetary_amount",
@@ -4125,7 +4125,8 @@ def test_shortfall_objective_carries_the_ceiling_rounding_cost() -> None:
     assert evaluation.accounting.rounding_adjustment == R(3, 500)
     assert evaluation.accounting.rounding_bound == CENT
     assert evaluation.accounting.identity_delta == ZERO
-    assert _objective_map(view, evaluation)["shortfall"] == R(3, 500)
+    assert (evaluation.accounting.wealth_loss, evaluation.accounting.uninvested) == (R(3, 500), R(3, 500))
+    assert _objective_map(view, evaluation)["plan_score"] == R(3, 500) + R(2) * R(3, 500).square() / R(10_001, 100)
 
 
 @pytest.mark.parametrize(
@@ -5379,18 +5380,19 @@ def test_rebalancer_share_limits_resolve_against_initial_wealth() -> None:
     assert limit.upper_bound == R(5_500)
 
 
-def test_pac_view_and_values_ignore_the_target_fidelity() -> None:
-    """B1-7: the PAC keeps its five objectives in today's order, with or without a fidelity (SLIP-A2a of project 67: its
-    request carries one, which its objectives do not read yet); a Rebalancer that names none is refused at construction.
-    ``λ`` must be positive."""
+def test_pac_view_reads_the_target_fidelity_as_the_rebalancer() -> None:
+    """B1-7, since SLIP of project 67: the PAC's objectives are the common cascade's and follow the fidelity — one score with
+    a weight, the distance then the money lost with «Target first», then the tie-breaks. A PAC or a Rebalancer that names
+    none is refused at construction. ``λ`` must be positive."""
     scenario = _pac_scenario()
-    codes = ("fixed_l2", "shortfall", "route_priority", "explicit_cost", "active_order_rows")
-    assert tuple(ref.code for ref in build_exact_policy_view(scenario).objectives) == codes
-    for fidelity in (pac_models.ExactTargetFidelity(kind="weighted", distance_weight=ONE), pac_models.ExactTargetFidelity(kind="target_first", distance_weight=None)):
+    weighted = ("plan_score", "operation_count", "route_priority")
+    assert tuple(ref.code for ref in build_exact_policy_view(scenario).objectives) == weighted
+    for fidelity, codes in ((pac_models.ExactTargetFidelity(kind="weighted", distance_weight=ONE), weighted), (pac_models.ExactTargetFidelity(kind="target_first", distance_weight=None), ("target_distance", "wealth_loss", "operation_count", "route_priority"))):
         assert tuple(ref.code for ref in build_exact_policy_view(replace(scenario, target_fidelity=fidelity)).objectives) == codes
 
-    with pytest.raises(ValueError, match="fidelity"):
-        replace(_invest_only_scenario(), target_fidelity=None)
+    for named_none in (_invest_only_scenario(), scenario):
+        with pytest.raises(ValueError, match="fidelity"):
+            replace(named_none, target_fidelity=None)
     for kind, distance_weight in (("weighted", ZERO), ("weighted", None), ("target_first", ONE)):
         with pytest.raises(ValueError):
             pac_models.ExactTargetFidelity(kind=kind, distance_weight=distance_weight)
