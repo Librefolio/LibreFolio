@@ -2672,8 +2672,8 @@ test.describe('Assets list — a compared FX pair is drawn in the rolling-return
  * Assets list — the grid toolbar: an icon for the absolute view, a tooltip on settings, sync all and refresh all (Y5-F1).
  *
  * The first button of the cards' view group (`assets-global-view-absolute`) draws the price-line icon and no text, with an
- * `aria-label`; the percentage one stays text. The three action buttons are each wrapped in the shared Tooltip (it opens
- * after a rest of 500 ms of plain hover). Nothing here asserts the translated text: the tooltip must be non-empty and
+ * `aria-label`; the percentage one stays text. The three action buttons are standard Buttons, their hint their own `help`
+ * (85 BTN-5c; the tooltip opens after a rest of 500 ms of plain hover). Nothing here asserts the translated text: the tooltip must be non-empty and
  * not a raw catalogue key. Sync all and refresh all are never clicked; nothing shared is written.
  *
  * Red today: the Absolute button is text, and the three buttons carry no tooltip wrapper.
@@ -2716,18 +2716,17 @@ test.describe('Assets list — the grid toolbar: the Absolute icon and the actio
     });
 
     for (const action of [
-        {name: 'settings', wrapper: 'assets-chart-settings-tooltip', button: 'assets-chart-settings-button'},
-        {name: 'sync all', wrapper: 'assets-sync-all-tooltip', button: 'assets-sync-all-button'},
-        {name: 'refresh all', wrapper: 'assets-refresh-tooltip', button: 'assets-refresh-button'},
+        {name: 'settings', button: 'assets-chart-settings-button'},
+        {name: 'sync all', button: 'assets-sync-all-button'},
+        {name: 'refresh all', button: 'assets-refresh-button'},
     ]) {
-        test(`the ${action.name} button is wrapped in a tooltip that opens on hover with a rendered text`, async ({page}) => {
+        test(`the ${action.name} button has a tooltip that opens on hover with a rendered text`, async ({page}) => {
             await goToAssetsPage(page);
             await page.getByTestId('view-mode-grid').click();
             await waitForSettled(page.getByTestId('assets-page'), 20_000);
 
-            const wrapper = page.getByTestId(action.wrapper);
-            const button = wrapper.getByTestId(action.button);
-            await expect(button, `the ${action.name} button sits inside ${action.wrapper}`).toBeVisible({timeout: 10_000});
+            const button = page.getByTestId(action.button);
+            await expect(button, `the ${action.name} button is drawn`).toBeVisible({timeout: 10_000});
 
             // No tooltip of another control is open when this one is hovered.
             await page.mouse.move(0, 0);
@@ -2751,8 +2750,7 @@ test.describe('Assets list — the grid toolbar: the Absolute icon and the actio
             await page.getByTestId('view-mode-grid').click();
             await waitForSettled(page.getByTestId('assets-page'), 20_000);
 
-            const wrapper = page.getByTestId('assets-global-view-' + view + '-tooltip');
-            const button = wrapper.getByTestId('assets-global-view-' + view);
+            const button = page.getByTestId('assets-global-view-' + view);
             await expect(button).toBeVisible({timeout: 10_000});
             expect(await button.getAttribute('title'), 'a title attribute is a browser tooltip, not the design system').toBeNull();
 
@@ -2791,7 +2789,7 @@ test.describe('Assets list — the grid toolbar: the Absolute icon and the actio
         await page.getByTestId('view-mode-grid').click();
         await waitForSettled(page.getByTestId('assets-page'), 20_000);
 
-        const button = page.getByTestId('assets-chart-settings-tooltip').getByTestId('assets-chart-settings-button');
+        const button = page.getByTestId('assets-chart-settings-button');
         await expect(button).toBeVisible({timeout: 10_000});
         await button.hover();
         await button.click();
