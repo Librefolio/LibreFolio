@@ -426,6 +426,30 @@ describe('AssetSyncModal — the profiles', () => {
         expect(section().querySelectorAll('[data-testid="asset-sync-profile-row"]')).toHaveLength(2);
     });
 
+    it('a row read by another round says «read», never «nothing changed» nor a count (87 B5c)', async () => {
+        const own = [{code: 'justetf', status: 'ok', from_cache: false, joined: false}];
+        readAssets.mockResolvedValue([bound(1), bound(2), bound(3)] as never);
+        refresh.mockResolvedValue({
+            results: [
+                {asset_id: 1, written: [], outcomes: [{code: 'justetf', status: 'ok', from_cache: true}], error: null, enrichers_read: 1},
+                {asset_id: 2, written: ['ter'], outcomes: [{code: 'justetf', status: 'ok', joined: true}], error: null, enrichers_read: 1},
+                {asset_id: 3, written: [], outcomes: own, error: null, enrichers_read: 1},
+            ],
+        } as never);
+        mount({profileAssets: [asset(1), asset(2), asset(3)]});
+        await waitFor(() => expect(section()).toHaveAttribute('data-status', 'ready'));
+        await fireEvent.click(screen.getByTestId('asset-sync-profile-start'));
+        await waitFor(() => expect(section()).toHaveAttribute('data-run', 'done'));
+
+        const row = (id: number) => section().querySelector(`[data-testid="asset-sync-profile-row"][data-asset-id="${id}"]`);
+        expect([1, 2, 3].map((id) => [row(id)?.getAttribute('data-note'), row(id)?.getAttribute('data-read-elsewhere')])).toEqual([
+            ['read', 'true'],
+            ['read', 'true'],
+            ['unchanged', null],
+        ]);
+        expect(rowOutcome(1), 'the outcome stays what the server answered').toBe('unchanged');
+    });
+
     it('waits far longer than a normal call: the sources are read slowly', async () => {
         readAssets.mockResolvedValue([bound(1)] as never);
         refresh.mockResolvedValue({results: []} as never);

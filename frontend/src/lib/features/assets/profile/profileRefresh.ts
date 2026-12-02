@@ -15,7 +15,8 @@
  * case: that round may have saved first, so the notice is the one after a save, without a count, and the event says
  * `read_elsewhere`. When every read is this round's own, the count stays.
  * «Riallinea i profili» (87, A5) does the same for many assets in one call, and says it with one toast: how many assets were
- * read, how many data changed, how many sources did not answer. Its call has no progress to show and may outlast the wait:
+ * read, how many data changed, how many sources did not answer. When an asset was read by another round (87 B5c), the
+ * toast counts no data, and the event says how many assets (`read_elsewhere`). Its call has no progress to show and may outlast the wait:
  * then the server goes on by itself, and the toast says so (`running`), never «failed».
  * Each outcome is also the structured event the tests read: `asset.profile.refreshed` or `asset.profile.refreshFailed`.
  */
@@ -90,6 +91,16 @@ function stillRunning(error: unknown): boolean {
     return code === 'ECONNABORTED' || code === 'ETIMEDOUT' || response?.status === 502 || response?.status === 504;
 }
 
+/** The notice of «Riallinea i profili». `uncounted` (an asset read by another round, 87 B5c): no count of the data. */
+function bulkToast(read: number, written: number, sourcesFailed: number, failed: number, uncounted: boolean, translate: Translate) {
+    if (read === 0 && failed === 0) return {variant: 'warning' as const, message: translate('assets.profile.bulk.noneActive')};
+    if (sourcesFailed || failed) {
+        const message = uncounted ? translate('assets.profile.bulk.partialRead', {read, sources: sourcesFailed, failed}) : translate('assets.profile.bulk.partial', {read, written, sources: sourcesFailed, failed});
+        return {variant: 'warning' as const, message};
+    }
+    return {variant: 'success' as const, message: uncounted ? translate('assets.profile.bulk.doneRead', {read}) : translate('assets.profile.bulk.done', {read, written})};
+}
+
 /** «Riallinea i profili»: read the enrichers of those assets in one call; tell the user how it went. */
 export async function refreshProfiles(assetIds: number[], translate: Translate): Promise<ProfilesRefresh> {
     let results: ProfileRefreshResult[];
@@ -109,12 +120,7 @@ export async function refreshProfiles(assetIds: number[], translate: Translate):
     const sourcesFailed = new Set(results.flatMap(failedSources)).size;
     const failed = outcomes.filter((outcome) => outcome === 'failed').length;
     const read = outcomes.filter((outcome) => outcome !== 'failed' && outcome !== 'none').length;
-    const toast =
-        read === 0 && failed === 0
-            ? {variant: 'warning' as const, message: translate('assets.profile.bulk.noneActive')}
-            : sourcesFailed || failed
-              ? {variant: 'warning' as const, message: translate('assets.profile.bulk.partial', {read, written, sources: sourcesFailed, failed})}
-              : {variant: 'success' as const, message: translate('assets.profile.bulk.done', {read, written})};
-    notify({name: 'asset.profiles.refreshed', detail: {assets: assetIds.length, read, written, sources_failed: sourcesFailed, failed}, toast});
+    const elsewhere = results.filter((result, index) => outcomes[index] !== 'failed' && outcomes[index] !== 'none' && readElsewhere(result)).length;
+    notify({name: 'asset.profiles.refreshed', detail: {assets: assetIds.length, read, written, sources_failed: sourcesFailed, failed, ...(elsewhere ? {read_elsewhere: elsewhere} : {})}, toast: bulkToast(read, written, sourcesFailed, failed, elsewhere > 0, translate)});
     return {kind: 'done', results};
 }

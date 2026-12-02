@@ -7,7 +7,8 @@
  * - E6c2 (PROF 19/11): no enricher read (`enrichers_read` 0: every one bound is off, not installed or not configured) →
  *   a warning that nothing was read, never «nothing changed».
  * 87 A5, «Riallinea i profili»: one call for many assets, one toast for all of them; a wait that ends before the answer is
- * «the server goes on», never «failed».
+ * «the server goes on», never «failed». 87 B5c: when an asset was read by another round, the toast counts no data (its
+ * own keys, `doneRead` and `partialRead`), and the event says how many assets (`read_elsewhere`).
  * 87 B5b: a read done by another round (served by the cache, or joined to a read in flight) is counted by none: the same
  * notice as after a save, and the event says `read_elsewhere`.
  * Each outcome is also the event the tests read: `asset.profile.refreshed` (with the voices written and the sources that
@@ -178,6 +179,26 @@ describe('refreshProfiles (87 A5)', () => {
         const [event] = events();
         expect(event.detail).toEqual({assets: 3, read: 2, written: 0, sources_failed: 1, failed: 1});
         expect(event.toast?.variant).toBe('warning');
+    });
+
+    it('counts nothing when an asset was read by another round: «nothing changed» could be false (87 B5c)', async () => {
+        const borrowed = [{...outcome('justetf', 'ok'), from_cache: true}];
+        mocks.refreshAssetProfiles.mockResolvedValue([asset(1, {written: ['ter']}), asset(2, {outcomes: borrowed})]);
+
+        await refreshProfiles([1, 2], translate);
+        const [event] = events();
+        expect(event.detail).toEqual({assets: 2, read: 2, written: 1, sources_failed: 0, failed: 0, read_elsewhere: 1});
+        expect(event.toast).toEqual({variant: 'success', message: 'assets.profile.bulk.doneRead {"read":2}'});
+    });
+
+    it('still warns without a count when a source failed and an asset was read by another round (87 B5c)', async () => {
+        const joined = [{...outcome('justetf', 'ok'), joined: true}];
+        mocks.refreshAssetProfiles.mockResolvedValue([asset(1, {outcomes: joined}), asset(2, {outcomes: [outcome('yahoo', 'error', 'RATE_LIMITED')]})]);
+
+        await refreshProfiles([1, 2], translate);
+        const [event] = events();
+        expect(event.detail).toEqual({assets: 2, read: 2, written: 0, sources_failed: 1, failed: 0, read_elsewhere: 1});
+        expect(event.toast).toEqual({variant: 'warning', message: 'assets.profile.bulk.partialRead {"read":2,"sources":1,"failed":0}'});
     });
 
     it('never says «nothing changed» when no enricher could be read', async () => {
