@@ -191,6 +191,10 @@
         "risk_evidence": {
           "display": "Evidencias de Riesgo de la Cartera",
           "description": "Medidas de riesgo deterministas sobre las posiciones actuales, en una ventana de hasta 12 meses que no depende del período IA: dónde se concentra el riesgo, la pérdida de un mes malo y los pares de posiciones que se mueven juntos, con ventana medida, cobertura y exclusiones."
+        },
+        "volatility_evidence": {
+          "display": "Evidencias de Volatilidad de la Cartera",
+          "description": "La volatilidad reciente de la cartera y de cada una de las posiciones actuales junto a la de una ventana larga de hasta 12 meses, ambas anualizadas por el motor de riesgo, con el intervalo medido y las observaciones de cada ventana y las cotizaciones de las posiciones."
         }
       },
       "broker": {
