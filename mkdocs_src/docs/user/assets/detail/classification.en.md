@@ -29,6 +29,7 @@ A **pie chart** showing the percentage breakdown by country or region (e.g., Uni
 1. Open the **Profile** tab, between **Overview** and **Risk & Scenarios**
 2. The classification is at the top, with the date of its data («data as of …», or «from …» when the source gives none)
 3. When the composition changed in the period chosen at the top of the page, pick another date to see that day's
+   composition. Each date of the source («data as of …») is listed once, with its latest reading
 4. Hover over pie chart slices or map regions for details
 
 ---
