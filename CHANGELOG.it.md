@@ -141,6 +141,8 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **AI Export: «Strategie di protezione»**, una nuova analisi della Dashboard: dice se adesso ha senso proteggere il portafoglio e, solo se ha senso, come. Legge le misure di rischio di LibreFolio: la quota di rischio di ogni posizione accanto al suo peso, la perdita di un mese brutto e le posizioni che si muovono insieme, misurate sulle posizioni di oggi nei 12 mesi fino alla fine del periodo scelto.
 - **AI Export: un export filtrato dice quali broker copre**: quando la Dashboard è filtrata, il prompt si apre con l'elenco dei broker inclusi e di quelli lasciati fuori.
 - **AI Export: la volatilità giornaliera di ogni asset nei dati di Portafoglio e Broker, e la cassa di ogni broker**, alla tua quota per un broker in comproprietà, con la cassa in viaggio tra broker su una riga sua.
+- **AI Export: «Regime di mercato e gestione del rischio»**, una nuova analisi della Dashboard. Dice in che fase è la parte più esposta del portafoglio (dall'euforia a un ribasso avanzato, oppure mista) e quale di quattro strade ha più senso adesso: non fare niente, ribilanciare o fissare bande di peso, tenere liquidità a scaglioni o coprirsi, con il piano per quella strada e i livelli che la farebbero cambiare. Legge le misure di rischio di LibreFolio e, per il portafoglio e per ogni posizione, la volatilità degli ultimi 60 giorni accanto a quella degli ultimi 12 mesi; quando rimanda a uno strumento, dice dove trovare il Ribilanciatore, l'Allocatore PAC o «Strategie di protezione».
+- **Un avviso prima di copiare questa analisi.** Chiede a un'IA dei suggerimenti finanziari, quindi «Copia AI Export» apre prima un avviso: i suggerimenti sono dell'IA e LibreFolio non può controllarli. Non si prepara niente finché non premi «Accetto e copia l'AI Export», e lo chiede di nuovo a ogni pressione del pulsante.
 
 #### 🖥️ Interfaccia e accessibilità
 
@@ -192,6 +194,8 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Dashboard**: dopo un aggiornamento nessun numero delle schede di riepilogo salta più: anche le percentuali tra parentesi, il capitale netto versato, i saldi di cassa e gli importi dell'elenco di allocazione si spostano fino al nuovo valore, come già facevano i numeri principali.
 - **Dashboard e pagina broker, scheda Allocazione**: dopo un aggiornamento le cifre delle tessere della base, la base al centro della torta e la base con la sua quota sotto la mappa si spostano fino al nuovo valore invece di saltare; aprendo la scheda compaiono subito.
 - **Dashboard e pagina broker, card Allocazione**: il badge **Analizza** passa a destra. Su una card larga chiude la riga delle schede; altrimenti sta prima dei bottoni della vista.
+- **Dashboard e pagina broker, tabelle delle posizioni e dell'allocazione**: dopo un aggiornamento le cifre nelle celle si spostano fino al nuovo valore invece di saltare. In una tabella con più di 50 righe in vista cambiano di colpo.
+- **Allocazione**: il pannello Filtri non finisce più con la nota «Ricordato per questa pagina» (i filtri restano ricordati), e al primo caricamento compare la rotellina delle altre schede della Dashboard.
 
 #### 📦 Asset: elenco, ricerca e modifica
 
@@ -269,6 +273,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **AI Export: «Note per l'AI» diventa «La tua domanda».** Quello che scrivi lì è la domanda a cui l'AI risponde per prima, in ogni analisi.
 - **L'AI Export conta solo i broker che possiedi.** Gli export di asset e cambi, e un export senza filtro sui broker, leggono i broker che possiedi, ciascuno alla tua quota, come la Dashboard; i broker condivisi con te restano fuori. Il confronto di un broker lo misura sui tuoi broker. Se non possiedi nessun broker, le analisi che leggono posizioni o esposizione lo dicono, e quelle di solo mercato restano disponibili.
 - **AI Export: i prompt del PAC e del ribilanciamento finiscono con «Calcolalo in LibreFolio».** Dicono dove trovare l'Allocatore PAC e il Ribilanciatore e cosa inserire a ogni passo, con le etichette che vedi nell'app (per il Ribilanciatore anche quale «Fedeltà al target» si adatta al piano), così l'AI ti passa i valori e lo strumento calcola quote e ordini.
+- **AI Export: «Strategie per compensare minusvalenze» prima chiede, poi confronta.** Senza le tue minusvalenze mostra che cosa contengono i tuoi lotti e fa fino a cinque domande; con le minusvalenze cerca le regole del tuo paese e confronta le strade possibili. Nell'export di un broker avvisa che i trasferimenti fra broker sembrano compravendite.
 
 #### 🖥️ Interfaccia e accessibilità
 
@@ -338,6 +343,10 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - La finestra «Configurazione Schedule» scorre al suo interno quando è più alta dello schermo, così «Salva» non resta mai tagliato su una finestra piccola.
 - Tabella degli asset: le colonne dell'ultimo prezzo e delle Δ sono larghe abbastanza per le loro cifre, quindi un prezzo lungo o un «+423,30 %» in francese non finisce più nella colonna accanto.
 
+#### 🧬 Profilo dell'asset e arricchitori
+
+- La scheda **Profilo** di un asset non mostra più un profilo vecchio quando il profilo è stato scritto altrove — dalla lettura settimanale, dalla lettura dopo un salvataggio degli arricchitori, da una fusione o in un'altra scheda del browser: aprendo l'asset lo si rilegge, e una fusione aggiorna entrambi gli asset.
+
 #### 🔌 Fonti dei prezzi
 
 - La chiusura di un giorno passato non viene più sovrascritta da una quotazione in tempo reale: una quotazione letta prima di mezzanotte riempie solo un giorno che manca. Fuori orario di mercato l'ultimo giorno di contrattazione di un asset tiene anche la sua candela completa (apertura, massimo, minimo) invece del solo prezzo di chiusura.
@@ -383,6 +392,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **AI Export: una copia rifiutata dal browser non va persa.** Se la finestra non era attiva, l'export resta pronto e «Copia il testo pronto» lo copia senza ricalcolarlo; il messaggio dice perché.
 - AI Export: la panoramica tecnica non elenca più come «non disponibili» gli indicatori che non riporta (Portafoglio, Broker, Asset e FX), e l'esportazione dell'asset guadagna la sua volatilità giornaliera.
 - AI Export: niente code di arrotondamento nei rendimenti della panoramica tecnica («-8.000000000000007%» → «-8%»).
+- **AI Export: i lotti FIFO contano la tua quota di un broker condiviso.** Su un broker che possiedi solo in parte, i lotti dell'export del portafoglio o di un asset contano ora la tua quota, come già facevano le posizioni; prima contavano il conto intero. L'export dalla pagina di un broker conta ancora quel broker intero, e la pagina dei lotti non cambia.
 
 #### 🖥️ Interfaccia e accessibilità
 
@@ -416,6 +426,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Impostazioni › Informazioni ora elenca anche i plugin di Rischio e Strumenti che non si caricano.
 - Impostazioni › Plugin: scrivere una chiave API o un token non fa più proporre al browser di salvare una password (i campi delle chiavi sono campi di testo mascherati, non campi password).
 - Scegliendo più preferenze in fretta (per esempio due forme della linea di fila) non resta più salvata una scelta precedente: le preferenze si salvano una alla volta, e vince l'ultima.
+- Le preferenze cambiate nello stesso momento da due schede o da due dispositivi, una il tema e l'altra la forma delle linee, restano tutte e due; prima l'ultimo salvataggio poteva cancellare l'altra. Il difetto c'era già nella 1.3.0.
 
 #### 🐳 Docker, backup e documentazione
 
