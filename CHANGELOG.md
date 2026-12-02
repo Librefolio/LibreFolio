@@ -71,6 +71,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **«Realign the profiles» in «Sync All»** on the Assets page: under the prices, a «Profile» section reads the enrichers of every asset that has some, also without a price provider, and lists what came of each. It goes on if you close the window.
 - **History of a data item**: the clock on a key figure card, beside the countries, the sectors and the description, or on a row of the details, opens its history: for a number, a chart of the value from its first day, each step coloured by who gave it; for every item, its changes with the same «Forget».
 - **«Refresh»** beside «Edit data» on the Profile tab reads the asset's enrichers again now (the prices are not touched), and its tooltip says when they last read. An asset without enrichers says nothing keeps its data up to date, and «Configure» opens the asset window with the enrichers window on top. If none of the asset's enrichers is active, «Refresh» says so and that nothing was read.
+- At the foot of an asset's **Profile** tab, a list of its enrichers by priority, each with a link to the source's own page for that asset (for example the Borsa Italiana page of a bond).
 
 #### 🔌 Price sources
 
@@ -293,7 +294,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A column's explanation lives on its title**: hover the title, or on a phone press and hold it; the ⓘ icon beside the title is gone. A title that links to a guide ends its explanation with **Guide ↗** (with the keyboard, Shift+Enter on the title opens it), and a title that cannot be sorted explains itself with a click or a tap.
 - **Labels explain themselves**: in settings, transactions, import, scheduled investments, sync results, brokers, signal charts, the asset window and the risk lab, the label itself opens its explanation (rest the mouse, click or tap) instead of a separate ⓘ icon; a long press opens the guide where there is one.
 - The chart's type and Abs/% switches, the axis scale and the line shape now name themselves in your language (rest the mouse or long-press them), like every other button.
-- Settings, sign-in, backups, e-mail, brokers, FX, files, the risk laboratory, AI Export and the **Sync** window now use the standard buttons. A long press, a resting mouse or Tab shows each button's name; a save in progress shows a spinner and accepts one click, not two; a choice that is not available says why, also from the keyboard.
+- Settings, sign-in, backups, e-mail, brokers, FX, files, the risk laboratory, AI Export, the asset pages and the **Sync** window now use the standard buttons. A long press, a resting mouse or Tab shows each button's name; a save in progress shows a spinner and accepts one click, not two; a choice that is not available says why, also from the keyboard.
 - The categories of Settings are announced as tabs to screen readers, and the choices in filter menus as selectable options.
 
 #### ⚙️ Settings, plugins and accounts
