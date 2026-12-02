@@ -6,7 +6,10 @@
  *   page's follow-up (`after`: read the tab and the enrichers' last read again), even when the refresh failed;
  * - `running(assetId)`: true for that asset until both are done; never for another asset, and the end of one asset's run
  *   leaves another asset's run running;
- * - a second `run` for an asset already running starts nothing (null).
+ * - a second `run` for an asset already running starts nothing (null);
+ * - `afterSave` (87 B5): the run the page starts right after a save of the enrichers. The server joins it to its own read
+ *   after the save when that read is still running in the same process, and serves it from the read cache otherwise; so
+ *   its notice never counts the voices written (`refreshProfile`).
  */
 import {refreshProfile, type ProfileRefreshOutcome} from './profileRefresh';
 
@@ -15,11 +18,11 @@ type Translate = (key: string, values?: Record<string, string | number>) => stri
 export function createProfileRealign(after: (assetId: number) => Promise<unknown>) {
     let runningFor = $state<number | null>(null);
 
-    async function run(assetId: number, translate: Translate): Promise<ProfileRefreshOutcome | null> {
+    async function run(assetId: number, translate: Translate, {afterSave = false}: {afterSave?: boolean} = {}): Promise<ProfileRefreshOutcome | null> {
         if (runningFor === assetId) return null;
         runningFor = assetId;
         try {
-            const outcome = await refreshProfile(assetId, translate);
+            const outcome = await refreshProfile(assetId, translate, {afterSave});
             await after(assetId);
             return outcome;
         } finally {

@@ -84,6 +84,39 @@ describe('refreshProfile', () => {
     });
 });
 
+describe('refreshProfile after a save of the enrichers (87 B5)', () => {
+    // The server's read after the save may have written first: this round's count says nothing about what changed
+    it.each([
+        ['voices written', ['ter'], [outcome('justetf', 'ok')]],
+        ['nothing written', [], [outcome('justetf', 'ok')]],
+    ])('says the profile was read, never how many voices changed (%s)', async (_case, written, outcomes) => {
+        mocks.refreshAssetProfile.mockResolvedValue({asset_id: 7, written, outcomes, error: null, enrichers_read: 1});
+
+        await refreshProfile(7, translate, {afterSave: true});
+        const [event] = events();
+        expect(event.toast).toEqual({variant: 'success', message: 'assets.profile.refresh.afterSave'});
+        expect(event.detail).toMatchObject({asset_id: 7, after_save: true});
+    });
+
+    it('still warns when a source did not answer, without the count of the voices written', async () => {
+        mocks.refreshAssetProfile.mockResolvedValue({asset_id: 7, written: ['ter'], outcomes: [outcome('justetf', 'ok'), outcome('yahoo', 'error', 'RATE_LIMITED')], error: null, enrichers_read: 1});
+
+        await expect(refreshProfile(7, translate, {afterSave: true})).resolves.toBe('partial');
+        expect(events()[0].toast).toEqual({variant: 'warning', message: 'assets.profile.refresh.afterSavePartial {"count":1}'});
+    });
+
+    it('still says nothing was read, and reports an error', async () => {
+        mocks.refreshAssetProfile.mockResolvedValueOnce({asset_id: 7, written: [], outcomes: [], error: null, enrichers_read: 0});
+        await refreshProfile(7, translate, {afterSave: true});
+        mocks.refreshAssetProfile.mockRejectedValueOnce(new Error('boom'));
+        await refreshProfile(7, translate, {afterSave: true});
+        expect(events().map((event) => event.toast)).toEqual([
+            {variant: 'warning', message: 'assets.profile.refresh.noneActive'},
+            {variant: 'error', message: 'assets.profile.refresh.failed'},
+        ]);
+    });
+});
+
 describe('refreshProfiles (87 A5)', () => {
     const asset = (id: number, fields: Record<string, unknown> = {}) => ({asset_id: id, written: [], outcomes: [outcome('justetf', 'ok')], error: null, enrichers_read: 1, ...fields});
 
