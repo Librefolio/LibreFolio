@@ -80,7 +80,7 @@ estimated on the window's sessions is about ±31% at 30 days and ±22% at 60. A 
 is refused at import.
 """
 RECENT_VOLATILITY_WINDOW_DAYS = 60
-"""The recent window, in calendar days up to the end of the export period (78 R4; the developer chooses 30 or 60)."""
+"""The recent window, in calendar days up to the end of the export period (78 R4; the developer chose 60, 02/12/2026)."""
 NOISE_READING_THRESHOLD_RATIO = NOISE_READING_THRESHOLD_RATIO_BY_RECENT_WINDOW_DAYS[RECENT_VOLATILITY_WINDOW_DAYS]
 COMPARABLE_LONG_WINDOW_MULTIPLE = 3
 """A pair is comparable when the measured long window spans at least this many recent windows (the consultant's choice)."""
