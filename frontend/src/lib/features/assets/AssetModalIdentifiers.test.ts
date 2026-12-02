@@ -8,6 +8,8 @@
  */
 import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
 import {fireEvent, render, screen, setupI18n, within} from '$test/component';
+import {get} from 'svelte/store';
+import {_} from '$lib/i18n';
 import AssetModalIdentifiers from './AssetModalIdentifiers.svelte';
 import type {IdentifierRow} from './assetIdentifiers';
 
@@ -83,5 +85,15 @@ describe('Identifiers: the bar in the section head (77 SEL-D2)', () => {
         const {section} = mount([]);
         expect(within(section).getByTestId('asset-modal-identifiers-head')).toBeInTheDocument();
         expect(within(section).getByTestId('asset-modal-add-identifier')).toBeInTheDocument();
+    });
+});
+
+/** 85 BTN-9 R1: «Other identifiers» explains itself: a button named by its words, the separators hint its description. */
+describe('Identifiers: the «other identifiers» label explains (85 BTN-9)', () => {
+    it('is a button named by assets.identifiers.otherLabel, described by otherSeparatorsHint', () => {
+        const {section} = mount();
+        const label = within(section).getByRole('button', {name: get(_)('assets.identifiers.otherLabel')});
+        expect(label).toHaveAccessibleDescription(get(_)('assets.identifiers.otherSeparatorsHint'));
+        expect(label.querySelector('svg'), 'no ⓘ beside it').toBeNull();
     });
 });
