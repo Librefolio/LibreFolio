@@ -213,16 +213,33 @@ const MARKET_REGIME_RULES = [
     'Give a bottom line: say plainly which course looks most reasonable under the stated assumptions, why, and what would change it. It is a reasoned opinion for the user to weigh, not an order; the decision stays with the user.',
 ] as const;
 
-const FISCAL_LOT_STEPS = [
-    'Start by clarifying the user objective: use existing tax-loss carryforwards against eligible gains, avoid an upcoming expiry, replenish losses for future gains, or compare these paths. Do not assume the objective.',
-    'Before proposing a strategy, ask for country of tax residence or jurisdiction when absent, tax regime, account or wrapper type, and the exact current tax-loss inventory from the official tax drawer or equivalent statement (for example the Italian "cassetto fiscale").',
-    'For every legal loss category or bucket, ask for the original amount, remaining usable amount, amount already used or reserved, recognition or origin date, expiry date, eligible gain categories, offset order and limits, source document, and document date. Ask whether balances span multiple brokers or accounts and whether they can legally be pooled or transferred.',
-    'Ask for expected or planned realizable gains, intended disposals, Assets that must not be sold, desired exposures to preserve, liquidity needs, transaction costs, holding-period constraints, and any deadline beyond tax-loss expiry.',
-    'Present LibreFolio FIFO rows only as economic lot evidence: acquisition/closure chronology, residual quantity and cost, current value, realized and unrealized economic result, income, recorded fees/taxes, age, currency, valuation source, and coverage.',
-    'Keep economic FIFO evidence separate from legal offset eligibility. Do not claim that LibreFolio lot matching, gains, losses, fees, or taxes equal legally reportable plusvalenze, minusvalenze, or taxable results.',
-    'Compare conditional paths such as taking no tax-driven action, realizing legally eligible gains before a loss expires, staged realization aligned with rebalancing, and loss harvesting only when it serves the stated objective and applicable rules. Show expiry windows, economic amounts, costs, market exposure changes, concentration, liquidity, replacement risk, and wash-sale or anti-abuse uncertainty.',
-    'Never recommend a trade solely for tax reasons. Use a mandatory Scenario Thesis for every material path, including economic evidence, legal assumptions, horizon, trigger and invalidation conditions, trade-offs, and unresolved user decisions. Never provide legal advice or definitive tax optimization.',
+/**
+ * The fiscal lots (78 L5a): version 1 of `78_aiExportPrompts/bozze-AIX.md` §5a, copied by script as written. One text for
+ * both domains; the broker's variant changes the task's first sentence and replaces the rule on brokers.
+ */
+const PORTFOLIO_FISCAL_LOTS_FIRST = 'Help the user decide what to do with their tax losses (losses carried forward, which can offset later gains and expire), starting from the lots LibreFolio supplies for this portfolio and from what the user tells you. The default questions, in this order:';
+const BROKER_FISCAL_LOTS_FIRST = 'Help the user decide what to do with their tax losses (losses carried forward, which can offset later gains and expire), starting from the lots LibreFolio supplies for this broker and from what the user tells you. The default questions, in this order:';
+const FISCAL_LOTS_TASK_REST =
+    "1. What do the lots show? Which holdings carry unrealized gains that could absorb a loss, which carry unrealized losses, and what was realized in the selected period.\n2. Is there a decision to take, and by when? That depends on the user's losses, which LibreFolio does not know: how much is still usable, when each part expires, and under which rules.\n3. Which way forward? Only once the losses are known: let them expire, realize gains to use them, or realize losses on purpose when that is the user's aim.\n\nIf a User Question is present at the end of this message, answer that question first and use the default questions only as far as they serve it.";
+const PORTFOLIO_FISCAL_LOTS_TASK = [PORTFOLIO_FISCAL_LOTS_FIRST, FISCAL_LOTS_TASK_REST].join('\n\n');
+const BROKER_FISCAL_LOTS_TASK = [BROKER_FISCAL_LOTS_FIRST, FISCAL_LOTS_TASK_REST].join('\n\n');
+
+const PORTFOLIO_FISCAL_LOTS_RULES = [
+    "The user's tax losses come from the user, never from the data: a loss realized here may already be used, may have expired, or may not count for tax. Never infer the country, the regime or the losses from the currency, the brokers or the language.",
+    'When the losses are not given, the first reply is short: what the lots show in two or three sentences, the map of candidates, and the questions; do not compare ways forward yet. Ask up to five questions here, the indispensable ones first: country of tax residence and tax regime; each loss still usable, with its amount, expiry and broker; what the user wants from them; holdings that must not be sold; sales already planned this year.',
+    "Economic, not taxable: the lots' gains and losses are economic results, matched first in, first out. The user's regime may use other dates, other categories and another cost method. Say so once, and call a holding or a lot a candidate, never offsettable or deductible, until the user's rules support it.",
+    'Once country and regime are known, look up on the web the rules that decide the answer, and give each with its source and date, preferring the tax authority: which gains a loss can offset (in some regimes those of funds and ETFs cannot), how long a loss lasts, whether losses and gains at different intermediaries can meet, and any rule against selling and buying back. Tell the user to confirm them with the intermediary or an adviser.',
+    "The one table, if you use it, is the map of candidates, and here it may list supplied data: the holdings that matter for the user's losses (at a gain to use losses, at a loss to build them; both when the aim is not known), largest first, eight rows at most, with cost, value and unrealized result as the lots give them. Use one row per lot, oldest first as LibreFolio would sell them, only where selling part of a holding is the point. Say how many you left out.",
+    'Brokers: say at which broker each candidate is held now: a lot can have moved, or be split between brokers, since it was opened. In many regimes a loss meets a gain only inside the same intermediary.',
+    "Coverage: a lot without a current value, and an asset whose lots could not be rebuilt, have no result here: name them once. Keep short lots and lots in transit apart. Closed lots are listed only for the selected period: when it does not cover the tax year, say that the year's earlier sales are not shown.",
+    'For each way forward you keep, say what it uses or creates and by which date, what it costs (fees, spread, the price risk between a sale and a repurchase, which are two trades) and what it changes in the portfolio.',
+    'A tax saving is one reason among others: give it as an estimate under the stated rules, never as certain, and say when it is smaller than what the trade costs and changes. Letting a loss expire can be the reasonable course.',
+    'Give a bottom line: say plainly which course looks most reasonable under the stated assumptions, why, and what would change it. It is a reasoned opinion for the user to weigh, not an order; the decision stays with the user. When the losses are not known yet, it is that nothing can be decided before they are.',
 ] as const;
+
+const BROKER_FISCAL_LOTS_BROKERS_RULE =
+    "One broker: this export covers this broker only: the user's lots, gains and losses at other intermediaries are not here. Say so once, and ask whether the losses sit at this broker, because in many regimes a loss meets a gain only inside the same intermediary. Transfers look like trades here: a lot that came from another broker opens on the transfer day, and one that left is closed at that day's value. The lots do not mark them: when the effects table shows transfers at market value, say that some opening dates and realized results may be transfers, and ask which.";
+const BROKER_FISCAL_LOTS_RULES = PORTFOLIO_FISCAL_LOTS_RULES.map((rule) => (rule.startsWith('Brokers:') ? BROKER_FISCAL_LOTS_BROKERS_RULE : rule));
 
 /** The PAC (78 L4a, L4b): version 5 of `78_aiExportPrompts/bozze-AIX.md` §4, copied by script as written. */
 const PAC_PLANNING_TASK =
@@ -263,11 +280,7 @@ export const AI_EXPORT_ANALYSIS_INSTRUCTIONS: Readonly<Record<AiExportAnalysisId
     'portfolio.pac_planning': defineTaskInstruction('portfolio.pac_planning', PAC_PLANNING_TASK, PAC_PLANNING_RULES),
     'portfolio.rebalancing': defineTaskInstruction('portfolio.rebalancing', REBALANCING_TASK, REBALANCING_RULES),
     'portfolio.performance_market_drivers': defineTaskInstruction('portfolio.performance_market_drivers', PORTFOLIO_MARKET_DRIVER_TASK, PERFORMANCE_MARKET_DRIVER_RULES),
-    'portfolio.fiscal_lots': defineAnalysisInstruction(
-        'portfolio.fiscal_lots',
-        'Help the user explore conditional strategies for using available or expiring tax losses against potentially eligible gains, grounded in portfolio FIFO evidence and an explicit legal tax-loss inventory.',
-        FISCAL_LOT_STEPS,
-    ),
+    'portfolio.fiscal_lots': defineTaskInstruction('portfolio.fiscal_lots', PORTFOLIO_FISCAL_LOTS_TASK, PORTFOLIO_FISCAL_LOTS_RULES),
     'portfolio.protection_strategies': defineTaskInstruction('portfolio.protection_strategies', PROTECTION_STRATEGIES_TASK, PROTECTION_STRATEGIES_RULES),
     'portfolio.market_regime': defineTaskInstruction('portfolio.market_regime', MARKET_REGIME_TASK, MARKET_REGIME_RULES),
     'broker.review': defineAnalysisInstruction('broker.review', 'Provide a neutral review of the selected broker scope using holdings, cash, performance, costs, concentration, FIFO, and market context.', [
@@ -277,11 +290,7 @@ export const AI_EXPORT_ANALYSIS_INSTRUCTIONS: Readonly<Record<AiExportAnalysisId
         'If you introduce future alternatives, apply the shared Scenario Thesis rule; otherwise keep the review descriptive.',
     ]),
     'broker.performance_market_drivers': defineTaskInstruction('broker.performance_market_drivers', BROKER_MARKET_DRIVER_TASK, BROKER_MARKET_DRIVER_RULES),
-    'broker.fiscal_lots': defineAnalysisInstruction(
-        'broker.fiscal_lots',
-        'Help the user explore conditional strategies for using available or expiring tax losses against potentially eligible gains, grounded in the selected broker FIFO evidence and an explicit legal tax-loss inventory.',
-        FISCAL_LOT_STEPS,
-    ),
+    'broker.fiscal_lots': defineTaskInstruction('broker.fiscal_lots', BROKER_FISCAL_LOTS_TASK, BROKER_FISCAL_LOTS_RULES),
     'asset.position_review': defineAnalysisInstruction('asset.position_review', 'Review the current position in the selected Asset across the accessible broker scope.', [
         'Use identity, quantity, broker distribution, valuation source, current value, cost basis, realized and unrealized P&L, income, period fees/taxes, cumulative lot-allocated fees and taxes, performance, economic lots, and portfolio-role weight basis to review the position; mention only what changes the answer.',
         'Keep aggregate position performance, FIFO economic evidence, and legal tax treatment separate.',
