@@ -96,7 +96,8 @@
     </section>
 
     <div class="flex items-center justify-between gap-3">
-        <Button label={copy.skip} icon={LogOut} variant="ghost-strong" disabled={busy} onclick={onskip} data-testid="welcome-skip" />
+        <!-- The skip line is long in every language: on a phone it breaks on lines, so «Continue» stays on screen. -->
+        <Button label={copy.skip} icon={LogOut} variant="ghost-strong" wrap disabled={busy} onclick={onskip} data-testid="welcome-skip" />
         <Button label={copy.continue} variant="primary" type="submit" disabled={busy} data-testid="welcome-continue" />
     </div>
 </form>
