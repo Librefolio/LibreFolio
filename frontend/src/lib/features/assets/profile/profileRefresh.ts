@@ -7,6 +7,10 @@
  * - the call failing, or the asset unknown → error;
  * - no enricher read (`enrichers_read` 0: every one bound is turned off, not installed or not configured; E6c2, PROF
  *   19/11) → a warning that nothing was read, never «nothing changed».
+ * After a save of the enrichers (`afterSave`, 87 B5): the server's own read after the save may have written first, and
+ * this round's count would then say «nothing changed» while the save changed the profile. So that round never counts:
+ * success says the profile was read, a partial read names only the sources that did not answer; «none» and an error as
+ * above.
  * «Riallinea i profili» (87, A5) does the same for many assets in one call, and says it with one toast: how many assets were
  * read, how many data changed, how many sources did not answer. Its call has no progress to show and may outlast the wait:
  * then the server goes on by itself, and the toast says so (`running`), never «failed».
@@ -32,8 +36,20 @@ export function refreshOutcome(result: ProfileRefreshResult): ProfileRefreshOutc
     return (result.written ?? []).length ? 'written' : 'unchanged';
 }
 
-/** «Aggiorna» one asset; tell the user how it went. The asset's profile reads are forgotten either way. */
-export async function refreshProfile(assetId: number, translate: Translate): Promise<ProfileRefreshOutcome> {
+/** The notice of one asset's refresh that went through. After a save (`afterSave`) it never counts the voices written. */
+function refreshToast(outcome: ProfileRefreshOutcome, written: number, sourcesFailed: number, afterSave: boolean, translate: Translate) {
+    if (outcome === 'none') return {variant: 'warning' as const, message: translate('assets.profile.refresh.noneActive')};
+    if (afterSave) {
+        return outcome === 'partial' ? {variant: 'warning' as const, message: translate('assets.profile.refresh.afterSavePartial', {count: sourcesFailed})} : {variant: 'success' as const, message: translate('assets.profile.refresh.afterSave')};
+    }
+    if (outcome === 'partial') return {variant: 'warning' as const, message: translate('assets.profile.refresh.partial', {count: sourcesFailed, written})};
+    if (outcome === 'written') return {variant: 'success' as const, message: translate('assets.profile.refresh.written', {count: written})};
+    return {variant: 'info' as const, message: translate('assets.profile.refresh.unchanged')};
+}
+
+/** «Riallinea» one asset; tell the user how it went. The asset's profile reads are forgotten either way. `afterSave`: the
+ * round right after a save of the enrichers, which never counts the voices written (87 B5). */
+export async function refreshProfile(assetId: number, translate: Translate, {afterSave = false}: {afterSave?: boolean} = {}): Promise<ProfileRefreshOutcome> {
     const failed = () => {
         notify({name: 'asset.profile.refreshFailed', detail: {asset_id: assetId}, toast: {variant: 'error', message: translate('assets.profile.refresh.failed')}});
         return 'failed' as const;
@@ -49,15 +65,8 @@ export async function refreshProfile(assetId: number, translate: Translate): Pro
     const sourcesFailed = failedSources(result);
     const enrichersRead = result.enrichers_read ?? 0;
     const outcome = refreshOutcome(result);
-    const toast =
-        outcome === 'none'
-            ? {variant: 'warning' as const, message: translate('assets.profile.refresh.noneActive')}
-            : outcome === 'partial'
-              ? {variant: 'warning' as const, message: translate('assets.profile.refresh.partial', {count: sourcesFailed.length, written: written.length})}
-              : outcome === 'written'
-                ? {variant: 'success' as const, message: translate('assets.profile.refresh.written', {count: written.length})}
-                : {variant: 'info' as const, message: translate('assets.profile.refresh.unchanged')};
-    notify({name: 'asset.profile.refreshed', detail: {asset_id: assetId, written, failed: sourcesFailed, enrichers_read: enrichersRead}, toast});
+    const toast = refreshToast(outcome, written.length, sourcesFailed.length, afterSave, translate);
+    notify({name: 'asset.profile.refreshed', detail: {asset_id: assetId, written, failed: sourcesFailed, enrichers_read: enrichersRead, ...(afterSave ? {after_save: true} : {})}, toast});
     return outcome;
 }
 
