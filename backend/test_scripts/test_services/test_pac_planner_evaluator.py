@@ -569,6 +569,7 @@ def _planner_request_with_whole_step(
                 }
             ],
             "policy": "proportional",
+            "target_fidelity": {"kind": "level", "level": "balanced"},
         }
     )
 
@@ -5379,15 +5380,15 @@ def test_rebalancer_share_limits_resolve_against_initial_wealth() -> None:
 
 
 def test_pac_view_and_values_ignore_the_target_fidelity() -> None:
-    """B1-7: the PAC keeps its five objectives in today's order and never carries a fidelity; a PAC scenario that names one,
-    or a Rebalancer that names none, is refused at construction. ``λ`` must be positive."""
+    """B1-7: the PAC keeps its five objectives in today's order, with or without a fidelity (SLIP-A2a of project 67: its
+    request carries one, which its objectives do not read yet); a Rebalancer that names none is refused at construction.
+    ``λ`` must be positive."""
     scenario = _pac_scenario()
-    view = build_exact_policy_view(scenario)
-    assert scenario.target_fidelity is None
-    assert tuple(ref.code for ref in view.objectives) == ("fixed_l2", "shortfall", "route_priority", "explicit_cost", "active_order_rows")
+    codes = ("fixed_l2", "shortfall", "route_priority", "explicit_cost", "active_order_rows")
+    assert tuple(ref.code for ref in build_exact_policy_view(scenario).objectives) == codes
+    for fidelity in (pac_models.ExactTargetFidelity(kind="weighted", distance_weight=ONE), pac_models.ExactTargetFidelity(kind="target_first", distance_weight=None)):
+        assert tuple(ref.code for ref in build_exact_policy_view(replace(scenario, target_fidelity=fidelity)).objectives) == codes
 
-    with pytest.raises(ValueError, match="fidelity"):
-        replace(scenario, target_fidelity=pac_models.ExactTargetFidelity(kind="weighted", distance_weight=ONE))
     with pytest.raises(ValueError, match="fidelity"):
         replace(_invest_only_scenario(), target_fidelity=None)
     for kind, distance_weight in (("weighted", ZERO), ("weighted", None), ("target_first", ONE)):

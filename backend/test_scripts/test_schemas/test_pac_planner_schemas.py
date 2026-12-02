@@ -2393,10 +2393,15 @@ def test_pac_request_excludes_holdings_tax_and_sell_routes() -> None:
     pac = _pac_request()
     rebalancer = _rebalancer_request()
 
-    for field in ("holdings", "tax", "target_fidelity"):
+    for field in ("holdings", "tax"):
         impossible = deepcopy(pac)
         impossible[field] = deepcopy(rebalancer[field])
         _reject(PAC_PLAN_INPUT_ADAPTER, impossible)
+    # SLIP-A2a (project 67): the PAC's request carries the fidelity, required, in the Rebalancer's three forms.
+    assert "target_fidelity" in PacPlannerRequest.model_fields
+    missing = deepcopy(pac)
+    del missing["target_fidelity"]
+    _reject(PAC_PLAN_INPUT_ADAPTER, missing)
 
     impossible = deepcopy(pac)
     impossible["order_routes"].append(_medium_sell_route("route-a-alpha-sell"))
@@ -4112,11 +4117,12 @@ def test_distinct_deployment_rejects_identity_count_coverage_and_arithmetic_erro
 # TL-5 (project 67, the developer's answers of 24/11) moves both: the plan accounts gain the cash at the end and the cash
 # by currency, and the Rebalancer's uninvested row its two parts, the cash with no target and the costs.
 # SLIP-P (project 67, SLIP-0 §11) moves the Rebalancer's alone: the fixed order's status ``not_applied``.
+# SLIP-A2a (project 67) moves the PAC's alone: its request gains ``target_fidelity``, required.
 PLANNER_FULL_SCHEMA_FINGERPRINT_CASES = (
     pytest.param(
         PAC_PLAN_INPUT_ADAPTER,
         PAC_PLAN_OUTPUT_ADAPTER,
-        "96aefec9524787fa1d001b313bb818abf7174c1c5caa1fba0fd218422a2bfab4",
+        "c623a55042038b28f6e275410a990c0098b2443ddbd330e00d7dd4927f947d04",
         id="pac",
     ),
     pytest.param(
@@ -4779,8 +4785,9 @@ def test_a_fixed_order_is_not_applied_only_after_every_named_tie_break_closed(st
 # levels' λ (``fidelity_level_weights``).
 # TL-5 (project 67) moves both: the plan accounts' cash at the end and by currency, the uninvested row's two parts.
 # SLIP-P (project 67) moves the Rebalancer's alone: the fixed order's status ``not_applied``.
+# SLIP-A2a (project 67) moves the PAC's alone: its request gains ``target_fidelity``, required.
 TOOL_SCHEMA_FINGERPRINT_CASES = (
-    pytest.param("pac_allocator", PAC_TOOL_INPUT_ADAPTER, PAC_TOOL_OUTPUT_ADAPTER, "dd1709317f7aa5306b7a1421b1072087dd738aa30d76dabd28b2b9bf736f0235", id="pac"),
+    pytest.param("pac_allocator", PAC_TOOL_INPUT_ADAPTER, PAC_TOOL_OUTPUT_ADAPTER, "aef113e27892ac50397f869e848835e7ca74124cd28a4d9a2523a29b111406ea", id="pac"),
     pytest.param("portfolio_rebalancer", REBALANCER_TOOL_INPUT_ADAPTER, REBALANCER_TOOL_OUTPUT_ADAPTER, "8b38944f097d2d187b7e354b296c2cfbd452e5932910f7293426c900d32c1558", id="rebalancer"),
 )
 

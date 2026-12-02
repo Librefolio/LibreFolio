@@ -133,5 +133,9 @@
     {"kind": "asset", "asset_id": "asset-15", "weight": "0.0625", "minimum": null, "maximum": null},
     {"kind": "asset", "asset_id": "asset-16", "weight": "0.0625", "minimum": null, "maximum": null}
   ],
-  "policy": "proportional"
+  "policy": "proportional",
+  "target_fidelity": {
+    "kind": "level",
+    "level": "balanced"
+  }
 }
