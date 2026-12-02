@@ -410,6 +410,46 @@ window. They compute nothing; the pairs are a selection of the correlation matri
   names that say what they are: `value_at_risk_loss_percent`, `expected_shortfall_loss_percent`,
   `worst_window_return_percent`, `risk_share_percent` ([Snapshot Data Tables](#snapshot-data-tables)).
 
+### 🌡️ Recent Volatility {: #recent-volatility }
+
+`portfolio.volatility_evidence` is an internal dataset with one component, `portfolio.recent_volatility`
+(`ai_export/components/recent_volatility.py`, version 1, plan 78 R4), for the analysis «Market regime and risk
+management» (78 R2) only: no other analysis reads it, so the protection prompt does not change. It puts the recent
+volatility of the portfolio and of each holding beside that of a long window, and computes nothing: Risk annualizes
+every figure with the observed factor of its window's joint calendar.
+
+```mermaid
+flowchart LR
+    Y["risk_contribution, 12 months<br/>(the risk evidence's call, memoized)"] --> C["portfolio.recent_volatility"]
+    M["risk_contribution, recent window"] --> C
+    AY["asset_set_kpi, 12 months"] --> C
+    AM["asset_set_kpi, recent window"] --> C
+    E["asset_eligibility, both windows<br/>(each holding's quotes and reasons)"] --> C
+```
+
+- **Two windows.** The long one is the risk evidence's 12 months; the recent one the last
+  `RECENT_VOLATILITY_WINDOW_DAYS` (60) calendar days up to the end of the export period. Each of the four measures
+  (portfolio and holdings, long and recent) states its status, its requested and measured range, its observations,
+  its annualization factor and the holdings that shortened it.
+- **The portfolio reads `risk_contribution` in both windows**: today's weights over the net worth, cash at zero risk,
+  held fixed over the window. Its long figure is `portfolio.risk_concentration`'s, to the digit, so a prompt holds one
+  portfolio volatility. The «current composition» KPIs (`historical_kpi`, `asset_risk_return`) measure another thing:
+  the same weights left to drift (buy and hold), which the Dashboard's risk/return table shows.
+- **Each holding reads `asset_set_kpi`**, its own series on the set's joint calendar, and Risk's eligibility verdict
+  for each window (`RiskService.asset_eligibility`): its real quotes and the reasons. A blocking reason
+  (`no_price_history`, `no_prices`, `too_few_quotes`, `missing_fx`) withholds that cell; `starts_late` and
+  `stale_at_end` keep the figure and annotate it. Without it, a fund quoted weekly would read carried prices on the
+  other days and look measured on every day of the window.
+- **Comparable by length.** A pair is comparable when both windows are measured and the long one spans at least
+  `COMPARABLE_LONG_WINDOW_MULTIPLE` (3) recent windows: the long window contains the recent one, so a short long window
+  cannot move. A holding whose stored prices start late (newly listed, a manual asset, a provider with little history)
+  shortens the windows for every holding.
+- **The reading threshold travels with the window.** `NOISE_READING_THRESHOLD_RATIO_BY_RECENT_WINDOW_DAYS` binds the
+  recent window to the relative difference under which the two figures read as the same (25 % at 60 days, a third at
+  30): an estimate of the noise of the recent figure, printed as `noise_reading_threshold_percent`, not a measurement.
+- **Never a failed snapshot**, as in the risk evidence: a Risk refusal is `unavailable`, a Risk error `failed`, with a
+  `reason_code`. The renderer prints the volatilities as `*_volatility_annualized_percent`.
+
 ## 🧾 Task-specific Evidence Datasets
 
 Baseline adequacy rating flagged missing concrete evidence for several analyses.
