@@ -32,7 +32,6 @@
       "assets": "Included assets",
       "countOf": "{on} of {total}",
       "clear": "Remove filters",
-      "remembered": "Remembered for this page",
       "searchAssets": "Search assets",
       "noMatch": "No asset matches.",
       "noAssets": "No assets in the types switched on."
