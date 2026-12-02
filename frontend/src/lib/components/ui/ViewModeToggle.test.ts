@@ -146,3 +146,45 @@ describe('ViewModeToggle with options (project 74: the Positions panel’s «Glo
         expect(vi.mocked(storage.setUserStorage).mock.calls.filter(([, value]) => value === 'asset')).toEqual([]);
     });
 });
+
+describe('ViewModeToggle with fitLabels (86 ICONE: the name beside the icon only while it fits)', () => {
+    async function options() {
+        const {Shapes, Factory} = await import('lucide-svelte');
+        return [
+            {value: 'type', icon: Shapes, label: 'Tipo', testId: 'dim-type'},
+            {value: 'sector', icon: Factory, label: 'Settore', testId: 'dim-sector'},
+        ];
+    }
+
+    it('shows each word with no breakpoint class: the room decides, not the screen', async () => {
+        render(ViewModeToggle, {props: {mode: 'type', options: await options(), fitLabels: true, testId: 'dim'}});
+        const button = screen.getByTestId('dim-type');
+        const word = button.querySelector('[data-lf-word]');
+        expect(word?.textContent?.trim()).toBe('Tipo');
+        expect(word?.className ?? '', 'no viewport threshold on the word').not.toContain(WORD_HIDDEN_BELOW.sm);
+        expect(button.getAttribute('aria-label'), 'a word that may hide leaves the name').toBe('Tipo');
+        expect(button.querySelector('svg'), 'the icon is always there').not.toBeNull();
+    });
+
+    it('publishes the state of the words on its room; jsdom lays nothing out, so they show', async () => {
+        render(ViewModeToggle, {props: {mode: 'type', options: await options(), fitLabels: true, testId: 'dim'}});
+        expect(screen.getByTestId('dim-room')).toHaveAttribute('data-labels', 'shown');
+    });
+
+    it('the copy that measures the words has no id, no name for a reader and no reach', async () => {
+        const onchange = vi.fn();
+        render(ViewModeToggle, {props: {mode: 'type', options: await options(), fitLabels: true, onchange, testId: 'dim'}});
+        expect(screen.getAllByTestId('dim-type')).toHaveLength(1);
+        expect(screen.getAllByTestId('dim')).toHaveLength(1);
+        expect(screen.getAllByRole('group'), 'one group for a reader').toHaveLength(1);
+        expect(screen.getAllByRole('button'), 'two buttons for a reader').toHaveLength(2);
+        await fireEvent.click(screen.getByTestId('dim-sector'));
+        expect(onchange).toHaveBeenCalledExactlyOnceWith('sector');
+    });
+
+    it('without fitLabels nothing changes: no room around the group', async () => {
+        render(ViewModeToggle, {props: {mode: 'type', options: await options(), showLabels: true, testId: 'dim'}});
+        expect(screen.queryByTestId('dim-room')).toBeNull();
+        expect(screen.getByTestId('dim-type').querySelector('[data-lf-word]')?.classList.contains(WORD_HIDDEN_BELOW.sm)).toBe(true);
+    });
+});
