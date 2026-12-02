@@ -3,7 +3,7 @@
 `ALL_FOUNDATION_COMPONENTS` retains the frozen fail-closed placeholder tuple as
 the metadata validation baseline used by domain-fragment tests. Production
 `build_component_registry()` returns `ALL_COMPONENTS`: the same canonical order
-with all 71 IDs replaced by the reviewed Portfolio/Broker/Asset/FX builders.
+with all 72 IDs replaced by the reviewed Portfolio/Broker/Asset/FX builders.
 
 Both replacement fragments validate exact version/domain/dependency/period/
 aggregator parity against the placeholders before the central tuple is created.
@@ -126,6 +126,8 @@ _PORTFOLIO_COMPONENTS: tuple[ComponentSpec, ...] = (
     _component(Domain.PORTFOLIO, "risk_concentration", "Risk concentration of today's holdings", period_behavior=PeriodBehavior.AS_OF),
     _component(Domain.PORTFOLIO, "tail_risk", "Bad-month loss of today's holdings", period_behavior=PeriodBehavior.AS_OF),
     _component(Domain.PORTFOLIO, "correlated_pairs", "Pairs of today's holdings that move together", period_behavior=PeriodBehavior.AS_OF),
+    # 78 R4: the recent volatility beside the long one, of the portfolio and of each holding (`recent_volatility.py`)
+    _component(Domain.PORTFOLIO, "recent_volatility", "Recent volatility of today's holdings beside a long window", period_behavior=PeriodBehavior.AS_OF),
 )
 
 # -- Broker ---------------------------------------------------------------------
@@ -221,15 +223,15 @@ def _build_integrated_components() -> tuple[ComponentSpec, ...]:
 
 ALL_COMPONENTS: tuple[ComponentSpec, ...] = _build_integrated_components()
 
-if len(ALL_FOUNDATION_COMPONENTS) != 71:
-    raise ComponentRegistryError(f"ALL_FOUNDATION_COMPONENTS must contain exactly 71 components, got {len(ALL_FOUNDATION_COMPONENTS)}")
-if len(ALL_REAL_COMPONENTS) != 71:
-    raise ComponentRegistryError(f"ALL_REAL_COMPONENTS must contain exactly 71 components, got {len(ALL_REAL_COMPONENTS)}")
-if len(ALL_COMPONENTS) != 71:
-    raise ComponentRegistryError(f"ALL_COMPONENTS must contain exactly 71 components, got {len(ALL_COMPONENTS)}")
+if len(ALL_FOUNDATION_COMPONENTS) != 72:
+    raise ComponentRegistryError(f"ALL_FOUNDATION_COMPONENTS must contain exactly 72 components, got {len(ALL_FOUNDATION_COMPONENTS)}")
+if len(ALL_REAL_COMPONENTS) != 72:
+    raise ComponentRegistryError(f"ALL_REAL_COMPONENTS must contain exactly 72 components, got {len(ALL_REAL_COMPONENTS)}")
+if len(ALL_COMPONENTS) != 72:
+    raise ComponentRegistryError(f"ALL_COMPONENTS must contain exactly 72 components, got {len(ALL_COMPONENTS)}")
 
 
 def build_component_registry() -> ComponentRegistry:
-    """Build the production registry containing all 71 real component specs."""
+    """Build the production registry containing all 72 real component specs."""
 
     return ComponentRegistry(ALL_COMPONENTS)
