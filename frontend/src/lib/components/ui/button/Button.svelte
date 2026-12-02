@@ -14,7 +14,8 @@
     replaces the word meanwhile.
   - `pressed` → a toggle (`aria-pressed`); `menu` → `aria-haspopup`, `aria-expanded`, the ▾, the snippet rendered
     right after the button while `open`.
-  - `href` → an `<a>` with the same look; its long press stays the browser's (open in a new tab, copy the link).
+  - `href` → an `<a>` with the same look. Its long press shows the name like every button's (`lf-btn` turns the
+    browser's callout off); an `<a>` has no native `disabled`, so a link that must not be followed takes a `reason`.
   - BTN-2·0 (the consultant's C1–C9): `tone` (a state's colour: `ghost` in it, the `chip` of a banner, the `pressed`
     fill), `tint` (on a fill of that state), `pill`, `size="xs"`, `truncate` (the word cuts, and the name shows while it
     is cut), `dense` (24 px target), `expanded` (a disclosure: `aria-expanded` and a turning ▾; never with `menu`),
