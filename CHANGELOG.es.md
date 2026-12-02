@@ -221,6 +221,8 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Tras guardar los enriquecedores de un activo desde su página, **Realinear** se ejecuta solo: si la lectura que inicia el guardado sigue en curso, la espera en lugar de consultar de nuevo la fuente, y un aviso indica *Perfil leído de los enriquecedores*, o qué fuentes no respondieron.
 - **Realinear** ya no indica *ningún dato ha cambiado* cuando una fuente acaba de ser leída por otra lectura (un guardado, u otro Realinear): indica *Perfil leído de los enriquecedores*, sin recuento. La lectura del perfil ahora indica cuándo se unió a una ya en curso (`joined`).
 - **Realinear los perfiles** (la ventana de **Sinc. Todo**) ya no indica *nada ha cambiado* para un activo cuyas fuentes acaban de ser leídas por otra lectura: su línea indica *leído*, y el aviso final indica *Perfiles de N activos leídos*, sin recuento.
+- En la página **Activos**, una sincronización lee juntos los precios y los **enriquecedores**: **Sinc. Todo** y el **Sincronizar** de las filas elegidas tienen una sección **Enriquecedores** bajo los precios, iniciada por el mismo **Iniciar sincronización** (también para los activos sin proveedor de precios), y el **Sincronizar** de una tarjeta o de una fila lee también los enriquecedores de ese activo. Guardar los enriquecedores desde la página Activos los lee enseguida, como desde la página del activo. **Realinear** en la pestaña **Perfil** abre una ventana pequeña con la misma sección, que lee enseguida. El **Sincronizar** del **Resumen** de un activo sigue sincronizando solo los precios.
+- Una lectura de los enriquecedores queda en la caché **una hora** (antes 30 minutos): un segundo **Realinear** o una sincronización poco después no vuelven a llamar a las fuentes.
 
 #### 🔌 Fuentes de precios
 
@@ -291,6 +293,8 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **La explicación de una columna está en su título**: pasa el ratón por encima del título, o en el móvil mantenlo pulsado; el icono ⓘ junto al título desaparece. Un título enlazado a una guía termina su explicación con **Guía ↗** (con el teclado, Mayús+Intro sobre el título la abre), y un título que no ordena se explica con un clic o un toque.
 - **Las etiquetas se explican solas**: en los ajustes, las transacciones, la importación, las inversiones programadas, los resultados de sincronización, los brókers, los gráficos de señales, la ventana del activo y el laboratorio de riesgo, la propia etiqueta abre su explicación (ratón quieto, clic o toque) en lugar de un icono ⓘ aparte; una pulsación larga abre la guía cuando existe.
 - Los selectores del tipo de gráfico y Abs/%, la escala de los ejes y la forma de la línea ahora dicen su nombre en tu idioma (ratón quieto o pulsación larga), como todos los demás botones.
+- Los ajustes, el acceso, las copias de seguridad, el correo, los brókeres, el FX, los archivos, el laboratorio de riesgo, la Exportación IA y la ventana **Sincronizar** usan ahora los botones estándar. Una pulsación larga, el ratón quieto o Tab muestran el nombre de cada botón; un guardado en curso muestra un indicador y acepta un solo clic, no dos; una opción no disponible dice por qué, también con el teclado.
+- Las categorías de Ajustes se anuncian como pestañas a los lectores de pantalla, y las opciones de los menús de filtro como opciones seleccionables.
 
 #### ⚙️ Ajustes, plugins y cuentas
 
@@ -348,6 +352,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 #### 🧬 Perfil del activo y enriquecedores
 
 - La pestaña **Perfil** de un activo ya no muestra un perfil antiguo cuando el perfil se ha escrito en otro lugar — por la lectura semanal, por la lectura tras guardar los enriquecedores, por una fusión o en otra pestaña del navegador: al abrir el activo se vuelve a leer, y una fusión actualiza ambos activos.
+- El perfil de un activo guarda **un dato por día y por fuente**: volver a leerlo el mismo día, o con la misma fecha de la fuente (**Realinear** dos veces, una sincronización poco después), actualiza el valor de ese día en lugar de añadir una versión, y el menú de la **Clasificación** lista cada fecha «datos al» una sola vez.
 
 #### 🔌 Fuentes de precios
 
@@ -414,6 +419,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Esc cierra una explicación abierta; dentro de una ventana, una explicación abierta con un clic o con Intro se cierra primero, y un segundo Esc cierra la ventana.
 - Los lectores de pantalla leen una fórmula de un texto de ayuda como palabras, no como su código LaTeX.
 - Un clic en otro punto de una ventana cierra ahora una descripción fijada.
+- Las opciones de estilo de una señal del gráfico (marcadores, tipo de línea, grosor) tienen ahora el nombre en tu idioma, también para los lectores de pantalla, en lugar de códigos ingleses como «arrow» o «width 2».
 
 #### 🗂️ Archivos y almacenamiento
 

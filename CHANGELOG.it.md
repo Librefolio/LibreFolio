@@ -221,6 +221,8 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Dopo aver salvato gli arricchitori di un asset dalla sua pagina, **Riallinea** parte da solo: se la lettura avviata dal salvataggio è ancora in corso la aspetta invece di chiedere di nuovo alla fonte, e un avviso dice *Profilo letto dagli arricchitori*, o quali fonti non hanno risposto.
 - **Riallinea** non dice più *nessun dato è cambiato* quando una fonte è stata letta poco prima da un'altra lettura (un salvataggio, o un altro Riallinea): dice *Profilo letto dagli arricchitori*, senza conteggio. La lettura del profilo ora dice quando si è unita a una già in corso (`joined`).
 - **Riallinea i profili** (la finestra di **Sinc. Tutto**) non dice più *nessun dato è cambiato* per un asset le cui fonti sono state lette poco prima da un'altra lettura: la sua riga dice *letto*, e l'avviso finale dice *Letti i profili di N asset*, senza conteggio.
+- Nella pagina **Asset** una sincronizzazione legge insieme i prezzi e gli **arricchitori**: **Sinc. Tutto** e il **Sincronizza** delle righe scelte hanno una sezione **Arricchitori** sotto i prezzi, avviata dallo stesso **Avvia Sincronizzazione** (anche per gli asset senza fornitore di prezzi), e il **Sincronizza** di una card o di una riga legge anche gli arricchitori di quell'asset. Salvare gli arricchitori dalla pagina Asset li legge subito, come dalla pagina dell'asset. **Riallinea** nella scheda **Profilo** apre una finestra piccola con la stessa sezione, che legge subito. Il **Sincronizza** della **Panoramica** di un asset sincronizza ancora solo i prezzi.
+- Una lettura degli arricchitori resta in memoria per **un'ora** (prima 30 minuti): un secondo **Riallinea** o una sincronizzazione poco dopo non richiamano le fonti.
 
 #### 🔌 Fonti dei prezzi
 
@@ -291,6 +293,8 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **La spiegazione di una colonna sta nel suo titolo**: passaci sopra con il mouse, o al telefono tienilo premuto; l'icona ⓘ accanto al titolo non c'è più. Un titolo collegato a una guida chiude la spiegazione con **Guida ↗** (da tastiera, Maiusc+Invio sul titolo la apre), e un titolo che non ordina la tabella si spiega con un clic o un tocco.
 - **Le etichette si spiegano da sole**: nelle impostazioni, nelle transazioni, nell'import, nei piani d'investimento, nei risultati della sincronizzazione, nei broker, nei grafici dei segnali, nella finestra dell'asset e nel laboratorio di rischio è l'etichetta stessa ad aprire la sua spiegazione (mouse fermo, clic o tocco) al posto di un'icona ⓘ a parte; una pressione lunga apre la guida, dove c'è.
 - I selettori del tipo di grafico e Abs/%, la scala degli assi e la forma della linea ora dicono il loro nome nella tua lingua (mouse fermo o pressione lunga), come tutti gli altri bottoni.
+- Impostazioni, accesso, backup, e-mail, broker, FX, file, laboratorio di rischio, AI Export e la finestra **Sincronizza** usano ora i bottoni standard. Una pressione lunga, il mouse fermo o Tab mostrano il nome di ogni bottone; un salvataggio in corso mostra una rotellina e accetta un clic solo, non due; una scelta non disponibile dice perché, anche da tastiera.
+- Le categorie delle Impostazioni sono annunciate come schede ai lettori di schermo, e le scelte dei menu dei filtri come opzioni selezionabili.
 
 #### ⚙️ Impostazioni, plugin e account
 
@@ -348,6 +352,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 #### 🧬 Profilo dell'asset e arricchitori
 
 - La scheda **Profilo** di un asset non mostra più un profilo vecchio quando il profilo è stato scritto altrove — dalla lettura settimanale, dalla lettura dopo un salvataggio degli arricchitori, da una fusione o in un'altra scheda del browser: aprendo l'asset lo si rilegge, e una fusione aggiorna entrambi gli asset.
+- Il profilo di un asset tiene **un dato per giorno per fonte**: rileggerlo lo stesso giorno, o con la stessa data della fonte (**Riallinea** due volte, una sincronizzazione poco dopo), aggiorna il valore di quel giorno invece di aggiungere una versione, e il menu della **Classificazione** elenca ogni data «dati al» una volta sola.
 
 #### 🔌 Fonti dei prezzi
 
@@ -414,6 +419,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Esc chiude una spiegazione aperta; dentro una finestra, una spiegazione aperta con un clic o con Invio si chiude per prima, e un secondo Esc chiude la finestra.
 - I lettori di schermo leggono una formula in un testo d'aiuto come parole, non come il suo sorgente LaTeX.
 - Un clic altrove in una finestra ora chiude un suggerimento fissato.
+- Le scelte di stile di un segnale del grafico (marcatori, tipo di linea, spessore) hanno ora il nome nella tua lingua, anche per i lettori di schermo, invece di codici inglesi come «arrow» o «width 2».
 
 #### 🗂️ File e spazio di archiviazione
 

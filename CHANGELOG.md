@@ -221,6 +221,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - After you save an asset's enrichers on its page, **Realign** runs by itself: while the read the save starts is still running it waits for it instead of asking the source again, and a notice says *Profile read from the enrichers*, or which sources did not answer.
 - **Realign** no longer says *nothing changed* when a source was read moments ago by another read (a save, or another Realign): it says *Profile read from the enrichers*, without a count. The profile read now tells when a read joined one already running (`joined`).
 - **Realign the profiles** (the **Sync All** window) no longer says *nothing changed* for an asset whose sources were read moments ago by another read: its line says *read*, and the final notice says *Profiles of N assets read*, without a count.
+- On the **Assets** page, a sync reads the prices and the **enrichers** together: **Sync All** and the **Sync** of the selected rows have an **Enrichers** section under the prices, started by the same **Start Sync** (also for assets without a price provider), and the **Sync** of a card or a row reads that asset's enrichers too. Saving enrichers from the Assets page reads them at once, as from the asset's page. **Realign** on the **Profile** tab opens a small window with the same section, which reads at once. The **Sync** of an asset's **Overview** still syncs the prices only.
+- A read of the enrichers stays in the cache for **one hour** (was 30 minutes): a second **Realign** or a sync soon after asks no source again.
 
 #### 🔌 Price sources
 
@@ -291,6 +293,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A column's explanation lives on its title**: hover the title, or on a phone press and hold it; the ⓘ icon beside the title is gone. A title that links to a guide ends its explanation with **Guide ↗** (with the keyboard, Shift+Enter on the title opens it), and a title that cannot be sorted explains itself with a click or a tap.
 - **Labels explain themselves**: in settings, transactions, import, scheduled investments, sync results, brokers, signal charts, the asset window and the risk lab, the label itself opens its explanation (rest the mouse, click or tap) instead of a separate ⓘ icon; a long press opens the guide where there is one.
 - The chart's type and Abs/% switches, the axis scale and the line shape now name themselves in your language (rest the mouse or long-press them), like every other button.
+- Settings, sign-in, backups, e-mail, brokers, FX, files, the risk laboratory, AI Export and the **Sync** window now use the standard buttons. A long press, a resting mouse or Tab shows each button's name; a save in progress shows a spinner and accepts one click, not two; a choice that is not available says why, also from the keyboard.
+- The categories of Settings are announced as tabs to screen readers, and the choices in filter menus as selectable options.
 
 #### ⚙️ Settings, plugins and accounts
 
@@ -348,6 +352,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### 🧬 Asset profile and enrichers
 
 - An asset's **Profile** tab no longer shows an old profile after the profile was written elsewhere — by the weekly read, by the read after a save of the enrichers, by a merge or in another browser tab: opening the asset reads it again, and a merge refreshes both assets.
+- An asset's profile keeps **one datum per day for a source**: reading it again the same day, or with the same date of the source (**Realign** twice, a sync soon after), updates that day's value instead of adding a version, and the **Classification** menu lists each «data as of» date once.
 
 #### 🔌 Price sources
 
@@ -414,6 +419,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Escape closes an open explanation; inside a dialog, an explanation opened with a click or Enter closes first, and a second Escape closes the dialog.
 - Screen readers read a formula in a help text as words, not as its LaTeX source.
 - A click elsewhere in a dialog now closes a pinned tooltip.
+- The style choices of a chart signal (markers, line type, width) are now named in your language, also for screen readers, instead of English codes such as «arrow» or «width 2».
 
 #### 🗂️ Files and storage
 
