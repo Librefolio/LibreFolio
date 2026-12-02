@@ -894,7 +894,10 @@ def _solve_stages(
         if cascade.pending_pin is not None:
             pinned_stage, pinned_value = cascade.pending_pin
             model.freeTransform()
-            model.addCons(pinned_stage.expression <= pinned_value, name=f"pin:{pinned_stage.code}")
+            # A stage with no variable (SLIP of project 67: the routes' priority of a Rebalancer with no route) has one value
+            # whatever the plan: nothing to pin, and SCIP refuses a constant as a row.
+            if not isinstance(pinned_stage.expression, (int, float)):
+                model.addCons(pinned_stage.expression <= pinned_value, name=f"pin:{pinned_stage.code}")
             cascade.pending_pin = None
 
         limit = _stage_time_limit(cascade, stage, index, remaining, reserve)
