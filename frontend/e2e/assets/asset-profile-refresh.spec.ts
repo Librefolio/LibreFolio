@@ -2,7 +2,8 @@
  * «Riallinea» and «Configura» of the «Profilo» tab (plan 68, E6c; 87 B4, D-19, D-20):
  * - on the Profile tab, the header shows «Riallinea» where the other tabs show «Sincronizza»: with enrichers it carries
  *   the last read, and a click reads the enrichers of that asset again (`POST /assets/profile/refresh` with its id) and
- *   never touches the prices. The tab has no «Aggiorna» of its own any more;
+ *   never touches the prices. The tab has no «Aggiorna» of its own any more. Right after the creation's own read, the
+ *   source is served by the read cache: the event says `read_elsewhere` and the notice counts nothing (87 B5b);
  * - E6c2 (PROF 19/11): with only enrichers this instance cannot use, «Riallinea» stays, and says nothing was read
  *   (`enrichers_read` 0 in the event), never «nothing changed»;
  * - an asset without enrichers: «Riallinea» is off with its reason (B-5), and the box «Nessun arricchitore configurato»:
@@ -71,6 +72,8 @@ test.describe('«Riallinea» and «Configura» on the Profilo tab (plan 68, E6c;
             expect(refresh.postDataJSON(), 'the refresh asks for this asset only').toEqual([assetId]);
             const event = await waitForEvent(page, 'asset.profile.refreshed', {since});
             expect((event.detail as {asset_id: number}).asset_id).toBe(assetId);
+            // 87 B5b: the read after the creation is in the read cache, so this round counts nothing it did not read
+            expect(event.detail as Record<string, unknown>, 'served by the read after the creation').toMatchObject({read_elsewhere: true});
             await expect(button).toHaveAttribute('data-state', 'idle', {timeout: 10_000});
             await expect(tab).toHaveAttribute('data-busy', 'false', {timeout: 10_000});
             expect(
