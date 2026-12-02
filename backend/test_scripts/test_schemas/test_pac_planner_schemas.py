@@ -4028,17 +4028,19 @@ def test_distinct_deployment_rejects_identity_count_coverage_and_arithmetic_erro
 # SLIP-A2a (project 67) moves the PAC's alone: its request gains ``target_fidelity``, required.
 # SLIP-A2b (project 67) moves the PAC's alone: its result takes the common form (score, uninvested row, empty transfers and
 # tax parts, the common proof, the basis with the fidelity and F), with its own cash and exposure rows.
+# SLIP of project 67 (cash that reaches no buy, the developer's decision (b) of 02/12) moves both: the accounting summary
+# gains ``trapped_loss``, what that cash lost, outside the base.
 PLANNER_FULL_SCHEMA_FINGERPRINT_CASES = (
     pytest.param(
         PAC_PLAN_INPUT_ADAPTER,
         PAC_PLAN_OUTPUT_ADAPTER,
-        "0cc6e4e4838a5853095de5471395ef50eb319e3c2b89637e81373885b6ec3487",
+        "d243cd4df3e809cf9973bd51f461069c286e27b49e8ceaa9f70397c5a13c1a44",
         id="pac",
     ),
     pytest.param(
         REBALANCER_PLAN_INPUT_ADAPTER,
         REBALANCER_PLAN_OUTPUT_ADAPTER,
-        "ed8ccfb908c8c158a207a611772d59621f8a5b7ee5db29e8818f32d608989e78",
+        "cd4b6312ae8d0f0dc33fb238d338686a77254dc2261383cbc13a295800b9dbd1",
         id="rebalancer",
     ),
 )
@@ -4700,9 +4702,11 @@ def test_a_fixed_order_is_not_applied_only_after_every_named_tie_break_closed(st
 # SLIP-A2a (project 67) moves the PAC's alone: its request gains ``target_fidelity``, required.
 # SLIP-A2b (project 67) moves the PAC's alone: its result takes the common form (score, uninvested row, empty transfers and
 # tax parts, the common proof, the basis with the fidelity and F), with its own cash and exposure rows.
+# SLIP of project 67 (cash that reaches no buy, the developer's decision (b) of 02/12) moves both: the accounting summary
+# gains ``trapped_loss``, what that cash lost, outside the base.
 TOOL_SCHEMA_FINGERPRINT_CASES = (
-    pytest.param("pac_allocator", PAC_TOOL_INPUT_ADAPTER, PAC_TOOL_OUTPUT_ADAPTER, "37f64d6206c41303df9e0a033df11e2413664ef558e3555ca4a370dc8702b0bf", id="pac"),
-    pytest.param("portfolio_rebalancer", REBALANCER_TOOL_INPUT_ADAPTER, REBALANCER_TOOL_OUTPUT_ADAPTER, "8b38944f097d2d187b7e354b296c2cfbd452e5932910f7293426c900d32c1558", id="rebalancer"),
+    pytest.param("pac_allocator", PAC_TOOL_INPUT_ADAPTER, PAC_TOOL_OUTPUT_ADAPTER, "3056d4bff9b48aa6ff669a31b842673531501af71f2fdedfed286ed2abad6562", id="pac"),
+    pytest.param("portfolio_rebalancer", REBALANCER_TOOL_INPUT_ADAPTER, REBALANCER_TOOL_OUTPUT_ADAPTER, "737b1c7fe47d024d879065d0dd4368f7de4e805a370fbc9e4354496083f3de89", id="rebalancer"),
 )
 
 
