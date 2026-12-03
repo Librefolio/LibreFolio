@@ -17,6 +17,7 @@
     import type {ColumnType, EnumOption, FilterValue} from './types';
     import DateRangePicker from '$lib/components/ui/date/DateRangePicker.svelte';
     import CurrencySearchSelect from '$lib/components/ui/select/CurrencySearchSelect.svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import {formatCurrencyCodeHtml} from '$lib/utils/currency/currencyFormat';
     import {currencyStoreVersion} from '$lib/stores/reference/currencyStore';
     import {clamp, DROPDOWN_VIEWPORT_MARGIN} from '$lib/utils/layout/dropdownPosition';
@@ -690,7 +691,10 @@
         // skips the popover would close on the button's own click or on every
         // option click (W27). They stay component-specific — they are this
         // popover's notion of "inside", not a general one.
-        const isInside = (el: Element) => !!el.closest('.filter-btn') || !!el.closest('[role="listbox"], [role="option"], [role="combobox"]') || !popoverElement || popoverElement.contains(el);
+        // The name bubble of a standard Button (`pressable`) mounts on
+        // `document.body`: a tap on it, over the popover, is not an outside click
+        // either (the same skip `pressable` makes for its own outside test).
+        const isInside = (el: Element) => !!el.closest('.filter-btn') || !!el.closest('[role="listbox"], [role="option"], [role="combobox"]') || !!el.closest('[data-testid="tooltip-content"]') || !popoverElement || popoverElement.contains(el);
         if (isOutsideClick(event.target, isInside)) {
             onClose();
         }
@@ -771,9 +775,7 @@
 <div bind:this={popoverElement} class="filter-popover" style={popoverStyle} transition:fade={{duration: 100}} data-testid="column-filter" data-filter-type={type}>
     <div class="filter-header">
         <span class="filter-title">{$t('table.filterLabel')}</span>
-        <button class="reset-btn" onclick={clearFilter} title={$t('common.clear')} type="button" data-testid="column-filter-reset">
-            <RotateCcw size={14} />
-        </button>
+        <Button label={$t('common.clear')} icon={RotateCcw} display="icon" variant="ghost" size="sm" dense onclick={clearFilter} data-testid="column-filter-reset" />
     </div>
 
     <div class="filter-body">
@@ -783,17 +785,22 @@
                     <Search size={14} class="search-icon" />
                     <input type="text" class="filter-input" placeholder={$t('common.search')} bind:value={textValue} oninput={autoApplyTextFilter} id="text-filter-input" data-testid="filter-text-input" />
                     {#if textValue}
-                        <button
-                            type="button"
-                            class="clear-input-btn"
-                            data-testid="filter-text-clear"
-                            onclick={() => {
-                                textValue = '';
-                                applyFilter();
-                            }}
-                        >
-                            <X size={12} />
-                        </button>
+                        <span class="clear-input-slot">
+                            <Button
+                                label={$t('common.clear')}
+                                icon={X}
+                                display="icon"
+                                variant="ghost"
+                                size="xs"
+                                pill
+                                dense
+                                data-testid="filter-text-clear"
+                                onclick={() => {
+                                    textValue = '';
+                                    applyFilter();
+                                }}
+                            />
+                        </span>
                     {/if}
                 </div>
                 <select class="match-mode-select" bind:value={textMatchMode} onchange={applyFilter} id="text-match-mode-select" data-testid="filter-text-match-mode">
@@ -937,88 +944,92 @@
         {:else if type === 'enum'}
             <div class="enum-filter">
                 <div class="enum-actions">
-                    <button type="button" class="enum-action-btn" onclick={selectAllEnums} data-testid="filter-enum-select-all">{$t('common.selectAll')}</button>
-                    <button type="button" class="enum-action-btn" onclick={clearAllEnums} data-testid="filter-enum-clear-all">{$t('common.clearAll')}</button>
+                    <Button label={$t('common.selectAll')} variant="secondary" size="xs" dense class="flex-1" onclick={selectAllEnums} data-testid="filter-enum-select-all" />
+                    <Button label={$t('common.clearAll')} variant="secondary" size="xs" dense class="flex-1" onclick={clearAllEnums} data-testid="filter-enum-clear-all" />
                 </div>
                 <div class="search-input-wrapper">
                     <Search size={14} class="search-icon" />
                     <input type="text" class="filter-input" placeholder={$t('common.search')} bind:value={enumSearch} data-testid="filter-enum-search" />
                     {#if enumSearch}
-                        <button type="button" class="clear-input-btn" onclick={() => (enumSearch = '')} data-testid="filter-enum-search-clear">
-                            <X size={12} />
-                        </button>
+                        <span class="clear-input-slot">
+                            <Button label={$t('common.clear')} icon={X} display="icon" variant="ghost" size="xs" pill dense onclick={() => (enumSearch = '')} data-testid="filter-enum-search-clear" />
+                        </span>
                     {/if}
                 </div>
                 <div class="enum-list">
                     {#if filteredEnumOptions.length === 0}
                         <div class="enum-empty" data-testid="filter-enum-empty">{$t('table.filter.empty') || 'No options'}</div>
                     {:else}
-                        {#each filteredEnumOptions as option}
-                            {@const iconCandidates = option.iconCandidates?.length ? option.iconCandidates : option.iconUrl ? [option.iconUrl] : []}
-                            <button type="button" class="enum-option" onclick={() => toggleEnum(option.value)} data-testid={`filter-enum-option-${option.value}`} data-checked={selectedEnums.has(option.value)}>
-                                <span class="enum-checkbox" class:checked={selectedEnums.has(option.value)}>
-                                    {#if selectedEnums.has(option.value)}
-                                        <Check size={12} />
+                        <div role="listbox" aria-multiselectable="true" aria-label={$t('table.filterLabel')}>
+                            {#each filteredEnumOptions as option}
+                                {@const iconCandidates = option.iconCandidates?.length ? option.iconCandidates : option.iconUrl ? [option.iconUrl] : []}
+                                <button type="button" role="option" aria-selected={selectedEnums.has(option.value)} class="enum-option" onclick={() => toggleEnum(option.value)} data-testid={`filter-enum-option-${option.value}`} data-checked={selectedEnums.has(option.value)}>
+                                    <span class="enum-checkbox" class:checked={selectedEnums.has(option.value)}>
+                                        {#if selectedEnums.has(option.value)}
+                                            <Check size={12} />
+                                        {/if}
+                                    </span>
+                                    <span class="enum-icon-wrapper">
+                                        {#if option.dotColor}
+                                            <span class="enum-option-dot" style="background:{option.dotColor}"></span>
+                                        {/if}
+                                        {#if iconCandidates.length > 0}
+                                            <img src={iconCandidates[0]} alt="" class="enum-option-icon enum-icon-overlay" data-fallbacks={JSON.stringify(iconCandidates.slice(1))} onerror={handleEnumIconError} referrerpolicy="no-referrer" />
+                                        {/if}
+                                    </span>
+                                    <span use:scrollOnOverflow class="enum-label {overflowScrollTextClass}" title={option.label}>{option.label}</span>
+                                    {#if option.count != null}
+                                        <span class="enum-count">{option.count}</span>
                                     {/if}
-                                </span>
-                                <span class="enum-icon-wrapper">
-                                    {#if option.dotColor}
-                                        <span class="enum-option-dot" style="background:{option.dotColor}"></span>
-                                    {/if}
-                                    {#if iconCandidates.length > 0}
-                                        <img src={iconCandidates[0]} alt="" class="enum-option-icon enum-icon-overlay" data-fallbacks={JSON.stringify(iconCandidates.slice(1))} onerror={handleEnumIconError} referrerpolicy="no-referrer" />
-                                    {/if}
-                                </span>
-                                <span use:scrollOnOverflow class="enum-label {overflowScrollTextClass}" title={option.label}>{option.label}</span>
-                                {#if option.count != null}
-                                    <span class="enum-count">{option.count}</span>
-                                {/if}
-                            </button>
-                        {/each}
+                                </button>
+                            {/each}
+                        </div>
                     {/if}
                 </div>
             </div>
         {:else if type === 'multi-enum'}
             <div class="enum-filter">
                 <div class="enum-actions">
-                    <button type="button" class="enum-action-btn" onclick={selectAllMultiEnums} data-testid="filter-multi-enum-select-all">{$t('common.selectAll')}</button>
-                    <button type="button" class="enum-action-btn" onclick={clearAllMultiEnums} data-testid="filter-multi-enum-clear-all">{$t('common.clearAll')}</button>
+                    <Button label={$t('common.selectAll')} variant="secondary" size="xs" dense class="flex-1" onclick={selectAllMultiEnums} data-testid="filter-multi-enum-select-all" />
+                    <Button label={$t('common.clearAll')} variant="secondary" size="xs" dense class="flex-1" onclick={clearAllMultiEnums} data-testid="filter-multi-enum-clear-all" />
                 </div>
                 <div class="search-input-wrapper">
                     <Search size={14} class="search-icon" />
                     <input type="text" class="filter-input" placeholder={$t('common.search')} bind:value={multiEnumSearch} data-testid="filter-multi-enum-search" />
                     {#if multiEnumSearch}
-                        <button type="button" class="clear-input-btn" onclick={() => (multiEnumSearch = '')} data-testid="filter-multi-enum-search-clear">
-                            <X size={12} />
-                        </button>
+                        <span class="clear-input-slot">
+                            <Button label={$t('common.clear')} icon={X} display="icon" variant="ghost" size="xs" pill dense onclick={() => (multiEnumSearch = '')} data-testid="filter-multi-enum-search-clear" />
+                        </span>
                     {/if}
                 </div>
                 <div class="enum-list">
                     {#if filteredMultiEnumOptions.length === 0}
                         <div class="enum-empty" data-testid="filter-multi-enum-empty">{$t('table.filter.empty') || 'No options'}</div>
                     {:else}
-                        {#each filteredMultiEnumOptions as option}
-                            {@const iconCandidates = option.iconCandidates?.length ? option.iconCandidates : option.iconUrl ? [option.iconUrl] : []}
-                            <button type="button" class="enum-option" onclick={() => toggleMultiEnum(option.value)} data-testid={`filter-multi-enum-option-${option.value}`} data-checked={multiEnums.has(option.value)}>
-                                <span class="enum-checkbox" class:checked={multiEnums.has(option.value)}>
-                                    {#if multiEnums.has(option.value)}
-                                        <Check size={12} />
+                        <div role="listbox" aria-multiselectable="true" aria-label={$t('table.filterLabel')}>
+                            {#each filteredMultiEnumOptions as option}
+                                {@const iconCandidates = option.iconCandidates?.length ? option.iconCandidates : option.iconUrl ? [option.iconUrl] : []}
+                                <button type="button" role="option" aria-selected={multiEnums.has(option.value)} class="enum-option" onclick={() => toggleMultiEnum(option.value)} data-testid={`filter-multi-enum-option-${option.value}`} data-checked={multiEnums.has(option.value)}>
+                                    <span class="enum-checkbox" class:checked={multiEnums.has(option.value)}>
+                                        {#if multiEnums.has(option.value)}
+                                            <Check size={12} />
+                                        {/if}
+                                    </span>
+                                    <span class="enum-icon-wrapper">
+                                        {#if option.dotColor}
+                                            <span class="enum-option-dot" style="background:{option.dotColor}"></span>
+                                        {/if}
+                                        {#if iconCandidates.length > 0}
+                                            <img src={iconCandidates[0]} alt="" class="enum-option-icon enum-icon-overlay" data-fallbacks={JSON.stringify(iconCandidates.slice(1))} onerror={handleEnumIconError} referrerpolicy="no-referrer" />
+                                        {/if}
+                                    </span>
+                                    <span use:scrollOnOverflow class="enum-label {overflowScrollTextClass}" title={option.label}>{option.label}</span>
+                                    {#if option.count != null}
+                                        <span class="enum-count">{option.count}</span>
                                     {/if}
-                                </span>
-                                <span class="enum-icon-wrapper">
-                                    {#if option.dotColor}
-                                        <span class="enum-option-dot" style="background:{option.dotColor}"></span>
-                                    {/if}
-                                    {#if iconCandidates.length > 0}
-                                        <img src={iconCandidates[0]} alt="" class="enum-option-icon enum-icon-overlay" data-fallbacks={JSON.stringify(iconCandidates.slice(1))} onerror={handleEnumIconError} referrerpolicy="no-referrer" />
-                                    {/if}
-                                </span>
-                                <span use:scrollOnOverflow class="enum-label {overflowScrollTextClass}" title={option.label}>{option.label}</span>
-                                {#if option.count != null}
-                                    <span class="enum-count">{option.count}</span>
-                                {/if}
-                            </button>
-                        {/each}
+                                </button>
+                            {/each}
+                        </div>
                     {/if}
                 </div>
             </div>
@@ -1048,12 +1059,8 @@
                                         <span class="currency-stack-any">{$t('table.filter.currencyStack.any') || 'any amount'}</span>
                                     {/if}
                                 </span>
-                                <button type="button" class="currency-stack-btn" title={$t('table.filterLabel') || 'Filter'} onclick={() => (currencyOpenIdx = currencyOpenIdx === idx ? null : idx)} data-testid={`filter-currency-funnel-${item.code}`}>
-                                    <FilterIcon size={12} />
-                                </button>
-                                <button type="button" class="currency-stack-btn danger" title={$t('common.delete') || 'Delete'} onclick={() => removeCurrencyFromStack(idx)} data-testid={`filter-currency-trash-${item.code}`}>
-                                    <Trash2 size={12} />
-                                </button>
+                                <Button label={$t('table.filterLabel')} icon={FilterIcon} display="icon" variant="ghost" size="xs" dense expanded={currencyOpenIdx === idx} onclick={() => (currencyOpenIdx = currencyOpenIdx === idx ? null : idx)} data-testid={`filter-currency-funnel-${item.code}`} />
+                                <Button label={$t('common.delete')} icon={Trash2} display="icon" variant="danger" size="xs" dense onclick={() => removeCurrencyFromStack(idx)} data-testid={`filter-currency-trash-${item.code}`} />
                                 {#if currencyOpenIdx === idx}
                                     {@const r = curRange(idx)}
                                     <div class="currency-stack-range-editor number-filter" data-testid={`filter-currency-editor-${item.code}`}>
@@ -1144,25 +1151,6 @@
         text-transform: uppercase;
     }
 
-    .reset-btn {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        width: 24px;
-        height: 24px;
-        border: none;
-        border-radius: 4px;
-        background: transparent;
-        color: var(--lf-text-muted);
-        cursor: pointer;
-        transition: all 0.15s;
-    }
-
-    .reset-btn:hover {
-        background: var(--lf-surface-hover);
-        color: var(--lf-text-primary);
-    }
-
     .filter-body {
         padding: 0.75rem;
     }
@@ -1201,24 +1189,12 @@
         color: var(--lf-text-placeholder);
     }
 
-    .clear-input-btn {
+    /* Holds the field's ✕ (a standard Button, which keeps its own `relative`) at the right edge of the input. */
+    .clear-input-slot {
         position: absolute;
-        right: 0.375rem;
+        right: 0.25rem;
         display: flex;
         align-items: center;
-        justify-content: center;
-        width: 18px;
-        height: 18px;
-        border: none;
-        border-radius: 50%;
-        background: var(--lf-surface-neutral);
-        color: var(--lf-text-muted);
-        cursor: pointer;
-    }
-
-    .clear-input-btn:hover {
-        background: var(--lf-surface-neutral);
-        color: var(--lf-text-primary);
     }
 
     .match-mode-select {
@@ -1413,23 +1389,6 @@
         margin-bottom: 0.5rem;
     }
 
-    .enum-action-btn {
-        flex: 1;
-        padding: 0.25rem 0.5rem;
-        font-size: 0.6875rem;
-        border: 1px solid var(--lf-border-subtle);
-        border-radius: 4px;
-        background: var(--lf-surface-panel);
-        color: var(--lf-text-muted);
-        cursor: pointer;
-        transition: all 0.15s;
-    }
-
-    .enum-action-btn:hover {
-        background: var(--lf-surface-neutral);
-        color: var(--lf-text-primary);
-    }
-
     .enum-list {
         max-height: 180px;
         overflow-y: auto;
@@ -1607,28 +1566,6 @@
     .currency-stack-any {
         color: var(--lf-text-muted);
         font-style: italic;
-    }
-    .currency-stack-btn {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 22px;
-        height: 22px;
-        border: 1px solid transparent;
-        border-radius: 4px;
-        background: transparent;
-        color: var(--lf-text-muted);
-        cursor: pointer;
-        transition: all 0.15s;
-    }
-    .currency-stack-btn:hover {
-        background: var(--lf-surface-neutral);
-        color: var(--lf-text-primary);
-    }
-
-    .currency-stack-btn.danger:hover {
-        background: var(--lf-danger-soft);
-        color: var(--lf-danger-on-soft);
     }
 
     .currency-stack-range-editor {
