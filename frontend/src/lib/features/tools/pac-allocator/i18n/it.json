@@ -586,7 +586,7 @@
             "help": {
               "fixedReference": "L’importo a cui si applicano le percentuali obiettivo: quanto già possiedi degli Asset scelti, più la cassa che il piano può raggiungere.",
               "finalInvested": "Il valore degli Asset scelti a fine piano.",
-              "explicitCost": "Commissioni dei Broker, spread dei cambi valuta e margini sul prezzo che hai impostato, su tutto il piano.",
+              "explicitCost": "Quanto ti costa il piano: commissioni, spread dei cambi, margini sul prezzo, tasse e arrotondamenti.",
               "orders": "Quanti ordini il piano ti chiede di inserire.",
               "selectedFunding": "La cassa che hai scelto per il piano, esistente e nuova, ai tassi del passo FX. Una parte che non può raggiungere un Broker dove puoi comprare è segnata come non raggiungibile e resta fuori dalla base degli obiettivi."
             },
@@ -926,11 +926,7 @@
           "previous": "Hai interrotto l’attesa: il piano qui sotto è quello precedente.",
           "title": "Calcolo interrotto"
         },
-        "strategy": {
-          "l2Help": "Distanza dagli obiettivi: per ogni Asset, la differenza fra il suo valore a fine piano e la sua quota obiettivo di R, al quadrato, poi sommata su tutti gli Asset. R è quanto è già investito in questi Asset più la liquidità che puoi usare. Vince il piano con la somma più bassa; il quadrato fa pesare di più gli scarti grandi. Valori al prezzo di quotazione, senza commissioni né margine.",
-          "priorityHelp": "I numeri li scegli nel passo Route, per gli Asset che più Broker possono comprare, e nel passo Broker, per le fonti di liquidità: vince il più basso. Tutti a 0 = nessuna preferenza.",
-          "l2Formula": "Distanza dagli obiettivi:\n$D = \\min \\sum_i (V_i - p_i R)^2$\n• $V_i$: valore dell’Asset a fine piano\n• $p_i$: il suo obiettivo\n• $R$: già investito più liquidità utilizzabile\nFra i piani possibili vince quello con la somma più bassa: il quadrato fa pesare di più gli scarti grandi. Al prezzo di quotazione, senza commissioni né margine."
-        },
+        "strategy": {},
         "summary": {
           "assets": "Asset",
           "assetsWithRoute": "Asset con una route",
@@ -1061,13 +1057,6 @@
         },
         "policyHelp": {
           "proportional": "Compra in modo che il denaro investito si divida fra gli Asset il più vicino possibile ai tuoi obiettivi."
-        },
-        "objectiveHelp": {
-          "fixed_l2": "Ogni Asset il più vicino possibile alla sua quota del denaro.",
-          "shortfall": "Meno denaro lasciato non investito.",
-          "route_priority": "Prima i Broker e le fonti di liquidità con il numero di priorità più basso.",
-          "explicit_cost": "Meno spesa in commissioni, spread di conversione e margine sul prezzo.",
-          "active_order_rows": "Meno ordini da inserire."
         },
         "policyScope": {
           "proportional": "Solo acquisti: non vende nulla."

@@ -162,8 +162,8 @@
           },
           "header": {
             "score": "Score {value}",
-            "scoreHelp": "The score the plan minimizes: λ × distance/F + costs and fees. Here λ {lambda}, distance/F {distance}, costs and fees {lost}.",
-            "distance": "Distance/F {value}",
+            "scoreHelp": "The score the plan minimizes: λ × distance in money + costs and fees. Here λ {lambda}, distance in money {distance}, costs and fees {lost}.",
+            "distance": "Distance in money {value}",
             "distanceHelp": "How far the portfolio ends from its targets, in money: the squared gaps of every entry over the whole portfolio. «Target first» makes it as small as it can, then the costs and fees.",
             "moneyLost": "Costs and fees {value}"
           },

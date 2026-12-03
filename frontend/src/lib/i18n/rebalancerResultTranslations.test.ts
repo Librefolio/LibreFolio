@@ -249,3 +249,24 @@ describe("the names of the cascade's stages, translated (SLIP-D3)", () => {
         for (const lang of languages) expect(read(lang), lang).not.toBe(english);
     });
 });
+
+/**
+ * The distance in money (SLIP-D3b of project 67; the coordinator's choice (a) of 03/12): the score's distance is a sum of
+ * squared gaps divided by the total it is measured on (F in the Rebalancer, R in the PAC), so it reads in money. Both
+ * Tools call it «distance in money», never «/F»; «Distance from the targets» stays the name of the squared sum, the
+ * stage `target_distance`, so each name has one number.
+ *
+ * Red before SLIP-D3b: «Distance/F {value}», «λ × distance/F + …».
+ */
+const DISTANCE_IN_MONEY: Record<Lang, string> = {en: 'Distance in money {value}', it: 'Distanza in denaro {value}', fr: 'Distance en argent {value}', es: 'Distancia en dinero {value}'};
+
+describe("the score's distance is the distance in money (SLIP-D3b)", () => {
+    it.each(LANGUAGES)('%s', (lang) => {
+        expect(text(lang, 'header.distance')).toBe(DISTANCE_IN_MONEY[lang]);
+        const stage = valueAt(sharedSource(lang), 'tools.pacAllocator.planner.objectives.target_distance');
+        expect(text(lang, 'header.distance')).not.toBe(`${stage} {value}`);
+        const help = text(lang, 'header.scoreHelp');
+        expect(help).not.toMatch(/\/F\b/);
+        expect(help).toContain(DISTANCE_IN_MONEY[lang].replace(' {value}', '').toLowerCase());
+    });
+});
