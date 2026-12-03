@@ -218,9 +218,9 @@
     const budget = $derived(setting('time_budget'));
     const nodeLimit = $derived(setting('limits/nodes'));
     const infeasible = $derived(stages.some((stage) => stage.status === 'infeasible'));
-    // The Rebalancer's tie-breaks are not objectives (F4a of project 67, step 6): only its score, or the distance and the
-    // money lost, are counted. Every stage of the PAC's cascade is an objective.
-    const objectiveStages = $derived(stages.filter((stage) => !isTieBreak(stage.objective_code, profile.text)));
+    // The tie-breaks are not objectives (F4a of project 67, step 6; the PAC's too since A2b, SLIP-D3): only the score, or
+    // the distance and the money lost, are counted.
+    const objectiveStages = $derived(stages.filter((stage) => !isTieBreak(stage.objective_code)));
     const closed = $derived(objectiveStages.filter((stage) => stage.status === 'finished').length);
     const engines = $derived([...new Set(stages.map((stage) => `${stage.engine} ${stage.version}`))].join(', '));
 
