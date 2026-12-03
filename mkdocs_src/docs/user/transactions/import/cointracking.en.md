@@ -15,5 +15,7 @@ Export your transaction history as **CSV** from CoinTracking and upload it in Li
   The file gives no value for them: in the bulk workspace, **Fill from price history** writes the close of the asset on
   that very day, per unit, in the price's currency. A day with no stored price is left for you to fill in; the values
   can always be changed.
-- A fee on a staking row is imported as a separate **Fee**, not linked to the reward.
+- A fee paid in money (EUR, USD…) is a **Fee** [linked](../form.md#linked-charges) to the buy, sell, deposit,
+  withdrawal or interest of its row. On a coin deposit or withdrawal, and on a staking reward in crypto, it stays a
+  **Fee** of its own, not linked. A fee paid in a coin is imported as an **Adjustment** that takes that coin away.
 - Found an issue or want to document the export steps? [Open a report](../../../community/contribute.md) — contributions welcome!
