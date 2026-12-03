@@ -5,6 +5,10 @@
   - **Sector, Type, Asset**: the pie (`AllocationPieChart`) with the base in its middle.
   - **History**: the selection's history in steps (`AllocationHistoryChart`), from the same answer asked with `include_history`.
   - The table under it (`AllocationTable`): the slices, what they hold, what is excluded.
+  - **Side by side** (86 SPLIT, developer 02/12/2026): when the tab measures a results column wide enough (`split`,
+    `splitResults`), «Now» (the pie or the map) and «History» are drawn next to each other and the Now / History buttons go;
+    the tab then asks every question with the history. A narrow column keeps one chart and the buttons; the view chosen there
+    (`mode`) comes back when the column narrows again.
 
   The chart and the table follow the dimension of the ANSWER on screen (`view.dimension`), the selector the one asked: while the next
   answer is on its way they differ for a moment, and the old slices are never drawn under the new name.
@@ -12,7 +16,7 @@
   Everything is the backend's. Amounts are personal money (masked with the privacy toggle, percentages stay), the one in the middle
   of the pie included; the history chart masks its own.
 
-  Test ids: `{testId}` (root: `data-dimension`, `data-view`), `-chart` (the pie or the map), `-center` (the base in the pie's
+  Test ids: `{testId}` (root: `data-dimension`, `data-view`, `data-layout` `split|single`), `-chart` (the pie or the map), `-center` (the base in the pie's
   middle), `-no-shares`, `-negative-cash`, `-map-caption`, `-history` (the history chart), `-history-empty`, `-dimension` and `-view-now` / `-view-history`.
 -->
 <script lang="ts">
@@ -42,13 +46,15 @@
         onMode: (next: 'now' | 'history') => void;
         /** A request is on its way (the history is on its way). */
         loading: boolean;
+        /** The results column is wide enough for «Now» and «History» side by side (measured by the tab, `splitResults`). */
+        split?: boolean;
         /** The user's choices, for the matrix (it frames what they keep and a click on it changes them). */
         filters: AllocationFilters;
         onFilters: (next: AllocationFilters) => void;
         testId: string;
     }
 
-    let {view, dimension, onDimension, mode, onMode, loading, filters, onFilters, testId}: Props = $props();
+    let {view, dimension, onDimension, mode, onMode, loading, split = false, filters, onFilters, testId}: Props = $props();
 
     const PERSONAL = {sensitivity: 'personal', minFraction: 0, maxFraction: 0} as const;
 
@@ -76,49 +82,8 @@
     const toggle = 'px-2.5 py-1.5 transition-colors';
 </script>
 
-<div class="space-y-3" data-testid={testId} data-dimension={view.dimension} data-view={mode}>
-    <div class="flex items-center gap-2">
-        <!-- The dimensions take the room the view buttons leave: their names fold to icons only when they do not fit (86 ICONE). -->
-        <div class="min-w-0 flex-1">
-            <AllocationDimensionSelect value={dimension} onchange={onDimension} testId="{testId}-dimension" />
-        </div>
-        <div class="flex shrink-0 overflow-hidden rounded-lg border border-lf-subtle text-xs font-medium" role="group" aria-label={$_('allocation.view.label')}>
-            <button
-                type="button"
-                class="{toggle} {mode === 'now' ? 'bg-lf-action text-lf-on-action' : 'bg-lf-card text-lf-muted hover:bg-lf-hover'}"
-                aria-pressed={mode === 'now'}
-                aria-label={$_('allocation.view.now')}
-                title={$_('allocation.view.now')}
-                onclick={() => onMode('now')}
-                data-testid="{testId}-view-now"
-            >
-                <PieChart size={14} aria-hidden="true" />
-            </button>
-            <button
-                type="button"
-                class="{toggle} {mode === 'history' ? 'bg-lf-action text-lf-on-action' : 'bg-lf-card text-lf-muted hover:bg-lf-hover'}"
-                aria-pressed={mode === 'history'}
-                aria-label={$_('allocation.view.history')}
-                title={$_('allocation.view.history')}
-                onclick={() => onMode('history')}
-                data-testid="{testId}-view-history"
-            >
-                <AreaChart size={14} aria-hidden="true" />
-            </button>
-        </div>
-    </div>
-
-    {#if mode === 'history'}
-        <div class="h-80" data-testid="{testId}-history">
-            {#if historyEmpty}
-                <p class="py-12 text-center text-sm italic text-lf-muted" data-testid="{testId}-history-empty">{$_('allocation.history.empty')}</p>
-            {:else if !historyReady}
-                <p class="py-12 text-center text-sm italic text-lf-muted" data-testid="{testId}-history-loading">{$_('allocation.history.loading')}</p>
-            {:else}
-                <AllocationHistoryChart data={view.history ?? []} dimension={historyDimension} colorRanks={ranks} height="100%" {loading} />
-            {/if}
-        </div>
-    {:else if noShares}
+{#snippet nowChart()}
+    {#if noShares}
         <p class="py-8 text-center text-sm text-lf-muted" data-testid="{testId}-no-shares">{$_('dashboard.allocationNoShares')}</p>
     {:else if view.dimension === 'geography'}
         <div data-testid="{testId}-chart">
@@ -136,8 +101,67 @@
             </div>
         </div>
     {/if}
+{/snippet}
 
-    {#if mode === 'now' && negativeCash !== null}
+{#snippet historyChart()}
+    <div class="h-80" data-testid="{testId}-history">
+        {#if historyEmpty}
+            <p class="py-12 text-center text-sm italic text-lf-muted" data-testid="{testId}-history-empty">{$_('allocation.history.empty')}</p>
+        {:else if !historyReady}
+            <p class="py-12 text-center text-sm italic text-lf-muted" data-testid="{testId}-history-loading">{$_('allocation.history.loading')}</p>
+        {:else}
+            <AllocationHistoryChart data={view.history ?? []} dimension={historyDimension} colorRanks={ranks} height="100%" {loading} />
+        {/if}
+    </div>
+{/snippet}
+
+<div class="space-y-3" data-testid={testId} data-dimension={view.dimension} data-view={mode} data-layout={split ? 'split' : 'single'}>
+    <div class="flex items-center gap-2">
+        <!-- The dimensions take the room the view buttons leave: their names fold to icons only when they do not fit (86 ICONE). -->
+        <div class="min-w-0 flex-1">
+            <AllocationDimensionSelect value={dimension} onchange={onDimension} testId="{testId}-dimension" />
+        </div>
+        <!-- Side by side, both views are on screen: no buttons to choose one (86 SPLIT). -->
+        {#if !split}
+            <div class="flex shrink-0 overflow-hidden rounded-lg border border-lf-subtle text-xs font-medium" role="group" aria-label={$_('allocation.view.label')}>
+                <button
+                    type="button"
+                    class="{toggle} {mode === 'now' ? 'bg-lf-action text-lf-on-action' : 'bg-lf-card text-lf-muted hover:bg-lf-hover'}"
+                    aria-pressed={mode === 'now'}
+                    aria-label={$_('allocation.view.now')}
+                    title={$_('allocation.view.now')}
+                    onclick={() => onMode('now')}
+                    data-testid="{testId}-view-now"
+                >
+                    <PieChart size={14} aria-hidden="true" />
+                </button>
+                <button
+                    type="button"
+                    class="{toggle} {mode === 'history' ? 'bg-lf-action text-lf-on-action' : 'bg-lf-card text-lf-muted hover:bg-lf-hover'}"
+                    aria-pressed={mode === 'history'}
+                    aria-label={$_('allocation.view.history')}
+                    title={$_('allocation.view.history')}
+                    onclick={() => onMode('history')}
+                    data-testid="{testId}-view-history"
+                >
+                    <AreaChart size={14} aria-hidden="true" />
+                </button>
+            </div>
+        {/if}
+    </div>
+
+    {#if split}
+        <div class="grid grid-cols-2 items-start gap-4">
+            <div class="min-w-0">{@render nowChart()}</div>
+            <div class="min-w-0">{@render historyChart()}</div>
+        </div>
+    {:else if mode === 'history'}
+        {@render historyChart()}
+    {:else}
+        {@render nowChart()}
+    {/if}
+
+    {#if (split || mode === 'now') && negativeCash !== null}
         <p class="text-center text-xs text-lf-muted" data-testid="{testId}-negative-cash">{$_('dashboard.allocationNegativeCash', {values: {amount: formatCurrencyAmountPlain(negativeCash, view.currency)}})}</p>
     {/if}
 
