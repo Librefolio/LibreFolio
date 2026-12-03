@@ -138,6 +138,15 @@
         return action.menu ? {'aria-haspopup': 'menu'} : {};
     }
 
+    /**
+     * The action's size and position classes. On a phone the fixed panel and the dock row draw icons only, 10 px each
+     * side instead of the `md` 12 px: four actions and «125 ×» then fit a 320 px screen with its scrollbar (273 px of
+     * panel), and every number stays inside the panel (77 SEL-B, asset-bulk-edit measures it; 85 BTN-3).
+     */
+    function actionClass(action: BulkActionInfo): string {
+        return [action.menu ? 'bar-menu' : '', variant === 'top' ? '' : 'max-sm:px-2.5'].filter(Boolean).join(' ');
+    }
+
     let floating = $derived(variant === 'floating');
     /** The variants drawn as a toolbar with the words of the actions: the floating card, the top bar, the dock row. */
     let worded = $derived(variant !== 'inline');
@@ -200,7 +209,7 @@
         reasonCode={action.reason}
         busy={action.busy}
         expanded={action.menu ? openMenu?.action.id === action.id : undefined}
-        class={action.menu ? 'bar-menu' : ''}
+        class={actionClass(action)}
         onclick={(event) => runAction(action, event)}
         {...menuAria(action)}
         aria-label={nameOf(action)}
