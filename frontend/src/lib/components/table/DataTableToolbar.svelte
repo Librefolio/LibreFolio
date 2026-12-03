@@ -28,9 +28,8 @@
 <script lang="ts">
     import {onDestroy} from 'svelte';
     import {t} from '$lib/i18n';
-    import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
     import ContextMenu, {type ContextMenuItem} from '$lib/components/ui/ContextMenu.svelte';
-    import {ChevronDown} from 'lucide-svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
 
     interface BulkActionInfo {
         id: string;
@@ -83,15 +82,10 @@
         return resolve(action.label);
     }
 
-    /** The tooltip: the hint of a disabled action that has one, the label otherwise. */
-    function getTooltip(action: BulkActionInfo): string {
-        return (action.disabled && resolve(action.hint)) || getActionLabel(action);
-    }
-
     /**
-     * A disabled action that says why (66 F7): `aria-disabled`, not the native `disabled`, so it keeps the focus, the
-     * tap and the click that open its reason in the shared Tooltip (a natively disabled button gets none of them, and
-     * a phone shows no `title`). Its own click never runs the action. Without a hint the native `disabled` stays.
+     * A disabled action that says why (66 F7): the Button's `reason`, so it keeps `aria-disabled`, the focus, the tap and
+     * the click that open its reason (a natively disabled button gets none of them, and a phone shows no `title`). Its
+     * own click never runs the action.
      */
     function offWithReason(action: BulkActionInfo): boolean {
         return !!action.disabled && !!resolve(action.hint);
@@ -125,14 +119,23 @@
         item?.onClick();
     }
 
-    /** The action's word is out of view (a head's compact form): only then its name tooltip adds something. */
-    function wordHidden(trigger: HTMLElement): boolean {
-        const word = trigger.querySelector('.lbl');
-        return !word || word.getClientRects().length === 0;
-    }
-
     function getShownLabel(action: BulkActionInfo): string {
         return resolve(action.shortLabel) || getActionLabel(action);
+    }
+
+    /** The button's name: the label, or the shown word and the number when the action carries one (77 SEL-B). */
+    function nameOf(action: BulkActionInfo): string {
+        return action.count !== undefined ? `${getShownLabel(action)}, ${action.count}` : getActionLabel(action);
+    }
+
+    /** The code of a disabled action, published whether or not it has a hint (tests read it, never the text). */
+    function disabledReason(action: BulkActionInfo): string | undefined {
+        return action.disabled && action.reason ? action.reason : undefined;
+    }
+
+    /** A menu's popup kind, only on an action that has one: never an `aria-*` passed as `undefined` to the Button. */
+    function menuAria(action: BulkActionInfo): Record<string, string> {
+        return action.menu ? {'aria-haspopup': 'menu'} : {};
     }
 
     let floating = $derived(variant === 'floating');
@@ -162,67 +165,54 @@
 </script>
 
 {#snippet countButton()}
-    <button type="button" class="selected-count-btn" data-testid="selection-toolbar-clear" onclick={() => onClearSelection?.()} title={$t('common.clearSelection') || 'Clear selection'}>
+    <!-- The count is the word, «Clear selection» the name (85 BTN-3): a press clears the selection. -->
+    <Button variant="secondary" size={worded && variant !== 'top' ? 'md' : 'sm'} compact label={$t('common.clearSelection') || 'Clear selection'} onclick={() => onClearSelection?.()} data-testid="selection-toolbar-clear">
         <span class="count-text">{selectedCount} <span class="count-word">{$t('common.selected')}</span></span>
-        <span class="clear-icon">×</span>
-    </button>
+        <span class="clear-icon" aria-hidden="true">×</span>
+    </Button>
 {/snippet}
 
-{#snippet floatingAction(action: BulkActionInfo)}
-    {#if offWithReason(action)}
-        <!-- The reason of a disabled action, in every form (66 F7); in a head it opens on keyboard focus too. -->
-        <Tooltip text={getTooltip(action)} interactiveChild openOnFocus={inHead}>
-            {@render floatingButton(action)}
-        </Tooltip>
-    {:else if action.menu}
-        <!-- A menu's name is always in its tooltip: the word «Copy» alone does not say what is copied. -->
-        <Tooltip text={getTooltip(action)} interactiveChild openOnFocus={inHead} wrapperClass="bar-menu">
-            {@render floatingButton(action)}
-        </Tooltip>
-    {:else if inHead}
-        <!-- In a head's compact form the action is an icon: its name is its tooltip, on hover and on keyboard focus. With
-             its word in view the tooltip would only repeat it, so it opens only while the word is hidden (77 SEL-D2). -->
-        <Tooltip text={getTooltip(action)} interactiveChild openOnFocus showIf={wordHidden}>
-            {@render floatingButton(action)}
-        </Tooltip>
-    {:else}
-        {@render floatingButton(action)}
+{#snippet countBadge(action: BulkActionInfo, corner: boolean)}
+    {#if action.count !== undefined}
+        <span class="n" class:corner class:on-action={action.primary && !corner} data-testid="{testIdOf(action)}-count">{action.count}</span>
     {/if}
 {/snippet}
 
-{#snippet floatingButton(action: BulkActionInfo)}
-    {@const name = getActionLabel(action)}
-    {@const reachable = offWithReason(action)}
-    <button
-        type="button"
-        class="act"
-        class:compact={variant === 'top'}
-        class:primary={action.primary}
-        class:danger={action.variant === 'danger'}
+{#snippet floatingAction(action: BulkActionInfo)}
+    {@const shown = getShownLabel(action)}
+    {@const keep = action.primary || action.variant === 'danger'}
+    <!-- 85 BTN-3: the standard Button. The word hides by the U8 rule (`hideWordBelow`): every word from 1024 px, the primary
+         and the destructive one from 640 px; while it is hidden the name shows on a long press, a resting mouse and Tab.
+         A disabled action with a hint says it at the first tap, click or focus (`reason`, 66 F7). A menu (85 BTN-0d) is a
+         disclosure with `aria-haspopup="menu"`; its name is always its help, since «Copy» alone does not say what.
+         No bordered variant in a row of actions: `primary` and `danger` have no border, so a bordered one would stand
+         2 px taller than its neighbours (tx-charges-link-delete measures the row). -->
+    <Button
+        variant={action.primary ? 'primary' : action.variant === 'danger' ? 'danger' : 'ghost-strong'}
+        size={variant === 'top' ? 'sm' : 'md'}
+        display="auto"
+        hideWordBelow={keep ? 'sm' : 'lg'}
+        dense={variant === 'top'}
+        label={getActionLabel(action)}
+        help={action.menu && shown !== getActionLabel(action) ? getActionLabel(action) : undefined}
+        disabled={action.disabled}
+        reason={offWithReason(action) ? resolve(action.hint) : undefined}
+        reasonCode={action.reason}
+        busy={action.busy}
+        expanded={action.menu ? openMenu?.action.id === action.id : undefined}
+        class={action.menu ? 'bar-menu' : ''}
         onclick={(event) => runAction(action, event)}
-        disabled={action.disabled && !reachable}
-        aria-disabled={reachable ? 'true' : undefined}
-        aria-haspopup={action.menu ? 'menu' : undefined}
-        aria-expanded={action.menu ? openMenu?.action.id === action.id : undefined}
-        aria-busy={action.busy ? 'true' : undefined}
-        title={reachable || inHead || action.menu ? undefined : getTooltip(action)}
-        aria-label={action.count !== undefined ? `${getShownLabel(action)}, ${action.count}` : name}
-        data-disabled-reason={action.disabled && action.reason ? action.reason : undefined}
+        {...menuAria(action)}
+        aria-label={nameOf(action)}
+        data-disabled-reason={disabledReason(action)}
         data-primary={action.primary ? 'true' : 'false'}
         data-danger={action.variant === 'danger' ? 'true' : 'false'}
         data-testid={testIdOf(action)}
     >
-        <action.icon size={16} class={action.iconClass || ''} />
-        <span class="lbl" class:keep={action.primary || action.variant === 'danger'} data-testid="{testIdOf(action)}-label">{getShownLabel(action)}</span>
-        {@render countBadge(action)}
-        {#if action.menu}<ChevronDown size={12} aria-hidden="true" />{/if}
-    </button>
-{/snippet}
-
-{#snippet countBadge(action: BulkActionInfo)}
-    {#if action.count !== undefined}
-        <span class="n" data-testid="{testIdOf(action)}-count">{action.count}</span>
-    {/if}
+        {#snippet leading()}<action.icon size={16} class={action.iconClass || ''} />{/snippet}
+        <span data-testid="{testIdOf(action)}-label">{shown}</span>
+        {#snippet badge()}{@render countBadge(action, false)}{/snippet}
+    </Button>
 {/snippet}
 
 {#snippet wordedActions()}
@@ -276,24 +266,28 @@
                 {@render countButton()}
                 <div class="bulk-actions">
                     {#each bulkActions as action}
-                        {@const reachable = offWithReason(action)}
-                        <Tooltip text={getTooltip(action)} interactiveChild={reachable}>
-                            <button
-                                type="button"
-                                class="bulk-btn"
-                                class:danger={action.variant === 'danger'}
-                                onclick={(event) => runAction(action, event)}
-                                disabled={action.disabled && !reachable}
-                                aria-disabled={reachable ? 'true' : undefined}
-                                aria-haspopup={action.menu ? 'menu' : undefined}
-                                aria-expanded={action.menu ? openMenu?.action.id === action.id : undefined}
-                                data-disabled-reason={action.disabled && action.reason ? action.reason : undefined}
-                                data-testid={testIdOf(action)}
-                            >
-                                <action.icon size={16} class={action.iconClass || ''} />
-                                {@render countBadge(action)}
-                            </button>
-                        </Tooltip>
+                        <!-- 85 BTN-3: an icon Button; its name (or the hint of a disabled action, 66 F7) at a long press, a
+                             resting mouse, Tab. `dense`: the icons sit side by side. -->
+                        <Button
+                            variant={action.variant === 'danger' ? 'danger' : 'ghost'}
+                            size="sm"
+                            display="icon"
+                            dense
+                            label={getActionLabel(action)}
+                            disabled={action.disabled}
+                            reason={offWithReason(action) ? resolve(action.hint) : undefined}
+                            reasonCode={action.reason}
+                            busy={action.busy}
+                            expanded={action.menu ? openMenu?.action.id === action.id : undefined}
+                            onclick={(event) => runAction(action, event)}
+                            {...menuAria(action)}
+                            aria-label={nameOf(action)}
+                            data-disabled-reason={disabledReason(action)}
+                            data-testid={testIdOf(action)}
+                        >
+                            {#snippet leading()}<action.icon size={16} class={action.iconClass || ''} />{/snippet}
+                            {#snippet badge()}{@render countBadge(action, true)}{/snippet}
+                        </Button>
                     {/each}
                 </div>
             {/if}
@@ -321,75 +315,24 @@
         gap: 0.5rem;
     }
 
-    .selected-count-btn {
-        display: flex;
-        align-items: center;
-        gap: 0.375rem;
-        padding: 0.25rem 0.5rem;
-        border: 1px solid transparent;
-        border-radius: 6px;
-        background: var(--lf-selected);
-        font-size: 0.8125rem;
-        color: var(--lf-link);
-        font-weight: 500;
-        cursor: pointer;
-        transition: all 0.15s;
+    /* The count button's ✕ (85 BTN-3: a Button, its colours from the variant). */
+    .count-text {
         white-space: nowrap;
     }
 
-    .selected-count-btn:hover {
-        background: color-mix(in oklab, var(--lf-checked) 20%, transparent);
-        border-color: color-mix(in oklab, var(--lf-checked) 20%, transparent);
-        color: var(--lf-text-primary);
-    }
-
-    .selected-count-btn .clear-icon {
+    .clear-icon {
         font-size: 1rem;
         line-height: 1;
         opacity: 0.6;
     }
 
-    .selected-count-btn:hover .clear-icon {
+    :global(.lf-btn:hover) .clear-icon {
         opacity: 1;
     }
 
     .bulk-actions {
         display: flex;
         gap: 0.25rem;
-    }
-
-    .bulk-btn {
-        position: relative;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        width: 28px;
-        height: 28px;
-        border: none;
-        border-radius: 6px;
-        background: var(--lf-surface-panel);
-        color: var(--lf-text-muted);
-        cursor: pointer;
-        transition: all 0.15s;
-    }
-
-    .bulk-btn:hover:not([aria-disabled='true']) {
-        background: var(--lf-surface-neutral);
-        color: var(--lf-text-primary);
-    }
-
-    .bulk-btn.danger {
-        color: var(--lf-danger);
-    }
-
-    .bulk-btn.danger:hover:not([aria-disabled='true']) {
-        background: var(--lf-danger-soft);
-        color: var(--lf-danger-on-soft);
-    }
-
-    .bulk-btn[aria-disabled='true'] {
-        opacity: 0.5;
-        cursor: not-allowed;
     }
 
     /* ===== floating variant ===== */
@@ -439,92 +382,11 @@
         }
     }
 
-    .floating .selected-count-btn {
-        padding: 0.375rem 0.625rem;
-        border-radius: 9px;
-        font-weight: 600;
-    }
-
     .sep {
         align-self: stretch;
         width: 1px;
         margin: 0.25rem 0.25rem;
         background: var(--lf-border-subtle);
-    }
-
-    .act {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.375rem;
-        padding: 0.5rem 0.625rem;
-        border: 0;
-        border-radius: 9px;
-        background: transparent;
-        color: var(--lf-text-secondary);
-        font-size: 0.875rem;
-        font-weight: 500;
-        white-space: nowrap;
-        cursor: pointer;
-        transition: background-color 0.15s;
-    }
-
-    .act:hover:not(:disabled):not([aria-disabled='true']) {
-        background: var(--lf-surface-hover);
-        color: var(--lf-text-primary);
-    }
-
-    .act:disabled,
-    .act[aria-disabled='true'] {
-        opacity: 0.5;
-        cursor: not-allowed;
-    }
-
-    .act.primary {
-        background: var(--lf-action);
-        color: var(--lf-on-action);
-    }
-
-    .act.primary:hover:not(:disabled):not([aria-disabled='true']) {
-        background: var(--lf-action-hover);
-        color: var(--lf-on-action);
-    }
-
-    .act.danger {
-        color: var(--lf-danger);
-    }
-
-    .act.danger:hover:not(:disabled):not([aria-disabled='true']) {
-        background: var(--lf-danger-soft);
-        color: var(--lf-danger-on-soft);
-    }
-
-    .act:focus-visible,
-    .floating .selected-count-btn:focus-visible,
-    .dock-row .selected-count-btn:focus-visible,
-    .top-bar .selected-count-btn:focus-visible {
-        outline: 2px solid var(--lf-focus);
-        outline-offset: 1px;
-    }
-
-    /* Words: all from 1024 px; from 640 px only the primary and the destructive action; below, icons only. */
-    .lbl {
-        display: inline;
-    }
-
-    @media (max-width: 1023px) {
-        .lbl:not(.keep) {
-            display: none;
-        }
-    }
-
-    @media (max-width: 639px) {
-        .lbl {
-            display: none;
-        }
-
-        .act {
-            padding: 0.625rem 0.6875rem;
-        }
     }
 
     /* ===== the number of rows an action takes (77 SEL-A) ===== */
@@ -542,12 +404,14 @@
         color: var(--lf-text-secondary);
     }
 
-    .act.primary .n {
+    /* On the primary action's fill. */
+    .n.on-action {
         background: var(--lf-on-action);
         color: var(--lf-action);
     }
 
-    .bulk-btn .n {
+    /* A dot on the icon's corner (the Button is `relative`): the inline bar, and the forms below. */
+    .n.corner {
         position: absolute;
         top: -6px;
         right: -6px;
@@ -583,9 +447,11 @@
 
     /* In a section's head (77 SEL-D2) the bar keeps one line, so the head keeps its height: below 50rem of head (the
        `dt-head` container, `SelectionPanel`) it takes the compact form of the phone — «2 ×», each action an icon with
-       its number on the corner; its name is the tooltip and the `aria-label`. Measured on the heads of SEL-D2 in the
-       four languages: the whole bar fits from 800 px of head (the sectors with «Balance», in French, the widest; the
-       Asset window's heads are 812 px), not at 760 px (the same sectors) nor at 645 px (the schedule in French). */
+       its number on the corner; its name shows on a long press, a resting mouse and Tab, and is the `aria-label`.
+       Measured on the heads of SEL-D2 in the four languages: the whole bar fits from 800 px of head (the sectors with
+       «Balance», in French, the widest; the Asset window's heads are 812 px), not at 760 px (the same sectors) nor at
+       645 px (the schedule in French). The word is the Button's (`data-lf-word`): no `hideWordBelow` names a container
+       by its name, so the rule stays here (85 BTN-3). */
     .top-bar.in-head {
         flex-wrap: nowrap;
     }
@@ -598,15 +464,11 @@
         }
 
         .top-bar.in-head .count-word,
-        .top-bar.in-head .lbl {
+        .top-bar.in-head :global([data-primary] [data-lf-word]) {
             display: none;
         }
 
-        .top-bar.in-head .act {
-            position: relative;
-        }
-
-        .top-bar.in-head .act .n {
+        .top-bar.in-head .n {
             position: absolute;
             top: -6px;
             right: -6px;
@@ -617,30 +479,10 @@
         }
     }
 
-    .act.compact {
-        height: 28px;
-        padding: 0 0.5rem;
-        border-radius: 6px;
-        background: var(--lf-surface-panel);
-        font-size: 0.8125rem;
-    }
-
-    .act.compact.primary {
-        background: var(--lf-action);
-    }
-
-    .act.compact .n {
-        background: var(--lf-surface-card);
-    }
-
-    .act.compact.primary .n {
-        background: var(--lf-on-action);
-    }
-
     /* On a phone the top bar, the dock row and a page's fixed panel keep the number only (the mock B2/B6; the status line
        still says it all). In the fixed panel and the dock row the number of each action becomes a dot on the icon's
-       corner, as in the inline bar (`.bulk-btn .n`): the button keeps its width, so four actions fit a 320 px screen up
-       to three digits, and its name says the number (the designer, 20/11, 77 SEL-B). The top bar wraps instead. */
+       corner, as in the inline bar: the button keeps its width, so four actions fit a 320 px screen up to three digits,
+       and its name says the number (the designer, 20/11, 77 SEL-B). The top bar wraps instead. */
     @media (max-width: 639px) {
         .top-bar .count-word,
         .dock-row .count-word,
@@ -648,18 +490,8 @@
             display: none;
         }
 
-        .act.compact {
-            height: 32px;
-            padding: 0 0.5625rem;
-        }
-
-        .floating .act,
-        .dock-row .act {
-            position: relative;
-        }
-
-        .floating .act .n,
-        .dock-row .act .n {
+        .floating .n,
+        .dock-row .n {
             position: absolute;
             top: -6px;
             right: -6px;
@@ -677,12 +509,6 @@
         justify-content: center;
         gap: 0.25rem;
         padding: 0.375rem 0.375rem 0.375rem 0.5rem;
-    }
-
-    .dock-row .selected-count-btn {
-        padding: 0.375rem 0.625rem;
-        border-radius: 9px;
-        font-weight: 600;
     }
 
     .visually-hidden {
