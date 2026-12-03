@@ -77,7 +77,8 @@ async function uploadBrimFile(page: Page, brokerId: number, label: string): Prom
 /** Land on the static tab in list view — the only view where rows carry row
  *  actions and the selection panel renders. `view-mode-list` is idempotent
  *  (`setViewMode('list')`), not a flip, so clicking it is safe even if already
- *  active; we still assert the end state per the toggle rule. */
+ *  pressed; we still assert the end state per the toggle rule: a `ViewModeToggle` segment publishes it as
+ *  `aria-pressed` (85 BTN-7). */
 async function openStaticListView(page: Page): Promise<void> {
     await navigateTo(page, '/files?tab=static');
     await expect(page.getByTestId('files-tab-static')).toHaveAttribute('aria-selected', 'true');
@@ -85,7 +86,8 @@ async function openStaticListView(page: Page): Promise<void> {
     const listBtn = page.getByTestId('view-mode-list');
     await expect(listBtn).toBeVisible({timeout: 8_000});
     await listBtn.click();
-    await expect(listBtn).toHaveClass(/active/);
+    await expect(listBtn).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByTestId('view-mode-grid')).toHaveAttribute('aria-pressed', 'false');
 }
 
 async function openBrimListView(page: Page): Promise<void> {
