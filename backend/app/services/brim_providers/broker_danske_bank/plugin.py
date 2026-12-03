@@ -1444,6 +1444,10 @@ def _charges_todo(tx_index: int, line: int, row: Row, tx_type: TransactionType, 
         "compare_nominal": False,
         "split_hint": "trade_charges",
         "split_suggestions": suggestions,
+        # What the UI's wording reads (``importWizard.brimNotice.danske_trade_charges_included``, project 66): the
+        # security and the direction of the trade, so the note shows in the user's language instead of Finnish.
+        "name": name,
+        "type": tx_type.value,
     }
     verb = "osto" if tx_type == TransactionType.BUY else "myynti"
     comment = "Pankki ilmoittaa vain kokonaissumman: palkkiosarake on aina 0, joten palkkio sisältyy summaan. Kassa on oikein; jos haluat seurata palkkioita erikseen, jaa rivi."
