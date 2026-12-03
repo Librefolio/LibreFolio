@@ -11,8 +11,9 @@
   maximum of others.
   TL-5 of project 67 (the developer's answers of 24/11): «Uninvested» becomes «Rimasto in cassa», all the cash at the end
   (`plan_accounts.final_cash`), and «Money lost» «Costi e commissioni». Under the cash, currency by currency and each in
-  its own (`plan_accounts.cash_by_currency`), the cash at the start and at the end, and the contributions not used: in the
-  Rebalancer's tile and under the parts of the PAC's «Not invested», which keeps its figure (the shortfall, an objective).
+  its own (`plan_accounts.cash_by_currency`), the cash at the start and at the end, and the contributions not used.
+  SLIP-D2b of project 67 (the developer, 03/12): the PAC's cash tile is the Rebalancer's «Rimasto in cassa» too, with the
+  free cash and the base's costs under it; its «Not invested» (the shortfall) is gone.
 -->
 <script lang="ts">
     import {t} from '$lib/i18n';
@@ -43,7 +44,7 @@
 
     type Tone = keyof typeof BADGE;
     type Chip = {id: string; label: string; value?: string; tone: Tone};
-    type Kpi = 'fixed_reference' | 'final_invested' | 'shortfall' | 'selected_funding' | 'explicit_cost' | 'orders' | 'value_today' | 'value_after' | 'money_lost' | 'largest_deviation' | 'final_cash';
+    type Kpi = 'fixed_reference' | 'final_invested' | 'selected_funding' | 'explicit_cost' | 'orders' | 'value_today' | 'value_after' | 'money_lost' | 'largest_deviation' | 'final_cash';
     /** The cash of one currency, in that currency (TL-5): at the start, at the end, the contributions not used (null when 0). */
     type CashLine = {currency: string; initial: string; final: string; unused: string | null};
     type Tile = {kpi: Kpi; label: string; help: string; value: string; chips: Chip[]; cash?: CashLine[]};
@@ -161,14 +162,10 @@
         const held = solution.asset_rows.filter((row) => shown(row.final_value)).length;
         const invested: Chip[] = solution.asset_rows.length > 0 ? [{id: 'assets', label: $t(`${KEY}.assetsHeld`, {default: 'in {held} of {total, plural, one {# Asset} other {# Assets}}', values: {held, total: solution.asset_rows.length}}), tone: 'neutral'}] : [];
 
-        const shortfall: Chip[] = shown(accounting.shortfall)
-            ? [
-                  ...(shown(accounting.free_cash) ? [part('free_cash', text('parts.freeCash', 'Free cash'), accounting.free_cash)] : []),
-                  // SLIP of project 67: what the base lost, as the uninvested row's «costs» (TL-5): costs, reserves and rounding,
-                  // less what the cash that reaches no buy paid itself. The backend computes it; the two parts close to the shortfall.
-                  ...(shown(costsOfTheBase) ? [part('base_costs', text('explicitCost', 'Costs'), costsOfTheBase)] : []),
-              ]
-            : [{id: 'all_invested', label: text('allInvested', 'All invested'), tone: 'success'}];
+        // Under «Left in cash» (SLIP-D2b of project 67): the base that did not end up in the Assets, in the uninvested row's two
+        // parts — the free cash, and what the base lost («costs»: costs, reserves and rounding, less what the cash that reaches
+        // no buy paid itself, TL-5). The backend computes both; each is shown when it is not zero, below zero too.
+        const leftParts: Chip[] = [...(shown(accounting.free_cash) ? [part('free_cash', text('parts.freeCash', 'Free cash'), accounting.free_cash)] : []), ...(shown(costsOfTheBase) ? [part('base_costs', text('explicitCost', 'Costs'), costsOfTheBase)] : [])];
 
         const funding: Chip[] = trapped ? [reachable(), part('trapped_funding', text('parts.trapped', 'Not reachable'), accounting.trapped_funding, 'warning')] : shown(accounting.selected_funding) ? [{id: 'all_reachable', label: text('allReachable', 'All reachable'), tone: 'success'}] : [];
 
@@ -188,17 +185,8 @@
         return [
             tile('fixed_reference', 'fixedReference', 'Base of the targets', 'The amount the target percentages apply to: what you already hold of the chosen Assets, plus the cash the plan can reach.', money(accounting.fixed_reference), base),
             tile('final_invested', 'finalInvested', 'Invested after', 'The value of the chosen Assets at the end of the plan.', money(accounting.final_invested), invested),
-            {
-                ...tile(
-                    'shortfall',
-                    'shortfall',
-                    'Not invested',
-                    'The part of the base that does not end up in the Assets: cash left free, costs and rounding. Under it, the cash currency by currency, each in its own: at the start and at the end, contributions included.',
-                    money(accounting.shortfall),
-                    shortfall,
-                ),
-                cash: cashLines(solution.plan_accounts),
-            },
+            // The Rebalancer's tile (SLIP-D2b; the developer, 03/12: «uniforme al ribilanciatore»): all the cash at the end.
+            {kpi: 'final_cash', label: $t(`${R}.finalCash`), help: $t(`${R}.finalCashHelp`), value: money(solution.plan_accounts.final_cash), chips: leftParts, cash: cashLines(solution.plan_accounts)},
             tile(
                 'selected_funding',
                 'selectedFunding',

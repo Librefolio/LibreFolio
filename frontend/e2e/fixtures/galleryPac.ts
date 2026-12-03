@@ -969,7 +969,7 @@ export async function framePacResult(page: Page): Promise<Locator> {
         await expect(badges.locator(`[data-testid="pac-planner-outcome-badge"][data-badge="${badge}"]`), `the ${badge} badge is not ${tone}`).toHaveAttribute('data-tone', tone);
     }
     const kpi = result.getByTestId('pac-planner-kpi');
-    for (const id of ['fixed_reference', 'final_invested', 'shortfall', 'selected_funding', 'explicit_cost', 'orders']) await expect(kpi.locator(`[data-testid="pac-planner-kpi-item"][data-kpi="${id}"]`)).toBeVisible();
+    for (const id of ['fixed_reference', 'final_invested', 'final_cash', 'selected_funding', 'explicit_cost', 'orders']) await expect(kpi.locator(`[data-testid="pac-planner-kpi-item"][data-kpi="${id}"]`)).toBeVisible();
     await expect(kpi.getByTestId('pac-planner-kpi-compute')).toBeVisible();
     const allocation = resultSection(page, 'allocation');
     await expect(allocation).toHaveAttribute('data-open', 'true');
