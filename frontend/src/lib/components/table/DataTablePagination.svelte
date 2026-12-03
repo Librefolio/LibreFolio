@@ -3,7 +3,8 @@
 -->
 <script lang="ts">
     import {t} from '$lib/i18n';
-    import {ChevronDown, ChevronLeft, ChevronRight} from 'lucide-svelte';
+    import {ChevronLeft, ChevronRight} from 'lucide-svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import {getFixedDropdownPosition} from '$lib/utils/layout/dropdownPosition';
 
     interface Props {
@@ -122,14 +123,24 @@
             <!-- 77 SEL-D1: with a single page size there is nothing to choose (Q-SEL-17): no selector, the total stays. -->
             {#if pageSizeOptions.length > 1}
                 <div bind:this={dropdownRef} class="page-size-selector">
-                    <button class="page-size-btn" onclick={() => (showDropdown = !showDropdown)} type="button" data-testid="pagination-size-trigger" aria-expanded={showDropdown} aria-label="{formatPageSize(getDisplayPageSize())} {$t('table.perPage') || 'per page'}">
-                        <span>{formatPageSize(getDisplayPageSize())}</span>
-                        <ChevronDown size={14} />
-                    </button>
+                    <!-- 85 BTN-3 (D9): a Button that opens the list of sizes (`expanded`); its word is the size, its name «<size> per page».
+                         `page-size-btn` stays: a marker the E2E fixture `paging.ts` and the unit tests read. -->
+                    <Button
+                        variant="secondary"
+                        size="sm"
+                        label="{formatPageSize(getDisplayPageSize())} {$t('table.perPage') || 'per page'}"
+                        shortLabel={formatPageSize(getDisplayPageSize())}
+                        expanded={showDropdown}
+                        class="page-size-btn"
+                        onclick={() => (showDropdown = !showDropdown)}
+                        aria-haspopup="listbox"
+                        data-testid="pagination-size-trigger"
+                    />
                     {#if showDropdown}
-                        <div class="page-size-dropdown" bind:this={dropdownPanel} style:left={`${dropdownPosition.left}px`} style:top={`${dropdownPosition.top}px`} data-testid="pagination-size-menu">
+                        <!-- The sizes are a choice, not buttons (D9): options in a listbox, the chosen one `aria-selected`. -->
+                        <div class="page-size-dropdown" role="listbox" aria-label={$t('table.perPage') || 'per page'} bind:this={dropdownPanel} style:left={`${dropdownPosition.left}px`} style:top={`${dropdownPosition.top}px`} data-testid="pagination-size-menu">
                             {#each pageSizeOptions as size}
-                                <button type="button" class="dropdown-option" class:selected={getDisplayPageSize() === size} onclick={() => selectPageSize(size)} data-testid={`pagination-size-option-${size}`}>
+                                <button type="button" role="option" class="dropdown-option" aria-selected={getDisplayPageSize() === size ? 'true' : 'false'} onclick={() => selectPageSize(size)} data-testid={`pagination-size-option-${size}`}>
                                     {formatPageSize(size)}
                                 </button>
                             {/each}
@@ -145,17 +156,19 @@
 
         <!-- Row 2: Page navigation -->
         <div class="pagination-row-bottom">
-            <button class="nav-btn" data-testid="pagination-prev" disabled={!canPrevPage} onclick={() => goToPage(currentPage - 1)} type="button">
-                <ChevronLeft size={16} />
-            </button>
+            <!-- 85 BTN-3 (D9): icon Buttons, named; `dense`, as every control of this row sits beside its neighbour. -->
+            <Button variant="ghost" size="sm" display="icon" dense icon={ChevronLeft} label={$t('table.previousPage')} disabled={!canPrevPage} onclick={() => goToPage(currentPage - 1)} data-testid="pagination-prev" />
             <div class="page-numbers">
                 {#each getPageNumbers() as page}
                     {#if page === 'ellipsis'}
                         <span class="ellipsis">…</span>
                     {:else if page === currentPage}
+                        <!-- The current page is the field where another one is typed (D9: `aria-current`). -->
                         <input
                             type="text"
                             class="page-input"
+                            aria-current="page"
+                            aria-label={$t('table.currentPage')}
                             bind:value={pageInputValue}
                             onkeydown={handlePageInputKeydown}
                             onblur={handlePageInputBlur}
@@ -165,13 +178,12 @@
                             }}
                         />
                     {:else}
-                        <button type="button" class="page-btn" onclick={() => goToPage(page)}>{page}</button>
+                        <!-- `page-btn` stays: a marker the unit tests read. The word is the number, the name «Page N». -->
+                        <Button variant="ghost" size="sm" dense label={$t('table.pageN', {values: {page}})} shortLabel={String(page)} class="page-btn" onclick={() => goToPage(page)} />
                     {/if}
                 {/each}
             </div>
-            <button class="nav-btn" data-testid="pagination-next" disabled={!canNextPage} onclick={() => goToPage(currentPage + 1)} type="button">
-                <ChevronRight size={16} />
-            </button>
+            <Button variant="ghost" size="sm" display="icon" dense icon={ChevronRight} label={$t('table.nextPage')} disabled={!canNextPage} onclick={() => goToPage(currentPage + 1)} data-testid="pagination-next" />
         </div>
     </div>
 </div>
@@ -241,25 +253,6 @@
         gap: 0.5rem;
     }
 
-    .page-size-btn {
-        display: flex;
-        align-items: center;
-        gap: 0.25rem;
-        padding: 0.25rem 0.5rem;
-        font-size: 0.8125rem;
-        border: 1px solid var(--lf-border-input);
-        border-radius: 6px;
-        background: var(--lf-surface-field);
-        color: var(--lf-text-secondary);
-        cursor: pointer;
-        transition: all 0.15s;
-    }
-
-    .page-size-btn:hover {
-        border-color: var(--lf-border-input-hover);
-        background: var(--lf-surface-field);
-    }
-
     .page-size-dropdown {
         position: fixed;
         min-width: 60px;
@@ -289,7 +282,7 @@
         background: var(--lf-surface-hover);
     }
 
-    .dropdown-option.selected {
+    .dropdown-option[aria-selected='true'] {
         background: var(--lf-selected);
         color: var(--lf-link);
         font-weight: 500;
@@ -307,55 +300,10 @@
         background: var(--lf-border-subtle);
     }
 
-    .nav-btn {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        width: 28px;
-        height: 28px;
-        border: none;
-        border-radius: 6px;
-        background: transparent;
-        color: var(--lf-text-muted);
-        cursor: pointer;
-        transition: all 0.15s;
-    }
-
-    .nav-btn:hover:not(:disabled) {
-        background: var(--lf-surface-hover);
-        color: var(--lf-text-primary);
-    }
-
-    .nav-btn:disabled {
-        opacity: 0.4;
-        cursor: not-allowed;
-    }
-
     .page-numbers {
         display: flex;
         align-items: center;
         gap: 0.125rem;
-    }
-
-    .page-btn {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        min-width: 28px;
-        height: 28px;
-        padding: 0 0.375rem;
-        font-size: 0.8125rem;
-        border: none;
-        border-radius: 6px;
-        background: transparent;
-        color: var(--lf-text-muted);
-        cursor: pointer;
-        transition: all 0.15s;
-    }
-
-    .page-btn:hover {
-        background: var(--lf-surface-hover);
-        color: var(--lf-text-primary);
     }
 
     .page-input {
@@ -430,12 +378,6 @@
 
         .pagination-balloon {
             padding: 0.75rem 1rem;
-        }
-
-        .page-size-btn {
-            padding: 0.375rem 0.625rem;
-            font-size: 0.875rem;
-            min-height: 36px;
         }
 
         .desktop-only {

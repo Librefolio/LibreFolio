@@ -343,6 +343,8 @@ describe('the bar in a section head (77 SEL-D)', () => {
         const link = screen.getByTestId('toolbar-action-link');
         expect(link).toHaveAttribute('aria-label', 'Link, 1');
         expect(screen.queryByTestId('tooltip-content')).toBeNull();
+        // 85 BTN-3: a standard Button shows its name to a focus brought by Tab (the key first), not to any `.focus()`.
+        await fireEvent.keyDown(document, {key: 'Tab'});
         link.focus();
         expect((await screen.findByTestId('tooltip-content')).textContent?.trim()).toBe('Link');
         link.blur();
