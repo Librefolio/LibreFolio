@@ -11,6 +11,7 @@
     import {decimalArrowStep, normalizeDecimalInput} from '$lib/utils/core/parseDecimalInput';
     import {ExternalLink, ImageIcon} from 'lucide-svelte';
     import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import SimpleSelect from '$lib/components/ui/select/SimpleSelect.svelte';
     import Switch from '$lib/components/ui/input/Switch.svelte';
     import SingleDatePicker from '$lib/components/ui/date/SingleDatePicker.svelte';
@@ -23,6 +24,19 @@
     const DECIMAL_TEXT = /^-?\d+(\.\d+)?$/;
     /** The amount typed in an `editable-amount` cell is not a number: nothing is handed over until it is. */
     let amountInvalid = $state(false);
+
+    /** The text an HTML fragment shows, on one line: the name of a clickable HTML cell (its type has no `label`) and the
+     *  plain-text help of an HTML tooltip (a Button's `help` is plain text). */
+    function htmlText(html: string): string {
+        if (typeof document === 'undefined')
+            return html
+                .replace(/<[^>]*>/g, ' ')
+                .replace(/\s+/g, ' ')
+                .trim();
+        const holder = document.createElement('template');
+        holder.innerHTML = html;
+        return (holder.content.textContent ?? '').replace(/\s+/g, ' ').trim();
+    }
 
     /** Handle image load error — hide image and show fallback */
     function handleImageError(e: Event) {
@@ -244,28 +258,19 @@
             </div>
         </div>
     {:else if cellContent.type === 'html'}
-        {#if cellContent.tooltip}
-            <Tooltip text={cellContent.tooltip.text ?? ''} html={cellContent.tooltip.html ?? ''} position={cellContent.tooltip.position ?? 'top'} maxWidth={cellContent.tooltip.maxWidth ?? '320px'}>
-                {#if cellContent.onClick}
-                    <button
-                        type="button"
-                        class="cursor-pointer"
-                        data-testid={cellContent.testId}
-                        onclick={(event) => {
-                            event.stopPropagation();
-                            cellContent.onClick?.();
-                        }}
-                    >
-                        {@html cellContent.html}
-                    </button>
-                {:else}
-                    <span>{@html cellContent.html}</span>
-                {/if}
-            </Tooltip>
-        {:else if cellContent.onClick}
-            <button
-                type="button"
-                class="cursor-pointer"
+        {#if cellContent.onClick}
+            <!-- A clickable HTML cell (85 BTN-3): a standard Button, no Tooltip around it (D4: the wrapper swallowed
+                 Enter and Space). The HTML draws itself (a pill, a link's word); the button adds no colour of its own.
+                 Its name is the HTML's text until the cell type carries a `label`; the tooltip's text is its help.
+                 The click stops at the button: it never selects or opens the row. -->
+            {@const tip = cellContent.tooltip}
+            <Button
+                variant="link"
+                inline
+                label={htmlText(cellContent.html)}
+                help={tip ? tip.text || htmlText(tip.html ?? '') || undefined : undefined}
+                math={!!tip?.text?.includes('$')}
+                tipPosition={tip?.position}
                 data-testid={cellContent.testId}
                 onclick={(event) => {
                     event.stopPropagation();
@@ -273,7 +278,11 @@
                 }}
             >
                 {@html cellContent.html}
-            </button>
+            </Button>
+        {:else if cellContent.tooltip}
+            <Tooltip text={cellContent.tooltip.text ?? ''} html={cellContent.tooltip.html ?? ''} position={cellContent.tooltip.position ?? 'top'} maxWidth={cellContent.tooltip.maxWidth ?? '320px'}>
+                <span>{@html cellContent.html}</span>
+            </Tooltip>
         {:else}
             {@html cellContent.html}
         {/if}

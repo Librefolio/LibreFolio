@@ -402,7 +402,13 @@
     "copy": "Copy",
     "copyRowsN": "{count, plural, one {Copy # row} other {Copy # rows}}",
     "copyRowsWithHeaderN": "{count, plural, one {Copy # row with header} other {Copy # rows with header}}",
-    "rowNotSelectable": "Not selectable"
+    "rowNotSelectable": "Not selectable",
+    "previousPage": "Previous page",
+    "nextPage": "Next page",
+    "pageN": "Page {page}",
+    "currentPage": "Current page",
+    "selectAllOnPage": "Select all on this page",
+    "selectRow": "Select row"
   },
   "date": {
     "today": "Today",

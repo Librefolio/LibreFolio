@@ -402,7 +402,13 @@
     "copy": "Copiar",
     "copyRowsN": "{count, plural, one {Copiar # fila} other {Copiar # filas}}",
     "copyRowsWithHeaderN": "{count, plural, one {Copiar # fila con encabezado} other {Copiar # filas con encabezado}}",
-    "rowNotSelectable": "No seleccionable"
+    "rowNotSelectable": "No seleccionable",
+    "previousPage": "Página anterior",
+    "nextPage": "Página siguiente",
+    "pageN": "Página {page}",
+    "currentPage": "Página actual",
+    "selectAllOnPage": "Seleccionar todo en esta página",
+    "selectRow": "Seleccionar fila"
   },
   "date": {
     "today": "Hoy",
