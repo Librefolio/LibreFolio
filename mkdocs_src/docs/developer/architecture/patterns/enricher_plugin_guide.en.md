@@ -152,6 +152,7 @@ the event loop, in a worker thread:
 | `recognize` | `asyncio.to_thread` in the cascade (`backend/app/services/enrichers/recognize.py`) and in `POST /assets/enrichers/{code}/test` |
 | `read` | `asyncio.to_thread` in `read_bindings()` (`backend/app/services/enrichers/refresh.py`), one thread per enricher, all enrichers at once |
 | `search` | `asyncio.to_thread` in `GET /assets/enrichers/{code}/search` |
+| `page_url` | `asyncio.to_thread` in `page_urls()` (`backend/app/services/enrichers/pages.py`), at every `GET /assets`: one thread for all the bindings of the read ([The Page of a Binding](#page-url)) |
 
 So call your library or HTTP client directly, and wait on your module's `Pacer` before each call: you are already in
 a worker thread, so the wait never blocks the event loop. Never add `asyncio.to_thread()` inside the plugin.
@@ -186,7 +187,7 @@ default order ask only the enrichers that cover the asset's type.
 |---|---|---|
 | `recognize(binding)` | `→ EnricherRecognition` | Whether the source knows the binding: `found`, the `name` it gives, the `page_url`, and the other `identifiers` it knows (type → value). Light, writes nothing |
 | `read(bindings, keys=None)` | `→ Iterator[EnricherReadItem]` | Read each binding, yielding one item per binding as it goes ([Reading](#reading)). `keys` are the voices asked, `None` for all |
-| `page_url(binding)` | `→ str \| None` | The address of the page the user opens to check the source by eye |
+| `page_url(binding)` | `→ str \| None` | The address of the page the user opens to check the source by eye, `None` when the source has no page for the binding. Called at every asset read too ([The Page of a Binding](#page-url)): pure string building, no network, never a secret |
 | `test_cases` | `@property → list[dict]` | The cases of the external suite: `{"binding": {"identifier_type", "identifier", …params}, "asset_type": "<AssetType value>"}` ([Tests](#tests)) |
 
 ### 🔧 Optional Overrides
@@ -196,6 +197,28 @@ default order ask only the enrichers that cover the asset's type.
 | `search(query)` | raises `NotImplementedError` | The assets the source finds for a word, as `EnricherSearchResult` (`name`, `binding`, `asset_type`, `page_url`, and `market` when the source names the listing's market). `supports_search` turns `True` by itself when you override it. It feeds «Search online» at the top of the enrichers' window, where each result is a binding the user adds with «+»: return bindings `recognize` and `read` take as they are. A refusal for too many requests raises `EnricherRateLimited` (with the source's `retry_after`), never an empty list |
 | `params_schema` | `[]` | A property: the extra parameters of a binding, which the enrichers window draws as a form ([Binding Parameters](#params)) |
 | `shutdown()` | no-op | Release what the plugin holds, at the server's shutdown |
+
+### 🌍 The Page of a Binding {: #page-url }
+
+`page_url` is not only for «Recognize» and «Search online»: the asset read shows it to the user too. `GET /assets`
+answers, in each asset's `enrichers`, `page_urls`, enricher code → the page of that enricher for this asset, and the
+«Profile» tab lists the asset's enrichers in their order, each with an «Open» link to that page. The map is computed at
+every read by `page_urls()` (`backend/app/services/enrichers/pages.py`) from the stored bindings, never stored:
+
+- it takes each code's plugin once per read, with its settings bound (`configured_enricher()`), and calls `page_url`
+  with the stored binding (`identifier_type`, `identifier`, the other keys as `params`), even when the plugin still
+  lacks a required setting;
+- every `page_url` call of one read runs in a single worker thread: a slow one delays the whole `GET /assets`;
+- an enricher the registry does not serve (removed, or left out of `LIBREFOLIO_ENRICHERS_ENABLED`) gets no key, nor
+  does one whose `page_url` returns `None` or an empty string;
+- a URL that shows one of the plugin's settings secrets is withheld whole, with the warning
+  `Enricher page URL withheld: it shows a secret`, as `public_asset_url()` does for a price provider's asset URL;
+- a `page_url` that raises is logged (`Enricher page URL failed: no link for it`) and gives no key: the asset read
+  never fails for it.
+
+So `page_url` must be **cheap** (pure string building from the binding, no network, no file), must **never contain a
+secret**, and returns **`None`** when the source has no page for the binding: ESMA, a register with no page per
+instrument, always does; CoinGecko does when the binding names no coin.
 
 ### 🔗 The Binding
 
@@ -366,7 +389,7 @@ Around your `read`, the core:
   state as they are and do not read it, so its voices go to the next enricher of the asset's order. Each result counts
   the enrichers it did read (`enrichers_read`): the weekly job skips in silence, «Refresh» tells the user when that
   count is zero («no active enricher: nothing was read»).
-- **Caches each read for 30 minutes** (named cache `enricher_read`, `READ_CACHE_TTL`), keyed by enricher and the whole
+- **Caches each read for one hour** (named cache `enricher_read`, `READ_CACHE_TTL`), keyed by enricher and the whole
   binding, parameters included. Only `OK` and `NOT_FOUND` are kept, never an error or a refusal. A read of some voices
   never answers a later request for more.
 - **Counts each binding** it is about to read against the instance's call limits, when `calls_external_service` is
@@ -459,10 +482,13 @@ whose value is a number it draws the voice from its first day (`start: "min"`), 
 source's colour (`profileHistory.ts`, `ProfileHistoryChart.svelte`); under it, the same table with every row of that
 voice (`changes: {"key": k}`), without the voice column.
 
-«Refresh» («Aggiorna», `profileRefresh.ts`) sits beside «Edit data» when the asset has bindings: it calls
-`POST /assets/profile/refresh` for that asset, never the prices, and its hint says the latest `read_at` of the enrichers
-still bound (`assetLastRead`). Every outcome is a toast and the event `asset.profile.refreshed`, because what a refresh
-writes is often invisible; with `enrichers_read` at zero the toast says nothing was read, never «nothing changed». Without bindings the tab shows «No enricher configured», whose «Configure» opens the asset
+«Realign» («Riallinea», in the page's toolbar on the Profile tab, 87 B4, B7) shows when the asset has bindings: it
+opens `ProfileRealignModal.svelte`, whose «Enrichers» section calls `POST /assets/profile/refresh` for that asset at
+once, never the prices; its hint says the latest `read_at` of the enrichers still bound (`assetLastRead`). Every outcome
+is a toast and an event (`asset.profiles.refreshed` from the section, `asset.profile.refreshed` from `refreshProfile`:
+the read after a save, a card's Sync), because what a refresh writes is often invisible; with nothing read the notice
+says so, never «nothing changed». Which syncs read the enrichers with the prices:
+[Sync modals](../../frontend/components/core-ui/modals.md#sync-modals). Without bindings the tab shows «No enricher configured», whose «Configure» opens the asset
 window with `enrichersOnOpen`: the enrichers' window on top, for that opening only.
 
 ---
@@ -490,6 +516,8 @@ window with `enrichersOnOpen`: the enrichers' window on top, for that opening on
   `{code}/search` (`refusal_wait()` in `backend/app/services/enrichers/search.py`); any other failure is `error` with
   the code `SOURCE_ERROR`, its cause in the server log; a client that closes the stream stops the waiting.
 - The bindings are written and read with the asset (`POST`/`PATCH /assets`, field `enrichers`; `GET /assets`).
+  `GET /assets` also answers `enrichers.page_urls`, code → the page of each bound enricher that has one, computed at
+  each read and never stored ([The Page of a Binding](#page-url)).
 
 ---
 
@@ -774,6 +802,7 @@ sets the variable until the administrator lists it.
 | `./dev.py test services scheduler-profile-read` | The weekly job: its round, the held voices, the one retry |
 | `./dev.py test services enricher-justetf`, `enricher-borsa-italiana`, `enricher-yahoo`, `enricher-esma`, `enricher-coingecko` | Each shipped plugin against recorded pages (fixtures under `backend/test_scripts/test_services/fixtures/`; CoinGecko's in `backend/test_scripts/fixtures/coingecko/`), no network |
 | `./dev.py test services enricher-enabled` | `LIBREFOLIO_ENRICHERS_ENABLED` |
+| `./dev.py test services enricher-pages` | `page_urls()`: a code only when served and its `page_url` gives an address; a failing `page_url` logged with no key; a URL showing a secret withheld |
 | `./dev.py test services enricher-call-limits` | The call limits at the read boundary |
 | `./dev.py test services enricher-shared-calls` | The [calls on a shared account](#shared-calls): recognize, search and test counted on the group, a full limit refused at each door |
 | `./dev.py test api assets-enrichers` | The routes, driven by `mockenrich` |

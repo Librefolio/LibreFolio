@@ -1,9 +1,8 @@
 <script lang="ts">
-    import {Info} from 'lucide-svelte';
-
     import {_ as t} from '$lib/i18n';
     import type {SignalParamDescriptor} from '$lib/features/signals';
     import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
+    import ExplainLabel from '$lib/components/ui/feedback/ExplainLabel.svelte';
     import SimpleSelect from '$lib/components/ui/select/SimpleSelect.svelte';
     import SignalAssetParamControl from './SignalAssetParamControl.svelte';
     import {answeredParam} from '$lib/features/signals/answeredParams.svelte';
@@ -64,13 +63,12 @@
 </script>
 
 <div class="flex flex-wrap items-center gap-1.5" data-testid="signal-param-{descriptor.key}">
-    <span class="text-[10px] text-lf-muted uppercase">
-        {translatedLabel()}
-    </span>
     {#if descriptor.tooltip}
-        <Tooltip text={$t(descriptor.tooltip)} math position="top">
-            <Info size={12} class="text-lf-muted hover:text-lf-link cursor-help transition-colors" />
-        </Tooltip>
+        <ExplainLabel class="text-[10px] text-lf-muted uppercase" text={translatedLabel()} help={$t(descriptor.tooltip)} math />
+    {:else}
+        <span class="text-[10px] text-lf-muted uppercase">
+            {translatedLabel()}
+        </span>
     {/if}
     {#if affectsLabel}
         <span class="rounded bg-lf-panel px-1.5 py-0.5 text-[9px] normal-case text-lf-muted">

@@ -3,7 +3,7 @@
 `ALL_FOUNDATION_COMPONENTS` retains the frozen fail-closed placeholder tuple as
 the metadata validation baseline used by domain-fragment tests. Production
 `build_component_registry()` returns `ALL_COMPONENTS`: the same canonical order
-with all 71 IDs replaced by the reviewed Portfolio/Broker/Asset/FX builders.
+with all 72 IDs replaced by the reviewed Portfolio/Broker/Asset/FX builders.
 
 Both replacement fragments validate exact version/domain/dependency/period/
 aggregator parity against the placeholders before the central tuple is created.
@@ -110,22 +110,24 @@ _PORTFOLIO_COMPONENTS: tuple[ComponentSpec, ...] = (
     _component(Domain.PORTFOLIO, "fees_taxes", "Fees and taxes", version=2, period_behavior=PeriodBehavior.WINDOWED),
     _component(Domain.PORTFOLIO, "reconciliation", "Reconciliation", version=2, dependencies=("portfolio.flows_income",), period_behavior=PeriodBehavior.WINDOWED),
     _component(Domain.PORTFOLIO, "technical_prices", "Prices and returns", version=2, period_behavior=PeriodBehavior.AGGREGATED, aggregator=_OHLC_BUCKET_AGGREGATOR),
-    _component(Domain.PORTFOLIO, "technical_indicators", "Indicators and states", dependencies=("portfolio.technical_prices",), period_behavior=PeriodBehavior.AGGREGATED, aggregator=_SIGNAL_PROFILE_BUCKET_AGGREGATOR),
+    _component(Domain.PORTFOLIO, "technical_indicators", "Indicators and states", version=2, dependencies=("portfolio.technical_prices",), period_behavior=PeriodBehavior.AGGREGATED, aggregator=_SIGNAL_PROFILE_BUCKET_AGGREGATOR),
     _component(Domain.PORTFOLIO, "technical_breadth", "Breadth metrics", period_behavior=PeriodBehavior.WINDOWED),
-    _component(Domain.PORTFOLIO, "technical_events", "Technical state-change events", period_behavior=PeriodBehavior.WINDOWED),
+    _component(Domain.PORTFOLIO, "technical_events", "Technical state-change events", version=2, period_behavior=PeriodBehavior.WINDOWED),
     _component(Domain.PORTFOLIO, "technical_coverage", "Technical universe and Signal coverage", period_behavior=PeriodBehavior.WINDOWED),
     _component(Domain.PORTFOLIO, "asset_market_context", "Focused per-asset market context", version=2, period_behavior=PeriodBehavior.WINDOWED),
     _component(Domain.PORTFOLIO, "asset_drawdown_snapshot", "Focused per-asset drawdown comparison", version=2, dependencies=("portfolio.asset_market_context",), period_behavior=PeriodBehavior.WINDOWED),
     _component(Domain.PORTFOLIO, "context_events", "Focused per-asset structural events", period_behavior=PeriodBehavior.WINDOWED),
     _component(Domain.PORTFOLIO, "event_digest", "Aggregate recent technical event digest", period_behavior=PeriodBehavior.WINDOWED),
-    _component(Domain.PORTFOLIO, "fifo_summary", "FIFO summary", version=3, period_behavior=PeriodBehavior.WINDOWED),
-    _component(Domain.PORTFOLIO, "fifo_lots", "FIFO open/partial/closed lots", version=3, dependencies=("portfolio.fifo_summary",), period_behavior=PeriodBehavior.WINDOWED),
+    _component(Domain.PORTFOLIO, "fifo_summary", "FIFO summary", version=4, period_behavior=PeriodBehavior.WINDOWED),
+    _component(Domain.PORTFOLIO, "fifo_lots", "FIFO open/partial/closed lots", version=4, dependencies=("portfolio.fifo_summary",), period_behavior=PeriodBehavior.WINDOWED),
     _component(Domain.PORTFOLIO, "drawdown_summary", "Portfolio drawdown context", version=3, period_behavior=PeriodBehavior.WINDOWED),
     _component(Domain.PORTFOLIO, "income_timeline", "Realized income timeline evidence", version=3, period_behavior=PeriodBehavior.WINDOWED),
     # 78 L8a: the risk evidence of today's holdings over their own 12-month window (`risk_evidence.py`)
     _component(Domain.PORTFOLIO, "risk_concentration", "Risk concentration of today's holdings", period_behavior=PeriodBehavior.AS_OF),
     _component(Domain.PORTFOLIO, "tail_risk", "Bad-month loss of today's holdings", period_behavior=PeriodBehavior.AS_OF),
     _component(Domain.PORTFOLIO, "correlated_pairs", "Pairs of today's holdings that move together", period_behavior=PeriodBehavior.AS_OF),
+    # 78 R4: the recent volatility beside the long one, of the portfolio and of each holding (`recent_volatility.py`)
+    _component(Domain.PORTFOLIO, "recent_volatility", "Recent volatility of today's holdings beside a long window", period_behavior=PeriodBehavior.AS_OF),
 )
 
 # -- Broker ---------------------------------------------------------------------
@@ -139,9 +141,9 @@ _BROKER_COMPONENTS: tuple[ComponentSpec, ...] = (
     _component(Domain.BROKER, "flows_income_costs", "Flows, income and costs", version=2, period_behavior=PeriodBehavior.WINDOWED),
     _component(Domain.BROKER, "reconciliation", "Reconciliation", version=2, dependencies=("broker.flows_income_costs",), period_behavior=PeriodBehavior.WINDOWED),
     _component(Domain.BROKER, "technical_prices", "Prices and returns (broker-scoped)", version=2, period_behavior=PeriodBehavior.AGGREGATED, aggregator=_OHLC_BUCKET_AGGREGATOR),
-    _component(Domain.BROKER, "technical_indicators", "Indicators and states (broker-scoped)", dependencies=("broker.technical_prices",), period_behavior=PeriodBehavior.AGGREGATED, aggregator=_SIGNAL_PROFILE_BUCKET_AGGREGATOR),
+    _component(Domain.BROKER, "technical_indicators", "Indicators and states (broker-scoped)", version=2, dependencies=("broker.technical_prices",), period_behavior=PeriodBehavior.AGGREGATED, aggregator=_SIGNAL_PROFILE_BUCKET_AGGREGATOR),
     _component(Domain.BROKER, "technical_breadth", "Breadth metrics (broker-scoped)", period_behavior=PeriodBehavior.WINDOWED),
-    _component(Domain.BROKER, "technical_events", "Technical state-change events (broker-scoped)", period_behavior=PeriodBehavior.WINDOWED),
+    _component(Domain.BROKER, "technical_events", "Technical state-change events (broker-scoped)", version=2, period_behavior=PeriodBehavior.WINDOWED),
     _component(Domain.BROKER, "technical_coverage", "Broker-scoped technical coverage", period_behavior=PeriodBehavior.WINDOWED),
     _component(Domain.BROKER, "asset_market_context", "Broker-scoped per-asset market context", version=2, period_behavior=PeriodBehavior.WINDOWED),
     _component(Domain.BROKER, "context_events", "Broker-scoped structural events", period_behavior=PeriodBehavior.WINDOWED),
@@ -164,10 +166,10 @@ _ASSET_COMPONENTS: tuple[ComponentSpec, ...] = (
     _component(Domain.ASSET, "positions_by_broker", "Positions per broker", version=2, dependencies=("asset.position_scope",), period_behavior=PeriodBehavior.AS_OF),
     _component(Domain.ASSET, "cost_value_pl", "Cost, value and P&L", dependencies=("asset.positions_by_broker",), period_behavior=PeriodBehavior.AS_OF),
     _component(Domain.ASSET, "performance", "Position performance", dependencies=("asset.cost_value_pl",), period_behavior=PeriodBehavior.WINDOWED),
-    _component(Domain.ASSET, "lot_detail", "Applicable lot detail", version=4, dependencies=("asset.positions_by_broker",), period_behavior=PeriodBehavior.WINDOWED),
+    _component(Domain.ASSET, "lot_detail", "Applicable lot detail", version=5, dependencies=("asset.positions_by_broker",), period_behavior=PeriodBehavior.WINDOWED),
     _component(Domain.ASSET, "ohlc_returns", "OHLC buckets and returns", version=2, dependencies=("asset.identity",), period_behavior=PeriodBehavior.AGGREGATED, aggregator=_OHLC_BUCKET_AGGREGATOR),
-    _component(Domain.ASSET, "indicators", "Technical indicators", dependencies=("asset.ohlc_returns",), period_behavior=PeriodBehavior.AGGREGATED, aggregator=_SIGNAL_PROFILE_BUCKET_AGGREGATOR),
-    _component(Domain.ASSET, "states_events", "Technical states and events", period_behavior=PeriodBehavior.WINDOWED),
+    _component(Domain.ASSET, "indicators", "Technical indicators", version=2, dependencies=("asset.ohlc_returns",), period_behavior=PeriodBehavior.AGGREGATED, aggregator=_SIGNAL_PROFILE_BUCKET_AGGREGATOR),
+    _component(Domain.ASSET, "states_events", "Technical states and events", version=2, period_behavior=PeriodBehavior.WINDOWED),
     _component(Domain.ASSET, "technical_coverage", "Single-asset technical coverage", period_behavior=PeriodBehavior.WINDOWED),
     _component(Domain.ASSET, "position_market_context", "Focused position market context", version=2, period_behavior=PeriodBehavior.WINDOWED),
     _component(Domain.ASSET, "drawdown_summary", "Asset drawdown context", version=2, dependencies=("asset.market_snapshot",), period_behavior=PeriodBehavior.WINDOWED),
@@ -181,8 +183,8 @@ _FX_COMPONENTS: tuple[ComponentSpec, ...] = (
     _component(Domain.FX, "conversion_provenance", "Conversion provenance", period_behavior=PeriodBehavior.NONE),
     _component(Domain.FX, "rate_ohlc", "Rate OHLC", version=2, dependencies=("fx.pair_identity",), period_behavior=PeriodBehavior.AGGREGATED, aggregator=_OHLC_BUCKET_AGGREGATOR),
     _component(Domain.FX, "returns_volatility", "Returns and volatility", version=2, dependencies=("fx.rate_ohlc",), period_behavior=PeriodBehavior.WINDOWED),
-    _component(Domain.FX, "indicators", "Technical indicators", dependencies=("fx.rate_ohlc",), period_behavior=PeriodBehavior.AGGREGATED, aggregator=_SIGNAL_PROFILE_BUCKET_AGGREGATOR),
-    _component(Domain.FX, "states_events", "Technical states and events", period_behavior=PeriodBehavior.WINDOWED),
+    _component(Domain.FX, "indicators", "Technical indicators", version=2, dependencies=("fx.rate_ohlc",), period_behavior=PeriodBehavior.AGGREGATED, aggregator=_SIGNAL_PROFILE_BUCKET_AGGREGATOR),
+    _component(Domain.FX, "states_events", "Technical states and events", version=2, period_behavior=PeriodBehavior.WINDOWED),
     _component(Domain.FX, "technical_coverage", "FX source and Signal coverage", period_behavior=PeriodBehavior.WINDOWED),
     _component(Domain.FX, "market_summary", "Focused FX market context", version=2, period_behavior=PeriodBehavior.WINDOWED),
     _component(Domain.FX, "exposure_base_quote", "Direct base/quote exposures", period_behavior=PeriodBehavior.WINDOWED),
@@ -221,15 +223,15 @@ def _build_integrated_components() -> tuple[ComponentSpec, ...]:
 
 ALL_COMPONENTS: tuple[ComponentSpec, ...] = _build_integrated_components()
 
-if len(ALL_FOUNDATION_COMPONENTS) != 71:
-    raise ComponentRegistryError(f"ALL_FOUNDATION_COMPONENTS must contain exactly 71 components, got {len(ALL_FOUNDATION_COMPONENTS)}")
-if len(ALL_REAL_COMPONENTS) != 71:
-    raise ComponentRegistryError(f"ALL_REAL_COMPONENTS must contain exactly 71 components, got {len(ALL_REAL_COMPONENTS)}")
-if len(ALL_COMPONENTS) != 71:
-    raise ComponentRegistryError(f"ALL_COMPONENTS must contain exactly 71 components, got {len(ALL_COMPONENTS)}")
+if len(ALL_FOUNDATION_COMPONENTS) != 72:
+    raise ComponentRegistryError(f"ALL_FOUNDATION_COMPONENTS must contain exactly 72 components, got {len(ALL_FOUNDATION_COMPONENTS)}")
+if len(ALL_REAL_COMPONENTS) != 72:
+    raise ComponentRegistryError(f"ALL_REAL_COMPONENTS must contain exactly 72 components, got {len(ALL_REAL_COMPONENTS)}")
+if len(ALL_COMPONENTS) != 72:
+    raise ComponentRegistryError(f"ALL_COMPONENTS must contain exactly 72 components, got {len(ALL_COMPONENTS)}")
 
 
 def build_component_registry() -> ComponentRegistry:
-    """Build the production registry containing all 71 real component specs."""
+    """Build the production registry containing all 72 real component specs."""
 
     return ComponentRegistry(ALL_COMPONENTS)

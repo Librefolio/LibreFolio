@@ -1,3 +1,4 @@
+import {untrack} from 'svelte';
 import type {Action} from 'svelte/action';
 
 import {registerClientSessionReset} from '$lib/stores/app/clientSession';
@@ -16,14 +17,25 @@ export function createGuideAnchorRegistry(): GuideAnchorRegistry {
     const anchors = new Map<string, HTMLElement>();
     let revision = $state(0);
 
+    /**
+     * A change of the map, announced to the readers of `revision`. Untracked: `register` and its release are called from
+     * effects (`$effect(() => { if (el) return guideAnchors.register(id, el); })`, project 85), and `revision += 1` read
+     * there would make the effect depend on what it writes, so it would run again forever (effect_update_depth_exceeded).
+     */
+    function bump(): void {
+        untrack(() => {
+            revision += 1;
+        });
+    }
+
     function register(id: string, element: HTMLElement): () => void {
         if (!id.trim()) throw new Error('Guide anchor ID cannot be empty');
         anchors.set(id, element);
-        revision += 1;
+        bump();
         return () => {
             if (anchors.get(id) === element) {
                 anchors.delete(id);
-                revision += 1;
+                bump();
             }
         };
     }
@@ -44,7 +56,7 @@ export function createGuideAnchorRegistry(): GuideAnchorRegistry {
     function clear(): void {
         if (anchors.size === 0) return;
         anchors.clear();
-        revision += 1;
+        bump();
     }
 
     return {

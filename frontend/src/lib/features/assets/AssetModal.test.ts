@@ -142,6 +142,8 @@ describe('AssetModal — rendering & mode', () => {
         await waitForForm();
         expect(nameInput().value).toBe('');
         expect(saveBtn()).toBeDisabled();
+        // The ✕ of the header has a name (85 D7, BTN-5e)
+        expect(within(screen.getByTestId('asset-modal')).getByRole('button', {name: get(_)('common.close')})).toBeInTheDocument();
     });
 
     it('prefills every field from editData in edit mode', async () => {
@@ -267,7 +269,7 @@ describe('AssetModal — create submit', () => {
         await fireEvent.click(saveBtn());
 
         // No provider: no price sync starts (O-20).
-        await waitFor(() => expect(oncreated).toHaveBeenCalledWith(42, {syncing: false}));
+        await waitFor(() => expect(oncreated).toHaveBeenCalledWith(42, {syncing: false, enrichersSaved: false}));
         expect(createFn()).toHaveBeenCalledWith([
             expect.objectContaining({
                 display_name: 'Apple Inc.',
@@ -398,8 +400,9 @@ describe('AssetModal — opt-in creation success links', () => {
     }
 
     /**
-     * `oncreated` received exactly `expected`: after a creation, the id and whether its one price sync started —
-     * `[id, {syncing}]` (O-20); after a failed provider assignment, the id alone — `[id]`.
+     * `oncreated` received exactly `expected`: after a creation, the id, whether its one price sync started (O-20) and
+     * whether it saved enrichers (87 B7) — `[id, {syncing, enrichersSaved}]`; after a failed provider assignment no sync
+     * started — `{syncing: false}`.
      */
     async function expectCreationClosed(oncreated: OnCreated, expected: Parameters<OnCreated>) {
         await waitFor(() => expect(oncreated).toHaveBeenCalledWith(...expected));
@@ -437,7 +440,7 @@ describe('AssetModal — opt-in creation success links', () => {
 
         await fireEvent.click(saveBtn());
 
-        await expectCreationClosed(oncreated, [id, {syncing: false}]);
+        await expectCreationClosed(oncreated, [id, {syncing: false, enrichersSaved: false}]);
         const content = toastMarkup('success');
         const anchor = within(content).getByTestId('toast-asset-link');
         expect(anchor).toBeInstanceOf(HTMLAnchorElement);
@@ -460,7 +463,7 @@ describe('AssetModal — opt-in creation success links', () => {
 
         await fireEvent.click(saveBtn());
 
-        await expectCreationClosed(oncreated, [id, {syncing: false}]);
+        await expectCreationClosed(oncreated, [id, {syncing: false, enrichersSaved: false}]);
         const content = toastMarkup('success');
         expect(content).toHaveTextContent(name);
         expect(content.getElementsByTagName('a')).toHaveLength(0);
@@ -479,7 +482,7 @@ describe('AssetModal — opt-in creation success links', () => {
 
         await fireEvent.click(saveBtn());
 
-        await expectCreationClosed(oncreated, [id, {syncing: false}]);
+        await expectCreationClosed(oncreated, [id, {syncing: false, enrichersSaved: false}]);
         const content = toastMarkup('success');
         expect(content).toHaveTextContent(name);
         expect(content.getElementsByTagName('img')).toHaveLength(0);
@@ -518,7 +521,7 @@ describe('AssetModal — opt-in creation success links', () => {
 
             await saveWithUntestedProvider();
 
-            await expectCreationClosed(oncreated, [id, {syncing: true}]);
+            await expectCreationClosed(oncreated, [id, {syncing: true, enrichersSaved: false}]);
             expect(zodiosApi.assign_providers_bulk_api_v1_assets_provider_post).toHaveBeenCalledTimes(1);
             expect(zodiosApi.assign_providers_bulk_api_v1_assets_provider_post).toHaveBeenCalledWith([{asset_id: id, provider_code: PROVIDER_CODE, identifier: PROVIDER_IDENTIFIER, identifier_type: 'TICKER', provider_params: null}]);
             // X5-1: a new asset has no provider to lose, so the save asks no dry run.
@@ -552,7 +555,7 @@ describe('AssetModal — opt-in creation success links', () => {
         await saveWithUntestedProvider();
 
         // The assignment failure reports the id alone: no sync starts (O-20).
-        await expectCreationClosed(oncreated, [id]);
+        await expectCreationClosed(oncreated, [id, {syncing: false, enrichersSaved: false}]);
         expect(zodiosApi.assign_providers_bulk_api_v1_assets_provider_post).toHaveBeenCalledTimes(1);
         const content = toastMarkup('warning');
         expect(content).toHaveTextContent(name);
@@ -656,7 +659,7 @@ describe('AssetModal — opt-in creation success links', () => {
 
                 await saveWithUntestedProvider();
 
-                await expectCreationClosed(oncreated, [id, {syncing: true}]);
+                await expectCreationClosed(oncreated, [id, {syncing: true, enrichersSaved: false}]);
                 expect(zodiosApi.sync_prices_bulk_api_v1_assets_prices_sync_post).toHaveBeenCalledTimes(1);
                 // The request is out and unanswered: the sync has started, it has not ended.
                 expect(onsynced).not.toHaveBeenCalled();
@@ -692,7 +695,7 @@ describe('AssetModal — opt-in creation success links', () => {
 
             await saveWithUntestedProvider();
 
-            await expectCreationClosed(oncreated, [id, {syncing: true}]);
+            await expectCreationClosed(oncreated, [id, {syncing: true, enrichersSaved: false}]);
             await waitFor(() => expect(onsynced).toHaveBeenCalledWith(id, null));
             expect(onsynced).toHaveBeenCalledTimes(1);
             expect(zodiosApi.sync_prices_bulk_api_v1_assets_prices_sync_post).toHaveBeenCalledTimes(1);
@@ -708,7 +711,7 @@ describe('AssetModal — opt-in creation success links', () => {
 
             await fireEvent.click(saveBtn());
 
-            await expectCreationClosed(oncreated, [id, {syncing: false}]);
+            await expectCreationClosed(oncreated, [id, {syncing: false, enrichersSaved: false}]);
             // The sync, when there is one, is requested in the same synchronous step that calls oncreated: no
             // request now is none ever, and onsynced only answers a request.
             expect(zodiosApi.sync_prices_bulk_api_v1_assets_prices_sync_post).not.toHaveBeenCalled();
@@ -726,7 +729,7 @@ describe('AssetModal — opt-in creation success links', () => {
 
             await saveWithUntestedProvider();
 
-            await expectCreationClosed(oncreated, [id]);
+            await expectCreationClosed(oncreated, [id, {syncing: false, enrichersSaved: false}]);
             // Presence first: the assignment was attempted, and failed — the reason there is no sync.
             expect(zodiosApi.assign_providers_bulk_api_v1_assets_provider_post).toHaveBeenCalledTimes(1);
             // oncreated is the last step of that path: no request now is none ever.
@@ -762,7 +765,7 @@ describe('AssetModal — opt-in creation success links', () => {
 
             await saveWithUntestedProvider();
 
-            await expectCreationClosed(oncreated, [id, {syncing: true}]);
+            await expectCreationClosed(oncreated, [id, {syncing: true, enrichersSaved: false}]);
             // Precondition, verified: assigned WITH its schedule — without one the assignment, and the sync, are skipped.
             expect(zodiosApi.assign_providers_bulk_api_v1_assets_provider_post).toHaveBeenCalledTimes(1);
             const assignment = vi.mocked(zodiosApi.assign_providers_bulk_api_v1_assets_provider_post).mock.calls[0]?.[0]?.[0];
@@ -875,7 +878,7 @@ describe('AssetModal — prefill (create wizard)', () => {
         await waitFor(() => expect(screen.getByTestId('asset-modal-more-info')).toHaveAttribute('data-expanded', 'true'));
 
         await fireEvent.click(saveBtn());
-        await waitFor(() => expect(oncreated).toHaveBeenCalledWith(99, {syncing: false}));
+        await waitFor(() => expect(oncreated).toHaveBeenCalledWith(99, {syncing: false, enrichersSaved: false}));
         expect(createFn()).toHaveBeenCalledWith([expect.objectContaining({display_name: 'Apple Inc.', identifier_isin: 'US0378331005'})]);
     });
 
@@ -901,7 +904,7 @@ describe('AssetModal — prefill (create wizard)', () => {
         expect(screen.getByTestId('asset-modal-more-info')).toHaveAttribute('data-expanded', 'false');
 
         await fireEvent.click(saveBtn());
-        await waitFor(() => expect(oncreated).toHaveBeenCalledWith(101, {syncing: false}));
+        await waitFor(() => expect(oncreated).toHaveBeenCalledWith(101, {syncing: false, enrichersSaved: false}));
         expect(createFn()).toHaveBeenCalledWith([
             expect.objectContaining({
                 display_name: 'Vanguard FTSE',
@@ -1135,6 +1138,27 @@ describe('AssetModal — the report of a search carries the form (P20)', () => {
         expect(lines.filter((line) => line.startsWith('In the form:'))).toEqual(['In the form: currency CHF, type ETF, ISIN IE00BK5BQT80']);
     });
 
+    it('a suggestion badge, a button drawn by hand (its colours are the data’s), puts its query in the search field', async () => {
+        searchFindingNothing();
+        const OTHER = 'IE00BK5BQT80';
+        render(AssetModal, {
+            open: true,
+            editMode: false,
+            initialSearchQuery: QUERY,
+            initialSearchBadges: [
+                {label: `Name: ${QUERY}`, value: QUERY},
+                {label: `ISIN: ${OTHER}`, value: OTHER},
+            ],
+            oncreated: vi.fn(),
+        });
+        await waitForForm();
+        const field = () => within(document.querySelector<HTMLElement>('[data-search-autocomplete]')!).getByRole('combobox') as HTMLInputElement;
+        await waitFor(() => expect(field().value).toBe(QUERY));
+        const badge = screen.getByTestId('asset-modal-search-badge-1');
+        await fireEvent.click(badge);
+        await waitFor(() => expect(field().value).toBe(OTHER));
+    });
+
     /** The online search finds nothing; any other request gets this file's default answer. */
     function searchFindingNothing(): void {
         vi.mocked(zodiosApi.list_providers_api_v1_assets_provider_get).mockResolvedValue(searchable);
@@ -1148,7 +1172,7 @@ describe('AssetModal — the report of a search carries the form (P20)', () => {
     async function searchFor(query: string): Promise<void> {
         const box = document.querySelector<HTMLElement>('[data-search-autocomplete]');
         expect(box, 'the form shows its online search').not.toBeNull();
-        await fireEvent.input(within(box!).getByRole('textbox'), {target: {value: query}});
+        await fireEvent.input(within(box!).getByRole('combobox'), {target: {value: query}});
     }
 
     /** The report of the search for `query` once it has found nothing: its body, line by line, decoded from the link. */
@@ -1337,7 +1361,7 @@ describe('AssetModal — the quote base: the plugin’s suggestion, else the typ
     function searchBox(): HTMLElement {
         const box = document.querySelector<HTMLElement>('[data-search-autocomplete]');
         expect(box, 'the form shows its online search').not.toBeNull();
-        return within(box!).getByRole('textbox');
+        return within(box!).getByRole('combobox');
     }
 
     /** Picks `line` among the search results; the focus reopens a dropdown an earlier pick closed. */
@@ -1755,7 +1779,7 @@ describe("AssetModal — a provider's own code from the search (76 P3)", () => {
 
         const box = document.querySelector<HTMLElement>('[data-search-autocomplete]');
         expect(box, 'the form shows its online search').not.toBeNull();
-        await fireEvent.focusIn(within(box!).getByRole('textbox'));
+        await fireEvent.focusIn(within(box!).getByRole('combobox'));
         const row = await waitFor(
             () => {
                 const found = document.querySelector<HTMLElement>('[data-testid^="asset-search-result-"][data-identifier="bitcoin"]');
@@ -1775,5 +1799,56 @@ describe("AssetModal — a provider's own code from the search (76 P3)", () => {
         await waitFor(() => expect(screen.getByTestId('asset-modal-form').textContent ?? '').toContain('coingecko:bitcoin'));
         // The asset had no icon: the provider's logo fills it
         await waitFor(() => expect(screen.getByTestId('asset-modal-form').querySelector(`img[src="${LOGO}"]`), 'the logo is the icon').not.toBeNull());
+    });
+});
+
+// =========================================================================
+/**
+ * 85 BTN-9 (group 5): the labels of the asset window explain themselves, and the fields keep their names.
+ * - R1: «Active»/«Inactive» and «Benchmark» are texts that explain (a button named by its words, the help its
+ *   description); each switch keeps its name through `labelledby` — the same words, no help joined to it.
+ * - R3: the quote-base help stays an icon beside its label, named «About <the label>»; the label still names the field
+ *   (`label for`), and a click on it focuses the field.
+ * Names and descriptions are read as a reader computes them, by key.
+ */
+describe('AssetModal — the labels explain, the fields keep their names (85 BTN-9)', () => {
+    const tr = (key: string, values?: Record<string, string>) => get(_)(key, values ? {values} : undefined);
+
+    it('Active: the label is a button named by its words and described by the help; the switch is named by the words alone', async () => {
+        render(AssetModal, {open: true, editMode: false, oncreated: vi.fn()});
+        await waitForForm();
+        const toggle = screen.getByTestId('asset-active-toggle');
+        expect(toggle, 'barrier: a new asset is active').toHaveAttribute('aria-checked', 'true');
+        const label = screen.getByRole('button', {name: tr('common.active')});
+        expect(label).toHaveAccessibleDescription(tr('assets.modal.activeTooltip'));
+        // Exactly the words: no help joined to the switch's name.
+        expect(toggle).toHaveAccessibleName(tr('common.active'));
+
+        // The words follow the switch, the switch's name with them.
+        await fireEvent.click(toggle);
+        await waitFor(() => expect(toggle).toHaveAttribute('aria-checked', 'false'));
+        expect(toggle).toHaveAccessibleName(tr('assets.edit.status.inactive'));
+        expect(screen.getByRole('button', {name: tr('assets.edit.status.inactive')})).toHaveAccessibleDescription(tr('assets.modal.activeTooltip'));
+    });
+
+    it('Benchmark: the label is a button named by its words and described by the help; the switch is named «Benchmark»', async () => {
+        render(AssetModal, {open: true, editMode: false, oncreated: vi.fn()});
+        await waitForForm();
+        const label = screen.getByRole('button', {name: tr('assets.modal.benchmark')});
+        expect(label).toHaveAccessibleDescription(tr('assets.modal.benchmarkTooltip'));
+        expect(screen.getByTestId('asset-benchmark-toggle')).toHaveAccessibleName(tr('assets.modal.benchmark'));
+    });
+
+    it('the quote base: the icon is named about the label and described by the help; the field keeps the label’s name', async () => {
+        render(AssetModal, {open: true, editMode: false, oncreated: vi.fn()});
+        await waitForForm();
+        const icon = screen.getByRole('button', {name: tr('common.aboutLabel', {label: tr('assets.modal.quoteBaseQuantity')})});
+        expect(icon).toHaveAccessibleDescription(tr('assets.modal.quoteBaseTooltip'));
+        const field = screen.getByTestId('asset-modal-quote-base-quantity');
+        // The label's words and the required mark, never the icon's «About …».
+        expect(field).toHaveAccessibleName(`${tr('assets.modal.quoteBaseQuantity')} *`);
+        const label = document.querySelector<HTMLLabelElement>(`label[for="${field.id}"]`);
+        expect(label?.control, 'the label still leads into the field (a click on it focuses it)').toBe(field);
+        expect(label?.contains(icon), 'the icon sits beside the label, not inside it').toBe(false);
     });
 });

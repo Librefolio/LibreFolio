@@ -983,7 +983,8 @@ async def load_lots_results(
 
     Historical assets are discovered from transactions (never a fixed/limited
     universe), scoped to `scope`'s accessible brokers. An empty transacted-asset
-    universe is a valid, successfully-built empty result.
+    universe is a valid, successfully-built empty result. The lots count the owner's
+    share of each broker as the positions do (`counts_ownership_share`, 78 Q).
     """
 
     async def _loader(session: AsyncSession) -> LotsResultsResource:
@@ -1003,6 +1004,8 @@ async def load_lots_results(
                 requested_analyses=[LotAnalysisType.LOT_SUMMARY],
                 # The AI Export reads the lots in FIFO and says so (project 69, D7).
                 matching_method=LotMatchingMethod.FIFO,
+                # 78 Q: the lots at the owner's share, as the positions; the broker page reads its broker whole (R11)
+                apply_ownership_share=counts_ownership_share(scope),
             )
         return LotsResultsResource.from_mapping(results)
 

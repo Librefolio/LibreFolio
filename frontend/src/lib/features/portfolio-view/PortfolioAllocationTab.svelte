@@ -13,17 +13,24 @@
 
   Filters are remembered per page (`allocation-filters:dashboard`, `allocation-filters:broker:<id>`).
 
+  Side by side (86 SPLIT, developer 02/12/2026): the results column measures its own width; from `SPLIT_MIN_WIDTH` (672 px)
+  «Now» and «History» are drawn next to each other (`splitResults`), so every question then asks with the history. One
+  measure decides both, the layout and the question. The column exists once the first answer is on screen: on a wide screen
+  the first question goes without the history (the pie is drawn at once) and the same question follows with it. Narrowing the
+  column below the threshold in «Now» asks again without the history.
+
   Published state: `data-busy` (`true|false`) and `aria-busy` on the root, which carries `testId`.
 -->
 <script lang="ts">
     import {onDestroy, untrack} from 'svelte';
-    import {Filter} from 'lucide-svelte';
+    import {Filter, RefreshCw} from 'lucide-svelte';
     import {_} from '$lib/i18n';
     import {pageBusy} from '$lib/stores/app/pageBusy.svelte';
     import FilterButton from '$lib/components/ui/select/FilterButton.svelte';
     import SelectPopover from '$lib/components/ui/select/SelectPopover.svelte';
     import {createAllocationController} from '$lib/features/allocation/allocationController.svelte';
     import {allocationAskKey, type AllocationAsk, type AllocationDimension} from '$lib/features/allocation/allocationQuery';
+    import {splitResults} from '$lib/features/allocation/allocationView';
     import {filterChips, filtersStorageKey} from '$lib/features/allocation/allocationFilters';
     import {chipText, type Translate} from '$lib/features/allocation/allocationLabels';
     import {createMediaQuery} from '$lib/features/allocation/matchMedia.svelte';
@@ -31,6 +38,7 @@
     import AllocationFilterPanel from '$lib/features/allocation/AllocationFilterPanel.svelte';
     import AllocationChips from '$lib/features/allocation/AllocationChips.svelte';
     import AllocationResults from '$lib/features/allocation/AllocationResults.svelte';
+    import {setTweenHydration} from '$lib/components/ui/TweenedValue.svelte';
     import type {PortfolioScope} from './portfolioDataScope';
 
     interface Props {
@@ -53,6 +61,9 @@
 
     // One controller for the life of the tab: the page does not change under it (a broker's page is mounted per broker).
     const controller = createAllocationController(untrack(() => filtersStorageKey(page)));
+    // The tab's own answer, not the page's report, decides: its figures appear at their value when they first mount (the tab
+    // opened, or opened again) and move to every later answer, since the tiles stay mounted while a new answer loads.
+    setTweenHydration(() => true);
     onDestroy(() => controller.dispose());
     untrack(() => {
         if (initialDimension) controller.setDimension(initialDimension);
@@ -61,13 +72,17 @@
     /** A popover below `lg`, a column from `lg` up: the filter panel is mounted once, so its test ids exist once. */
     const wide = createMediaQuery('(min-width: 1024px)');
 
+    /** The results column's width, measured (0 until it is on screen): it decides the side-by-side charts (86 SPLIT). */
+    let resultsWidth = $state(0);
+    const split = $derived(splitResults(resultsWidth));
+
     let lastKey = '';
     let lastAsk: AllocationAsk | null = null;
 
     $effect(() => {
         const current = scope;
         const version = refreshVersion;
-        const ask: AllocationAsk | null = current ? {scope: current, dimension: controller.dimension, filters: controller.filters, includeHistory: controller.mode === 'history'} : null;
+        const ask: AllocationAsk | null = current ? {scope: current, dimension: controller.dimension, filters: controller.filters, includeHistory: controller.mode === 'history' || split} : null;
         if (!ask) return;
         const key = `${allocationAskKey(ask)}|v${version}`;
         untrack(() => {
@@ -112,7 +127,12 @@
                 <button type="button" class="mt-3 rounded-lg border border-lf-subtle px-3 py-1.5 text-sm text-lf-secondary hover:bg-lf-hover" onclick={retry} data-testid="{testId}-retry">{$_('allocation.retry')}</button>
             </div>
         {:else}
-            <div class="rounded-xl border border-lf-subtle bg-lf-card p-6 text-center text-sm text-lf-muted" data-testid="{testId}-loading">{$_('allocation.loading')}</div>
+            <!-- First load: the wheel of the other tabs (Risk, Transactions), and the sentence under it (developer, 02/12). A reload
+                 keeps the last answer on screen, whose figures move to the new one. -->
+            <div class="rounded-xl border border-lf-subtle bg-lf-card p-12 text-center text-sm text-lf-muted shadow-sm shadow-lf-shadow-card" data-testid="{testId}-loading">
+                <RefreshCw class="mx-auto animate-spin text-lf-link" size={28} aria-hidden="true" data-testid="{testId}-loading-spinner" />
+                <p class="mt-3">{$_('allocation.loading')}</p>
+            </div>
         {/if}
     {:else if nothingHeld}
         <div class="rounded-xl border border-lf-subtle bg-lf-card p-6 text-center text-sm italic text-lf-muted" data-testid="{testId}-empty">{$_('allocation.empty')}</div>
@@ -133,7 +153,7 @@
                 </aside>
             {/if}
 
-            <div class="min-w-0 space-y-3">
+            <div class="min-w-0 space-y-3" bind:clientWidth={resultsWidth} data-split={split ? 'true' : 'false'} data-testid="{testId}-results-column">
                 {#if !wide.matches}
                     <div class="flex flex-wrap items-center gap-2">
                         <SelectPopover testId="{testId}-filters-popover" panelClass="w-[min(92vw,24rem)]" rootClass="relative inline-flex">
@@ -156,6 +176,7 @@
                     mode={controller.mode}
                     onMode={(next) => controller.setMode(next)}
                     loading={controller.loading}
+                    {split}
                     filters={controller.filters}
                     onFilters={(next) => controller.setFilters(next)}
                     testId="{testId}-results"

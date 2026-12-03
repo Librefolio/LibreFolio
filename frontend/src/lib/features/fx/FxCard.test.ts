@@ -154,9 +154,13 @@ describe('FxCard — the sync button of a pair that is syncing (81 U35)', () => 
         const running = guardedFxSync(['EUR-USD'], () => new Promise<void>((resolve) => (end = resolve)));
         await waitFor(() => expect(button).toBeDisabled());
         expect(button).toHaveAttribute('data-syncing', 'true');
-        expect(button.getAttribute('title')).toContain('EUR/USD');
+        expect(button, 'the button is off with no reason').toHaveAttribute('data-disabled-reason', 'pair-syncing');
         await fireEvent.click(button);
         expect(onsync).not.toHaveBeenCalled();
+        // The reason shows in the Button's tooltip at the click (85: a Button has no `title`); only the pair is asserted.
+        const tip = document.querySelector<HTMLElement>('[role="tooltip"]');
+        expect(tip, 'the click on the button that is off shows no reason').not.toBeNull();
+        expect(tip?.textContent, 'the reason does not name the pair').toContain('EUR/USD');
 
         end();
         await running;

@@ -89,6 +89,21 @@ pagamento vedi `RESIDUO_CLOUD.md`.
 - `LibreFolio_developer_journal/Release_2/Phase_1/PROSSIMI_LAVORI.md` (#50, #51, #52).
 - «💱 Settlement multicurrency ed esposizione»: F-MC-1 e F-MC-2 restano lì.
 
+## 🗓️ Profilo: le versioni su un asse del tempo, al posto del selettore (1.5, 02/12/2026)
+
+**Data aggiunta**: 2 Dicembre 2026 · **Status**: 📋 FUTURO — per la 1.5 · **Priorità**: 🔽 Media-bassa
+**Origine**: il developer, guardando il selettore «dati al» delle Classificazioni nella scheda «Profilo» (corsia 87,
+lotto B8, che ne ha tolto i doppioni: un dato per giorno per fonte, una voce per «dati al»).
+
+Oggi le versioni di paesi e settori si scelgono da un menu a tendina (`ProfileClassification.svelte`,
+`compositionDays` in `profileTabState.ts`). L'idea: un **asse del tempo tipo Gantt**, con una barra per ogni voce
+(paesi, settori) e un segno per ogni versione, nel colore della sua fonte. Si sceglie una versione **puntando e
+cliccando** sul segno; con molte versioni, lo **zoom** sull'asse (e lo scorrimento). Il giorno scelto resta quello che
+oggi sceglie il menu, e i due grafici sotto lo seguono.
+
+Da decidere quando si progetta: se l'asse vale anche per le altre voci con storia (la finestra «Storia del dato» ha già
+un grafico per le voci numeriche), e come si presenta su un telefono.
+
 ## 🔀 Split e prezzi rettificati dai fornitori (MF-SPL1, 23/10/2026)
 
 **Il problema.** Dopo uno split, Yahoo **riscrive all'indietro** le chiusure (e i dividendi) nelle unità di oggi, anche
@@ -181,6 +196,32 @@ coincidano: con le frequenze separate il valore sulle card può divergere dalla 
 giorno dopo una cedola, a metà ciclo, fra due date di prezzo, e il caso BTP (prezzi DAILY, cedola ANNUAL).
 
 **Stima**: circa un giorno, più i test.
+
+---
+
+## 🪦 Valute storiche (BGN, HRK, ITL…) — priorità molto bassa (02/12/2026)
+
+> **Decisione del developer (02/12/2026):** non ora, priorità **molto bassa**. Si riprende solo se un utente apre una
+> issue con una storia in una valuta che non è più in corso.
+
+### Contesto
+
+- La validazione delle valute legge l'elenco della libreria (babel) e accetta solo le valute **in corso**. Il lev
+  bulgaro (BGN) ne è uscito con l'ingresso della Bulgaria nell'euro (2026): chi ha transazioni o una coppia in BGN di
+  prima non le può più inserire. Stesso destino per la kuna (HRK, 2023) e per le valute dell'euro (ITL, DEM, FRF…).
+- Emerso col lock del 01/12/2026 (babel 2.19), durante il lotto DEPS della 82.
+
+### Cosa servirebbe (non è un lotto piccolo)
+
+- **Validazione per data**: una valuta storica valida solo nei giorni in cui era in corso. Le date di inizio e fine
+  le ha già la libreria (le valute di ogni territorio con il loro periodo): la regola resta nella libreria, nessun
+  elenco nostro da mantenere.
+- **Le fonti dei cambi, valuta per valuta**: la BCE ha la storia del BGN fino al 2025 e della HRK fino al 2022; per
+  le valute pre-euro (ITL…) nessun provider: solo cambi manuali.
+- **Dopo l'uscita**: il cambio fisso verso l'euro (BGN 1,95583; HRK 7,53450; ITL 1936,27) per convertire una
+  posizione rimasta in quella valuta.
+- **Dove tocca**: coppie FX, transazioni, asset (valuta di quotazione), import, visualizzazione (bandiera e simbolo
+  di una valuta non più in corso).
 
 ## 💱 Provider FX della Banca di Russia (CBR, lotto L9 sospeso)
 

@@ -4,8 +4,8 @@
 -->
 <script lang="ts">
     import {_ as t} from '$lib/i18n';
-    import {Info, Loader2} from 'lucide-svelte';
-    import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
+    import {Button} from '$lib/components/ui/button';
+    import ExplainLabel from '$lib/components/ui/feedback/ExplainLabel.svelte';
     import Switch from '$lib/components/ui/input/Switch.svelte';
 
     interface Props {
@@ -25,16 +25,14 @@
 
 <!-- Footer: switches and buttons share a row when they fit; on a phone the buttons wrap
      under the switches (right-aligned), and each group can wrap in longer locales. Below `sm`
-     the switches fill their row, justified: each with its label and info is one piece, Active
+     the switches fill their row, justified: each with its label (which explains itself) is one piece, Active
      on the left edge, Benchmark on the right one — also when it wraps. -->
 <div class="flex flex-wrap items-center justify-between gap-3 px-6 py-4 border-t border-lf-subtle">
     <div class="flex w-full flex-wrap items-center gap-2 sm:w-auto">
         <div class="flex shrink-0 items-center gap-1.5 sm:gap-2">
-            <Tooltip text={$t('assets.modal.activeTooltip')} position="top" maxWidth="320px">
-                <Info size={14} class="text-lf-muted cursor-help shrink-0" />
-            </Tooltip>
+            <!-- R1 (85 BTN-9): the switch's name explains itself; the switch keeps it through `labelledby`. -->
             <span id="asset-active-label" class="text-sm font-medium text-lf-secondary">
-                {active ? $t('common.active') : $t('assets.edit.status.inactive')}
+                <ExplainLabel text={active ? $t('common.active') : $t('assets.edit.status.inactive')} help={$t('assets.modal.activeTooltip')} />
             </span>
             <Switch checked={active} labelledby="asset-active-label" testId="asset-active-toggle" disabled={saving} dim={false} onchange={(next) => (active = next)} />
         </div>
@@ -42,33 +40,17 @@
         <span class="mx-1 hidden h-5 w-px bg-lf-subtle sm:block"></span>
 
         <div class="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
-            <Tooltip text={$t('assets.modal.benchmarkTooltip')} position="top" maxWidth="320px">
-                <Info size={14} class="text-lf-muted cursor-help shrink-0" />
-            </Tooltip>
             <span id="asset-benchmark-label" class="text-sm font-medium text-lf-secondary">
-                {$t('assets.modal.benchmark')}
+                <ExplainLabel text={$t('assets.modal.benchmark')} help={$t('assets.modal.benchmarkTooltip')} />
             </span>
             <Switch checked={isBenchmark} labelledby="asset-benchmark-label" testId="asset-benchmark-toggle" disabled={saving} dim={false} onchange={(next) => (isBenchmark = next)} />
         </div>
     </div>
 
     <div class="flex flex-wrap items-center justify-end gap-3 ml-auto">
-        <button type="button" onclick={oncancel} disabled={saving} data-testid="asset-modal-cancel" class="px-4 py-2 text-sm font-medium text-lf-secondary bg-lf-card border border-lf-subtle rounded-lg hover:bg-lf-hover transition-colors">
-            {$t('common.cancel')}
-        </button>
+        <Button label={$t('common.cancel')} disabled={saving} data-testid="asset-modal-cancel" onclick={oncancel} />
         {#if !tourPreview}
-            <button
-                type="button"
-                onclick={onsave}
-                disabled={!isValid || saving}
-                data-testid="asset-modal-save"
-                class="flex items-center gap-2 px-4 py-2 text-sm font-medium text-lf-on-action bg-lf-action rounded-lg hover:bg-lf-action-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-                {#if saving}
-                    <Loader2 size={14} class="animate-spin" />
-                {/if}
-                <span>{editMode ? $t('assets.modal.saveChanges') : $t('assets.modal.createAsset')}</span>
-            </button>
+            <Button label={editMode ? $t('assets.modal.saveChanges') : $t('assets.modal.createAsset')} variant="primary" busy={saving} busyLabel={$t('common.saving')} disabled={!isValid} data-testid="asset-modal-save" onclick={onsave} />
         {/if}
     </div>
 </div>

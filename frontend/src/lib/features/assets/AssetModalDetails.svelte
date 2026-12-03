@@ -11,6 +11,8 @@
 <script lang="ts">
     import {_ as t} from '$lib/i18n';
     import {ExternalLink, Info, Layers, Loader2, RefreshCw, Upload} from 'lucide-svelte';
+    import {Button} from '$lib/components/ui/button';
+    import ExplainLabel from '$lib/components/ui/feedback/ExplainLabel.svelte';
     import type {EnrichersBanner} from './enrichers/enrichersEditState';
     import InfoBanner from '$lib/components/ui/feedback/InfoBanner.svelte';
     import {AssetTypeSelect, CurrencySearchSelect} from '$lib/components/ui/select';
@@ -97,37 +99,26 @@
             {$t('assets.modal.assetDetails')}
         </div>
         <!-- Ask Provider global button -->
-        <button
-            type="button"
+        <Button
+            label={$t('assets.identifiers.askProvider')}
+            icon={RefreshCw}
+            display="auto"
+            hideWordBelow="sm"
+            size="sm"
+            compact
+            busy={askingProvider}
+            reason={hasProvider ? undefined : $t('assets.identifiers.askProviderHint')}
+            reasonCode="no-provider"
             onclick={onaskprovider}
-            disabled={!hasProvider || askingProvider}
             data-testid="asset-modal-ask-provider"
-            class="flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md
-                   bg-lf-card border border-lf-subtle
-                   text-lf-secondary hover:bg-lf-hover
-                   disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
-            title={!hasProvider ? $t('assets.identifiers.askProviderHint') : ''}
-        >
-            {#if askingProvider}
-                <Loader2 size={12} class="animate-spin" />
-            {:else}
-                <RefreshCw size={12} />
-            {/if}
-            <span class="hidden sm:inline">{$t('assets.identifiers.askProvider')}</span>
-        </button>
+        />
         {#if onenrichers}
             <!-- «Arricchitori» keeps its label on the phone too: two mute icons side by side read as nothing (PROF §10.2) -->
-            <button
-                type="button"
-                onclick={onenrichers}
-                data-testid="asset-modal-enrichers"
-                data-count={enricherCount}
-                class="flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md bg-lf-card border border-lf-subtle text-lf-secondary hover:bg-lf-hover focus-visible:outline-2 focus-visible:outline-lf-focus transition-colors"
-            >
-                <Layers size={12} />
-                <span>{$t('assets.modal.enrichersButton')}</span>
-                <span class="rounded-full bg-lf-success-soft px-1.5 text-[10px] font-semibold text-lf-success-on-soft tabular-nums">{enricherCount}</span>
-            </button>
+            <Button label={$t('assets.modal.enrichersButton')} icon={Layers} size="sm" compact onclick={onenrichers} data-testid="asset-modal-enrichers" data-count={enricherCount}>
+                {#snippet badge()}
+                    <span class="rounded-full bg-lf-success-soft px-1.5 text-[10px] font-semibold text-lf-success-on-soft tabular-nums">{enricherCount}</span>
+                {/snippet}
+            </Button>
         {/if}
     </div>
     {#if enrichersBanner}
@@ -138,7 +129,7 @@
                     <span>{enrichersBanner.text}</span>
                     {#if enrichersBanner.readingText}<span data-testid="asset-modal-enrichers-reading">{enrichersBanner.readingText}</span>{/if}
                     {#if onenrichers && enrichersBanner.state !== 'running'}
-                        <button type="button" class="font-medium underline focus-visible:outline-2 focus-visible:outline-lf-focus rounded" data-testid="asset-modal-enrichers-review" onclick={onenrichers}>{$t('assets.modal.enrichersReview')}</button>
+                        <Button label={$t('assets.modal.enrichersReview')} variant="chip" tone={enrichersBanner.state === 'refused' || enrichersBanner.state === 'error' ? 'warning' : 'info'} size="xs" data-testid="asset-modal-enrichers-review" onclick={onenrichers} />
                     {/if}
                 </p>
             </InfoBanner>
@@ -148,17 +139,17 @@
     <!-- Grid: Icon on left, form fields on right -->
     <div class="grid grid-cols-[auto_1fr] gap-4 items-center">
         <!-- Left: Icon (clickable) -->
-        <!-- svelte-ignore a11y_click_events_have_key_events -->
-        <!-- svelte-ignore a11y_no_static_element_interactions -->
-        <div class="group relative cursor-pointer" onclick={onpickicon} title={$t('uploads.selectIcon')}>
-            <AssetIcon {iconUrl} {assetType} size="lg" />
-            <div
-                class="absolute inset-0 rounded-full bg-lf-overlay opacity-0 group-hover:opacity-100
-                    flex items-center justify-center transition-opacity"
-            >
-                <Upload class="text-lf-on-overlay" size={16} />
-            </div>
-        </div>
+        <!-- D15 (85): a button, reachable by keyboard and named, no longer a clickable div; the picture is its `leading` -->
+        <Button label={$t('uploads.selectIcon')} display="icon" variant="ghost" inline pill onclick={onpickicon}>
+            {#snippet leading()}
+                <span class="group relative inline-flex">
+                    <AssetIcon {iconUrl} {assetType} size="lg" />
+                    <span class="absolute inset-0 flex items-center justify-center rounded-full bg-lf-overlay opacity-0 transition-opacity group-hover:opacity-100">
+                        <Upload class="text-lf-on-overlay" size={16} />
+                    </span>
+                </span>
+            {/snippet}
+        </Button>
 
         <!-- Right: Name+URL row, Type+Currency row (2×2 on desktop, column on mobile) -->
         <div class="space-y-3">
@@ -212,8 +203,9 @@
                         <label for="asset-quote-base-quantity" class="block text-xs font-medium text-lf-muted">
                             {$t('assets.modal.quoteBaseQuantity')} *
                         </label>
-                        <Tooltip text={$t('assets.modal.quoteBaseTooltip')} position="bottom" maxWidth="280px">
-                            <Info size={14} class="text-lf-muted cursor-help" />
+                        <!-- R3 (85 BTN-9): the label still leads into the field; the icon is named after it. -->
+                        <Tooltip text={$t('assets.modal.quoteBaseTooltip')} label={$t('common.aboutLabel', {values: {label: $t('assets.modal.quoteBaseQuantity')}})} position="bottom" maxWidth="280px">
+                            <Info size={14} class="text-lf-muted cursor-help" aria-hidden="true" />
                         </Tooltip>
                     </div>
                     <input
@@ -250,12 +242,8 @@
                 <!-- Currency -->
                 <div data-testid="asset-modal-currency-group">
                     <div class="flex items-center gap-1 mb-1">
-                        <span class="text-xs font-medium text-lf-muted">{$t('common.currency')} *</span>
-                        <Tooltip text={$t('assets.modal.currencyHelp')} interactiveChild maxWidth="360px">
-                            <button type="button" class="text-lf-muted hover:text-lf-info" aria-label={$t('assets.modal.currencyHelpLabel')} data-testid="asset-modal-currency-help">
-                                <Info size={13} />
-                            </button>
-                        </Tooltip>
+                        <!-- R1 (85): the word explains itself, no ⓘ beside it -->
+                        <span class="text-xs font-medium text-lf-muted"><ExplainLabel text={$t('common.currency')} help={$t('assets.modal.currencyHelp')} testId="asset-modal-currency-help" /> *</span>
                     </div>
                     <CurrencySearchSelect
                         value={currency}

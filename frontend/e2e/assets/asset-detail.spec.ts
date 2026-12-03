@@ -56,6 +56,30 @@ test.describe('Shared chart settings source contracts', () => {
     });
 });
 
+/**
+ * Close every toast on screen and prove none is left. A toast may also leave by itself (toastStore: 8–15 s) between the
+ * count and the click: a click aimed at it would then wait for an element that never comes back, until the test timeout.
+ * So each round clicks the first toast still there, with a short cap, and reads the count again; the poll ends when none
+ * is left, however they left.
+ */
+async function dismissEveryToast(page: Page): Promise<void> {
+    const toastDismissButtons = page.getByTestId('toast-dismiss');
+    await expect
+        .poll(
+            async () => {
+                if ((await toastDismissButtons.count()) === 0) return 0;
+                await toastDismissButtons
+                    .first()
+                    .click({timeout: 2_000})
+                    .catch(() => undefined);
+                return toastDismissButtons.count();
+            },
+            {timeout: 30_000, message: 'every toast is dismissed, or has left by itself'},
+        )
+        .toBe(0);
+    await expect(page.getByTestId(/^toast-(?:error|info|success|warning)$/)).toHaveCount(0);
+}
+
 async function mockDetailAssetWithGlobalTransactions(page: Page, assetId: number, txCount: number) {
     const asset = {
         id: assetId,
@@ -4047,7 +4071,8 @@ test.describe('Asset Detail Page', () => {
         await expect(styleToggle, 'the visible comparison style must expose its line-style button').toBeVisible();
         await styleToggle.click();
         await expect(stylePopover).toBeVisible();
-        await readySignalStyle.getByRole('button', {name: 'dashed', exact: true}).click();
+        // 85 BTN-8: a line type is a radio of its radiogroup, named in the page's language.
+        await readySignalStyle.getByRole('radio', {name: t(await pageLanguage(page), 'chartSettings.style.line.dashed'), exact: true}).click();
         await expect
             .poll(async () => {
                 const persisted = await readPersistedPairSettings(chartSettingsStorageKey);
@@ -4506,7 +4531,7 @@ test.describe('Asset Detail Page', () => {
         await expect(styleToggle, 'the visible comparison style must expose its line-style button').toBeVisible();
         await styleToggle.click();
         await expect(stylePopover).toBeVisible();
-        await readySignalStyle.getByRole('button', {name: 'dotted', exact: true}).click();
+        await readySignalStyle.getByRole('radio', {name: t(await pageLanguage(page), 'chartSettings.style.line.dotted'), exact: true}).click();
         await expect
             .poll(async () => {
                 const persisted = await readPersistedPairSettings(chartSettingsStorageKey);
@@ -4625,12 +4650,13 @@ test.describe('Asset Detail Page', () => {
 
         // The parent, rather than the foldable child, owns this in-flight
         // identity. A real collapse removes ChartSignalsSection; reopening it
-        // must project the same disabled/spinning action from the page-owned
-        // set. HTMLButtonElement.click() is a genuine disabled activation (not
-        // a Playwright force click), so it must not admit a duplicate request.
+        // must project the same busy action from the page-owned set. Busy is a
+        // standard Button's (85 BTN-8): aria-busy and aria-disabled, the focus
+        // kept, a click dispatched and dropped by the button itself — so
+        // HTMLButtonElement.click() must not admit a duplicate request.
         const pendingAssetSyncAction = readySignalCard.getByTestId(`signal-sync-asset-${readySignalId}`);
         await expect(pendingAssetSyncAction).toBeDisabled();
-        await expect(pendingAssetSyncAction.locator('svg')).toHaveClass(/animate-spin/);
+        await expect(pendingAssetSyncAction).toHaveAttribute('aria-busy', 'true');
         await firstLoadSignalsToggle.click();
         await expect(firstLoadSignalsToggle).toHaveAttribute('aria-expanded', 'false');
         await expect(firstLoadSignalsPanel).toHaveCount(0);
@@ -4639,7 +4665,7 @@ test.describe('Asset Detail Page', () => {
         await expect(firstLoadSignalsPanel).toBeVisible();
         const remountedAssetSyncAction = firstLoadSignalsPanel.getByTestId(`signal-sync-asset-${readySignalId}`);
         await expect(remountedAssetSyncAction).toBeDisabled();
-        await expect(remountedAssetSyncAction.locator('svg')).toHaveClass(/animate-spin/);
+        await expect(remountedAssetSyncAction).toHaveAttribute('aria-busy', 'true');
         await remountedAssetSyncAction.evaluate((button) => {
             if (!(button instanceof HTMLButtonElement)) throw new Error('Comparison Asset sync control is not a button');
             button.click();
@@ -6414,7 +6440,8 @@ test.describe('Asset Detail Page', () => {
         await expect(styleToggle, 'the visible comparison style must expose its line-style button').toBeVisible();
         await styleToggle.click();
         await expect(stylePopover).toBeVisible();
-        await readySignalStyle.getByRole('button', {name: 'dashed', exact: true}).click();
+        // 85 BTN-8: a line type is a radio of its radiogroup, named in the page's language.
+        await readySignalStyle.getByRole('radio', {name: t(await pageLanguage(page), 'chartSettings.style.line.dashed'), exact: true}).click();
         await expect
             .poll(async () => {
                 const persisted = await readPersistedPairSettings(chartSettingsStorageKey);
@@ -6451,14 +6478,7 @@ test.describe('Asset Detail Page', () => {
         // on screen. Dismiss each observed toast and wait for its keyed outro
         // before opening the asset selector, otherwise the stack can intercept
         // the option click for longer than the oldest toast's own lifetime.
-        const toastDismissButtons = page.getByTestId('toast-dismiss');
-        while (true) {
-            const countBeforeDismiss = await toastDismissButtons.count();
-            if (countBeforeDismiss === 0) break;
-            await toastDismissButtons.first().click();
-            await expect.poll(() => toastDismissButtons.count()).toBeLessThan(countBeforeDismiss);
-        }
-        await expect(page.getByTestId(/^toast-(?:error|info|success|warning)$/)).toHaveCount(0);
+        await dismissEveryToast(page);
 
         // Hold a Calendar response containing the old peer's return series and
         // dividend events. Price mode does not supersede the Calendar request,
@@ -7929,14 +7949,7 @@ test.describe('Asset Detail Page', () => {
         // controls. The next Calendar/MAX resolution uses this card to prove
         // that the forced Price successor restores both the overlay result and
         // its diagnostics rather than refreshing comparisons alone.
-        const finalToastDismissButtons = page.getByTestId('toast-dismiss');
-        while (true) {
-            const countBeforeDismiss = await finalToastDismissButtons.count();
-            if (countBeforeDismiss === 0) break;
-            await finalToastDismissButtons.first().click();
-            await expect.poll(() => finalToastDismissButtons.count()).toBeLessThan(countBeforeDismiss);
-        }
-        await expect(page.getByTestId(/^toast-(?:error|info|success|warning)$/)).toHaveCount(0);
+        await dismissEveryToast(page);
 
         const signalCardsBeforeBackendAdd = await readSignalCardTestIds(signalsPanel);
         const backendAddRequestPromise = waitForBackendSignalRequest(concreteMaxRange);
@@ -9989,8 +10002,9 @@ test.describe('N64 asset detail: a signal result already answered is not asked a
 
         await calendarPrimary.click();
         await expectCalendarReturnsDrawn(page);
-        await expect.poll(() => readSeriesCount(page), {message: 'the returns are on the chart', timeout: 10_000}).toBeGreaterThan(0);
-        const returnsSeries = await readSeriesCount(page);
+        // Keep the count the poll saw: a second read can land while the chart host is briefly unreadable and get 0.
+        let returnsSeries = 0;
+        await expect.poll(async () => (returnsSeries = await readSeriesCount(page)), {message: 'the returns are on the chart', timeout: 10_000}).toBeGreaterThan(0);
 
         await pricePrimary.click();
         await expect(chart).toHaveAttribute('data-primary-mode', 'price');

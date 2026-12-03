@@ -684,6 +684,80 @@ test.describe('Asset Data Editor', () => {
         expect(saved.detail, 'the imported close saved, the first stored one deleted, the blank row skipped, none refused').toEqual({pricesSaved: 1, pricesDeleted: 1, pricesSkipped: 1, pricesRefused: 0, eventsDeleted: 0, eventsSaved: 0});
     });
 
+    test.describe('a new row keeps the focus when its date changes (DE-KEY)', () => {
+        // DE-KEY (developer, 02/12). A new row keeps the id it was born with, so a new date never draws the row
+        // again: the field in use keeps the focus, also when the list, sorted by date, moves the row to its other
+        // end when the user leaves the field for another of the row. Not covered: Enter on a date that moves the row
+        // — the moved node loses the focus in Chromium, as it did before the rows had keys (02/12, open). Each case
+        // has an asset of its own, with closes on D and D+1; nothing is saved, the asset goes with
+        // the test. The checks never read the row's id: they find the new row as the one with a date field.
+        const NEW_ROW = 'tbody tr[data-row-id]:has(td[data-column-id="date"] input[type="text"])';
+
+        async function editorWithNewRow(page: Page, label: string): Promise<{panel: Locator; side: () => Promise<number>; startSide: number}> {
+            const [d0, d1] = [daysAgoIso(20), daysAgoIso(19)];
+            const asset = await createOwnedAsset(page, owned, {
+                label,
+                closes: [
+                    {date: d0, close: 10},
+                    {date: d1, close: 11},
+                ],
+            });
+            await page.route('**/api/v1/assets/prices/current*', (route) => route.fulfill({json: {results: [], success_count: 0, errors: []}}));
+            const panel = await openOwnPricesEditor(page, asset.id, d0, d1);
+            await expect.poll(() => priceRowIds(panel), {message: 'the two stored closes', timeout: 10_000}).toEqual([d0, d1]);
+            // Add Row appends the day after the last stored close (D+2).
+            await panel.getByTestId('fx-data-add-row-btn').click();
+            await expect(panel.locator(NEW_ROW), 'one new row').toHaveCount(1);
+            /** Which side of the two stored closes the new row is drawn on: +2 or -2, whatever the sort direction. */
+            const side = () =>
+                panel.locator('tbody tr[data-row-id]').evaluateAll(
+                    (rows, [a, b]) => {
+                        const ids = rows.map((row) => row.getAttribute('data-row-id'));
+                        const at = rows.findIndex((row) => row.querySelector('td[data-column-id="date"] input[type="text"]') !== null);
+                        return Math.sign(at - ids.indexOf(a)) + Math.sign(at - ids.indexOf(b));
+                    },
+                    [d0, d1],
+                );
+            const startSide = await side();
+            expect(Math.abs(startSide), 'barrier: the new row is drawn beyond both stored closes').toBe(2);
+            return {panel, side, startSide};
+        }
+
+        /** Where the focus is: the column of its cell, and whether that cell is in the new row. */
+        function focused(page: Page) {
+            return page.evaluate(() => {
+                const el = document.activeElement;
+                const row = el?.closest('tr');
+                return {
+                    column: el?.closest('td[data-column-id]')?.getAttribute('data-column-id') ?? null,
+                    newRow: row?.querySelector('td[data-column-id="date"] input[type="text"]') != null,
+                };
+            });
+        }
+
+        test('Enter on a date that leaves the row where it is: the date field keeps the focus, the calendar closes', async ({page}) => {
+            const {panel, side, startSide} = await editorWithNewRow(page, 'E2E new row focus, same place');
+            const dateField = panel.locator(`${NEW_ROW} td[data-column-id="date"] input[type="text"]`);
+            await dateField.click();
+            await dateField.fill(daysAgoIso(17));
+            await dateField.press('Enter');
+            await expect(panel.locator(`${NEW_ROW} [data-testid="single-date-picker-root"]`), 'barrier: Enter took the date and closed the calendar').toHaveAttribute('data-open', 'false');
+            expect(await side(), 'the row stays where it was').toBe(startSide);
+            await expect.poll(() => focused(page), {message: 'the date field of the new row keeps the focus', timeout: 3_000}).toEqual({column: 'date', newRow: true});
+        });
+
+        test('a click on the close of the same row, after a date that moves it: the close field keeps the focus', async ({page}) => {
+            const {panel, side, startSide} = await editorWithNewRow(page, 'E2E new row focus, moved by a click');
+            const dateField = panel.locator(`${NEW_ROW} td[data-column-id="date"] input[type="text"]`);
+            await dateField.click();
+            await dateField.fill(daysAgoIso(25));
+            // Leaving the field commits the date.
+            await panel.locator(`${NEW_ROW} td[data-column-id="close"] input`).click();
+            await expect.poll(side, {message: 'barrier: the row moved to the other end of the list', timeout: 5_000}).toBe(-startSide);
+            await expect.poll(() => focused(page), {message: 'the close field of the new row keeps the focus', timeout: 3_000}).toEqual({column: 'close', newRow: true});
+        });
+    });
+
     // ========================================================================
     // What a refused price save says (X-R46)
     // ========================================================================

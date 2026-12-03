@@ -86,6 +86,12 @@
         "whoseAsset": "the asset",
         "confirmAdd": "Add anyway",
         "added": "{name} added to the list (#{n})"
+      },
+      "sources": {
+        "hint": "In priority order: for each item, the first enricher that has it wins. Open a source's page to check its data.",
+        "open": "Open",
+        "openOn": "Open the page on {name}",
+        "noPage": "No page for this asset"
       }
     }
   }

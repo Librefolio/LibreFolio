@@ -20,6 +20,7 @@
     import {TrendingUp, TrendingDown, AlertTriangle, Coins} from 'lucide-svelte';
     import {CurrencySearchSelect} from '$lib/components/ui/select';
     import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
+    import {Button} from '$lib/components/ui/button';
     import type {LayoutMode} from '$lib/utils/layout/responsiveLayout.svelte';
     import type {LivePriceDirection} from '$lib/services/livePriceService';
     import {formatPrice} from '$lib/utils/core/formatFixed';
@@ -103,7 +104,7 @@
                     {/key}
                     <span class="text-xs text-lf-muted">{livePriceConversionFailed ? assetCurrency : displayCurrency}</span>
                     {#if livePriceConversionFailed}
-                        <Tooltip text={$t('assetDetail.livePriceConversionFailed', {values: {currency: assetCurrency}})} position="bottom">
+                        <Tooltip text={$t('assetDetail.livePriceConversionFailed', {values: {currency: assetCurrency}})} label={$t('common.warning')} position="bottom">
                             <span class="text-lf-warning">
                                 <AlertTriangle size={13} />
                             </span>
@@ -143,25 +144,23 @@
         {#if fxPairUrl}
             <!--
               Quick link to FX pair detail (only shown when displayCurrency≠assetCurrency AND pair is healthy).
-              NOTE: we intentionally use a <button onclick={goto(...)}> instead of an <a href> here, because
-              this element is wrapped inside <Tooltip> whose internal handlers call stopPropagation/preventDefault
-              on click; a native <a> ends up triggering a full-page reload (breaking SPA navigation and resetting
-              the navigationStore stack, which in turn breaks goBack() on the destination page). The signal cards
-              on the dashboard use the same pattern.
+              NOTE: a button with goto(...) rather than an <a href>: wrapped in a <Tooltip>, a native <a> used to trigger a
+              full-page reload (breaking SPA navigation and the navigationStore stack that goBack() reads on the
+              destination page). The standard button shows its own name now (long press, rest, Tab); the navigation stays
+              a goto, as the signal cards of the dashboard do.
             -->
-            <Tooltip text={$t('assetDetail.openFxPair')} position="bottom">
-                <button
-                    type="button"
-                    onclick={() => {
-                        if (fxPairUrl) goto(fxPairUrl);
-                    }}
-                    class="inline-flex items-center justify-center p-1.5 rounded-lg text-lf-muted hover:text-lf-link hover:bg-lf-hover transition-colors cursor-pointer"
-                    data-testid="asset-detail-fx-pair-link"
-                    aria-label={$t('assetDetail.openFxPair')}
-                >
-                    <Coins size={14} />
-                </button>
-            </Tooltip>
+            <Button
+                label={$t('assetDetail.openFxPair')}
+                icon={Coins}
+                display="icon"
+                variant="ghost"
+                size="sm"
+                tipPosition="bottom"
+                data-testid="asset-detail-fx-pair-link"
+                onclick={() => {
+                    if (fxPairUrl) goto(fxPairUrl);
+                }}
+            />
         {/if}
     </div>
 </div>

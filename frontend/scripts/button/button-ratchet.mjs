@@ -26,7 +26,7 @@
  *       the colour gate cannot see a class passed as a property.
  *
  * Command line, from any directory:
- *   node frontend/scripts/button/button-ratchet.mjs --report                 the count per file and the verdict
+ *   node frontend/scripts/button/button-ratchet.mjs --report                 the total, the files that dropped, and the verdict
  *   node frontend/scripts/button/button-ratchet.mjs --check                  the gate's verdict; exit 1 on a violation
  *   node frontend/scripts/button/button-ratchet.mjs --update                 tighten the baseline to what dropped
  *   node frontend/scripts/button/button-ratchet.mjs --move OLD NEW           carry OLD's record to NEW (a move or split)
@@ -52,10 +52,41 @@ export const EXCEPTIONS = [
     {file: 'lib/components/ui/button/Button.svelte', count: 1, reason: 'the standard button itself'},
     {file: 'lib/components/table/DataTableColumnHeader.svelte', count: 1, reason: 'the ⓘ of a table header: an information icon, tap = explanation, long press = guide (Q-BTN-3)'},
     {file: 'lib/features/tools/pac-allocator/planner/shared/HelpTip.svelte', count: 1, reason: 'an information icon: no action, tap = explanation (Q-BTN-3)'},
+    {file: 'lib/components/ui/feedback/ExplainLabel.svelte', count: 1, reason: 'a text that explains: no action, tap = explanation, long press = guide (rule R1, C20)'},
     {
         file: 'lib/components/ui/date/CalendarMonth.svelte',
         count: 1,
         reason: 'the day of a month: a cell of the calendar, a control of its own; no ARIA grid around it, so no gridcell (BTN-2·0, C11)',
+    },
+    {
+        file: 'lib/features/support/SupportActions.svelte',
+        count: 1,
+        reason: 'the share buttons in the official colours of external brands (developer, 21/10/2026, supportLinks.ts): no variant draws them; pressable gives them the behaviour (85 BTN-8)',
+    },
+    {
+        file: 'lib/features/support/SocialShareModal.svelte',
+        count: 1,
+        reason: '«Copy and go» in the official colours of the chosen platform (developer, 21/10/2026, supportLinks.ts): no variant draws them; pressable gives it the behaviour (85 BTN-8)',
+    },
+    {
+        file: 'lib/components/ui/input/Switch.svelte',
+        count: 1,
+        reason: 'the `semantics="pressed"` lever: a track and a knob, which no variant draws; the `switch` branch is a literal role="switch" and is not counted (85 BTN-2)',
+    },
+    {
+        file: 'lib/components/ui/select/FxProviderSelect.svelte',
+        count: 2,
+        reason: 'the direct and chain route rows: each part carries its own tip (`pressable` partTips), which Button does not pass (85 BTN-2)',
+    },
+    {
+        file: 'lib/components/ui/select/FilterButton.svelte',
+        count: 1,
+        reason: 'the soft info fill of «a filter is on» (gap G2): no variant draws it, and the button opens a popup, so it is never a toggle (85 BTN-2)',
+    },
+    {
+        file: 'lib/features/brokers/lots/LotGanttChart.svelte',
+        count: 2,
+        reason: "the invisible hit areas over each segment and marker: transparent overlays kept in step with the canvas, driving the chart's own tooltip by double click, pointer and focus; a Button's name would collide with it (85 BTN-7)",
     },
 ];
 

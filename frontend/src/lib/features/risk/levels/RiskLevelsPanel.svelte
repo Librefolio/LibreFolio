@@ -1,6 +1,7 @@
 <script lang="ts">
     import {untrack} from 'svelte';
     import {_ as t} from '$lib/i18n';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import type {RiskAnalyticResult, RiskScope} from '$lib/features/risk/riskStore.svelte';
     import {createRiskPanelController, discardedErrorCodes, LEVEL_ON_DEMAND_ANALYSES, type RiskSyncCompletion} from '$lib/features/risk/riskPanelController.svelte';
     import {setTweenHydration} from '$lib/components/ui/TweenedValue.svelte';
@@ -433,6 +434,6 @@
     <!-- RN-25: on a bond the reader expects the tool; an empty box would read as «it does not exist». -->
     <p class="text-xs text-lf-muted" data-testid="risk-l4-rates-missing">
         {$t('risk.levels.l4.ratesMissing')}
-        <button type="button" class="text-lf-link hover:underline" onclick={() => goto(buildTabUrlFromLocation(window.location.href, 'profile'), {noScroll: true})} data-testid="risk-l4-rates-missing-profile">{$t('risk.levels.l4.ratesMissingLink')}</button>
+        <Button label={$t('risk.levels.l4.ratesMissingLink')} variant="link" size="sm" onclick={() => goto(buildTabUrlFromLocation(window.location.href, 'profile'), {noScroll: true})} data-testid="risk-l4-rates-missing-profile" />
     </p>
 {/snippet}

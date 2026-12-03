@@ -12,7 +12,9 @@ On a pair's detail page, select **AI Export** in the page toolbar. It first open
 **FX Pair Analysis**.
 
 The export covers the pair open on the page, with the last day of the page's date range as the
-export date. Your exposure counts every broker you can open.
+export date. Your exposure counts the brokers you own with a share above 0%, each at **your
+share**; brokers only shared with you are left out. If you own no broker, the exports that read
+your exposure stop with a message that says so; **FX Market History** and **FX Pair Analysis** still work.
 
 If LibreFolio holds rates for only part of the period you choose, the export uses those and says
 which dates it covers: it never uses future rates.

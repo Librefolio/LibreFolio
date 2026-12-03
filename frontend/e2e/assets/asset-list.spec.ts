@@ -2672,8 +2672,8 @@ test.describe('Assets list — a compared FX pair is drawn in the rolling-return
  * Assets list — the grid toolbar: an icon for the absolute view, a tooltip on settings, sync all and refresh all (Y5-F1).
  *
  * The first button of the cards' view group (`assets-global-view-absolute`) draws the price-line icon and no text, with an
- * `aria-label`; the percentage one stays text. The three action buttons are each wrapped in the shared Tooltip (it opens
- * after a rest of 500 ms of plain hover). Nothing here asserts the translated text: the tooltip must be non-empty and
+ * `aria-label`; the percentage one stays text. The three action buttons are standard Buttons, their hint their own `help`
+ * (85 BTN-5c; the tooltip opens after a rest of 500 ms of plain hover). Nothing here asserts the translated text: the tooltip must be non-empty and
  * not a raw catalogue key. Sync all and refresh all are never clicked; nothing shared is written.
  *
  * Red today: the Absolute button is text, and the three buttons carry no tooltip wrapper.
@@ -2716,18 +2716,17 @@ test.describe('Assets list — the grid toolbar: the Absolute icon and the actio
     });
 
     for (const action of [
-        {name: 'settings', wrapper: 'assets-chart-settings-tooltip', button: 'assets-chart-settings-button'},
-        {name: 'sync all', wrapper: 'assets-sync-all-tooltip', button: 'assets-sync-all-button'},
-        {name: 'refresh all', wrapper: 'assets-refresh-tooltip', button: 'assets-refresh-button'},
+        {name: 'settings', button: 'assets-chart-settings-button'},
+        {name: 'sync all', button: 'assets-sync-all-button'},
+        {name: 'refresh all', button: 'assets-refresh-button'},
     ]) {
-        test(`the ${action.name} button is wrapped in a tooltip that opens on hover with a rendered text`, async ({page}) => {
+        test(`the ${action.name} button has a tooltip that opens on hover with a rendered text`, async ({page}) => {
             await goToAssetsPage(page);
             await page.getByTestId('view-mode-grid').click();
             await waitForSettled(page.getByTestId('assets-page'), 20_000);
 
-            const wrapper = page.getByTestId(action.wrapper);
-            const button = wrapper.getByTestId(action.button);
-            await expect(button, `the ${action.name} button sits inside ${action.wrapper}`).toBeVisible({timeout: 10_000});
+            const button = page.getByTestId(action.button);
+            await expect(button, `the ${action.name} button is drawn`).toBeVisible({timeout: 10_000});
 
             // No tooltip of another control is open when this one is hovered.
             await page.mouse.move(0, 0);
@@ -2751,8 +2750,7 @@ test.describe('Assets list — the grid toolbar: the Absolute icon and the actio
             await page.getByTestId('view-mode-grid').click();
             await waitForSettled(page.getByTestId('assets-page'), 20_000);
 
-            const wrapper = page.getByTestId('assets-global-view-' + view + '-tooltip');
-            const button = wrapper.getByTestId('assets-global-view-' + view);
+            const button = page.getByTestId('assets-global-view-' + view);
             await expect(button).toBeVisible({timeout: 10_000});
             expect(await button.getAttribute('title'), 'a title attribute is a browser tooltip, not the design system').toBeNull();
 
@@ -2791,7 +2789,7 @@ test.describe('Assets list — the grid toolbar: the Absolute icon and the actio
         await page.getByTestId('view-mode-grid').click();
         await waitForSettled(page.getByTestId('assets-page'), 20_000);
 
-        const button = page.getByTestId('assets-chart-settings-tooltip').getByTestId('assets-chart-settings-button');
+        const button = page.getByTestId('assets-chart-settings-button');
         await expect(button).toBeVisible({timeout: 10_000});
         await button.hover();
         await button.click();
@@ -2995,6 +2993,36 @@ test.describe('Asset List Page — the live poll brings the Δ with the quote (Y
         await login(page, TEST_USER);
     });
 
+    /** The poll's answer for `assetId`: a quote at 110.00 and, over the range, +10.00 (+10 %). */
+    function liveQuoteWithRangeChange(assetId: number) {
+        return {
+            results: [{asset_id: assetId, value: '110.00', currency: 'EUR', as_of_date: todayIso(), source: 'provider:test', error: null, error_code: null, retry_after: null, range_change: {reference_date: daysAgoIso(30), change_abs: '10.00', change_ratio: '0.1000'}}],
+            success_count: 1,
+            errors: [],
+        };
+    }
+
+    /**
+     * Answers a period-changes request (`POST /assets/prices/period-changes`) itself, for the synthetic assets the real
+     * backend does not know: every asked item back, its fixed periods without a figure and `rangeChange` over the range.
+     * The answer is validated against the generated schema first: a shape the client refused would fail the request,
+     * and a failed full request drops the cards' Δ by another path than the one under test.
+     */
+    async function answerPeriodChanges(route: import('@playwright/test').Route, rangeChange: AssetRangeChange): Promise<void> {
+        const asked = (route.request().postDataJSON() as AssetRangeChangesQuery[] | null) ?? [];
+        const json = schemas.FAPeriodChangesResponse.parse({
+            items: asked.map((item) => ({
+                asset_id: item.asset_id,
+                as_of: item.as_of,
+                currency: 'EUR',
+                periods: PERIOD_DAYS.map(([key, days]) => ({key, days, change_ratio: null})),
+                range_change: {reference_date: item.range_start ?? null, ...rangeChange},
+                errors: [],
+            })),
+        });
+        await route.fulfill({json});
+    }
+
     test('while the period ends today the poll asks the Δ over the range (range_start) and the card shows the one the backend answers', async ({page}) => {
         const asset = syntheticAsset(88101, 0, 0, {displayName: `Live delta ${uniqueSuffix()}`});
         await mockAssets(page, [asset]);
@@ -3002,14 +3030,11 @@ test.describe('Asset List Page — the live poll brings the Δ with the quote (Y
         // Registered after the mocks of the list: a later route wins.
         await page.route('**/api/v1/assets/prices/current*', async (route) => {
             asked.push(route.request().url());
-            await route.fulfill({
-                json: {
-                    results: [{asset_id: asset.id, value: '110.00', currency: 'EUR', as_of_date: todayIso(), source: 'provider:test', error: null, error_code: null, retry_after: null, range_change: {reference_date: daysAgoIso(30), change_abs: '10.00', change_ratio: '0.1000'}}],
-                    success_count: 1,
-                    errors: [],
-                },
-            });
+            await route.fulfill({json: liveQuoteWithRangeChange(asset.id)});
         });
+        // The full request of the Δ says the same as the poll: the real backend does not know the synthetic asset, and its
+        // empty answer would race the poll's Δ (the order of the two is the other Y6-1 test's subject, not this one's).
+        await page.route(ASSET_PERIOD_CHANGES, (route) => answerPeriodChanges(route, {change_abs: '10.00', change_ratio: '0.1000'}));
 
         await navigateTo(page, '/assets');
         const card = page.getByTestId(`asset-card-${asset.id}`);
@@ -3019,6 +3044,69 @@ test.describe('Asset List Page — the live poll brings the Δ with the quote (Y
         const url = new URL(asked[0]);
         expect(url.searchParams.get('range_start'), 'the poll carries the range start').toMatch(/^\d{4}-\d{2}-\d{2}$/);
         expect(url.searchParams.get('range_start')! <= todayIso(), 'a day that is not after today').toBe(true);
+    });
+
+    // The order is forced at both ends, never by the clock: the full period-changes request is begun (it reached the
+    // route) before the poll is answered, and it lands only after the card shows the poll's Δ. A Δ applied after a full
+    // request began is fresher than that request's answer, whichever of the two lands first.
+    test('Y6-1 a full period-changes answer landing after the poll does not erase the poll’s Δ', async ({page}) => {
+        const asset = syntheticAsset(88102, 0, 0, {displayName: `Live delta kept ${uniqueSuffix()}`});
+        await mockAssets(page, [asset]);
+
+        let fullRequestsHeld = 0;
+        let fullRequestsAfterPoll = 0;
+        let pollsAnswered = 0;
+        let releaseFullRequests: () => void = () => undefined;
+        const fullRequestsReleased = new Promise<void>((resolve) => (releaseFullRequests = resolve));
+        let fullRequestBegun: () => void = () => undefined;
+        const fullRequestArrived = new Promise<void>((resolve) => (fullRequestBegun = resolve));
+
+        // Registered after the mocks of the list: later routes win.
+        await page.route(ASSET_PERIOD_CHANGES, async (route) => {
+            if (pollsAnswered > 0) {
+                fullRequestsAfterPoll += 1;
+            } else {
+                fullRequestsHeld += 1;
+                fullRequestBegun();
+                await fullRequestsReleased;
+            }
+            // What the backend says of an asset it has no price for: no figure over the range.
+            await answerPeriodChanges(route, NO_RANGE_CHANGE);
+        });
+        await page.route('**/api/v1/assets/prices/current*', async (route) => {
+            await fullRequestArrived;
+            await route.fulfill({json: liveQuoteWithRangeChange(asset.id)});
+            pollsAnswered += 1;
+        });
+
+        try {
+            await navigateTo(page, `/assets?${new URLSearchParams({start: daysAgoIso(30), end: todayIso()})}`);
+            const root = page.getByTestId('assets-page');
+            const card = page.getByTestId(`asset-card-${asset.id}`);
+            await expect(card, 'the card of the asset the poll quoted').toBeVisible({timeout: 20_000});
+            await expect.poll(() => fullRequestsHeld, {message: 'the list never asked POST /assets/prices/period-changes', timeout: 20_000}).toBeGreaterThan(0);
+            await expect.poll(() => pollsAnswered, {message: 'the live poll never asked POST /assets/prices/current', timeout: 20_000}).toBe(1);
+
+            const delta = card.getByTestId('asset-range-delta');
+            await expect(delta, 'the poll’s Δ reaches the card while the full request is held').toBeVisible({timeout: 20_000});
+            await expect(delta).toHaveAttribute('data-mode', 'percentage');
+            await expect(delta).toHaveText(arrowedPercent('+10.00'));
+            // The held full request is the page's: it says it is busy until that answer is settled.
+            await expect(root, 'the page is busy with the held period changes').toHaveAttribute('data-busy', 'true');
+
+            const landed = page.waitForResponse((response) => ASSET_PERIOD_CHANGES.test(new URL(response.url()).pathname));
+            releaseFullRequests();
+            await (await landed).finished();
+            // The barrier: the full answer has been settled into the cards' Δ (the ledger's `finally` clears the busy flag).
+            await waitForSettled(root, 20_000);
+
+            expect(fullRequestsAfterPoll, 'premise: no full period-changes request began after the poll’s Δ').toBe(0);
+            expect(pollsAnswered, 'premise: one poll only, none to bring the Δ back').toBe(1);
+            await expect(delta, 'the full answer begun before the poll erased the poll’s Δ').toBeVisible();
+            await expect(delta).toHaveText(arrowedPercent('+10.00'));
+        } finally {
+            releaseFullRequests();
+        }
     });
 });
 

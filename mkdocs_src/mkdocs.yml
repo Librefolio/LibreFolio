@@ -1465,6 +1465,7 @@ nav:
                   - Overview: developer/frontend/components/index.md
                   - 🏗️ Core UI:
                       - Overview: developer/frontend/components/core-ui/index.md
+                      - Buttons: developer/frontend/components/core-ui/buttons.md
                       - Modals: developer/frontend/components/core-ui/modals.md
                       - Feedback: developer/frontend/components/core-ui/feedback.md
                       - Date Pickers: developer/frontend/components/core-ui/datePickers.md

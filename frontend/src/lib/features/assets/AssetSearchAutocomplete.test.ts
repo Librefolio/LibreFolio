@@ -230,6 +230,12 @@ describe('AssetSearchAutocomplete — streamed search', () => {
         await waitFor(() => expect(state()).toBe('results'));
         expect(screen.getByTestId('asset-search-result-0')).toHaveAttribute('data-identifier', 'US0378331005');
         expect(screen.getByTestId('asset-search-result-1')).toHaveAttribute('data-identifier', 'US5949181045');
+        // The results are options of a list the field controls (BTN-5e: a combobox, as EnricherChosenRow)
+        const field = screen.getByRole('combobox');
+        expect(field).toHaveAttribute('aria-expanded', 'true');
+        const listbox = screen.getByRole('listbox');
+        expect(field.getAttribute('aria-controls')?.split(' ')).toContain(listbox.id);
+        expect(within(listbox).getAllByRole('option')).toEqual([screen.getByTestId('asset-search-result-0'), screen.getByTestId('asset-search-result-1')]);
     });
 
     it('hands the picked result to onselect', async () => {
@@ -309,8 +315,10 @@ describe('AssetSearchAutocomplete — provider toggle', () => {
         await waitFor(() => expect(state()).toBe('results'));
         const callsBefore = (global.fetch as ReturnType<typeof vi.fn>).mock.calls.length;
 
+        expect(screen.getByTestId('asset-search-provider-beta'), 'a provider pill is a toggle (BTN-5e)').toHaveAttribute('aria-pressed', 'true');
         await fireEvent.click(screen.getByTestId('asset-search-provider-beta'));
         expect(screen.getByTestId('asset-search-provider-beta')).toHaveAttribute('data-selected', 'false');
+        expect(screen.getByTestId('asset-search-provider-beta')).toHaveAttribute('aria-pressed', 'false');
 
         await waitFor(() => expect((global.fetch as ReturnType<typeof vi.fn>).mock.calls.length).toBeGreaterThan(callsBefore));
         const lastUrl = String((global.fetch as ReturnType<typeof vi.fn>).mock.calls.at(-1)?.[0]);
@@ -1405,7 +1413,8 @@ describe('AssetSearchAutocomplete — a report needs a channel (X-R37, N61)', ()
         const premium = screen.getByTestId('asset-search-premium-section');
         const toggle = screen.getByTestId('asset-search-community-toggle');
         expect(shown()).toEqual(['P1']);
-        expect(premium.nextElementSibling, 'the button comes right after the Premium section').toBe(toggle);
+        // The toggle stands in its own row (the rule above it, BTN-5e): the row comes right after the Premium section
+        expect(premium.nextElementSibling?.contains(toggle), 'the button comes right after the Premium section').toBe(true);
         expect(screen.queryByTestId('asset-search-report-row')).toBeNull();
 
         await fireEvent.click(toggle);
@@ -1562,7 +1571,9 @@ describe('AssetSearchAutocomplete — a provider to configure is switched off (7
     it('N3-1: its chip is drawn switched off, in its place, and is not selected; a configured one is as today', async () => {
         await mountReady();
         expect(chip('beta')).toHaveAttribute('data-configured', 'false');
-        expect(chip('beta')).toHaveAttribute('aria-disabled', 'true');
+        // 85: it works (a touch opens the settings), so never `aria-disabled`; named by what it does
+        expect(chip('beta')).not.toHaveAttribute('aria-disabled', 'true');
+        expect(chip('beta')).toHaveAccessibleName(get(_)('pluginSettings.modal.title', {values: {plugin: 'Beta'}}));
         expect(chip('beta')).toHaveAttribute('data-selected', 'false');
         expect(chip('beta')).not.toHaveAttribute('disabled');
         expect(chip('alpha')).toHaveAttribute('data-configured', 'true');

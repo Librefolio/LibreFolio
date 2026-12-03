@@ -10,6 +10,7 @@ The library is split into two architectural layers: **Core UI** (generic atoms a
 | Component | Details |
 |-----------|---------|
 | **[Core UI overview](core-ui/index.md)** | Modals (`ModalBase`, `ConfirmModal`, sync modals), feedback (`ToastContainer`, `Tooltip`, `InfoBanner`), pickers (`DateRangePicker`), `PageToolbar`, `DataEditor`, atoms and inputs (`PrivacyToggle`, `ExactDecimalInput`, `ExactQuantityInput`, `CompactDurationBadge`), display blocks (`KpiMetricBar`, `KpiDivergingFlowBar`, `RiskMetricCard`, `RiskCardGrid`). Generic building blocks. |
+| **[Buttons](core-ui/buttons.md)** | `Button`, `CloseButton`, `ButtonGroup`, `buttonClasses()` and `use:pressable`: a tap acts on release, a long press, a resting mouse or Tab show the name; toggles, disclosures, links, off with a reason, busy; the button gate and its exceptions. |
 | **[DataTable](core-ui/data-table.md)** | Advanced data grid with sorting, filtering, pagination, sticky columns and column management. |
 | **[File Upload & Media](core-ui/file-upload.md)** | `FileUploader`, `ImageCropper`, `ImageEditModal`, `AssetPickerModal`, `LazyImage`. |
 | **[Select & Dropdowns](core-ui/select.md)** | `SimpleSelect`, `SearchSelect` and `TreeSelect` with keyboard navigation, specialized wrappers (`AssetTypeSelect`, `CurrencySearchSelect`, …) and `AssetPickerPanel` on `SelectPopover` + `CheckMenu`. A typed search ranks matches in the option's name or value above matches found only in its description — see [Ranking the matches](core-ui/select.md#ranking-the-matches). |
@@ -58,7 +59,7 @@ The header only reads the stores and never asks for the checks: see
 - **ModalBase**: ALL modals are built on `ModalBase.svelte` (directly, or through `ConfirmModal` / `SyncModalBase`) with configurable z-index
 - **Svelte 5 Runes**: Use `$state`, `$derived`, `$effect`, `$props`
 - **Event handling**: Use `onclick` instead of `on:click` (Svelte 5 syntax)
-- **Styling**: Tailwind CSS utilities + dark mode with `dark:` prefix — see [Styling](../styling.md)
+- **Styling**: Tailwind CSS utilities with the colour roles (`bg-lf-card`, `text-lf-muted`…), which change value in the dark theme by themselves — never `dark:` on a role; see [Styling](../styling.md)
 - **HTML strings**: escape user- and provider-supplied text with `escapeHtml` before it reaches `{@html}`; toasts and tooltips also sanitise what they render
 - **Amounts**: format money through the shared currency formatters, so the privacy toggle masks it — see [Privacy masking](../state/app-state.md#privacy-masking)
 - **Accessibility**: Keyboard navigation, ARIA labels, focus management

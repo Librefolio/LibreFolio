@@ -902,6 +902,15 @@ function outputNumberSemantics(column: JsonRecord): PromptNumberSemantics {
     };
 }
 
+/**
+ * 78 L7: the Signal instances a Compact history does not list, as the backend sorted them (the coverage's order), or
+ * undefined when there are none — Standard and Full carry null, and then no line is printed.
+ */
+function compactUnlistedIds(value: unknown): string | undefined {
+    if (!Array.isArray(value) || value.length === 0 || !value.every((id) => typeof id === 'string' && id.length > 0)) return undefined;
+    return value.join(', ');
+}
+
 function renderIndicators(
     componentId: string,
     payload: JsonRecord,
@@ -1001,6 +1010,12 @@ function renderIndicators(
             : `indicator_history=uniform sample across nonempty source buckets; rendered_limit_per_entity_instance=${historyLimit}; period_summary=full exported period; use Full for every source bucket`,
         'indicator_entity_status=only non-ok entity-instance results are listed; omitted entity-instance statuses are ok',
     );
+    const unlistedInstances = compactUnlistedIds(payload.compact_unlisted_instance_ids);
+    if (unlistedInstances) {
+        blocks.push(
+            `compact_signal_set=reduced at Compact detail; signal instances not listed in this component: ${unlistedInstances}; indicator_entity_status covers the listed instances only; for the instances not listed, read the status in technical_coverage; their events are not listed either; use Standard or Full for all of them`,
+        );
+    }
     if (payload.covered_asset_count !== undefined) {
         blocks.push('WEIGHT SEMANTICS', "portfolio_weight_percent and *_portfolio_weight_percent use gross absolute open-position market value. technical_normalized_weight_percent sums to 100% across each signal instance's covered technical universe.");
     }
@@ -1200,7 +1215,13 @@ function renderEvents(componentId: string, payload: JsonRecord, directory: Entit
         ['bucket_count', buckets.length],
         ['signal_count', signalGroups.size],
     ];
-    const blocks = ['SUMMARY', pipeTable(['field', 'value'], summaryRows, diagnostics), 'BUCKETS', pipeTable(['bucket_id', 'start', 'end', 'days', 'event_count'], bucketRows, diagnostics)];
+    const blocks = ['SUMMARY', pipeTable(['field', 'value'], summaryRows, diagnostics)];
+    const unlistedEventInstances = compactUnlistedIds(payload.compact_unlisted_event_instance_ids);
+    if (unlistedEventInstances) {
+        // 78 R2: `bozze-AIX.md` §10, the sentence on the counts added (the SUMMARY's event counts cover the listed instances only)
+        blocks.push(`compact_signal_set=reduced at Compact detail; events of these signal instances are not listed: ${unlistedEventInstances}; the counts above do not include their events; for them, no event row does not mean that no event happened; use Standard or Full for all of them`);
+    }
+    blocks.push('BUCKETS', pipeTable(['bucket_id', 'start', 'end', 'days', 'event_count'], bucketRows, diagnostics));
     let signalIndex = 0;
     for (const [signalCode, group] of signalGroups) {
         signalIndex += 1;
@@ -1346,11 +1367,29 @@ const NORMALIZED_RATIO_FIELDS = new Set([
     'worst_window_return_ratio',
     // 78 L8b: the risk share threshold of portfolio.correlated_pairs (a correlation is not a ratio: it stays a number)
     'min_risk_share_ratio',
+    // 78 R4: the recent volatility beside the long one (portfolio.recent_volatility), and its reading threshold
+    'portfolio_long_volatility_ratio',
+    'portfolio_recent_volatility_ratio',
+    'long_volatility_ratio',
+    'recent_volatility_ratio',
+    'noise_reading_threshold_ratio',
 ]);
 const SIGNED_NORMALIZED_RATIO_FIELDS = new Set(['current_drawdown_ratio', 'maximum_drawdown_ratio']);
 // 78 L8a: a holding's share of risk can pass 100% or go below 0 (it moves against the others); an annualized volatility can
 // pass 100%; the worst 30-day window keeps its sign and may be a gain.
-const UNBOUNDED_NORMALIZED_RATIO_FIELDS = new Set(['remaining_to_peak_ratio', 'distance_to_min_ratio', 'distance_to_max_ratio', 'risk_share_ratio', 'portfolio_volatility_ratio', 'worst_window_return_ratio']);
+// 78 R4: the recent and long volatilities are annualized too.
+const UNBOUNDED_NORMALIZED_RATIO_FIELDS = new Set([
+    'remaining_to_peak_ratio',
+    'distance_to_min_ratio',
+    'distance_to_max_ratio',
+    'risk_share_ratio',
+    'portfolio_volatility_ratio',
+    'worst_window_return_ratio',
+    'portfolio_long_volatility_ratio',
+    'portfolio_recent_volatility_ratio',
+    'long_volatility_ratio',
+    'recent_volatility_ratio',
+]);
 const MONETARY_RESIDUAL_FIELDS = new Set(['period_other_result', 'reconciliation_diff', 'residual']);
 /** Leaves whose value names a payload field (`unavailable[].field`, `missing_fields`), not free text. */
 const FIELD_REFERENCE_KEYS: ReadonlySet<string> = new Set(['field', 'missing_fields']);
@@ -1389,6 +1428,12 @@ const PUBLIC_RATIO_FIELD_NAMES: Readonly<Record<string, string>> = {
     expected_shortfall_loss_ratio: 'expected_shortfall_loss_percent',
     worst_window_return_ratio: 'worst_window_return_percent',
     min_risk_share_ratio: 'min_risk_share_percent',
+    // 78 R4
+    portfolio_long_volatility_ratio: 'portfolio_long_volatility_annualized_percent',
+    portfolio_recent_volatility_ratio: 'portfolio_recent_volatility_annualized_percent',
+    long_volatility_ratio: 'long_volatility_annualized_percent',
+    recent_volatility_ratio: 'recent_volatility_annualized_percent',
+    noise_reading_threshold_ratio: 'noise_reading_threshold_percent',
 };
 
 function finalPathKey(path: string): string {
@@ -1670,10 +1715,10 @@ const COMPACT_COMPONENT_VERSIONS: ReadonlyMap<string, ReadonlySet<number>> = new
     ['asset.positions_by_broker', new Set([1, 2])],
     // 78 L10b: `broker_scope_mode` names where the brokers come from, OWNED_BROKERS or REQUESTED_BROKERS.
     ['asset.position_scope', new Set([1, 2])],
-    ['asset.lot_detail', new Set([1, 2, 3, 4])],
-    ['portfolio.fifo_lots', new Set([1, 2, 3])],
+    ['asset.lot_detail', new Set([1, 2, 3, 4, 5])],
+    ['portfolio.fifo_lots', new Set([1, 2, 3, 4])],
     ['broker.fifo_lots', new Set([1, 2, 3])],
-    ['portfolio.fifo_summary', new Set([1, 2, 3])],
+    ['portfolio.fifo_summary', new Set([1, 2, 3, 4])],
     ['broker.fifo_summary', new Set([1, 2, 3])],
     ['portfolio.reconciliation', new Set([1, 2])],
     ['broker.reconciliation', new Set([1, 2])],
@@ -1704,6 +1749,15 @@ const COMPACT_COMPONENT_VERSIONS: ReadonlyMap<string, ReadonlySet<number>> = new
     ['portfolio.flows_income', new Set([1, 2])],
     ['portfolio.fees_taxes', new Set([1, 2])],
     ['broker.flows_income_costs', new Set([1, 2])],
+    // 78 L7: at Compact the history publishes a reduced Signal set and names the instances it does not list (v2)
+    ['portfolio.technical_indicators', new Set([1, 2])],
+    ['broker.technical_indicators', new Set([1, 2])],
+    ['asset.indicators', new Set([1, 2])],
+    ['fx.indicators', new Set([1, 2])],
+    ['portfolio.technical_events', new Set([1, 2])],
+    ['broker.technical_events', new Set([1, 2])],
+    ['asset.states_events', new Set([1, 2])],
+    ['fx.states_events', new Set([1, 2])],
 ]);
 const DEFAULT_COMPACT_VERSIONS: ReadonlySet<number> = new Set([1]);
 

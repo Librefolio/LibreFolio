@@ -236,13 +236,25 @@ documented with the wizard in
 
 ### 🎯 Anchors and stalls {: #anchors }
 
-A step targets an **anchor id**, never a CSS selector. Components register the element with the
-`guideAnchor` action, next to the test id that tests use (trimmed from
-`routes/(app)/brokers/+page.svelte`):
+A step targets an **anchor id**, never a CSS selector. Components register the element that carries the
+test id the tests use. On a hand-written element that is the `guideAnchor` action
+(`use:guideAnchor={'id'}`). On a standard `Button` it is `bind:element` and the registry's `register`, which
+returns its own release (trimmed from `routes/(app)/fx/+page.svelte`):
 
 ```svelte
-<button data-testid="add-broker-button" use:guideAnchor={'broker.page.add'} on:click={openCreateModal}>
+<script lang="ts">
+    let addPairButton = $state<HTMLElement | undefined>(undefined);
+    $effect(() => {
+        if (addPairButton) return guideAnchors.register('fx.page.add', addPairButton);
+    });
+</script>
+
+<Button label={$_('fx.actions.addPair')} icon={Plus} variant="primary" bind:element={addPairButton} onclick={handleAddPair} data-testid="fx-add-pair-button" />
 ```
+
+A legacy component (no runes) does the same with `$:` and releases the anchor in `onDestroy`
+(`routes/(app)/brokers/+page.svelte`, `broker.page.add`). `Button` has no `guide` property: `ui/` never
+imports from `features/onboarding`.
 
 The registry (`lib/features/onboarding/guideAnchors.svelte.ts`) maps each id to one element, the
 last one registered. It forgets elements that left the DOM, accepts several ids on one node

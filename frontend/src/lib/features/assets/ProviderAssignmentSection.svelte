@@ -17,6 +17,7 @@
     import {CurrencySearchSelect} from '$lib/components/ui/select';
     import type {SelectOption} from '$lib/components/ui/select';
     import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
+    import {Button} from '$lib/components/ui/button';
     import {AlertCircle, AlertTriangle, CheckCircle2, Circle, CircleHelp, ClipboardCopy, ExternalLink, Info, Loader2, Play, SlidersHorizontal} from 'lucide-svelte';
     import {IDENTIFIER_TYPES} from '$lib/utils/assetTypes';
     import {providerInputTypeLabel, providerInputTypePlaceholder} from './providerInputTypes';
@@ -490,23 +491,27 @@
                     {/if}
                     {#if settingsEntry && !readonly}
                         <!-- N3b: a provider to configure shows the yellow triangle on «Configure», in place of a text badge -->
-                        <button
-                            aria-label={selectedNeedsSetup ? `${$t('pluginSettings.configure')}: ${setupHint}` : $t('pluginSettings.configure')}
-                            class="shrink-0 inline-flex items-center gap-1 rounded-md border border-lf-input bg-lf-card px-2 py-1 text-xs text-lf-secondary hover:bg-lf-hover disabled:cursor-not-allowed disabled:opacity-50"
+                        <Button
+                            label={$t('pluginSettings.configure')}
+                            display="auto"
+                            hideWordBelow="sm"
+                            size="sm"
+                            compact
+                            help={selectedNeedsSetup ? setupHint : undefined}
+                            {disabled}
                             data-configured={selectedNeedsSetup ? 'false' : 'true'}
                             data-testid="provider-configure"
-                            {disabled}
                             onclick={() => (configureOpen = true)}
-                            title={selectedNeedsSetup ? setupHint : $t('pluginSettings.configure')}
-                            type="button"
                         >
-                            {#if selectedNeedsSetup}
-                                <AlertTriangle aria-hidden="true" class="text-lf-warning" data-testid="provider-configure-warning" size={14} />
-                            {:else}
-                                <SlidersHorizontal aria-hidden="true" size={14} />
-                            {/if}
-                            <span class="hidden sm:inline">{$t('pluginSettings.configure')}</span>
-                        </button>
+                            {#snippet leading()}
+                                <!-- N3b: the yellow triangle in place of the sliders while the provider needs settings -->
+                                {#if selectedNeedsSetup}
+                                    <AlertTriangle aria-hidden="true" class="text-lf-warning" data-testid="provider-configure-warning" size={14} />
+                                {:else}
+                                    <SlidersHorizontal aria-hidden="true" size={14} />
+                                {/if}
+                            {/snippet}
+                        </Button>
                     {/if}
                 </div>
             </div>
@@ -574,15 +579,18 @@
             <div class="space-y-2 pl-3 border-l-2 border-lf-subtle">
                 {#each genericFields as field}
                     <div>
-                        <label for="param-{field.key}" class="flex items-center gap-1 text-xs font-medium text-lf-muted mb-1">
-                            <span>{paramText(field, 'label') || field.key}</span>
-                            {#if field.required}<span class="text-lf-danger">*</span>{/if}
+                        <!-- The help beside the label, not inside it: a named help inside would join the field's name. -->
+                        <div class="flex items-center gap-1 mb-1">
+                            <label for="param-{field.key}" class="flex items-center gap-1 text-xs font-medium text-lf-muted">
+                                <span>{paramText(field, 'label') || field.key}</span>
+                                {#if field.required}<span class="text-lf-danger">*</span>{/if}
+                            </label>
                             {#if paramText(field, 'description') && paramText(field, 'description') !== paramText(field, 'label')}
-                                <Tooltip text={paramText(field, 'description')} maxWidth="320px">
+                                <Tooltip text={paramText(field, 'description')} label={$t('common.aboutLabel', {values: {label: paramText(field, 'label') || field.key}})} maxWidth="320px">
                                     <CircleHelp size={13} class="text-lf-muted hover:text-lf-info cursor-help shrink-0" />
                                 </Tooltip>
                             {/if}
-                        </label>
+                        </div>
                         {#if field.type === 'select' && field.options}
                             <SimpleSelect
                                 value={paramsValues[field.key] ?? field.default ?? ''}
@@ -638,23 +646,16 @@
         {#if !isAutoGenerated || providerCode === 'scheduled_investment'}
             {#if !readonly}
                 <div class="flex items-center gap-3">
-                    <button
-                        type="button"
+                    <Button
+                        label={$t('assets.provider.testConfig')}
+                        icon={Play}
+                        busy={testStatus === 'testing'}
+                        busyLabel={$t('assets.provider.testing')}
+                        disabled={!providerCode || (!identifier && !isAutoGenerated) || disabled}
                         data-testid="provider-test-config"
                         data-status={testStatus}
                         onclick={testConfiguration}
-                        disabled={!providerCode || (!identifier && !isAutoGenerated) || testStatus === 'testing' || disabled}
-                        class="flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg border transition-colors
-                                   {testStatus === 'testing' ? 'bg-lf-panel text-lf-muted cursor-wait border-lf-subtle' : 'bg-lf-card text-lf-secondary border-lf-subtle hover:bg-lf-hover'}
-                                   disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                        {#if testStatus === 'testing'}
-                            <Loader2 size={14} class="animate-spin" />
-                        {:else}
-                            <Play size={14} />
-                        {/if}
-                        <span>{$t('assets.provider.testConfig')}</span>
-                    </button>
+                    />
                 </div>
             {/if}
 
@@ -685,11 +686,14 @@
                                     ({formatFixed(result.execution_time_ms / 1000, 2)}s)
                                 </span>
                                 {#if result.status === 'error' && result.detail}
-                                    <button
-                                        type="button"
-                                        class="ml-auto shrink-0 p-0.5 text-lf-muted hover:text-lf-info transition-colors"
+                                    <Button
+                                        label={$t('assets.probe.copyErrorDetail')}
+                                        icon={ClipboardCopy}
+                                        display="icon"
+                                        variant="ghost"
+                                        size="xs"
+                                        class="ml-auto"
                                         data-testid="provider-test-result-copy"
-                                        title={$t('assets.probe.copyErrorDetail')}
                                         onclick={async (e) => {
                                             e.stopPropagation();
                                             try {
@@ -699,9 +703,7 @@
                                                 /* clipboard not available */
                                             }
                                         }}
-                                    >
-                                        <ClipboardCopy size={13} />
-                                    </button>
+                                    />
                                 {/if}
                             </div>
                         </Tooltip>

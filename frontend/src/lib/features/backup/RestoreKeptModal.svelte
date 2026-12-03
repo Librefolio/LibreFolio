@@ -17,6 +17,7 @@
     import {onMount} from 'svelte';
     import {LoaderCircle, RefreshCw, TriangleAlert} from 'lucide-svelte';
     import {_} from '$lib/i18n';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import {notify} from '$lib/stores/app/notify.svelte';
     import {formatDateTime} from '$lib/utils/core/formatDateTime';
     import {verifyRestorePassword} from './backupApi';
@@ -125,15 +126,7 @@
                     <span>{$_(restoreErrorKey(controller.errorCode), {values: {limit: controller.errorLimitMb ?? ''}})}</span>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
-                    <button
-                        class="inline-flex items-center gap-2 rounded-lg border border-lf-subtle px-4 py-2 text-sm text-lf-secondary hover:bg-lf-neutral focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lf-focus"
-                        type="button"
-                        data-testid="restore-kept-retry"
-                        onclick={() => void start()}
-                    >
-                        <RefreshCw size={16} aria-hidden="true" />
-                        {$_('backup.restore.retry')}
-                    </button>
+                    <Button label={$_('backup.restore.retry')} icon={RefreshCw} onclick={() => void start()} data-testid="restore-kept-retry" />
                 </div>
             {/if}
         </div>

@@ -75,6 +75,7 @@ from backend.app.services.ai_export.components.catalog import (
 )
 from backend.app.services.ai_export.components.fx_payloads import FxExposureConversionBasis, FxExposureKind
 from backend.app.services.ai_export.components.registry import ComponentRegistry
+from backend.app.services.ai_export.components.technical_shared import ASSET_COMPACT_HISTORY_INSTANCE_IDS, FX_COMPACT_HISTORY_INSTANCE_IDS
 from backend.app.services.ai_export.components.types import BrokerScopeSource, BuildScope, DetailLevel, Domain
 from backend.app.services.ai_export.composer import Composer
 from backend.app.services.ai_export.datasets.catalog import (
@@ -465,7 +466,7 @@ class TestComponentRegistryConstruction:
 class TestDatasetAnalysisRegistryConstruction:
     def test_dataset_registry_totals_and_asset_fx_subsets(self):
         registry = build_asset_fx_dataset_registry()
-        assert len(registry) == EXPECTED_DATASET_COUNT == 41
+        assert len(registry) == EXPECTED_DATASET_COUNT == 42
         asset_datasets = {d.dataset_id for d in registry.for_domain(Domain.ASSET)}
         fx_datasets = {d.dataset_id for d in registry.for_domain(Domain.FX)}
         assert asset_datasets == {
@@ -491,7 +492,7 @@ class TestDatasetAnalysisRegistryConstruction:
 
     def test_analysis_registry_totals_and_asset_fx_subsets(self):
         registry = build_asset_fx_analysis_registry()
-        assert len(registry) == EXPECTED_ANALYSIS_COUNT == 12
+        assert len(registry) == EXPECTED_ANALYSIS_COUNT == 13
         asset_analyses = {a.analysis_id for a in registry.for_domain(Domain.ASSET)}
         fx_analyses = {a.analysis_id for a in registry.for_domain(Domain.FX)}
         assert asset_analyses == {"asset.position_review", "asset.market_analysis"}
@@ -500,12 +501,12 @@ class TestDatasetAnalysisRegistryConstruction:
     def test_dataset_registry_builds_over_supplied_component_registry(self):
         component_registry = build_asset_fx_component_registry()
         dataset_registry = build_asset_fx_dataset_registry(component_registry)
-        assert len(dataset_registry) == 41
+        assert len(dataset_registry) == 42
 
     def test_analysis_registry_builds_over_supplied_dataset_registry(self):
         dataset_registry = build_asset_fx_dataset_registry()
         analysis_registry = build_asset_fx_analysis_registry(dataset_registry)
-        assert len(analysis_registry) == 12
+        assert len(analysis_registry) == 13
 
 
 # =============================================================================
@@ -903,7 +904,8 @@ class TestAnalysisComposition:
         assert pair_analysis.dataset_ids == ("fx.market_history",)
 
     @pytest.mark.asyncio
-    async def test_asset_indicators_and_events_cardinality_identical_across_detail_levels_only_buckets_differ(self, session, test_user, scenario):
+    async def test_asset_compact_publishes_its_signal_set_full_every_instance(self, session, test_user, scenario):
+        """78 L7: Compact publishes its 10 Asset instances and names the others; Full publishes every computed one."""
         registry = build_asset_fx_dataset_registry()
         composer = Composer()
 
@@ -918,16 +920,19 @@ class TestAnalysisComposition:
         compact_keys = {ind["instance_id"] for ind in compact_indicators.payload["indicators"]}
         full_keys = {ind["instance_id"] for ind in full_indicators.payload["indicators"]}
         assert compact_keys, "presence barrier: two empty sets would compare equal and prove nothing"
-        assert compact_keys == full_keys, "same signal cardinality across detail levels - only bucket granularity should differ"
+        assert compact_keys == full_keys & ASSET_COMPACT_HISTORY_INSTANCE_IDS, "Compact publishes the listed instances Full has"
+        assert compact_indicators.payload["compact_unlisted_instance_ids"]
+        assert full_indicators.payload["compact_unlisted_instance_ids"] is None
 
         compact_events = next(e for e in compact.sections if e.component_id == "asset.states_events")
         full_events = next(e for e in full.sections if e.component_id == "asset.states_events")
         assert full_events.payload["detected_event_count"] > 0, "presence barrier: zero against zero would prove nothing"
-        assert compact_events.payload["detected_event_count"] == full_events.payload["detected_event_count"], "detected event total must not depend on bucket granularity"
-        assert compact_events.payload["exported_event_count"] <= full_events.payload["exported_event_count"], "detail may reduce exported events without changing detection"
+        assert compact_events.payload["detected_event_count"] <= full_events.payload["detected_event_count"], "Compact detects on its listed instances only"
+        assert compact_events.payload["exported_event_count"] <= full_events.payload["exported_event_count"], "detail may reduce exported events"
 
     @pytest.mark.asyncio
-    async def test_fx_indicators_cardinality_identical_across_detail_levels(self, session, test_user, scenario):
+    async def test_fx_compact_publishes_its_signal_set_full_every_instance(self, session, test_user, scenario):
+        """78 L7: Compact publishes its 7 FX instances and names the others; Full publishes every computed one."""
         registry = build_asset_fx_dataset_registry()
         composer = Composer()
 
@@ -942,7 +947,9 @@ class TestAnalysisComposition:
         compact_keys = {ind["instance_id"] for ind in compact_indicators.payload["indicators"]}
         full_keys = {ind["instance_id"] for ind in full_indicators.payload["indicators"]}
         assert compact_keys, "presence barrier: two empty sets would compare equal and prove nothing"
-        assert compact_keys == full_keys
+        assert compact_keys == full_keys & FX_COMPACT_HISTORY_INSTANCE_IDS
+        assert compact_indicators.payload["compact_unlisted_instance_ids"]
+        assert full_indicators.payload["compact_unlisted_instance_ids"] is None
 
 
 # =============================================================================
@@ -1007,7 +1014,8 @@ class TestAssetDomainValidations:
             assert "transaction_id" not in row
             assert "opening_transaction_id" not in row
         # Independently re-derive via a direct LotsAnalysisService call and cross-check quantities line up
-        # (never a bespoke/standalone FIFO computation of its own).
+        # (never a bespoke/standalone FIFO computation of its own). Read as the component reads it, at the user's
+        # share (78 Q), and compared as numbers: the share's scale may add zeros to the text.
         direct = await LotsAnalysisService(session).get_lots_analysis(
             user_id=test_user.id,
             asset_id=scenario.usd_asset.id,
@@ -1017,9 +1025,10 @@ class TestAssetDomainValidations:
             target_currency=CURRENCY,
             selected_lot_ids=None,
             requested_analyses=[LotAnalysisType.LOT_SUMMARY],
+            apply_ownership_share=True,
         )
-        direct_open_quantities = sorted(str(lot.open_quantity) for lot in (direct.lots or []) if lot.open_quantity != 0)
-        component_open_quantities = sorted(row["open_quantity"] for row in envelope.payload["lots"] if Decimal(row["open_quantity"]) != 0)
+        direct_open_quantities = sorted(lot.open_quantity for lot in (direct.lots or []) if lot.open_quantity != 0)
+        component_open_quantities = sorted(Decimal(row["open_quantity"]) for row in envelope.payload["lots"] if Decimal(row["open_quantity"]) != 0)
         assert direct_open_quantities == component_open_quantities
 
 

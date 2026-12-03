@@ -159,50 +159,50 @@ In **Candles** and **Income**, the buttons in the top-right corner of the plot, 
 
 ## 🥧 Allocation Panel {: #allocation-panel }
 
-The **Asset Allocation** panel shows how your portfolio is split, today and over time. Pick a dimension with the **By Type**, **By Sector**, **Geographic** and **By Asset** tabs, and a view with the two buttons in the top-right corner: the pie for **Now**, the area chart for **History**.
+The **Asset Allocation** panel shows how your portfolio is split, today and over time. Pick a dimension with the **Type**, **Sector**, **Area** and **Asset** buttons, each with its icon (the same as in the [Allocation tab](allocation.md#dimensions-and-views)): when the card is too narrow for the names, only the icons stay, and resting on one, or a long press, shows its name. Pick a view with the two buttons in the top-right corner: the pie for **Now**, the area chart for **History**.
 
 <div class="lf-screenshot-carousel" data-carousel="carousel-alloc" data-carousel-interval="5000" data-show-titles="true" style="margin: 1.5rem 0 2.5rem 0;">
-  <div class="lf-screenshot-carousel-item is-active alloc-crop-container" data-title="By Type (Current)" alt="Allocation by Type — Current">
+  <div class="lf-screenshot-carousel-item is-active alloc-crop-container" data-title="Type (Current)" alt="Allocation by Type — Current">
      <img class="gallery-img" data-category="dashboard" data-name="allocation-type-now" alt="Allocation by Type — Current">
   </div>
-  <div class="lf-screenshot-carousel-item alloc-crop-container" data-title="By Sector (Current)" alt="Allocation by Sector — Current">
+  <div class="lf-screenshot-carousel-item alloc-crop-container" data-title="Sector (Current)" alt="Allocation by Sector — Current">
      <img class="gallery-img" data-category="dashboard" data-name="allocation-sector-now" alt="Allocation by Sector — Current">
   </div>
-  <div class="lf-screenshot-carousel-item alloc-crop-container" data-title="By Geography (Current)" alt="Allocation by Geography — Current">
+  <div class="lf-screenshot-carousel-item alloc-crop-container" data-title="Area (Current)" alt="Allocation by Geography — Current">
      <img class="gallery-img" data-category="dashboard" data-name="allocation-geo-now" alt="Allocation by Geography — Current">
   </div>
-  <div class="lf-screenshot-carousel-item alloc-crop-container" data-title="By Type (Historical)" alt="Allocation History by Type">
+  <div class="lf-screenshot-carousel-item alloc-crop-container" data-title="Type (Historical)" alt="Allocation History by Type">
      <img class="gallery-img" data-category="dashboard" data-name="allocation-type-history" alt="Allocation History by Type">
   </div>
-  <div class="lf-screenshot-carousel-item alloc-crop-container" data-title="By Sector (Historical)" alt="Allocation History by Sector">
+  <div class="lf-screenshot-carousel-item alloc-crop-container" data-title="Sector (Historical)" alt="Allocation History by Sector">
      <img class="gallery-img" data-category="dashboard" data-name="allocation-sector-history" alt="Allocation History by Sector">
   </div>
-  <div class="lf-screenshot-carousel-item alloc-crop-container" data-title="By Geography (Historical)" alt="Allocation History by Geography">
+  <div class="lf-screenshot-carousel-item alloc-crop-container" data-title="Area (Historical)" alt="Allocation History by Geography">
      <img class="gallery-img" data-category="dashboard" data-name="allocation-geo-history" alt="Allocation History by Geography">
   </div>
 </div>
 
-### 🗂️ Three dimensions
+### 🗂️ Four dimensions
 
-| Tab | What it shows |
+| Dimension | What it shows |
 |-----|--------------|
-| **By Type** | What each holding is — its [asset type](../../financial-theory/instruments/asset-types/index.md), such as Stock, ETF, Bond, Fund, or Crypto — plus **Liquidity** for your cash. Subtypes count with their [family](../../financial-theory/instruments/asset-types/index.md#families-and-subtypes), such as an **Equity ETF** with your other ETFs. |
-| **By Sector** | Industry sector: 💻 Technology, 🏦 Financials, 💊 Health Care, etc. |
-| **Geographic** | Where your assets are invested, country by country, according to each asset's geographic distribution |
-| **By Asset** | How much each single asset weighs: one slice per asset, with **Liquidity** for your cash. See [By Asset](#allocation-by-asset). |
+| **Type** | What each holding is — its [asset type](../../financial-theory/instruments/asset-types/index.md), such as Stock, ETF, Bond, Fund, or Crypto — plus **Liquidity** for your cash. Subtypes count with their [family](../../financial-theory/instruments/asset-types/index.md#families-and-subtypes), such as an **Equity ETF** with your other ETFs. |
+| **Sector** | Industry sector: 💻 Technology, 🏦 Financials, 💊 Health Care, etc. |
+| **Area** | Where your assets are invested, country by country, according to each asset's geographic distribution |
+| **Asset** | How much each single asset weighs: one slice per asset, with **Liquidity** for your cash. See [Asset](#allocation-by-asset). |
 
 ### 🕰️ Now and History
 
-- **Now** — the allocation on the last day of the selected range: a donut for **By Type** and **By Sector**, a world map for **Geographic**. Hover a slice or a country for its percentage and amount; by type, the tooltip also shows the asset type as a badge (Liquidity, your cash, has none). By type, the donut can have [two rings](#allocation-type-rings).
+- **Now** — the allocation on the last day of the selected range: a donut for **Type**, **Sector** and **Asset**, a world map for **Area**. Hover a slice or a country for its percentage and amount; by type, the tooltip also shows the asset type as a badge (Liquidity, your cash, has none). By type, the donut can have [two rings](#allocation-type-rings).
 - **History** — a 100% stacked area chart of how the allocation shifted over time, handy to see rebalancing. By type, each family is one area; hovering a date lists its subtypes, such as *Generic ETF* and *Equity ETF*.
 
 The panel remembers the view and the tab in this browser, for each user, and shares them with the broker pages.
 
-To look at only a part of your portfolio, with filters, a table and a class-by-dimension matrix, click the **Analyze** badge beside the panel's title: it opens the [Allocation tab](allocation.md).
+To look at only a part of your portfolio, with filters, a table and a class-by-dimension matrix, click the **Analyze** badge at the panel's right: it ends the row of the tabs when the panel is wide enough, otherwise it sits before the view buttons. It opens the [Allocation tab](allocation.md).
 
-### 🧩 By Asset {: #allocation-by-asset }
+### 🧩 Asset {: #allocation-by-asset }
 
-Which single assets weigh most? **By Asset** splits the portfolio asset by asset instead of by category.
+Which single assets weigh most? **Asset** splits the portfolio asset by asset instead of by category.
 
 - **Now** — a pie with the weight of every asset on the last day of the selected range. Each slice shows its asset's icon — its own, or its type's when it has none or it cannot be loaded; the cash shows the Liquidity one. There is no legend: hover a slice to read the asset type, as a badge, then the name, the share and the amount.
 - **History** — how the distribution by asset changed over time. **Closed positions are included**, so an asset you sold still shows in the days you held it.
@@ -210,7 +210,7 @@ Which single assets weigh most? **By Asset** splits the portfolio asset by asset
 
 ### 🍩 Two rings by type {: #allocation-type-rings }
 
-As soon as you hold an asset with a subtype, such as an **Equity ETF** or **Real estate crowdfunding**, the **Now** donut of **By Type** draws two rings:
+As soon as you hold an asset with a subtype, such as an **Equity ETF** or **Real estate crowdfunding**, the **Now** donut of **Type** draws two rings:
 
 - **Inner ring** — one slice per family, with its icon where it fits: all your ETFs (generic **ETF** and every subtype) together, **Crowdfund** with **Real estate crowdfunding**, and every other type, **Liquidity** included, on its own. These are the families the asset [Type menu](../assets/create-edit.md#choosing-the-asset-type) groups together.
 - **Outer ring** — thinner and set apart, it splits each family that holds a subtype into its members, in shades of the family's colour, captioned where there is room. The generic member reads *Generic ETF* or *Generic Crowdfund*.
@@ -221,7 +221,7 @@ With no subtype at all, the donut keeps a single ring.
 
 ### 💵 Cash as Liquidity
 
-Your cash is the **Liquidity** slice of **By Type**, **By Sector** and **By Asset**; the **Geographic** map leaves it out, as cash belongs to no country. With the broker filter on, the panel shows only the selected brokers' assets and cash.
+Your cash is the **Liquidity** slice of **Type**, **Sector** and **Asset**; the **Area** map leaves it out, as cash belongs to no country. With the broker filter on, the panel shows only the selected brokers' assets and cash.
 
 ### ➖ Negative cash {: #allocation-negative-cash }
 

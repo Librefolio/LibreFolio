@@ -23,9 +23,10 @@
     import {overflowScrollTextClass} from '$lib/utils/overflowScroll';
     import {assetRowActions} from '$lib/features/dashboard/assetActions';
     import DataTable from '$lib/components/table/DataTable.svelte';
+    import TweenedCell from '$lib/components/table/TweenedCell.svelte';
     import type {CellContent, ColumnDef} from '$lib/components/table/types';
     import {escapeHtml} from '$lib/utils/core/escapeHtml';
-    import {formatCurrencyAmountHtml} from '$lib/utils/currency/currencyFormat';
+    import {formatCurrencyAmountNumber} from '$lib/utils/currency/currencyFormat';
     import {formatPercent} from '$lib/utils/core/formatPercent';
     import {isPrivacyEnabled} from '$lib/stores/app/privacyStore.svelte';
     import {ensureCountriesLoaded, getCountryInfo} from '$lib/stores/reference/countryStore';
@@ -88,8 +89,8 @@
     }
 
     const html = (value: string): CellContent => ({type: 'html', html: value});
-    /** The amount, through the one formatter (escaped, masked under privacy). */
-    const amountHtml = (row: AllocationRow): string => formatCurrencyAmountHtml(row.amount, view.currency, {sensitivity: 'personal'});
+    /** A share as the table writes it: one decimal, no sign. */
+    const sharePercent = (value: number): string => formatPercent(value, {digits: 1, signed: false});
     /** An excluded row is struck: on the content of each cell, where a decoration always reaches. */
     const strike = (row: AllocationRow): string => (row.kind === 'excluded' ? 'line-through text-lf-muted' : '');
 
@@ -100,17 +101,34 @@
         const base = {sortable: false, filterable: false} as const;
         /** A column of numbers: a fixed width, the heading over its numbers, on the right. */
         const numbers = (width: number) => ({...base, type: 'text' as const, align: 'right' as const, width, minWidth: 60});
-        const right = (row: AllocationRow, extra: string, content: string) => html(`<span class="block whitespace-nowrap tabular-nums ${extra} ${strike(row)}">${content}</span>`);
+        const rightClass = (row: AllocationRow, extra: string) => `block whitespace-nowrap tabular-nums ${extra} ${strike(row)}`;
+        const right = (row: AllocationRow, extra: string, content: string) => html(`<span class="${rightClass(row, extra)}">${content}</span>`);
+        /** A figure that moves to its new value after a new answer (86 ANIM step 2); another currency jumps. */
+        const figure = (row: AllocationRow, extra: string, value: number, format: (shown: number) => string, currency?: string): CellContent => ({
+            type: 'custom',
+            component: TweenedCell,
+            props: {value, format, currency, jumpKey: view.currency, class: rightClass(row, extra)},
+        });
+        /** A share the backend gave, moving; «—» when it sent none. */
+        const share = (row: AllocationRow, extra: string, value: string | null, format: (shown: number) => string = sharePercent): CellContent => (value == null ? right(row, extra, '—') : figure(row, extra, parseFloat(value), format));
         return [
             {...base, id: 'label', width: 180, minWidth: 120, header: () => $_(`allocation.dimension.${view.dimension}`), type: 'text', cell: (row) => html(`<span class="${strike(row)}">${labelHtml(row)}</span>`)},
-            {...numbers(120), id: 'amount', header: () => $_('allocation.table.amount'), cell: (row) => right(row, COMPACT_MONEY, amountHtml(row))},
+            // The amount, through the one formatter (masked under privacy), with the currency's markup after it.
+            {...numbers(120), id: 'amount', header: () => $_('allocation.table.amount'), cell: (row) => figure(row, COMPACT_MONEY, row.amount, (shown) => formatCurrencyAmountNumber(shown, {sensitivity: 'personal'}), view.currency)},
             {
                 ...numbers(140),
                 id: 'shareOfSelection',
                 header: () => $_('allocation.table.shareOfSelection'),
-                cell: (row) => right(row, row.kind === 'slice' ? 'font-semibold' : '', row.kind === 'detail' ? escapeHtml(t('allocation.table.ofSlice', {values: {share: percent(row.shareOfSlice)}})) : row.kind === 'excluded' ? '—' : escapeHtml(percent(row.shareOfSelection))),
+                cell: (row) =>
+                    row.kind === 'excluded'
+                        ? right(row, '', '—')
+                        : row.kind === 'detail'
+                          ? row.shareOfSlice == null
+                              ? right(row, '', escapeHtml(t('allocation.table.ofSlice', {values: {share: '—'}})))
+                              : figure(row, '', parseFloat(row.shareOfSlice), (shown) => t('allocation.table.ofSlice', {values: {share: sharePercent(shown)}}))
+                          : share(row, 'font-semibold', row.shareOfSelection),
             },
-            {...numbers(140), id: 'shareOfPortfolio', header: () => $_('allocation.table.shareOfPortfolio'), cell: (row) => right(row, '', row.kind === 'slice' ? escapeHtml(percent(row.shareOfPortfolio)) : row.kind === 'excluded' ? '—' : '')},
+            {...numbers(140), id: 'shareOfPortfolio', header: () => $_('allocation.table.shareOfPortfolio'), cell: (row) => (row.kind === 'slice' ? share(row, '', row.shareOfPortfolio) : right(row, '', row.kind === 'excluded' ? '—' : ''))},
             {...numbers(70), id: 'assets', header: () => $_('allocation.table.assets'), cell: (row) => right(row, '', row.assetCount === null ? '' : String(row.assetCount))},
         ];
     });

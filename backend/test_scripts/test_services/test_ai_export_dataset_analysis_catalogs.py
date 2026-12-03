@@ -74,6 +74,7 @@ EXPECTED_INTERNAL_DATASET_IDS = (
     "portfolio.asset_comparison",
     "portfolio.drawdown_context",
     "portfolio.risk_evidence",  # 78 L8a
+    "portfolio.volatility_evidence",  # 78 R4
     "portfolio.income_evidence",
     "portfolio.technical",
     "portfolio.fifo",
@@ -119,6 +120,7 @@ EXPECTED_PUBLIC_ANALYSIS_MAPPING = {
     "portfolio.performance_market_drivers": (("portfolio.overview_and_history",), ()),
     "portfolio.fiscal_lots": (("portfolio.overview_and_history", "portfolio.fifo"), ()),
     "portfolio.protection_strategies": (("portfolio.overview_and_history", "portfolio.risk_evidence"), ()),
+    "portfolio.market_regime": (("portfolio.overview_and_history", "portfolio.risk_evidence", "portfolio.volatility_evidence"), ()),
     "broker.review": (("broker.overview_and_history",), ()),
     "broker.performance_market_drivers": (("broker.overview_and_history",), ()),
     "broker.fiscal_lots": (("broker.overview_and_history", "broker.fifo"), ()),
@@ -153,14 +155,14 @@ def analysis_registry(dataset_registry: DatasetRegistry) -> AnalysisRegistry:
 
 class TestDatasetCatalog:
     def test_expected_dataset_counts(self):
-        assert EXPECTED_DATASET_COUNT == 41
+        assert EXPECTED_DATASET_COUNT == 42
         assert EXPECTED_PUBLIC_DATASET_COUNT == 8
         assert len(PUBLIC_DATASETS) == 8
 
     def test_dataset_registry_has_public_and_internal_entries(self, dataset_registry: DatasetRegistry):
-        assert len(dataset_registry) == 41
+        assert len(dataset_registry) == 42
         assert len(dataset_registry.for_visibility(CatalogVisibility.PUBLIC)) == 8
-        assert len(dataset_registry.for_visibility(CatalogVisibility.INTERNAL)) == 33
+        assert len(dataset_registry.for_visibility(CatalogVisibility.INTERNAL)) == 34
 
     def test_dataset_ids_and_visibility_match_v1_contract(self, dataset_registry: DatasetRegistry):
         actual_ids = {spec.dataset_id for spec in dataset_registry}
@@ -182,16 +184,16 @@ class TestDatasetCatalog:
 
 
 class TestIntegratedComponentCatalog:
-    def test_production_registry_has_all_71_real_components_in_frozen_order(
+    def test_production_registry_has_all_72_real_components_in_frozen_order(
         self,
         component_registry: ComponentRegistry,
     ):
-        """D5 (plan 68): asset.profile is the 68th component (before D5: 67); 78 L8a adds two risk evidence components, L8b the third."""
+        """D5 (plan 68): asset.profile is the 68th component (before D5: 67); 78 L8a adds two risk evidence components, L8b the third, R4 the recent volatility."""
         expected_order = tuple(spec.component_id for spec in ALL_FOUNDATION_COMPONENTS)
 
-        assert len(ALL_FOUNDATION_COMPONENTS) == 71
-        assert len(ALL_REAL_COMPONENTS) == 71
-        assert len(ALL_COMPONENTS) == 71
+        assert len(ALL_FOUNDATION_COMPONENTS) == 72
+        assert len(ALL_REAL_COMPONENTS) == 72
+        assert len(ALL_COMPONENTS) == 72
         assert component_registry.canonical_order == expected_order
         assert tuple(spec.component_id for spec in ALL_COMPONENTS) == expected_order
         assert all(spec.output_model is not FoundationComponentPayload for spec in component_registry)
@@ -275,18 +277,20 @@ class TestIntegratedComponentCatalog:
             "schema_version": 1,
         }
 
-    @pytest.mark.parametrize("component_id", ["portfolio.fifo_summary", "broker.fifo_summary"])
-    def test_fifo_summary_components_are_version_3_on_both_sides_of_the_catalog(
+    @pytest.mark.parametrize(("component_id", "version"), [("portfolio.fifo_summary", 4), ("broker.fifo_summary", 3)])
+    def test_fifo_summary_components_are_versioned_on_both_sides_of_the_catalog(
         self,
         component_registry: ComponentRegistry,
         component_id: str,
+        version: int,
     ):
         """MF-E1 (T-B8): an asset's open value and unrealized P&L sum the same open lots, those valued in
         full, so the FIFO summary components move to version 3 — on the real spec AND on its frozen
         placeholder, which the replacement validation requires to be equal. The payload shape does not
         change: schema_version stays 1. Pins the numbers, so a bump on one side only cannot stay green.
 
-        Before MF-E1: version 2 on the three sides."""
+        Before MF-E1: version 2 on the three sides. 78 Q: the portfolio's counts the user's share of each broker
+        in its lots, version 4; the broker's keeps the whole broker, version 3."""
         placeholder = next(spec for spec in ALL_FOUNDATION_COMPONENTS if spec.component_id == component_id)
         real = next(spec for spec in ALL_REAL_COMPONENTS if spec.component_id == component_id)
         registered = component_registry.get(component_id)
@@ -300,9 +304,9 @@ class TestIntegratedComponentCatalog:
             "registered version": registered.version,
             "schema_version": real.schema_version,
         } == {
-            "placeholder version": 3,
-            "real version": 3,
-            "registered version": 3,
+            "placeholder version": version,
+            "real version": version,
+            "registered version": version,
             "schema_version": 1,
         }
 
@@ -420,13 +424,13 @@ class TestAssetProfileWiring:
 
 class TestAnalysisCatalog:
     def test_expected_analysis_counts(self):
-        assert EXPECTED_ANALYSIS_COUNT == 12
-        assert EXPECTED_PUBLIC_ANALYSIS_COUNT == 12
-        assert len(PUBLIC_ANALYSES) == 12
+        assert EXPECTED_ANALYSIS_COUNT == 13
+        assert EXPECTED_PUBLIC_ANALYSIS_COUNT == 13
+        assert len(PUBLIC_ANALYSES) == 13
 
     def test_analysis_registry_is_public_only(self, analysis_registry: AnalysisRegistry):
-        assert len(analysis_registry) == 12
-        assert len(analysis_registry.for_visibility(CatalogVisibility.PUBLIC)) == 12
+        assert len(analysis_registry) == 13
+        assert len(analysis_registry.for_visibility(CatalogVisibility.PUBLIC)) == 13
         assert analysis_registry.for_visibility(CatalogVisibility.INTERNAL) == ()
 
     def test_analysis_ids_match_public_mapping(self, analysis_registry: AnalysisRegistry):
@@ -452,6 +456,11 @@ class TestAnalysisCatalog:
         assert analysis_registry.get("broker.review").dataset_order == ("broker.overview_and_history",)
         assert analysis_registry.get("portfolio.fiscal_lots").dataset_order == ("portfolio.overview_and_history", "portfolio.fifo")
 
+    def test_fiscal_lots_suggest_no_additional_export(self, analysis_registry: AnalysisRegistry):
+        """78 L5a: a tax answer does not change with the technical history, so neither fiscal analysis suggests one."""
+        for analysis_id in ("portfolio.fiscal_lots", "broker.fiscal_lots"):
+            assert analysis_registry.get(analysis_id).additional_export_suggestions == ()
+
     def test_analyses_with_suggestions_have_valid_same_domain_dataset_ids(self, analysis_registry: AnalysisRegistry, dataset_registry: DatasetRegistry):
         for spec in analysis_registry:
             suggestions = spec.additional_export_suggestions
@@ -472,7 +481,7 @@ class TestAnalysisCatalog:
         catalog = AiExportSnapshotService.get_catalog()
         assert catalog.catalog_version == AI_EXPORT_CATALOG_VERSION
         assert len(catalog.datasets) == 8
-        assert len(catalog.analyses) == 12
+        assert len(catalog.analyses) == 13
         assert {entry.id for entry in catalog.datasets} == set(EXPECTED_PUBLIC_DATASET_IDS)
         assert {entry.id for entry in catalog.analyses} == set(EXPECTED_PUBLIC_ANALYSIS_MAPPING)
         for entry in catalog.analyses:

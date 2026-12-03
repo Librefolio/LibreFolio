@@ -25,7 +25,15 @@
     },
     "marketPrice": "Prix du marché",
     "showPercentage": "Afficher le pourcentage",
-    "showAbsolute": "Afficher l'absolu"
+    "showAbsolute": "Afficher l'absolu",
+    "typeGroup": "Type de graphique",
+    "typeLine": "Graphique en ligne",
+    "typeLineShort": "Ligne",
+    "typeCandlestick": "Graphique en chandeliers",
+    "typeCandlestickShort": "Bougies",
+    "viewGroup": "Valeurs",
+    "viewAbsoluteShort": "Abs",
+    "viewPercentageShort": "%"
   },
   "chartSettings": {
     "title": "Paramètres du Graphique",
@@ -44,7 +52,23 @@
     "style": {
       "color": "Couleur",
       "width": "Épaisseur",
-      "lineType": "Style"
+      "lineType": "Style",
+      "markerStart": "Marqueur de début",
+      "markerEnd": "Marqueur de fin",
+      "marker": {
+        "none": "Aucun marqueur",
+        "arrow": "Flèche",
+        "circle": "Cercle",
+        "diamond": "Losange",
+        "rect": "Carré",
+        "pin": "Épingle"
+      },
+      "line": {
+        "solid": "Continue",
+        "dashed": "Tirets",
+        "dotted": "Pointillés"
+      },
+      "widthPx": "{n} px"
     },
     "discardTitle": "Rejeter les modifications ?",
     "discardMessage": "Vous avez des modifications non enregistrées. Les rejeter ?",
@@ -170,7 +194,9 @@
       "deltaPct": "Δ %",
       "annualized": "Δ%/an"
     },
-    "days": "{days}j"
+    "days": "{days}j",
+    "expand": "Développer",
+    "collapse": "Réduire"
   },
   "signals": {
     "groups": {

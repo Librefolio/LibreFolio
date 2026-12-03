@@ -28,7 +28,7 @@ import LegacyButtonHost from './__tests__/LegacyButtonHost.svelte';
 import ButtonGroupHarness from './__tests__/ButtonGroupHarness.svelte';
 import CloseButton from './CloseButton.svelte';
 import {buttonClasses} from './buttonClasses';
-import {HOVER_DELAY_MS, LONG_PRESS_CLICK_WINDOW_MS, LONG_PRESS_MS, MOVE_TOLERANCE_PX, pressable, type PressableOptions} from './pressable.svelte';
+import {HOVER_DELAY_MS, LONG_PRESS_CLICK_WINDOW_MS, LONG_PRESS_MS, MOVE_TOLERANCE_PX, pressable, tipHtml, type PressableOptions} from './pressable.svelte';
 
 beforeAll(async () => {
     await setupI18n();
@@ -780,5 +780,473 @@ describe('Button — a help', () => {
             expect(button, display).toHaveAccessibleDescription(HELP);
             unmount();
         }
+    });
+});
+
+/**
+ * 85 BTN-9 — three options of `pressable`, used straight on an element as a table head does:
+ * - `explainOnly` (R1): a text that only explains. A click opens the tooltip and the next one closes it; a tap does the
+ *   same at its release (the press that closes an open tip marks it, so the release's click does not open it again);
+ *   Enter or Space (a click with `detail` 0) toggle it too. A tip a resting mouse opened is pinned by the click: it stays
+ *   after the pointer leaves, until a second click, a press elsewhere or Escape. Nothing else runs.
+ * - `onlongpress`: the long press runs it instead of the tooltip, and the release's click is dropped.
+ * - `guide`: the tooltip ends with a link (`tip-guide-link`); its body is then a `group` named by the label, not a
+ *   `tooltip`. A click on the link opens the guide in a new tab and closes the tip; Shift+Enter on the element opens it
+ *   too, announced by `aria-keyshortcuts`, which pressable removes only when it set it.
+ * A tap's click is dispatched with `detail` 1, as a browser does; a click with `detail` 0 is the keyboard's.
+ */
+describe('pressable — explaining texts, a long press of their own, a guide (85 BTN-9)', () => {
+    const HELP = 'What this column holds.';
+    const GUIDE = {href: 'https://example.com/guide', label: 'Guide'};
+
+    function host(options: Partial<PressableOptions> = {}) {
+        const element = document.createElement('button');
+        element.textContent = 'Yield';
+        document.body.appendChild(element);
+        const onpress = vi.fn();
+        const full = (more: Partial<PressableOptions>): PressableOptions => ({label: 'Yield', help: HELP, wordVisible: () => true, ...more});
+        const action = pressable(element, full(options));
+        if (!action?.update || !action.destroy) throw new Error('pressable returns its update and destroy');
+        element.addEventListener('click', onpress);
+        let destroyed = false;
+        const destroy = () => {
+            if (destroyed) return;
+            destroyed = true;
+            action.destroy!();
+            element.remove();
+        };
+        hosts.push(destroy);
+        return {element, onpress, update: (more: Partial<PressableOptions>) => action.update!(full(more)), destroy};
+    }
+
+    const hosts: Array<() => void> = [];
+    afterEach(() => {
+        while (hosts.length) hosts.pop()!();
+    });
+
+    /** The tooltip body, whatever its role. */
+    const body = () => document.querySelector<HTMLElement>('[data-testid="tooltip-content"]');
+
+    /** A browser's click with a click count: a tap or a mouse button. `false` when a listener cancelled it. */
+    function clickAt(element: Element, detail = 1): boolean {
+        const event = new MouseEvent('click', {bubbles: true, cancelable: true, clientX: 10, clientY: 10, detail});
+        const notCancelled = element.dispatchEvent(event);
+        flushSync();
+        return notCancelled;
+    }
+
+    function tap(element: Element) {
+        pointer(element, 'pointerdown', 'touch');
+        pointer(element, 'pointerup', 'touch');
+        clickAt(element);
+    }
+
+    function mouseClick(element: Element) {
+        pointer(element, 'pointerdown', 'mouse');
+        pointer(element, 'pointerup', 'mouse');
+        clickAt(element);
+    }
+
+    describe('explainOnly', () => {
+        it('a tap opens the help, the next tap closes it, the third opens it again', async () => {
+            const {element} = host({explainOnly: true});
+            tap(element);
+            expect(tooltip()?.textContent).toBe(HELP);
+            tap(element);
+            expect(tooltip(), 'the press closed it and its release did not reopen it').toBeNull();
+            tap(element);
+            expect(tooltip()?.textContent).toBe(HELP);
+        });
+
+        it('a mouse click opens it, pinned: it stays after the pointer leaves; the next click closes it', async () => {
+            const {element} = host({explainOnly: true});
+            pointer(element, 'pointerenter', 'mouse');
+            mouseClick(element);
+            expect(tooltip()?.textContent).toBe(HELP);
+            pointer(element, 'pointerleave', 'mouse');
+            await advance(HOVER_DELAY_MS * 2);
+            expect(tooltip(), 'pinned: the leave does not close it').not.toBeNull();
+            pointer(element, 'pointerenter', 'mouse');
+            mouseClick(element);
+            expect(tooltip()).toBeNull();
+            // Closed by a click, quiet until the pointer leaves: a rest does not reopen it under the cursor.
+            await advance(HOVER_DELAY_MS * 2);
+            expect(tooltip()).toBeNull();
+        });
+
+        it('a tip a resting mouse opened is pinned by a click: it does not close then, nor when the pointer leaves', async () => {
+            const {element} = host({explainOnly: true});
+            pointer(element, 'pointerenter', 'mouse');
+            await advance(HOVER_DELAY_MS);
+            expect(tooltip()?.textContent, 'barrier: the rest opened it').toBe(HELP);
+            mouseClick(element);
+            expect(tooltip(), 'the click pins it').not.toBeNull();
+            pointer(element, 'pointerleave', 'mouse');
+            await advance(HOVER_DELAY_MS * 2);
+            expect(tooltip()).not.toBeNull();
+            mouseClick(element);
+            expect(tooltip(), 'a second click closes it').toBeNull();
+        });
+
+        it('a rest alone stays a rest: the tip goes when the pointer leaves', async () => {
+            const {element} = host({explainOnly: true});
+            pointer(element, 'pointerenter', 'mouse');
+            await advance(HOVER_DELAY_MS);
+            expect(tooltip()).not.toBeNull();
+            pointer(element, 'pointerleave', 'mouse');
+            await advance(HOVER_DELAY_MS);
+            expect(tooltip()).toBeNull();
+        });
+
+        it('a pinned tip closes on a press elsewhere and on Escape', async () => {
+            const {element} = host({explainOnly: true});
+            mouseClick(element);
+            expect(tooltip()).not.toBeNull();
+            pointer(document.body, 'pointerdown', 'mouse');
+            expect(tooltip()).toBeNull();
+            mouseClick(element);
+            expect(tooltip()).not.toBeNull();
+            await fireEvent.keyDown(document.body, {key: 'Escape'});
+            expect(tooltip()).toBeNull();
+        });
+
+        it('Enter or Space (a click with detail 0) open it and close it again; it closes when the focus leaves', () => {
+            const {element} = host({explainOnly: true});
+            clickAt(element, 0);
+            expect(tooltip()?.textContent).toBe(HELP);
+            clickAt(element, 0);
+            expect(tooltip()).toBeNull();
+            element.focus();
+            clickAt(element, 0);
+            expect(tooltip()).not.toBeNull();
+            element.blur();
+            flushSync();
+            expect(tooltip()).toBeNull();
+        });
+
+        it('a long press shows the help, and its release’s click does not close it again', async () => {
+            const {element} = host({explainOnly: true});
+            pointer(element, 'pointerdown', 'touch');
+            await advance(LONG_PRESS_MS);
+            expect(tooltip()?.textContent).toBe(HELP);
+            pointer(element, 'pointerup', 'touch');
+            expect(clickAt(element), 'the release’s click is dropped').toBe(false);
+            expect(tooltip()).not.toBeNull();
+        });
+
+        it('there is no action: the click goes on to the element’s own listeners, which decide nothing here', () => {
+            const {element, onpress} = host({explainOnly: true, onpress: vi.fn()});
+            tap(element);
+            expect(tooltip()).not.toBeNull();
+            expect(onpress, 'the element’s listener heard the click (not cancelled)').toHaveBeenCalledTimes(1);
+        });
+
+        it('without explainOnly a click is the action’s: it closes a tip and shows none', async () => {
+            const onpressOption = vi.fn();
+            const {element} = host({onpress: onpressOption});
+            pointer(element, 'pointerenter', 'mouse');
+            await advance(HOVER_DELAY_MS);
+            expect(tooltip()).not.toBeNull();
+            mouseClick(element);
+            expect(onpressOption).toHaveBeenCalledTimes(1);
+            expect(tooltip()).toBeNull();
+        });
+    });
+
+    /**
+     * One Escape, one layer (the rule of `ModalBase.escapeLayers.test.ts`): a tip the user asked for — a long press, the
+     * reason of an off button on a click, the toggle of an explaining text (a tap, a click, Enter) — stops the key; one
+     * that opened by itself — a resting mouse, a Tab focus — closes and lets the key go on.
+     */
+    describe('Escape: a chosen tip stops the key, one that opened by itself does not', () => {
+        /** Escape at the element; returns whether a listener after it (the dialog, the page) heard it. */
+        async function escapeHeard(element: HTMLElement): Promise<boolean> {
+            const outer = vi.fn();
+            document.body.addEventListener('keydown', outer);
+            try {
+                element.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true, cancelable: true}));
+                flushSync();
+            } finally {
+                document.body.removeEventListener('keydown', outer);
+            }
+            expect(body(), 'Escape closes the tip either way').toBeNull();
+            return outer.mock.calls.length > 0;
+        }
+
+        it('a long press: stopped', async () => {
+            const {element} = host({});
+            pointer(element, 'pointerdown', 'touch');
+            await advance(LONG_PRESS_MS);
+            pointer(element, 'pointerup', 'touch');
+            expect(body(), 'barrier').not.toBeNull();
+            expect(await escapeHeard(element)).toBe(false);
+        });
+
+        it('the reason of an off button, on a click: stopped', async () => {
+            const {element} = host({reason: 'Not now.'});
+            clickAt(element);
+            expect(body(), 'barrier').not.toBeNull();
+            expect(await escapeHeard(element)).toBe(false);
+        });
+
+        it.each([
+            {how: 'a tap', open: (element: HTMLElement) => tap(element)},
+            {how: 'a click', open: (element: HTMLElement) => mouseClick(element)},
+            {how: 'Enter', open: (element: HTMLElement) => void clickAt(element, 0)},
+        ])('an explaining text opened by $how: stopped', async ({open}) => {
+            const {element} = host({explainOnly: true});
+            open(element);
+            expect(body(), 'barrier').not.toBeNull();
+            expect(await escapeHeard(element)).toBe(false);
+        });
+
+        it('a rest that a click then pinned (an explaining text): stopped', async () => {
+            const {element} = host({explainOnly: true});
+            pointer(element, 'pointerenter', 'mouse');
+            await advance(HOVER_DELAY_MS);
+            mouseClick(element);
+            expect(body(), 'barrier').not.toBeNull();
+            expect(await escapeHeard(element)).toBe(false);
+        });
+
+        it('a resting mouse: the key goes on', async () => {
+            const {element} = host({});
+            pointer(element, 'pointerenter', 'mouse');
+            await advance(HOVER_DELAY_MS);
+            expect(body(), 'barrier').not.toBeNull();
+            expect(await escapeHeard(element)).toBe(true);
+        });
+
+        it('a Tab focus: the key goes on', async () => {
+            const {element} = host({});
+            document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Tab', bubbles: true}));
+            element.focus();
+            flushSync();
+            expect(body(), 'barrier').not.toBeNull();
+            expect(await escapeHeard(element)).toBe(true);
+        });
+
+        it('with no tip open, Escape is left alone', () => {
+            const {element} = host({});
+            const outer = vi.fn();
+            document.body.addEventListener('keydown', outer);
+            element.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true}));
+            document.body.removeEventListener('keydown', outer);
+            expect(outer).toHaveBeenCalledTimes(1);
+        });
+    });
+
+    describe('onlongpress', () => {
+        it('the long press runs it instead of the tip, once, and drops the release’s click', async () => {
+            const onlongpress = vi.fn();
+            const onpressOption = vi.fn();
+            const {element} = host({onlongpress, onpress: onpressOption});
+            pointer(element, 'pointerdown', 'touch');
+            await advance(LONG_PRESS_MS - 1);
+            expect(onlongpress).not.toHaveBeenCalled();
+            await advance(1);
+            expect(onlongpress).toHaveBeenCalledTimes(1);
+            expect(tooltip()).toBeNull();
+            pointer(element, 'pointerup', 'touch');
+            expect(clickAt(element)).toBe(false);
+            expect(onpressOption).not.toHaveBeenCalled();
+            expect(onlongpress).toHaveBeenCalledTimes(1);
+        });
+
+        it('on an explaining text: the long press runs it, and the release opens no tip', async () => {
+            const onlongpress = vi.fn();
+            const {element} = host({explainOnly: true, onlongpress});
+            pointer(element, 'pointerdown', 'touch');
+            await advance(LONG_PRESS_MS);
+            pointer(element, 'pointerup', 'touch');
+            clickAt(element);
+            expect(onlongpress).toHaveBeenCalledTimes(1);
+            expect(tooltip()).toBeNull();
+            // A tap is still the explanation's.
+            await advance(LONG_PRESS_CLICK_WINDOW_MS);
+            tap(element);
+            expect(tooltip()?.textContent).toBe(HELP);
+            expect(onlongpress).toHaveBeenCalledTimes(1);
+        });
+
+        it('a tap, a scroll and a mouse do not run it', async () => {
+            const onlongpress = vi.fn();
+            const {element} = host({explainOnly: true, onlongpress});
+            tap(element);
+            pointer(element, 'pointerdown', 'touch', 10, 10);
+            pointer(element, 'pointermove', 'touch', 10, 10 + MOVE_TOLERANCE_PX + 1);
+            await advance(LONG_PRESS_MS);
+            pointer(element, 'pointerup', 'touch');
+            pointer(element, 'pointerdown', 'mouse');
+            await advance(LONG_PRESS_MS * 2);
+            pointer(element, 'pointerup', 'mouse');
+            expect(onlongpress).not.toHaveBeenCalled();
+        });
+
+        it('off with a reason: the long press shows the reason, never runs it', async () => {
+            const onlongpress = vi.fn();
+            const {element} = host({onlongpress, reason: 'Not now.'});
+            pointer(element, 'pointerdown', 'touch');
+            await advance(LONG_PRESS_MS);
+            expect(onlongpress).not.toHaveBeenCalled();
+            expect(tooltip()?.textContent).toBe('Not now.');
+            pointer(element, 'pointerup', 'touch');
+        });
+    });
+
+    describe('guide', () => {
+        let open: ReturnType<typeof vi.spyOn>;
+        beforeEach(() => {
+            open = vi.spyOn(window, 'open').mockImplementation(() => null);
+        });
+        afterEach(() => open.mockRestore());
+
+        it('the tip ends with the link; its body is a group named by the label, not a tooltip', () => {
+            const {element} = host({explainOnly: true, guide: GUIDE});
+            tap(element);
+            const tip = body()!;
+            expect(tip).toHaveAttribute('role', 'group');
+            expect(tip).toHaveAttribute('aria-label', 'Yield');
+            const link = within(tip).getByTestId('tip-guide-link');
+            expect(link).toHaveAttribute('href', GUIDE.href);
+            expect(link).toHaveAttribute('data-lf-tip-guide');
+            expect(link.textContent).toBe(`${GUIDE.label} ↗`);
+            expect(tip.textContent).toBe(`${HELP}\n${GUIDE.label} ↗`);
+            expect(tooltips(), 'no role=tooltip around an active element').toHaveLength(0);
+        });
+
+        it('without a guide the body stays a tooltip, with no label and no link', () => {
+            const {element} = host({explainOnly: true});
+            tap(element);
+            expect(body()).toHaveAttribute('role', 'tooltip');
+            expect(body()).not.toHaveAttribute('aria-label');
+            expect(screen.queryByTestId('tip-guide-link')).toBeNull();
+        });
+
+        it('a press on the link keeps the tip; its click opens the guide in a new tab, once, and closes the tip', () => {
+            const {element, onpress} = host({explainOnly: true, guide: GUIDE});
+            tap(element);
+            onpress.mockClear();
+            const link = screen.getByTestId('tip-guide-link');
+            pointer(link, 'pointerdown', 'mouse');
+            expect(body(), 'a press inside the tip is not a press elsewhere').not.toBeNull();
+            expect(clickAt(link), 'the link is not followed by the page itself').toBe(false);
+            expect(open).toHaveBeenCalledExactlyOnceWith(GUIDE.href, '_blank', 'noopener,noreferrer');
+            expect(body()).toBeNull();
+            expect(onpress).not.toHaveBeenCalled();
+        });
+
+        it('a click elsewhere with the tip open opens no guide', () => {
+            const {element} = host({explainOnly: true, guide: GUIDE});
+            tap(element);
+            pointer(document.body, 'pointerdown', 'mouse');
+            clickAt(document.body);
+            expect(open).not.toHaveBeenCalled();
+            expect(body()).toBeNull();
+        });
+
+        it('Shift+Enter on the element opens the guide; Enter alone does not', async () => {
+            const {element} = host({guide: GUIDE});
+            const plain = new KeyboardEvent('keydown', {key: 'Enter', bubbles: true, cancelable: true});
+            element.dispatchEvent(plain);
+            expect(plain.defaultPrevented).toBe(false);
+            expect(open).not.toHaveBeenCalled();
+            const shifted = new KeyboardEvent('keydown', {key: 'Enter', shiftKey: true, bubbles: true, cancelable: true});
+            element.dispatchEvent(shifted);
+            expect(shifted.defaultPrevented, 'no click of the button follows').toBe(true);
+            expect(open).toHaveBeenCalledExactlyOnceWith(GUIDE.href, '_blank', 'noopener,noreferrer');
+        });
+
+        it('without a guide Shift+Enter is left alone', () => {
+            const {element} = host({});
+            const shifted = new KeyboardEvent('keydown', {key: 'Enter', shiftKey: true, bubbles: true, cancelable: true});
+            element.dispatchEvent(shifted);
+            expect(shifted.defaultPrevented).toBe(false);
+            expect(open).not.toHaveBeenCalled();
+        });
+
+        it('aria-keyshortcuts: set with the guide, removed when the guide goes and on destroy', () => {
+            const {element, update, destroy} = host({guide: GUIDE});
+            expect(element).toHaveAttribute('aria-keyshortcuts', 'Shift+Enter');
+            update({});
+            expect(element).not.toHaveAttribute('aria-keyshortcuts');
+            update({guide: GUIDE});
+            expect(element).toHaveAttribute('aria-keyshortcuts', 'Shift+Enter');
+            destroy();
+            expect(element).not.toHaveAttribute('aria-keyshortcuts');
+        });
+
+        it('aria-keyshortcuts of the caller’s own is never touched', () => {
+            const element = document.createElement('button');
+            element.setAttribute('aria-keyshortcuts', 'Alt+G');
+            document.body.appendChild(element);
+            const action = pressable(element, {label: 'Yield', help: HELP, guide: GUIDE});
+            expect(element).toHaveAttribute('aria-keyshortcuts', 'Alt+G');
+            action!.update!({label: 'Yield', help: HELP});
+            expect(element).toHaveAttribute('aria-keyshortcuts', 'Alt+G');
+            action!.destroy!();
+            expect(element).toHaveAttribute('aria-keyshortcuts', 'Alt+G');
+            element.remove();
+        });
+
+        it('a reason takes the place of the help, without the link', () => {
+            const {element} = host({guide: GUIDE, reason: 'Not now.'});
+            clickAt(element);
+            expect(body()).toHaveAttribute('role', 'tooltip');
+            expect(body()?.textContent).toBe('Not now.');
+            expect(screen.queryByTestId('tip-guide-link')).toBeNull();
+        });
+    });
+
+    describe('tipHtml', () => {
+        it('the link closes the help, after the name line when the word is out of view; never with a reason or off', () => {
+            const link = `<a href="${GUIDE.href}" class="lf-tip-guide" data-lf-tip-guide data-testid="tip-guide-link">${GUIDE.label} ↗</a>`;
+            expect(tipHtml({label: 'Yield', help: HELP, guide: GUIDE}, true)).toBe(`${HELP}\n${link}`);
+            expect(tipHtml({label: 'Yield', help: HELP, guide: GUIDE}, false)).toBe(`<strong>Yield</strong>\n${HELP}\n${link}`);
+            expect(tipHtml({label: 'Yield', help: HELP, guide: GUIDE, reason: 'Not now.'}, true)).toBe('Not now.');
+            expect(tipHtml({label: 'Yield', guide: GUIDE, off: true}, false)).toBe('<strong>Yield</strong>');
+            // A link alone is nothing worth showing.
+            expect(tipHtml({label: 'Yield', guide: GUIDE}, true)).toBe('');
+        });
+
+        it('escapes the guide’s address and words', () => {
+            const html = tipHtml({label: 'Y', help: 'h', guide: {href: 'https://x.test/?a=1&b="2"', label: '<b>G</b>'}}, true);
+            expect(html).toContain('href="https://x.test/?a=1&amp;b=&quot;2&quot;"');
+            expect(html).toContain('&lt;b&gt;G&lt;/b&gt; ↗');
+        });
+    });
+});
+
+/** 85: `spread` — the word takes the row (flex-1, to the left), so the ▾ of a disclosure sits at the right edge. */
+describe('Button — spread', () => {
+    const word = (button: HTMLElement) => button.querySelector<HTMLElement>('[data-lf-word]')!;
+
+    it('off: centred, the word not stretched', () => {
+        const {button} = renderButton({label: 'Options'});
+        expect(button.classList.contains('justify-center')).toBe(true);
+        expect(button.classList.contains('justify-start')).toBe(false);
+        expect(word(button).classList.contains('flex-1')).toBe(false);
+    });
+
+    it('on: justify-start, the word flex-1 and text-left', () => {
+        const {button} = renderButton({label: 'Options', spread: true, class: 'w-full'});
+        expect(button.classList.contains('justify-start')).toBe(true);
+        expect(button.classList.contains('justify-center')).toBe(false);
+        expect(button.classList.contains('w-full'), 'the width stays the caller’s').toBe(true);
+        expect(word(button).classList.contains('flex-1')).toBe(true);
+        expect(word(button).classList.contains('text-left')).toBe(true);
+    });
+
+    it('with expanded: the chevron comes after the word', () => {
+        const {button} = renderButton({label: 'Options', spread: true, expanded: false});
+        const chevron = button.querySelector('[data-lf-chevron]');
+        expect(chevron, 'barrier: a disclosure draws its chevron').not.toBeNull();
+        expect(word(button).compareDocumentPosition(chevron!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it('with truncate: the word keeps both truncate and flex-1', () => {
+        const {button} = renderButton({label: 'A rather long option name', spread: true, truncate: true});
+        expect(word(button).classList.contains('truncate')).toBe(true);
+        expect(word(button).classList.contains('flex-1')).toBe(true);
     });
 });

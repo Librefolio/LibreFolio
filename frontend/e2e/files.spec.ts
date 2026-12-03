@@ -7,6 +7,8 @@ import {eventSeq, waitForEvent, waitForSettled} from './fixtures/app-events';
 import {findAcrossPages} from './fixtures/paging';
 import {optionsClosed} from './fixtures/probe';
 import {uniqueSuffix} from './fixtures/unique';
+import {t} from './fixtures/i18n-data';
+import {pageLanguage} from './fixtures/sync-overwrite';
 import {readFileSync} from 'fs';
 import path from 'path';
 import {fileURLToPath} from 'url';
@@ -422,12 +424,25 @@ test.describe('Files Page', () => {
             ownedStaticFiles.push(await uploadStaticFile(page, `view-tooltip-${uniqueSuffix()}.md`, '# View tooltip\n', 'text/markdown'));
             await openStaticTab(page);
 
+            // 85 BTN-7: the Tooltip wrappers are gone; each view button is a `Button` of `ViewModeToggle`, named by its label,
+            // and shows that name in the design-system tooltip (`role="tooltip"`) on a resting mouse.
+            const lang = await pageLanguage(page);
+            const nameKey = {grid: 'sharedResource.viewGrid', list: 'sharedResource.viewTable'} as const;
             for (const mode of ['grid', 'list'] as const) {
+                const name = t(lang, nameKey[mode]);
+                expect(name, `the "${lang}" catalogue has ${nameKey[mode]}`).not.toBe(nameKey[mode]);
                 const button = page.getByTestId(`view-mode-${mode}`);
                 await expect(button).toBeVisible({timeout: 8_000});
-                await expect(button).not.toHaveAttribute('title', /.+/);
+                await expect(button, 'named by the catalogue: it is an icon').toHaveAccessibleName(name);
+                await expect(button, 'a title attribute is a browser tooltip, not the design system').not.toHaveAttribute('title');
+
+                // No tooltip of another control is open when this one is hovered.
+                await page.mouse.move(0, 0);
+                await expect(page.getByRole('tooltip')).toHaveCount(0, {timeout: 5_000});
                 await button.hover();
-                await expect(page.getByTestId(`view-mode-${mode}-tooltip`)).toBeVisible({timeout: 5_000});
+                const tooltip = page.getByRole('tooltip');
+                await expect(tooltip, 'a rest of the pointer opens the tooltip').toBeVisible({timeout: 5_000});
+                await expect(tooltip, 'the tooltip says what the button does').toContainText(name);
             }
         });
 
@@ -564,6 +579,120 @@ test.describe('Files Page', () => {
      * back after each change, so an event the page emitted without the change going through cannot pass. Both files are
      * this test's, deleted after it (`ownedStaticFiles`).
      */
+    /**
+     * 85 BTN-9: the help of a column head sits on its title (`dt-sort-<id>`, `pressable`). The «Uploaded by» head of the
+     * static list sorts and has a help: a mouse click sorts it and leaves no help open (the old Tooltip wrapper pinned
+     * it over the sorted table); on a phone a long press shows the help and does not sort. Both on the head's
+     * `data-sort` and the help body's test id, never on its words. The test owns one file, so the list has a row.
+     */
+    test.describe('A column head with a help', () => {
+        const uploaderHead = (page: Page) => page.getByTestId('files-table-static').getByTestId('dt-header-uploader');
+        const uploaderTitle = (page: Page) => page.getByTestId('files-table-static').getByTestId('dt-sort-uploader');
+        /**
+         * The head's own help, among the tooltips of the page (the view toggle's may still be open): the body that holds
+         * the title's description, read from the page itself, never a literal.
+         */
+        async function headHelp(page: Page): Promise<Locator> {
+            const text = await uploaderTitle(page).evaluate((el) => {
+                const ids = (el.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean);
+                return ids
+                    .map((id) => document.getElementById(id)?.textContent ?? '')
+                    .join(' ')
+                    .trim();
+            });
+            expect(text, 'the title has a description: its help').not.toBe('');
+            return page.getByTestId('tooltip-content').filter({hasText: text});
+        }
+
+        test.beforeEach(async ({page}) => {
+            ownedStaticFiles.push(await uploadStaticFile(page, `head-help-${uniqueSuffix()}.md`, '# Head help\n', 'text/markdown'));
+        });
+
+        test('a mouse click on a sortable head with a help sorts it, and leaves no help open', async ({page}, testInfo) => {
+            test.skip(testInfo.project.name !== 'desktop', 'a mouse: the desktop project');
+            await openStaticListView(page);
+            await listRow(page, 'static', ownedStaticFiles[0]);
+            await expect(uploaderHead(page), 'precondition: the list opens unsorted').toHaveAttribute('data-sort', 'none');
+            await expect(uploaderTitle(page), 'the help is the title’s description').toHaveAttribute('aria-describedby', /\S/);
+
+            await uploaderTitle(page).click();
+            await expect(uploaderHead(page)).toHaveAttribute('data-sort', 'asc');
+            // Barrier for the absence: a second click is a full round of the same handlers, and it sorts the other way.
+            await uploaderTitle(page).click();
+            await expect(uploaderHead(page)).toHaveAttribute('data-sort', 'desc');
+            const help = await headHelp(page);
+            await expect(help, 'a click sorts, and pins no help').toHaveCount(0);
+
+            // The help is still there for a resting mouse: the negative has a positive beside it.
+            await page.mouse.move(1, 1);
+            await uploaderTitle(page).hover();
+            await expect(help).toBeVisible({timeout: 3_000});
+            await expect(uploaderHead(page), 'a rest does not sort').toHaveAttribute('data-sort', 'desc');
+        });
+
+        // A phone context in any project (the runner runs this file on the desktop one): 390 × 844, a touch screen.
+        test.describe('on a phone', () => {
+            test.use({viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true});
+            // Infrastructure, not data: both projects run Chromium, so this never skips there.
+            test.skip(({browserName}) => browserName !== 'chromium', 'the finger is a Chromium DevTools command, Input.dispatchTouchEvent');
+
+            test('at 390 px a long press on a sortable head shows its help and does not sort', async ({page}) => {
+                await openStaticListView(page);
+                await listRow(page, 'static', ownedStaticFiles[0]);
+                const title = uploaderTitle(page);
+                await expect(uploaderHead(page), 'precondition: the list opens unsorted').toHaveAttribute('data-sort', 'none');
+
+                // A CDP touch goes to a viewport point: bring the title to the middle of the view, and check the point hits it.
+                await title.evaluate((el) => el.scrollIntoView({block: 'center', inline: 'center'}));
+                const box = await title.boundingBox();
+                if (!box) throw new Error('the uploader title has no box');
+                const point = {x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height / 2)};
+                expect(await title.evaluate((el, p) => el.contains(document.elementFromPoint(p.x, p.y)), point), `the point ${point.x},${point.y} touches the title`).toBe(true);
+
+                // What the browser sends during the gesture, with the head's sort at each event: a red says which event sorted.
+                await page.evaluate(() => {
+                    const w = window as Window & {__lfHeadGesture?: string[]};
+                    w.__lfHeadGesture = [];
+                    const start = performance.now();
+                    for (const type of ['pointerdown', 'pointerup', 'pointercancel', 'touchstart', 'touchend', 'touchcancel', 'contextmenu', 'mousedown', 'mouseup', 'click']) {
+                        window.addEventListener(
+                            type,
+                            (event) => {
+                                const target = event.target instanceof Element ? (event.target.closest('[data-testid]')?.getAttribute('data-testid') ?? event.target.tagName) : '?';
+                                const kind = (event as PointerEvent).pointerType ? `/${(event as PointerEvent).pointerType}` : '';
+                                const sort = document.querySelector('[data-testid="files-table-static"] [data-testid="dt-header-uploader"]')?.getAttribute('data-sort');
+                                w.__lfHeadGesture?.push(`${type}${kind}@${Math.round(performance.now() - start)}ms on ${target} (sort ${sort})`);
+                            },
+                            {capture: true},
+                        );
+                    }
+                });
+                const gesture = () => page.evaluate(() => ((window as Window & {__lfHeadGesture?: string[]}).__lfHeadGesture ?? []).join('; '));
+
+                const help = await headHelp(page);
+                const cdp = await page.context().newCDPSession(page);
+                try {
+                    await cdp.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: [{...point, id: 0}]});
+                    // The help appears at 500 ms of rest: the wait is on the condition itself.
+                    await expect(help).toBeVisible({timeout: 5_000});
+                    expect(await uploaderHead(page).getAttribute('data-sort'), `the finger is still down, and nothing sorted: ${await gesture()}`).toBe('none');
+                    await cdp.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []});
+                } finally {
+                    await cdp.detach();
+                }
+                await expect(help, 'the help stays after the lift').toBeVisible();
+                // The release's click, if the browser sends one, has landed once the window of the long press is over.
+                await expect.poll(gesture, {timeout: 3_000}).toMatch(/pointerup|touchend|pointercancel|touchcancel/);
+                await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 600)));
+                expect(await uploaderHead(page).getAttribute('data-sort'), `a long press explains, it does not sort: ${await gesture()}`).toBe('none');
+
+                // The positive control: a tap on the same title sorts.
+                await title.tap();
+                await expect(uploaderHead(page)).toHaveAttribute('data-sort', 'asc');
+            });
+        });
+    });
+
     test.describe('File scope', () => {
         test('an image uploaded from the page is personal, is shared, then made personal again', async ({page}) => {
             test.setTimeout(60_000);

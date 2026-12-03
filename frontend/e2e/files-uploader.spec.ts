@@ -487,16 +487,17 @@ test('grid file sizes follow an in-app language switch, redrawn in place', async
     const html = page.locator('html');
     const root = page.getByTestId('files-page');
     const size = root.getByTestId(`file-grid-size-${file.id}`);
-    // Same card, same component, its title read from the catalogue through $t: once it
-    // reads French, the new language has reached this very card, and a size still in
-    // English is the only stale string left in it.
+    // Same card, same component, its preview button named from the catalogue through $t
+    // (85 BTN-7: a `Button`, its name the `aria-label`, no `title`): once it reads French,
+    // the new language has reached this very card, and a size still in English is the
+    // only stale string left in it.
     const preview = root.getByTestId(`file-grid-preview-${file.id}`);
 
     // Precondition, read back: the app speaks English. A fresh context stores no choice
     // and Playwright's default locale is en-US; the grid was drawn in this language.
     await expect(html).toHaveAttribute('lang', 'en');
     await expect(html).toHaveAttribute('data-i18n-ready', 'true');
-    await expect(preview).toHaveAttribute('title', t('en', 'common.preview'));
+    await expect(preview).toHaveAccessibleName(t('en', 'common.preview'));
     await expect(size).toHaveText(sizeIn('en'));
     await size.evaluate((el) => {
         (window as MarkedWindow).__lfGridSizeNode = el;
@@ -507,7 +508,7 @@ test('grid file sizes follow an in-app language switch, redrawn in place', async
     // catalogue is a same-origin static chunk, which the fixture lets through. Returns
     // once <html lang> is 'fr' and the French dictionary is in (data-i18n-ready).
     await setLanguage(page, 'fr');
-    await expect(preview).toHaveAttribute('title', t('fr', 'common.preview'));
+    await expect(preview).toHaveAccessibleName(t('fr', 'common.preview'));
 
     // No reload, no navigation, no list-grid toggle: the same element must now read French.
     await expect(size).toHaveText(sizeIn('fr'));

@@ -5,9 +5,14 @@
 
   On a phone (`compact`, the mock's shot 14) the table has this one column: the value before over the value after, each
   with its name, then in small the day, the voice (the panel only) and who wrote it.
+
+  A change of a distribution in «Ultime variazioni» ends with «Mostra il grafico» (`chart`, 87 B3): the table draws the
+  chart under the row. A button, never a gesture on the row (a long touch opens the row's menu).
 -->
 <script lang="ts">
+    import {ChartColumn} from 'lucide-svelte';
     import {_ as t} from '$lib/i18n';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import type {ChangeKind} from './profileChanges';
     import ProfileChangeBefore from './ProfileChangeBefore.svelte';
     import ProfileChangeWho from './ProfileChangeWho.svelte';
@@ -22,15 +27,33 @@
         changeId: number;
         /** The phone's second line: the day, the voice when the host shows it, and who wrote it. */
         compact?: {when: string; voice?: string; voiceKey?: string; source: string; name: string; avatarUrl?: string | null; icon?: ProfileSource['icon']} | null;
+        /** «Mostra il grafico» of a distribution's change: whether its chart is open, and the toggle. */
+        chart?: {open: boolean; toggle: () => void} | null;
     }
 
-    let {kind, before, after, note, changeId, compact = null}: Props = $props();
+    let {kind, before, after, note, changeId, compact = null, chart = null}: Props = $props();
 </script>
 
 {#snippet afterValue()}
     <span class="block whitespace-normal" data-testid="profile-change-what-{changeId}" data-kind={kind}>
         <span class="block whitespace-pre-line break-words text-sm {after === '' ? 'text-lf-muted' : 'text-lf-primary'}" data-testid="profile-change-after-{changeId}">{after || '—'}</span>
         {#if note}<span class="mt-0.5 block break-words text-xs text-lf-secondary" data-testid="profile-change-note-{changeId}">{note}</span>{/if}
+        {#if chart}
+            <span class="mt-1.5 block">
+                <Button
+                    label={chart.open ? $t('assets.profile.history.map.hideChart') : $t('assets.profile.history.map.showChart')}
+                    icon={ChartColumn}
+                    variant="secondary"
+                    size="sm"
+                    expanded={chart.open}
+                    data-testid="profile-change-chart-{changeId}"
+                    onclick={(event) => {
+                        event.stopPropagation();
+                        chart?.toggle();
+                    }}
+                />
+            </span>
+        {/if}
     </span>
 {/snippet}
 

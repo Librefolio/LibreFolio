@@ -75,6 +75,7 @@
     /** «The same data give the same plan» holds only when the fixed order was applied (SLIP-P of project 67). */
     const notApplied = $derived(fixedOrderNotApplied(result));
     const R = 'tools.portfolioRebalancer.planner.result';
+    const MONEY_LOST_HELP = `${R}.kpi.moneyLostHelp`;
     const stages = $derived(solver.stages);
     const engines = $derived([...new Set(stages.map((stage) => [stage.engine, stage.version].join(' ')))]);
     const scopes = $derived([...new Set(stages.map((stage) => stage.scope))]);
@@ -118,6 +119,8 @@
 
     /** The «?» of an objective card: the longer explanation of Strategy where there is one, otherwise its one-line help. */
     function objectiveHelp(code: string): ObjectiveHelp {
+        // The Rebalancer's money lost: the same help as its tile, which says it holds taxes and rounding too (D-5, TL-5c).
+        if (profile.text === 'rebalancer' && code === 'wealth_loss') return {help: $t(MONEY_LOST_HELP), math: false};
         const tip = OBJECTIVE_TIPS[code];
         if (tip) return {help: $t(tip.key, {default: tip.fallback}), math: tip.math ?? false, spoken: tip.spoken ? $t(tip.spoken.key, {default: tip.spoken.fallback}) : undefined};
         return {help: OBJECTIVE_HELP_FALLBACKS[code] ? $t(`${PLANNER_KEY}.objectiveHelp.${code}`, {default: OBJECTIVE_HELP_FALLBACKS[code]}) : '', math: false};
@@ -244,7 +247,10 @@
                                 <ul class="{HINT} mt-1 space-y-0.5 tabular-nums">
                                     <li data-part="distance_weight">{$t(`${R}.proof.lambda`, {default: 'λ {value}', values: {value: formatPlannerPlainDecimal(exactDisplay(score.distance_weight).text)}})}</li>
                                     <li data-part="distance_per_wealth">{$t(`${R}.header.distance`, {default: 'Distance/F {value}', values: {value: scoreMoney(score.distance_per_wealth)}})}</li>
-                                    <li data-part="wealth_loss">{$t(`${R}.header.moneyLost`, {default: 'Costs and fees {value}', values: {value: scoreMoney(score.wealth_loss)}})}</li>
+                                    <li data-part="wealth_loss" class="flex items-center gap-1">
+                                        <span>{$t(`${R}.header.moneyLost`, {default: 'Costs and fees {value}', values: {value: scoreMoney(score.wealth_loss)}})}</span>
+                                        <HelpTip label={$t(`${R}.kpi.moneyLost`)} help={$t(MONEY_LOST_HELP)} />
+                                    </li>
                                 </ul>
                             {/if}
                         </div>

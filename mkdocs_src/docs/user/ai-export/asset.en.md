@@ -12,7 +12,14 @@ On an asset's detail page, select **AI Export** in the page toolbar. It first op
 **Asset Market Analysis**.
 
 The export covers the asset open on the page, in the currency the page shows, with the last day
-of the page's date range as the export date. Your position counts every broker you can open.
+of the page's date range as the export date. Your position counts the brokers you own with a
+share above 0%, each at **your share**, in the holdings and in the FIFO lots alike; brokers only
+shared with you are left out. The
+[FIFO Lots Analysis](../dashboard/positions.md#fifo-lots-analysis) panel of the app shows each
+broker's whole amounts instead, so its lots and the export's can differ on a broker you co-own.
+
+If you own no broker, the exports that read your position stop with a message that says so;
+**Market History Only (no holdings)** and **Asset Market Analysis** still work.
 
 ---
 

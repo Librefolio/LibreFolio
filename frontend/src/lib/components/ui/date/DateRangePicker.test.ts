@@ -282,7 +282,9 @@ describe('DateRangePicker — presets', () => {
 /**
  * The presets are standard segments (85 BTN-2d, C16), and the picker measures how many of its extra presets fit with
  * hidden copies (`aria-hidden`, only in the `align="start"` layout). A copy with classes of its own measured another
- * width once: here the two class strings are read off the DOM and compared, so neither side can drift.
+ * width once: here the two class strings are read off the DOM and compared, so neither side can drift. Since 85 BTN-8c
+ * the copies are inert `aria-hidden` spans styled with the same recipe, no longer buttons: nothing to press, nothing in
+ * the tab order, nothing a screen reader or the button gate counts.
  */
 describe('DateRangePicker — the presets are segments, and the hidden copies measure the same button (85 BTN-2d)', () => {
     it('the chosen preset is the one pressed, the others are not', async () => {
@@ -299,9 +301,14 @@ describe('DateRangePicker — the presets are segments, and the hidden copies me
         const {root} = setup({align: 'start', compact: true});
         const preset = screen.getByTestId('date-preset-1y');
         expect(preset, 'premise: an idle preset').toHaveAttribute('aria-pressed', 'false');
-        const copies = [...root.querySelectorAll<HTMLElement>('[aria-hidden="true"] button')];
+        const copies = [...root.querySelectorAll<HTMLElement>('[aria-hidden="true"] [inert]')];
         expect(copies.length, 'premise: the measuring copies are drawn').toBeGreaterThan(0);
         expect([...new Set(copies.map((copy) => copy.className.trim()))]).toEqual([preset.className.trim()]);
+        expect(
+            copies.map((copy) => [copy.tagName, copy.getAttribute('aria-hidden')]),
+            'a copy is an inert span, hidden from a screen reader: not a button',
+        ).toEqual(copies.map(() => ['SPAN', 'true']));
+        expect(root.querySelectorAll('[aria-hidden="true"] button'), 'no button is left among the measuring copies').toHaveLength(0);
         expect(
             copies.every((copy) => copy.tabIndex === -1),
             'a copy is never reached by the keyboard',
@@ -1341,9 +1348,10 @@ describe('DateRangePicker — the count presets are labelled from the catalogues
 
     it('labels the jolly year presets the toolbar adds the same way, and measures the labels it draws', async () => {
         // jsdom has no layout: every box measures zero, the toolbar finds no room and draws no jolly
-        // preset. Here a button is 40px wide and anything else 2000px: room for all six.
+        // preset. Here a preset is 40px wide and anything else 2000px: room for all six. A preset is a drawn button or
+        // one of its measuring copies, an inert span drawn with the same `lf-btn` recipe.
         const room = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
-            const width = this.tagName === 'BUTTON' ? 40 : 2000;
+            const width = this.tagName === 'BUTTON' || this.classList.contains('lf-btn') ? 40 : 2000;
             return {x: 0, y: 0, top: 0, left: 0, right: width, bottom: 20, width, height: 20, toJSON: () => ({})} as DOMRect;
         });
         try {
@@ -1353,7 +1361,7 @@ describe('DateRangePicker — the count presets are labelled from the catalogues
             const drawn = Object.fromEntries(jollies.map((id) => [id, screen.getByTestId(id).textContent?.trim() ?? '']));
 
             // The toolbar sizes its jolly presets from a hidden copy of them: it must measure what it draws.
-            const measured = [...container.querySelectorAll('[aria-hidden="true"] button')].map((button) => button.textContent?.trim() ?? '');
+            const measured = [...container.querySelectorAll('[aria-hidden="true"] [inert]')].map((copy) => copy.textContent?.trim() ?? '');
             expect(measured.sort(), 'the toolbar measures other labels than the jolly presets it draws').toEqual(Object.values(drawn).sort());
             expect(await keysCarried(JOLLY_COUNTS, preset), 'a jolly preset no longer hands its own key to activePreset').toEqual(Object.fromEntries(JOLLY_COUNTS.map(({key}) => [key, key])));
             expect(drawn).toEqual({

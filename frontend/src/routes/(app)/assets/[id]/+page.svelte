@@ -20,7 +20,8 @@
     import {_ as t} from '$lib/i18n';
     import {get} from 'svelte/store';
     import {axiosInstance, zodiosApi} from '$lib/api';
-    import {ChartLine, IdCard, Pencil, RefreshCw, Ruler, Settings, Shield, X} from 'lucide-svelte';
+    import {ChartLine, IdCard, Pencil, RefreshCw, Ruler, Settings, Shield} from 'lucide-svelte';
+    import {Button, CloseButton} from '$lib/components/ui/button';
     import AssetDataEditorSection from '$lib/features/assets/AssetDataEditorSection.svelte';
     import {toasts} from '$lib/stores/app/toastStore.svelte';
     import PriceChartFull from '$lib/components/charts/PriceChartFull.svelte';
@@ -42,7 +43,10 @@
     import AssetProfileEditor from '$lib/features/assets/detail/AssetProfileEditor.svelte';
     import ProfileHistoryModal from '$lib/features/assets/profile/ProfileHistoryModal.svelte';
     import {invalidateAssetProfile} from '$lib/features/assets/profile/profileStore';
-    import {refreshProfile} from '$lib/features/assets/profile/profileRefresh';
+    import {onRealigned, profileRealign} from '$lib/features/assets/profile/profileRealign.svelte';
+    import {createProfileBulkRefresh, type ProfileBulkRefresh} from '$lib/features/assets/profile/profileBulkRefresh.svelte';
+    import ProfileRealignModal from '$lib/features/assets/profile/ProfileRealignModal.svelte';
+    import {forgetProfileOnVisit} from '$lib/features/assets/profile/profileVisit.svelte';
     import {assetLastRead} from '$lib/features/assets/enrichers/enrichersEditState';
     import AssetDetailToolbarActions from '$lib/features/assets/detail/AssetDetailToolbarActions.svelte';
     import {pageBusy} from '$lib/stores/app/pageBusy.svelte';
@@ -153,7 +157,7 @@
     import {getClientSessionGeneration, isClientSessionCurrent} from '$lib/stores/app/clientSession';
     import type {FxPairCreatedDetail, FxPairSyncCompleteDetail} from '$lib/services/fxCreationSync';
     import {buildTransactionsFiltersUrl} from '$lib/features/transactions/filterState';
-    import {guideAnchor} from '$lib/features/onboarding/guideAnchors.svelte';
+    import {guideAnchor, guideAnchors} from '$lib/features/onboarding/guideAnchors.svelte';
     import {onboardingGuide} from '$lib/features/onboarding/onboardingGuide.svelte';
 
     const DISABLED_AI_EXPORT_COMPATIBILITY = emptyAiExportCompatibility();
@@ -191,7 +195,9 @@
     /** How many enrichers the asset has; null until known (the dot waits for it). */
     let assetEnricherCount = $state<number | null>(null);
     /** The asset's enrichers as `GET /assets` answers them: the asset window edits them (plan 68, E8a). */
-    let assetEnrichers = $state<{config: Record<string, any>; state: Record<string, any>} | null>(null);
+    let assetEnrichers = $state<{config: Record<string, any>; state: Record<string, any>; page_urls: Record<string, string>} | null>(null);
+    /** The asset's enrichers as the «Profilo» tab and «Riallinea» read them: how many and the last read; `null` not known yet. */
+    const profileEnrichers = $derived(assetEnricherCount === null ? null : {count: assetEnricherCount, lastRead: assetEnrichers ? assetLastRead(assetEnrichers.config, assetEnrichers.state) : null});
     /** Bumped after anything that writes the profile: the «Profilo» tab reads again. */
     let profileRefreshKey = $state(0);
     /** «Modifica i dati» of the «Profilo» tab (plan 68, E9b2): the profile window in save mode. */
@@ -301,6 +307,12 @@
     let showCalendarMeasures = $state(false);
     let showSignals = $state(false);
     let showDataEditor = $state(false);
+    // The editor toggle is the guide's anchor of its step: a `Button` takes no action, so its element is bound and
+    // registered here (the target is the button itself, with its test id).
+    let editDataButton = $state<HTMLElement | undefined>(undefined);
+    $effect(() => {
+        if (editDataButton) return guideAnchors.register('asset.detail.editor', editDataButton);
+    });
 
     // Filter bar layout is now owned by PageToolbar (shared with dashboard/broker-detail/assets
     // list) — layoutMode is bound out (see bind:layoutMode below) for the one usage elsewhere on
@@ -377,14 +389,36 @@
         editModalOpen = true;
     }
 
-    /** «Aggiorna» of the «Profilo» tab (E6c): read the enrichers again; the tab, and the last read of its hint, follow. */
-    async function refreshAssetEnrichers(): Promise<void> {
-        const id = data.assetId;
-        await refreshProfile(id, (key, values) => $t(key, {values}));
-        if (id !== data.assetId) return;
+    // 87 B6: opening the page on an asset, or moving to another one, forgets that asset's profile reads — a profile
+    // written while the user was elsewhere (weekly read, read after a save, merge, another browser tab) is read again
+    forgetProfileOnVisit(() => data.assetId);
+
+    /** A read of this asset's enrichers ended: the «Profilo» tab, and the last read, follow (87 B4, B7). */
+    async function afterProfileRead(assetIds: number[]) {
+        if (!assetIds.includes(data.assetId)) return;
         profileRefreshKey += 1;
         await loadAssetEnrichers();
     }
+
+    // The one «Riallinea» of the app (87 B7): the read after a save, started here or on the Asset page, ends here too
+    $effect(() => onRealigned((id) => afterProfileRead([id])));
+
+    /**
+     * «Riallinea» of the header on the «Profilo» tab (87 B4, B7): its window, with the «Arricchitori» section, reads at
+     * once. One run per asset, kept while the page lives: a read left going on one asset never blocks the next, and a
+     * click while it reads opens the window on it again.
+     */
+    const realignRuns = new Map<number, ProfileBulkRefresh>();
+    function realignRunOf(assetId: number): ProfileBulkRefresh {
+        let run = realignRuns.get(assetId);
+        if (!run) {
+            run = createProfileBulkRefresh({after: afterProfileRead});
+            realignRuns.set(assetId, run);
+        }
+        return run;
+    }
+    const realignRun = $derived(realignRunOf(data.assetId));
+    let realignOpen = $state(false);
 
     // Cross-domain data for signals
     let allConfiguredFxSlugs: string[] = $state([]);
@@ -1636,7 +1670,8 @@
             });
             const items = response as any[];
             // The asset's enrichers (its bindings, plan 68 B3): the «Profilo» tab's dot, and the asset window's list (E8a)
-            assetEnrichers = items.length > 0 && items[0].enrichers ? {config: items[0].enrichers.config ?? {}, state: items[0].enrichers.state ?? {}} : null;
+            // 82 ENR-LINK: `page_urls`, the page of each enricher on its source, for the sources' list at the foot of the tab
+            assetEnrichers = items.length > 0 && items[0].enrichers ? {config: items[0].enrichers.config ?? {}, state: items[0].enrichers.state ?? {}, page_urls: items[0].enrichers.page_urls ?? {}} : null;
             assetEnricherCount = items.length > 0 ? Object.keys(items[0].enrichers?.config ?? {}).length : null;
         } catch (e) {
             console.error('Failed to load the asset enrichers:', e);
@@ -1852,6 +1887,9 @@
         const requestedSignals = signals;
         const requestedSignalDataFingerprint = signalDataContextFingerprint(requestedSignals);
         invalidateAssetPriceStore(requestedAssetId);
+        // B-8 (87 B4): Refresh reads the profile again too — the «Profilo» tab and its panels follow the key
+        invalidateAssetProfile(requestedAssetId);
+        profileRefreshKey += 1;
         // N64: Refresh asks everything again — the signal answers too, the comparisons' calendar returns included.
         clearAssetPageAnswers();
         rearmMaxPendingBeforeReload();
@@ -2015,11 +2053,6 @@
 
     function activeMeasureMode(): boolean {
         return primaryMode === 'price' ? measureMode : calendarMeasureMode;
-    }
-
-    // The measure tool's violet is its identity (categorical, left legacy); only the idle look is on roles. Each branch is its own literal (G3).
-    function measureButtonClass(active: boolean): string {
-        return active ? 'bg-violet-100 dark:bg-violet-900/40 text-violet-600 dark:text-violet-400 ring-1 ring-violet-300 dark:ring-violet-700' : 'bg-lf-card/80 text-lf-muted hover:bg-lf-hover hover:text-lf-secondary';
     }
 
     function activeMeasuresOpen(): boolean {
@@ -2384,8 +2417,14 @@
         goto(`/fx/${slug}?start=${urlDateStart}&end=${urlDateEnd}`);
     }
 
-    async function handleAssetUpdated() {
+    /**
+     * The asset window saved. A save that wrote enrichers starts their read on the server (87 B5, B-7): «Riallinea» runs
+     * now, joins that read (the source is read once) and stops spinning when it ends, with its notice and the tab read
+     * again. It runs in the background of the reload, never holding it.
+     */
+    async function handleAssetUpdated(detail?: {assetId: number; enrichersSaved: boolean}) {
         editModalOpen = false;
+        if (detail?.enrichersSaved) void profileRealign.run(data.assetId, (key, values) => $t(key, {values}), {afterSave: true});
         const prevCurrency = assetInfo?.currency;
         await reloadMetadata();
         // The asset window writes the profile too (A4): the «Profilo» tab reads again
@@ -2453,7 +2492,9 @@
     {#if error}
         <div class="bg-lf-warning-soft border border-lf-warning-line rounded-xl p-4 text-sm text-lf-warning-on-soft flex items-center gap-2">
             <span>⚠️</span> <span>{errorMessage}</span>
-            <button class="ml-auto text-xs px-2 py-1 bg-lf-warning-line/50 rounded hover:bg-lf-warning-line" onclick={() => (error = null)}>{$t('common.close')}</button>
+            <span class="ml-auto">
+                <CloseButton size="xs" tint="warning" onclick={() => (error = null)} />
+            </span>
         </div>
     {/if}
 
@@ -2529,6 +2570,14 @@
                 onsync={handleSync}
                 busy={pageBusy.busy}
                 onrefresh={() => void pageBusy.track('asset-refresh', () => handleRefresh())}
+                realign={activeTab === 'profile'
+                    ? {
+                          enrichers: profileEnrichers,
+                          // The read after a save; the window's own read shows in the window, which a click opens again
+                          running: profileRealign.running(data.assetId),
+                          onrun: () => (realignOpen = true),
+                      }
+                    : null}
             />
         {/snippet}
     </PageToolbar>
@@ -2615,9 +2664,9 @@
                 <!-- Aesthetics panel (ABOVE chart, shown only when gear is active) -->
                 {#if showAesthetics}
                     <div data-testid="asset-detail-aesthetics-panel" class="mb-3 pb-3 border-b border-lf-subtle relative">
-                        <button class="absolute top-0 right-0 p-1 rounded-lg text-lf-muted hover:text-lf-secondary hover:bg-lf-hover transition-colors" onclick={() => (showAesthetics = false)} title={$t('common.close')}>
-                            <X size={16} />
-                        </button>
+                        <div class="absolute top-0 right-0">
+                            <CloseButton size="sm" onclick={() => (showAesthetics = false)} />
+                        </div>
                         <ChartAestheticsSection
                             colorByBaseline={settings.colorByBaseline}
                             areaFill={settings.areaFill}
@@ -2654,9 +2703,12 @@
                     <div class="relative">
                         <!-- Right toolbar -->
                         <div class="absolute top-0 right-0 z-20 flex items-center gap-1.5">
-                            <button
-                                data-testid="asset-detail-measure-btn"
-                                class="p-1.5 rounded-lg transition-colors {measureButtonClass(activeMeasureMode())}"
+                            <Button
+                                label={activeMeasureMode() ? $t('common.exitMeasure') : $t('common.addMeasure')}
+                                icon={Ruler}
+                                display="icon"
+                                size="sm"
+                                pressed={activeMeasureMode()}
                                 onclick={async () => {
                                     if (activeMeasureMode()) {
                                         activeMeasurePanel()?.stopMeasureMode();
@@ -2666,16 +2718,18 @@
                                         activeMeasurePanel()?.startMeasureMode();
                                     }
                                 }}
-                                title={activeMeasureMode() ? $t('common.exitMeasure') : $t('common.addMeasure')}
-                            >
-                                <Ruler size={16} />
-                            </button>
+                                data-testid="asset-detail-measure-btn"
+                            />
                             {#if primaryMode === 'price'}
-                                <!-- colour: closest role, to review: the edit toggle's active amber is a mode accent, not a warning; warning roles keep the hue (alternative: bg-lf-selected text-lf-link) -->
-                                <button
-                                    data-testid="asset-detail-editdata-btn"
-                                    use:guideAnchor={'asset.detail.editor'}
-                                    class="p-1.5 rounded-lg transition-colors {showDataEditor ? 'bg-lf-warning-soft text-lf-warning ring-1 ring-lf-warning-line' : 'bg-lf-card/80 text-lf-muted hover:bg-lf-hover hover:text-lf-secondary'}"
+                                <!-- colour: closest role, to review: the edit toggle's active amber is a mode accent, not a warning; the warning tone keeps the hue (as the editor panel it opens) -->
+                                <Button
+                                    label={showDataEditor ? $t('common.closeEditor') : $t('assetDetail.editData')}
+                                    icon={Pencil}
+                                    display="icon"
+                                    size="sm"
+                                    pressed={showDataEditor}
+                                    tone="warning"
+                                    bind:element={editDataButton}
                                     onclick={() => {
                                         if (showDataEditor) {
                                             showDataEditor = false;
@@ -2694,20 +2748,12 @@
                                             showDataEditor = true;
                                         }
                                     }}
-                                    title={showDataEditor ? $t('common.closeEditor') : $t('assetDetail.editData')}
-                                >
-                                    <Pencil size={16} />
-                                </button>
+                                    data-testid="asset-detail-editdata-btn"
+                                />
                             {/if}
-                            <!-- colour: closest role, to review: the aesthetics toggle's active emerald is a mode accent, not a success; success roles keep the hue (alternative: bg-lf-selected text-lf-link) -->
-                            <button
-                                data-testid="asset-detail-aesthetics-toggle"
-                                class="p-1.5 rounded-lg transition-colors {showAesthetics ? 'bg-lf-success-soft text-lf-success ring-1 ring-lf-success-line' : 'bg-lf-card/80 text-lf-muted hover:bg-lf-hover hover:text-lf-secondary'}"
-                                onclick={() => (showAesthetics = !showAesthetics)}
-                                title={$t('common.aesthetics')}
-                            >
-                                <Settings size={16} />
-                            </button>
+                            <!-- colour: closest role, to review: the aesthetics toggle's active emerald is a mode accent, not a success; the success tone keeps the hue (alternative: bg-lf-selected text-lf-link) -->
+                            <!-- A toggle that also discloses its panel: `aria-expanded` passed through (no ▾ beside an icon), as on the FX page. -->
+                            <Button label={$t('common.aesthetics')} icon={Settings} display="icon" size="sm" pressed={showAesthetics} tone="success" aria-expanded={showAesthetics} onclick={() => (showAesthetics = !showAesthetics)} data-testid="asset-detail-aesthetics-toggle" />
                         </div>
 
                         <PriceChartFull
@@ -2785,8 +2831,10 @@
                         {#if isManualOnly}
                             <p class="text-lf-muted mb-3">{$t('assetDetail.noDataManual')}</p>
                             <div class="flex items-center gap-2 justify-center">
-                                <button
-                                    class="px-4 py-2 text-sm bg-lf-action text-lf-on-action rounded-lg hover:bg-lf-action-hover transition-colors"
+                                <Button
+                                    label={$t('fxDetail.insertManually')}
+                                    icon={Pencil}
+                                    variant="primary"
                                     onclick={() => {
                                         savedPanelStates = {aesthetics: showAesthetics, measures: showMeasures, signals: showSignals};
                                         showAesthetics = false;
@@ -2794,24 +2842,20 @@
                                         showSignals = false;
                                         showDataEditor = true;
                                     }}
-                                >
-                                    <Pencil class="inline mr-1" size={14} />
-                                    {$t('fxDetail.insertManually')}
-                                </button>
-                                <button class="px-4 py-2 text-sm bg-lf-panel text-lf-secondary rounded-lg hover:bg-lf-neutral transition-colors disabled:opacity-50 disabled:cursor-not-allowed" disabled={!assetInfo} onclick={() => openAssetEdit()}>
-                                    {$t('common.edit')}
-                                </button>
+                                />
+                                <Button label={$t('common.edit')} disabled={!assetInfo} onclick={() => openAssetEdit()} />
                             </div>
                         {:else if isParametric}
                             <p class="text-lf-muted mb-3">{$t('assetDetail.noDataScheduled')}</p>
-                            <button class="px-4 py-2 text-sm bg-lf-action text-lf-on-action rounded-lg hover:bg-lf-action-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed" disabled={!assetInfo} onclick={() => openAssetEdit()}>{$t('common.edit')}</button>
+                            <Button label={$t('common.edit')} variant="primary" disabled={!assetInfo} onclick={() => openAssetEdit()} />
                         {:else}
                             <p class="text-lf-muted mb-3">{$t('assetDetail.noData')}</p>
                             <div class="flex items-center gap-2 justify-center">
-                                <button class="px-4 py-2 text-sm bg-lf-action text-lf-on-action rounded-lg hover:bg-lf-action-hover transition-colors" onclick={handleSync} disabled={syncing}>{syncing ? $t('common.syncing') : $t('assetDetail.syncPrices')}</button>
+                                <Button label={$t('assetDetail.syncPrices')} variant="primary" onclick={handleSync} />
                                 <!-- I-bis #6 — Add manually: open data editor pre-filtered on Prices tab -->
-                                <button
-                                    class="px-4 py-2 text-sm bg-lf-panel text-lf-secondary rounded-lg hover:bg-lf-neutral transition-colors"
+                                <Button
+                                    label={$t('assetDetail.addPricesManually')}
+                                    icon={Pencil}
                                     data-testid="asset-detail-add-prices-manually"
                                     onclick={() => {
                                         savedPanelStates = {aesthetics: showAesthetics, measures: showMeasures, signals: showSignals};
@@ -2820,10 +2864,7 @@
                                         showSignals = false;
                                         showDataEditor = true;
                                     }}
-                                >
-                                    <Pencil class="inline mr-1" size={14} />
-                                    {$t('assetDetail.addPricesManually')}
-                                </button>
+                                />
                             </div>
                         {/if}
                     </div>
@@ -2841,8 +2882,10 @@
                         <Pencil size={15} />
                         {$t('assetDetail.editData')}
                     </span>
-                    <button
-                        class="text-lf-muted hover:text-lf-secondary transition-colors"
+                    <CloseButton
+                        label={$t('common.closeEditor')}
+                        size="sm"
+                        tint="warning"
                         onclick={() => {
                             showDataEditor = false;
                             pendingPreviewSignal = null;
@@ -2853,9 +2896,8 @@
                                 savedPanelStates = null;
                             }
                         }}
-                        title={$t('common.closeEditor')}
-                        data-testid="asset-detail-editor-close">✕</button
-                    >
+                        data-testid="asset-detail-editor-close"
+                    />
                 </div>
                 <p class="px-4 pt-2 text-xs text-lf-warning-on-soft/70">
                     💡 {pageLayoutMode === 'oneColumn' ? $t('dataEditor.editorTipMobile') : $t('dataEditor.editorTipDesktop')}
@@ -2965,8 +3007,8 @@
                 refreshKey={profileRefreshKey}
                 onedit={() => (profileEditOpen = true)}
                 onhistory={(key) => (profileHistoryKey = key)}
-                enrichers={assetEnricherCount === null ? null : {count: assetEnricherCount, lastRead: assetEnrichers ? assetLastRead(assetEnrichers.config, assetEnrichers.state) : null}}
-                onrefresh={refreshAssetEnrichers}
+                enrichers={profileEnrichers}
+                sources={assetEnrichers}
                 onconfigure={() => openAssetEdit(true)}
             />
             <AssetProfileEditor bind:open={profileEditOpen} assetId={data.assetId} assetName={assetInfo.display_name} assetType={assetInfo.asset_type ?? null} onsaved={() => (profileRefreshKey += 1)} />
@@ -2982,6 +3024,7 @@
                 }}
                 onclose={() => (profileHistoryKey = null)}
             />
+            <ProfileRealignModal open={realignOpen} asset={{id: data.assetId, display_name: assetInfo.display_name, icon_url: assetInfo.icon_url}} refresh={realignRun} onclose={() => (realignOpen = false)} />
         {:else}
             <div class="flex min-h-48 items-center justify-center" data-testid="asset-detail-profile-loading">
                 <RefreshCw size={24} class="animate-spin text-lf-link" />
@@ -3001,7 +3044,7 @@
     <!-- AssetModal for editing -->
     <!-- ======================================================================= -->
     {#if assetInfo}
-        <AssetModal bind:open={editModalOpen} editMode={true} editData={editDataForModal} enrichersOnOpen={editModalEnrichers} onupdated={() => void pageBusy.track('asset-reload', () => handleAssetUpdated())} onclose={() => (editModalOpen = false)} />
+        <AssetModal bind:open={editModalOpen} editMode={true} editData={editDataForModal} enrichersOnOpen={editModalEnrichers} onupdated={(detail) => void pageBusy.track('asset-reload', () => handleAssetUpdated(detail))} onclose={() => (editModalOpen = false)} />
 
         <!-- FX Pair Add Modal (opened from FX warning or banner) -->
         {@const fxCreateDefaults = fxPairCreateDefaults(fxPairCreateSlug, assetInfo.currency, displayCurrency)}

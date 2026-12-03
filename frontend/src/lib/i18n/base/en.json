@@ -150,7 +150,11 @@
     "moveDown": "Move down",
     "removeTag": "Remove {tag}",
     "showSuggestions": "Show suggestions",
-    "deselect": "Deselect"
+    "deselect": "Deselect",
+    "guide": "Guide",
+    "aboutLabel": "About {label}",
+    "note": "Note",
+    "warning": "Warning"
   },
   "csvImport": {
     "title": "Import CSV Data",
@@ -397,7 +401,8 @@
     "rowsCopied": "{count, plural, one {# row copied} other {# rows copied}}",
     "copy": "Copy",
     "copyRowsN": "{count, plural, one {Copy # row} other {Copy # rows}}",
-    "copyRowsWithHeaderN": "{count, plural, one {Copy # row with header} other {Copy # rows with header}}"
+    "copyRowsWithHeaderN": "{count, plural, one {Copy # row with header} other {Copy # rows with header}}",
+    "rowNotSelectable": "Not selectable"
   },
   "date": {
     "today": "Today",

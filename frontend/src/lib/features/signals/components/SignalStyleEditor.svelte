@@ -8,10 +8,13 @@
   - Optional `simplified` mode: hides marker grids (for MeasurePanel)
 
   Used by: ChartSignalsSection, MeasurePanel.
+  85 BTN-8: the preview is a `Button` (its name the setting it opens); the choices are radios in named radiogroups,
+  each named in the user's language (a control of its own kind: not counted by the button gate, C11).
   Uses Svelte 5 runes.
 -->
 <script lang="ts">
     import {_ as t} from '$lib/i18n';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import type {MarkerType, SignalStyle} from '$lib/features/signals';
 
     // =========================================================================
@@ -72,15 +75,15 @@
     <input class="w-6 h-6 p-0 border border-lf-subtle rounded cursor-pointer shrink-0" onchange={(e) => onstylechange('color', (e.currentTarget as HTMLInputElement).value)} oninput={handleColorInput} title={$t('chartSettings.style.color')} type="color" value={style.color} />
     {#if !simplified || !hideLineType || !hideWidth}
         <div class="flex-1 relative min-w-[50px]">
-            <button class="w-full h-7 flex items-center cursor-pointer rounded hover:bg-lf-hover transition-colors relative" onclick={togglePopover} title={$t(hideLineType ? 'chartSettings.style.width' : 'chartSettings.style.lineType')} type="button">
-                <svg class="absolute inset-0" height="24" width="100%">
+            <Button label={$t(hideLineType ? 'chartSettings.style.width' : 'chartSettings.style.lineType')} variant="ghost" size="sm" class="h-7 w-full" aria-expanded={popoverOpen} onclick={togglePopover}>
+                <svg class="absolute inset-0" height="24" width="100%" aria-hidden="true">
                     {#if hideLineType}
                         <line stroke={style.color} stroke-width={style.lineWidth} x1="2%" x2="98%" y1="14" y2="14" />
                     {:else}
                         <line stroke={style.color} stroke-dasharray={style.lineType === 'dashed' ? '8,4' : style.lineType === 'dotted' ? '2,4' : 'none'} stroke-width={style.lineWidth} x1="2%" x2="98%" y1="14" y2="14" />
                     {/if}
                 </svg>
-            </button>
+            </Button>
 
             <!-- Style popover -->
             {#if popoverOpen}
@@ -100,12 +103,14 @@
                         {#if !simplified}
                             <!-- Start marker grid -->
                             <div class="flex flex-col items-center">
-                                <span class="text-[9px] text-lf-muted uppercase block mb-1.5">{$t('common.start')}</span>
-                                <div class="grid grid-cols-2 gap-1.5">
+                                <span class="text-[9px] text-lf-muted uppercase block mb-1.5" aria-hidden="true">{$t('common.start')}</span>
+                                <div class="grid grid-cols-2 gap-1.5" role="radiogroup" aria-label={$t('chartSettings.style.markerStart')}>
                                     {#each MARKER_OPTIONS as mk}
                                         <button
                                             type="button"
-                                            aria-label={mk ?? 'none'}
+                                            role="radio"
+                                            aria-checked={style.markerStart === mk}
+                                            aria-label={$t(`chartSettings.style.marker.${mk ?? 'none'}`)}
                                             class="w-8 h-8 flex items-center justify-center rounded border transition-colors
                                             {style.markerStart === mk ? 'border-lf-checked bg-lf-selected' : 'border-lf-subtle hover:border-lf-input'}"
                                             onclick={() => onstylechange('markerStart', mk)}
@@ -122,11 +127,13 @@
                             <div class="flex flex-col items-center {simplified ? '' : 'border-x border-lf-subtle px-4'}">
                                 {#if !hideLineType}
                                     <span class="text-[9px] text-lf-muted uppercase block mb-1.5">{$t('chartSettings.style.lineType')}</span>
-                                    <div class="flex gap-1.5 {hideWidth ? '' : 'mb-3'}">
+                                    <div class="flex gap-1.5 {hideWidth ? '' : 'mb-3'}" role="radiogroup" aria-label={$t('chartSettings.style.lineType')}>
                                         {#each LINE_TYPES as lt}
                                             <button
                                                 type="button"
-                                                aria-label={lt}
+                                                role="radio"
+                                                aria-checked={style.lineType === lt}
+                                                aria-label={$t(`chartSettings.style.line.${lt}`)}
                                                 class="w-10 h-6 flex items-center justify-center rounded border transition-colors
                                                     {style.lineType === lt ? 'border-lf-checked bg-lf-selected' : 'border-lf-subtle hover:border-lf-input'}"
                                                 onclick={() => onstylechange('lineType', lt)}
@@ -140,11 +147,13 @@
                                 {/if}
                                 {#if !hideWidth}
                                     <span class="text-[9px] text-lf-muted uppercase block mb-1.5">{$t('chartSettings.style.width')}</span>
-                                    <div class="flex gap-1.5">
+                                    <div class="flex gap-1.5" role="radiogroup" aria-label={$t('chartSettings.style.width')}>
                                         {#each [1, 2, 3, 4] as w}
                                             <button
                                                 type="button"
-                                                aria-label="width {w}"
+                                                role="radio"
+                                                aria-checked={style.lineWidth === w}
+                                                aria-label={$t('chartSettings.style.widthPx', {values: {n: w}})}
                                                 class="w-7 h-6 flex items-center justify-center rounded border transition-colors
                                                     {style.lineWidth === w ? 'border-lf-checked bg-lf-selected' : 'border-lf-subtle hover:border-lf-input'}"
                                                 onclick={() => onstylechange('lineWidth', w)}
@@ -161,12 +170,14 @@
                         {#if !simplified}
                             <!-- End marker grid -->
                             <div class="flex flex-col items-center">
-                                <span class="text-[9px] text-lf-muted uppercase block mb-1.5">{$t('common.end')}</span>
-                                <div class="grid grid-cols-2 gap-1.5">
+                                <span class="text-[9px] text-lf-muted uppercase block mb-1.5" aria-hidden="true">{$t('common.end')}</span>
+                                <div class="grid grid-cols-2 gap-1.5" role="radiogroup" aria-label={$t('chartSettings.style.markerEnd')}>
                                     {#each MARKER_OPTIONS as mk}
                                         <button
                                             type="button"
-                                            aria-label={mk ?? 'none'}
+                                            role="radio"
+                                            aria-checked={style.markerEnd === mk}
+                                            aria-label={$t(`chartSettings.style.marker.${mk ?? 'none'}`)}
                                             class="w-8 h-8 flex items-center justify-center rounded border transition-colors
                                             {style.markerEnd === mk ? 'border-lf-checked bg-lf-selected' : 'border-lf-subtle hover:border-lf-input'}"
                                             onclick={() => onstylechange('markerEnd', mk)}

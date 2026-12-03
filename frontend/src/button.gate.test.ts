@@ -84,6 +84,11 @@ describe('EXCEPTIONS — the hand-written buttons that stay', () => {
         expect(EXCEPTIONS.find((entry) => entry.file === 'lib/components/ui/date/CalendarMonth.svelte')?.reason.trim()).not.toBe('');
         expect(allowanceOf('lib/x/Unknown.svelte')).toBe(0);
     });
+
+    it('the text that explains is one, with its reason (R1)', () => {
+        expect(allowanceOf('lib/components/ui/feedback/ExplainLabel.svelte')).toBe(1);
+        expect(EXCEPTIONS.find((entry) => entry.file === 'lib/components/ui/feedback/ExplainLabel.svelte')?.reason.trim()).not.toBe('');
+    });
 });
 
 describe('measureSource — the class of a Button carries no colour (B4)', () => {
@@ -152,5 +157,12 @@ describe('tightenBaseline — never widens', () => {
     it('subtracts the exception allowance before comparing (the one <button> of Button.svelte is not debt)', () => {
         const next = tightenBaseline(scanOf([['lib/components/ui/button/Button.svelte', 1]]), new Map([['lib/components/ui/button/Button.svelte', {count: 1}]]));
         expect(next.has('lib/components/ui/button/Button.svelte')).toBe(false);
+    });
+});
+
+describe('EXCEPTIONS — the buttons in the colours of external brands (85 BTN-8a)', () => {
+    it.each(['lib/features/support/SupportActions.svelte', 'lib/features/support/SocialShareModal.svelte'])('%s: one, with its reason', (file) => {
+        expect(allowanceOf(file)).toBe(1);
+        expect(EXCEPTIONS.find((entry) => entry.file === file)?.reason.trim()).not.toBe('');
     });
 });

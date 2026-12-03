@@ -15,6 +15,8 @@
 
     import {numericArrows} from '$lib/actions/numericArrows';
     import LineShapePicker from './LineShapePicker.svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
+    import ButtonGroup from '$lib/components/ui/button/ButtonGroup.svelte';
     import PreferenceSourceBadge from '$lib/components/ui/PreferenceSourceBadge.svelte';
     import Switch from '$lib/components/ui/input/Switch.svelte';
     import type {LineShape} from './lineShape';
@@ -226,19 +228,18 @@
                             <span class="text-xs font-medium text-lf-secondary">{row.label}</span>
                         {/if}
                         <div class="flex items-center gap-2 flex-wrap {row.label ? '' : 'ml-auto'}">
-                            <div class="flex rounded-lg border border-lf-subtle overflow-hidden">
-                                {#each ['auto', 'include0', 'custom'] as mode}
-                                    <button
-                                        class="px-2.5 py-1 text-[10px] font-medium transition-colors {row.settings.mode === mode ? 'bg-lf-checked text-lf-on-checked' : 'bg-lf-card text-lf-muted hover:bg-lf-hover'}"
-                                        data-testid={`chart-axis-${axisTestId(row.key)}-${mode}`}
-                                        aria-pressed={row.settings.mode === mode}
+                            <!-- 85 BTN-3: a group of pressed Buttons, named after the axis's scale. -->
+                            <ButtonGroup label={row.label ? `${$t('chartSettings.yAxisScale')}: ${row.label}` : $t('chartSettings.yAxisScale')}>
+                                {#each ['auto', 'include0', 'custom'] as mode (mode)}
+                                    <Button
+                                        label={mode === 'auto' ? $t('chartSettings.yAxisAuto') : mode === 'include0' ? $t('chartSettings.yAxisInclude0') : $t('common.custom')}
+                                        size="xs"
+                                        pressed={row.settings.mode === mode}
                                         onclick={() => updateAxis(row.key, row.settings, {mode: mode as AxisScaleMode})}
-                                        type="button"
-                                    >
-                                        {mode === 'auto' ? $t('chartSettings.yAxisAuto') : mode === 'include0' ? $t('chartSettings.yAxisInclude0') : $t('common.custom')}
-                                    </button>
+                                        data-testid={`chart-axis-${axisTestId(row.key)}-${mode}`}
+                                    />
                                 {/each}
-                            </div>
+                            </ButtonGroup>
                             {#if row.settings.mode === 'custom'}
                                 <div class="flex items-center gap-1.5 text-sm sm:text-xs">
                                     <span class="text-xs sm:text-[10px] text-lf-muted">{$t('common.min')}</span>

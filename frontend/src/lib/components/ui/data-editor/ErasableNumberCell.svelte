@@ -110,16 +110,20 @@
     {#if isCleared && !editing}
         <!-- Cleared state: italic red. Click re-enters edit mode with empty draft. A field's placeholder, not an action
              button: its visible word is its name (the old «Clear field» title named the eraser's action, not this one). -->
-        <button
-            type="button"
-            class="w-full text-left text-xs italic text-lf-danger cursor-text px-1.5 py-1 rounded hover:bg-lf-danger-soft"
+        <Button
+            label={$t('dataEditor.cell.notSet')}
+            variant="ghost"
+            tone="danger"
+            size="xs"
+            spread
+            class="w-full"
             onclick={() => {
                 draft = '';
                 editing = true;
             }}
         >
-            - {$t('dataEditor.cell.notSet')} -
-        </button>
+            <span class="italic font-normal">- {$t('dataEditor.cell.notSet')} -</span>
+        </Button>
     {:else}
         <input
             type="text"

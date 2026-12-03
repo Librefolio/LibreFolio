@@ -69,7 +69,7 @@
      * telling the page when there is nothing to sync.
      */
     import {onDestroy, untrack} from 'svelte';
-    import {AlertTriangle, Briefcase, CheckCheck, ChevronDown, FlipHorizontal, Info, RefreshCw, Square, Wallet, X} from 'lucide-svelte';
+    import {AlertTriangle, Briefcase, CheckCheck, FlipHorizontal, RefreshCw, Square, Wallet, X} from 'lucide-svelte';
 
     import {goto} from '$app/navigation';
     import {_ as t} from '$lib/i18n';
@@ -78,6 +78,8 @@
     import BrokerIcon from '$lib/components/ui/display/BrokerIcon.svelte';
     import {DataQualityBanner} from '$lib/components/ui/feedback';
     import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
+    import ExplainLabel from '$lib/components/ui/feedback/ExplainLabel.svelte';
     import SelectPopover from '$lib/components/ui/select/SelectPopover.svelte';
     import PageSyncModal from '$lib/components/ui/modals/PageSyncModal.svelte';
     import {singleValue} from '$lib/features/risk/riskTypes';
@@ -718,8 +720,6 @@
         {action: 'none', icon: Square, key: 'selectNone'},
         {action: 'invert', icon: FlipHorizontal, key: 'invert'},
     ];
-
-    const QUICK_BUTTON = 'inline-flex items-center gap-1.5 rounded-lg border border-lf-subtle px-2.5 py-1 text-xs font-medium text-lf-secondary hover:bg-lf-hover disabled:opacity-40';
 </script>
 
 {#snippet chip(asset: AssetOption, verdict: EligibilityView | undefined)}
@@ -734,18 +734,22 @@
         data-reasons={verdict?.codes.join(' ') ?? ''}
     >
         {#snippet trailing()}
-            <button
-                class="rounded-full p-0.5 hover:bg-lf-hover"
+            <Button
+                label={$t('common.remove')}
+                icon={X}
+                display="icon"
+                variant="ghost"
+                tint="current"
+                size="xs"
+                dense
+                pill
                 onclick={(event) => {
                     // Removing is not asking why: the click must not also pin the chip's tooltip.
                     event.stopPropagation();
                     removeAsset(asset.id);
                 }}
-                aria-label={$t('common.remove')}
                 data-testid="risk-remove-asset-{asset.id}"
-            >
-                <X size={11} />
-            </button>
+            />
         {/snippet}
     </AssetChip>
 {/snippet}
@@ -759,22 +763,21 @@
             <div class="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-lf-warning-line bg-lf-warning-soft px-3 py-2 text-xs text-lf-warning-on-soft" data-testid="risk-fit-period-banner" data-recoverable={fitOffer.recoverable.length}>
                 <AlertTriangle size={14} class="shrink-0" />
                 <span class="min-w-0 flex-1">{$t('risk.assetSet.fitPeriod.banner', {values: {count: fitOffer.recoverable.length}})}</span>
-                <Tooltip text={$t('risk.assetSet.fitPeriod.hint', {values: {names: fitNames}})} position="bottom" maxWidth="360px" interactiveChild>
-                    <button
-                        type="button"
-                        class="rounded-md border border-lf-warning-line bg-lf-card px-2.5 py-1 font-medium text-lf-warning-on-soft hover:bg-lf-warning-soft"
-                        onclick={(event) => {
-                            // Not up to the Tooltip wrapper: its click would pin the hint over the page.
-                            event.stopPropagation();
-                            if (fitOffer) onfitperiod?.(fitOffer.range);
-                        }}
-                        data-testid="risk-fit-period-button"
-                        data-start={fitOffer.range.start}
-                        data-end={fitOffer.range.end}
-                    >
-                        {$t('risk.assetSet.fitPeriod.button', {values: {start: fitDay(fitOffer.range.start), end: fitDay(fitOffer.range.end)}})}
-                    </button>
-                </Tooltip>
+                <!-- 85 BTN: the hint is the button's help (rest, long press, focus); no Tooltip around it. -->
+                <Button
+                    label={$t('risk.assetSet.fitPeriod.button', {values: {start: fitDay(fitOffer.range.start), end: fitDay(fitOffer.range.end)}})}
+                    help={$t('risk.assetSet.fitPeriod.hint', {values: {names: fitNames}})}
+                    variant="chip"
+                    tone="warning"
+                    size="sm"
+                    compact
+                    onclick={() => {
+                        if (fitOffer) onfitperiod?.(fitOffer.range);
+                    }}
+                    data-testid="risk-fit-period-button"
+                    data-start={fitOffer.range.start}
+                    data-end={fitOffer.range.end}
+                />
             </div>
         {/if}
         <!-- Row 1 — what goes on the table: three quick actions and the holdings command, then
@@ -784,40 +787,40 @@
         <div class="flex flex-wrap items-center gap-2">
             <div class="flex flex-wrap items-center gap-2" data-testid="risk-asset-set-bulk-actions">
                 {#each BULK_ACTIONS as { action, icon: Icon, key } (action)}
-                    <button type="button" class={QUICK_BUTTON} onclick={() => runBulkAction(action)} disabled={assets.length === 0 || (action === 'all' && atCapacity) || (action === 'none' && selectedAssetIds.length === 0)} data-testid="risk-bulk-{action}">
-                        <Icon size={13} />
-                        {$t(`risk.assetSet.bulk.${key}`)}
-                    </button>
+                    <Button label={$t(`risk.assetSet.bulk.${key}`)} icon={Icon} size="sm" compact onclick={() => runBulkAction(action)} disabled={assets.length === 0 || (action === 'all' && atCapacity) || (action === 'none' && selectedAssetIds.length === 0)} data-testid="risk-bulk-{action}" />
                 {/each}
 
                 <SelectPopover bind:open={presetOpen} testId="risk-broker-filter-dropdown" panelClass="w-64">
                     {#snippet trigger({open, toggle})}
-                        <button type="button" class={QUICK_BUTTON} aria-expanded={open} onclick={toggle} disabled={brokerAssetsLoading} data-testid="risk-broker-filter-button">
-                            {#if brokerAssetsLoading}
-                                <RefreshCw size={13} class="animate-spin text-lf-link" data-testid="risk-broker-filter-loading" />
-                            {:else}
-                                <Briefcase size={13} />
-                            {/if}
-                            {$t('risk.assetSet.bulk.mine')}
-                            <ChevronDown size={12} class="transition-transform {open ? 'rotate-180' : ''}" />
-                        </button>
+                        <!-- The spinner keeps its own test id (`leading`): the specs wait on it. -->
+                        <Button label={$t('risk.assetSet.bulk.mine')} size="sm" compact expanded={open} onclick={toggle} disabled={brokerAssetsLoading} data-testid="risk-broker-filter-button">
+                            {#snippet leading()}
+                                {#if brokerAssetsLoading}
+                                    <RefreshCw size={14} class="animate-spin text-lf-link" data-testid="risk-broker-filter-loading" />
+                                {:else}
+                                    <Briefcase size={14} />
+                                {/if}
+                            {/snippet}
+                        </Button>
                     {/snippet}
                     {#snippet children()}
                         <p class="border-b border-lf-subtle px-3 py-2 text-[11px] leading-snug text-lf-muted">{$t('risk.assetSet.preset.hint')}</p>
                         <div class="p-1">
-                            <button type="button" class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] font-medium text-lf-secondary hover:bg-lf-hover" onclick={() => choosePreset(null)} data-testid="risk-broker-option-mine">
-                                <span class="flex h-6 w-6 shrink-0 items-center justify-center"><Wallet size={15} class="text-lf-link" /></span>
-                                {$t('risk.assetSet.preset.allMine')}
-                            </button>
+                            <Button label={$t('risk.assetSet.preset.allMine')} variant="ghost-strong" size="sm" spread class="w-full" onclick={() => choosePreset(null)} data-testid="risk-broker-option-mine">
+                                {#snippet leading()}
+                                    <span class="flex h-6 w-6 shrink-0 items-center justify-center"><Wallet size={15} class="text-lf-link" /></span>
+                                {/snippet}
+                            </Button>
                         </div>
                         {#if brokers.length > 0}
                             <p class="border-t border-lf-subtle px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-wide text-lf-muted">{$t('risk.assetSet.preset.byBroker')}</p>
                             <div class="max-h-60 overflow-y-auto p-1 pt-0">
                                 {#each brokers as broker (broker.id)}
-                                    <button type="button" class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] text-lf-secondary hover:bg-lf-hover" onclick={() => choosePreset(broker.id)} data-testid="risk-broker-option-{broker.id}">
-                                        <BrokerIcon brokerId={broker.id} iconUrl={broker.icon_url ?? null} portalUrl={broker.portal_url ?? null} pluginCode={broker.default_import_plugin ?? null} altText={broker.name} size="sm" />
-                                        <span class="min-w-0 flex-1 truncate">{broker.name}</span>
-                                    </button>
+                                    <Button label={broker.name} variant="ghost-strong" size="sm" spread truncate class="w-full" onclick={() => choosePreset(broker.id)} data-testid="risk-broker-option-{broker.id}">
+                                        {#snippet leading()}
+                                            <BrokerIcon brokerId={broker.id} iconUrl={broker.icon_url ?? null} portalUrl={broker.portal_url ?? null} pluginCode={broker.default_import_plugin ?? null} altText={broker.name} size="sm" />
+                                        {/snippet}
+                                    </Button>
                                 {/each}
                             </div>
                         {/if}
@@ -873,11 +876,10 @@
          uses the benchmark, for beta, correlation and its dot. The help stays beside it. -->
     {#snippet benchmarkPicker()}
         <div class="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2" data-testid="risk-asset-set-benchmark-row">
-            <div class="flex w-full min-w-0 items-center gap-2 sm:w-auto">
-                <span class="shrink-0 text-xs text-lf-muted">{$t('risk.levels.l3.benchmark')}</span>
-                <Tooltip text={$t('risk.assetSet.benchmark.help')} position="bottom" maxWidth="320px">
-                    <span class="inline-flex text-lf-muted" data-testid="risk-asset-set-benchmark-help"><Info size={14} aria-hidden="true" /></span>
-                </Tooltip>
+            <!-- TL-E: on a phone the label and its help on the left, the picker at the row's right edge, as on the Dashboard. -->
+            <div class="flex w-full min-w-0 items-center justify-between gap-2 sm:w-auto sm:justify-start">
+                <!-- R1 (85 BTN-9): the words explain themselves; the help's test id moves to them. -->
+                <ExplainLabel class="shrink-0 text-xs text-lf-muted" text={$t('risk.levels.l3.benchmark')} help={$t('risk.assetSet.benchmark.help')} tipPosition="bottom" testId="risk-asset-set-benchmark-help" />
                 <div class="min-w-0 w-64 max-w-full">
                     <BenchmarkSelect bind:value={benchmarkValue} bind:state={benchmarkState} verdicts={eligibilityView} boxClass="w-full" testid="risk-asset-set-benchmark" />
                 </div>

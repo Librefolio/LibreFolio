@@ -5,7 +5,8 @@
  * and the History view's three states.
  */
 import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
-import {cleanup, fireEvent, render, screen, setupI18n} from '$test/component';
+import {cleanup, fireEvent, render, screen, setupI18n, waitFor} from '$test/component';
+import {TWEEN_HYDRATION_CONTEXT} from '$lib/components/ui/TweenedValue.svelte';
 
 const mocks = vi.hoisted(() => ({pie: vi.fn(), map: vi.fn(), history: vi.fn(), table: vi.fn(), matrix: vi.fn()}));
 vi.mock('$lib/components/charts/AllocationPieChart.svelte', () => ({default: mocks.pie}));
@@ -36,13 +37,15 @@ afterEach(() => {
 
 const lastProps = (mock: ReturnType<typeof vi.fn>) => mock.mock.calls.at(-1)?.[1] as Record<string, unknown>;
 
-function mount(overrides: {view?: Partial<AllocationResponse>; dimension?: AllocationDimension; mode?: 'now' | 'history'; loading?: boolean} = {}) {
+function mount(overrides: {view?: Partial<AllocationResponse>; dimension?: AllocationDimension; mode?: 'now' | 'history'; loading?: boolean; split?: boolean} = {}) {
     const dimension = overrides.dimension ?? overrides.view?.dimension ?? 'sector';
     const onDimension = vi.fn();
     const onMode = vi.fn();
     const onFilters = vi.fn();
-    render(AllocationResults, {view: makeView({dimension, ...overrides.view}), dimension, onDimension, mode: overrides.mode ?? 'now', onMode, loading: overrides.loading ?? false, filters: emptyFilters(), onFilters, testId: 'r'});
-    return {onDimension, onMode};
+    const props = (view: Partial<AllocationResponse> | undefined) => ({view: makeView({dimension, ...view}), dimension, onDimension, mode: overrides.mode ?? 'now', onMode, loading: overrides.loading ?? false, split: overrides.split ?? false, filters: emptyFilters(), onFilters, testId: 'r'});
+    // Under the context the page sets once it holds a report: the base and its share are tweened (ANIM 1b) and start at their value.
+    const {rerender} = render(AllocationResults, {props: props(overrides.view), context: new Map([[TWEEN_HYDRATION_CONTEXT, () => true]])});
+    return {onDimension, onMode, update: (view: Partial<AllocationResponse>) => rerender(props(view))};
 }
 
 describe('Area', () => {
@@ -191,5 +194,117 @@ describe('History', () => {
         mount({mode: 'history', dimension: 'type', view: {dimension: 'sector', history: [step]}});
         expect(screen.getByTestId('r-history-loading')).toBeInTheDocument();
         expect(mocks.history).not.toHaveBeenCalled();
+    });
+});
+
+/**
+ * 86 SPLIT (developer, 02/12/2026): a results column wide enough (`split`, measured by the tab) draws «Now» and «History» side by
+ * side, and the Now / History buttons go; a narrow one keeps one chart and the buttons, as before.
+ */
+describe('side by side (86 SPLIT)', () => {
+    const step = {date: '2026-01-01', through: '2026-06-30', base: '100.00', components: [{name: 'Technology', value: '100.00', amount: '100.00', emoji: null, id: null}]};
+
+    it('draws the pie and the history together, without the Now / History buttons, and says so on the root', () => {
+        mount({split: true, view: {history: [step]}});
+        expect(screen.getByTestId('r')).toHaveAttribute('data-layout', 'split');
+        expect(screen.getByTestId('r-chart')).toBeInTheDocument();
+        expect(screen.getByTestId('r-history')).toBeInTheDocument();
+        expect(mocks.pie).toHaveBeenCalled();
+        expect(lastProps(mocks.history)).toMatchObject({data: [step], dimension: 'sector'});
+        expect(screen.queryByTestId('r-view-now')).toBeNull();
+        expect(screen.queryByTestId('r-view-history')).toBeNull();
+    });
+
+    it('whatever view was chosen on a narrow screen: both charts', () => {
+        mount({split: true, mode: 'history', view: {history: [step]}});
+        expect(mocks.pie).toHaveBeenCalled();
+        expect(mocks.history).toHaveBeenCalled();
+    });
+
+    it('the pie is drawn at once while the history is on its way, which says so', () => {
+        mount({split: true, view: {history: null}});
+        expect(mocks.pie).toHaveBeenCalled();
+        expect(screen.getByTestId('r-history-loading')).toBeInTheDocument();
+        expect(mocks.history).not.toHaveBeenCalled();
+    });
+
+    it('Area: the map and its line beside the history', () => {
+        mount({split: true, dimension: 'geography', view: {history: [step]}});
+        expect(mocks.map).toHaveBeenCalled();
+        expect(screen.getByTestId('r-map-caption')).toBeInTheDocument();
+        expect(lastProps(mocks.history)).toMatchObject({dimension: 'geo'});
+    });
+
+    it('no shares: the line takes the place of the pie only, the history stays; the cash below zero is noted', () => {
+        mount({
+            split: true,
+            mode: 'history',
+            dimension: 'type',
+            view: {
+                slices: [
+                    {key: 'Liquidity', asset_id: null, amount: '-500.00', share_of_selection: null, share_of_portfolio: null, assets: []},
+                    {key: 'STOCK', asset_id: null, amount: '300.00', share_of_selection: null, share_of_portfolio: null, assets: []},
+                ],
+                history: [step],
+            },
+        });
+        expect(screen.getByTestId('r-no-shares')).toBeInTheDocument();
+        expect(mocks.pie).not.toHaveBeenCalled();
+        expect(mocks.history).toHaveBeenCalled();
+        expect(screen.getByTestId('r-negative-cash')).toBeInTheDocument();
+    });
+
+    it('a narrow column keeps one chart and the buttons', () => {
+        mount();
+        expect(screen.getByTestId('r')).toHaveAttribute('data-layout', 'single');
+        expect(screen.getByTestId('r-view-now')).toBeInTheDocument();
+        expect(screen.queryByTestId('r-history')).toBeNull();
+    });
+});
+
+/**
+ * ANIM 1b (01/12/2026): after a new answer the base in the middle of the pie, and the base with its share under the map,
+ * move from the value on screen to the new one instead of jumping. Right after the change no animation frame has run.
+ */
+describe('after a new answer the base and its share move, none jumps (ANIM)', () => {
+    const AFTER = {portfolio_total: '90000.00', base: '50000.00', base_share_of_portfolio: '55.55'};
+
+    beforeEach(() => {
+        // The file's `matchMedia` answers yes to every query, «reduce motion» too, and then nothing would move: ask for motion.
+        const wide = window.matchMedia;
+        window.matchMedia = ((query: string) => ({...wide(query), matches: !query.includes('prefers-reduced-motion')})) as typeof window.matchMedia;
+    });
+
+    it.each([
+        ['sector', 'r-center'],
+        ['geography', 'r-map-caption'],
+    ] as const)('%s: %s moves to the new base', async (dimension, id) => {
+        const read = () => (screen.getByTestId(id).textContent ?? '').replace(/\s+/g, ' ').trim();
+        mount({dimension, view: {dimension, ...AFTER}});
+        const after = read();
+        cleanup();
+
+        const {update} = mount({dimension});
+        const before = read();
+        expect(before, 'control: the two answers read differently').not.toBe(after);
+
+        await update(AFTER);
+
+        expect(read(), 'the base jumped to its new value: no animation').toBe(before);
+        await waitFor(() => expect(read()).toBe(after), {timeout: 3000});
+    });
+});
+
+/**
+ * ANIM 1c (02/12/2026): the base in the middle of the pie and the caption under the map move, so their digits keep one width
+ * (`tabular-nums`): the figure does not shake and the caption's words do not slide.
+ */
+describe('the moving figures keep their width (ANIM)', () => {
+    it.each([
+        ['sector', 'r-center'],
+        ['geography', 'r-map-caption'],
+    ] as const)('%s: %s has tabular digits', (dimension, id) => {
+        mount({dimension});
+        expect(screen.getByTestId(id)).toHaveClass('tabular-nums');
     });
 });

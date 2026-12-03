@@ -24,7 +24,9 @@ vi.mock('$lib/api', () => ({
     ),
 }));
 
-import {fireEvent, render, screen, setupI18n, waitFor} from '$test/component';
+import {cleanup, fireEvent, render, screen, setupI18n, waitFor} from '$test/component';
+import {tick} from 'svelte';
+import {mouseRest} from '$test/longPress';
 import {_} from '$lib/i18n';
 import {getUserStorageKey} from '$lib/utils/storage';
 import ContributionTable from './ContributionTable.svelte';
@@ -125,14 +127,13 @@ describe('ContributionTable — the tooltips of Start Value and End Value (#49)'
         render(ContributionTable, {positions: [position(11, 1)]});
         await waitFor(() => expect(document.querySelectorAll('tbody tr[data-row-id]')).toHaveLength(1));
 
-        // A column with a tooltip and no documentation link wears it on its sort button (`DataTableColumnHeader`): a click opens it.
+        // The help sits on the title (`DataTableColumnHeader`, 85 BTN-9): a resting mouse opens it; a click sorts.
         const header = await screen.findByTestId(`dt-sort-${column}`);
         expect(header, `precondition: the ${column} column is shown through the saved overrides`).toBeInTheDocument();
-        await fireEvent.click(header);
 
         const expected = get(_)(key);
         expect(expected, `the catalogue holds ${key}`).not.toBe(key);
-        expect(await screen.findByRole('tooltip')).toHaveTextContent(expected);
+        expect(await mouseRest(header)).toHaveTextContent(expected);
     });
 });
 
@@ -195,5 +196,31 @@ describe('ContributionTable — «Globale» (project 74): the brokers of a summe
             ],
         } as never);
         await waitFor(() => expect(screen.getByTestId('broker-badge-stack').getAttribute('data-count')).toBe('2'));
+    });
+});
+
+/**
+ * 86 ANIM step 2 (the developer's decision of 01/12/2026): after a new answer the figures of the table move from the value
+ * on screen to the new one instead of jumping. Right after the change no animation frame has run: a figure that already
+ * reads its new value jumped. The new values are read from a fresh mount of the new answer, so the test assumes no format.
+ * jsdom has no `matchMedia`: motion is on.
+ */
+describe('ContributionTable — after a new answer the figures move (86 ANIM step 2)', () => {
+    it('every figure moves to its new value, none jumps', async () => {
+        const read = (columns: string[]) => Object.fromEntries(columns.map((column) => [column, (document.querySelector(`tbody tr[data-row-id="pos-1-11"] td[data-column-id="${column}"]`)?.textContent ?? '').trim()]));
+        const IDS = ['pnl'];
+        render(ContributionTable, {positions: [{...position(11, 1), period_pnl: '250'}]});
+        const after = read(IDS);
+        cleanup();
+
+        const {rerender} = render(ContributionTable, {positions: [position(11, 1)]});
+        const before = read(IDS);
+        for (const id of IDS) expect(before[id], `control: ${id} differs between the two answers`).not.toBe(after[id]);
+
+        await rerender({positions: [{...position(11, 1), period_pnl: '250'}]});
+        await tick();
+        const moving = read(IDS);
+        for (const id of IDS) expect(moving[id], `${id} jumped to its new value`).not.toBe(after[id]);
+        await waitFor(() => expect(read(IDS)).toEqual(after), {timeout: 3000});
     });
 });

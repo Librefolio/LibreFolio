@@ -99,6 +99,8 @@ describe('AssetDetailHeader — guide anchor and back button', () => {
         const label = screen.getByTestId('asset-detail-back-btn').getAttribute('aria-label') ?? '';
         expect(label.trim()).not.toBe('');
         expect(label.startsWith('assetDetail.')).toBe(false);
+        // The standard button's name (long press, rest, Tab), never a mouse-only `title` (87 BTN-5b).
+        expect(screen.getByTestId('asset-detail-back-btn')).not.toHaveAttribute('title');
     });
 });
 

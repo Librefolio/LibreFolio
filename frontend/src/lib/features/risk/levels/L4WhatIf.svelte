@@ -17,10 +17,12 @@
 </script>
 
 <script lang="ts">
-    import {AlertTriangle, Plus, X} from 'lucide-svelte';
+    import {AlertTriangle, Plus} from 'lucide-svelte';
     import {untrack, type Snippet} from 'svelte';
 
     import {_ as t} from '$lib/i18n';
+    import Button from '$lib/components/ui/button/Button.svelte';
+    import CloseButton from '$lib/components/ui/button/CloseButton.svelte';
     import {getUserStorage, setUserStorage} from '$lib/utils/storage';
 
     /**
@@ -120,10 +122,7 @@
             <div class="flex flex-wrap items-center gap-2">
                 <span class="text-xs text-lf-muted">{$t('risk.levels.l4.tools.add')}</span>
                 {#each addable as tool (tool)}
-                    <button type="button" class="inline-flex items-center gap-1 rounded-full border border-lf-input px-2.5 py-1 text-xs text-lf-secondary hover:border-lf-link hover:text-lf-link" data-testid="risk-l4-add-{tool}" onclick={() => add(tool)}>
-                        <Plus size={12} />
-                        {$t(TITLE_KEYS[tool])}
-                    </button>
+                    <Button label={$t(TITLE_KEYS[tool])} icon={Plus} dashed pill size="sm" compact onclick={() => add(tool)} data-testid="risk-l4-add-{tool}" />
                 {/each}
             </div>
         </div>
@@ -137,9 +136,9 @@
                     <p class="mb-2 text-xs text-lf-muted">{$t(HINT_KEYS[tool])}</p>
                 </div>
                 {#if selectable}
-                    <button type="button" class="shrink-0 rounded p-1 text-lf-muted hover:bg-lf-hover hover:text-lf-secondary" aria-label={$t('risk.levels.l4.tools.close', {values: {tool: $t(TITLE_KEYS[tool])}})} data-testid="risk-l4-{tool}-close" onclick={() => close(tool)}>
-                        <X size={14} />
-                    </button>
+                    <div class="shrink-0">
+                        <CloseButton label={$t('risk.levels.l4.tools.close', {values: {tool: $t(TITLE_KEYS[tool])}})} size="sm" onclick={() => close(tool)} data-testid="risk-l4-{tool}-close" />
+                    </div>
                 {/if}
             </div>
             {#if tool === 'simulation'}

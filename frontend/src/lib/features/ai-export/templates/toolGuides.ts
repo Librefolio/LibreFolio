@@ -97,3 +97,19 @@ export const AI_EXPORT_TOOL_GUIDES: Readonly<Record<string, AiExportToolGuide>> 
 export function isAiExportToolCode(toolCode: string): boolean {
     return Object.hasOwn(AI_EXPORT_TOOL_GUIDES, toolCode);
 }
+
+/**
+ * The short form of the block (78 R2b): the analyses that point to tools and analyses without the tools' steps, a name,
+ * «When to use it» and the way to each. Presentation only: the backend declares what is suggested, not how it is written.
+ */
+export const AI_EXPORT_SHORT_TOOL_POINTER_ANALYSES: ReadonlySet<string> = new Set(['portfolio.market_regime']);
+
+/** The sentence that says what a suggested analysis does (78 R2b); its `{page}` and `{feature}` take the page's labels. */
+export const AI_EXPORT_ANALYSIS_POINTER_KEYS: Readonly<Record<string, string>> = {
+    'portfolio.protection_strategies': 'aiExport.tool.analysisPointer.portfolio.protection_strategies',
+};
+
+/** Whether the frontend can write the pointer to an analysis the backend suggests; an unknown one closes the catalog. */
+export function isAiExportAnalysisPointer(analysisId: string): boolean {
+    return Object.hasOwn(AI_EXPORT_ANALYSIS_POINTER_KEYS, analysisId);
+}

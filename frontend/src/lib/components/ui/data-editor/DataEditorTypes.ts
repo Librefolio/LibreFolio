@@ -43,7 +43,7 @@ export interface ColumnDef {
 
 /** A single row in the DataEditor */
 export interface DataRow {
-    /** Unique row identifier (prices: date, events: String(id) or UUID) */
+    /** Unique row identifier, fixed for the row's life (prices: date, events: String(id) or UUID; a new row: its date of birth) */
     rowId: string;
     /** ISO date YYYY-MM-DD — always present */
     date: string;
