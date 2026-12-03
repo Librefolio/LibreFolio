@@ -155,3 +155,21 @@ describe('the PAC Asset table', () => {
         }
     });
 });
+
+/**
+ * SLIP-D3 of project 67: the header's notes badge. It sat beside the PAC's old objective badges (`fixed_l2`, `shortfall`),
+ * gone with A2b's cascade: the PAC lost it with them. It is shown whatever the objectives, with the published count.
+ */
+describe('the PAC header', () => {
+    it.each([
+        ['a contribution with cash that has no road', noroad],
+        ['a top-up and the loss of cash with no road in one plan', topUp],
+    ])('shows the notes badge: %s', (_name, fixture) => {
+        mounted(fixture);
+        const notes = screen.getAllByTestId('pac-planner-outcome-notes');
+        expect(notes).toHaveLength(1);
+        // PREMISE: these answers carry no note, so the badge is neutral; its tone follows the notes' severities.
+        expect(fixture.result.issues).toEqual([]);
+        expect(notes[0].getAttribute('data-tone')).toBe('neutral');
+    });
+});
