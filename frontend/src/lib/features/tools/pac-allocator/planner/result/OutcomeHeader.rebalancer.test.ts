@@ -207,3 +207,34 @@ describe('the PAC «Target first» header (SLIP-D3b)', () => {
         expect(tip, "the Rebalancer's help names tiles the PAC has not").not.toContain((en as Record<string, any>).tools.portfolioRebalancer.planner.result.kpi.moneyLostHelp); // eslint-disable-line @typescript-eslint/no-explicit-any
     });
 });
+
+/**
+ * SLIP-D3b2 of project 67 (the coordinator, 03/12): the distance's help, one text per Tool, as the costs'. The PAC's says
+ * the distance is measured on the base of the targets (R), which leaves out the cash that cannot reach a buy; the
+ * Rebalancer's, on the whole portfolio.
+ */
+describe('the PAC distance help (SLIP-D3b2)', () => {
+    it("the distance badge of the PAC carries the PAC's help", async () => {
+        vi.useFakeTimers();
+        const pacContract = toolContractMap.pac_allocator['2.0.0'];
+        const result = pacContract.output.parse(pacTargetFirst.result) as unknown as PlannerReadyResult;
+        render(ProfileHarness, {
+            props: {
+                profile: PAC_PLANNER_PROFILE,
+                child: OutcomeHeader,
+                childProps: {result, revision: 1, apiVersion: '2.0.0', digits: catalogCurrencyDigits(result.catalogs.currencies), disabled: false, onedit: vi.fn(), oncalculate: vi.fn(), ongotoproof: vi.fn()},
+            },
+        });
+        flushSync();
+        const badge = document.querySelector('[data-testid="pac-planner-outcome-objective"][data-objective="target_distance"] span') as HTMLElement;
+        // mouseenter does not bubble: aimed at the tooltip's wrapper, the badge's parent.
+        await fireEvent.mouseEnter(badge.parentElement as HTMLElement);
+        vi.advanceTimersByTime(600);
+        flushSync();
+        await tick();
+        const tip = screen.getByTestId('tooltip-content').textContent ?? '';
+        const catalogue = en as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+        expect(tip).toContain(catalogue.tools.pacAllocator.planner.result.header.distanceHelp);
+        expect(tip).not.toContain(catalogue.tools.portfolioRebalancer.planner.result.header.distanceHelp);
+    });
+});

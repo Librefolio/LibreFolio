@@ -270,3 +270,22 @@ describe("the score's distance is the distance in money (SLIP-D3b)", () => {
         expect(help).toContain(DISTANCE_IN_MONEY[lang].replace(' {value}', '').toLowerCase());
     });
 });
+
+/**
+ * The PAC's distance help (SLIP-D3b2 of project 67): its own text, translated, naming the base it is measured on with the
+ * name the «Base of the targets» tile gives it; the Rebalancer's keeps «the whole portfolio».
+ *
+ * Red before SLIP-D3b2: the PAC had no text of its own and showed the Rebalancer's.
+ */
+const WHOLE_PORTFOLIO: Record<Lang, RegExp> = {en: /whole portfolio/i, it: /intero portafoglio/i, fr: /tout le portefeuille/i, es: /toda la cartera/i};
+
+describe("the PAC's distance help names its base (SLIP-D3b2)", () => {
+    it.each(LANGUAGES)('%s', (lang) => {
+        const help = valueAt(sharedSource(lang), 'tools.pacAllocator.planner.result.header.distanceHelp');
+        const base = valueAt(sharedSource(lang), 'tools.pacAllocator.planner.result.kpi.fixedReference');
+        expect(typeof help, lang).toBe('string');
+        expect((help as string).toLowerCase(), lang).toContain((base as string).toLowerCase());
+        if (lang !== 'en') expect(help, lang).not.toBe(valueAt(sharedSource('en'), 'tools.pacAllocator.planner.result.header.distanceHelp'));
+        expect(text(lang, 'header.distanceHelp'), lang).toMatch(WHOLE_PORTFOLIO[lang]);
+    });
+});

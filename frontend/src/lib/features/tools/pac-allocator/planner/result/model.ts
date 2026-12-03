@@ -568,6 +568,14 @@ function ledgerFieldSpeaks(rows: readonly PlannerLedgerRow[], field: LedgerField
 }
 
 /**
+ * The help of the score's distance in money, one text per Tool (SLIP-D3b2 of project 67): the Rebalancer measures it on
+ * the whole portfolio, the PAC on the base of the targets (R), which leaves out the cash that cannot reach a buy.
+ */
+export function distanceHelpKey(text: 'pac' | 'rebalancer'): string {
+    return text === 'rebalancer' ? 'tools.portfolioRebalancer.planner.result.header.distanceHelp' : 'tools.pacAllocator.planner.result.header.distanceHelp';
+}
+
+/**
  * The help of the money lost («Costs and fees»), one text per Tool wherever it shows that figure (SLIP-D3b of project 67,
  * decision 6): the Rebalancer's names its «worth today» and «worth after» tiles too; the PAC's, which has not those tiles,
  * is its first sentence only, the help of the PAC's costs tile.
