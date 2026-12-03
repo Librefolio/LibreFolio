@@ -291,8 +291,8 @@ export function localProblems(draft: PlannerDraft): LocalProblem[] {
         const label = cashLabel(draft, cash.brokerKey, cash.currency);
         const available = wireDecimal(cash.available);
         const selected = wireDecimal(cash.selected);
-        if (cash.origin === 'manual' && available === null) problems.add('liquidity', 'declaredMissing', "'Declared liquidity' is empty or not a number.", label);
-        else if (cash.origin === 'manual' && isNegative(available)) problems.add('liquidity', 'declaredNegative', "'Declared liquidity' cannot be negative.", label);
+        if (cash.origin === 'manual' && available === null) problems.add('liquidity', 'declaredMissing', "'Declared cash' is empty or not a number.", label);
+        else if (cash.origin === 'manual' && isNegative(available)) problems.add('liquidity', 'declaredNegative', "'Declared cash' cannot be negative.", label);
         if (cash.selected.trim() === '') problems.add('liquidity', 'selectedMissing', "'Amount to use' is empty.", label);
         else if (selected === null) problems.add('liquidity', 'selectedInvalid', "'Amount to use' is not a number.", label);
         else if (isNegative(selected)) problems.add('liquidity', 'selectedNegative', "'Amount to use' cannot be negative.", label);
