@@ -113,7 +113,7 @@ The single source of truth for all financial operations. Each transaction belong
 
 - `quantity` and `amount` are **signed** and **NOT NULL** — a balance is the plain sum of the rows, done in Python by `financial_math`, never with an SQL `SUM()` (see [Decimal Columns](index.md#decimal-columns))
 - Paired transactions are **bidirectional** (A→B and B→A) using `DEFERRABLE INITIALLY DEFERRED` FK
-- A charge points **one way** at its parent (`parent_transaction_id`): many charges, one parent, no chains; `related_transaction_id` stays the link of the three pairs
+- A charge points **one way** at its parent (`parent_transaction_id`): many charges, one parent, no chains; `related_transaction_id` stays the link of the three pairs (the rules of the link: [Linked Charges](../../backend/transactions/linked_charges.md))
 - `link_uuid` is accepted by create payloads only as transient batch correlation; it is not a `transactions` column
 - Tags are stored as CSV for simple `LIKE` queries without a join table
 
