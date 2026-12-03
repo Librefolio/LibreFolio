@@ -37,12 +37,12 @@ afterEach(() => {
 
 const lastProps = (mock: ReturnType<typeof vi.fn>) => mock.mock.calls.at(-1)?.[1] as Record<string, unknown>;
 
-function mount(overrides: {view?: Partial<AllocationResponse>; dimension?: AllocationDimension; mode?: 'now' | 'history'; loading?: boolean} = {}) {
+function mount(overrides: {view?: Partial<AllocationResponse>; dimension?: AllocationDimension; mode?: 'now' | 'history'; loading?: boolean; split?: boolean} = {}) {
     const dimension = overrides.dimension ?? overrides.view?.dimension ?? 'sector';
     const onDimension = vi.fn();
     const onMode = vi.fn();
     const onFilters = vi.fn();
-    const props = (view: Partial<AllocationResponse> | undefined) => ({view: makeView({dimension, ...view}), dimension, onDimension, mode: overrides.mode ?? 'now', onMode, loading: overrides.loading ?? false, filters: emptyFilters(), onFilters, testId: 'r'});
+    const props = (view: Partial<AllocationResponse> | undefined) => ({view: makeView({dimension, ...view}), dimension, onDimension, mode: overrides.mode ?? 'now', onMode, loading: overrides.loading ?? false, split: overrides.split ?? false, filters: emptyFilters(), onFilters, testId: 'r'});
     // Under the context the page sets once it holds a report: the base and its share are tweened (ANIM 1b) and start at their value.
     const {rerender} = render(AllocationResults, {props: props(overrides.view), context: new Map([[TWEEN_HYDRATION_CONTEXT, () => true]])});
     return {onDimension, onMode, update: (view: Partial<AllocationResponse>) => rerender(props(view))};
@@ -194,6 +194,71 @@ describe('History', () => {
         mount({mode: 'history', dimension: 'type', view: {dimension: 'sector', history: [step]}});
         expect(screen.getByTestId('r-history-loading')).toBeInTheDocument();
         expect(mocks.history).not.toHaveBeenCalled();
+    });
+});
+
+/**
+ * 86 SPLIT (developer, 02/12/2026): a results column wide enough (`split`, measured by the tab) draws «Now» and «History» side by
+ * side, and the Now / History buttons go; a narrow one keeps one chart and the buttons, as before.
+ */
+describe('side by side (86 SPLIT)', () => {
+    const step = {date: '2026-01-01', through: '2026-06-30', base: '100.00', components: [{name: 'Technology', value: '100.00', amount: '100.00', emoji: null, id: null}]};
+
+    it('draws the pie and the history together, without the Now / History buttons, and says so on the root', () => {
+        mount({split: true, view: {history: [step]}});
+        expect(screen.getByTestId('r')).toHaveAttribute('data-layout', 'split');
+        expect(screen.getByTestId('r-chart')).toBeInTheDocument();
+        expect(screen.getByTestId('r-history')).toBeInTheDocument();
+        expect(mocks.pie).toHaveBeenCalled();
+        expect(lastProps(mocks.history)).toMatchObject({data: [step], dimension: 'sector'});
+        expect(screen.queryByTestId('r-view-now')).toBeNull();
+        expect(screen.queryByTestId('r-view-history')).toBeNull();
+    });
+
+    it('whatever view was chosen on a narrow screen: both charts', () => {
+        mount({split: true, mode: 'history', view: {history: [step]}});
+        expect(mocks.pie).toHaveBeenCalled();
+        expect(mocks.history).toHaveBeenCalled();
+    });
+
+    it('the pie is drawn at once while the history is on its way, which says so', () => {
+        mount({split: true, view: {history: null}});
+        expect(mocks.pie).toHaveBeenCalled();
+        expect(screen.getByTestId('r-history-loading')).toBeInTheDocument();
+        expect(mocks.history).not.toHaveBeenCalled();
+    });
+
+    it('Area: the map and its line beside the history', () => {
+        mount({split: true, dimension: 'geography', view: {history: [step]}});
+        expect(mocks.map).toHaveBeenCalled();
+        expect(screen.getByTestId('r-map-caption')).toBeInTheDocument();
+        expect(lastProps(mocks.history)).toMatchObject({dimension: 'geo'});
+    });
+
+    it('no shares: the line takes the place of the pie only, the history stays; the cash below zero is noted', () => {
+        mount({
+            split: true,
+            mode: 'history',
+            dimension: 'type',
+            view: {
+                slices: [
+                    {key: 'Liquidity', asset_id: null, amount: '-500.00', share_of_selection: null, share_of_portfolio: null, assets: []},
+                    {key: 'STOCK', asset_id: null, amount: '300.00', share_of_selection: null, share_of_portfolio: null, assets: []},
+                ],
+                history: [step],
+            },
+        });
+        expect(screen.getByTestId('r-no-shares')).toBeInTheDocument();
+        expect(mocks.pie).not.toHaveBeenCalled();
+        expect(mocks.history).toHaveBeenCalled();
+        expect(screen.getByTestId('r-negative-cash')).toBeInTheDocument();
+    });
+
+    it('a narrow column keeps one chart and the buttons', () => {
+        mount();
+        expect(screen.getByTestId('r')).toHaveAttribute('data-layout', 'single');
+        expect(screen.getByTestId('r-view-now')).toBeInTheDocument();
+        expect(screen.queryByTestId('r-history')).toBeNull();
     });
 });
 
