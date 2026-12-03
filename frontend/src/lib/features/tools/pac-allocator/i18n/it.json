@@ -469,15 +469,12 @@
             "buyMid": "Valore comprato",
             "finalValue": "Valore finale",
             "residual": "Scarto dall’ideale",
-            "residualHint": "Valore finale meno valore ideale: positivo se l’Asset finisce sopra la sua quota, negativo se sotto.",
             "targetValue": "Valore ideale",
-            "totals": "Totali (contabilità)",
             "bars": "Obiettivo e dopo",
-            "buyMidHelp": "Il valore di ciò che il piano compra di questo Asset, al prezzo di quotazione: senza commissioni né margine sul prezzo. In un PAC, che parte da zero, coincide con il valore a fine piano. Quanto esce davvero dalla cassa è nel Piano operativo.",
             "targetShare": "Quota obiettivo",
             "finalShare": "Quota finale",
             "targetShareHelp": "La quota che hai scelto per questo Asset nel passo Obiettivi.",
-            "finalShareHelp": "La quota dell’Asset sul valore di tutti questi Asset a fine piano. Confrontala con la quota obiettivo per vedere come cambia l’equilibrio fra gli Asset.",
+            "finalShareHelp": "Il suo valore a fine piano, come quota della base degli obiettivi: gli Asset e le due parti di ciò che non è investito fanno insieme il 100 %.",
             "targetValueHelp": "Quanto varrebbe l’Asset con esattamente la sua quota obiettivo: quota obiettivo × base degli obiettivi. In un PAC, che parte da zero, la base è la cassa utilizzabile.",
             "finalValueHelp": "Quanto vale l’Asset a fine piano: le unità che il piano compra, al prezzo di quotazione e, se serve, al tasso del passo FX. In un PAC, che parte da zero, coincide con il valore comprato."
           },
@@ -753,7 +750,6 @@
             }
           },
           "sections": {
-            "allocation": "Allocazione per Asset",
             "exposures": "Esposizioni – ideale vs reale",
             "ledger": "Saldi per Broker e valuta",
             "plan": "Piano operativo",
@@ -827,6 +823,12 @@
             "hint": "Un colore per fase, nell’ordine in cui avvengono, sul totale dell’elemento ({total}). Le fasi non misurate o sotto 1 ms non compaiono.",
             "unattributed": "Non attribuito",
             "unattributedHelp": "Tempo dentro il totale che nessuna fase misura: caricamento dello strumento, sua preparazione, consegna del risultato."
+          },
+          "allocation": {
+            "untargetedCashHelp": "La cassa della base degli obiettivi che il piano non investe, versamenti non usati compresi. La cassa che non può raggiungere un Broker dove puoi comprare non è qui.",
+            "costs": "Costi della base",
+            "costsHelp": "Ciò che la base degli obiettivi perde nel piano: commissioni, spread, margini e arrotondamenti pagati con la cassa che il piano investe. Quello che costa la cassa che non raggiunge un acquisto non è qui. Insieme alla cassa libera fa ciò che non è investito.",
+            "cashRowsNote": "Le righe di cassa mostrano tutta la cassa di ogni Broker e valuta con un minimo o un massimo, anche quella fuori dalla base degli obiettivi: non sono parti del 100 %."
           }
         },
         "review": {

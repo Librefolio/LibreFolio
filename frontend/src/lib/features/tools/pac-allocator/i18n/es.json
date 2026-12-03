@@ -469,15 +469,12 @@
             "buyMid": "Valor comprado",
             "finalValue": "Valor final",
             "residual": "Diferencia con el ideal",
-            "residualHint": "Valor final menos valor ideal: positivo si el activo acaba por encima de su parte, negativo si por debajo.",
             "targetValue": "Valor ideal",
-            "totals": "Totales (contabilidad)",
             "bars": "Objetivo y después",
-            "buyMidHelp": "El valor de lo que el plan compra de este activo, al precio de cotización: sin comisiones ni margen de precio. En un PAC, que parte de cero, coincide con el valor al final del plan. Lo que sale realmente de la liquidez está en el Plan operativo.",
             "targetShare": "Parte objetivo",
             "finalShare": "Parte final",
             "targetShareHelp": "La parte que elegiste para este activo en el paso Objetivos.",
-            "finalShareHelp": "La parte del activo en el valor de todos estos activos al final del plan. Compárala con la parte objetivo para ver cómo cambia el equilibrio entre los activos.",
+            "finalShareHelp": "Su valor al final del plan, como parte de la base de los objetivos: los activos y las dos partes de lo no invertido suman juntos el 100 %.",
             "targetValueHelp": "Lo que valdría el activo con exactamente su parte objetivo: parte objetivo × base de los objetivos. En un PAC, que parte de cero, la base es la liquidez utilizable.",
             "finalValueHelp": "Lo que vale el activo al final del plan: las unidades que compra el plan, al precio de cotización y, cuando hace falta, al tipo de cambio del paso Cambio. En un PAC, que parte de cero, coincide con el valor comprado."
           },
@@ -753,7 +750,6 @@
             }
           },
           "sections": {
-            "allocation": "Asignación por activo",
             "exposures": "Exposiciones – ideal vs real",
             "ledger": "Saldos por bróker y divisa",
             "plan": "Plan operativo",
@@ -827,6 +823,12 @@
             "hint": "Un color por fase, en el orden en que ocurren, sobre el total del elemento ({total}). Las fases no medidas, o por debajo de 1 ms, no aparecen.",
             "unattributed": "No atribuido",
             "unattributedHelp": "Tiempo dentro del total que ninguna fase mide: carga de la herramienta, su preparación, entrega del resultado."
+          },
+          "allocation": {
+            "untargetedCashHelp": "La liquidez de la base de los objetivos que el plan no invierte, aportaciones no usadas incluidas. La liquidez que no puede llegar a un bróker donde puedes comprar no está aquí.",
+            "costs": "Costes de la base",
+            "costsHelp": "Lo que la base de los objetivos pierde en el plan: comisiones, spreads, márgenes y redondeos pagados con la liquidez que el plan invierte. Lo que cuesta la liquidez que no llega a ninguna compra no está aquí. Junto con la liquidez libre forma lo no invertido.",
+            "cashRowsNote": "Las filas de liquidez muestran toda la liquidez de cada bróker y divisa con un mínimo o un máximo, también la que está fuera de la base de los objetivos: no son partes del 100 %."
           }
         },
         "review": {

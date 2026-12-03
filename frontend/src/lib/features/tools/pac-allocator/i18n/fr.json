@@ -469,15 +469,12 @@
             "buyMid": "Valeur achetée",
             "finalValue": "Valeur finale",
             "residual": "Écart à l’idéal",
-            "residualHint": "Valeur finale moins valeur idéale : positive si l’actif finit au-dessus de sa part, négative s’il finit en dessous.",
             "targetValue": "Valeur idéale",
-            "totals": "Totaux (comptabilité)",
             "bars": "Cible et après",
-            "buyMidHelp": "La valeur de ce que le plan achète de cet actif, au prix coté : sans frais ni marge de prix. Dans un PAC, qui part de zéro, elle est égale à la valeur à la fin du plan. Ce qui sort vraiment des liquidités figure dans le Plan opérationnel.",
             "targetShare": "Part cible",
             "finalShare": "Part finale",
             "targetShareHelp": "La part que vous avez choisie pour cet actif à l’étape Cibles.",
-            "finalShareHelp": "La part de l’actif dans la valeur de tous ces actifs à la fin du plan. Comparez-la à la part cible pour voir comment l’équilibre entre les actifs change.",
+            "finalShareHelp": "Sa valeur à la fin du plan, en part de la base des cibles : les actifs et les deux parts de ce qui n’est pas investi font ensemble 100 %.",
             "targetValueHelp": "Ce que vaudrait l’actif avec exactement sa part cible : part cible × base des cibles. Dans un PAC, qui part de zéro, la base est constituée des liquidités utilisables.",
             "finalValueHelp": "Ce que vaut l’actif à la fin du plan : les unités que le plan achète, au prix coté et, si nécessaire, au taux de l’étape Change. Dans un PAC, qui part de zéro, ce montant est égal à la valeur achetée."
           },
@@ -753,7 +750,6 @@
             }
           },
           "sections": {
-            "allocation": "Allocation par actif",
             "exposures": "Expositions – idéal vs réel",
             "ledger": "Soldes par courtier et devise",
             "plan": "Plan opérationnel",
@@ -827,6 +823,12 @@
             "hint": "Une couleur par phase, dans l’ordre où elles se déroulent, sur le total de l’élément ({total}). Les phases non mesurées, ou sous 1 ms, ne figurent pas.",
             "unattributed": "Non attribué",
             "unattributedHelp": "Temps compris dans le total qu’aucune phase ne mesure : chargement de l’outil, sa préparation, remise du résultat."
+          },
+          "allocation": {
+            "untargetedCashHelp": "Les liquidités de la base des cibles que le plan n’investit pas, versements non utilisés compris. Les liquidités qui ne peuvent atteindre aucun courtier où vous pouvez acheter ne sont pas ici.",
+            "costs": "Coûts de la base",
+            "costsHelp": "Ce que la base des cibles perd dans le plan : frais, spreads, marges et arrondis payés avec les liquidités que le plan investit. Ce que coûtent les liquidités qui n’atteignent aucun achat n’est pas ici. Avec les liquidités libres, cela forme ce qui n’est pas investi.",
+            "cashRowsNote": "Les lignes de liquidités montrent toutes les liquidités de chaque courtier et devise avec un minimum ou un maximum, y compris celles hors de la base des cibles : elles ne font pas partie des 100 %."
           }
         },
         "review": {
