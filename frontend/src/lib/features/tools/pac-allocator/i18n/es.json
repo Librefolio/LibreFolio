@@ -581,13 +581,11 @@
             "fixedReference": "Base de los objetivos",
             "funding": "Liquidez elegida: {selected}, de la que {reachable} es alcanzable por el plan y {trapped} no.",
             "orders": "Órdenes",
-            "shortfall": "No invertido",
             "source": "Cada cifra viene de la contabilidad del backend; la interfaz no suma nada.",
             "title": "Cifras clave",
             "help": {
               "fixedReference": "El importe al que se aplican los porcentajes objetivo: lo que ya tienes de los activos elegidos, más la liquidez que el plan puede alcanzar.",
               "finalInvested": "El valor de los activos elegidos al final del plan.",
-              "shortfall": "La parte de la base que no acaba en los Activos: liquidez que queda libre, costes y redondeos. Debajo, la liquidez divisa por divisa, cada una en la suya: al inicio y al final, aportaciones incluidas.",
               "explicitCost": "Comisiones de los brókeres, spreads de cambio de divisa y márgenes de precio que fijaste, en todo el plan.",
               "orders": "Cuántas órdenes te pide el plan que coloques.",
               "selectedFunding": "La liquidez que elegiste para el plan, existente y nueva, a los tipos de cambio del paso Cambio. Una parte que no puede llegar a un bróker donde puedes comprar se marca como no alcanzable y queda fuera de la base de los objetivos."
@@ -599,7 +597,6 @@
               "trapped": "No alcanzable"
             },
             "assetsHeld": "en {held} de {total, plural, one {# activo} other {# activos}}",
-            "allInvested": "Todo invertido",
             "allReachable": "Todo alcanzable",
             "noCost": "Sin costes",
             "selectedFunding": "Liquidez elegida",
