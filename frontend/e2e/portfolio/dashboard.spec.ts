@@ -2767,19 +2767,33 @@ test.describe('Dashboard «All» period (FB-7)', () => {
     });
 });
 
-// 77 SEL-B (Q-SEL-16): the dashboard's Transactions tab is read-only — the page passes no writer — so nothing would act on a
-// selection: its rows have no checkboxes, and its table no selection bar.
-test.describe('Dashboard — the Transactions tab has no checkboxes (77 SEL-B)', () => {
+// 66 TL-13b replaces the read-only premise of 77 SEL-B (Q-SEL-16): the Dashboard's Transactions tab now has the same writer
+// as a broker's page, and its rows are those of the brokers the user owns (share above 0), so they have checkboxes, and
+// ticking one opens the table's selection bar. Read-only: a row is ticked, nothing is written.
+test.describe('Dashboard — the Transactions tab has checkboxes and a selection bar (66 TL-13b)', () => {
     test.beforeEach(async ({page}) => {
         await login(page, TEST_USER);
     });
 
-    test('no row has a checkbox and the table has no selection bar or hint', async ({page}) => {
+    test("the owner's rows have checkboxes; ticking one shows the selection bar counting it", async ({page}) => {
         await page.goto('/dashboard?tab=transazioni');
         const tab = page.getByTestId('dashboard-transactions-tab');
-        await expect(tab.locator('tbody tr[data-row-id]').first()).toBeVisible({timeout: 30_000});
-        await expect(tab.getByTestId('dt-select-header')).toHaveCount(0);
-        await expect(tab.locator('[data-testid^="dt-row-checkbox-"]')).toHaveCount(0);
-        await expect(tab.getByTestId('dt-selection-top')).toHaveCount(0);
+        const table = tab.getByTestId('tx-table');
+        await expect(table.locator('tbody tr[data-row-id^="tx-"]').first(), 'the seeded book has rows on the Dashboard').toBeVisible({timeout: 30_000});
+        await waitForSettled(page.getByTestId('dashboard-page'), 30_000);
+        await expect(table.getByTestId('dt-select-header'), 'the table has its selection column').toBeVisible({timeout: 10_000});
+
+        // Any main row the user can select: the kind is filtered first, then the one found is named by its own test id.
+        const anyCheckbox = table.locator('[data-testid^="dt-row-checkbox-tx-"]');
+        await expect(anyCheckbox.first(), "the owner's rows have checkboxes").toBeVisible({timeout: 10_000});
+        const checkboxId = await anyCheckbox.first().getAttribute('data-testid');
+        expect(checkboxId, 'the checkbox names its row').toMatch(/^dt-row-checkbox-tx-\d+$/);
+        const checkbox = table.getByTestId(checkboxId!);
+        await expect(checkbox).toHaveAttribute('data-state', 'unchecked');
+
+        await checkbox.click();
+
+        await expect(checkbox).toHaveAttribute('data-state', 'checked');
+        await expect(table.getByTestId('selection-toolbar'), 'the selection bar counts the ticked row').toHaveAttribute('data-selected-count', '1', {timeout: 5_000});
     });
 });
