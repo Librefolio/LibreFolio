@@ -604,7 +604,8 @@ test.describe('PAC allocator (beta) on real data — 1.2 gap 3', () => {
         await test.step('per Asset: the value after the plan, the ideal value and the signed gap are the answer’s, and what is bought fits the budget', async () => {
             const allocation = resultSection(view, 'allocation');
             await expect(allocation, 'the allocation per Asset opens by default').toHaveAttribute('data-open', 'true');
-            const table = allocation.getByTestId('pac-planner-assets-table');
+            // SLIP-D3c: the common allocation table; its totals are the Key figures' tiles, no longer a footer.
+            const table = allocation.getByTestId('pac-planner-allocation-table');
             const bought: Amount[] = [];
             for (const row of solution.asset_rows) {
                 const name = nameOf(row.asset_id);
@@ -612,10 +613,11 @@ test.describe('PAC allocator (beta) on real data — 1.2 gap 3', () => {
                 await expect(shown, `${name}: one row`).toHaveCount(1, {timeout: UI_TIMEOUT_MS});
                 bought.push(await shows(shown.locator('[data-column-id="finalValue"]'), computedAmount(row.final_value, places, false, `${name}, value after the plan`), `${name}, value after the plan`));
                 await shows(shown.locator('[data-column-id="targetValue"]'), computedAmount(row.target_value, places, false, `${name}, ideal value`), `${name}, ideal value`);
-                await shows(shown.getByTestId('pac-planner-assets-residual'), computedAmount(row.residual, places, true, `${name}, gap from the ideal`), `${name}, gap from the ideal`);
+                await shows(shown.locator('[data-column-id="residual"]'), computedAmount(row.residual, places, true, `${name}, gap from the ideal`), `${name}, gap from the ideal`);
             }
-            await shows(table.getByTestId('dt-footer-finalValue'), computedAmount(solution.accounting.final_invested, places, false, 'total value after the plan'), 'total value after the plan');
-            await shows(table.getByTestId('dt-footer-targetValue'), computedAmount(solution.accounting.fixed_reference, places, false, 'base of the targets'), 'base of the targets');
+            const tile = (kpi: string) => view.locator(`[data-testid="pac-planner-kpi-item"][data-kpi="${kpi}"] [data-testid="pac-planner-kpi-value"]`);
+            await shows(tile('final_invested'), computedAmount(solution.accounting.final_invested, places, false, 'total value after the plan'), 'total value after the plan');
+            await shows(tile('fixed_reference'), computedAmount(solution.accounting.fixed_reference, places, false, 'base of the targets'), 'base of the targets');
             expectWithinBudget(bought, 'The values after the plan shown per Asset');
         });
 
