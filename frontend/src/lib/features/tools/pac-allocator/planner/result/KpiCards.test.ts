@@ -244,8 +244,8 @@ describe('the cash left, currency by currency (TL-5)', () => {
 /**
  * SLIP-D2b of project 67 (the developer, 03/12: «rendiamolo uniforme al ribilanciatore»): the PAC's cash tile is the
  * Rebalancer's, «Left in cash», all the cash at the end of the plan (`plan_accounts.final_cash`), with the cash of every
- * currency under it. Under it too, the two parts of the base that did not end up in the Assets, as the uninvested row:
- * the free cash and the base's costs. The old «Not invested» tile (`accounting.shortfall`) is gone.
+ * currency under it. The old «Not invested» tile (`accounting.shortfall`) is gone. The chips under it (the free cash and
+ * the base's costs) are gone too, as in the Rebalancer (the developer, 03/12): the allocation table shows both rows.
  */
 describe('the PAC’s «Left in cash» (SLIP-D2b)', () => {
     const pac = 'pac-planner';
@@ -268,17 +268,14 @@ describe('the PAC’s «Left in cash» (SLIP-D2b)', () => {
         expect(pacTile('shortfall')).toBeNull();
     });
 
-    it('splits the base that is not in the Assets into the free cash and the base’s costs, even below zero', () => {
+    it('has no chips under it, as in the Rebalancer, even with free cash and costs of the base', () => {
         const result = structuredClone(pacTopUp.result) as Json;
         const solution = result.primary_solution;
-        const digits = catalogCurrencyDigits(result.catalogs.currencies);
-        // PREMISE: the top-up case, the free cash at −0.01 and the base's costs at 0.01: nothing left uninvested.
-        expect([solution.accounting.free_cash.value.value, solution.uninvested_row.costs.final_value.value.value, solution.accounting.shortfall.value.value]).toEqual(['-0.01', '0.01', '0']);
+        // PREMISE: the top-up case, the free cash at −0.01 and the base's costs at 0.01: both would have had a chip.
+        expect([solution.accounting.free_cash.value.value, solution.uninvested_row.costs.final_value.value.value]).toEqual(['-0.01', '0.01']);
         mountPac(result);
-        expect(chips().map((item) => item.getAttribute('data-chip'))).toEqual(['free_cash', 'base_costs']);
-        const text = (index: number) => chips()[index].textContent?.replace(/\s+/g, ' ').trim();
-        expect(text(0)).toContain(formatExactMoneyPlain(solution.accounting.free_cash, {digits}));
-        expect(text(1)).toContain(formatExactMoneyPlain(solution.uninvested_row.costs.final_value, {digits}));
+        expect(pacTile('final_cash')).not.toBeNull();
+        expect(chips()).toEqual([]);
     });
 });
 
