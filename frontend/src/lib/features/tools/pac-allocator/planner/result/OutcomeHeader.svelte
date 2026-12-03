@@ -5,7 +5,7 @@
     import {exactDisplay, formatExactMoneyPlain, formatPlannerDate, formatPlannerPlainDecimal, type CurrencyDigits} from '../format';
     import type {PlannerReadyResult, RebalancerSolution} from '../types';
     import {BADGE, BUTTON_LINK, BUTTON_PRIMARY, BUTTON_SECONDARY, CARD, HINT} from '../ui';
-    import {moneyLostHelpKey, resultBadges, type BadgeTone} from './model';
+    import {distanceHelpKey, moneyLostHelpKey, resultBadges, type BadgeTone} from './model';
     import ResultBadgeTip from './ResultBadgeTip.svelte';
     import {getPlannerProfile, domId, testId} from '../profile';
 
@@ -78,7 +78,7 @@
                     </li>
                 {:else}
                     <li data-testid={testId('outcome-objective', profile)} data-objective="target_distance">
-                        <Tooltip text={$t(`${R}.distanceHelp`)} maxWidth={TIP_WIDTH}>
+                        <Tooltip text={$t(distanceHelpKey(profile.text))} maxWidth={TIP_WIDTH}>
                             <span class={BADGE.neutral}>{$t(`${R}.distance`, {values: {value: scoreMoney(score.distance_per_wealth)}})}</span>
                         </Tooltip>
                     </li>
