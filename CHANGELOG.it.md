@@ -199,6 +199,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Dashboard e pagina broker, card Allocazione**: il badge **Analizza** passa a destra. Su una card larga chiude la riga delle schede; altrimenti sta prima dei bottoni della vista.
 - **Dashboard e pagina broker, tabelle delle posizioni e dell'allocazione**: dopo un aggiornamento le cifre nelle celle si spostano fino al nuovo valore invece di saltare. In una tabella con più di 50 righe in vista cambiano di colpo.
 - **Allocazione**: il pannello Filtri non finisce più con la nota «Ricordato per questa pagina» (i filtri restano ricordati), e al primo caricamento compare la rotellina delle altre schede della Dashboard.
+- **Allocazione**: ogni dimensione ha la sua icona (Tipo, Settore, Area, Asset), con gli stessi nomi nella scheda Allocazione e nella card della Dashboard; i nomi lasciano il posto alle sole icone solo quando non entrano, e al telefono ci sono gli stessi bottoni al posto della tendina.
 
 #### 📦 Asset: elenco, ricerca e modifica
 
@@ -350,6 +351,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Asset: il chip «n selezionati» toglie sempre tutta la selezione, e il menu delle colonne e il ridimensionamento delle colonne agiscono su entrambe le tabelle degli asset (i tuoi e quelli degli altri); prima una delle due poteva restare fuori.
 - La finestra «Configurazione Schedule» scorre al suo interno quando è più alta dello schermo, così «Salva» non resta mai tagliato su una finestra piccola.
 - Tabella degli asset: le colonne dell'ultimo prezzo e delle Δ sono larghe abbastanza per le loro cifre, quindi un prezzo lungo o un «+423,30 %» in francese non finisce più nella colonna accanto.
+- Elenco degli asset: la variazione di una card sul periodo (la Δ sotto il prezzo) non sparisce più per un minuto quando i dati completi del periodo arrivano dopo la quotazione in tempo reale.
 
 #### 🧬 Profilo dell'asset e arricchitori
 

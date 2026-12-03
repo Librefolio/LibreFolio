@@ -199,6 +199,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **Panel y página del bróker, tarjeta Asignación**: la insignia **Analizar** pasa a la derecha. En una tarjeta ancha cierra la fila de pestañas; si no, se coloca antes de los botones de vista.
 - **Panel y página del bróker, tablas de posiciones y de asignación**: tras una actualización, las cifras de las celdas avanzan hasta su nuevo valor en lugar de saltar. En una tabla con más de 50 filas a la vista cambian de golpe.
 - **Asignación**: el panel de filtros ya no termina con la nota «Recordado para esta página» (los filtros se siguen recordando), y en la primera carga aparece la rueda de carga de las demás pestañas del panel.
+- **Asignación**: cada dimensión tiene su icono (Tipo, Sector, Área, Activo), con los mismos nombres en la pestaña Asignación y en la tarjeta del panel; los nombres dejan solo los iconos únicamente cuando no caben, y el teléfono usa los mismos botones en lugar de un desplegable.
 
 #### 📦 Activos: lista, búsqueda y edición
 
@@ -350,6 +351,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Activos: el chip «n seleccionados» siempre quita toda la selección, y el menú de columnas y el cambio de ancho de las columnas actúan en las dos tablas de activos (los tuyos y los de los demás); antes una de las dos podía quedar fuera.
 - La ventana «Configuración del Horario» se desplaza por dentro cuando es más alta que la pantalla, así que «Guardar» ya no queda cortado en una ventana pequeña.
 - Tabla de activos: las columnas del último precio y de las Δ son lo bastante anchas para sus cifras; un precio largo o un «+423,30 %» en francés ya no invade la columna vecina.
+- Lista de activos: la variación de una tarjeta en el periodo (la Δ bajo su precio) ya no desaparece durante un minuto cuando las cifras completas del periodo llegan después de la cotización en directo.
 
 #### 🧬 Perfil del activo y enriquecedores
 
