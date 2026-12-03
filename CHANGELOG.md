@@ -200,6 +200,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Dashboard and broker page, position and allocation tables**: after a refresh, the figures in the cells move to their new value instead of jumping. In a table with more than 50 rows in view they change at once.
 - **Allocation**: the filters panel no longer ends with the «Remembered for this page» note (the filters are still remembered), and the first load shows the loading wheel of the other Dashboard tabs.
 - **Allocation**: the dimensions carry an icon each (Type, Sector, Area, Asset), with the same names in the Allocation tab and on the Dashboard card; their names hide behind the icons only when they do not fit, and the phone uses the same buttons instead of a drop-down.
+- **Allocation tab**: when the results have room for both (a large screen, or a tablet held upright), «Now» and «History» are drawn side by side, without the buttons that chose between them.
 
 #### 📦 Assets: list, search and editing
 
@@ -296,7 +297,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A column's explanation lives on its title**: hover the title, or on a phone press and hold it; the ⓘ icon beside the title is gone. A title that links to a guide ends its explanation with **Guide ↗** (with the keyboard, Shift+Enter on the title opens it), and a title that cannot be sorted explains itself with a click or a tap.
 - **Labels explain themselves**: in settings, transactions, import, scheduled investments, sync results, brokers, signal charts, the asset window and the risk lab, the label itself opens its explanation (rest the mouse, click or tap) instead of a separate ⓘ icon; a long press opens the guide where there is one.
 - The chart's type and Abs/% switches, the axis scale and the line shape now name themselves in your language (rest the mouse or long-press them), like every other button.
-- Settings, sign-in, backups, e-mail, brokers, FX, files, the risk laboratory, AI Export, the asset pages and the **Sync** window now use the standard buttons. A long press, a resting mouse or Tab shows each button's name; a save in progress shows a spinner and accepts one click, not two; a choice that is not available says why, also from the keyboard.
+- Settings, sign-in, backups, e-mail, brokers, FX, files, the risk laboratory, AI Export, the asset pages, imports, transactions and the **Sync** window now use the standard buttons. A long press, a resting mouse or Tab shows each button's name; a save in progress shows a spinner and accepts one click, not two; a choice that is not available says why, also from the keyboard.
 - The categories of Settings are announced as tabs to screen readers, and the choices in filter menus as selectable options.
 
 #### ⚙️ Settings, plugins and accounts

@@ -200,6 +200,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - **Tableau de bord et page du courtier, tableaux des positions et de l'allocation** : après une actualisation, les chiffres des cellules glissent jusqu'à leur nouvelle valeur au lieu de sauter. Dans un tableau de plus de 50 lignes visibles, ils changent d'un coup.
 - **Allocation** : le panneau des filtres ne se termine plus par la note « Mémorisé pour cette page » (les filtres restent mémorisés), et au premier chargement apparaît la roue de chargement des autres onglets du tableau de bord.
 - **Allocation** : chaque dimension a son icône (Type, Secteur, Zone, Actif), avec les mêmes noms dans l'onglet Allocation et sur la carte du tableau de bord ; les noms ne laissent place aux seules icônes que s'ils ne tiennent pas, et le téléphone utilise les mêmes boutons au lieu d'une liste déroulante.
+- **Onglet Allocation** : quand les résultats ont la place pour les deux (un grand écran, ou une tablette en portrait), « Maintenant » et « Historique » s'affichent côte à côte, sans les boutons pour choisir.
 
 #### 📦 Actifs : liste, recherche et modification
 
@@ -296,7 +297,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - **L'explication d'une colonne est sur son titre** : survolez le titre, ou sur un téléphone appuyez longuement dessus ; l'icône ⓘ à côté du titre disparaît. Un titre lié à un guide termine son explication par **Guide ↗** (au clavier, Maj+Entrée sur le titre l'ouvre), et un titre qui ne trie pas s'explique d'un clic ou d'un toucher.
 - **Les libellés s'expliquent d'eux-mêmes** : dans les paramètres, les transactions, l'import, les investissements programmés, les résultats de synchronisation, les courtiers, les graphiques des signaux, la fenêtre de l'actif et le laboratoire de risque, c'est le libellé lui-même qui ouvre son explication (souris immobile, clic ou toucher) au lieu d'une icône ⓘ à part ; un appui long ouvre le guide quand il existe.
 - Les sélecteurs du type de graphique et Abs/%, l'échelle des axes et la forme de la ligne indiquent désormais leur nom dans votre langue (souris immobile ou appui long), comme tous les autres boutons.
-- Les paramètres, la connexion, les sauvegardes, l'e-mail, les courtiers, le FX, les fichiers, le laboratoire de risque, l'Export IA, les pages des actifs et la fenêtre **Synchroniser** utilisent maintenant les boutons standard. Un appui long, la souris immobile ou Tab affichent le nom de chaque bouton ; un enregistrement en cours affiche un indicateur et n'accepte qu'un clic, pas deux ; un choix indisponible dit pourquoi, aussi au clavier.
+- Les paramètres, la connexion, les sauvegardes, l'e-mail, les courtiers, le FX, les fichiers, le laboratoire de risque, l'Export IA, les pages des actifs, les imports, les transactions et la fenêtre **Synchroniser** utilisent maintenant les boutons standard. Un appui long, la souris immobile ou Tab affichent le nom de chaque bouton ; un enregistrement en cours affiche un indicateur et n'accepte qu'un clic, pas deux ; un choix indisponible dit pourquoi, aussi au clavier.
 - Les catégories des Paramètres sont annoncées comme des onglets aux lecteurs d'écran, et les choix des menus de filtre comme des options sélectionnables.
 
 #### ⚙️ Paramètres, plugins et comptes

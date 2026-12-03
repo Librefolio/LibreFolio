@@ -200,6 +200,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **Panel y página del bróker, tablas de posiciones y de asignación**: tras una actualización, las cifras de las celdas avanzan hasta su nuevo valor en lugar de saltar. En una tabla con más de 50 filas a la vista cambian de golpe.
 - **Asignación**: el panel de filtros ya no termina con la nota «Recordado para esta página» (los filtros se siguen recordando), y en la primera carga aparece la rueda de carga de las demás pestañas del panel.
 - **Asignación**: cada dimensión tiene su icono (Tipo, Sector, Área, Activo), con los mismos nombres en la pestaña Asignación y en la tarjeta del panel; los nombres dejan solo los iconos únicamente cuando no caben, y el teléfono usa los mismos botones en lugar de un desplegable.
+- **Pestaña Asignación**: cuando los resultados tienen sitio para los dos (una pantalla grande o una tableta en vertical), «Ahora» y «Histórico» se muestran uno al lado del otro, sin los botones para elegir.
 
 #### 📦 Activos: lista, búsqueda y edición
 
@@ -296,7 +297,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **La explicación de una columna está en su título**: pasa el ratón por encima del título, o en el móvil mantenlo pulsado; el icono ⓘ junto al título desaparece. Un título enlazado a una guía termina su explicación con **Guía ↗** (con el teclado, Mayús+Intro sobre el título la abre), y un título que no ordena se explica con un clic o un toque.
 - **Las etiquetas se explican solas**: en los ajustes, las transacciones, la importación, las inversiones programadas, los resultados de sincronización, los brókers, los gráficos de señales, la ventana del activo y el laboratorio de riesgo, la propia etiqueta abre su explicación (ratón quieto, clic o toque) en lugar de un icono ⓘ aparte; una pulsación larga abre la guía cuando existe.
 - Los selectores del tipo de gráfico y Abs/%, la escala de los ejes y la forma de la línea ahora dicen su nombre en tu idioma (ratón quieto o pulsación larga), como todos los demás botones.
-- Los ajustes, el acceso, las copias de seguridad, el correo, los brókeres, el FX, los archivos, el laboratorio de riesgo, la Exportación IA, las páginas de los activos y la ventana **Sincronizar** usan ahora los botones estándar. Una pulsación larga, el ratón quieto o Tab muestran el nombre de cada botón; un guardado en curso muestra un indicador y acepta un solo clic, no dos; una opción no disponible dice por qué, también con el teclado.
+- Los ajustes, el acceso, las copias de seguridad, el correo, los brókeres, el FX, los archivos, el laboratorio de riesgo, la Exportación IA, las páginas de los activos, las importaciones, las transacciones y la ventana **Sincronizar** usan ahora los botones estándar. Una pulsación larga, el ratón quieto o Tab muestran el nombre de cada botón; un guardado en curso muestra un indicador y acepta un solo clic, no dos; una opción no disponible dice por qué, también con el teclado.
 - Las categorías de Ajustes se anuncian como pestañas a los lectores de pantalla, y las opciones de los menús de filtro como opciones seleccionables.
 
 #### ⚙️ Ajustes, plugins y cuentas
