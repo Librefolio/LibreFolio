@@ -15,6 +15,7 @@
     import {_ as t} from '$lib/i18n';
     import {Link2, Trash2, Unlink} from 'lucide-svelte';
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import DataTable from '$lib/components/table/DataTable.svelte';
     import BrokerBadge from '$lib/components/ui/display/BrokerBadge.svelte';
     import type {ColumnDef} from '$lib/components/table/types';
@@ -208,48 +209,23 @@
 
         <div class="p-6 pt-3 border-t border-lf-subtle shrink-0">
             {#if mode !== 'deleteParent'}
-                <div class="flex justify-end gap-3">
-                    <button type="button" class="px-4 py-2 text-sm text-lf-secondary bg-lf-panel rounded-lg hover:bg-lf-neutral transition" onclick={onCancel} data-testid="tx-charges-modal-cancel">
-                        {$t('common.cancel')}
-                    </button>
-                    <button
-                        type="button"
-                        class="px-4 py-2 text-sm text-lf-on-status rounded-lg transition flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed {mode === 'unlink' ? 'bg-lf-warning hover:bg-lf-warning-hover' : 'bg-lf-success hover:bg-lf-success-hover'}"
-                        onclick={() => !loading && onConfirm?.()}
-                        disabled={loading}
+                <div class="flex flex-wrap justify-end gap-3">
+                    <Button label={$t('common.cancel')} onclick={onCancel} data-testid="tx-charges-modal-cancel" />
+                    <Button
+                        label={mode === 'unlink' ? $t('transactions.form.charges.unlink') || 'Unlink' : $t('transactions.chargesLink.confirm') || 'Link'}
+                        icon={mode === 'unlink' ? Unlink : Link2}
+                        variant={mode === 'unlink' ? 'warning' : 'primary'}
+                        busy={loading}
+                        busyLabel={$t('common.saving') || 'Saving...'}
+                        onclick={() => onConfirm?.()}
                         data-testid="tx-charges-modal-confirm"
-                    >
-                        {#if mode === 'unlink'}
-                            <Unlink size={15} />
-                        {:else}
-                            <Link2 size={15} />
-                        {/if}
-                        <span>{loading ? $t('common.saving') || 'Saving...' : mode === 'unlink' ? $t('transactions.form.charges.unlink') || 'Unlink' : $t('transactions.chargesLink.confirm') || 'Link'}</span>
-                    </button>
+                    />
                 </div>
             {:else}
                 <div class="flex flex-col gap-2 sm:flex-row sm:justify-end sm:gap-3">
-                    <button type="button" class="w-full sm:w-auto px-4 py-2 text-sm text-lf-secondary bg-lf-panel rounded-lg hover:bg-lf-neutral transition" onclick={onCancel} data-testid="tx-charges-modal-cancel">
-                        {$t('common.cancel')}
-                    </button>
-                    <button
-                        type="button"
-                        class="w-full sm:w-auto px-4 py-2 text-sm text-lf-primary bg-lf-card border border-lf-input rounded-lg hover:bg-lf-hover transition disabled:opacity-50 disabled:cursor-not-allowed"
-                        onclick={() => !loading && onChoose?.('keep')}
-                        disabled={loading}
-                        data-testid="tx-charges-modal-keep"
-                    >
-                        {$t('transactions.chargesDelete.keep') || 'Keep the charges'}
-                    </button>
-                    <button
-                        type="button"
-                        class="w-full sm:w-auto px-4 py-2 text-sm bg-lf-danger-solid hover:bg-lf-danger-hover text-lf-on-danger-solid rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed"
-                        onclick={() => !loading && onChoose?.('all')}
-                        disabled={loading}
-                        data-testid="tx-charges-modal-all"
-                    >
-                        {$t('transactions.chargesDelete.all', {values: {n: allCount}}) || `Delete all (${allCount})`}
-                    </button>
+                    <Button label={$t('common.cancel')} class="w-full sm:w-auto" onclick={onCancel} data-testid="tx-charges-modal-cancel" />
+                    <Button label={$t('transactions.chargesDelete.keep') || 'Keep the charges'} class="w-full sm:w-auto" disabled={loading} onclick={() => onChoose?.('keep')} data-testid="tx-charges-modal-keep" />
+                    <Button label={$t('transactions.chargesDelete.all', {values: {n: allCount}}) || `Delete all (${allCount})`} variant="danger-solid" class="w-full sm:w-auto" disabled={loading} onclick={() => onChoose?.('all')} data-testid="tx-charges-modal-all" />
                 </div>
             {/if}
         </div>
