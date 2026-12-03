@@ -216,7 +216,9 @@
       "xtb_positions_outside_period": "For {count, plural, one {# instrument} other {# instruments}} the quantity imported from this report differs from the quantity XTB shows open: trades made before the report's start (or after its end) are not in the file. Generate the report with the date range «All» to import the whole history.",
       "xtb_tax_refund": "{count, plural, one {# tax refund was imported as interest} other {# tax refunds were imported as interest}} («Tax refund»): money given back from the investment's gain, so it counts in the P&L.",
       "revolut_staking_moves": "{count, plural, one {# Stake or Unstake row was} other {# Stake or Unstake rows were}} not imported: coins moved into or out of staking stay yours, so your holdings do not change. The staking rewards are imported on their own rows.",
-      "revolut_local_time": "{count, plural, one {# row is} other {# rows are}} dated within two hours of midnight. Revolut writes the time in your local time zone without naming it, and LibreFolio uses the day written in the file: if your Revolut account is set to another time zone, check {count, plural, one {it} other {them}}."
+      "revolut_local_time": "{count, plural, one {# row is} other {# rows are}} dated within two hours of midnight. Revolut writes the time in your local time zone without naming it, and LibreFolio uses the day written in the file: if your Revolut account is set to another time zone, check {count, plural, one {it} other {them}}.",
+      "danske_trade_charges_split": "{count, plural, one {# trade: the commission inside its amount became a Fee of its own, linked to the trade.} other {# trades: the commission inside their amount became a Fee of its own, linked to each trade.}} Your cash does not change.",
+      "danske_trade_charges_included": "Row {row}: {type, select, SELL {sale} other {purchase}} of {name} — the amount includes the commission."
     },
     "evidenceRowsTitle": "Source rows",
     "evidenceRowCount": "{n} rows",
@@ -581,7 +583,8 @@
       "xtb_positions_outside_period": "Open volume from the Open Positions sheet, next to the net quantity of the Cash Operations rows imported.",
       "xtb_tax_refund": "A positive tax is money given back.",
       "revolut_staking_moves": "Stake and Unstake move coins into and out of staking: no coin is bought, sold or received.",
-      "revolut_local_time": "In another time zone these rows could fall on the day before or after."
+      "revolut_local_time": "In another time zone these rows could fall on the day before or after.",
+      "danske_trade_charges_split": "Quantity × price explains the amount: the trade is recorded at quantity × price, and the difference is its commission."
     },
     "notesCount": "{n, plural, one {# note} other {# notes}}",
     "noNotices": "No warnings or notes",

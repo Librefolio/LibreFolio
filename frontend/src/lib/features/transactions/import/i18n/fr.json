@@ -216,7 +216,9 @@
       "xtb_positions_outside_period": "Pour {count, plural, one {# instrument} other {# instruments}}, la quantité importée de ce rapport diffère de celle que XTB affiche ouverte : les opérations faites avant le début du rapport (ou après sa fin) ne sont pas dans le fichier. Générez le rapport avec la période « All » pour importer tout l'historique.",
       "xtb_tax_refund": "{count, plural, one {# remboursement d’impôt a été importé comme intérêt} other {# remboursements d’impôt ont été importés comme intérêts}} (« Tax refund ») : c’est de l’argent rendu sur le gain de l’investissement, il compte donc dans le P&L.",
       "revolut_staking_moves": "{count, plural, one {# ligne Stake ou Unstake n'a pas été importée} other {# lignes Stake ou Unstake n'ont pas été importées}} : les cryptos placées en staking ou retirées du staking restent à vous, vos positions ne changent donc pas. Les récompenses de staking sont importées sur leurs propres lignes.",
-      "revolut_local_time": "{count, plural, one {# ligne a} other {# lignes ont}} une heure à moins de deux heures de minuit. Revolut écrit l'heure dans votre fuseau horaire sans le nommer, et LibreFolio utilise le jour écrit dans le fichier : si votre compte Revolut utilise un autre fuseau horaire, {count, plural, one {vérifiez-la} other {vérifiez-les}}."
+      "revolut_local_time": "{count, plural, one {# ligne a} other {# lignes ont}} une heure à moins de deux heures de minuit. Revolut écrit l'heure dans votre fuseau horaire sans le nommer, et LibreFolio utilise le jour écrit dans le fichier : si votre compte Revolut utilise un autre fuseau horaire, {count, plural, one {vérifiez-la} other {vérifiez-les}}.",
+      "danske_trade_charges_split": "{count, plural, one {# opération : la commission comprise dans son montant est devenue des Frais à part, liés à l'opération.} other {# opérations : la commission comprise dans leur montant est devenue des Frais à part, liés à chaque opération.}} Vos liquidités ne changent pas.",
+      "danske_trade_charges_included": "Ligne {row} : {type, select, SELL {vente} other {achat}} de {name} — le montant comprend la commission."
     },
     "evidenceRowsTitle": "Lignes du fichier",
     "evidenceRowCount": "{n} lignes",
@@ -581,7 +583,8 @@
       "xtb_positions_outside_period": "Volume ouvert de la feuille Open Positions, à côté de la quantité nette des lignes Cash Operations importées.",
       "xtb_tax_refund": "Un impôt positif est de l’argent rendu.",
       "revolut_staking_moves": "Stake et Unstake déplacent les cryptos vers le staking et hors du staking : aucune crypto n'est achetée, vendue ou reçue.",
-      "revolut_local_time": "Dans un autre fuseau horaire, ces lignes pourraient tomber la veille ou le lendemain."
+      "revolut_local_time": "Dans un autre fuseau horaire, ces lignes pourraient tomber la veille ou le lendemain.",
+      "danske_trade_charges_split": "Quantité × prix explique le montant : l'opération est enregistrée à quantité × prix, et la différence est sa commission."
     },
     "notesCount": "{n, plural, one {# note} many {# notes} other {# notes}}",
     "noNotices": "Ni avertissement ni note",

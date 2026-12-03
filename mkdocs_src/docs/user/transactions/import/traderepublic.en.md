@@ -51,6 +51,12 @@ them into its own transaction, with the value written in the file:
 | A tax given back (a positive tax) | **Interest** named «Tax refund»: it is part of your investment's return |
 | A transfer in, a transfer out, a card payment | **Deposit**, **Withdrawal** |
 
+- **The fee and the tax of a row** are [linked](../form.md#linked-charges) to the transaction of that row: a buy, a
+  sell, an interest, a dividend, a deposit or a withdrawal. A row that is only a fee or a tax, and the stamp duty
+  (*TAX_OPTIMIZATION*), stay a **Fee** or a **Tax** of their own. A file you imported before is still recognised as
+  already imported, and its saved rows stay without a link: you can link them from the
+  [selection bar](../index.md#linked-charges) of the Transactions page, where a disabled **Link** says why a pair
+  cannot be linked.
 - **The date** of each transaction is the day in the file's `date` column, the day of the operation.
 - **The currency** is the one of each row; LibreFolio never converts amounts.
 - **Crypto** keeps its ticker (for example `ETH`); the other securities their ISIN.

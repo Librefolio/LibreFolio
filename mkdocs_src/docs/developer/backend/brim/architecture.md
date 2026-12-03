@@ -442,6 +442,71 @@ Danske Bank has its own cure for the same rule (`excluded_status`, [Finnish noti
 The plugins still in beta (and the Generic CSV) have not been migrated yet and may still write one plain string per skipped row. The contract test
 `./dev.py test external brim-row-skips` classifies every registered plugin in one set or the other.
 
+### 💸 Charges and their parent {: #linked-charges }
+
+Since release 1.4 a FEE or a TAX can name the transaction it was paid for, its **parent** (`parent_transaction_id`). The
+link, the rules the service enforces and the import's review table are on [Linked Charges](../transactions/linked_charges.md);
+this section is the plugin's side: what to emit, and when to link.
+
+**Every item is only itself.** A trade carries its own amount, and each fee or tax is a row of its own, linked to the
+trade. Never emit a total that includes the charges as the trade's amount. When the file gives only that total, split it
+only where the file itself proves the split: a commission column (Fineco's *Controvalore* without its commission,
+`_net_of_commission`), or a quantity × price that explains the total within a bound (Danske Bank's `_trade_split`). Without
+such proof, keep the total and ask with a `BRIMFieldTodo` (`split_hint: "trade_charges"`), proposing no amount the file
+does not give.
+
+**Link only to one certain parent.** Two cases are certain:
+
+- **the operation of the same row**: a row with fee and tax columns (Fineco, Scalable, Trade Republic, IBKR, Parqet,
+  Trading 212, Revolut, CoinTracking, Delta, Relai, Investimental);
+- **a single match once the whole file is read**: the order reference (DEGIRO `Order Id`, Directa `Riferimento ordine`),
+  the date and ISIN of an income (DEGIRO, Directa), a date the charge's description names (Crédit Agricole), the only
+  withdrawal of the day (Danske Bank).
+
+Zero candidates, or several, leave the charge **free**, as it was imported before links existed: never an error, never a
+notice. The parent must also be one of the six parent types (`BUY`, `SELL`, `DIVIDEND`, `INTEREST`, `DEPOSIT`,
+`WITHDRAWAL`): the fee of an `ADJUSTMENT` or a `REWARD` stays free, and so does a tax booked on a fee.
+
+The three helpers of `BRIMProvider` (`backend/app/services/brim/brim_provider.py`) apply the service's own rules
+(`charge_link_issue` in `services/transactions/charges.py`) to the incoming rows; a link they refuse leaves the charge
+free, with the values the plugin passed:
+
+| Helper | Use it when |
+|--------|-------------|
+| `_create_charge_of(parent, row_num, transactions, validation_issues, **fields)` | The same-row pattern: `parent = self._create_transaction(...)`, then one call per charge. A refused parent (`None`) gives a free charge |
+| `_create_linked_charge(row_num, transactions, validation_issues, parent, **fields)` | The parent is already a row of this output. A charge type other than FEE or TAX, or a parent not in `transactions`, is a programming error (`ValueError`) |
+| `_link_existing_charge(charge, parent, transactions, row_num=…)` | The file lists the charge before its parent, or the match needs every row: link after reading, keeping the output's order. Returns whether it linked |
+
+A valid link gives the charge the parent's broker and `parent_ref`, the parent's `ref` (`_ensure_ref` names a parent that
+has none `r<n>`, unique in the output).
+
+**The asset is filled only when it is missing** (decision of 20/11/2026). A charge passed without an asset takes the
+parent's, a fake id included: a DEGIRO currency commission with no ISIN lands on its trade's asset. An asset the plugin
+passed is never changed nor removed, so a charge on another asset is not linked.
+
+**Reimport.** The link is not part of the [duplicate key](#deduplication-logic): a row emitted with a link meets the
+same row saved without one, so a file imported before is recognised as before. A reimport never links rows already
+saved: a charge whose parent is skipped as a duplicate arrives as a row of its own ([Import Wizard, linked charges](../../frontend/components/features/import-wizard.md#review-linked-charges)).
+A version that changes a trade's **amount** (a commission split out of it) breaks that recognition for the old trades,
+which would count twice: bump `plugin_version` and add a CHANGELOG line under ⚠️ Breaking changes asking the user to
+delete those transactions and import the files again, as Danske Bank 1.2.0 does.
+
+**The link follows the row; an amount changes only with a real statement.** Linking never changes an amount: each row
+keeps the amount the file prints. Fineco links the commission of a *Rimborso* or a dividend to that row but books only a
+*Compravendita titoli* without its commission; its user page states the limit. Change how an amount is read only with a
+real statement that proves the new reading.
+
+| Plugin | Linking since | What it links |
+|--------|---------|---------------|
+| Fineco | 1.6.0 | The commission of a row → the operation of that row |
+| Scalable (both accounts) | 1.3.0 | Fee and tax of a trade → the trade; tax withheld on a dividend or an interest → that income |
+| Trade Republic (Transaction export) | 1.3.0 | Fee and tax columns → the booking of the row |
+| DEGIRO | 2.2.0 | Costs of an order → the one BUY/SELL of its `Order Id`, never the FX leg; a dividend tax → the one dividend of its day and ISIN (the time decides between several) |
+| Crédit Agricole | 2.1.0 | Withholding → its coupon; detach fee → the coupon of the date it names; capital gain tax → the one sale of the date it names ([details](credit_agricole.md#linked-charges)) |
+| Danske Bank | 1.2.0 | The commission split out of a trade → that trade; an account tax → the one withdrawal of its day |
+| Directa | 1.2.0 | Commission and Tobin tax → the one BUY/SELL of its order reference; «Rit.…» with a reference → the one SELL; «Rit.…» without → the one dividend or interest of its date and ISIN |
+| IBKR 1.2.0, Parqet 1.1.0, Trading 212 1.3.0, Revolut 1.4.0, CoinTracking 1.1.0, Delta 1.1.0, Relai 1.1.0, Investimental 1.1.0 | (left) | The fee (and tax) of a row → the operation of that row; a crypto-paid fee is an `ADJUSTMENT`, the fee of a `REWARD` or of an `ADJUSTMENT` stays free |
+
 ### 🗂️ Plugin layout and translations {: #plugin-layout }
 
 Each plugin is a folder of `backend/app/services/brim_providers/`, named after its `provider_code`:

@@ -8,6 +8,9 @@
  *   - `openImport()`, `openNew()`, the rows' Edit and Clone: the bulk workspace, as the Transactions page opens it (FB-17).
  *   - `bulkCommitted()`: the workspace saved something; the selection may point at changed or deleted rows, so it is
  *     emptied and the view asks again.
+ *   - `lockReadOnlyRows` (the Dashboard, TL-13b): `writer.disabledIds` holds the loaded rows the user cannot edit — a row
+ *     of a broker they only view, a pair with a leg there — which get no checkbox. The broker's page leaves it off: its
+ *     rows are all its broker's, and a reader who cannot write gets no checkboxes at all.
  *
  * The page draws the bulk workspace and the charge panels with `PortfolioTransactionsWriterModals`, bound to this object.
  */
@@ -22,6 +25,7 @@ import {createChargesLinkFlow} from '$lib/features/transactions/chargesLinkFlow.
 import {createChargesUnlinkFlow} from '$lib/features/transactions/chargesUnlinkFlow.svelte';
 import {guardEditableRows} from '$lib/features/transactions/bulk/selectionGuards';
 import {txStoreCanEdit, txStoreSetAll} from '$lib/features/transactions/txStore.svelte';
+import {canEditBroker, canEditPaired} from '$lib/stores/reference/brokerStore';
 import type {TXReadItem} from '$lib/features/transactions/types';
 
 export interface TransactionsWriterDeps {
@@ -31,6 +35,24 @@ export interface TransactionsWriterDeps {
     refresh: () => Promise<unknown> | void;
     /** Empty the table's own selection (its checkboxes). */
     clearTableSelection: () => void;
+    /** The rows the user cannot edit get no checkbox (`writer.disabledIds`); off by default. */
+    lockReadOnlyRows?: boolean;
+}
+
+/** The ids, among `rows`, of the rows the user cannot edit: a standalone row of a broker they cannot edit, a pair with a
+ *  leg in one (the partner's broker read from the row, else from its partner among `rows`; unknown → locked). */
+export function readOnlyRowIds(rows: readonly TXReadItem[]): Set<number> {
+    const byId = new Map(rows.map((row) => [row.id, row]));
+    const locked = new Set<number>();
+    for (const row of rows) {
+        if (row.related_transaction_id == null) {
+            if (!canEditBroker(row.broker_id)) locked.add(row.id);
+            continue;
+        }
+        const partnerBrokerId = row.partner_broker_id ?? byId.get(row.related_transaction_id)?.broker_id ?? null;
+        if (partnerBrokerId == null || !canEditPaired(row.broker_id, partnerBrokerId)) locked.add(row.id);
+    }
+    return locked;
 }
 
 export function createTransactionsWriter(deps: TransactionsWriterDeps) {
@@ -40,6 +62,7 @@ export function createTransactionsWriter(deps: TransactionsWriterDeps) {
     let bulkIntent = $state<WorkspaceIntent | undefined>(undefined);
     let selectedRows = $state<TXReadItem[]>([]);
     let columnFilters = $state<Record<string, FilterValue>>({});
+    let loadedRows = $state.raw<TXReadItem[]>([]);
 
     function openBulk(intent: WorkspaceIntent) {
         bulkIntent = intent;
@@ -117,7 +140,14 @@ export function createTransactionsWriter(deps: TransactionsWriterDeps) {
         onDeleteRow: (row: TXReadItem) => void chargesDelete.start([row]),
         onFiltersChange: (filters: Record<string, FilterValue>) => (columnFilters = filters),
         // The bulk workspace reads the originals of a selected row from the store (FB-17), as the Transactions page fills it.
-        onLoaded: (mainRows: TXReadItem[], partnerRows: TXReadItem[]) => txStoreSetAll(mainRows, partnerRows),
+        onLoaded: (mainRows: TXReadItem[], partnerRows: TXReadItem[]) => {
+            txStoreSetAll(mainRows, partnerRows);
+            if (deps.lockReadOnlyRows) loadedRows = [...mainRows, ...partnerRows];
+        },
+        /** The loaded rows the user cannot edit (no checkbox); `undefined` unless `lockReadOnlyRows`. */
+        get disabledIds(): Set<number> | undefined {
+            return deps.lockReadOnlyRows ? readOnlyRowIds(loadedRows) : undefined;
+        },
         // Who cannot write gets no checkboxes: nothing would act on them (Q-SEL-16).
         get selectionActions(): BulkAction<TXReadItem>[] | undefined {
             return deps.canWrite() ? bulkActions : undefined;
