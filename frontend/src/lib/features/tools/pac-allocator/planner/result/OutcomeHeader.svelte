@@ -5,7 +5,7 @@
     import {exactDisplay, formatExactMoneyPlain, formatPlannerDate, formatPlannerPlainDecimal, type CurrencyDigits} from '../format';
     import type {PlannerReadyResult, RebalancerSolution} from '../types';
     import {BADGE, BUTTON_LINK, BUTTON_PRIMARY, BUTTON_SECONDARY, CARD, HINT} from '../ui';
-    import {resultBadges, type BadgeTone} from './model';
+    import {moneyLostHelpKey, resultBadges, type BadgeTone} from './model';
     import ResultBadgeTip from './ResultBadgeTip.svelte';
     import {getPlannerProfile, domId, testId} from '../profile';
 
@@ -33,10 +33,10 @@
     /** A ready result never carries an error: a warning colours the badge, an information only marks it. */
     const notesTone = $derived<BadgeTone>(result.issues.some((issue) => issue.severity === 'warning') ? 'warning' : result.issues.length > 0 ? 'info' : 'neutral');
     const TIP_WIDTH = '320px';
-    /** The Rebalancer's score (F4a of project 67, step 4; contract §6.6): `J` and its parts, or under «Target first» the
-     * distance and the money lost, all published in `score`. Absent for the PAC. */
+    /** The score (F4a of project 67, step 4; contract §6.6): `J` and its parts, or under «Target first» the distance and
+     * the money lost, all published in `score`. The PAC's too since A2b (SLIP-D3b). */
     const R = 'tools.portfolioRebalancer.planner.result.header';
-    const score = $derived(profile.text === 'rebalancer' && 'primary_solution' in result ? (result.primary_solution as unknown as RebalancerSolution).score : null);
+    const score = $derived('primary_solution' in result ? (result.primary_solution as unknown as RebalancerSolution).score : null);
     const scoreMoney = (value: Parameters<typeof formatExactMoneyPlain>[0]) => formatExactMoneyPlain(value, {digits});
 </script>
 
@@ -66,7 +66,7 @@
             </li>
         {/each}
     </ul>
-    <!-- Beside a plan only: the score (the Rebalancer's; the PAC's comes in SLIP-D3b of project 67), then the notes. -->
+    <!-- Beside a plan only: the score (both Tools, SLIP-D3b of project 67), then the notes. -->
     {#if 'primary_solution' in result}
         <ul class="flex flex-wrap gap-2 tabular-nums" data-testid={testId('outcome-objectives', profile)}>
             {#if score}
@@ -83,7 +83,7 @@
                         </Tooltip>
                     </li>
                     <li data-testid={testId('outcome-objective', profile)} data-objective="wealth_loss">
-                        <Tooltip text={$t('tools.portfolioRebalancer.planner.result.kpi.moneyLostHelp')} maxWidth={TIP_WIDTH}>
+                        <Tooltip text={$t(moneyLostHelpKey(profile.text))} maxWidth={TIP_WIDTH}>
                             <span class={BADGE.neutral}>{$t(`${R}.moneyLost`, {values: {value: scoreMoney(score.wealth_loss)}})}</span>
                         </Tooltip>
                     </li>
