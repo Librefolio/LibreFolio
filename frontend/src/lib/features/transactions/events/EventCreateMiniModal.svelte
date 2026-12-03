@@ -13,13 +13,14 @@
     import {decimalArrowStep, normalizeDecimalInput} from '$lib/utils/core/parseDecimalInput';
     import {toasts} from '$lib/stores/app/toastStore.svelte';
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
+    import CloseButton from '$lib/components/ui/button/CloseButton.svelte';
     import ConfirmModal from '$lib/components/ui/modals/ConfirmModal.svelte';
     import SingleDatePicker from '$lib/components/ui/date/SingleDatePicker.svelte';
     import SimpleSelect from '$lib/components/ui/select/SimpleSelect.svelte';
     import InfoBanner from '$lib/components/ui/feedback/InfoBanner.svelte';
     import EventExistsPanel from './EventExistsPanel.svelte';
     import {eventSaveErrorMessage, existingAmountText, existingEvents, type ExistingEvent} from './eventSaveError';
-    import {X} from 'lucide-svelte';
     import {formatExactDecimal} from '$lib/utils/core/formatFixed';
     import {uiLocale} from '$lib/stores/app/uiLocale';
 
@@ -242,9 +243,7 @@
                     ✏️ {$t('transactions.form.eventEditTitle', {values: {asset: assetName}})}
                 {/if}
             </h2>
-            <button class="p-2 text-lf-muted hover:text-lf-secondary hover:bg-lf-hover rounded-lg transition-colors disabled:opacity-50" disabled={saving} onclick={requestClose} type="button">
-                <X size={20} />
-            </button>
+            <CloseButton disabled={saving} onclick={requestClose} />
         </div>
 
         <!-- Body -->
@@ -357,18 +356,9 @@
 
         <!-- Footer -->
         <div class="flex justify-end gap-2 px-5 py-3 border-t border-lf-subtle shrink-0">
-            <button type="button" class="px-3 py-1.5 text-sm bg-lf-panel text-lf-secondary rounded-lg hover:bg-lf-neutral transition-colors" disabled={saving} onclick={requestClose}>
-                {$t('common.cancel')}
-            </button>
-            <button
-                type="button"
-                class="px-3 py-1.5 text-sm bg-lf-action text-lf-on-action rounded-lg hover:bg-lf-action-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                disabled={saving || !eventAmount || existing !== null || amountOverBudget}
-                onclick={handleSubmit}
-                data-testid="event-create-submit"
-            >
-                {saving ? $t('common.saving') : editingId === null ? $t('common.create') : $t('common.save')}
-            </button>
+            <Button label={$t('common.cancel')} variant="secondary" compact disabled={saving} onclick={requestClose} />
+            <!-- Off without a reason: a value past six decimals is said under the field (`event-create-amount-digits-error`). -->
+            <Button label={editingId === null ? $t('common.create') : $t('common.save')} variant="primary" compact disabled={!eventAmount || existing !== null || amountOverBudget} busy={saving} busyLabel={$t('common.saving')} onclick={handleSubmit} data-testid="event-create-submit" />
         </div>
     </div>
 </ModalBase>
