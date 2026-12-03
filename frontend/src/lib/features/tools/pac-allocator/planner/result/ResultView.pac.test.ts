@@ -58,7 +58,9 @@ import type {RunOutcome} from '../run.svelte';
 import noroad from './__fixtures__/pac-noroad-100.json';
 import topUp from './__fixtures__/pac-top-up-noroad.json';
 import trappedOnly from './__fixtures__/pac-trapped-only.json';
+import targetFirst from './__fixtures__/pac-target-first.json';
 import {formatExactPercent} from '../format';
+import en from '$lib/i18n/en.json';
 import ResultView from './ResultView.svelte';
 
 beforeAll(async () => {
@@ -135,28 +137,51 @@ describe('a ready PAC result renders', () => {
 });
 
 /**
- * The PAC's Asset rows are the Rebalancer's since lot A2b: their weights are plain numbers, no longer «available or not».
- * Each row shows the formatter's own output for its published ideal and final weights, in their own columns.
+ * SLIP-D3c of project 67 (the developer's principle of 03/12: the PAC as the Rebalancer): the PAC's allocation is the
+ * Rebalancer's table. Its rows: the Assets, the cash entries with a limit, then the uninvested row's two parts. The shares
+ * are on R; each Asset shows the formatter's own output for its published target and final share. A PAC cash row
+ * publishes its value and limits only: its shares, ideal value and gap read «—», and a line under the table says the cash
+ * rows are not parts of the 100 %. «Today» has no column in the PAC (every Asset at 0 by construction).
  */
-describe('the PAC Asset table', () => {
+describe("the PAC allocation, the Rebalancer's table (SLIP-D3c)", () => {
+    const column = (line: Element, id: string) => line.querySelector(`td[data-column-id="${id}"]`)?.textContent?.trim() ?? '';
+
     it.each([
         ['a contribution with cash that has no road', noroad],
         ['a top-up and the loss of cash with no road in one plan', topUp],
-    ])('shows each published weight: %s', (_name, fixture) => {
+        ['«Target first»', targetFirst],
+        ['nothing to invest: all the cash has no road', trappedOnly],
+    ])('%s', (_name, fixture) => {
         mounted(fixture);
-        const rows = fixture.result.primary_solution.asset_rows;
-        for (const row of rows) {
-            const cell = document.querySelector(`[data-testid="pac-planner-assets-row"][data-asset="${row.asset_id}"]`);
-            const line = cell?.closest('tr');
-            expect(line, row.asset_id).toBeTruthy();
-            for (const [column, value] of [
+        const table = screen.getByTestId('pac-planner-allocation-table');
+        const solution = fixture.result.primary_solution;
+        const ids = [...table.querySelectorAll('tbody tr[data-row-id]')].map((line) => line.getAttribute('data-row-id'));
+        expect(ids).toEqual([...solution.asset_rows.map((row) => row.asset_id), ...solution.cash_rows.map((row) => `cash:${row.broker_id}:${row.currency}`), 'untargeted_cash', 'costs']);
+        for (const row of solution.asset_rows) {
+            const line = table.querySelector(`tbody tr[data-row-id="${row.asset_id}"]`) as Element;
+            for (const [id, value] of [
                 ['target', row.target_weight],
                 ['final', row.final_weight],
-            ] as const) {
-                const shown = line!.querySelector(`td[data-column-id="${column}"]`)?.textContent ?? '';
-                expect(shown, `${row.asset_id} ${column}`).toContain(formatExactPercent(value as Parameters<typeof formatExactPercent>[0]));
-            }
+            ] as const)
+                expect(column(line, id), `${row.asset_id} ${id}`).toBe(formatExactPercent(value as Parameters<typeof formatExactPercent>[0]));
         }
+        for (const row of solution.cash_rows) {
+            const line = table.querySelector(`tbody tr[data-row-id="cash:${row.broker_id}:${row.currency}"]`) as Element;
+            for (const id of ['target', 'final', 'targetValue', 'residual']) expect(column(line, id), `${row.broker_id} ${row.currency} ${id}`).toBe('—');
+            // A limit the entry does not set is empty, as on an Asset row: «—» only marks a field the row does not publish.
+            for (const id of ['minimum', 'maximum'] as const) if (row[id] === null) expect(column(line, id), `${row.broker_id} ${row.currency} ${id}`).toBe('');
+        }
+        expect(table.querySelector('td[data-column-id="beforeShare"], td[data-column-id="beforeValue"]')).toBeNull();
+        expect(screen.queryAllByTestId('pac-planner-allocation-cash-note')).toHaveLength(solution.cash_rows.length > 0 ? 1 : 0);
+        expect(screen.queryByTestId('pac-planner-assets-table')).toBeNull();
+        // The two parts have the PAC's own names (the coordinator, 03/12: one name, one number): «Free cash» as its chip,
+        // «Costs of the base», never the Rebalancer's «Cash with no target» and «Costs and fees» of the tile.
+        const catalogue = en as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+        const partName = (kind: string) => table.querySelector(`tbody tr[data-row-id="${kind}"] [data-kind="${kind}"]`)?.textContent?.trim();
+        expect(partName('untargeted_cash')).toBe(catalogue.tools.pacAllocator.planner.result.kpi.parts.freeCash);
+        expect(partName('costs')).toBe(catalogue.tools.pacAllocator.planner.result.allocation.costs);
+        expect(partName('costs')).not.toBe(catalogue.tools.pacAllocator.planner.result.kpi.explicitCost);
+        expect(document.body.textContent ?? '').not.toContain('NaN');
     });
 });
 
