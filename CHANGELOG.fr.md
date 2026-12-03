@@ -200,6 +200,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - **Tableau de bord et page du courtier, tableaux des positions et de l'allocation** : après une actualisation, les chiffres des cellules glissent jusqu'à leur nouvelle valeur au lieu de sauter. Dans un tableau de plus de 50 lignes visibles, ils changent d'un coup.
 - **Allocation** : le panneau des filtres ne se termine plus par la note « Mémorisé pour cette page » (les filtres restent mémorisés), et au premier chargement apparaît la roue de chargement des autres onglets du tableau de bord.
 - **Allocation** : chaque dimension a son icône (Type, Secteur, Zone, Actif), avec les mêmes noms dans l'onglet Allocation et sur la carte du tableau de bord ; les noms ne laissent place aux seules icônes que s'ils ne tiennent pas, et le téléphone utilise les mêmes boutons au lieu d'une liste déroulante.
+- **Onglet Allocation** : quand les résultats ont la place pour les deux (un grand écran, ou une tablette en portrait), « Maintenant » et « Historique » s'affichent côte à côte, sans les boutons pour choisir.
 
 #### 📦 Actifs : liste, recherche et modification
 

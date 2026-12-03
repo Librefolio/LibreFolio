@@ -200,6 +200,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Dashboard e pagina broker, tabelle delle posizioni e dell'allocazione**: dopo un aggiornamento le cifre nelle celle si spostano fino al nuovo valore invece di saltare. In una tabella con più di 50 righe in vista cambiano di colpo.
 - **Allocazione**: il pannello Filtri non finisce più con la nota «Ricordato per questa pagina» (i filtri restano ricordati), e al primo caricamento compare la rotellina delle altre schede della Dashboard.
 - **Allocazione**: ogni dimensione ha la sua icona (Tipo, Settore, Area, Asset), con gli stessi nomi nella scheda Allocazione e nella card della Dashboard; i nomi lasciano il posto alle sole icone solo quando non entrano, e al telefono ci sono gli stessi bottoni al posto della tendina.
+- **Scheda Allocazione**: quando i risultati hanno posto per tutti e due (uno schermo grande, o un tablet in verticale), «Ora» e «Storico» sono affiancati, senza i bottoni per scegliere.
 
 #### 📦 Asset: elenco, ricerca e modifica
 
