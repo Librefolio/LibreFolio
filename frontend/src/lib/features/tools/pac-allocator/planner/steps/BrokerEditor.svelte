@@ -298,7 +298,9 @@
                                             <label for="{ids}-{funding.key}-priority">{$t('tools.pacAllocator.planner.route.priority', {default: 'Priority'})}</label>
                                             <HelpTip
                                                 label={$t('tools.pacAllocator.planner.route.priority', {default: 'Priority'})}
-                                                help={$t('tools.pacAllocator.planner.brokerEditor.priorityHelp', {default: 'It counts only between plans that get equally close to the target: then the plan uses first the sources with the lowest number. 0 = preferred.'})}
+                                                help={$t('tools.pacAllocator.planner.brokerEditor.priorityHelp', {
+                                                    default: 'It counts only between plans with the same score and the same number of operations: among them, the lowest number wins. 0 = preferred. If respecting it would worsen the score, the plan does not change.',
+                                                })}
                                             />
                                         </div>
                                         <ExactDecimalInput id="{ids}-{funding.key}-priority" bind:value={funding.priority} step="1" maxFractionDigits={0} className={INPUT} testid={testId('funding-priority', profile)} />

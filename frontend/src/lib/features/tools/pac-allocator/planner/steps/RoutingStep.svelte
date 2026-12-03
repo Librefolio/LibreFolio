@@ -252,8 +252,7 @@
                                                 <HelpTip
                                                     label={$t('tools.pacAllocator.planner.route.priority', {default: 'Priority'})}
                                                     help={$t('tools.pacAllocator.planner.route.priorityHelp', {
-                                                        default:
-                                                            'It counts only between plans that get equally close to the target: among them, buying on the Brokers with the lowest number is preferred. It weighs more than the fees: to let the cost decide, leave them all at 0. All at 0 = no preference.',
+                                                        default: 'It counts only between plans with the same score and the same number of operations: among them, the lowest number wins. 0 = preferred. If respecting it would worsen the score, the plan does not change.',
                                                     })}
                                                 />
                                             </div>
