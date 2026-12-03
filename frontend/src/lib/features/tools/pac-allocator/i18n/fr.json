@@ -69,7 +69,7 @@
           "fundingCapAll": "tout",
           "fundingHelp": "Les achats chez ce courtier peuvent être payés avec ses propres liquidités et avec chaque source en vert ici. Au départ, tout est autorisé : cliquez sur une source pour l’exclure, cliquez à nouveau pour l’autoriser.",
           "modesHelp": "Un bloc pour chaque devise dans laquelle vous achetez chez ce courtier : un actif coté dans cette devise est acheté selon ses règles.",
-          "priorityHelp": "Elle ne compte qu’entre des plans qui se rapprochent autant de la cible : le plan utilise alors d’abord les sources au numéro le plus bas. 0 = préférée.",
+          "priorityHelp": "Elle ne compte qu’entre des plans qui ont le même score et le même nombre d’opérations : parmi eux, le numéro le plus bas l’emporte. 0 = préférée. Si la respecter dégrade le score, le plan ne change pas.",
           "addedFor": "Mode {currency} ajouté pour acheter {asset}, avec des valeurs de départ : vérifiez le type d’ordre, l’incrément et les frais, puis appliquez.",
           "notYetSupported": "Pas encore pris en charge : régime fiscal, moins-values, frais de vente.",
           "fixBeforeApplying": "Certains champs ne sont pas valides : corrigez ceux en rouge pour appliquer.",
@@ -572,9 +572,7 @@
           "header": {
             "basis": "Scénario {date} · Devise {currency} · brouillon rév. {revision} · Backend/API {version}",
             "calculateNew": "Calculer un nouveau plan",
-            "l2": "Distance L2 {value}",
             "notes": "{count, plural, =0 {aucune note} one {# note} other {# notes}}",
-            "shortfall": "Non investi {value}",
             "title": "Plan calculé",
             "notesHelp": "Les messages que le calcul a laissés sur ce plan, avertissements ou informations. Quand il y en a, ils sont listés juste en dessous."
           },
@@ -883,7 +881,7 @@
           "minimumNone": "aucun minimum",
           "minimumHelp": "Ne vaut que si le plan achète sur cette route : il achète alors au moins cette quantité. Vide = l’incrément du courtier suffit. Utile quand un petit achat ferait trop peser les frais. Pour obliger un achat, fixez un minimum sur la cible de l’actif.",
           "capHelp": "Le maximum que le plan peut acheter de cet actif chez ce courtier. Vide = aucune limite propre : le plan n’achète jamais plus que les liquidités qui peuvent atteindre ce courtier. Remplissez-le pour arrêter les achats ici au-delà d’une certaine taille.",
-          "priorityHelp": "Elle ne compte qu’entre des plans qui se rapprochent autant de la cible : parmi eux, on préfère acheter chez les courtiers au numéro le plus bas. Elle pèse plus que les frais : pour laisser le coût décider, laissez-les tous à 0. Tous à 0 = aucune préférence.",
+          "priorityHelp": "Elle ne compte qu’entre des plans qui ont le même score et le même nombre d’opérations : parmi eux, le numéro le plus bas l’emporte. 0 = préférée. Si la respecter dégrade le score, le plan ne change pas.",
           "marginHelp": "Chaque achat est compté au prix × (1 + marge), pour couvrir un prix qui monte avant l’ordre. Exemple : 0,5 % sur 100 → 100,50. La différence est une réserve pour la hausse : elle ne compte pas comme investie.",
           "capNone": "aucune limite",
           "modeMissing": "{broker} n’a pas encore de mode d’ordre en {currency}",
