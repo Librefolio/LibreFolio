@@ -23,6 +23,8 @@
     import {assetColorRanks as rankAssets} from './positionsSeries';
     import {sectorI18nKey} from '$lib/utils/assetTypes';
     import DocsLink from '$lib/components/ui/DocsLink.svelte';
+    import ViewModeToggle from '$lib/components/ui/ViewModeToggle.svelte';
+    import {DIMENSION_FACE, type DimensionFace} from '$lib/features/allocation/dimensionFace';
 
     type AllocationTab = 'type' | 'sector' | 'geo' | 'asset';
     type AllocationView = 'now' | 'history';
@@ -47,12 +49,14 @@
 
     let {summary, loading, displayCurrency, brokerIds, currentLanguage, allocationHistory, onRequestAllocationHistory, lockedTab, viewStorageKey, onAnalyze}: Props = $props();
 
+    /** The dimension tabs, each with the face of the same dimension in the Allocation tab (86 ICONE): its icon and its name. */
     const allocationTabs = [
-        ['type', 'dashboard.typeAllocation'],
-        ['sector', 'dashboard.sectorAllocation'],
-        ['geo', 'dashboard.geoAllocation'],
-        ['asset', 'dashboard.assetAllocation'],
-    ] as const satisfies readonly [AllocationTab, string][];
+        ['type', DIMENSION_FACE.type],
+        ['sector', DIMENSION_FACE.sector],
+        ['geo', DIMENSION_FACE.geography],
+        ['asset', DIMENSION_FACE.asset],
+    ] as const satisfies readonly [AllocationTab, DimensionFace][];
+    const dimensionOptions = $derived(allocationTabs.map(([tab, face]) => ({value: tab, icon: face.icon, label: $_(face.labelKey), testId: `allocation-tab-${tab}`})));
 
     const VIEW_STORAGE_KEY = untrack(() => viewStorageKey) ?? 'dashboard-allocation-view';
     const TAB_STORAGE_KEY = 'dashboard-allocation-tab';
@@ -187,17 +191,9 @@
             <div class="alloc-docs"><DocsLink path="user/dashboard/charts/" label={$_('dashboard.docsHelp.allocation')} icon="book" size={16} testId="allocation-docs" /></div>
 
             {#if !lockedTab}
-                <div class="alloc-dims flex rounded-lg overflow-hidden border border-lf-subtle text-xs font-medium">
-                    {#each allocationTabs as [tab, labelKey]}
-                        <button
-                            class="px-3 py-1 transition-colors {allocationTab === tab ? 'bg-lf-action text-lf-on-action' : 'bg-lf-card text-lf-muted hover:bg-lf-hover'} {tab !== 'type' ? 'border-l border-lf-subtle' : ''}"
-                            onclick={() => selectTab(tab)}
-                            aria-pressed={allocationTab === tab}
-                            data-testid="allocation-tab-{tab}"
-                        >
-                            {$_(labelKey)}
-                        </button>
-                    {/each}
+                <!-- The names stay beside the icons while the four fit in the row the card gives them, measured (86 ICONE). -->
+                <div class="alloc-dims">
+                    <ViewModeToggle mode={allocationTab} options={dimensionOptions} compact fitLabels groupLabel={$_('allocation.dimension.label')} testId="allocation-tabs" onchange={(tab) => selectTab(tab as AllocationTab)} />
                 </div>
             {/if}
         </div>
@@ -260,9 +256,11 @@
     /* C4 (86, 01/12/2026): where «Analyze» goes, decided by the width of the card's content, never measured by script.
        Narrow, or a card without dimensions (Positions): the header holds title, badge, view buttons and guide; the
        dimensions take the row below. Wide: the badge ends the row of the dimensions, its right edge on the guide's.
-       The threshold: the widest row of dimensions (French, 346 px), the gap (8 px), the view buttons and the guide with
-       their gaps (102 px, the tracks the badge shares in that row), a few px to spare: 28.5rem = 456 px. Measured on
-       02/12/2026 in the four languages; a longer label in a new language raises it. */
+       The threshold, 28.5rem = 456 px, was the widest row of dimensions (French, 346 px), the gap (8 px), the view
+       buttons and the guide with their gaps (102 px, the tracks the badge shares in that row), a few px to spare.
+       Since 86 ICONE the names fold to icons when they do not fit, so no row can overflow; the widest row with icons
+       and names is 282 px (French, measured 02/12/2026 in the four languages), which would allow 25rem. Kept at
+       28.5rem so the card's layout does not change with the icons: the names have 352 px or more in the wide layout. */
     .alloc-head-box {
         container: alloc-head / inline-size;
     }
@@ -301,9 +299,9 @@
         grid-area: docs;
         display: flex;
     }
+    /* Stretched over its area: the room `fitLabels` measures must not depend on the names it decides about (86 ICONE). */
     .alloc-dims {
         grid-area: dims;
-        justify-self: start;
-        max-width: 100%;
+        min-width: 0;
     }
 </style>

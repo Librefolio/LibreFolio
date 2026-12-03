@@ -77,9 +77,12 @@
 </script>
 
 <div class="space-y-3" data-testid={testId} data-dimension={view.dimension} data-view={mode}>
-    <div class="flex flex-wrap items-center gap-2">
-        <AllocationDimensionSelect value={dimension} onchange={onDimension} testId="{testId}-dimension" />
-        <div class="ml-auto flex overflow-hidden rounded-lg border border-lf-subtle text-xs font-medium" role="group" aria-label={$_('allocation.view.label')}>
+    <div class="flex items-center gap-2">
+        <!-- The dimensions take the room the view buttons leave: their names fold to icons only when they do not fit (86 ICONE). -->
+        <div class="min-w-0 flex-1">
+            <AllocationDimensionSelect value={dimension} onchange={onDimension} testId="{testId}-dimension" />
+        </div>
+        <div class="flex shrink-0 overflow-hidden rounded-lg border border-lf-subtle text-xs font-medium" role="group" aria-label={$_('allocation.view.label')}>
             <button
                 type="button"
                 class="{toggle} {mode === 'now' ? 'bg-lf-action text-lf-on-action' : 'bg-lf-card text-lf-muted hover:bg-lf-hover'}"

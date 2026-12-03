@@ -78,7 +78,7 @@ Every asset of the types that are on, each with a switch: switching one off take
 
 ## 🔀 Dimensions and Views {: #dimensions-and-views }
 
-**Group by** picks what the slices split by:
+**Group by** picks what the slices split by, with one button for each dimension and its icon. The names stay beside the icons while they fit; on a narrow phone only the icons stay, and resting on one, or a long press, shows its name.
 
 | Dimension | Slices |
 |-----------|--------|
