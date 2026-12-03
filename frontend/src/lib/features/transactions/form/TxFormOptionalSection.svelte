@@ -84,9 +84,10 @@
         {#if pairPartnerId}
             <div class="flex items-center gap-2">
                 <span class="text-xs text-lf-muted w-32 shrink-0">{$t('transactions.form.pairPartner')}</span>
-                <button type="button" class="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] rounded bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-200 dark:hover:bg-indigo-900/50" data-testid="tx-form-pair-partner">
+                <!-- A label, not a button (85 BTN-4): it never had an action. -->
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] rounded bg-lf-info-soft text-lf-info-on-soft" data-testid="tx-form-pair-partner">
                     #{pairPartnerId}
-                </button>
+                </span>
             </div>
         {/if}
     </div>

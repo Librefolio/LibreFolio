@@ -36,11 +36,13 @@
     import {onDestroy, tick, untrack} from 'svelte';
     import {_ as t} from '$lib/i18n';
     import {currentLanguage} from '$lib/stores/app/language';
-    import {X, ArrowRight, ArrowDown, Check, Pencil, Save, Info, Loader2} from 'lucide-svelte';
+    import {X, ArrowRight, ArrowDown, Check, Pencil, Save, Info} from 'lucide-svelte';
     import {getRoleIcon, getRoleIconColor} from '$lib/utils/broker/brokerRoleHelpers';
     import {getBrokerIconHtmlById} from '$lib/utils/broker/brokerHelpers';
 
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
+    import CloseButton from '$lib/components/ui/button/CloseButton.svelte';
     import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
     import AssetSelect from '$lib/components/ui/select/AssetSelect.svelte';
     import BrokerSearchSelect from '$lib/components/ui/select/BrokerSearchSelect.svelte';
@@ -82,7 +84,7 @@
     import {computeFxConversionInfo, buildFxTooltipData, buildFxTooltipHtml} from '$lib/features/fx/fxConversionHelper';
     import type {TXReadItem} from '../types';
     import {type FormModalItems, isInaccessible} from '../resolveFormItems';
-    import {guideAnchor} from '$lib/features/onboarding/guideAnchors.svelte';
+    import {guideAnchors} from '$lib/features/onboarding/guideAnchors.svelte';
     import {onboardingGuide} from '$lib/features/onboarding/onboardingGuide.svelte';
     import {formatFixed} from '$lib/utils/core/formatFixed';
     import type {DualDraftTo, FormDraft, TxFormWacResult, ValidationIssue} from './txFormTypes';
@@ -229,6 +231,12 @@
         if (!isOpen && guideObservedOpen) {
             releaseCreateGuideHost();
         }
+    });
+
+    /** The create guide's «Save» step (85 BTN-4): anchored on the Button itself. */
+    let saveButtonEl = $state<HTMLElement | undefined>(undefined);
+    $effect(() => {
+        if (saveButtonEl) return guideAnchors.register('transaction.create.save', saveButtonEl);
     });
 
     // Internal derived: main row from items[0], partner info from items[1]
@@ -2022,13 +2030,9 @@
             </h2>
             <div class="flex shrink-0 items-center gap-1">
                 {#if isReadonly && onSwitchToEdit && canEdit}
-                    <button class="p-2 text-lf-muted hover:text-lf-link hover:bg-lf-hover rounded-lg transition-colors" onclick={onSwitchToEdit} data-testid="tx-form-switch-edit" aria-label="Edit" title={$t('transactions.form.titleEdit') || 'Edit'}>
-                        <Pencil size={18} />
-                    </button>
+                    <Button label={$t('transactions.form.titleEdit') || 'Edit'} icon={Pencil} display="icon" variant="ghost" onclick={onSwitchToEdit} data-testid="tx-form-switch-edit" />
                 {/if}
-                <button class="p-2 text-lf-muted hover:text-lf-secondary hover:bg-lf-hover rounded-lg transition-colors" onclick={requestClose} data-testid="tx-form-close" aria-label="Close">
-                    <X size={20} />
-                </button>
+                <CloseButton onclick={requestClose} data-testid="tx-form-close" />
             </div>
         </div>
 
@@ -2254,9 +2258,9 @@
         <div class="flex items-center justify-between gap-2 px-5 py-3 border-t border-lf-subtle shrink-0 text-xs">
             <div class="flex items-center gap-2 flex-wrap">
                 {#if !isReadonly}
-                    <button type="button" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-lf-secondary hover:bg-lf-hover" onclick={validateNow} data-testid="tx-form-validate-now" title={$t('transactions.validate.now')}>
-                        ⚡ <span class="hidden sm:inline">{$t('transactions.validate.now')}</span>
-                    </button>
+                    <Button label={$t('transactions.validate.now')} display="auto" hideWordBelow="sm" variant="ghost-strong" size="sm" onclick={validateNow} data-testid="tx-form-validate-now">
+                        {#snippet leading()}⚡{/snippet}
+                    </Button>
                 {/if}
                 {#if markedCount > 0}
                     <span class="text-[11px] text-lf-danger" data-testid="tx-form-check-summary" data-check-count={markedCount}>{$t('transactions.validate.checkSummary', {values: {n: markedCount}})}</span>
@@ -2270,30 +2274,23 @@
                 {/if}
             </div>
             <div class="flex items-center gap-2">
-                <button type="button" class="px-4 py-2 text-sm rounded-lg text-lf-secondary bg-lf-panel hover:bg-lf-neutral inline-flex items-center gap-1.5" onclick={requestClose} data-testid="tx-form-cancel" title={isReadonly ? $t('common.close') || 'Close' : $t('common.cancel')}
-                    ><X size={15} /> <span class="hidden sm:inline">{isReadonly ? $t('common.close') || 'Close' : $t('common.cancel')}</span></button
-                >
+                <Button label={isReadonly ? $t('common.close') || 'Close' : $t('common.cancel')} icon={X} display="auto" hideWordBelow="sm" onclick={requestClose} data-testid="tx-form-cancel" />
                 {#if !isReadonly}
-                    <button
-                        type="button"
-                        class="px-4 py-2 text-sm rounded-lg text-lf-on-action bg-lf-action hover:bg-lf-action-hover disabled:opacity-50 inline-flex items-center gap-1.5"
-                        disabled={committing || loadingPartner || hasLocalErrors || preFloorPending || (!commitOnSave && !isFormComplete) || (chargesEditable && showCharges && chargesLoad !== 'ready')}
+                    <!-- D2 (85 BTN-4): while saving, the spinner takes the icon's place and «Saving…» the word, so the button never
+                         goes blank; below `sm` the icon (or the spinner) stays alone. -->
+                    <Button
+                        label={commitOnSave ? $t('common.save') : $t('common.apply')}
+                        icon={commitOnSave ? Save : Check}
+                        display="auto"
+                        hideWordBelow="sm"
+                        variant="primary"
+                        busy={committing}
+                        busyLabel={$t('common.saving')}
+                        disabled={loadingPartner || hasLocalErrors || preFloorPending || (!commitOnSave && !isFormComplete) || (chargesEditable && showCharges && chargesLoad !== 'ready')}
                         onclick={commit}
+                        bind:element={saveButtonEl}
                         data-testid="tx-form-save"
-                        use:guideAnchor={'transaction.create.save'}
-                        title={committing ? $t('common.saving') : !commitOnSave ? $t('common.apply') : $t('common.save')}
-                        aria-label={committing ? $t('common.saving') : !commitOnSave ? $t('common.apply') : $t('common.save')}
-                        aria-busy={committing}
-                    >
-                        {#if committing}
-                            <!-- D2: below `sm` the word hides; the spinner keeps the button from going blank. -->
-                            <Loader2 size={15} class="animate-spin" /> <span class="hidden sm:inline">{$t('common.saving')}</span>
-                        {:else if !commitOnSave}
-                            <Check size={16} /> <span class="hidden sm:inline">{$t('common.apply')}</span>
-                        {:else}
-                            <Save size={15} /> <span class="hidden sm:inline">{$t('common.save')}</span>
-                        {/if}
-                    </button>
+                    />
                 {/if}
             </div>
         </div>
