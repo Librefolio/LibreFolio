@@ -4704,8 +4704,9 @@ def test_a_fixed_order_is_not_applied_only_after_every_named_tie_break_closed(st
 # tax parts, the common proof, the basis with the fidelity and F), with its own cash and exposure rows.
 # SLIP of project 67 (cash that reaches no buy, the developer's decision (b) of 02/12) moves both: the accounting summary
 # gains ``trapped_loss``, what that cash lost, outside the base.
+# SLIP-C (project 67) moves the PAC's alone: its preview gives the λ of the three fidelity levels, as the Rebalancer's.
 TOOL_SCHEMA_FINGERPRINT_CASES = (
-    pytest.param("pac_allocator", PAC_TOOL_INPUT_ADAPTER, PAC_TOOL_OUTPUT_ADAPTER, "3056d4bff9b48aa6ff669a31b842673531501af71f2fdedfed286ed2abad6562", id="pac"),
+    pytest.param("pac_allocator", PAC_TOOL_INPUT_ADAPTER, PAC_TOOL_OUTPUT_ADAPTER, "92ae3495fd196e1cf728d6e0807866a001a4c63d5dcdfa740e8afc523717eec5", id="pac"),
     pytest.param("portfolio_rebalancer", REBALANCER_TOOL_INPUT_ADAPTER, REBALANCER_TOOL_OUTPUT_ADAPTER, "737b1c7fe47d024d879065d0dd4368f7de4e805a370fbc9e4354496083f3de89", id="rebalancer"),
 )
 
