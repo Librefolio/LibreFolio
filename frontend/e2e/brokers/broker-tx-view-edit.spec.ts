@@ -11,9 +11,9 @@
  *       gone and the FEE is open in edit (`tx-form-save` visible; the edit form's parent section names the BUY and its
  *       description is the FEE's own).
  *   (b) The same seed, the BUY double-clicked → the view offers the pencil.
- *   (c) Guard — the Dashboard's Transactions tab is the same component with `hideActions` and no writer: nobody edits
- *       from there, so the view of the BUY has no pencil. Its absence is read only after the view is shown and settled,
- *       with its close button on screen (rule 17).
+ *   (c) The Dashboard's Transactions tab (66 TL-13b): the Dashboard mounts the same writer as a broker's page, and every
+ *       broker of its scope is one the user owns, so the view of the BUY offers the pencil there too. (Until TL-13b this
+ *       was a guard of the opposite: the Dashboard's tab had no writer and its view no pencil.)
  *   (d) The BUY double-clicked → «Open» on its FEE in the view's charges section → the same window shows the FEE (its
  *       parent section names the BUY) → the pencil, inside 0..375 → a tap → the FEE is open in edit, as in (a).
  *   (e) A parent outside the tab's list: a BUY dated 400 days ago (the tab's default period is the last 3 months,
@@ -188,9 +188,8 @@ test.describe('Broker page, Transactions tab on a 375 px phone — the view of a
         await expect(page.getByTestId('tx-form-switch-edit'), "the view of a BUY, opened from the broker's Transactions tab, offers no edit pencil").toBeVisible({timeout: 5_000});
     });
 
-    // Guard: green today too (no pencil anywhere in the tab yet). It keeps the fix from giving the pencil to a tab where
-    // nobody edits.
-    test('(c) guard — the Dashboard Transactions tab (same component, hideActions): the view has no pencil', async ({page, request}) => {
+    // 66 TL-13b flipped this guard: the Dashboard's tab now has the writer, and the BUY is on a broker the user owns.
+    test('(c) the Dashboard Transactions tab (66 TL-13b, the same writer): the view offers the pencil', async ({page, request}) => {
         const s = await seedLinkedBuy(page, request, owned, committedIds, 'tvec', 'TxVE');
         await navigateTo(page, '/dashboard?tab=transazioni');
         await expect(page.getByTestId('dashboard-page')).toBeVisible({timeout: 20_000});
@@ -199,10 +198,8 @@ test.describe('Broker page, Transactions tab on a 375 px phone — the view of a
         await expect(row, `the BUY #${s.buyId} is on the Dashboard tab`).toBeVisible({timeout: 30_000});
 
         await openInView(page, row, s.buyId);
-        // Presence barrier before the absence: the view shows this BUY and its close button (sibling control) is on screen.
         await expect(page.getByTestId('tx-form-description'), 'the view shows the BUY').toHaveValue(`Buy ${s.marker}`);
-        await expect(page.getByTestId('tx-form-close')).toBeVisible();
-        await expect(page.getByTestId('tx-form-switch-edit'), 'the Dashboard view offers no pencil: nobody edits from there').toHaveCount(0);
+        await expect(page.getByTestId('tx-form-switch-edit'), "the view of the BUY, opened from the Dashboard's Transactions tab, offers no edit pencil").toBeVisible({timeout: 5_000});
     });
 
     test('(d) the view of the BUY, «Open» on its FEE: the same window shows the FEE; the pencil opens the FEE in edit', async ({page, request}) => {

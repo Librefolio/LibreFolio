@@ -68,6 +68,8 @@
         onLoaded: (mainRows: TXReadItem[], partnerRows: TXReadItem[]) => void;
         /** 77 SEL-B: the bulk actions of the table's selection panel; absent, the rows have no checkboxes (nothing acts on them). */
         selectionActions?: BulkAction<TXReadItem>[];
+        /** 66 TL-13b: the rows that get no checkbox (the Dashboard's rows the user cannot edit). */
+        disabledIds?: Set<number>;
     }
 
     interface Props {
@@ -88,7 +90,7 @@
         /** The Info tab (a broker's only). */
         infoTab?: Snippet;
         /** Buttons above the Transactions table, and the table's own callbacks, for a page that writes. */
-        transactionsBar?: Snippet<[{table: TransactionsTable | undefined; period: {start: string | undefined; end: string | undefined}}]>;
+        transactionsBar?: Snippet<[{table: TransactionsTable | undefined; period: {start: string | undefined; end: string | undefined}; brokerIds: number[]}]>;
         transactionsWriter?: TransactionsWriter;
         transactionsTable?: TransactionsTable | undefined;
     }
@@ -637,6 +639,7 @@
                 tableTestId={isBrokerScope ? 'broker-transactions' : undefined}
                 bind:table={transactionsTable}
                 bar={transactionsBar}
+                brokerIds={(activeBrokerIds ?? ownedBrokerIds).filter((id): id is number => id != null)}
                 period={{start: dateRangeCtl.isMaxPending ? undefined : dateRangeCtl.start, end: dateRangeCtl.end || undefined}}
                 hideActions={transactionsWriter?.hideActions ?? true}
                 onSelectionChange={transactionsWriter?.onSelectionChange}
@@ -645,6 +648,7 @@
                 onDeleteRow={transactionsWriter?.onDeleteRow}
                 onFiltersChange={transactionsWriter?.onFiltersChange}
                 selectionActions={transactionsWriter?.selectionActions}
+                disabledIds={transactionsWriter?.disabledIds}
             />
         {:else if activeTab === 'info'}
             {@render infoTab?.()}
