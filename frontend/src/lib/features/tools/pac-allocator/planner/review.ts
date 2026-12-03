@@ -23,8 +23,8 @@ export interface SectionCounts {
     targets: {entries: number; count: number; limited: number};
     /** R9.4: only the pairs the scenario needs; `pairs` of them have a rate (`missing` do not), `conversions` move cash. */
     fx: {needed: number; pairs: number; missing: number; stale: number; conversions: number; spreadPercent: string};
-    /** `fidelity`: the Rebalancer's target fidelity; `null` for the PAC. */
-    strategy: {policy: string; fidelity: DraftFidelity | null};
+    /** `fidelity`: the target fidelity of either Tool (the PAC's since SLIP-C of project 67). */
+    strategy: {policy: string; fidelity: DraftFidelity};
 }
 
 export type FactValue = {kind: 'money'; amount: string; currency: string; selected: string | null} | {kind: 'price'; amount: string; currency: string; units: string} | {kind: 'rate'; rate: string} | {kind: 'modes'; currencies: string[]; fundingOnly: boolean} | {kind: 'quantity'; quantity: string};
@@ -111,7 +111,7 @@ export function sectionCounts(draft: PlannerDraft): SectionCounts {
             conversions: draft.conversionPairs.length,
             spreadPercent: data.fxSpreadPercent,
         },
-        strategy: {policy: data.policy, fidelity: draft.profile.toolCode === 'portfolio_rebalancer' ? data.fidelity : null},
+        strategy: {policy: data.policy, fidelity: data.fidelity},
     };
 }
 
