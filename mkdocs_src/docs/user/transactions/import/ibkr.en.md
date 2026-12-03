@@ -29,8 +29,10 @@ LibreFolio reads the trades of an **Activity Flex Query** exported as CSV. The s
 
 - **Buys and sells** of instruments with an ISIN, in the trade's currency (`CurrencyPrimary`;
   USD when the column is empty).
-- **Commissions**, each as a separate **Fee** on the same asset and date, in
-  `IBCommissionCurrency` (or the trade's currency when that column is empty).
+- **Commissions**, each as a **Fee** [linked to its trade](../form.md#linked-charges), on the same
+  asset and date, in `IBCommissionCurrency` (or the trade's currency when that column is empty). A file
+  you imported before is still recognised as already imported, and its saved rows stay without a link:
+  you can link them from the [selection bar](../index.md#linked-charges) of the Transactions page, where a disabled **Link** says why a pair cannot be linked.
 - **Not imported**: dividends, interest, taxes, deposits and withdrawals, currency conversions
   (the currency trades, which have no ISIN, are listed in an amber warning with a link to open an
   issue on GitHub) and corporate actions. Add them by hand, or

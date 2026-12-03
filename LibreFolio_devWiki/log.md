@@ -4104,3 +4104,8 @@ Project 80 (issue #89), after the merges `a4690b281` and `ae51759a9`: why the cl
 family, why the tab has its own endpoint but no replay of its own, and the identity base + outside + excluded = NAV.
 Filed: [[decisions/allocation-filter-by-content-own-endpoint]].
 
+
+## [2026-12-03] file | Linked charges: the link goes from the charge to its parent
+Project 66 (issue #25), lot D2: why a Fee or Tax points at its parent with one column, which types can be parent or
+child, why every row keeps only its own amount, the service as the one guard, and why a saved Reward has no type change.
+Filed: [[decisions/linked-charges-child-to-parent]].

@@ -11,4 +11,7 @@ Export your transaction history as **CSV** from Delta and upload it in LibreFoli
 ## 📝 Notes
 
 - Built from sample exports — some edge cases may not be covered yet.
+- A fee paid in money (EUR, USD…) is a **Fee** [linked](../form.md#linked-charges) to the buy, sell, deposit,
+  withdrawal or dividend of its row. On a trade of one coin for another, or a coin transfer, it stays a **Fee** of its
+  own, not linked. A fee paid in a coin is imported as an **Adjustment** that takes that coin away.
 - Found an issue or want to document the export steps? [Open a report](../../../community/contribute.md) — contributions welcome!

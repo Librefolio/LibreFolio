@@ -216,7 +216,9 @@
       "xtb_positions_outside_period": "Per {count, plural, one {# strumento} other {# strumenti}} la quantità importata da questo report è diversa da quella che XTB mostra aperta: le operazioni fatte prima dell'inizio del report (o dopo la sua fine) non sono nel file. Genera il report con l'intervallo «All» per importare tutta la cronologia.",
       "xtb_tax_refund": "{count, plural, one {# rimborso d’imposta è stato importato come interesse} other {# rimborsi d’imposta sono stati importati come interessi}} («Tax refund»): sono soldi restituiti dal guadagno dell’investimento, quindi contano nel P&L.",
       "revolut_staking_moves": "{count, plural, one {# riga Stake o Unstake non è stata importata} other {# righe Stake o Unstake non sono state importate}}: le monete messe in staking o tolte dallo staking restano tue, quindi le tue posizioni non cambiano. Le ricompense dello staking sono importate nelle loro righe.",
-      "revolut_local_time": "{count, plural, one {# riga ha} other {# righe hanno}} un orario entro due ore dalla mezzanotte. Revolut scrive l'ora nel tuo fuso orario senza dire quale, e LibreFolio usa il giorno scritto nel file: se il tuo conto Revolut usa un altro fuso orario, {count, plural, one {controllala} other {controllale}}."
+      "revolut_local_time": "{count, plural, one {# riga ha} other {# righe hanno}} un orario entro due ore dalla mezzanotte. Revolut scrive l'ora nel tuo fuso orario senza dire quale, e LibreFolio usa il giorno scritto nel file: se il tuo conto Revolut usa un altro fuso orario, {count, plural, one {controllala} other {controllale}}.",
+      "danske_trade_charges_split": "{count, plural, one {# operazione: la commissione compresa nell'importo è diventata una Commissione a sé, collegata all'operazione.} other {# operazioni: la commissione compresa nell'importo è diventata una Commissione a sé, collegata alla sua operazione.}} La liquidità non cambia.",
+      "danske_trade_charges_included": "Riga {row}: {type, select, SELL {vendita} other {acquisto}} di {name} — l'importo comprende la commissione."
     },
     "evidenceRowsTitle": "Righe del file",
     "evidenceRowCount": "{n} righe",
@@ -581,7 +583,8 @@
       "xtb_positions_outside_period": "Volume aperto dal foglio Open Positions, accanto alla quantità netta delle righe di Cash Operations importate.",
       "xtb_tax_refund": "Un’imposta positiva è denaro restituito.",
       "revolut_staking_moves": "Stake e Unstake spostano le monete dentro e fuori dallo staking: nessuna moneta è comprata, venduta o ricevuta.",
-      "revolut_local_time": "In un altro fuso orario queste righe potrebbero cadere il giorno prima o dopo."
+      "revolut_local_time": "In un altro fuso orario queste righe potrebbero cadere il giorno prima o dopo.",
+      "danske_trade_charges_split": "Quantità × prezzo spiega l'importo: l'operazione è registrata a quantità × prezzo, e la differenza è la sua commissione."
     },
     "notesCount": "{n, plural, one {# nota} other {# note}}",
     "noNotices": "Nessun avviso né nota",

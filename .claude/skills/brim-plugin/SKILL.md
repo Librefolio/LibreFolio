@@ -135,6 +135,24 @@ converter.
       `test_brim_row_skips.py` take the plugin out of `ROW_SKIPS_PENDING` and list it in
       `ROW_SKIPS_BY_PLUGIN` with an unknown and an unreadable row, and bump its
       `plugin_version`. Fineco did it when it left the beta (W-B92, 1.5.0).
+11. **Every item is only itself; a charge names its one certain parent** (project 66, release 1.4). Details:
+    developer guide, BRIM Architecture «Charges and their parent».
+    - The trade carries its own amount; each fee or tax is a row of its own. Never emit a total that includes the
+      charges as the trade's amount. Split a total only where the file proves it (a commission column, quantity ×
+      price within a bound); otherwise keep it and ask with a `field_todo` (`split_hint: "trade_charges"`). Such a
+      proven split is the one exception to rule 1: the two parts still sum to the amount the file prints.
+    - **Link** only to one certain parent: the operation of the same row, or a single match once the file is read (an
+      order reference, the date and ISIN of an income). Zero or several candidates → the charge stays free: never an
+      error, never a notice.
+    - Use the helpers, never write `parent_ref` by hand: `_create_charge_of` (same row), `_create_linked_charge`,
+      `_link_existing_charge` (after reading). They apply the service's rules; a refused link leaves the charge free.
+    - The helper fills the charge's asset **only when it is missing** (the parent's); an asset you pass is never
+      changed, so a charge on another asset is not linked (decision of 20/11/2026).
+    - **Reimport**: the link is not in the duplicate key, and a reimport never links rows already saved. A version that
+      changes a trade's amount (a split) breaks the recognition of the old trades: bump `plugin_version` and add a
+      ⚠️ Breaking changes line in the CHANGELOG, «delete and import again».
+    - **The link follows the row**: linking never changes an amount. Change how an amount is read only with a real
+      statement in hand.
 
 ## ⚙️ Settings (prepared, not used yet)
 
@@ -170,6 +188,8 @@ This skill is intentionally **high-level and durable**. For the precise, current
 worked examples — **always read the developer guide**, which is the source of truth:
 
 - **BRIM Plugin Guide** — `mkdocs_src/docs/developer/architecture/patterns/brim_plugin_guide.md`
+- **BRIM Architecture** (charges and their parent, deduplication, row skips) —
+  `mkdocs_src/docs/developer/backend/brim/architecture.md`
 - **Generic CSV reference** — `mkdocs_src/docs/developer/backend/brim/generic_csv.md`
 - **Providers list** — `mkdocs_src/docs/developer/backend/brim/providers_list.md`
 - **Reference implementations** — `broker_directa/plugin.py` (Italian broker) and
