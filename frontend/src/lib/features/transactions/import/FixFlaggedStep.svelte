@@ -18,11 +18,13 @@
 -->
 <script lang="ts">
     import {t} from 'svelte-i18n';
-    import {AlertTriangle, Check, CheckCircle, ChevronDown, ChevronRight, Hand, Lightbulb, Plus, RotateCcw, Scissors, Wrench, X} from 'lucide-svelte';
+    import {AlertTriangle, Check, CheckCircle, Hand, Lightbulb, Plus, RotateCcw, Scissors, Wrench, X} from 'lucide-svelte';
     import ImportAssetPicker, {type PickedAsset} from './ImportAssetPicker.svelte';
     import TransactionTypeSearchSelect from '$lib/features/transactions/TransactionTypeSearchSelect.svelte';
     import BrimEvidenceTable from './BrimEvidenceTable.svelte';
     import InfoBanner from '$lib/components/ui/feedback/InfoBanner.svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
+    import type {ButtonTint} from '$lib/components/ui/button/buttonClasses';
     import {getTransactionTypeIconUrl, getTypeRule, type TransactionTypeCode} from '$lib/features/transactions/transactionTypeStore';
     import SearchSelect from '$lib/components/ui/select/SearchSelect.svelte';
     import {translateFieldName} from '$lib/features/transactions/resolveValidationMessage';
@@ -463,21 +465,25 @@
      * the eye reads the tint before it reads the heading, so a uniform tint says "one pile"
      * however many headings sit in it.
      */
-    const GROUP_TONE: Record<string, {section: string; heading: string; row: string}> = {
+    /** `tint`: the state the panel's fill is drawn in, so its fold toggle hovers a step down that family. */
+    const GROUP_TONE: Record<string, {section: string; heading: string; row: string; tint: ButtonTint}> = {
         trades: {
             section: 'border-lf-danger-line bg-lf-danger-soft/50',
             heading: 'text-lf-danger-on-soft',
             row: 'border-lf-danger-line bg-lf-card',
+            tint: 'danger',
         },
         splits: {
             section: 'border-lf-warning-line bg-lf-warning-soft/50',
             heading: 'text-lf-warning-on-soft',
             row: 'border-lf-warning-line bg-lf-card',
+            tint: 'warning',
         },
         charges: {
             section: 'border-lf-info-line bg-lf-info-soft/50',
             heading: 'text-lf-info-on-soft',
             row: 'border-lf-info-line bg-lf-card',
+            tint: 'info',
         },
     };
 
@@ -548,28 +554,10 @@
             </div>
             <div class="flex flex-wrap items-center gap-2">
                 {#if resettableRows.length > 0}
-                    <button
-                        type="button"
-                        class="inline-flex items-center gap-1.5 rounded-lg border border-lf-input bg-lf-card px-2.5 py-1.5 text-xs font-medium text-lf-secondary hover:bg-lf-hover"
-                        onclick={() => resetAll()}
-                        title={$t('importWizard.fixStep.resetAllHint')}
-                        data-testid="fix-step-reset-all"
-                    >
-                        <RotateCcw size={13} />
-                        {$t('importWizard.fixStep.resetAll', {values: {n: resettableRows.length}})}
-                    </button>
+                    <Button label={$t('importWizard.fixStep.resetAll', {values: {n: resettableRows.length}})} help={$t('importWizard.fixStep.resetAllHint')} icon={RotateCcw} size="sm" onclick={() => resetAll()} data-testid="fix-step-reset-all" />
                 {/if}
                 {#if pendingRows.length > 0}
-                    <button
-                        type="button"
-                        class="inline-flex items-center gap-1.5 rounded-lg border border-lf-input bg-lf-card px-2.5 py-1.5 text-xs font-medium text-lf-secondary hover:bg-lf-hover"
-                        onclick={() => onacceptall()}
-                        title={$t('importWizard.fixStep.acceptAllHint')}
-                        data-testid="fix-step-accept-all"
-                    >
-                        <Hand size={13} />
-                        {$t('importWizard.fixStep.acceptAll', {values: {n: pendingRows.length}})}
-                    </button>
+                    <Button label={$t('importWizard.fixStep.acceptAll', {values: {n: pendingRows.length}})} help={$t('importWizard.fixStep.acceptAllHint')} icon={Hand} size="sm" onclick={() => onacceptall()} data-testid="fix-step-accept-all" />
                 {/if}
             </div>
         </div>
@@ -582,45 +570,20 @@
                 {@const groupSettled = group.items.filter((r) => r.decision !== null)}
                 <section class="rounded-xl border {tone.section} px-3 py-2.5" data-testid="fix-step-group" data-group={group.id}>
                     <div class="flex flex-wrap items-start justify-between gap-2">
-                        <button type="button" class="flex min-w-0 flex-1 items-start gap-1.5 text-left" onclick={() => toggleGroup(group.id)} data-testid="fix-step-group-toggle">
-                            {#if folded}
-                                <ChevronRight size={15} class="mt-0.5 shrink-0 {tone.heading}" />
-                            {:else}
-                                <ChevronDown size={15} class="mt-0.5 shrink-0 {tone.heading}" />
-                            {/if}
-                            <span class="min-w-0">
-                                <span class="text-sm font-semibold {tone.heading}">{$t(group.title)}</span>
-                                <span class="ml-1.5 rounded-full bg-lf-card/70 px-1.5 py-0.5 text-[11px] font-medium {tone.heading}">{group.items.length}</span>
-                                <span class="mt-0.5 block text-xs text-lf-secondary">{$t(group.hint)}</span>
-                            </span>
-                        </button>
+                        <Button label={$t(group.title)} variant="ghost" tint={tone.tint} size="sm" compact spread wrap class="min-w-0 flex-1" expanded={!folded} onclick={() => toggleGroup(group.id)} data-testid="fix-step-group-toggle">
+                            <span class="text-sm font-semibold {tone.heading}">{$t(group.title)}</span>
+                            <span class="ml-1.5 rounded-full bg-lf-card/70 px-1.5 py-0.5 text-[11px] font-medium {tone.heading}">{group.items.length}</span>
+                            <span class="mt-0.5 block text-xs font-normal text-lf-secondary">{$t(group.hint)}</span>
+                        </Button>
                         <!-- The same two verbs as the toolbar, scoped to this panel: with three
                              questions on screen, "keep all" without a subject is a decision the
                              user cannot check before making it. -->
                         <div class="flex shrink-0 flex-wrap items-center gap-1.5">
                             {#if groupSettled.length > 0}
-                                <button
-                                    type="button"
-                                    class="inline-flex items-center gap-1 rounded-lg border border-lf-input bg-lf-card/80 px-2 py-1 text-[11px] font-medium text-lf-secondary hover:bg-lf-card"
-                                    onclick={() => resetAll(groupSettled)}
-                                    title={$t('importWizard.fixStep.resetAllHint')}
-                                    data-testid="fix-step-group-reset-all"
-                                >
-                                    <RotateCcw size={12} />
-                                    {$t('importWizard.fixStep.resetAll', {values: {n: groupSettled.length}})}
-                                </button>
+                                <Button label={$t('importWizard.fixStep.resetAll', {values: {n: groupSettled.length}})} help={$t('importWizard.fixStep.resetAllHint')} icon={RotateCcw} size="xs" onclick={() => resetAll(groupSettled)} data-testid="fix-step-group-reset-all" />
                             {/if}
                             {#if groupPending.length > 0}
-                                <button
-                                    type="button"
-                                    class="inline-flex items-center gap-1 rounded-lg border border-lf-input bg-lf-card/80 px-2 py-1 text-[11px] font-medium text-lf-secondary hover:bg-lf-card"
-                                    onclick={() => onacceptall(groupPending.map((r) => r.index))}
-                                    title={$t('importWizard.fixStep.acceptAllHint')}
-                                    data-testid="fix-step-group-accept-all"
-                                >
-                                    <Hand size={12} />
-                                    {$t('importWizard.fixStep.acceptAll', {values: {n: groupPending.length}})}
-                                </button>
+                                <Button label={$t('importWizard.fixStep.acceptAll', {values: {n: groupPending.length}})} help={$t('importWizard.fixStep.acceptAllHint')} icon={Hand} size="xs" onclick={() => onacceptall(groupPending.map((r) => r.index))} data-testid="fix-step-group-accept-all" />
                             {/if}
                         </div>
                     </div>
@@ -630,34 +593,31 @@
                             {@const draft = draftFor(row)}
                             {@const rule = getTypeRule(draft.type ?? '')}
                             <li class="rounded-lg border {rowShellClass(row, group.id)}" data-testid="fix-step-row" data-decision={row.decision ?? 'pending'} data-severity={rowIsBlocking(row) ? 'blocker' : 'warning'}>
-                                <button type="button" class="flex w-full items-start gap-2 px-3 py-2 text-left" onclick={() => ontoggle(row.index)} data-testid="fix-step-row-toggle">
-                                    {#if isOpen}
-                                        <ChevronDown size={14} class="mt-0.5 shrink-0 text-lf-muted" />
-                                    {:else}
-                                        <ChevronRight size={14} class="mt-0.5 shrink-0 text-lf-muted" />
-                                    {/if}
-                                    {#if row.decision === 'corrected'}
-                                        <Check size={14} class="mt-0.5 shrink-0 text-lf-success" />
-                                    {:else if row.decision === 'kept'}
-                                        <Hand size={14} class="mt-0.5 shrink-0 text-lf-muted" />
-                                    {:else if rowIsBlocking(row)}
-                                        <Wrench size={14} class="mt-0.5 shrink-0 text-lf-danger" />
-                                    {:else}
-                                        <AlertTriangle size={14} class="mt-0.5 shrink-0 text-lf-warning" />
-                                    {/if}
-                                    <span class="min-w-0 flex-1">
-                                        <span class="font-mono text-xs text-lf-muted">#{row.index + 1}</span>
-                                        <span class="ml-1.5 text-sm {row.decision ? 'text-lf-secondary' : rowIsBlocking(row) ? 'text-lf-danger' : 'text-lf-warning'}">{todoMessage(row.todos[0])}</span>
-                                        {#if row.todos.length > 0 && !row.decision}
-                                            <span class="ml-1.5 text-xs {rowIsBlocking(row) ? 'text-lf-danger' : 'text-lf-warning'}">({row.todos.map((td) => translateFieldName(td.field, $t)).join(', ')})</span>
+                                <Button label="#{row.index + 1} {todoMessage(row.todos[0])}" variant="ghost" spread wrap class="w-full" expanded={isOpen} onclick={() => ontoggle(row.index)} data-testid="fix-step-row-toggle">
+                                    {#snippet leading()}
+                                        {#if row.decision === 'corrected'}
+                                            <Check size={14} class="shrink-0 text-lf-success" />
+                                        {:else if row.decision === 'kept'}
+                                            <Hand size={14} class="shrink-0 text-lf-muted" />
+                                        {:else if rowIsBlocking(row)}
+                                            <Wrench size={14} class="shrink-0 text-lf-danger" />
+                                        {:else}
+                                            <AlertTriangle size={14} class="shrink-0 text-lf-warning" />
                                         {/if}
-                                    </span>
-                                    {#if row.decision}
-                                        <span class="shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium {row.decision === 'corrected' ? 'bg-lf-success-soft text-lf-success-on-soft' : 'bg-lf-neutral text-lf-secondary'}" data-testid="fix-step-row-badge">
-                                            {row.decision === 'corrected' ? $t('importWizard.fixStep.badgeCorrected') : $t('importWizard.fixStep.badgeKept')}
-                                        </span>
+                                    {/snippet}
+                                    <span class="font-mono text-xs font-normal text-lf-muted">#{row.index + 1}</span>
+                                    <span class="ml-1.5 text-sm font-normal {row.decision ? 'text-lf-secondary' : rowIsBlocking(row) ? 'text-lf-danger' : 'text-lf-warning'}">{todoMessage(row.todos[0])}</span>
+                                    {#if row.todos.length > 0 && !row.decision}
+                                        <span class="ml-1.5 text-xs font-normal {rowIsBlocking(row) ? 'text-lf-danger' : 'text-lf-warning'}">({row.todos.map((td) => translateFieldName(td.field, $t)).join(', ')})</span>
                                     {/if}
-                                </button>
+                                    {#snippet badge()}
+                                        {#if row.decision}
+                                            <span class="shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium {row.decision === 'corrected' ? 'bg-lf-success-soft text-lf-success-on-soft' : 'bg-lf-neutral text-lf-secondary'}" data-testid="fix-step-row-badge">
+                                                {row.decision === 'corrected' ? $t('importWizard.fixStep.badgeCorrected') : $t('importWizard.fixStep.badgeKept')}
+                                            </span>
+                                        {/if}
+                                    {/snippet}
+                                </Button>
 
                                 {#if isOpen}
                                     <div class="space-y-3 border-t px-3 py-3 {row.decision ? 'border-lf-subtle' : 'border-lf-danger-line'}">
@@ -700,9 +660,13 @@
                                                                     {$t('importWizard.fixStep.splitNominalLabel')}
                                                                     {#if facts.nominalRow !== null}
                                                                         {#if ongotosource}
-                                                                            <button type="button" class="underline decoration-dotted underline-offset-2 hover:text-lf-warning" onclick={() => ongotosource(row.index, [facts.nominalRow as number])} data-testid="fix-step-split-nominal-source">
-                                                                                {$t('importWizard.fixStep.splitNominalSource', {values: {row: facts.nominalRow}})}
-                                                                            </button>
+                                                                            <Button
+                                                                                label={$t('importWizard.fixStep.splitNominalSource', {values: {row: facts.nominalRow}})}
+                                                                                variant="link-muted"
+                                                                                size="xs"
+                                                                                onclick={() => ongotosource(row.index, [facts.nominalRow as number])}
+                                                                                data-testid="fix-step-split-nominal-source"
+                                                                            />
                                                                         {:else}
                                                                             <span>{$t('importWizard.fixStep.splitNominalSource', {values: {row: facts.nominalRow}})}</span>
                                                                         {/if}
@@ -772,24 +736,13 @@
                                                                         data-testid="fix-step-split-amount"
                                                                     />
                                                                     {#if lines.length > 1}
-                                                                        <button
-                                                                            type="button"
-                                                                            class="rounded-md p-1 text-lf-muted hover:bg-lf-warning-soft hover:text-lf-secondary"
-                                                                            title={$t('importWizard.fixStep.splitRemoveLine')}
-                                                                            onclick={() => removeSplitLine(row, k)}
-                                                                            data-testid="fix-step-split-remove"
-                                                                        >
-                                                                            <X size={13} />
-                                                                        </button>
+                                                                        <Button label={$t('importWizard.fixStep.splitRemoveLine')} icon={X} display="icon" variant="ghost" size="xs" onclick={() => removeSplitLine(row, k)} data-testid="fix-step-split-remove" />
                                                                     {/if}
                                                                 </div>
                                                             {/each}
                                                         </div>
                                                         {#if lines.length < CHARGE_KINDS.length}
-                                                            <button type="button" class="mt-1.5 flex items-center gap-1 text-[11px] font-medium text-lf-warning hover:underline" onclick={() => addSplitLine(row)} data-testid="fix-step-split-add">
-                                                                <Plus size={12} />
-                                                                {$t('importWizard.fixStep.splitAddLine')}
-                                                            </button>
+                                                            <Button label={$t('importWizard.fixStep.splitAddLine')} icon={Plus} variant="ghost" tone="warning" size="xs" class="mt-1.5" onclick={() => addSplitLine(row)} data-testid="fix-step-split-add" />
                                                         {/if}
                                                     </div>
 
@@ -871,17 +824,10 @@
 
                                         <div class="flex flex-wrap items-center justify-end gap-2">
                                             {#if rowIsResettable(row)}
-                                                <button type="button" class="mr-auto inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs text-lf-muted hover:bg-lf-hover" onclick={() => reset(row)} title={$t('importWizard.fixStep.resetHint')} data-testid="fix-step-reset">
-                                                    <RotateCcw size={13} />
-                                                    {$t('importWizard.fixStep.reset')}
-                                                </button>
+                                                <Button label={$t('importWizard.fixStep.reset')} help={$t('importWizard.fixStep.resetHint')} icon={RotateCcw} variant="ghost" size="sm" class="mr-auto" onclick={() => reset(row)} data-testid="fix-step-reset" />
                                             {/if}
-                                            <button type="button" class="rounded-lg px-3 py-1.5 text-xs text-lf-secondary hover:bg-lf-hover" onclick={() => accept(row)} data-testid="fix-step-accept">
-                                                {$t('importWizard.fixStep.acceptAsIs')}
-                                            </button>
-                                            <button type="button" class="rounded-lg bg-lf-action px-3 py-1.5 text-xs text-lf-on-action hover:bg-lf-action-hover disabled:cursor-not-allowed disabled:opacity-50" disabled={!draftIsValid(row)} onclick={() => apply(row)} data-testid="fix-step-apply">
-                                                {row.decision === 'corrected' ? $t('importWizard.fixStep.applyAgain') : $t('importWizard.fixStep.apply')}
-                                            </button>
+                                            <Button label={$t('importWizard.fixStep.acceptAsIs')} variant="ghost-strong" size="sm" onclick={() => accept(row)} data-testid="fix-step-accept" />
+                                            <Button label={row.decision === 'corrected' ? $t('importWizard.fixStep.applyAgain') : $t('importWizard.fixStep.apply')} variant="primary" size="sm" disabled={!draftIsValid(row)} onclick={() => apply(row)} data-testid="fix-step-apply" />
                                         </div>
                                         <p class="text-right text-[11px] text-lf-muted">{$t('importWizard.fixStep.acceptAsIsHint')}</p>
                                     </div>

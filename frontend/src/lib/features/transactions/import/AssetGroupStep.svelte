@@ -51,6 +51,7 @@
         type PrimaryMap,
     } from '$lib/features/assets/assetGrouping';
     import {KIND_TONES} from '$lib/theme/toneClasses';
+    import Button from '$lib/components/ui/button/Button.svelte';
 
     interface Props {
         groups: AssetGroup[];
@@ -293,6 +294,9 @@
         return badge.kind === 'name' ? $t('importWizard.assetUnify.primaryIsName') : $t('importWizard.assetUnify.primaryIsCode', {values: {kind: kindLabel(badge.kind)}});
     }
 
+    /** The kinds in the order `badgesOf` lists them: a contested kind is one radio group of its own. */
+    const BADGE_KINDS: IdentifierKind[] = ['isin', 'symbol', 'name'];
+
     /** True once any badge on the card offers a choice — the caption is noise otherwise. */
     function hasChoice(badges: Badge[]): boolean {
         return badges.some((b) => b.electable);
@@ -367,10 +371,7 @@
     <InfoBanner variant="info" message={$t('importWizard.assetUnify.intro')} />
     {#if openProposalCount >= 2 && onconfirmall}
         <div class="flex justify-end">
-            <button type="button" class="inline-flex items-center gap-1.5 rounded-lg bg-lf-success px-3 py-2 text-xs font-semibold text-lf-on-status hover:bg-lf-success-hover" onclick={onconfirmall} data-testid="asset-group-confirm-all">
-                <Check class="h-4 w-4" />
-                {$t('importWizard.assetUnify.confirmAll', {values: {count: openProposalCount}})}
-            </button>
+            <Button label={$t('importWizard.assetUnify.confirmAll', {values: {count: openProposalCount}})} icon={Check} variant="primary" size="sm" onclick={onconfirmall} data-testid="asset-group-confirm-all" />
         </div>
     {/if}
     <div class="flex flex-wrap items-center justify-between gap-2">
@@ -380,17 +381,7 @@
             <span class="inline-flex items-center gap-1"><span class="h-3 w-5 rounded border border-lf-subtle"></span>{$t('importWizard.assetUnify.legendSingle')}</span>
             <span class="inline-flex items-center gap-1"><Star class="h-3 w-3 fill-lf-warning text-lf-warning" />{$t('importWizard.assetUnify.legendPrimary')}</span>
         </div>
-        <button
-            type="button"
-            class="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-lf-input px-3 py-1.5 text-xs font-medium text-lf-secondary hover:bg-lf-hover disabled:cursor-not-allowed disabled:opacity-40"
-            disabled={!touched}
-            onclick={onreset}
-            title={$t('importWizard.assetUnify.resetHint')}
-            data-testid="asset-group-reset"
-        >
-            <RotateCcw class="h-3.5 w-3.5" />
-            {$t('importWizard.assetUnify.reset')}
-        </button>
+        <Button label={$t('importWizard.assetUnify.reset')} help={$t('importWizard.assetUnify.resetHint')} icon={RotateCcw} size="sm" disabled={!touched} onclick={onreset} data-testid="asset-group-reset" />
     </div>
 
     {#if groups.length === 0}
@@ -429,9 +420,7 @@
                                 onblur={() => commitRename(group)}
                                 data-testid="asset-group-rename-input-{group.groupId}"
                             />
-                            <button type="button" class="shrink-0 rounded p-1 text-lf-muted hover:text-lf-secondary" title={$t('common.cancel')} onclick={() => (renamingId = null)} data-testid="asset-group-rename-cancel-{group.groupId}">
-                                <X class="h-3.5 w-3.5" />
-                            </button>
+                            <Button label={$t('common.cancel')} icon={X} display="icon" variant="ghost" size="sm" onclick={() => (renamingId = null)} data-testid="asset-group-rename-cancel-{group.groupId}" />
                         {:else}
                             <span use:scrollOnOverflow class="{overflowScrollTextClass} text-sm font-semibold text-lf-primary" data-testid="asset-group-name-{group.groupId}">
                                 {displayNameOf(group)}
@@ -441,9 +430,7 @@
                             {#if renamingId !== group.groupId && canRename(group)}
                                 <!-- Unbound, the name is nobody's but the files': the user must be
                                      able to settle on one, or write the one they actually use. -->
-                                <button type="button" class="rounded p-1 text-lf-muted hover:bg-lf-neutral hover:text-lf-secondary" title={$t('importWizard.assetUnify.rename')} onclick={() => startRename(group)} data-testid="asset-group-rename-{group.groupId}">
-                                    <Pencil class="h-3.5 w-3.5" />
-                                </button>
+                                <Button label={$t('importWizard.assetUnify.rename')} icon={Pencil} display="icon" variant="ghost" size="sm" onclick={() => startRename(group)} data-testid="asset-group-rename-{group.groupId}" />
                             {/if}
                             {#if !canRename(group)}
                                 <span class="inline-flex items-center gap-1 rounded bg-lf-neutral px-1.5 py-0.5 text-[11px] font-medium whitespace-nowrap text-lf-secondary" title={$t('importWizard.assetUnify.fromDbHint')}>
@@ -457,9 +444,7 @@
                                 </span>
                             {/if}
                             {#if resolvedIds[group.members[0].fakeAssetId] !== undefined && oninspect}
-                                <button type="button" class="rounded p-1 text-lf-muted hover:bg-lf-neutral hover:text-lf-secondary" title={$t('importWizard.assetUnify.inspect')} onclick={() => oninspect?.(resolvedIds[group.members[0].fakeAssetId])} data-testid="asset-group-inspect-{group.groupId}">
-                                    <Pencil class="h-3.5 w-3.5" />
-                                </button>
+                                <Button label={$t('importWizard.assetUnify.inspect')} icon={Pencil} display="icon" variant="ghost" size="sm" onclick={() => oninspect?.(resolvedIds[group.members[0].fakeAssetId])} data-testid="asset-group-inspect-{group.groupId}" />
                             {/if}
                         </div>
                     </div>
@@ -470,26 +455,37 @@
                         <p class="mt-2 text-[10px] text-lf-muted">{$t('importWizard.assetUnify.idsHint')}</p>
                     {/if}
                     <div class="mt-1 flex flex-wrap gap-1" data-testid="asset-group-ids-{group.groupId}">
-                        {#each badges as badge (badge.kind + badge.value)}
-                            {#if badge.electable}
-                                <button
-                                    type="button"
-                                    class="inline-flex max-w-full cursor-pointer items-center gap-1 rounded border px-1.5 py-0.5 text-[11px] {badgeTone[badge.kind]} {badge.primary ? 'ring-2 ring-lf-warning ring-offset-1 ring-offset-lf-card' : 'opacity-70 hover:opacity-100'}"
-                                    onclick={() => elect(group, badge.kind, badge.value)}
-                                    title={badgeTitle(badge)}
-                                    data-testid="asset-group-badge-{group.groupId}-{badge.value}"
-                                    data-primary={badge.primary}
-                                >
-                                    <!-- The hollow star is the affordance: without it the runner-up
-                                         badges look decorative and nobody discovers the choice. -->
-                                    <Star class="h-2.5 w-2.5 shrink-0 {badge.primary ? 'fill-lf-warning text-lf-warning' : 'text-current opacity-50'}" />
-                                    <span class="truncate {badge.kind === 'name' ? '' : 'font-mono'}">{badge.value}</span>
-                                </button>
-                            {:else}
-                                <span class="inline-flex max-w-full items-center gap-1 rounded border px-1.5 py-0.5 text-[11px] {badgeTone[badge.kind]}" title={badgeTitle(badge)} data-testid="asset-group-badge-{group.groupId}-{badge.value}" data-primary={badge.primary}>
-                                    {#if badge.primary && hasChoice(badges)}<Star class="h-2.5 w-2.5 shrink-0 fill-lf-warning text-lf-warning" />{/if}
-                                    <span class="truncate {badge.kind === 'name' ? '' : 'font-mono'}">{badge.value}</span>
+                        {#each BADGE_KINDS as kind (kind)}
+                            {@const ofKind = badges.filter((b) => b.kind === kind)}
+                            {#if ofKind.length > 0 && ofKind[0].electable}
+                                <!-- A contested kind is a choice of one value: a radio group named by the kind.
+                                     `contents` keeps its badges in the card's one wrapping row. -->
+                                <span role="radiogroup" aria-label={kindLabel(kind)} class="contents">
+                                    {#each ofKind as badge (badge.kind + badge.value)}
+                                        <button
+                                            type="button"
+                                            role="radio"
+                                            aria-checked={badge.primary ? 'true' : 'false'}
+                                            class="inline-flex max-w-full cursor-pointer items-center gap-1 rounded border px-1.5 py-0.5 text-[11px] {badgeTone[badge.kind]} {badge.primary ? 'ring-2 ring-lf-warning ring-offset-1 ring-offset-lf-card' : 'opacity-70 hover:opacity-100'}"
+                                            onclick={() => elect(group, badge.kind, badge.value)}
+                                            title={badgeTitle(badge)}
+                                            data-testid="asset-group-badge-{group.groupId}-{badge.value}"
+                                            data-primary={badge.primary}
+                                        >
+                                            <!-- The hollow star is the affordance: without it the runner-up
+                                                 badges look decorative and nobody discovers the choice. -->
+                                            <Star class="h-2.5 w-2.5 shrink-0 {badge.primary ? 'fill-lf-warning text-lf-warning' : 'text-current opacity-50'}" />
+                                            <span class="truncate {badge.kind === 'name' ? '' : 'font-mono'}">{badge.value}</span>
+                                        </button>
+                                    {/each}
                                 </span>
+                            {:else}
+                                {#each ofKind as badge (badge.kind + badge.value)}
+                                    <span class="inline-flex max-w-full items-center gap-1 rounded border px-1.5 py-0.5 text-[11px] {badgeTone[badge.kind]}" title={badgeTitle(badge)} data-testid="asset-group-badge-{group.groupId}-{badge.value}" data-primary={badge.primary}>
+                                        {#if badge.primary && hasChoice(badges)}<Star class="h-2.5 w-2.5 shrink-0 fill-lf-warning text-lf-warning" />{/if}
+                                        <span class="truncate {badge.kind === 'name' ? '' : 'font-mono'}">{badge.value}</span>
+                                    </span>
+                                {/each}
                             {/if}
                         {/each}
                     </div>
@@ -512,15 +508,16 @@
                                 <span class="shrink-0 font-mono text-[10px] text-lf-muted">{member.isin ?? member.symbol ?? $t('importWizard.assetUnify.noIsin')}</span>
                                 <!-- A row with no action (one group of one member, nothing to merge with) shows no ⋮ (77 SEL-M, D2) -->
                                 {#if canMerge(member) || canExtract(member)}
-                                    <button
-                                        type="button"
-                                        class="shrink-0 rounded p-0.5 text-lf-muted hover:bg-lf-hover hover:text-lf-secondary"
+                                    <Button
+                                        label={$t('importWizard.assetUnify.actions')}
+                                        icon={MoreVertical}
+                                        display="icon"
+                                        variant="ghost"
+                                        size="xs"
+                                        dense
                                         onclick={(e) => openMenu(e, member)}
-                                        title={$t('importWizard.assetUnify.actions')}
                                         data-testid={united ? `asset-group-member-menu-${member.fakeAssetId}` : `asset-group-single-menu-${member.fakeAssetId}`}
-                                    >
-                                        <MoreVertical class="h-3.5 w-3.5" />
-                                    </button>
+                                    />
                                 {/if}
                             </div>
                         {/each}
@@ -543,16 +540,10 @@
                         <span class="text-[11px] text-lf-muted">{$t('importWizard.assetUnify.txCount', {values: {count: txCountOf(group)}})}</span>
                         <div class="flex shrink-0 items-center gap-1.5">
                             {#if proposed}
-                                <button type="button" class="inline-flex items-center gap-1 rounded bg-lf-success px-2 py-1 text-xs font-medium text-lf-on-status hover:bg-lf-success-hover" onclick={() => confirmGroup(group)} data-testid="asset-group-confirm-{group.groupId}">
-                                    <Check class="h-3.5 w-3.5" />
-                                    {$t('importWizard.assetUnify.confirm')}
-                                </button>
+                                <Button label={$t('importWizard.assetUnify.confirm')} icon={Check} variant="primary" size="sm" compact onclick={() => confirmGroup(group)} data-testid="asset-group-confirm-{group.groupId}" />
                             {/if}
                             {#if united}
-                                <button type="button" class="inline-flex items-center gap-1 rounded border border-lf-input px-2 py-1 text-xs font-medium text-lf-secondary hover:bg-lf-hover" onclick={() => splitGroup(group)} data-testid="asset-group-split-{group.groupId}">
-                                    <Scissors class="h-3.5 w-3.5" />
-                                    {$t('importWizard.assetUnify.split')}
-                                </button>
+                                <Button label={$t('importWizard.assetUnify.split')} icon={Scissors} size="sm" compact onclick={() => splitGroup(group)} data-testid="asset-group-split-{group.groupId}" />
                             {/if}
                         </div>
                     </div>
