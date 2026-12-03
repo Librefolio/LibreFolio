@@ -29,7 +29,7 @@
 
     const KEY = 'tools.pacAllocator.planner.result.header';
     const basis = $derived(result.scenario_basis);
-    const badges = $derived(resultBadges(result, profile.text, digits));
+    const badges = $derived(resultBadges(result, digits));
     /** A ready result never carries an error: a warning colours the badge, an information only marks it. */
     const notesTone = $derived<BadgeTone>(result.issues.some((issue) => issue.severity === 'warning') ? 'warning' : result.issues.length > 0 ? 'info' : 'neutral');
     const TIP_WIDTH = '320px';
@@ -66,25 +66,28 @@
             </li>
         {/each}
     </ul>
-    {#if score}
+    <!-- Beside a plan only: the score (the Rebalancer's; the PAC's comes in SLIP-D3b of project 67), then the notes. -->
+    {#if 'primary_solution' in result}
         <ul class="flex flex-wrap gap-2 tabular-nums" data-testid={testId('outcome-objectives', profile)}>
-            {#if score.plan_score && score.distance_weight}
-                <li data-testid={testId('outcome-objective', profile)} data-objective="plan_score">
-                    <Tooltip text={$t(`${R}.scoreHelp`, {values: {lambda: formatPlannerPlainDecimal(exactDisplay(score.distance_weight).text), distance: scoreMoney(score.distance_per_wealth), lost: scoreMoney(score.wealth_loss)}})} maxWidth={TIP_WIDTH}>
-                        <span class={BADGE.neutral}>{$t(`${R}.score`, {values: {value: scoreMoney(score.plan_score)}})}</span>
-                    </Tooltip>
-                </li>
-            {:else}
-                <li data-testid={testId('outcome-objective', profile)} data-objective="target_distance">
-                    <Tooltip text={$t(`${R}.distanceHelp`)} maxWidth={TIP_WIDTH}>
-                        <span class={BADGE.neutral}>{$t(`${R}.distance`, {values: {value: scoreMoney(score.distance_per_wealth)}})}</span>
-                    </Tooltip>
-                </li>
-                <li data-testid={testId('outcome-objective', profile)} data-objective="wealth_loss">
-                    <Tooltip text={$t('tools.portfolioRebalancer.planner.result.kpi.moneyLostHelp')} maxWidth={TIP_WIDTH}>
-                        <span class={BADGE.neutral}>{$t(`${R}.moneyLost`, {values: {value: scoreMoney(score.wealth_loss)}})}</span>
-                    </Tooltip>
-                </li>
+            {#if score}
+                {#if score.plan_score && score.distance_weight}
+                    <li data-testid={testId('outcome-objective', profile)} data-objective="plan_score">
+                        <Tooltip text={$t(`${R}.scoreHelp`, {values: {lambda: formatPlannerPlainDecimal(exactDisplay(score.distance_weight).text), distance: scoreMoney(score.distance_per_wealth), lost: scoreMoney(score.wealth_loss)}})} maxWidth={TIP_WIDTH}>
+                            <span class={BADGE.neutral}>{$t(`${R}.score`, {values: {value: scoreMoney(score.plan_score)}})}</span>
+                        </Tooltip>
+                    </li>
+                {:else}
+                    <li data-testid={testId('outcome-objective', profile)} data-objective="target_distance">
+                        <Tooltip text={$t(`${R}.distanceHelp`)} maxWidth={TIP_WIDTH}>
+                            <span class={BADGE.neutral}>{$t(`${R}.distance`, {values: {value: scoreMoney(score.distance_per_wealth)}})}</span>
+                        </Tooltip>
+                    </li>
+                    <li data-testid={testId('outcome-objective', profile)} data-objective="wealth_loss">
+                        <Tooltip text={$t('tools.portfolioRebalancer.planner.result.kpi.moneyLostHelp')} maxWidth={TIP_WIDTH}>
+                            <span class={BADGE.neutral}>{$t(`${R}.moneyLost`, {values: {value: scoreMoney(score.wealth_loss)}})}</span>
+                        </Tooltip>
+                    </li>
+                {/if}
             {/if}
             <li data-testid={testId('outcome-notes', profile)} data-tone={notesTone}>
                 <Tooltip text={$t(`${KEY}.notesHelp`, {default: 'The messages the calculation left about this plan, warnings or information. When there are any, they are listed just below.'})} maxWidth={TIP_WIDTH}>

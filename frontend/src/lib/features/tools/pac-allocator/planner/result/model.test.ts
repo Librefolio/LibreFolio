@@ -100,7 +100,7 @@ const CASES: ProofCase[] = [
         why: 'lot SEEDS: a plan of the wide model, found counting the rounding in its favour; the exact check is not the cause',
     },
     {proof: 'not_proven', outcome: 'no_incumbent', stop_reason: 'completed', help: 'tools.pacAllocator.planner.result.states.noIncumbent.completedBody', why: 'lot ZB: the search ended with no plan the exact check accepts; no limit stopped it, so "before the limit" would be false'},
-    {proof: 'optimal_proven', outcome: 'incumbent_found', stop_reason: 'completed', help: 'tools.pacAllocator.planner.result.badges.help.optimalProven', why: 'a proven optimum explains its proof'},
+    {proof: 'optimal_proven', outcome: 'incumbent_found', stop_reason: 'completed', help: 'tools.portfolioRebalancer.planner.result.badges.help.optimalProven', why: 'a proven optimum explains its proof: the score, the tie-breaks apart (SLIP-D3)'},
     {proof: 'infeasibility_proven', outcome: 'infeasible_proven', stop_reason: 'completed', help: 'tools.pacAllocator.planner.result.proof.solverInfeasibleWitness', why: 'a proven infeasibility names the solver witness'},
 ];
 
@@ -364,28 +364,27 @@ describe('the ledger columns per Tool (F4a step 5)', () => {
 });
 
 /**
- * F4a of project 67, step 6 (the D4 follow-up): a Rebalancer tie-break can be unfinished without any limit, its plan set
- * aside by the exact comparison; its «Status» help says so. The PAC keeps its own (its cascade has no such stage).
+ * F4a of project 67, step 6 (the D4 follow-up): a tie-break can be unfinished without any limit, its plan set aside by the
+ * exact comparison; the «Status» help says so. SLIP-D3: the PAC's cascade is the Rebalancer's since A2b, so one help.
  */
 describe('the «Status» help of the solver stages', () => {
-    it("is the Rebalancer's own, and the PAC keeps the shared one", () => {
-        expect(proofStatusHelpKey('rebalancer')).toBe('tools.portfolioRebalancer.planner.result.proof.help.status');
-        expect(proofStatusHelpKey('pac')).toBe('tools.pacAllocator.planner.result.proof.help.status');
+    it('names the tie-break set aside, in both Tools', () => {
+        expect(proofStatusHelpKey()).toBe('tools.portfolioRebalancer.planner.result.proof.help.status');
+        expect(catalogueMessage(proofStatusHelpKey()), 'the key is in the catalogue').toBeTypeOf('string');
     });
 });
 
 /**
- * F4a of project 67, step 7: the Rebalancer's «Proven optimal» badge says what is proven, its objective (the score, or
- * the distance then the money lost), not «objective by objective in the order chosen in Strategy»: its tie-breaks may
- * stop earlier, and they only choose among plans as good. Every other help is shared; the PAC keeps its own.
+ * F4a of project 67, step 7: the «Proven optimal» badge says what is proven, the objective (the score, or the distance
+ * then the money lost), not «objective by objective in the order chosen in Strategy»: the tie-breaks may stop earlier,
+ * and they only choose among plans as good. SLIP-D3: the PAC's cascade is the Rebalancer's since A2b, so one help.
  */
-describe('resultBadges — the Rebalancer proof badge', () => {
+describe('resultBadges — the proof badge', () => {
     const proven: ProofCase = {proof: 'optimal_proven', outcome: 'incumbent_found', stop_reason: 'time_limit', help: '', why: ''};
     it('names the objective it proves, the tie-breaks apart', () => {
-        const help = badgeById(resultBadges(readyResult(proven), 'rebalancer'), 'proof').help;
+        const help = badgeById(resultBadges(readyResult(proven)), 'proof').help;
         expect(help.key).toBe('tools.portfolioRebalancer.planner.result.badges.help.optimalProven');
         expect(catalogueMessage(help.key), 'the key is in the catalogue').toBeTypeOf('string');
-        expect(badgeById(resultBadges(readyResult(proven)), 'proof').help.key, 'the PAC keeps its own').toBe('tools.pacAllocator.planner.result.badges.help.optimalProven');
     });
 });
 
@@ -408,7 +407,7 @@ describe('resultBadges — «local optimum» and its margin (lot MG)', () => {
         ({outcome: 'incumbent_found', stop_reason: 'completed', proof: {kind: 'not_proven', reason_code: 'allocation.proof_not_confirmed', margin}, primary_solution: {validation: 'decimal_verified'}}) as unknown as PlannerReadyResult;
 
     it('names the margin in the badge, and the help says what it is', () => {
-        const badge = badgeById(resultBadges(notProven({amount: '0.14', currency: 'EUR'}), 'rebalancer', digits), 'proof');
+        const badge = badgeById(resultBadges(notProven({amount: '0.14', currency: 'EUR'}), digits), 'proof');
         expect(badge.key).toBe('tools.pacAllocator.planner.result.badges.notProvenWithin');
         expect(badge.values?.margin).toBe(formatPlannerMoneyPlain('0.14', 'EUR', {digits}));
         expect(badge.help.extra?.key).toBe('tools.pacAllocator.planner.result.badges.help.margin');
@@ -417,7 +416,7 @@ describe('resultBadges — «local optimum» and its margin (lot MG)', () => {
     });
 
     it('without a margin, «local optimum» alone', () => {
-        const badge = badgeById(resultBadges(notProven(null), 'rebalancer', digits), 'proof');
+        const badge = badgeById(resultBadges(notProven(null), digits), 'proof');
         expect(badge.key).toBe('tools.pacAllocator.planner.result.badges.notProven');
         expect([badge.values, badge.help.extra]).toEqual([undefined, undefined]);
     });
@@ -425,7 +424,7 @@ describe('resultBadges — «local optimum» and its margin (lot MG)', () => {
     it('the margin is personal: masked with privacy on', () => {
         setPrivacyEnabled(true);
         try {
-            expect(badgeById(resultBadges(notProven({amount: '0.14', currency: 'EUR'}), 'rebalancer', digits), 'proof').values?.margin).toContain(PRIVACY_PLACEHOLDER);
+            expect(badgeById(resultBadges(notProven({amount: '0.14', currency: 'EUR'}), digits), 'proof').values?.margin).toContain(PRIVACY_PLACEHOLDER);
         } finally {
             setPrivacyEnabled(false);
         }

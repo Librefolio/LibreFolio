@@ -22,7 +22,7 @@ import {PRIVACY_PLACEHOLDER} from '$lib/utils/privacy/maskable';
 import {toolContractMap} from '$lib/api/tool-contract-map.generated';
 import ProfileHarness from '../../__tests__/ProfileHarness.svelte';
 import {catalogCurrencyDigits, formatExactMoneyPlain, formatPlannerMoneyPlain, formatPlannerPlainDecimal} from '../format';
-import {REBALANCER_PLANNER_PROFILE} from '../profile';
+import {PAC_PLANNER_PROFILE, REBALANCER_PLANNER_PROFILE} from '../profile';
 import type {PlannerReadyResult, RebalancerSolution} from '../types';
 import browser from './__fixtures__/rebalancer-browser.json';
 import targetFirst from './__fixtures__/rebalancer-t4-target-first.json';
@@ -122,5 +122,32 @@ describe('the Rebalancer result header', () => {
         await tick();
         expect(objective('plan_score')).toContain(formatExactMoneyPlain(score.plan_score!));
         expect(objective('plan_score')).not.toContain(PRIVACY_PLACEHOLDER);
+    });
+});
+
+/**
+ * SLIP-D3 of project 67: the objectives and the notes sit beside a plan. A result with no plan (here the G5 answer
+ * stripped of its plan, as a «no plan found» reads) shows neither, in both Tools: the list is drawn only with a plan.
+ */
+describe('the header of a result with no plan', () => {
+    it.each([
+        ['PAC', PAC_PLANNER_PROFILE, 'pac-planner'],
+        ['Rebalancer', REBALANCER_PLANNER_PROFILE, 'rebalancer-planner'],
+    ])('%s: no objectives list, no notes badge', (_name, profile, prefix) => {
+        const result = structuredClone(browser.result) as Record<string, unknown>;
+        delete result.primary_solution;
+        result.result_state = 'ready_no_incumbent';
+        result.outcome = 'no_incumbent';
+        render(ProfileHarness, {
+            props: {
+                profile,
+                child: OutcomeHeader,
+                childProps: {result: result as unknown as PlannerReadyResult, revision: 1, apiVersion: '2.0.0', digits: catalogCurrencyDigits(browser.result.catalogs.currencies), disabled: false, onedit: vi.fn(), oncalculate: vi.fn(), ongotoproof: vi.fn()},
+            },
+        });
+        flushSync();
+        expect(screen.getByTestId(`${prefix}-outcome`)).toBeTruthy();
+        expect(screen.queryByTestId(`${prefix}-outcome-objectives`)).toBeNull();
+        expect(screen.queryByTestId(`${prefix}-outcome-notes`)).toBeNull();
     });
 });
