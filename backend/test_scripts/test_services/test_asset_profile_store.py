@@ -32,6 +32,11 @@ The contract is the docstring of ``backend/app/services/assets/profile/store.py`
    before it computed on the whole history (``has_previous`` False for the first row); the panel (``key=None``) leaves
    out the source rows of a volatile voice but those written by hand and the first source row after one; ``key=…`` is
    the whole history of that voice. ``total`` counts what that view lists (the panel's rows, or the voice's).
+8. One datum per day for a source (87 B8, the developer's rule «as the price and FX providers do»): a source's
+   reading whose day is the day of the voice's last row, by the same source, overwrites that row (value,
+   ``source_date``; ``created_at`` moves, ``read_on`` stays) instead of adding one. The day is the source's date when
+   both say one, else the day of the reading. Only the last row is overwritten; another source adds its row, a row by
+   hand is never overwritten, and two edits by hand stay two rows.
 7. A row whose JSON text was written another way (``'{"USA": "0.6", "JPN": "0.4"}'``, ``'"0.00220"'``) is read back in
    its stored form, exactly ``normalize_value(key, value)``: in ``current_rows``, in the steps, and in the rows and the
    previous values of ``recent_changes``.
@@ -403,8 +408,9 @@ async def test_none_on_a_voice_without_rows_writes_nothing(engine: AsyncEngine) 
     ("writes", "expected"),
     [
         pytest.param([("0.0022", "justetf"), ("0.0022", "yfinance")], [(TER_022, "justetf")], id="the-second-equals-the-first"),
-        pytest.param([("0.0022", "justetf"), ("0.0019", "justetf")], [(TER_022, "justetf"), (TER_019, "justetf")], id="the-second-differs-from-the-first"),
-        pytest.param([("0.0022", "justetf"), ("0.0019", "justetf"), ("0.00190", "yfinance")], [(TER_022, "justetf"), (TER_019, "justetf")], id="the-third-equals-the-second"),
+        # 87 B8: one datum per day for a source, so its second reading of the day takes the first one's row
+        pytest.param([("0.0022", "justetf"), ("0.0019", "justetf")], [(TER_019, "justetf")], id="the-second-of-the-day-overwrites-the-first"),
+        pytest.param([("0.0022", "justetf"), ("0.0019", "justetf"), ("0.00190", "yfinance")], [(TER_019, "justetf")], id="the-third-equals-the-second"),
     ],
 )
 async def test_writes_of_one_call_apply_in_order(engine: AsyncEngine, writes: list[tuple[str, str]], expected: list[tuple[str, str]]) -> None:
@@ -999,3 +1005,89 @@ async def test_each_change_carries_the_row_before_it(engine: AsyncEngine) -> Non
     assert (before[second].id, before[second].source, before[second].source_date) == (first, "justetf", D("2026-08-31"))
     assert (before[back].id, before[back].source, before[back].user_id, before[back].read_on) == (by_hand, "user", alice, D("2026-11-02"))
     assert before[by_hand] is None, "the TER's first row"
+
+
+# =============================================================================
+# 8. ONE DATUM PER DAY FOR THE SOURCES (87 B8)
+# =============================================================================
+
+
+async def test_two_readings_of_the_same_day_make_one_row_the_second_value(engine: AsyncEngine) -> None:
+    """Realign twice on 12/11, two values: one row, the second value, ``read_on`` the day, ``created_at`` moved."""
+    asset = await _asset(engine)
+    first = await _write(engine, asset, ProfileWrite(key="ter", value="0.0022", source="justetf"), today=D("2026-11-12"))
+    created_before = (await _now(engine, asset))["ter"].created_at
+
+    second = await _write(engine, asset, ProfileWrite(key="ter", value="0.0019", source="justetf"), today=D("2026-11-12"))
+
+    rows = await _db_rows(engine, asset)
+    assert [(row["id"], row["value"], row["source"], row["read_on"]) for row in rows] == [(first[0].id, normalize_value("ter", "0.0019"), "justetf", "2026-11-12")]
+    assert [(row.id, row.value, row.source) for row in second] == [(first[0].id, TER_019, "justetf")], "the row overwritten is the one written"
+    assert (await _now(engine, asset))["ter"].created_at >= created_before
+
+
+async def test_two_readings_with_the_same_source_date_make_one_row_dated_from_the_first_day(engine: AsyncEngine) -> None:
+    """«dati al 29/10» read on 30/11 then again on 02/12 with another value: one row, holding from 30/11."""
+    asset = await _asset(engine)
+    first = await _write(engine, asset, ProfileWrite(key="geography", value=GEO_FINE, source="justetf", source_date=D("2026-10-29")), today=D("2026-11-30"))
+
+    await _write(engine, asset, ProfileWrite(key="geography", value={"USA": "0.7", "JPN": "0.3"}, source="justetf", source_date=D("2026-10-29")), today=D("2026-12-02"))
+
+    rows = await _db_rows(engine, asset)
+    assert [(row["id"], row["read_on"], row["source_date"]) for row in rows] == [(first[0].id, "2026-11-30", "2026-10-29")]
+    assert rows[0]["value"] == normalize_value("geography", {"USA": "0.7", "JPN": "0.3"})
+
+
+@pytest.mark.parametrize(
+    ("second_today", "second_source_date"),
+    [
+        pytest.param(D("2026-11-13"), None, id="the-next-day-without-a-source-date"),
+        pytest.param(D("2026-11-12"), D("2026-10-30"), id="the-same-day-but-another-source-date"),
+    ],
+)
+async def test_a_reading_of_another_day_adds_a_row(engine: AsyncEngine, second_today: date, second_source_date: date | None) -> None:
+    asset = await _asset(engine)
+    await _write(engine, asset, ProfileWrite(key="ter", value="0.0022", source="justetf", source_date=None if second_source_date is None else D("2026-10-29")), today=D("2026-11-12"))
+
+    await _write(engine, asset, ProfileWrite(key="ter", value="0.0019", source="justetf", source_date=second_source_date), today=second_today)
+
+    assert [row["value"] for row in await _db_rows(engine, asset)] == [normalize_value("ter", "0.0022"), normalize_value("ter", "0.0019")]
+
+
+async def test_another_source_the_same_day_adds_its_row(engine: AsyncEngine) -> None:
+    """justETF then yfinance on 12/11, two values: two rows, so a source switched off or on stays in the history."""
+    asset = await _asset(engine)
+    await _write(engine, asset, ProfileWrite(key="ter", value="0.0022", source="justetf"), today=D("2026-11-12"))
+
+    await _write(engine, asset, ProfileWrite(key="ter", value="0.0019", source="yfinance"), today=D("2026-11-12"))
+
+    assert [row["source"] for row in await _db_rows(engine, asset)] == ["justetf", "yfinance"]
+
+
+async def test_only_the_last_row_is_overwritten(engine: AsyncEngine) -> None:
+    """«al 29/10», then «al 30/10», then «al 29/10» again: the last day is 30/10, so the third adds a row."""
+    asset = await _asset(engine)
+    for value, source_date, today in [("0.0022", "2026-10-29", "2026-11-10"), ("0.0019", "2026-10-30", "2026-11-11"), ("0.0020", "2026-10-29", "2026-11-12")]:
+        await _write(engine, asset, ProfileWrite(key="ter", value=value, source="justetf", source_date=D(source_date)), today=D(today))
+
+    assert [row["source_date"] for row in await _db_rows(engine, asset)] == ["2026-10-29", "2026-10-30", "2026-10-29"]
+
+
+async def test_a_reading_never_overwrites_a_row_by_hand_and_edits_by_hand_stay_rows(engine: AsyncEngine) -> None:
+    """The same day: 0.20 % by hand, 0.21 % by hand, then justETF reads 0.22 %: three rows."""
+    asset, alice = await _asset(engine), await _user(engine)
+    for value, source in [("0.0020", "user"), ("0.0021", "user"), ("0.0022", "justetf")]:
+        await _write(engine, asset, ProfileWrite(key="ter", value=value, source=source, user_id=alice if source == "user" else None), today=D("2026-11-12"))
+
+    assert [(row["source"], row["user_id"]) for row in await _db_rows(engine, asset)] == [("user", alice), ("user", alice), ("justetf", None)]
+
+
+async def test_an_overwritten_row_is_newer_than_a_page_read_before_it(engine: AsyncEngine) -> None:
+    """«Dimentica» of a page that read before the overwrite is refused: the page did not see the new value."""
+    asset = await _asset(engine)
+    first = await _write(engine, asset, ProfileWrite(key="ter", value="0.0022", source="justetf"), today=D("2026-11-12"))
+    page_as_of = datetime.now(UTC)
+    await _write(engine, asset, ProfileWrite(key="ter", value="0.0019", source="justetf"), today=D("2026-11-12"))
+
+    with pytest.raises(store.ProfileUpdatesNewer):
+        await _forget(engine, asset, [first[0].id], as_of=page_as_of)

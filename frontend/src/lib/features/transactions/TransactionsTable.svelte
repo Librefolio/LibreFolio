@@ -25,25 +25,25 @@
     import {_ as t, locale} from '$lib/i18n';
     import {untrack, onMount} from 'svelte';
     import {goto} from '$app/navigation';
-    import {BookOpen, Eye, Pencil, Copy, Trash2, Unlink} from 'lucide-svelte';
+    import {BookOpen, ChevronsDownUp, ChevronsUpDown, Eye, Pencil, Copy, Trash2, Unlink} from 'lucide-svelte';
 
     import DataTable from '$lib/components/table/DataTable.svelte';
     import DataTablePagination from '$lib/components/table/DataTablePagination.svelte';
-    import type {BulkAction, ColumnDef, CellContent, FilterValue, RowAction, SortState} from '$lib/components/table/types';
+    import type {BulkAction, ColumnDef, CellContent, FilterValue, HeaderAction, RowAction, SortState} from '$lib/components/table/types';
     import BrokerBadge from '$lib/components/ui/display/BrokerBadge.svelte';
 
     import {assetStoreVersion, ensureAssetsLoaded, getAssetInfo} from '$lib/stores/reference/assetStore';
     import {ensureCurrenciesLoaded, currencyStoreVersion} from '$lib/stores/reference/currencyStore';
     import {getBrokerColor, type BrokerLike} from '$lib/utils/broker/brokerColors';
-    import {getBrokerIconCandidates, getBrokerIconHtmlById} from '$lib/utils/broker/brokerHelpers';
+    import {getBrokerIconCandidates} from '$lib/utils/broker/brokerHelpers';
     import {getStringBadgeStyle, getStringColor} from '$lib/utils/colors';
     import {formatCurrencyAmountHtml, formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
     import {formatTxQuantity} from './txDisplayHelpers';
     import {getTransactionTypeIconUrl, getTxTypeDocUrl, TX_TYPES, getEventTypeEmoji, typesVersion} from '$lib/features/transactions/transactionTypeStore';
     import {unitPriceCellHtml} from './unitPriceCell';
     import {getAssetTypeIconUrl} from '$lib/utils/assetTypes';
-    import {getRoleSvgHtml} from '$lib/utils/broker/brokerRoleHelpers';
     import {getBrokerRole, canEditBroker, getPairedAccessLevel, getBrokerInfo, brokerStoreVersion} from '$lib/stores/reference/brokerStore';
+    import {getRoleShortLabel} from '$lib/utils/broker/brokerRoleHelpers';
     import TxTooltipCell from './cells/TxTooltipCell.svelte';
     import TxLinksCell from './cells/TxLinksCell.svelte';
     import TxTypeIconCell from './cells/TxTypeIconCell.svelte';
@@ -67,7 +67,7 @@
 
     /** Display row = TXReadItem + decoration metadata for adjacency rendering (`txTableRows.ts`). */
     export type {DisplayRow} from './txTableRows';
-    import {foldCharges, paginateRows, type DisplayRow} from './txTableRows';
+    import {countsOnPage, foldCharges, paginateRows, type DisplayRow} from './txTableRows';
     import {formatCellDate, matchesColumnFilter} from '$lib/components/table/dataTableLogic';
 
     interface Props {
@@ -117,6 +117,9 @@
          * action on its own rows, with their number); absent, the page draws its own bar.
          */
         selectionActions?: BulkAction<TXReadItem>[];
+        /** 66 TL-19: the «open all / close all» button in the Type column's head, on the grouped list. Off where the table
+         *  is not a page of its own (the Bulk's picker). */
+        chargesToggleAll?: boolean;
     }
 
     let {
@@ -146,6 +149,7 @@
         compact = false,
         selectable = true,
         selectionActions,
+        chargesToggleAll = true,
     }: Props = $props();
 
     /** The panel's actions on the rows the table shows: each one reads the transaction of its row. */
@@ -468,9 +472,37 @@
      *  When "show selected only" is active inside DataTable, filter the count
      *  to match only selected rows — otherwise the paginator shows a stale total. */
     let externalPaginatorTotal = $derived.by(() => {
-        if (!showSelectedOnlyActive || selectedIdSet.size === 0) return filteredDisplayRows.length;
-        return filteredDisplayRows.filter((d) => selectedIdSet.has(getRowId(d))).length;
+        // 66 TL-19: the rows a page counts, not the charges open under their parent.
+        const counted = filteredDisplayRows.filter(countsOnPage);
+        if (!showSelectedOnlyActive || selectedIdSet.size === 0) return counted.length;
+        return counted.filter((d) => selectedIdSet.has(getRowId(d))).length;
     });
+
+    /** 66 TL-19: the parents of the page in view — the rows the «open all / close all» button acts on. */
+    let pageParentIds = $derived(chargesFolded ? visibleRows.filter((d) => !d.isChargeRow && (d.chargeCount ?? 0) > 0).map((d) => d.tx.id) : []);
+    let pageParentsAllOpen = $derived(pageParentIds.length > 0 && pageParentIds.every((id) => expandedIds.has(id)));
+
+    /** Open every parent of the page in view, or close them all when they are all open already. */
+    function toggleAllCharges() {
+        const next = new Set(expandedIds);
+        for (const id of pageParentIds) {
+            if (pageParentsAllOpen) next.delete(id);
+            else next.add(id);
+        }
+        expandedIds = next;
+    }
+
+    /** The button in the Type column's head: only on the grouped list, with a parent on the page in view. */
+    let chargesHeaderAction = $derived<HeaderAction | null>(
+        chargesToggleAll && !compact && chargesFolded && pageParentIds.length > 0
+            ? {
+                  label: pageParentsAllOpen ? $t('transactions.table.closeAllCharges') : $t('transactions.table.openAllCharges'),
+                  icon: pageParentsAllOpen ? ChevronsDownUp : ChevronsUpDown,
+                  onClick: toggleAllCharges,
+                  state: pageParentsAllOpen ? 'close-all' : 'open-all',
+              }
+            : null,
+    );
 
     // =========================================================================
     // Helpers
@@ -510,30 +542,24 @@
         return lines.join('\n');
     }
 
-    /**
-     * Build a small HTML string with broker icon (favicon) + name + role SVG icon.
-     * Used inside the rich Tooltip (html mode).
-     */
-    function brokerLabelHtml(brokerId: number | null): string {
+    /** The partner broker's name, plain: the 🔗's `help` is plain text (85 BTN-3, G4). */
+    /** The partner broker in the 🔗's help: its name and, in words, the user's role on it (85 BTN-3: the help is plain
+     *  text, so the role icon and the lock of a broker the user cannot open become a word). */
+    function brokerLabelText(brokerId: number | null): string {
         if (brokerId == null) return '?';
-        const info = getBrokerInfo(brokerId);
-        const nameHtml = escapeHtml(info?.name ?? brokerName(brokerId));
+        const name = getBrokerInfo(brokerId)?.name ?? brokerName(brokerId);
         const role = getBrokerRole(brokerId);
-        const roleSvg = getRoleSvgHtml(role);
-        const iconHtml = getBrokerIconHtmlById(brokerId, brokers, {
-            width: 16,
-            height: 16,
-            style: 'display:inline-block;vertical-align:middle;margin-right:3px;border-radius:2px',
-        });
-        return `${iconHtml}<strong>${nameHtml}</strong> ${roleSvg}`;
+        const access = role ? getRoleShortLabel(role, (key) => $t(key)) : $t('transactions.linkTooltip.noAccess');
+        return `${name} (${access})`;
     }
 
+    /** The 🔗's long text, plain (the Button's `help`, escaped by the tooltip). */
     function linkedPairTooltip(d: DisplayRow): string {
         const type = d.tx.type;
         const partner = d.tx.related_transaction_id != null ? partnerLookup.get(d.tx.related_transaction_id) : null;
         // Bug5-fix: use partner_broker_id when partner row is inaccessible
         const partnerBrokerId = partner?.broker_id ?? d.tx.partner_broker_id ?? null;
-        const partnerBrokerLabel = brokerLabelHtml(partnerBrokerId);
+        const partnerBrokerLabel = brokerLabelText(partnerBrokerId);
         const thisBroker = brokerName(d.tx.broker_id);
         const currency = d.tx.cash?.code ?? '?';
 
@@ -638,6 +664,7 @@
         {
             id: 'typeIcon',
             header: () => $t('common.type'),
+            headerAction: () => chargesHeaderAction,
             type: 'enum',
             width: 150,
             sortable: true,
@@ -737,37 +764,30 @@
                 const chargesToggle = chargesFolded && (d.chargeCount ?? 0) > 0;
                 const isCharge = d.isChargeRow === true;
                 if (!hasEvent && !hasLink && !chargesToggle && !isCharge) return '';
-                let eventHtml = '';
-                let eventTooltip = '';
-                let linkHtml = '';
-                let linkTooltip = '';
+                // 85 BTN-3 (G4): TxLinksCell draws standard icon Buttons from these fields: a short name, the long
+                // text as `help` (plain), the same `data-*` the click delegation below reads.
+                let event: {txId: number; label: string; help?: string} | null = null;
+                let link: {kind: 'pair' | 'charge-of' | 'charges-toggle'; txId: number; label: string; help?: string; arrow?: 'up' | 'down' | null; expanded?: boolean} | null = null;
                 if (hasEvent) {
-                    eventTooltip = eventTooltipText(d.tx.asset_event_id!);
-                    eventHtml = `<button type="button" class="tx-event-dot" data-tx-event="${d.tx.id}" data-testid="tx-event-dot-${d.tx.id}" aria-label="${escapeHtml(eventTooltip)}"></button>`;
+                    const label = $t('common.linkedEvent') || 'Linked event';
+                    const help = eventTooltipText(d.tx.asset_event_id!);
+                    event = {txId: d.tx.id, label, help: help !== label ? help : undefined};
                 }
+                const goToLinked = $t('transactions.linkTooltip.goToLinked') || 'Go to the linked transaction';
                 if (hasLink) {
                     // Direction arrow: giver ⬇, receiver ⬆
-                    const arrow = d.pairAnchorId != null ? (d.isReceiver ? '<span class="tx-pair-arrow">⬆</span>' : '<span class="tx-pair-arrow">⬇</span>') : '';
-                    linkTooltip = linkedPairTooltip(d);
-                    linkHtml = `${arrow}<button type="button" class="tx-link-icon" data-tx-link="${d.tx.id}" data-testid="tx-link-icon-${d.tx.id}" aria-label="${escapeHtml(linkTooltip)}">🔗</button>`;
+                    link = {kind: 'pair', txId: d.tx.id, label: goToLinked, help: linkedPairTooltip(d), arrow: d.pairAnchorId != null ? (d.isReceiver ? 'up' : 'down') : null};
                 } else if (isCharge) {
                     // F5: a charge's 🔗 leads to its parent.
-                    const text = chargeOfTooltip(d);
-                    linkTooltip = escapeHtml(text);
-                    linkHtml = `<button type="button" class="tx-link-icon" data-tx-link="${d.tx.id}" data-testid="tx-link-icon-${d.tx.id}" aria-label="${escapeHtml(text)}">🔗</button>`;
+                    link = {kind: 'charge-of', txId: d.tx.id, label: goToLinked, help: chargeOfTooltip(d)};
                 } else if (chargesToggle) {
                     // F5: a parent's 🔗 opens or closes its charges, like its badge.
-                    const text = $t('transactions.linkTooltip.chargesToggle') || 'Show or hide its charges';
-                    linkTooltip = escapeHtml(text);
-                    linkHtml = `<button type="button" class="tx-link-icon" data-tx-charges-toggle="${d.tx.id}" data-testid="tx-charges-toggle-${d.tx.id}" aria-expanded="${expandedIds.has(d.tx.id)}" aria-label="${escapeHtml(text)}">🔗</button>`;
+                    link = {kind: 'charges-toggle', txId: d.tx.id, label: $t('transactions.linkTooltip.chargesToggle') || 'Show or hide its charges', expanded: expandedIds.has(d.tx.id)};
                 }
-                // CustomCell with TxLinksCell — two real Tooltip instances
-                // (one per icon), each with its own text. Native `title=""`
-                // is no longer used.
                 return {
                     type: 'custom',
                     component: TxLinksCell,
-                    props: {eventHtml, eventTooltip, linkHtml, linkTooltip},
+                    props: {event, link},
                 };
             },
         },

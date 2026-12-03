@@ -5474,7 +5474,7 @@ describe('TransactionBulkModal — 66 F7-c1: the charges grouped under their par
         // §5, second half of the consultant's condition: a problem the import itself raised on a charge of a closed group.
         // The banner of blocking todos names the FEE by the label derived from its parent (the entry's `#<label>`; the
         // entry publishes no data-row-label, so its leading row number is read — data, not wording); its jump opens the
-        // group and lands on the FEE; «Save all» is off and says why (its title is the catalogue's blocker hint).
+        // group and lands on the FEE; «Save all» is off and says why (its reason code is `todo-blockers`, 85 BTN-4).
         it('a blocking import todo on an imported FEE in its closed group: the banner names it <parent>·1, the jump opens the group, Save all is off with its reason', async () => {
             const blocker = {field: 'description', severity: 'blocker' as const, reasonCode: 'p1b_probe_blocker', message: 'p1b probe blocker'};
             await openImportEditor();
@@ -5485,7 +5485,10 @@ describe('TransactionBulkModal — 66 F7-c1: the charges grouped under their par
 
             const commit = screen.getByTestId('tx-bulk-commit');
             expect(commit, '«Save all» is off while a blocking todo stands').toBeDisabled();
-            expect(commit, 'and says why').toHaveAttribute('title', get(_)('importWizard.todoBlockerCommitHint'));
+            // 85 BTN-4: «Save all» is the standard Button, off with a `reason` — `aria-disabled` plus the reason's code (the
+            // text itself is the tooltip at the first tap, click or focus; it no longer sits in a `title`).
+            expect(commit, 'reachable, so it can say why').toHaveAttribute('aria-disabled', 'true');
+            expect(commit, 'and says why').toHaveAttribute('data-disabled-reason', 'todo-blockers');
 
             const banner = screen.getByTestId('tx-bulk-todo-blockers');
             if (within(banner).queryAllByTestId('tx-bulk-todo-goto').length === 0) {
@@ -5503,6 +5506,18 @@ describe('TransactionBulkModal — 66 F7-c1: the charges grouped under their par
             const fee = gridRowDescribed('P1b fee');
             expect(rowIdOf(fee), 'the entry leads to the FEE').toBe(gotos[0].getAttribute('data-row-id'));
             await waitFor(() => expect(fee, 'and the jump lands on it').toHaveAttribute('data-highlighted', 'true'));
+
+            // The reason itself: a click on the off «Save all» saves nothing and shows the catalogue's blocker hint.
+            const {commitTransactions} = await import('$lib/features/transactions/txCommitApi');
+            const hint = get(_)('importWizard.todoBlockerCommitHint');
+            expect(hint, 'the hint is in the catalogue').not.toBe('importWizard.todoBlockerCommitHint');
+            await fireEvent.click(commit);
+            const tips = await screen.findAllByRole('tooltip');
+            expect(
+                tips.some((tip) => (tip.textContent ?? '').includes(hint)),
+                'the click shows why «Save all» is off',
+            ).toBe(true);
+            expect(commitTransactions, 'and saves nothing').not.toHaveBeenCalled();
         });
 
         it('no followsParent: the BUY leaves the batch, its imported FEE stays, free, with its own values', async () => {

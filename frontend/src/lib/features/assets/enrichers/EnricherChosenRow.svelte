@@ -12,6 +12,7 @@
     import {_ as t} from '$lib/i18n';
     import {Check, ExternalLink, LoaderCircle, Pencil, RefreshCw, Search, Settings, Trash2, TriangleAlert} from 'lucide-svelte';
     import SimpleSelect from '$lib/components/ui/select/SimpleSelect.svelte';
+    import {Button} from '$lib/components/ui/button';
     import {formatDay} from '$lib/utils/core/formatAxisDate';
     import EnricherParamsForm from './EnricherParamsForm.svelte';
     import EnricherTile from './EnricherTile.svelte';
@@ -166,25 +167,16 @@
         </div>
         <div class="flex items-center gap-1 shrink-0">
             {#if row.availability === 'not_configured' && canConfigure}
-                <button type="button" class="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium rounded-md border border-lf-input bg-lf-card text-lf-link hover:bg-lf-hover" onclick={onconfigure} data-testid="enricher-configure-{row.code}">
-                    <Settings size={12} aria-hidden="true" />
-                    {$t('assets.enrichers.configure')}
-                </button>
+                <Button label={$t('assets.enrichers.configure')} icon={Settings} size="sm" compact onclick={onconfigure} data-testid="enricher-configure-{row.code}" />
             {/if}
             {#if row.availability !== 'off'}
-                <button type="button" class="p-1 rounded text-lf-muted hover:text-lf-secondary hover:bg-lf-hover" title={$t('assets.enrichers.edit')} aria-label={$t('assets.enrichers.edit')} aria-expanded={expanded} onclick={ontoggle} data-testid="enricher-edit-{row.code}">
-                    <Pencil size={14} />
-                </button>
+                <Button label={$t('assets.enrichers.edit')} icon={Pencil} display="icon" variant="ghost" size="sm" aria-expanded={expanded} onclick={ontoggle} data-testid="enricher-edit-{row.code}" />
             {/if}
             {#if row.pageUrl}
-                <a class="p-1 rounded text-lf-muted hover:text-lf-secondary hover:bg-lf-hover" href={row.pageUrl} target="_blank" rel="noopener noreferrer" title={$t('assets.enrichers.openPage')} aria-label={$t('assets.enrichers.openPage')}>
-                    <ExternalLink size={14} />
-                </a>
+                <Button label={$t('assets.enrichers.openPage')} icon={ExternalLink} display="icon" variant="ghost" size="sm" href={row.pageUrl} target="_blank" rel="noopener noreferrer" />
             {/if}
             <span class="px-1.5 py-0.5 rounded bg-lf-success-soft text-[10px] font-bold text-lf-success-on-soft">{$t('assets.enrichers.position', {values: {n: row.position}})}</span>
-            <button type="button" class="p-1 rounded text-lf-muted hover:text-lf-danger hover:bg-lf-hover" title={$t('assets.enrichers.remove')} aria-label={$t('assets.enrichers.remove')} onclick={onremove} data-testid="enricher-remove-{row.code}">
-                <Trash2 size={14} />
-            </button>
+            <Button label={$t('assets.enrichers.remove')} icon={Trash2} display="icon" variant="danger" size="sm" onclick={onremove} data-testid="enricher-remove-{row.code}" />
         </div>
     </div>
 
@@ -195,9 +187,14 @@
                     <label class="block text-xs text-lf-secondary mb-1" for="enricher-search-{row.code}">{$t('assets.enrichers.searchIn', {values: {name}})}</label>
                     <div class="relative">
                         <Search size={14} class="absolute left-2.5 top-1/2 -translate-y-1/2 text-lf-muted" aria-hidden="true" />
+                        <!-- A combobox over the list of results (85, BTN-5): the results are options, picked with a click -->
                         <input
                             id="enricher-search-{row.code}"
                             type="text"
+                            role="combobox"
+                            aria-autocomplete="list"
+                            aria-controls="enricher-results-{row.code}"
+                            aria-expanded={!!results?.length}
                             class="w-full pl-8 pr-2 py-1.5 text-sm rounded-md border border-lf-input bg-lf-field text-lf-primary placeholder:text-lf-placeholder focus:outline-none focus:border-lf-focus"
                             placeholder={$t('assets.enrichers.searchPlaceholder')}
                             bind:value={query}
@@ -219,10 +216,10 @@
                     {:else if results && results.length === 0}
                         <p class="mt-1 text-xs text-lf-muted" data-testid="enricher-results-empty-{row.code}">{$t('assets.enrichers.searchNone')}</p>
                     {:else if results}
-                        <ul class="mt-1 rounded-md border border-lf-subtle divide-y divide-lf-subtle overflow-hidden">
+                        <ul id="enricher-results-{row.code}" role="listbox" aria-label={$t('assets.enrichers.searchIn', {values: {name}})} class="mt-1 rounded-md border border-lf-subtle divide-y divide-lf-subtle overflow-hidden">
                             {#each results as result, index (index)}
-                                <li>
-                                    <button type="button" class="w-full flex items-center justify-between gap-2 px-2 py-1.5 text-left text-xs bg-lf-panel hover:bg-lf-hover" onclick={() => pick(result)} data-testid="enricher-result-{row.code}-{index}">
+                                <li role="none">
+                                    <button type="button" role="option" aria-selected="false" class="w-full flex items-center justify-between gap-2 px-2 py-1.5 text-left text-xs bg-lf-panel hover:bg-lf-hover" onclick={() => pick(result)} data-testid="enricher-result-{row.code}-{index}">
                                         <span class="text-lf-primary truncate">{result.name}</span>
                                         <span class="font-mono text-[10px] text-lf-muted shrink-0">{result.binding.identifier}</span>
                                     </button>
@@ -265,16 +262,7 @@
             {/if}
 
             <div class="flex flex-wrap items-center gap-2">
-                <button
-                    type="button"
-                    class="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md border border-lf-input bg-lf-card text-lf-primary hover:bg-lf-hover disabled:opacity-50"
-                    disabled={testing || !row.binding.identifier}
-                    onclick={runTest}
-                    data-testid="enricher-test-{row.code}"
-                >
-                    {#if testing}<LoaderCircle size={12} class="animate-spin" aria-hidden="true" />{:else}<RefreshCw size={12} aria-hidden="true" />{/if}
-                    {testing ? $t('assets.enrichers.testing') : $t('assets.enrichers.test')}
-                </button>
+                <Button label={$t('assets.enrichers.test')} icon={RefreshCw} size="sm" compact busy={testing} busyLabel={$t('assets.enrichers.testing')} disabled={!row.binding.identifier} onclick={runTest} data-testid="enricher-test-{row.code}" />
             </div>
             {#if row.info?.supports_search}
                 <p class="text-[11px] text-lf-muted">{$t('assets.enrichers.resultHint')}</p>

@@ -182,6 +182,7 @@ plugins:
             BCB Tech: BCB Tech
             # Developer transaction section — kept in English per dev-manual policy
             Service Architecture: Service Architecture
+            Linked Charges: Linked Charges
             "WAC & Cost Basis": "WAC & Cost Basis"
             "FIFO Lot Engine": "FIFO Lot Engine"
             "Lots Analysis Service": "Lots Analysis Service"
@@ -491,6 +492,7 @@ plugins:
             BCB Tech: BCB Tech
             # Developer transaction section — kept in English per dev-manual policy
             Service Architecture: Service Architecture
+            Linked Charges: Linked Charges
             "WAC & Cost Basis": "WAC & Cost Basis"
             "FIFO Lot Engine": "FIFO Lot Engine"
             "Lots Analysis Service": "Lots Analysis Service"
@@ -801,6 +803,7 @@ plugins:
             BCB Tech: BCB Tech
             # Developer transaction section — kept in English per dev-manual policy
             Service Architecture: Service Architecture
+            Linked Charges: Linked Charges
             "WAC & Cost Basis": "WAC & Cost Basis"
             "FIFO Lot Engine": "FIFO Lot Engine"
             "Lots Analysis Service": "Lots Analysis Service"
@@ -1381,6 +1384,7 @@ nav:
       - 🐍 Backend Development:
           - "💸 Transactions (User Data)":
               - Service Architecture: developer/backend/transactions/service.md
+              - "Linked Charges": developer/backend/transactions/linked_charges.md
               - "WAC & Cost Basis": developer/backend/transactions/wac.md
               - "FIFO Lot Engine": developer/backend/transactions/fifo_lot_engine.md
               - "Lots Analysis Service": developer/backend/transactions/lots_analysis_service.md
@@ -1461,6 +1465,7 @@ nav:
                   - Overview: developer/frontend/components/index.md
                   - 🏗️ Core UI:
                       - Overview: developer/frontend/components/core-ui/index.md
+                      - Buttons: developer/frontend/components/core-ui/buttons.md
                       - Modals: developer/frontend/components/core-ui/modals.md
                       - Feedback: developer/frontend/components/core-ui/feedback.md
                       - Date Pickers: developer/frontend/components/core-ui/datePickers.md

@@ -21,8 +21,8 @@
  *     `top`/`left` would be measuring the absence of a layout engine, not the code.
  *   - the DateRangePicker inside the normal branch — it lives in `ui/`, is another
  *     team's component, and is already covered where it is actually driven (SIE).
- *   - any label text: the popover's captions ("Late", "Close", "days") are literals
- *     here, but the number that matters travels through `data-*` and the callback.
+ *   - any label text: the popover's captions ("Late", "days") are literals here and
+ *     «Close» is translated, but the number that matters travels through `data-*` and the callback.
  */
 import {beforeAll, describe, expect, it, vi} from 'vitest';
 import {fireEvent, render, screen, setupI18n} from '$test/component';

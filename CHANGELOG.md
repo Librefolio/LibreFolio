@@ -33,6 +33,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **A new charge whose group cannot follow it asks first**: in the bulk editor, changing the broker or the asset of a new charge whose new transaction also has saved charges now opens the window that names them; «Unlink» takes them out of the group and the transaction and its new charges take the new value. Giving an asset to a new charge of a new Deposit or Withdrawal opens the window of a change of type, with the same answers. A new Buy that becomes a Deposit or a Withdrawal takes the asset away from its new charges too.
   - **In the lots analysis**: a fee or a tax linked to a buy or a sell is charged to the lots that trade opened or closed, whatever its date, instead of being shared among the trades of its day; a tax booked days after a sale now lands on the lots that sale closed, where before it fell on the lots still open or stayed an orphan cost; a charge whose trade falls after the end of the analysis stays an orphan cost, with its own notice, until the analysis reaches that trade; a fee or a tax linked to a dividend or an interest is shared among the lots that earned it, and stays an orphan cost when no lot did. Only the net figures of the lots change; cost, average price and gross P&L stay as they are.
   - **In the import wizard**: when you split a Danske Bank or Crédit Agricole trade into the trade and its fee or tax, the fee and tax now arrive in the bulk editor linked to the trade, folded under it («N charges»), and stay linked once saved. A charge whose trade you leave out, or that is skipped as a duplicate, arrives as a row of its own; reimporting a file never links rows saved before.
+  - **The import's last table shows the links**: in the import wizard's **Review**, a linked charge has **↳** before its type and sits right under the row it belongs to, which shows the «N charges» chip, as in the Transactions table; pointing at or tapping the charge's type names that row. The marks show what the import will keep: untick a row and its charges lose their **↳**, because they will arrive as rows of their own. Sorting a column lists the rows flat, and the **↳** stays.
+  - **Open or close every charge of the page at once**: the head of the Transactions table's **Type** column has a button that opens every transaction of the page in view, or closes them when they are all open; on the Transactions page, on a broker's Transactions tab and on the Dashboard. Open charges no longer take room on the page: a page of 10 rows shows 10 transactions however many charges are open under them, so opening one never moves a transaction to the next page, and the item count counts the transactions.
   - **From the broker imports**: Fineco, Scalable Capital (also the overnight account) and Trade Republic (Transaction export) link each fee and tax to the trade, dividend or interest of its own row. Degiro links the costs of an order to its trade and the tax withheld on a dividend to that dividend; Crédit Agricole links the tax withheld on a coupon and the coupon detach fee to that coupon, and the capital gain tax to the sale of its day. A charge with more than one possible parent stays a row of its own. Danske Bank splits the commission out of a trade when quantity × price explains its amount, as a fee linked to the trade (a note lists those trades), and links the tax of a withdrawal to it. Directa links each commission, Tobin tax and capital gain withholding to the trade of its order reference, and any other withholding to the one dividend or coupon of its day and security. Interactive Brokers, Parqet, Trading 212, Revolut, CoinTracking, Delta and Relai, still in beta, link the fee and tax of a row to the operation of that row; the fee of a crypto deposit, withdrawal or reward stays a row of its own. Account fees, tax refunds and Trade Republic's tax optimisation stay rows of their own. A file you imported before is still recognised as already imported, as before, and the rows already saved are not linked.
 
 #### 🪙 Rewards in kind (staking, airdrops)
@@ -47,6 +49,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A new «Allocation» tab** on the Dashboard and on every broker's page, between Positions and Risk ([#89](https://github.com/Librefolio/LibreFolio/issues/89)): look at only a part of your portfolio. Keep some classes (an ETF of stocks counts as Stocks), take the unclassified or «Other» part out of the 100%, or leave single assets out, and every percentage is computed again on that base — by Sector, Area (the world map coloured on your selection), Type or Asset. Three boxes show the base, what the filter leaves out and what is excluded, and add up to your net worth; the table gives each slice's share of the selection and of the whole portfolio, and a click opens the assets behind it; the History of the selection and a Class × dimension matrix of the whole portfolio (Class × Area, Class × Sector…), with your selection framed, come with it. The filters are remembered for each page, and the Dashboard's Allocation card has an «Analyze →» link to the tab. A broker's guided tour gains a step for it.
   - The filters have two levels: a class with its total opens on its asset types, each with its amount and its switch; a class kept in part shows a mixed switch, and the title of every panel has a switch for everything in it. **Unclassified** is all on at first, with **No data** and **Other** to switch off.
 - Dashboard › Your Positions: «Global» or «Broker». With two brokers or more, a switch shows an asset held at several brokers as one row, in the Portfolio and Period views, their maps and the return chart (one line per asset); the Broker column shows the icons of every broker that holds it. Quantities, values, P&L and income are summed; percentages, average price and Yield on Cost are worked out from the sums, never averaged, and a sale keeps the cost of the broker that sold. The choice is remembered on each device. Thanks to Daneltones8 ([#80](https://github.com/Librefolio/LibreFolio/issues/80)).
+- **Dashboard › Transactions works like a broker's tab**: **Uploaded Reports**, **View in Transactions**, the columns, **Import** and **Add Transaction**, the row actions, the selection bar and the pencil in the transaction view. With one broker in the filter, **Import** and **Add Transaction** start on it; with several you pick the broker. **Uploaded Reports** shows one section per broker of the filter. A row paired with a broker you only view has no checkbox.
 
 #### 📦 Assets: list, search and editing
 
@@ -70,6 +73,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **«Realign the profiles» in «Sync All»** on the Assets page: under the prices, a «Profile» section reads the enrichers of every asset that has some, also without a price provider, and lists what came of each. It goes on if you close the window.
 - **History of a data item**: the clock on a key figure card, beside the countries, the sectors and the description, or on a row of the details, opens its history: for a number, a chart of the value from its first day, each step coloured by who gave it; for every item, its changes with the same «Forget».
 - **«Refresh»** beside «Edit data» on the Profile tab reads the asset's enrichers again now (the prices are not touched), and its tooltip says when they last read. An asset without enrichers says nothing keeps its data up to date, and «Configure» opens the asset window with the enrichers window on top. If none of the asset's enrichers is active, «Refresh» says so and that nothing was read.
+- At the foot of an asset's **Profile** tab, a list of its enrichers by priority, each with a link to the source's own page for that asset (for example the Borsa Italiana page of a bond).
 
 #### 🔌 Price sources
 
@@ -141,6 +145,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **AI Export: Protection Strategies**, a new Dashboard analysis: it says whether protecting your portfolio makes sense now and, only if it does, how. It reads LibreFolio's own risk measures: each holding's share of the portfolio's risk next to its weight, the loss of a bad month, and the holdings that move together, measured on today's holdings over the 12 months up to the end of the selected period.
 - **AI Export: a filtered export says which brokers it covers**: when the Dashboard is filtered, the prompt opens by listing the included brokers and the ones left out.
 - **AI Export: each asset's daily volatility in the Portfolio and Broker data, and the cash of each broker**, at your share for a broker you co-own, with the cash moving between brokers on its own line.
+- **AI Export: «Market Regime and Risk Management»**, a new Dashboard analysis. It says which phase the most exposed part of your portfolio is in (from euphoria to an advanced sell-off, or mixed) and which of four courses makes most sense now: do nothing, rebalance or set weight bands, hold cash in stages, or hedge, with the plan for that course and the levels that would make it change. It reads LibreFolio's risk measures and, for the portfolio and each holding, the volatility of the last 60 days beside that of the last 12 months; when it points to a tool, it says where to find the Portfolio rebalancer, the PAC allocator or «Protection Strategies».
+- **A notice before that analysis is copied.** It asks an AI for financial suggestions, so «Copy AI Export» first opens a warning: the suggestions are the AI's, and LibreFolio cannot check them. Nothing is prepared until you press «I accept, copy the AI Export», and it asks again every time you press the button.
 
 #### 🖥️ Interface and accessibility
 
@@ -192,6 +198,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Dashboard**: after a refresh no figure of the summary cards jumps any more: the percentages in brackets, the net deposited capital, the cash balances and the amounts of the allocation list also move to their new value, as the main figures already did.
 - **Dashboard and broker page, Allocation tab**: after a refresh the figures of the base tiles, the base in the middle of the pie and the base with its share under the map move to their new value instead of jumping; opening the tab shows them at once.
 - **Dashboard and broker page, Allocation card**: the **Analyze** badge moves to the right. On a wide card it ends the row of the tabs; otherwise it sits before the view buttons.
+- **Dashboard and broker page, position and allocation tables**: after a refresh, the figures in the cells move to their new value instead of jumping. In a table with more than 50 rows in view they change at once.
+- **Allocation**: the filters panel no longer ends with the «Remembered for this page» note (the filters are still remembered), and the first load shows the loading wheel of the other Dashboard tabs.
+- **Allocation**: the dimensions carry an icon each (Type, Sector, Area, Asset), with the same names in the Allocation tab and on the Dashboard card; their names hide behind the icons only when they do not fit, and the phone uses the same buttons instead of a drop-down.
+- **Allocation tab**: when the results have room for both (a large screen, or a tablet held upright), «Now» and «History» are drawn side by side, without the buttons that chose between them.
 
 #### 📦 Assets: list, search and editing
 
@@ -216,6 +226,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - After you save an asset's enrichers on its page, **Realign** runs by itself: while the read the save starts is still running it waits for it instead of asking the source again, and a notice says *Profile read from the enrichers*, or which sources did not answer.
 - **Realign** no longer says *nothing changed* when a source was read moments ago by another read (a save, or another Realign): it says *Profile read from the enrichers*, without a count. The profile read now tells when a read joined one already running (`joined`).
 - **Realign the profiles** (the **Sync All** window) no longer says *nothing changed* for an asset whose sources were read moments ago by another read: its line says *read*, and the final notice says *Profiles of N assets read*, without a count.
+- On the **Assets** page, a sync reads the prices and the **enrichers** together: **Sync All** and the **Sync** of the selected rows have an **Enrichers** section under the prices, started by the same **Start Sync** (also for assets without a price provider), and the **Sync** of a card or a row reads that asset's enrichers too. Saving enrichers from the Assets page reads them at once, as from the asset's page. **Realign** on the **Profile** tab opens a small window with the same section, which reads at once. The **Sync** of an asset's **Overview** still syncs the prices only.
+- A read of the enrichers stays in the cache for **one hour** (was 30 minutes): a second **Realign** or a sync soon after asks no source again.
 
 #### 🔌 Price sources
 
@@ -269,6 +281,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **AI Export: «Notes for the AI» becomes «Your question».** What you write there is the question the AI answers first, in every analysis.
 - **AI Export counts only the brokers you own.** Asset and currency exports, and an export with no broker filter, read the brokers you own, each at your share, as the Dashboard does; brokers shared with you are left out. The broker comparison measures a broker against your own brokers. If you own no broker, the analyses that read positions or exposure say so, and the market-only ones stay available.
 - **AI Export: the PAC and rebalancing prompts end with «Calculate it in LibreFolio».** They say where to find the PAC allocator and the Portfolio rebalancer and what to enter at each step, with the labels you see in the app (for the rebalancer also which «Target fidelity» suits the plan), so the AI hands you the values and the tool calculates units and orders.
+- **AI Export: «Capital-Loss Offset Strategies» asks first, then compares.** Without your tax losses it shows what your lots hold and asks up to five questions; with them, it looks up your country's rules and compares the ways forward. On a broker export it warns that transfers between brokers look like trades.
 
 #### 🖥️ Interface and accessibility
 
@@ -285,6 +298,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A column's explanation lives on its title**: hover the title, or on a phone press and hold it; the ⓘ icon beside the title is gone. A title that links to a guide ends its explanation with **Guide ↗** (with the keyboard, Shift+Enter on the title opens it), and a title that cannot be sorted explains itself with a click or a tap.
 - **Labels explain themselves**: in settings, transactions, import, scheduled investments, sync results, brokers, signal charts, the asset window and the risk lab, the label itself opens its explanation (rest the mouse, click or tap) instead of a separate ⓘ icon; a long press opens the guide where there is one.
 - The chart's type and Abs/% switches, the axis scale and the line shape now name themselves in your language (rest the mouse or long-press them), like every other button.
+- Settings, sign-in, backups, e-mail, brokers, FX, files, the risk laboratory, AI Export, the asset pages, imports, transactions, the tables and the **Sync** window now use the standard buttons. A long press, a resting mouse or Tab shows each button's name; a save in progress shows a spinner and accepts one click, not two; a choice that is not available says why, also from the keyboard.
+- The categories of Settings are announced as tabs to screen readers, and the choices in filter menus as selectable options.
 
 #### ⚙️ Settings, plugins and accounts
 
@@ -322,6 +337,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Transactions editor: «Reset row» and «Reset selected» on a half of a saved pair split and not saved yet now undo the split too. Before, the pair came back as one row but the split stayed queued, and «Save All» split it anyway.
 - Transactions editor: after «Split pair» on a saved transfer, editing the withdrawal half twice no longer turns it into a deposit with a positive amount, which made «Save All» fail.
 - Transactions editor: after «Split pair» on a saved transfer, a half whose type you swap in its form (a deposit made a withdrawal, or the other way) is now saved with that type: until now «Save All» failed.
+- **In the grouped transaction list, the selection bar's actions take every selected row**, those on other pages too, as its counter says: «Delete» and the other actions used to take only the rows of the page in view.
 
 #### 📊 Dashboard and Allocation
 
@@ -337,6 +353,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Assets: the «n selected» chip always clears the whole selection, and the column menu and column resizing act on both asset tables (yours and the others'); before, one of the two could be left out.
 - The «Schedule Configuration» window scrolls inside when it is taller than the screen, so «Save» is never cut off on a small window.
 - Assets table: the last-price and Δ columns are wide enough for their figures, so a long price or a French «+423,30 %» no longer runs into the next column.
+- Assets list: a card's change over the period (the Δ under its price) no longer disappears for a minute when the period's full figures arrive after the live quote.
+
+#### 🧬 Asset profile and enrichers
+
+- An asset's **Profile** tab no longer shows an old profile after the profile was written elsewhere — by the weekly read, by the read after a save of the enrichers, by a merge or in another browser tab: opening the asset reads it again, and a merge refreshes both assets.
+- An asset's profile keeps **one datum per day for a source**: reading it again the same day, or with the same date of the source (**Realign** twice, a sync soon after), updates that day's value instead of adding a version, and the **Classification** menu lists each «data as of» date once.
 
 #### 🔌 Price sources
 
@@ -383,6 +405,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **AI Export: a copy the browser refuses is not lost.** When the window was not active, the export stays ready and «Copy the ready text» copies it without computing it again; the message says why.
 - AI Export: the technical overview no longer lists as «unavailable» the indicators it does not report (Portfolio, Broker, Asset and FX), and the asset's own export gains its daily volatility.
 - AI Export: no rounding tails in the returns of the technical overview («-8.000000000000007%» → «-8%»).
+- **AI Export: the FIFO lots count your share of a shared broker.** On a broker you own only in part, the lots of a portfolio or asset export now count your share, as the positions already did; before, they counted the whole account. The export of a single broker page still counts that broker whole, and the lots page is unchanged.
 
 #### 🖥️ Interface and accessibility
 
@@ -402,6 +425,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Escape closes an open explanation; inside a dialog, an explanation opened with a click or Enter closes first, and a second Escape closes the dialog.
 - Screen readers read a formula in a help text as words, not as its LaTeX source.
 - A click elsewhere in a dialog now closes a pinned tooltip.
+- The style choices of a chart signal (markers, line type, width) are now named in your language, also for screen readers, instead of English codes such as «arrow» or «width 2».
 
 #### 🗂️ Files and storage
 
@@ -416,6 +440,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Settings › About now also lists the Risk and Tools plugins that fail to load.
 - Settings › Plugins: typing an API key or a token no longer makes the browser offer to save a password (the key fields are masked text fields, not password fields).
 - Choosing several preferences quickly (for example two line shapes in a row) no longer saves an earlier choice: the preferences are saved one at a time, and the last one wins.
+- Preferences changed at the same time from two tabs or two devices — one the theme, the other the line shape — are both kept; before, the later save could drop the other one. The defect was already in 1.3.0.
 
 #### 🐳 Docker, backups and documentation
 

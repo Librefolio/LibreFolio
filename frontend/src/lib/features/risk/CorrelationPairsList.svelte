@@ -76,15 +76,17 @@
     }
 </script>
 
-{#snippet ranking(entries: CorrelationPair[])}
-    <ol class="mt-2 space-y-1">
+{#snippet ranking(entries: CorrelationPair[], name: string)}
+    <!-- A list to choose a pair from (85 BTN): each entry is an option of the listbox, selected while the matrix shows it. -->
+    <ol class="mt-2 space-y-1" role="listbox" aria-label={name}>
         {#each entries as pair, index (pairKey(pair.rowAssetId, pair.columnAssetId))}
             {@const key = pairKey(pair.rowAssetId, pair.columnAssetId)}
-            <li>
+            <li role="none">
                 <button
                     type="button"
                     class="w-full rounded-lg border px-2 py-1.5 text-left transition-colors {selectedKey === key ? 'border-lf-input bg-lf-panel' : 'border-transparent hover:bg-lf-hover'}"
-                    aria-pressed={selectedKey === key}
+                    role="option"
+                    aria-selected={selectedKey === key}
                     onclick={() => onselect?.(pair)}
                     data-testid="risk-correlation-pair-{pair.rowAssetId}-{pair.columnAssetId}"
                 >
@@ -116,7 +118,7 @@
         {#if pairs.correlated.length === 0}
             <p class="mt-2 text-xs text-lf-muted" data-testid="risk-correlation-pairs-correlated-empty">{$t('risk.assetSet.pairs.noneCorrelated')}</p>
         {:else}
-            {@render ranking(pairs.correlated)}
+            {@render ranking(pairs.correlated, $t('risk.assetSet.pairs.correlatedTitle'))}
         {/if}
     </section>
 
@@ -126,7 +128,7 @@
         {#if pairs.offsetting.length === 0}
             <p class="mt-2 text-xs text-lf-muted" data-testid="risk-correlation-pairs-offsetting-empty">{$t('risk.assetSet.pairs.noneOffsetting')}</p>
         {:else}
-            {@render ranking(pairs.offsetting)}
+            {@render ranking(pairs.offsetting, $t('risk.assetSet.pairs.offsettingTitle'))}
         {/if}
     </section>
 </div>

@@ -12,6 +12,7 @@
     import {AlertTriangle, CheckCircle2, MessageSquareText, XCircle} from 'lucide-svelte';
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
     import BrokerIcon from '$lib/components/ui/display/BrokerIcon.svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
 
     /** A broker as the modal shows it: the icon fields follow BrokerIcon's chain. */
     export interface BrokerMismatchBroker {
@@ -151,18 +152,17 @@
     </div>
 
     <div class="modal-footer" data-testid="import-broker-mismatch-footer">
-        <button type="button" class="btn btn-danger-outline" onclick={onRemove} disabled={busy} data-testid="import-broker-mismatch-remove">
-            {$t('importWizard.brokerMismatch.remove')}
-        </button>
+        <Button label={$t('importWizard.brokerMismatch.remove')} variant="danger" onclick={onRemove} disabled={busy} data-testid="import-broker-mismatch-remove" />
         <span class="spacer"></span>
-        <button type="button" class="btn btn-secondary" onclick={onKeep} disabled={busy} data-testid="import-broker-mismatch-keep">
-            {$t('importWizard.brokerMismatch.keep')}
-        </button>
+        <Button label={$t('importWizard.brokerMismatch.keep')} onclick={onKeep} disabled={busy} data-testid="import-broker-mismatch-keep" />
         {#if selectedTarget}
-            <button type="button" class="btn btn-primary" onclick={() => selectedTarget && onMove(selectedTarget.id)} disabled={busy} data-testid="import-broker-mismatch-move">
-                <BrokerIcon brokerId={selectedTarget.id} iconUrl={selectedTarget.iconUrl} portalUrl={selectedTarget.portalUrl} pluginCode={selectedTarget.pluginCode} altText="" size={18} />
-                {$t('importWizard.brokerMismatch.move')}
-            </button>
+            <Button label={$t('importWizard.brokerMismatch.move')} variant="primary" onclick={() => selectedTarget && onMove(selectedTarget.id)} disabled={busy} data-testid="import-broker-mismatch-move">
+                {#snippet leading()}
+                    {#if selectedTarget}
+                        <BrokerIcon brokerId={selectedTarget.id} iconUrl={selectedTarget.iconUrl} portalUrl={selectedTarget.portalUrl} pluginCode={selectedTarget.pluginCode} altText="" size={18} />
+                    {/if}
+                {/snippet}
+            </Button>
         {/if}
     </div>
 </ModalBase>
@@ -333,52 +333,5 @@
 
     .spacer {
         flex: 1;
-    }
-
-    .btn {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.5rem;
-        padding: 0.5rem 1rem;
-        font-size: 0.875rem;
-        font-weight: 500;
-        border-radius: 6px;
-        border: 1px solid transparent;
-        cursor: pointer;
-        transition: all 0.15s;
-        white-space: nowrap;
-    }
-
-    .btn:disabled {
-        opacity: 0.6;
-        cursor: not-allowed;
-    }
-
-    .btn-secondary {
-        background: var(--lf-surface-panel);
-        color: var(--lf-text-secondary);
-    }
-
-    .btn-secondary:hover:not(:disabled) {
-        background: var(--lf-surface-neutral);
-    }
-
-    .btn-primary {
-        background: var(--lf-action);
-        color: var(--lf-on-action);
-    }
-
-    .btn-primary:hover:not(:disabled) {
-        background: var(--lf-action-hover);
-    }
-
-    .btn-danger-outline {
-        background: transparent;
-        border-color: var(--lf-danger-line);
-        color: var(--lf-danger);
-    }
-
-    .btn-danger-outline:hover:not(:disabled) {
-        background: var(--lf-danger-soft);
     }
 </style>

@@ -21,8 +21,8 @@
  *
  * On not asserting translated text. `$lib/i18n` is mocked with an identity
  * translator, so labels render as their own i18n *key*. The per-row Save/Undo
- * buttons carry `title="common.save"` / `"common.undo"` — a key, stable in
- * EN/IT/FR/ES, never a sentence. Where the component echoes a raw server string
+ * buttons are named `common.save` / `common.undo` (the standard `Button`'s
+ * `label`, project 85) — a key, stable in EN/IT/FR/ES, never a sentence. Where the component echoes a raw server string
  * (`e.response.data.detail`) the assertion is on that string, because it is the
  * test's own fixture and not a catalogue entry.
  *
@@ -199,7 +199,7 @@ async function typeEmailPassword(value: string) {
  */
 function fieldButtons(testId: 'profile-username' | 'profile-email', action: 'save' | 'undo'): HTMLElement[] {
     const row = screen.getByTestId(testId).closest('.setting-row') as HTMLElement;
-    return within(row).queryAllByTitle(`common.${action}`);
+    return within(row).queryAllByRole('button', {name: `common.${action}`});
 }
 
 function error(): HTMLElement | null {

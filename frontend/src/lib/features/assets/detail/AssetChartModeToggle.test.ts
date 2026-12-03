@@ -57,6 +57,15 @@ describe('AssetChartModeToggle: the button of the given mode is pressed, and a c
         expect(onselect).toHaveBeenCalledWith(mode);
     });
 
+    it('joins its two buttons in one named group (87 BTN-5b: a ButtonGroup)', () => {
+        render(AssetChartModeToggle, {props: {primaryMode: 'price', onselect: vi.fn()}});
+
+        const group = screen.getByTestId(BUTTON_TEST_IDS.price).closest('[role="group"]');
+        expect(group, 'the buttons sit in a role="group"').not.toBeNull();
+        expect(group?.getAttribute('aria-label') ?? '').toMatch(/\S/);
+        expect(group).toContainElement(screen.getByTestId(BUTTON_TEST_IDS['calendar-return']));
+    });
+
     it('leaves the mode to the page: a click alone presses nothing, the mode the page passes back does', async () => {
         const onselect = vi.fn();
         const {rerender} = render(AssetChartModeToggle, {props: {primaryMode: 'price', onselect}});

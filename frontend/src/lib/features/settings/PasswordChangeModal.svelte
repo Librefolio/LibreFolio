@@ -7,7 +7,9 @@
     import {_} from '$lib/i18n';
     import {zodiosApi} from '$lib/api';
     import {trySave} from '$lib/utils/trySave';
-    import {Check, X} from 'lucide-svelte';
+    import {Check} from 'lucide-svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
+    import CloseButton from '$lib/components/ui/button/CloseButton.svelte';
     import PasswordInput from '$lib/components/ui/input/PasswordInput.svelte';
     import PasswordStrength from '$lib/components/ui/input/PasswordStrength.svelte';
     import InfoBanner from '$lib/components/ui/feedback/InfoBanner.svelte';
@@ -129,9 +131,7 @@
             <h2 class="text-lg font-semibold text-lf-primary">
                 {$_('settings.changePassword')}
             </h2>
-            <button class="p-1 text-lf-muted hover:text-lf-secondary rounded-lg transition-colors" on:click={handleClose} type="button">
-                <X size={20} />
-            </button>
+            <CloseButton onclick={handleClose} />
         </div>
 
         <!-- Body -->
@@ -175,16 +175,8 @@
 
         <!-- Footer -->
         <div class="flex justify-end gap-3 p-4 border-t border-lf-subtle">
-            <button class="px-4 py-2 text-lf-secondary hover:text-lf-primary transition-colors disabled:opacity-50" data-testid="password-change-cancel" disabled={isSubmitting} on:click={handleClose} type="button">
-                {$_('common.cancel')}
-            </button>
-            <button class="px-4 py-2 bg-lf-action text-lf-on-action rounded-lg hover:bg-lf-action-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed" data-testid="password-change-submit" disabled={!canSubmit || isSubmitting || !!success} on:click={handleSubmit} type="button">
-                {#if isSubmitting}
-                    {$_('common.loading')}
-                {:else}
-                    {$_('common.save')}
-                {/if}
-            </button>
+            <Button label={$_('common.cancel')} disabled={isSubmitting} onclick={handleClose} data-testid="password-change-cancel" />
+            <Button label={$_('common.save')} variant="primary" disabled={!canSubmit || !!success} busy={isSubmitting} busyLabel={$_('common.loading')} onclick={handleSubmit} data-testid="password-change-submit" />
         </div>
     </div>
 </ModalBase>

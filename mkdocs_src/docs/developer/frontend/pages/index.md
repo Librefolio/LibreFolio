@@ -101,6 +101,13 @@ frontend/src/routes/
 - Portfolio view in four tabs: Overview (`KpiSection`, `GrowthChart`, `AllocationPanel`),
   Positions (`PositionsPanel`, with the FIFO `LotsAnalysisPanel`), Risk (`RiskLevelsPanel`) and
   Transactions (`TransactionsTable`)
+- Transactions tab writes as a broker's tab does (66 TL-13b): the route (`routes/(app)/dashboard/+page.svelte`) mounts
+  `createTransactionsWriter({…, canWrite: () => true, lockReadOnlyRows: true})`, `PortfolioTransactionsBar`
+  (`testIdPrefix="dashboard"`) and `PortfolioTransactionsWriterModals`. The bar receives the brokers of the filter
+  (`brokerIds`, from `PortfolioView`): «Import» and «Add Transaction» start on the only editable one, or on none;
+  «Uploaded Reports» opens `BrokerImportFilesModal` with `brokers`, one `BrokerImportFilesSection` each; «View in
+  Transactions» carries the period, the column filters and the brokers. The Dashboard's brokers are owned, so editable;
+  `writer.disabledIds` (`readOnlyRowIds`) takes the checkbox off a row paired with a broker the user cannot edit
 - Toolbar with the date range (`DateRangePicker`) and the display currency
   (`CurrencySearchSelect`)
 - [DataQualityBanner](../data-quality-banner.md) above the tabs; its actions can open
@@ -193,6 +200,13 @@ frontend/src/routes/
   [Deleting a parent and keeping its charges](../state/transaction-draft.md#workspace-intent)); «Link the charges» in
   the selection bar goes through the page's flow too (`chargesLinkFlow.svelte.ts`), and so does «Unlink the charges»
   (`chargesUnlinkFlow.svelte.ts`)
+    - what writes lives in `lib/features/portfolio-view/`, so another page mounting `PortfolioView` can reuse it:
+      `createTransactionsWriter()` (`transactionsWriter.svelte.ts`: the bulk workspace's state, the selection, the
+      three charge flows, the selection bar's actions and the `transactionsWriter` object the view takes; no row
+      actions and no checkboxes when `canWrite()` is false), `PortfolioTransactionsBar.svelte` (the commands above the
+      table, standard `Button`s at the size of «Columns», each line `items-stretch` so they share its height) and
+      `PortfolioTransactionsWriterModals.svelte` (the bulk workspace and the three charge panels). The page gives them
+      its broker and `canEdit`
 - Info tab: broker details and the embedded sharing panel
   ([BrokerSharingPanel](../components/features/brokers/modals.md#broker-sharing-panel))
 
@@ -217,6 +231,12 @@ frontend/src/routes/
     - The charges stay folded under any filter that is not on the type: the filters read the parent and the rows on
       their own, and a charge follows its parent. The table then pages the rows itself, and a page never splits an open
       group.
+    - An open charge takes no room on its page (`countsOnPage`, 66 TL-19, the developer's choice): a page of 10 holds 10
+      parents or rows of their own and every charge open under them, so opening or closing moves no row to another page;
+      the grouped pager's total counts the same rows. The flat branch pages with `paginateFlat(…, 'openers')`.
+    - The head of the Type column carries «Open all / Close all» (`dt-header-action-typeIcon`, `data-state`
+      `open-all` | `close-all`): it opens the parents of the page in view, or closes them when they are all open. It shows
+      only on the folded list with a parent on the page; the Bulk's picker turns it off (`chargesToggleAll={false}`).
     - A sort, or a filter on the type, makes the table flat. Every charge is then a row of its own with `↳`, and the
       `DataTable` filters, sorts and pages.
     - Pairs keep their own rules: legs side by side and ghost partners, with no filter and no sort.

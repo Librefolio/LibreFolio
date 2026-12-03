@@ -21,6 +21,7 @@
     import {_ as t} from '$lib/i18n';
     import {Scissors, Trash2} from 'lucide-svelte';
     import SingleDatePicker from '$lib/components/ui/date/SingleDatePicker.svelte';
+    import {Button} from '$lib/components/ui/button';
 
     interface GapInfo {
         minDate: string;
@@ -216,25 +217,8 @@
 
             <!-- Actions -->
             <div class="flex justify-end gap-2 pt-2">
-                <button
-                    type="button"
-                    data-testid="boundary-modal-cancel"
-                    onclick={handleCancel}
-                    class="px-4 py-2 text-sm rounded-lg border border-lf-subtle
-                           text-lf-secondary hover:bg-lf-hover transition-colors"
-                >
-                    {$t('common.cancel')}
-                </button>
-                <button
-                    type="button"
-                    data-testid="boundary-modal-confirm"
-                    onclick={handleConfirm}
-                    disabled={!isValid}
-                    class="px-4 py-2 text-sm rounded-lg font-medium transition-colors disabled:opacity-50
-                           {mode === 'delete' ? 'bg-lf-danger-solid hover:bg-lf-danger-hover text-lf-on-danger-solid' : 'bg-lf-action hover:bg-lf-action-hover text-lf-on-action'}"
-                >
-                    {mode === 'delete' ? $t('common.confirmDelete') : $t('assets.schedule.confirmSplit')}
-                </button>
+                <Button label={$t('common.cancel')} data-testid="boundary-modal-cancel" onclick={handleCancel} />
+                <Button label={mode === 'delete' ? $t('common.confirmDelete') : $t('assets.schedule.confirmSplit')} variant={mode === 'delete' ? 'danger-solid' : 'primary'} disabled={!isValid} data-testid="boundary-modal-confirm" onclick={handleConfirm} />
             </div>
         </div>
     </div>

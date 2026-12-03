@@ -1,0 +1,123 @@
+// @vitest-environment jsdom
+/**
+ * SignalStyleEditor — the style of a signal's line (85 BTN-8b).
+ *
+ * - The preview is a standard Button named after the setting it opens (`chartSettings.style.lineType`, or
+ *   `chartSettings.style.width` when the line type is hidden), with `aria-expanded` following the popover.
+ * - The choices are radios (`role="radio"`, `aria-checked`) in radiogroups named `chartSettings.style.markerStart`,
+ *   `.lineType`, `.width`, `.markerEnd`; each radio named from the catalogue (`style.marker.*`, `style.line.*`,
+ *   `style.widthPx`), never by its raw code («arrow», «width 2»). The one in force is checked; a click hands the key and
+ *   the value to `onstylechange`.
+ * - `simplified` drops the marker groups; `hideLineType` drops the line-type group.
+ * Names are read by key; the style is the test's own.
+ */
+import {beforeAll, describe, expect, it, vi} from 'vitest';
+import {get} from 'svelte/store';
+import {fireEvent, render, screen, setupI18n, within} from '$test/component';
+import {_} from '$lib/i18n';
+import type {SignalStyle} from '$lib/features/signals';
+import SignalStyleEditor from './SignalStyleEditor.svelte';
+
+const STYLE = {color: '#3366cc', lineWidth: 2, lineType: 'dashed', markerStart: 'circle', markerEnd: null} as unknown as SignalStyle;
+const tr = (key: string, values?: Record<string, unknown>) => get(_)(key, values ? {values: values as Record<string, string>} : undefined);
+
+beforeAll(async () => {
+    await setupI18n();
+});
+
+function mount(props: Record<string, unknown> = {}) {
+    const onstylechange = vi.fn();
+    render(SignalStyleEditor, {style: STYLE, onstylechange, ...props});
+    return {onstylechange};
+}
+
+async function openPopover(name = tr('chartSettings.style.lineType')) {
+    const toggle = screen.getByRole('button', {name});
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    return screen.getByTestId('signal-style-popover');
+}
+
+const group = (popover: HTMLElement, key: string) => within(popover).getByRole('radiogroup', {name: tr(`chartSettings.style.${key}`)});
+const checked = (radiogroup: HTMLElement) =>
+    within(radiogroup)
+        .getAllByRole('radio')
+        .filter((radio) => radio.getAttribute('aria-checked') === 'true')
+        .map((radio) => radio.getAttribute('aria-label'));
+
+describe('SignalStyleEditor — the preview button (85 BTN-8b)', () => {
+    it('is a Button named after the line type, its aria-expanded following the popover', async () => {
+        mount();
+        expect(screen.queryByTestId('signal-style-popover')).toBeNull();
+        await openPopover();
+        expect(screen.getByTestId('signal-style-popover')).toBeInTheDocument();
+    });
+
+    it('named after the width when the line type is hidden, with no line-type group', async () => {
+        mount({hideLineType: true});
+        const popover = await openPopover(tr('chartSettings.style.width'));
+        expect(within(popover).queryByRole('radiogroup', {name: tr('chartSettings.style.lineType')})).toBeNull();
+        expect(group(popover, 'width')).toBeInTheDocument();
+    });
+});
+
+describe('SignalStyleEditor — the choices are named radios (85 BTN-8b)', () => {
+    it('four radiogroups, each radio named from the catalogue, the style in force checked', async () => {
+        mount();
+        const popover = await openPopover();
+
+        const start = group(popover, 'markerStart');
+        expect(
+            within(start)
+                .getAllByRole('radio')
+                .map((radio) => radio.getAttribute('aria-label')),
+        ).toEqual(['none', 'arrow', 'circle', 'diamond', 'rect', 'pin'].map((mk) => tr(`chartSettings.style.marker.${mk}`)));
+        expect(checked(start)).toEqual([tr('chartSettings.style.marker.circle')]);
+        expect(checked(group(popover, 'markerEnd'))).toEqual([tr('chartSettings.style.marker.none')]);
+
+        const lineType = group(popover, 'lineType');
+        expect(
+            within(lineType)
+                .getAllByRole('radio')
+                .map((radio) => radio.getAttribute('aria-label')),
+        ).toEqual(['solid', 'dashed', 'dotted'].map((lt) => tr(`chartSettings.style.line.${lt}`)));
+        expect(checked(lineType)).toEqual([tr('chartSettings.style.line.dashed')]);
+
+        const width = group(popover, 'width');
+        expect(
+            within(width)
+                .getAllByRole('radio')
+                .map((radio) => radio.getAttribute('aria-label')),
+        ).toEqual([1, 2, 3, 4].map((n) => tr('chartSettings.style.widthPx', {n})));
+        expect(checked(width)).toEqual([tr('chartSettings.style.widthPx', {n: 2})]);
+
+        for (const radio of within(popover).getAllByRole('radio')) {
+            const label = radio.getAttribute('aria-label') ?? '';
+            expect(label, 'no raw code as a name').not.toMatch(/^(none|arrow|circle|diamond|rect|pin|solid|dashed|dotted|width \d)$/);
+            expect(label).not.toMatch(/^chartSettings\./);
+        }
+    });
+
+    it.each([
+        {groupKey: 'markerStart', name: () => tr('chartSettings.style.marker.arrow'), key: 'markerStart', value: 'arrow'},
+        {groupKey: 'markerEnd', name: () => tr('chartSettings.style.marker.pin'), key: 'markerEnd', value: 'pin'},
+        {groupKey: 'markerStart', name: () => tr('chartSettings.style.marker.none'), key: 'markerStart', value: null},
+        {groupKey: 'lineType', name: () => tr('chartSettings.style.line.dotted'), key: 'lineType', value: 'dotted'},
+        {groupKey: 'width', name: () => tr('chartSettings.style.widthPx', {n: 4}), key: 'lineWidth', value: 4},
+    ])('a click on $groupKey → onstylechange($key, $value)', async ({groupKey, name, key, value}) => {
+        const {onstylechange} = mount();
+        const popover = await openPopover();
+        await fireEvent.click(within(group(popover, groupKey)).getByRole('radio', {name: name()}));
+        expect(onstylechange).toHaveBeenCalledExactlyOnceWith(key, value);
+    });
+
+    it('simplified: no marker groups, the line type and width still there', async () => {
+        mount({simplified: true});
+        const popover = await openPopover();
+        expect(within(popover).queryByRole('radiogroup', {name: tr('chartSettings.style.markerStart')})).toBeNull();
+        expect(within(popover).queryByRole('radiogroup', {name: tr('chartSettings.style.markerEnd')})).toBeNull();
+        expect(group(popover, 'lineType')).toBeInTheDocument();
+        expect(group(popover, 'width')).toBeInTheDocument();
+    });
+});

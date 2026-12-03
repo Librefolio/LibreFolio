@@ -144,6 +144,74 @@ describe('DataEditor — adding a row publishes it as an appended dirty row', ()
     });
 });
 
+/**
+ * DE-KEY (86, developer's decision of 02/12/2026): a new row keeps the id it was born with when its date changes. The
+ * table keys its rows by id (86 ANIM step 2), so a row whose id followed its date was drawn again on every new date, and
+ * the field the user was in lost the focus. The new date here keeps the row in its place (the rows are sorted by date).
+ */
+describe('DataEditor — a new row keeps its id, and the focus, when its date changes', () => {
+    /** The date field of a row, its text input. */
+    function dateInput(container: HTMLElement, rowId: string): HTMLInputElement {
+        const el = container.querySelector<HTMLInputElement>(`tr[data-row-id="${rowId}"] td[data-column-id="date"] input[type="text"]`);
+        if (!el) throw new Error(`no date input for row ${rowId}`);
+        return el;
+    }
+
+    async function addRowAfter(latest: string) {
+        const mounted = mount([row(latest)]);
+        await fireEvent.click(screen.getByTestId('fx-data-add-row-btn'));
+        await tick();
+        return mounted;
+    }
+
+    it('Enter on a new date: the date field keeps the focus, the row keeps its id', async () => {
+        const {container, onchange} = await addRowAfter('2024-06-10');
+        const input = dateInput(container, '2024-06-11');
+        input.focus();
+        await fireEvent.input(input, {target: {value: '2024-06-12'}});
+        await fireEvent.keyDown(input, {key: 'Enter'});
+        await tick();
+
+        expect(lastDirty(onchange).find((r) => r.status === 'appended')?.date, 'barrier: the new date was taken').toBe('2024-06-12');
+        expect(container.querySelector('tr[data-row-id="2024-06-11"]'), 'the row keeps the id it was born with').not.toBeNull();
+        expect(document.activeElement).toBe(dateInput(container, '2024-06-11'));
+    });
+
+    it('leaving the date for the value of the same row: the value field keeps the focus', async () => {
+        const {container, onchange} = await addRowAfter('2024-06-10');
+        const input = dateInput(container, '2024-06-11');
+        input.focus();
+        await fireEvent.input(input, {target: {value: '2024-06-12'}});
+        rateInput(container, '2024-06-11').focus(); // the blur of the date commits it
+        await tick();
+
+        expect(lastDirty(onchange).find((r) => r.status === 'appended')?.date, 'barrier: the new date was taken').toBe('2024-06-12');
+        expect(document.activeElement).toBe(rateInput(container, '2024-06-11'));
+    });
+
+    it('a row added later on the old date of a moved one still gets an id of its own', async () => {
+        const {container, onchange} = await addRowAfter('2024-06-10');
+        const input = dateInput(container, '2024-06-11');
+        input.focus();
+        await fireEvent.input(input, {target: {value: '2024-06-09'}});
+        await fireEvent.keyDown(input, {key: 'Enter'});
+        await tick();
+        // The next new row takes the day after the latest (06-10): 06-11, the id the moved row was born with.
+        await fireEvent.click(screen.getByTestId('fx-data-add-row-btn'));
+        await tick();
+        expect(
+            lastDirty(onchange)
+                .filter((r) => r.status === 'appended')
+                .map((r) => r.date)
+                .sort(),
+            'barrier: two new rows',
+        ).toEqual(['2024-06-09', '2024-06-11']);
+        const ids = [...container.querySelectorAll('tbody tr[data-row-id]')].map((tr) => tr.getAttribute('data-row-id'));
+        expect(ids).toHaveLength(3);
+        expect(new Set(ids).size, 'every row has its own id').toBe(3);
+    });
+});
+
 describe('DataEditor — editing a cell flips the row to edited, and back', () => {
     it('a changed value publishes the row as edited with the new number', async () => {
         const {onchange, container} = mount([row('2024-06-10', 1.1)]);

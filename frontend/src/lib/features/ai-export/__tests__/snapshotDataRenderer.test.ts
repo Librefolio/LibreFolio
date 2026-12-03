@@ -1341,6 +1341,8 @@ describe('AI Export compact Snapshot Data renderer', () => {
             // MF-E1 (T-B8): the market totals sum the lots valued in full. Before MF-E1: v3 fell back to YAML.
             ['portfolio.fifo_summary', 3],
             ['broker.fifo_summary', 3],
+            // 78 Q: the portfolio's lots at the owner's share, same payload shape.
+            ['portfolio.fifo_summary', 4],
         ] as const)('renders %s v%i (schema 1) compactly, an unknown asset amount and total as null', (componentId, version) => {
             const rendered = render(componentId, version);
 
@@ -1367,6 +1369,8 @@ describe('AI Export compact Snapshot Data renderer', () => {
             // MF-E1 (T-B8). Before MF-E1: v3 fell back to YAML (the renderer knew v1 and v2 only).
             ['portfolio.fifo_summary', 3],
             ['broker.fifo_summary', 3],
+            // 78 Q: the lots at the owner's share change the values, never the shape.
+            ['portfolio.fifo_summary', 4],
         ] as const)('renders %s v%i (schema 1) as the very same text as its v1', (componentId, version) => {
             const v1 = render(componentId, 1).content;
             const bumped = render(componentId, version).content;
@@ -1380,10 +1384,12 @@ describe('AI Export compact Snapshot Data renderer', () => {
         });
 
         it.each([
-            // J-12 (N81): asset.lot_detail v4 and the FIFO lots v3 render compactly (snapshotDataRendererFailedLots.test.ts).
-            // Before J-12: v4 and v3 here, the first versions the renderer did not know.
-            ['asset.lot_detail v5', 'asset.lot_detail', 5, 1],
-            ['portfolio.fifo_lots v4', 'portfolio.fifo_lots', 4, 1],
+            // J-12 (N81): asset.lot_detail v4 and the FIFO lots v3 render compactly (snapshotDataRendererFailedLots.test.ts),
+            // and 78 Q moves the portfolio's and the asset's on: asset.lot_detail v5 and portfolio.fifo_lots v4.
+            // Before 78 Q: v5 and v4 here, the first versions the renderer did not know.
+            ['asset.lot_detail v6', 'asset.lot_detail', 6, 1],
+            ['portfolio.fifo_lots v5', 'portfolio.fifo_lots', 5, 1],
+            ['broker.fifo_lots v4', 'broker.fifo_lots', 4, 1],
             // Before MF-E1 this was v3, the first version the renderer did not know.
             ['broker.fifo_summary v4', 'broker.fifo_summary', 4, 1],
             ['asset.lot_detail v3 with schema 2', 'asset.lot_detail', 3, 2],

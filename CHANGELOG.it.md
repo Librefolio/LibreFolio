@@ -33,6 +33,8 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
   - **Una spesa nuova che il suo gruppo non può seguire chiede prima**: nell'editor bulk, cambiare il broker o l'asset di una spesa nuova la cui transazione nuova ha anche spese salvate ora apre la finestra che le nomina; «Scollega» le toglie dal gruppo e la transazione e le sue spese nuove prendono il valore nuovo. Dare un asset a una spesa nuova di un deposito o di un prelievo nuovo apre la finestra del cambio di tipo, con le stesse risposte. Un acquisto nuovo che diventa un deposito o un prelievo toglie l'asset anche alle sue spese nuove.
   - **Nell'analisi dei lotti**: una commissione o una tassa collegata a un acquisto o a una vendita va sui lotti che quel trade ha aperto o chiuso, qualunque sia la sua data, invece di dividersi fra i trade del suo giorno; una tassa addebitata giorni dopo una vendita va sui lotti chiusi da quella vendita, dove prima finiva sui lotti ancora aperti o restava un costo orfano; una spesa il cui trade cade dopo la fine dell'analisi resta un costo orfano, con un avviso suo, finché l'analisi non arriva a quel trade; una commissione o una tassa collegata a un dividendo o a un interesse si divide fra i lotti che lo hanno maturato, e resta un costo orfano quando nessun lotto lo ha maturato. Cambiano solo le cifre nette dei lotti; costo, prezzo medio e P&L lordo restano come sono.
   - **Nel wizard di import**: quando dividi un trade di Danske Bank o Crédit Agricole nel trade e nella sua commissione o tassa, commissione e tassa arrivano ora nell'editor bulk collegate al trade, ripiegate sotto di lui («N spese»), e restano collegate una volta salvate. Una spesa il cui trade lasci fuori, o che è saltata come doppione, arriva come riga a sé; reimportare un file non collega mai le righe salvate prima.
+  - **L'ultima tabella dell'import mostra i legami**: nella **Revisione** del wizard di import una spesa collegata ha **↳** prima del tipo e sta subito sotto la riga a cui appartiene, che mostra il badge «N spese», come nella tabella Transazioni; passando sul tipo della spesa, o toccandolo, si legge di quale riga è. I segni mostrano ciò che l'import terrà: se togli la spunta a una riga, le sue spese perdono la **↳**, perché arriveranno come righe a sé. Ordinando per una colonna le righe diventano un elenco piatto, e la **↳** resta.
+  - **Aprire o chiudere tutte le spese della pagina in un colpo**: nella testa della colonna **Tipo** della tabella delle Transazioni un bottone apre tutte le transazioni della pagina in vista, o le chiude quando sono tutte aperte; nella pagina Transazioni, nel tab Transazioni di un broker e nella Dashboard. Le spese aperte non occupano più posto nella pagina: una pagina da 10 righe mostra 10 transazioni, quante che siano le spese aperte sotto, quindi aprirne una non sposta mai una transazione alla pagina dopo, e il conteggio degli elementi conta le transazioni.
   - **Dalle importazioni dei broker**: Fineco, Scalable Capital (anche il conto overnight) e Trade Republic (export «Transaction») collegano ogni commissione e tassa al trade, al dividendo o all'interesse della sua riga. Degiro collega i costi di un ordine al suo trade e la ritenuta su un dividendo a quel dividendo; Crédit Agricole collega la ritenuta su una cedola e la spesa di stacco a quella cedola, e l'imposta sulla plusvalenza alla vendita del suo giorno. Una spesa con più di una madre possibile resta una riga a sé. Danske Bank scorpora la commissione da un trade quando quantità × prezzo ne spiega l'importo, come spesa collegata al trade (una nota elenca quei trade), e collega l'imposta di un prelievo a quel prelievo. Directa collega ogni commissione, Tobin tax e ritenuta sulla plusvalenza al trade del suo riferimento d'ordine, e ogni altra ritenuta all'unico dividendo o all'unica cedola del suo giorno e del suo titolo. Interactive Brokers, Parqet, Trading 212, Revolut, CoinTracking, Delta e Relai, ancora in beta, collegano la commissione e la tassa di una riga all'operazione di quella riga; la commissione di un deposito, di un prelievo o di una ricompensa in cripto resta una riga a sé. Le spese del conto, i rimborsi di tasse e l'ottimizzazione fiscale di Trade Republic restano righe a sé. Un file già importato viene ancora riconosciuto come tale, come prima, e le righe già salvate non vengono collegate.
 
 #### 🪙 Premi in natura (staking, airdrop)
@@ -47,6 +49,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Una nuova scheda «Allocazione»** nella Dashboard e nella pagina di ogni broker, fra Posizioni e Rischio ([#89](https://github.com/Librefolio/LibreFolio/issues/89)): guarda solo una parte del tuo portafoglio. Tieni alcune classi (un ETF di azioni conta come Azioni), togli dal 100% la parte non classificata o «Altro», o lascia fuori singoli asset, e ogni percentuale si ricalcola su quella base — per Settore, Area (la mappa del mondo colorata sulla tua selezione), Tipo o Asset. Tre riquadri mostrano la base, cosa lascia fuori il filtro e cosa è escluso, e sommano al tuo patrimonio netto; la tabella dà la quota di ogni fetta sulla selezione e sull'intero portafoglio, e un clic apre gli asset che la compongono; con lei arrivano lo Storico della selezione e una matrice Classe × dimensione dell'intero portafoglio (Classe × Area, Classe × Settore…), con la tua selezione riquadrata. I filtri sono ricordati per ogni pagina, e la card Allocazione della Dashboard ha un link «Analizza →» alla scheda. La guida del broker ha un passo in più.
   - I filtri hanno due livelli: una classe con il suo totale si apre sui tipi di asset, ognuno con l'importo e l'interruttore; una classe tenuta a metà mostra un interruttore misto, e il titolo di ogni riquadro ha un interruttore per tutto quello che contiene. **Non classificato** è tutto acceso all'inizio, con **Senza dato** e **Altro** da spegnere.
 - Dashboard › Le tue posizioni: «Globale» o «Broker». Con due broker o più, un selettore mostra un asset tenuto su più broker come una riga sola, nelle viste Portafoglio e Periodo, nelle loro mappe e nel grafico del rendimento (una linea per asset); la colonna Broker mostra le icone di tutti i broker che lo detengono. Quantità, valori, P&L e redditi sono sommati; percentuali, prezzo medio e Yield on Cost sono calcolati dalle somme, mai come media, e una vendita tiene il costo del broker che ha venduto. La scelta è ricordata su ogni dispositivo. Grazie a Daneltones8 ([#80](https://github.com/Librefolio/LibreFolio/issues/80)).
+- **Dashboard › Transazioni funziona come il tab di un broker**: **Report Caricati**, **Vedi in Transazioni**, le colonne, **Importa** e **Aggiungi Transazione**, le azioni delle righe, la barra della selezione e la matita nella vista della transazione. Con un solo broker nel filtro, **Importa** e **Aggiungi Transazione** partono su quello; con più broker lo scegli tu. **Report Caricati** mostra una sezione per ogni broker del filtro. Una riga in coppia con un broker che puoi solo vedere non ha la casella.
 
 #### 📦 Asset: elenco, ricerca e modifica
 
@@ -70,6 +73,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **«Riallinea i profili» in «Sinc. Tutto»** nella pagina Asset: sotto i prezzi, una sezione «Profilo» legge gli arricchitori di ogni asset che ne ha, anche senza provider dei prezzi, ed elenca com'è andata per ciascuno. Continua anche se chiudi la finestra.
 - **Storia del dato**: l'orologio su una card di cifra chiave, accanto a paesi, settori e descrizione, o su una riga dei dettagli, apre la sua storia: per un numero, un grafico del valore dal primo giorno, ogni tratto colorato secondo chi l'ha dato; per ogni voce, le sue variazioni con lo stesso «Dimentica».
 - **«Aggiorna»** accanto a «Modifica i dati» nella scheda Profilo rilegge subito gli arricchitori dell'asset (i prezzi non si toccano), e il suggerimento dice quando hanno letto l'ultima volta. Un asset senza arricchitori dice che nessuno ne aggiorna i dati, e «Configura» apre la finestra dell'asset con quella degli arricchitori sopra. Se nessun arricchitore dell'asset è attivo, «Aggiorna» lo dice e che non è stato letto niente.
+- In fondo alla scheda **Profilo** di un asset, l'elenco dei suoi arricchitori in ordine di priorità, ognuno con il link alla pagina della fonte per quell'asset (per esempio la pagina di Borsa Italiana di un'obbligazione).
 
 #### 🔌 Fonti dei prezzi
 
@@ -141,6 +145,8 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **AI Export: «Strategie di protezione»**, una nuova analisi della Dashboard: dice se adesso ha senso proteggere il portafoglio e, solo se ha senso, come. Legge le misure di rischio di LibreFolio: la quota di rischio di ogni posizione accanto al suo peso, la perdita di un mese brutto e le posizioni che si muovono insieme, misurate sulle posizioni di oggi nei 12 mesi fino alla fine del periodo scelto.
 - **AI Export: un export filtrato dice quali broker copre**: quando la Dashboard è filtrata, il prompt si apre con l'elenco dei broker inclusi e di quelli lasciati fuori.
 - **AI Export: la volatilità giornaliera di ogni asset nei dati di Portafoglio e Broker, e la cassa di ogni broker**, alla tua quota per un broker in comproprietà, con la cassa in viaggio tra broker su una riga sua.
+- **AI Export: «Regime di mercato e gestione del rischio»**, una nuova analisi della Dashboard. Dice in che fase è la parte più esposta del portafoglio (dall'euforia a un ribasso avanzato, oppure mista) e quale di quattro strade ha più senso adesso: non fare niente, ribilanciare o fissare bande di peso, tenere liquidità a scaglioni o coprirsi, con il piano per quella strada e i livelli che la farebbero cambiare. Legge le misure di rischio di LibreFolio e, per il portafoglio e per ogni posizione, la volatilità degli ultimi 60 giorni accanto a quella degli ultimi 12 mesi; quando rimanda a uno strumento, dice dove trovare il Ribilanciatore, l'Allocatore PAC o «Strategie di protezione».
+- **Un avviso prima di copiare questa analisi.** Chiede a un'IA dei suggerimenti finanziari, quindi «Copia AI Export» apre prima un avviso: i suggerimenti sono dell'IA e LibreFolio non può controllarli. Non si prepara niente finché non premi «Accetto e copia l'AI Export», e lo chiede di nuovo a ogni pressione del pulsante.
 
 #### 🖥️ Interfaccia e accessibilità
 
@@ -192,6 +198,10 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Dashboard**: dopo un aggiornamento nessun numero delle schede di riepilogo salta più: anche le percentuali tra parentesi, il capitale netto versato, i saldi di cassa e gli importi dell'elenco di allocazione si spostano fino al nuovo valore, come già facevano i numeri principali.
 - **Dashboard e pagina broker, scheda Allocazione**: dopo un aggiornamento le cifre delle tessere della base, la base al centro della torta e la base con la sua quota sotto la mappa si spostano fino al nuovo valore invece di saltare; aprendo la scheda compaiono subito.
 - **Dashboard e pagina broker, card Allocazione**: il badge **Analizza** passa a destra. Su una card larga chiude la riga delle schede; altrimenti sta prima dei bottoni della vista.
+- **Dashboard e pagina broker, tabelle delle posizioni e dell'allocazione**: dopo un aggiornamento le cifre nelle celle si spostano fino al nuovo valore invece di saltare. In una tabella con più di 50 righe in vista cambiano di colpo.
+- **Allocazione**: il pannello Filtri non finisce più con la nota «Ricordato per questa pagina» (i filtri restano ricordati), e al primo caricamento compare la rotellina delle altre schede della Dashboard.
+- **Allocazione**: ogni dimensione ha la sua icona (Tipo, Settore, Area, Asset), con gli stessi nomi nella scheda Allocazione e nella card della Dashboard; i nomi lasciano il posto alle sole icone solo quando non entrano, e al telefono ci sono gli stessi bottoni al posto della tendina.
+- **Scheda Allocazione**: quando i risultati hanno posto per tutti e due (uno schermo grande, o un tablet in verticale), «Ora» e «Storico» sono affiancati, senza i bottoni per scegliere.
 
 #### 📦 Asset: elenco, ricerca e modifica
 
@@ -216,6 +226,8 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Dopo aver salvato gli arricchitori di un asset dalla sua pagina, **Riallinea** parte da solo: se la lettura avviata dal salvataggio è ancora in corso la aspetta invece di chiedere di nuovo alla fonte, e un avviso dice *Profilo letto dagli arricchitori*, o quali fonti non hanno risposto.
 - **Riallinea** non dice più *nessun dato è cambiato* quando una fonte è stata letta poco prima da un'altra lettura (un salvataggio, o un altro Riallinea): dice *Profilo letto dagli arricchitori*, senza conteggio. La lettura del profilo ora dice quando si è unita a una già in corso (`joined`).
 - **Riallinea i profili** (la finestra di **Sinc. Tutto**) non dice più *nessun dato è cambiato* per un asset le cui fonti sono state lette poco prima da un'altra lettura: la sua riga dice *letto*, e l'avviso finale dice *Letti i profili di N asset*, senza conteggio.
+- Nella pagina **Asset** una sincronizzazione legge insieme i prezzi e gli **arricchitori**: **Sinc. Tutto** e il **Sincronizza** delle righe scelte hanno una sezione **Arricchitori** sotto i prezzi, avviata dallo stesso **Avvia Sincronizzazione** (anche per gli asset senza fornitore di prezzi), e il **Sincronizza** di una card o di una riga legge anche gli arricchitori di quell'asset. Salvare gli arricchitori dalla pagina Asset li legge subito, come dalla pagina dell'asset. **Riallinea** nella scheda **Profilo** apre una finestra piccola con la stessa sezione, che legge subito. Il **Sincronizza** della **Panoramica** di un asset sincronizza ancora solo i prezzi.
+- Una lettura degli arricchitori resta in memoria per **un'ora** (prima 30 minuti): un secondo **Riallinea** o una sincronizzazione poco dopo non richiamano le fonti.
 
 #### 🔌 Fonti dei prezzi
 
@@ -269,6 +281,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **AI Export: «Note per l'AI» diventa «La tua domanda».** Quello che scrivi lì è la domanda a cui l'AI risponde per prima, in ogni analisi.
 - **L'AI Export conta solo i broker che possiedi.** Gli export di asset e cambi, e un export senza filtro sui broker, leggono i broker che possiedi, ciascuno alla tua quota, come la Dashboard; i broker condivisi con te restano fuori. Il confronto di un broker lo misura sui tuoi broker. Se non possiedi nessun broker, le analisi che leggono posizioni o esposizione lo dicono, e quelle di solo mercato restano disponibili.
 - **AI Export: i prompt del PAC e del ribilanciamento finiscono con «Calcolalo in LibreFolio».** Dicono dove trovare l'Allocatore PAC e il Ribilanciatore e cosa inserire a ogni passo, con le etichette che vedi nell'app (per il Ribilanciatore anche quale «Fedeltà al target» si adatta al piano), così l'AI ti passa i valori e lo strumento calcola quote e ordini.
+- **AI Export: «Strategie per compensare minusvalenze» prima chiede, poi confronta.** Senza le tue minusvalenze mostra che cosa contengono i tuoi lotti e fa fino a cinque domande; con le minusvalenze cerca le regole del tuo paese e confronta le strade possibili. Nell'export di un broker avvisa che i trasferimenti fra broker sembrano compravendite.
 
 #### 🖥️ Interfaccia e accessibilità
 
@@ -285,6 +298,8 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **La spiegazione di una colonna sta nel suo titolo**: passaci sopra con il mouse, o al telefono tienilo premuto; l'icona ⓘ accanto al titolo non c'è più. Un titolo collegato a una guida chiude la spiegazione con **Guida ↗** (da tastiera, Maiusc+Invio sul titolo la apre), e un titolo che non ordina la tabella si spiega con un clic o un tocco.
 - **Le etichette si spiegano da sole**: nelle impostazioni, nelle transazioni, nell'import, nei piani d'investimento, nei risultati della sincronizzazione, nei broker, nei grafici dei segnali, nella finestra dell'asset e nel laboratorio di rischio è l'etichetta stessa ad aprire la sua spiegazione (mouse fermo, clic o tocco) al posto di un'icona ⓘ a parte; una pressione lunga apre la guida, dove c'è.
 - I selettori del tipo di grafico e Abs/%, la scala degli assi e la forma della linea ora dicono il loro nome nella tua lingua (mouse fermo o pressione lunga), come tutti gli altri bottoni.
+- Impostazioni, accesso, backup, e-mail, broker, FX, file, laboratorio di rischio, AI Export, le pagine degli asset, gli import, le transazioni, le tabelle e la finestra **Sincronizza** usano ora i bottoni standard. Una pressione lunga, il mouse fermo o Tab mostrano il nome di ogni bottone; un salvataggio in corso mostra una rotellina e accetta un clic solo, non due; una scelta non disponibile dice perché, anche da tastiera.
+- Le categorie delle Impostazioni sono annunciate come schede ai lettori di schermo, e le scelte dei menu dei filtri come opzioni selezionabili.
 
 #### ⚙️ Impostazioni, plugin e account
 
@@ -322,6 +337,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Editor delle transazioni: «Reimposta riga» e «Reimposta selezionati» su una metà di una coppia salvata, divisa e non ancora salvata, ora disfano anche la divisione. Prima la coppia tornava una riga sola ma la divisione restava in coda, e «Salva tutto» la divideva comunque.
 - Editor delle transazioni: dopo «Scollega coppia» su un trasferimento salvato, modificare due volte la metà del prelievo non la trasforma più in un deposito con importo positivo, che faceva fallire «Salva tutto».
 - Editor delle transazioni: dopo «Scollega coppia» su un trasferimento salvato, una metà di cui scambi il tipo nel suo modulo (un deposito reso prelievo, o il contrario) ora si salva con quel tipo: finora «Salva tutto» falliva.
+- **Nell'elenco raggruppato delle transazioni, le azioni della barra di selezione prendono tutte le righe selezionate**, anche quelle delle altre pagine, come dice il contatore: «Elimina» e le altre azioni prendevano solo le righe della pagina in vista.
 
 #### 📊 Dashboard e Allocazione
 
@@ -337,6 +353,12 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Asset: il chip «n selezionati» toglie sempre tutta la selezione, e il menu delle colonne e il ridimensionamento delle colonne agiscono su entrambe le tabelle degli asset (i tuoi e quelli degli altri); prima una delle due poteva restare fuori.
 - La finestra «Configurazione Schedule» scorre al suo interno quando è più alta dello schermo, così «Salva» non resta mai tagliato su una finestra piccola.
 - Tabella degli asset: le colonne dell'ultimo prezzo e delle Δ sono larghe abbastanza per le loro cifre, quindi un prezzo lungo o un «+423,30 %» in francese non finisce più nella colonna accanto.
+- Elenco degli asset: la variazione di una card sul periodo (la Δ sotto il prezzo) non sparisce più per un minuto quando i dati completi del periodo arrivano dopo la quotazione in tempo reale.
+
+#### 🧬 Profilo dell'asset e arricchitori
+
+- La scheda **Profilo** di un asset non mostra più un profilo vecchio quando il profilo è stato scritto altrove — dalla lettura settimanale, dalla lettura dopo un salvataggio degli arricchitori, da una fusione o in un'altra scheda del browser: aprendo l'asset lo si rilegge, e una fusione aggiorna entrambi gli asset.
+- Il profilo di un asset tiene **un dato per giorno per fonte**: rileggerlo lo stesso giorno, o con la stessa data della fonte (**Riallinea** due volte, una sincronizzazione poco dopo), aggiorna il valore di quel giorno invece di aggiungere una versione, e il menu della **Classificazione** elenca ogni data «dati al» una volta sola.
 
 #### 🔌 Fonti dei prezzi
 
@@ -383,6 +405,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **AI Export: una copia rifiutata dal browser non va persa.** Se la finestra non era attiva, l'export resta pronto e «Copia il testo pronto» lo copia senza ricalcolarlo; il messaggio dice perché.
 - AI Export: la panoramica tecnica non elenca più come «non disponibili» gli indicatori che non riporta (Portafoglio, Broker, Asset e FX), e l'esportazione dell'asset guadagna la sua volatilità giornaliera.
 - AI Export: niente code di arrotondamento nei rendimenti della panoramica tecnica («-8.000000000000007%» → «-8%»).
+- **AI Export: i lotti FIFO contano la tua quota di un broker condiviso.** Su un broker che possiedi solo in parte, i lotti dell'export del portafoglio o di un asset contano ora la tua quota, come già facevano le posizioni; prima contavano il conto intero. L'export dalla pagina di un broker conta ancora quel broker intero, e la pagina dei lotti non cambia.
 
 #### 🖥️ Interfaccia e accessibilità
 
@@ -402,6 +425,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Esc chiude una spiegazione aperta; dentro una finestra, una spiegazione aperta con un clic o con Invio si chiude per prima, e un secondo Esc chiude la finestra.
 - I lettori di schermo leggono una formula in un testo d'aiuto come parole, non come il suo sorgente LaTeX.
 - Un clic altrove in una finestra ora chiude un suggerimento fissato.
+- Le scelte di stile di un segnale del grafico (marcatori, tipo di linea, spessore) hanno ora il nome nella tua lingua, anche per i lettori di schermo, invece di codici inglesi come «arrow» o «width 2».
 
 #### 🗂️ File e spazio di archiviazione
 
@@ -416,6 +440,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Impostazioni › Informazioni ora elenca anche i plugin di Rischio e Strumenti che non si caricano.
 - Impostazioni › Plugin: scrivere una chiave API o un token non fa più proporre al browser di salvare una password (i campi delle chiavi sono campi di testo mascherati, non campi password).
 - Scegliendo più preferenze in fretta (per esempio due forme della linea di fila) non resta più salvata una scelta precedente: le preferenze si salvano una alla volta, e vince l'ultima.
+- Le preferenze cambiate nello stesso momento da due schede o da due dispositivi, una il tema e l'altra la forma delle linee, restano tutte e due; prima l'ultimo salvataggio poteva cancellare l'altra. Il difetto c'era già nella 1.3.0.
 
 #### 🐳 Docker, backup e documentazione
 

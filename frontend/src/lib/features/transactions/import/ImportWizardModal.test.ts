@@ -1329,6 +1329,161 @@ describe('ImportWizardModal — 66 P1b: the names of the linked charges at the h
         expectFreshName(refOf(parent), ['r1'], 'the ADJUSTMENT');
         expect(parentRefOf(handedDescribed(handed, 'P1b fee')), 'the FEE still names it').toBe(refOf(parent));
     });
+
+    // -----------------------------------------------------------------------
+    // 66 TL-18: the review shows the links (RED until TL-18)
+    // -----------------------------------------------------------------------
+
+    /**
+     * The review («Rivedi e importa») draws a linked charge in the Transactions table's language, inside the row's
+     * type cell (`td[data-column-id="type"]`): `<span data-testid="import-wizard-charge-arrow-{index}"
+     * data-charge-of="{parentIndex}">` before a charge, `<span data-testid="import-wizard-charges-badge-{index}"
+     * data-charges-count="{n}">` after its parent — not a control: the table stays unrolled. A link is drawn iff the
+     * hand-over would make it (the ticked rows, then `chargeParents`); the ORDER follows the file, not the ticks: each
+     * charge right under its parent. Indices are merged indices: one file, so its position in the parse.
+     *
+     * The type cell's tooltip («Charge of: {type} · {date}», `transactions.linkTooltip.chargeOf`) is not asserted here:
+     * this file has no pattern for reading a cell's Tooltip, and the date's format in it is not pinned yet.
+     */
+    describe('66 TL-18: the review draws the linked charges', () => {
+        function tax(over: ParsedTx = {}): ParsedTx {
+            return fee({type: 'TAX', cash: {code: 'EUR', amount: '-1.20'}, description: 'P1b tax', ...over});
+        }
+
+        function typeCell(review: HTMLElement, index: number): HTMLElement {
+            const found = reviewRow(review, index)?.querySelector<HTMLElement>('td[data-column-id="type"]');
+            if (!found) throw new Error(`the review has no type cell for row ${index}`);
+            return found;
+        }
+
+        function arrowOf(review: HTMLElement, index: number): HTMLElement | null {
+            return typeCell(review, index).querySelector<HTMLElement>(`[data-testid="import-wizard-charge-arrow-${index}"]`);
+        }
+
+        function badgeOf(review: HTMLElement, index: number): HTMLElement | null {
+            return typeCell(review, index).querySelector<HTMLElement>(`[data-testid="import-wizard-charges-badge-${index}"]`);
+        }
+
+        /** The review's rows, top to bottom, by merged index. */
+        function rowOrder(review: HTMLElement): number[] {
+            return [...review.querySelectorAll<HTMLElement>('tbody tr[data-row-id]')].map((tr) => Number(tr.getAttribute('data-row-id')));
+        }
+
+        /** Flip a row's own switch in the review; ends on the selected count the caller expects. */
+        async function toggleRow(review: HTMLElement, index: number, selectedAfter: number): Promise<void> {
+            const toggle = reviewRow(review, index)?.querySelector<HTMLElement>('td[data-column-id="selected"] button[aria-pressed]');
+            if (!toggle) throw new Error(`row ${index} of the review has no selection switch`);
+            await fireEvent.click(toggle);
+            await waitFor(() => expect(review).toHaveAttribute('data-selected-count', String(selectedAfter)));
+        }
+
+        it('a BUY ref r1 with a FEE and a TAX naming it: ↳ on each charge (of row 0), «2» on the BUY', async () => {
+            answerParse([buy({ref: 'r1'}), fee({parent_ref: 'r1'}), tax({parent_ref: 'r1'})]);
+            await walkPastAnalysis();
+            const review = await reviewSettled();
+            expect(review, 'premise: the three rows are ticked').toHaveAttribute('data-selected-count', '3');
+
+            for (const charge of [1, 2]) {
+                const arrow = arrowOf(review, charge);
+                expect(arrow, `row ${charge}: the ↳ of a linked charge`).not.toBeNull();
+                expect(arrow, `row ${charge}: names its parent's merged index`).toHaveAttribute('data-charge-of', '0');
+                expect(badgeOf(review, charge), `row ${charge}: a charge carries no badge`).toBeNull();
+            }
+            const badge = badgeOf(review, 0);
+            expect(badge, 'the BUY: the badge of its charges').not.toBeNull();
+            expect(badge).toHaveAttribute('data-charges-count', '2');
+            expect(badge?.closest('button'), 'the badge is no control: the review does not fold').toBeNull();
+            expect(arrowOf(review, 0), 'the BUY is no charge').toBeNull();
+        });
+
+        it('the BUY unticked: its charges lose ↳ and it loses the badge, the other group keeps both, and the order stays', async () => {
+            answerParse([buy({ref: 'r1'}), fee({parent_ref: 'r1'}), tax({parent_ref: 'r1'}), buy({ref: 'r2', cash: {code: 'EUR', amount: '-505.00'}, quantity: '5', description: 'P1b buy two'}), fee({parent_ref: 'r2', cash: {code: 'EUR', amount: '-3.00'}, description: 'P1b fee two'})]);
+            await walkPastAnalysis();
+            const review = await reviewSettled();
+            expect(review, 'premise: the five rows are ticked').toHaveAttribute('data-selected-count', '5');
+            // Presence first: the absences below mean nothing if nothing was ever drawn.
+            expect(arrowOf(review, 1), 'before: the FEE is linked').toHaveAttribute('data-charge-of', '0');
+            expect(arrowOf(review, 2), 'before: the TAX is linked').toHaveAttribute('data-charge-of', '0');
+            expect(badgeOf(review, 0), 'before: the BUY counts two').toHaveAttribute('data-charges-count', '2');
+            expect(arrowOf(review, 4), 'before: the second FEE is linked').toHaveAttribute('data-charge-of', '3');
+            const orderBefore = rowOrder(review);
+
+            await toggleRow(review, 0, 4);
+
+            await waitFor(() => expect(arrowOf(review, 1), 'the FEE: its parent is not handed over, it stands alone').toBeNull());
+            expect(arrowOf(review, 2), 'the TAX too').toBeNull();
+            expect(badgeOf(review, 0), 'the unticked BUY: no badge').toBeNull();
+            expect(arrowOf(review, 4), 'the other group is untouched').toHaveAttribute('data-charge-of', '3');
+            expect(badgeOf(review, 3)).toHaveAttribute('data-charges-count', '1');
+            expect(rowOrder(review), 'the order follows the file, not the ticks').toEqual(orderBefore);
+        });
+
+        it('one charge unticked: the badge goes down to 1, the sibling keeps its ↳', async () => {
+            answerParse([buy({ref: 'r1'}), fee({parent_ref: 'r1'}), tax({parent_ref: 'r1'})]);
+            await walkPastAnalysis();
+            const review = await reviewSettled();
+            expect(badgeOf(review, 0), 'before: two charges').toHaveAttribute('data-charges-count', '2');
+
+            await toggleRow(review, 2, 2);
+
+            await waitFor(() => expect(badgeOf(review, 0), 'the TAX is not handed over').toHaveAttribute('data-charges-count', '1'));
+            expect(arrowOf(review, 2), 'the unticked TAX: no ↳').toBeNull();
+            expect(arrowOf(review, 1), 'the FEE stays linked').toHaveAttribute('data-charge-of', '0');
+        });
+
+        it('a FEE the file put before its BUY is drawn right under it — and stays there when the BUY is unticked', async () => {
+            answerParse([fee({parent_ref: 'r1'}), buy({cash: {code: 'EUR', amount: '-300.00'}, quantity: '3', description: 'P1b other buy'}), buy({ref: 'r1'})]);
+            await walkPastAnalysis();
+            const review = await reviewSettled();
+            expect(review, 'premise: the three rows are ticked').toHaveAttribute('data-selected-count', '3');
+            for (const index of [0, 1, 2]) expect(reviewRow(review, index), `premise: row ${index} is drawn`).not.toBeNull();
+
+            expect(rowOrder(review), 'the FEE (0) under its BUY (2); the plain BUY (1) keeps its place').toEqual([1, 2, 0]);
+            expect(arrowOf(review, 0)).toHaveAttribute('data-charge-of', '2');
+
+            await toggleRow(review, 2, 2);
+            await waitFor(() => expect(arrowOf(review, 0), 'the BUY unticked: the FEE stands alone').toBeNull());
+            expect(rowOrder(review), 'but it stays under the BUY').toEqual([1, 2, 0]);
+        });
+
+        it('a parent_ref no ref answers: no ↳, while the linked FEE beside it has one', async () => {
+            answerParse([buy({ref: 'r1'}), fee({parent_ref: 'r1'}), fee({parent_ref: 'gone', cash: {code: 'EUR', amount: '-4.00'}, description: 'P1b orphan fee'})]);
+            await walkPastAnalysis();
+            const review = await reviewSettled();
+            expect(review, 'premise: the three rows are ticked').toHaveAttribute('data-selected-count', '3');
+
+            expect(arrowOf(review, 1), 'barrier: the review draws links at all').toHaveAttribute('data-charge-of', '0');
+            expect(arrowOf(review, 2), 'the orphan FEE: linked to nothing').toBeNull();
+            expect(badgeOf(review, 2)).toBeNull();
+            expect(badgeOf(review, 0), 'the BUY counts its one charge, not the orphan').toHaveAttribute('data-charges-count', '1');
+        });
+
+        it('the split legs are linked charges of their trade: ↳ of row 0 on each leg, «2» on the trade, right under it', async () => {
+            answerParse([buy()], [splitHint(0)]);
+            await walkPastAnalysis();
+            fixStep().apply(0, {split: SPLIT});
+            const review = await continueFromFix();
+            const legs = [SPLIT_LEG_INDEX_BASE * 1 + 0, SPLIT_LEG_INDEX_BASE * 2 + 0];
+            expect(review, 'premise: the trade and its two legs are ticked').toHaveAttribute('data-selected-count', '3');
+
+            for (const leg of legs) expect(arrowOf(review, leg), `leg ${leg}`).toHaveAttribute('data-charge-of', '0');
+            expect(badgeOf(review, 0)).toHaveAttribute('data-charges-count', '2');
+            expect(rowOrder(review)).toEqual([0, ...legs]);
+        });
+
+        it('a charge of a pair’s hidden leg is drawn under the pair’s row: ↳ of the shown leg, «1» on it, right under it', async () => {
+            // Row 0 receives (+), row 1 pays (−): row 1 is the pair's row, row 0 its hidden «To». The FEE names row 0.
+            const leg = (over: ParsedTx): ParsedTx => ({broker_id: BROKER.id, type: 'FX_CONVERSION', date: DATE, asset_id: null, quantity: '0', tags: [], link_uuid: 'tl18-pair', ...over});
+            answerParse([leg({ref: 'x1', cash: {code: 'USD', amount: '100.00'}, description: 'TL-18 leg in'}), leg({cash: {code: 'EUR', amount: '-92.00'}, description: 'TL-18 leg out'}), fee({asset_id: null, parent_ref: 'x1', description: 'TL-18 fx fee'})]);
+            await walkPastAnalysis();
+            const review = await reviewSettled();
+            expect(reviewRow(review, 0), 'premise: the receiving leg is shown through the pair’s row').toBeFalsy();
+
+            expect(arrowOf(review, 2), 'the FEE points at the row the table shows').toHaveAttribute('data-charge-of', '1');
+            expect(badgeOf(review, 1)).toHaveAttribute('data-charges-count', '1');
+            expect(rowOrder(review)).toEqual([1, 2]);
+        });
+    });
 });
 
 // ---------------------------------------------------------------------------

@@ -9,6 +9,7 @@
 <script lang="ts">
     import {Eye, Link2Off, Trash2} from 'lucide-svelte';
     import {_ as t} from '$lib/i18n';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import {formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
     import {REAL_SIGNIFICANT_DIGITS} from '$lib/utils/core/parseDecimalInput';
     import CompactCashCell from './CompactCashCell.svelte';
@@ -127,34 +128,13 @@
                 {#if open || editable}
                     <span class="inline-flex gap-1.5 shrink-0 order-2 sm:order-3">
                         {#if open}
-                            <button
-                                type="button"
-                                class="p-1.5 rounded-lg border border-lf-input text-lf-link bg-lf-card hover:bg-lf-hover focus-visible:outline-2 focus-visible:outline-lf-focus"
-                                aria-label={$t('transactions.form.charges.open')}
-                                title={$t('transactions.form.charges.open')}
-                                data-testid={`tx-form-charge-open-${charge.key}`}
-                                onclick={() => open()}><Eye size={14} /></button
-                            >
+                            <Button label={$t('transactions.form.charges.open')} icon={Eye} display="icon" size="sm" data-testid={`tx-form-charge-open-${charge.key}`} onclick={() => open()} />
                         {/if}
                         {#if editable && (charge.id !== null || bulkRowOf(charge.key) !== null)}
-                            <button
-                                type="button"
-                                class="p-1.5 rounded-lg border border-lf-input text-lf-link bg-lf-card hover:bg-lf-hover focus-visible:outline-2 focus-visible:outline-lf-focus"
-                                aria-label={$t('transactions.form.charges.unlink')}
-                                title={$t('transactions.form.charges.unlink')}
-                                data-testid={`tx-form-charge-unlink-${charge.key}`}
-                                onclick={() => unlink(charge)}><Link2Off size={14} /></button
-                            >
+                            <Button label={$t('transactions.form.charges.unlink')} icon={Link2Off} display="icon" size="sm" data-testid={`tx-form-charge-unlink-${charge.key}`} onclick={() => unlink(charge)} />
                         {/if}
                         {#if editable}
-                            <button
-                                type="button"
-                                class="p-1.5 rounded-lg border border-lf-input text-lf-danger bg-lf-card hover:bg-lf-hover focus-visible:outline-2 focus-visible:outline-lf-focus"
-                                aria-label={$t('transactions.form.charges.remove')}
-                                title={$t('transactions.form.charges.remove')}
-                                data-testid={`tx-form-charge-remove-${charge.key}`}
-                                onclick={() => remove(charge)}><Trash2 size={14} /></button
-                            >
+                            <Button label={$t('transactions.form.charges.remove')} icon={Trash2} display="icon" variant="danger" size="sm" data-testid={`tx-form-charge-remove-${charge.key}`} onclick={() => remove(charge)} />
                         {/if}
                     </span>
                 {/if}
@@ -182,21 +162,11 @@
     {#if editable && canAdd}
         <div class="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-2">
             {#each ['FEE', 'TAX'] as const as type (type)}
-                <button
-                    type="button"
-                    class="flex items-center justify-center gap-2 px-3 py-2 rounded-lg border border-dashed border-lf-input bg-lf-field text-lf-secondary hover:border-lf-input-hover focus-visible:outline-2 focus-visible:outline-lf-focus"
-                    data-testid={`tx-form-charges-add-${type}`}
-                    onclick={() => add(type)}>{$t('transactions.form.charges.addCharge', {values: {type: $t(`transactions.types.${type}`)}})}</button
-                >
+                <Button label={$t('transactions.form.charges.addCharge', {values: {type: $t(`transactions.types.${type}`)}})} dashed class="w-full" data-testid={`tx-form-charges-add-${type}`} onclick={() => add(type)} />
             {/each}
         </div>
         {#if onLinkExisting}
-            <button
-                type="button"
-                class="mt-2 w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg border border-dashed border-lf-input bg-lf-field text-lf-link hover:border-lf-input-hover focus-visible:outline-2 focus-visible:outline-lf-focus"
-                data-testid="tx-form-charges-link-existing"
-                onclick={() => onLinkExisting?.()}>{$t('transactions.form.charges.linkExisting')}</button
-            >
+            <Button label={$t('transactions.form.charges.linkExisting')} dashed class="mt-2 w-full" data-testid="tx-form-charges-link-existing" onclick={() => onLinkExisting?.()} />
         {/if}
     {/if}
 

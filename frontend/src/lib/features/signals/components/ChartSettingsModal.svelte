@@ -11,10 +11,13 @@
   Uses Svelte 5 runes.
 -->
 <script lang="ts">
-    import {CalendarSync, Settings, X} from 'lucide-svelte';
+    import {CalendarSync, Settings} from 'lucide-svelte';
     import {untrack} from 'svelte';
     import {_ as t} from '$lib/i18n';
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
+    import ButtonGroup from '$lib/components/ui/button/ButtonGroup.svelte';
+    import CloseButton from '$lib/components/ui/button/CloseButton.svelte';
     import InfoBanner from '$lib/components/ui/feedback/InfoBanner.svelte';
     import {ConfirmModal} from '$lib/components/table';
     import type {LineDataPoint} from '../../../components/charts/LineChart.svelte';
@@ -438,9 +441,7 @@
                     {mode === 'global' ? $t('chartSettings.title') : $t('chartSettings.titleLocal')}
                 </h2>
             </div>
-            <button class="p-1 rounded-lg text-lf-muted hover:text-lf-secondary hover:bg-lf-hover transition-colors" onclick={handleClose} type="button">
-                <X size={18} />
-            </button>
+            <CloseButton onclick={handleClose} />
         </div>
 
         <!-- Scrollable content -->
@@ -459,37 +460,14 @@
             <div>
                 <div class="flex items-center justify-between mb-2">
                     <h3 class="text-sm font-semibold text-lf-secondary">{$t('common.preview')}</h3>
-                    <div class="flex rounded-lg border border-lf-subtle overflow-hidden">
-                        <button
-                            class="px-2.5 py-1 text-[10px] font-medium transition-colors {previewView === 'absolute' ? 'bg-lf-checked text-lf-on-checked' : 'bg-lf-card text-lf-muted hover:bg-lf-hover'}"
-                            data-testid="chart-settings-preview-view-absolute"
-                            aria-pressed={previewView === 'absolute'}
-                            onclick={() => (previewView = 'absolute')}
-                            type="button"
-                            >Abs
-                        </button>
-                        <button
-                            class="px-2.5 py-1 text-[10px] font-medium transition-colors {previewView === 'percentage' ? 'bg-lf-checked text-lf-on-checked' : 'bg-lf-card text-lf-muted hover:bg-lf-hover'}"
-                            data-testid="chart-settings-preview-view-percentage"
-                            aria-pressed={previewView === 'percentage'}
-                            onclick={() => (previewView = 'percentage')}
-                            type="button"
-                            >%
-                        </button>
+                    <!-- 85 BTN-8: the preview's view, a group of pressed Buttons as on the chart itself. -->
+                    <ButtonGroup label={$t('chart.viewGroup')}>
+                        <Button label={$t('chart.showAbsolute')} shortLabel={$t('chart.viewAbsoluteShort')} size="xs" pressed={previewView === 'absolute'} onclick={() => (previewView = 'absolute')} data-testid="chart-settings-preview-view-absolute" />
+                        <Button label={$t('chart.showPercentage')} shortLabel={$t('chart.viewPercentageShort')} size="xs" pressed={previewView === 'percentage'} onclick={() => (previewView = 'percentage')} data-testid="chart-settings-preview-view-percentage" />
                         {#if calendarPreviewResolver}
-                            <button
-                                class="inline-flex items-center px-2.5 py-1 text-[10px] font-medium transition-colors {previewView === 'calendar-return' ? 'bg-lf-checked text-lf-on-checked' : 'bg-lf-card text-lf-muted hover:bg-lf-hover'}"
-                                data-testid="chart-settings-preview-view-calendar-return"
-                                aria-pressed={previewView === 'calendar-return'}
-                                aria-label={$t('signals.riskRollingReturn.name')}
-                                title={$t('signals.riskRollingReturn.name')}
-                                onclick={() => (previewView = 'calendar-return')}
-                                type="button"
-                            >
-                                <CalendarSync size={12} />
-                            </button>
+                            <Button label={$t('signals.riskRollingReturn.name')} icon={CalendarSync} display="icon" size="xs" pressed={previewView === 'calendar-return'} onclick={() => (previewView = 'calendar-return')} data-testid="chart-settings-preview-view-calendar-return" />
                         {/if}
-                    </div>
+                    </ButtonGroup>
                 </div>
                 {#if previewIsCalendar}
                     <div class="mb-2" data-testid="chart-settings-calendar-window" data-window-days={calendarWindowDays} data-window-auto={calendarWindowAuto ? 'true' : 'false'}>
@@ -547,12 +525,8 @@
 
         <!-- Footer -->
         <div class="flex items-center justify-end gap-2 px-6 py-4 border-t border-lf-subtle">
-            <button class="px-4 py-2 text-sm font-medium text-lf-secondary bg-lf-panel rounded-lg hover:bg-lf-neutral transition-colors" onclick={handleClose} type="button">
-                {$t('common.cancel')}
-            </button>
-            <button class="px-4 py-2 text-sm font-medium text-lf-on-action bg-lf-action rounded-lg hover:bg-lf-action-hover transition-colors" onclick={handleSave} type="button" data-testid="chart-settings-apply">
-                {$t('common.apply')}
-            </button>
+            <Button label={$t('common.cancel')} onclick={handleClose} />
+            <Button label={$t('common.apply')} variant="primary" onclick={handleSave} data-testid="chart-settings-apply" />
         </div>
     </div>
 </ModalBase>

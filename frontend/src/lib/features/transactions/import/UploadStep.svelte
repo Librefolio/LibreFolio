@@ -9,6 +9,7 @@
     import type {StorageLimitNumbers} from '$lib/utils/files/storageLimit';
     import {_ as t} from '$lib/i18n';
     import {Trash2, AlertTriangle, Plus} from 'lucide-svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import InfoBanner from '$lib/components/ui/feedback/InfoBanner.svelte';
     import {BrokerSearchSelect} from '$lib/components/ui/select';
     import FileUploader from '$lib/components/ui/media/FileUploader.svelte';
@@ -121,15 +122,7 @@
             <FileUploader bind:this={fileUploaderRef} on:change={handleFilesChanged} on:error={(e) => (uploadError = e.detail.message)} multiple={true} accept=".csv,.xlsx,.xls" hideActions={true} />
         </div>
     {:else}
-        <button
-            type="button"
-            class="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-lg border border-dashed border-lf-input text-sm text-lf-muted hover:border-lf-focus hover:text-lf-link transition-colors"
-            onclick={() => (dropZoneExpanded = true)}
-            data-testid="import-wizard-upload-more"
-        >
-            <Plus size={16} />
-            {$t('importWizard.uploadMore')}
-        </button>
+        <Button label={$t('importWizard.uploadMore')} icon={Plus} dashed size="lg" onclick={() => (dropZoneExpanded = true)} data-testid="import-wizard-upload-more" />
     {/if}
 
     <!-- Pending files DataTable -->

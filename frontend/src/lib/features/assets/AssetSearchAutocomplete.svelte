@@ -24,7 +24,8 @@
     import {_ as t} from '$lib/i18n';
     import {untrack} from 'svelte';
     import {zodiosApi} from '$lib/api';
-    import {AlertTriangle, ChevronDown, ChevronRight, ExternalLink, Loader2, Search, SlidersHorizontal} from 'lucide-svelte';
+    import {AlertTriangle, ExternalLink, Loader2, Search, SlidersHorizontal} from 'lucide-svelte';
+    import {Button} from '$lib/components/ui/button';
     import AssetIcon from './AssetIcon.svelte';
     import {ensureAssetProvidersCached, getAssetProviderIconUrl} from '$lib/utils/providerHelpers';
     import {getAssetTypeIconUrl} from '$lib/utils/assetTypes';
@@ -95,6 +96,8 @@
     }
 
     let {onselect, disabled = false, initialQuery = '', hideTitle = false, hints = [], reportContext = null}: Props = $props();
+    /** The ids of the result lists, for the field's `aria-controls` (BTN-5e: the field is a combobox over them). */
+    const uid = $props.id();
 
     // =========================================================================
     // State
@@ -148,6 +151,12 @@
     let grouped = $derived(hasPremium(searchedCodes, providers));
     // A slice each of orderedResults, which puts every premium result first: indices run on across the two sections.
     let sections = $derived(splitSearchResults(orderedResults, providers));
+    /** The lists of options in view: the Premium one and the open community one, or the single list. */
+    let listboxIds = $derived.by(() => {
+        if (!showResults || !hasResults) return [];
+        if (!grouped) return [`${uid}-results`];
+        return [sections.premium.length > 0 ? `${uid}-premium` : '', communityOpen && sections.community.length > 0 ? `${uid}-community` : ''].filter(Boolean);
+    });
     let visibleResults = $derived(grouped && !communityOpen ? sections.premium : orderedResults);
     // 👑 marks a fund's own currency among its currency rows (justETF): a legend says so when a result shows it.
     let crownShown = $derived(visibleResults.some((r) => r.display_name.includes('👑')));
@@ -592,6 +601,10 @@
             value={query}
             oninput={handleInput}
             onfocusin={handleFocusIn}
+            role="combobox"
+            aria-autocomplete="list"
+            aria-controls={listboxIds.length > 0 ? listboxIds.join(' ') : undefined}
+            aria-expanded={listboxIds.length > 0}
             placeholder={$t('assets.search.placeholder')}
             {disabled}
             class="w-full pl-10 pr-4 py-2 text-sm border border-lf-input hover:border-lf-input-hover rounded-lg
@@ -607,39 +620,45 @@
         <div class="flex items-center gap-2 flex-wrap">
             <span class="text-xs text-lf-muted">{$t('common.providers')}:</span>
             {#each searchableProviders as prov}
+                {#snippet logo()}
+                    <img src={prov.icon_url} alt="" class="w-3.5 h-3.5 rounded-sm object-contain {needsSetup(prov) ? 'grayscale' : selectedProviders.has(prov.code) ? '' : 'grayscale opacity-50'}" />
+                {/snippet}
                 {#if needsSetup(prov)}
-                    <!-- Switched off (N3a): reachable, so a touch can say why; never in the search -->
-                    <button
-                        type="button"
+                    <!-- Not configured (N3a): a working button, named by what it does — a touch opens the provider's settings
+                         window (dashed: configuring a provider adds it); never in the search. Its state is data
+                         (`data-configured`), never `aria-disabled` (85: a screen reader would call it unavailable) -->
+                    <Button
+                        label={$t('pluginSettings.modal.title', {values: {plugin: prov.name}})}
+                        variant="secondary"
+                        pill
+                        size="xs"
+                        dashed
+                        leading={prov.icon_url ? logo : undefined}
+                        help={$t('pluginSettings.notConfigured.tooltip', {values: {provider: prov.name}})}
                         onclick={() => toggleProvider(prov.code)}
-                        aria-disabled="true"
                         data-testid="asset-search-provider-{prov.code}"
                         data-selected="false"
                         data-configured="false"
-                        title={$t('pluginSettings.notConfigured.tooltip', {values: {provider: prov.name}})}
-                        class="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-full border border-dashed border-lf-input bg-lf-card text-lf-muted transition-all"
                     >
-                        {#if prov.icon_url}
-                            <img src={prov.icon_url} alt="" class="w-3.5 h-3.5 rounded-sm object-contain grayscale" />
-                        {/if}
-                        <span>{prov.name}</span>
-                        <SlidersHorizontal aria-hidden="true" class="text-lf-warning" size={12} />
-                    </button>
+                        {prov.name}
+                        {#snippet badge()}
+                            <SlidersHorizontal aria-hidden="true" class="text-lf-warning" size={12} />
+                        {/snippet}
+                    </Button>
                 {:else}
-                    <button
-                        type="button"
+                    <!-- A toggle: in the search or out of it -->
+                    <Button
+                        label={prov.name}
+                        variant="secondary"
+                        pill
+                        size="xs"
+                        pressed={selectedProviders.has(prov.code)}
+                        leading={prov.icon_url ? logo : undefined}
                         onclick={() => toggleProvider(prov.code)}
                         data-testid="asset-search-provider-{prov.code}"
                         data-selected={selectedProviders.has(prov.code)}
                         data-configured="true"
-                        class="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-full border transition-all
-                                   {selectedProviders.has(prov.code) ? 'bg-lf-selected border-lf-focus/40 text-lf-link' : 'bg-lf-panel/50 border-lf-subtle text-lf-muted opacity-60'}"
-                    >
-                        {#if prov.icon_url}
-                            <img src={prov.icon_url} alt="" class="w-3.5 h-3.5 rounded-sm object-contain {selectedProviders.has(prov.code) ? '' : 'grayscale opacity-50'}" />
-                        {/if}
-                        <span>{prov.name}</span>
-                    </button>
+                    />
                 {/if}
             {/each}
         </div>
@@ -656,9 +675,7 @@
             {#each notConfigured as code (code)}
                 <div class="flex flex-wrap items-center justify-between gap-2 border-b border-lf-warning-line bg-lf-warning-soft px-3 py-2 text-xs text-lf-warning-on-soft" data-provider={code} data-testid="asset-search-not-configured">
                     <span>{$t('assets.search.notConfigured', {values: {provider: providerName(code)}})}</span>
-                    <button class="rounded-md border border-lf-warning-line bg-lf-card px-2 py-0.5 text-xs font-medium text-lf-primary hover:bg-lf-hover" data-testid="asset-search-configure" onclick={() => (configuring = code)} type="button">
-                        {$t('pluginSettings.configure')}
-                    </button>
+                    <Button label={$t('pluginSettings.configure')} variant="chip" tone="warning" size="xs" data-testid="asset-search-configure" onclick={() => (configuring = code)} />
                 </div>
             {/each}
             {#if loading && results.length === 0}
@@ -688,9 +705,13 @@
                         <div class="flex items-center gap-2 border-b border-lf-subtle bg-lf-panel px-3 py-1.5">
                             <span class="inline-flex items-center rounded-full border border-lf-info-line bg-lf-info-soft px-2 py-0.5 text-xs font-semibold text-lf-info-on-soft" data-testid="asset-search-premium-badge">{$t('assets.search.premiumBadge')}</span>
                         </div>
-                        {#each sections.premium as result, i}
-                            {@render resultRow(result, i)}
-                        {/each}
+                        {#if sections.premium.length > 0}
+                            <div id="{uid}-premium" role="listbox" aria-label={$t('assets.search.premiumBadge')}>
+                                {#each sections.premium as result, i}
+                                    {@render resultRow(result, i)}
+                                {/each}
+                            </div>
+                        {/if}
                         {#if sections.premium.length === 0 && !loading}
                             <p class="px-3 py-2 text-xs text-lf-muted" data-testid="asset-search-premium-empty">{$t('assets.search.premiumEmpty')}</p>
                         {/if}
@@ -699,35 +720,38 @@
                         {@render reportRow(channel)}
                     {/if}
                     {#if sections.community.length > 0}
-                        <button
-                            type="button"
-                            class="flex w-full items-center gap-1.5 border-t border-lf-subtle px-3 py-2 text-left text-xs font-medium text-lf-secondary transition-colors hover:bg-lf-hover"
-                            aria-expanded={communityOpen}
-                            data-count={sections.community.length}
-                            data-testid="asset-search-community-toggle"
-                            onclick={() => (communityOpen = !communityOpen)}
-                        >
-                            {#if communityOpen}
-                                <ChevronDown size={14} class="shrink-0" />
-                            {:else}
-                                <ChevronRight size={14} class="shrink-0" />
-                            {/if}
-                            <span>{$t('assets.search.communitySection', {values: {count: sections.community.length}})}</span>
-                        </button>
+                        <div class="border-t border-lf-subtle">
+                            <Button
+                                label={$t('assets.search.communitySection', {values: {count: sections.community.length}})}
+                                variant="ghost-strong"
+                                size="sm"
+                                wrap
+                                spread
+                                class="w-full"
+                                expanded={communityOpen}
+                                data-count={sections.community.length}
+                                data-testid="asset-search-community-toggle"
+                                onclick={() => (communityOpen = !communityOpen)}
+                            />
+                        </div>
                         {#if communityOpen}
                             <p class="flex items-start gap-1.5 border-y border-lf-warning-line bg-lf-warning-soft px-3 py-2 text-xs text-lf-warning-on-soft" data-testid="asset-search-community-warning">
                                 <AlertTriangle size={12} class="mt-0.5 shrink-0" />
                                 <span>{$t('assets.search.communityWarning')}</span>
                             </p>
-                            {#each sections.community as result, j}
-                                {@render resultRow(result, sections.premium.length + j)}
-                            {/each}
+                            <div id="{uid}-community" role="listbox" aria-label={$t('assets.search.communitySection', {values: {count: sections.community.length}})}>
+                                {#each sections.community as result, j}
+                                    {@render resultRow(result, sections.premium.length + j)}
+                                {/each}
+                            </div>
                         {/if}
                     {/if}
                 {:else}
-                    {#each orderedResults as result, i}
-                        {@render resultRow(result, i)}
-                    {/each}
+                    <div id="{uid}-results" role="listbox" aria-label={$t('assets.modal.searchOnline')}>
+                        {#each orderedResults as result, i}
+                            {@render resultRow(result, i)}
+                        {/each}
+                    </div>
                 {/if}
                 {#if crownShown}
                     <p class="border-t border-lf-subtle px-3 py-1.5 text-xs text-lf-muted" data-testid="asset-search-crown-legend">{$t('assets.search.crownLegend')}</p>
@@ -741,8 +765,11 @@
 </div>
 
 {#snippet resultRow(result: SearchResult, i: number)}
+    <!-- An option of the list (85, BTN-5): picked with a click -->
     <button
         type="button"
+        role="option"
+        aria-selected="false"
         data-testid="asset-search-result-{i}"
         data-identifier={result.identifier}
         data-provider={result.provider_code}
@@ -789,7 +816,7 @@
 
         <!-- Provider URL link -->
         {#if result.provider_url}
-            <a href={result.provider_url} target="_blank" rel="noopener noreferrer" class="shrink-0 p-1 text-lf-muted hover:text-lf-link transition-colors" onclick={(e) => e.stopPropagation()} title="Open provider page">
+            <a href={result.provider_url} target="_blank" rel="noopener noreferrer" class="shrink-0 p-1 text-lf-muted hover:text-lf-link transition-colors" onclick={(e) => e.stopPropagation()} title={$t('assets.search.openProviderPage')} aria-label={$t('assets.search.openProviderPage')}>
                 <ExternalLink size={14} />
             </a>
         {/if}

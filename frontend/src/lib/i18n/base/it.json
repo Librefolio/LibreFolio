@@ -401,7 +401,14 @@
     "rowsCopied": "{count, plural, one {# riga copiata} other {# righe copiate}}",
     "copy": "Copia",
     "copyRowsN": "{count, plural, one {Copia # riga} other {Copia # righe}}",
-    "copyRowsWithHeaderN": "{count, plural, one {Copia # riga con intestazione} other {Copia # righe con intestazione}}"
+    "copyRowsWithHeaderN": "{count, plural, one {Copia # riga con intestazione} other {Copia # righe con intestazione}}",
+    "rowNotSelectable": "Non selezionabile",
+    "previousPage": "Pagina precedente",
+    "nextPage": "Pagina successiva",
+    "pageN": "Pagina {page}",
+    "currentPage": "Pagina corrente",
+    "selectAllOnPage": "Seleziona tutto in questa pagina",
+    "selectRow": "Seleziona la riga"
   },
   "date": {
     "today": "Oggi",

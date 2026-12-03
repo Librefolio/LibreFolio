@@ -20,9 +20,10 @@
 -->
 <script lang="ts">
     import {_ as t} from '$lib/i18n';
-    import {ChevronDown, ChevronRight, Eye, FileText, Layers, Trash2, Upload, ExternalLink, AlertTriangle, Info, FileOutput, Unlink} from 'lucide-svelte';
+    import {Eye, FileText, Layers, Trash2, Upload, ExternalLink, AlertTriangle, Info, FileOutput, Unlink} from 'lucide-svelte';
     import LoadingSpinner from '$lib/components/ui/feedback/LoadingSpinner.svelte';
     import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import DataTable from '$lib/components/table/DataTable.svelte';
     import SimpleSelect from '$lib/components/ui/select/SimpleSelect.svelte';
     import type {SelectOption} from '$lib/components/ui/select/types';
@@ -317,16 +318,26 @@
          tappable; «Read as» and the chips wrap onto the second, on the right. From sm up it is one row. -->
     <div class="flex flex-wrap items-center gap-x-2 gap-y-1.5 px-3 py-2">
         <input type="checkbox" class="h-4 w-4 shrink-0 rounded border-lf-input text-lf-link focus:ring-lf-focus" use:selectionState={selection} onchange={onToggleSelected} aria-label={$t('importWizard.reportSet.selectSet')} data-testid="report-set-select" />
-        <button type="button" class="flex min-w-0 grow basis-[calc(100%_-_2rem)] items-center gap-2 text-left sm:basis-0" onclick={onToggleExpanded} aria-expanded={expanded} data-testid="report-set-toggle">
-            {#if expanded}
-                <ChevronDown size={14} class="shrink-0 text-lf-muted" />
-            {:else}
-                <ChevronRight size={14} class="shrink-0 text-lf-muted" />
-            {/if}
-            <Layers size={14} class="shrink-0 text-lf-link" />
-            <span class="truncate text-sm font-medium text-lf-primary">{$t('importWizard.reportSet.setLabel', {values: {date: formatDay(set.uploadedAt), plugin: plugin ? brimPluginName(plugin, $t) : set.pluginCode}})}</span>
-            <span class="shrink-0 text-xs text-lf-muted">{$t('importWizard.reportSet.fileCount', {values: {n: set.files.length}})}</span>
-        </button>
+        <Button
+            label={$t('importWizard.reportSet.setLabel', {values: {date: formatDay(set.uploadedAt), plugin: plugin ? brimPluginName(plugin, $t) : set.pluginCode}})}
+            variant="ghost-strong"
+            size="sm"
+            compact
+            spread
+            truncate
+            class="grow basis-[calc(100%_-_2rem)] sm:basis-0"
+            {expanded}
+            onclick={onToggleExpanded}
+            data-testid="report-set-toggle"
+        >
+            {#snippet leading()}
+                <Layers size={14} class="shrink-0 text-lf-link" />
+            {/snippet}
+            <span class="text-sm text-lf-primary">{$t('importWizard.reportSet.setLabel', {values: {date: formatDay(set.uploadedAt), plugin: plugin ? brimPluginName(plugin, $t) : set.pluginCode}})}</span>
+            {#snippet badge()}
+                <span class="shrink-0 text-xs font-normal text-lf-muted">{$t('importWizard.reportSet.fileCount', {values: {n: set.files.length}})}</span>
+            {/snippet}
+        </Button>
         <div class="ml-auto flex shrink-0 items-center gap-1 text-xs text-lf-muted">
             <span class="hidden sm:inline">{$t('importWizard.reportSet.readAs')}</span>
             <SimpleSelect
@@ -418,20 +429,7 @@
                                 <p>{$t('importWizard.reportSet.missingPeriod', {values: {start: formatDay(String(missing.start)), end: formatDay(String(missing.end))}})}</p>
                             {/if}
                             <div class="flex flex-wrap items-center gap-3">
-                                <button
-                                    type="button"
-                                    class="inline-flex items-center gap-1.5 rounded-md bg-lf-action px-2.5 py-1 font-medium text-lf-on-action hover:bg-lf-action-hover disabled:cursor-not-allowed disabled:opacity-50"
-                                    onclick={() => inputs[role.code]?.click()}
-                                    disabled={uploadingRole !== null}
-                                    data-testid="report-set-upload-missing"
-                                >
-                                    {#if uploadingRole === role.code}
-                                        <LoadingSpinner size="sm" />
-                                    {:else}
-                                        <Upload size={12} />
-                                    {/if}
-                                    {$t('importWizard.reportSet.uploadMissing')}
-                                </button>
+                                <Button label={$t('importWizard.reportSet.uploadMissing')} icon={Upload} variant="primary" size="sm" compact busy={uploadingRole === role.code} disabled={uploadingRole !== null} onclick={() => inputs[role.code]?.click()} data-testid="report-set-upload-missing" />
                                 <input bind:this={inputs[role.code]} type="file" class="hidden" accept={role.extensions.join(',')} onchange={(event) => pickFile(role.code, event)} data-testid="report-set-upload-input" />
                                 {#if plugin?.docs_url}
                                     <a class="inline-flex items-center gap-1 text-lf-link hover:underline" href={plugin.docs_url} target="_blank" rel="noopener noreferrer">

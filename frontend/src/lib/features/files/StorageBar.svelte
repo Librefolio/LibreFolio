@@ -18,6 +18,7 @@
     import {backupFailureCode, getInstanceStorage, saveStorageLimit, storageLimitSaveCode, type InstanceStorage} from '$lib/features/backup/backupApi';
     import {backupListSignal} from '$lib/features/backup/backupList.svelte';
     import {_} from '$lib/i18n';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import {notify} from '$lib/stores/app/notify.svelte';
     import FoldPanel from '$lib/components/ui/display/FoldPanel.svelte';
     import LinkedStackedBar from '$lib/components/ui/display/LinkedStackedBar.svelte';
@@ -163,15 +164,7 @@
         <div class="flex flex-wrap items-center gap-3 rounded-lg border border-lf-danger-line bg-lf-danger-soft p-3 text-sm text-lf-danger-on-soft" role="alert" data-testid="storage-error" data-error-code={errorCode}>
             <TriangleAlert class="shrink-0" size={16} aria-hidden="true" />
             <span class="min-w-0 flex-1">{$_('storage.errors.load')}</span>
-            <button
-                class="inline-flex items-center gap-2 rounded-lg border border-lf-subtle px-3 py-1.5 text-sm text-lf-secondary hover:bg-lf-neutral focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lf-focus"
-                type="button"
-                data-testid="storage-retry"
-                onclick={() => void load()}
-            >
-                <RefreshCw size={14} aria-hidden="true" />
-                {$_('storage.retry')}
-            </button>
+            <Button label={$_('storage.retry')} icon={RefreshCw} variant="chip" tone="danger" compact onclick={() => void load()} data-testid="storage-retry" />
         </div>
     {:else if model !== null && usage !== null}
         <!-- Pointing at a part of the bar lights its legend row, and the other way round (the planner's timing bar does the same). -->
@@ -207,18 +200,7 @@
                         <label class="block text-sm font-medium text-lf-secondary" for="storage-limit-mb">{$_('storage.limit.label')}</label>
                         <input class={fieldClass} id="storage-limit-mb" data-testid="storage-limit-mb" type="number" inputmode="numeric" min="0" step="1" value={limitText} disabled={locked} oninput={(event) => ((limitText = event.currentTarget.value), limitEdited())} />
                     </div>
-                    <button
-                        class="inline-flex items-center gap-2 rounded-lg bg-lf-action px-4 py-2 text-sm font-medium text-lf-on-action hover:bg-lf-action-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lf-focus disabled:cursor-not-allowed disabled:opacity-50"
-                        type="button"
-                        data-testid="storage-limit-save"
-                        disabled={!canSave}
-                        onclick={() => void saveLimit()}
-                    >
-                        {#if limitState === 'saving'}
-                            <LoaderCircle class="animate-spin" size={16} aria-hidden="true" />
-                        {/if}
-                        {$_('storage.limit.save')}
-                    </button>
+                    <Button label={$_('storage.limit.save')} variant="primary" busy={limitState === 'saving'} disabled={!canSave && limitState !== 'saving'} onclick={() => void saveLimit()} data-testid="storage-limit-save" />
                 </div>
                 <p class="text-xs text-lf-muted">{$_('storage.limit.hint')}</p>
                 {#if locked}

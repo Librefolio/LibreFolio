@@ -185,8 +185,11 @@ test.describe('Brokers', () => {
             await navigateTo(page, '/brokers');
             const refresh = page.getByTestId('brokers-refresh');
             await expect(refresh).toBeVisible();
-            // The catalogue's `dashboard.syncData`, in the language of the page: not an English literal in the markup.
-            await expect(refresh).toHaveAttribute('title', t(await pageLanguage(page), 'dashboard.syncData'));
+            // The catalogue's `dashboard.syncData`, in the language of the page: not an English literal in the markup. An
+            // icon Button (85 BTN-7) carries its name as the accessible name, never as a `title` (a resting mouse shows
+            // the name as the design system's tooltip instead).
+            await expect(refresh).toHaveAccessibleName(t(await pageLanguage(page), 'dashboard.syncData'));
+            await expect(refresh, 'no browser tooltip: the name is the accessible name').not.toHaveAttribute('title');
         });
     });
 

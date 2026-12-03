@@ -10,7 +10,9 @@
       "broker": "Courtier",
       "links": "Liens",
       "unitPrice": "Prix unitaire",
-      "chargesN": "{n, plural, one {# frais} other {# frais}}"
+      "chargesN": "{n, plural, one {# frais} other {# frais}}",
+      "openAllCharges": "Ouvrir tous les frais",
+      "closeAllCharges": "Fermer tous les frais"
     },
     "actions": {
       "clone": "Cloner",
@@ -70,7 +72,9 @@
       "withdrawalTo": "Retrait vers {broker} ({currency})",
       "chargeOf": "Frais de : {type} · {date}",
       "chargesToggle": "Afficher ou masquer ses frais",
-      "chargeOfOther": "Frais d'une autre transaction"
+      "chargeOfOther": "Frais d'une autre transaction",
+      "goToLinked": "Aller à la transaction liée",
+      "noAccess": "aucun accès"
     },
     "form": {
       "titleCreate": "Nouvelle transaction",
@@ -299,7 +303,9 @@
       "target": "Destination",
       "descriptionTooLong": "La description fusionnée dépasse {max} caractères : raccourcissez-la pour confirmer.",
       "mergeAllLeftTooLong": "{count, plural, one {# paire est restée} other {# paires sont restées}} à fusionner à la main : la description fusionnée dépasserait {max} caractères.",
-      "chargesBlock": "{type} {ref} a des frais liés : déliez-les d'abord"
+      "chargesBlock": "{type} {ref} a des frais liés : déliez-les d'abord",
+      "useSideDescription": "Utiliser la description de la transaction {label}",
+      "useSideTags": "Utiliser les tags de la transaction {label}"
     },
     "validate": {
       "now": "Valider maintenant",
@@ -434,7 +440,8 @@
       "parentFilterLong": "Transactions liables · {broker} · {asset}",
       "linkN": "Lier {n} sélectionnées",
       "link": "Lier",
-      "noAsset": "sans actif"
+      "noAsset": "sans actif",
+      "tooMany": "Sélectionnez au plus {n, plural, one {# ligne} other {# lignes}}"
     },
     "access": {
       "partnerNotAccessible": "La transaction liée est sur un courtier auquel l'utilisateur n'a pas accès."

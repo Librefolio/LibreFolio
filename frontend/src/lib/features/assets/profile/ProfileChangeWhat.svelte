@@ -40,10 +40,18 @@
         {#if note}<span class="mt-0.5 block break-words text-xs text-lf-secondary" data-testid="profile-change-note-{changeId}">{note}</span>{/if}
         {#if chart}
             <span class="mt-1.5 block">
-                <Button label={chart.open ? $t('assets.profile.history.map.hideChart') : $t('assets.profile.history.map.showChart')} icon={ChartColumn} variant="secondary" size="sm" expanded={chart.open} data-testid="profile-change-chart-{changeId}" onclick={(event) => {
+                <Button
+                    label={chart.open ? $t('assets.profile.history.map.hideChart') : $t('assets.profile.history.map.showChart')}
+                    icon={ChartColumn}
+                    variant="secondary"
+                    size="sm"
+                    expanded={chart.open}
+                    data-testid="profile-change-chart-{changeId}"
+                    onclick={(event) => {
                         event.stopPropagation();
                         chart?.toggle();
-                    }} />
+                    }}
+                />
             </span>
         {/if}
     </span>

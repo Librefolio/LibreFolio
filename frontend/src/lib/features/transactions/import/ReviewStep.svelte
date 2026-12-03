@@ -6,10 +6,11 @@
 -->
 <script lang="ts">
     import {_ as t} from '$lib/i18n';
-    import {ChevronDown, ChevronRight, Check, AlertTriangle, RefreshCw, CheckSquare, Square, ListChecks, Wand2, Pencil, Loader2} from 'lucide-svelte';
+    import {Check, AlertTriangle, RefreshCw, CheckSquare, Square, ListChecks, Wand2, Pencil} from 'lucide-svelte';
     import {getIndexColor} from '$lib/utils/colors';
     import AssetSelect from '$lib/components/ui/select/AssetSelect.svelte';
     import InfoBanner from '$lib/components/ui/feedback/InfoBanner.svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
     import BrokerBadge from '$lib/components/ui/display/BrokerBadge.svelte';
     import DataTable from '$lib/components/table/DataTable.svelte';
@@ -129,22 +130,23 @@
     <!-- ── Resolve Assets section ─────────────────────────── -->
     {#if assetResolutions.length > 0}
         <div class="border border-lf-subtle rounded-lg overflow-hidden" data-testid="import-wizard-resolve-section">
-            <!-- Section header -->
-            <button type="button" class="w-full flex items-center justify-between px-4 py-3 bg-lf-panel hover:bg-lf-neutral transition-colors" onclick={() => (step4ShowResolveSection = !step4ShowResolveSection)} data-testid="import-wizard-resolve-toggle">
-                <div class="flex items-center gap-2">
-                    {#if step4ShowResolveSection}<ChevronDown size={16} />{:else}<ChevronRight size={16} />{/if}
-                    <span class="font-semibold text-sm">{$t('importWizard.resolveAssets')}</span>
-                    {#if step4UnresolvedCount > 0}
-                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-lf-warning-soft text-lf-warning-on-soft" data-testid="import-wizard-unresolved-count">
-                            {$t('importWizard.unresolvedCount', {values: {n: step4UnresolvedCount}})}
-                        </span>
-                    {:else}
-                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-lf-success-soft text-lf-success-on-soft">
-                            <Check size={12} class="mr-1" />{$t('importWizard.allResolved')}
-                        </span>
-                    {/if}
-                </div>
-            </button>
+            <!-- Section header: a standard disclosure (85 BTN-4), its rich word on the panel's fill, the ▾ at the right edge -->
+            <div class="bg-lf-panel">
+                <Button label={$t('importWizard.resolveAssets')} variant="ghost" size="lg" spread wrap class="w-full" expanded={step4ShowResolveSection} onclick={() => (step4ShowResolveSection = !step4ShowResolveSection)} data-testid="import-wizard-resolve-toggle">
+                    <span class="flex flex-wrap items-center gap-2">
+                        <span class="font-semibold text-sm text-lf-primary">{$t('importWizard.resolveAssets')}</span>
+                        {#if step4UnresolvedCount > 0}
+                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-lf-warning-soft text-lf-warning-on-soft" data-testid="import-wizard-unresolved-count">
+                                {$t('importWizard.unresolvedCount', {values: {n: step4UnresolvedCount}})}
+                            </span>
+                        {:else}
+                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-lf-success-soft text-lf-success-on-soft">
+                                <Check size={12} class="mr-1" />{$t('importWizard.allResolved')}
+                            </span>
+                        {/if}
+                    </span>
+                </Button>
+            </div>
 
             {#if step4MissingAssetCount > 0}
                 <div class="px-3 pt-3" data-testid="import-wizard-manual-asset-help">
@@ -207,23 +209,23 @@
                                 <div class="mt-1.5 flex items-center gap-2 rounded border border-lf-warning-line bg-lf-warning-soft px-2 py-1.5" data-testid="import-wizard-duplicate-hint-{res.fakeAssetId}">
                                     <AlertTriangle size={13} class="shrink-0 text-lf-warning" />
                                     <span class="min-w-0 flex-1 text-[11px] text-lf-secondary">{$t('importWizard.duplicateAssetHint')}</span>
-                                    <button type="button" class="shrink-0 rounded bg-lf-warning px-2 py-0.5 text-[11px] font-medium text-lf-on-status hover:bg-lf-warning-hover" onclick={() => openMergeFromCard(res)} data-testid="import-wizard-merge-assets-{res.fakeAssetId}">
-                                        {$t('importWizard.duplicateAssetMerge')}
-                                    </button>
+                                    <Button label={$t('importWizard.duplicateAssetMerge')} variant="warning" size="xs" onclick={() => openMergeFromCard(res)} data-testid="import-wizard-merge-assets-{res.fakeAssetId}" />
                                 </div>
                             {/if}
                             {#if res.resolvedAssetId !== null}
-                                <button
-                                    type="button"
-                                    class="ml-auto mt-1.5 flex w-fit items-center gap-1 text-xs text-lf-muted hover:text-lf-link disabled:opacity-50"
+                                <!-- A child of the card itself, as before BTN-4: specs reach the card from this button (`locator('..')`). `flex!`
+                                     beats the Button's own `inline-flex`, so `ml-auto` puts it on the right. -->
+                                <Button
+                                    label={$t('importWizard.inspectAsset')}
+                                    icon={Pencil}
+                                    variant="link-muted"
+                                    size="sm"
+                                    class="mt-1.5 ml-auto flex! w-fit"
+                                    help={$t('importWizard.inspectAssetHint')}
                                     onclick={() => void openAssetInspector(res.resolvedAssetId!)}
                                     disabled={inspectAssetLoading}
-                                    title={$t('importWizard.inspectAssetHint')}
                                     data-testid="import-wizard-inspect-asset-{res.fakeAssetId}"
-                                >
-                                    <Pencil size={12} />
-                                    {$t('importWizard.inspectAsset')}
-                                </button>
+                                />
                             {/if}
                         </div>
                     {/each}
@@ -245,25 +247,21 @@
                             </p>
                         </div>
                     </div>
-                    <div class="flex shrink-0 items-center gap-2">
-                        <button
-                            type="button"
-                            class="flex items-center gap-1 rounded bg-lf-action px-2 py-1 text-xs font-medium text-lf-on-action hover:opacity-90 disabled:opacity-50"
+                    <!-- Two buttons that never shrink: in the longer languages the pair wraps on a phone (85 BTN-4). -->
+                    <div class="flex flex-wrap items-center gap-2">
+                        <Button
+                            label={$t('importWizard.autoFixOpening', {values: {date: issue.minTxDate}})}
+                            icon={Wand2}
+                            variant="primary"
+                            size="sm"
+                            compact
+                            help={$t('importWizard.autoFixOpeningTip')}
                             onclick={() => void autoFixBrokerOpening(issue)}
-                            disabled={autoFixingBrokerId !== null || !issue.minTxDate}
+                            disabled={(autoFixingBrokerId !== null && autoFixingBrokerId !== issue.brokerId) || !issue.minTxDate}
+                            busy={autoFixingBrokerId === issue.brokerId}
                             data-testid="broker-opening-autofix-{issue.brokerId}"
-                            title={$t('importWizard.autoFixOpeningTip')}
-                        >
-                            {#if autoFixingBrokerId === issue.brokerId}
-                                <Loader2 size={12} class="animate-spin" />
-                            {:else}
-                                <Wand2 size={12} />
-                            {/if}
-                            <span>{$t('importWizard.autoFixOpening', {values: {date: issue.minTxDate}})}</span>
-                        </button>
-                        <button type="button" class="flex items-center gap-1 rounded border border-lf-input px-2 py-1 text-xs hover:bg-lf-hover" onclick={() => void openBrokerOpeningEditById(issue.brokerId)} data-testid="broker-opening-edit-{issue.brokerId}">
-                            <Pencil size={12} /><span>{$t('importWizard.status.editBrokerDate')}</span>
-                        </button>
+                        />
+                        <Button label={$t('importWizard.status.editBrokerDate')} icon={Pencil} size="sm" compact onclick={() => void openBrokerOpeningEditById(issue.brokerId)} data-testid="broker-opening-edit-{issue.brokerId}" />
                     </div>
                 </div>
             {/each}
@@ -273,8 +271,8 @@
     <!-- ── TX Table (DataTable) ───────────────────────────── -->
     <div class="border border-lf-subtle rounded-lg overflow-hidden">
         <!-- Toolbar row -->
-        <div class="flex items-center justify-between px-4 py-2.5 bg-lf-panel border-b border-lf-subtle">
-            <div class="flex items-center gap-3 text-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 bg-lf-panel border-b border-lf-subtle">
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
                 <span class="font-semibold">{$t('transactions.title')}</span>
                 <span class="text-lf-muted">{step4SelectedCount} / {step4TotalCount}</span>
                 {#if step4SelectedDuplicateCount > 0}
@@ -287,29 +285,38 @@
                 {/if}
                 {#if step4BeforeHistoryCount > 0}
                     <span class="text-xs text-lf-muted" data-testid="import-wizard-before-history-count" data-count={step4BeforeHistoryCount}>⏮ {$t('importWizard.reportSet.beforeHistoryCount', {values: {n: step4BeforeHistoryCount}})}</span>
-                    <button type="button" class="text-xs text-lf-link hover:underline" onclick={() => (showBeforeHistory = !showBeforeHistory)} aria-pressed={showBeforeHistory} data-testid="import-wizard-before-history-toggle">
-                        {showBeforeHistory ? $t('importWizard.reportSet.hideBeforeHistory') : $t('importWizard.reportSet.showBeforeHistory')}
-                    </button>
+                    <Button
+                        label={showBeforeHistory ? $t('importWizard.reportSet.hideBeforeHistory') : $t('importWizard.reportSet.showBeforeHistory')}
+                        variant="link"
+                        size="sm"
+                        onclick={() => (showBeforeHistory = !showBeforeHistory)}
+                        aria-pressed={showBeforeHistory ? 'true' : 'false'}
+                        data-testid="import-wizard-before-history-toggle"
+                    />
                 {/if}
             </div>
-            <div class="flex items-center gap-2">
+            <div class="ml-auto flex items-center gap-2">
                 {#if step4BeforeOpeningCount > 0}
-                    <button type="button" class="text-xs text-lf-link hover:underline flex items-center gap-1 disabled:opacity-50" onclick={() => void recheckOpenings()} disabled={recheckingOpenings} data-testid="import-wizard-recheck-openings" title={$t('importWizard.recheckOpeningsTip')}>
-                        <RefreshCw size={12} class={recheckingOpenings ? 'animate-spin' : ''} /><span class="hidden sm:inline">{$t('importWizard.recheckOpenings')}</span>
-                    </button>
+                    <Button
+                        label={$t('importWizard.recheckOpenings')}
+                        icon={RefreshCw}
+                        display="auto"
+                        hideWordBelow="sm"
+                        variant="link"
+                        size="sm"
+                        dense
+                        help={$t('importWizard.recheckOpeningsTip')}
+                        busy={recheckingOpenings}
+                        onclick={() => void recheckOpenings()}
+                        data-testid="import-wizard-recheck-openings"
+                    />
                     <span class="text-lf-muted">|</span>
                 {/if}
-                <button type="button" class="text-xs text-lf-link hover:underline flex items-center gap-1" onclick={step4SelectAll} data-testid="import-wizard-select-all">
-                    <CheckSquare size={12} /><span class="hidden sm:inline">{$t('common.selectAll')}</span>
-                </button>
+                <Button label={$t('common.selectAll')} icon={CheckSquare} display="auto" hideWordBelow="sm" variant="link" size="sm" dense onclick={step4SelectAll} data-testid="import-wizard-select-all" />
                 <span class="text-lf-muted">|</span>
-                <button type="button" class="text-xs text-lf-link hover:underline flex items-center gap-1" onclick={step4SelectVisible} data-testid="import-wizard-select-visible" title={$t('importWizard.selectVisibleTip')}>
-                    <ListChecks size={12} /><span class="hidden sm:inline">{$t('importWizard.selectVisible')}</span>
-                </button>
+                <Button label={$t('importWizard.selectVisible')} icon={ListChecks} display="auto" hideWordBelow="sm" variant="link" size="sm" dense help={$t('importWizard.selectVisibleTip')} onclick={step4SelectVisible} data-testid="import-wizard-select-visible" />
                 <span class="text-lf-muted">|</span>
-                <button type="button" class="text-xs text-lf-muted hover:underline flex items-center gap-1" onclick={step4DeselectAll} data-testid="import-wizard-deselect-all">
-                    <Square size={12} /><span class="hidden sm:inline">{$t('common.deselectAll')}</span>
-                </button>
+                <Button label={$t('common.deselectAll')} icon={Square} display="auto" hideWordBelow="sm" variant="link-muted" size="sm" dense onclick={step4DeselectAll} data-testid="import-wizard-deselect-all" />
                 <span class="text-lf-muted">|</span>
                 <ColumnVisibilityToggle tableRef={step4TableRef} />
             </div>

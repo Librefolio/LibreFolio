@@ -1,17 +1,20 @@
 <!--
   TxTypeIconCell — transaction type icon with smart navigation:
-  - Desktop: double-click opens the MkDocs doc page.
+  - Desktop: double-click opens the MkDocs doc page (a mouse shortcut: the same guide is the row menu's «type guide»
+    item, so the icon is an image named by its `alt`, not a control of its own; 85 BTN-3, D15/D6). The keyboard reaches
+    the type's name through the Tooltip's trigger.
   - Touch: a tap only shows the tooltip; a long press is the row's (its menu), and the guide is an item of that menu
     (85 BTN-0d).
   - Single click: only shows the tooltip (no navigation).
   - Linked charges (project 66, F5): `↳` before the icon of a charge; after a parent's icon the badge «N charges», a
-    button while the table folds (the table catches its click through `data-tx-charges-badge`), a label otherwise.
+    `Button` while the table folds (the table catches its click through `data-tx-charges-badge`, in the capture phase:
+    the Button has no `onclick` of its own), a label otherwise.
 
   Replaces the plain `<a href>` which opened the doc on every tap/click.
 -->
 <script lang="ts">
     import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
-    import {ChevronDown, ChevronRight} from 'lucide-svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
 
     interface Props {
         iconUrl: string;
@@ -40,15 +43,11 @@
 {#if isCharge}<span class="mr-1.5 ml-1 inline-block align-middle text-base leading-none text-lf-muted" data-testid="tx-charge-arrow-{txId}" aria-hidden="true">↳</span>{/if}<Tooltip text={label} position="top">
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <!-- svelte-ignore a11y_click_events_have_key_events -->
-    <span class="tx-type-icon-link" data-testid="tx-type-icon-{txId}" aria-label={label} role="button" tabindex="-1" ondblclick={handleDblClick}>
+    <span class="tx-type-icon-link" data-testid="tx-type-icon-{txId}" ondblclick={handleDblClick}>
         <img src={iconUrl} alt={label} class="tx-type-icon" />
     </span>
-</Tooltip>{#if charges}{#if charges.interactive}<button
-            type="button"
-            class="ml-1 inline-flex items-center gap-0.5 whitespace-nowrap rounded-full border border-lf-input bg-lf-card px-2 text-[11px] font-medium leading-5 text-lf-link hover:bg-lf-hover"
-            data-tx-charges-badge={txId}
+</Tooltip>{#if charges}{#if charges.interactive}<Button label={charges.label} variant="secondary" size="xs" pill dense class="ml-1" expanded={charges.expanded} data-tx-charges-badge={txId} data-testid="tx-charges-badge-{txId}" data-expanded={charges.expanded ? 'true' : 'false'} />{:else}<span
+            class="ml-1 inline-flex items-center whitespace-nowrap rounded-full bg-lf-neutral px-2 text-[11px] font-medium leading-5 text-lf-secondary"
             data-testid="tx-charges-badge-{txId}"
-            data-expanded={charges.expanded ? 'true' : 'false'}
-            aria-expanded={charges.expanded}
-            >{#if charges.expanded}<ChevronDown size={12} />{:else}<ChevronRight size={12} />{/if}{charges.label}</button
-        >{:else}<span class="ml-1 inline-flex items-center whitespace-nowrap rounded-full bg-lf-neutral px-2 text-[11px] font-medium leading-5 text-lf-secondary" data-testid="tx-charges-badge-{txId}" data-expanded="false">{charges.label}</span>{/if}{/if}
+            data-expanded="false">{charges.label}</span
+        >{/if}{/if}

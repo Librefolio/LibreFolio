@@ -223,6 +223,17 @@ describe('the composition and its «dati al»', () => {
         expect(tab.compositionDays({})).toEqual([]);
     });
 
+    it('lists one day for each «dati al»: the newest of the days that say the same source date (87 B8)', () => {
+        const dated = (date: string, through: string, value: unknown, sourceDate: string) => ({...step(date, through, value), opened_on: date, source_date: sourceDate}) as ProfileStep;
+        const twice: ProfileVoices = {
+            geography: [dated('2026-11-30', '2026-12-01', {USA: '0.6', JPN: '0.4'}, '2026-10-29'), dated('2026-12-02', '2026-12-02', {USA: '0.7', JPN: '0.3'}, '2026-10-29')],
+            sector: [dated('2026-11-30', '2026-12-02', {Technology: '1'}, '2026-09-30')],
+        };
+        expect(tab.compositionDays(twice)).toEqual(['2026-12-02']);
+        const another: ProfileVoices = {geography: [...twice.geography!, dated('2026-12-03', '2026-12-03', {USA: '0.5', JPN: '0.5'}, '2026-11-28')]};
+        expect(tab.compositionDays(another)).toEqual(['2026-12-03', '2026-12-02']);
+    });
+
     it('gives the composition of a day, as fractions', () => {
         expect(tab.compositionAt(voices, '2026-02-01')).toEqual({geography: {USA: 0.6, JPN: 0.4}, sector: {Technology: 0.3, Financials: 0.7}});
         expect(tab.compositionAt(voices, '2026-08-01')).toEqual({geography: {USA: 0.62, JPN: 0.38}, sector: null});

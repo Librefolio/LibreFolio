@@ -14,6 +14,8 @@
 
     import {schemas} from '$lib/api';
     import {_ as t} from '$lib/i18n';
+    import Button from '$lib/components/ui/button/Button.svelte';
+    import ButtonGroup from '$lib/components/ui/button/ButtonGroup.svelte';
     import {riskOutput} from '$lib/features/risk/riskTypes';
     import type {RiskAnalyticResult} from '$lib/features/risk/riskStore.svelte';
     import {formatExactDecimal} from '$lib/utils/core/formatFixed';
@@ -73,28 +75,16 @@
             <p class="text-xs text-lf-warning" data-testid="{testId}-stale">{staleLine}</p>
         {/if}
         <div class="flex flex-wrap items-center gap-2 text-sm text-lf-secondary">
-            <div class="inline-flex overflow-hidden rounded-lg border border-lf-input" role="group">
-                <button type="button" class="px-2.5 py-1 text-xs {direction === 'up' ? 'bg-lf-checked text-lf-on-checked' : 'text-lf-secondary hover:bg-lf-hover'}" aria-pressed={direction === 'up'} onclick={() => (direction = 'up')} data-testid="{testId}-up">
-                    {$t('risk.levels.l4.ratesUp')}
-                </button>
-                <button type="button" class="border-l border-lf-input px-2.5 py-1 text-xs {direction === 'down' ? 'bg-lf-checked text-lf-on-checked' : 'text-lf-secondary hover:bg-lf-hover'}" aria-pressed={direction === 'down'} onclick={() => (direction = 'down')} data-testid="{testId}-down">
-                    {$t('risk.levels.l4.ratesDown')}
-                </button>
-            </div>
+            <ButtonGroup label={$t('risk.levels.l4.rates')}>
+                <Button label={$t('risk.levels.l4.ratesUp')} size="sm" compact pressed={direction === 'up'} onclick={() => (direction = 'up')} data-testid="{testId}-up" />
+                <Button label={$t('risk.levels.l4.ratesDown')} size="sm" compact pressed={direction === 'down'} onclick={() => (direction = 'down')} data-testid="{testId}-down" />
+            </ButtonGroup>
             <span class="text-xs text-lf-muted">{$t('risk.levels.l4.ratesBy')}</span>
-            <div class="inline-flex overflow-hidden rounded-lg border border-lf-input" role="group">
-                {#each STEPS as candidate, index (candidate)}
-                    <button
-                        type="button"
-                        class="px-2.5 py-1 text-xs {index > 0 ? 'border-l border-lf-input' : ''} {step === candidate ? 'bg-lf-checked text-lf-on-checked' : 'text-lf-secondary hover:bg-lf-hover'}"
-                        aria-pressed={step === candidate}
-                        onclick={() => (step = candidate)}
-                        data-testid="{testId}-step-{candidate}"
-                    >
-                        {formatExactDecimal(candidate * 100, {maxFrac: 1})}
-                    </button>
+            <ButtonGroup label={$t('risk.levels.l4.ratesStep')}>
+                {#each STEPS as candidate (candidate)}
+                    <Button label={formatExactDecimal(candidate * 100, {maxFrac: 1})} size="sm" compact pressed={step === candidate} onclick={() => (step = candidate)} data-testid="{testId}-step-{candidate}" />
                 {/each}
-            </div>
+            </ButtonGroup>
             <span class="text-xs text-lf-muted">{$t('risk.levels.l4.ratesPointsUnit')}</span>
         </div>
         <p class="text-sm text-lf-primary" data-testid="{testId}-result" data-price-change={scenario?.price_change ?? ''}>

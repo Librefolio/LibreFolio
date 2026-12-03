@@ -45,7 +45,10 @@
     import {pageBusy} from '$lib/stores/app/pageBusy.svelte';
     import {onPricesCaughtUp} from '$lib/features/price-refresh/onPricesCaughtUp';
     import {_} from '$lib/i18n';
-    import {ExternalLink, X} from 'lucide-svelte';
+    import {ExternalLink} from 'lucide-svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
+    import ButtonGroup from '$lib/components/ui/button/ButtonGroup.svelte';
+    import CloseButton from '$lib/components/ui/button/CloseButton.svelte';
     import {schemas} from '$lib/api';
     import {fetchLotsAnalysis, methodAnalysis, peekLotsAnalysis, type LotMatchingMethod, type LotsAnalysisMethodsResponse} from '$lib/features/brokers/lots/lotsAnalysisStore.svelte';
     import {toasts} from '$lib/stores/app/toastStore.svelte';
@@ -582,51 +585,32 @@
             </h3>
             <div class="flex shrink-0 items-center gap-1">
                 <!-- The matching method on screen (project 69): both blocks are in the answer, the switch asks nothing. -->
-                <div class="mr-1 flex overflow-hidden rounded-lg border border-lf-subtle text-xs font-medium" role="group" aria-label={$_('brokers.lots.matchingMethod')} data-testid="lots-method-selector">
-                    {#each MATCHING_METHODS as method, index (method)}
-                        <button
-                            type="button"
-                            class="px-2.5 py-1 transition-colors focus-visible:outline-lf-focus {index > 0 ? 'border-l border-lf-subtle' : ''} {activeMethod === method ? 'bg-lf-checked text-lf-on-checked' : 'bg-lf-card text-lf-muted hover:bg-lf-hover'}"
-                            onclick={() => (activeMethod = method)}
-                            aria-pressed={activeMethod === method}
-                            title={$_(method === 'FIFO' ? 'brokers.lots.methodFifoHint' : 'brokers.lots.methodLifoHint')}
-                            data-testid="lots-method-{method}"
-                        >
-                            {method}
-                        </button>
+                <ButtonGroup label={$_('brokers.lots.matchingMethod')} class="mr-1" data-testid="lots-method-selector">
+                    {#each MATCHING_METHODS as method (method)}
+                        <Button label={method} help={$_(method === 'FIFO' ? 'brokers.lots.methodFifoHint' : 'brokers.lots.methodLifoHint')} size="sm" compact pressed={activeMethod === method} onclick={() => (activeMethod = method)} data-testid="lots-method-{method}" />
                     {/each}
-                </div>
+                </ButtonGroup>
                 {#if showRewardAllocation}
                     <!-- Project 79, STK-3 / P-27: where the rewards' units go — lots of their own, or spread over the lots held
-                         the day before (a request of its own). Shown only when the scope holds a REWARD. -->
-                    <div
-                        class="mr-1 flex overflow-hidden rounded-lg border border-lf-subtle text-xs font-medium"
-                        role="group"
-                        aria-label={$_('brokers.lots.rewardAllocation.label')}
-                        title={$_('brokers.lots.rewardAllocation.hint')}
-                        data-testid="lots-reward-allocation-selector"
-                        data-state={rewardAllocation}
-                    >
-                        {#each REWARD_ALLOCATIONS as allocation, index (allocation)}
-                            <button
-                                type="button"
-                                class="px-2.5 py-1 transition-colors focus-visible:outline-lf-focus {index > 0 ? 'border-l border-lf-subtle' : ''} {rewardAllocation === allocation ? 'bg-lf-checked text-lf-on-checked' : 'bg-lf-card text-lf-muted hover:bg-lf-hover'}"
+                         the day before (a request of its own). Shown only when the scope holds a REWARD. 85 BTN: a group of
+                         pressed segments, like the matching method beside it; the hint is each segment's help. -->
+                    <ButtonGroup label={$_('brokers.lots.rewardAllocation.label')} class="mr-1" data-testid="lots-reward-allocation-selector" data-state={rewardAllocation}>
+                        {#each REWARD_ALLOCATIONS as allocation (allocation)}
+                            <Button
+                                label={$_(allocation === 'OWN_LOT' ? 'brokers.lots.rewardAllocation.ownLot' : 'brokers.lots.rewardAllocation.merged')}
+                                help={$_('brokers.lots.rewardAllocation.hint')}
+                                size="sm"
+                                compact
+                                pressed={rewardAllocation === allocation}
                                 onclick={() => (rewardAllocation = allocation)}
-                                aria-pressed={rewardAllocation === allocation}
                                 data-testid="lots-reward-allocation-{allocation}"
-                            >
-                                {$_(allocation === 'OWN_LOT' ? 'brokers.lots.rewardAllocation.ownLot' : 'brokers.lots.rewardAllocation.merged')}
-                            </button>
+                            />
                         {/each}
-                    </div>
+                    </ButtonGroup>
                 {/if}
-                <button aria-label={$_('brokers.lots.viewAsset')} class="p-1.5 rounded-lg text-lf-muted hover:text-lf-link hover:bg-lf-hover transition-colors" onclick={() => goto(`/assets/${assetId}`)} data-testid="lots-analysis-panel-asset-link" title={$_('brokers.lots.viewAsset')}>
-                    <ExternalLink size={16} />
-                </button>
+                <Button label={$_('brokers.lots.viewAsset')} icon={ExternalLink} display="icon" variant="ghost" onclick={() => goto(`/assets/${assetId}`)} data-testid="lots-analysis-panel-asset-link" />
                 <DocsLink path="user/dashboard/positions/" label={$_('brokers.docsHelp.lots')} icon="book" size={16} testId="lots-analysis-docs" />
-                <button class="p-1.5 rounded-lg text-lf-muted hover:text-lf-secondary hover:bg-lf-hover transition-colors" onclick={onClose} data-testid="lots-analysis-panel-close" title={$_('common.close')}>
-                    <X size={18} />
-                </button>
+                <CloseButton onclick={onClose} data-testid="lots-analysis-panel-close" />
             </div>
         </div>
 

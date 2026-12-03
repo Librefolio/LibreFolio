@@ -410,20 +410,32 @@ describe('DataTable — the name line of a cut title', () => {
 });
 
 describe('DataTable — a head with no help', () => {
-    it('that does not sort stays a disabled button, with no description and no tooltip', async () => {
+    // 85 BTN-3: no longer a disabled button (it would be dimmed): plain text, with the same test id.
+    it('that does not sort is plain text, not a control, with no description, no sort state and no tooltip', async () => {
         const title = await mountTable({headerTooltip: undefined, sortable: false});
-        expect(title).toBeDisabled();
+        expect(title.tagName, 'the title of a head that cannot sort is not a control').not.toBe('BUTTON');
+        expect(title).not.toHaveAttribute('role');
+        expect(title).not.toHaveAttribute('tabindex');
         expect(title).not.toHaveAccessibleDescription();
         expect(title).not.toHaveAttribute('aria-keyshortcuts');
+        expect(head()).not.toHaveAttribute('aria-sort');
+        const order = [...document.querySelectorAll('tbody tr[data-row-id]')].map((row) => row.getAttribute('data-row-id'));
+        expect(order, 'premise: the rows are not in name order, so a sort would move them').toEqual(['r1', 'r2']);
         await fireEvent.click(title);
+        expect(
+            [...document.querySelectorAll('tbody tr[data-row-id]')].map((row) => row.getAttribute('data-row-id')),
+            'a click sorted the rows',
+        ).toEqual(order);
         expect(body()).toBeNull();
     });
 
     it('that sorts: a click sorts, and there is no description', async () => {
         const title = await mountTable({headerTooltip: undefined});
         expect(title).not.toHaveAccessibleDescription();
+        expect(head(), 'a sortable head says how it is sorted').toHaveAttribute('aria-sort', 'none');
         await fireEvent.click(title);
         await waitFor(() => expect(head()).toHaveAttribute('data-sort', 'asc'));
+        expect(head()).toHaveAttribute('aria-sort', 'ascending');
         expect(body()).toBeNull();
     });
 });

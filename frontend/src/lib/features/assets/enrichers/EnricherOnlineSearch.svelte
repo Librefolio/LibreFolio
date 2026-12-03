@@ -20,6 +20,7 @@
     import {_ as t} from '$lib/i18n';
     import {onDestroy} from 'svelte';
     import {Check, ExternalLink, LoaderCircle, Plus, Search, TriangleAlert} from 'lucide-svelte';
+    import {Button} from '$lib/components/ui/button';
     import EnricherTile from './EnricherTile.svelte';
     import {addFromSearch, isinFollowUp, searchExcluded, searchPills, searchRows, type EnricherInfo, type EnrichersDraft, type SearchAnswer, type SearchHit, type SearchRow} from './enrichersEditState';
     import {searchEnrichersOnline, type EnricherSearchEvent, type EnricherSearchOutcome, type EnricherSearchRequest} from './enricherSearchStream';
@@ -218,25 +219,12 @@
             {/if}
         </div>
         {#if row.hit.page_url}
-            <a class="shrink-0 p-1 rounded text-lf-muted hover:text-lf-secondary hover:bg-lf-hover" href={row.hit.page_url} target="_blank" rel="noopener noreferrer" title={$t('assets.enrichers.openPage')} aria-label={$t('assets.enrichers.openPage')}>
-                <ExternalLink size={14} />
-            </a>
+            <Button label={$t('assets.enrichers.openPage')} icon={ExternalLink} display="icon" variant="ghost" size="sm" href={row.hit.page_url} target="_blank" rel="noopener noreferrer" />
         {/if}
         {#if confirming === key}
-            <button type="button" class="shrink-0 px-2 h-8 text-xs font-medium rounded-md border border-lf-warning-line bg-lf-warning-soft text-lf-warning-on-soft hover:bg-lf-hover" onclick={() => add(row, key)} data-testid="enrichers-search-confirm-{key}">
-                {$t('assets.enrichers.search.confirmAdd')}
-            </button>
+            <Button label={$t('assets.enrichers.search.confirmAdd')} variant="chip" tone="warning" size="sm" onclick={() => add(row, key)} data-testid="enrichers-search-confirm-{key}" />
         {:else}
-            <button
-                type="button"
-                class="shrink-0 inline-flex items-center justify-center w-8 h-8 rounded-md border border-lf-input bg-lf-card text-lf-link hover:bg-lf-hover"
-                title={$t('assets.enrichers.add')}
-                aria-label={$t('assets.enrichers.add')}
-                onclick={() => add(row, key)}
-                data-testid="enrichers-search-add-{key}"
-            >
-                <Plus size={16} />
-            </button>
+            <Button label={$t('assets.enrichers.add')} icon={Plus} display="icon" size="sm" onclick={() => add(row, key)} data-testid="enrichers-search-add-{key}" />
         {/if}
     </li>
 {/snippet}
@@ -248,9 +236,7 @@
         <div class="flex flex-wrap items-center gap-1.5 text-xs">
             <span class="text-lf-muted">{$t('assets.enrichers.search.suggestions')}</span>
             {#each suggestions as value, index (value)}
-                <button type="button" class="px-2 py-0.5 rounded-full border border-lf-subtle bg-lf-card text-lf-secondary hover:bg-lf-hover max-w-full truncate" onclick={() => suggest(value)} data-testid="enrichers-search-suggestion-{index}" data-value={value}>
-                    {value}
-                </button>
+                <Button label={value} size="xs" pill truncate class="max-w-full" onclick={() => suggest(value)} data-testid="enrichers-search-suggestion-{index}" data-value={value} />
             {/each}
         </div>
     {/if}
@@ -275,18 +261,11 @@
         <div class="flex flex-wrap items-center gap-1.5 text-xs">
             <span class="text-lf-muted">{$t('assets.enrichers.search.pills')}</span>
             {#each pills as pill (pill.code)}
-                <button
-                    type="button"
-                    class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border {pill.on ? 'border-lf-success-line bg-lf-success-soft text-lf-success-on-soft' : 'border-lf-subtle bg-lf-card text-lf-muted line-through'}"
-                    aria-pressed={pill.on}
-                    onclick={() => toggle(pill.code)}
-                    data-testid="enrichers-search-pill-{pill.code}"
-                    data-on={pill.on ? 'true' : 'false'}
-                    data-identifier-only={pill.identifierOnly ? 'true' : undefined}
-                >
-                    {pill.info.name}
+                <!-- A toggle in the success colour (85, BTN-5); off, the name struck through -->
+                <Button label={pill.info.name} size="xs" pill pressed={pill.on} tone="success" onclick={() => toggle(pill.code)} data-testid="enrichers-search-pill-{pill.code}" data-on={pill.on ? 'true' : 'false'} data-identifier-only={pill.identifierOnly ? 'true' : undefined}>
+                    <span class={pill.on ? '' : 'line-through'}>{pill.info.name}</span>
                     {#if pill.identifierOnly}<span class="text-[10px] opacity-80">{$t('assets.enrichers.search.identifierOnly', {values: {types: pill.info.accepted_identifier_types.join(', ')}})}</span>{/if}
-                </button>
+                </Button>
             {/each}
         </div>
     {/if}

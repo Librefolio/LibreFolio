@@ -71,6 +71,7 @@ const REVIEWED_SINKS: readonly ReviewedSink[] = [
     // The pair chips moved out of DataQualityBanner with the banner's actions (project 69, L4): the same formatter, the same review.
     {file: 'src/lib/components/ui/feedback/DataQualityIssueActions.svelte', expr: 'formatPairSlugHtml(…)', why: CURRENCY_HTML},
     {file: 'src/lib/components/table/DataTableColumnFilter.svelte', expr: 'formatCurrencyCodeHtml(…)', why: CURRENCY_HTML},
+    {file: 'src/lib/components/table/TweenedCell.svelte', expr: 'formatCurrencyCodeHtml(…)', why: CURRENCY_HTML},
     {file: 'src/lib/features/files/FilePreviewModal.svelte', expr: 'renderedMarkdown', why: 'DOMPurify-sanitised marked output; the KaTeX pass that follows renders the text content of $$…$$ paragraphs, and KaTeX escapes its input (trust off).'},
     {file: 'src/lib/features/signals/components/SignalOptionContent.svelte', expr: 'renderedSubtitle', why: 'renderInlineMathText(subtitle): the server signal-catalog subtitle is escaped by escapeHtml before KaTeX renders its $…$ spans.'},
     {
@@ -78,11 +79,11 @@ const REVIEWED_SINKS: readonly ReviewedSink[] = [
         expr: `$t('import.csv.separatorHint', {values: {sep: '<code class="bg-lf-neutral/50 px-1 rounded">;</code>'}})`,
         why: 'A static i18n message with a static <code> value: nothing in it comes from a user, a file or a provider.',
     },
-    {file: 'src/lib/features/transactions/cells/TxLinksCell.svelte', expr: 'eventHtml', why: TX_CELL_BUILDERS},
-    {file: 'src/lib/features/transactions/cells/TxLinksCell.svelte', expr: 'linkHtml', why: TX_CELL_BUILDERS},
     {file: 'src/lib/features/transactions/cells/TxTooltipCell.svelte', expr: 'html', why: TX_CELL_BUILDERS},
     // 66 TL-14: the Bulk's Type cell, moved into a custom cell to carry the standard Button of «was under»; the same HTML DataTableCellContent rendered.
     {file: 'src/lib/features/transactions/bulk/TxBulkTypeCell.svelte', expr: 'html', why: COLUMN_DEFS},
+    // 85 BTN-3: the lost-charges chips under the type (`lostChargesHtml`), moved with the type into this cell when its charges chip became a Button.
+    {file: 'src/lib/features/transactions/bulk/TxBulkTypeCell.svelte', expr: 'afterHtml', why: COLUMN_DEFS},
     {file: 'src/lib/features/transactions/import/TransactionCompareModal.svelte', expr: 'cell.display', why: TX_CELL_BUILDERS},
 ];
 
@@ -222,8 +223,9 @@ describe('{@html} renders sanitised or reviewed HTML only (K step 13, item 0 gat
         // The Y2 cut (release 1.3) moved DataTable's sinks into DataTableCellContent and
         // DataTableColumnHeader, 10 → 6 because the footer now renders through DataTableCellContent. 85 BTN-9 drew the
         // title once, in a snippet both heads render (with a help and without): DataTableColumnHeader's 2 became 1.
+        // 85 BTN-3 drew a clickable HTML cell as one Button, with or without its help: DataTableCellContent's 4 became 3.
         expect(sinks.length).toBeGreaterThan(35);
-        expect(sinks.filter((sink) => sink.file === 'src/lib/components/table/DataTableCellContent.svelte').length).toBeGreaterThanOrEqual(4);
+        expect(sinks.filter((sink) => sink.file === 'src/lib/components/table/DataTableCellContent.svelte').length).toBeGreaterThanOrEqual(3);
         expect(sinks.filter((sink) => sink.file === 'src/lib/components/table/DataTableColumnHeader.svelte').length).toBeGreaterThanOrEqual(1);
         expect(sinks.map((sink) => sink.file)).toContain('src/lib/components/ui/feedback/ToastContainer.svelte');
     });

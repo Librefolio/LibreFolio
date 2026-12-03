@@ -67,9 +67,12 @@ describe('PendingEmailChangeBox', () => {
     it('PEB-03 while busy both buttons are disabled and a click calls nothing', async () => {
         const {onResend, onCancel} = mount(true);
 
-        const resend = screen.getByTestId('profile-email-pending-resend') as HTMLButtonElement;
-        const cancel = screen.getByTestId('profile-email-pending-cancel') as HTMLButtonElement;
-        expect([resend.disabled, cancel.disabled]).toEqual([true, true]);
+        const resend = screen.getByTestId('profile-email-pending-resend');
+        const cancel = screen.getByTestId('profile-email-pending-cancel');
+        // `busy` on the standard Button (project 85): `aria-busy` + `aria-disabled`, never the native attribute.
+        expect(resend).toBeDisabled();
+        expect(cancel).toBeDisabled();
+        expect([resend.getAttribute('aria-busy'), cancel.getAttribute('aria-busy')]).toEqual(['true', 'true']);
         expect(screen.getByTestId('profile-email-pending').getAttribute('data-busy')).toBe('true');
         await fireEvent.click(resend);
         await fireEvent.click(cancel);

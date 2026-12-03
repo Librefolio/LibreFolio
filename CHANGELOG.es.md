@@ -33,6 +33,8 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
   - **Un gasto nuevo que su grupo no puede seguir pregunta antes**: en el editor masivo, cambiar el bróker o el activo de un gasto nuevo cuya transacción nueva también tiene gastos guardados abre ahora la ventana que los nombra; «Desenlazar» los saca del grupo, y la transacción y sus gastos nuevos toman el valor nuevo. Dar un activo a un gasto nuevo de un depósito o un retiro nuevo abre la ventana de un cambio de tipo, con las mismas respuestas. Una compra nueva que pasa a depósito o retiro quita el activo también a sus gastos nuevos.
   - **En el análisis de lotes**: una comisión o un impuesto vinculado a una compra o a una venta se imputa a los lotes que esa operación abrió o cerró, sea cual sea su fecha, en lugar de repartirse entre las operaciones de su día; un impuesto cargado días después de una venta va a los lotes que esa venta cerró, cuando antes caía en los lotes aún abiertos o quedaba como coste huérfano; un cargo cuya operación cae después del final del análisis queda como coste huérfano, con su propio aviso, hasta que el análisis llegue a esa operación; una comisión o un impuesto vinculado a un dividendo o a un interés se reparte entre los lotes que lo generaron, y queda como coste huérfano cuando ningún lote lo generó. Solo cambian las cifras netas de los lotes; coste, precio medio y P&L bruto no cambian.
   - **En el asistente de importación**: cuando divides una operación de Danske Bank o Crédit Agricole en la operación y su comisión o impuesto, la comisión y el impuesto llegan ahora al editor masivo enlazados a la operación, plegados bajo ella («N gastos»), y siguen enlazados una vez guardados. Un gasto cuya operación dejas fuera, o que se omite como duplicado, llega como fila propia; reimportar un archivo nunca enlaza filas guardadas antes.
+  - **La última tabla de la importación muestra los vínculos**: en la **Revisión** del asistente de importación, un gasto vinculado tiene **↳** delante de su tipo y se coloca justo debajo de la fila a la que pertenece, que muestra la insignia «N gastos», como en la tabla de transacciones; pasar sobre el tipo del gasto, o tocarlo, nombra esa fila. Las marcas muestran lo que la importación conservará: desmarca una fila y sus gastos pierden la **↳**, porque llegarán como filas propias. Ordenar por una columna deja las filas en una lista plana, y la **↳** se mantiene.
+  - **Abrir o cerrar todos los gastos de la página de una vez**: la cabecera de la columna **Tipo** de la tabla de Transacciones tiene un botón que abre todas las transacciones de la página visible, o las cierra cuando ya están todas abiertas; en la página Transacciones, en la pestaña Transacciones de un bróker y en el Panel. Los gastos abiertos ya no ocupan sitio en la página: una página de 10 filas muestra 10 transacciones, sin importar cuántos gastos haya abiertos debajo, así que abrir uno nunca mueve una transacción a la página siguiente, y el recuento de elementos cuenta las transacciones.
   - **Desde las importaciones de los brókers**: Fineco, Scalable Capital (también la cuenta overnight) y Trade Republic (exportación «Transaction») enlazan cada comisión e impuesto a la operación, el dividendo o el interés de su propia fila. Degiro enlaza los costes de una orden con su operación y la retención sobre un dividendo con ese dividendo; Crédit Agricole enlaza la retención sobre un cupón y la comisión de cobro con ese cupón, y el impuesto sobre la plusvalía con la venta de su día. Un gasto con más de una operación posible sigue siendo una fila propia. Danske Bank separa la comisión de una operación cuando cantidad × precio explica su importe, como gasto enlazado a la operación (una nota enumera esas operaciones), y enlaza el impuesto de una retirada con esa retirada. Directa enlaza cada comisión, tasa Tobin y retención sobre la plusvalía con la operación de su referencia de orden, y cualquier otra retención con el único dividendo o cupón de su día y su título. Interactive Brokers, Parqet, Trading 212, Revolut, CoinTracking, Delta y Relai, todavía en beta, enlazan la comisión y el impuesto de una fila con la operación de esa fila; la comisión de un depósito, una retirada o una recompensa en cripto sigue siendo una fila propia. Las comisiones de la cuenta, las devoluciones de impuestos y la optimización fiscal de Trade Republic siguen siendo filas propias. Un archivo ya importado se sigue reconociendo como tal, como antes, y las filas ya guardadas no se enlazan.
 
 #### 🪙 Recompensas en especie (staking, airdrops)
@@ -47,6 +49,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **Una nueva pestaña «Asignación»** en el Panel y en la página de cada bróker, entre Posiciones y Riesgo ([#89](https://github.com/Librefolio/LibreFolio/issues/89)): mira solo una parte de tu cartera. Conserva algunas clases (un ETF de acciones cuenta como Acciones), quita del 100% la parte sin clasificar o «Otro», o deja fuera activos sueltos, y cada porcentaje se recalcula sobre esa base — por Sector, Área (el mapa del mundo coloreado sobre tu selección), Tipo o Activo. Tres recuadros muestran la base, lo que el filtro deja fuera y lo excluido, y suman tu patrimonio neto; la tabla da la parte de cada porción sobre la selección y sobre toda la cartera, y un clic abre los activos que la componen; la acompañan el Historial de la selección y una matriz Clase × dimensión de toda la cartera (Clase × Área, Clase × Sector…), con tu selección enmarcada. Los filtros se recuerdan para cada página, y la tarjeta Asignación del Panel tiene un enlace «Analizar →» a la pestaña. La guía del bróker gana un paso.
   - Los filtros tienen dos niveles: una clase con su total se abre en sus tipos de activo, cada uno con su importe y su interruptor; una clase en parte muestra un interruptor mixto, y el título de cada panel tiene un interruptor para todo su contenido. **Sin clasificar** está todo activado al principio, con **Sin dato** y **Otro** para desactivar.
 - Dashboard › Tus posiciones: «Global» o «Bróker». Con dos brókers o más, un selector muestra un activo que está en varios brókers como una sola fila, en las vistas Cartera y Periodo, sus mapas y el gráfico de rentabilidad (una línea por activo); la columna Bróker muestra los iconos de todos los brókers que lo tienen. Cantidades, valores, P&L e ingresos se suman; porcentajes, precio medio y Yield on Cost se calculan a partir de las sumas, nunca como media, y una venta conserva el coste del bróker que vendió. La elección se recuerda en cada dispositivo. Gracias a Daneltones8 ([#80](https://github.com/Librefolio/LibreFolio/issues/80)).
+- **Panel › Transacciones funciona como la pestaña de un bróker**: **Informes Cargados**, **Ver en Transacciones**, las columnas, **Importar** y **Agregar Transacción**, las acciones de las filas, la barra de selección y el lápiz en la vista de la transacción. Con un solo bróker en el filtro, **Importar** y **Agregar Transacción** empiezan en él; con varios, eliges el bróker. **Informes Cargados** muestra una sección por cada bróker del filtro. Una fila emparejada con un bróker que solo puedes ver no tiene casilla.
 
 #### 📦 Activos: lista, búsqueda y edición
 
@@ -70,6 +73,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **«Realinear los perfiles» en «Sinc. Todo»** de la página Activos: bajo los precios, una sección «Perfil» lee los enriquecedores de cada activo que los tiene, también sin proveedor de precios, y lista cómo fue para cada uno. Sigue aunque cierres la ventana.
 - **Historial de un dato**: el reloj en una tarjeta de cifra clave, junto a países, sectores y descripción, o en una fila de los detalles, abre su historial: para un número, un gráfico del valor desde su primer día, cada tramo coloreado según quién lo dio; para cada dato, sus cambios con el mismo «Olvidar».
 - **«Actualizar»** junto a «Editar los datos» en la pestaña Perfil vuelve a leer al momento los enriquecedores del activo (los precios no se tocan), y la ayuda dice cuándo leyeron por última vez. Un activo sin enriquecedores dice que nada mantiene sus datos actualizados, y «Configurar» abre la ventana del activo con la de los enriquecedores encima. Si ningún enriquecedor del activo está activo, «Actualizar» lo dice y que no se ha leído nada.
+- Al pie de la pestaña **Perfil** de un activo, la lista de sus enriquecedores por prioridad, cada uno con un enlace a la página de la fuente para ese activo (por ejemplo la página de Borsa Italiana de un bono).
 
 #### 🔌 Fuentes de precios
 
@@ -141,6 +145,8 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **AI Export: «Estrategias de protección»**, un nuevo análisis del Panel: dice si ahora tiene sentido proteger tu cartera y, solo si lo tiene, cómo. Lee las medidas de riesgo de LibreFolio: la cuota de riesgo de cada posición junto a su peso, la pérdida de un mes malo y las posiciones que se mueven juntas, medidas sobre las posiciones de hoy en los 12 meses hasta el final del periodo elegido.
 - **AI Export: un export filtrado dice qué brókeres cubre**: cuando el Panel está filtrado, el prompt empieza con la lista de los brókeres incluidos y de los que quedan fuera.
 - **AI Export: la volatilidad diaria de cada activo en los datos de Cartera y Bróker, y el efectivo de cada bróker**, a tu cuota para un bróker en copropiedad, con el efectivo en tránsito entre brókeres en una línea propia.
+- **AI Export: «Régimen de mercado y gestión del riesgo»**, un nuevo análisis del Panel. Dice en qué fase está la parte más expuesta de tu cartera (de la euforia a una caída avanzada, o mixta) y cuál de cuatro caminos tiene más sentido ahora: no hacer nada, reequilibrar o fijar bandas de peso, mantener liquidez por tramos o cubrirse, con el plan para ese camino y los niveles que lo harían cambiar. Lee las medidas de riesgo de LibreFolio y, para la cartera y cada posición, la volatilidad de los últimos 60 días junto a la de los últimos 12 meses; cuando remite a una herramienta, dice dónde encontrar el Reequilibrador de cartera, el Asignador PAC o «Estrategias de protección».
+- **Un aviso antes de copiar este análisis.** Pide a una IA sugerencias financieras, así que «Copiar exportación IA» abre primero un aviso: las sugerencias son de la IA y LibreFolio no puede comprobarlas. No se prepara nada hasta que pulsas «Acepto, copiar la exportación IA», y se vuelve a pedir cada vez que pulsas el botón.
 
 #### 🖥️ Interfaz y accesibilidad
 
@@ -192,6 +198,10 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **Panel**: tras una actualización ya no salta ninguna cifra de las tarjetas de resumen: los porcentajes entre paréntesis, el capital neto aportado, los saldos de efectivo y los importes de la lista de asignación también avanzan hasta su nuevo valor, como ya hacían las cifras principales.
 - **Panel y página del bróker, pestaña Asignación**: tras una actualización, las cifras de los mosaicos de la base, la base en el centro del gráfico circular y la base con su cuota bajo el mapa avanzan hasta su nuevo valor en lugar de saltar; al abrir la pestaña aparecen al instante.
 - **Panel y página del bróker, tarjeta Asignación**: la insignia **Analizar** pasa a la derecha. En una tarjeta ancha cierra la fila de pestañas; si no, se coloca antes de los botones de vista.
+- **Panel y página del bróker, tablas de posiciones y de asignación**: tras una actualización, las cifras de las celdas avanzan hasta su nuevo valor en lugar de saltar. En una tabla con más de 50 filas a la vista cambian de golpe.
+- **Asignación**: el panel de filtros ya no termina con la nota «Recordado para esta página» (los filtros se siguen recordando), y en la primera carga aparece la rueda de carga de las demás pestañas del panel.
+- **Asignación**: cada dimensión tiene su icono (Tipo, Sector, Área, Activo), con los mismos nombres en la pestaña Asignación y en la tarjeta del panel; los nombres dejan solo los iconos únicamente cuando no caben, y el teléfono usa los mismos botones en lugar de un desplegable.
+- **Pestaña Asignación**: cuando los resultados tienen sitio para los dos (una pantalla grande o una tableta en vertical), «Ahora» y «Histórico» se muestran uno al lado del otro, sin los botones para elegir.
 
 #### 📦 Activos: lista, búsqueda y edición
 
@@ -216,6 +226,8 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Tras guardar los enriquecedores de un activo desde su página, **Realinear** se ejecuta solo: si la lectura que inicia el guardado sigue en curso, la espera en lugar de consultar de nuevo la fuente, y un aviso indica *Perfil leído de los enriquecedores*, o qué fuentes no respondieron.
 - **Realinear** ya no indica *ningún dato ha cambiado* cuando una fuente acaba de ser leída por otra lectura (un guardado, u otro Realinear): indica *Perfil leído de los enriquecedores*, sin recuento. La lectura del perfil ahora indica cuándo se unió a una ya en curso (`joined`).
 - **Realinear los perfiles** (la ventana de **Sinc. Todo**) ya no indica *nada ha cambiado* para un activo cuyas fuentes acaban de ser leídas por otra lectura: su línea indica *leído*, y el aviso final indica *Perfiles de N activos leídos*, sin recuento.
+- En la página **Activos**, una sincronización lee juntos los precios y los **enriquecedores**: **Sinc. Todo** y el **Sincronizar** de las filas elegidas tienen una sección **Enriquecedores** bajo los precios, iniciada por el mismo **Iniciar sincronización** (también para los activos sin proveedor de precios), y el **Sincronizar** de una tarjeta o de una fila lee también los enriquecedores de ese activo. Guardar los enriquecedores desde la página Activos los lee enseguida, como desde la página del activo. **Realinear** en la pestaña **Perfil** abre una ventana pequeña con la misma sección, que lee enseguida. El **Sincronizar** del **Resumen** de un activo sigue sincronizando solo los precios.
+- Una lectura de los enriquecedores queda en la caché **una hora** (antes 30 minutos): un segundo **Realinear** o una sincronización poco después no vuelven a llamar a las fuentes.
 
 #### 🔌 Fuentes de precios
 
@@ -269,6 +281,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **AI Export: «Notas para la IA» pasa a ser «Tu pregunta».** Lo que escribes ahí es la pregunta que la IA responde primero, en cada análisis.
 - **AI Export cuenta solo los brókeres que posees.** Las exportaciones de activo y de divisa, y una exportación sin filtro de brókeres, leen los brókeres que posees, cada uno a tu cuota, como el Dashboard; los brókeres compartidos contigo quedan fuera. La comparación de un bróker lo mide frente a tus propios brókeres. Si no posees ningún bróker, los análisis que leen posiciones o exposición lo dicen, y los de solo mercado siguen disponibles.
 - **AI Export: los prompts del PAC y del reequilibrio terminan con «Calcúlalo en LibreFolio».** Dicen dónde encontrar el Asignador PAC y el Reequilibrador de cartera y qué introducir en cada paso, con las etiquetas que ves en la app (para el reequilibrador, también qué «Fidelidad al objetivo» conviene al plan), para que la IA te dé los valores y la herramienta calcule unidades y órdenes.
+- **AI Export: «Estrategias para compensar minusvalías» primero pregunta y luego compara.** Sin tus minusvalías muestra lo que contienen tus lotes y hace hasta cinco preguntas; con ellas busca las reglas de tu país y compara los caminos posibles. En la exportación de un bróker avisa de que las transferencias entre brókeres parecen compraventas.
 
 #### 🖥️ Interfaz y accesibilidad
 
@@ -285,6 +298,8 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **La explicación de una columna está en su título**: pasa el ratón por encima del título, o en el móvil mantenlo pulsado; el icono ⓘ junto al título desaparece. Un título enlazado a una guía termina su explicación con **Guía ↗** (con el teclado, Mayús+Intro sobre el título la abre), y un título que no ordena se explica con un clic o un toque.
 - **Las etiquetas se explican solas**: en los ajustes, las transacciones, la importación, las inversiones programadas, los resultados de sincronización, los brókers, los gráficos de señales, la ventana del activo y el laboratorio de riesgo, la propia etiqueta abre su explicación (ratón quieto, clic o toque) en lugar de un icono ⓘ aparte; una pulsación larga abre la guía cuando existe.
 - Los selectores del tipo de gráfico y Abs/%, la escala de los ejes y la forma de la línea ahora dicen su nombre en tu idioma (ratón quieto o pulsación larga), como todos los demás botones.
+- Los ajustes, el acceso, las copias de seguridad, el correo, los brókeres, el FX, los archivos, el laboratorio de riesgo, la Exportación IA, las páginas de los activos, las importaciones, las transacciones, las tablas y la ventana **Sincronizar** usan ahora los botones estándar. Una pulsación larga, el ratón quieto o Tab muestran el nombre de cada botón; un guardado en curso muestra un indicador y acepta un solo clic, no dos; una opción no disponible dice por qué, también con el teclado.
+- Las categorías de Ajustes se anuncian como pestañas a los lectores de pantalla, y las opciones de los menús de filtro como opciones seleccionables.
 
 #### ⚙️ Ajustes, plugins y cuentas
 
@@ -322,6 +337,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Editor de transacciones: «Restablecer fila» y «Restablecer seleccionados» sobre una mitad de un par guardado, dividido y aún no guardado, ahora también deshacen la división. Antes, el par volvía a una sola fila pero la división quedaba en cola, y «Guardar todo» lo dividía igualmente.
 - Editor de transacciones: tras «Separar par» en una transferencia guardada, editar dos veces la mitad de retirada ya no la convierte en un depósito con importe positivo, lo que hacía fallar «Guardar todo».
 - Editor de transacciones: tras «Separar par» en una transferencia guardada, una mitad cuyo tipo cambias en su formulario (un depósito convertido en retirada, o al revés) ahora se guarda con ese tipo: hasta ahora «Guardar todo» fallaba.
+- **En la lista agrupada de transacciones, las acciones de la barra de selección toman todas las filas seleccionadas**, también las de otras páginas, como indica su contador: «Eliminar» y las demás acciones solo tomaban las filas de la página visible.
 
 #### 📊 Panel y Asignación
 
@@ -337,6 +353,12 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Activos: el chip «n seleccionados» siempre quita toda la selección, y el menú de columnas y el cambio de ancho de las columnas actúan en las dos tablas de activos (los tuyos y los de los demás); antes una de las dos podía quedar fuera.
 - La ventana «Configuración del Horario» se desplaza por dentro cuando es más alta que la pantalla, así que «Guardar» ya no queda cortado en una ventana pequeña.
 - Tabla de activos: las columnas del último precio y de las Δ son lo bastante anchas para sus cifras; un precio largo o un «+423,30 %» en francés ya no invade la columna vecina.
+- Lista de activos: la variación de una tarjeta en el periodo (la Δ bajo su precio) ya no desaparece durante un minuto cuando las cifras completas del periodo llegan después de la cotización en directo.
+
+#### 🧬 Perfil del activo y enriquecedores
+
+- La pestaña **Perfil** de un activo ya no muestra un perfil antiguo cuando el perfil se ha escrito en otro lugar — por la lectura semanal, por la lectura tras guardar los enriquecedores, por una fusión o en otra pestaña del navegador: al abrir el activo se vuelve a leer, y una fusión actualiza ambos activos.
+- El perfil de un activo guarda **un dato por día y por fuente**: volver a leerlo el mismo día, o con la misma fecha de la fuente (**Realinear** dos veces, una sincronización poco después), actualiza el valor de ese día en lugar de añadir una versión, y el menú de la **Clasificación** lista cada fecha «datos al» una sola vez.
 
 #### 🔌 Fuentes de precios
 
@@ -383,6 +405,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **AI Export: una copia que el navegador rechaza no se pierde.** Si la ventana no estaba activa, la exportación sigue lista y «Copiar el texto listo» la copia sin calcularla de nuevo; el mensaje dice por qué.
 - AI Export: el resumen técnico ya no lista como «no disponibles» los indicadores que no informa (Cartera, Bróker, Activo y FX), y la exportación del activo gana su volatilidad diaria.
 - AI Export: sin colas de redondeo en los rendimientos del resumen técnico («-8.000000000000007%» → «-8%»).
+- **AI Export: los lotes FIFO cuentan tu parte de un bróker compartido.** En un bróker que solo posees en parte, los lotes de la exportación de la cartera o de un activo cuentan ahora tu parte, como ya hacían las posiciones; antes contaban la cuenta entera. La exportación desde la página de un bróker sigue contando ese bróker entero, y la página de lotes no cambia.
 
 #### 🖥️ Interfaz y accesibilidad
 
@@ -402,6 +425,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Esc cierra una explicación abierta; dentro de una ventana, una explicación abierta con un clic o con Intro se cierra primero, y un segundo Esc cierra la ventana.
 - Los lectores de pantalla leen una fórmula de un texto de ayuda como palabras, no como su código LaTeX.
 - Un clic en otro punto de una ventana cierra ahora una descripción fijada.
+- Las opciones de estilo de una señal del gráfico (marcadores, tipo de línea, grosor) tienen ahora el nombre en tu idioma, también para los lectores de pantalla, en lugar de códigos ingleses como «arrow» o «width 2».
 
 #### 🗂️ Archivos y almacenamiento
 
@@ -416,6 +440,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Ajustes › Acerca de ahora también lista los plugins de Riesgo y Herramientas que no se cargan.
 - Configuración › Plugins: escribir una clave de API o un token ya no hace que el navegador ofrezca guardar una contraseña (los campos de clave son campos de texto enmascarados, no campos de contraseña).
 - Elegir varias preferencias rápidamente (por ejemplo, dos formas de línea seguidas) ya no guarda una elección anterior: las preferencias se guardan una a una, y gana la última.
+- Las preferencias cambiadas al mismo tiempo desde dos pestañas o dos dispositivos, una el tema y la otra la forma de las líneas, se conservan las dos; antes, el último guardado podía borrar la otra. El defecto ya estaba en la 1.3.0.
 
 #### 🐳 Docker, copias de seguridad y documentación
 

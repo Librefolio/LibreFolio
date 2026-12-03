@@ -4,9 +4,10 @@
   Moved whole out of `PortfolioView.svelte` (Y6-7, delivery 2): markup and `data-testid`s are the view's, unchanged. The rows
   are the view's `PortfolioTransactions` (they outlive the tab); a double-click on a row opens it read-only in the form modal.
 
-  A broker's page (delivery 3) shares it and adds what is its own, as optional props: a `bar` of buttons above the table (import
-  history, «view in Transactions», columns, and for who can write Import / New / the selection's bulk actions) and the row
-  callbacks of the table. The page keeps the bulk workspace and its selection: this tab only hands them the table.
+  A broker's page (delivery 3) and the Dashboard (66 TL-13b) add what writes, as optional props: a `bar` of buttons above the
+  table (import history, «view in Transactions», columns, and for who can write Import / New / the selection's bulk
+  actions) and the row callbacks of the table. The page keeps the bulk workspace and its selection
+  (`createTransactionsWriter`): this tab only hands them the table.
 -->
 <script lang="ts">
     import type {Snippet} from 'svelte';
@@ -40,8 +41,10 @@
         period: TransactionsBarPeriod;
         /** The table, for the page's bar (columns, clearing the selection). */
         table?: TransactionsTable | undefined;
-        /** Buttons above the table; they are given the period on screen, for a link to the Transactions page. */
-        bar?: Snippet<[{table: TransactionsTable | undefined; period: TransactionsBarPeriod}]>;
+        /** The brokers of the scope on screen (the Dashboard's filter, or the broker of its page), for the bar. */
+        brokerIds?: number[];
+        /** Buttons above the table; they are given the period and the brokers on screen, for a link to the Transactions page. */
+        bar?: Snippet<[{table: TransactionsTable | undefined; period: TransactionsBarPeriod; brokerIds: number[]}]>;
         /** The rows' actions and checkboxes are hidden (default: read-only). */
         hideActions?: boolean;
         onSelectionChange?: (rows: TXReadItem[]) => void;
@@ -54,9 +57,11 @@
          * on a selection (the dashboard's tab, a broker the reader cannot edit).
          */
         selectionActions?: BulkAction<TXReadItem>[];
+        /** 66 TL-13b: the rows that get no checkbox (the Dashboard's rows the user cannot edit). */
+        disabledIds?: Set<number>;
     }
 
-    let {transactions, brokers, period, testId, tableTestId, table = $bindable(), bar, hideActions = true, onSelectionChange, onEditRow, onCloneRow, onDeleteRow, onFiltersChange, selectionActions}: Props = $props();
+    let {transactions, brokers, brokerIds = [], period, testId, tableTestId, table = $bindable(), bar, hideActions = true, onSelectionChange, onEditRow, onCloneRow, onDeleteRow, onFiltersChange, selectionActions, disabledIds}: Props = $props();
 
     /** Transaction view modal state (opened from a row's double-click). */
     let viewOpen = $state(false);
@@ -110,7 +115,7 @@
 </script>
 
 <div class="space-y-4" data-testid={testId}>
-    {@render bar?.({table, period})}
+    {@render bar?.({table, period, brokerIds})}
 
     <div data-testid={tableTestId}>
         {#if transactions.loading && transactions.mainRows.length === 0}
@@ -133,6 +138,7 @@
                 {onDeleteRow}
                 {onFiltersChange}
                 {selectionActions}
+                {disabledIds}
                 selectable={selectionActions !== undefined}
                 onPageChange={(page) => (transactions.currentPage = page)}
                 onPageSizeChange={(size) => transactions.setPageSize(size)}

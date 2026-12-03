@@ -265,7 +265,8 @@ show it.
 ## 💸 Linked charges {: #linked-charges }
 
 A FEE or a TAX can point at the transaction it belongs to (project 66; the backend side is in
-[Transaction Service, «Linked Charges»](../../../backend/transactions/service.md#linked-charges)).
+[Transaction Service, «Linked Charges»](../../../backend/transactions/service.md#linked-charges); the whole subsystem,
+with the reasons behind each window, is in [Linked Charges](../../../backend/transactions/linked_charges.md)).
 
 - **The model** is `form/txCharges.ts`, pure: a `ChargeDraft` per row, with a state `linked`, `unlink` or `delete`; the
   rows from the API (`GET /transactions?parent_ids=…`, only the rows whose `parent_transaction_id` is the parent), a new
@@ -294,7 +295,7 @@ A FEE or a TAX can point at the transaction it belongs to (project 66; the backe
     - «Link to a transaction…», in the form of a FEE or TAX with no parent: the rows of the same broker whose type has
       `charge_role` `parent`, on the charge's asset and not paired. One row; it shows as pending, with «Undo», and «Apply»
       hands `_parent_link`.
-    - A failed fetch shows a toast and opens no picker. A change of broker or asset that would break a link not saved yet with a saved transaction (the saved charges picked or handed under a new parent, the saved parent of a new charge: `brokenSavedLinks`) goes through `changeContext`: `ConfirmModal` `tx-form-unlink-saved` names them (`tx-form-unlink-saved-item`); «Confirm» unlinks them as «Unlink» does and applies the change, «Cancel» writes nothing and redraws the selects (`revertSeq`, they keep a value of their own) (66 TL-12).
+    - A failed fetch shows a toast and opens no picker. A change of broker or asset that would break a link not saved yet with a saved transaction (the saved charges picked or handed under a new parent, the saved parent of a new charge: `brokenSavedLinks`) goes through `changeContext`: `ConfirmModal` `tx-form-unlink-saved` names them (`tx-form-unlink-saved-item`); «Unlink» (`roleBreak.unlink`) unlinks them as the row's «Unlink» does and applies the change, «Cancel» writes nothing and redraws the selects (`revertSeq`, they keep a value of their own) (66 TL-12).
 - **«Open»** (`onOpenTransaction`): the host shows the other transaction in the same modal, in the same mode, and passes
   `highlightTxId` so the charge the user came from is highlighted in its parent's section. With unsaved changes the
   existing discard confirmation comes first. The transactions page and the portfolio views wire it in read-only; the
@@ -329,7 +330,7 @@ A FEE or a TAX can point at the transaction it belongs to (project 66; the backe
       the asset applies; «Cancel» redraws the select. `pendingRoleBreak` carries the change waiting (`apply`), not a type;
     - a broker or asset changed while saved charges sit beside it under that parent (`_newParent.savedSiblings`): TL-12's
       window names them, with the message `savedLinks.siblingMessage` (they leave the group, they are not linked to this
-      row). «Confirm» keeps this charge's link, applies the change and adds their ids to `_sibling_unlink`; the Bulk
+      row). «Unlink» keeps this charge's link, applies the change and adds their ids to `_sibling_unlink`; the Bulk
       unlinks them, then the group, all new, moves together.
 - **The unsaved-changes baseline** (`baselineKey()`) includes the charges; a charge row without an amount is a local
   error that blocks «Apply».

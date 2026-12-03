@@ -307,6 +307,24 @@ navigation, and are dropped in a second pass when the filter emptied their secti
 claiming a category the list no longer has is invisible in the common case, which is exactly why
 it ships.
 
+### 🔗 `ReviewStep.svelte` — linked charges {: #review-linked-charges }
+
+A charge a plugin ties to a row (`parent_ref` naming that row's `ref`, or a leg of the split, named `split:<index>`)
+is drawn in the type cell (`step4Columns` in `ImportWizardModal.svelte`) with the Transactions table's language (`TxTypeIconCell`): `↳` before the charge's icon
+(`import-wizard-charge-arrow-<index>`, `data-charge-of` = the parent's index), the «N charges» badge after the
+parent's label (`import-wizard-charges-badge-<index>`, `data-charges-count`, never clickable: this table is not
+folded), and the parent's type and date as the cell's tooltip (`transactions.linkTooltip.chargeOf`).
+
+**One definition with the hand-over.** The links drawn are computed by `chargeParents` (`importChargeNames.ts`) on the
+same rows `buildFinalTxList` hands over (`handOverRows`: ticked, not before opening or history, pairs whole), with the
+rule `completeChargeNames` applies: file + name, the first row carrying a `ref` is its parent, never the row itself.
+So the table shows what the editor will receive: an unticked parent loses its charges' `↳` (they arrive alone, D10),
+and a parent that is a pair's hidden leg answers through its shown partner.
+
+**The order** is `chargesUnderParents` over every row of the step, ticked or not: each charge right after its parent,
+in the file's order, every other row in place. It does not follow the ticks, so a row never jumps under the user's
+finger. Sorting a column makes the table flat and the `↳` stays; a group may cross a page boundary.
+
 ---
 
 ## 🧺 Report sets {: #report-sets }

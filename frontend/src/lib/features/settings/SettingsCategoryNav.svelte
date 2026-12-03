@@ -6,9 +6,10 @@
   and `mode="sidebar"` as the first column of its row (`hidden sm:block`). The page keeps the selection, the entries and
   their labels; this component only draws them and reports a choice through `onselect`.
 
-  What every button publishes: `{testIdPrefix}-category-{key}` in the sidebar, `{testIdPrefix}-mobile-category-{key}` in
+  What every entry publishes: `{testIdPrefix}-category-{key}` in the sidebar, `{testIdPrefix}-mobile-category-{key}` in
   the open dropdown, `{testIdPrefix}-mobile-category-trigger` and `{testIdPrefix}-mobile-category-menu`; its selected
-  state as `aria-pressed`. `key` is the entry's `testKey`, else its `id` (Preferences' «All» has the id '' and the key
+  state as `aria-selected` (project 85: the sidebar is a vertical `tablist` of tabs, the dropdown a `listbox` of options —
+  choices in a list, not toggles; the trigger is the standard `Button`, a disclosure). `key` is the entry's `testKey`, else its `id` (Preferences' «All» has the id '' and the key
   `all`). The classes are the ones the two copies had, moved as they were. Colours are roles only.
 
   The Plugins menu (S1b) adds a count after the label (`data-count`, muted unless selected; a whole entry at 0 muted)
@@ -21,7 +22,8 @@
     // eslint-disable-next-line @typescript-eslint/no-explicit-any -- lucide-svelte's icons are legacy components
     type NavIcon = ComponentType | Component<any>;
     import {tick} from 'svelte';
-    import {ChevronDown, ChevronRight} from 'lucide-svelte';
+    import {ChevronRight} from 'lucide-svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import {_} from '$lib/i18n';
     import {isOutsideClick} from '$lib/utils/core/clickOutside';
     import {HEADER_OFFSET_EVENT, readHeaderOffset, scrollStartIntoView} from '$lib/utils/layout/headerOffset';
@@ -145,37 +147,24 @@
         data-testid="{testIdPrefix}-mobile-category-box"
     >
         <div class="relative">
-            <button
-                class="w-full flex items-center justify-between px-4 py-3 border border-lf-input
-                       rounded-lg bg-lf-field text-lf-primary hover:border-lf-input-hover text-sm
-                       focus:ring-2 focus:ring-lf-focus focus:border-lf-focus transition-all"
-                onclick={() => (showDropdown = !showDropdown)}
-                type="button"
-                data-testid="{testIdPrefix}-mobile-category-trigger"
-            >
-                <span class="flex items-center gap-2">
-                    {#if triggerIcon}
-                        {@const TriggerIcon = triggerIcon}
-                        <TriggerIcon size={16} class="text-lf-muted" />
-                    {/if}
-                    {triggerLabel}
-                </span>
-                <ChevronDown class="text-lf-muted transition-transform {showDropdown ? 'rotate-180' : ''}" size={18} />
-            </button>
+            <Button label={triggerLabel} icon={triggerIcon ?? undefined} spread class="w-full" expanded={showDropdown} onclick={() => (showDropdown = !showDropdown)} data-testid="{testIdPrefix}-mobile-category-trigger" />
 
             {#if showDropdown}
                 <div
                     class="absolute top-full left-0 right-0 mt-1 bg-lf-card border border-lf-raised
                             rounded-lg shadow-lg shadow-lf-shadow overflow-hidden z-50"
+                    role="listbox"
+                    aria-label={$_('settings.category')}
                     data-testid="{testIdPrefix}-mobile-category-menu"
                 >
                     {#each entries as entry (entry.id)}
                         <button
                             type="button"
+                            role="option"
                             onclick={() => choose(entry.id)}
                             data-testid="{testIdPrefix}-mobile-category-{keyOf(entry)}"
                             data-count={entry.count}
-                            aria-pressed={selected === entry.id ? 'true' : 'false'}
+                            aria-selected={selected === entry.id}
                             class="w-full flex items-center gap-3 px-4 py-3 text-sm text-left transition-colors
                                    {selected === entry.id ? 'bg-lf-selected text-lf-link font-medium' : 'text-lf-secondary hover:bg-lf-hover'}"
                         >
@@ -202,40 +191,44 @@
 {:else}
     <!-- Desktop: Left sidebar category navigation (hidden on mobile) -->
     <!-- Follows the window (81 U38): 16 px under the header, which it follows up and down in the header's own 200 ms; a
-         window too low for it makes the column scroll on its own. The padding keeps the buttons' focus ring inside the
-         scroll area, the negative margin gives it back (the column is 12 rem wide as before). -->
+         window too low for it makes the column scroll on its own. The padding keeps the entries' focus ring inside the
+         scroll area, the negative margin gives it back (the column is 12 rem wide as before). The entries are tabs of a
+         vertical tablist (project 85): choices in a list, not toggles. -->
     <div
         bind:this={sidebarRef}
         class="hidden sm:block w-[12.5rem] flex-shrink-0 self-start -mx-1 px-1 py-1 -my-1 sticky top-[calc(var(--lf-header-offset,0px)+1rem)] max-h-[calc(100dvh-var(--lf-header-offset,0px)-2rem)] overflow-y-auto overscroll-contain [scrollbar-width:thin] transition-[top] duration-200 motion-reduce:transition-none"
         data-testid="{testIdPrefix}-category-nav"
     >
-        <nav class="space-y-1">
-            {#each entries as entry (entry.id)}
-                <button
-                    type="button"
-                    onclick={() => pick(entry.id, () => sidebarRef?.parentElement)}
-                    data-testid="{testIdPrefix}-category-{keyOf(entry)}"
-                    data-count={entry.count}
-                    aria-pressed={selected === entry.id ? 'true' : 'false'}
-                    class="w-full flex items-center px-3 py-2 text-sm rounded-lg transition-colors
+        <nav>
+            <div class="space-y-1" role="tablist" aria-orientation="vertical" aria-label={$_('settings.category')}>
+                {#each entries as entry (entry.id)}
+                    <button
+                        type="button"
+                        role="tab"
+                        onclick={() => pick(entry.id, () => sidebarRef?.parentElement)}
+                        data-testid="{testIdPrefix}-category-{keyOf(entry)}"
+                        data-count={entry.count}
+                        aria-selected={selected === entry.id}
+                        class="w-full flex items-center px-3 py-2 text-sm rounded-lg transition-colors
                         {selected === entry.id ? 'bg-lf-checked text-lf-on-checked' : entry.count === 0 ? 'text-lf-muted hover:bg-lf-hover' : 'text-lf-secondary hover:bg-lf-hover'}"
-                >
-                    {#if entry.icon}
-                        {@const Icon = entry.icon}
-                        <Icon size={16} class="mr-2" />
-                    {/if}
-                    <span class="flex-1 text-left">{entry.label}</span>
-                    {#if entry.dot}
-                        <span class="ml-1.5 size-2 shrink-0 rounded-full bg-lf-warning" data-testid="{testIdPrefix}-category-dot" title={dotLabel}><span class="sr-only">{dotLabel}</span></span>
-                    {/if}
-                    {#if entry.count !== undefined}
-                        <span class="ml-2 text-xs tabular-nums {selected === entry.id ? '' : 'text-lf-muted'}">{entry.count}</span>
-                    {/if}
-                    {#if selected === entry.id}
-                        <ChevronRight size={16} />
-                    {/if}
-                </button>
-            {/each}
+                    >
+                        {#if entry.icon}
+                            {@const Icon = entry.icon}
+                            <Icon size={16} class="mr-2" />
+                        {/if}
+                        <span class="flex-1 text-left">{entry.label}</span>
+                        {#if entry.dot}
+                            <span class="ml-1.5 size-2 shrink-0 rounded-full bg-lf-warning" data-testid="{testIdPrefix}-category-dot" title={dotLabel}><span class="sr-only">{dotLabel}</span></span>
+                        {/if}
+                        {#if entry.count !== undefined}
+                            <span class="ml-2 text-xs tabular-nums {selected === entry.id ? '' : 'text-lf-muted'}">{entry.count}</span>
+                        {/if}
+                        {#if selected === entry.id}
+                            <ChevronRight size={16} />
+                        {/if}
+                    </button>
+                {/each}
+            </div>
         </nav>
     </div>
 {/if}

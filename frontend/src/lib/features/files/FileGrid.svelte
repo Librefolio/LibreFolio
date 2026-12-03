@@ -22,6 +22,9 @@
     import type {UploadedFile, UploadScope} from '$lib/types';
     import {getPreviewTypeForUploadedFile} from '$lib/utils/files/filePreview';
     import {writeTextToClipboard} from '$lib/utils/clipboard';
+    import Button from '$lib/components/ui/button/Button.svelte';
+    import {buttonClasses} from '$lib/components/ui/button/buttonClasses';
+    import {pressable} from '$lib/components/ui/button/pressable.svelte';
 
     interface Props {
         /** Files to display */
@@ -127,9 +130,7 @@
         <Search size={16} class="grid-search-icon" />
         <input type="text" class="grid-search-input" placeholder={$t('common.search') || 'Search...'} bind:value={searchQuery} />
         {#if searchQuery}
-            <button class="grid-search-clear" onclick={() => (searchQuery = '')}>
-                <X size={14} />
-            </button>
+            <Button label={$t('common.clear')} icon={X} display="icon" variant="ghost" size="xs" dense onclick={() => (searchQuery = '')} />
         {/if}
     </div>
 {/if}
@@ -179,67 +180,60 @@
                 <!-- Actions (browse mode only) -->
                 {#if showActions && mode === 'browse'}
                     <div class="card-actions">
-                        <a href={`${file.url}?download=true`} download={file.original_name} class="action-btn" title={$t('uploads.download') || 'Download'} onclick={(e) => e.stopPropagation()}>
+                        <!-- A link with a `download` attribute, which `Button` does not pass: the recipe and the behaviour by hand (85 BTN). -->
+                        <a href={`${file.url}?download=true`} download={file.original_name} class={buttonClasses({size: 'sm', shape: 'icon'})} aria-label={$t('uploads.download')} use:pressable={{label: $t('uploads.download')}} onclick={(e) => e.stopPropagation()}>
                             <Download size={14} />
                         </a>
                         {#if canPreview(file)}
-                            <button
-                                class="action-btn"
+                            <Button
+                                label={$t('common.preview')}
+                                icon={Eye}
+                                display="icon"
+                                size="sm"
                                 onclick={(e) => {
                                     e.stopPropagation();
                                     onpreview?.({file});
                                 }}
-                                title={$t('common.preview') || 'Preview'}
                                 data-testid={`file-grid-preview-${file.id}`}
-                            >
-                                <Eye size={14} />
-                            </button>
+                            />
                         {/if}
-                        <button
-                            class="action-btn"
+                        <Button
+                            label={$t('uploads.copyLink')}
+                            icon={copiedFileId === file.id ? Check : Link2}
+                            display="icon"
+                            size="sm"
                             onclick={(e) => {
                                 e.stopPropagation();
                                 handleCopyLink(file);
                             }}
-                            title={$t('uploads.copyLink') || 'Copy Link'}
-                        >
-                            {#if copiedFileId === file.id}
-                                <Check size={14} class="text-lf-success" />
-                            {:else}
-                                <Link2 size={14} />
-                            {/if}
-                        </button>
+                        />
                         {#if onscopechange && canManage(file)}
-                            <button
-                                class="action-btn"
+                            <Button
+                                label={file.scope === 'common' ? $t('uploads.scope.makePersonal') : $t('uploads.scope.share')}
+                                icon={file.scope === 'common' ? Lock : Users}
+                                display="icon"
+                                size="sm"
                                 onclick={(e) => {
                                     e.stopPropagation();
                                     onscopechange?.({file, scope: file.scope === 'common' ? 'personal' : 'common'});
                                 }}
-                                title={file.scope === 'common' ? $t('uploads.scope.makePersonal') : $t('uploads.scope.share')}
-                                aria-label={file.scope === 'common' ? $t('uploads.scope.makePersonal') : $t('uploads.scope.share')}
                                 data-testid={`file-grid-scope-${file.id}`}
                                 data-scope={file.scope}
-                            >
-                                {#if file.scope === 'common'}
-                                    <Lock size={14} />
-                                {:else}
-                                    <Users size={14} />
-                                {/if}
-                            </button>
+                            />
                         {/if}
                         {#if canManage(file)}
-                            <button
-                                class="action-btn danger"
+                            <Button
+                                label={$t('common.delete')}
+                                icon={Trash2}
+                                display="icon"
+                                variant="danger"
+                                size="sm"
                                 onclick={(e) => {
                                     e.stopPropagation();
                                     handleDelete(file);
                                 }}
-                                title={$t('common.delete') || 'Delete'}
                                 data-testid={`file-grid-delete-${file.id}`}
-                            >
-                                <Trash2 size={14} />
-                            </button>
+                            />
                         {/if}
                     </div>
                 {/if}
@@ -287,19 +281,6 @@
 
     .grid-search-input::placeholder {
         color: var(--lf-text-placeholder);
-    }
-
-    .grid-search-clear {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        width: 20px;
-        height: 20px;
-        border: none;
-        background: var(--lf-surface-neutral);
-        border-radius: 50%;
-        color: var(--lf-text-muted);
-        cursor: pointer;
     }
 
     /* Empty state */
@@ -432,36 +413,5 @@
         gap: 0.25rem;
         padding: 0.375rem 0.5rem;
         border-top: 1px solid var(--lf-border-subtle);
-    }
-
-    .action-btn {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        width: 28px;
-        height: 28px;
-        border: 1px solid var(--lf-border-subtle);
-        border-radius: 0.375rem;
-        background: var(--lf-surface-card);
-        color: var(--lf-text-muted);
-        cursor: pointer;
-        transition: all 0.2s ease;
-        text-decoration: none;
-    }
-
-    .action-btn:hover {
-        background: var(--lf-surface-hover);
-        color: var(--lf-text-primary);
-    }
-
-    .action-btn.danger {
-        color: var(--lf-danger);
-        border-color: var(--lf-danger-line);
-    }
-
-    .action-btn.danger:hover {
-        background: var(--lf-danger-soft);
-        color: var(--lf-danger);
-        border-color: var(--lf-danger-line);
     }
 </style>

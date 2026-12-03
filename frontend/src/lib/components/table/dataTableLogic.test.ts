@@ -25,7 +25,7 @@ vi.hoisted(() => {
 
 import {waitLocale} from 'svelte-i18n';
 import {currentLanguage} from '$lib/stores/app/language';
-import {compareRowsByColumn, extractRawValue, formatCellDate, getColumnMinMax, getCurrencyMinMaxByCode, getCurrencyOptions, getEnumOptionsWithCounts, getMultiEnumOptions, getMultiEnumOptionsWithCounts, holdRowOrder, matchesColumnFilter} from './dataTableLogic';
+import {compareRowsByColumn, extractRawValue, formatCellDate, getColumnMinMax, getCurrencyMinMaxByCode, getCurrencyOptions, getEnumOptionsWithCounts, getMultiEnumOptions, getMultiEnumOptionsWithCounts, holdRowOrder, matchesColumnFilter, uniqueRowKeys} from './dataTableLogic';
 import type {CellContent, ColumnDef, EnumOption, FilterValue} from './types';
 // 66 F7-c1: `paginateFlat` is read through the namespace, so that while it does not exist only its own cases fail.
 import * as dataTableLogicModule from './dataTableLogic';
@@ -930,5 +930,18 @@ describe('holdRowOrder', () => {
 
     it('returns an empty list for no rows', () => {
         expect(holdRowOrder([], ['a'], id)).toEqual([]);
+    });
+});
+
+describe('uniqueRowKeys (86 ANIM step 2)', () => {
+    it('keys each row by its id', () => {
+        expect(uniqueRowKeys(['a', 'b', 'c'])).toEqual(['a', 'b', 'c']);
+    });
+
+    it('a second row with an id already used gets a key of its own, no other id can take', () => {
+        const keys = uniqueRowKeys(['a', 'b', 'a', 'a']);
+        expect(new Set(keys).size).toBe(4);
+        expect(keys.slice(0, 2)).toEqual(['a', 'b']);
+        expect(keys).not.toContain('a#2');
     });
 });

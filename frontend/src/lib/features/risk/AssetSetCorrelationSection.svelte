@@ -35,6 +35,7 @@
      */
     import {schemas} from '$lib/api';
     import {_ as t} from '$lib/i18n';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import {riskOutput} from '$lib/features/risk/riskTypes';
     import {currentLanguage} from '$lib/stores/app/language';
     import {ANSWER_DISCARDED_CODE, createRiskPanelController} from '$lib/features/risk/riskPanelController.svelte';
@@ -136,7 +137,7 @@
         {#if controller.loadError}
             <div class="py-6 text-center" data-testid="risk-correlation-error">
                 <p class="text-sm text-lf-danger">{$t('risk.states.loadFailed')}</p>
-                <button type="button" class="mt-2 rounded-md border border-lf-input px-3 py-1.5 text-sm text-lf-secondary hover:bg-lf-hover" onclick={() => void controller.loadBase(true)} data-testid="risk-correlation-retry">{$t('common.retry')}</button>
+                <Button label={$t('common.retry')} compact class="mt-2" onclick={() => void controller.loadBase(true)} data-testid="risk-correlation-retry" />
             </div>
         {:else if output}
             <CorrelationHeatmap {output} {assetLabels} {assetTypes} assetSectors={matrixMetadata.sectors} assetRegions={matrixMetadata.regions} metadataStatus={matrixMetadata.status} />
@@ -148,7 +149,7 @@
                  about this client — and the cure is to ask again, not to explain, so
                  this branch carries the action and nothing else. -->
             <div class="py-6 text-center" data-testid="risk-correlation-discarded">
-                <button type="button" class="rounded-md border border-lf-input px-3 py-1.5 text-sm text-lf-secondary hover:bg-lf-hover" onclick={() => void controller.loadBase(true)} data-testid="risk-correlation-retry">{$t('common.retry')}</button>
+                <Button label={$t('common.retry')} compact onclick={() => void controller.loadBase(true)} data-testid="risk-correlation-retry" />
             </div>
         {:else}
             <p class="py-6 text-center text-sm text-lf-muted" data-testid="risk-correlation-empty">{$t('risk.states.empty')}</p>

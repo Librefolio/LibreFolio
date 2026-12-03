@@ -15,7 +15,8 @@
     import {onDestroy, untrack} from 'svelte';
     import {zodiosApi} from '$lib/api';
     import {debug} from '$lib/debug';
-    import {ChevronDown, ChevronRight, Search, X} from 'lucide-svelte';
+    import {ChevronDown, ChevronRight, Search} from 'lucide-svelte';
+    import {Button, CloseButton} from '$lib/components/ui/button';
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
     import ConfirmModal from '$lib/components/ui/modals/ConfirmModal.svelte';
     import InfoBanner from '$lib/components/ui/feedback/InfoBanner.svelte';
@@ -172,13 +173,15 @@
          * Read when the window opens; the caller sets it for that opening only.
          */
         enrichersOnOpen?: boolean;
-        /** The asset exists. `detail.syncing`: its one price sync started, and `onsynced` will tell how it ended. */
-        oncreated?: (assetId: number, detail?: {syncing: boolean}) => void;
+        /** The asset exists. `detail.syncing`: its one price sync started, and `onsynced` will tell how it ended;
+         * `detail.enrichersSaved`: it was created with enrichers, which the server starts reading (87 B7). */
+        oncreated?: (assetId: number, detail?: {syncing: boolean; enrichersSaved: boolean}) => void;
         /** The one price sync after a creation ended (O-20): its result for the asset, or null when the request failed.
          * Never called when no sync starts (no provider, or its assignment failed). */
         onsynced?: (assetId: number, result: AssetCreateSyncResult | null) => void;
-        /** The asset was saved. `enrichersSaved`: the save wrote a list of enrichers, which the server starts reading (87 B5). */
-        onupdated?: (detail: {enrichersSaved: boolean}) => void;
+        /** The asset was saved. `enrichersSaved`: the save wrote a list of enrichers, which the server starts reading (87 B5);
+         * `assetId`: which asset, for a caller that holds many (the Asset page, 87 B7). */
+        onupdated?: (detail: {assetId: number; enrichersSaved: boolean}) => void;
         onclose?: () => void;
     }
 
@@ -1497,7 +1500,7 @@
                 console.error('Provider assignment failed after asset creation:', assignErr);
                 toasts.warning($t('assets.modal.createSuccessProviderFailed', {values: {name: displayName}}));
                 open = false;
-                oncreated?.(assetId);
+                oncreated?.(assetId, {syncing: false, enrichersSaved: savesEnrichers(createItem)});
                 return;
             }
         }
@@ -1509,7 +1512,7 @@
         toasts.success($t('assets.modal.createSuccess', {values: {name: createdLabel}}));
         open = false;
         const syncing = hasProvider && !skipProviderAssignment;
-        oncreated?.(assetId, {syncing});
+        oncreated?.(assetId, {syncing, enrichersSaved: savesEnrichers(createItem)});
 
         // The one price sync of a new asset with a provider (O-20): fire-and-forget, so the modal
         // closes at once, and reported through `onsynced`, so the caller can show it and reload —
@@ -1666,7 +1669,7 @@
 
         toasts.success($t('assets.modal.saveSuccess', {values: {name: displayName}}));
         open = false;
-        onupdated?.({enrichersSaved: savesEnrichers(patchItem)});
+        onupdated?.({assetId, enrichersSaved: savesEnrichers(patchItem)});
     }
 
     /**
@@ -1676,13 +1679,13 @@
      */
     function handleCurrencyChangeConfirmed(): void {
         const payload = currencyChangePatchPayload;
+        const id = payload && typeof payload.asset_id === 'number' ? payload.asset_id : editData?.id;
         if (payload && typeof payload.asset_id === 'number') {
-            const id = payload.asset_id;
-            mergeAssets([{id, ...payload}]);
-            invalidateAfterMutation(id);
+            mergeAssets([{id: payload.asset_id, ...payload}]);
+            invalidateAfterMutation(payload.asset_id);
         }
         open = false;
-        onupdated?.({enrichersSaved: savesEnrichers(payload)});
+        if (typeof id === 'number') onupdated?.({assetId: id, enrichersSaved: savesEnrichers(payload)});
     }
 
     // =========================================================================
@@ -1714,9 +1717,7 @@
     <!-- Header -->
     <div class="flex items-center justify-between px-6 py-4 border-b border-lf-subtle">
         <h2 class="text-lg font-semibold text-lf-primary">{title}</h2>
-        <button type="button" onclick={handleClose} disabled={saving} class="text-lf-muted hover:text-lf-secondary transition-colors">
-            <X size={20} />
-        </button>
+        <CloseButton disabled={saving} onclick={handleClose} data-testid="asset-modal-close" />
     </div>
 
     <!-- Body. The scroll box is this div, not the fieldset: when flex shrinks a fieldset that scrolls,
@@ -1744,9 +1745,11 @@
                             </span>
                             {#each initialSearchBadges as badge, i}
                                 {@const color = getIndexColor(i, 200)}
-                                <button type="button" style="background-color:{color.bg};color:{color.text}" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium transition-opacity hover:opacity-80" onclick={() => (activeSearchQuery = badge.value)}>
-                                    {badge.label}
-                                </button>
+                                <!-- The suggestion's colour belongs to the data: a swatch beside the word, the button keeps its look (rule 13) -->
+                                {#snippet swatch()}
+                                    <span class="inline-block h-2.5 w-2.5 shrink-0 rounded-full" style="background-color:{color.vivid}" aria-hidden="true"></span>
+                                {/snippet}
+                                <Button label={badge.label} size="xs" pill leading={swatch} data-testid="asset-modal-search-badge-{i}" onclick={() => (activeSearchQuery = badge.value)} />
                             {/each}
                         </div>
                         {#key activeSearchQuery}

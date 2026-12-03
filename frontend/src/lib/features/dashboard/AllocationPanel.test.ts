@@ -75,6 +75,9 @@ import {tick} from 'svelte';
 import {fireEvent, render, screen, setupI18n, waitFor, within} from '$test/component';
 import {getUserStorageKey} from '$lib/utils/storage';
 import AllocationPanel from './AllocationPanel.svelte';
+import {get} from 'svelte/store';
+import {_} from '$lib/i18n';
+import {DIMENSION_FACE} from '$lib/features/allocation/dimensionFace';
 
 type RequestHistory = (dimension: 'type' | 'sector' | 'geo' | 'asset', brokerIds: number[] | undefined) => Promise<void>;
 
@@ -258,5 +261,29 @@ describe('AllocationPanel — the «By Asset» tab (Y5-2, #48)', () => {
 
         expect(pressedTabs()).toEqual(['allocation-tab-asset']);
         expect(storage.get(getUserStorageKey('dashboard-allocation-tab'))).toBe('asset');
+    });
+});
+
+describe('AllocationPanel — the dimension tabs carry the face of the Allocation tab (86 ICONE, developer 02/12)', () => {
+    it('each tab has the icon and the name of the same dimension in the Allocation tab; no «By …» left', async () => {
+        // WHY: one face per dimension in both places — the icon says «by», the name is the Allocation tab's. The names are
+        // compared with the catalogue, never with a translated text.
+        mountPanel();
+        await waitFor(() => expect(screen.getByTestId('allocation-tab-asset')).toBeInTheDocument());
+        const t = get(_);
+        const face = {type: DIMENSION_FACE.type, sector: DIMENSION_FACE.sector, geo: DIMENSION_FACE.geography, asset: DIMENSION_FACE.asset};
+        for (const [tab, {labelKey}] of Object.entries(face)) {
+            const button = screen.getByTestId(`allocation-tab-${tab}`);
+            expect(button.querySelector('svg'), `${tab}: an icon`).not.toBeNull();
+            expect(button.getAttribute('aria-label'), `${tab}: the Allocation tab's name`).toBe(t(labelKey));
+        }
+    });
+
+    it('publishes whether the names show; the measuring copy adds no second tab', async () => {
+        mountPanel();
+        await waitFor(() => expect(screen.getByTestId('allocation-tab-asset')).toBeInTheDocument());
+        expect(screen.getByTestId('allocation-tabs-room')).toHaveAttribute('data-labels', 'shown');
+        expect(screen.getAllByTestId('allocation-tab-type')).toHaveLength(1);
+        expect(pressedTabs()).toEqual(['allocation-tab-type']);
     });
 });

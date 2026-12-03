@@ -306,7 +306,6 @@ test.describe('Provider attribution — Settings › Plugins', () => {
         const tab = page.getByTestId('plugin-settings-tab');
         await waitForSettled(tab);
         const assetFamily = tab.locator('[data-testid="plugin-settings-family"][data-family="asset"]');
-        const groupFamily = tab.locator('[data-testid="plugin-settings-family"][data-family="group"]');
 
         // CoinGecko's price source: its own line, as the backend serves it — also the barrier that the cache has landed
         const coingeckoCard = assetFamily.getByTestId(`plugin-settings-form-${COINGECKO}`);
@@ -318,7 +317,12 @@ test.describe('Provider attribution — Settings › Plugins', () => {
         await expect(otherCard, `${UNATTRIBUTED_CARD} is listed among the price sources`).toBeVisible();
         await expect(otherCard.getByTestId('plugin-settings-attribution')).toHaveCount(0);
 
-        // CoinGecko's settings group (the key) is not a price source: no line there either
+        // CoinGecko's settings group (the key) is not a price source: no line there either. The shared groups are under
+        // «Shared», not in «All» (81 U37): the address chooses the family, as the gallery's CoinGecko key shot does.
+        await navigateTo(page, '/settings/plugins?family=group');
+        const groupTab = page.getByTestId('plugin-settings-tab');
+        await waitForSettled(groupTab);
+        const groupFamily = groupTab.locator('[data-testid="plugin-settings-family"][data-family="group"]');
         const coingeckoGroup = groupFamily.getByTestId(`plugin-settings-form-${COINGECKO}`);
         await expect(coingeckoGroup, `${COINGECKO}'s settings group is listed`).toBeVisible();
         await expect(coingeckoGroup.getByTestId('plugin-settings-attribution')).toHaveCount(0);

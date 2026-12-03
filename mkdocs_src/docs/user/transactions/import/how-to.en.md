@@ -263,6 +263,13 @@ alternatives. An amber note on a new asset, such as a possible maturity, is only
 Click a duplicate badge to compare the row with its twin; a banner says why rows are unticked. A
 currency conversion is one row, imported whole.
 
+A fee or a tax the report ties to a trade, a dividend or an interest is a
+[linked charge](../form.md#linked-charges), shown as in the Transactions table: **↳** before its type,
+and the **N charges** chip after the type of the row it belongs to. Point at a charge's type, or tap it,
+to see which row it belongs to. Each charge sits right under its row until you sort a column. The
+marks show what the import will keep: untick a row and its charges lose their **↳**, because they will
+arrive as rows of their own.
+
 #### ⛔ Rows before the broker's opening date {: #opening-date }
 
 Rows dated before the broker's opening date cannot be imported (the opening day itself is fine). If

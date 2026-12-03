@@ -1,11 +1,14 @@
 <script lang="ts">
     import {onDestroy, tick, untrack} from 'svelte';
     import {get} from 'svelte/store';
-    import {Brain, LoaderCircle} from 'lucide-svelte';
+    import {Brain} from 'lucide-svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
 
     import {clientSessionUserId, getClientSessionGeneration, getClientSessionUserId, isClientSessionCurrent} from '$lib/stores/app/clientSession';
     import {currentLanguage} from '$lib/stores/app/language';
     import {getFixedDropdownPosition} from '$lib/utils/layout/dropdownPosition';
+
+    import ConfirmModal from '$lib/components/ui/modals/ConfirmModal.svelte';
 
     import AiExportOptionsPanel from './AiExportOptionsPanel.svelte';
     import {AiExportClipboardUnavailableError, writePreparedAiExport, type AiExportStep, type PreparedAiExport} from './aiExportClipboard';
@@ -16,9 +19,22 @@
     import {aiExportResponseLanguageFromLocale} from './ui';
     import {uiLocale} from '$lib/stores/app/uiLocale';
 
+    /** The acceptance notice (78 R1); the third line is split around its bold opening. */
+    export interface AiExportAcceptanceLabels {
+        readonly title: string;
+        readonly line1: string;
+        readonly line2: string;
+        readonly line3Before: string;
+        readonly line3Strong: string;
+        readonly line3After: string;
+        readonly accept: string;
+        readonly cancel: string;
+    }
+
     export interface AiExportMenuLabels {
         readonly triggerLabel: string;
         readonly panelLabel: string;
+        readonly acceptance: AiExportAcceptanceLabels;
         readonly options: AiExportOptionsPanelLabels;
     }
 
@@ -52,7 +68,7 @@
     const panelId = `${componentId}-panel`;
     let open = $state(false);
     let loading = $state(false);
-    let triggerEl = $state<HTMLButtonElement | null>(null);
+    let triggerEl = $state<HTMLElement | undefined>(undefined);
     let panelEl = $state<HTMLDivElement | null>(null);
     let position = $state({left: 8, top: 8});
     let activeMemoryKey = $state<AiExportMemoryKey>(untrack(() => memoryKey));
@@ -79,6 +95,8 @@
     let step = $state<AiExportStep | undefined>(undefined);
     let catalogSignature = $state('');
     let draftRevision = $state(0);
+    /** The options of a press waiting for the acceptance notice (78 R1); the notice is open while this is set. */
+    let awaitingAcceptance = $state<AiExportOptionsSelection | undefined>(undefined);
     let contextEpoch = 0;
     let nextOperationId = 0;
     let activeOperationId: number | undefined;
@@ -131,7 +149,7 @@
 
     async function reposition() {
         await tick();
-        if (open) position = getFixedDropdownPosition(triggerEl, panelEl, align);
+        if (open) position = getFixedDropdownPosition(triggerEl ?? null, panelEl, align);
     }
 
     async function openMenu() {
@@ -147,6 +165,7 @@
         activeOperationId = undefined;
         loading = false;
         open = false;
+        awaitingAcceptance = undefined;
         pending = undefined;
         pendingContext = undefined;
         copyRefused = false;
@@ -226,6 +245,36 @@
         }
     }
 
+    /** Whether the selection asks the user to accept the notice first: the catalogue's flag, on analyses only. */
+    function requiresAcceptance(options: AiExportOptionsSelection): boolean {
+        const selection = compatibility.selections.find((candidate) => candidate.kind === options.selectionKind && candidate.id === options.selectionId);
+        return selection?.entry.kind === 'analysis' && selection.entry.requires_acceptance === true;
+    }
+
+    /**
+     * The panel's press (78 R1). A flagged analysis waits for the notice: nothing is requested until the user accepts.
+     * The acceptance covers what follows from this press while the menu stays open («Use Compact», «Copy anyway», «Copy
+     * the ready text» call `prepare` and `copyAnyway` directly); a new press asks again. Nothing is remembered.
+     */
+    function requestPrepare(options: AiExportOptionsSelection) {
+        if (loading) return;
+        if (requiresAcceptance(options)) {
+            awaitingAcceptance = options;
+            return;
+        }
+        void prepare(options);
+    }
+
+    function acceptNotice() {
+        const options = awaitingAcceptance;
+        awaitingAcceptance = undefined;
+        if (options) void prepare(options);
+    }
+
+    function declineNotice() {
+        awaitingAcceptance = undefined;
+    }
+
     async function copyAnyway() {
         if (!pending || !pendingContext || loading) return;
         const context = pendingContext;
@@ -275,7 +324,8 @@
     });
 
     $effect(() => {
-        if (!open) return;
+        // 78 R1: while the notice is open it owns the pointer and Escape; the menu waits under it
+        if (!open || awaitingAcceptance) return;
         const pointer = (event: PointerEvent) => {
             const path = event.composedPath();
             const portal = event.target instanceof Element ? event.target.closest('[data-simpleselect-dropdown]') : null;
@@ -318,22 +368,24 @@
     });
 </script>
 
-<button
-    bind:this={triggerEl}
-    type="button"
-    disabled={disabled || loading}
-    aria-busy={loading}
-    aria-expanded={open}
+<!-- 85 BTN-R: the standard Button. It opens a dialog, not a menu: `aria-expanded` and `aria-haspopup="dialog"` go through,
+     always defined (an undefined `aria-*` there would wipe Button's own). `busy` while the export is prepared. -->
+<Button
+    bind:element={triggerEl}
+    label={labels.triggerLabel}
+    icon={Brain}
+    display="auto"
+    hideWord={!showLabel}
+    size="sm"
+    compact
+    {disabled}
+    busy={loading}
+    aria-expanded={open ? 'true' : 'false'}
     aria-controls={panelId}
     aria-haspopup="dialog"
-    aria-label={labels.triggerLabel}
-    class="flex items-center justify-center gap-1.5 rounded-lg border border-lf-subtle bg-lf-card px-2.5 py-1.5 text-xs font-medium text-lf-secondary transition-colors hover:bg-lf-hover disabled:cursor-not-allowed disabled:opacity-50"
     onclick={() => (open ? closeMenu() : void openMenu())}
     data-testid="ai-export-button"
->
-    {#if loading}<LoaderCircle size={14} class="animate-spin" />{:else}<Brain size={14} />{/if}
-    {#if showLabel}<span>{labels.triggerLabel}</span>{/if}
-</button>
+/>
 
 {#if open}
     <div
@@ -362,11 +414,24 @@
                 {loading}
                 labels={labels.options}
                 locale={uiLocale()}
-                onprepare={(options) => void prepare(options)}
+                onprepare={requestPrepare}
                 oncopyanyway={() => void copyAnyway()}
                 onusecompact={(options) => void prepare(options)}
                 ondraftchange={handleDraftChange}
             />
         {/key}
     </div>
+{/if}
+
+{#if awaitingAcceptance}
+    <!-- 78 R1: above the menu's panel (z-index 9000); the focus starts on the notice, never on «Accept» -->
+    <ConfirmModal open warning zIndex={9100} testId="ai-export-acceptance-modal" title={labels.acceptance.title} message={labels.acceptance.line1} confirmText={labels.acceptance.accept} cancelText={labels.acceptance.cancel} onConfirm={acceptNotice} onCancel={declineNotice}>
+        {#snippet details()}
+            <!-- The three lines weigh the same: the second and the third take the message's look, not the muted description's -->
+            <p class="mt-2 leading-relaxed text-lf-secondary" data-testid="ai-export-acceptance-line2">{labels.acceptance.line2}</p>
+            <p class="mt-2 leading-relaxed text-lf-secondary" data-testid="ai-export-acceptance-line3">
+                {labels.acceptance.line3Before}<strong class="font-semibold text-lf-primary">{labels.acceptance.line3Strong}</strong>{labels.acceptance.line3After}
+            </p>
+        {/snippet}
+    </ConfirmModal>
 {/if}

@@ -29,13 +29,15 @@
   Svelte 5 runes, `data-testid` throughout for E2E.
 -->
 <script lang="ts">
-    import {AlertTriangle, ArrowRight, Loader2} from 'lucide-svelte';
+    import {AlertTriangle, ArrowRight} from 'lucide-svelte';
+    import {Button} from '$lib/components/ui/button';
     import {_ as t} from '$lib/i18n';
     import {zodiosApi} from '$lib/api';
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
     import AssetSelect from '$lib/components/ui/select/AssetSelect.svelte';
     import IdentifierPrimaryChooser, {type IdentifierChoice} from '$lib/features/assets/IdentifierPrimaryChooser.svelte';
-    import {getAssetInfo, getAllAssets, ensureAssetsLoaded, refreshAllAssets, invalidateAfterMutation, type AssetInfo} from '$lib/stores/reference/assetStore';
+    import {getAssetInfo, getAllAssets, ensureAssetsLoaded, refreshAllAssets, type AssetInfo} from '$lib/stores/reference/assetStore';
+    import {forgetMergedAssets} from '$lib/features/assets/assetMergeCache';
     import {toasts} from '$lib/stores/app/toastStore.svelte';
 
     interface Props {
@@ -170,10 +172,9 @@
                 identifier_primaries: Object.keys(primaries).length > 0 ? primaries : undefined,
                 dry_run: false,
             });
-            // The source is gone and the target changed identity: evict both from the
-            // shared cache so every other page stops showing the duplicate.
-            invalidateAfterMutation(sourceAsset.id);
-            invalidateAfterMutation(survivorId);
+            // The source is gone, the target changed identity and received the source's
+            // profile voices: forget both, from the shared cache and the profile memory (87 B6).
+            forgetMergedAssets(sourceAsset.id, survivorId);
             await refreshAllAssets();
             toasts.success(
                 $t('assets.merge.toastOk', {
@@ -329,38 +330,21 @@
 
         <div class="flex justify-end gap-2 pt-1">
             {#if step === 2}
-                <button
-                    class="px-4 py-2 text-sm rounded-lg border border-lf-input text-lf-secondary hover:bg-lf-hover"
-                    data-testid="asset-merge-back"
+                <Button
+                    label={$t('common.back')}
                     disabled={merging}
                     onclick={() => {
                         step = 1;
                         errorMessage = null;
                     }}
-                    type="button"
-                >
-                    {$t('common.back')}
-                </button>
+                    data-testid="asset-merge-back"
+                />
             {/if}
-            <button class="px-4 py-2 text-sm rounded-lg border border-lf-input text-lf-secondary hover:bg-lf-hover" data-testid="asset-merge-cancel" disabled={merging} onclick={close} type="button">
-                {$t('common.cancel')}
-            </button>
+            <Button label={$t('common.cancel')} disabled={merging} onclick={close} data-testid="asset-merge-cancel" />
             {#if step === 1}
-                <button
-                    class="inline-flex items-center gap-2 px-4 py-2 text-sm rounded-lg bg-lf-action text-lf-on-action hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
-                    data-testid="asset-merge-next"
-                    disabled={targetId == null || previewLoading}
-                    onclick={loadPreview}
-                    type="button"
-                >
-                    {#if previewLoading}<Loader2 class="animate-spin" size={14} />{/if}
-                    {$t('common.continue')}
-                </button>
+                <Button label={$t('common.continue')} variant="primary" disabled={targetId == null} busy={previewLoading} onclick={loadPreview} data-testid="asset-merge-next" />
             {:else}
-                <button class="inline-flex items-center gap-2 px-4 py-2 text-sm rounded-lg bg-lf-danger-solid text-lf-on-danger-solid hover:bg-lf-danger-hover disabled:opacity-50 disabled:cursor-not-allowed" data-testid="asset-merge-confirm" disabled={merging} onclick={confirmMerge} type="button">
-                    {#if merging}<Loader2 class="animate-spin" size={14} />{/if}
-                    {$t('assets.merge.confirmButton')}
-                </button>
+                <Button label={$t('assets.merge.confirmButton')} variant="danger-solid" busy={merging} onclick={confirmMerge} data-testid="asset-merge-confirm" />
             {/if}
         </div>
     </div>

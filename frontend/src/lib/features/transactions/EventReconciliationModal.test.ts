@@ -744,15 +744,39 @@ describe('EventReconciliationModal — the A4 window (77 SEL-C)', () => {
         expect(screen.queryByTestId('toolbar-action-link')).toBeNull();
     });
 
-    it('the row’s button is named by its word, even where only the icon shows', async () => {
-        serve([item(11, 'unique'), item(12, 'none'), item(13, 'several')]);
-        mount();
-        await listed();
+    // 85 BTN-4: the row's control is the standard Button, so its name is the accessible name (`label`), whether the word
+    // shows (above 640 px) or only the icon does (the window's `phone`, `display="icon"`, where Button writes it as
+    // `aria-label`). A word in view that equals the label publishes no `aria-label`: the name is read, not the attribute.
+    // jsdom has no media queries, so the phone half answers the window's own `(max-width: 639px)` with a stub.
+    it.each(['desktop', 'phone'] as const)('the row’s button is named by its word, even where only the icon shows (%s)', async (width) => {
+        const original = window.matchMedia;
+        if (width === 'phone') {
+            window.matchMedia = ((query: string) => ({matches: query === '(max-width: 639px)', media: query, onchange: null, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {}, dispatchEvent: () => false})) as unknown as typeof window.matchMedia;
+        }
+        try {
+            serve([item(11, 'unique'), item(12, 'none'), item(13, 'several')]);
+            mount();
+            await listed();
 
-        for (const id of ['event-reconciliation-link-11', 'event-reconciliation-create-12', 'event-reconciliation-choose-13']) {
-            const name = screen.getByTestId(id).getAttribute('aria-label') ?? '';
-            expect(name.length, `${id} has a name`).toBeGreaterThan(0);
-            expect(name, `${id} is not named by its code`).not.toMatch(/^transactions\./);
+            const named: Array<[string, string]> = [
+                ['event-reconciliation-link-11', 'transactions.reconcile.link'],
+                ['event-reconciliation-create-12', 'transactions.reconcile.createOne'],
+                ['event-reconciliation-choose-13', 'transactions.reconcile.choose'],
+            ];
+            for (const [id, key] of named) {
+                const name = get(translate)(key);
+                expect(name, `${key} is not named by its code`).not.toMatch(/^transactions\./);
+                const button = screen.getByTestId(id);
+                expect(button, `${id} is named by its word`).toHaveAccessibleName(name);
+                if (width === 'phone') {
+                    expect(button.querySelector('[data-lf-word]'), `${id}: on a phone only the icon shows`).toBeNull();
+                    expect(button, `${id}: so the name is written as aria-label`).toHaveAttribute('aria-label', name);
+                } else {
+                    expect(button.querySelector('[data-lf-word]')?.textContent?.trim(), `${id}: the word shows`).toBe(name);
+                }
+            }
+        } finally {
+            window.matchMedia = original;
         }
     });
 

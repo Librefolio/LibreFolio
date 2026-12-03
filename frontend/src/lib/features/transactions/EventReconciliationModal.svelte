@@ -20,9 +20,11 @@
   Uses Svelte 5 runes.
 -->
 <script lang="ts">
-    import {CalendarCheck, CalendarPlus, CalendarSearch, CalendarSync, CalendarX, Link2, ListChecks, X} from 'lucide-svelte';
+    import {CalendarCheck, CalendarPlus, CalendarSearch, CalendarSync, CalendarX, Link2, ListChecks} from 'lucide-svelte';
     import {_ as t} from '$lib/i18n';
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
+    import CloseButton from '$lib/components/ui/button/CloseButton.svelte';
     import DataTable from '$lib/components/table/DataTable.svelte';
     import SelectionPanel from '$lib/components/table/SelectionPanel.svelte';
     import {selectionToolbarActions} from '$lib/components/table/selectionActions';
@@ -288,7 +290,7 @@
                 sortable: false,
                 filterable: false,
                 pinned: 'right',
-                cell: (row) => ({type: 'custom', component: EventReconciliationRowButton, props: {icon: action.icon, label: action.label(), testId: action.testId(row), disabled: linking, onClick: () => action.run(row)}}),
+                cell: (row) => ({type: 'custom', component: EventReconciliationRowButton, props: {icon: action.icon, label: action.label(), testId: action.testId(row), disabled: linking, iconOnly: phone, onClick: () => action.run(row)}}),
             },
         ];
     }
@@ -353,31 +355,22 @@
             </span>
             <span class="flex-1 min-w-40 text-xs text-lf-muted">{$t(`transactions.reconcile.group.${status}.sub`)}</span>
             {#if status === 'unique'}
-                <button
-                    type="button"
-                    class="all-btn inline-flex items-center gap-1.5 rounded-lg border border-lf-input bg-lf-card text-lf-primary hover:bg-lf-hover text-[13px] font-medium whitespace-nowrap transition-colors disabled:opacity-50"
-                    disabled={linking || linkAllRows.length === 0}
-                    onclick={() => void link(linkAllRows)}
-                    data-testid="event-reconciliation-group-unique-all"
-                >
-                    <Link2 size={15} />
+                <!-- The long word above 640 px, the short one below (a rich word); the name is the long one. -->
+                <Button label={$t('transactions.reconcile.linkAllGroup')} icon={Link2} size="sm" disabled={linking || linkAllRows.length === 0} onclick={() => void link(linkAllRows)} data-testid="event-reconciliation-group-unique-all">
                     <span class="lbl-long">{$t('transactions.reconcile.linkAllGroup')}</span>
                     <span class="lbl-short">{$t('transactions.reconcile.link')}</span>
-                    <span class="n" data-testid="event-reconciliation-group-unique-all-count">{linkAllRows.length}</span>
-                </button>
+                    {#snippet badge()}
+                        <span class="n" data-testid="event-reconciliation-group-unique-all-count">{linkAllRows.length}</span>
+                    {/snippet}
+                </Button>
             {:else if status === 'none'}
-                <button
-                    type="button"
-                    class="all-btn inline-flex items-center gap-1.5 rounded-lg border border-lf-input bg-lf-card text-lf-primary hover:bg-lf-hover text-[13px] font-medium whitespace-nowrap transition-colors disabled:opacity-50"
-                    disabled={linking || createAllRows.length === 0}
-                    onclick={() => openCreate(createAllRows)}
-                    data-testid="event-reconciliation-group-none-all"
-                >
-                    <CalendarPlus size={15} />
+                <Button label={$t('transactions.reconcile.createAllGroup')} icon={CalendarPlus} size="sm" disabled={linking || createAllRows.length === 0} onclick={() => openCreate(createAllRows)} data-testid="event-reconciliation-group-none-all">
                     <span class="lbl-long">{$t('transactions.reconcile.createAllGroup')}</span>
                     <span class="lbl-short">{$t('transactions.reconcile.createShort')}</span>
-                    <span class="n" data-testid="event-reconciliation-group-none-all-count">{createAllRows.length}</span>
-                </button>
+                    {#snippet badge()}
+                        <span class="n" data-testid="event-reconciliation-group-none-all-count">{createAllRows.length}</span>
+                    {/snippet}
+                </Button>
             {/if}
         </div>
         <div data-testid="event-reconciliation-table-{status}">
@@ -409,9 +402,7 @@
         <div class="flex items-center gap-3 px-5 py-4 border-b border-lf-subtle">
             <CalendarSync class="text-lf-link flex-shrink-0" size={20} />
             <h2 id="event-reconciliation-title" class="text-base font-semibold text-lf-primary">{$t('transactions.reconcile.title')}</h2>
-            <button type="button" class="ml-auto p-1 rounded text-lf-muted hover:bg-lf-hover transition-colors" onclick={close} aria-label={$t('transactions.reconcile.close')} data-testid="event-reconciliation-close">
-                <X size={18} />
-            </button>
+            <CloseButton label={$t('transactions.reconcile.close')} class="ml-auto" onclick={close} data-testid="event-reconciliation-close" />
         </div>
 
         <div class="px-5 py-4 space-y-4 text-sm text-lf-primary overflow-y-auto" data-testid="event-reconciliation-body">
@@ -440,7 +431,7 @@
         </div>
 
         <div class="flex justify-end gap-2 px-5 py-3 border-t border-lf-subtle bg-lf-panel">
-            <button type="button" class="px-4 py-2 text-sm rounded-lg text-lf-secondary hover:bg-lf-hover transition-colors" onclick={close} data-testid="event-reconciliation-done">{$t('transactions.reconcile.close')}</button>
+            <Button label={$t('transactions.reconcile.close')} variant="secondary" onclick={close} data-testid="event-reconciliation-done" />
         </div>
     </ModalBase>
 
@@ -457,12 +448,7 @@
 {/if}
 
 <style>
-    .all-btn {
-        height: 30px;
-        padding: 0 0.625rem;
-    }
-
-    .all-btn .n {
+    .n {
         display: inline-flex;
         align-items: center;
         justify-content: center;

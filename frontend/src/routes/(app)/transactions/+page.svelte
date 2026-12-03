@@ -17,7 +17,8 @@
     import {ensurePluginIconsLoaded, getBrokerIconHtmlById} from '$lib/utils/broker/brokerHelpers';
     import {ensureCurrenciesLoaded} from '$lib/stores/reference/currencyStore';
     import {currentLanguage} from '$lib/stores/app/language';
-    import {guideAnchor} from '$lib/features/onboarding/guideAnchors.svelte';
+    import {guideAnchor, guideAnchors} from '$lib/features/onboarding/guideAnchors.svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import {onboardingGuide} from '$lib/features/onboarding/onboardingGuide.svelte';
     import {findPromoteMatch, ensureTypesLoaded, typesVersion} from '$lib/features/transactions/transactionTypeStore';
     import type {BrokerLike} from '$lib/utils/broker/brokerColors';
@@ -58,6 +59,16 @@
     // =========================================================================
     // State
     // =========================================================================
+
+    /** The onboarding guide's two header steps (85 BTN-4): anchored on the Buttons themselves. */
+    let importButtonEl = $state<HTMLElement | undefined>(undefined);
+    let addButtonEl = $state<HTMLElement | undefined>(undefined);
+    $effect(() => {
+        if (importButtonEl) return guideAnchors.register('transactions.page.import', importButtonEl);
+    });
+    $effect(() => {
+        if (addButtonEl) return guideAnchors.register('transactions.page.add', addButtonEl);
+    });
 
     let mainRows = $state<TXReadItem[]>([]);
     let partnerRows = $state<TXReadItem[]>([]);
@@ -857,12 +868,13 @@
             <div use:guideAnchor={'transactions.page.columns'} data-testid="transactions-columns-guide-target">
                 <ColumnVisibilityToggle tableRef={transactionsTableComponent?.getTableRef()} />
             </div>
-            <button
-                class="flex items-center justify-center gap-1 px-2.5 py-1.5 text-xs bg-lf-panel text-lf-secondary rounded-lg hover:bg-lf-neutral transition-all disabled:opacity-50"
+            <Button
+                label={$_('transactions.refresh') || 'Refresh from server'}
+                icon={RefreshCw}
+                display="icon"
+                size="sm"
+                busy={pageBusy.busy}
                 data-testid="tx-refresh-button"
-                title={$_('transactions.refresh') || 'Refresh from server'}
-                aria-label={$_('transactions.refresh') || 'Refresh from server'}
-                disabled={pageBusy.busy}
                 data-busy={pageBusy.busy ? 'true' : 'false'}
                 onclick={() => {
                     // Reset column filters, selection, and URL filter state before reloading.
@@ -871,21 +883,10 @@
                     filters = {...filters, types: undefined, tags: undefined, broker_id: undefined, asset_id: undefined, without_asset: undefined, date_start: undefined, date_end: undefined, cash: undefined, page: 1};
                     void pageBusy.track('tx-refresh', () => reload());
                 }}
-            >
-                <RefreshCw size={15} class={pageBusy.busy ? 'animate-spin' : ''} />
-            </button>
-            <button class="flex items-center justify-center gap-1 px-2.5 py-1.5 text-xs bg-lf-panel text-lf-secondary rounded-lg hover:bg-lf-neutral transition-all" data-testid="tx-reconcile-events-button" title={$_('transactions.reconcile.buttonTitle')} onclick={() => (reconcileOpen = true)}>
-                <Link2 size={15} />
-                <span class="hidden sm:inline">{$_('transactions.reconcile.button')}</span>
-            </button>
-            <button class="flex items-center justify-center gap-1 px-2.5 py-1.5 text-xs bg-lf-panel text-lf-secondary rounded-lg hover:bg-lf-neutral transition-all" data-testid="tx-import-button" use:guideAnchor={'transactions.page.import'} onclick={onImportFromBroker}>
-                <Upload size={15} />
-                <span class="hidden sm:inline">{$_('common.import')}</span>
-            </button>
-            <button class="flex items-center justify-center gap-1 px-2.5 py-1.5 text-xs bg-lf-action text-lf-on-action rounded-lg hover:bg-lf-action-hover transition-all" data-testid="tx-add-button" use:guideAnchor={'transactions.page.add'} onclick={onAddTransaction}>
-                <Plus size={15} />
-                <span class="hidden sm:inline">{$_('transactions.addTransaction')}</span>
-            </button>
+            />
+            <Button label={$_('transactions.reconcile.button')} help={$_('transactions.reconcile.buttonTitle')} icon={Link2} display="auto" hideWordBelow="sm" size="sm" data-testid="tx-reconcile-events-button" onclick={() => (reconcileOpen = true)} />
+            <Button label={$_('common.import')} icon={Upload} display="auto" hideWordBelow="sm" size="sm" bind:element={importButtonEl} data-testid="tx-import-button" onclick={onImportFromBroker} />
+            <Button label={$_('transactions.addTransaction')} icon={Plus} display="auto" hideWordBelow="sm" size="sm" variant="primary" bind:element={addButtonEl} data-testid="tx-add-button" onclick={onAddTransaction} />
             <DocsLink path="user/transactions/" label={$_('transactions.docsHelp.list')} icon="book" size={16} testId="transactions-docs" />
         </div>
     </div>

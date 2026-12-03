@@ -15,9 +15,9 @@
     import {_ as t} from '$lib/i18n';
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
     import ConfirmModal from '$lib/components/ui/modals/ConfirmModal.svelte';
-    import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
     import TagInput from '$lib/components/ui/input/TagInput.svelte';
-    import {Link2} from 'lucide-svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
+    import {Link2, ArrowLeftRight} from 'lucide-svelte';
     import {getStringBadgeStyle} from '$lib/utils/colors';
     import {mergeStrings, mergeTagSets, textLength, TX_DESCRIPTION_MAX_LENGTH} from '$lib/features/transactions/bulk/promoteHelpers';
     import {formatFixed} from '$lib/utils/core/formatFixed';
@@ -131,43 +131,56 @@
                         <div class="border border-lf-subtle rounded-lg p-3" data-testid="promote-merge-field-description">
                             <div class="flex items-center justify-between mb-2">
                                 <div class="text-xs font-semibold text-lf-muted">{$t('common.description')}</div>
-                                <Tooltip text={$t('transactions.promote.concat')}>
-                                    <button
-                                        type="button"
-                                        class="px-1.5 py-0.5 text-[10px] rounded bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100 dark:hover:bg-indigo-900/50"
-                                        onclick={() => {
-                                            interacted = true;
-                                            resDescription = mergeStrings(txA?.description ?? '', txB?.description ?? '');
-                                        }}>↔ {$t('transactions.promote.concat')}</button
-                                    >
-                                </Tooltip>
+                                <Button
+                                    label={$t('transactions.promote.concat')}
+                                    icon={ArrowLeftRight}
+                                    variant="secondary"
+                                    size="xs"
+                                    onclick={() => {
+                                        interacted = true;
+                                        resDescription = mergeStrings(txA?.description ?? '', txB?.description ?? '');
+                                    }}
+                                />
                             </div>
                             <!-- 2 readonly boxes side by side — clickable to select -->
                             <div class="grid grid-cols-2 gap-2 mb-2">
-                                <button
-                                    type="button"
-                                    class="w-full text-left text-xs text-lf-secondary bg-lf-info-soft border border-lf-info-line rounded p-2 break-words min-h-[2.5rem] hover:ring-2 hover:ring-lf-info transition-all whitespace-pre-wrap"
-                                    onclick={() => {
-                                        interacted = true;
-                                        resDescription = txA?.description ?? '';
-                                    }}
-                                    data-testid="promote-merge-desc-left"
-                                >
-                                    <span class="text-[10px] text-lf-muted block mb-0.5">Transaction {txA.label}</span>
-                                    {txA.description || '—'}
-                                </button>
-                                <button
-                                    type="button"
-                                    class="w-full text-left text-xs text-gray-600 dark:text-gray-300 bg-pink-50 dark:bg-pink-900/20 border border-pink-200 dark:border-pink-800 rounded p-2 break-words min-h-[2.5rem] hover:ring-2 hover:ring-pink-300 dark:hover:ring-pink-600 transition-all whitespace-pre-wrap"
-                                    onclick={() => {
-                                        interacted = true;
-                                        resDescription = txB?.description ?? '';
-                                    }}
-                                    data-testid="promote-merge-desc-right"
-                                >
-                                    <span class="text-[10px] text-lf-muted block mb-0.5">Transaction {txB.label}</span>
-                                    {txB.description || '—'}
-                                </button>
+                                <!-- The side's colour is the box around the button (A blue, B pink): no button variant draws a side. -->
+                                <div class="rounded-lg border bg-lf-info-soft border-lf-info-line">
+                                    <Button
+                                        label={$t('transactions.promote.useSideDescription', {values: {label: txA.label}})}
+                                        variant="ghost-strong"
+                                        size="sm"
+                                        spread
+                                        wrap
+                                        class="w-full min-h-10"
+                                        onclick={() => {
+                                            interacted = true;
+                                            resDescription = txA?.description ?? '';
+                                        }}
+                                        data-testid="promote-merge-desc-left"
+                                    >
+                                        <span class="text-[10px] text-lf-muted block mb-0.5">Transaction {txA.label}</span>
+                                        <span class="block break-words whitespace-pre-wrap font-normal">{txA.description || '—'}</span>
+                                    </Button>
+                                </div>
+                                <div class="rounded-lg border bg-pink-50 dark:bg-pink-900/20 border-pink-200 dark:border-pink-800">
+                                    <Button
+                                        label={$t('transactions.promote.useSideDescription', {values: {label: txB.label}})}
+                                        variant="ghost-strong"
+                                        size="sm"
+                                        spread
+                                        wrap
+                                        class="w-full min-h-10"
+                                        onclick={() => {
+                                            interacted = true;
+                                            resDescription = txB?.description ?? '';
+                                        }}
+                                        data-testid="promote-merge-desc-right"
+                                    >
+                                        <span class="text-[10px] text-lf-muted block mb-0.5">Transaction {txB.label}</span>
+                                        <span class="block break-words whitespace-pre-wrap font-normal">{txB.description || '—'}</span>
+                                    </Button>
+                                </div>
                             </div>
                             <textarea
                                 rows={2}
@@ -196,55 +209,67 @@
                         <div class="border border-lf-subtle rounded-lg p-3" data-testid="promote-merge-field-tags">
                             <div class="flex items-center justify-between mb-2">
                                 <div class="text-xs font-semibold text-lf-muted">{$t('transactions.promote.fieldTags')}</div>
-                                <Tooltip text={$t('transactions.promote.union')}>
-                                    <button
-                                        type="button"
-                                        class="px-1.5 py-0.5 text-[10px] rounded bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100 dark:hover:bg-indigo-900/50"
-                                        onclick={() => {
-                                            interacted = true;
-                                            resTags = mergeTagSets(txA?.tags ?? [], txB?.tags ?? []);
-                                        }}>↔ {$t('transactions.promote.union')}</button
-                                    >
-                                </Tooltip>
+                                <Button
+                                    label={$t('transactions.promote.union')}
+                                    icon={ArrowLeftRight}
+                                    variant="secondary"
+                                    size="xs"
+                                    onclick={() => {
+                                        interacted = true;
+                                        resTags = mergeTagSets(txA?.tags ?? [], txB?.tags ?? []);
+                                    }}
+                                />
                             </div>
                             <!-- 2 readonly tag boxes — clickable to select -->
                             <div class="grid grid-cols-2 gap-2 mb-2">
-                                <button
-                                    type="button"
-                                    class="w-full text-left text-xs text-lf-secondary bg-lf-info-soft border border-lf-info-line rounded p-2 min-h-[2.5rem] hover:ring-2 hover:ring-lf-info transition-all"
-                                    onclick={() => {
-                                        interacted = true;
-                                        resTags = [...(txA?.tags ?? [])];
-                                    }}
-                                    data-testid="promote-merge-tags-left"
-                                >
-                                    <span class="text-[10px] text-lf-muted block mb-0.5">Transaction {txA.label}</span>
-                                    {#if (txA.tags ?? []).length > 0}
-                                        <span class="flex flex-wrap gap-1"
-                                            >{#each txA.tags as tag}<span class="merge-tag-badge inline-block px-1.5 py-0.5 text-[10px] rounded" style={getStringBadgeStyle(tag)}>{tag}</span>{/each}</span
-                                        >
-                                    {:else}
-                                        —
-                                    {/if}
-                                </button>
-                                <button
-                                    type="button"
-                                    class="w-full text-left text-xs text-gray-600 dark:text-gray-300 bg-pink-50 dark:bg-pink-900/20 border border-pink-200 dark:border-pink-800 rounded p-2 min-h-[2.5rem] hover:ring-2 hover:ring-pink-300 dark:hover:ring-pink-600 transition-all"
-                                    onclick={() => {
-                                        interacted = true;
-                                        resTags = [...(txB?.tags ?? [])];
-                                    }}
-                                    data-testid="promote-merge-tags-right"
-                                >
-                                    <span class="text-[10px] text-lf-muted block mb-0.5">Transaction {txB.label}</span>
-                                    {#if (txB.tags ?? []).length > 0}
-                                        <span class="flex flex-wrap gap-1"
-                                            >{#each txB.tags as tag}<span class="merge-tag-badge inline-block px-1.5 py-0.5 text-[10px] rounded" style={getStringBadgeStyle(tag)}>{tag}</span>{/each}</span
-                                        >
-                                    {:else}
-                                        —
-                                    {/if}
-                                </button>
+                                <div class="rounded-lg border bg-lf-info-soft border-lf-info-line">
+                                    <Button
+                                        label={$t('transactions.promote.useSideTags', {values: {label: txA.label}})}
+                                        variant="ghost-strong"
+                                        size="sm"
+                                        spread
+                                        wrap
+                                        class="w-full min-h-10"
+                                        onclick={() => {
+                                            interacted = true;
+                                            resTags = [...(txA?.tags ?? [])];
+                                        }}
+                                        data-testid="promote-merge-tags-left"
+                                    >
+                                        <span class="text-[10px] text-lf-muted block mb-0.5">Transaction {txA.label}</span>
+                                        {#if (txA.tags ?? []).length > 0}
+                                            <span class="flex flex-wrap gap-1 font-normal"
+                                                >{#each txA.tags as tag}<span class="merge-tag-badge inline-block px-1.5 py-0.5 text-[10px] rounded" style={getStringBadgeStyle(tag)}>{tag}</span>{/each}</span
+                                            >
+                                        {:else}
+                                            —
+                                        {/if}
+                                    </Button>
+                                </div>
+                                <div class="rounded-lg border bg-pink-50 dark:bg-pink-900/20 border-pink-200 dark:border-pink-800">
+                                    <Button
+                                        label={$t('transactions.promote.useSideTags', {values: {label: txB.label}})}
+                                        variant="ghost-strong"
+                                        size="sm"
+                                        spread
+                                        wrap
+                                        class="w-full min-h-10"
+                                        onclick={() => {
+                                            interacted = true;
+                                            resTags = [...(txB?.tags ?? [])];
+                                        }}
+                                        data-testid="promote-merge-tags-right"
+                                    >
+                                        <span class="text-[10px] text-lf-muted block mb-0.5">Transaction {txB.label}</span>
+                                        {#if (txB.tags ?? []).length > 0}
+                                            <span class="flex flex-wrap gap-1 font-normal"
+                                                >{#each txB.tags as tag}<span class="merge-tag-badge inline-block px-1.5 py-0.5 text-[10px] rounded" style={getStringBadgeStyle(tag)}>{tag}</span>{/each}</span
+                                            >
+                                        {:else}
+                                            —
+                                        {/if}
+                                    </Button>
+                                </div>
                             </div>
                             <TagInput value={resTags} availableTags={allTagSuggestions} onchange={(v) => (resTags = v)} />
                         </div>
@@ -253,19 +278,14 @@
 
                 <!-- Global actions — below fields, above footer -->
                 <div class="flex justify-between gap-2">
-                    <Tooltip text={$t('transactions.promote.allLeft')}>
-                        <button type="button" class="px-3 py-1.5 text-xs rounded-lg bg-lf-info-soft text-lf-info-on-soft hover:bg-lf-info-line" onclick={allLeft} data-testid="promote-merge-all-left">
-                            {$t('transactions.promote.allLeft')} ▶
-                        </button>
-                    </Tooltip>
-                    <Tooltip text={$t('transactions.promote.concat')}>
-                        <button type="button" class="px-3 py-1.5 text-xs rounded-lg bg-indigo-100 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300 hover:bg-indigo-200 dark:hover:bg-indigo-800/40" onclick={allMerge} data-testid="promote-merge-all-merge"> ↔ </button>
-                    </Tooltip>
-                    <Tooltip text={$t('transactions.promote.allRight')}>
-                        <button type="button" class="px-3 py-1.5 text-xs rounded-lg bg-pink-100 text-pink-700 dark:bg-pink-900/30 dark:text-pink-300 hover:bg-pink-200 dark:hover:bg-pink-800/40" onclick={allRight} data-testid="promote-merge-all-right">
-                            ◀ {$t('transactions.promote.allRight')}
-                        </button>
-                    </Tooltip>
+                    <Button label={$t('transactions.promote.allLeft')} variant="secondary" size="sm" onclick={allLeft} data-testid="promote-merge-all-left">
+                        {$t('transactions.promote.allLeft')} <span aria-hidden="true">▶</span>
+                    </Button>
+                    <Button label={$t('transactions.promote.concat')} icon={ArrowLeftRight} display="icon" variant="secondary" size="sm" onclick={allMerge} data-testid="promote-merge-all-merge" />
+                    <Button label={$t('transactions.promote.allRight')} variant="secondary" size="sm" onclick={allRight} data-testid="promote-merge-all-right">
+                        <span aria-hidden="true">◀</span>
+                        {$t('transactions.promote.allRight')}
+                    </Button>
                 </div>
             {:else}
                 <p class="text-sm text-lf-muted">{$t('transactions.promote.mergeConfirm')}</p>
@@ -275,19 +295,17 @@
         <!-- Sticky Footer -->
         <div class="p-5 pt-3 border-t border-lf-subtle shrink-0">
             <div class="flex justify-between gap-2">
-                <button type="button" class="px-4 py-2 text-sm rounded-lg text-lf-secondary bg-lf-panel hover:bg-lf-neutral" onclick={handleCancel} data-testid="promote-merge-cancel">
-                    {$t('common.cancel')}
-                </button>
-                <button
-                    type="button"
-                    class="px-4 py-2 text-sm rounded-lg text-lf-on-status bg-lf-success hover:bg-lf-success-hover inline-flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
+                <Button label={$t('common.cancel')} variant="secondary" onclick={handleCancel} data-testid="promote-merge-cancel" />
+                <Button
+                    label={$t('transactions.promote.mergeConfirm')}
+                    icon={Link2}
+                    variant="primary"
                     disabled={descriptionTooLong}
+                    reason={descriptionTooLong ? $t('transactions.promote.descriptionTooLong', {values: {max: formatFixed(TX_DESCRIPTION_MAX_LENGTH, 0)}}) : undefined}
+                    reasonCode="description-too-long"
                     onclick={handleConfirm}
                     data-testid="promote-merge-confirm"
-                >
-                    <Link2 size={14} />
-                    {$t('transactions.promote.mergeConfirm')}
-                </button>
+                />
             </div>
         </div>
     </div>

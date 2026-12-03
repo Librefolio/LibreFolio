@@ -21,6 +21,11 @@
  *   - mounted on page 2 with a non-type filter, the table does not ask for page 1; a filter change afterwards does;
  *   - «Copy rows» of the selection bar (85 BTN-0d) reads the rows of other pages and the charges of a closed parent as
  *     the folded list shows them: the parent with its «N charges», the charges after it.
+ *   - TL-19: an open charge takes no room on its page, so opening a parent moves no row and leaves the pager's total and
+ *     page count as they were; the Type column's header button (`dt-header-action-typeIcon`, `data-state`) opens the
+ *     parents of the page in view («open-all») or, when they are all open, closes them («close-all»); it shows only on
+ *     the folded list (no sort, no type filter), not `compact`, with `chargesToggleAll` (default true), on a page with
+ *     a parent.
  *
  * Selection: rows by `tbody tr[data-row-id="tx-<id>"]`, the rest by data-testid / data-* attributes. No translated text.
  */
@@ -44,9 +49,10 @@ vi.mock('$lib/api', () => ({
 const clipboard = vi.hoisted(() => ({writeTextToClipboard: vi.fn<(text: string) => Promise<void>>()}));
 vi.mock('$lib/utils/clipboard', async (importOriginal) => ({...(await importOriginal<object>()), writeTextToClipboard: clipboard.writeTextToClipboard}));
 
+import {flushSync} from 'svelte';
 import {get} from 'svelte/store';
 import {addMessages} from 'svelte-i18n';
-import {fireEvent, render, screen, setupI18n, waitFor} from '$test/component';
+import {cleanup, fireEvent, render, screen, setupI18n, waitFor} from '$test/component';
 import {_ as t, locale} from '$lib/i18n';
 import {ensureCurrenciesLoaded} from '$lib/stores/reference/currencyStore';
 import {rowScreenText} from '$lib/components/table/rowCopyText';
@@ -78,6 +84,9 @@ type MountOpts = {
     currentPage?: number;
     pageSize?: number;
     selectionActions?: BulkAction<TXReadItem>[];
+    compact?: boolean;
+    /** TL-19: the Type column's «open all / close all» button (default true; the Bulk's picker passes false). */
+    chargesToggleAll?: boolean;
 };
 
 function mount({rows = LIST, ...opts}: MountOpts = {}) {
@@ -368,15 +377,20 @@ describe('TransactionsTable — the 🔗 tooltip of a charge and of a folded par
     });
 
     /**
-     * Open the 🔗's tooltip from the keyboard (Enter on its trigger: shown at once, no hover delay) and return what the
-     * user reads in it. A click cannot open it: the table takes the 🔗's click in the capture phase.
+     * Open the 🔗's bubble from the keyboard and return what the user reads in it: the 🔗 is a standard icon Button (85
+     * BTN-3), so a focus brought by Tab shows it at once, its name in bold, then its help. A click cannot open it: the
+     * table takes the 🔗's click in the capture phase. `text` is the whole bubble, `name` its bold line, `help` the rest.
      */
-    async function tooltipTextOf(link: HTMLElement): Promise<string> {
-        const trigger = link.closest<HTMLElement>('[role="button"]');
-        expect(trigger, 'the 🔗 sits inside its Tooltip trigger').not.toBeNull();
-        await fireEvent.keyDown(trigger!, {key: 'Enter'});
+    async function tooltipOf(link: HTMLElement): Promise<{text: string; name: string; help: string}> {
+        expect(link.tagName, 'the 🔗 is a button of its own').toBe('BUTTON');
+        await fireEvent.keyDown(document, {key: 'Tab'});
+        link.focus();
+        flushSync();
         const tip = await screen.findByTestId('tooltip-content');
-        return tip.textContent?.trim() ?? '';
+        const text = tip.textContent ?? '';
+        const strong = tip.querySelector('strong');
+        const name = strong?.textContent ?? '';
+        return {text, name: name.trim(), help: (strong ? text.replace(name, '') : text).trim()};
     }
 
     it('a charge whose parent is not in the list reads chargeOfOther verbatim, never as entities', async () => {
@@ -387,9 +401,12 @@ describe('TransactionsTable — the 🔗 tooltip of a charge and of a folded par
 
         const link = trOf(ORPHAN.id)!.querySelector<HTMLElement>(`[data-tx-link="${ORPHAN.id}"]`);
         expect(link, 'the orphan FEE carries its 🔗').not.toBeNull();
-        const text = await tooltipTextOf(link!);
-        expect(text, 'no entity reaches the reader').not.toMatch(ENTITY);
-        expect(text).toBe(CHARGE_OF_OTHER);
+        const tip = await tooltipOf(link!);
+        expect(tip.text, 'no entity reaches the reader').not.toMatch(ENTITY);
+        // The long text is the 🔗's help, under its short name (85 BTN-3, R4).
+        expect(tip.name).toBe(get(t)('transactions.linkTooltip.goToLinked'));
+        expect(tip.help).toBe(CHARGE_OF_OTHER);
+        expect(link, 'the help is the description too').toHaveAccessibleDescription(CHARGE_OF_OTHER);
     });
 
     it('the folded parent toggle reads chargesToggle verbatim, never as entities', async () => {
@@ -402,9 +419,12 @@ describe('TransactionsTable — the 🔗 tooltip of a charge and of a folded par
             expect(el, 'the folded BUY carries the charges toggle 🔗').not.toBeNull();
             return el!;
         });
-        const text = await tooltipTextOf(toggle);
-        expect(text, 'no entity reaches the reader').not.toMatch(ENTITY);
-        expect(text).toBe(CHARGES_TOGGLE);
+        const tip = await tooltipOf(toggle);
+        expect(tip.text, 'no entity reaches the reader').not.toMatch(ENTITY);
+        // The toggle says it all in its name: the bubble is the name alone.
+        expect(tip.name).toBe(CHARGES_TOGGLE);
+        expect(tip.help).toBe('');
+        expect(toggle).toHaveAccessibleName(CHARGES_TOGGLE);
     });
 });
 
@@ -463,5 +483,250 @@ describe('TransactionsTable — copy rows with folded charges (85 BTN-0d)', () =
         expect(screen.getByTestId('selection-toolbar')).toHaveAttribute('data-selected-count', '4');
         expect(await copiedLines()).toEqual([BUY.id, FEE.id, TAX.id, DEPOSIT.id].map((id) => shown.get(id)));
         expect(document.querySelector('[data-copy-row-id]')).toBeNull();
+    });
+});
+
+/**
+ * TL-19 — the grouped list pages the rows that open a page; an open charge rides along. Three parents with charges and
+ * two plain rows, listed in this order, at a page size of 2:
+ *   page 1: P1 (1 charge), P2 (2 charges) · page 2: D1, P3 (1 charge) · page 3: D2.
+ * Opening a parent moves nothing: those three pages stay, whatever is open.
+ */
+describe('TransactionsTable — TL-19 paging and the «open all / close all» button', () => {
+    const P1: TXReadItem = {...BUY, id: 9301};
+    const F1: TXReadItem = {...FEE, id: 9302, parent_transaction_id: P1.id};
+    const P2: TXReadItem = {...BUY, id: 9303};
+    const F2: TXReadItem = {...FEE, id: 9304, parent_transaction_id: P2.id};
+    const T2: TXReadItem = {...TAX, id: 9305, parent_transaction_id: P2.id};
+    const D1: TXReadItem = {...DEPOSIT, id: 9306};
+    const P3: TXReadItem = {...BUY, id: 9307};
+    const F3: TXReadItem = {...FEE, id: 9308, parent_transaction_id: P3.id};
+    const D2: TXReadItem = {...DEPOSIT, id: 9309};
+    const PAGED = [P1, F1, P2, F2, T2, D1, P3, F3, D2];
+    /** The rows that open a page: what the pager counts. */
+    const OPENERS = 5;
+
+    function mountPaged(opts: MountOpts = {}) {
+        return mount({rows: PAGED, pageSize: 2, currentPage: 1, ...opts});
+    }
+
+    const ACTION = 'dt-header-action-typeIcon';
+
+    function badgeOf(id: number): HTMLElement {
+        const el = screen.getByTestId(`tx-charges-badge-${id}`);
+        return el;
+    }
+
+    async function expectExpanded(id: number, expanded: boolean): Promise<void> {
+        await waitFor(() => expect(badgeOf(id), `parent ${id}`).toHaveAttribute('data-expanded', expanded ? 'true' : 'false'));
+    }
+
+    /** Barrier: page 1 of the folded list is drawn (P1, P2) and page 2 is not (D1). */
+    async function onPageOne(): Promise<void> {
+        await rowsReady(P1.id, P2.id);
+        expect(trOf(D1.id), 'barrier: D1 is on page 2').toBeNull();
+        await waitFor(() => expect(badgeOf(P1.id)).toBeInTheDocument());
+    }
+
+    /** The leading number of the grouped pager's total (the number, never its word). */
+    function pagerTotal(): number {
+        const text = screen.getByTestId('pagination-total').textContent ?? '';
+        const match = text.match(/\d+/);
+        if (!match) throw new Error(`the pager's total shows no number: ${JSON.stringify(text)}`);
+        return Number(match[0]);
+    }
+
+    /** Control: on the plain grouped list the button is there, so its absence in a variant is the variant's doing. */
+    async function expectShownByDefault(): Promise<void> {
+        mountPaged();
+        await onPageOne();
+        expect(await screen.findByTestId(ACTION), 'control: the button shows on the plain grouped list').toBeInTheDocument();
+        cleanup();
+    }
+
+    describe('paging: an open charge takes no room', () => {
+        it('opening a parent moves no row to another page', async () => {
+            const {rerender} = mountPaged();
+            await onPageOne();
+
+            await fireEvent.click(badgeOf(P1.id));
+            await rowsReady(F1.id);
+
+            expect(trOf(P2.id), 'P2 stays on page 1 under the open P1').not.toBeNull();
+
+            // Page 3 still holds D2 alone: nothing was pushed down.
+            await rerender({currentPage: 3});
+            await rowsReady(D2.id);
+            expect(trOf(P3.id), 'P3 stays on page 2').toBeNull();
+        });
+
+        it('the pager counts the rows that open a page: opening a parent keeps its total and its pages', async () => {
+            // P2 is the last row of page 1: opening it moves no row under any rule, so the counter is what is tested.
+            const {rerender} = mountPaged();
+            await onPageOne();
+            await waitFor(() => expect(screen.getByTestId('pagination-total')).toBeInTheDocument());
+            const totalBefore = screen.getByTestId('pagination-total').textContent;
+            expect(pagerTotal(), 'folded: the rows that open a page').toBe(OPENERS);
+
+            await fireEvent.click(badgeOf(P2.id));
+            await rowsReady(F2.id, T2.id);
+            expect(trOf(P1.id), 'barrier: page 1 is still in view').not.toBeNull();
+
+            expect(screen.getByTestId('pagination-total').textContent, 'the total does not count the open charges').toBe(totalBefore);
+            expect(pagerTotal()).toBe(OPENERS);
+
+            // Three pages, as before: page 3 is the last.
+            await rerender({currentPage: 3});
+            await rowsReady(D2.id);
+            expect(screen.getByTestId('pagination-next'), 'page 3 is still the last').toBeDisabled();
+            expect(screen.getByTestId('pagination-prev')).toBeEnabled();
+        });
+    });
+
+    describe('the button', () => {
+        it('shows in the Type header of the grouped list with parents, reading open-all', async () => {
+            mountPaged();
+            await onPageOne();
+
+            const action = await screen.findByTestId(ACTION);
+            expect(action).toHaveAttribute('data-state', 'open-all');
+            expect(screen.getByTestId('dt-header-typeIcon').contains(action), 'in the Type column header').toBe(true);
+            expect(action, 'named from the catalogue, not left as its key').not.toHaveAttribute('aria-label', 'transactions.table.openAllCharges');
+            expect(action.getAttribute('aria-label') ?? '').not.toBe('');
+        });
+
+        it('Open all opens the parents of the page in view, not those of another page', async () => {
+            const {rerender} = mountPaged();
+            await onPageOne();
+            await expectExpanded(P1.id, false);
+            await expectExpanded(P2.id, false);
+
+            await fireEvent.click(await screen.findByTestId(ACTION));
+
+            await expectExpanded(P1.id, true);
+            await expectExpanded(P2.id, true);
+            await rowsReady(F1.id, F2.id, T2.id);
+            await waitFor(() => expect(screen.getByTestId(ACTION)).toHaveAttribute('data-state', 'close-all'));
+
+            // P3 was on page 2 before the click: still closed.
+            await rerender({currentPage: 2});
+            await rowsReady(D1.id, P3.id);
+            await expectExpanded(P3.id, false);
+            expect(trOf(F3.id), 'P3’s charge stays folded').toBeNull();
+        });
+
+        it('one parent of two open still reads open-all; the click opens the other and leaves the first open', async () => {
+            mountPaged();
+            await onPageOne();
+            await screen.findByTestId(ACTION);
+
+            await fireEvent.click(badgeOf(P1.id));
+            await rowsReady(F1.id);
+            expect(screen.getByTestId(ACTION), 'not every parent of the page is open').toHaveAttribute('data-state', 'open-all');
+
+            await fireEvent.click(screen.getByTestId(ACTION));
+
+            await expectExpanded(P2.id, true);
+            await expectExpanded(P1.id, true);
+            expect(trOf(F1.id), 'P1 was not toggled closed').not.toBeNull();
+            await rowsReady(F2.id, T2.id);
+        });
+
+        it('every parent of the page opened by hand reads close-all', async () => {
+            mountPaged();
+            await onPageOne();
+            await screen.findByTestId(ACTION);
+
+            await fireEvent.click(badgeOf(P1.id));
+            await rowsReady(F1.id);
+            await fireEvent.click(badgeOf(P2.id));
+            await rowsReady(F2.id, T2.id);
+
+            await waitFor(() => expect(screen.getByTestId(ACTION)).toHaveAttribute('data-state', 'close-all'));
+            expect(screen.getByTestId(ACTION).getAttribute('aria-label'), 'named from the catalogue, not left as its key').not.toBe('transactions.table.closeAllCharges');
+        });
+
+        it('Close all closes the parents of the page in view, and the button reads open-all again', async () => {
+            mountPaged();
+            await onPageOne();
+            await fireEvent.click(await screen.findByTestId(ACTION));
+            await rowsReady(F1.id, F2.id, T2.id);
+            await waitFor(() => expect(screen.getByTestId(ACTION)).toHaveAttribute('data-state', 'close-all'));
+            const openLabel = screen.getByTestId(ACTION).getAttribute('aria-label');
+
+            await fireEvent.click(screen.getByTestId(ACTION));
+
+            await expectExpanded(P1.id, false);
+            await expectExpanded(P2.id, false);
+            await waitFor(() => expect(trOf(F1.id)).toBeNull());
+            expect(trOf(F2.id)).toBeNull();
+            expect(trOf(T2.id)).toBeNull();
+            expect(trOf(P1.id), 'the parents stay').not.toBeNull();
+            expect(trOf(P2.id)).not.toBeNull();
+            await waitFor(() => expect(screen.getByTestId(ACTION)).toHaveAttribute('data-state', 'open-all'));
+            expect(screen.getByTestId(ACTION).getAttribute('aria-label'), 'the two states have two names').not.toBe(openLabel);
+        });
+    });
+
+    describe('where the button does not show', () => {
+        it('hidden while a sort is active', async () => {
+            mountPaged();
+            await onPageOne();
+            expect(await screen.findByTestId(ACTION), 'barrier: shown before the sort').toBeInTheDocument();
+
+            await fireEvent.click(screen.getByTestId('dt-sort-cash'));
+            await waitFor(() => expect(screen.getByTestId('dt-header-cash')).not.toHaveAttribute('data-sort', 'none'));
+            await waitFor(() => expect(document.querySelector('tbody tr[data-row-id]')).not.toBeNull());
+            expect(screen.getByTestId('dt-sort-typeIcon'), 'barrier: the Type header is drawn').toBeInTheDocument();
+
+            await waitFor(() => expect(screen.queryByTestId(ACTION)).toBeNull());
+        });
+
+        it('hidden with a type filter', async () => {
+            await expectShownByDefault();
+
+            mountPaged({initialFilters: {types: {type: 'enum', selected: ['BUY']}}});
+            await rowsReady(P1.id, P2.id);
+            expect(screen.getByTestId('dt-sort-typeIcon'), 'barrier: the Type header is drawn').toBeInTheDocument();
+            expect(screen.getByTestId(`tx-charges-badge-${P1.id}`), 'barrier: a parent is on the page').toBeInTheDocument();
+
+            expect(screen.queryByTestId(ACTION)).toBeNull();
+        });
+
+        it('hidden in compact mode', async () => {
+            await expectShownByDefault();
+
+            mountPaged({compact: true});
+            await onPageOne();
+            expect(screen.getByTestId('dt-header-typeIcon'), 'barrier: the Type header is drawn').toBeInTheDocument();
+
+            expect(screen.queryByTestId(ACTION)).toBeNull();
+        });
+
+        it('hidden with chargesToggleAll={false} (the Bulk’s picker)', async () => {
+            await expectShownByDefault();
+
+            mountPaged({chargesToggleAll: false});
+            await onPageOne();
+            expect(screen.getByTestId('dt-sort-typeIcon'), 'barrier: the Type header is drawn').toBeInTheDocument();
+
+            expect(screen.queryByTestId(ACTION)).toBeNull();
+        });
+
+        it('hidden on a page with no parent, back on a page with one', async () => {
+            const {rerender} = mountPaged();
+            await onPageOne();
+            expect(await screen.findByTestId(ACTION), 'barrier: shown on page 1').toBeInTheDocument();
+
+            await rerender({currentPage: 3});
+            await rowsReady(D2.id);
+            expect(trOf(P1.id), 'barrier: page 1 is gone').toBeNull();
+            expect(screen.getByTestId('dt-sort-typeIcon'), 'barrier: the Type header is drawn').toBeInTheDocument();
+            await waitFor(() => expect(screen.queryByTestId(ACTION)).toBeNull());
+
+            await rerender({currentPage: 1});
+            await onPageOne();
+            expect(await screen.findByTestId(ACTION)).toBeInTheDocument();
+        });
     });
 });

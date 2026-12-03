@@ -3,7 +3,7 @@
 `ALL_FOUNDATION_COMPONENTS` retains the frozen fail-closed placeholder tuple as
 the metadata validation baseline used by domain-fragment tests. Production
 `build_component_registry()` returns `ALL_COMPONENTS`: the same canonical order
-with all 71 IDs replaced by the reviewed Portfolio/Broker/Asset/FX builders.
+with all 72 IDs replaced by the reviewed Portfolio/Broker/Asset/FX builders.
 
 Both replacement fragments validate exact version/domain/dependency/period/
 aggregator parity against the placeholders before the central tuple is created.
@@ -118,14 +118,16 @@ _PORTFOLIO_COMPONENTS: tuple[ComponentSpec, ...] = (
     _component(Domain.PORTFOLIO, "asset_drawdown_snapshot", "Focused per-asset drawdown comparison", version=2, dependencies=("portfolio.asset_market_context",), period_behavior=PeriodBehavior.WINDOWED),
     _component(Domain.PORTFOLIO, "context_events", "Focused per-asset structural events", period_behavior=PeriodBehavior.WINDOWED),
     _component(Domain.PORTFOLIO, "event_digest", "Aggregate recent technical event digest", period_behavior=PeriodBehavior.WINDOWED),
-    _component(Domain.PORTFOLIO, "fifo_summary", "FIFO summary", version=3, period_behavior=PeriodBehavior.WINDOWED),
-    _component(Domain.PORTFOLIO, "fifo_lots", "FIFO open/partial/closed lots", version=3, dependencies=("portfolio.fifo_summary",), period_behavior=PeriodBehavior.WINDOWED),
+    _component(Domain.PORTFOLIO, "fifo_summary", "FIFO summary", version=4, period_behavior=PeriodBehavior.WINDOWED),
+    _component(Domain.PORTFOLIO, "fifo_lots", "FIFO open/partial/closed lots", version=4, dependencies=("portfolio.fifo_summary",), period_behavior=PeriodBehavior.WINDOWED),
     _component(Domain.PORTFOLIO, "drawdown_summary", "Portfolio drawdown context", version=3, period_behavior=PeriodBehavior.WINDOWED),
     _component(Domain.PORTFOLIO, "income_timeline", "Realized income timeline evidence", version=3, period_behavior=PeriodBehavior.WINDOWED),
     # 78 L8a: the risk evidence of today's holdings over their own 12-month window (`risk_evidence.py`)
     _component(Domain.PORTFOLIO, "risk_concentration", "Risk concentration of today's holdings", period_behavior=PeriodBehavior.AS_OF),
     _component(Domain.PORTFOLIO, "tail_risk", "Bad-month loss of today's holdings", period_behavior=PeriodBehavior.AS_OF),
     _component(Domain.PORTFOLIO, "correlated_pairs", "Pairs of today's holdings that move together", period_behavior=PeriodBehavior.AS_OF),
+    # 78 R4: the recent volatility beside the long one, of the portfolio and of each holding (`recent_volatility.py`)
+    _component(Domain.PORTFOLIO, "recent_volatility", "Recent volatility of today's holdings beside a long window", period_behavior=PeriodBehavior.AS_OF),
 )
 
 # -- Broker ---------------------------------------------------------------------
@@ -164,7 +166,7 @@ _ASSET_COMPONENTS: tuple[ComponentSpec, ...] = (
     _component(Domain.ASSET, "positions_by_broker", "Positions per broker", version=2, dependencies=("asset.position_scope",), period_behavior=PeriodBehavior.AS_OF),
     _component(Domain.ASSET, "cost_value_pl", "Cost, value and P&L", dependencies=("asset.positions_by_broker",), period_behavior=PeriodBehavior.AS_OF),
     _component(Domain.ASSET, "performance", "Position performance", dependencies=("asset.cost_value_pl",), period_behavior=PeriodBehavior.WINDOWED),
-    _component(Domain.ASSET, "lot_detail", "Applicable lot detail", version=4, dependencies=("asset.positions_by_broker",), period_behavior=PeriodBehavior.WINDOWED),
+    _component(Domain.ASSET, "lot_detail", "Applicable lot detail", version=5, dependencies=("asset.positions_by_broker",), period_behavior=PeriodBehavior.WINDOWED),
     _component(Domain.ASSET, "ohlc_returns", "OHLC buckets and returns", version=2, dependencies=("asset.identity",), period_behavior=PeriodBehavior.AGGREGATED, aggregator=_OHLC_BUCKET_AGGREGATOR),
     _component(Domain.ASSET, "indicators", "Technical indicators", version=2, dependencies=("asset.ohlc_returns",), period_behavior=PeriodBehavior.AGGREGATED, aggregator=_SIGNAL_PROFILE_BUCKET_AGGREGATOR),
     _component(Domain.ASSET, "states_events", "Technical states and events", version=2, period_behavior=PeriodBehavior.WINDOWED),
@@ -221,15 +223,15 @@ def _build_integrated_components() -> tuple[ComponentSpec, ...]:
 
 ALL_COMPONENTS: tuple[ComponentSpec, ...] = _build_integrated_components()
 
-if len(ALL_FOUNDATION_COMPONENTS) != 71:
-    raise ComponentRegistryError(f"ALL_FOUNDATION_COMPONENTS must contain exactly 71 components, got {len(ALL_FOUNDATION_COMPONENTS)}")
-if len(ALL_REAL_COMPONENTS) != 71:
-    raise ComponentRegistryError(f"ALL_REAL_COMPONENTS must contain exactly 71 components, got {len(ALL_REAL_COMPONENTS)}")
-if len(ALL_COMPONENTS) != 71:
-    raise ComponentRegistryError(f"ALL_COMPONENTS must contain exactly 71 components, got {len(ALL_COMPONENTS)}")
+if len(ALL_FOUNDATION_COMPONENTS) != 72:
+    raise ComponentRegistryError(f"ALL_FOUNDATION_COMPONENTS must contain exactly 72 components, got {len(ALL_FOUNDATION_COMPONENTS)}")
+if len(ALL_REAL_COMPONENTS) != 72:
+    raise ComponentRegistryError(f"ALL_REAL_COMPONENTS must contain exactly 72 components, got {len(ALL_REAL_COMPONENTS)}")
+if len(ALL_COMPONENTS) != 72:
+    raise ComponentRegistryError(f"ALL_COMPONENTS must contain exactly 72 components, got {len(ALL_COMPONENTS)}")
 
 
 def build_component_registry() -> ComponentRegistry:
-    """Build the production registry containing all 71 real component specs."""
+    """Build the production registry containing all 72 real component specs."""
 
     return ComponentRegistry(ALL_COMPONENTS)

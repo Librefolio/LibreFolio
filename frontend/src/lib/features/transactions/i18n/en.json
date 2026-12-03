@@ -10,7 +10,9 @@
       "broker": "Broker",
       "links": "Links",
       "unitPrice": "Unit price",
-      "chargesN": "{n, plural, one {# charge} other {# charges}}"
+      "chargesN": "{n, plural, one {# charge} other {# charges}}",
+      "openAllCharges": "Open all charges",
+      "closeAllCharges": "Close all charges"
     },
     "actions": {
       "clone": "Clone",
@@ -70,7 +72,9 @@
       "withdrawalTo": "Cash out to {broker} ({currency})",
       "chargeOf": "Charge of: {type} · {date}",
       "chargesToggle": "Show or hide its charges",
-      "chargeOfOther": "Charge of another transaction"
+      "chargeOfOther": "Charge of another transaction",
+      "goToLinked": "Go to the linked transaction",
+      "noAccess": "no access"
     },
     "form": {
       "titleCreate": "New transaction",
@@ -299,7 +303,9 @@
       "target": "Target",
       "descriptionTooLong": "The merged description is over {max} characters: shorten it to confirm.",
       "mergeAllLeftTooLong": "{count, plural, one {# pair was left} other {# pairs were left}} to merge by hand: the combined description would be over {max} characters.",
-      "chargesBlock": "{type} {ref} has linked charges: unlink them first"
+      "chargesBlock": "{type} {ref} has linked charges: unlink them first",
+      "useSideDescription": "Use the description of transaction {label}",
+      "useSideTags": "Use the tags of transaction {label}"
     },
     "validate": {
       "now": "Validate now",
@@ -434,7 +440,8 @@
       "parentFilterLong": "Linkable transactions · {broker} · {asset}",
       "linkN": "Link {n} selected",
       "link": "Link",
-      "noAsset": "no asset"
+      "noAsset": "no asset",
+      "tooMany": "Select at most {n, plural, one {# row} other {# rows}}"
     },
     "access": {
       "partnerNotAccessible": "The linked transaction is on a broker the user cannot access."

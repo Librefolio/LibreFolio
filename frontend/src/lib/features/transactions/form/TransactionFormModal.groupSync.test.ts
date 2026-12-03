@@ -7,20 +7,23 @@
  *                  form shows a help line under the broker field (`tx-form-group-sync-hint`). Absent without the prop,
  *                  and in a read-only form even with it.
  *   - D2           while `committing`, the button `tx-form-save` shows nothing below `sm` today (its text is
- *                  `hidden sm:inline`, no icon). It must keep an accessible name (`aria-label` non-empty, equal to its
- *                  `title`), publish `aria-busy="true"` and hold a spinner icon. jsdom applies no media query, so the
- *                  «below sm» half is proved by the name and the icon, not by a width.
+ *                  `hidden sm:inline`, no icon). It must keep an accessible name, publish `aria-busy="true"` and hold a
+ *                  spinner icon. jsdom applies no media query, so the «below sm» half is proved by the name and the icon,
+ *                  not by a width. Since 85 BTN-4 the button is the standard `Button`: no `title`; its name is its `label`
+ *                  («Save», written as `aria-label` under `display="auto"`), the word in view becomes «Saving…»
+ *                  (`busyLabel`) and the icon becomes Button's spinner.
  *
  * Mount and mocks as `TransactionFormModal.parent.test.ts`. data-testid and ARIA attributes only, never a translated text.
  */
 import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
-import {writable} from 'svelte/store';
+import {get, writable} from 'svelte/store';
 import {cleanup, fireEvent, render, screen, setupI18n, waitFor} from '$test/component';
 import {zodiosApi} from '$lib/api';
 import {schemas} from '$lib/api/generated';
 import {ensureTypesLoaded} from '$lib/features/transactions/transactionTypeStore';
 import {commitTransactions} from '$lib/features/transactions/txCommitApi';
 import {guideAnchors} from '$lib/features/onboarding/guideAnchors.svelte';
+import {_ as translate} from '$lib/i18n';
 
 vi.mock('$lib/api', () => {
     const cache = new Map<string, ReturnType<typeof vi.fn>>();
@@ -213,7 +216,7 @@ describe('TransactionFormModal — «Save» keeps a name and says it is busy whi
         guideAnchors.clear();
     });
 
-    it('while the commit is pending: aria-busy="true", an aria-label equal to its title, and a spinner icon', async () => {
+    it('while the commit is pending: aria-busy="true", its name kept in aria-label, «Saving…» as the word, and a spinner icon', async () => {
         const pending = deferred<{committed: boolean; results: unknown[]; issues: unknown[]}>();
         vi.mocked(commitTransactions).mockImplementationOnce(() => pending.promise as never);
         mount({mode: 'edit', items: [txRow()]});
@@ -227,20 +230,22 @@ describe('TransactionFormModal — «Save» keeps a name and says it is busy whi
             await waitFor(() => expect(commitTransactions).toHaveBeenCalledTimes(1));
             await waitFor(() => expect(save).toBeDisabled());
             expect(save, 'busy while committing').toHaveAttribute('aria-busy', 'true');
-            const label = save.getAttribute('aria-label') ?? '';
-            expect(label.trim(), 'an accessible name that does not depend on the hidden text').not.toBe('');
-            expect(label, 'the name is the title').toBe(save.getAttribute('title'));
+            const name = get(translate)('common.save');
+            expect(name, 'premise: the name is in the catalogue').not.toBe('common.save');
+            expect(save.getAttribute('aria-label'), 'an accessible name that does not depend on the hidden text').toBe(name);
+            expect(save, 'the name stays the action while busy').toHaveAccessibleName(name);
+            expect(save.textContent ?? '', 'the word in view says it is saving').toContain(get(translate)('common.saving'));
             expect(save.querySelector('svg'), 'a spinner icon, shown at every width').not.toBeNull();
         } finally {
             pending.resolve({committed: true, results: [], issues: []});
         }
     });
 
-    it('guard: idle, the button is not busy and keeps its title', async () => {
+    it('guard: idle, the button is not busy and keeps its name', async () => {
         mount({mode: 'edit', items: [txRow()]});
         const save = await screen.findByTestId('tx-form-save');
         await waitFor(() => expect(save).toBeEnabled());
         expect(save).not.toHaveAttribute('aria-busy', 'true');
-        expect((save.getAttribute('title') ?? '').trim()).not.toBe('');
+        expect(save).toHaveAccessibleName(get(translate)('common.save'));
     });
 });

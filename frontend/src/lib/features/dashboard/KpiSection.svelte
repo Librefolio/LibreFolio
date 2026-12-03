@@ -408,6 +408,7 @@
                         barPct={marketBarPct}
                         barColor={marketBarColor}
                         marker={marketStartMarkerPct > 0 ? marketStartMarkerPct : undefined}
+                        markerLabel={$_('dashboard.marketValueStart')}
                         markerTooltip="{$_('dashboard.marketValueStart')}: {marketValueStartStr}"
                     />
                     <KpiMetricBar
@@ -419,6 +420,7 @@
                         barPct={purchaseCostBarPct}
                         barColor="bg-lf-cat-etf"
                         marker={purchaseCostStartMarkerPct > 0 ? purchaseCostStartMarkerPct : undefined}
+                        markerLabel={$_('dashboard.bookValueStart')}
                         markerTooltip="{$_('dashboard.bookValueStart')}: {purchaseCostStartStr}"
                     />
                     <KpiMetricBar
@@ -431,6 +433,7 @@
                         barPct={cashBarPct}
                         barColor="bg-lf-cat-liquidity"
                         marker={cashStartMarkerPct > 0 ? cashStartMarkerPct : undefined}
+                        markerLabel={$_('dashboard.cashValueStart')}
                         markerTooltip="{$_('dashboard.cashValueStart')}: {cashStartStr}"
                     />
                     <KpiDivergingFlowBar

@@ -13,6 +13,7 @@
     import {onMount} from 'svelte';
     import {ArrowLeftRight, Coins, ExternalLink, Info, Loader2, RotateCw, Trash2, AlertTriangle} from 'lucide-svelte';
     import {_ as t} from '$lib/i18n';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
     import ExplainLabel from '$lib/components/ui/feedback/ExplainLabel.svelte';
     import DocsLink from '$lib/components/ui/DocsLink.svelte';
@@ -491,9 +492,7 @@
                 {backendError}
             </span>
             {#if onretrybackend}
-                <button type="button" class="font-semibold underline underline-offset-2" onclick={onretrybackend}>
-                    {$t('common.retry')}
-                </button>
+                <Button label={$t('common.retry')} variant="chip" tone="warning" size="xs" onclick={onretrybackend} />
             {/if}
         </div>
     {/if}
@@ -614,9 +613,7 @@
                                         </Tooltip>
                                     {/each}
                                 {/if}
-                                <button type="button" data-testid={`signal-remove-${signal.id}`} class="p-1 rounded text-lf-muted hover:text-lf-danger transition-colors" title={$t('chartSettings.removeSignal')} onclick={() => removeSignal(signal.id)}>
-                                    <Trash2 size={14} />
-                                </button>
+                                <Button label={$t('chartSettings.removeSignal')} icon={Trash2} display="icon" variant="danger" size="sm" onclick={() => removeSignal(signal.id)} data-testid={`signal-remove-${signal.id}`} />
                             </div>
                         </div>
 
@@ -694,25 +691,13 @@
                                                                 {/snippet}
                                                             </SearchSelect>
                                                         </div>
-                                                        <button
-                                                            type="button"
-                                                            class="p-1 rounded-md transition-colors
-                                                            {signal.params._inverted ? 'text-lf-link' : 'text-lf-muted hover:bg-lf-hover hover:text-lf-secondary'}"
-                                                            title={$t('common.swapDirection')}
-                                                            onclick={() => updateSignalParam(signal.id, '_inverted', !signal.params._inverted)}
-                                                        >
-                                                            <ArrowLeftRight size={12} />
-                                                        </button>
+                                                        <Button label={$t('common.swapDirection')} icon={ArrowLeftRight} display="icon" variant="ghost" size="xs" dense pressed={!!signal.params._inverted} onclick={() => updateSignalParam(signal.id, '_inverted', !signal.params._inverted)} />
                                                         {#if onsyncpair}
                                                             {@const pairSlug = String(signal.params.pairSlug)}
-                                                            <button type="button" class="p-1 rounded-md hover:bg-lf-hover text-lf-muted hover:text-lf-primary transition-colors" title={$t('common.sync')} disabled={syncingPairs.has(pairSlug)} onclick={() => handleSyncPairWithSpin(pairSlug)}>
-                                                                <RotateCw size={12} class={syncingPairs.has(pairSlug) ? 'animate-spin' : ''} />
-                                                            </button>
+                                                            <Button label={$t('common.sync')} icon={RotateCw} display="icon" variant="ghost" size="xs" dense busy={syncingPairs.has(pairSlug)} onclick={() => handleSyncPairWithSpin(pairSlug)} />
                                                         {/if}
                                                         {#if ondetailpair}
-                                                            <button type="button" class="p-1 rounded-md hover:bg-lf-hover text-lf-muted hover:text-lf-primary transition-colors" title={$t('common.detail')} onclick={() => ondetailpair?.(String(signal.params.pairSlug))}>
-                                                                <ExternalLink size={12} />
-                                                            </button>
+                                                            <Button label={$t('common.detail')} icon={ExternalLink} display="icon" variant="ghost" size="xs" dense onclick={() => ondetailpair?.(String(signal.params.pairSlug))} />
                                                         {/if}
                                                     </div>
                                                 {:else if desc.dynamicOptionsKey === 'configuredAssets'}
@@ -738,21 +723,10 @@
                                                         </div>
                                                         {#if onsyncasset && assetIdStr}
                                                             {@const aid = Number(assetIdStr)}
-                                                            <button
-                                                                type="button"
-                                                                class="p-1 rounded-md hover:bg-lf-hover text-lf-muted hover:text-lf-primary transition-colors"
-                                                                data-testid={`signal-sync-asset-${signal.id}`}
-                                                                title={$t('common.sync')}
-                                                                disabled={syncingAssetIds.has(aid)}
-                                                                onclick={() => handleSyncAssetWithSpin(aid)}
-                                                            >
-                                                                <RotateCw size={12} class={syncingAssetIds.has(aid) ? 'animate-spin' : ''} />
-                                                            </button>
+                                                            <Button label={$t('common.sync')} icon={RotateCw} display="icon" variant="ghost" size="xs" dense busy={syncingAssetIds.has(aid)} onclick={() => handleSyncAssetWithSpin(aid)} data-testid={`signal-sync-asset-${signal.id}`} />
                                                         {/if}
                                                         {#if ondetailasset && assetIdStr}
-                                                            <button type="button" class="p-1 rounded-md hover:bg-lf-hover text-lf-muted hover:text-lf-primary transition-colors" title={$t('common.detail')} onclick={() => ondetailasset?.(Number(assetIdStr))}>
-                                                                <ExternalLink size={12} />
-                                                            </button>
+                                                            <Button label={$t('common.detail')} icon={ExternalLink} display="icon" variant="ghost" size="xs" dense onclick={() => ondetailasset?.(Number(assetIdStr))} />
                                                         {/if}
                                                         {#if assetIdStr}
                                                             {@const currencyInfo = findAssetInfo(assetIdStr)}
@@ -768,29 +742,32 @@
                                                                     {@const fxSlug = `${fxBase}-${fxQuote}`}
                                                                     {@const fxExists = configuredFxSlugs.includes(fxSlug)}
                                                                     {#if !fxExists && oncreatefxpair}
-                                                                        <Tooltip text={$t('assetDetail.fxPairMissing', {values: {base: fxBase, quote: fxQuote}})} position="top" interactiveChild>
-                                                                            <button
-                                                                                type="button"
-                                                                                data-testid={`signal-fx-create-${signal.id}`}
-                                                                                aria-label={`${$t('common.create')}: ${$t('assetDetail.fxPairMissing', {values: {base: fxBase, quote: fxQuote}})}`}
-                                                                                class="p-0.5 rounded text-lf-warning hover:text-lf-warning-hover transition-colors"
-                                                                                onclick={() => oncreatefxpair?.(fxSlug)}
-                                                                            >
-                                                                                <AlertTriangle size={12} />
-                                                                            </button>
-                                                                        </Tooltip>
+                                                                        <!-- 85 BTN-8: the name says what it does, the help why (R2); no Tooltip around it. -->
+                                                                        <Button
+                                                                            label={`${$t('common.create')}: ${fxBase}/${fxQuote}`}
+                                                                            help={$t('assetDetail.fxPairMissing', {values: {base: fxBase, quote: fxQuote}})}
+                                                                            icon={AlertTriangle}
+                                                                            display="icon"
+                                                                            variant="ghost"
+                                                                            tone="warning"
+                                                                            size="xs"
+                                                                            dense
+                                                                            onclick={() => oncreatefxpair?.(fxSlug)}
+                                                                            data-testid={`signal-fx-create-${signal.id}`}
+                                                                        />
                                                                     {:else if fxExists && conversionFailed && onsyncfxpair}
-                                                                        <Tooltip text={$t('chartSettings.conversionFailed')} position="top" interactiveChild>
-                                                                            <button
-                                                                                type="button"
-                                                                                data-testid={`signal-fx-sync-${signal.id}`}
-                                                                                aria-label={`${$t('common.sync')}: ${fxSlug.replace('-', '/')}`}
-                                                                                class="p-0.5 rounded text-lf-warning hover:text-lf-warning-hover transition-colors"
-                                                                                onclick={() => onsyncfxpair?.(fxSlug)}
-                                                                            >
-                                                                                <RotateCw size={11} />
-                                                                            </button>
-                                                                        </Tooltip>
+                                                                        <Button
+                                                                            label={`${$t('common.sync')}: ${fxSlug.replace('-', '/')}`}
+                                                                            help={$t('chartSettings.conversionFailed')}
+                                                                            icon={RotateCw}
+                                                                            display="icon"
+                                                                            variant="ghost"
+                                                                            tone="warning"
+                                                                            size="xs"
+                                                                            dense
+                                                                            onclick={() => onsyncfxpair?.(fxSlug)}
+                                                                            data-testid={`signal-fx-sync-${signal.id}`}
+                                                                        />
                                                                     {:else if fxExists}
                                                                         <a href="/fx/{fxSlug}" data-testid={`signal-fx-detail-${signal.id}`} class="p-0.5 rounded text-lf-muted hover:text-lf-link transition-colors" title="FX {fxSlug.replace('-', '/')}">
                                                                             <Coins size={11} />

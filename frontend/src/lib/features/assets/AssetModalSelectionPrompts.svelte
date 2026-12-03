@@ -6,7 +6,8 @@
 -->
 <script lang="ts">
     import {_ as t} from '$lib/i18n';
-    import {Info, X} from 'lucide-svelte';
+    import {Info} from 'lucide-svelte';
+    import {Button, CloseButton} from '$lib/components/ui/button';
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
     import ConfirmModal from '$lib/components/ui/modals/ConfirmModal.svelte';
     import IdentifierPrimaryChooser from './IdentifierPrimaryChooser.svelte';
@@ -73,12 +74,8 @@
         <div class="p-5 space-y-4" data-testid="asset-modal-identifier-primary">
             <IdentifierPrimaryChooser choices={choiceOptions} {assetName} typeLabel={choiceType ?? undefined} isIsin={choiceType === 'ISIN'} providerName={choiceProvider ?? undefined} bind:primary={choicePrimary} testid="asset-modal-primary-chooser" />
             <div class="flex justify-end gap-2 pt-1">
-                <button type="button" class="rounded border border-lf-subtle px-3 py-1.5 text-sm text-lf-secondary hover:bg-lf-hover" onclick={onchoicerequestclose} data-testid="asset-modal-primary-cancel">
-                    {$t('assets.identifiers.primaryChooser.cancel')}
-                </button>
-                <button type="button" class="rounded bg-lf-action px-3 py-1.5 text-sm font-medium text-lf-on-action hover:opacity-90" onclick={onchoiceconfirm} data-testid="asset-modal-primary-confirm">
-                    {$t('assets.identifiers.primaryChooser.confirm')}
-                </button>
+                <Button label={$t('assets.identifiers.primaryChooser.cancel')} compact onclick={onchoicerequestclose} data-testid="asset-modal-primary-cancel" />
+                <Button label={$t('assets.identifiers.primaryChooser.confirm')} variant="primary" compact onclick={onchoiceconfirm} data-testid="asset-modal-primary-confirm" />
             </div>
         </div>
     </ModalBase>
@@ -115,9 +112,7 @@
             <h2 class="flex-1 text-lg font-semibold text-lf-primary" data-testid="reuse-existing-title">
                 {$t('assets.modal.reuseExisting.title')}
             </h2>
-            <button type="button" aria-label={$t('common.close')} class="text-lf-muted hover:text-lf-secondary transition-colors" onclick={onreusedismiss}>
-                <X size={20} />
-            </button>
+            <CloseButton onclick={onreusedismiss} data-testid="reuse-existing-close" />
         </div>
         <div class="px-5 py-4 text-sm text-lf-secondary" data-testid="reuse-existing-message">
             <!-- Without the key merge there is no identifier to speak of: mentioning one
@@ -130,25 +125,10 @@
         </div>
         <div class="flex flex-col gap-2 px-5 py-4 border-t border-lf-subtle">
             {#if reuseAllowKeyMerge}
-                <button type="button" data-testid="reuse-existing-add" class="w-full px-4 py-2 text-sm font-medium text-lf-on-action bg-lf-action rounded-lg hover:bg-lf-action-hover transition-colors" onclick={() => onreuse(true)}>
-                    {$t('assets.modal.reuseExisting.useAndAdd')}
-                </button>
+                <Button label={$t('assets.modal.reuseExisting.useAndAdd')} variant="primary" size="lg" data-testid="reuse-existing-add" onclick={() => onreuse(true)} />
             {/if}
-            <button
-                type="button"
-                data-testid="reuse-existing-use"
-                class="w-full px-4 py-2 text-sm font-medium transition-colors {reuseAllowKeyMerge ? 'rounded-lg border border-lf-subtle bg-lf-card text-lf-secondary hover:bg-lf-hover' : 'rounded-lg bg-lf-action text-lf-on-action hover:bg-lf-action-hover'}"
-                onclick={() => onreuse(false)}
-            >
-                {#if reuseAllowKeyMerge}
-                    {$t('assets.modal.reuseExisting.useOnly')}
-                {:else}
-                    {$t('assets.modal.reuseExisting.use')}
-                {/if}
-            </button>
-            <button type="button" data-testid="reuse-existing-cancel" class="w-full px-4 py-2 text-sm font-medium text-lf-muted hover:text-lf-secondary transition-colors" onclick={onreusedismiss}>
-                {$t('assets.modal.reuseExisting.changeName')}
-            </button>
+            <Button label={reuseAllowKeyMerge ? $t('assets.modal.reuseExisting.useOnly') : $t('assets.modal.reuseExisting.use')} variant={reuseAllowKeyMerge ? 'secondary' : 'primary'} size="lg" data-testid="reuse-existing-use" onclick={() => onreuse(false)} />
+            <Button label={$t('assets.modal.reuseExisting.changeName')} variant="ghost" size="lg" data-testid="reuse-existing-cancel" onclick={onreusedismiss} />
         </div>
     </ModalBase>
 {/if}

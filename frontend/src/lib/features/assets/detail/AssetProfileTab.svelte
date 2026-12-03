@@ -22,6 +22,7 @@
 -->
 <script lang="ts">
     import {Layers, Pencil} from 'lucide-svelte';
+    import {Button} from '$lib/components/ui/button';
     import {_ as t} from '$lib/i18n';
     import {currentLanguage} from '$lib/stores/app/language';
     import {uiLocale} from '$lib/stores/app/uiLocale';
@@ -32,6 +33,7 @@
     import ProfileHistoryClock from '$lib/features/assets/profile/ProfileHistoryClock.svelte';
     import ProfileKeyFigureCard from '$lib/features/assets/profile/ProfileKeyFigureCard.svelte';
     import ProfileVoiceLabel from '$lib/features/assets/profile/ProfileVoiceLabel.svelte';
+    import AssetEnricherSources from '$lib/features/assets/enrichers/AssetEnricherSources.svelte';
     import {loadProfileCatalogue, readAssetProfile, type ProfileVoice, type ProfileVoices} from '$lib/features/assets/profile/profileStore';
     import {detailGroups, formatProfileDay, formatProfileValue, keyFigureCards, periodLabel, profileCell, profileReadRange, staleSince, type PagePeriod, type ProfileCell, type ProfileFormatContext} from '$lib/features/assets/profile/profileTabState';
 
@@ -58,9 +60,11 @@
         enrichers?: {count: number; lastRead: string | null} | null;
         /** «Configura» of the box without enrichers (E6c). */
         onconfigure?: () => void;
+        /** The asset's enrichers as `GET /assets` answers them, for the sources' list at the foot (82 ENR-LINK). */
+        sources?: {config?: Record<string, unknown> | null; page_urls?: Record<string, string> | null} | null;
     }
 
-    let {assetId, assetType = '', period, isin, ticker, otherIdentifiers = [], softIdentifiers = [], refreshKey = 0, onedit, onhistory, enrichers = null, onconfigure}: Props = $props();
+    let {assetId, assetType = '', period, isin, ticker, otherIdentifiers = [], softIdentifiers = [], refreshKey = 0, onedit, onhistory, enrichers = null, onconfigure, sources = null}: Props = $props();
 
     type Status = 'loading' | 'ready' | 'failed' | 'missing';
     let status = $state<Status>('loading');
@@ -146,16 +150,7 @@
                     <p class="font-semibold text-lf-primary">{$t('risk.assetDetail.profileNoEnrichers')}</p>
                     <p class="text-lf-secondary">{$t('assets.profile.tab.noEnrichersText')}</p>
                 </div>
-                <button
-                    type="button"
-                    class="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-lf-action px-3 py-1.5 text-sm font-medium text-lf-on-action hover:bg-lf-action-hover focus-visible:outline-2 focus-visible:outline-lf-focus"
-                    title={$t('assets.profile.tab.configureHint')}
-                    data-testid="asset-profile-configure"
-                    onclick={() => onconfigure?.()}
-                >
-                    <Layers size={14} />
-                    {$t('assets.enrichers.configure')}
-                </button>
+                <Button label={$t('assets.enrichers.configure')} icon={Layers} variant="primary" compact help={$t('assets.profile.tab.configureHint')} data-testid="asset-profile-configure" onclick={() => onconfigure?.()} />
             </section>
         {/if}
         <section class="rounded-xl border border-lf-subtle bg-lf-card p-4 shadow-sm shadow-lf-shadow-card">
@@ -179,15 +174,7 @@
                 <h3 class="text-xs font-semibold uppercase tracking-wide text-lf-muted">{$t('assets.profile.tab.data')}</h3>
                 <div class="flex items-center gap-2">
                     {#if onedit}
-                        <button
-                            type="button"
-                            class="inline-flex items-center gap-1.5 rounded-lg border border-lf-subtle bg-lf-card px-2.5 py-1 text-xs text-lf-secondary hover:bg-lf-hover focus-visible:outline-2 focus-visible:outline-lf-focus"
-                            data-testid="asset-profile-edit"
-                            onclick={() => onedit?.()}
-                        >
-                            <Pencil size={13} />
-                            {$t('assets.profile.tab.editData')}
-                        </button>
+                        <Button label={$t('assets.profile.tab.editData')} icon={Pencil} size="sm" compact data-testid="asset-profile-edit" onclick={() => onedit?.()} />
                     {/if}
                 </div>
             </div>
@@ -206,4 +193,6 @@
     {#if status !== 'failed'}
         <ProfileChangesPanel {assetId} voices={voicesByKey} {refreshKey} onchanged={() => (forgotten += 1)} />
     {/if}
+    <!-- 82 ENR-LINK: the enrichers in their order, each with its page on the source; nothing without enrichers -->
+    <AssetEnricherSources enrichers={sources} />
 </div>

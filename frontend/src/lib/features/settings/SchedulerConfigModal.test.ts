@@ -518,7 +518,7 @@ describe('the timezone picker', () => {
 
         await fireEvent.focus(tzSearchInput());
 
-        const list = within(screen.getByTestId('scheduler-config-timezone')).getAllByRole('button');
+        const list = within(screen.getByTestId('scheduler-config-timezone')).getAllByRole('option');
         expect(list.length).toBeGreaterThan(0);
         expect(list.length).toBeLessThanOrEqual(30);
     });
@@ -530,8 +530,8 @@ describe('the timezone picker', () => {
         await fireEvent.input(tzSearchInput(), {target: {value: 'bOgOtA'}});
 
         const zone = screen.getByTestId('scheduler-config-timezone');
-        expect(within(zone).getByRole('button', {name: BOGOTA})).toBeInTheDocument();
-        expect(within(zone).getAllByRole('button')).toHaveLength(1);
+        expect(within(zone).getByRole('option', {name: BOGOTA})).toBeInTheDocument();
+        expect(within(zone).getAllByRole('option')).toHaveLength(1);
     });
 
     it('offers nothing when nothing matches', async () => {
@@ -540,7 +540,7 @@ describe('the timezone picker', () => {
 
         await fireEvent.input(tzSearchInput(), {target: {value: 'Not/AZone'}});
 
-        expect(within(screen.getByTestId('scheduler-config-timezone')).queryAllByRole('button')).toHaveLength(0);
+        expect(within(screen.getByTestId('scheduler-config-timezone')).queryAllByRole('option')).toHaveLength(0);
     });
 
     it('takes the pick, clears the search, and closes', async () => {
@@ -548,11 +548,16 @@ describe('the timezone picker', () => {
         await fireEvent.focus(tzSearchInput());
         await fireEvent.input(tzSearchInput(), {target: {value: 'bogota'}});
 
-        await fireEvent.click(screen.getByRole('button', {name: BOGOTA}));
+        await fireEvent.click(screen.getByRole('option', {name: BOGOTA}));
 
         expect(tzSearchInput()).toHaveValue('');
         expect(tzSearchInput()).toHaveAttribute('placeholder', BOGOTA);
-        expect(within(screen.getByTestId('scheduler-config-timezone')).queryAllByRole('button')).toHaveLength(0);
+        expect(within(screen.getByTestId('scheduler-config-timezone')).queryAllByRole('option')).toHaveLength(0);
+
+        // Reopened, the list marks the zone in force as the selected option.
+        await fireEvent.input(tzSearchInput(), {target: {value: 'bogota'}});
+        await fireEvent.focus(tzSearchInput());
+        expect(screen.getByRole('option', {name: BOGOTA})).toHaveAttribute('aria-selected', 'true');
     });
 
     it('waits 150 ms after blur before closing, so a click on an option still lands', async () => {
@@ -560,14 +565,14 @@ describe('the timezone picker', () => {
         mount();
         await fireEvent.focus(tzSearchInput());
         const zone = screen.getByTestId('scheduler-config-timezone');
-        expect(within(zone).getAllByRole('button').length).toBeGreaterThan(0);
+        expect(within(zone).getAllByRole('option').length).toBeGreaterThan(0);
 
         await fireEvent.blur(tzSearchInput());
         await vi.advanceTimersByTimeAsync(140);
-        expect(within(zone).getAllByRole('button').length).toBeGreaterThan(0);
+        expect(within(zone).getAllByRole('option').length).toBeGreaterThan(0);
 
         await vi.advanceTimersByTimeAsync(20);
-        expect(within(zone).queryAllByRole('button')).toHaveLength(0);
+        expect(within(zone).queryAllByRole('option')).toHaveLength(0);
     });
 });
 
@@ -621,7 +626,7 @@ describe('local scheduler slots', () => {
 
         await fireEvent.focus(tzSearchInput());
         await fireEvent.input(tzSearchInput(), {target: {value: 'bogota'}});
-        await fireEvent.click(screen.getByRole('button', {name: BOGOTA}));
+        await fireEvent.click(screen.getByRole('option', {name: BOGOTA}));
 
         expect(slots()).toEqual(['09:00']);
         expect(screen.getByTestId('scheduler-timezone-change-warning')).toBeInTheDocument();
@@ -638,7 +643,7 @@ describe('local scheduler slots', () => {
 
         await fireEvent.focus(tzSearchInput());
         await fireEvent.input(tzSearchInput(), {target: {value: 'bogota'}});
-        await fireEvent.click(screen.getByRole('button', {name: BOGOTA}));
+        await fireEvent.click(screen.getByRole('option', {name: BOGOTA}));
 
         expect(slots()).toEqual(['01:00']);
         expect(screen.getByTestId('scheduler-timezone-change-warning')).toBeInTheDocument();
@@ -675,11 +680,9 @@ describe('dismissing', () => {
     });
 
     it('closes on the header cross', async () => {
-        const {container} = mount();
-        const header = container.querySelector('[data-testid="scheduler-config-modal"] .border-b');
-        const cross = within(header as HTMLElement)
-            .getAllByRole('button')
-            .at(-1) as HTMLElement;
+        mount();
+        // The cross is the standard `CloseButton` (project 85): named `common.close`, so it is found by its name.
+        const cross = within(screen.getByTestId('scheduler-config-modal')).getByRole('button', {name: 'common.close'});
 
         await fireEvent.click(cross);
 
