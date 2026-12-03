@@ -29,7 +29,7 @@ frontend/e2e/
     ├── transactions-table.spec.ts    # Read-view: pairs, ghost rows, GoTo, actions
     ├── tx-broker-access.spec.ts      # Broker dropdown, hidden broker lock, edit visibility, enum filters
     ├── tx-paired-edit.spec.ts        # Clone INTEREST, paired edit payload, flat mode adjacency
-    └── tx-tooltips.spec.ts           # Linked pair tooltips: favicon, bold name, SVG role icon
+    └── tx-tooltips.spec.ts           # Linked pair 🔗: name, help with the partner broker and its role in words
 ```
 
 ## Run Commands
@@ -99,7 +99,7 @@ Tests are organized **per concern**, not monolithically per page. Each spec file
 | `transactions-table.spec.ts` | Read-view: pair adjacency, links, actions | Core display |
 | `tx-broker-access.spec.ts` | Broker dropdown, hidden lock, edit btn, filters | Bug 1, 3, 10, 13 |
 | `tx-paired-edit.spec.ts` | Clone INTEREST, paired edit payload, flat mode | Bug 2, 6, 7, 14 |
-| `tx-tooltips.spec.ts` | Linked pair tooltip HTML: favicon, name, role SVG | Bug 8 |
+| `tx-tooltips.spec.ts` | Linked pair 🔗 help: partner broker and role in words, «no access» for a hidden broker | Bug 8 |
 
 **New test files** should follow this pattern: `tx-{concern}.spec.ts`.
 
