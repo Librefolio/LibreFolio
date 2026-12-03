@@ -139,6 +139,24 @@ export function tableRows(view: AllocationResponse, expanded: ReadonlySet<string
 export const ALLOCATION_DIMENSIONS: readonly AllocationDimension[] = ['sector', 'geography', 'type', 'asset'];
 
 // ---------------------------------------------------------------------------
+// Side by side (86 SPLIT)
+// ---------------------------------------------------------------------------
+
+/**
+ * The results column from which «Now» and «History» are drawn side by side (developer, 02/12/2026): two halves of at least
+ * 328 px, the width of the one chart on a phone, which reads well, and the 16 px between them.
+ */
+export const SPLIT_MIN_WIDTH = 2 * 328 + 16;
+
+/**
+ * Whether the results column, `width` px wide as measured, draws the two charts side by side. A column not measured yet (0)
+ * keeps one chart. The same measure decides the layout and whether every question asks for the history.
+ */
+export function splitResults(width: number): boolean {
+    return width >= SPLIT_MIN_WIDTH;
+}
+
+// ---------------------------------------------------------------------------
 // The matrix
 // ---------------------------------------------------------------------------
 
