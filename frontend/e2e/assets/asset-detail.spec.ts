@@ -56,6 +56,30 @@ test.describe('Shared chart settings source contracts', () => {
     });
 });
 
+/**
+ * Close every toast on screen and prove none is left. A toast may also leave by itself (toastStore: 8–15 s) between the
+ * count and the click: a click aimed at it would then wait for an element that never comes back, until the test timeout.
+ * So each round clicks the first toast still there, with a short cap, and reads the count again; the poll ends when none
+ * is left, however they left.
+ */
+async function dismissEveryToast(page: Page): Promise<void> {
+    const toastDismissButtons = page.getByTestId('toast-dismiss');
+    await expect
+        .poll(
+            async () => {
+                if ((await toastDismissButtons.count()) === 0) return 0;
+                await toastDismissButtons
+                    .first()
+                    .click({timeout: 2_000})
+                    .catch(() => undefined);
+                return toastDismissButtons.count();
+            },
+            {timeout: 30_000, message: 'every toast is dismissed, or has left by itself'},
+        )
+        .toBe(0);
+    await expect(page.getByTestId(/^toast-(?:error|info|success|warning)$/)).toHaveCount(0);
+}
+
 async function mockDetailAssetWithGlobalTransactions(page: Page, assetId: number, txCount: number) {
     const asset = {
         id: assetId,
@@ -6454,24 +6478,7 @@ test.describe('Asset Detail Page', () => {
         // on screen. Dismiss each observed toast and wait for its keyed outro
         // before opening the asset selector, otherwise the stack can intercept
         // the option click for longer than the oldest toast's own lifetime.
-        // A toast may also leave by itself (its own lifetime) between the count and the click: a click aimed at it then waits
-        // for an element that never comes back. So each round clicks the first toast still there, with a short cap, and
-        // reads the count again; the poll ends when none is left, however they left.
-        const toastDismissButtons = page.getByTestId('toast-dismiss');
-        await expect
-            .poll(
-                async () => {
-                    if ((await toastDismissButtons.count()) === 0) return 0;
-                    await toastDismissButtons
-                        .first()
-                        .click({timeout: 2_000})
-                        .catch(() => undefined);
-                    return toastDismissButtons.count();
-                },
-                {timeout: 30_000, message: 'every toast is dismissed, or has left by itself'},
-            )
-            .toBe(0);
-        await expect(page.getByTestId(/^toast-(?:error|info|success|warning)$/)).toHaveCount(0);
+        await dismissEveryToast(page);
 
         // Hold a Calendar response containing the old peer's return series and
         // dividend events. Price mode does not supersede the Calendar request,
@@ -7942,14 +7949,7 @@ test.describe('Asset Detail Page', () => {
         // controls. The next Calendar/MAX resolution uses this card to prove
         // that the forced Price successor restores both the overlay result and
         // its diagnostics rather than refreshing comparisons alone.
-        const finalToastDismissButtons = page.getByTestId('toast-dismiss');
-        while (true) {
-            const countBeforeDismiss = await finalToastDismissButtons.count();
-            if (countBeforeDismiss === 0) break;
-            await finalToastDismissButtons.first().click();
-            await expect.poll(() => finalToastDismissButtons.count()).toBeLessThan(countBeforeDismiss);
-        }
-        await expect(page.getByTestId(/^toast-(?:error|info|success|warning)$/)).toHaveCount(0);
+        await dismissEveryToast(page);
 
         const signalCardsBeforeBackendAdd = await readSignalCardTestIds(signalsPanel);
         const backendAddRequestPromise = waitForBackendSignalRequest(concreteMaxRange);
@@ -10002,8 +10002,9 @@ test.describe('N64 asset detail: a signal result already answered is not asked a
 
         await calendarPrimary.click();
         await expectCalendarReturnsDrawn(page);
-        await expect.poll(() => readSeriesCount(page), {message: 'the returns are on the chart', timeout: 10_000}).toBeGreaterThan(0);
-        const returnsSeries = await readSeriesCount(page);
+        // Keep the count the poll saw: a second read can land while the chart host is briefly unreadable and get 0.
+        let returnsSeries = 0;
+        await expect.poll(async () => (returnsSeries = await readSeriesCount(page)), {message: 'the returns are on the chart', timeout: 10_000}).toBeGreaterThan(0);
 
         await pricePrimary.click();
         await expect(chart).toHaveAttribute('data-primary-mode', 'price');
