@@ -3908,7 +3908,7 @@ test.describe('Gallery Screenshots', () => {
                     const promoteBtn = page.getByTestId('toolbar-action-promote');
                     await expect(promoteBtn, `the product offers no promote for #${withdrawal.id} and #${deposit.id}`).toBeVisible({timeout: 5_000});
                     // The page's selection bar is the floating one (DataTableToolbar, variant="floating", since 13/11): its buttons
-                    // carry a visible label, `title` and `aria-label`, and sit in no Tooltip, so a click pins none. None on screen
+                    // are standard Buttons (85 BTN-3): a mouse click closes their name and cancels a pending one, so a click pins none. None on screen
                     // before the click, none after: nothing covers the dialog's title in the shot.
                     const tooltip = page.getByTestId('tooltip-content');
                     await expect(tooltip, 'no tooltip is on screen before the promote is clicked').toHaveCount(0);

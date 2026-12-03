@@ -157,8 +157,8 @@ async function readBarLayout(bar: Locator): Promise<BarLayout> {
 }
 
 /**
- * 66 F7: the disabled «Link» sits in the Tooltip's wrapper, the other actions do not; the wrapper must not move it off
- * the bar's row or change its height. Every action button has the top of «Link» (±1 px), and «Link» has the height of
+ * 66 F7: the disabled «Link» must not leave the bar's row or change its height (it sat in a Tooltip wrapper until
+ * 85 BTN-3; every action is now the same standard Button, so this guards the off one against its enabled neighbours). Every action button has the top of «Link» (±1 px), and «Link» has the height of
  * every enabled action (±1 px). Soft, with the whole layout in the message, so one run reports every facet.
  */
 function expectOneRow(layout: BarLayout): void {
@@ -371,9 +371,9 @@ test.describe('Transactions table — link charges and delete a parent with char
         await expect(link).toHaveAttribute('aria-disabled', 'true');
         await expect(link).not.toHaveAttribute('disabled');
         await expect(link).toHaveAttribute('data-disabled-reason', 'otherBroker');
-        // The reason is in the shared Tooltip, not in a native `title` any more.
+        // The reason is in the design system's tooltip, not in a native `title`.
         await expect(link).not.toHaveAttribute('title');
-        // The Tooltip's wrapper keeps «Link» on the bar's row, at the height of its enabled neighbours.
+        // «Link», off, stays on the bar's row, at the height of its enabled neighbours.
         await barAtRest(bar);
         const layout = await readBarLayout(bar);
         console.log(`Bar layout — desktop: ${JSON.stringify(layout)}`);
@@ -392,9 +392,12 @@ test.describe('Transactions table — link charges and delete a parent with char
         await expect(reason, 'Enter on the disabled «Link» did not open its reason').toBeVisible({timeout: 5_000});
         // The barrier is the open tooltip: the activation was handled, and the panel opens synchronously from `onClick`.
         await expect(panel, 'Enter on the disabled «Link» opened the panel').toBeHidden();
-        // A second activation closes the pinned tooltip (Escape is not used: in the floating bar it clears the selection).
-        await page.keyboard.press('Enter');
-        await expect(reason).toBeHidden({timeout: 5_000});
+        // 85 BTN-3: a reason the user asked for (Enter, a click, a tap) is a layer of its own, and the keyboard closes it
+        // with Escape (`pressable`, one Escape, one layer): the key stops at the reason, so the floating bar, which clears
+        // the selection on Escape, never sees it. A second Enter shows the reason again: it is not a toggle.
+        await page.keyboard.press('Escape');
+        await expect(reason, 'Escape did not close the reason the keyboard opened').toBeHidden({timeout: 5_000});
+        await expect(bar, 'the Escape that closed the reason cleared the selection too').toHaveAttribute('data-selected-count', '2');
 
         // Pointer: the click opens the reason, the panel stays shut. `force` because Playwright 1.61's click waits for the
         // element to be enabled and counts `aria-disabled="true"` as disabled; `force` also skips the hit-target check,
@@ -688,8 +691,9 @@ test.describe('Transactions table — link charges and delete a parent with char
             // synchronously from `onClick`.
             await expect(page.getByTestId('tx-charges-modal'), 'a tap on the disabled «Link» opened the panel').toBeHidden();
 
-            // Observation, not a contract (66 F7 question 3): Escape with the reason pinned open. The bar clears the
-            // selection on Escape while the focus is inside it; what happens to the pinned tooltip is what is recorded.
+            // Escape with the reason pinned open (66 F7 question 3, settled by 85 BTN-3): the reason a tap opened is a layer
+            // of its own, so the first Escape closes it and stops there; the second reaches the bar, which clears the
+            // selection while the focus is inside it. The states in between are still recorded.
             const observe = async (step: string): Promise<void> => {
                 const state = await page.evaluate(
                     ([buy, fee]) => ({
@@ -711,9 +715,13 @@ test.describe('Transactions table — link charges and delete a parent with char
                 await observe('after focusing «Link»');
             }
             await page.keyboard.press('Escape');
+            await expect(reason, 'the first Escape did not close the reason the tap opened').toBeHidden({timeout: 5_000});
+            await expect(bar, 'the Escape that closed the reason cleared the selection too').toHaveAttribute('data-selected-count', '2');
+            await observe('after the first Escape');
+            await page.keyboard.press('Escape');
             // The bar's documented answer to Escape with the focus inside it is to clear the selection: that is the barrier.
-            await expect(bar, 'Escape in the bar did not clear the selection').toBeHidden({timeout: 5_000});
-            await observe('after Escape');
+            await expect(bar, 'the second Escape in the bar did not clear the selection').toBeHidden({timeout: 5_000});
+            await observe('after the second Escape');
         });
     });
 });

@@ -12,6 +12,7 @@ import {login} from '../fixtures/auth-helpers';
 import {TEST_USER} from '../fixtures/test-users';
 import {uniqueToken} from '../fixtures/unique';
 import {todayIso} from '../fixtures/dates';
+import {t} from '../fixtures/i18n-data';
 import {API_BASE, goToAssetDetailPage, openEditAssetModal, openProfilePanels} from './assets-helpers';
 
 test.describe('Profile data from the asset window (plan 68, E8b2)', () => {
@@ -234,8 +235,18 @@ for (const width of [1440, 390]) {
                 // An icon names itself: the accessible name carries the number, and the tooltip opens on keyboard focus
                 const balance = bar.getByTestId('toolbar-action-balance');
                 await expect(balance).toHaveAttribute('aria-label', /, 2$/);
+                // 85 BTN-3: the name opens on a focus the keyboard brings (Tab), not on a scripted `focus()`. So the focus
+                // steps back with Shift+Tab and returns with Tab: the Tab key is what opens it.
                 await balance.focus();
-                await expect(page.getByTestId('tooltip-content')).toBeVisible();
+                await page.keyboard.press('Shift+Tab');
+                await expect(balance, 'Shift+Tab left the action').not.toBeFocused();
+                await page.keyboard.press('Tab');
+                await expect(balance, 'Tab brought the focus back to the action').toBeFocused();
+                // Tooltips are portaled to the body and all named `tooltip-content`: the action's own is the one with its name,
+                // read from the French catalogue (the page's language, asserted above).
+                const name = t('fr', 'assets.distribution.balance');
+                expect(name, 'the "fr" catalogue has assets.distribution.balance').not.toBe('assets.distribution.balance');
+                await expect(page.getByTestId('tooltip-content').filter({hasText: name}), 'the keyboard focus opens the action’s name').toBeVisible();
             } finally {
                 await page.request.delete(`${API_BASE}/assets?asset_ids=${assetId}`);
             }

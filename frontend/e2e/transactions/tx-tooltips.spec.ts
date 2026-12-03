@@ -1,22 +1,29 @@
 /**
- * Transaction Tooltip E2E Tests — Phase 07 Bugfix Round 1
+ * Transaction Tooltip E2E Tests — Phase 07 Bugfix Round 1, realigned by 85 BTN-3
  *
  * Covers:
- * - Bug 8:      Linked pair tooltip shows favicon + bold name + role SVG icon
- * - Enhancement: Tooltip content for all access levels (OWNER/EDITOR/VIEWER/Hidden)
+ * - Bug 8:      the 🔗 of a linked pair names the partner broker and, in words, the user's role on it
+ * - Enhancement: a partner broker the user cannot open is named with «no access» in words
+ *
+ * 85 BTN-3: the 🔗 is a standard `Button` (`TxLinksCell`). Its name is «Go to the linked transaction»; the long text is
+ * its `help`, plain text: the button's description (`aria-describedby`) and, under its name, the design system's
+ * tooltip on a resting mouse. The old HTML tooltip (favicon, the name in `<strong>`, a role SVG or a lock) is gone: the
+ * role and the lock became words, `brokers.sharing.role*Short` and `transactions.linkTooltip.noAccess`.
  *
  * Prerequisites: backend test mode (port 6041), mock data populated
  * with asymmetric broker access pairs.
  *
  * Mock data contract: populate_mock_data.py creates Asym-a through Asym-d
- * pairs. If a test fails because expected rows are missing, fix
- * populate_mock_data.py — never skip.
+ * pairs. e2e_test_user is OWNER of Interactive Brokers and EDITOR of Directa SIM,
+ * and has no access to Hidden Admin Broker. If a test fails because expected rows
+ * are missing, fix populate_mock_data.py — never skip.
  */
-import {appears} from '../fixtures/probe';
-import {expect, test, type Page} from '../fixtures/playwright';
+import {expect, test, type Locator, type Page} from '../fixtures/playwright';
 import {login, navigateTo} from '../fixtures/auth-helpers';
 import {TEST_USER} from '../fixtures/test-users';
 import {waitForSettled} from '../fixtures/app-events';
+import {t} from '../fixtures/i18n-data';
+import {pageLanguage} from '../fixtures/sync-overwrite';
 
 // 45 s: login and the 20 s transactions-page gate share this budget; the old 15 s could not even fit the gate under load.
 test.setTimeout(45_000);
@@ -47,6 +54,38 @@ async function findRow(page: Page, ...substrings: string[]) {
     throw new Error(`Row matching [${substrings.join(', ')}] not found. Check populate_mock_data.py.`);
 }
 
+/** `key` in `lang`'s catalogue; fails by name when the catalogue has no message for it. */
+function catalogue(lang: string, key: string): string {
+    const text = t(lang, key);
+    expect(text, `the "${lang}" catalogue has a message for ${key}`).not.toBe(key);
+    return text;
+}
+
+/** A literal text as a regular expression. */
+function literal(text: string): RegExp {
+    return new RegExp(text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+}
+
+/**
+ * The 🔗 of `row` says where it leads: its name is «Go to the linked transaction», its description (the help) holds
+ * `partner` — the partner broker and the user's role on it, in words — and a resting mouse shows the same text in the
+ * design system's tooltip. Every check retries.
+ */
+async function expectLinkNamesPartner(page: Page, row: Locator, lang: string, partner: string): Promise<void> {
+    // The button itself (its test id), never the slot around it: the slot's centre may be the ⬆/⬇ arrow.
+    const linkIcon = row.locator('[data-testid^="tx-link-icon-"]');
+    await linkIcon.scrollIntoViewIfNeeded();
+    await expect(linkIcon).toBeVisible({timeout: 5_000});
+    await expect(linkIcon, 'the 🔗 is named by the catalogue').toHaveAccessibleName(catalogue(lang, 'transactions.linkTooltip.goToLinked'));
+    await expect(linkIcon, `the 🔗's help names «${partner}»`).toHaveAccessibleDescription(literal(partner), {timeout: 5_000});
+
+    // The same help where a mouse rests: the pointer comes from elsewhere, so the button sees it arrive.
+    await page.mouse.move(0, 0);
+    await linkIcon.hover();
+    const tooltip = page.getByTestId('tooltip-content').filter({hasText: partner});
+    await expect(tooltip, `a rest on the 🔗 shows «${partner}»`).toBeVisible({timeout: 5_000});
+}
+
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -57,72 +96,21 @@ test.describe('Transaction Linked Pair Tooltips', () => {
         await goToTransactions(page);
     });
 
-    // === Bug 8 — Tooltip contains HTML with favicon + bold name + SVG icon ===
-    test('paired tooltip shows broker name in bold for OWNER↔EDITOR pair', async ({page}) => {
-        // Asym-a: Apple Inc. on IB→Directa (OWNER↔EDITOR=full)
-        // Use "Asym-a" to match the specific TRANSFER row (not a BUY on Directa/Apple)
-        const row = await findRow(page, 'Asym-a');
-
-        // Find the link icon inside the row and scroll into view
-        // The icon is inside a Tooltip wrapper → .tx-links-slot contains the .tx-link-icon button
-        const linkIcon = row.locator('.tx-link-icon, .tx-links-slot').first();
-        await linkIcon.scrollIntoViewIfNeeded();
-        await expect(linkIcon).toBeVisible({timeout: 5_000});
-
-        await linkIcon.hover();
-
-        // Tooltip must appear with HTML content
-        const tooltip = page.locator('[data-testid="tooltip-content"]');
-        await expect(tooltip).toBeVisible({timeout: 3_000});
-        const html = await tooltip.innerHTML();
-        expect(html, 'Tooltip should contain <strong> for broker name').toContain('<strong>');
-        expect(html, 'Tooltip should contain SVG role icon').toContain('<svg');
+    // === Bug 8 — the 🔗 names the partner broker and the user's role on it, in words ===
+    test('paired tooltip names the partner broker with its role in words for OWNER↔EDITOR pair', async ({page}) => {
+        const lang = await pageLanguage(page);
+        // Asym-a: Apple Inc. on IB→Directa (OWNER↔EDITOR=full). The leg on Interactive Brokers (its broker column), so its
+        // partner is Directa SIM, where the user is EDITOR. "Asym-a" picks the TRANSFER, not a BUY on Directa/Apple.
+        const row = await findRow(page, 'Asym-a', 'Interactive Brokers');
+        await expectLinkNamesPartner(page, row, lang, `Directa SIM (${catalogue(lang, 'brokers.sharing.roleEditorShort')})`);
     });
 
-    test('paired tooltip for hidden broker shows lock icon', async ({page}) => {
-        // Asym-d: IB→HiddenBroker — find a row with "access-test" tag on IB
-        // whose tooltip contains "Hidden Admin Broker".
-        //
-        // The rows are found by their tag, never by their position: every spec
-        // that commits a transaction pushes the seeded ones further down, and a
-        // scan capped at the first 20 rows simply stopped finding them.
-        const rows = page.locator('[data-testid="tx-table"] tbody tr[data-row-id]').filter({hasText: 'access-test'});
-        const count = await rows.count();
-        expect(count, 'No access-test row on the page. Check populate_mock_data.py.').toBeGreaterThan(0);
-
-        const tooltip = page.locator('[data-testid="tooltip-content"]');
-        let foundHiddenTooltip = false;
-
-        for (let i = 0; i < count; i++) {
-            const row = rows.nth(i);
-            const linkIcon = row.locator('.tx-link-icon, .tx-links-slot').first();
-            // Optional by design: a scan over rows, most of which are not linked; the test asserts it found one below.
-            if (!(await appears(linkIcon, 500))) continue;
-
-            await linkIcon.hover();
-
-            // `isVisible()` answers about *this instant* — its timeout is ignored.
-            // With the 500ms hover-open delay (T2) "this instant" is always before
-            // the tooltip opens, so the probe answered false for every row and the
-            // loop never found anything. Wait for the open for real: a row whose
-            // tooltip never shows costs one timeout, a shown one costs the delay.
-            const opened = await tooltip
-                .waitFor({state: 'visible', timeout: 2_500})
-                .then(() => true)
-                .catch(() => false);
-            if (opened) {
-                const html = await tooltip.innerHTML();
-                if (html.includes('Hidden Admin Broker')) {
-                    expect(html, 'Hidden broker tooltip should have SVG lock').toContain('<svg');
-                    foundHiddenTooltip = true;
-                    break;
-                }
-            }
-            // Move away and let the tooltip close before hovering the next row,
-            // otherwise the one still on screen answers for its successor.
-            await page.mouse.move(0, 0);
-            await expect(tooltip).toBeHidden({timeout: 2_000});
-        }
-        expect(foundHiddenTooltip, 'Should find tooltip with Hidden Admin Broker').toBe(true);
+    // === A partner broker the user cannot open: its name and «no access», in words (was a lock icon) ===
+    test('paired tooltip for hidden broker says no access', async ({page}) => {
+        const lang = await pageLanguage(page);
+        // Asym-d: IB→Hidden Admin Broker (OWNER↔none). Only the IB leg is listed: the other one is on a broker the user
+        // cannot see. The row is found by its description, never by its position.
+        const row = await findRow(page, 'Asym-d');
+        await expectLinkNamesPartner(page, row, lang, `Hidden Admin Broker (${catalogue(lang, 'transactions.linkTooltip.noAccess')})`);
     });
 });
