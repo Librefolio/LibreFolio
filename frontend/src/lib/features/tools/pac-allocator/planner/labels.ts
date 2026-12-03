@@ -16,7 +16,7 @@ const PLANNER_KEY = 'tools.pacAllocator.planner';
 
 export const STEP_FALLBACKS: Readonly<Record<PlannerStep, string>> = {
     scenario: 'Scenario',
-    liquidity: 'Liquidity',
+    liquidity: 'Cash',
     brokers: 'Brokers',
     assets: 'Assets',
     routing: 'Routing',
