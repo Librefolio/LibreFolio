@@ -63,6 +63,8 @@ export type PlannerConversion = PlannerSolution['conversions'][number];
 export type PlannerOrderRow = PlannerSolution['order_rows'][number];
 export type PlannerLedgerRow = PlannerSolution['ledger_rows'][number];
 export type PlannerRoundingTopUp = PlannerSolution['rounding_top_ups'][number];
+/** The PAC's cash entry row (`PacCashEntryRow`): its value and limits, no share (SLIP-0 §5.2.2). */
+export type PlannerCashRow = PlannerSolution['cash_rows'][number];
 export type PlannerExposureRow = PlannerSolution['exposure_rows'][number];
 export type PlannerAccounting = PlannerSolution['accounting'];
 export type PlannerCosts = PlannerSolution['costs'];

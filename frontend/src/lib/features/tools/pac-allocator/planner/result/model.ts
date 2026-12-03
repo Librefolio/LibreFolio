@@ -13,6 +13,7 @@ import type {
     PlannerFundingAction,
     PlannerLedgerRow,
     PlannerNumberAvailability,
+    PlannerCashRow,
     PlannerOrderRow,
     PlannerResult,
     PlannerReadyResult,
@@ -478,7 +479,9 @@ export const UNINVESTED_PARTS = ['untargeted_cash', 'costs'] as const;
 export type UninvestedPartKind = (typeof UNINVESTED_PARTS)[number];
 
 /** One row of the allocation: an Asset, a cash entry with a target (the Rebalancer's), or a part of the uninvested row. */
-export type AllocationRow<A extends {asset_id: string} = RebalancerAssetRow> = {kind: 'asset'; id: string; row: A} | {kind: 'cash'; id: string; row: RebalancerCashRow} | {kind: UninvestedPartKind; id: UninvestedPartKind; row: RebalancerUninvestedPart};
+/** A cash row: the Rebalancer's, with its shares; the PAC's (SLIP-D3c of project 67), its value and limits only. */
+export type AllocationCashRow = RebalancerCashRow | PlannerCashRow;
+export type AllocationRow<A extends {asset_id: string} = RebalancerAssetRow> = {kind: 'asset'; id: string; row: A} | {kind: 'cash'; id: string; row: AllocationCashRow} | {kind: UninvestedPartKind; id: UninvestedPartKind; row: RebalancerUninvestedPart};
 
 /** Whether a row is a part of the uninvested row: no target, no gap, no limits. */
 export function isUninvestedPart(entry: AllocationRow<{asset_id: string}>): entry is Extract<AllocationRow<{asset_id: string}>, {kind: UninvestedPartKind}> {
@@ -490,7 +493,7 @@ export function isUninvestedPart(entry: AllocationRow<{asset_id: string}>): entr
  * (contract §6.2; TL-5 of project 67, the developer's answer of 24/11: «Cassa senza obiettivo» and «Costi e commissioni»,
  * the same words as everywhere). The PAC's solution has its Assets only. Nothing is computed: each row is the backend's.
  */
-export function allocationRows<A extends {asset_id: string}>(solution: {asset_rows: readonly A[]; cash_rows?: readonly RebalancerCashRow[]; uninvested_row?: RebalancerUninvestedRow}): AllocationRow<A>[] {
+export function allocationRows<A extends {asset_id: string}>(solution: {asset_rows: readonly A[]; cash_rows?: readonly AllocationCashRow[]; uninvested_row?: RebalancerUninvestedRow}): AllocationRow<A>[] {
     const uninvested = solution.uninvested_row;
     return [
         ...solution.asset_rows.map((row): AllocationRow<A> => ({kind: 'asset', id: row.asset_id, row})),
