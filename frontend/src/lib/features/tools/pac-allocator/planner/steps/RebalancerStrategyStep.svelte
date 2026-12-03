@@ -1,7 +1,10 @@
 <!--
-  Step «Strategia» of the Rebalancer (F3a of project 67, step 10b; M29–M33, decisioni-REB §7.3; mockup screen 6).
+  Step «Strategia» of both Tools (F3a of project 67, step 10b; M29–M33, decisioni-REB §7.3; mockup screen 6). The PAC
+  shows it since SLIP-C of project 67 (the developer's S1: «il passo Strategia, come il Ribilanciatore»).
 
-  Two strategies as cards: «Invest only», the only one before F3b (S1), and «Invest and sell», shown off, «coming soon».
+  The strategies as cards. The Rebalancer: «Invest only», the only one before F3b (S1), and «Invest and sell», shown off,
+  «coming soon». The PAC: the strategies of its contract («Proportional»), with no «Invest and sell»: a Tool without
+  positions has nothing to sell.
   The target fidelity as five cards: the three levels («Balanced» the default), «Target first», «Custom». «Custom» has one
   field in euros, inside its card: the most the user accepts to spend for the reference row of the table. The preview
   class turns the euros into the draft's λ on the preview's total (`acceptableCost.ts`, R1-F (b) of project 67): at once
@@ -22,7 +25,8 @@
     import {cldrCurrencyDigits, exactMoneyDisplay, formatExactMoneyPlain, formatPlannerMoneyPlain} from '../format';
     import type {PlannerPreview} from '../preview.svelte';
     import {referenceAmountFor, referenceMisplaced} from '../acceptableCost';
-    import {fidelityName, rebalancerStrategyName} from '../strategyText';
+    import {contractPolicies} from '../policies';
+    import {fidelityName, rebalancerStrategyName, strategyName} from '../strategyText';
     import ChoiceCards from '$lib/features/brokers/profile/ChoiceCards.svelte';
     import CurrencyCode from '../shared/CurrencyCode.svelte';
     import HelpTip from '../shared/HelpTip.svelte';
@@ -44,7 +48,6 @@
     const S = 'tools.portfolioRebalancer.planner.strategy';
     type Choice = 'cost_aware' | 'balanced' | 'faithful' | 'target_first' | 'custom';
     const CHOICES: Choice[] = ['cost_aware', 'balanced', 'faithful', 'target_first', 'custom'];
-    type Strategy = 'invest_only' | 'invest_and_sell';
 
     const fidelity = $derived(draft.data.fidelity);
     const chosen = $derived<Choice>(fidelity.kind === 'level' ? fidelity.level : fidelity.kind);
@@ -98,11 +101,26 @@
         return fidelityName($t, {kind: 'level', level: choice});
     }
 
-    const strategies = $derived([
-        {value: 'invest_only' as Strategy, label: rebalancerStrategyName($t, 'invest_only'), description: $t(`${S}.investOnlyHelp`)},
-        // Off until F3b (S1): shown, never chosen.
-        {value: 'invest_and_sell' as Strategy, label: $t(`${S}.investAndSell`), description: $t(`${S}.investAndSellHelp`), disabled: true, badge: $t(`${S}.comingSoon`)},
-    ]);
+    /** The PAC's strategy, as its old step said it: what it looks for, then what it may do. */
+    const PAC_POLICY_HELP: Record<string, {help: string; scope: string}> = {
+        proportional: {help: 'It buys so that the money you invest splits among the Assets as close as possible to your targets.', scope: 'Purchases only: it sells nothing.'},
+    };
+
+    function pacPolicyNote(policy: string): string | undefined {
+        const fallback = PAC_POLICY_HELP[policy];
+        if (!fallback) return undefined;
+        return `${$t(`tools.pacAllocator.planner.policyHelp.${policy}`, {default: fallback.help})} ${$t(`tools.pacAllocator.planner.policyScope.${policy}`, {default: fallback.scope})}`;
+    }
+
+    const strategies = $derived(
+        profile.positions
+            ? [
+                  {value: 'invest_only', label: rebalancerStrategyName($t, 'invest_only'), description: $t(`${S}.investOnlyHelp`)},
+                  // Off until F3b (S1): shown, never chosen.
+                  {value: 'invest_and_sell', label: $t(`${S}.investAndSell`), description: $t(`${S}.investAndSellHelp`), disabled: true, badge: $t(`${S}.comingSoon`)},
+              ]
+            : contractPolicies(profile).map((policy) => ({value: policy, label: strategyName($t, policy, false), description: pacPolicyNote(policy)})),
+    );
     const choices = $derived(
         CHOICES.map((choice) => ({
             value: choice,
@@ -135,13 +153,14 @@
             name={domId('strategy-group', profile)}
             legend={$t('tools.pacAllocator.planner.steps.strategy')}
             options={strategies}
-            value="invest_only"
+            value={profile.positions ? 'invest_only' : draft.data.policy}
             testid={testId('strategies', profile)}
             cardTestid={testId('strategy-card', profile)}
             radioTestid={testId('strategy-radio', profile)}
             valueAttribute="strategy"
-            onchange={() => {
-                // «Invest only» is the only strategy before F3b: nothing to change.
+            onchange={(policy: string) => {
+                // The Rebalancer: «Invest only» is the only strategy before F3b, nothing to change. The PAC: its policy.
+                if (!profile.positions) draft.data.policy = policy;
             }}
         />
     </div>

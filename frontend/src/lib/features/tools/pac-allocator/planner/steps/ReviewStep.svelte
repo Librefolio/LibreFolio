@@ -7,7 +7,7 @@
     import type {PlannerDraft} from '../draft.svelte';
     import type {ListedIssue} from '../labels';
     import {factOriginState, sectionCounts, snapshotFacts, type FactKind, type FactOriginState, type SnapshotFact} from '../review';
-    import {fidelityName, rebalancerStrategyName} from '../strategyText';
+    import {fidelityName, strategyName} from '../strategyText';
     import type {PlannerStep} from '../types';
     import {BUTTON_PRIMARY, BUTTON_SECONDARY, HINT, NOTICE, SECTION_TITLE} from '../ui';
     import HelpTip from '../shared/HelpTip.svelte';
@@ -40,7 +40,6 @@
 
     const KEY = 'tools.pacAllocator.planner.review';
     const PLANNER_KEY = 'tools.pacAllocator.planner';
-    const POLICY_FALLBACKS: Record<string, string> = {proportional: 'Proportional'};
     const SECTIONS: PlannerStep[] = ['scenario', 'liquidity', 'brokers', 'assets', 'routing', 'targets', 'fx', 'strategy'];
     const KIND_ORDER: FactKind[] = ['broker', 'cash', 'contribution', 'price', 'position', 'fx'];
     const KIND_FALLBACKS: Record<Exclude<FactKind, 'position'>, string> = {broker: 'Broker', cash: 'Cash', contribution: 'Contribution', price: 'Price', fx: 'Exchange rate'};
@@ -109,12 +108,11 @@
                     currencies: [],
                 };
             case 'strategy':
-                if (counts.strategy.fidelity !== null)
-                    return {
-                        text: $t('tools.portfolioRebalancer.planner.review.strategy', {values: {strategy: rebalancerStrategyName($t, counts.strategy.policy), fidelity: fidelityName($t, counts.strategy.fidelity)}}),
-                        currencies: [],
-                    };
-                return {text: counts.strategy.policy ? $t(`${PLANNER_KEY}.policies.${counts.strategy.policy}`, {default: POLICY_FALLBACKS[counts.strategy.policy] ?? counts.strategy.policy}) : '—', currencies: []};
+                // The strategy and the target fidelity, in both Tools (the PAC's since SLIP-C of project 67).
+                return {
+                    text: $t('tools.portfolioRebalancer.planner.review.strategy', {values: {strategy: strategyName($t, counts.strategy.policy, profile.positions), fidelity: fidelityName($t, counts.strategy.fidelity)}}),
+                    currencies: [],
+                };
             default:
                 return {text: '', currencies: []};
         }
