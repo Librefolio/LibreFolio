@@ -213,18 +213,19 @@
                                 </div>
                             {/if}
                             {#if res.resolvedAssetId !== null}
-                                <div class="mt-1.5 flex justify-end">
-                                    <Button
-                                        label={$t('importWizard.inspectAsset')}
-                                        icon={Pencil}
-                                        variant="link-muted"
-                                        size="sm"
-                                        help={$t('importWizard.inspectAssetHint')}
-                                        onclick={() => void openAssetInspector(res.resolvedAssetId!)}
-                                        disabled={inspectAssetLoading}
-                                        data-testid="import-wizard-inspect-asset-{res.fakeAssetId}"
-                                    />
-                                </div>
+                                <!-- A child of the card itself, as before BTN-4: specs reach the card from this button (`locator('..')`). `flex!`
+                                     beats the Button's own `inline-flex`, so `ml-auto` puts it on the right. -->
+                                <Button
+                                    label={$t('importWizard.inspectAsset')}
+                                    icon={Pencil}
+                                    variant="link-muted"
+                                    size="sm"
+                                    class="mt-1.5 ml-auto flex! w-fit"
+                                    help={$t('importWizard.inspectAssetHint')}
+                                    onclick={() => void openAssetInspector(res.resolvedAssetId!)}
+                                    disabled={inspectAssetLoading}
+                                    data-testid="import-wizard-inspect-asset-{res.fakeAssetId}"
+                                />
                             {/if}
                         </div>
                     {/each}
