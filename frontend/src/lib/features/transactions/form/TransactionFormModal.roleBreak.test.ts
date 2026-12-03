@@ -317,8 +317,8 @@ function catalogue(key: string, values: Record<string, unknown>): string {
 // ---------------------------------------------------------------------------------------------------------------
 
 /** A new FEE under the new BUY of the Bulk (C3). */
-async function feeUnderNewBuy(otherCharges: number) {
-    const mounted = bulkNewRow(newFee({_newParent: handedParent(otherCharges)}));
+async function feeUnderNewBuy(otherCharges: number, extra: Record<string, unknown> = {}) {
+    const mounted = bulkNewRow(newFee({_newParent: handedParent(otherCharges)}), extra);
     await formSettled();
     await waitFor(() => expect(parentBox()).toHaveAttribute('data-state', 'ready'));
     return mounted;
@@ -350,8 +350,8 @@ async function feeWithPickedBuy() {
 }
 
 /** A new BUY opened with these charges linked under it. */
-async function buyWith(charges: Draft[]) {
-    const mounted = bulkNewRow({...txRow(), _charges: charges});
+async function buyWith(charges: Draft[], extra: Record<string, unknown> = {}) {
+    const mounted = bulkNewRow({...txRow(), _charges: charges}, extra);
     // The section shows the linked ones; a draft unlinked or deleted is kept in `_charges`, not on screen.
     await waitFor(() => expect(rowKeys()).toEqual(charges.filter((draft) => draft.state === 'linked').map((draft) => draft.key)));
     await formSettled();
@@ -1110,6 +1110,142 @@ describe('TransactionFormModal — the window before a change of type ends a lin
             await chooseType('DEPOSIT');
             await windowShows({case: 'charge', rowRefs: ['op-tl15-buy'], canDelete: true});
             expect(roleWindow()).not.toHaveAttribute('data-reason', 'no-asset');
+        });
+    });
+
+    // -----------------------------------------------------------------------------------------------------------
+    //  66 FIX-1 (b): «Delete…» is a PREVIEW in the Bulk. The Form tells the Bulk, through `onDeletePreview(tempIds)`,
+    //  which of the Bulk's NEW rows its «Apply» would remove for the link choices made here, every time that list
+    //  changes; the Bulk draws them as its other deletions while the Form is open, and nothing changes before «Apply».
+    //  The list holds `tempId`s (the part after `op-` of a key), never a `new-` key typed in this Form (no Bulk row).
+    //  An initial call with `[]` is allowed: every assertion reads the LAST call, or the absence of a non-empty one.
+    // -----------------------------------------------------------------------------------------------------------
+
+    describe('66 FIX-1: onDeletePreview — the Bulk rows «Apply» would remove, told before «Apply»', () => {
+        /** The list of the last call; `[]` when never called (nothing to preview). */
+        const lastPreview = (fn: ReturnType<typeof vi.fn>): string[] => (fn.mock.lastCall?.[0] as string[] | undefined) ?? [];
+        /** Every non-empty list it was ever called with. */
+        const nonEmptyPreviews = (fn: ReturnType<typeof vi.fn>) => fn.mock.calls.map((call) => call[0] as string[]).filter((list) => Array.isArray(list) && list.length > 0);
+        const sorted = (list: string[]) => [...list].sort();
+        const previews = (fn: ReturnType<typeof vi.fn>, expected: string[]) => waitFor(() => expect(sorted(lastPreview(fn)), `66 FIX-1: the last onDeletePreview list (calls: ${JSON.stringify(fn.mock.calls.map((call) => call[0]))})`).toEqual(sorted(expected)));
+
+        it('charge «Delete…»: the new BUY of the Bulk is listed by its tempId, with the Form still open and nothing pushed', async () => {
+            const onDeletePreview = vi.fn();
+            const {onPushDraft, onClose} = await feeUnderNewBuy(0, {onDeletePreview});
+            await chooseType('DEPOSIT');
+            await windowShows({case: 'charge', rowRefs: ['op-tl15-buy'], canDelete: true});
+            await answerWindow('delete');
+
+            await previews(onDeletePreview, ['tl15-buy']);
+            expect(screen.getByTestId('tx-form-save'), 'the Form is still open').toBeInTheDocument();
+            expect(onPushDraft, 'a preview: nothing reached the Bulk').not.toHaveBeenCalled();
+            expect(onClose).not.toHaveBeenCalled();
+        });
+
+        it('charge «Cancel» lists nothing; a second change answered «Delete…» lists the BUY', async () => {
+            const onDeletePreview = vi.fn();
+            await feeUnderNewBuy(0, {onDeletePreview});
+            await chooseType('DEPOSIT');
+            await windowShows({case: 'charge', rowRefs: ['op-tl15-buy'], canDelete: true});
+            await answerWindow('cancel');
+            await showsType('FEE');
+            expect(nonEmptyPreviews(onDeletePreview), 'after Cancel nothing is going').toEqual([]);
+
+            await chooseType('DEPOSIT');
+            await windowShows({case: 'charge', rowRefs: ['op-tl15-buy'], canDelete: true});
+            await answerWindow('delete');
+            await previews(onDeletePreview, ['tl15-buy']);
+        });
+
+        it('guard: charge «Unlink» lists nothing (the BUY stays in the Bulk)', async () => {
+            const onDeletePreview = vi.fn();
+            await feeUnderNewBuy(0, {onDeletePreview});
+            await chooseType('DEPOSIT');
+            await windowShows({case: 'charge', rowRefs: ['op-tl15-buy'], canDelete: true});
+            await answerWindow('unlink');
+            await showsType('DEPOSIT');
+            expect(nonEmptyPreviews(onDeletePreview), 'Unlink removes no row of the Bulk').toEqual([]);
+            expect(lastPreview(onDeletePreview)).toEqual([]);
+        });
+
+        it('parent «Delete…»: the handed op- charges are listed by tempId; a charge typed in this Form (new-) is not', async () => {
+            const onDeletePreview = vi.fn();
+            const {onPushDraft} = await buyWith([opDraft('n-fee'), opDraft('n-tax', 'TAX')], {onDeletePreview});
+            const typedHere = await addFeeHere('3');
+            await chooseType('TAX');
+            await windowShows({case: 'parent', rowRefs: ['op-n-fee', 'op-n-tax', typedHere], canDelete: true});
+            await answerWindow('delete');
+
+            await previews(onDeletePreview, ['n-fee', 'n-tax']);
+            expect(lastPreview(onDeletePreview), 'a new- key is no row of the Bulk').not.toContain(typedHere);
+            expect(lastPreview(onDeletePreview), 'a key with its op- prefix is not a tempId').not.toContain('op-n-fee');
+            expect(onPushDraft, 'a preview: nothing reached the Bulk').not.toHaveBeenCalled();
+        });
+
+        it('parent «Cancel» lists nothing; a second change answered «Delete…» lists the charge', async () => {
+            const onDeletePreview = vi.fn();
+            await buyWith([opDraft('n-fee')], {onDeletePreview});
+            await chooseType('TAX');
+            await windowShows({case: 'parent', rowRefs: ['op-n-fee'], canDelete: true});
+            await answerWindow('cancel');
+            await showsType('BUY');
+            expect(nonEmptyPreviews(onDeletePreview), 'after Cancel nothing is going').toEqual([]);
+
+            await chooseType('TAX');
+            await windowShows({case: 'parent', rowRefs: ['op-n-fee'], canDelete: true});
+            await answerWindow('delete');
+            await previews(onDeletePreview, ['n-fee']);
+        });
+
+        it('guard: parent «Unlink» lists nothing (the charges become rows of their own)', async () => {
+            const onDeletePreview = vi.fn();
+            await buyWith([opDraft('n-fee')], {onDeletePreview});
+            await chooseType('TAX');
+            await windowShows({case: 'parent', rowRefs: ['op-n-fee'], canDelete: true});
+            await answerWindow('unlink');
+            await showsType('TAX');
+            expect(nonEmptyPreviews(onDeletePreview), 'Unlink removes no row of the Bulk').toEqual([]);
+            expect(lastPreview(onDeletePreview)).toEqual([]);
+        });
+
+        it('guard: parent «Delete…» with only charges typed here (new-) lists nothing', async () => {
+            const onDeletePreview = vi.fn();
+            await buyWith([], {onDeletePreview});
+            const typedHere = await addFeeHere('3');
+            await chooseType('TAX');
+            await windowShows({case: 'parent', rowRefs: [typedHere], canDelete: true});
+            await answerWindow('delete');
+            await showsType('TAX');
+            expect(nonEmptyPreviews(onDeletePreview), 'no row of the Bulk is going').toEqual([]);
+        });
+
+        it('a new opening (openKey) starts again from []: charge «Delete…» then reopened', async () => {
+            const onDeletePreview = vi.fn();
+            const row = newFee({_newParent: handedParent(0)});
+            const mounted = bulkNewRow(row, {onDeletePreview, openKey: 0});
+            await formSettled();
+            await waitFor(() => expect(parentBox()).toHaveAttribute('data-state', 'ready'));
+            await chooseType('DEPOSIT');
+            await windowShows({case: 'charge', rowRefs: ['op-tl15-buy'], canDelete: true});
+            await answerWindow('delete');
+            await previews(onDeletePreview, ['tl15-buy']);
+
+            await mounted.rerender({open: true, openKey: 1, items: [newFee({_newParent: handedParent(0)})]} as never);
+            await showsType('FEE');
+            await previews(onDeletePreview, []);
+        });
+
+        it('a new opening (openKey) starts again from []: parent «Delete…» then reopened', async () => {
+            const onDeletePreview = vi.fn();
+            const mounted = await buyWith([opDraft('n-fee')], {onDeletePreview, openKey: 0});
+            await chooseType('TAX');
+            await windowShows({case: 'parent', rowRefs: ['op-n-fee'], canDelete: true});
+            await answerWindow('delete');
+            await previews(onDeletePreview, ['n-fee']);
+
+            await mounted.rerender({open: true, openKey: 1, items: [{...txRow(), _charges: [opDraft('n-fee')]}]} as never);
+            await showsType('BUY');
+            await previews(onDeletePreview, []);
         });
     });
 });

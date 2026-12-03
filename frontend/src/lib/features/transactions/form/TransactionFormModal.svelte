@@ -168,6 +168,9 @@
         onOpenTransaction?: (id: number) => void;
         /** Project 66 (TL-11): the same for a new row of the Bulk, which has no id, by its `tempId`. */
         onOpenRow?: (tempId: string) => void;
+        /** 66 FIX-1: the new rows of the Bulk (`tempId`s) that «Apply» will remove for the link choices made here («Delete…»
+         *  of the role-break window), sent each time the list changes, so the Bulk shows them going before «Apply». */
+        onDeletePreview?: (tempIds: string[]) => void;
         /** Project 66 (F3): the charge the user came from, highlighted among the parent's charges; a new one by its key
          *  (`op-<tempId>`, TL-11). */
         highlightTxId?: number | null;
@@ -194,6 +197,7 @@
         onClose,
         onCommitted,
         onPushDraft,
+        onDeletePreview,
         onSwitchToEdit,
         canEdit = true,
         openKey = 0,
@@ -414,6 +418,23 @@
     let parentDelete = $state(false);
     /** 66 TL-15: the parent's window answered, so `_charges` goes even when the new type hides the section. */
     let chargesBroken = $state(false);
+    /** 66 FIX-1: the new rows of the Bulk the link choices remove on «Apply»: a new parent deleted with its last charge,
+     *  the Bulk's new charges marked «delete» (one typed here is no row of the Bulk). The Bulk keeps the ones it owns. */
+    let deletePreview = $derived.by<string[]>(() => {
+        if (!chargesEditable) return [];
+        const going: string[] = [];
+        const parentKey = parentUnlinked && parentDelete ? bulkRowOf(newParent?.key ?? '') : null;
+        if (parentKey !== null) going.push(parentKey);
+        for (const charge of charges) {
+            const key = charge.id === null && charge.state === 'delete' ? bulkRowOf(charge.key) : null;
+            if (key !== null) going.push(key);
+        }
+        return going;
+    });
+    $effect(() => {
+        const going = deletePreview;
+        untrack(() => onDeletePreview?.(going));
+    });
     /** 66 TL-15b: the row's broker, asset and date when «Unlink» set its charges free (the parent's window), before the
      *  new type could drop the asset; the Bulk gives them to the new charges freed when no row of its own was edited. */
     let breakBefore = $state.raw<{broker_id: number; asset_id: number | null; date: string} | null>(null);
@@ -890,6 +911,22 @@
         onClose();
     }
 
+    /** 66 FIX-1: «Apply and go» of the discard window reached from «Open» in the Bulk: the row goes to the Bulk's table as
+     *  «Apply» takes it (nothing is saved), then the form shows the other row. A form that cannot apply stays open, its
+     *  cells marked, and nothing changes. */
+    async function applyAndOpen() {
+        const show = pendingOpen;
+        confirmCloseOpen = false;
+        pendingOpen = null;
+        if (show === null || commitOnSave) return;
+        if (!canCommit) {
+            checksArmed = true;
+            void focusFirstMarkedCell();
+            return;
+        }
+        if (await commit()) show();
+    }
+
     // -------------------------------------------------------------------------
     // Type-rule enforcement: when `draft.type` changes the rules for
     // `asset/cash/quantity` may change too. Any value that becomes
@@ -1180,6 +1217,8 @@
     let showParent = $derived(!pairLayout && rule.chargeRole === 'charge' && (hasSavedParent || newParent !== null || chargesEditable));
     let showCharges = $derived(!pairLayout && rule.chargeRole === 'parent' && (chargesEditable || chargesLoad !== 'ready' || linkedCharges(charges).length > 0));
     let hasLocalErrors = $derived(formChecks.some((check) => check.kind === 'format') || (showCharges && chargesMissing.length > 0));
+    /** Whether «Save» / «Apply» can go now: the button's own gate. */
+    let canCommit = $derived(!(loadingPartner || hasLocalErrors || preFloorPending || (!commitOnSave && !isFormComplete) || (chargesEditable && showCharges && chargesLoad !== 'ready')));
 
     /** V-37b: the cells are marked only after «Validate now» was pressed, and stay marked only while they are wrong. */
     let checksArmed = $state(false);
@@ -1556,22 +1595,23 @@
     // Commit
     // =========================================================================
 
-    async function commit() {
-        if (isReadonly || committing) return;
+    /** «Save», or «Apply» in the Bulk; whether the form handed its row on (66 FIX-1: «Apply and go» goes on only then). */
+    async function commit(): Promise<boolean> {
+        if (isReadonly || committing) return false;
         // Client-side dual validation
         if (pairLayout && dualValidationError) {
             formError = dualValidationError;
-            return;
+            return false;
         }
         // V-37: Apply is disabled while the form holds an error of its own; this guard
         // covers a click that lands before the button repaints.
         if (hasLocalErrors) {
             checksArmed = true;
             void focusFirstMarkedCell();
-            return;
+            return false;
         }
         // D-P4: a date before 1900 waits for its confirmation (the banner has the button).
-        if (preFloorPending) return;
+        if (preFloorPending) return false;
         // Bugfix-5 §A4: when wired from the BulkModal, "Apply" pushes the draft
         // back to the parent grid instead of committing to the backend.
         if (!commitOnSave) {
@@ -1608,7 +1648,7 @@
                 onPushDraft?.(payload);
             }
             onClose();
-            return;
+            return true;
         }
         committing = true;
         formError = null;
@@ -1617,7 +1657,7 @@
         const currentKey = lastDraftKey;
         if (currentKey === lastCommitDraftKey && Date.now() - lastCommitAt < COMMIT_ANTI_BOUNCE_MS) {
             committing = false;
-            return;
+            return false;
         }
         try {
             // Build payload based on mode + pairLayout
@@ -1626,16 +1666,17 @@
             const result = await commitTransactions(payload, {fallback: $t('transactions.form.saveFailed')});
             if (result.networkError) {
                 formError = result.networkError;
-                return;
+                return false;
             }
             if (!result.committed) {
                 issues = result.issues as unknown as ValidationIssue[];
                 issuesDismissed = false;
                 commitFailed = true;
-                return;
+                return false;
             }
             onCommitted?.({transaction_id: result.results?.[0]?.ids?.[0] ?? null});
             onClose();
+            return true;
         } finally {
             committing = false;
             lastCommitDraftKey = currentKey;
@@ -2286,7 +2327,7 @@
                         variant="primary"
                         busy={committing}
                         busyLabel={$t('common.saving')}
-                        disabled={loadingPartner || hasLocalErrors || preFloorPending || (!commitOnSave && !isFormComplete) || (chargesEditable && showCharges && chargesLoad !== 'ready')}
+                        disabled={!canCommit}
                         onclick={commit}
                         bind:element={saveButtonEl}
                         data-testid="tx-form-save"
@@ -2310,6 +2351,7 @@
         confirmCloseOpen = false;
         pendingOpen = null;
     }}
+    extraAction={pendingOpen !== null && !commitOnSave ? {label: $t('transactions.form.applyAndOpen'), onclick: () => void applyAndOpen(), testId: 'tx-form-apply-and-open', tone: 'primary'} : undefined}
     zIndex={70}
 />
 
