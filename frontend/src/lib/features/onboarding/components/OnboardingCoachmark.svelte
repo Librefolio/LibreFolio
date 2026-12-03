@@ -386,12 +386,20 @@
         };
     });
 
+    /* The guide hears a click on its target before the target's own action, as it did before the standard Button (85):
+       a standard Button runs its action in a capture listener on the element itself (`pressable`), registered at mount,
+       ahead of any listener added here — so the listener sits on the document, whose capture phase comes first. A click
+       the Button will drop (off with a reason, busy) does not advance the guide. */
     $effect(() => {
         if (!browser || !open || suspended || !anchor || !advanceOnTarget) return;
         const linkedAnchor = anchor;
-        const activate = () => ontargetactivate?.();
-        linkedAnchor.addEventListener('click', activate, {capture: true});
-        return () => linkedAnchor.removeEventListener('click', activate, {capture: true});
+        const activate = (event: Event) => {
+            if (!(event.target instanceof Node) || !linkedAnchor.contains(event.target)) return;
+            if (linkedAnchor.matches(':disabled, [aria-disabled="true"], [aria-busy="true"]')) return;
+            ontargetactivate?.();
+        };
+        document.addEventListener('click', activate, {capture: true});
+        return () => document.removeEventListener('click', activate, {capture: true});
     });
 
     $effect(() => {
