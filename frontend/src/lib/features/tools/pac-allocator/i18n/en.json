@@ -571,6 +571,7 @@
           "header": {
             "basis": "Scenario {date} · Currency {currency} · draft rev. {revision} · Backend/API {version}",
             "calculateNew": "Calculate new plan",
+            "distanceHelp": "How far the plan ends from your targets, in money: the squared gaps of every Asset on the base of the targets, which leaves out the cash that cannot reach a Broker where you can buy. «Target first» makes it as small as it can, then the costs and fees.",
             "notes": "{count, plural, =0 {no notes} one {# note} other {# notes}}",
             "title": "Calculated plan",
             "notesHelp": "The messages the calculation left about this plan, warnings or information. When there are any, they are listed just below."
