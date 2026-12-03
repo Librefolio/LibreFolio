@@ -26,6 +26,9 @@ import {PAC_PLANNER_PROFILE, REBALANCER_PLANNER_PROFILE} from '../profile';
 import type {PlannerReadyResult, RebalancerSolution} from '../types';
 import browser from './__fixtures__/rebalancer-browser.json';
 import targetFirst from './__fixtures__/rebalancer-t4-target-first.json';
+import pacNoroad from './__fixtures__/pac-noroad-100.json';
+import pacTargetFirst from './__fixtures__/pac-target-first.json';
+import en from '$lib/i18n/en.json';
 import OutcomeHeader from './OutcomeHeader.svelte';
 
 beforeAll(async () => {
@@ -75,7 +78,7 @@ describe('the Rebalancer result header', () => {
         expect(screen.getByTestId(`${P}-outcome-notes`)).toBeTruthy();
     });
 
-    it('the score badge names its three parts: λ, distance/F and money lost', async () => {
+    it('the score badge names its three parts: λ, the distance and money lost', async () => {
         vi.useFakeTimers();
         const result = structuredClone(browser.result) as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
         // λ that is not 1, so the tip shows it (the variant goes to the component directly, not through the codec).
@@ -149,5 +152,58 @@ describe('the header of a result with no plan', () => {
         expect(screen.getByTestId(`${prefix}-outcome`)).toBeTruthy();
         expect(screen.queryByTestId(`${prefix}-outcome-objectives`)).toBeNull();
         expect(screen.queryByTestId(`${prefix}-outcome-notes`)).toBeNull();
+    });
+});
+
+/** SLIP-D3b of project 67: the PAC's header shows its score too, as the Rebalancer's (the developer's principle, 03/12). */
+describe('the PAC result header shows the score (SLIP-D3b)', () => {
+    it('one badge, the score J, then the notes', () => {
+        const pacContract = toolContractMap.pac_allocator['2.0.0'];
+        const result = pacContract.output.parse(pacNoroad.result) as unknown as PlannerReadyResult;
+        render(ProfileHarness, {
+            props: {
+                profile: PAC_PLANNER_PROFILE,
+                child: OutcomeHeader,
+                childProps: {result, revision: 1, apiVersion: '2.0.0', digits: catalogCurrencyDigits(result.catalogs.currencies), disabled: false, onedit: vi.fn(), oncalculate: vi.fn(), ongotoproof: vi.fn()},
+            },
+        });
+        flushSync();
+        const score = (result as unknown as {primary_solution: RebalancerSolution}).primary_solution.score;
+        const badges = [...document.querySelectorAll('[data-testid="pac-planner-outcome-objective"]')];
+        expect(badges.map((item) => item.getAttribute('data-objective'))).toEqual(['plan_score']);
+        expect(badges[0].textContent).toContain(formatExactMoneyPlain(score.plan_score!));
+        expect(screen.getByTestId('pac-planner-outcome-notes')).toBeTruthy();
+    });
+});
+
+/**
+ * SLIP-D3b: the PAC's «Target first» header (the engine's PAC answer): the distance in money and the money lost, the money
+ * lost with the PAC's own help, the one of its «Costs and fees» tile.
+ */
+describe('the PAC «Target first» header (SLIP-D3b)', () => {
+    it("the distance, then the money lost with the PAC's costs help", async () => {
+        vi.useFakeTimers();
+        const pacContract = toolContractMap.pac_allocator['2.0.0'];
+        const result = pacContract.output.parse(pacTargetFirst.result) as unknown as PlannerReadyResult;
+        render(ProfileHarness, {
+            props: {
+                profile: PAC_PLANNER_PROFILE,
+                child: OutcomeHeader,
+                childProps: {result, revision: 1, apiVersion: '2.0.0', digits: catalogCurrencyDigits(result.catalogs.currencies), disabled: false, onedit: vi.fn(), oncalculate: vi.fn(), ongotoproof: vi.fn()},
+            },
+        });
+        flushSync();
+        const badges = () => [...document.querySelectorAll('[data-testid="pac-planner-outcome-objective"]')];
+        expect(badges().map((item) => item.getAttribute('data-objective'))).toEqual(['target_distance', 'wealth_loss']);
+        const help = (en as Record<string, any>).tools.pacAllocator.planner.result.kpi.help.explicitCost as string; // eslint-disable-line @typescript-eslint/no-explicit-any
+        const lost = badges()[1].querySelector('span') as HTMLElement;
+        // mouseenter does not bubble: aimed at the tooltip's wrapper, the badge's parent.
+        await fireEvent.mouseEnter(lost.parentElement as HTMLElement);
+        vi.advanceTimersByTime(600);
+        flushSync();
+        await tick();
+        const tip = screen.getByTestId('tooltip-content').textContent ?? '';
+        expect(tip).toContain(help);
+        expect(tip, "the Rebalancer's help names tiles the PAC has not").not.toContain((en as Record<string, any>).tools.portfolioRebalancer.planner.result.kpi.moneyLostHelp); // eslint-disable-line @typescript-eslint/no-explicit-any
     });
 });

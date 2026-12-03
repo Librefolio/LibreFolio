@@ -568,6 +568,15 @@ function ledgerFieldSpeaks(rows: readonly PlannerLedgerRow[], field: LedgerField
 }
 
 /**
+ * The help of the money lost («Costs and fees»), one text per Tool wherever it shows that figure (SLIP-D3b of project 67,
+ * decision 6): the Rebalancer's names its «worth today» and «worth after» tiles too; the PAC's, which has not those tiles,
+ * is its first sentence only, the help of the PAC's costs tile.
+ */
+export function moneyLostHelpKey(text: 'pac' | 'rebalancer'): string {
+    return text === 'rebalancer' ? 'tools.portfolioRebalancer.planner.result.kpi.moneyLostHelp' : 'tools.pacAllocator.planner.result.kpi.help.explicitCost';
+}
+
+/**
  * The help on the «Status» of the solver's stages. It names one more reason a stage is unfinished: a tie-break whose plan
  * was set aside because it was no better, in exact arithmetic, on the objectives above (D4 of project 67). The PAC's
  * cascade has the same tie-breaks since A2b (SLIP-D3).
