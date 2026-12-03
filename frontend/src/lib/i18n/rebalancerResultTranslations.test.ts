@@ -289,3 +289,21 @@ describe("the PAC's distance help names its base (SLIP-D3b2)", () => {
         expect(text(lang, 'header.distanceHelp'), lang).toMatch(WHOLE_PORTFOLIO[lang]);
     });
 });
+
+/**
+ * The PAC's own texts of the common allocation table (SLIP-D3c of project 67): the name of the base's costs, the helps of
+ * the two parts and of the final share, the line under the cash rows. Each exists in the four languages and is translated.
+ */
+const PAC_ALLOCATION = ['result.allocation.costs', 'result.allocation.untargetedCashHelp', 'result.allocation.costsHelp', 'result.allocation.cashRowsNote', 'result.assets.finalShareHelp'] as const;
+
+describe("the PAC's allocation texts, translated (SLIP-D3c)", () => {
+    it.each(PAC_ALLOCATION)('%s', (key) => {
+        const read = (lang: Lang) => valueAt(sharedSource(lang), `tools.pacAllocator.planner.${key}`);
+        const english = read('en');
+        expect(typeof english).toBe('string');
+        for (const lang of TRANSLATIONS) {
+            expect(typeof read(lang), lang).toBe('string');
+            expect(read(lang), lang).not.toBe(english);
+        }
+    });
+});

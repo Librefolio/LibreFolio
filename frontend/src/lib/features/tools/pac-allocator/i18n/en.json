@@ -469,15 +469,12 @@
             "buyMid": "Value bought",
             "finalValue": "Final value",
             "residual": "Gap from ideal",
-            "residualHint": "Final value minus ideal value: positive if the Asset ends above its share, negative if below.",
             "targetValue": "Ideal value",
-            "totals": "Totals (accounting)",
             "bars": "Target and after",
-            "buyMidHelp": "The value of what the plan buys of this Asset, at the quote price: without fees or price margin. In a PAC, which starts from zero, it equals the value at the end of the plan. What really leaves the cash is in the Operational plan.",
             "targetShare": "Target share",
             "finalShare": "Final share",
             "targetShareHelp": "The share you chose for this Asset in the Targets step.",
-            "finalShareHelp": "The share of the Asset in the value of all these Assets at the end of the plan. Compare it with the target share to see how the balance between the Assets changes.",
+            "finalShareHelp": "Its value at the end of the plan, as a share of the base of the targets: the Assets and the two parts of what is not invested make 100 % together.",
             "targetValueHelp": "What the Asset would be worth with exactly its target share: target share × base of the targets. In a PAC, which starts from zero, the base is the usable cash.",
             "finalValueHelp": "What the Asset is worth at the end of the plan: the units the plan buys, at the quote price and, when needed, at the rate of the FX step. In a PAC, which starts from zero, it equals the value bought."
           },
@@ -753,7 +750,6 @@
             }
           },
           "sections": {
-            "allocation": "Allocation per Asset",
             "exposures": "Exposures – ideal vs actual",
             "ledger": "Balances per Broker and currency",
             "plan": "Operational plan",
@@ -827,6 +823,12 @@
             "hint": "One colour per phase, in the order they run, over the item total ({total}). Phases not measured, or under 1 ms, are left out.",
             "unattributed": "Not attributed",
             "unattributedHelp": "Time inside the total that no phase measures: loading the tool, preparing it, handing over the result."
+          },
+          "allocation": {
+            "untargetedCashHelp": "The cash of the base of the targets that the plan does not invest, contributions not used included. The cash that cannot reach a Broker where you can buy is not here.",
+            "costs": "Costs of the base",
+            "costsHelp": "What the base of the targets loses in the plan: fees, spreads, margins and rounding paid with the cash the plan invests. What the cash that cannot reach a buy costs is not here. With the free cash it makes up what is not invested.",
+            "cashRowsNote": "The cash rows show all the cash of each Broker and currency with a minimum or a maximum, also the cash outside the base of the targets: they are not parts of the 100 %."
           }
         },
         "review": {
