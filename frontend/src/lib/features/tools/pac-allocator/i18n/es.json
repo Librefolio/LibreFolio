@@ -924,7 +924,11 @@
           "previous": "Has dejado de esperar: el plan de abajo es el anterior.",
           "title": "Cálculo detenido"
         },
-        "strategy": {},
+        "strategy": {
+          "table": {
+            "leadTotal": "Las cifras valen para la base de los objetivos: {total}."
+          }
+        },
         "summary": {
           "assets": "Activos",
           "assetsWithRoute": "Activos con una ruta",

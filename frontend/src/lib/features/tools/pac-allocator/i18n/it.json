@@ -924,7 +924,11 @@
           "previous": "Hai interrotto l’attesa: il piano qui sotto è quello precedente.",
           "title": "Calcolo interrotto"
         },
-        "strategy": {},
+        "strategy": {
+          "table": {
+            "leadTotal": "Le cifre valgono per la base degli obiettivi: {total}."
+          }
+        },
         "summary": {
           "assets": "Asset",
           "assetsWithRoute": "Asset con una route",
