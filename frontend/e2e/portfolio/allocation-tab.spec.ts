@@ -235,8 +235,6 @@ async function matches(page: Page, query: string): Promise<boolean> {
 
 /** `lg`: the filter panel is a column; below it, behind the «Filters» button, with the choices as chips. */
 const isWide = (page: Page) => matches(page, '(min-width: 1024px)');
-/** `sm`: the dimension is four buttons; below it, one select. */
-const isRoomy = (page: Page) => matches(page, '(min-width: 640px)');
 /** `md`: the «Outside the filter» and «Excluded» boxes of the tiles are drawn; below it, one line under the base. */
 const hasSideBoxes = (page: Page) => matches(page, '(min-width: 768px)');
 
@@ -304,18 +302,11 @@ async function pressClassSwitch(page: Page, tabId: string, assetClass: string, f
 // Dimension and view
 // ---------------------------------------------------------------------------------------------------------------------------------
 
-/** The dimension the way a user picks it: a button from `sm` up, the select below. Ends on the choice made. */
+/** The dimension the way a user picks it: its button, at every width (86 ICONE). Ends on the choice made. */
 async function chooseDimension(page: Page, tabId: string, dimension: 'sector' | 'geography' | 'type' | 'asset'): Promise<void> {
-    if (await isRoomy(page)) {
-        const button = page.getByTestId(`${tabId}-results-dimension-${dimension}`);
-        await button.click();
-        await expect(button).toHaveAttribute('aria-pressed', 'true');
-        return;
-    }
-    await page.getByTestId(`${tabId}-results-dimension-select-button`).click();
-    const option = page.getByTestId(`${tabId}-results-dimension-select-option-${dimension}`);
-    await option.click();
-    await expect(option).toBeHidden();
+    const button = page.getByTestId(`${tabId}-results-dimension-${dimension}`);
+    await button.click();
+    await expect(button).toHaveAttribute('aria-pressed', 'true');
 }
 
 /** A CSS attribute-selector string value. */
@@ -1100,5 +1091,147 @@ test.describe('«Allocazione» tab (lane 80, #89)', () => {
                 .catch(() => undefined);
             await cleanUp(page, [keys.dashboard]);
         }
+    });
+
+    test('«Analyze» sits at the right: beside the dimensions when they leave it room, otherwise in the header before the buttons (86, C4)', async ({page}, info) => {
+        test.skip(info.project.name !== 'desktop', 'the widths are set here, one project is enough');
+        test.setTimeout(120_000);
+        await login(page, TEST_USER);
+        type Box = {x: number; y: number; width: number; height: number};
+        const box = async (testId: string): Promise<Box> => {
+            const found = await page.getByTestId(testId).boundingBox();
+            if (!found) throw new Error(`${testId} has no box: it is not on screen`);
+            return found;
+        };
+        const middle = (b: Box) => b.y + b.height / 2;
+        const across = (y: number, b: Box) => y >= b.y && y <= b.y + b.height;
+        /** Where the badge is: in the row of the dimensions at its right end, or in the header right before the view buttons
+         *  (one gap from them, 8 px: beside the title, as before C4, is 'elsewhere'). */
+        const place = async (): Promise<string> => {
+            const badge = await box('allocation-analyze');
+            const now = await box('allocation-view-now');
+            const gap = now.x - (badge.x + badge.width);
+            if (across(middle(badge), now) && gap >= 0 && gap <= 12) return 'header';
+            if ((await page.getByTestId('allocation-tab-type').count()) === 0) return 'elsewhere';
+            const first = await box('allocation-tab-type');
+            const last = await box('allocation-tab-asset');
+            const docs = await box('allocation-docs');
+            const oneLine = Math.abs(first.y - last.y) < 1;
+            const rightEnd = badge.x >= last.x + last.width && Math.abs(badge.x + badge.width - (docs.x + docs.width)) <= 1;
+            return oneLine && rightEnd && across(middle(badge), first) ? 'row' : 'elsewhere';
+        };
+
+        // A wide card (768: about 690 px of content) leaves the dimensions room for the badge, in every language.
+        await page.setViewportSize({width: 768, height: 1000});
+        await navigateTo(page, '/dashboard');
+        await expect(page.getByTestId('allocation-analyze')).toBeVisible({timeout: PAGE_TIMEOUT});
+        await expect.poll(place, {message: 'on a wide card «Analyze» is not at the right end of the dimensions', timeout: PAGE_TIMEOUT}).toBe('row');
+
+        // A narrow card (375: about 290 px) does not: the badge goes up, right before the view buttons.
+        await page.setViewportSize({width: 375, height: 1000});
+        await expect.poll(place, {message: 'on a narrow card «Analyze» is not in the header before the buttons', timeout: PAGE_TIMEOUT}).toBe('header');
+
+        // Positions has no row of dimensions: its badge is in the header at any width.
+        await page.setViewportSize({width: 768, height: 1000});
+        await navigateTo(page, '/dashboard?tab=posizioni');
+        await expect(page.getByTestId('allocation-analyze')).toBeVisible({timeout: PAGE_TIMEOUT});
+        await expect.poll(place, {message: 'on the Positions card «Analyze» is not in the header before the buttons', timeout: PAGE_TIMEOUT}).toBe('header');
+    });
+
+    test('the dimension names fold to icons only when they do not fit, in the card and in the tab (86 ICONE)', async ({page}, info) => {
+        // Developer, 02/12: «solo se il testo non entra … su telefoni grandi potrebbe bastare lo spazio». The names are measured
+        // against the room the header gives them, never guessed from the screen: shown ⇔ the row with its names fits the room.
+        test.skip(info.project.name !== 'desktop', 'the widths are set here, one project is enough');
+        test.setTimeout(120_000);
+        await login(page, TEST_USER);
+        /** The state the toggle publishes, and both widths it compares: the room, the group with every name (its hidden copy). */
+        const fold = (room: string) =>
+            page.getByTestId(room).evaluate((element) => {
+                const copy = element.querySelector<HTMLElement>('[aria-hidden="true"] > div');
+                const group = element.querySelector<HTMLElement>('[role="group"]');
+                return {
+                    labels: element.getAttribute('data-labels'),
+                    room: element.getBoundingClientRect().width,
+                    needed: copy?.getBoundingClientRect().width ?? -1,
+                    groupRight: group?.getBoundingClientRect().right ?? -1,
+                    roomRight: element.getBoundingClientRect().right,
+                };
+            });
+        const noSideScroll = () => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
+        const seen: string[] = [];
+        for (const width of [1440, 768, 430, 375]) {
+            await page.setViewportSize({width, height: 1000});
+            for (const [where, room, open] of [
+                ['card', 'allocation-tabs-room', () => navigateTo(page, '/dashboard')],
+                ['tab', `${DASH}-results-dimension-room`, () => openDashboardTab(page)],
+            ] as const) {
+                await open();
+                await expect(page.getByTestId(room)).toBeVisible({timeout: PAGE_TIMEOUT});
+                await expect.poll(async () => (await fold(room)).needed > 0, {message: `${where} at ${width}: the names were measured`, timeout: PAGE_TIMEOUT}).toBe(true);
+                const state = await fold(room);
+                seen.push(`${where}@${width}: ${state.labels} (room ${Math.round(state.room)}, names ${Math.round(state.needed)})`);
+                expect(state.labels, `${where} at ${width}: names shown exactly when they fit (${JSON.stringify(state)})`).toBe(state.needed <= state.room ? 'shown' : 'hidden');
+                expect(state.groupRight, `${where} at ${width}: the buttons stay in their room`).toBeLessThanOrEqual(state.roomRight + 1);
+                expect(await noSideScroll(), `${where} at ${width}: the measuring copy widens nothing`).toBe(true);
+                // A large phone (430 px) keeps the names too, in the card and in the tab: what the developer asked for.
+                if (width >= 430) expect(state.labels, `${where} at ${width}: a wide screen or a large phone keeps the names`).toBe('shown');
+            }
+        }
+        info.annotations.push({type: 'fold', description: seen.join(' · ')});
+        console.log(`[86 ICONE] ${seen.join(' · ')}`);
+    });
+
+    test('a results column of 672 px or more draws Now and History side by side, and asks every question with the history (86 SPLIT)', async ({page}, info) => {
+        // Developer, 02/12: the pie and the history next to each other when the column has room for both (2 × 328 + 16 px), one
+        // chart and the Now / History buttons below. One measure decides the layout and the question.
+        test.skip(info.project.name !== 'desktop', 'the widths are set here, one project is enough');
+        test.setTimeout(180_000);
+        const calls = recordAllocations(page);
+        await login(page, TEST_USER);
+        const column = page.getByTestId(`${DASH}-results-column`);
+        const results = page.getByTestId(`${DASH}-results`);
+        const seen: string[] = [];
+        for (const width of [1920, 1440, 1366, 1280, 1024, 768, 430, 375]) {
+            await page.setViewportSize({width, height: 1000});
+            const since = calls.length;
+            await openDashboardTab(page);
+            const room = await column.evaluate((element) => element.clientWidth);
+            const split = room >= 2 * 328 + 16;
+            // The cases the developer approved on the mockup: a large screen side by side, a large phone one chart (1280 is his call).
+            if (width === 1440) expect(split, `at 1440 the column (${room} px) has room for both`).toBe(true);
+            if (width === 430) expect(split, `at 430 the column (${room} px) keeps one chart`).toBe(false);
+            await expect(column, `at ${width}: the column says what it measured (${room} px)`).toHaveAttribute('data-split', String(split));
+            await expect(results).toHaveAttribute('data-layout', split ? 'split' : 'single');
+            if (split) {
+                // The first question could not know the column: the same one follows with the history, and the history is drawn.
+                const history = await answeredAfter(calls, since, (body) => body.include_history === true, `at ${width}: a wide column never asked with the history`);
+                expect(history.answer.history, `at ${width}: the history answer carries no history`).not.toBeNull();
+                await expect(page.getByTestId(`${DASH}-results-history-loading`)).toHaveCount(0, {timeout: PAGE_TIMEOUT});
+                await expect(page.getByTestId(`${DASH}-results-chart`)).toBeVisible();
+                await expect(page.getByTestId(`${DASH}-results-history`)).toBeVisible();
+                await expect(page.getByTestId(`${DASH}-results-view-history`)).toHaveCount(0);
+                const pie = await page.getByTestId(`${DASH}-results-chart`).boundingBox();
+                const chart = await page.getByTestId(`${DASH}-results-history`).boundingBox();
+                expect(pie && chart && pie.x + pie.width <= chart.x + 1, `at ${width}: the pie is left of the history`).toBe(true);
+                expect(pie && chart && Math.abs(pie.y - chart.y) <= 1, `at ${width}: both charts start on the same line`).toBe(true);
+                // A later question carries the history at once, without a click on «History».
+                const sinceType = calls.length;
+                await chooseDimension(page, DASH, 'type');
+                await answeredAfter(calls, sinceType, (body) => body.dimension === 'type' && body.include_history === true, `at ${width}: choosing Type in the wide column asked without the history`);
+                await expect(page.getByTestId(`${DASH}-results-history-loading`)).toHaveCount(0, {timeout: PAGE_TIMEOUT});
+                await chooseDimension(page, DASH, 'sector');
+                await waitForSettled(page.getByTestId(DASH), PAGE_TIMEOUT);
+            } else {
+                await expect(page.getByTestId(`${DASH}-results-view-history`)).toBeVisible();
+                await expect(page.getByTestId(`${DASH}-results-history`)).toHaveCount(0);
+                expect(
+                    calls.slice(since).some((call) => call.body.include_history === true),
+                    `at ${width}: a narrow column asked for the history unasked`,
+                ).toBe(false);
+            }
+            seen.push(`${width}: ${split ? 'side by side' : 'one chart'} (column ${room})`);
+        }
+        info.annotations.push({type: 'split', description: seen.join(' · ')});
+        console.log(`[86 SPLIT] ${seen.join(' · ')}`);
     });
 });

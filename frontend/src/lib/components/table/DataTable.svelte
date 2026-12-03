@@ -28,8 +28,8 @@
     import ContextMenu from '$lib/components/ui/ContextMenu.svelte';
     import type {ContextMenuItem} from '$lib/components/ui/ContextMenu.svelte';
     import type {BulkAction, ColumnDef, ColumnWidthsState, FilterValue, FooterCellContent, FooterCells, PaginationState, RowAction, RowActions, SelectionState, SortState, VisibilityState} from './types';
-    import {compareRowsByColumn, holdRowOrder, matchesColumnFilter, paginateFlat, reorderKeepingAbsent, withNewColumns} from './dataTableLogic';
-    import {clearTimer} from '$lib/utils/core/clearTimer';
+    import {compareRowsByColumn, holdRowOrder, matchesColumnFilter, paginateFlat, reorderKeepingAbsent, uniqueRowKeys, withNewColumns} from './dataTableLogic';
+    import {setTableMotion, TABLE_MOTION_MAX_ROWS} from './TweenedCell.svelte';
     import {writeTextToClipboard} from '$lib/utils/clipboard';
     import {notify} from '$lib/stores/app/notify.svelte';
     import {cellScreenText, rowScreenText} from './rowCopyText';
@@ -164,6 +164,12 @@
          * the actions, when the selection panel is on — and passes `docked`. Drawn whenever given.
          */
         pager?: Snippet<[boolean]>;
+        /**
+         * 87 B3: content drawn under a row, across every column, while `open(row)` says so (a chart under the row the
+         * user asked it for). The caller owns the open state and the control that toggles it (a row action or a button
+         * in a cell): the table adds no event of its own.
+         */
+        rowDetail?: {open: (row: T) => boolean; content: Snippet<[T]>};
     }
 
     let {
@@ -218,10 +224,15 @@
         selectionPanel = false,
         selectionHead,
         pager: externalPager,
+        rowDetail,
     }: Props = $props();
 
     /** Dataset used for computing filter boundaries (min/max, currency ranges). */
     let boundaryData = $derived(fullData ?? data);
+
+    // The figures of the cells move to a new value (`TweenedCell`, 86 ANIM step 2) with 50 rows in view at most; beyond
+    // they jump: hundreds of animations at once cost more than they show.
+    setTableMotion(() => paginatedData.length <= TABLE_MOTION_MAX_ROWS);
 
     // Derived: effective selection mode
     let effectiveSelectionMode = $derived(!enableSelection ? 'none' : selectionMode);
@@ -424,6 +435,11 @@
         const start = pagination.pageIndex * pagination.pageSize;
         return sortedData.slice(start, start + pagination.pageSize);
     });
+    /** The rows drawn with their keys: the row's id, or the id with its rank for a second row with the same id. */
+    let keyedRows = $derived.by(() => {
+        const keys = uniqueRowKeys(paginatedData.map((row) => String(getRowId(row))));
+        return paginatedData.map((row, index) => ({row, key: keys[index]}));
+    });
 
     // Report the display order (every page) when it changes. The last report is a plain variable:
     // it is only compared, never rendered, and must not make this effect depend on itself.
@@ -504,47 +520,6 @@
     let totalPages = $derived(Math.ceil(filteredData.length / pagination.pageSize));
 
     // ============ Helper Functions ============
-
-    let headerTooltipLongPressTimer: ReturnType<typeof setTimeout> | null = null;
-    let suppressHeaderTooltipClick = false;
-
-    function openHeaderTooltipDoc(url: string) {
-        window.open(url, '_blank', 'noopener,noreferrer');
-    }
-
-    function handleHeaderTooltipDblClick(event: MouseEvent, url: string) {
-        event.preventDefault();
-        event.stopPropagation();
-        openHeaderTooltipDoc(url);
-    }
-
-    function handleHeaderTooltipKeydown(event: KeyboardEvent, url: string) {
-        if (event.key !== 'Enter' || !event.shiftKey) return;
-        event.preventDefault();
-        event.stopPropagation();
-        openHeaderTooltipDoc(url);
-    }
-
-    function handleHeaderTooltipTouchStart(url: string) {
-        suppressHeaderTooltipClick = false;
-        headerTooltipLongPressTimer = clearTimer(headerTooltipLongPressTimer);
-        headerTooltipLongPressTimer = setTimeout(() => {
-            headerTooltipLongPressTimer = null;
-            suppressHeaderTooltipClick = true;
-            openHeaderTooltipDoc(url);
-        }, 500);
-    }
-
-    function cancelHeaderTooltipLongPress() {
-        headerTooltipLongPressTimer = clearTimer(headerTooltipLongPressTimer);
-    }
-
-    function handleHeaderTooltipGestureClick(event: MouseEvent) {
-        if (!suppressHeaderTooltipClick) return;
-        event.preventDefault();
-        event.stopPropagation();
-        suppressHeaderTooltipClick = false;
-    }
 
     // ============ Actions ============
 
@@ -1091,7 +1066,6 @@
         }
     });
 
-    onDestroy(cancelHeaderTooltipLongPress);
     onDestroy(endResize);
     onDestroy(rowTouch.destroy);
     /** Gone: a copy still drawing its rows stops, and writes nothing (half a selection is not a copy). */
@@ -1321,27 +1295,7 @@
                                 class:th-pinned-right={column.pinned === 'right'}
                                 style="width: {columnWidths[column.id] || column.width || 150}px; min-width: {columnMinWidth(column)}px;{column.pinned === 'left' ? ' left: 0;' : column.pinned === 'right' ? ' right: 0;' : ''}{column.align ? ` text-align: ${column.align};` : ''}"
                             >
-                                <DataTableColumnHeader
-                                    {column}
-                                    {sortDir}
-                                    {hasFilter}
-                                    {enableSorting}
-                                    {enableColumnFilters}
-                                    {enableColumnResize}
-                                    {resizing}
-                                    {columnFilters}
-                                    {data}
-                                    {boundaryData}
-                                    bind:openFilterColumnId
-                                    {toggleSort}
-                                    {applyColumnFilter}
-                                    {startResize}
-                                    {handleHeaderTooltipGestureClick}
-                                    {handleHeaderTooltipDblClick}
-                                    {handleHeaderTooltipKeydown}
-                                    {handleHeaderTooltipTouchStart}
-                                    {cancelHeaderTooltipLongPress}
-                                />
+                                <DataTableColumnHeader {column} {sortDir} {hasFilter} {enableSorting} {enableColumnFilters} {enableColumnResize} {resizing} {columnFilters} {data} {boundaryData} bind:openFilterColumnId {toggleSort} {applyColumnFilter} {startResize} />
                             </th>
                         {/each}
 
@@ -1368,7 +1322,9 @@
                             </td>
                         </tr>
                     {:else}
-                        {#each paginatedData as row}
+                        <!-- Keyed by the row's id (86 ANIM step 2): a row moves with its cells, never hands them to another row. -->
+                        {#each keyedRows as entry (entry.key)}
+                            {@const row = entry.row}
                             {@const rowId = getRowId(row)}
                             {@const isSelected = rowSelection[rowId]}
                             {@const visibleRowActions = getVisibleRowActions(row)}
@@ -1427,7 +1383,7 @@
                                             {:else}
                                                 {@const dTooltip = disabledRowTooltip?.(row) ?? null}
                                                 {#if dTooltip}
-                                                    <Tooltip html={dTooltip} position="right" maxWidth="280px">
+                                                    <Tooltip html={dTooltip} label={$t('table.rowNotSelectable')} position="right" maxWidth="280px">
                                                         <span class="disabled-select-icon"><Ban size={16} /></span>
                                                     </Tooltip>
                                                 {:else}
@@ -1440,8 +1396,8 @@
                                     </td>
                                 {/if}
 
-                                <!-- Data cells -->
-                                {#each visibleColumns as column}
+                                <!-- Data cells, keyed by the column: a hidden or moved column takes its cells with it. -->
+                                {#each visibleColumns as column (column.id)}
                                     {@const cellContent = column.cell(row)}
                                     <td
                                         class="td-data"
@@ -1478,6 +1434,11 @@
                                     </td>
                                 {/if}
                             </tr>
+                            {#if rowDetail?.open(row)}
+                                <tr class="dt-row-detail" data-testid="dt-row-detail-{rowId}">
+                                    <td colspan={visibleColumns.length + (effectiveSelectionMode === 'multi' ? 1 : 0) + (showActionsColumn ? 1 : 0)}>{@render rowDetail.content(row)}</td>
+                                </tr>
+                            {/if}
                         {/each}
                     {/if}
                 </tbody>

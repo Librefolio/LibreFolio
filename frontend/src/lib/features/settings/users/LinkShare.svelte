@@ -8,6 +8,7 @@ there (`addressProbe.ts`); whatever the answer, the link can be copied — only 
 -->
 <script lang="ts">
     import {Copy} from 'lucide-svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import {_} from '$lib/i18n';
     import {zodiosApi} from '$lib/api';
     import {notify} from '$lib/stores/app/notify.svelte';
@@ -139,16 +140,7 @@ there (`addressProbe.ts`); whatever the answer, the link can be copied — only 
         <label class="mb-1 block text-sm font-medium text-lf-secondary" for="{uid}-link">{$_('settings.linkShare.linkLabel')}</label>
         <div class="flex gap-2">
             <input bind:this={linkInput} class="w-full min-w-0 rounded-md border border-lf-input bg-lf-panel px-3 py-2 font-mono text-xs text-lf-primary focus:outline-none focus:ring-2 focus:ring-lf-focus" data-testid="link-share-link" id="{uid}-link" readonly type="text" value={link} />
-            <button
-                class="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-lf-action px-3 py-2 text-sm font-medium text-lf-on-action hover:bg-lf-action-hover disabled:cursor-not-allowed disabled:opacity-50"
-                data-testid="link-share-copy"
-                disabled={probeState === 'invalid'}
-                onclick={copyLink}
-                type="button"
-            >
-                <Copy class="h-4 w-4" />
-                {$_('settings.linkShare.copy')}
-            </button>
+            <Button label={$_('settings.linkShare.copy')} icon={Copy} variant="primary" reason={probeState === 'invalid' ? $_(PROBE_MESSAGE.invalid) : undefined} reasonCode={probeState === 'invalid' ? 'invalid' : undefined} onclick={copyLink} data-testid="link-share-copy" />
         </div>
         <p class="mt-1 text-xs text-lf-muted" data-expires-at={expiresAt} data-testid="link-share-expires">
             {$_('settings.linkShare.expires', {values: {date: formatDateTime(expiresAt)}})}

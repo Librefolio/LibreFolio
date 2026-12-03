@@ -16,6 +16,8 @@
   - onGraceDaysChange: callback for grace days changes
 -->
 <script lang="ts">
+    import {_ as t} from '$lib/i18n';
+    import {Button} from '$lib/components/ui/button';
     import DateRangePicker from '$lib/components/ui/date/DateRangePicker.svelte';
 
     import {numericArrows} from '$lib/actions/numericArrows';
@@ -200,17 +202,7 @@
                         />
                         <span class="text-xs text-lf-muted">days</span>
                     </div>
-                    <button
-                        type="button"
-                        onclick={() => {
-                            showGracePopover = false;
-                        }}
-                        data-testid="celldr-grace-close"
-                        class="w-full px-3 py-1.5 text-xs rounded-lg bg-lf-panel
-                               text-lf-secondary hover:bg-lf-neutral transition-colors"
-                    >
-                        Close
-                    </button>
+                    <Button label={$t('common.close')} size="sm" class="w-full" data-testid="celldr-grace-close" onclick={() => (showGracePopover = false)} />
                 </div>
             </div>
         </div>

@@ -335,7 +335,7 @@
                     {$_('brokers.manageFiles')}
                 </a>
                 <ColumnVisibilityToggle tableRef={filesTableRef?.getTableRef()} />
-                <Button variant="ghost" size="sm" display="auto" hideWordBelow="sm" icon={RefreshCw} busy={loading} disabled={loading} label={$_('common.refresh')} onclick={loadFiles} />
+                <Button variant="ghost" size="sm" display="auto" hideWordBelow="sm" icon={RefreshCw} busy={loading} label={$_('common.refresh')} onclick={loadFiles} />
                 <Button variant={showUploader ? 'secondary' : 'primary'} size="sm" icon={FileUp} disabled={uploading} label={showUploader ? $_('common.close') : $_('uploads.upload')} onclick={() => (showUploader = !showUploader)} data-testid={`import-files-upload-toggle-${brokerId}`} />
             </div>
         </div>

@@ -72,6 +72,17 @@ describe('AssetDetailMeasuresSection: publishes the mode, asks to fold on a clic
         expect(screen.getByTestId('asset-detail-add-measure-btn')).toBeDisabled();
     });
 
+    it('tells why «Add measure» is off (reason no-points), and its click neither adds nor folds (87 BTN-5b)', async () => {
+        const {ontoggle, onaddmeasure} = renderSection({canAddMeasure: false});
+        const addMeasure = screen.getByTestId('asset-detail-add-measure-btn');
+        expect(addMeasure).toHaveAttribute('data-disabled-reason', 'no-points');
+
+        await fireEvent.click(addMeasure);
+
+        expect(onaddmeasure).not.toHaveBeenCalled();
+        expect(ontoggle).not.toHaveBeenCalled();
+    });
+
     it('calls onaddmeasure, and not ontoggle, on a click of «Add measure» inside the header', async () => {
         const {ontoggle, onaddmeasure} = renderSection({canAddMeasure: true});
         // Inside the header: without the stopped propagation, its click would reach the header's handler too.

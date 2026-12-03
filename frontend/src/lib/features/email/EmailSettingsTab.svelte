@@ -11,6 +11,7 @@
     import {onMount} from 'svelte';
     import {Mail, RefreshCw, Send} from 'lucide-svelte';
     import {_} from '$lib/i18n';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import DocsLink from '$lib/components/ui/DocsLink.svelte';
     import CheckHelp from '$lib/features/instance/components/CheckHelp.svelte';
     import {notify} from '$lib/stores/app/notify.svelte';
@@ -167,10 +168,7 @@
                     </p>
                 {/if}
                 {#if linksProbeWarns(linksProbe)}
-                    <button type="button" class="inline-flex items-center gap-1.5 rounded-md border border-lf-input bg-lf-card px-3 py-1.5 text-sm text-lf-secondary hover:bg-lf-hover" onclick={checkLinksAgain} data-testid="email-links-recheck">
-                        <RefreshCw class="h-4 w-4" aria-hidden="true" />
-                        {$_('email.links.recheck')}
-                    </button>
+                    <Button label={$_('email.links.recheck')} icon={RefreshCw} compact onclick={checkLinksAgain} data-testid="email-links-recheck" />
                 {/if}
             </div>
         {/if}
@@ -178,16 +176,7 @@
         {#if status.state === 'ready'}
             <div class="space-y-3 rounded-lg border border-lf-subtle bg-lf-panel p-4" data-testid="email-test">
                 <p class="text-sm text-lf-secondary">{$_('email.test.hint')}</p>
-                <button
-                    type="button"
-                    class="inline-flex items-center gap-2 rounded-lg bg-lf-action px-4 py-2 text-sm font-semibold text-lf-on-action transition-colors hover:bg-lf-action-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-lf-focus disabled:cursor-not-allowed disabled:opacity-50"
-                    disabled={busy}
-                    onclick={sendTest}
-                    data-testid="email-test-button"
-                >
-                    <Send class="h-4 w-4" aria-hidden="true" />
-                    {sending ? $_('email.test.sending') : $_('email.test.button')}
-                </button>
+                <Button label={$_('email.test.button')} icon={Send} variant="primary" disabled={loading} busy={sending} busyLabel={$_('email.test.sending')} onclick={sendTest} data-testid="email-test-button" />
             </div>
         {/if}
 

@@ -2,7 +2,7 @@
  * The answer read as things to draw: pie entries, map data, colour ranks and table rows.
  */
 import {describe, expect, it} from 'vitest';
-import {assetNamesOf, colorRanksOf, geoData, matrixModel, pieEntries, tableRows} from './allocationView';
+import {assetNamesOf, colorRanksOf, geoData, matrixModel, pieEntries, SPLIT_MIN_WIDTH, splitResults, tableRows} from './allocationView';
 import {makeView} from './allocation.fixture';
 
 const geo = makeView({
@@ -208,5 +208,19 @@ describe('matrixModel', () => {
         const noShare = makeView({matrix: {...matrix, cells: matrix.cells.map((cell) => ({...cell, share_of_portfolio: null}))}});
         const model = matrixModel(noShare, all, new Set())!;
         expect(model.cells[0][0]).toMatchObject({present: true, shareOfPortfolio: null, intensity: 1});
+    });
+});
+
+describe('splitResults (86 SPLIT)', () => {
+    it('puts the two charts side by side from 672 px of results column, two halves of the phone chart (328) and the gap', () => {
+        expect(SPLIT_MIN_WIDTH).toBe(2 * 328 + 16);
+        expect(splitResults(SPLIT_MIN_WIDTH)).toBe(true);
+        expect(splitResults(785)).toBe(true);
+        expect(splitResults(SPLIT_MIN_WIDTH - 1)).toBe(false);
+        expect(splitResults(328)).toBe(false);
+    });
+
+    it('keeps one chart while the column is not measured yet (0)', () => {
+        expect(splitResults(0)).toBe(false);
     });
 });

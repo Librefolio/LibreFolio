@@ -288,10 +288,10 @@ describe('ChartSignalsSection — asset comparison mode diagnostics', () => {
         expect(nonconfiguredIssue).toHaveAttribute('data-severity', 'error');
         expect(nonconfiguredIssue).not.toHaveAttribute('data-problem-code');
         const createButton = within(nonconfiguredCard).getByTestId(`signal-fx-create-${FAILED_COMPARISON_SIGNAL.id}`);
-        const createAriaLabel = `${get(t)('common.create')}: ${get(t)('assetDetail.fxPairMissing', {values: {base: 'EUR', quote: 'USD'}})}`;
+        // 85 BTN-8b: the name says what it does (create the pair), the help why (the pair is missing): no Tooltip around it.
         expect(createButton).toBeInTheDocument();
-        expect(createButton).toHaveAccessibleName(createAriaLabel);
-        expect(createButton).toHaveAttribute('aria-label', createAriaLabel);
+        expect(createButton).toHaveAccessibleName(`${get(t)('common.create')}: EUR/USD`);
+        expect(createButton).toHaveAccessibleDescription(get(t)('assetDetail.fxPairMissing', {values: {base: 'EUR', quote: 'USD'}}));
         expect(within(nonconfiguredCard).queryByTestId(`signal-fx-sync-${FAILED_COMPARISON_SIGNAL.id}`)).toBeNull();
     });
 
@@ -308,15 +308,16 @@ describe('ChartSignalsSection — asset comparison mode diagnostics', () => {
         const syncTestId = `signal-sync-asset-${FAILED_COMPARISON_SIGNAL.id}`;
 
         const syncAction = screen.getByTestId(syncTestId);
+        // 85 BTN-8b: busy, as a standard Button is (aria-busy and aria-disabled, its spinner), never natively disabled.
         expect(syncAction).toBeDisabled();
-        expect(syncAction.querySelector('svg')).toHaveClass('animate-spin');
+        expect(syncAction).toHaveAttribute('aria-busy', 'true');
 
         view.unmount();
         render(ChartSignalsSection, props);
 
         const remountedSyncAction = screen.getByTestId(syncTestId);
         expect(remountedSyncAction).toBeDisabled();
-        expect(remountedSyncAction.querySelector('svg')).toHaveClass('animate-spin');
+        expect(remountedSyncAction).toHaveAttribute('aria-busy', 'true');
     });
 
     it('clears only target runtime params when Asset SearchSelect replaces the peer asset', async () => {
@@ -472,7 +473,8 @@ describe('ChartSignalsSection — allowed signal types', () => {
 
         const styleSection = screen.getByTestId(`signal-style-${comparison.id}`);
         await fireEvent.click(within(styleSection).getByRole('button'));
-        await fireEvent.click(within(styleSection).getByRole('button', {name: 'dashed'}));
+        // 85 BTN-8b: a line type is a radio, named from the catalogue.
+        await fireEvent.click(within(styleSection).getByRole('radio', {name: get(t)('chartSettings.style.line.dashed')}));
         await waitFor(() => expect(onchange).toHaveBeenCalledTimes(3));
 
         const styleUpdate = onchange.mock.calls[2][0] as SignalConfig[];
@@ -1014,5 +1016,60 @@ describe('ChartSignalsSection — the comparison asset is picked with the shared
         const card = emitted.find((signal) => signal.id === CARD.id);
         expect(card?.params.assetId).toBe(String(FREE.id));
         expect(emitted.find((signal) => signal.id === OTHER_CARD.id)?.params.assetId, 'the other card is untouched').toBe(String(PINNED.id));
+    });
+});
+
+/** 85 BTN-9, group 2: the issue sign is named by its severity (common.error / warning / note), its message is the description. */
+describe('ChartSignalsSection — the issue sign has a name (85 BTN-9)', () => {
+    beforeEach(async () => {
+        await setupI18n();
+    });
+
+    it('an error: named by common.error, described by the issue’s message, the same the tooltip opens with', async () => {
+        mount(false);
+        const issue = await screen.findByTestId('signal-issue');
+        expect(issue, 'barrier: the severity').toHaveAttribute('data-severity', 'error');
+        const trigger = issue.closest<HTMLElement>('[role="button"]')!;
+        expect(trigger, 'a plain trigger around the sign').not.toBeNull();
+        expect(trigger).toHaveAccessibleName(get(t)('common.error'));
+        await fireEvent.keyDown(trigger, {key: 'Enter'});
+        const tip = await screen.findByTestId('tooltip-content');
+        const said = (tip.textContent ?? '').replace(/\s+/g, ' ').trim();
+        expect(said).not.toBe('');
+        expect(trigger).toHaveAccessibleDescription(said);
+    });
+});
+
+/** 85 BTN-8b: a signal's remove is an icon Button named chartSettings.removeSignal; a click removes that signal. */
+describe('ChartSignalsSection — the remove button is named (85 BTN-8b)', () => {
+    beforeEach(async () => {
+        await setupI18n();
+    });
+
+    it('named chartSettings.removeSignal, no native title; a click hands the list without the signal', async () => {
+        const onchange = vi.fn();
+        render(ChartSignalsSection, {signals: [SIGNAL], definitions: [], signalSummaries: new Map([[SIGNAL.id, EMPTY_SUMMARY]]), signalsLoading: false, onchange});
+        const remove = await screen.findByTestId(`signal-remove-${SIGNAL.id}`);
+        expect(remove).toHaveAccessibleName(get(t)('chartSettings.removeSignal'));
+        expect(remove).not.toHaveAttribute('title');
+        await fireEvent.click(remove);
+        expect(onchange).toHaveBeenLastCalledWith([]);
+    });
+});
+
+/** 85 BTN-8b: the FX sync of a comparison whose conversion failed is a warning-tone icon Button: name what it does, help why. */
+describe('ChartSignalsSection — the FX sync names its pair (85 BTN-8b)', () => {
+    beforeEach(async () => {
+        await setupI18n();
+    });
+
+    it('a busy asset sync stays focusable and drops a click', async () => {
+        const onsyncasset = vi.fn();
+        render(ChartSignalsSection, {signals: [FAILED_COMPARISON_SIGNAL], definitions: [ASSET_COMPARISON_DEFINITION], availableAssets: [{id: 42, display_name: 'Synthetic comparison asset'}], syncingAssetIds: new Set([42]), onsyncasset});
+        const sync = screen.getByTestId(`signal-sync-asset-${FAILED_COMPARISON_SIGNAL.id}`);
+        expect(sync).not.toHaveAttribute('disabled');
+        expect(sync).toHaveAccessibleName(get(t)('common.sync'));
+        await fireEvent.click(sync);
+        expect(onsyncasset).not.toHaveBeenCalled();
     });
 });

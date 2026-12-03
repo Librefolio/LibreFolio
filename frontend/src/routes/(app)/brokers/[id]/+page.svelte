@@ -14,6 +14,7 @@
     import {goBack} from '$lib/stores/app/navigationStore';
     import {formatPercent} from '$lib/utils/core/formatPercent';
     import {ArrowLeft, Briefcase, ExternalLink, Pencil, RefreshCw, Share2, Users} from 'lucide-svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import BrokerModal from '$lib/features/brokers/BrokerModal.svelte';
     import BrokerQuotaBadge from '$lib/features/brokers/BrokerQuotaBadge.svelte';
     import BrokerIcon from '$lib/components/ui/display/BrokerIcon.svelte';
@@ -157,9 +158,7 @@
 
 {#snippet header()}
     <div class="flex items-center space-x-4" use:guideAnchor={'broker.detail.header'} data-testid="broker-detail-header">
-        <button class="p-2 text-lf-muted hover:text-lf-link hover:bg-lf-selected rounded-lg transition-colors" data-testid="broker-back-button" onclick={handleBack} title={$_('common.back')}>
-            <ArrowLeft size={20} />
-        </button>
+        <Button label={$_('common.back')} icon={ArrowLeft} display="icon" variant="ghost" onclick={handleBack} data-testid="broker-back-button" />
 
         {#if broker}
             <BrokerIcon brokerId={broker.id} iconUrl={safeString(broker.icon_url)} portalUrl={safeString(broker.portal_url)} pluginCode={safeString(broker.default_import_plugin)} altText={broker.name} size="lg" />
@@ -199,9 +198,7 @@
             </div>
             <h3 class="text-lg font-semibold text-lf-secondary mb-2">{$_('common.error')}</h3>
             <p class="text-lf-muted mb-4">{error}</p>
-            <button onclick={() => view?.refresh()} class="px-4 py-2 bg-lf-action text-lf-on-action rounded-lg hover:bg-lf-action-hover transition-colors">
-                {$_('common.retry')}
-            </button>
+            <Button label={$_('common.retry')} variant="primary" onclick={() => view?.refresh()} />
         </div>
     {:else}
         <div class="bg-lf-card rounded-xl shadow-sm shadow-lf-shadow-card p-12 text-center border border-lf-subtle">
@@ -215,15 +212,9 @@
 
 {#snippet actionsBefore({showActionLabels}: {showActionLabels: boolean})}
     {#if canEdit}
-        <button onclick={() => (editModalOpen = true)} class="flex items-center justify-center gap-1.5 px-2.5 py-1.5 text-xs whitespace-nowrap bg-lf-card border border-lf-subtle rounded-lg hover:bg-lf-hover text-lf-secondary transition-colors" data-testid="broker-edit-button">
-            <Pencil size={14} />
-            {#if showActionLabels}<span>{$_('common.edit')}</span>{/if}
-        </button>
+        <Button label={$_('common.edit')} icon={Pencil} display="auto" hideWord={!showActionLabels} size="sm" onclick={() => (editModalOpen = true)} data-testid="broker-edit-button" />
     {/if}
-    <button onclick={openInfoTab} class="flex items-center justify-center gap-1.5 px-2.5 py-1.5 text-xs whitespace-nowrap bg-lf-card border border-lf-subtle rounded-lg hover:bg-lf-hover text-lf-secondary transition-colors" data-testid="broker-share-button" title={$_('brokers.sharing.title')}>
-        <Share2 size={14} />
-        {#if showActionLabels}<span>{$_('brokers.sharing.title')}</span>{/if}
-    </button>
+    <Button label={$_('brokers.sharing.title')} icon={Share2} display="auto" hideWord={!showActionLabels} size="sm" onclick={openInfoTab} data-testid="broker-share-button" />
 {/snippet}
 
 {#snippet transactionsBar({table, period}: {table: TransactionsTable | undefined; period: {start: string | undefined; end: string | undefined}})}

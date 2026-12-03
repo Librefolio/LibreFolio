@@ -8,11 +8,12 @@
 <script lang="ts">
     import type {Snippet} from 'svelte';
     import {_ as t} from '$lib/i18n';
-    import {Info, Loader2, Plus, RefreshCw, Trash2, X} from 'lucide-svelte';
+    import {Plus, RefreshCw, Trash2, X} from 'lucide-svelte';
+    import {Button} from '$lib/components/ui/button';
     import DataTable from '$lib/components/table/DataTable.svelte';
     import type {BulkAction, ColumnDef as DTColumnDef, RowAction as DTRowAction} from '$lib/components/table/types';
     import TagInput from '$lib/components/ui/input/TagInput.svelte';
-    import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
+    import ExplainLabel from '$lib/components/ui/feedback/ExplainLabel.svelte';
     import {IDENTIFIER_TYPES} from '$lib/utils/assetTypes';
     import {generateUUID} from '$lib/utils/core/uuid';
     import {nextAvailableIdentifierType, type IdentifierRow} from './assetIdentifiers';
@@ -134,19 +135,8 @@
         </div>
         <div class="flex min-w-0 items-center gap-1.5">
             {@render bar()}
-            <button type="button" onclick={addIdentifierRow} data-testid="asset-modal-add-identifier" class="flex items-center gap-0.5 px-1.5 py-0.5 text-[10px] font-medium rounded text-lf-muted hover:text-lf-secondary transition-colors" title={$t('assets.identifiers.addIdentifier')}>
-                <Plus size={10} /> <span class="hidden sm:inline">{$t('assets.identifiers.addIdentifier')}</span>
-            </button>
-            <button
-                type="button"
-                onclick={onaskprovider}
-                disabled={!hasProvider || askingProvider}
-                class="flex items-center gap-0.5 px-1.5 py-0.5 text-[10px] font-medium rounded text-lf-muted hover:text-lf-secondary disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
-                title={$t('assets.identifiers.askProvider')}
-            >
-                {#if askingProvider}<Loader2 size={10} class="animate-spin" />{:else}<RefreshCw size={10} />{/if}
-                <span class="hidden sm:inline">{$t('assets.identifiers.askProvider')}</span>
-            </button>
+            <Button label={$t('assets.identifiers.addIdentifier')} icon={Plus} display="auto" hideWordBelow="sm" variant="ghost" size="xs" onclick={addIdentifierRow} data-testid="asset-modal-add-identifier" />
+            <Button label={$t('assets.identifiers.askProvider')} icon={RefreshCw} display="auto" hideWordBelow="sm" variant="ghost" size="xs" busy={askingProvider} reason={hasProvider ? undefined : $t('assets.identifiers.askProviderHint')} reasonCode="no-provider" onclick={onaskprovider} />
         </div>
     </div>
 {/snippet}
@@ -182,11 +172,8 @@
 
     <!-- OTHER / soft identifiers as removable tag badges -->
     <div class="space-y-1 pt-1">
-        <div class="flex items-center gap-1">
-            <div class="text-[10px] font-medium text-lf-muted">{$t('assets.identifiers.otherLabel')}</div>
-            <Tooltip text={$t('assets.identifiers.otherSeparatorsHint')} position="top" maxWidth="320px">
-                <Info size={12} class="text-lf-muted cursor-help" />
-            </Tooltip>
+        <div class="text-[10px] font-medium text-lf-muted">
+            <ExplainLabel text={$t('assets.identifiers.otherLabel')} help={$t('assets.identifiers.otherSeparatorsHint')} />
         </div>
         <TagInput value={otherIdentifiers} onchange={setOtherIdentifiers} placeholder={$t('assets.identifiers.otherPlaceholder')} />
     </div>

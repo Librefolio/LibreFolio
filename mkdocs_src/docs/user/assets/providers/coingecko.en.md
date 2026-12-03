@@ -79,7 +79,7 @@ Open the **Enrichers** window from the asset form ([Choose the enrichers](../det
   which coin it finds.
 
 Then **Use these enrichers** and save the asset. From there the profile is read once a week, and when you press
-**[Refresh](../detail/profile.md#refresh)**.
+**[Realign](../detail/profile.md#refresh)**.
 
 ### 💶 Market Capitalisation Currency {: #market-cap-currency }
 
@@ -123,7 +123,7 @@ LibreFolio's, so the two counts can differ.
 The [profile](#profile) spends the same credits, apart from the table:
 
 - **The weekly read: one credit per coin**, about 4–5 a month for each coin bound to CoinGecko's profile. A read you ask
-  for (**Refresh**, **Ask**) costs the same, unless the same data were already read in the last 30 minutes.
+  for (**Realign**, **Ask**) costs the same, unless the same data were already read in the last hour.
 - **One credit each time LibreFolio asks CoinGecko who a coin is**: when the **Enrichers** window recognises it, for each
   search, and for each **Test the binding**.
 

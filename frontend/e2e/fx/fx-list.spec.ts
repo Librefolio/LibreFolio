@@ -1463,19 +1463,31 @@ test.describe('FX list — the grid toolbar: the Absolute icon and the action to
         await expect(percentage).toHaveAttribute('aria-pressed', 'false');
     });
 
+    // 85 BTN-7: no Tooltip wraps these buttons any more. What each one does is the standard Button's `help`: the
+    // button's description (`aria-describedby`) and, under its name, the design system's tooltip on a resting mouse.
     for (const action of [
-        {name: 'settings', wrapper: 'fx-chart-settings-tooltip', button: 'fx-chart-settings-button'},
-        {name: 'sync all', wrapper: 'fx-sync-all-tooltip', button: 'fx-sync-all-button'},
-        {name: 'refresh all', wrapper: 'fx-refresh-tooltip', button: 'fx-refresh-all-button'},
+        {name: 'settings', button: 'fx-chart-settings-button'},
+        {name: 'sync all', button: 'fx-sync-all-button'},
+        {name: 'refresh all', button: 'fx-refresh-all-button'},
     ]) {
-        test(`the ${action.name} button is wrapped in a tooltip that opens on hover with a rendered text`, async ({page}) => {
+        test(`the ${action.name} button explains itself in a tooltip that opens on hover with a rendered text`, async ({page}) => {
             await goToFxPage(page);
             await page.getByTestId('view-mode-grid').click();
             await waitForSettled(page.getByTestId('fx-page'), 20_000);
 
-            const wrapper = page.getByTestId(action.wrapper);
-            const button = wrapper.getByTestId(action.button);
-            await expect(button, `the ${action.name} button sits inside ${action.wrapper}`).toBeVisible({timeout: 10_000});
+            const button = page.getByTestId(action.button);
+            await expect(button, `the ${action.name} button is drawn`).toBeVisible({timeout: 10_000});
+            await expect(button, 'a title attribute is a browser tooltip, not the design system').not.toHaveAttribute('title');
+            await expect(button, 'its help is its description for a screen reader').toHaveAttribute('aria-describedby', /\S/);
+            const help = (
+                await button.evaluate((element) =>
+                    (element.getAttribute('aria-describedby') ?? '')
+                        .split(/\s+/)
+                        .map((id) => (id ? (document.getElementById(id)?.textContent ?? '') : ''))
+                        .join(' '),
+                )
+            ).trim();
+            expect(help, 'the description is a rendered text').not.toBe('');
 
             // No tooltip of another control is open when this one is hovered.
             await page.mouse.move(0, 0);
@@ -1488,6 +1500,7 @@ test.describe('FX list — the grid toolbar: the Absolute icon and the action to
             expect(text, 'the tooltip says something').not.toBe('');
             expect(text.startsWith('sharedResource.'), `the tooltip is a rendered text, not the key "${text}"`).toBe(false);
             expect(looksLikeRawKey(text), `the tooltip is a rendered text, not the key "${text}"`).toBe(false);
+            expect(text, 'the tooltip carries the help the button is described by').toContain(help);
         });
     }
 
@@ -1499,8 +1512,8 @@ test.describe('FX list — the grid toolbar: the Absolute icon and the action to
             await page.getByTestId('view-mode-grid').click();
             await waitForSettled(page.getByTestId('fx-page'), 20_000);
 
-            const wrapper = page.getByTestId('fx-global-view-' + view + '-tooltip');
-            const button = wrapper.getByTestId('fx-global-view-' + view);
+            // 85 BTN-7: the Tooltip wrapper is gone; the Button shows its own name on a resting mouse (`role="tooltip"`).
+            const button = page.getByTestId('fx-global-view').getByTestId('fx-global-view-' + view);
             await expect(button).toBeVisible({timeout: 10_000});
             expect(await button.getAttribute('title'), 'a title attribute is a browser tooltip, not the design system').toBeNull();
 
@@ -1539,7 +1552,7 @@ test.describe('FX list — the grid toolbar: the Absolute icon and the action to
         await page.getByTestId('view-mode-grid').click();
         await waitForSettled(page.getByTestId('fx-page'), 20_000);
 
-        const button = page.getByTestId('fx-chart-settings-tooltip').getByTestId('fx-chart-settings-button');
+        const button = page.getByTestId('fx-chart-settings-button');
         await expect(button).toBeVisible({timeout: 10_000});
         await button.hover();
         await button.click();
@@ -1869,9 +1882,11 @@ test.describe('FX list — one sync per pair at a time (81 U35)', () => {
         await expect.poll(() => sent, {message: 'the sync never went out', timeout: 10_000}).toBe(1);
         await expect(button, 'the pair that is syncing still offers a sync').toBeDisabled();
         await expect(button).toHaveAttribute('data-syncing', 'true');
-        const reason = await button.getAttribute('title');
-        expect(reason, 'the button is off with no reason').toBeTruthy();
-        expect(reason, 'the reason does not name the pair').toContain('EUR/USD');
+        await expect(button, 'the button is off with no reason').toHaveAttribute('data-disabled-reason', 'pair-syncing');
+        // 85: a Button has no `title`; the reason shows in its tooltip at the click, and the click is dropped. An off
+        // Button is `aria-disabled`, which Playwright's actionability waits out: `force` sends the click it must drop.
+        await button.click({force: true});
+        await expect(page.getByRole('tooltip'), 'the reason does not name the pair').toContainText('EUR/USD');
 
         // «Sync all» covers the pair: the window opens, Start is off and says why.
         await page.getByTestId('fx-sync-all-button').click();

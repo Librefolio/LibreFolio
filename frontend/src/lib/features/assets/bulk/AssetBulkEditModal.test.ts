@@ -309,6 +309,11 @@ describe('the chosen icon', () => {
         expect(screen.getByTestId('asset-bulk-field-icon_url')).toHaveAttribute('data-modified', 'true');
         expect(screen.queryByTestId('asset-bulk-icon-file')).toBeNull();
     });
+
+    it('names the round button by what it does, «Choose an icon», not by the field label (BTN-5d)', () => {
+        mount();
+        expect(screen.getByTestId('asset-bulk-icon-pick')).toHaveAccessibleName(get(_)('assets.bulkEdit.iconPick'));
+    });
 });
 
 describe('removing the icon and the personal URL (U7)', () => {

@@ -16,6 +16,9 @@
     import {ChevronDown, ChevronRight, Lightbulb, AlertTriangle, RefreshCw} from 'lucide-svelte';
     import CompactCashCell from '$lib/features/transactions/form/CompactCashCell.svelte';
     import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
+    import ExplainLabel from '$lib/components/ui/feedback/ExplainLabel.svelte';
+    import '$lib/components/ui/button/button.css';
+    import {pressable} from '$lib/components/ui/button/pressable.svelte';
     import DocsLink from '$lib/components/ui/DocsLink.svelte';
     import {getTransactionTypeIconUrl} from '$lib/features/transactions/transactionTypeStore';
     import {formatDecimalForDisplay} from '$lib/utils/core/formatDecimal';
@@ -374,12 +377,7 @@
     <!-- Label row with toggle -->
     <div class="flex items-center gap-2">
         <span class="text-xs text-lf-muted whitespace-nowrap flex items-center gap-1">
-            {label ?? $t('transactions.form.costBasis')}
-            <Tooltip text={labelTooltip ?? $t('transactions.costBasisOverride.tooltip')} position="top" testId="{testid}-help">
-                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-lf-muted"
-                    ><circle cx="12" cy="12" r="10" /><path d="M12 16v-4" /><path d="M12 8h.01" /></svg
-                >
-            </Tooltip>
+            <ExplainLabel text={label ?? $t('transactions.form.costBasis')} help={labelTooltip ?? $t('transactions.costBasisOverride.tooltip')} testId="{testid}-help" />
             {#if hasAnyFxConversion}
                 <Tooltip html={buildBadgeTooltipHtml()} position="top">
                     <span class="text-[9px] px-1 py-0.5 rounded bg-lf-info-soft text-lf-info-on-soft font-medium cursor-help">💱 FX</span>
@@ -443,10 +441,20 @@
     <!-- Auto mode: suggestion info + foldable qualifying panel -->
     {#if isAuto && previewResult && !hasMissingPairs && previewResult.wac}
         <div class="flex items-center gap-1 text-[10px] text-lf-muted" data-testid="{testid}-suggestion">
-            <Tooltip text={$t('transactions.wacPreview.validateToRecalculate') ?? 'Validate to recalculate the table'} position="right">
-                <Lightbulb size={12} class="text-lf-warning shrink-0 cursor-help" />
-            </Tooltip>
-            <button type="button" class="flex items-center gap-0.5 hover:text-lf-secondary" onclick={() => (showQualifying = !showQualifying)} data-testid="{testid}-show-qualifying">
+            <!-- R2 (85 BTN-9): the bulb moves into the button and its hint becomes the button's help: a rest or a long press shows it. -->
+            <button
+                type="button"
+                class="lf-btn flex items-center gap-0.5 hover:text-lf-secondary"
+                data-testid="{testid}-show-qualifying"
+                use:pressable={{
+                    label: $t('transactions.wacPreview.suggested') ?? 'Suggested WAC',
+                    help: $t('transactions.wacPreview.validateToRecalculate') ?? 'Validate to recalculate the table',
+                    wordVisible: () => true,
+                    tipPosition: 'right',
+                    onpress: () => (showQualifying = !showQualifying),
+                }}
+            >
+                <Lightbulb size={12} class="mr-0.5 text-lf-warning shrink-0" aria-hidden="true" />
                 {#if showQualifying}
                     <ChevronDown size={10} />
                 {:else}

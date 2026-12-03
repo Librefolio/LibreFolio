@@ -77,7 +77,7 @@ This section puts every asset on the same scale of harm: its worst losses in the
 **How to read it**
 
 - **Each column is its own horizon**, from a day to the whole period: compare the assets down a column, never add the columns up.
-- **Not a ranking**: the table opens in your selection's order. Click a column title to sort it, or hover it for what it measures.
+- **Not a ranking**: the table opens in your selection's order. Click a column title to sort it, or hover it (on a phone, press and hold it) for what it measures.
 - **On a short period**, **Bad day** and **Bad month** can stay empty while the drawdown columns are filled: they need more history.
 
 ---
@@ -109,7 +109,7 @@ Four more columns are hidden at first: open the column toggle in the section's h
 **How to read it**
 
 - **Compare the assets down a column**, never add the columns up: a day, 30 days and the whole period are different horizons.
-- **Not a ranking**: the table opens in your selection's order. Click a column title to sort it, or hover it for what it measures.
+- **Not a ranking**: the table opens in your selection's order. Click a column title to sort it, or hover it (on a phone, press and hold it) for what it measures.
 - **A dash says why.** Hover or tap it: an asset that never gained in the period has no best day, no average up day and no streak; one with no losing day has no average down day; one with no day below your risk-free rate has no **Gains / losses**; one whose price never moved has no **Extreme days**.
 - **An asset that never rose** shows **0.0%** under **Largest rally**, with no dates: a measured zero, not a missing figure.
 - **On a short period**, **Largest rally** and **Below peak, avg.** can be the only figures filled: the other columns need more history.

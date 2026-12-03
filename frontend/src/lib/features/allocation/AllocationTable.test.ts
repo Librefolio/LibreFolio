@@ -4,7 +4,8 @@
  * struck and with no share, and the amounts follow the privacy toggle in both directions.
  */
 import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
-import {cleanup, fireEvent, render, screen, setupI18n} from '$test/component';
+import {cleanup, fireEvent, render, screen, setupI18n, waitFor} from '$test/component';
+import {tick} from 'svelte';
 
 vi.mock('$lib/stores/reference/countryStore', () => ({
     ensureCountriesLoaded: async () => {},
@@ -21,6 +22,7 @@ vi.mock('$lib/stores/reference/sectorStore', () => ({
 import {setPrivacyEnabled} from '$lib/stores/app/privacyStore.svelte';
 import {PRIVACY_PLACEHOLDER} from '$lib/utils/privacy/maskable';
 import AllocationTable from './AllocationTable.svelte';
+import {COMPACT_MONEY} from './allocationLabels';
 import {makeView} from './allocation.fixture';
 import type {AllocationResponse} from './allocationQuery';
 
@@ -103,6 +105,16 @@ describe('opening a slice', () => {
     });
 });
 
+describe('the amount keeps the markup of an amount (86 ANIM step 2)', () => {
+    it('the number in `.currency-amount`, the currency after it, under the rules that hide a repeated flag or code', () => {
+        render(AllocationTable, {view: view(), testId: 't'});
+        const amount = row('slice:USA')!.querySelector('td[data-column-id="amount"]')!;
+        expect(amount.querySelector('.currency-amount'), 'the number').not.toBeNull();
+        expect(amount.querySelector('.currency-amount ~ .currency-code'), 'the code follows the number, as COMPACT_MONEY reads it').not.toBeNull();
+        expect(amount.querySelector('.currency-amount')!.parentElement!.className).toContain(COMPACT_MONEY);
+    });
+});
+
 describe('privacy', () => {
     it('masks the amounts, keeps the percentages, and shows the amounts again, in place', async () => {
         render(AllocationTable, {view: view(), testId: 't'});
@@ -180,5 +192,33 @@ describe('the tools of the table (86, C2–C3)', () => {
         });
         expect(screen.getByTestId('row-actions-slice:1')).toBeInTheDocument();
         expect(screen.queryByTestId('row-actions-slice:Liquidity')).toBeNull();
+    });
+});
+
+const LATER = view({slices: view().slices.map((slice, index) => (index === 0 ? {...slice, amount: '30000.00', share_of_selection: '70.00', share_of_portfolio: '35.25'} : slice))});
+
+/**
+ * 86 ANIM step 2 (the developer's decision of 01/12/2026): after a new answer the figures of the table move from the value
+ * on screen to the new one instead of jumping. Right after the change no animation frame has run: a figure that already
+ * reads its new value jumped. The new values are read from a fresh mount of the new answer, so the test assumes no format.
+ * jsdom has no `matchMedia`: motion is on.
+ */
+describe('AllocationTable — after a new answer the figures move (86 ANIM step 2)', () => {
+    it('every figure moves to its new value, none jumps', async () => {
+        const read = (columns: string[]) => Object.fromEntries(columns.map((column) => [column, (document.querySelector(`tbody tr[data-row-id="slice:USA"] td[data-column-id="${column}"]`)?.textContent ?? '').trim()]));
+        const IDS = ['amount', 'shareOfSelection', 'shareOfPortfolio'];
+        render(AllocationTable, {view: LATER, testId: 't'});
+        const after = read(IDS);
+        cleanup();
+
+        const {rerender} = render(AllocationTable, {view: view(), testId: 't'});
+        const before = read(IDS);
+        for (const id of IDS) expect(before[id], `control: ${id} differs between the two answers`).not.toBe(after[id]);
+
+        await rerender({view: LATER, testId: 't'});
+        await tick();
+        const moving = read(IDS);
+        for (const id of IDS) expect(moving[id], `${id} jumped to its new value`).not.toBe(after[id]);
+        await waitFor(() => expect(read(IDS)).toEqual(after), {timeout: 3000});
     });
 });

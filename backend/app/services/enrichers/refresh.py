@@ -8,9 +8,15 @@ never answers (it stopped early, raised, gave an index out of the list) comes ou
 it refuses, an unknown voice, or a ``None`` (a source never empties a voice) is dropped and logged, and the plugin's
 other voices go on. Values come out in their stored form.
 
-**Cache** (``enricher_read``, 30 minutes, like «Chiedi al Provider»): the key is the enricher and the whole binding,
+**Cache** (``enricher_read``, an hour since 87 B8): the key is the enricher and the whole binding,
 parameters included; the entry keeps which voices were read (``None``: all), so a partial read never answers a request
 for more. Only ``ok`` and ``not_found`` are kept: an error or a refusal for too many requests never is.
+
+**Reads in flight joined** (87 B5, D-20): a read of a binding that another read is reading right now (same enricher,
+same binding, voices covered by the cache's rule) waits for that read instead of calling the plugin again, and is not
+counted against the call limit. The page that saves an asset's enrichers asks «Riallinea» right after the save, while
+the read after the save may still run: the source is called once. The join lives in this process: another uvicorn worker
+reads by itself. A read that stops before it answers (its consumer gone) leaves its joiners to read by themselves.
 
 **Merge.** For an asset, voice by voice, the first enricher of its order (the priority of ``config``) whose read gave the
 voice wins; an enricher down leaves the voice to the next one. The others' values are kept beside it (``ask``).
@@ -56,8 +62,9 @@ from backend.app.services.platform import call_counter
 from backend.app.utils.datetime_utils import ensure_utc, utcnow
 from backend.app.utils.runtime.cache import get_ttl_cache
 
-#: How long a read stays in the cache, in seconds (as ``asset_metadata_fetch``).
-READ_CACHE_TTL = 1800
+#: How long a read stays in the cache, in seconds: an hour (87 B8), so a second «Riallinea» or a sync soon after asks no
+#: source again.
+READ_CACHE_TTL = 3600
 
 
 @dataclass(frozen=True, slots=True)
@@ -85,6 +92,8 @@ class ReadOutcome:
     error_message: str | None = None
     retry_after: float | None = None
     from_cache: bool = False
+    #: The outcome of a read in flight this one joined (87 B5): the plugin was not called for it.
+    joined: bool = False
 
     def date_of(self, key: str) -> date | None:
         """The source date of voice ``key``: its own, else the read's."""
@@ -150,6 +159,31 @@ def _cached(code: str, binding: EnricherBinding, keys: frozenset[str] | None) ->
     if entry.keys is not None and (keys is None or not keys <= entry.keys):
         return None
     return entry.outcome
+
+
+@dataclass(slots=True)
+class _InFlight:
+    """A read of one binding under way: the voices asked (``None``: all), its outcome to come, and how many reads wait
+    on it. The outcome is ``None`` when the read stopped before it answered: the joiners then read by themselves."""
+
+    keys: frozenset[str] | None
+    outcome: asyncio.Future
+    waiters: int = 0
+
+
+#: The reads under way in this process, by the read cache's key (87 B5).
+_IN_FLIGHT: dict[tuple[str, str, str, str], _InFlight] = {}
+
+
+def _joinable(code: str, binding: EnricherBinding, keys: frozenset[str] | None) -> _InFlight | None:
+    """The read in flight that answers a read of ``keys`` (the cache's rule: one of all voices answers any; one of some
+    answers a subset of them only), or None."""
+    entry = _IN_FLIGHT.get(_cache_key(code, binding))
+    if entry is None or entry.outcome.done():
+        return None
+    if entry.keys is not None and (keys is None or not keys <= entry.keys):
+        return None
+    return entry
 
 
 def _stored_values(code: str, values: Mapping[str, Any]) -> dict[str, Any]:
@@ -255,33 +289,85 @@ def _drain(plugin: EnricherPlugin, bindings: list[EnricherBinding], keys: frozen
         put(("end", None))
 
 
+def _settle(entry: _InFlight | None, key: tuple[str, str, str, str], outcome: ReadOutcome | None) -> None:
+    """Hand a read's outcome (None: it stopped before answering) to whoever joined it, and take it out of flight."""
+    if entry is None:
+        return
+    if not entry.outcome.done():
+        entry.outcome.set_result(outcome)
+    if _IN_FLIGHT.get(key) is entry:
+        del _IN_FLIGHT[key]
+
+
+def _take_off(code: str, requests: list[ReadRequest], keys: frozenset[str] | None, loop: asyncio.AbstractEventLoop) -> tuple[list[tuple[str, str, str, str]], list[_InFlight | None]]:
+    """Put the bindings of a read in flight: their keys, and their entries (``None`` where another read already has it)."""
+    flight_keys = [_cache_key(code, request.binding) for request in requests]
+    entries: list[_InFlight | None] = []
+    for key in flight_keys:
+        entry = None if key in _IN_FLIGHT else _InFlight(keys=keys, outcome=loop.create_future())
+        if entry is not None:
+            _IN_FLIGHT[key] = entry
+        entries.append(entry)
+    return flight_keys, entries
+
+
 async def _read_plugin(plugin: EnricherPlugin, requests: list[ReadRequest], keys: frozenset[str] | None, out: asyncio.Queue) -> None:
-    """One plugin's read: its outcomes onto ``out`` as they come, then one ``error`` for every binding it never answered."""
+    """One plugin's read: its outcomes onto ``out`` as they come, then one ``error`` for every binding it never answered.
+
+    Each binding is in flight until it answers (87 B5): a read of it meanwhile joins this one. Whatever way this read ends
+    (a cancellation included), every binding still in flight is handed ``None``, so its joiners read by themselves.
+    """
     loop = asyncio.get_running_loop()
-    inbox: asyncio.Queue = asyncio.Queue()
-    worker = asyncio.create_task(asyncio.to_thread(_drain, plugin, [request.binding for request in requests], keys, lambda message: loop.call_soon_threadsafe(inbox.put_nowait, message)))
-    answered: set[int] = set()
-    crashed: str | None = None
-    while True:
-        kind, payload = await inbox.get()
-        if kind == "end":
-            break
-        if kind == "crash":
-            crashed = f"{type(payload).__name__}: {payload}"
-            continue
-        index = getattr(payload, "index", None)
-        if not isinstance(index, int) or not 0 <= index < len(requests) or index in answered:
-            logger.warning("Enricher answered an index it was not given, or twice: ignored", enricher=plugin.code, index=index)
-            continue
-        answered.add(index)
-        outcome = _outcome(requests[index], payload)
-        if outcome.status in (EnricherReadStatus.OK, EnricherReadStatus.NOT_FOUND):
-            _read_cache.set(_cache_key(plugin.code, requests[index].binding), _Cached(outcome=outcome, keys=keys))
-        await out.put(outcome)
-    await worker
-    for index, request in enumerate(requests):
-        if index not in answered:
-            await out.put(_unanswered(request, crashed or "the enricher gave no answer for this binding"))
+    flight_keys, entries = _take_off(plugin.code, requests, keys, loop)
+    try:
+        inbox: asyncio.Queue = asyncio.Queue()
+        worker = asyncio.create_task(asyncio.to_thread(_drain, plugin, [request.binding for request in requests], keys, lambda message: loop.call_soon_threadsafe(inbox.put_nowait, message)))
+        answered: set[int] = set()
+        crashed: str | None = None
+        while True:
+            kind, payload = await inbox.get()
+            if kind == "end":
+                break
+            if kind == "crash":
+                crashed = f"{type(payload).__name__}: {payload}"
+                continue
+            index = getattr(payload, "index", None)
+            if not isinstance(index, int) or not 0 <= index < len(requests) or index in answered:
+                logger.warning("Enricher answered an index it was not given, or twice: ignored", enricher=plugin.code, index=index)
+                continue
+            answered.add(index)
+            outcome = _outcome(requests[index], payload)
+            if outcome.status in (EnricherReadStatus.OK, EnricherReadStatus.NOT_FOUND):
+                _read_cache.set(flight_keys[index], _Cached(outcome=outcome, keys=keys))
+            _settle(entries[index], flight_keys[index], outcome)
+            await out.put(outcome)
+        await worker
+        for index, request in enumerate(requests):
+            if index not in answered:
+                outcome = _unanswered(request, crashed or "the enricher gave no answer for this binding")
+                _settle(entries[index], flight_keys[index], outcome)
+                await out.put(outcome)
+    finally:
+        for entry, key in zip(entries, flight_keys, strict=True):
+            _settle(entry, key, None)
+
+
+async def _join(entry: _InFlight, request: ReadRequest, plugin: EnricherPlugin, keys: frozenset[str] | None, out: asyncio.Queue) -> None:
+    """Wait for the read in flight this request joined; its outcome under this request's owner. If that read stopped
+    before answering, read the binding here (counted against the call limit as any read)."""
+    entry.waiters += 1
+    try:
+        outcome = await asyncio.shield(entry.outcome)
+    finally:
+        entry.waiters -= 1
+    if outcome is not None:
+        await out.put(dataclasses.replace(outcome, owner=request.owner, binding=request.binding, from_cache=False, joined=True))
+        return
+    to_read, refused = await _within_call_limit(plugin, [request])
+    for refusal in refused:
+        await out.put(refusal)
+    if to_read:
+        await _read_plugin(plugin, to_read, keys, out)
 
 
 async def read_bindings(requests: Sequence[ReadRequest], keys: Iterable[str] | None = None, *, use_cache: bool = True) -> AsyncIterator[ReadOutcome]:
@@ -306,9 +392,16 @@ async def read_bindings(requests: Sequence[ReadRequest], keys: Iterable[str] | N
                 yield _unanswered(request, "no such enricher") if plugin is None else _not_configured(request, missing)
             continue
         served, to_read = _split_cached(group, wanted, use_cache)
+        # A binding another read is reading now joins it (87 B5): it calls nothing out, so it is never counted
+        joining = [(request, entry) for request in to_read if (entry := _joinable(code, request.binding, wanted)) is not None]
+        joined = {id(request) for request, _ in joining}
+        to_read = [request for request in to_read if id(request) not in joined]
         to_read, refused = await _within_call_limit(plugin, to_read)
         for outcome in (*served, *refused):
             yield outcome
+        for request, entry in joining:
+            pending += 1
+            tasks.append(asyncio.create_task(_join(entry, request, plugin, wanted, out)))
         if to_read:
             pending += len(to_read)
             tasks.append(asyncio.create_task(_read_plugin(plugin, to_read, wanted, out)))

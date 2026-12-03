@@ -39,6 +39,7 @@
      * missing row would read as "not selected" rather than "not measurable".
      */
     import {_ as t} from '$lib/i18n';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import DataTable from '$lib/components/table/DataTable.svelte';
     import {RISK_PAGE_SIZE, RISK_PAGE_SIZES} from './riskTablePaging';
     import type {ColumnDef} from '$lib/components/table/types';
@@ -256,14 +257,14 @@
     {#if failed}
         <div class="py-4 text-center" data-testid="risk-asset-set-l1-error">
             <p class="text-sm text-lf-danger">{$t('risk.states.loadFailed')}</p>
-            <button type="button" class="mt-2 rounded-md border border-lf-input px-3 py-1.5 text-sm text-lf-secondary hover:bg-lf-hover" onclick={() => onretry?.()} data-testid="risk-asset-set-l1-retry">{$t('common.retry')}</button>
+            <Button label={$t('common.retry')} compact class="mt-2" onclick={() => onretry?.()} data-testid="risk-asset-set-l1-retry" />
         </div>
     {:else if loading && !hasAnyFigure}
         <div class="h-32 animate-pulse rounded-lg bg-lf-panel" data-testid="risk-asset-set-l1-loading"></div>
     {:else if discarded && !hasAnyFigure}
         <!-- The frame carries the sentence (`answer_discarded`); the body carries the cure. -->
         <div class="py-4 text-center" data-testid="risk-asset-set-l1-discarded">
-            <button type="button" class="mt-2 rounded-md border border-lf-input px-3 py-1.5 text-sm text-lf-secondary hover:bg-lf-hover" onclick={() => onretry?.()} data-testid="risk-asset-set-l1-retry">{$t('common.retry')}</button>
+            <Button label={$t('common.retry')} compact class="mt-2" onclick={() => onretry?.()} data-testid="risk-asset-set-l1-retry" />
         </div>
     {:else if rows.length === 0}
         <p class="py-4 text-center text-sm text-lf-muted" data-testid="risk-asset-set-l1-empty">{$t('risk.states.empty')}</p>

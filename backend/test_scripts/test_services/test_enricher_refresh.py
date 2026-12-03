@@ -10,7 +10,7 @@ Under test, as its module docstring and dataclasses state the contract:
    ``retry_after``.
 2. **Filter.** ``ok`` values come out in their stored form (``catalogue.normalize_value``); a voice the catalogue
    refuses (``ter: "-1"``), an unknown voice and a ``None`` are dropped and logged, the plugin's other voices kept.
-3. **Cache** (``enricher_read``, ``READ_CACHE_TTL`` 1800 s). The key is the enricher and the whole binding, parameters
+3. **Cache** (``enricher_read``, ``READ_CACHE_TTL`` 3600 s, 87 B8). The key is the enricher and the whole binding, parameters
    included: a second read within the TTL does not call the plugin (``from_cache``), other parameters do. ``ok`` and
    ``not_found`` are kept, ``error`` and ``RATE_LIMITED`` never. An entry read for some voices never answers a request
    for more (all, or a wider set); one read for all answers any subset. ``use_cache=False`` always calls.
@@ -565,8 +565,9 @@ async def test_values_come_out_in_stored_form_and_refused_unknown_or_none_voices
 # =============================================================================
 
 
-def test_the_read_cache_lives_thirty_minutes() -> None:
-    assert refresh.READ_CACHE_TTL == 1800
+def test_the_read_cache_lives_one_hour() -> None:
+    """87 B8: an hour, so a second «Riallinea» or a sync soon after asks no source again."""
+    assert refresh.READ_CACHE_TTL == 3600
 
 
 def test_ask_takes_no_session() -> None:
@@ -1217,3 +1218,113 @@ async def test_a_read_of_some_voices_keeps_the_others_confirmation(engine: Async
 
     confirmed = {key: datetime.fromisoformat(moment) for key, moment in (await _state(engine, asset_id))[a.code].get("confirmed", {}).items()}
     assert confirmed == {"ter": NOW, "fund_size": NOW - timedelta(days=10)}, f"ter confirmed now, fund_size kept: {confirmed}"
+
+
+# =============================================================================
+# 9. Reads in flight joined (87 B5, D-20, B-7)
+# =============================================================================
+#
+# A second read of a binding already being read joins it: the plugin is called once, the joiner gets the same outcome
+# under its own owner (``joined``), and is never counted against the call limit (it calls nothing out). The cache's
+# rule for ``keys`` applies: a read of some voices never answers a request for more. A read that stops before it
+# answers (its consumer gone, its task cancelled) leaves its joiners to read by themselves, and nothing behind it: a
+# later read is never joined to it. Every wait is a bounded spin of the loop, never a clock.
+
+
+async def _until(condition: Callable[[], bool], what: str) -> None:
+    """Spin the loop until ``condition`` holds, bounded by ``DEADLINE``."""
+    loop = asyncio.get_running_loop()
+    deadline = loop.time() + DEADLINE
+    while not condition():
+        if loop.time() > deadline:
+            raise AssertionError(f"never happened: {what}")
+        await asyncio.sleep(0)
+
+
+def _joined_waiters(code: str, binding: EnricherBinding) -> int:
+    """How many reads wait on the read in flight of that binding (0: none in flight, or nobody joined)."""
+    entry = getattr(refresh, "_IN_FLIGHT", {}).get(refresh._cache_key(code, binding))
+    return 0 if entry is None else entry.waiters
+
+
+@pytest.mark.asyncio
+async def test_a_second_read_of_a_binding_in_flight_joins_it_one_plugin_call(lab, monkeypatch) -> None:
+    print_section("read_bindings: a read in flight is joined")
+    identifier = _ident("JN")
+    a = lab("join_one", table={identifier: {"ter": "0.0022"}}, hold=True)
+    binding = _binding(identifier)
+    limited: list[object] = []
+    within = refresh._within_call_limit
+
+    async def recording(plugin, requests):
+        limited.extend(request.owner for request in requests)
+        return await within(plugin, requests)
+
+    monkeypatch.setattr(refresh, "_within_call_limit", recording)
+    first = asyncio.ensure_future(_read([ReadRequest(owner=1, code=a.code, binding=binding)], use_cache=False))
+    second: asyncio.Future | None = None
+    try:
+        assert await asyncio.to_thread(a.started.wait, DEADLINE), "barrier: the first read reached the plugin"
+        second = asyncio.ensure_future(_read([ReadRequest(owner=2, code=a.code, binding=binding)], use_cache=False))
+        await _until(lambda: _joined_waiters(a.code, binding) == 1 or len(a.calls) > 1, "the second read joins the first, or calls the plugin")
+        a.release.set()
+        one, two = await asyncio.wait_for(asyncio.gather(first, second), DEADLINE)
+    finally:
+        a.release.set()
+        for task in (first, second):
+            if task is not None and not task.done():
+                task.cancel()
+    assert len(a.calls) == 1, f"one plugin call for two reads of the same binding in flight: {a.calls}"
+    mine, joined = _one(one, a.code, identifier), _one(two, a.code, identifier)
+    assert (mine.owner, mine.joined, joined.owner, joined.joined) == (1, False, 2, True), f"each under its own owner, the second joined: {mine} / {joined}"
+    assert (joined.status, dict(joined.values), joined.from_cache) == (EnricherReadStatus.OK, dict(mine.values), False), f"the same outcome, not from the cache: {joined}"
+    assert limited == [1], f"only the read that calls out passes the call limit: {limited}"
+    assert getattr(refresh, "_IN_FLIGHT", {}) == {}, "nothing left in flight"
+    print_success("one call, two outcomes")
+
+
+@pytest.mark.asyncio
+async def test_a_read_of_some_voices_in_flight_is_never_joined_by_a_read_of_more(lab) -> None:
+    identifier = _ident("JK")
+    a = lab("join_keys", table={identifier: {"ter": "0.0022", "description": "all"}}, hold=True)
+    binding = _binding(identifier)
+    first = asyncio.ensure_future(_read([ReadRequest(owner=1, code=a.code, binding=binding)], {"ter"}))
+    second: asyncio.Future | None = None
+    try:
+        assert await asyncio.to_thread(a.started.wait, DEADLINE), "barrier: the first read reached the plugin"
+        second = asyncio.ensure_future(_read([ReadRequest(owner=2, code=a.code, binding=binding)]))
+        await _until(lambda: len(a.calls) == 2 or _joined_waiters(a.code, binding) > 0, "the read of every voice calls the plugin, or joins")
+        a.release.set()
+        await asyncio.wait_for(asyncio.gather(first, second), DEADLINE)
+    finally:
+        a.release.set()
+        for task in (first, second):
+            if task is not None and not task.done():
+                task.cancel()
+    assert [keys for _, keys in a.calls] == [frozenset({"ter"}), None], f"a read of every voice is its own call: {a.calls}"
+
+
+@pytest.mark.asyncio
+async def test_a_read_that_stops_leaves_its_joiners_to_read_and_nothing_in_flight(lab) -> None:
+    identifier = _ident("JS")
+    a = lab("join_stop", table={identifier: {"ter": "0.0022"}}, hold=True)
+    binding = _binding(identifier)
+    first = asyncio.ensure_future(_read([ReadRequest(owner=1, code=a.code, binding=binding)], use_cache=False))
+    second: asyncio.Future | None = None
+    try:
+        assert await asyncio.to_thread(a.started.wait, DEADLINE), "barrier: the first read reached the plugin"
+        second = asyncio.ensure_future(_read([ReadRequest(owner=2, code=a.code, binding=binding)], use_cache=False))
+        await _until(lambda: _joined_waiters(a.code, binding) == 1 or len(a.calls) > 1, "the second read joins the first, or calls the plugin")
+        first.cancel()
+        await asyncio.gather(first, return_exceptions=True)
+        a.release.set()
+        two = await asyncio.wait_for(second, DEADLINE)
+    finally:
+        a.release.set()
+        for task in (first, second):
+            if task is not None and not task.done():
+                task.cancel()
+    joined = _one(two, a.code, identifier)
+    assert joined.status == EnricherReadStatus.OK and joined.owner == 2 and joined.joined is False, f"the joiner read by itself: {joined}"
+    assert len(a.calls) == 2, f"the joiner called the plugin itself: {a.calls}"
+    assert getattr(refresh, "_IN_FLIGHT", {}) == {}, "nothing left in flight"

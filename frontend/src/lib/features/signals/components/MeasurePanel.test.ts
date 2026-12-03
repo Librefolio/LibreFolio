@@ -895,3 +895,21 @@ describe('MeasurePanel — no measure of a single day (Y-N65)', () => {
         });
     });
 });
+
+/** 85 BTN-8b: the card's chevron is an icon Button named after what it does (measure.collapse / expand), with aria-expanded. */
+describe('MeasurePanel — the card’s chevron is named (85 BTN-8b)', () => {
+    it('open: named measure.collapse, expanded; a click folds the card and it reads measure.expand', async () => {
+        const {api, container} = mount();
+        api.addMeasureFromChartData();
+        await waitFor(() => expect(container.querySelector('[data-row-id="main"]')).not.toBeNull());
+        const panel = within(container);
+        const collapse = panel.getByRole('button', {name: get(_)('measure.collapse')});
+        expect(collapse).toHaveAttribute('aria-expanded', 'true');
+        await fireEvent.click(collapse);
+        await waitFor(() => expect(container.querySelector('[data-row-id="main"]')).toBeNull());
+        const expand = panel.getByRole('button', {name: get(_)('measure.expand')});
+        expect(expand).toHaveAttribute('aria-expanded', 'false');
+        await fireEvent.click(expand);
+        await waitFor(() => expect(container.querySelector('[data-row-id="main"]')).not.toBeNull());
+    });
+});

@@ -104,7 +104,9 @@
     "quality": "Quality",
     "ellipsePreview": "Round preview",
     "aspectFree": "Free",
-    "editorNotReady": "The image is still being prepared: one moment"
+    "editorNotReady": "The image is still being prepared: one moment",
+    "previewMode": "Preview mode",
+    "zoom": "Zoom"
   },
   "files": {
     "deleteFailed": "Failed to delete file"

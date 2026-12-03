@@ -78,7 +78,7 @@ Every asset of the types that are on, each with a switch: switching one off take
 
 ## 🔀 Dimensions and Views {: #dimensions-and-views }
 
-**Group by** picks what the slices split by:
+**Group by** picks what the slices split by, with one button for each dimension and its icon. The names stay beside the icons while they fit; on a narrow phone only the icons stay, and resting on one, or a long press, shows its name.
 
 | Dimension | Slices |
 |-----------|--------|
@@ -91,6 +91,8 @@ The tab opens on **Sector** and **Now**; the dimension and the view are not reme
 
 - **Now** — the split on the last day of the period: a donut with the base written in its middle, or the map for **Area**. Hovering a slice shows its percentage and amount.
 - **History** — the same selection over the period, drawn in steps: each slice holds its value until the next change. Handy to see how the part you picked evolved. If the selection held nothing in the period, the tab says so.
+
+When the results have room for both charts — about 670 pixels: a large screen, or a tablet held upright, where the filters sit behind the **Filters** button — **Now** and **History** are drawn side by side and the two buttons that choose between them go away. On a laptop the filter column takes part of that room, so a screen up to about 1300 pixels wide keeps one chart. The history may arrive a moment after the donut. On a narrower screen there is one chart and the buttons, and the view you picked there comes back when the window narrows again.
 
 If the base is zero or less, no share can be computed and the tab says so instead of drawing equal slices. A negative cash balance (an overdraft) cannot be drawn on the donut either: a note shows its amount, which stays in the table.
 

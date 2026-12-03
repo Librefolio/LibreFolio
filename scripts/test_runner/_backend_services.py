@@ -30,6 +30,7 @@ AI_EXPORT_SERVICE_TEST_PATHS = (
     "backend/test_scripts/test_services/test_ai_export_components_broker_adequacy.py",
     "backend/test_scripts/test_services/test_ai_export_components_drawdown_context.py",
     "backend/test_scripts/test_services/test_ai_export_components_risk_evidence.py",
+    "backend/test_scripts/test_services/test_ai_export_components_recent_volatility.py",
     "backend/test_scripts/test_services/test_ai_export_components_fx.py",
     "backend/test_scripts/test_services/test_ai_export_components_portfolio_broker_financial.py",
     "backend/test_scripts/test_services/test_ai_export_components_portfolio_broker_integration.py",
@@ -41,6 +42,7 @@ AI_EXPORT_SERVICE_TEST_PATHS = (
     "backend/test_scripts/test_services/test_ai_export_export_scope.py",
     "backend/test_scripts/test_services/test_ai_export_fifo_failed_reconstruction.py",
     "backend/test_scripts/test_services/test_ai_export_linked_charges.py",
+    "backend/test_scripts/test_services/test_ai_export_lots_ownership_share.py",
     "backend/test_scripts/test_services/test_ai_export_owned_broker_scope.py",
     "backend/test_scripts/test_services/test_ai_export_portfolio_fifo_summary_in_transit.py",
     "backend/test_scripts/test_services/test_ai_export_price_day_budget.py",
@@ -65,6 +67,8 @@ AI_EXPORT_PURE_TEST_PATHS = (
     "backend/test_scripts/test_services/test_ai_export_int_validation.py",
     "backend/test_scripts/test_services/test_ai_export_market_context_columns.py",
     "backend/test_scripts/test_services/test_ai_export_suggested_tools.py",
+    "backend/test_scripts/test_services/test_ai_export_requires_acceptance.py",
+    "backend/test_scripts/test_services/test_ai_export_suggested_analyses.py",
     "backend/test_scripts/test_services/test_ai_export_technical_payload_invariants.py",
     "backend/test_scripts/test_services/test_ai_export_technical_shared_pure.py",
     "backend/test_scripts/test_services/test_ai_export_temporal_aggregator_invariants.py",
@@ -2387,6 +2391,14 @@ def services_enricher_bindings(verbose: bool = False, test_names: list = None) -
     print_info("Testing: backend/app/services/enrichers/bindings.py")
     cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_enricher_bindings.py", test_names)
     return run_command(cmd, "Enricher bindings tests", verbose=verbose)
+
+
+def services_enricher_pages(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the source's page of each enricher of an asset (lane 82, lot ENR-LINK)."""
+    print_section("Services: Enricher Pages")
+    print_info("Testing: backend/app/services/enrichers/pages.py (page_urls)")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_enricher_pages.py", test_names)
+    return run_command(cmd, "Enricher pages tests", verbose=verbose)
 
 
 def services_plugin_settings_crypto(verbose: bool = False, test_names: list = None) -> bool:
@@ -4891,6 +4903,17 @@ Note: No backend server required.
         services_enricher_enabled,
         name="Enricher Enabled",
         desc="Project 68 B2: LIBREFOLIO_ENRICHERS_ENABLED read at every call (enrichers_enabled, X1's parser); EnricherRegistry's gate: an enricher not listed is not found, listed, installed, in the catalogue or any default order, never asked by the cascade; unknown code warned once; no clean-up: a turned-off binding, its state and rows stay, the refresh skips it, the job item stays ok, a PATCH keeps it; the read cache never answers a turned-off or uninstalled enricher (NO_ANSWER), source_value says not installed; a required setting left empty: refresh skips, ask/source_value NOT_CONFIGURED without a call (warm cache too), the API cascade does not ask it, test/search routes 422 NOT_CONFIGURED (api/plugin_errors.py) with the missing keys readiness may tell; voices hand over; one skip log line per refresh; a turned-off one 404 like an unknown code; configured, it is used",
+        isolation="pure",
+    )
+    # PURE: synthetic MockEnricher subclasses without settings fields (no database read) registered in the process's own
+    # EnricherRegistry under unique pg_* codes and removed at teardown; test mode and the allow-list through monkeypatch.
+    # No DB, no server, no network.
+    add_test(
+        cat,
+        "enricher-pages",
+        services_enricher_pages,
+        name="Enricher Pages",
+        desc="Lane 82 ENR-LINK: page_urls answers every owner (empty config {}), a code only when served (installed, test-only in test mode, allow-list) and its page_url gives a non-empty URL; the binding is identifier_type, identifier and the free keys as params; one plugin per code per call; a page_url that raises gives no key, logged, the others answer; a URL showing a plugin secret is withheld",
         isolation="pure",
     )
     add_test(cat, "plugin-settings-crypto", services_plugin_settings_crypto, name="Plugin Settings Encryption", desc="AES-256-GCM blob and AAD, key id, subkeys, count and rekey on a sqlite3 copy (savepoint, idempotent, unreadable rows kept), key status (unusable key: totals)", isolation="pure")

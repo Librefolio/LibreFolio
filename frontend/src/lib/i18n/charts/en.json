@@ -25,7 +25,15 @@
     },
     "marketPrice": "Market Price",
     "showPercentage": "Show percentage",
-    "showAbsolute": "Show absolute"
+    "showAbsolute": "Show absolute",
+    "typeGroup": "Chart type",
+    "typeLine": "Line chart",
+    "typeLineShort": "Line",
+    "typeCandlestick": "Candlestick chart",
+    "typeCandlestickShort": "Candles",
+    "viewGroup": "Values",
+    "viewAbsoluteShort": "Abs",
+    "viewPercentageShort": "%"
   },
   "chartSettings": {
     "title": "Chart Settings",
@@ -44,7 +52,23 @@
     "style": {
       "color": "Color",
       "width": "Width",
-      "lineType": "Style"
+      "lineType": "Style",
+      "markerStart": "Start marker",
+      "markerEnd": "End marker",
+      "marker": {
+        "none": "No marker",
+        "arrow": "Arrow",
+        "circle": "Circle",
+        "diamond": "Diamond",
+        "rect": "Square",
+        "pin": "Pin"
+      },
+      "line": {
+        "solid": "Solid",
+        "dashed": "Dashed",
+        "dotted": "Dotted"
+      },
+      "widthPx": "{n} px"
     },
     "discardTitle": "Discard changes?",
     "discardMessage": "You have unsaved changes in chart settings. Discard them?",
@@ -170,7 +194,9 @@
       "deltaPct": "Δ %",
       "annualized": "Δ%/yr"
     },
-    "days": "{days}d"
+    "days": "{days}d",
+    "expand": "Expand",
+    "collapse": "Collapse"
   },
   "signals": {
     "groups": {

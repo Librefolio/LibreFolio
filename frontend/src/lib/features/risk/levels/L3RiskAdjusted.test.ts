@@ -73,6 +73,7 @@ const scatter = vi.hoisted(() => {
 vi.mock('$lib/components/charts/ScatterChart.svelte', () => ({default: scatter.ScatterChartStandIn}));
 
 import {cleanup, fireEvent, render, screen, setupI18n, waitFor, within} from '$test/component';
+import {mouseRest} from '$test/longPress';
 import {_} from '$lib/i18n';
 import type {RiskAnalyticResult} from '$lib/features/risk/riskStore.svelte';
 import L3RiskAdjusted from './L3RiskAdjusted.svelte';
@@ -468,8 +469,8 @@ describe('L3RiskAdjusted — the columns', () => {
         const listed = columns?.find((column) => column.id === 'expectedReturn')?.displayName;
         expect(typeof listed === 'function' ? listed() : listed, 'the column menu names the return in full').toBe(fullName);
 
-        await fireEvent.click(screen.getByTestId('dt-sort-expectedReturn'));
-        const help = await screen.findByRole('tooltip');
+        // 85 BTN-9: a click on a sortable title sorts and shows nothing; a resting mouse shows its help.
+        const help = await mouseRest(screen.getByTestId('dt-sort-expectedReturn'));
         expect((help.textContent ?? '').split('\n')[0].trim(), 'the tooltip opens with the full name, on its own line').toBe(fullName);
         expect(normalize(help.textContent)).toBe(normalize(t('risk.levels.l3.table.namedHelp', {name: fullName, help: t('risk.assetSet.levels.l3.columnHelp.expectedReturn')})));
     });

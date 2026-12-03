@@ -19,7 +19,9 @@
 <script lang="ts">
     import {untrack} from 'svelte';
     import {Copy, Info, Plus, Trash2} from 'lucide-svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
+    import ExplainLabel from '$lib/components/ui/feedback/ExplainLabel.svelte';
     import {_} from '$lib/i18n';
     import CurrencySearchSelect from '$lib/components/ui/select/CurrencySearchSelect.svelte';
     import SimpleSelect from '$lib/components/ui/select/SimpleSelect.svelte';
@@ -193,19 +195,19 @@
                             }}
                         />
                     </div>
-                    <button
-                        type="button"
-                        class="inline-flex items-center gap-1 rounded-md px-2 py-1 text-sm text-lf-danger hover:bg-lf-danger-soft focus-visible:outline-2 focus-visible:outline-lf-focus disabled:opacity-50"
-                        aria-label={$_(`${P}.removeCurrency`, {values: {currency: rule.currency || '—'}})}
+                    <Button
+                        label={$_(`${P}.removeCurrency`, {values: {currency: rule.currency || '—'}})}
+                        icon={Trash2}
+                        display="icon"
+                        variant="danger"
+                        size="sm"
                         {disabled}
-                        data-testid={id('mode-remove')}
                         onclick={() => {
                             working.rules = working.rules.filter((item) => item.key !== rule.key);
                             changed();
                         }}
-                    >
-                        <Trash2 class="h-4 w-4" aria-hidden="true" />
-                    </button>
+                        data-testid={id('mode-remove')}
+                    />
                 </div>
                 {#if required}
                     <p class="text-xs text-lf-warning" data-testid={id('mode-required')}>{$_(`${P}.requiredCurrency`)}</p>
@@ -235,7 +237,7 @@
                     <label class="block min-w-0 space-y-1">
                         <span class="flex items-center gap-1 text-xs font-medium text-lf-secondary">
                             {$_(`${P}.step`)}
-                            <Tooltip text={$_(`${P}.stepHelp`)} maxWidth="320px"><Info size={14} class="text-lf-muted" aria-hidden="true" /></Tooltip>
+                            <Tooltip text={$_(`${P}.stepHelp`)} label={$_('common.aboutLabel', {values: {label: $_(`${P}.step`)}})} maxWidth="320px"><Info size={14} class="text-lf-muted" aria-hidden="true" /></Tooltip>
                         </span>
                         <ExactDecimalInput
                             value={rule.step}
@@ -258,9 +260,8 @@
                 </div>
                 {#if shows('buyFee')}
                     <div class="space-y-2 border-t border-lf-subtle pt-3" data-testid={id('group')} data-group="buyFee">
-                        <p class="flex items-center gap-1 text-sm font-medium">
-                            {$_(`${P}.buyFee`)}
-                            <Tooltip text={$_(`${P}.feeHelp`)} maxWidth="320px"><Info size={14} class="text-lf-muted" aria-hidden="true" /></Tooltip>
+                        <p class="text-sm font-medium">
+                            <ExplainLabel text={$_(`${P}.buyFee`)} help={$_(`${P}.feeHelp`)} />
                         </p>
                         {@render feeFields(rule, 'buy')}
                     </div>
@@ -292,30 +293,19 @@
             </div>
         {/each}
         <div class="flex flex-wrap gap-2">
-            <button
-                type="button"
-                class="inline-flex items-center gap-1.5 rounded-lg border border-lf-input bg-lf-card px-3 py-1.5 text-sm text-lf-primary hover:bg-lf-hover focus-visible:outline-2 focus-visible:outline-lf-focus disabled:opacity-50"
+            <Button
+                label={$_(`${P}.addCurrency`)}
+                icon={Plus}
+                compact
                 {disabled}
-                data-testid={id('mode-add')}
                 onclick={() => {
                     working.rules.push(newRule());
                     changed();
                 }}
-            >
-                <Plus class="h-4 w-4" aria-hidden="true" />
-                {$_(`${P}.addCurrency`)}
-            </button>
+                data-testid={id('mode-add')}
+            />
             {#if sourceOptions.length > 0}
-                <button
-                    type="button"
-                    class="inline-flex items-center gap-1.5 rounded-lg border border-lf-input bg-lf-card px-3 py-1.5 text-sm text-lf-primary hover:bg-lf-hover focus-visible:outline-2 focus-visible:outline-lf-focus disabled:opacity-50"
-                    {disabled}
-                    data-testid={id('copy-open')}
-                    onclick={openCopy}
-                >
-                    <Copy class="h-4 w-4" aria-hidden="true" />
-                    {$_(`${P}.copyRules`)}
-                </button>
+                <Button label={$_(`${P}.copyRules`)} icon={Copy} compact {disabled} onclick={openCopy} data-testid={id('copy-open')} />
             {/if}
         </div>
         {#if copying}
@@ -329,14 +319,8 @@
                     <CurrencySearchSelect value={copyTo} excludedCurrencies={usedCurrencies} compact testId={id('copy-to')} onchange={(value) => (copyTo = value)} />
                 </div>
                 <div class="flex gap-2">
-                    <button type="button" class="rounded-lg px-3 py-1.5 text-sm text-lf-secondary hover:bg-lf-hover focus-visible:outline-2 focus-visible:outline-lf-focus" data-testid={id('copy-cancel')} onclick={() => (copying = false)}>{$_(`${P}.cancel`)}</button>
-                    <button
-                        type="button"
-                        class="rounded-lg bg-lf-action px-3 py-1.5 text-sm text-lf-on-action hover:bg-lf-action-hover focus-visible:outline-2 focus-visible:outline-lf-focus disabled:opacity-50"
-                        disabled={!copyFrom || !/^[A-Z]{3}$/.test(copyTo) || usedCurrencies.has(copyTo)}
-                        data-testid={id('copy-confirm')}
-                        onclick={confirmCopy}>{$_(`${P}.copyConfirm`)}</button
-                    >
+                    <Button label={$_(`${P}.cancel`)} compact onclick={() => (copying = false)} data-testid={id('copy-cancel')} />
+                    <Button label={$_(`${P}.copyConfirm`)} variant="primary" compact disabled={!copyFrom || !/^[A-Z]{3}$/.test(copyTo) || usedCurrencies.has(copyTo)} onclick={confirmCopy} data-testid={id('copy-confirm')} />
                 </div>
             </div>
         {/if}

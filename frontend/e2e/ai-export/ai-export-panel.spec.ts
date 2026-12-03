@@ -134,9 +134,12 @@ test.describe('AI Export panel', () => {
             await expect(panel.trigger).toHaveAttribute('aria-busy', 'true', {timeout: 2_000});
             await expect(panel.trigger).toBeDisabled({timeout: 2_000});
             await expect(page.getByTestId('ai-export-copy-button')).toContainText('Preparing export…', {timeout: 2_000});
-            // The button turns while it works (D2, 07/11/2026): busy for the machine, a spinner for the eye.
+            // The button turns while it works (D2, 07/11/2026): busy for the machine, a spinner for the eye. It is the
+            // standard Button's `busy` (85 BTN-R): `aria-busy` is the signal, and the button is off meanwhile
+            // (`aria-disabled`, which Playwright's toBeDisabled counts) so a second press starts nothing. That `busy`
+            // draws the spinner is Button's own contract (`Button.test.ts`, «Button — busy»).
             await expect(page.getByTestId('ai-export-copy-button')).toHaveAttribute('aria-busy', 'true', {timeout: 2_000});
-            await expect(page.getByTestId('ai-export-copy-spinner')).toBeVisible({timeout: 2_000});
+            await expect(page.getByTestId('ai-export-copy-button')).toBeDisabled({timeout: 2_000});
         } finally {
             releaseRequest();
         }
@@ -193,20 +196,34 @@ test.describe('AI Export panel', () => {
         await page.getByTestId('ai-export-category-dataset').click();
         await expect(page.getByTestId('ai-export-category-help')).toContainText('Copies only the selected LibreFolio facts', {timeout: 2_000});
 
-        const compactHelp = page.getByTestId('ai-export-detail-help-compact');
-        await compactHelp.click();
+        // The level's explanation is the segment's own help (85 BTN-R, rule R2): its description to a screen reader
+        // (`aria-describedby`) and the tooltip a resting mouse or a long press opens. A click would choose the level,
+        // so the tooltip is opened by a rest and closed by moving away — never by Escape: a tip that opened by itself
+        // is no layer, and the key would close the panel too.
+        // A dataset that offers Compact (the one the preparing tests export at Compact): a resting mouse is read only by
+        // a live segment, so the precondition is chosen here and checked, not inherited from the default selection.
+        await selectAiExportSelection(page, 'dataset', 'portfolio.overview_and_history');
+        const compactSegment = page.getByTestId('ai-export-detail-compact');
+        await expect(compactSegment, 'premise: the chosen dataset offers the Compact level').toBeEnabled({timeout: 2_000});
         // The sentence is the catalogue's, in the language setupAiExportPage selects:
         // its wording — and the bucket widths it quotes from policy.py — may change
         // without this panel test having to.
         const compactSentence = t('en', 'aiExport.detailLevelHelp.compact');
         expect(compactSentence, 'aiExport.detailLevelHelp.compact is missing from en.json').not.toBe('aiExport.detailLevelHelp.compact');
+        await expect(compactSegment).toHaveAccessibleDescription(compactSentence, {timeout: 2_000});
+        await compactSegment.hover();
         await expect(page.getByTestId('tooltip-content')).toContainText(compactSentence, {timeout: 2_000});
-        await compactHelp.click();
+        await page.getByTestId('ai-export-category-help').hover();
         await expect(page.getByTestId('tooltip-content')).toBeHidden({timeout: 2_000});
 
+        // The period's ⓘ is a plain Tooltip (rule R3): its wrapper is the control, named «About {label}», the help its
+        // description; a click pins the tooltip open and a second one closes it.
         const periodHelp = page.getByTestId('ai-export-period-help');
+        const periodSentence = t('en', 'aiExport.periodHelp');
+        expect(periodSentence, 'aiExport.periodHelp is missing from en.json').not.toBe('aiExport.periodHelp');
+        await expect(periodHelp).toHaveAccessibleDescription(periodSentence, {timeout: 2_000});
         await periodHelp.click();
-        await expect(page.getByTestId('tooltip-content')).toContainText('Independent export period ending on the snapshot date.', {timeout: 2_000});
+        await expect(page.getByTestId('tooltip-content')).toContainText(periodSentence, {timeout: 2_000});
         await periodHelp.click();
         await expect(page.getByTestId('tooltip-content')).toBeHidden({timeout: 2_000});
 

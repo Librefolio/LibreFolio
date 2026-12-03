@@ -1320,7 +1320,7 @@ describe('AssetModal provider lifecycle', () => {
         ]);
         await assignment.finish();
         expect(view.onupdated).toHaveBeenCalledTimes(1);
-        expect(view.onupdated).toHaveBeenCalledWith();
+        expect(view.onupdated).toHaveBeenCalledWith({assetId: 8101, enrichersSaved: false});
         expect(view.oncreated).not.toHaveBeenCalled();
         expect(view.onclose).not.toHaveBeenCalled();
         expect(mocks.api.sync_prices_bulk_api_v1_assets_prices_sync_post).not.toHaveBeenCalled();
@@ -2506,7 +2506,7 @@ async function askRemoval(dryRun: ImpactResult = removalDryRun(), label = 'remov
 function expectRemovalSaved(view: Awaited<ReturnType<typeof renderEdit>>) {
     expect(screen.queryByTestId('asset-modal')).toBeNull();
     expect(view.onupdated).toHaveBeenCalledTimes(1);
-    expect(view.onupdated).toHaveBeenCalledWith();
+    expect(view.onupdated).toHaveBeenCalledWith({assetId: 8101, enrichersSaved: false});
     expect(view.onclose).not.toHaveBeenCalled();
     expect(view.oncreated).not.toHaveBeenCalled();
     expect(mocks.toasts.success).toHaveBeenCalledTimes(1);

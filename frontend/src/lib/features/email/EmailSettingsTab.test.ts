@@ -194,11 +194,15 @@ function text(element: Element): string {
 const tab = () => screen.getByTestId('email-tab');
 const testButton = () => screen.getByTestId('email-test-button');
 
-/** The test email as the tab offers it: not at all, or its button disabled or enabled. */
+/**
+ * The test email as the tab offers it: not at all, or its button disabled or enabled. Disabled is either form the
+ * standard `Button` uses (project 85): the native attribute (`disabled` while the status loads) or `aria-disabled`
+ * (`busy` while a send is in flight, which keeps the focus).
+ */
 function offer(): 'not offered' | 'disabled' | 'enabled' {
     const button = screen.queryByTestId('email-test-button') as HTMLButtonElement | null;
     if (button === null) return 'not offered';
-    return button.disabled ? 'disabled' : 'enabled';
+    return button.disabled || button.getAttribute('aria-disabled') === 'true' ? 'disabled' : 'enabled';
 }
 
 /** Every request the tab started has landed. */

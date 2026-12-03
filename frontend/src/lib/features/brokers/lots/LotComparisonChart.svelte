@@ -7,6 +7,8 @@
     import {z} from 'zod';
     import {schemas} from '$lib/api';
     import {_} from '$lib/i18n';
+    import Button from '$lib/components/ui/button/Button.svelte';
+    import ButtonGroup from '$lib/components/ui/button/ButtonGroup.svelte';
     import {CHART_ANIMATION_CONFIG, namedPoint} from '$lib/components/charts/echartsAnimationConfig';
     import {buildDataZoom, getChartZoomWindow} from '$lib/components/charts/chartCoreHelpers';
     import {attachDataZoomTouchPan, type DataZoomTouchPanHandle} from '$lib/components/charts/echartsDataZoomTouchPan';
@@ -1400,85 +1402,27 @@
         <div class="ml-auto flex w-full flex-col items-end gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
             <div class="order-last flex flex-wrap items-center justify-end gap-2 sm:order-none">
                 {#if mode === 'value'}
-                    <div class="flex overflow-hidden rounded-lg border border-lf-subtle text-xs font-medium" data-testid="lot-comparison-value-yaxis-toggle">
-                        <button
-                            type="button"
-                            class="px-3 py-1 transition-colors {!valueYFromZero ? 'bg-lf-checked text-lf-on-checked' : 'bg-lf-card text-lf-muted hover:bg-lf-hover'}"
-                            onclick={() => (valueYFromZero = false)}
-                            aria-pressed={!valueYFromZero}
-                            data-testid="lot-comparison-value-yaxis-auto"
-                        >
-                            {modeLabels.yAuto}
-                        </button>
-                        <button
-                            type="button"
-                            class="border-l border-lf-subtle px-3 py-1 transition-colors {valueYFromZero ? 'bg-lf-checked text-lf-on-checked' : 'bg-lf-card text-lf-muted hover:bg-lf-hover'}"
-                            onclick={() => (valueYFromZero = true)}
-                            aria-pressed={valueYFromZero}
-                            data-testid="lot-comparison-value-yaxis-zero"
-                        >
-                            {modeLabels.yFromZero}
-                        </button>
-                    </div>
+                    <ButtonGroup label={$_('chartSettings.yAxisScale')} data-testid="lot-comparison-value-yaxis-toggle">
+                        <Button label={modeLabels.yAuto} size="sm" compact pressed={!valueYFromZero} onclick={() => (valueYFromZero = false)} data-testid="lot-comparison-value-yaxis-auto" />
+                        <Button label={modeLabels.yFromZero} size="sm" compact pressed={valueYFromZero} onclick={() => (valueYFromZero = true)} data-testid="lot-comparison-value-yaxis-zero" />
+                    </ButtonGroup>
                 {:else}
-                    <div class="flex overflow-hidden rounded-lg border border-lf-subtle text-xs font-medium" data-testid="lot-comparison-return-abs-pct-toggle">
-                        <button
-                            type="button"
-                            class="px-3 py-1 transition-colors {returnUnit === 'abs' ? 'bg-lf-checked text-lf-on-checked' : 'bg-lf-card text-lf-muted hover:bg-lf-hover'}"
-                            onclick={() => (returnUnit = 'abs')}
-                            aria-pressed={returnUnit === 'abs'}
-                            data-testid="lot-comparison-return-abs"
-                        >
-                            {modeLabels.returnUnitAbs}
-                        </button>
-                        <button
-                            type="button"
-                            class="border-l border-lf-subtle px-3 py-1 transition-colors {returnUnit === 'pct' ? 'bg-lf-checked text-lf-on-checked' : 'bg-lf-card text-lf-muted hover:bg-lf-hover'}"
-                            onclick={() => (returnUnit = 'pct')}
-                            aria-pressed={returnUnit === 'pct'}
-                            data-testid="lot-comparison-return-pct"
-                        >
-                            {modeLabels.returnUnitPercent}
-                        </button>
-                    </div>
+                    <ButtonGroup label={$_('chart.viewGroup')} data-testid="lot-comparison-return-abs-pct-toggle">
+                        <Button label={$_('chart.showAbsolute')} shortLabel={modeLabels.returnUnitAbs} size="sm" compact pressed={returnUnit === 'abs'} onclick={() => (returnUnit = 'abs')} data-testid="lot-comparison-return-abs" />
+                        <Button label={$_('chart.showPercentage')} shortLabel={modeLabels.returnUnitPercent} size="sm" compact pressed={returnUnit === 'pct'} onclick={() => (returnUnit = 'pct')} data-testid="lot-comparison-return-pct" />
+                    </ButtonGroup>
 
-                    <div class="flex overflow-hidden rounded-lg border border-lf-subtle text-xs font-medium" data-testid="lot-comparison-return-yaxis-toggle">
-                        <button
-                            type="button"
-                            class="px-3 py-1 transition-colors {!returnYFromZero ? 'bg-lf-checked text-lf-on-checked' : 'bg-lf-card text-lf-muted hover:bg-lf-hover'}"
-                            onclick={() => (returnYFromZero = false)}
-                            aria-pressed={!returnYFromZero}
-                            data-testid="lot-comparison-return-yaxis-auto"
-                        >
-                            {modeLabels.yAuto}
-                        </button>
-                        <button
-                            type="button"
-                            class="border-l border-lf-subtle px-3 py-1 transition-colors {returnYFromZero ? 'bg-lf-checked text-lf-on-checked' : 'bg-lf-card text-lf-muted hover:bg-lf-hover'}"
-                            onclick={() => (returnYFromZero = true)}
-                            aria-pressed={returnYFromZero}
-                            data-testid="lot-comparison-return-yaxis-zero"
-                        >
-                            {modeLabels.yFromZero}
-                        </button>
-                    </div>
+                    <ButtonGroup label={$_('chartSettings.yAxisScale')} data-testid="lot-comparison-return-yaxis-toggle">
+                        <Button label={modeLabels.yAuto} size="sm" compact pressed={!returnYFromZero} onclick={() => (returnYFromZero = false)} data-testid="lot-comparison-return-yaxis-auto" />
+                        <Button label={modeLabels.yFromZero} size="sm" compact pressed={returnYFromZero} onclick={() => (returnYFromZero = true)} data-testid="lot-comparison-return-yaxis-zero" />
+                    </ButtonGroup>
                 {/if}
             </div>
 
-            <div class="order-first flex overflow-hidden rounded-lg border border-lf-subtle text-xs font-medium sm:order-none" data-testid="lot-comparison-mode-toggle">
-                <button type="button" class="px-3 py-1 transition-colors {mode === 'value' ? 'bg-lf-checked text-lf-on-checked' : 'bg-lf-card text-lf-muted hover:bg-lf-hover'}" onclick={() => (mode = 'value')} aria-pressed={mode === 'value'} data-testid="lot-comparison-mode-value">
-                    {modeLabels.value}
-                </button>
-                <button
-                    type="button"
-                    class="border-l border-lf-subtle px-3 py-1 transition-colors {mode === 'return' ? 'bg-lf-checked text-lf-on-checked' : 'bg-lf-card text-lf-muted hover:bg-lf-hover'}"
-                    onclick={() => (mode = 'return')}
-                    aria-pressed={mode === 'return'}
-                    data-testid="lot-comparison-mode-return"
-                >
-                    {modeLabels.return}
-                </button>
-            </div>
+            <ButtonGroup label={$_('brokers.lots.modeGroup')} class="order-first sm:order-none" data-testid="lot-comparison-mode-toggle">
+                <Button label={modeLabels.value} size="sm" compact pressed={mode === 'value'} onclick={() => (mode = 'value')} data-testid="lot-comparison-mode-value" />
+                <Button label={modeLabels.return} size="sm" compact pressed={mode === 'return'} onclick={() => (mode = 'return')} data-testid="lot-comparison-mode-return" />
+            </ButtonGroup>
         </div>
     </div>
 

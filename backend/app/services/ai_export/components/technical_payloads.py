@@ -421,12 +421,20 @@ class UniverseIndicatorsPayload(StrictModel):
         ...,
         description="covered_portfolio_weight_ratio / eligible_portfolio_weight_ratio. Share of eligible gross exposure that is indicator-covered. Fraction in [0,1].",
     )
+    compact_unlisted_instance_ids: tuple[str, ...] | None = Field(
+        None,
+        description="78 L7: at Compact detail only, the requested Signal instances this history does not list, whatever their status (technical_coverage states it), sorted by instance_id. Null at Standard and Full, which list every computed instance.",
+    )
 
 
 class SingleTargetIndicatorsPayload(StrictModel):
     """`asset.indicators` / `fx.indicators`: the curated indicator bundle for one target."""
 
     indicators: tuple[IndicatorTablePayload, ...]
+    compact_unlisted_instance_ids: tuple[str, ...] | None = Field(
+        None,
+        description="78 L7: at Compact detail only, the requested Signal instances this history does not list, whatever their status (technical_coverage states it), sorted by instance_id. Null at Standard and Full, which list every computed instance.",
+    )
 
 
 class TechnicalNumericBounds(StrictModel):
@@ -523,6 +531,10 @@ class TechnicalEventsPayload(StrictModel):
     detected_event_count: int = Field(..., ge=0)
     exported_event_count: int = Field(..., ge=0)
     selection_summaries: tuple[TechnicalEventSelectionSummary, ...]
+    compact_unlisted_event_instance_ids: tuple[str, ...] | None = Field(
+        None,
+        description="78 L7: at Compact detail only, the Signal instances not listed in this history that carry annotations, so their events are not listed either, sorted by instance_id. Null at Standard and Full.",
+    )
 
     @model_validator(mode="after")
     def validate_payload(self) -> TechnicalEventsPayload:

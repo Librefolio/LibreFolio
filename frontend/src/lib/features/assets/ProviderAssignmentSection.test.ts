@@ -1537,7 +1537,9 @@ describe('ProviderAssignmentSection — the provider’s plugin settings (workst
         const configure = await screen.findByTestId('provider-configure');
         await waitFor(() => expect(configure).toHaveAttribute('data-configured', 'false'));
         expect(within(configure).getByTestId('provider-configure-warning')).toBeInTheDocument();
-        expect(configure.getAttribute('title')).toBeTruthy();
+        // The hint is the button's help (BTN-5e): its description for every input, never a `title` (mouse only)
+        expect(configure).not.toHaveAttribute('title');
+        expect(configure).toHaveAccessibleDescription(/\S/);
         expect(screen.queryByTestId('provider-settings-status'), 'no text badge beside an editable panel').toBeNull();
         expect(configure).toBeEnabled();
         expect(settingsFn()).toHaveBeenCalledTimes(1);
@@ -1885,5 +1887,29 @@ describe('ProviderAssignmentSection — a provider to configure is switched off 
         mount({providerCode: 'yahoo', savedProviderCode: 'yahoo'});
         await openChoice();
         expect(option('keyed')).toHaveAttribute('data-needs-setup', 'false');
+    });
+});
+
+/** 85 BTN-9, group 2: the help icon of a provider parameter is named «About <the parameter>», its help is the description. */
+describe('ProviderAssignmentSection — the help icon of a parameter (85 BTN-9)', () => {
+    it('named by common.aboutLabel with the parameter’s label (its key when it has none), described by its help', async () => {
+        mount({providerCode: 'paramprov'});
+        await waitLoaded('ParamProv');
+        // The fixture's «note» has no label, so the shown label is its key; its description is «Note».
+        const trigger = await screen.findByRole('button', {name: get(_)('common.aboutLabel', {values: {label: 'note'}})});
+        expect(trigger).toHaveAccessibleDescription('Note');
+        expect(trigger.textContent?.trim(), 'an icon: the name is the label prop, never the help').toBe('');
+    });
+
+    it('the field keeps its own name: the help’s «About …» does not join it', async () => {
+        mount({providerCode: 'paramprov'});
+        await waitLoaded('ParamProv');
+        const about = get(_)('common.aboutLabel', {values: {label: 'note'}});
+        // Barrier: the help is there, beside the label.
+        await screen.findByRole('button', {name: about});
+        const input = screen.getByTestId('param-note');
+        expect(input).toHaveAccessibleName(/^note\b/);
+        expect(input).not.toHaveAccessibleName(new RegExp(about.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+        expect(input).not.toHaveAccessibleName(/Note/);
     });
 });

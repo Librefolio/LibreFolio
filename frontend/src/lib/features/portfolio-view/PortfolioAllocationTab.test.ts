@@ -10,7 +10,7 @@
  * - the filter panel is mounted once: a column on a wide screen, behind the «Filters» button on a narrow one.
  */
 import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
-import {cleanup, fireEvent, render, screen, setupI18n, waitFor} from '$test/component';
+import {cleanup, fireEvent, render, screen, setupI18n, waitFor, within} from '$test/component';
 
 const mocks = vi.hoisted(() => ({fetch: vi.fn(), results: vi.fn()}));
 // The chart, the map and the table have their own specs; here they would need a canvas.
@@ -18,6 +18,8 @@ vi.mock('$lib/features/allocation/AllocationResults.svelte', () => ({default: mo
 vi.mock('$lib/api', async (importOriginal) => ({...(await importOriginal<typeof import('$lib/api')>()), zodiosApi: {get_portfolio_allocation_api_v1_portfolio_allocation_post: mocks.fetch}}));
 
 import PortfolioAllocationTab from './PortfolioAllocationTab.svelte';
+import AllocationBaseTiles from '$lib/features/allocation/AllocationBaseTiles.svelte';
+import {TWEEN_HYDRATION_CONTEXT} from '$lib/components/ui/TweenedValue.svelte';
 import {makeView} from '$lib/features/allocation/allocation.fixture';
 import {DEFAULT_ALLOCATION_DIMENSION} from '$lib/features/allocation/allocationQuery';
 import type {PortfolioScope} from './portfolioDataScope';
@@ -77,6 +79,14 @@ describe('asking', () => {
         await Promise.resolve();
         expect(mocks.fetch).not.toHaveBeenCalled();
         expect(screen.getByTestId('alloc-loading')).toBeInTheDocument();
+    });
+
+    it('the first load turns the wheel of the other tabs, beside its sentence (developer, 02/12)', async () => {
+        render(PortfolioAllocationTab, props({scope: null}));
+        await Promise.resolve();
+        const loading = screen.getByTestId('alloc-loading');
+        expect(within(loading).getByTestId('alloc-loading-spinner')).toBeInTheDocument();
+        expect(loading.textContent?.trim(), 'the sentence stays').not.toBe('');
     });
 
     it('asks once with the report’s scope and the first-opening filters, busy until the answer lands', async () => {
@@ -254,6 +264,60 @@ describe('the results', () => {
     });
 });
 
+/**
+ * 86 SPLIT (developer, 02/12/2026): a results column of 672 px or more draws «Now» and «History» side by side, so every
+ * question it asks carries the history. jsdom lays nothing out: the width the column reports is set here, on that column only.
+ */
+describe('the results side by side (86 SPLIT)', () => {
+    const resultsProps = () => mocks.results.mock.calls.at(-1)?.[1] as {split: boolean; onDimension: (next: string) => void};
+    const original = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientWidth');
+    function columnWidth(width: number) {
+        Object.defineProperty(HTMLElement.prototype, 'clientWidth', {
+            configurable: true,
+            get(this: HTMLElement) {
+                return this.dataset.testid === 'alloc-results-column' ? width : 0;
+            },
+        });
+    }
+    afterEach(() => {
+        // jsdom defines `clientWidth` on `Element.prototype`: the override on `HTMLElement.prototype` goes, and the original shows again.
+        if (original) Object.defineProperty(HTMLElement.prototype, 'clientWidth', original);
+        else delete (HTMLElement.prototype as unknown as Record<string, unknown>).clientWidth;
+    });
+
+    it('a wide column: the first answer draws the pie, then the same question is asked with the history', async () => {
+        columnWidth(785);
+        render(PortfolioAllocationTab, props());
+        await waitFor(() => expect(mocks.fetch).toHaveBeenCalledTimes(2));
+        // The column exists once the first answer is on screen: that first question could not know its width.
+        expect(calls()[0]).not.toHaveProperty('include_history');
+        expect(calls()[1]).toMatchObject({dimension: 'sector', include_history: true});
+        await loaded();
+        expect(resultsProps().split).toBe(true);
+        expect(screen.getByTestId('alloc-results-column')).toHaveAttribute('data-split', 'true');
+    });
+
+    it('a wide column: every later question carries the history, without a click on «History»', async () => {
+        columnWidth(785);
+        render(PortfolioAllocationTab, props());
+        await waitFor(() => expect(mocks.fetch).toHaveBeenCalledTimes(2));
+        await loaded();
+        resultsProps().onDimension('geography');
+        await waitFor(() => expect(mocks.fetch).toHaveBeenCalledTimes(3));
+        expect(calls()[2]).toMatchObject({dimension: 'geography', include_history: true});
+    });
+
+    it('a narrow column asks once, without the history, as before', async () => {
+        columnWidth(671);
+        render(PortfolioAllocationTab, props());
+        await loaded();
+        await waitFor(() => expect(mocks.results).toHaveBeenCalled());
+        expect(resultsProps().split).toBe(false);
+        expect(mocks.fetch).toHaveBeenCalledTimes(1);
+        expect(calls()[0]).not.toHaveProperty('include_history');
+    });
+});
+
 describe('PortfolioAllocationTab — the dimension it opens on (86, C1)', () => {
     it('opens on the dimension it is given, for this mount only: the first question asks for it', async () => {
         viewport(true);
@@ -277,5 +341,53 @@ describe('PortfolioAllocationTab — the dimension it opens on (86, C1)', () => 
         await loaded();
         expect(calls()[0]).toMatchObject({dimension: DEFAULT_ALLOCATION_DIMENSION});
         expect(stored, 'the Asset entry writes nothing to remember').not.toContain('"asset"');
+    });
+});
+
+/**
+ * ANIM 1b (01/12/2026): the figures of the tiles move to a new answer instead of jumping, and the tab's first answer shows
+ * them at once — a tab opened, or opened again, never counts its figures up from zero. The expected text is a hydrated
+ * mount of the same answer; the tab is mounted without any context, and its first frame with tiles must read it.
+ */
+describe('the figures of the first answer (ANIM)', () => {
+    const read = () => ['tiles-base-amount', 'tiles-base-share'].map((id) => (screen.getByTestId(`alloc-${id}`).textContent ?? '').replace(/\s+/g, ' ').trim());
+    /** The text of the tiles for `view` at rest: a hydrated mount of the tiles alone. */
+    function atRest(view: ReturnType<typeof makeView>): string[] {
+        render(AllocationBaseTiles, {props: {view, testId: 'alloc-tiles'}, context: new Map([[TWEEN_HYDRATION_CONTEXT, () => true]])});
+        const text = read();
+        cleanup();
+        return text;
+    }
+
+    beforeEach(() => {
+        // `viewport(true)` answers yes to every query, «reduce motion» too, and then nothing would move: ask for motion.
+        const wide = window.matchMedia;
+        window.matchMedia = ((query: string) => ({...wide(query), matches: !query.includes('prefers-reduced-motion')})) as typeof window.matchMedia;
+    });
+
+    it('are on screen at once, never counted up from zero', async () => {
+        const expected = atRest(makeView());
+
+        render(PortfolioAllocationTab, props());
+        await waitFor(() => expect(screen.getByTestId('alloc-tiles')).toBeInTheDocument());
+
+        expect(read(), 'the first answer counted up from zero').toEqual(expected);
+    });
+
+    it('move to a later answer: the tiles stay mounted while it loads', async () => {
+        const later = makeView({base: '50000.00', base_share_of_portfolio: '62.50'});
+        const before = atRest(makeView());
+        const after = atRest(later);
+        const {rerender} = render(PortfolioAllocationTab, props());
+        await waitFor(() => expect(read()).toEqual(before));
+
+        mocks.fetch.mockImplementation(async () => later);
+        await rerender(props({refreshVersion: 1}));
+        await waitFor(() => expect(mocks.fetch).toHaveBeenCalledTimes(2));
+        expect(screen.queryByTestId('alloc-loading-spinner'), 'a reload keeps the figures, never the wheel').toBeNull();
+        await waitFor(() => expect(screen.getByTestId('alloc')).toHaveAttribute('data-busy', 'false'));
+
+        expect(read(), 'the later answer jumped').not.toEqual(after);
+        await waitFor(() => expect(read()).toEqual(after), {timeout: 3000});
     });
 });

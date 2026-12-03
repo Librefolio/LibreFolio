@@ -384,7 +384,7 @@ describe('AssetSyncModal — mapping the response into rows', () => {
 // «Profilo»: the enrichers of the window's assets, together (87 A5)
 // =========================================================================
 
-describe('AssetSyncModal — the profiles', () => {
+describe('AssetSyncModal — the enrichers, started with the prices (87 A5, B7)', () => {
     const readAssets = vi.mocked(zodiosApi.read_assets_bulk_api_v1_assets_get);
     const refresh = vi.mocked(zodiosApi.refresh_profile_api_v1_assets_profile_refresh_post);
     const bound = (id: number) => ({asset_id: id, enrichers: {config: {justetf: {identifier_type: 'ISIN', identifier: 'X'}}}});
@@ -394,6 +394,7 @@ describe('AssetSyncModal — the profiles', () => {
     beforeEach(() => {
         readAssets.mockReset();
         refresh.mockReset();
+        respondWith({asset_id: 1, status: 'ok'});
     });
 
     it('draws no section where the caller hands no asset for it', () => {
@@ -402,7 +403,7 @@ describe('AssetSyncModal — the profiles', () => {
         expect(readAssets).not.toHaveBeenCalled();
     });
 
-    it('calls together the enrichers of every asset that has some, also without a price provider, and nothing of the prices', async () => {
+    it('one Start reads the prices and, in one call, the enrichers of every asset that has some, also without a price provider', async () => {
         const assets = [asset(1), asset(2, {provider_code: null}), asset(3)];
         readAssets.mockResolvedValue([bound(1), bound(2), {asset_id: 3, enrichers: null}] as never);
         refresh.mockResolvedValue({
@@ -415,15 +416,66 @@ describe('AssetSyncModal — the profiles', () => {
 
         await waitFor(() => expect(section()).toHaveAttribute('data-status', 'ready'));
         expect(section()).toHaveAttribute('data-count', '2');
-        await fireEvent.click(screen.getByTestId('asset-sync-profile-start'));
+        expect(screen.queryByTestId('asset-sync-profile-start'), 'no button of its own: the window starts it').toBeNull();
+        await startSync();
         await waitFor(() => expect(section()).toHaveAttribute('data-run', 'done'));
 
         expect(refresh).toHaveBeenCalledTimes(1);
         expect(refresh.mock.calls[0][0], 'one call, only the assets with enrichers').toEqual([1, 2]);
-        expect(syncPrices, 'the prices start by their own button').not.toHaveBeenCalled();
+        expect(syncPrices, 'the prices start with it').toHaveBeenCalledTimes(1);
         expect(rowOutcome(1)).toBe('written');
         expect(rowOutcome(2)).toBe('partial');
         expect(section().querySelectorAll('[data-testid="asset-sync-profile-row"]')).toHaveLength(2);
+    });
+
+    it('turns Start on when only the enrichers have work, and reads only them', async () => {
+        readAssets.mockResolvedValue([bound(4)] as never);
+        refresh.mockResolvedValue({results: [{asset_id: 4, written: [], outcomes: [], error: null, enrichers_read: 1}]} as never);
+        mount({assets: [asset(4, {provider_code: null})], profileAssets: [asset(4, {provider_code: null})]});
+        await waitFor(() => expect(section()).toHaveAttribute('data-status', 'ready'));
+
+        expect(screen.getByTestId('sync-modal-start')).toBeEnabled();
+        await startSync();
+        await waitFor(() => expect(section()).toHaveAttribute('data-run', 'done'));
+        expect(refresh.mock.calls[0][0]).toEqual([4]);
+        expect(syncPrices).not.toHaveBeenCalled();
+    });
+
+    it('a Start pressed before the window knows who has enrichers reads them as soon as it knows', async () => {
+        let known: (rows: unknown) => void = () => {};
+        readAssets.mockReturnValue(new Promise((resolve) => (known = resolve)) as never);
+        refresh.mockResolvedValue({results: [{asset_id: 1, written: [], outcomes: [], error: null, enrichers_read: 1}]} as never);
+        mount({profileAssets: [asset(1)]});
+
+        await startSync();
+        expect(refresh).not.toHaveBeenCalled();
+        known([bound(1)]);
+        await waitFor(() => expect(section()).toHaveAttribute('data-run', 'done'));
+        expect(refresh).toHaveBeenCalledTimes(1);
+    });
+
+    it('a row read by another round says «read», never «nothing changed» nor a count (87 B5c)', async () => {
+        const own = [{code: 'justetf', status: 'ok', from_cache: false, joined: false}];
+        readAssets.mockResolvedValue([bound(1), bound(2), bound(3)] as never);
+        refresh.mockResolvedValue({
+            results: [
+                {asset_id: 1, written: [], outcomes: [{code: 'justetf', status: 'ok', from_cache: true}], error: null, enrichers_read: 1},
+                {asset_id: 2, written: ['ter'], outcomes: [{code: 'justetf', status: 'ok', joined: true}], error: null, enrichers_read: 1},
+                {asset_id: 3, written: [], outcomes: own, error: null, enrichers_read: 1},
+            ],
+        } as never);
+        mount({profileAssets: [asset(1), asset(2), asset(3)]});
+        await waitFor(() => expect(section()).toHaveAttribute('data-status', 'ready'));
+        await startSync();
+        await waitFor(() => expect(section()).toHaveAttribute('data-run', 'done'));
+
+        const row = (id: number) => section().querySelector(`[data-testid="asset-sync-profile-row"][data-asset-id="${id}"]`);
+        expect([1, 2, 3].map((id) => [row(id)?.getAttribute('data-note'), row(id)?.getAttribute('data-read-elsewhere')])).toEqual([
+            ['read', 'true'],
+            ['read', 'true'],
+            ['unchanged', null],
+        ]);
+        expect(rowOutcome(1), 'the outcome stays what the server answered').toBe('unchanged');
     });
 
     it('waits far longer than a normal call: the sources are read slowly', async () => {
@@ -431,7 +483,7 @@ describe('AssetSyncModal — the profiles', () => {
         refresh.mockResolvedValue({results: []} as never);
         mount({profileAssets: [asset(1)]});
         await waitFor(() => expect(section()).toHaveAttribute('data-status', 'ready'));
-        await fireEvent.click(screen.getByTestId('asset-sync-profile-start'));
+        await startSync();
         await waitFor(() => expect(section()).toHaveAttribute('data-run', 'done'));
         expect((refresh.mock.calls[0][1] as {timeout?: number}).timeout).toBeGreaterThanOrEqual(10 * 60_000);
         expect(rowOutcome(1), 'an asset the answer leaves out is not read, never «nothing changed»').toBe('failed');
@@ -443,28 +495,28 @@ describe('AssetSyncModal — the profiles', () => {
         refresh.mockReturnValue(new Promise((resolve) => (answer = resolve)) as never);
         const {rerender} = mount({profileAssets: [asset(1)]});
         await waitFor(() => expect(section()).toHaveAttribute('data-status', 'ready'));
-        await fireEvent.click(screen.getByTestId('asset-sync-profile-start'));
-        expect(section()).toHaveAttribute('data-run', 'running');
-        // The standard button (85): busy, a second click does nothing
-        expect(screen.getByTestId('asset-sync-profile-start')).toHaveAttribute('aria-busy', 'true');
-        await fireEvent.click(screen.getByTestId('asset-sync-profile-start'));
-        expect(refresh).toHaveBeenCalledTimes(1);
+        await startSync();
+        await waitFor(() => expect(section()).toHaveAttribute('data-run', 'running'));
         expect(section().querySelector('[role="progressbar"]')).toBeNull();
 
         await rerender({open: false});
         await rerender({open: true});
         expect(section(), 'opened again: still reading').toHaveAttribute('data-run', 'running');
         expect(readAssets, 'the read under way is left alone').toHaveBeenCalledTimes(1);
+        expect(refresh).toHaveBeenCalledTimes(1);
         answer({results: [{asset_id: 1, written: [], outcomes: [], error: null, enrichers_read: 1}]});
         await waitFor(() => expect(section()).toHaveAttribute('data-run', 'done'));
         expect(rowOutcome(1)).toBe('unchanged');
     });
 
-    it('says no asset has enrichers, and offers no button', async () => {
+    it('draws no section when no asset has enrichers, as a sync section with nothing to do', async () => {
         readAssets.mockResolvedValue([{asset_id: 1, enrichers: null}] as never);
         mount({profileAssets: [asset(1)]});
-        expect(await screen.findByTestId('asset-sync-profile-none')).toBeInTheDocument();
-        expect(screen.queryByTestId('asset-sync-profile-start')).toBeNull();
+        await waitFor(() => expect(readAssets).toHaveBeenCalled());
+        await waitFor(() => expect(screen.queryByTestId('asset-sync-profile')).toBeNull());
+        await startSync();
+        await settled();
+        expect(refresh).not.toHaveBeenCalled();
     });
 
     it('says so when it cannot tell which assets have enrichers', async () => {

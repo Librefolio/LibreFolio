@@ -111,6 +111,18 @@ describe('the Rebalancer proof (F4a step 6)', () => {
         expect(line()).toEqual(['not_applied']);
     });
 
+    it('the money lost carries the help of its tile, taxes and rounding included (D-5, TL-5c)', () => {
+        // The help is compared with the catalogue's own entry, not with a sentence written here.
+        const help = (en as Json).tools.portfolioRebalancer.planner.result.kpi.moneyLostHelp as string;
+        const labelOf = (scope: Element | null) => scope?.querySelector('button[aria-label]')?.getAttribute('aria-label') ?? null;
+        mounted(structuredClone(browser.result) as Json);
+        expect(labelOf(document.querySelector(`[data-testid="${P}-objective"] [data-part="wealth_loss"]`))).toContain(help);
+        cleanup();
+        mounted(structuredClone(targetFirst.result) as Json);
+        const card = document.querySelector(`[data-testid="${P}-objective"][data-objective="wealth_loss"]`);
+        expect(card?.querySelector(`[data-testid="${P}-objective-help"]`)?.getAttribute('aria-label')).toContain(help);
+    });
+
     it('a plan not proven says its own reason', () => {
         mounted(structuredClone(yTopUp.result) as Json);
         expect(document.querySelector(`[data-testid="${P}-proof-reason"]`)?.getAttribute('data-reason')).toBe('allocation.limits_leave_no_rounding_room');

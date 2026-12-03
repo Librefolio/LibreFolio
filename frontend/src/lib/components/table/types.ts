@@ -330,14 +330,13 @@ export interface ColumnDef<T> {
     /** If true, column is hidden by default (user can toggle via column visibility) */
     hiddenByDefault?: boolean;
 
-    /** Optional tooltip text shown on hover over the header label; the info icon appears only with `headerTooltipUrl` */
+    /** Optional help on the header's title (85 BTN-9): a resting mouse and a long press show it on a sortable column,
+     *  the click, a tap or Enter on one that is not. */
     headerTooltip?: string | (() => string);
 
-    /** Optional URL — clicking the info icon navigates to this documentation page */
+    /** Optional guide page for that help: the help ends with a «Guide ↗» link, Shift+Enter on the title opens it, and
+     *  on a column that does not sort so does a long press. */
     headerTooltipUrl?: string | (() => string);
-
-    /** How the documentation trigger opens its URL. Default: direct link. */
-    headerTooltipLinkMode?: 'direct' | 'gesture';
 
     /** For number columns: force integer-only filter (step=1, round slider). Default: false. */
     integerOnly?: boolean;

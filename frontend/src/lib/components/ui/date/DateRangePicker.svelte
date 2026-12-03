@@ -617,8 +617,8 @@
     // with all 6 possible jolly badges so their REAL widths can be measured — replaces an
     // earlier proxy-estimate approach ("reuse 2Y/YTD width + fudge factor") that Playwright
     // testing proved inaccurate enough to cause visible overflow/wrap once actually rendered.
-    let durationMeasureRefs: (HTMLButtonElement | null)[] = $state([]);
-    let periodMeasureRefs: (HTMLButtonElement | null)[] = $state([]);
+    let durationMeasureRefs: (HTMLElement | null)[] = $state([]);
+    let periodMeasureRefs: (HTMLElement | null)[] = $state([]);
     // The presets' size, shared by the real Buttons and by the hidden measurement clones: the clones call buttonClasses
     // with exactly the options the real presets take, never a minimal copy of their classes.
     const PRESET_SIZE = 'sm';
@@ -1322,10 +1322,10 @@
              meant to be seen or interacted with. -->
         <div class="absolute invisible pointer-events-none" style="top: 0; left: 0;" aria-hidden="true">
             {#each durationFillPresets as preset, i}
-                <button type="button" bind:this={durationMeasureRefs[i]} class={PRESET_MEASURE_CLASSES} tabindex="-1"><span>{preset.label}</span></button>
+                <span bind:this={durationMeasureRefs[i]} class={PRESET_MEASURE_CLASSES} inert aria-hidden="true"><span>{preset.label}</span></span>
             {/each}
             {#each periodFillPresets as preset, i}
-                <button type="button" bind:this={periodMeasureRefs[i]} class={PRESET_MEASURE_CLASSES} tabindex="-1"><span>{preset.label}</span></button>
+                <span bind:this={periodMeasureRefs[i]} class={PRESET_MEASURE_CLASSES} inert aria-hidden="true"><span>{preset.label}</span></span>
             {/each}
         </div>
     {/if}

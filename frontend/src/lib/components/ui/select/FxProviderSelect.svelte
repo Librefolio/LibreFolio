@@ -21,13 +21,14 @@
     icon in place of +, reachable; a touch asks the parent to explain (`onneedssetup`), it never adds the route. A
     provider the pair's saved routes already use (`savedProviderCodes`) is never switched off, and a selected route
     through a provider that is not configured shows a yellow triangle that asks the same.
-  - The standard buttons (85 BTN-2c): the triangle, the remove, the picker toggle, the search clear and «show more».
-    The triangle is never `reason` or `disabled`: its click must reach `onneedssetup`. The route rows and the chain
-    headers stay hand-written (rich content: flags, provider marks, badges).
+  - The standard buttons (85 BTN-2c): the triangle, the remove, the picker toggle, the search clear, «show more» and the
+    chain headers (a disclosure, `spread` + `expanded`). The triangle is never `reason` or `disabled`: its click must
+    reach `onneedssetup`. The route rows stay hand-written, a lasting exception of the button gate: their parts carry
+    their own hover tips (`pressable` with `partTips`), which `Button` does not pass.
 -->
 <script lang="ts">
     import {_} from '$lib/i18n';
-    import {AlertTriangle, ArrowLeftRight, Check, ChevronDown, ChevronUp, Info, Link, Loader2, Plus, Search, SlidersHorizontal, Trash2, X} from 'lucide-svelte';
+    import {AlertTriangle, ArrowLeftRight, Check, ChevronUp, Info, Link, Loader2, Plus, Search, SlidersHorizontal, Trash2, X} from 'lucide-svelte';
     import {findConversionPaths, fxProvidersVersion, getCachedFxProviders, refreshFxProviderReadiness} from '$lib/stores/currencyGraphStore';
     import {untrack} from 'svelte';
     import {getCurrencyInfo} from '$lib/stores/reference/currencyStore';
@@ -651,7 +652,7 @@
                             {@const provColor = getProviderColor(step.provider)}
                             <span class="text-sm flex-shrink-0 emoji-flag">{fromInfo.flag_emoji}</span>
                             <span class="font-medium text-[11px] text-lf-secondary">{step.from}</span>
-                            <Tooltip html={providerTooltipHtml(step.provider)} position="top">
+                            <Tooltip html={providerTooltipHtml(step.provider)} label={getProviderName(step.provider)} position="top">
                                 <span class="inline-flex items-center gap-0.5 px-1 py-0.5 rounded border flex-shrink-0" style="background: var(--prov-bg); border-color: var(--prov-border); --prov-bg: {provColor.bg}; --prov-border: {provColor.border}">
                                     <ArrowLeftRight size={10} class="text-lf-muted flex-shrink-0" />
                                     {@render providerMark(step.provider, 'md')}
@@ -671,7 +672,7 @@
                                         <span class="text-sm emoji-flag">{fromInfo.flag_emoji}</span>
                                         <span class="font-medium text-[11px] text-lf-secondary">{step.from}</span>
                                     {/if}
-                                    <Tooltip html={providerTooltipHtml(step.provider)} position="top">
+                                    <Tooltip html={providerTooltipHtml(step.provider)} label={getProviderName(step.provider)} position="top">
                                         <span class="inline-flex items-center gap-0.5 px-1 py-0.5 rounded border flex-shrink-0" style="background: var(--prov-bg); border-color: var(--prov-border); --prov-bg: {provColor.bg}; --prov-border: {provColor.border}">
                                             <ArrowLeftRight size={8} class="text-lf-muted flex-shrink-0" />
                                             {@render providerMark(step.provider, 'sm')}
@@ -695,7 +696,7 @@
                         {/if}
                         <!-- Provider warnings triangle -->
                         {#if getRouteWarnings(route).length > 0}
-                            <Tooltip html={warningsTooltipHtml(getRouteWarnings(route))} position="top">
+                            <Tooltip html={warningsTooltipHtml(getRouteWarnings(route))} label={$_(getRouteWarningLevel(route) === 'info' ? 'common.note' : 'common.warning')} position="top">
                                 {@render noteIcon(getRouteWarningLevel(route), 13)}
                             </Tooltip>
                         {/if}
@@ -847,30 +848,25 @@
                 {#each chainGroups as group (group.stepCount)}
                     {@const isExpanded = expandedChainGroups.has(group.stepCount)}
                     <div class="space-y-1" data-testid="fx-route-chain-section-{group.stepCount}">
-                        <!-- Collapsible header -->
-                        <button
-                            type="button"
-                            use:pressable={{label: $_('fx.route.chainSection'), help: $_('fx.route.chainWarning'), partTips: true, wordVisible: () => true}}
-                            class="w-full flex items-center gap-1.5 text-[10px] font-semibold text-lf-muted uppercase tracking-wider hover:text-lf-secondary transition-colors"
+                        <!-- Collapsible header: a standard disclosure (85 BTN); the chain risk is its help. -->
+                        <Button
+                            label={`${$_('fx.route.chainSection')} — ${group.stepCount} ${$_('fx.route.steps')}`}
+                            help={$_('fx.route.chainWarning')}
+                            icon={Link}
+                            variant="ghost"
+                            size="xs"
+                            spread
+                            class="w-full"
+                            expanded={isExpanded}
                             onclick={() => toggleChainGroup(group.stepCount)}
-                            aria-expanded={isExpanded}
                             data-testid="fx-route-chain-toggle-{group.stepCount}"
                             data-expanded={isExpanded}
                         >
-                            {#if isExpanded}
-                                <ChevronUp size={10} class="text-lf-info flex-shrink-0" />
-                            {:else}
-                                <ChevronDown size={10} class="text-lf-info flex-shrink-0" />
-                            {/if}
-                            <Link size={10} class="text-lf-info" />
-                            {$_('fx.route.chainSection')} — {group.stepCount}
-                            {$_('fx.route.steps')}
-                            <span class="ml-1 text-[9px] font-mono px-1 py-0.5 rounded bg-lf-info-soft text-lf-info-on-soft">{group.routes.length}</span>
-                            <!-- Chain risk info icon -->
-                            <Tooltip text={$_('fx.route.chainWarning')} position="top" insideControl>
-                                <Info size={10} class="text-lf-info" />
-                            </Tooltip>
-                        </button>
+                            <span class="text-[10px] font-semibold uppercase tracking-wider">{$_('fx.route.chainSection')} — {group.stepCount} {$_('fx.route.steps')}</span>
+                            {#snippet badge()}
+                                <span class="text-[9px] font-mono px-1 py-0.5 rounded bg-lf-info-soft text-lf-info-on-soft">{group.routes.length}</span>
+                            {/snippet}
+                        </Button>
 
                         <!-- Collapsible content -->
                         {#if isExpanded}

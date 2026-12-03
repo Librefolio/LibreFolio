@@ -213,7 +213,15 @@ describe('AssetEnrichersModal — a row opened', () => {
         await fireEvent.input(query, {target: {value: 'IE00BK5BQT80'}});
         await fireEvent.keyDown(query, {key: 'Enter'});
         expect(search).toHaveBeenCalledWith('yahoo', 'IE00BK5BQT80');
-        await fireEvent.click(await screen.findByTestId('enricher-result-yahoo-0'));
+        // 87 BTN-5: the results are the options of a list the field controls (a combobox), never loose buttons
+        const result = await screen.findByTestId('enricher-result-yahoo-0');
+        expect(result).toHaveAttribute('role', 'option');
+        const list = result.closest('[role="listbox"]');
+        expect(list, 'the option sits in a listbox').not.toBeNull();
+        expect(query).toHaveAttribute('role', 'combobox');
+        expect(query).toHaveAttribute('aria-controls', list?.id);
+        expect(query).toHaveAttribute('aria-expanded', 'true');
+        await fireEvent.click(result);
         expect((screen.getByTestId('enricher-identifier-yahoo') as HTMLInputElement).value).toBe('VWRL.AS');
         expect((await apply(onapply)).yahoo).toEqual({identifier_type: 'TICKER', identifier: 'VWRL.AS'});
     });

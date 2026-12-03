@@ -265,6 +265,8 @@
     const fmtMoney = (v: number) => formatCurrencyAmountPlain(v, displayCurrency, {showSign: true});
     const fmtMoneyUnsigned = (v: number) => formatCurrencyAmountPlain(v, displayCurrency, {showSign: false});
     const fmtPct = (v: number) => formatPercent(v, {signed: false});
+    /** The shares in brackets: `+` above zero, as `formatPercent` writes them by default. */
+    const fmtPctSigned = (v: number) => formatPercent(v);
 </script>
 
 <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-lf-primary" data-testid="kpi-row">
@@ -296,7 +298,7 @@
                             <p class="text-xs text-right tabular-nums transition-colors duration-300 {pnlDeltaDay >= 0 ? SIGN_TEXT.portfolio.gain : SIGN_TEXT.portfolio.loss}" data-testid="kpi-pnl-delta-day" data-direction={pnlDeltaDayDirection}>
                                 <TweenedValue value={pnlDeltaDay} format={fmtMoney} />
                                 {#if pnlDeltaDayPct != null}
-                                    <span> (<span data-testid="kpi-pnl-delta-day-pct">{formatPercent(pnlDeltaDayPct)}</span>)</span>
+                                    <span> (<span data-testid="kpi-pnl-delta-day-pct"><TweenedValue value={pnlDeltaDayPct} format={fmtPctSigned} /></span>)</span>
                                 {/if}
                             </p>
                         </Tooltip>
@@ -392,7 +394,7 @@
                     <p class="text-xs text-right tabular-nums transition-colors duration-300 {totalPnlAmt >= 0 ? SIGN_TEXT.portfolio.gain : SIGN_TEXT.portfolio.loss}" data-testid="kpi-total-pnl-delta">
                         <TweenedValue value={totalPnlAmt} format={fmtMoney} />
                         {#if absRoiPct != null}
-                            <span> ({formatPercent(absRoiPct)})</span>
+                            <span> (<TweenedValue value={absRoiPct} format={fmtPctSigned} />)</span>
                         {/if}
                     </p>
                 {/if}
@@ -406,6 +408,7 @@
                         barPct={marketBarPct}
                         barColor={marketBarColor}
                         marker={marketStartMarkerPct > 0 ? marketStartMarkerPct : undefined}
+                        markerLabel={$_('dashboard.marketValueStart')}
                         markerTooltip="{$_('dashboard.marketValueStart')}: {marketValueStartStr}"
                     />
                     <KpiMetricBar
@@ -417,6 +420,7 @@
                         barPct={purchaseCostBarPct}
                         barColor="bg-lf-cat-etf"
                         marker={purchaseCostStartMarkerPct > 0 ? purchaseCostStartMarkerPct : undefined}
+                        markerLabel={$_('dashboard.bookValueStart')}
                         markerTooltip="{$_('dashboard.bookValueStart')}: {purchaseCostStartStr}"
                     />
                     <KpiMetricBar
@@ -429,9 +433,20 @@
                         barPct={cashBarPct}
                         barColor="bg-lf-cat-liquidity"
                         marker={cashStartMarkerPct > 0 ? cashStartMarkerPct : undefined}
+                        markerLabel={$_('dashboard.cashValueStart')}
                         markerTooltip="{$_('dashboard.cashValueStart')}: {cashStartStr}"
                     />
-                    <KpiDivergingFlowBar label={$_('dashboard.netDepositedCapital')} tooltipHtml={netDepositedTooltipHtml} value={netDepositedStr} depositPct={depositBarPct} withdrawPct={withdrawBarPct} valueColor={netDepositedPositive ? SIGN_TEXT.kpi.gain : SIGN_TEXT.kpi.loss} />
+                    <KpiDivergingFlowBar
+                        label={$_('dashboard.netDepositedCapital')}
+                        tooltipHtml={netDepositedTooltipHtml}
+                        value={netDepositedStr}
+                        numericValue={netDepositedCur ? netDepositedAmt : undefined}
+                        formatValue={(v) => formatCurrencyAmountPlain(v, netDepositedCur?.code ?? displayCurrency, {showSign: true})}
+                        valueTestId="kpi-net-deposited-value"
+                        depositPct={depositBarPct}
+                        withdrawPct={withdrawBarPct}
+                        valueColor={netDepositedPositive ? SIGN_TEXT.kpi.gain : SIGN_TEXT.kpi.loss}
+                    />
                 </div>
                 <p class="text-[10px] text-lf-muted mt-1 italic">{$_('dashboard.periodScopeNote')}</p>
             </div>

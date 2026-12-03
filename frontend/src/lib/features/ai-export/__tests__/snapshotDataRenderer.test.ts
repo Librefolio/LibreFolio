@@ -1341,6 +1341,8 @@ describe('AI Export compact Snapshot Data renderer', () => {
             // MF-E1 (T-B8): the market totals sum the lots valued in full. Before MF-E1: v3 fell back to YAML.
             ['portfolio.fifo_summary', 3],
             ['broker.fifo_summary', 3],
+            // 78 Q: the portfolio's lots at the owner's share, same payload shape.
+            ['portfolio.fifo_summary', 4],
         ] as const)('renders %s v%i (schema 1) compactly, an unknown asset amount and total as null', (componentId, version) => {
             const rendered = render(componentId, version);
 
@@ -1367,6 +1369,8 @@ describe('AI Export compact Snapshot Data renderer', () => {
             // MF-E1 (T-B8). Before MF-E1: v3 fell back to YAML (the renderer knew v1 and v2 only).
             ['portfolio.fifo_summary', 3],
             ['broker.fifo_summary', 3],
+            // 78 Q: the lots at the owner's share change the values, never the shape.
+            ['portfolio.fifo_summary', 4],
         ] as const)('renders %s v%i (schema 1) as the very same text as its v1', (componentId, version) => {
             const v1 = render(componentId, 1).content;
             const bumped = render(componentId, version).content;
@@ -1380,10 +1384,12 @@ describe('AI Export compact Snapshot Data renderer', () => {
         });
 
         it.each([
-            // J-12 (N81): asset.lot_detail v4 and the FIFO lots v3 render compactly (snapshotDataRendererFailedLots.test.ts).
-            // Before J-12: v4 and v3 here, the first versions the renderer did not know.
-            ['asset.lot_detail v5', 'asset.lot_detail', 5, 1],
-            ['portfolio.fifo_lots v4', 'portfolio.fifo_lots', 4, 1],
+            // J-12 (N81): asset.lot_detail v4 and the FIFO lots v3 render compactly (snapshotDataRendererFailedLots.test.ts),
+            // and 78 Q moves the portfolio's and the asset's on: asset.lot_detail v5 and portfolio.fifo_lots v4.
+            // Before 78 Q: v5 and v4 here, the first versions the renderer did not know.
+            ['asset.lot_detail v6', 'asset.lot_detail', 6, 1],
+            ['portfolio.fifo_lots v5', 'portfolio.fifo_lots', 5, 1],
+            ['broker.fifo_lots v4', 'broker.fifo_lots', 4, 1],
             // Before MF-E1 this was v3, the first version the renderer did not know.
             ['broker.fifo_summary v4', 'broker.fifo_summary', 4, 1],
             ['asset.lot_detail v3 with schema 2', 'asset.lot_detail', 3, 2],
@@ -3910,5 +3916,59 @@ describe('dateOrdinal with a year before 100', () => {
         expect(dateOrdinal('1970-01-02')).toBe(1);
         expect(dateOrdinal('2024-02-30')).toBeUndefined();
         expect(dateOrdinal('0024-02-30')).toBeUndefined();
+    });
+});
+
+// 78 L7: at Compact a history publishes a reduced Signal set and names the instances it does not list (v2 of the eight
+// history components). Pins structure only — where each line stands, and which ids it carries — never a wording.
+describe('78 L7: a Compact history declares the Signal instances it does not list', () => {
+    const DECLARATION = /^compact_signal_set=/;
+
+    function eventsSection(componentVersion: number, extra: Record<string, unknown> = {}) {
+        return {
+            component_id: 'asset.states_events',
+            component_version: componentVersion,
+            schema_id: 'asset.states_events',
+            schema_version: 1,
+            payload: {detected_event_count: 0, exported_event_count: 0, buckets: [{start_date: '2026/03/01', end_date: '2026/03/07', calendar_days: 7, event_count: 0, events: []}], selection_summaries: [], ...extra},
+        };
+    }
+
+    function indicatorsV2(ids: string[] | null) {
+        const section = indicatorSection();
+        return {...section, component_version: 2, payload: {...section.payload, compact_unlisted_instance_ids: ids}};
+    }
+
+    it('prints the indicators line right after indicator_entity_status, with the ids in the order given', () => {
+        const rendered = renderSnapshotDataText([indicatorsV2(['kama_20', 'sma_50'])], {kind: 'portfolio'}).content;
+        expect(rendered).not.toContain('PAYLOAD YAML FALLBACK');
+        const lines = rendered.split('\n');
+        const status = lines.findIndex((line) => line.startsWith('indicator_entity_status='));
+        expect(status).toBeGreaterThan(-1);
+        expect(lines[status + 1]).toMatch(DECLARATION);
+        expect(lines[status + 1]).toContain('kama_20, sma_50');
+        expect(lines.filter((line) => DECLARATION.test(line))).toHaveLength(1);
+    });
+
+    it('prints the events line right after the SUMMARY table, before BUCKETS', () => {
+        const rendered = renderSnapshotDataText([eventsSection(2, {compact_unlisted_event_instance_ids: ['donchian_20', 'mfi_14', 'stoch_rsi_14_3']})], {kind: 'asset'}).content;
+        expect(rendered).not.toContain('PAYLOAD YAML FALLBACK');
+        const lines = rendered.split('\n');
+        const declaration = lines.findIndex((line) => DECLARATION.test(line));
+        expect(declaration).toBeGreaterThan(-1);
+        expect(lines[declaration]).toContain('donchian_20, mfi_14, stoch_rsi_14_3');
+        expect(lines[declaration - 1]).toMatch(/^\|signal_count\|/);
+        expect(lines[declaration + 1]).toBe('BUCKETS');
+    });
+
+    it.each([
+        ['indicators', () => indicatorSection(), () => indicatorsV2(null), {kind: 'portfolio'}],
+        ['events', () => eventsSection(1), () => eventsSection(2, {compact_unlisted_event_instance_ids: null}), {kind: 'asset'}],
+    ] as const)('renders Standard and Full exactly as before: a v2 %s section with no list is the v1 text', (_label, v1, v2, target) => {
+        const before = renderSnapshotDataText([v1()], target).content;
+        const after = renderSnapshotDataText([v2()], target).content;
+        expect(before).not.toContain('PAYLOAD YAML FALLBACK');
+        expect(after).toBe(before);
+        expect(after.split('\n').some((line) => DECLARATION.test(line))).toBe(false);
     });
 });

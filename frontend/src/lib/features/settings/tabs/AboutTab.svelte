@@ -3,9 +3,9 @@
     import {LOCALE_NAMES, type SupportedLocale} from '$lib/i18n';
     import {zodiosApi} from '$lib/api';
     import {onDestroy, onMount} from 'svelte';
-    import {AppWindow, Check, ChevronDown, Container, Copy, ExternalLink, Github, Globe, HardDrive, Heart, Info, Languages, Layers, Maximize2, Monitor, Scale, SunMoon, Tag} from 'lucide-svelte';
+    import {AppWindow, Check, ChevronDown, Container, Copy, ExternalLink, Github, Globe, HardDrive, Heart, Languages, Layers, Maximize2, Monitor, Scale, SunMoon, Tag} from 'lucide-svelte';
     import LoadingSpinner from '$lib/components/ui/feedback/LoadingSpinner.svelte';
-    import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
+    import ExplainLabel from '$lib/components/ui/feedback/ExplainLabel.svelte';
     import SupportActions from '$lib/features/support/SupportActions.svelte';
     import LegalNotice from '$lib/features/legal/LegalNotice.svelte';
     import SocialShareModal from '$lib/features/support/SocialShareModal.svelte';
@@ -22,6 +22,7 @@
     import {writeTextToClipboard} from '$lib/utils/clipboard';
     import {toasts} from '$lib/stores/app/toastStore.svelte';
     import DocsLink from '$lib/components/ui/DocsLink.svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
 
     let toolPanelOpen = false;
 
@@ -280,7 +281,7 @@ Generated: ${new Date().toISOString()}
         </div>
         <div>
             <h3 class="text-xl font-bold text-lf-primary" data-testid="about-app-name">LibreFolio</h3>
-            <button type="button" class="text-lf-muted hover:text-lf-secondary transition-colors cursor-pointer text-left" title={$_('changelog.title')} onclick={() => changelogModal.show()} data-testid="about-version">{$_('settings.version')} {systemInfo?.app_version ?? '...'}</button>
+            <Button label={`${$_('settings.version')} ${systemInfo?.app_version ?? '...'}`} variant="link-muted" inline help={$_('changelog.title')} onclick={() => changelogModal.show()} data-testid="about-version" />
         </div>
         <div class="ml-auto">
             <DocsLink path="user/settings/about/" label={$_('settings.docsHelp.about')} icon="book" size={16} testId="about-docs" />
@@ -352,15 +353,7 @@ Generated: ${new Date().toISOString()}
     <div class="pt-6 border-t border-lf-subtle">
         <div class="flex items-center justify-between mb-4">
             <h4 class="text-md font-medium text-lf-secondary">{$_('settings.systemInfo')}</h4>
-            <button class="flex items-center space-x-2 px-3 py-1.5 text-sm bg-lf-panel hover:bg-lf-neutral rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed" data-testid="about-copy-report" disabled={!systemInfo} onclick={copySystemInfo}>
-                {#if copied}
-                    <Check size={16} class="text-lf-success" />
-                    <span class="text-lf-success">{$_('common.copied')}</span>
-                {:else}
-                    <Copy size={16} />
-                    <span>{$_('settings.copyForIssue')}</span>
-                {/if}
-            </button>
+            <Button label={copied ? $_('common.copied') : $_('settings.copyForIssue')} icon={copied ? Check : Copy} compact disabled={!systemInfo} onclick={copySystemInfo} data-testid="about-copy-report" />
         </div>
 
         {#if isLoading}
@@ -421,11 +414,8 @@ Generated: ${new Date().toISOString()}
                 <div class="flex items-start space-x-3 p-3 bg-lf-panel rounded-lg">
                     <Layers size={18} class="text-lf-link mt-0.5 shrink-0" />
                     <div>
-                        <p class="text-lf-muted text-xs flex items-center gap-1">
-                            {$_('settings.devicePixelRatio')}
-                            <Tooltip text={$_('settings.devicePixelRatioHint')} position="top">
-                                <Info size={12} class="text-lf-muted hover:text-lf-link cursor-help transition-colors" />
-                            </Tooltip>
+                        <p class="text-lf-muted text-xs">
+                            <ExplainLabel text={$_('settings.devicePixelRatio')} help={$_('settings.devicePixelRatioHint')} />
                         </p>
                         <p class="font-medium text-lf-secondary">{devicePixelRatio}x</p>
                     </div>

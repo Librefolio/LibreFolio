@@ -810,3 +810,12 @@ describe('AboutTab — the plugin discovery report', () => {
         expect(diagnosticsFor('signals')).not.toHaveTextContent('fx_one.py');
     });
 });
+
+/** 85 BTN-9 R1: the device pixel ratio's label explains itself — a button named by its words, its hint the description. */
+describe('AboutTab — the device pixel ratio label explains (85 BTN-9)', () => {
+    it('is a button named by settings.devicePixelRatio, described by its hint', async () => {
+        await mount();
+        const label = screen.getByRole('button', {name: 'settings.devicePixelRatio'});
+        expect(label).toHaveAccessibleDescription('settings.devicePixelRatioHint');
+    });
+});

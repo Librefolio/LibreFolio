@@ -24,6 +24,7 @@ import {afterEach, beforeAll, beforeEach, describe, expect, it, vi, type MockIns
 import {get} from 'svelte/store';
 
 import {cleanup, fireEvent, render, screen, setupI18n, within} from '$test/component';
+import {mouseRest} from '$test/longPress';
 import {_, SUPPORTED_LOCALES, type SupportedLocale} from '$lib/i18n';
 import en from '$lib/i18n/en.json';
 import itCatalogue from '$lib/i18n/it.json';
@@ -394,16 +395,16 @@ describe('AssetSetMoveComparisonSection — the headers explain', () => {
     it.each(VISIBLE_COLUMNS)('%s: its title reveals the help of its own columnHelp key', async (column) => {
         mount();
 
-        await fireEvent.click(screen.getByTestId(`dt-sort-${column}`));
-        const help = await screen.findByRole('tooltip');
+        // 85 BTN-9: a click on a sortable title sorts and shows nothing; a resting mouse shows its help.
+        const help = await mouseRest(screen.getByTestId(`dt-sort-${column}`));
         expect(normalize(help.textContent)).toBe(normalize(get(_)(`risk.assetSet.levels.move.columnHelp.${column}`)));
     });
     // RN-21 (the consultant, 17/11/2026): Omega and the semi-deviation count from the risk-free rate the KPI was charged.
     it.each(['omega', 'downsideDeviation'] as const)('%s: with a rate, its help counts from it', async (column) => {
         mount({kpi: {...KPI, metadata: {risk_free: {annual_rate: 0.025, source: 'analytic_param', currency: 'EUR'}}} as unknown as RiskAnalyticResult});
 
-        await fireEvent.click(screen.getByTestId(`dt-sort-${column}`));
-        const help = await screen.findByRole('tooltip');
+        // 85 BTN-9: a click on a sortable title sorts and shows nothing; a resting mouse shows its help.
+        const help = await mouseRest(screen.getByTestId(`dt-sort-${column}`));
         expect(normalize(help.textContent)).toBe(normalize(get(_)(`risk.assetSet.levels.move.columnHelp.${column}WithRate`)));
     });
 });

@@ -676,10 +676,11 @@ describe('FxProviderSelect — a route through a provider to configure (76 N3c)'
 // =========================================================================
 
 /**
- * The provider badges and the ⚠ of a route row, and the ⓘ of a chain group's header, carry a tooltip that is only a
- * hover (`Tooltip insideControl`). Before, their wrapper stopped the click: a click on the badge did not add the
- * route, a click on the ⓘ did not open the group. Each case clicks the part and reads the row's own effect. The badge
- * is found by its provider mark, an `<img alt="{code}">` (the providers carry an icon here).
+ * The provider badges and the ⚠ of a route row carry a tooltip that is only a hover (`Tooltip insideControl`). Before,
+ * their wrapper stopped the click: a click on the badge did not add the route. A chain group's header is a standard
+ * `Button` since 85 BTN-2: its explanation is the Button's `help` (no ⓘ of its own), and every part of it opens and closes
+ * the group. Each case clicks the part and reads the row's own effect. The badge is found by its provider mark, an
+ * `<img alt="{code}">` (the providers carry an icon here).
  */
 describe('FxProviderSelect — a click on a part of a row acts as the row (85 BTN-0c, D16)', () => {
     const WITH_ICONS = (overrides: Partial<ProviderInfo> = {}): ProviderInfo[] => [{...ECB, icon_url: 'https://cdn.test/ecb.png', warning_i18n: {en: 'Published once a day'}, ...overrides}, {...FED, icon_url: 'https://cdn.test/fed.png'}, BOE, MANUAL];
@@ -728,21 +729,41 @@ describe('FxProviderSelect — a click on a part of a row acts as the row (85 BT
         expect(selectedRow(CHAIN_KEY)).toBeInTheDocument();
     });
 
-    it('a click on the ⓘ of a chain group’s header opens and closes the group', async () => {
+    it('a click on a chain group’s header, and on each of its parts, opens and closes the group', async () => {
         await setupI18n();
         mount();
         await settled();
         const picker = await openPicker();
         const toggle = within(picker).getByTestId('fx-route-chain-toggle-2');
         expect(toggle, 'shut while a direct route exists').toHaveAttribute('data-expanded', 'false');
-        // The ⓘ is the header's last part: the hover-only tooltip around the icon, after the count.
-        const info = toggle.lastElementChild as HTMLElement;
-        expect(info.querySelector('svg'), 'barrier: the last part is the ⓘ icon').not.toBeNull();
-        expect(info.textContent?.trim(), 'barrier: not the count badge').toBe('');
-        await fireEvent.click(info.querySelector('svg')!);
-        expect(toggle).toHaveAttribute('data-expanded', 'true');
-        await fireEvent.click(info.querySelector('svg')!);
-        expect(toggle).toHaveAttribute('data-expanded', 'false');
+        // 85 BTN-2: the header is a standard Button, and the ⓘ with its hover-only tooltip is gone. Its text is now the
+        // header's own help, so there is no separate ⓘ left to click: the explanation is the header's description, and
+        // the parts to click are the word, the count badge and the ▾ (Button's chevron, the header's last part).
+        const risk = get(_)('fx.route.chainWarning');
+        expect(toggle, 'the ⓘ’s text is the header’s description').toHaveAccessibleDescription(risk);
+        expect(document.getElementById(toggle.getAttribute('aria-describedby') ?? '')).toHaveTextContent(risk);
+        const word = toggle.querySelector<HTMLElement>('[data-lf-word]');
+        const chevron = toggle.querySelector<SVGElement>('[data-lf-chevron]');
+        expect(word, 'barrier: the header shows its word').not.toBeNull();
+        expect(chevron, 'barrier: the header ends on the ▾').not.toBeNull();
+        expect(toggle.lastElementChild, 'barrier: the ▾ is the last part').toBe(chevron);
+        // The count badge sits just before the ▾: this test's graph gives the group one chain.
+        const count = chevron!.previousElementSibling as HTMLElement;
+        expect(count.textContent?.trim(), 'barrier: the part before the ▾ is the count badge').toBe('1');
+        const parts: [string, Element][] = [
+            ['the header', toggle],
+            ['the word', word!],
+            ['the count', count],
+            ['the ▾', chevron!],
+        ];
+        for (const [name, part] of parts) {
+            await fireEvent.click(part);
+            expect(toggle, `a click on ${name} opens the group`).toHaveAttribute('data-expanded', 'true');
+            expect(toggle).toHaveAttribute('aria-expanded', 'true');
+            await fireEvent.click(part);
+            expect(toggle, `a second click on ${name} closes it`).toHaveAttribute('data-expanded', 'false');
+            expect(toggle).toHaveAttribute('aria-expanded', 'false');
+        }
     });
 
     it('a click on the badge of a route that needs setup asks the parent to explain (76 N3c), and adds nothing', async () => {
@@ -923,5 +944,58 @@ describe('FxProviderSelect — the standard buttons (85 BTN-2c)', () => {
         expect(header).toHaveAttribute('data-expanded', 'true');
         await fireEvent.click(header);
         expect(header).toHaveAttribute('aria-expanded', 'false');
+    });
+});
+
+/**
+ * 85 BTN-9, group 2: the parts of a selected route are plain-mode Tooltips. A provider's mark is named by the provider,
+ * and its tooltip (the name in bold, the description under it) is its description; the notes' sign is named «Note» when
+ * every note is information, «Warning» otherwise, and its notes are the description. A description is one line of
+ * words: the lines of the tooltip must not run into each other.
+ */
+describe('FxProviderSelect — the parts of a selected route have a name (85 BTN-9)', () => {
+    const ECB_DESCRIBED: ProviderInfo = {...ECB, description: 'Daily reference rates'};
+
+    it('the provider mark: named by the provider, described by its name and its description, as two words apart', async () => {
+        await setupI18n();
+        graphReturns([DIRECT, CHAIN], [ECB_DESCRIBED, FED, BOE, MANUAL]);
+        mount({selectedRoutes: [DIRECT]});
+        await settled();
+        const mark = within(selectedRow(DIRECT_KEY)).getByRole('button', {name: 'European Central Bank'});
+        expect(mark).toHaveAccessibleDescription('European Central Bank Daily reference rates');
+    });
+
+    it('a chain: each step’s mark is named by its own provider', async () => {
+        await setupI18n();
+        graphReturns([DIRECT, CHAIN]);
+        mount({selectedRoutes: [CHAIN]});
+        await settled();
+        const row = selectedRow(CHAIN_KEY);
+        expect(within(row).getByRole('button', {name: 'European Central Bank'})).toBeInTheDocument();
+        expect(within(row).getByRole('button', {name: 'Federal Reserve'})).toBeInTheDocument();
+    });
+
+    it('the notes’ sign: «Note» for information, described by the note', async () => {
+        await setupI18n();
+        graphReturns([DIRECT, CHAIN], [{...ECB, warning_i18n: {en: 'Published weekly'}, warning_level: 'info'}, FED, BOE, MANUAL]);
+        mount({selectedRoutes: [DIRECT]});
+        await settled();
+        const row = selectedRow(DIRECT_KEY);
+        expect(row, 'barrier: the route carries an information note').toHaveAttribute('data-warning-level', 'info');
+        const sign = within(row).getByRole('button', {name: get(_)('common.note')});
+        // The note as the tooltip writes it, the provider before it.
+        expect(sign).toHaveAccessibleDescription(/European Central Bank: Published weekly$/);
+    });
+
+    it('the notes’ sign: «Warning» when one note is a warning, described by every note, apart', async () => {
+        await setupI18n();
+        graphReturns([DIRECT, CHAIN], [{...ECB, warning_i18n: {en: 'Published weekly'}, warning_level: 'info'}, {...FED, warning_i18n: {en: 'Monthly only'}, warning_level: 'warning'}, BOE, MANUAL]);
+        mount({selectedRoutes: [CHAIN]});
+        await settled();
+        const row = selectedRow(CHAIN_KEY);
+        expect(row, 'barrier: the warning wins').toHaveAttribute('data-warning-level', 'warning');
+        const sign = within(row).getByRole('button', {name: get(_)('common.warning')});
+        // The tooltip puts the notes on lines of their own: read as one line, a space stays between them.
+        expect(sign).toHaveAccessibleDescription(/Published weekly\s.*Monthly only$/);
     });
 });

@@ -56,9 +56,11 @@ from backend.app.services.financial_math.lots.histories import (
     known_cumulative_proceeds,
     known_realized_pnl,
 )
+from backend.app.services.financial_math.lots.ownership import shared_economic_events, shared_engine_result
 from backend.app.services.financial_math.lots.prices import last_day_without_observation, opening_reference_price
 from backend.app.services.financial_math.lots.scope_boundary import BoundaryDirection, BoundaryLeg, ScopeBoundaryReading, TransferPartner, partner_ids_to_load, read_transfers_at_scope_boundary
 from backend.app.services.financial_math.lots.summary import lot_summary_figures
+from backend.app.services.financial_math.native_cash import broker_shares
 from backend.app.services.financial_math.portfolio.data_quality import build_data_quality_report, load_configured_fx_pair_sets
 from backend.app.services.financial_math.price_marks import AssetPriceSeries, MarkSource, build_asset_price_series
 from backend.app.services.financial_math.splits import load_split_links
@@ -78,6 +80,9 @@ _WARNING_ISSUE_CODES = {
 # The analyses a FAILED replay still answers (J-12): the average-cost lines come from the transactions, and the market
 # price line from the asset's prices (Y-30), not from the lots.
 _REPLAY_FREE_ANALYSES = frozenset({LotAnalysisType.BROKER_WAC_HISTORY, LotAnalysisType.CUMULATIVE_WAC_HISTORY, LotAnalysisType.MARKET_PRICE_HISTORY})
+# 78 Q: what reads the replay at the owner's share (``financial_math/lots/ownership.py``). The other analyses read pieces or
+# rows the share does not reach yet; asked with the share they are refused, never answered whole beside shared figures.
+_OWNERSHIP_SHARE_ANALYSES = frozenset({LotAnalysisType.LOT_SUMMARY}) | _REPLAY_FREE_ANALYSES
 
 # Issues that only inform: a consequence of a view the user chose (STK-3), not a data error
 _INFO_ISSUE_CODES = {IssueCode.REWARD_NOT_MERGED_NO_OPEN_LOT}
@@ -154,6 +159,9 @@ class LotsAnalysisInputs:
     performance_scope: PerformanceScopeInputs | None
     #: STK-3: where the REWARD units go in every replay of this answer
     reward_allocation: RewardAllocation = RewardAllocation.OWN_LOT
+    #: 78 Q: the share each scope broker counts (``native_cash.broker_shares``) when the answer is at the owner's share;
+    #: None reads every broker whole, as the lots page does
+    ownership_shares: Mapping[int, Decimal] | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -227,9 +235,11 @@ class LotsAnalysisService:
         selected_lot_ids: list[int] | None,
         requested_analyses: list[str | LotAnalysisType],
         matching_method: LotMatchingMethod = LotMatchingMethod.FIFO,
+        *,
+        apply_ownership_share: bool = False,
     ) -> LotsAnalysisResponse:
         """The analysis in one matching method, read flat (``LotsAnalysisMethodsResponse.reading``): the reading the Python
-        callers keep. The AI Export reads it in FIFO (project 69, D7)."""
+        callers keep. The AI Export reads it in FIFO (project 69, D7), at the owner's share outside the broker page (78 Q)."""
         response = await self.get_lots_analysis_methods(
             user_id=user_id,
             asset_id=asset_id,
@@ -240,6 +250,7 @@ class LotsAnalysisService:
             selected_lot_ids=selected_lot_ids,
             requested_analyses=requested_analyses,
             matching_methods=[matching_method],
+            apply_ownership_share=apply_ownership_share,
         )
         return response.reading(matching_method)
 
@@ -256,11 +267,16 @@ class LotsAnalysisService:
         requested_analyses: list[str | LotAnalysisType],
         matching_methods: Sequence[LotMatchingMethod] = (LotMatchingMethod.FIFO,),
         reward_allocation: RewardAllocation = RewardAllocation.OWN_LOT,
+        apply_ownership_share: bool = False,
     ) -> LotsAnalysisMethodsResponse:
         """The analysis of one asset's lots in a broker scope, in every matching method asked (project 69, D1b, D11).
 
         ``_load_inputs`` reads, once, what does not depend on the order in which outflows are matched to lots;
         ``_derive`` replays the lots once per method and answers the common parts once, each method in its own block.
+
+        ``apply_ownership_share`` (78 Q, default False: every broker whole, as the lots page shows it) reads the replay at
+        the share an owner counts of each broker, each piece at the share of the broker that holds it, as the positions do
+        (J-43). Only the lot summary reads it: asked with another analysis that reads the replay, it is refused.
         """
         normalized_analyses = [analysis if isinstance(analysis, LotAnalysisType) else LotAnalysisType(str(analysis)) for analysis in requested_analyses]
         if not normalized_analyses:
@@ -270,6 +286,8 @@ class LotsAnalysisService:
             raise ValueError("matching_methods must not be empty")
         if len(set(methods)) != len(methods):
             raise ValueError("matching_methods must not repeat a method")
+        if apply_ownership_share and (unread := sorted(set(normalized_analyses) - _OWNERSHIP_SHARE_ANALYSES)):
+            raise ValueError(f"The ownership share is read by the lot summary only, not by {', '.join(unread)}")
 
         inputs = await self._load_inputs(
             user_id=user_id,
@@ -282,6 +300,7 @@ class LotsAnalysisService:
             normalized_analyses=normalized_analyses,
             matching_methods=methods,
             reward_allocation=RewardAllocation(reward_allocation),
+            apply_ownership_share=apply_ownership_share,
         )
         if isinstance(inputs, LotsAnalysisMethodsResponse):
             return inputs
@@ -300,6 +319,7 @@ class LotsAnalysisService:
         normalized_analyses: list[LotAnalysisType],
         matching_methods: Sequence[LotMatchingMethod] = (LotMatchingMethod.FIFO,),
         reward_allocation: RewardAllocation = RewardAllocation.OWN_LOT,
+        apply_ownership_share: bool = False,
     ) -> LotsAnalysisInputs | LotsAnalysisMethodsResponse:
         """Step 1, «load once»: every input of the analysis that the replay's matching method does not change.
 
@@ -511,6 +531,7 @@ class LotsAnalysisService:
             average_cost_lines=average_cost_lines,
             performance_scope=performance_scope,
             reward_allocation=reward_allocation,
+            ownership_shares=await self._get_ownership_shares(user_id, scope_broker_ids) if apply_ownership_share else None,
         )
 
     def _replay(self, inputs: LotsAnalysisInputs, matching_method: LotMatchingMethod) -> _MethodReplay:
@@ -518,17 +539,24 @@ class LotsAnalysisService:
         closures, the economics withheld, and the performance context (the brokers the user can see, replayed in the same
         method). Pure: no read, no rate."""
         asset = inputs.asset
+        shares = inputs.ownership_shares
+        # 78 Q: income and costs at the share of the broker that paid or charged them; the replay of the whole quantities
+        # read at the share afterwards, piece by piece (``financial_math/lots/ownership.py``)
+        income_events = inputs.income_events_input if shares is None else shared_economic_events(inputs.income_events_input, shares)
+        cost_events = inputs.cost_events_input if shares is None else shared_economic_events(inputs.cost_events_input, shares)
         engine_result = run_fifo_lot_engine(
             transactions=[*inputs.engine_transactions, *inputs.late_legs],
             broker_shorting=inputs.broker_shorting,
             split_ratios_by_tx_id=inputs.split_ratios_by_tx_id,
             reference_price_lookup=inputs.reference_price_lookup,
-            economic_events=[*inputs.income_events_input, *inputs.cost_events_input],
+            economic_events=[*income_events, *cost_events],
             target_currency=inputs.target_currency,
             replay_until=inputs.actual_to,
             matching_method=matching_method,
             reward_allocation=inputs.reward_allocation,
         )
+        if shares is not None:
+            engine_result = shared_engine_result(engine_result, shares)
         # J-12 (N81): a FAILED replay is unreliable as a whole, so no lot figure leaves the analysis: only the failure, the
         # row to fix, the average-cost lines and the market price line (Y-30), which do not come from the replay. From here
         # on only those analyses run.
@@ -581,7 +609,7 @@ class LotsAnalysisService:
                 boundary_legs=performance_scope.boundary.legs,
             )
 
-        income_by_lot, income_prefix_by_lot, income_events_payload = extract_income_outputs(engine_result, inputs.income_events_input, withheld)
+        income_by_lot, income_prefix_by_lot, income_events_payload = extract_income_outputs(engine_result, income_events, withheld)
         fees_by_lot, taxes_by_lot, fees_prefix_by_lot, taxes_prefix_by_lot = extract_cost_outputs(engine_result)
         return _MethodReplay(
             matching_method=matching_method,
@@ -1041,6 +1069,11 @@ class LotsAnalysisService:
             stmt = stmt.where(BrokerUserAccess.broker_id.in_(broker_ids))
         rows = (await self.db.execute(stmt)).scalars().all()
         return sorted(set(rows))
+
+    async def _get_ownership_shares(self, user_id: int, scope_broker_ids: Sequence[int]) -> dict[int, Decimal]:
+        """The share ``user_id`` counts of each scope broker: an owner's own, any other role the whole broker (78 Q)."""
+        stmt = select(BrokerUserAccess).where(BrokerUserAccess.user_id == user_id, BrokerUserAccess.broker_id.in_(list(scope_broker_ids)))
+        return broker_shares((await self.db.execute(stmt)).scalars().all(), apply_ownership_share=True)
 
     async def _load_transactions(self, asset_id: int, scope_broker_ids: Sequence[int], date_to: date_type) -> list[Transaction]:
         stmt = select(Transaction).where(Transaction.asset_id == asset_id).where(Transaction.broker_id.in_(scope_broker_ids)).where(Transaction.date <= date_to).where(Transaction.quantity.is_not(None)).where(Transaction.quantity != 0).order_by(Transaction.date, Transaction.id)

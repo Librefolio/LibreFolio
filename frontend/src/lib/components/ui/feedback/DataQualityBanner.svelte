@@ -21,7 +21,7 @@
 -->
 <script lang="ts">
     import {_} from '$lib/i18n';
-    import {AlertTriangle, AlertCircle, Info, ChevronDown, ChevronUp} from 'lucide-svelte';
+    import {AlertTriangle, AlertCircle, Info} from 'lucide-svelte';
     import Button from '$lib/components/ui/button/Button.svelte';
     import {formatPairSlugHtml} from '$lib/utils/currency/currencyFormat';
     import {DATA_QUALITY_TONE, STATUS_TONES} from '$lib/theme/toneClasses';
@@ -189,21 +189,17 @@
     {@const styles = getSeverityStyles(groupSeverity)}
     <div class="border rounded-xl text-sm {styles.container} flex flex-col" data-testid="data-quality-banner" data-tone={styles.tone} role="status">
         <!-- Header — a toggle that folds/unfolds the whole issue list ("N avviso/i" when collapsed) -->
-        <button type="button" class="flex items-center gap-2 font-medium p-4 w-full text-left" onclick={() => (expanded = !expanded)} aria-expanded={expanded} data-testid="data-quality-toggle">
-            {#if errorCount > 0}
-                <AlertCircle size={16} class="shrink-0 {styles.icon}" />
-            {:else if warningCount > 0}
-                <AlertTriangle size={16} class="shrink-0 {styles.icon}" />
-            {:else}
-                <Info size={16} class="shrink-0 {styles.icon}" />
-            {/if}
-            <span class="flex-1 min-w-0">{getHeaderText()}</span>
-            {#if expanded}
-                <ChevronUp size={16} class="shrink-0" />
-            {:else}
-                <ChevronDown size={16} class="shrink-0" />
-            {/if}
-        </button>
+        <Button label={getHeaderText()} variant="ghost" tint={styles.tone} size="lg" spread wrap class="w-full" {expanded} onclick={() => (expanded = !expanded)} data-testid="data-quality-toggle">
+            {#snippet leading()}
+                {#if errorCount > 0}
+                    <AlertCircle size={16} class="shrink-0 {styles.icon}" />
+                {:else if warningCount > 0}
+                    <AlertTriangle size={16} class="shrink-0 {styles.icon}" />
+                {:else}
+                    <Info size={16} class="shrink-0 {styles.icon}" />
+                {/if}
+            {/snippet}
+        </Button>
 
         <!-- Issue rows (revealed on expand) -->
         {#if expanded}

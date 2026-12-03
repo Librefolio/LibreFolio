@@ -19,13 +19,13 @@
  * modified and non-default, in a shared database, and then a locked one; the
  * flags here are props, so the whole matrix is four lines.
  *
- * Addressing. These components publish no `data-testid` and no state attribute:
- * the action buttons carry only a `title`, and "which option is active" is
- * expressed as a Tailwind class. `$lib/i18n` is therefore mocked with an
- * identity translator so `title={$_('common.save')}` renders as that literal
- * key — every query names a key, stable in all four languages, never a
- * sentence. Where no attribute exists at all, the test asserts the callback the
- * component emits instead, which is its actual contract.
+ * Addressing. The action buttons are the standard `Button` (project 85): an icon
+ * whose accessible name is its `label`, and the theme choices are toggles with
+ * `aria-pressed`. `$lib/i18n` is therefore mocked with an identity translator so
+ * `label={$_('common.save')}` names the button with that literal key — every
+ * query names a key, stable in all four languages, never a sentence. Where no
+ * attribute exists at all, the test asserts the callback the component emits
+ * instead, which is its actual contract.
  */
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {readable, writable} from 'svelte/store';
@@ -63,14 +63,14 @@ const CURRENCY_OPTIONS = [
     {value: 'USD', label: 'US Dollar'},
 ];
 
-/** The three inline actions, named by the i18n key of their `title`. */
+/** The three inline actions, named by the i18n key of their `label` (the accessible name). */
 const SAVE = 'common.save';
 const UNDO = 'common.undo';
 const RESET = 'common.reset';
 
 /** Which of the three inline actions the control is currently offering. */
 function actionsOffered(): string[] {
-    return [SAVE, UNDO, RESET].filter((title) => screen.queryAllByTitle(title).length > 0);
+    return [SAVE, UNDO, RESET].filter((title) => screen.queryAllByRole('button', {name: title}).length > 0);
 }
 
 interface Reports {
@@ -165,7 +165,7 @@ describe.each(HARNESSES)('$name — the shared inline-action contract', (harness
     ])('reports %s', async (title, key) => {
         const reports = harness.mount({isModified: true});
 
-        await fireEvent.click(screen.getByTitle(title));
+        await fireEvent.click(screen.getByRole('button', {name: title}));
 
         expect(reports[key as 'save' | 'undo']).toHaveBeenCalledTimes(1);
     });
@@ -173,7 +173,7 @@ describe.each(HARNESSES)('$name — the shared inline-action contract', (harness
     it('reports Reset', async () => {
         const reports = harness.mount({isNonDefault: true});
 
-        await fireEvent.click(screen.getByTitle(RESET));
+        await fireEvent.click(screen.getByRole('button', {name: RESET}));
 
         expect(reports.reset).toHaveBeenCalledTimes(1);
     });
@@ -271,7 +271,7 @@ describe('SettingToggle', () => {
         // value is still on the wire. See the divergence block below.
         const reports = HARNESSES[0].mount({value: false, isModified: true, isSaving: true});
 
-        expect(screen.getByTitle(SAVE)).toBeDisabled();
+        expect(screen.getByRole('button', {name: SAVE})).toBeDisabled();
         expect(toggle()).toBeEnabled();
 
         await fireEvent.click(toggle());
@@ -353,7 +353,7 @@ describe('SettingNumber', () => {
     it('withdraws Save while a save is in flight', () => {
         HARNESSES[1].mount({isModified: true, isSaving: true});
 
-        expect(screen.getByTitle(SAVE)).toBeDisabled();
+        expect(screen.getByRole('button', {name: SAVE})).toBeDisabled();
     });
 });
 
@@ -413,6 +413,14 @@ describe('SettingTheme', () => {
         }
     });
 
+    it('marks the theme in force as the pressed toggle', () => {
+        HARNESSES[4].mount({value: 'dark'});
+
+        expect(screen.getByRole('button', {name: 'settings.themeDark'})).toHaveAttribute('aria-pressed', 'true');
+        expect(screen.getByRole('button', {name: 'settings.themeLight'})).toHaveAttribute('aria-pressed', 'false');
+        expect(screen.getByRole('button', {name: 'settings.themeAuto'})).toHaveAttribute('aria-pressed', 'false');
+    });
+
     it.each(THEMES)('reports %s as %s', async (key, theme) => {
         const reports = HARNESSES[4].mount({value: theme === 'auto' ? 'light' : 'auto'});
 
@@ -439,6 +447,7 @@ describe('SettingTheme', () => {
         const light = screen.getByRole('button', {name: 'settings.themeLight'});
 
         expect(light).toBeDisabled();
+        expect(light).toHaveAttribute('data-disabled-reason', 'locked');
         await fireEvent.click(light);
 
         expect(reports.change).not.toHaveBeenCalled();
@@ -508,7 +517,7 @@ describe('the five controls now agree about saving', () => {
     it.each(HARNESSES.map((harness) => [harness.name, harness] as const))('%s withdraws Save while the save is running', (_name, harness) => {
         harness.mount({isModified: true, isSaving: true});
 
-        expect(screen.getByTitle(SAVE)).toBeDisabled();
+        expect(screen.getByRole('button', {name: SAVE})).toBeDisabled();
     });
 
     it('leaves every control editable during its own save', async () => {

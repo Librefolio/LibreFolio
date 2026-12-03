@@ -271,6 +271,47 @@ describe('SyncModalBase — active sections', () => {
 // Parallelism and result ownership
 // =========================================================================
 
+describe('SyncModalBase — a section of the caller under the sync (87 B7)', () => {
+    it('turns Start on when only the section below has work, and starts it', async () => {
+        const alpha = answersWith('ok');
+        const onstart = vi.fn();
+        mount([{id: 'alpha', targetIds: [], doSyncFn: alpha}], {belowCount: 2, onstart});
+
+        expect(screen.getByTestId('harness-below')).toBeInTheDocument();
+        expect(startButton()).toBeEnabled();
+        await fireEvent.click(startButton());
+        expect(onstart).toHaveBeenCalledTimes(1);
+        expect(alpha).not.toHaveBeenCalled();
+    });
+
+    it('starts the sync and the section below with one click', async () => {
+        const alpha = answersWith('ok');
+        const onstart = vi.fn();
+        mount([{id: 'alpha', targetIds: ['a1'], doSyncFn: alpha}], {belowCount: 1, onstart});
+
+        await fireEvent.click(startButton());
+        await waitFor(() => expect(alpha).toHaveBeenCalledTimes(1));
+        expect(onstart).toHaveBeenCalledTimes(1);
+    });
+
+    it('a retry of the failed rows does not start the section below again', async () => {
+        const alpha = answersFrom({a1: 'failed'}, {a1: 'ok'});
+        const onstart = vi.fn();
+        mount([{id: 'alpha', targetIds: ['a1'], doSyncFn: alpha}], {belowCount: 1, onstart});
+
+        await fireEvent.click(startButton());
+        await waitFor(() => expect(rowOf('a1')).toHaveAttribute('data-status', 'failed'));
+        await fireEvent.click(startButton());
+        await waitFor(() => expect(rowOf('a1')).toHaveAttribute('data-status', 'ok'));
+        expect(onstart).toHaveBeenCalledTimes(1);
+    });
+
+    it('with nothing below and no targets, Start stays off', () => {
+        mount([{id: 'alpha', targetIds: [], doSyncFn: answersWith('ok')}], {belowCount: 0, onstart: vi.fn()});
+        expect(startButton()).toBeDisabled();
+    });
+});
+
 describe('SyncModalBase — a start that is blocked (81 U35)', () => {
     it('turns Start off and says why while a reason is given, and starts nothing on its own', () => {
         const alpha = answersWith('ok');
@@ -1427,5 +1468,21 @@ describe('SyncModalBase — its own sentences come from the catalogue', () => {
             expect.soft(banner, 'error banner').not.toMatch(/Sync failed/);
             expect.soft(rowOf('a1').getAttribute('data-message') ?? '', 'failed row').not.toMatch(/Sync failed/);
         });
+    });
+});
+
+/** 85 BTN-9 R1: the tallies «N↓» and «NΔ» explain themselves, named by the word (fx.sync.fetchedName / changedName). */
+describe('SyncModalBase — the tallies are named by their word (85 BTN-9)', () => {
+    it('«5↓» is «Downloaded: 5» and «2Δ» «Changed: 2», each described by its tooltip', async () => {
+        mount([{id: 'alpha', targetIds: ['a1'], doSyncFn: vi.fn(async () => [result('a1', 'ok', 5, 2)])}]);
+        await fireEvent.click(startButton());
+        await settled();
+        const results = screen.getByTestId('sync-modal-results');
+        const fetched = within(results).getByRole('button', {name: get(_)('fx.sync.fetchedName', {values: {n: 5}})});
+        expect(fetched).toHaveAccessibleDescription(get(_)('fx.sync.tooltipFetched'));
+        expect(fetched.textContent?.trim(), 'the screen shows the symbol').toBe('5↓');
+        const changed = within(results).getByRole('button', {name: get(_)('fx.sync.changedName', {values: {n: 2}})});
+        expect(changed).toHaveAccessibleDescription(get(_)('fx.sync.tooltipChanged'));
+        expect(get(_)('fx.sync.fetchedName', {values: {n: 5}}), 'control: the key is in the catalogue').not.toBe('fx.sync.fetchedName');
     });
 });

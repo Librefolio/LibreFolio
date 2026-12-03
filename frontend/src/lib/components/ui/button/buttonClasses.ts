@@ -13,7 +13,8 @@
  * - The hover colours apply only to a live button: `not-disabled:not-aria-disabled:hover:` — not natively disabled, not
  *   disabled with a reason, not busy.
  * - `class` on a button never corrects the base (`relative`, `shrink-0`, `whitespace-nowrap`, the focus): what changes
- *   the base is an option here (`truncate`, `segment`, `pill`, `dense`), and a position goes on a wrapper.
+ *   the base is an option here (`truncate`, `segment`, `pill`, `dense`); `class` adds only a size or a position
+ *   (`w-full`, `ml-auto`).
  * - `lf-btn` carries what classes cannot say (`button.css`): no callout and no text selection under a long press, the
  *   finger's target, the growing outline of a long press. `lf-btn-bar`, `lf-btn-inset`, `lf-btn-dense` and
  *   `lf-btn-segment` tell `button.css` the outline's colour and side and the target's size.
@@ -21,7 +22,7 @@
 import './button.css';
 import {BUTTON_TONES, STATUS_TONES} from '$lib/theme/toneClasses';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'ghost-strong' | 'danger' | 'danger-solid' | 'warning' | 'link' | 'link-muted' | 'chip' | 'bar-ghost' | 'bar-solid' | 'bar-link';
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'ghost-strong' | 'danger' | 'danger-solid' | 'warning' | 'ai' | 'link' | 'link-muted' | 'chip' | 'bar-ghost' | 'bar-solid' | 'bar-link';
 export type ButtonSize = 'xs' | 'sm' | 'md' | 'lg';
 /** A state's colour: with `ghost` the button in that colour, with `chip` the chip of a banner, with `pressed` the fill. */
 export type ButtonTone = 'success' | 'warning' | 'danger' | 'info';
@@ -79,6 +80,12 @@ export interface ButtonClassOptions {
      * that have an edge, `secondary` and `chip`; elsewhere it changes nothing. Dashed means «add», never «off».
      */
     dashed?: boolean;
+    /**
+     * A button as wide as its row (a disclosure head, a filter's field): the content starts at the left edge and the word
+     * takes the free space, so the ▾ (`expanded`, `menu`) or a badge sit at the right edge. The width is the caller's
+     * (`class="w-full"`).
+     */
+    spread?: boolean;
 }
 
 const BASE = 'lf-btn relative inline-flex items-center justify-center font-medium transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-busy:cursor-progress';
@@ -102,6 +109,9 @@ const VARIANTS: Record<Exclude<ButtonVariant, 'chip'>, string> = {
     danger: BUTTON_TONES.ghost.danger,
     'danger-solid': 'bg-lf-danger-solid text-lf-on-danger-solid not-disabled:not-aria-disabled:hover:bg-lf-danger-hover',
     warning: 'bg-lf-warning text-lf-on-status not-disabled:not-aria-disabled:hover:bg-lf-warning-hover',
+    /** The AI accent's action (AI Export: prepare, copy anyway, copy the ready text), on its own roles (Q11). The palette has
+     *  no hover step of the accent, so the hover is the same fill, a little lighter. */
+    ai: 'bg-lf-ai text-lf-on-ai not-disabled:not-aria-disabled:hover:bg-lf-ai/90',
     link: 'text-lf-link not-disabled:not-aria-disabled:hover:underline',
     /** Grey at rest, the link's colour on hover: the sign that it opens the guide (C12, `DocsLink`). */
     'link-muted': 'text-lf-muted not-disabled:not-aria-disabled:hover:text-lf-link',
@@ -201,7 +211,7 @@ function colours({variant = 'secondary', pressed, tone, tint, segment, joined}: 
 
 /** The classes of a standard button. */
 export function buttonClasses(options: ButtonClassOptions = {}): string {
-    const {variant = 'secondary', size = 'md', shape = 'default', pressed, segment = false, joined = false, compact = false, pill = false, truncate = false, dense = false, inline = false, dashed = false, wrap = false} = options;
+    const {variant = 'secondary', size = 'md', shape = 'default', pressed, segment = false, joined = false, compact = false, pill = false, truncate = false, dense = false, inline = false, dashed = false, wrap = false, spread = false} = options;
     const link = isLink(variant) && pressed === undefined && !segment;
     const box = inline ? INLINE_BOX : link ? LINK_SIZES[size] : shape === 'icon' ? ICON_SIZES[size] : compact ? COMPACT_SIZES[size] : SIZES[size];
     const radius = segment && joined ? 'rounded-none' : pill ? 'rounded-full' : link || inline ? 'rounded' : 'rounded-lg';
@@ -210,5 +220,5 @@ export function buttonClasses(options: ButtonClassOptions = {}): string {
     const marks = [segment && joined ? 'lf-btn-segment' : '', dense || inline ? 'lf-btn-dense' : ''].filter(Boolean).join(' ');
     const edged = !options.tint && !segment && pressed === undefined && (variant === 'secondary' || variant === 'chip');
     const edge = dashed && edged ? 'border-dashed' : '';
-    return [BASE, flex, focus, box, radius, colours(options), edge, marks].filter(Boolean).join(' ');
+    return [spread ? BASE.replace('justify-center', 'justify-start text-left') : BASE, flex, focus, box, radius, colours(options), edge, marks].filter(Boolean).join(' ');
 }

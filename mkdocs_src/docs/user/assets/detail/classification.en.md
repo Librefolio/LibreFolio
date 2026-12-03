@@ -29,6 +29,7 @@ A **pie chart** showing the percentage breakdown by country or region (e.g., Uni
 1. Open the **Profile** tab, between **Overview** and **Risk & Scenarios**
 2. The classification is at the top, with the date of its data («data as of …», or «from …» when the source gives none)
 3. When the composition changed in the period chosen at the top of the page, pick another date to see that day's
+   composition. Each date of the source («data as of …») is listed once, with its latest reading
 4. Hover over pie chart slices or map regions for details
 
 ---
@@ -37,7 +38,7 @@ A **pie chart** showing the percentage breakdown by country or region (e.g., Uni
 
 Classification data is part of the asset's profile, and can be set in two ways:
 
-1. **From its sources**: the asset's [enrichers](profile.md#enrichers) (justETF, Yahoo Finance, Borsa Italiana…) read the sector and geographic data and fill the profile. They read again every week, and **[Refresh](profile.md#refresh)** reads them now. An asset without enrichers shows the box **[No enricher configured](profile.md#no-enricher)** instead
+1. **From its sources**: the asset's [enrichers](profile.md#enrichers) (justETF, Yahoo Finance, Borsa Italiana…) read the sector and geographic data and fill the profile. They read again every week, and **[Realign](profile.md#refresh)** reads them now. An asset without enrichers shows the box **[No enricher configured](profile.md#no-enricher)** instead
 2. **By hand**: **Edit data** in the **Profile** tab, or the **Profile data** row of the asset form (✏️), opens the **Profile data** window, where each distribution has its own editor
 
 ---

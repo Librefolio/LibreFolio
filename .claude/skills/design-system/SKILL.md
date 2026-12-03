@@ -1,6 +1,6 @@
 ---
 name: design-system
-description: "Use this skill whenever you create or change any frontend UI (a component, a page, a dialog, a form, a badge, a chart), choose a colour, or touch the light or dark theme. It is the LibreFolio design system: the two themes «Stone and Sage» (light) and «Slate and Sage» (dark), every colour role and when to use it (both themes' values in palette.md), the shared colour folder frontend/src/lib/theme/, and the rules (roles only, no dark:, WCAG contrast, focus, tooltips, gain and loss, categories and asset type badges, toasts and banners and how serious a problem is, charts, how to get a new role). To convert legacy palette classes or touch the colour ratchet baseline, use theme-roles."
+description: "Use this skill whenever you create or change any frontend UI (a component, a page, a dialog, a form, a badge, a chart), choose a colour, or touch the light or dark theme. It is the LibreFolio design system: the two themes «Stone and Sage» (light) and «Slate and Sage» (dark), every colour role and when to use it (both themes' values in palette.md), the shared colour folder frontend/src/lib/theme/, and the rules (roles only, no dark:, WCAG contrast, focus, tooltips, gain and loss, categories and asset type badges, toasts and banners and how serious a problem is, the button variants and their roles, charts, how to get a new role). To convert legacy palette classes or touch the colour ratchet baseline, use theme-roles."
 ---
 
 # LibreFolio design system: two themes, one palette, the rules
@@ -63,7 +63,7 @@ themes, and every later change of the designer, with no `dark:` at all.
 | `tokens.css` | The 138 roles of the two themes (a light, a derived and a dark block) and the `@theme inline` table that turns 134 of them into utilities (`bg-lf-card`…) | it draws any colour: as a utility, or `var(--lf-…)` in a `<style>` | T | Only T: «Asking for a new role» below |
 | `components/media.css`, `table.css` | The last component tokens `--lf-cmp-<component>-<role>` (with `-dark` twins) that workstream R moved out of the `<style>` blocks at pixel parity, all categorical and waiting for the categorical roles: the image icon of `FileUploader` (`media.css`, 2 tokens, one colour per file type, AF-11) and the portfolio and benchmark row tints of `RiskReturnLevel` (`table.css`, 4, the designer's point 2.5). The dialogs, the files, the rest of the media and the tables, `CompactCashCell` included, read the roles | it is `FileUploader` or `RiskReturnLevel`; it loads its file with a side-effect import (`import '$lib/theme/components/table.css'`) | T | **Never a new token**: a new colour is a role. Migrating such a component replaces its `var(--lf-cmp-…)` with roles, deletes the tokens nobody reads any more, and deletes the file once it holds none (`src/themeComponentTokens.gate.test.ts`: each token defined once, imported where read, read by someone; every area file defines tokens) |
 | `toneClasses.ts` | Whole class strings on the roles: signed figures (`SIGN_TEXT`, `SIGN_BAR`, `SIGN_BADGE`), diverging measures (`POLARITY_TONES`), states (`STATUS_TONES`: sync, PAC, toasts, the chips and buttons inside a banner (`bannerChip`), import report and file sets, risk chips, data quality, live updates; `DATA_QUALITY_TONE`, the state a data-quality severity is drawn in). The kinds told apart by hue alone (`KIND_TONES`, `STATUS_TONES.fileSet.combined`) are categorical, still palette classes | it colours a sign, a polarity, a state or a kind: it takes the entry by name; the threshold (`>= 0`, `> 0`) stays with the caller | T | A new named entry, a whole literal string of role utilities (never assembled), in the table of its meaning. An entry keeps its own name even when its classes equal another's |
-| `chartCategories.ts` | The fixed colour of every sector and of «unclassified», in both themes (GR1–GR3), and the roles of the asset types and the cash (`CATEGORY_ROLES`, `--lf-cat-*`, DV-11); the key sequences (GR5); `categoryColor`, `sequenceColor`, `lookupKey`, `isUnclassifiedCountry` | it draws a category: a chart, its legend, its tooltip | DV | A new sector takes the designer's pair, one literal per line (C2), in her table order; a new asset type takes a new `--lf-cat-*` role (T) and its line in `CATEGORY_ROLES` order. Until then it reads as unclassified |
+| `chartCategories.ts` | The fixed colour of every sector and of «unclassified», in both themes (GR1–GR3), and the roles of the asset types and the cash (`CATEGORY_ROLES`, `--lf-cat-*`, DV-11); the key sequences (GR5); `categoryColor`, `sequenceColor`, `countryColors`, `lookupKey`, `isUnclassifiedCountry` | it draws a category: a chart, its legend, its tooltip | DV | A new sector takes the designer's pair, one literal per line (C2), in her table order; a new asset type takes a new `--lf-cat-*` role (T) and its line in `CATEGORY_ROLES` order. Until then it reads as unclassified |
 | `chartShades.ts` | The colour arithmetic of the category charts: `mixOklab`, `familyShade` (subtypes, GR4; rounds past a sequence, GR5), `shadePoles`, `scaleColor` | it draws a subtype, a sequence past its end, a value on a continuous scale | DV | A new mixing rule here, with its test. Never mix colours in a component |
 | `chartPalettes.ts` | Two lists read as they are: `SIGNAL_DEFAULT_PALETTE` (a new signal's line; still one list for both themes, a default per theme is S9, waiting for Y4, Y8 and FE5c) and `GEO_CHOROPLETH_SCALE` (the world maps, GR5.1); and `growthBrokerColor` (the broker lines of the Growth chart), which reads `categoryColor` of the first eight asset types at each draw (TD-1b), so it follows the Designer Lab | it is one of those charts | DV | Through DV. A palette that colours categories goes through `chartCategories.ts` instead |
 | `chartColorScales.ts` | Colours computed from a value: `treemapPnlColor` (a treemap tile by its P&L; a legacy formula, for the designer), `timingEffectColor` (`color-mix` over `--lf-gain`/`--lf-loss`) | it is one of those | T and DV | A new value → colour formula here, on the roles: `color-mix(in oklab, var(--lf-…) …)` for CSS, `chartRoles` for a canvas |
@@ -313,6 +313,49 @@ D-T24): static copies of it, and of a few roles, live outside `tokens.css` (see 
   underlined.
 - **A notice with no box** (the BRIM notices, on the card) is measured on the card, never on a tint it does not draw.
 
+### 13. Buttons: one recipe, the variants and their roles
+
+- **Every button takes its look from `buttonClasses()`** (`src/lib/components/ui/button/buttonClasses.ts`), through
+  `Button` or directly where a component cannot reach. Its colours are literals of roles; a state's colours come from
+  `BUTTON_TONES` and `STATUS_TONES.bannerChip` of `lib/theme/toneClasses.ts`, imported, never copied. `class` on a
+  `Button` carries size and position only: a colour there is refused by the button gate, because the colour gate cannot
+  see a class passed as a property. The behaviour and the gate: `frontend.instructions.md`, «Buttons».
+- **The variants**, by what the button does:
+
+  | `variant` | Roles | When |
+  |---|---|---|
+  | `primary` | `bg-lf-action` `text-lf-on-action`, hover `bg-lf-action-hover` | the one main action of a dialog or a page |
+  | `secondary` (default) | `border-lf-input` `bg-lf-card` `text-lf-secondary`, hover `bg-lf-hover` `text-lf-primary` | every other action with a word |
+  | `ghost` | `text-lf-muted`, hover `bg-lf-hover` `text-lf-secondary` | a light action, an icon in a row; a muted one |
+  | `ghost-strong` | `text-lf-secondary`, hover `bg-lf-hover` `text-lf-primary` | a light action that reads as text (the header's controls) |
+  | `danger` | `text-lf-danger`, hover `bg-lf-danger-soft` `text-lf-danger-on-soft` | a destructive action in a light place: a delete icon, a «Reset all» |
+  | `danger-solid` | `bg-lf-danger-solid` `text-lf-on-danger-solid`, hover `bg-lf-danger-hover` | the confirmation of a destructive change (`ConfirmModal` with `danger`) |
+  | `warning` | `bg-lf-warning` `text-lf-on-status`, hover `bg-lf-warning-hover` | the confirmation of a warning (`ConfirmModal` with `warning`, «Discard and close») |
+  | `ai` | `bg-lf-ai` `text-lf-on-ai`, hover `bg-lf-ai/90` (the palette has no hover step of the accent) | an action of the AI accent (Q11): AI Export's «Prepare», «Copy anyway», «Copy the ready text». A choice inside the AI panel is a standard toggle or segment, not violet |
+  | `link`, `link-muted` | `text-lf-link` (underlined on hover); `text-lf-muted`, the link's colour on hover | a link written as a button; the guide's icon (`DocsLink`) |
+  | `chip` | `STATUS_TONES.bannerChip[tone]`: `bg-lf-card`, an edge in the state, the text in `X-on-soft` | a control inside a banner; `tone` is mandatory |
+  | `bar-ghost`, `bar-solid`, `bar-link` | the sidebar's own roles (`text-lf-bar-text`, `bg-lf-bar-logout`, `text-lf-bar-muted`) | only on the green sidebar, with the bar's focus colour |
+
+- **`tone`** gives a state's colour: `ghost` in it (`BUTTON_TONES.ghost`), the chip of a banner, the fill of a pressed
+  toggle. **`tint`** is what the button stands on: a state's fill (the ✕ of a toast or a banner: the fill's text, the
+  hover a step down) or `current`, a fill of another colour whose text it inherits.
+- **A toggle** (`pressed`) replaces the variant: pressed `border-lf-checked bg-lf-checked text-lf-on-checked`, idle the
+  secondary edge in muted text. **A segment** has no border, so the width never moves: alone `bg-lf-panel`, pressed
+  `bg-lf-checked`; joined in a `ButtonGroup` `bg-lf-card` and muted, with the group's border and dividers in
+  `border-lf-subtle`.
+- **Shapes, not colours**: `pill`, `compact` (one step less padding), `dense` (a 24 px finger target), `inline` (in a
+  line of text), `truncate` or `wrap`, and `spread` (a button as wide as its row, with `class="w-full"`: the content
+  from the left edge, the ▾ of `expanded` or `menu` at the right). `dashed` is the row that adds something or shows
+  more, on `secondary` and `chip` only: dashed means «add», never «off».
+- **A colour that belongs to the data is content, not the button's fill**: a lot state or a series in a filter is a
+  swatch in `leading` beside the word, and the button keeps its variant (a toggle `pressed`). The official colours of an
+  external brand (`supportLinks.ts`) are the one case no variant draws: those buttons stay hand-written, in the gate's
+  `EXCEPTIONS`.
+- **Off and busy** are drawn by the base for every variant: `opacity-50` and the not-allowed cursor, the hover colours
+  only on a live button (`not-disabled:not-aria-disabled:hover:`). Never a grey of its own for an off button.
+- **The focus** is the page's `outline-lf-focus`, outside the button, inside it on a segment; on the sidebar the bar's
+  `outline-lf-bar-focus`, inside (rule 8).
+
 ## Charts
 
 A chart draws on a canvas from options built in TypeScript, so its colours are values, taken from `lib/theme/` at each
@@ -335,8 +378,10 @@ draw. Owner: DV.
   - the owners of the semi-donut: by their key (the user id), never by the order of the data. Sorted by key, they take
     `sequenceColor()` over `CATEGORY_SEQUENCE`, the first eight asset types, with the poles of `shadePoles()` (§1.5);
   - the broker lines of the Growth chart: `growthBrokerColor()`, the same eight by the broker's index;
-  - the countries of the geography history: `sequenceColor()` over `COUNTRY_SEQUENCE`, fourteen references to types
-    and sectors (§1.4), so a country follows the colour of the category it shares it with;
+  - the countries of the geography history: `countryColors()` (`sequenceColor()` over `COUNTRY_SEQUENCE`, fourteen
+    references to types and sectors, §1.4), so a country follows the colour of the category it shares it with. A
+    country has no colour of its own: its place in an order decides, so two charts that must agree are handed the
+    same order (a profile's bars and «Area»: `mapColorOrder`, by `rankByAverageWeight` as the history ranks);
   - a sequence names categories (`CategoryRef`), never colours: the tables are the only colours of the file (C2);
   - past the end of a sequence, the same colours one shade further, never a silent repeat.
 - **Scales, values of their own (round 3, §1.6):**
