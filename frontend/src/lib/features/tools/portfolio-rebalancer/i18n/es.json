@@ -107,7 +107,8 @@
             "customShort": "La tuya",
             "targetFirst": "«El objetivo ante todo» no tiene máximo: primero se acerca todo lo posible y luego elige el camino que cuesta menos.",
             "incomplete": "Las cifras aparecen cuando los campos en rojo están completos.",
-            "unavailable": "Las cifras no están disponibles ahora; el cálculo no se ve afectado."
+            "unavailable": "Las cifras no están disponibles ahora; el cálculo no se ve afectado.",
+            "noTotal": "Todavía no hay dinero que invertir: las cifras aparecen cuando una aportación o la liquidez puede llegar a una compra."
           }
         },
         "result": {

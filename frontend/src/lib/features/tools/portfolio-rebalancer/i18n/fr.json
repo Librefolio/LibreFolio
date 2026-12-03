@@ -107,7 +107,8 @@
             "customShort": "La vôtre",
             "targetFirst": "«La cible avant tout» n’a pas de maximum : il se rapproche d’abord autant que possible, puis choisit la voie la moins coûteuse.",
             "incomplete": "Les chiffres apparaissent une fois les champs en rouge complétés.",
-            "unavailable": "Les chiffres ne sont pas disponibles pour le moment ; le calcul n’en est pas affecté."
+            "unavailable": "Les chiffres ne sont pas disponibles pour le moment ; le calcul n’en est pas affecté.",
+            "noTotal": "Il n’y a pas encore d’argent à investir : les chiffres apparaissent dès qu’un versement ou des liquidités peuvent atteindre un achat."
           }
         },
         "result": {

@@ -107,7 +107,8 @@
             "customShort": "Yours",
             "targetFirst": "«Target first» has no maximum: it first gets as close as it can, then picks the way that costs least.",
             "incomplete": "The figures appear once the fields marked in red are complete.",
-            "unavailable": "The figures are not available right now; the calculation is not affected."
+            "unavailable": "The figures are not available right now; the calculation is not affected.",
+            "noTotal": "There is no money to invest yet: the figures appear once a contribution or some cash can reach a purchase."
           }
         },
         "result": {
