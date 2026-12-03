@@ -88,7 +88,7 @@ The securities export only goes back one year, so import **at least once a year*
 | A sale (negative `Määrä`) and its `Myynti …` payment | **Sell** |
 | `Tuotto` and its credit | **Dividend** |
 | A label starting with `Nosto` (e.g. `Nosto osakesäästötililtä`) | **Withdrawal** |
-| A label starting with `Vero` (e.g. `Vero osakesäästötililtä`) | **Tax** |
+| A label starting with `Vero` (e.g. `Vero osakesäästötililtä`) | **Tax**, [linked](../form.md#linked-charges) to the withdrawal of its day when there is exactly one |
 | `Palvelumaksu…` (service fees) | **Fee** |
 | `Korko` or `Hyvityskorko` (interest; the label must be exactly that word) | **Interest** |
 | Any other credit (only your own money can be paid in) | **Deposit** — a notice lists them |
@@ -108,14 +108,17 @@ The securities export only goes back one year, so import **at least once a year*
 
 ### 💶 Fees are included in the trade amounts
 
-The files give **one total per trade**, commission included, so the **Corrections** step asks, for every purchase and sale:
+The files give **one total per trade**, commission included (their commission column is always 0). LibreFolio compares that total with the trade's quantity × price:
 
-- **Separate the price from the charges?**, then **Apply correction** — for a security priced in euro, LibreFolio suggests the likely commission; the exact figure is on the trade confirmation in eBanking;
-- or **Keep as recorded**: the trade keeps its whole amount (your cash is right either way).
+- **The difference can be a commission** — not negative, and at most 15 € or 1 % of the trade, whichever is larger: the trade is recorded at quantity × price, and the difference becomes a **Fee** [linked to the trade](../form.md#linked-charges). Together they are the total the bank moved, so your cash does not change. A blue note, in Finnish, lists these trades. For example, with invented numbers: 10 shares at 50.00 € paid 509.00 € become a **Buy** of −500.00 and a **Fee** of −9.00.
+- **No difference**: the trade is recorded as it is, with no fee and no question.
+- **Quantity × price does not explain the total** — the price is in another currency, or it is 0: the **Corrections** step asks about that trade, without proposing an amount. Choose **Separate the price from the charges?**, then **Apply correction**, with the figures of the trade confirmation in eBanking; or **Keep as recorded**: the trade keeps its whole amount (your cash is right either way). **Keep the remaining N rows as read** settles the rest in one click.
 
-Once separated, each charge is a **Fee** or a **Tax** [linked to its trade](../form.md#linked-charges): in the editor it sits under the trade, in a closed group behind the **N charges** chip, and it stays linked when you save.
+In the editor each fee sits under its trade, in a closed group behind the **N charges** chip, and it stays linked when you save.
 
-Each trade needs a choice; **Keep the remaining N rows as read** settles the rest in one click.
+!!! warning "Files imported before the commissions were separated"
+
+    The trades of those files now arrive with a different amount, so LibreFolio no longer recognises them as already imported, and they would count twice. Once, delete the Danske Bank transactions you imported from those files, then import the files again. Deposits, withdrawals, dividends and taxes are recognised as before.
 
 ### ✂️ Demergers {: #demergers }
 
@@ -173,6 +176,7 @@ The set's card warns you about such a hole: if the bank still has that period, e
 - **Securities that never show up**: positions are proven only by a dividend, a demerger's old line, or a sale of more shares than you bought (*at least N*). A security that did not move and paid no dividends cannot be seen: check your positions on the bank's website and add the missing ones by hand.
 - **Invested capital**: a negative position correction, or a demerger's old line, removes shares without lowering your invested capital.
 - **No going back in time**: a securities export older than the history LibreFolio holds for the broker is not imported; the set's card says so.
+- **A foreign price close to the euro**: for a security priced in another currency, quantity × price can look like a euro amount when the two currencies are close, and the trade is then split with a wrong fee. Check the fee of such trades against the trade confirmation.
 - **Earlier corrections**: if a new set covers the date of a `gap_fix` correction imported before, delete that correction after the import, as the card asks — or the cash counts twice.
 
 ## 🔗 Developer Reference
