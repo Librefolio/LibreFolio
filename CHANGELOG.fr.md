@@ -199,6 +199,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - **Tableau de bord et page du courtier, carte Allocation** : le badge **Analyser** passe à droite. Sur une carte large, il termine la rangée des onglets ; sinon, il se place avant les boutons de vue.
 - **Tableau de bord et page du courtier, tableaux des positions et de l'allocation** : après une actualisation, les chiffres des cellules glissent jusqu'à leur nouvelle valeur au lieu de sauter. Dans un tableau de plus de 50 lignes visibles, ils changent d'un coup.
 - **Allocation** : le panneau des filtres ne se termine plus par la note « Mémorisé pour cette page » (les filtres restent mémorisés), et au premier chargement apparaît la roue de chargement des autres onglets du tableau de bord.
+- **Allocation** : chaque dimension a son icône (Type, Secteur, Zone, Actif), avec les mêmes noms dans l'onglet Allocation et sur la carte du tableau de bord ; les noms ne laissent place aux seules icônes que s'ils ne tiennent pas, et le téléphone utilise les mêmes boutons au lieu d'une liste déroulante.
 
 #### 📦 Actifs : liste, recherche et modification
 
@@ -350,6 +351,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Actifs : la puce «n sélectionnés» efface toujours toute la sélection, et le menu des colonnes et le redimensionnement des colonnes agissent sur les deux tableaux d'actifs (les vôtres et ceux des autres) ; avant, l'un des deux pouvait être oublié.
 - La fenêtre «Configuration du Planning» défile à l'intérieur quand elle est plus haute que l'écran : «Enregistrer» n'est plus coupé sur une petite fenêtre.
 - Tableau des actifs : les colonnes du dernier prix et des Δ sont assez larges pour leurs chiffres ; un prix long ou un « +423,30 % » ne déborde plus sur la colonne voisine.
+- Liste des actifs : la variation d'une carte sur la période (le Δ sous son prix) ne disparaît plus pendant une minute quand les chiffres complets de la période arrivent après la cotation en direct.
 
 #### 🧬 Profil de l'actif et enrichisseurs
 

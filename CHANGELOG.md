@@ -199,6 +199,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Dashboard and broker page, Allocation card**: the **Analyze** badge moves to the right. On a wide card it ends the row of the tabs; otherwise it sits before the view buttons.
 - **Dashboard and broker page, position and allocation tables**: after a refresh, the figures in the cells move to their new value instead of jumping. In a table with more than 50 rows in view they change at once.
 - **Allocation**: the filters panel no longer ends with the «Remembered for this page» note (the filters are still remembered), and the first load shows the loading wheel of the other Dashboard tabs.
+- **Allocation**: the dimensions carry an icon each (Type, Sector, Area, Asset), with the same names in the Allocation tab and on the Dashboard card; their names hide behind the icons only when they do not fit, and the phone uses the same buttons instead of a drop-down.
 
 #### 📦 Assets: list, search and editing
 
@@ -350,6 +351,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Assets: the «n selected» chip always clears the whole selection, and the column menu and column resizing act on both asset tables (yours and the others'); before, one of the two could be left out.
 - The «Schedule Configuration» window scrolls inside when it is taller than the screen, so «Save» is never cut off on a small window.
 - Assets table: the last-price and Δ columns are wide enough for their figures, so a long price or a French «+423,30 %» no longer runs into the next column.
+- Assets list: a card's change over the period (the Δ under its price) no longer disappears for a minute when the period's full figures arrive after the live quote.
 
 #### 🧬 Asset profile and enrichers
 
