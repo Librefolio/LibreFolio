@@ -8,7 +8,8 @@
     import {_ as t} from '$lib/i18n';
     import {AlertTriangle, CheckCircle} from 'lucide-svelte';
     import LoadingSpinner from '$lib/components/ui/feedback/LoadingSpinner.svelte';
-    import {guideAnchor} from '$lib/features/onboarding/guideAnchors.svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
+    import {guideAnchors} from '$lib/features/onboarding/guideAnchors.svelte';
     import type {AssetGroup} from '$lib/features/assets/assetGrouping';
     import type {FileSelection, PendingFileEntry, StepId} from './wizardTypes';
     import type {ParseUnit, SelectedFileLike} from '$lib/features/transactions/import/importReportSets';
@@ -96,14 +97,51 @@
         handleGapFixContinue,
         handleImport,
     }: Props = $props();
+
+    /** Each step's forward button, anchored for the Import guide (one element per anchor: the branches are exclusive). */
+    let uploadNextEl = $state<HTMLElement>();
+    let selectParseEl = $state<HTMLElement>();
+    let analyzeContinueEl = $state<HTMLElement>();
+    let assetsContinueEl = $state<HTMLElement>();
+    let fixContinueEl = $state<HTMLElement>();
+    let duplicatesContinueEl = $state<HTMLElement>();
+    let gapFixContinueEl = $state<HTMLElement>();
+    let reviewImportEl = $state<HTMLElement>();
+    $effect(() => {
+        if (uploadNextEl) return guideAnchors.register('import.action.upload', uploadNextEl);
+    });
+    $effect(() => {
+        if (selectParseEl) return guideAnchors.register('import.action.select', selectParseEl);
+    });
+    $effect(() => {
+        if (analyzeContinueEl) return guideAnchors.register('import.action.analyze', analyzeContinueEl);
+    });
+    $effect(() => {
+        if (assetsContinueEl) return guideAnchors.register('import.action.assets', assetsContinueEl);
+    });
+    $effect(() => {
+        if (fixContinueEl) return guideAnchors.register('import.action.fix', fixContinueEl);
+    });
+    $effect(() => {
+        if (duplicatesContinueEl) return guideAnchors.register('import.action.duplicates', duplicatesContinueEl);
+    });
+    $effect(() => {
+        if (gapFixContinueEl) return guideAnchors.register('import.action.gapFix', gapFixContinueEl);
+    });
+    $effect(() => {
+        if (reviewImportEl) return guideAnchors.register('import.action.review', reviewImportEl);
+    });
 </script>
 
-<div class="flex items-center justify-between p-4 border-t border-lf-subtle">
+<!-- «◀ Back» and «Continue ▶»: the arrow is part of the word in view (`children`); the name is the plain action. -->
+{#snippet backButton()}
+    <Button label={$t('common.back')} onclick={goBack} data-testid="import-wizard-back">◀ {$t('common.back')}</Button>
+{/snippet}
+
+<div class="flex flex-wrap items-center justify-between gap-2 p-4 border-t border-lf-subtle">
     {#if currentStepId === 'upload'}
-        <div class="flex items-center gap-1">
-            <button type="button" class="px-4 py-2 text-sm rounded-lg text-lf-secondary hover:bg-lf-hover" onclick={handleClose}>
-                {$t('common.cancel')}
-            </button>
+        <div class="flex min-w-0 items-center gap-1">
+            <Button label={$t('common.cancel')} onclick={handleClose} />
             {#if pendingFiles.length > 0 && step1HasUnassigned}
                 <span class="flex items-center gap-1 text-xs text-lf-warning">
                     <AlertTriangle size={14} />
@@ -116,34 +154,29 @@
                 </span>
             {/if}
         </div>
-        <div class="flex items-center gap-2">
+        <div class="ml-auto flex items-center gap-2">
             {#if pendingFiles.length > 0}
-                <button type="button" class="px-4 py-2 text-sm rounded-lg text-lf-secondary hover:bg-lf-hover" onclick={clearAllPendingFiles} data-testid="import-wizard-clear">
-                    {$t('common.clear') || 'Clear'}
-                </button>
+                <Button label={$t('common.clear')} onclick={clearAllPendingFiles} data-testid="import-wizard-clear" />
             {/if}
-            <button
-                type="button"
-                class="px-4 py-2 text-sm rounded-lg bg-lf-action text-lf-on-action hover:bg-lf-action-hover disabled:opacity-50 disabled:cursor-not-allowed"
+            <Button
+                bind:element={uploadNextEl}
+                label={step1ValidCount > 0 ? `${$t('importWizard.next')} (${step1ValidCount})` : $t('importWizard.next')}
+                variant="primary"
                 onclick={goNext}
-                disabled={!step1CanProceed || uploading || step1Continuing || brokersLoading}
+                disabled={!step1CanProceed}
+                busy={uploading || step1Continuing || brokersLoading}
                 data-testid="import-wizard-next"
-                use:guideAnchor={'import.action.upload'}
             >
-                {#if uploading || step1Continuing || brokersLoading}
-                    <LoadingSpinner size="sm" />
-                {:else if step1ValidCount > 0}
+                {#if step1ValidCount > 0}
                     {$t('importWizard.next')} ({step1ValidCount}) ▶
                 {:else}
                     {$t('importWizard.next')} ▶
                 {/if}
-            </button>
+            </Button>
         </div>
     {:else if currentStepId === 'select'}
-        <div class="flex items-center gap-1">
-            <button type="button" class="px-4 py-2 text-sm rounded-lg text-lf-secondary hover:bg-lf-hover" onclick={goBack} data-testid="import-wizard-back">
-                ◀ {$t('common.back')}
-            </button>
+        <div class="flex min-w-0 items-center gap-1">
+            {@render backButton()}
             {#if setBlockReason !== null}
                 <span class="flex items-center gap-1 text-xs text-lf-warning" data-testid="import-wizard-set-blocks" data-reason={setBlockReason} data-file-ids={setBlockReason === 'ungrouped' ? ungroupedFiles.map((file) => file.fileId).join(',') : undefined}>
                     <AlertTriangle size={14} />
@@ -167,14 +200,12 @@
                 </span>
             {/if}
         </div>
-        <button type="button" class="px-4 py-2 text-sm rounded-lg bg-lf-action text-lf-on-action hover:bg-lf-action-hover disabled:opacity-50 disabled:cursor-not-allowed" onclick={goNext} disabled={!step2CanParse} data-testid="import-wizard-parse" use:guideAnchor={'import.action.select'}>
+        <Button bind:element={selectParseEl} label={$t('importWizard.parse', {values: {n: parseUnits.length}})} variant="primary" class="ml-auto" onclick={goNext} disabled={!step2CanParse} data-testid="import-wizard-parse">
             {$t('importWizard.parse', {values: {n: parseUnits.length}})} ▶
-        </button>
+        </Button>
     {:else if currentStepId === 'analyze'}
-        <div class="flex items-center gap-1">
-            <button type="button" class="px-4 py-2 text-sm rounded-lg text-lf-secondary hover:bg-lf-hover" onclick={goBack} data-testid="import-wizard-back">
-                ◀ {$t('common.back')}
-            </button>
+        <div class="flex min-w-0 items-center gap-1">
+            {@render backButton()}
             {#if parseParsing}
                 <span class="flex items-center gap-1 text-xs text-lf-warning">
                     <LoadingSpinner size="sm" />
@@ -202,26 +233,17 @@
                 </span>
             {/if}
         </div>
-        <button
-            type="button"
-            class="px-4 py-2 text-sm rounded-lg bg-lf-action text-lf-on-action hover:bg-lf-action-hover disabled:opacity-50 disabled:cursor-not-allowed"
-            onclick={goNext}
-            disabled={!step3CanContinue || candidatesRefreshing || duplicateRecheckRunning}
-            data-testid="import-wizard-continue"
-            use:guideAnchor={'import.action.analyze'}
-        >
+        <Button bind:element={analyzeContinueEl} label={$t('common.continue')} variant="primary" class="ml-auto" onclick={goNext} disabled={!step3CanContinue || candidatesRefreshing || duplicateRecheckRunning} data-testid="import-wizard-continue">
             {$t('common.continue')} ▶
-        </button>
+        </Button>
         <!--
           The unification step had no footer branch of its own and fell through to the review
           one, which judges *transactions*: it announced "select at least one transaction" on a
           step that has none and disabled the only way forward.
         -->
     {:else if currentStepId === 'assets'}
-        <div class="flex items-center gap-1">
-            <button type="button" class="px-4 py-2 text-sm rounded-lg text-lf-secondary hover:bg-lf-hover" onclick={goBack} data-testid="import-wizard-back">
-                ◀ {$t('common.back')}
-            </button>
+        <div class="flex min-w-0 items-center gap-1">
+            {@render backButton()}
             {#if assetGroupOpenProposals > 0}
                 <span class="flex items-center gap-1 text-xs text-lf-warning">
                     <AlertTriangle size={14} />
@@ -234,21 +256,12 @@
                 </span>
             {/if}
         </div>
-        <button
-            type="button"
-            class="px-4 py-2 text-sm rounded-lg bg-lf-action text-lf-on-action hover:bg-lf-action-hover disabled:opacity-50"
-            onclick={goNext}
-            disabled={assetGroupOpenProposals > 0 || candidatesRefreshing || duplicateRecheckRunning}
-            data-testid="import-wizard-assets-continue"
-            use:guideAnchor={'import.action.assets'}
-        >
+        <Button bind:element={assetsContinueEl} label={$t('common.continue')} variant="primary" class="ml-auto" onclick={goNext} disabled={assetGroupOpenProposals > 0 || candidatesRefreshing || duplicateRecheckRunning} data-testid="import-wizard-assets-continue">
             {$t('common.continue')} ▶
-        </button>
+        </Button>
     {:else if currentStepId === 'fix'}
-        <div class="flex items-center gap-1">
-            <button type="button" class="px-4 py-2 text-sm rounded-lg text-lf-secondary hover:bg-lf-hover" onclick={goBack} data-testid="import-wizard-back">
-                ◀ {$t('common.back')}
-            </button>
+        <div class="flex min-w-0 items-center gap-1">
+            {@render backButton()}
             {#if fixStepPendingCount > 0}
                 <span class="flex items-center gap-1 text-xs text-lf-danger">
                     <AlertTriangle size={14} />
@@ -261,25 +274,12 @@
                 </span>
             {/if}
         </div>
-        <button
-            type="button"
-            class="px-4 py-2 text-sm rounded-lg bg-lf-action text-lf-on-action hover:bg-lf-action-hover disabled:opacity-50 disabled:cursor-not-allowed"
-            onclick={goNext}
-            disabled={fixStepPendingCount > 0 || duplicateRecheckRunning || candidatesRefreshing}
-            data-testid="import-wizard-fix-continue"
-            use:guideAnchor={'import.action.fix'}
-        >
-            {#if duplicateRecheckRunning}
-                <LoadingSpinner size="sm" />
-            {:else}
-                {$t('common.continue')} ▶
-            {/if}
-        </button>
+        <Button bind:element={fixContinueEl} label={$t('common.continue')} variant="primary" class="ml-auto" onclick={goNext} disabled={fixStepPendingCount > 0 || candidatesRefreshing} busy={duplicateRecheckRunning} data-testid="import-wizard-fix-continue">
+            {$t('common.continue')} ▶
+        </Button>
     {:else if currentStepId === 'duplicates'}
-        <div class="flex items-center gap-1">
-            <button type="button" class="px-4 py-2 text-sm rounded-lg text-lf-secondary hover:bg-lf-hover" onclick={goBack} data-testid="import-wizard-back">
-                ◀ {$t('common.back')}
-            </button>
+        <div class="flex min-w-0 items-center gap-1">
+            {@render backButton()}
             {#if resolverPartialCount > 0}
                 <span class="flex items-center gap-1 text-xs text-lf-warning">
                     <AlertTriangle size={14} />
@@ -292,33 +292,22 @@
                 </span>
             {/if}
         </div>
-        <button
-            type="button"
-            class="px-4 py-2 text-sm rounded-lg bg-lf-action text-lf-on-action hover:bg-lf-action-hover disabled:opacity-50"
-            onclick={goNext}
-            disabled={candidatesRefreshing || duplicateRecheckRunning}
-            data-testid="import-wizard-duplicates-continue"
-            use:guideAnchor={'import.action.duplicates'}
-        >
+        <Button bind:element={duplicatesContinueEl} label={$t('common.continue')} variant="primary" class="ml-auto" onclick={goNext} disabled={candidatesRefreshing || duplicateRecheckRunning} data-testid="import-wizard-duplicates-continue">
             {$t('common.continue')} ▶
-        </button>
+        </Button>
     {:else if currentStepId === 'gapFix'}
-        <div class="flex items-center gap-2">
-            <button type="button" class="px-4 py-2 text-sm rounded-lg text-lf-secondary hover:bg-lf-hover" onclick={goBack} data-testid="import-wizard-back">
-                ◀ {$t('common.back')}
-            </button>
+        <div class="flex min-w-0 items-center gap-2">
+            {@render backButton()}
             <span class="text-xs text-lf-secondary" data-testid="import-wizard-gapfix-count" data-count={gapFixSelectedTotal}>
                 {$t('importWizard.reportSet.gapFix.selectedCount', {values: {n: gapFixSelectedTotal}})}
             </span>
         </div>
-        <button type="button" class="px-4 py-2 text-sm rounded-lg bg-lf-action text-lf-on-action hover:bg-lf-action-hover disabled:opacity-50" onclick={handleGapFixContinue} disabled={importPreparing} data-testid="import-wizard-gapfix-continue" use:guideAnchor={'import.action.gapFix'}>
+        <Button bind:element={gapFixContinueEl} label={$t('common.continue')} variant="primary" class="ml-auto" onclick={handleGapFixContinue} busy={importPreparing} data-testid="import-wizard-gapfix-continue">
             {$t('common.continue')} ▶
-        </button>
+        </Button>
     {:else}
-        <div class="flex items-center gap-1">
-            <button type="button" class="px-4 py-2 text-sm rounded-lg text-lf-secondary hover:bg-lf-hover" onclick={goBack} data-testid="import-wizard-back">
-                ◀ {$t('common.back')}
-            </button>
+        <div class="flex min-w-0 items-center gap-1">
+            {@render backButton()}
             {#if step4HasUnresolvedSelected}
                 <span class="flex items-center gap-1 text-xs text-lf-warning">
                     <AlertTriangle size={14} />
@@ -335,8 +324,8 @@
                 </span>
             {/if}
         </div>
-        <button type="button" class="px-4 py-2 text-sm rounded-lg bg-lf-action text-lf-on-action hover:bg-lf-action-hover disabled:opacity-50 disabled:cursor-not-allowed" onclick={handleImport} disabled={!step4CanImport} data-testid="import-wizard-import" use:guideAnchor={'import.action.review'}>
+        <Button bind:element={reviewImportEl} label={$t('importWizard.importToEditor', {values: {n: step4SelectedCount}})} variant="primary" class="ml-auto" onclick={handleImport} disabled={!step4CanImport} data-testid="import-wizard-import">
             {$t('importWizard.importToEditor', {values: {n: step4SelectedCount}})} ▶
-        </button>
+        </Button>
     {/if}
 </div>

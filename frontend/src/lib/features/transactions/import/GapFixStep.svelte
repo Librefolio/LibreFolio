@@ -21,6 +21,7 @@
     import {_ as t} from '$lib/i18n';
     import {AlertTriangle, CheckCircle, CheckSquare, Info, ListChecks, Square, XCircle} from 'lucide-svelte';
     import CurrencyAmount from '$lib/components/ui/display/CurrencyAmount.svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import DataTable from '$lib/components/table/DataTable.svelte';
     import type {ColumnDef} from '$lib/components/table/types';
     import GapFixToggle from '$lib/features/transactions/import/GapFixToggle.svelte';
@@ -139,6 +140,11 @@
 
     function toggleActive(group: GapFixGroup, key: string) {
         activeByGroup = {...activeByGroup, [group.key]: activeByGroup[group.key] === key ? null : key};
+    }
+
+    /** A summary card's own text colour, only while it is idle: pressed, the card is the checked fill and its text the fill's (85 BTN-4). */
+    function ink(active: boolean, colour: string): string {
+        return active ? '' : colour;
     }
 
     function changedPositions(checkpoint: GapFixCheckpoint): number {
@@ -347,10 +353,12 @@
                                 {#if point.kind === 'checkpoint'}
                                     {@const checkpoint = point.checkpoint}
                                     {@const positions = changedPositions(checkpoint)}
-                                    <button
-                                        type="button"
-                                        class="min-w-44 rounded-lg border px-3 py-2 text-left text-sm transition-colors {isActive ? 'border-lf-focus bg-lf-selected ring-1 ring-lf-focus' : 'border-lf-subtle hover:border-lf-input-hover'}"
-                                        aria-pressed={isActive ? 'true' : 'false'}
+                                    <Button
+                                        label={checkpointTitle(checkpoint)}
+                                        pressed={isActive}
+                                        spread
+                                        wrap
+                                        class="min-w-44"
                                         onclick={() => toggleActive(group, point.key)}
                                         data-testid="gapfix-summary"
                                         data-key={point.key}
@@ -360,26 +368,24 @@
                                         data-positions={positions}
                                         data-notes={checkpoint.explanation.notes.length}
                                     >
-                                        <span class="block text-xs font-semibold text-lf-primary">{checkpointTitle(checkpoint)}</span>
+                                        <span class="block text-xs font-semibold {ink(isActive, 'text-lf-primary')}">{checkpointTitle(checkpoint)}</span>
                                         {#each differences(checkpoint.cash) as row, index (index)}
-                                            <span class="block font-mono text-xs text-lf-secondary">{$t(`${P}cashLabel`, {values: {currency: row.currency}})} <CurrencyAmount amount={Number(row.difference)} code={row.currency} options={{showSign: true}} /></span>
+                                            <span class="block font-mono text-xs font-normal {ink(isActive, 'text-lf-secondary')}">{$t(`${P}cashLabel`, {values: {currency: row.currency}})} <CurrencyAmount amount={Number(row.difference)} code={row.currency} options={{showSign: true}} /></span>
                                         {/each}
-                                        <span class="mt-0.5 flex flex-wrap gap-x-2 text-[11px] text-lf-muted">
+                                        <span class="mt-0.5 flex flex-wrap gap-x-2 text-[11px] font-normal {ink(isActive, 'text-lf-muted')}">
                                             {#if positions > 0}<span>{$t(`${P}positions`, {values: {n: positions}})}</span>{/if}
                                             <span>{$t(`${P}corrections`, {values: {n: checkpoint.proposals.length}})}</span>
-                                            {#if checkpoint.explanation.notes.length > 0}<span class="text-lf-warning">⚠ {$t(`${P}notesCount`, {values: {n: checkpoint.explanation.notes.length}})}</span>{/if}
+                                            {#if checkpoint.explanation.notes.length > 0}<span class={ink(isActive, 'text-lf-warning')}>⚠ {$t(`${P}notesCount`, {values: {n: checkpoint.explanation.notes.length}})}</span>{/if}
                                         </span>
-                                    </button>
+                                    </Button>
                                 {:else}
                                     {@const verification = point.verification}
-                                    <button
-                                        type="button"
-                                        class="min-w-44 rounded-lg border px-3 py-2 text-left text-sm transition-colors {isActive
-                                            ? 'border-lf-focus bg-lf-selected ring-1 ring-lf-focus'
-                                            : verification.ok
-                                              ? 'border-lf-success-line hover:border-lf-success'
-                                              : 'border-lf-danger-line hover:border-lf-danger'}"
-                                        aria-pressed={isActive ? 'true' : 'false'}
+                                    <Button
+                                        label={$t(`${P}verificationTitle`, {values: {date: formatIsoDay(verification.asOf)}})}
+                                        pressed={isActive}
+                                        spread
+                                        wrap
+                                        class="min-w-44"
                                         onclick={() => toggleActive(group, point.key)}
                                         data-testid="gapfix-summary"
                                         data-key={point.key}
@@ -387,16 +393,16 @@
                                         data-as-of={verification.asOf}
                                         data-ok={String(verification.ok)}
                                     >
-                                        <span class="block text-xs font-semibold text-lf-primary">{$t(`${P}verificationTitle`, {values: {date: formatIsoDay(verification.asOf)}})}</span>
+                                        <span class="block text-xs font-semibold {ink(isActive, 'text-lf-primary')}">{$t(`${P}verificationTitle`, {values: {date: formatIsoDay(verification.asOf)}})}</span>
                                         {#if verification.ok}
-                                            <span class="inline-flex items-center gap-1 text-xs font-semibold text-lf-success"><CheckCircle size={12} /> {$t(`${P}verificationOk`)}</span>
+                                            <span class="inline-flex items-center gap-1 text-xs font-semibold {ink(isActive, 'text-lf-success')}"><CheckCircle size={12} /> {$t(`${P}verificationOk`)}</span>
                                         {:else}
-                                            <span class="inline-flex items-center gap-1 text-xs font-semibold text-lf-danger"><XCircle size={12} /> {$t(`${P}verificationKo`)}</span>
+                                            <span class="inline-flex items-center gap-1 text-xs font-semibold {ink(isActive, 'text-lf-danger')}"><XCircle size={12} /> {$t(`${P}verificationKo`)}</span>
                                             {#each differences(verification.cash) as row, index (index)}
-                                                <span class="block font-mono text-xs text-lf-secondary"><CurrencyAmount amount={Number(row.difference)} code={row.currency} options={{showSign: true}} /></span>
+                                                <span class="block font-mono text-xs font-normal {ink(isActive, 'text-lf-secondary')}"><CurrencyAmount amount={Number(row.difference)} code={row.currency} options={{showSign: true}} /></span>
                                             {/each}
                                         {/if}
-                                    </button>
+                                    </Button>
                                 {/if}
                             {/each}
                         </div>
@@ -417,17 +423,11 @@
                             <div class="flex flex-wrap items-center justify-between gap-2 border-b border-lf-subtle bg-lf-panel px-3 py-1.5">
                                 <span class="text-xs text-lf-secondary">{$t(`${P}selectedCount`, {values: {n: groupSelectedCount(group)}})}</span>
                                 <div class="flex items-center gap-2">
-                                    <button type="button" class="flex items-center gap-1 text-xs text-lf-link hover:underline" onclick={() => onSetSelected(groupKeys(group), true)} data-testid="gapfix-select-all">
-                                        <CheckSquare size={12} /><span class="hidden sm:inline">{$t('common.selectAll')}</span>
-                                    </button>
+                                    <Button label={$t('common.selectAll')} icon={CheckSquare} display="auto" hideWordBelow="sm" variant="link" size="sm" dense onclick={() => onSetSelected(groupKeys(group), true)} data-testid="gapfix-select-all" />
                                     <span class="text-lf-muted">|</span>
-                                    <button type="button" class="flex items-center gap-1 text-xs text-lf-link hover:underline" onclick={() => selectVisible(group)} data-testid="gapfix-select-visible" title={$t('importWizard.selectVisibleTip')}>
-                                        <ListChecks size={12} /><span class="hidden sm:inline">{$t('importWizard.selectVisible')}</span>
-                                    </button>
+                                    <Button label={$t('importWizard.selectVisible')} icon={ListChecks} display="auto" hideWordBelow="sm" variant="link" size="sm" dense help={$t('importWizard.selectVisibleTip')} onclick={() => selectVisible(group)} data-testid="gapfix-select-visible" />
                                     <span class="text-lf-muted">|</span>
-                                    <button type="button" class="flex items-center gap-1 text-xs text-lf-muted hover:underline" onclick={() => onSetSelected(groupKeys(group), false)} data-testid="gapfix-deselect-all">
-                                        <Square size={12} /><span class="hidden sm:inline">{$t('common.deselectAll')}</span>
-                                    </button>
+                                    <Button label={$t('common.deselectAll')} icon={Square} display="auto" hideWordBelow="sm" variant="link-muted" size="sm" dense onclick={() => onSetSelected(groupKeys(group), false)} data-testid="gapfix-deselect-all" />
                                 </div>
                             </div>
                             <DataTable

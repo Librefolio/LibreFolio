@@ -12,7 +12,7 @@
     import {_ as t} from '$lib/i18n';
     import {escapeHtml} from '$lib/utils/core/escapeHtml';
     import {sanitizeHtml} from '$lib/utils/core/sanitizeHtml';
-    import {Upload, Trash2, Eye, Search, ChevronDown, ChevronRight, Check, AlertTriangle, Info, Plus, CheckCircle, FileText, RefreshCw, CheckSquare, Square, ListChecks, X, Wand2, Pencil, Loader2} from 'lucide-svelte';
+    import {Upload, Trash2, Eye, Search, ChevronDown, ChevronRight, Check, AlertTriangle, Info, Plus, CheckCircle, FileText, RefreshCw, CheckSquare, Square, ListChecks, Wand2, Pencil, Loader2} from 'lucide-svelte';
     import {axiosInstance, zodiosApi} from '$lib/api';
     import {extractErrorMessage, trySave} from '$lib/utils/trySave';
     import {storageLimitNumbersOfError, type StorageLimitNumbers} from '$lib/utils/files/storageLimit';
@@ -53,6 +53,8 @@
     import {getTransactionTypeIconUrl, getTypeRule, ensureTypesLoaded, TX_TYPES} from '$lib/features/transactions/transactionTypeStore';
 
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
+    import CloseButton from '$lib/components/ui/button/CloseButton.svelte';
     import ConfirmModal from '$lib/components/ui/modals/ConfirmModal.svelte';
     import InfoBanner from '$lib/components/ui/feedback/InfoBanner.svelte';
     import LoadingSpinner from '$lib/components/ui/feedback/LoadingSpinner.svelte';
@@ -4455,16 +4457,14 @@ ${arrow}<span>${label}</span>${badge}</span>`,
     <!-- ================================================================== -->
     <div class="flex items-center justify-between p-4 border-b border-lf-subtle">
         <h2 class="text-lg font-semibold text-lf-primary">{$t('importWizard.title')}</h2>
-        <button type="button" class="p-1.5 rounded-lg hover:bg-lf-hover text-lf-muted" onclick={handleClose} data-testid="import-wizard-close">
-            <span class="sr-only">Close</span>
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
-        </button>
+        <CloseButton onclick={handleClose} data-testid="import-wizard-close" />
     </div>
 
     <!-- ================================================================== -->
     <!-- Stepper Bar -->
     <!-- ================================================================== -->
-    <div class="flex items-center justify-center gap-0 px-6 py-3 border-b border-lf-subtle" data-testid="import-wizard-stepper">
+    <!-- A step indicator (85 BTN-4): each step a tab, the finished ones reachable; `aria-current="step"` marks where the walk is. -->
+    <div class="flex items-center justify-center gap-0 px-6 py-3 border-b border-lf-subtle" role="tablist" aria-label={$t('importWizard.stepsLabel')} data-testid="import-wizard-stepper">
         {#each visibleSteps as step, i}
             {@const stepNum = i + 1}
             {@const isCompleted = i < currentStepIndex}
@@ -4473,11 +4473,14 @@ ${arrow}<span>${label}</span>${badge}</span>`,
             {@const isClickable = i < currentStepIndex}
 
             {#if i > 0}
-                <div class="w-8 sm:w-12 h-0.5 mx-1 {isCompleted || isCurrent ? 'bg-lf-checked' : 'bg-lf-neutral'}"></div>
+                <div class="w-8 sm:w-12 h-0.5 mx-1 {isCompleted || isCurrent ? 'bg-lf-checked' : 'bg-lf-neutral'}" aria-hidden="true"></div>
             {/if}
 
             <button
                 type="button"
+                role="tab"
+                aria-selected={isCurrent}
+                aria-label={$t(`importWizard.${step.titleKey}`)}
                 class="flex items-center gap-1.5 px-2 py-1 rounded-lg transition-colors
                     {isClickable ? 'cursor-pointer hover:bg-lf-hover' : 'cursor-default'}
                     {isCurrent ? 'font-semibold' : ''}"
@@ -4513,7 +4516,7 @@ ${arrow}<span>${label}</span>${badge}</span>`,
         {#if candidatesError}
             <div role="alert" class="rounded-lg border border-lf-danger-line bg-lf-danger-soft p-3 text-sm text-lf-danger" data-testid="import-wizard-candidates-error">
                 <p>{candidatesError}</p>
-                <button type="button" class="mt-2 underline disabled:opacity-50" disabled={candidatesRefreshing} onclick={() => void refreshCandidates()} data-testid="import-wizard-candidates-retry">{$t('common.retry')}</button>
+                <Button label={$t('common.retry')} variant="chip" tone="danger" size="sm" class="mt-2" busy={candidatesRefreshing} onclick={() => void refreshCandidates()} data-testid="import-wizard-candidates-retry" />
             </div>
         {/if}
         <!-- ============================================================ -->
@@ -4836,9 +4839,7 @@ ${arrow}<span>${label}</span>${badge}</span>`,
                 {step3HasWarningSeverity ? $t('importWizard.warningConfirmMessage', {values: {n: step3NoticeTally.warnings}}) : $t('importWizard.noticeConfirmMessage', {values: {n: step3NoticeTally.notes}})}
             </p>
         </div>
-        <button type="button" class="p-1.5 rounded-lg hover:bg-lf-hover text-lf-muted shrink-0" onclick={() => (showWarningConfirm = false)}>
-            <X size={16} />
-        </button>
+        <CloseButton onclick={() => (showWarningConfirm = false)} />
     </div>
     <!-- Body: one block per severity, accordion by file inside -->
     <div class="p-4 space-y-4 max-h-[55vh] overflow-y-auto">
@@ -4873,12 +4874,8 @@ ${arrow}<span>${label}</span>${badge}</span>`,
     </div>
     <!-- Footer -->
     <div class="flex justify-end gap-2 p-4 border-t border-lf-subtle">
-        <button type="button" class="px-4 py-2 text-sm rounded-lg text-lf-secondary hover:bg-lf-hover transition-colors" onclick={() => (showWarningConfirm = false)}>
-            {$t('common.cancel')}
-        </button>
-        <button type="button" class="px-4 py-2 text-sm rounded-lg {step3HasWarningSeverity ? 'bg-lf-warning hover:bg-lf-warning-hover' : 'bg-lf-info hover:bg-lf-info-hover'} text-lf-on-status transition-colors" onclick={goNext} data-testid="import-wizard-warning-confirm">
-            {$t('importWizard.warningConfirmOk')}
-        </button>
+        <Button label={$t('common.cancel')} onclick={() => (showWarningConfirm = false)} />
+        <Button label={$t('importWizard.warningConfirmOk')} variant={step3HasWarningSeverity ? 'warning' : 'primary'} onclick={goNext} data-testid="import-wizard-warning-confirm" />
     </div>
 </ModalBase>
 
@@ -4976,12 +4973,8 @@ ${arrow}<span>${label}</span>${badge}</span>`,
                 testid="create-primary-chooser"
             />
             <div class="mt-5 flex justify-end gap-2">
-                <button type="button" class="rounded border border-lf-input px-3 py-1.5 text-sm text-lf-secondary hover:bg-lf-hover" onclick={() => (createAssetForFakeId = null)} data-testid="create-primary-cancel">
-                    {$t('assets.identifiers.primaryChooser.cancel')}
-                </button>
-                <button type="button" class="rounded bg-lf-info px-3 py-1.5 text-sm font-medium text-lf-on-status hover:bg-lf-info-hover" onclick={confirmCreatePrimary} data-testid="create-primary-confirm">
-                    {$t('assets.identifiers.primaryChooser.confirm')}
-                </button>
+                <Button label={$t('assets.identifiers.primaryChooser.cancel')} compact onclick={() => (createAssetForFakeId = null)} data-testid="create-primary-cancel" />
+                <Button label={$t('assets.identifiers.primaryChooser.confirm')} variant="primary" compact onclick={confirmCreatePrimary} data-testid="create-primary-confirm" />
             </div>
         </div>
     </ModalBase>
@@ -5086,16 +5079,11 @@ ${arrow}<span>${label}</span>${badge}</span>`,
             </p>
         {/if}
 
-        <div class="flex justify-end gap-2 flex-nowrap mt-5">
-            <button type="button" class="px-3 py-1.5 text-sm rounded-lg border border-lf-subtle text-lf-secondary hover:bg-lf-hover transition-colors whitespace-nowrap" onclick={cancelAddIdentifier} data-testid="identifier-prompt-cancel">
-                {identifierPromptLabels.cancel}
-            </button>
-            <button type="button" class="px-3 py-1.5 text-sm rounded-lg border border-lf-focus/40 text-lf-link hover:bg-lf-selected transition-colors whitespace-nowrap" onclick={skipAddIdentifier} data-testid="identifier-prompt-skip">
-                {identifierPromptLabels.skip}
-            </button>
-            <button type="button" disabled={identifierPromptSaving} class="px-3 py-1.5 text-sm rounded-lg bg-lf-action hover:bg-lf-action-hover text-lf-on-action disabled:opacity-50 transition-colors whitespace-nowrap" onclick={confirmAddIdentifier} data-testid="identifier-prompt-confirm">
-                {identifierPromptSaving ? '…' : identifierPromptLabels.confirm}
-            </button>
+        <!-- Three buttons that never shrink: on a phone, in the longer languages, the row wraps (85 BTN-4). -->
+        <div class="flex flex-wrap justify-end gap-2 mt-5">
+            <Button label={identifierPromptLabels.cancel} compact onclick={cancelAddIdentifier} data-testid="identifier-prompt-cancel" />
+            <Button label={identifierPromptLabels.skip} compact onclick={skipAddIdentifier} data-testid="identifier-prompt-skip" />
+            <Button label={identifierPromptLabels.confirm} variant="primary" compact busy={identifierPromptSaving} onclick={confirmAddIdentifier} data-testid="identifier-prompt-confirm" />
         </div>
     </div>
 </ModalBase>
