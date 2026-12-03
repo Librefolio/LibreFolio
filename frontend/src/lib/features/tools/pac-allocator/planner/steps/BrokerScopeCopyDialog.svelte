@@ -117,7 +117,7 @@
         onclose();
     }
 
-    const title = $derived(kind === 'liquidity' ? $t('tools.pacAllocator.planner.liquidityCopy.title', {default: 'Copy liquidity from Brokers'}) : $t('tools.pacAllocator.planner.brokerCopy.title', {default: 'Choose existing Brokers'}));
+    const title = $derived(kind === 'liquidity' ? $t('tools.pacAllocator.planner.liquidityCopy.title', {default: 'Copy cash from Brokers'}) : $t('tools.pacAllocator.planner.brokerCopy.title', {default: 'Choose existing Brokers'}));
 </script>
 
 <PlannerDialog open {title} {testid} {onclose}>
@@ -143,7 +143,7 @@
         {#if scope !== null && load.status !== 'loading' && allInPlan}
             <div class="mt-3 {NOTICE.info}" data-testid="{testid}-all-in-plan">
                 {$t('tools.pacAllocator.planner.copy.allInPlan', {
-                    default: '{kind, select, liquidity {The liquidity of every Broker you can copy is already in the plan.} other {Every Broker you can copy is already in the plan.}}',
+                    default: '{kind, select, liquidity {The cash of every Broker you can copy is already in the plan.} other {Every Broker you can copy is already in the plan.}}',
                     values: {kind},
                 })}
             </div>
@@ -193,7 +193,7 @@
 
         <p class="mt-3 {HINT}">
             {kind === 'liquidity'
-                ? $t('tools.pacAllocator.planner.liquidityCopy.rule', {default: 'Each currency of a Broker becomes one liquidity row. The amount to use starts from the whole available amount: you can lower it after the copy.'})
+                ? $t('tools.pacAllocator.planner.liquidityCopy.rule', {default: 'Each currency of a Broker becomes one cash row. The amount to use starts from the whole available amount: you can lower it after the copy.'})
                 : $t('tools.pacAllocator.planner.brokerCopy.rule', {default: 'Only the Broker identity is copied. Order modes, fees and funding are scenario data you set here; the Broker itself is not changed.'})}
         </p>
     </div>

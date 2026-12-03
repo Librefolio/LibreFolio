@@ -213,7 +213,7 @@
                                             <HelpTip
                                                 label={$t('tools.pacAllocator.planner.route.cap', {default: 'Maximum purchase'})}
                                                 help={$t('tools.pacAllocator.planner.route.capHelp', {
-                                                    default: 'The most the plan may buy of this Asset on this Broker. Empty = no limit of its own: the plan never buys more than the liquidity that can reach this Broker. Fill it to stop purchases here beyond a given size.',
+                                                    default: 'The most the plan may buy of this Asset on this Broker. Empty = no limit of its own: the plan never buys more than the cash that can reach this Broker. Fill it to stop purchases here beyond a given size.',
                                                 })}
                                             />
                                         </div>
