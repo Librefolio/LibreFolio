@@ -2,13 +2,6 @@
 # One line per file: <path under src> TAB <count> [TAB <reason, for a file taken as it is>]. Counts only go down.
 # Written only by `node frontend/scripts/button/button-ratchet.mjs` (--init, --update, --move, --accept).
 # Merge conflict: for each file keep the lower count, then run the gate on the merged tree. Never raise a line to pass.
-lib/components/table/ColumnVisibilityToggle.svelte	2
-lib/components/table/DataTable.svelte	4
-lib/components/table/DataTableCellContent.svelte	2
-lib/components/table/DataTableColumnFilter.svelte	12
-lib/components/table/DataTableColumnHeader.svelte	2
-lib/components/table/DataTablePagination.svelte	5
-lib/components/table/DataTableToolbar.svelte	3
 lib/features/allocation/AllocationChips.svelte	1
 lib/features/allocation/AllocationFilterPanel.svelte	1
 lib/features/allocation/AllocationMatrix.svelte	3
@@ -61,5 +54,3 @@ lib/features/tools/pac-allocator/planner/steps/OwnedAssetsDialog.svelte	4
 lib/features/tools/pac-allocator/planner/steps/ReviewStep.svelte	3
 lib/features/tools/pac-allocator/planner/steps/RoutingStep.svelte	5
 lib/features/tools/pac-allocator/planner/steps/TargetsStep.svelte	4
-lib/features/transactions/TransactionsTable.svelte	4
-lib/features/transactions/bulk/TransactionBulkModal.svelte	1
