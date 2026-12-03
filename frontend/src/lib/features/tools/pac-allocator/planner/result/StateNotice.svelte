@@ -25,12 +25,12 @@
 
     const KEY = 'tools.pacAllocator.planner.result.states';
     const limited = $derived(result.result_state === 'ready_incumbent' && result.stop_reason !== 'completed');
-    // The objectives only: the Rebalancer's tie-breaks are counted apart (F4a of project 67, step 7). Every PAC stage is one.
-    const stages = $derived(result.solver_evidence.stages.filter((stage) => !isTieBreak(stage.objective_code, profile.text)));
+    // The objectives only: the tie-breaks are counted apart (F4a of project 67, step 7; the PAC's too since A2b, SLIP-D3).
+    const stages = $derived(result.solver_evidence.stages.filter((stage) => !isTieBreak(stage.objective_code)));
     const finished = $derived(stages.filter((stage) => stage.status === 'finished').length);
-    /** What the limit stopped: the search for the objective, or, every objective closed and proven, a Rebalancer tie-break
-     * only. A closed objective whose proof no second run confirmed (lot SEEDS) is not proven: the search scope. */
-    const scope = $derived(profile.text === 'rebalancer' && result.proof.kind === 'optimal_proven' && stages.length > 0 && finished === stages.length ? 'tie_break' : 'search');
+    /** What the limit stopped: the search for the objective, or, every objective closed and proven, a tie-break only. A
+     * closed objective whose proof no second run confirmed (lot SEEDS) is not proven: the search scope. */
+    const scope = $derived(result.proof.kind === 'optimal_proven' && stages.length > 0 && finished === stages.length ? 'tie_break' : 'search');
     /** A proven plan whose fixed order could not be applied (SLIP-P): nothing stopped the search, so a note, not a warning. */
     const tieBreakOpen = $derived(result.result_state === 'ready_incumbent' && result.stop_reason === 'completed' && fixedOrderNotApplied(result) && result.proof.kind === 'optimal_proven');
     /** Why the search stopped: a numerical error inside SCIP (lot SE) names itself; otherwise the limit reached. */

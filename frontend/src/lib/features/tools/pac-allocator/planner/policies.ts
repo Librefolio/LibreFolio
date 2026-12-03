@@ -43,14 +43,14 @@ export const OBJECTIVE_FALLBACKS: Readonly<Record<string, string>> = {
 };
 
 /**
- * The Rebalancer's tie-breaks (B2 and D4 of project 67): the stages after its objective, which only choose among plans no
- * worse on the objectives above, then a fixed order of Assets and Brokers. The engine publishes them as stages like the
- * objective, without a flag, so the codes are named here. The PAC's cascade has none: each of its stages is an objective.
+ * The tie-breaks of the common cascade (B2 and D4 of project 67; the PAC's too since A2b, SLIP-0 §5.2): the stages after
+ * the objective, which only choose among plans no worse on the objectives above, then a fixed order of Assets and Brokers.
+ * The engine publishes them as stages like the objective, without a flag, so the codes are named here.
  */
-export const REBALANCER_TIE_BREAKS: readonly string[] = ['operation_count', 'route_priority'];
+export const TIE_BREAKS: readonly string[] = ['operation_count', 'route_priority'];
 
-export function isTieBreak(code: string, text: 'pac' | 'rebalancer'): boolean {
-    return text === 'rebalancer' && REBALANCER_TIE_BREAKS.includes(code);
+export function isTieBreak(code: string): boolean {
+    return TIE_BREAKS.includes(code);
 }
 
 /** The Rebalancer's names that differ from the PAC's: it has no cash sources, so its priority is the routes' alone. */

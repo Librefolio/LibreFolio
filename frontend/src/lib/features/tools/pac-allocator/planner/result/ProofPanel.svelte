@@ -41,11 +41,8 @@
     const KEY = 'tools.pacAllocator.planner.result.proof';
     const STATUS_FALLBACKS = {finished: 'finished', unfinished: 'unfinished', infeasible: 'infeasible'} as const;
     const STATUS_VARIANTS = {finished: 'success', unfinished: 'warning', infeasible: 'error'} as const;
-    const STATUS_HELP_FALLBACKS = {
-        pac: 'Whether the solver closed this stage. Finished: it proved the best value. Unfinished: it stopped at a limit. After a stage that stopped, the later ones only searched among plans as good as the one already found, so a gap of 0 there proves nothing.',
-        rebalancer:
-            'Whether the solver closed this stage. Finished: it proved the best value. Unfinished: it stopped at the time limit, or, for a tie-break, its plan was set aside because it was no better, in exact arithmetic, on the objectives above. After a stage that stopped, the later ones only searched among plans as good as the one already found, so a gap of 0 there proves nothing.',
-    } as const;
+    const STATUS_HELP_FALLBACK =
+        'Whether the solver closed this stage. Finished: it proved the best value. Unfinished: it stopped at the time limit, or, for a tie-break, its plan was set aside because it was no better, in exact arithmetic, on the objectives above. After a stage that stopped, the later ones only searched among plans as good as the one already found, so a gap of 0 there proves nothing.';
     const HELP_FALLBACKS = {
         primal: 'The value of the best plan the solver found for this stage.',
         dual: 'The bound the solver proved for this stage: none of the plans it searched can do better. From the second stage on, it searched only among plans as good as the chosen one on the stages above.',
@@ -58,20 +55,20 @@
 
     const proof = $derived(result.proof);
     const solver = $derived(result.solver_evidence);
-    const badges = $derived(resultBadges(result, profile.text, digits));
+    const badges = $derived(resultBadges(result, digits));
     const outcomeBadges = $derived(badges.filter((badge) => badge.id === 'availability' || badge.id === 'validation'));
     const proofBadge = $derived(badges.find((badge) => badge.id === 'proof'));
     const stopBadge = $derived(badges.find((badge) => badge.id === 'stop'));
     const objectives = $derived('primary_solution' in result ? result.primary_solution.objectives : null);
-    /** The objective cards: the Rebalancer's objective (the score, or the distance and the money lost), its tie-breaks named
-     * below them (F4a of project 67, step 6); every stage of the PAC's cascade. */
-    const objectiveCards = $derived(objectives ? objectives.stages.filter((stage) => !isTieBreak(stage.objective_code, profile.text)) : []);
-    const tieBreaks = $derived(objectives ? objectives.stages.filter((stage) => isTieBreak(stage.objective_code, profile.text)) : []);
+    /** The objective cards: the objective (the score, or the distance and the money lost), its tie-breaks named below them
+     * (F4a of project 67, step 6; the PAC's too since A2b, SLIP-D3). */
+    const objectiveCards = $derived(objectives ? objectives.stages.filter((stage) => !isTieBreak(stage.objective_code)) : []);
+    const tieBreaks = $derived(objectives ? objectives.stages.filter((stage) => isTieBreak(stage.objective_code)) : []);
     /** The Rebalancer's score and its parts (contract §6.6), on the score's card. */
     const score = $derived(profile.text === 'rebalancer' && 'primary_solution' in result ? (result.primary_solution as unknown as RebalancerSolution).score : null);
     const scoreMoney = (value: Parameters<typeof formatExactMoneyPlain>[0]) => formatExactMoneyPlain(value, {digits});
-    /** The objectives the solver closed at the optimum: the witness, without the Rebalancer's tie-breaks. */
-    const closedObjectives = $derived(proof.kind === 'optimal_proven' ? proof.witness.objective_codes.filter((code) => !isTieBreak(code, profile.text)).length : 0);
+    /** The objectives the solver closed at the optimum: the witness, without the tie-breaks. */
+    const closedObjectives = $derived(proof.kind === 'optimal_proven' ? proof.witness.objective_codes.filter((code) => !isTieBreak(code)).length : 0);
     /** «The same data give the same plan» holds only when the fixed order was applied (SLIP-P of project 67). */
     const notApplied = $derived(fixedOrderNotApplied(result));
     const R = 'tools.portfolioRebalancer.planner.result';
@@ -141,7 +138,7 @@
             {
                 id: 'status',
                 header: () => $t(`${KEY}.status`, {default: 'Status'}),
-                headerTooltip: () => $t(proofStatusHelpKey(profile.text), {default: STATUS_HELP_FALLBACKS[profile.text]}),
+                headerTooltip: () => $t(proofStatusHelpKey(), {default: STATUS_HELP_FALLBACK}),
                 type: 'text',
                 sortable: false,
                 filterable: false,
@@ -257,30 +254,23 @@
                     </li>
                 {/each}
             </ol>
-            <!-- The Rebalancer's tie-breaks, named in the cascade's order, then the fixed order (B2, D4); the PAC's sentence. -->
-            <svelte:element this={profile.text === 'rebalancer' ? 'div' : 'p'} class={profile.text === 'rebalancer' ? `${HINT} space-y-1` : HINT} data-testid={testId('proof-tie-break', profile)}>
-                {#if profile.text === 'rebalancer'}
-                    <p><span class="font-medium">{$t(`${R}.proof.tieBreaks`, {default: 'Tie-breaks, among the plans as good on the objectives above'})}</span></p>
-                    <ol class="list-inside list-decimal">
-                        {#each tieBreaks as stage (stage.objective_code)}
-                            <li data-objective={stage.objective_code}>{objectiveName(stage.objective_code)}</li>
-                        {/each}
-                        <li data-objective="fixed_order">{$t(`${R}.proof.fixedOrder`, {default: 'a fixed order of Assets and Brokers'})}</li>
-                    </ol>
-                    <p data-fixed-order={notApplied ? 'not_applied' : 'applied'}>
-                        {#if notApplied}
-                            {$t(`${R}.proof.fixedOrderNotApplied`, {default: 'The fixed order could not be applied to this plan: an equally good plan may exist, and the same data may give a different one.'})}
-                        {:else}
-                            {$t(`${R}.proof.sameData`, {default: 'A search that ends by itself gives the same plan for the same data; one stopped by the time limit may give another.'})}
-                        {/if}
-                    </p>
-                {:else}
-                    <span class="font-medium">{$t(`${PLANNER_KEY}.strategy.tieBreakTitle`, {default: 'Final tie-break'})}</span> ·
-                    {$t(`${PLANNER_KEY}.strategy.tieBreak`, {
-                        default: 'If a tie is still left, a fixed order of Assets and Brokers decides. A search that ends by itself always gives the same plan for the same data; one stopped by a time or node limit may give a different plan.',
-                    })}
-                {/if}
-            </svelte:element>
+            <!-- The tie-breaks, named in the cascade's order, then the fixed order (B2, D4; the PAC's too since A2b, SLIP-D3). -->
+            <div class="{HINT} space-y-1" data-testid={testId('proof-tie-break', profile)}>
+                <p><span class="font-medium">{$t(`${R}.proof.tieBreaks`, {default: 'Tie-breaks, among the plans as good on the objectives above'})}</span></p>
+                <ol class="list-inside list-decimal">
+                    {#each tieBreaks as stage (stage.objective_code)}
+                        <li data-objective={stage.objective_code}>{objectiveName(stage.objective_code)}</li>
+                    {/each}
+                    <li data-objective="fixed_order">{$t(`${R}.proof.fixedOrder`, {default: 'a fixed order of Assets and Brokers'})}</li>
+                </ol>
+                <p data-fixed-order={notApplied ? 'not_applied' : 'applied'}>
+                    {#if notApplied}
+                        {$t(`${R}.proof.fixedOrderNotApplied`, {default: 'The fixed order could not be applied to this plan: an equally good plan may exist, and the same data may give a different one.'})}
+                    {:else}
+                        {$t(`${R}.proof.sameData`, {default: 'A search that ends by itself gives the same plan for the same data; one stopped by the time limit may give another.'})}
+                    {/if}
+                </p>
+            </div>
         </div>
     {/if}
 
