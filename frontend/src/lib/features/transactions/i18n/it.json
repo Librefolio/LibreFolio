@@ -301,7 +301,9 @@
       "target": "Destinazione",
       "descriptionTooLong": "La descrizione unita supera i {max} caratteri: accorciala per confermare.",
       "mergeAllLeftTooLong": "{count, plural, one {# coppia è rimasta} other {# coppie sono rimaste}} da unire a mano: la descrizione unita supererebbe i {max} caratteri.",
-      "chargesBlock": "{type} {ref} ha spese collegate: prima scollegale"
+      "chargesBlock": "{type} {ref} ha spese collegate: prima scollegale",
+      "useSideDescription": "Usa la descrizione della transazione {label}",
+      "useSideTags": "Usa i tag della transazione {label}"
     },
     "validate": {
       "now": "Verifica ora",
@@ -436,7 +438,8 @@
       "parentFilterLong": "Transazioni collegabili · {broker} · {asset}",
       "linkN": "Collega {n} selezionate",
       "link": "Collega",
-      "noAsset": "senza asset"
+      "noAsset": "senza asset",
+      "tooMany": "Seleziona al massimo {n, plural, one {# riga} other {# righe}}"
     },
     "access": {
       "partnerNotAccessible": "La transazione collegata è su un broker al quale l'utente non ha accesso."

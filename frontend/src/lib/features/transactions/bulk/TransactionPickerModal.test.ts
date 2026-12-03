@@ -104,7 +104,8 @@ describe('TransactionPickerModal — labels and layer', () => {
         await fireEvent.click(await screen.findByTestId(`dt-row-checkbox-tx-${FEE_A.id}`));
         const add = screen.getByTestId('tx-picker-add');
         expect(add.textContent).toContain('F4-ADD-1');
-        expect(add.getAttribute('title')).toBe('F4-ADD-1');
+        // 85 BTN-4: the standard Button has no `title`; the label is its accessible name (`aria-label` under display="auto").
+        expect(add).toHaveAccessibleName('F4-ADD-1');
     });
 
     it('zIndex reaches the modal layer', async () => {

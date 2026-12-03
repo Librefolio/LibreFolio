@@ -8,7 +8,8 @@
 -->
 <script lang="ts">
     import {_ as t} from '$lib/i18n';
-    import {Plus, Undo2, Lightbulb, Upload} from 'lucide-svelte';
+    import {Plus, Undo2, Lightbulb, Upload, Search} from 'lucide-svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import ColumnVisibilityToggle from '$lib/components/table/ColumnVisibilityToggle.svelte';
     import {txStoreCount} from '$lib/features/transactions/txStore.svelte';
     import {guideAnchor} from '$lib/features/onboarding/guideAnchors.svelte';
@@ -35,9 +36,7 @@
 <div class="flex items-center gap-2 px-5 py-3 border-b border-lf-subtle text-xs shrink-0" use:guideAnchor={'transaction.bulk.add_import'}>
     <!-- Left: search & add -->
     {#if txStoreCount() > 0}
-        <button type="button" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-lf-secondary bg-lf-panel hover:bg-lf-neutral" onclick={openPicker} data-testid="tx-bulk-picker" title={$t('transactions.picker.searchAdd') || 'Search & add'}>
-            🔍 <span class="hidden sm:inline">{$t('transactions.picker.searchAdd') || 'Search & add'}</span>
-        </button>
+        <Button label={$t('transactions.picker.searchAdd')} icon={Search} display="auto" hideWordBelow="sm" variant="secondary" size="sm" onclick={openPicker} data-testid="tx-bulk-picker" />
     {/if}
 
     <!-- R3-B5: Delta-days filter for promote suggestions -->
@@ -52,28 +51,17 @@
 
     <!-- Right: actions -->
     <div class="ml-auto flex flex-row-reverse items-center gap-2 flex-wrap">
-        <button type="button" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-lf-action text-lf-on-action hover:bg-lf-action-hover" onclick={openAddRowForm} data-testid="tx-bulk-add-row" title={$t('common.addRow') || 'Add row'}>
-            <Plus size={12} /> <span class="hidden sm:inline">{$t('common.addRow') || 'Add row'}</span>
-        </button>
-        <button type="button" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-lf-secondary hover:bg-lf-hover border border-lf-subtle" onclick={() => (importWizardOpen = true)} data-testid="tx-bulk-import" title={$t('common.import') || 'Import'}>
-            <Upload size={12} /> <span class="hidden sm:inline">{$t('common.import') || 'Import'}</span>
-        </button>
+        <Button label={$t('common.addRow')} icon={Plus} display="auto" hideWordBelow="sm" variant="primary" size="sm" onclick={openAddRowForm} data-testid="tx-bulk-add-row" />
+        <Button label={$t('common.import')} icon={Upload} display="auto" hideWordBelow="sm" variant="secondary" size="sm" onclick={() => (importWizardOpen = true)} data-testid="tx-bulk-import" />
         {#if importableSuggestions.length > 0}
-            <button
-                type="button"
-                class="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-lf-warning hover:bg-lf-warning-soft border border-lf-warning-line"
-                onclick={openSuggestPicker}
-                data-testid="tx-bulk-suggest-import"
-                title={$t('transactions.bulk.suggestLightbulb') || 'Import suggested pairs'}
-            >
-                <Lightbulb size={14} />
-                <span class="text-[10px] font-medium">{importableSuggestions.reduce((n, s) => n + s.candidates.length, 0)}</span>
-            </button>
+            <Button label={$t('transactions.bulk.suggestLightbulb')} icon={Lightbulb} display="icon" variant="chip" tone="warning" size="sm" onclick={openSuggestPicker} data-testid="tx-bulk-suggest-import">
+                {#snippet badge()}
+                    <span class="text-[10px] font-medium">{importableSuggestions.reduce((n, s) => n + s.candidates.length, 0)}</span>
+                {/snippet}
+            </Button>
         {/if}
         {#if visibleOps.some((d) => d.op === 'edit' && (deriveStatus(d) === 'edited' || deriveStatus(d) === 'delete')) || pendingSplits.length > 0}
-            <button type="button" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-lf-secondary hover:bg-lf-hover" onclick={resetAll} data-testid="tx-bulk-reset-all" title={$t('common.resetAllChanges')}>
-                <Undo2 size={12} /> <span class="hidden sm:inline">{$t('common.resetAllChanges')}</span>
-            </button>
+            <Button label={$t('common.resetAllChanges')} icon={Undo2} display="auto" hideWordBelow="sm" variant="ghost-strong" size="sm" onclick={resetAll} data-testid="tx-bulk-reset-all" />
         {/if}
         <ColumnVisibilityToggle tableRef={tableRefForToggle} />
     </div>
