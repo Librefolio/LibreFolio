@@ -49,6 +49,7 @@ vi.mock('$lib/api', () => ({
 const clipboard = vi.hoisted(() => ({writeTextToClipboard: vi.fn<(text: string) => Promise<void>>()}));
 vi.mock('$lib/utils/clipboard', async (importOriginal) => ({...(await importOriginal<object>()), writeTextToClipboard: clipboard.writeTextToClipboard}));
 
+import {flushSync} from 'svelte';
 import {get} from 'svelte/store';
 import {addMessages} from 'svelte-i18n';
 import {cleanup, fireEvent, render, screen, setupI18n, waitFor} from '$test/component';
@@ -376,15 +377,20 @@ describe('TransactionsTable — the 🔗 tooltip of a charge and of a folded par
     });
 
     /**
-     * Open the 🔗's tooltip from the keyboard (Enter on its trigger: shown at once, no hover delay) and return what the
-     * user reads in it. A click cannot open it: the table takes the 🔗's click in the capture phase.
+     * Open the 🔗's bubble from the keyboard and return what the user reads in it: the 🔗 is a standard icon Button (85
+     * BTN-3), so a focus brought by Tab shows it at once, its name in bold, then its help. A click cannot open it: the
+     * table takes the 🔗's click in the capture phase. `text` is the whole bubble, `name` its bold line, `help` the rest.
      */
-    async function tooltipTextOf(link: HTMLElement): Promise<string> {
-        const trigger = link.closest<HTMLElement>('[role="button"]');
-        expect(trigger, 'the 🔗 sits inside its Tooltip trigger').not.toBeNull();
-        await fireEvent.keyDown(trigger!, {key: 'Enter'});
+    async function tooltipOf(link: HTMLElement): Promise<{text: string; name: string; help: string}> {
+        expect(link.tagName, 'the 🔗 is a button of its own').toBe('BUTTON');
+        await fireEvent.keyDown(document, {key: 'Tab'});
+        link.focus();
+        flushSync();
         const tip = await screen.findByTestId('tooltip-content');
-        return tip.textContent?.trim() ?? '';
+        const text = tip.textContent ?? '';
+        const strong = tip.querySelector('strong');
+        const name = strong?.textContent ?? '';
+        return {text, name: name.trim(), help: (strong ? text.replace(name, '') : text).trim()};
     }
 
     it('a charge whose parent is not in the list reads chargeOfOther verbatim, never as entities', async () => {
@@ -395,9 +401,12 @@ describe('TransactionsTable — the 🔗 tooltip of a charge and of a folded par
 
         const link = trOf(ORPHAN.id)!.querySelector<HTMLElement>(`[data-tx-link="${ORPHAN.id}"]`);
         expect(link, 'the orphan FEE carries its 🔗').not.toBeNull();
-        const text = await tooltipTextOf(link!);
-        expect(text, 'no entity reaches the reader').not.toMatch(ENTITY);
-        expect(text).toBe(CHARGE_OF_OTHER);
+        const tip = await tooltipOf(link!);
+        expect(tip.text, 'no entity reaches the reader').not.toMatch(ENTITY);
+        // The long text is the 🔗's help, under its short name (85 BTN-3, R4).
+        expect(tip.name).toBe(get(t)('transactions.linkTooltip.goToLinked'));
+        expect(tip.help).toBe(CHARGE_OF_OTHER);
+        expect(link, 'the help is the description too').toHaveAccessibleDescription(CHARGE_OF_OTHER);
     });
 
     it('the folded parent toggle reads chargesToggle verbatim, never as entities', async () => {
@@ -410,9 +419,12 @@ describe('TransactionsTable — the 🔗 tooltip of a charge and of a folded par
             expect(el, 'the folded BUY carries the charges toggle 🔗').not.toBeNull();
             return el!;
         });
-        const text = await tooltipTextOf(toggle);
-        expect(text, 'no entity reaches the reader').not.toMatch(ENTITY);
-        expect(text).toBe(CHARGES_TOGGLE);
+        const tip = await tooltipOf(toggle);
+        expect(tip.text, 'no entity reaches the reader').not.toMatch(ENTITY);
+        // The toggle says it all in its name: the bubble is the name alone.
+        expect(tip.name).toBe(CHARGES_TOGGLE);
+        expect(tip.help).toBe('');
+        expect(toggle).toHaveAccessibleName(CHARGES_TOGGLE);
     });
 });
 

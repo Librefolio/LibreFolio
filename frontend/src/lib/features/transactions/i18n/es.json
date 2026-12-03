@@ -72,7 +72,9 @@
       "withdrawalTo": "Retiro hacia {broker} ({currency})",
       "chargeOf": "Gasto de: {type} · {date}",
       "chargesToggle": "Mostrar u ocultar sus gastos",
-      "chargeOfOther": "Gasto de otra transacción"
+      "chargeOfOther": "Gasto de otra transacción",
+      "goToLinked": "Ir a la transacción vinculada",
+      "noAccess": "sin acceso"
     },
     "form": {
       "titleCreate": "Nueva transacción",

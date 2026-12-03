@@ -72,7 +72,9 @@
       "withdrawalTo": "Prelievo verso {broker} ({currency})",
       "chargeOf": "Spesa di: {type} · {date}",
       "chargesToggle": "Mostra o nasconde le sue spese",
-      "chargeOfOther": "Spesa di un'altra transazione"
+      "chargeOfOther": "Spesa di un'altra transazione",
+      "goToLinked": "Vai alla transazione collegata",
+      "noAccess": "nessun accesso"
     },
     "form": {
       "titleCreate": "Nuova transazione",

@@ -2090,7 +2090,8 @@
                         return {
                             type: 'html',
                             html: `<span class="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium rounded-full whitespace-nowrap bg-lf-neutral text-lf-secondary cursor-pointer"><span>⛔</span><span class="hidden sm:inline">${$t('importWizard.status.beforeOpening')}</span><span class="text-lf-muted">· ${$t('importWizard.status.editBrokerDate')}</span></span>`,
-                            tooltip: {text: $t('importWizard.status.tooltip.beforeOpening'), position: 'top', maxWidth: '280px'},
+                            // 85 BTN-3 D15: the help leads with the pill's full name (on a phone the pill shows only ⛔).
+                            tooltip: {text: `${$t('importWizard.status.beforeOpening')}\n${$t('importWizard.status.tooltip.beforeOpening')}`, position: 'top', maxWidth: '280px'},
                             onClick: () => openBrokerOpeningEdit(mt),
                             testId: `import-wizard-edit-broker-opening-${mt.index}`,
                         };
@@ -2113,7 +2114,8 @@
                         return {
                             type: 'html',
                             html: `<span data-duplicate-status="likely" class="inline-block px-2 py-0.5 text-xs font-medium rounded-full whitespace-nowrap bg-lf-warning-soft text-lf-warning-on-soft cursor-pointer"><span class="sm:hidden">⚠</span><span class="hidden sm:inline">${$t('importWizard.status.likelyDup')}</span></span>`,
-                            tooltip: {text: $t('importWizard.compareModal.openHint'), position: 'top', maxWidth: '260px'},
+                            // 85 BTN-3 D15: the help leads with the pill's full name (on a phone the pill shows only its symbol).
+                            tooltip: {text: `${$t('importWizard.status.likelyDup')}\n${$t('importWizard.compareModal.openHint')}`, position: 'top', maxWidth: '260px'},
                             onClick: () => openBadgeCompare(mt),
                             testId: `import-wizard-compare-${mt.index}`,
                         };
@@ -2122,7 +2124,7 @@
                         return {
                             type: 'html',
                             html: `<span data-duplicate-status="pending_duplicate" class="inline-block px-2 py-0.5 text-xs font-medium rounded-full whitespace-nowrap bg-lf-warning-soft text-lf-warning-on-soft ring-1 ring-lf-warning-line cursor-pointer"><span class="sm:hidden">⧉</span><span class="hidden sm:inline">${$t('importWizard.status.pendingDuplicate')}</span></span>`,
-                            tooltip: {text: $t('importWizard.status.tooltip.pendingDuplicate'), position: 'top', maxWidth: '300px'},
+                            tooltip: {text: `${$t('importWizard.status.pendingDuplicate')}\n${$t('importWizard.status.tooltip.pendingDuplicate')}`, position: 'top', maxWidth: '300px'},
                             onClick: () => openBadgeCompare(mt),
                             testId: `import-wizard-compare-${mt.index}`,
                         };
@@ -2131,7 +2133,7 @@
                         return {
                             type: 'html',
                             html: `<span data-duplicate-status="pending_possible_duplicate" class="inline-block px-2 py-0.5 text-xs font-medium rounded-full whitespace-nowrap bg-lf-warning-soft text-lf-warning-on-soft ring-1 ring-lf-warning-line cursor-pointer"><span class="sm:hidden">≈</span><span class="hidden sm:inline">${$t('importWizard.status.possiblePendingDuplicate')}</span></span>`,
-                            tooltip: {text: $t('importWizard.status.tooltip.possiblePendingDuplicate'), position: 'top', maxWidth: '300px'},
+                            tooltip: {text: `${$t('importWizard.status.possiblePendingDuplicate')}\n${$t('importWizard.status.tooltip.possiblePendingDuplicate')}`, position: 'top', maxWidth: '300px'},
                             onClick: () => openBadgeCompare(mt),
                             testId: `import-wizard-compare-${mt.index}`,
                         };
@@ -2140,7 +2142,7 @@
                         return {
                             type: 'html',
                             html: `<span data-duplicate-status="possible" class="inline-block px-2 py-0.5 text-xs font-medium rounded-full whitespace-nowrap bg-lf-info-soft text-lf-info-on-soft cursor-pointer"><span class="sm:hidden">ℹ</span><span class="hidden sm:inline">${$t('importWizard.status.possibleDup')}</span></span>`,
-                            tooltip: {text: $t('importWizard.compareModal.openHint'), position: 'top', maxWidth: '260px'},
+                            tooltip: {text: `${$t('importWizard.status.possibleDup')}\n${$t('importWizard.compareModal.openHint')}`, position: 'top', maxWidth: '260px'},
                             onClick: () => openBadgeCompare(mt),
                             testId: `import-wizard-compare-${mt.index}`,
                         };
@@ -2342,7 +2344,9 @@ ${arrow}<span>${label}</span>${badge}</span>`,
                     if (beforeOpeningIndices.has(mt.index)) {
                         return {
                             type: 'html',
-                            html: `<span class="inline-flex items-center gap-1 cursor-pointer text-lf-secondary hover:text-lf-link" title="${$t('importWizard.status.editBrokerDate')}">${iconHtml}<span class="truncate">${escapeHtml(name)}</span><span class="shrink-0">✏️</span></span>`,
+                            html: `<span class="inline-flex items-center gap-1 cursor-pointer text-lf-secondary hover:text-lf-link">${iconHtml}<span class="truncate">${escapeHtml(name)}</span><span class="shrink-0">✏️</span></span>`,
+                            // 85 BTN-3 D15: the old `title` (mouse only) is the cell's help, after the broker's name (it may be cut).
+                            tooltip: {text: `${name}\n${$t('importWizard.status.editBrokerDate')}`, position: 'top', maxWidth: '260px'},
                             onClick: () => openBrokerOpeningEdit(mt),
                             testId: `import-wizard-broker-edit-${mt.index}`,
                         };
