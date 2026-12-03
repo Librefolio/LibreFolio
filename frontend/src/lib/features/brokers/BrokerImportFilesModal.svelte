@@ -1,237 +1,51 @@
 <!--
-  BrokerImportFilesModal - Modal for managing BRIM files of a specific broker
+  BrokerImportFilesModal - Modal for managing BRIM files of a broker, or of several (66 TL-13b)
 
   Features:
-  - Shows BRIM files for a single broker using DataTable
-  - Upload new files (auto-assigned to this broker)
-  - Delete files with confirmation
-  - Link to full files page with broker filter
-  - Confirmation when closing with pending uploads
+  - One broker (a broker's page): its BRIM files in a DataTable, the upload (auto-assigned to the broker), the deletes,
+    the link to the Files page with the broker filter — the head and the footer drive one `BrokerImportFilesSection`
+  - Several brokers (the Dashboard's «Uploaded reports», `brokers`): one section per broker, each with its own head
+    (title, link, columns, Refresh, Upload)
+  - Confirmation when closing with pending uploads, in any section
 -->
 <script lang="ts">
     import {_} from '$lib/i18n';
-    import {axiosInstance, zodiosApi} from '$lib/api';
-    import {trySave} from '$lib/utils/trySave';
-    import {generateUUID} from '$lib/utils/core/uuid';
-    import {toasts} from '$lib/stores/app/toastStore.svelte';
-    import {notify} from '$lib/stores/app/notify.svelte';
-    import {ExternalLink, FileUp, RefreshCw, Trash2, X} from 'lucide-svelte';
-    import {fade} from 'svelte/transition';
-    import InfoBanner from '$lib/components/ui/feedback/InfoBanner.svelte';
-    import StorageLimitRefusal from '$lib/components/ui/feedback/StorageLimitRefusal.svelte';
-    import {storageLimitNumbersOfError, type StorageLimitNumbers} from '$lib/utils/files/storageLimit';
-    import FilesTable from '$lib/features/files/FilesTable.svelte';
-    import FilePreviewModal from '$lib/features/files/FilePreviewModal.svelte';
-    import FileUploader from '$lib/components/ui/media/FileUploader.svelte';
-    import {FileEditModal} from '$lib/components/ui/media';
+    import {ExternalLink, FileUp, RefreshCw, X} from 'lucide-svelte';
     import ConfirmModal from '$lib/components/ui/modals/ConfirmModal.svelte';
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
     import ColumnVisibilityToggle from '$lib/components/table/ColumnVisibilityToggle.svelte';
-    import type {BulkAction} from '$lib/components/table/types';
-    import type {BrimFile, FileData, FilePreviewResponse} from '$lib/types';
-    import {fetchFilePreview} from '$lib/utils/files/filePreview';
-    import {resolveParseFailureMessage} from '$lib/features/transactions/import/parseFailure';
+    import BrokerImportFilesSection from './BrokerImportFilesSection.svelte';
 
     interface Props {
         /** Whether the modal is open */
         open: boolean;
-        /** Broker ID to show files for */
-        brokerId: number;
-        /** Broker name for display */
-        brokerName: string;
+        /** Broker ID to show files for (one broker) */
+        brokerId?: number;
+        /** Broker name for display (one broker) */
+        brokerName?: string;
+        /** 66 TL-13b: several brokers, one section each, in this order (the Dashboard's filter). */
+        brokers?: {id: number; name: string}[];
         /** Called when modal is closed */
         onClose: () => void;
     }
 
-    let {open, brokerId, brokerName, onClose}: Props = $props();
+    let {open, brokerId, brokerName = '', brokers, onClose}: Props = $props();
 
-    // State
-    let files: BrimFile[] = $state([]);
+    /** The brokers shown: `brokers`, or the one of `brokerId`. */
+    let shown = $derived(brokers && brokers.length > 0 ? brokers : brokerId != null ? [{id: brokerId, name: brokerName}] : []);
+    let multi = $derived(shown.length > 1);
+
+    // One broker: the head and the footer drive its section.
+    let single = $state<BrokerImportFilesSection | undefined>(undefined);
     let loading = $state(true);
-    let error: string | null = $state(null);
-    /** C9-1: the space limit refused a report: said here, with what to do, in place of the error line. */
-    let refusal = $state<StorageLimitNumbers | null>(null);
     let uploading = $state(false);
     let showUploader = $state(false);
 
-    // Pending files tracking for close confirmation
-    let pendingFiles: globalThis.File[] = $state([]);
+    /** The files waiting for upload, per broker. */
+    let pendingByBroker = $state<Record<number, globalThis.File[]>>({});
+    let sections = $state<Record<number, BrokerImportFilesSection | undefined>>({});
+    let pendingFiles = $derived(shown.flatMap((broker) => pendingByBroker[broker.id] ?? []));
     let showCloseConfirm = $state(false);
-
-    // #R6-7 (Batch 4.d-part3) — Bulk delete confirmation gating.
-    let confirmBulkDeleteOpen = $state(false);
-    let pendingBulkDeleteIds: string[] = $state([]);
-
-    // File edit (rename) state
-    let editingFile: File | null = $state(null);
-    let editingFileIndex: number = $state(-1);
-    let showFileEdit = $state(false);
-
-    // FilesTable ref + selection tracking
-    let filesTableRef: FilesTable | undefined = $state(undefined);
-
-    // BRIM preview modal state
-    let showPreviewModal = $state(false);
-    let previewLoading = $state(false);
-    let previewError: string | null = $state(null);
-    let previewData: FilePreviewResponse | null = $state(null);
-    let previewFileId: string | null = $state(null);
-    let previewRequestToken = 0;
-
-    // Load files when modal opens or brokerId changes
-    $effect(() => {
-        if (open && brokerId) {
-            loadFiles();
-            // Reset state when opening
-            showUploader = false;
-            pendingFiles = [];
-            error = null;
-        } else if (!open) {
-            closePreviewModal();
-        }
-    });
-
-    async function loadFiles() {
-        loading = true;
-        error = null;
-        try {
-            const response = await zodiosApi.list_files_api_v1_brokers_import_files_get({
-                queries: {broker_ids: [brokerId]},
-            });
-            files = response as BrimFile[];
-        } catch {
-            error = $_('brokers.loadFailed');
-        } finally {
-            loading = false;
-        }
-    }
-
-    function handleFileChange(event: CustomEvent<{files: globalThis.File[]}>) {
-        pendingFiles = event.detail.files;
-    }
-
-    async function handleUpload(event: CustomEvent<{files: globalThis.File[]}>) {
-        const uploadFiles = event.detail.files;
-        if (!uploadFiles.length) return;
-
-        uploading = true;
-        error = null;
-        refusal = null;
-
-        // I-bis #22 (Batch 4.d-part2) — break-at-first-error preserves the
-        // existing UX (user sees the offending file name, can remove it and
-        // retry). ``toast: false`` because the error is rendered inline in
-        // the banner above the file list.
-        // Files uploaded together form one report set: they share a batch id.
-        const batchId = generateUUID();
-        for (const file of uploadFiles) {
-            const formData = new FormData();
-            formData.append('file', file);
-            formData.append('broker_id', String(brokerId));
-            formData.append('batch_id', batchId);
-            const result = await trySave(
-                // Use axios directly - Zodios doesn't handle FormData correctly
-                () => axiosInstance.post(`/api/v1/brokers/import/upload`, formData),
-                {
-                    toast: false,
-                    fallback: $_('uploads.uploadFailed'),
-                    prefix: file.name,
-                    onError: (failure) => {
-                        refusal = storageLimitNumbersOfError(failure);
-                    },
-                },
-            );
-            if (result.status === 'error') {
-                if (refusal === null) error = result.message;
-                uploading = false;
-                return;
-            }
-        }
-
-        showUploader = false;
-        pendingFiles = [];
-        await loadFiles();
-        uploading = false;
-        // #R6-6 (Batch 4.d-part3) — success toast for batch uploads (aligned
-        // with the evolved app-wide save pattern). Errors remain inline in the
-        // banner (persistent, dismissible).
-        toasts.success($_('uploads.uploadBatchSucceeded', {values: {n: uploadFiles.length}}));
-    }
-
-    async function handleDelete(fileId: string) {
-        // I-bis #22 (Batch 4.d-part2) — unified error path.
-        const result = await trySave(
-            () =>
-                zodiosApi.delete_file_api_v1_brokers_import_files__file_id__delete(undefined, {
-                    params: {file_id: fileId},
-                }),
-            {toast: false, fallback: $_('uploads.deleteFailed')},
-        );
-        if (result.status === 'error') {
-            error = result.message;
-            return;
-        }
-        await loadFiles();
-        // #R6-6 (Batch 4.d-part3) — success toast for single-file delete.
-        toasts.success($_('uploads.deleteSucceeded'));
-    }
-
-    async function handleDeleteMultiple(fileIds: string[]) {
-        // W-B37: the files the user may not delete stay, with the Files page's notice (can_delete, decision 36).
-        const blocked = new Set(files.filter((file) => (file as {can_delete?: boolean}).can_delete === false).map((file) => file.file_id));
-        const deletable = fileIds.filter((fileId) => !blocked.has(fileId));
-        const kept = fileIds.length - deletable.length;
-        if (kept > 0) {
-            notify({name: 'file.delete.skipped', detail: {count: kept, isBrim: true}, toast: {variant: 'warning', message: $_('uploads.deleteSkipped')}});
-        }
-        if (deletable.length === 0) return;
-        // I-bis #22 (Batch 4.d-part2) — collect-all error policy: continue
-        // the loop even after a failure, reload the list on completion, and
-        // report a summary count. More informative than break-at-first when
-        // the user selected multiple files.
-        let failedCount = 0;
-        let lastMessage = '';
-        for (const fileId of deletable) {
-            const result = await trySave(
-                () =>
-                    zodiosApi.delete_file_api_v1_brokers_import_files__file_id__delete(undefined, {
-                        params: {file_id: fileId},
-                    }),
-                {toast: false, fallback: $_('uploads.deleteFailed')},
-            );
-            if (result.status === 'error') {
-                failedCount++;
-                lastMessage = result.message;
-            }
-        }
-        await loadFiles();
-        if (failedCount > 0) {
-            // Prefer the summary key when more than one failed; for a single
-            // failure in a multi-selection the concrete message is clearer.
-            error = failedCount === 1 ? lastMessage : $_('uploads.deleteFailedSome', {values: {n: failedCount}});
-        } else {
-            // #R6-6 (Batch 4.d-part3) — success toast for bulk delete.
-            toasts.success($_('uploads.deleteBatchSucceeded', {values: {n: deletable.length}}));
-        }
-    }
-
-    // File rename handlers
-    function handleEditFile(event: CustomEvent<{file: File; index: number}>) {
-        editingFile = event.detail.file;
-        editingFileIndex = event.detail.index;
-        showFileEdit = true;
-    }
-
-    function handleFileEditComplete(event: CustomEvent<{url: string | null; file: File}>) {
-        const {file: renamedFile} = event.detail;
-        // Replace file in pending list with renamed version
-        if (editingFileIndex >= 0 && editingFileIndex < pendingFiles.length) {
-            pendingFiles[editingFileIndex] = renamedFile;
-            pendingFiles = [...pendingFiles]; // Trigger reactivity
-        }
-        showFileEdit = false;
-        editingFile = null;
-    }
 
     function tryClose() {
         if (pendingFiles.length > 0) {
@@ -243,94 +57,12 @@
 
     function confirmClose() {
         showCloseConfirm = false;
-        pendingFiles = [];
-        showUploader = false;
+        for (const broker of shown) (multi ? sections[broker.id] : single)?.discardPending();
         onClose();
     }
 
     function cancelClose() {
         showCloseConfirm = false;
-    }
-
-    // #R6-7 (Batch 4.d-part3) — Bulk delete confirmation gating.
-    // Centralised entry point used by both the table's «Delete» (77 SEL-D: the selection panel) and the
-    // FilesTable internal ``onDeleteMultiple`` callback, so a single
-    // destructive ConfirmModal protects every bulk-delete path.
-    /** The table's selection panel (77 SEL-D): «Delete» on the selected files the user may delete, as on the Files page. */
-    const fileSelectionActions: BulkAction<FileData>[] = [
-        {
-            id: 'delete',
-            icon: Trash2,
-            label: () => $_('common.delete'),
-            variant: 'danger',
-            appliesTo: (file) => (file as {can_delete?: boolean}).can_delete !== false,
-            onClick: (rows) => requestBulkDelete(rows.map((file) => (file as BrimFile).file_id)),
-        },
-    ];
-
-    function requestBulkDelete(ids: string[]) {
-        if (ids.length === 0) return;
-        pendingBulkDeleteIds = [...ids];
-        confirmBulkDeleteOpen = true;
-    }
-
-    async function confirmBulkDelete() {
-        const ids = pendingBulkDeleteIds;
-        confirmBulkDeleteOpen = false;
-        pendingBulkDeleteIds = [];
-        await handleDeleteMultiple(ids);
-        filesTableRef?.clearSelection();
-    }
-
-    function cancelBulkDelete() {
-        confirmBulkDeleteOpen = false;
-        pendingBulkDeleteIds = [];
-    }
-
-    async function openPreview(file: BrimFile) {
-        previewFileId = file.file_id;
-        showPreviewModal = true;
-        previewData = null;
-        previewError = null;
-        await loadPreview();
-    }
-
-    async function loadPreview(sheetName?: string) {
-        if (!previewFileId) return;
-
-        const token = ++previewRequestToken;
-        previewLoading = true;
-        previewError = null;
-
-        try {
-            const response = await fetchFilePreview({source: 'brim', fileId: previewFileId}, sheetName);
-            if (token === previewRequestToken) {
-                previewData = response;
-            }
-        } catch (error) {
-            if (token === previewRequestToken) {
-                previewData = null;
-                previewError = resolveParseFailureMessage(error, $_, 'Preview failed');
-            }
-        } finally {
-            if (token === previewRequestToken) {
-                previewLoading = false;
-            }
-        }
-    }
-
-    async function handlePreviewSheetChange(sheetName: string) {
-        if (!sheetName) return;
-        await loadPreview(sheetName);
-    }
-
-    function closePreviewModal() {
-        previewRequestToken += 1;
-        showPreviewModal = false;
-        previewLoading = false;
-        previewError = null;
-        previewData = null;
-        previewFileId = null;
     }
 </script>
 
@@ -341,7 +73,7 @@
             <div class="flex items-center gap-2 min-w-0">
                 <FileUp class="text-lf-link shrink-0" size={20} />
                 <h2 class="text-lg font-semibold text-lf-primary truncate">
-                    {$_('brokers.importFiles')} - {brokerName}
+                    {#if multi}{$_('brokers.importFiles')}{:else}{$_('brokers.importFiles')} - {shown[0]?.name ?? ''}{/if}
                 </h2>
             </div>
             <button class="close-btn shrink-0 sm:hidden" onclick={tryClose} title={$_('common.close')}>
@@ -349,85 +81,45 @@
             </button>
         </div>
         <div class="modal-header-toolbar">
-            <a class="manage-link" href="/files?tab=brim&broker={brokerId}">
-                <ExternalLink size={14} />
-                {$_('brokers.manageFiles')}
-            </a>
-            <ColumnVisibilityToggle tableRef={filesTableRef?.getTableRef()} />
+            {#if !multi && shown[0]}
+                <a class="manage-link" href="/files?tab=brim&broker={shown[0].id}">
+                    <ExternalLink size={14} />
+                    {$_('brokers.manageFiles')}
+                </a>
+                <ColumnVisibilityToggle tableRef={single?.getTableRef()} />
+            {/if}
             <button class="close-btn shrink-0 hidden sm:inline-flex" onclick={tryClose} title={$_('common.close')}>
                 <X size={20} />
             </button>
         </div>
     </div>
 
-    <!-- Upload Area (collapsible) -->
-    {#if showUploader && !uploading}
-        <div class="upload-area" transition:fade={{duration: 150}}>
-            <FileUploader on:upload={handleUpload} on:change={handleFileChange} on:editFile={handleEditFile} on:error={(e) => (error = e.detail.message)} multiple={true} accept=".csv,.xlsx,.xls" />
+    {#if multi}
+        <div class="modal-body-multi">
+            {#each shown as broker (broker.id)}
+                <BrokerImportFilesSection bind:this={sections[broker.id]} active={open} brokerId={broker.id} brokerName={broker.name} bind:pendingFiles={() => pendingByBroker[broker.id] ?? [], (files) => (pendingByBroker[broker.id] = files)} />
+            {/each}
         </div>
-    {:else if uploading}
-        <div class="upload-area" transition:fade={{duration: 150}}>
-            <div class="flex items-center justify-center gap-2 py-8 text-lf-muted">
-                <RefreshCw size={20} class="animate-spin" />
-                <span>{$_('common.uploading')}...</span>
+    {:else if shown[0]}
+        <BrokerImportFilesSection bind:this={single} active={open} brokerId={shown[0].id} brokerName={shown[0].name} embedded bind:loading bind:uploading bind:showUploader bind:pendingFiles={() => pendingByBroker[shown[0].id] ?? [], (files) => (pendingByBroker[shown[0].id] = files)} />
+    {/if}
+
+    <!-- Footer with actions (one broker; several have theirs in each section's head) -->
+    {#if !multi}
+        <div class="modal-footer">
+            <div class="footer-actions">
+                <button class="btn btn-ghost" disabled={loading} onclick={() => single?.loadFiles()} title={$_('common.refresh')}>
+                    <RefreshCw class={loading ? 'animate-spin' : ''} size={16} />
+                    {$_('common.refresh')}
+                </button>
+                <button class="btn {showUploader ? 'btn-secondary' : 'btn-primary'}" disabled={uploading} onclick={() => (showUploader = !showUploader)} data-testid="import-files-upload-toggle">
+                    <FileUp size={16} />
+                    {showUploader ? $_('common.close') : $_('uploads.upload')}
+                </button>
             </div>
         </div>
     {/if}
-
-    <!-- Error Message -->
-    {#if refusal}
-        <StorageLimitRefusal numbers={refusal} />
-    {/if}
-    <InfoBanner dismissible message={error} ondismiss={() => (error = '')} variant="error" />
-
-    <!-- Content -->
-    <div class="modal-body">
-        {#if loading && files.length === 0}
-            <div class="loading-state">
-                <RefreshCw size={32} class="animate-spin text-lf-muted" />
-                <p class="text-lf-muted mt-2">{$_('common.loading')}</p>
-            </div>
-        {:else if files.length === 0}
-            <div class="empty-state">
-                <FileUp size={48} class="text-lf-muted" />
-                <p class="text-lf-muted mt-2">{$_('brokers.noImportFiles')}</p>
-                <p class="text-lf-muted text-sm mt-1">{$_('brokers.uploadHint')}</p>
-            </div>
-        {:else}
-            <FilesTable bind:this={filesTableRef} {files} type="brim" onDelete={handleDelete} onDeleteMultiple={requestBulkDelete} onPreview={(file) => openPreview(file as BrimFile)} showBrokerColumn={false} selectionActions={fileSelectionActions} />
-        {/if}
-    </div>
-
-    <!-- Footer with actions -->
-    <div class="modal-footer">
-        <div class="footer-actions">
-            <button class="btn btn-ghost" disabled={loading} onclick={loadFiles} title={$_('common.refresh')}>
-                <RefreshCw class={loading ? 'animate-spin' : ''} size={16} />
-                {$_('common.refresh')}
-            </button>
-            <button class="btn {showUploader ? 'btn-secondary' : 'btn-primary'}" disabled={uploading} onclick={() => (showUploader = !showUploader)} data-testid="import-files-upload-toggle">
-                <FileUp size={16} />
-                {showUploader ? $_('common.close') : $_('uploads.upload')}
-            </button>
-        </div>
-    </div>
 </ModalBase>
-
-<FilePreviewModal open={showPreviewModal} preview={previewData} loading={previewLoading} error={previewError} onRequestClose={closePreviewModal} onSheetChange={handlePreviewSheetChange} zIndex={60} />
-
-<!-- File Rename Modal (for BRIM files) -->
-{#if editingFile}
-    <FileEditModal
-        file={editingFile}
-        open={showFileEdit}
-        uploadOnComplete={false}
-        on:complete={handleFileEditComplete}
-        on:cancel={() => {
-            showFileEdit = false;
-            editingFile = null;
-        }}
-    />
-{/if}
 
 <!-- Close Confirmation Modal (warning style, not danger) -->
 <ConfirmModal
@@ -441,9 +133,6 @@
     open={showCloseConfirm}
     title={$_('uploads.pendingUploads')}
 />
-
-<!-- #R6-7 (Batch 4.d-part3) — Bulk delete destructive confirm. -->
-<ConfirmModal confirmText={$_('common.delete')} danger={true} message={$_('uploads.confirmBulkDelete.message', {values: {n: pendingBulkDeleteIds.length}})} onCancel={cancelBulkDelete} onConfirm={confirmBulkDelete} open={confirmBulkDeleteOpen} title={$_('uploads.confirmBulkDelete.title')} />
 
 <style>
     /* Backdrop and modal-content styles handled by ModalBase */
@@ -530,30 +219,10 @@
         cursor: not-allowed;
     }
 
-    .upload-area {
-        padding: 1rem 1.5rem;
-        border-bottom: 1px solid var(--lf-border-subtle);
-        background-color: var(--lf-surface-panel);
-        flex-shrink: 0;
-        max-height: 250px;
-        overflow-y: auto;
-    }
-
-    .modal-body {
+    .modal-body-multi {
         flex: 1;
         overflow-y: auto;
-        padding: 1rem 1.5rem;
         min-height: 0; /* Required for flex child to scroll properly */
-    }
-
-    .loading-state,
-    .empty-state {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        padding: 3rem;
-        text-align: center;
     }
 
     .modal-footer {

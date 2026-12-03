@@ -87,7 +87,7 @@ const LOCKED_1 = 'w-b37-locked-1';
 const LOCKED_2 = 'w-b37-locked-2';
 
 /** A report of the broker with every required field of `BRIMFileListItem`, `can_delete` included. */
-function listed(fileId: string, canDelete: boolean): ListedFile {
+function listed(fileId: string, canDelete: boolean, brokerId: number = BROKER_ID): ListedFile {
     return {
         file_id: fileId,
         filename: `${fileId}.csv`,
@@ -95,7 +95,7 @@ function listed(fileId: string, canDelete: boolean): ListedFile {
         status: 'uploaded',
         uploaded_at: '2026-10-15T08:00:00Z',
         uploaded_by_user_id: canDelete ? 11 : 12,
-        target_broker_id: BROKER_ID,
+        target_broker_id: brokerId,
         can_delete: canDelete,
     };
 }
@@ -108,7 +108,13 @@ const server = {
     deletes: [] as string[],
     /** Requests this server does not know: each one is a red of its own, read after every test. */
     unexpected: [] as string[],
+    /** 66 TL-13b: the `broker_ids` of every list request, in arrival order. */
+    listQueries: [] as unknown[],
+    /** 66 TL-13b: the `broker_id` field of every upload received, in arrival order. */
+    uploads: [] as string[],
 };
+
+const UPLOAD_URL = '/api/v1/brokers/import/upload';
 
 /** A JSON answer: without that content type Zodios would skip the response schema, and the harness would prove less. */
 function answer(config: InternalAxiosRequestConfig, status: number, data: unknown): AxiosResponse {
@@ -124,9 +130,18 @@ const fakeServer: AxiosAdapter = async (config) => {
     const method = (config.method ?? 'get').toLowerCase();
     const url = config.url ?? '';
     if (method === 'get' && url === LIST_URL) {
+        // 66 TL-13b: the list answers the brokers it is asked for, as the backend filters by `broker_ids`.
+        const asked = (config.params as {broker_ids?: unknown} | undefined)?.broker_ids;
+        server.listQueries.push(asked);
+        const ids = Array.isArray(asked) ? asked.map(Number) : null;
         // A copy per answer: what the modal receives never aliases what the server holds.
-        const files = server.files.map((file) => ({...file}));
+        const files = server.files.filter((file) => ids === null || ids.includes(Number(file.target_broker_id))).map((file) => ({...file}));
         return answer(config, 200, files);
+    }
+    if (method === 'post' && url === UPLOAD_URL) {
+        const form = config.data as FormData;
+        server.uploads.push(String(form?.get?.('broker_id')));
+        return answer(config, 200, {});
     }
     // FilesTable asks once (it caches the answer) for the plugin catalogue behind its report-set badges: none here.
     if (method === 'get' && url === PLUGINS_URL) return answer(config, 200, []);
@@ -227,6 +242,8 @@ beforeEach(() => {
     server.files = [];
     server.deletes.length = 0;
     server.unexpected.length = 0;
+    server.listQueries.length = 0;
+    server.uploads.length = 0;
     formatted.length = 0;
     notified.mockClear();
     toasts.clear();
@@ -328,5 +345,145 @@ describe('BrokerImportFilesModal bulk delete — the files the user may not dele
             served?.error?.issues.map((issue) => issue.path),
             'refused by BRIMFileListItem, for the missing flag',
         ).toContainEqual([0, 'can_delete']);
+    });
+});
+
+// ---------------------------------------------------------------------------
+// 66 TL-13b: «Uploaded reports» from the Dashboard — one section per broker of the filter
+// ---------------------------------------------------------------------------
+
+/**
+ * The Dashboard opens the same window for every editable broker of its filter: `brokers: {id, name}[]`. With two or more,
+ * one section per broker (`import-files-section-<id>`), in the given order, each asking the list for its own broker
+ * alone (`queries.broker_ids: [id]`) and listing those files, each with its own upload toggle
+ * (`import-files-upload-toggle-<id>`) whose upload posts that broker. The root stays `import-files-modal`. Closing with
+ * files picked and not uploaded in ANY section asks first (the pending-uploads confirmation); without, it closes.
+ *
+ * With `brokerId`/`brokerName`, or a single-element `brokers`, the window is today's: the tests above, unchanged, plus the
+ * single-element case below (no section, the unsuffixed toggle).
+ *
+ * What is read: test ids, the list requests' `broker_ids` and the uploads' `broker_id` as the fake server received them,
+ * the `onClose` spy. Never a translated word.
+ */
+describe('BrokerImportFilesModal — 66 TL-13b: several brokers', () => {
+    const A = {id: 41, name: 'TL13b broker A'};
+    const B = {id: 42, name: 'TL13b broker B'};
+    const A_1 = 'tl13b-a-1';
+    const A_2 = 'tl13b-a-2';
+    const B_1 = 'tl13b-b-1';
+    const SECTION = 'import-files-section-';
+
+    /** The ids of the sections, in document order. */
+    function sectionIds(modal: HTMLElement): string[] {
+        return [...modal.querySelectorAll<HTMLElement>(`[data-testid^="${SECTION}"]`)].map((section) => (section.dataset.testid ?? '').slice(SECTION.length));
+    }
+
+    /** Open the window on `brokers` and wait until every section lists its files. */
+    async function openSections(brokers: Array<{id: number; name: string}>, files: ListedFile[], onClose = vi.fn()): Promise<{modal: HTMLElement; onClose: ReturnType<typeof vi.fn>}> {
+        server.files = files.map((file) => ({...file}));
+        render(BrokerImportFilesModal, {open: true, brokers, onClose} as never);
+        const modal = screen.getByTestId('import-files-modal');
+        await waitFor(
+            () => {
+                expect(within(modal).queryAllByTestId('info-banner-error'), 'no list answer was refused').toEqual([]);
+                for (const broker of brokers) {
+                    const own = files
+                        .filter((file) => file.target_broker_id === broker.id)
+                        .map((file) => file.file_id)
+                        .sort();
+                    const section = within(modal).getByTestId(`${SECTION}${broker.id}`);
+                    expect(listedIds(section), `the section of broker ${broker.id} lists its own files`).toEqual(own);
+                }
+            },
+            {timeout: 3_000},
+        );
+        return {modal, onClose};
+    }
+
+    /** Pick one report in the uploader of `brokerId`'s section, as a user does; returns the section. */
+    async function pickReport(modal: HTMLElement, brokerId: number, name: string): Promise<HTMLElement> {
+        const section = within(modal).getByTestId(`${SECTION}${brokerId}`);
+        await fireEvent.click(within(section).getByTestId(`import-files-upload-toggle-${brokerId}`));
+        const input = await within(section).findByTestId('file-input');
+        await fireEvent.change(input, {target: {files: [new File(['date,amount\n'], name, {type: 'text/csv'})]}});
+        await within(section).findByTestId('file-upload-submit');
+        return section;
+    }
+
+    it('two brokers: one section each, in the given order, each listing its own files from a list asked for its broker alone', async () => {
+        const {modal} = await openSections([A, B], [listed(A_1, true, A.id), listed(B_1, true, B.id), listed(A_2, false, A.id)]);
+
+        expect(sectionIds(modal)).toEqual([String(A.id), String(B.id)]);
+        expect(within(within(modal).getByTestId(`${SECTION}${A.id}`)).queryByTestId(`${ROW_CHECKBOX}${B_1}`), "broker B's file is not in A's section").toBeNull();
+        const asked = server.listQueries.map((ids) => JSON.stringify(ids));
+        expect(asked, 'a list asked for A alone').toContain(JSON.stringify([A.id]));
+        expect(asked, 'a list asked for B alone').toContain(JSON.stringify([B.id]));
+        expect(asked, 'never one list for both').not.toContain(JSON.stringify([A.id, B.id]));
+        for (const broker of [A, B]) {
+            expect(within(within(modal).getByTestId(`${SECTION}${broker.id}`)).getByTestId(`import-files-upload-toggle-${broker.id}`)).toBeInTheDocument();
+        }
+    });
+
+    it('each section publishes its load: data-busy="false" once its list is in', async () => {
+        const {modal} = await openSections([A, B], [listed(A_1, true, A.id), listed(B_1, true, B.id)]);
+        for (const broker of [A, B]) {
+            await waitFor(() => expect(within(modal).getByTestId(`${SECTION}${broker.id}`)).toHaveAttribute('data-busy', 'false'), {timeout: 3_000});
+        }
+    });
+
+    it('the sections follow the order of `brokers`, not their ids', async () => {
+        const {modal} = await openSections([B, A], [listed(A_1, true, A.id), listed(B_1, true, B.id)]);
+        expect(sectionIds(modal)).toEqual([String(B.id), String(A.id)]);
+    });
+
+    it("a section's upload posts that section's broker", async () => {
+        const {modal} = await openSections([A, B], [listed(A_1, true, A.id), listed(B_1, true, B.id)]);
+        const section = await pickReport(modal, B.id, 'tl13b-upload-b.csv');
+
+        await fireEvent.click(within(section).getByTestId('file-upload-submit'));
+
+        await waitFor(() => expect(server.uploads).toEqual([String(B.id)]), {timeout: 3_000});
+    });
+
+    it('closing with a report picked and not uploaded in one section asks first; confirming closes', async () => {
+        const {modal, onClose} = await openSections([A, B], [listed(A_1, true, A.id), listed(B_1, true, B.id)]);
+        await pickReport(modal, B.id, 'tl13b-pending-b.csv');
+        expect(screen.queryByTestId('confirm-modal-confirm'), 'no confirmation before the close request').toBeNull();
+
+        await fireEvent.keyDown(modal, {key: 'Escape'});
+
+        const confirm = await screen.findByTestId('confirm-modal-confirm');
+        expect(onClose, 'the window stays open while the confirmation asks').not.toHaveBeenCalled();
+        expect(server.uploads, 'nothing was uploaded').toEqual([]);
+
+        await fireEvent.click(confirm);
+        await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+    });
+
+    it('closing with nothing pending in any section closes at once, without a confirmation', async () => {
+        const {modal, onClose} = await openSections([A, B], [listed(A_1, true, A.id), listed(B_1, true, B.id)]);
+
+        await fireEvent.keyDown(modal, {key: 'Escape'});
+
+        await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+        expect(screen.queryByTestId('confirm-modal-confirm')).toBeNull();
+    });
+
+    it("a single-element `brokers` is today's window: that broker's files, the unsuffixed toggle, no section", async () => {
+        server.files = [listed(A_1, true, A.id), listed(B_1, true, B.id)];
+        render(BrokerImportFilesModal, {open: true, brokers: [A], onClose: vi.fn()} as never);
+        const modal = screen.getByTestId('import-files-modal');
+
+        await waitFor(() => expect(listedIds(modal)).toEqual([A_1]), {timeout: 3_000});
+        expect(server.listQueries.map((ids) => JSON.stringify(ids))).toContain(JSON.stringify([A.id]));
+        expect(within(modal).getByTestId('import-files-upload-toggle')).toBeInTheDocument();
+        expect(sectionIds(modal)).toEqual([]);
+    });
+
+    it('brokerId/brokerName: no section, the unsuffixed toggle (the broker page: unchanged)', async () => {
+        const modal = await openModal([listed(DELETABLE_1, true)]);
+        expect(within(modal).getByTestId('import-files-upload-toggle')).toBeInTheDocument();
+        expect(sectionIds(modal)).toEqual([]);
+        expect(server.listQueries.map((ids) => JSON.stringify(ids))).toEqual([JSON.stringify([BROKER_ID])]);
     });
 });
