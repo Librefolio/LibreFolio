@@ -112,7 +112,7 @@
                 <p class="font-medium">{$t(`${KEY}.infeasible.constraints`, {default: 'Hard constraints involved (from the request; caps and minimums masked with privacy on):'})}</p>
                 <ul class="space-y-1" data-testid={testId('state-constraints', profile)}>
                     <li class="flex flex-wrap items-center justify-between gap-2" data-testid={testId('state-constraint', profile)} data-kind="reachable_funding">
-                        <span>{$t(`${KEY}.infeasible.funding`, {default: 'Liquidity reachable: {amount}', values: {amount: formatExactMoneyPlain(result.scenario_basis.reachable_funding, {digits})}})}</span>
+                        <span>{$t(`${KEY}.infeasible.funding`, {default: 'Reachable cash: {amount}', values: {amount: formatExactMoneyPlain(result.scenario_basis.reachable_funding, {digits})}})}</span>
                         <button type="button" class={BUTTON_LINK} data-testid={testId('state-goto', profile)} onclick={() => ongoto('liquidity')}>{goToLabel('liquidity', 'Liquidity')}</button>
                     </li>
                 </ul>
