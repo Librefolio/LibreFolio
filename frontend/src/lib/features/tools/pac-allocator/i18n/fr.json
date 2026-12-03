@@ -96,7 +96,7 @@
           "copy": "Choisir un courtier existant",
           "feeZero": "aucun",
           "fundingOnly": "financement uniquement",
-          "fundingOnlyHint": "Aucun ordre : il finance d’autres courtiers via des routes. Modifiez-le à l’étape Liquidité.",
+          "fundingOnlyHint": "Aucun ordre : il finance d’autres courtiers via des routes. Modifiez-le à l’étape Liquidités.",
           "manualName": "Courtier manuel {count}",
           "noFunding": "aucun pour l’instant",
           "stepUnits": "{count, plural, one {{step} titre} other {{step} titres}}",
@@ -307,12 +307,12 @@
             "bounds_min_sum_exceeds_reference": "Les minimums totalisent {minimums} : plus que les liquidités que le plan peut investir, {reference}.",
             "bounds_unsatisfiable": "Aucun plan ne respecte les minimums et maximums fixés ici.",
             "solver_numerical_error": "Le solveur a rencontré une erreur numérique en affinant le plan : le meilleur plan trouvé jusqu'ici est affiché. Il est valide et exécutable ; seule son optimalité n'est pas prouvée.",
-            "cash_limit_exceeded_by_rounding": "The plan ends this cash entry beyond its limit by {exceeded_by}, because every amount is rounded to the cent. The planner could not hold the plan exactly inside a band this narrow."
+            "cash_limit_exceeded_by_rounding": "Le plan termine cette ligne de liquidités au-delà de sa limite de {exceeded_by}, car chaque montant est arrondi au centime. Le planificateur n’a pas pu tenir le plan exactement dans une marge aussi étroite."
           },
           "pac_allocator": {
             "initial_holding_forbidden": "Cet outil n’accepte pas de positions existantes.",
             "sell_forbidden": "Cet outil ne vend pas.",
-            "cash_weight_unsupported": "Un poids sur la trésorerie n’est pas pris en charge dans le PAC ; fixez seulement un minimum ou un maximum."
+            "cash_weight_unsupported": "Un poids sur les liquidités n’est pas pris en charge dans le PAC ; fixez seulement un minimum ou un maximum."
           },
           "portfolio_rebalancer": {
             "carried_loss_negative": "La perte reportée ne peut pas être négative.",
@@ -493,9 +493,9 @@
               "completed": "Le solveur a terminé sa recherche de lui-même, sans atteindre de limite.",
               "timeLimit": "Le solveur a atteint sa limite de temps avant de terminer la recherche.",
               "nodeLimit": "Le solveur a atteint sa limite de nœuds, le nombre de tentatives qu’il peut faire, avant de terminer la recherche.",
-              "margin": "The best possible plan should be at most {margin} better than this one: the solver's own bounds say so, and they are not a proof."
+              "margin": "Le meilleur plan possible devrait être au plus {margin} meilleur que celui-ci : ce sont les bornes du solveur qui le disent, et elles ne sont pas une preuve."
             },
-            "notProvenWithin": "Local optimum (within {margin})",
+            "notProvenWithin": "Optimum local (à {margin} près)",
             "noPlanNotProven": "Optimalité non prouvée"
           },
           "collapseAll": "Tout réduire",
@@ -672,11 +672,6 @@
             "midPriceHelp": "Le prix de l’actif utilisé par le calcul, avant la marge de prix.",
             "cashDebitHelp": "Ce que l’ordre prend aux liquidités du courtier : le prix plus la marge de prix définie à l’étape Routes, frais exclus.",
             "feeHelp": "Les frais du courtier pour cet ordre, d’après les frais définis à l’étape Courtiers.",
-            "kind": {
-              "cash": "Liquidités disponibles",
-              "transfer": "Transfert",
-              "deposit": "Versement"
-            },
             "conversionFor": "pour les ordres en {currency}",
             "fxEstimateHelp": "Saisissez le montant en {source} dans la conversion chez le courtier. Ce que vous recevez en {destination} dépend du taux à ce moment : le plan utilise le taux et le spread de l’étape Change.",
             "autoConversion": "Conversion automatique",
@@ -711,8 +706,8 @@
             "reasons": {
               "allocation": {
                 "exact_proof_not_established": "aucune preuve exacte n’a été établie",
-                "proof_not_confirmed": "no second search confirmed the proof",
-                "limits_leave_no_rounding_room": "the limits leave no room for rounding"
+                "proof_not_confirmed": "aucune deuxième recherche n’a confirmé la preuve",
+                "limits_leave_no_rounding_room": "les limites ne laissent aucune place aux arrondis"
               },
               "portfolio_rebalancer": {
                 "sell_irreducibility_unresolved": "il n’a pas été établi qu’aucune vente ne peut être supprimée"
@@ -741,8 +736,8 @@
               "absoluteGap": "Écart entre les deux valeurs. Un écart de 0 ne prouve la meilleure valeur que si l’étape est terminée.",
               "relativeGap": "Le même écart, en fraction de la valeur."
             },
-            "notConfirmed": "One search ended on this plan, but no second search confirmed it: it is the best plan found, not a proven one.",
-            "limitsLeaveNoRoundingRoom": "The limits leave no room for rounding, so the plan was found counting the rounding in its favour. It respects the limits once any top-up shown is added, but it is not proven to be the best."
+            "notConfirmed": "Une recherche s’est terminée sur ce plan, mais aucune deuxième recherche ne l’a confirmé : c’est le meilleur plan trouvé, pas un plan prouvé.",
+            "limitsLeaveNoRoundingRoom": "Les limites ne laissent aucune place aux arrondis : le plan a donc été trouvé en comptant les arrondis en sa faveur. Il respecte les limites une fois ajouté le montant supplémentaire indiqué, s’il y en a un, mais il n’est pas prouvé qu’il soit le meilleur."
           },
           "reasons": {
             "allocation": {
@@ -779,13 +774,13 @@
               "node": "Le solveur s’est arrêté à la limite de nœuds avec un plan valide. Il en existe peut-être un meilleur.",
               "stages": "Étapes : {finished} terminées · {unfinished} non terminées · aucun écart certifié.",
               "time": "Le solveur s’est arrêté à la limite de temps avec un plan valide. Il en existe peut-être un meilleur.",
-              "solverError": "The solver stopped on a numerical error with a valid plan. A better one may exist."
+              "solverError": "Le solveur s’est arrêté sur une erreur numérique avec un plan valide. Un meilleur plan peut exister."
             },
             "noIncumbent": {
               "body": "Le solveur n’a trouvé aucun plan avant la limite. Ce n’est pas une preuve qu’aucun plan n’existe.",
               "tips": "Pour réduire la recherche : moins d’actifs ou de routes, des plafonds plus serrés, des pas plus grands.",
               "title": "Aucun plan dans les limites",
-              "completedBody": "The search ended without a plan that can be carried out within these limits. This is not a proof that no plan exists."
+              "completedBody": "La recherche s’est terminée sans plan exécutable dans ces limites. Ce n’est pas la preuve qu’aucun plan n’existe."
             },
             "noOp": {
               "body": "Avec {amount}, aucun achat ne respecte les contraintes : le plan consiste à ne rien faire.",

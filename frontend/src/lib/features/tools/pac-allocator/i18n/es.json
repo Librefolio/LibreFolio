@@ -61,7 +61,7 @@
           "fundingCapHint": "Lo máximo que el plan puede tomar de esta fuente para las compras aquí. Vacío = el importe completo de la fuente.",
           "kind": "Tipo de orden",
           "modes": "Cómo compras, divisa por divisa",
-          "noFunding": "Ninguna liquidez puede llegar aún a este bróker: añade efectivo o una aportación en el paso Liquidez.",
+          "noFunding": "Ninguna liquidez puede llegar aún a este bróker: añade liquidez o una aportación en el paso Liquidez.",
           "restore": "Restaurar los valores copiados",
           "sourceAmount": "fuente {amount}",
           "step": "Incremento",
@@ -132,7 +132,7 @@
           "noPrefill": "Escribe cuánta de esta liquidez quieres invertir.",
           "selected": "Importe a usar",
           "share": "participación {share} · tuya {amount}",
-          "title": "{name} · efectivo",
+          "title": "{name} · liquidez",
           "useAll": "Todo",
           "useAllHint": "Usar todo el importe disponible",
           "selectedAll": "Parte de todo el importe disponible: bájalo si quieres invertir menos."
@@ -187,8 +187,8 @@
           "brokers": "Brókeres (solo OWNER)",
           "confirmMessage": "Estos objetivos cambian:",
           "confirmTitle": "¿Reemplazar los objetivos que has definido?",
-          "denominator": "Denominador: los activos del escenario; el efectivo no entra.",
-          "differs": "En el Panel, el peso de un activo se mide sobre toda la cartera, efectivo incluido, así que puede diferir del que se muestra aquí.",
+          "denominator": "Denominador: los activos del escenario; la liquidez no entra.",
+          "differs": "En el Panel, el peso de un activo se mide sobre toda la cartera, liquidez incluida, así que puede diferir del que se muestra aquí.",
           "incomplete": "Un activo que tienes no tiene precio o tipo de cambio: no se publica ningún peso y ningún objetivo cambia.",
           "lastTrade": "precio de la última operación {date}",
           "manual": "manual · no está en la cartera",
@@ -202,7 +202,7 @@
           "title": "Copiar la distribución actual",
           "valuation": "Valoración",
           "weight": "Peso",
-          "subtitle": "Cuánto pesa hoy cada uno de estos activos en los brókeres marcados, contando solo estos activos: juntos suman el 100 %. El efectivo y los demás activos que tienes no cuentan.",
+          "subtitle": "Cuánto pesa hoy cada uno de estos activos en los brókeres marcados, contando solo estos activos: juntos suman el 100 %. La liquidez y los demás activos que tienes no cuentan.",
           "changeColumn": "Objetivo",
           "confirmApply": "Reemplazar",
           "valuedAtCost": "valorado al coste · sin precio"
@@ -243,7 +243,7 @@
             "broker_execution_profile_unsupported": "La cuenta de este bróker no tiene un perfil operativo, o tiene uno sin modos de orden: rellena sus modos de orden y sus comisiones en el escenario.",
             "broker_inactive": "El bróker está inactivo.",
             "capacity_unsupported": "El escenario supera el tamaño que admite la herramienta.",
-            "cash_selection_invalid": "El importe a usar no es válido para esta fila de efectivo.",
+            "cash_selection_invalid": "El importe a usar no es válido para esta fila de liquidez.",
             "classification_geography_missing": "Falta la clasificación geográfica.",
             "classification_invalid": "La clasificación no es válida.",
             "classification_sector_missing": "Falta la clasificación sectorial.",
@@ -266,7 +266,7 @@
             "fx_spread_rate_out_of_range": "El spread de cambio está fuera de rango.",
             "identity_fx_rate_not_allowed": "No se admite un tipo de cambio entre la misma divisa.",
             "invalid_quote_basis": "La base del precio no es válida.",
-            "negative_cash_unsupported": "No se admite un saldo de efectivo negativo.",
+            "negative_cash_unsupported": "No se admite un saldo de liquidez negativo.",
             "negative_contribution": "Una aportación no puede ser negativa.",
             "negative_fee_amount": "Una comisión no puede ser negativa.",
             "negative_inventory_unsupported": "No se admite una posición negativa.",
@@ -307,7 +307,7 @@
             "bounds_min_sum_exceeds_reference": "Los mínimos suman {minimums}: más que la liquidez que el plan puede invertir, {reference}.",
             "bounds_unsatisfiable": "Ningún plan cumple los mínimos y máximos fijados aquí.",
             "solver_numerical_error": "El solucionador encontró un error numérico al afinar el plan: se muestra el mejor plan encontrado hasta ahora. Es válido y ejecutable; solo falta la prueba de que sea el óptimo.",
-            "cash_limit_exceeded_by_rounding": "The plan ends this cash entry beyond its limit by {exceeded_by}, because every amount is rounded to the cent. The planner could not hold the plan exactly inside a band this narrow."
+            "cash_limit_exceeded_by_rounding": "El plan termina esta fila de liquidez por encima de su límite en {exceeded_by}, porque cada importe se redondea al céntimo. El planificador no pudo mantener el plan exactamente dentro de un margen tan estrecho."
           },
           "pac_allocator": {
             "initial_holding_forbidden": "Esta herramienta no acepta posiciones existentes.",
@@ -348,7 +348,7 @@
           "allYours": "100 % tuya",
           "apply": "{count, plural, one {Copiar # fila} other {Copiar # filas}}",
           "custody": "custodia {amount}",
-          "noCash": "Sin saldo de efectivo en esta fecha.",
+          "noCash": "Sin saldo de liquidez en esta fecha.",
           "noOwner": "No eres propietario de ningún bróker del que copiar. Usa una cuenta externa o una nueva aportación: la herramienta funciona sin ningún bróker registrado.",
           "rule": "Cada divisa de un bróker se convierte en una fila de liquidez. El importe a usar parte de todo el disponible: puedes reducirlo después de la copia.",
           "title": "Copiar liquidez de los brókeres",
@@ -423,7 +423,7 @@
           "modeStepNotWhole": "Modo de unidades enteras: el paso debe ser un número entero de unidades.",
           "noAssets": "Añade al menos un activo.",
           "noEnabledRoute": "Ninguna ruta de orden está habilitada.",
-          "noLiquidity": "Añade al menos una fila de efectivo o una aportación.",
+          "noLiquidity": "Añade al menos una fila de liquidez o una aportación.",
           "noOperativeBroker": "Añade al menos un bróker en el que se puedan proponer órdenes.",
           "policyMissing": "Elige una estrategia.",
           "priceCurrencyMissing": "Falta la divisa del precio.",
@@ -455,7 +455,7 @@
           "limitMinimumAboveTotal": "El mínimo por sí solo supera la liquidez que el plan puede invertir, {reference}."
         },
         "removal": {
-          "cash": "Fila de efectivo {broker} · {currency}",
+          "cash": "Fila de liquidez {broker} · {currency}",
           "funding": "Ruta de financiación {source} → {broker}",
           "itemsLabel": "También se quitan del borrador",
           "message": "Solo sale del borrador; nada cambia en el sistema.",
@@ -493,9 +493,9 @@
               "completed": "El solver terminó la búsqueda por sí mismo, sin alcanzar ningún límite.",
               "timeLimit": "El solver alcanzó su límite de tiempo antes de terminar la búsqueda.",
               "nodeLimit": "El solver alcanzó su límite de nodos, el número de intentos que puede hacer, antes de terminar la búsqueda.",
-              "margin": "The best possible plan should be at most {margin} better than this one: the solver's own bounds say so, and they are not a proof."
+              "margin": "El mejor plan posible debería ser como mucho {margin} mejor que este: lo dicen las cotas del propio solver, y no son una prueba."
             },
-            "notProvenWithin": "Local optimum (within {margin})",
+            "notProvenWithin": "Óptimo local (dentro de {margin})",
             "noPlanNotProven": "Optimalidad no demostrada"
           },
           "collapseAll": "Contraer todo",
@@ -672,11 +672,6 @@
             "midPriceHelp": "El precio del activo que usa el cálculo, antes del margen de precio.",
             "cashDebitHelp": "Lo que la orden toma de la liquidez del bróker: el precio más el margen de precio fijado en el paso Rutas, sin comisiones.",
             "feeHelp": "La comisión del bróker para esta orden, según las comisiones fijadas en el paso Brókeres.",
-            "kind": {
-              "cash": "Liquidez disponible",
-              "transfer": "Transferencia",
-              "deposit": "Aportación"
-            },
             "conversionFor": "para las órdenes en {currency}",
             "fxEstimateHelp": "Introduce el importe en {source} en la conversión del bróker. Lo que recibes en {destination} depende del tipo de cambio en ese momento: el plan usa el tipo de cambio y el spread del paso Cambio.",
             "autoConversion": "Conversión automática",
@@ -711,8 +706,8 @@
             "reasons": {
               "allocation": {
                 "exact_proof_not_established": "no se ha establecido una prueba exacta",
-                "proof_not_confirmed": "no second search confirmed the proof",
-                "limits_leave_no_rounding_room": "the limits leave no room for rounding"
+                "proof_not_confirmed": "ninguna segunda búsqueda confirmó la prueba",
+                "limits_leave_no_rounding_room": "los límites no dejan margen para los redondeos"
               },
               "portfolio_rebalancer": {
                 "sell_irreducibility_unresolved": "no se ha establecido que ninguna venta pueda eliminarse"
@@ -741,8 +736,8 @@
               "absoluteGap": "Distancia entre los dos valores. Una brecha de 0 demuestra el mejor valor solo si la etapa está terminada.",
               "relativeGap": "La misma distancia, como fracción del valor."
             },
-            "notConfirmed": "One search ended on this plan, but no second search confirmed it: it is the best plan found, not a proven one.",
-            "limitsLeaveNoRoundingRoom": "The limits leave no room for rounding, so the plan was found counting the rounding in its favour. It respects the limits once any top-up shown is added, but it is not proven to be the best."
+            "notConfirmed": "Una búsqueda terminó en este plan, pero ninguna segunda búsqueda lo confirmó: es el mejor plan encontrado, no uno demostrado.",
+            "limitsLeaveNoRoundingRoom": "Los límites no dejan margen para los redondeos, así que el plan se encontró contando los redondeos a su favor. Respeta los límites una vez añadido el importe adicional indicado, si lo hay, pero no está demostrado que sea el mejor."
           },
           "reasons": {
             "allocation": {
@@ -779,13 +774,13 @@
               "node": "El solver se detuvo en el límite de nodos con un plan válido. Puede existir uno mejor.",
               "stages": "Etapas: {finished} terminadas · {unfinished} sin terminar · ninguna brecha certificada.",
               "time": "El solver se detuvo en el límite de tiempo con un plan válido. Puede existir uno mejor.",
-              "solverError": "The solver stopped on a numerical error with a valid plan. A better one may exist."
+              "solverError": "El solver se detuvo por un error numérico con un plan válido. Puede existir uno mejor."
             },
             "noIncumbent": {
               "body": "El solver no encontró ningún plan antes del límite. No es una prueba de que no exista ningún plan.",
               "tips": "Para reducir la búsqueda: menos activos o rutas, topes más ajustados, pasos más grandes.",
               "title": "Ningún plan dentro de los límites",
-              "completedBody": "The search ended without a plan that can be carried out within these limits. This is not a proof that no plan exists."
+              "completedBody": "La búsqueda terminó sin un plan que pueda ejecutarse dentro de estos límites. No es una prueba de que no exista ningún plan."
             },
             "noOp": {
               "body": "Con {amount} ninguna compra cumple las restricciones: el plan es no hacer nada.",
@@ -855,7 +850,7 @@
           "colKind": "Tipo",
           "kind": {
             "broker": "Bróker",
-            "cash": "Efectivo",
+            "cash": "Liquidez",
             "contribution": "Aportación",
             "price": "Precio",
             "fx": "Tipo de cambio"
@@ -934,7 +929,7 @@
           "assets": "Activos",
           "assetsWithRoute": "Activos con una ruta",
           "brokers": "Brókeres",
-          "cash": "Filas de efectivo",
+          "cash": "Filas de liquidez",
           "contributions": "Aportaciones",
           "copied": "Hechos copiados",
           "currencies": "Divisas",
@@ -969,7 +964,7 @@
           "target": "Objetivo %",
           "total": "Total",
           "wire": "La parte de la liquidez que el plan puede invertir que va a este activo, en porcentaje. Se admiten decimales.",
-          "copyHelp": "Lee cuánto pesa hoy cada uno de estos activos en los brókeres que marques, contando solo estos activos y no el efectivo, y lleva las proporciones al 100 %. Los activos introducidos a mano valen 0. Ves los pesos antes de usarlos, y un objetivo que hayas cambiado solo se sustituye después de que confirmes.",
+          "copyHelp": "Lee cuánto pesa hoy cada uno de estos activos en los brókeres que marques, contando solo estos activos y no la liquidez, y lleva las proporciones al 100 %. Los activos introducidos a mano valen 0. Ves los pesos antes de usarlos, y un objetivo que hayas cambiado solo se sustituye después de que confirmes.",
           "excess": "+{value} de más",
           "balance": "Equilibrar al 100 %",
           "totalHelp": "Los objetivos reparten entre los activos la liquidez que el plan puede invertir, aportaciones incluidas: para calcular deben sumar exactamente el 100 %. «Equilibrar todo» reescala todos los objetivos manteniendo sus proporciones (partes iguales si todos están a 0). Marca algunas filas para reescalar solo esas, con «Equilibrar las filas seleccionadas al 100 %». «Equilibrar al 100 %» en una fila da a ese activo lo que falta, o quita el exceso.",
@@ -985,7 +980,7 @@
           "limitMinAboveMax": "El mínimo ({minimum}) supera el máximo ({maximum}).",
           "previewIncomplete": "Las cifras de hoy aparecen cuando ningún campo del borrador está marcado en rojo, en ningún paso.",
           "previewUnavailable": "Las cifras de hoy no están disponibles ahora; el cálculo no se ve afectado.",
-          "addCashHelp": "El efectivo de un bróker en una divisa se convierte en una fila de los objetivos solo con límites: cuánto debe quedar como mínimo, o como máximo, al final del plan. No tiene objetivo y no cuenta en el total.",
+          "addCashHelp": "La liquidez de un bróker en una divisa se convierte en una fila de los objetivos solo con límites: cuánto debe quedar como mínimo, o como máximo, al final del plan. No tiene objetivo y no cuenta en el total.",
           "balanceNotNumber": "Un objetivo no es un número",
           "balanceNoRoom": "Las filas no seleccionadas ya suman el 100 % o más: redúcelas, o selecciónalas.",
           "limitsGuide": {
