@@ -12,6 +12,9 @@
  *       with no parent, on the BUY's broker, asset and date.
  *   (c) A SAVED free FEE linked under a new BUY: its own Form shows the BUY; «Unlink» + «Apply» → top-level again; «Save
  *       all» sends nothing about the FEE's parent, and on the server it is still free.
+ *   (d) 66 FIX-1 «Apply and go»: the new BUY's Form changed, «Open» on its FEE → the discard window's
+ *       `tx-form-apply-and-open` → the FEE's Form, the BUY's change in the table, no commit request; «Save all» then
+ *       sends the BUY as applied with the FEE under it.
  *
  * RED until TL-11: (a) and (c) stop where the FEE's Form must show the new BUY, (b) where the BUY's Form must offer «Unlink».
  *
@@ -386,5 +389,57 @@ test.describe('Bulk — a new parent and its charges: moving between the two For
         expect(back.get(s.feeId)?.parent_transaction_id ?? null, `the FEE is still free: ${state}`).toBeNull();
         expect(createdIds, state).toHaveLength(1);
         expect(back.get(createdIds[0])?.charges_count ?? 0, `the new BUY counts no charge: ${state}`).toBe(0);
+    });
+
+    test('(d) FIX-1 «Apply and go»: the BUY’s Form changed, «Open» on its FEE → the discard window → the BUY applied in the table, the FEE’s Form shown, nothing saved', async ({page, request}) => {
+        const s = await openFundedAccount(page, request, owned, [], 'fix1ag', 'FIX1');
+        brokerId = s.broker.id;
+        const {bulk, buy, buyRowId, feeRowId, buyLabel} = await newBuyWithNewFee(page, s);
+        const edited = `EditedBuy ${s.marker}`;
+
+        // Armed before the action: every POST to the commit endpoint (never the validate one) from here on.
+        const commits: string[] = [];
+        page.on('request', (req) => {
+            if (req.method() === 'POST' && new URL(req.url()).pathname.endsWith('/transactions/commit')) commits.push(req.url());
+        });
+
+        const form = await openRowForm(bulk, buy);
+        await expect(form.getByTestId('tx-form-description'), 'premise: the BUY’s Form').toHaveValue(`NewBuy ${s.marker}`);
+        await expect(form.getByTestId('tx-form-charges')).toHaveAttribute('data-state', 'ready', {timeout: 8_000});
+        await fillDescription(form, edited);
+        await expect(form.getByTestId('tx-form-save'), 'premise: the changed BUY can be applied').toBeEnabled({timeout: 8_000});
+
+        const feeInForm = chargeRow(form, `op-${feeRowId}`);
+        await expect(feeInForm, 'premise: the FEE is listed').toHaveCount(1);
+        await feeInForm.getByTestId(`tx-form-charge-open-op-${feeRowId}`).click();
+        await expect(page.getByTestId('confirm-modal-confirm'), 'unsaved changes: the discard window first').toBeVisible({timeout: 5_000});
+        const applyAndGo = page.getByTestId('tx-form-apply-and-open');
+        await expect(applyAndGo, '66 FIX-1: the window of «Open» offers no «Apply and go»').toBeVisible();
+        await expect(applyAndGo).toHaveAttribute('data-tone', 'primary');
+        await applyAndGo.click();
+        await expect(page.getByTestId('confirm-modal-confirm'), 'the window closes').toBeHidden({timeout: 5_000});
+
+        // The Form now shows the FEE: its own description and, as only a charge has, the new BUY as its parent.
+        // (The type select publishes no value handle, so the type is proved by the parent section, never by its text.)
+        const shown = page.getByTestId('tx-form-modal');
+        await expect(shown.getByTestId('tx-form-description'), 'the FEE’s Form').toHaveValue(`NewFee ${s.marker}`, {timeout: 8_000});
+        await expectNewParent(shown, buyRowId, buyLabel);
+
+        // The BUY was applied into the table, by its row id (its old description no longer matches).
+        const buyRow = bulk.getByTestId('tx-bulk-body').locator(`tr[data-row-id="${buyRowId}"]`);
+        await expect(buyRow.locator('td[data-column-id="description"]'), 'the BUY row shows the description applied').toContainText(edited);
+        await expect(buyRow.getByTestId('tx-bulk-row-status')).toHaveAttribute('data-status', 'new');
+        expect(commits, 'nothing was saved: no commit request').toEqual([]);
+
+        // The FEE's Form closes untouched; «Save all» sends the BUY as applied, the FEE under it.
+        await shown.getByTestId('tx-form-cancel').click();
+        await expect(shown).toBeHidden({timeout: 8_000});
+        const {sent} = await saveAll(bulk);
+        const dump = `payload ${JSON.stringify(sent)}`;
+        const buys = (sent.creates ?? []).filter((row) => row.type === 'BUY');
+        const fees = (sent.creates ?? []).filter((row) => row.type === 'FEE');
+        expect([buys.length, fees.length], dump).toEqual([1, 1]);
+        expect(buys[0].description, dump).toBe(edited);
+        expect(fees[0].parent_ref, `the FEE is sent under the BUY: ${dump}`).toBe(buys[0].ref);
     });
 });
