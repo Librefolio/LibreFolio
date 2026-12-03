@@ -70,7 +70,9 @@ export type PlannerObjectiveStage = PlannerSolution['objectives']['stages'][numb
 
 export type PlannerExactNumber = PlannerAssetRow['target_weight'];
 export type PlannerExactMoney = PlannerAssetRow['target_value'];
-export type PlannerNumberAvailability = PlannerAssetRow['final_weight'];
+// A number that may be unavailable, with its reason: the PAC's exposure rows still carry it; its Asset rows, the
+// Rebalancer's since lot A2b of project 67, publish a plain number.
+export type PlannerNumberAvailability = PlannerExposureRow['final_weight'];
 export type PlannerExactPrice = PlannerOrderRow['mid_price'];
 export type PlannerExactFxRate = PlannerConversion['spot_rate'];
 export type PlannerObjectiveUnit = PlannerObjectiveStage['unit'];
