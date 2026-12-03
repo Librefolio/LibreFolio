@@ -142,6 +142,7 @@
         "undo": "Deshacer"
       },
       "openFailed": "No se pudo abrir la transacción",
+      "applyAndOpen": "Aplicar e ir",
       "candidatesFailed": "No se pudieron cargar las transacciones para enlazar",
       "groupSyncHint": "Mientras las filas de este grupo (la transacción y sus gastos vinculados) son todas nuevas, comparten bróker y activo: cambiarlos aquí los cambia en cada fila del grupo.",
       "savedLinks": {
