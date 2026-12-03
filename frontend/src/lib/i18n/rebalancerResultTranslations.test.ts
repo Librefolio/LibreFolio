@@ -152,3 +152,72 @@ describe('the Rebalancer says cash with one word (TL-5c, D-10)', () => {
         expect(offenders, lang).toEqual([]);
     });
 });
+
+/**
+ * One word for cash in the planner's shared result too (SLIP-D of project 67, developer decision 6 of 02/12/2026: «testi
+ * uguali dove possibile e dove hanno senso»). The PAC and the Rebalancer show the same result texts, read from the PAC's
+ * catalogue under `tools.pacAllocator.planner.result`: there too the other word of each language may not appear. The rest
+ * of the shared catalogue (steps, Brokers, targets, issues…) follows in TL-7.
+ *
+ * Checked exceptions, not allowed ones: in Spanish «efectivo» also means «effective», the rate a conversion really gets
+ * (`detail.conversionAction`, `detail.conversionAuto`, `plan.fxRates`). There the word must follow the rate it qualifies,
+ * and only that occurrence is set aside before the search.
+ *
+ * Red before SLIP-D: Italian held «liquidità» in 24 result texts, Spanish «efectivo» (as cash) in 22, English «liquidity»
+ * in 1.
+ */
+const SHARED_RESULT = 'tools.pacAllocator.planner.result';
+
+/** `lib/features/tools/pac-allocator/i18n/<lang>.json`, read from disk. */
+function sharedSource(lang: Lang): unknown {
+    return JSON.parse(readFileSync(new URL(`../features/tools/pac-allocator/i18n/${lang}.json`, import.meta.url), 'utf8'));
+}
+
+/** Spanish «efectivo» as «effective»: the key, and the exact words it must hold, set aside before the search. */
+const EFFECTIVE_RATE: Record<string, string> = {
+    'detail.conversionAction': '{rate} {destination} efectivo',
+    'detail.conversionAuto': '{rate} {destination} efectivo',
+    'plan.fxRates': '{effective} efectivo',
+};
+
+describe('the shared result says cash with one word (SLIP-D, decision 6)', () => {
+    it.each(LANGUAGES)('%s: the anchors «cash at the start → at the end» and «free cash» use the word', (lang) => {
+        for (const key of ['kpi.cashTitle', 'kpi.parts.freeCash']) {
+            const value = valueAt(sharedSource(lang), `${SHARED_RESULT}.${key}`);
+            expect(value, `${lang} ${key}`).toMatch(CASH_WORD[lang]);
+        }
+    });
+
+    it('es: the effective rate keeps its word, right after the rate', () => {
+        for (const [key, words] of Object.entries(EFFECTIVE_RATE)) expect(valueAt(sharedSource('es'), `${SHARED_RESULT}.${key}`), key).toContain(words);
+    });
+
+    it.each(LANGUAGES)('%s: no result text uses the other word', (lang) => {
+        const offenders = strings(valueAt(sharedSource(lang), SHARED_RESULT))
+            .map(([key, value]) => [key, lang === 'es' && key in EFFECTIVE_RATE ? value.replace(EFFECTIVE_RATE[key], '') : value] as const)
+            .filter(([, value]) => OTHER_WORD[lang].test(value))
+            .map(([key]) => key);
+        expect(offenders, lang).toEqual([]);
+    });
+});
+
+/**
+ * The priority is a tie-break, not a weight (SLIP-D of project 67, SLIP-0 §4.3, REB's text of 02/12/2026): it counts only
+ * between plans with the same score and the same number of operations, and never worsens the score. The help of a route's
+ * priority and of a source's says it with the same text, in each language, and names the score with the Rebalancer's own
+ * word for its score («Punteggio», «Puntuación»…).
+ *
+ * Red before SLIP-D: the two texts differed, and spoke of plans «equally close to the target»; the route's said the
+ * priority «weighs more than the fees».
+ */
+const PRIORITY_HELP = ['tools.pacAllocator.planner.route.priorityHelp', 'tools.pacAllocator.planner.brokerEditor.priorityHelp'] as const;
+const SCORE_WORD: Record<Lang, RegExp> = {it: /punteggio/i, fr: /score/i, es: /puntuación/i, en: /score/i};
+
+describe('the priority help, a tie-break (SLIP-D, SLIP-0 §4.3)', () => {
+    it.each(LANGUAGES)('%s: one text for routes and sources, naming the score', (lang) => {
+        const [route, source] = PRIORITY_HELP.map((key) => valueAt(sharedSource(lang), key));
+        expect(typeof route, lang).toBe('string');
+        expect(source, lang).toBe(route);
+        expect(route, lang).toMatch(SCORE_WORD[lang]);
+    });
+});
