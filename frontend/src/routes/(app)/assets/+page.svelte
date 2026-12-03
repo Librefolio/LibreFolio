@@ -1392,18 +1392,27 @@
         });
     }
 
-    /** Each card's Δ over the range comes with its quote (`range_start`), so price, chart and Δ agree on the latest information. */
-    function applyLiveRangeDeltas(results: LivePriceResult[]) {
-        const next = new Map(rangeDeltas);
-        let changed = false;
+    /**
+     * Each card's Δ over the range comes with its quote (`range_start`), so price, chart and Δ agree on the latest information.
+     * The quote's Δ is a one-key answer of the range ledger, begun when it is applied: a full answer asked before it and
+     * landing later keeps it, a full request asked after it replaces it (T8-FIX).
+     */
+    function applyLiveRangeDeltas(results: LivePriceResult[], rangeStart: string, rangeEnd: string) {
+        const answer = new Map<number, RangeDelta>();
         for (const result of results) {
             if (result.rangeChange == null) continue;
             const delta = assetRangeDelta(result.rangeChange);
             if (delta.abs === null && delta.pct === null) continue;
-            next.set(result.assetId, delta);
-            changed = true;
+            answer.set(result.assetId, delta);
         }
-        if (changed) rangeDeltas = next;
+        if (answer.size === 0) return;
+        const ticket = rangeDeltaLedger.begin(rangeKey(rangeStart, rangeEnd), false);
+        try {
+            const next = rangeDeltaLedger.settle(ticket, rangeDeltas, answer);
+            if (next !== null) rangeDeltas = next;
+        } finally {
+            rangeDeltaLedger.end(ticket);
+        }
     }
 
     /** Fetch live current prices for all assets (fire-and-forget, non-blocking); the outcome spaces the next poll (Z7). */
@@ -1430,7 +1439,7 @@
             // An answer for another range (the user moved while it was in flight) is not applied to this one.
             if (askedStart === dateStart && askedEnd === dateEnd) {
                 applyLiveHeads(results);
-                if (rangeStart !== null) applyLiveRangeDeltas(results);
+                if (rangeStart !== null) applyLiveRangeDeltas(results, askedStart, askedEnd);
             }
             return livePollOutcome(results);
         } catch (e: any) {
