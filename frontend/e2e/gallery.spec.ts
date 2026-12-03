@@ -3050,7 +3050,7 @@ test.describe('Gallery Screenshots', () => {
                 await freezeAnimations(page);
                 const draft = await buildPacDraft(page, ids);
                 // A data pin, for these shots only: Apple's price and EUR/USD typed by hand, so the result does not depend on the
-                // day of the mock data while the known defect GPAC-b exists (galleryPac.ts, pinPacMarketData; lots 0b and SLIP).
+                // day of the mock data (galleryPac.ts, pinPacMarketData). Its first reason, the defect GPAC-b, went with SLIP.
                 await pinPacMarketData(page, draft);
                 await calculatePacPlan(page);
                 await scrollBackToHeader(page);
