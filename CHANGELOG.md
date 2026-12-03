@@ -274,6 +274,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - On the Tools page, a tool's title wraps between words, and the documentation link stays beside it, as an icon.
 - **PAC allocator, the result**: under «Not invested» one line per currency shows the cash at the start → at the end; «Costs» is now «Costs and fees»; the exposures are laid out as in the Rebalancer, types and sectors side by side, then the countries with their two maps first; «Operational plan (N)» counts the numbered steps (deposits, transfers, exchanges) as well as the orders.
 - **Portfolio rebalancer**: the **?** of **Costs and fees** (fees, currency exchange spreads, price margins, taxes and rounding) is also in the proof, beside its part of the score and in the step of «Target first».
+- **The PAC works like the portfolio rebalancer, on the same engine.** Its **Strategy** step is the rebalancer's: **Proportional**, and the fidelity to the targets (three levels, **Target first**, **Custom**) with the table of the maximum cost you accept.
+- **The PAC's result reads like the rebalancer's.** The cash tile is **Left in cash**, all the cash at the end of the plan, currency by currency; **Costs and fees** shows what the plan costs; the header and the **Proof** show the score, with the tie-breaks under it; the allocation table has the cash rows, the **Free cash** and the base's costs, and its shares add up to 100 %.
+- In the planners' result the part of the score once called «Distance/F» is now **Distance in money**, and the priority's help says it only decides between plans with the same score; in Italian and Spanish the cash has one name everywhere.
 
 #### 🤖 AI Export
 
@@ -398,6 +401,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - In the PAC result, the exposure bars draw every sector in its own colour: sectors with a space in their name (Health Care, Real Estate, Consumer Discretionary…) were drawn in the grey of «Uncategorised».
 - PAC allocator: on a busy server, a calculation that had finished could be shown as failed, «The calculation process stopped unexpectedly.». Its result is now read.
 - **Portfolio rebalancer: a plan proven optimal says so.** It reads «Proven optimal» and «Completed» instead of a false «time limit reached».
+- **Portfolio rebalancer and PAC: cash that no buy can reach no longer stops the plan.** The plan is published instead of stopping or saying the minimums exceed the base; that cash pays only its own conversion.
 
 #### 🤖 AI Export
 

@@ -274,6 +274,9 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Nella pagina Strumenti il titolo di uno strumento va a capo tra le parole, e il link alla documentazione resta accanto, come icona.
 - **Allocatore PAC, il risultato**: sotto «Non investito» una riga per valuta mostra la cassa all'inizio → alla fine; «Costi» ora si chiama «Costi e commissioni»; le esposizioni sono disposte come nel Ribilanciatore, tipi e settori affiancati, poi i paesi con prima le due mappe; «Piano operativo (N)» conta i passi numerati (versamenti, trasferimenti, cambi) oltre agli ordini.
 - **Ribilanciatore del portafoglio**: la cassa si chiama «cassa» in tutti i suoi testi, e il **?** di **Costi e commissioni** (commissioni, spread dei cambi, margini sul prezzo, tasse e arrotondamenti) c'è anche nella prova, accanto alla sua parte del punteggio e nella tappa di «Prima il target».
+- **Il PAC funziona come il Ribilanciatore, sullo stesso motore.** Il passo **Strategia** è quello del Ribilanciatore: **Proporzionale**, e la fedeltà agli obiettivi (tre livelli, **Target prima di tutto**, **Personalizzata**) con la tabella del costo massimo che accetti.
+- **Il risultato del PAC si legge come quello del Ribilanciatore.** La tessera della cassa è **Rimasto in cassa**, tutta la cassa a fine piano, valuta per valuta; **Costi e commissioni** mostra quanto costa il piano; la testata e la **Prova** mostrano il punteggio, con gli spareggi sotto; la tabella di allocazione ha le righe di cassa, la **Cassa libera** e i costi della base, e le quote sommano al 100 %.
+- Nel risultato dei pianificatori la parte del punteggio che si chiamava «Distanza/F» ora è **Distanza in denaro**, e l'aiuto della priorità dice che decide solo fra piani con lo stesso punteggio; in italiano e in spagnolo la cassa ha un nome solo ovunque.
 
 #### 🤖 AI Export
 
@@ -398,6 +401,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Nel risultato del PAC le barre dell'esposizione disegnano ogni settore nel suo colore: i settori con uno spazio nel nome (Health Care, Real Estate, Consumer Discretionary…) erano disegnati nel grigio di «Non classificato».
 - Allocatore PAC: su un server sotto carico, un calcolo già finito poteva risultare fallito, «Il processo di calcolo si è fermato inaspettatamente.». Ora il suo risultato viene letto.
 - **Ribilanciatore: un piano dimostrato ottimo lo dice.** Mostra «Ottimo dimostrato» e «Completato» invece di un falso «limite di tempo raggiunto».
+- **Ribilanciatore e PAC: la cassa che nessun acquisto può raggiungere non ferma più il piano.** Il piano viene pubblicato invece di fermarsi o di dire che i minimi superano la base; quella cassa paga solo la propria conversione.
 
 #### 🤖 AI Export
 

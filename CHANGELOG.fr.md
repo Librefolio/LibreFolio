@@ -274,6 +274,9 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Sur la page Outils, le titre d'un outil passe à la ligne entre les mots, et le lien vers la documentation reste à côté, sous forme d'icône.
 - **Allocateur PAC, le résultat** : sous « Non investi », une ligne par devise montre les liquidités au début → à la fin ; « Frais » s'appelle maintenant « Frais et commissions » ; les expositions sont disposées comme dans le Rééquilibreur, types et secteurs côte à côte, puis les pays avec d'abord leurs deux cartes ; « Plan opérationnel (N) » compte les étapes numérotées (versements, transferts, changes) en plus des ordres.
 - **Rééquilibrage du portefeuille** : le **?** de **Frais et commissions** (frais, écarts de change, marges sur le prix, impôts et arrondis) est aussi dans la preuve, à côté de sa part du score et dans l'étape de « Cible d'abord ».
+- **Le PAC fonctionne comme le rééquilibreur, sur le même moteur.** Son étape **Stratégie** est celle du rééquilibreur : **Proportionnelle**, et la fidélité aux cibles (trois niveaux, **La cible avant tout**, **Personnalisée**) avec le tableau du coût maximum que vous acceptez.
+- **Le résultat du PAC se lit comme celui du rééquilibreur.** La carte des liquidités est **Resté en liquidités**, toutes les liquidités à la fin du plan, devise par devise ; **Coûts et frais** montre ce que coûte le plan ; l'en-tête et la **Preuve** montrent le score, avec les départages en dessous ; le tableau d'allocation a les lignes de liquidités, les **Liquidités libres** et les coûts de la base, et ses parts font 100 %.
+- Dans le résultat des planificateurs, la part du score appelée «Distance/F» est maintenant **Distance en argent**, et l'aide de la priorité dit qu'elle ne départage que des plans de même score ; en italien et en espagnol, les liquidités ont un seul nom partout.
 
 #### 🤖 Export IA
 
@@ -398,6 +401,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Dans le résultat du PAC, les barres d'exposition dessinent chaque secteur dans sa couleur : les secteurs dont le nom contient une espace (Health Care, Real Estate, Consumer Discretionary…) étaient dessinés dans le gris de « Non classé ».
 - Allocateur PAC : sur un serveur chargé, un calcul déjà terminé pouvait apparaître en échec, « Le processus de calcul s’est arrêté de manière inattendue. ». Son résultat est désormais lu.
 - **Rééquilibreur : un plan prouvé optimal le dit.** Il affiche « Optimum prouvé » et « Terminé » au lieu d'une fausse « limite de temps atteinte ».
+- **Rééquilibreur et PAC : les liquidités qu'aucun achat ne peut atteindre n'arrêtent plus le plan.** Le plan est publié au lieu de s'arrêter ou de dire que les minimums dépassent la base ; ces liquidités ne paient que leur propre conversion.
 
 #### 🤖 Export IA
 
