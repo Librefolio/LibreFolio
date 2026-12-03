@@ -200,6 +200,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **Panel y página del bróker, tablas de posiciones y de asignación**: tras una actualización, las cifras de las celdas avanzan hasta su nuevo valor en lugar de saltar. En una tabla con más de 50 filas a la vista cambian de golpe.
 - **Asignación**: el panel de filtros ya no termina con la nota «Recordado para esta página» (los filtros se siguen recordando), y en la primera carga aparece la rueda de carga de las demás pestañas del panel.
 - **Asignación**: cada dimensión tiene su icono (Tipo, Sector, Área, Activo), con los mismos nombres en la pestaña Asignación y en la tarjeta del panel; los nombres dejan solo los iconos únicamente cuando no caben, y el teléfono usa los mismos botones en lugar de un desplegable.
+- **Pestaña Asignación**: cuando los resultados tienen sitio para los dos (una pantalla grande o una tableta en vertical), «Ahora» y «Histórico» se muestran uno al lado del otro, sin los botones para elegir.
 
 #### 📦 Activos: lista, búsqueda y edición
 
