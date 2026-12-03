@@ -934,10 +934,6 @@
           "title": "Calculation stopped"
         },
         "strategy": {
-          "cascade": "How it picks the plan, in order",
-          "intro": "Among all the purchase plans that respect what you set in the previous steps, the strategy picks the best one.",
-          "none": "The backend contract offers no strategy: the plan cannot be calculated.",
-          "cascadeRule": "Each criterion decides only among the plans still tied on the ones above it.",
           "l2Help": "Distance from the targets: for each Asset, the difference between its value at the end of the plan and its target share of R, squared, then summed over the Assets. R is what is already invested in these Assets plus the cash you can use. The plan with the lowest sum wins; squaring makes big gaps weigh more. Values at the quote price, without fees or margin.",
           "priorityHelp": "You choose the numbers in the Routing step, for the Assets that more than one Broker can buy, and in the Brokers step, for the cash sources: the lowest wins. All at 0 = no preference.",
           "tieBreakTitle": "Final tie-break",

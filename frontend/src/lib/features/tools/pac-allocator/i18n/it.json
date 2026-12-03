@@ -934,10 +934,6 @@
           "title": "Calcolo interrotto"
         },
         "strategy": {
-          "cascade": "Come sceglie il piano, in ordine",
-          "intro": "Fra tutti i piani d’acquisto che rispettano quanto hai impostato nei passi precedenti, la strategia sceglie il migliore.",
-          "none": "Il contratto del backend non offre alcuna strategia: il piano non può essere calcolato.",
-          "cascadeRule": "Ogni criterio decide solo fra i piani rimasti alla pari su quelli sopra.",
           "l2Help": "Distanza dagli obiettivi: per ogni Asset, la differenza fra il suo valore a fine piano e la sua quota obiettivo di R, al quadrato, poi sommata su tutti gli Asset. R è quanto è già investito in questi Asset più la liquidità che puoi usare. Vince il piano con la somma più bassa; il quadrato fa pesare di più gli scarti grandi. Valori al prezzo di quotazione, senza commissioni né margine.",
           "priorityHelp": "I numeri li scegli nel passo Route, per gli Asset che più Broker possono comprare, e nel passo Broker, per le fonti di liquidità: vince il più basso. Tutti a 0 = nessuna preferenza.",
           "tieBreakTitle": "Spareggio finale",

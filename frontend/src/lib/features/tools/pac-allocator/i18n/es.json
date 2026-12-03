@@ -934,10 +934,6 @@
           "title": "Cálculo detenido"
         },
         "strategy": {
-          "cascade": "Cómo elige el plan, en orden",
-          "intro": "Entre todos los planes de compra que respetan lo que configuraste en los pasos anteriores, la estrategia elige el mejor.",
-          "none": "El contrato del backend no ofrece ninguna estrategia: el plan no se puede calcular.",
-          "cascadeRule": "Cada criterio decide solo entre los planes que siguen empatados en los de arriba.",
           "l2Help": "Distancia a los objetivos: para cada activo, la diferencia entre su valor al final del plan y su parte objetivo de R, al cuadrado, luego sumada sobre todos los activos. R es lo ya invertido en estos activos más el efectivo que puedes usar. Gana el plan con la suma más baja; el cuadrado hace pesar más las diferencias grandes. Valores al precio de cotización, sin comisiones ni margen.",
           "priorityHelp": "Los números los eliges en el paso Rutas, para los activos que varios brókeres pueden comprar, y en el paso Brókeres, para las fuentes de efectivo: gana el más bajo. Todos a 0 = sin preferencia.",
           "tieBreakTitle": "Desempate final",
