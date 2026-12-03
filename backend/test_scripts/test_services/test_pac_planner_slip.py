@@ -505,6 +505,51 @@ def test_a_contribution_with_no_route_is_not_a_loss():
     _assert_noroad_accounts(wire)
 
 
+def _noroad_top_up(spread: str) -> dict:
+    """The consultant's case Y (lot ZB-b) inside ``slip-noroad-max`` (SLIP-C/D of project 67): 19.99 € of cash on broker 1,
+    the one that buys, with a maximum of 0 on its euros and on its dollars, so that cash can neither stay nor leave for a
+    cell with no cap; two Assets in whole units at 9.995 €, no fee. One unit of each costs 19.99 € exact and posts 20.00 €:
+    a top-up of 0.01 €. Broker 2's cash still converts its excess, with its own loss."""
+    payload = _noroad("slip-noroad-max", spread=spread)
+    first = next(asset for asset in payload["assets"] if asset["asset_id"] == "manual-asset:38")
+    first["quote"]["amount"] = "9.995"
+    second = copy.deepcopy(first)
+    second["asset_id"] = "manual-asset:39"
+    second["identity"] = {**first["identity"], "name": "Global Equity ETF"}
+    payload["assets"].append(second)
+    route = next(route for route in payload["order_routes"] if route["route_id"] == "route:40")
+    payload["order_routes"].append({**route, "route_id": "route:41", "asset_id": "manual-asset:39"})
+    for item in payload["target_weights"]:
+        if item.get("kind") == "asset":
+            item["weight"] = "0.5" if item["asset_id"] == "manual-asset:38" else "0"
+    payload["target_weights"].append({"asset_id": "manual-asset:39", "weight": "0.5", "kind": "asset"})
+    zero = {"kind": "amount", "amount": {"amount": "0", "currency": "EUR"}}
+    payload["target_weights"] += [{"kind": "cash", "broker_id": "broker:1", "currency": currency, "weight": "0", "minimum": None, "maximum": zero} for currency in ("EUR", "USD")]
+    cash = {"amount": "19.99", "currency": "EUR"}
+    payload["existing_cash"].append({"cash_id": "cash:broker:1:EUR", "broker_id": "broker:1", "available": cash, "selected": dict(cash), "provenance_id": payload["existing_cash"][0]["provenance_id"]})
+    return payload
+
+
+@pytest.mark.parametrize("spread", [pytest.param(_SPREAD, id="spread"), pytest.param("0", id="no-spread")])
+def test_a_top_up_and_the_loss_of_cash_with_no_road_in_one_plan(spread):
+    """Both at once (the case left over from the lot «cassa senza strada»): the plan buys one unit of each Asset with the
+    0.01 € top-up, as case Y, not proven for the rounding room; broker 2's conversion loses its own spread and rounding; and
+    the accounts close to the cent. The free cash is −0.01 €, the cent the top-up brings, the base's «costs» are that
+    cent, and «Not invested» is zero: ``shortfall = free_cash + costs``."""
+    wire = _plan(_noroad_top_up(spread))
+    assert (wire["result_state"], wire["proof"]["kind"], wire["proof"]["reason_code"]) == ("ready_incumbent", "not_proven", "allocation.limits_leave_no_rounding_room")
+    assert _orders(wire) == [("route:40", "1"), ("route:41", "1")]
+    solution = wire["primary_solution"]
+    assert [(row["broker_id"], row["currency"], row["amount"]) for row in solution["rounding_top_ups"]] == [("broker:1", "EUR", "0.01")]
+    assert [(broker_id, debit) for broker_id, debit, _credit in _conversions(wire)] == [("broker:2", Fraction(1000))]
+    accounting = solution["accounting"]
+    assert _eur(accounting["trapped_loss"]) == _noroad_loss(wire, _RATE) > 0
+    assert _eur(accounting["free_cash"]) == Fraction("-0.01")
+    assert _eur(solution["uninvested_row"]["costs"]["final_value"]) == Fraction("0.01")
+    assert _eur(accounting["shortfall"]) == 0
+    _assert_noroad_accounts(wire)
+
+
 @pytest.mark.parametrize("spread", [pytest.param("0.005", id="spread"), pytest.param("0", id="no-spread")])
 def test_a_rebalancer_with_nothing_to_buy_and_two_cash_targets_publishes(spread):
     """REB's ``r3_reb_cash_only``: one Broker, an Asset held with no buy route, 1 000 € of cash, targets of 25 % on the euros
