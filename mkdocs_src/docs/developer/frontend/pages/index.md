@@ -101,6 +101,13 @@ frontend/src/routes/
 - Portfolio view in four tabs: Overview (`KpiSection`, `GrowthChart`, `AllocationPanel`),
   Positions (`PositionsPanel`, with the FIFO `LotsAnalysisPanel`), Risk (`RiskLevelsPanel`) and
   Transactions (`TransactionsTable`)
+- Transactions tab writes as a broker's tab does (66 TL-13b): the route (`routes/(app)/dashboard/+page.svelte`) mounts
+  `createTransactionsWriter({…, canWrite: () => true, lockReadOnlyRows: true})`, `PortfolioTransactionsBar`
+  (`testIdPrefix="dashboard"`) and `PortfolioTransactionsWriterModals`. The bar receives the brokers of the filter
+  (`brokerIds`, from `PortfolioView`): «Import» and «Add Transaction» start on the only editable one, or on none;
+  «Uploaded Reports» opens `BrokerImportFilesModal` with `brokers`, one `BrokerImportFilesSection` each; «View in
+  Transactions» carries the period, the column filters and the brokers. The Dashboard's brokers are owned, so editable;
+  `writer.disabledIds` (`readOnlyRowIds`) takes the checkbox off a row paired with a broker the user cannot edit
 - Toolbar with the date range (`DateRangePicker`) and the display currency
   (`CurrencySearchSelect`)
 - [DataQualityBanner](../data-quality-banner.md) above the tabs; its actions can open

@@ -16,7 +16,7 @@ The Dashboard interface is organized into five primary tabs, allowing you to swi
 2. **[Positions & Analysis](positions.md)**: Open holdings, weights, and detailed tax lot (FIFO) analysis.
 3. **[Allocation](allocation.md)**: Where you are exposed, looking at only a part of your portfolio: filters by class, asset and bucket, a chart or map, a table and a class-by-dimension matrix.
 4. **[Risk](#risk-tab)**: The **Portfolio risk** panel, which answers four questions about your portfolio's risk.
-5. **Transactions**: The operations in the selected date range and broker scope, as a paginated, read-only list — double-click a row to open its detail viewer (on a phone, press and hold it and choose **View**). See [Transactions](../transactions/index.md) for the full guide.
+5. **Transactions**: The operations in the selected date range and broker scope, as a paginated list that works like a broker's Transactions tab: **Uploaded Reports**, **View in Transactions**, the columns, **Import** and **Add Transaction** above it, the row actions and the selection bar, and the pencil in a transaction's viewer (double-click a row; on a phone, press and hold it and choose **View**). With one broker in the filter, **Import** and **Add Transaction** start on it; with several, you pick the broker in the form. **Uploaded Reports** shows one section per broker of the filter. A transfer paired with a broker you can only view has no checkbox. See [Transactions](../transactions/index.md) for the full guide.
 
 ---
 
