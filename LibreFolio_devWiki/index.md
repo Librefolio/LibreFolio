@@ -208,6 +208,7 @@
 | [[decisions/brim-parser-only]] | BRIM Revision 2 — parser only, no commit endpoint, no asset events | 2026-04-20 | brim, brokers, architecture |
 | [[decisions/multi-broker-atomic-tx]] | Bulk TX endpoints are not broker-scoped — accept items across multiple brokers | 2026-04-20 | transactions, api, atomicity |
 | [[decisions/tx-link-uuid-semantics]] | link_uuid semantics: TRANSFER requires distinct brokers; DEPOSIT/WITHDRAWAL soft-linkable; promote endpoint | 2026-04-21 | transactions, transfer, linking |
+| [[decisions/linked-charges-child-to-parent]] | Linked charges (issue #25): `parent_transaction_id` on FEE/TAX points at one of six parent types; every row only itself; the service is the guard; no magic on saved rows; reimport never links | 2026-12-03 | transactions, fee, tax, linked-charges |
 | [[decisions/price-currency-hard-reject]] | Hard 400 on price currency mismatch; 409 on asset currency change with existing prices | 2026-04-21 | prices, currency, api, validation |
 | [[decisions/policy-d-currency-wipe]] | Asset currency change → destructive symmetric wipe (prices + events); transactions preserved with `asset_event_id=NULL`; pre-confirm via new `/backup` router | 2026-04-23 | assets, currency, destructive, fifo, backup |
 | [[decisions/transactions-client-side-filtering]] | All `/transactions` page filtering is client-side; `GET /transactions` loads all records; Refresh button for reload | 2026-04-28 | transactions, frontend, datatable, filtering |
