@@ -586,7 +586,7 @@
             "help": {
               "fixedReference": "The amount the target percentages apply to: what you already hold of the chosen Assets, plus the cash the plan can reach.",
               "finalInvested": "The value of the chosen Assets at the end of the plan.",
-              "explicitCost": "Broker fees, currency exchange spreads and the price margins you set, over the whole plan.",
+              "explicitCost": "What the plan costs you: fees, currency exchange spreads, price margins, taxes and rounding.",
               "orders": "How many orders the plan asks you to place.",
               "selectedFunding": "The cash you chose for the plan, existing and new, at the rates of the FX step. A part that cannot reach a Broker where you can buy is marked not reachable and stays out of the base of the targets."
             },
@@ -926,11 +926,7 @@
           "previous": "You stopped waiting: the plan below is the previous one.",
           "title": "Calculation stopped"
         },
-        "strategy": {
-          "l2Help": "Distance from the targets: for each Asset, the difference between its value at the end of the plan and its target share of R, squared, then summed over the Assets. R is what is already invested in these Assets plus the cash you can use. The plan with the lowest sum wins; squaring makes big gaps weigh more. Values at the quote price, without fees or margin.",
-          "priorityHelp": "You choose the numbers in the Routing step, for the Assets that more than one Broker can buy, and in the Brokers step, for the cash sources: the lowest wins. All at 0 = no preference.",
-          "l2Formula": "Distance from the targets:\n$D = \\min \\sum_i (V_i - p_i R)^2$\n• $V_i$: value of the Asset at the end of the plan\n• $p_i$: its target\n• $R$: already invested plus usable cash\nThe plan with the lowest sum wins: the square makes big gaps weigh more. At the quote price, without fees or margin."
-        },
+        "strategy": {},
         "summary": {
           "assets": "Assets",
           "assetsWithRoute": "Assets with a route",
@@ -1061,13 +1057,6 @@
         },
         "policyHelp": {
           "proportional": "It buys so that the money you invest splits among the Assets as close as possible to your targets."
-        },
-        "objectiveHelp": {
-          "fixed_l2": "Each Asset as close as possible to its share of the money.",
-          "shortfall": "Less money left uninvested.",
-          "route_priority": "First the Brokers and the cash sources with the lowest priority number.",
-          "explicit_cost": "Less spent on fees, conversion spread and price margin.",
-          "active_order_rows": "Fewer orders to place."
         },
         "policyScope": {
           "proportional": "Purchases only: it sells nothing."

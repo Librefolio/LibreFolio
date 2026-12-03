@@ -162,8 +162,8 @@
           },
           "header": {
             "score": "Punteggio {value}",
-            "scoreHelp": "Il punteggio che il piano rende minimo: λ × distanza/F + costi e commissioni. Qui λ {lambda}, distanza/F {distance}, costi e commissioni {lost}.",
-            "distance": "Distanza/F {value}",
+            "scoreHelp": "Il punteggio che il piano rende minimo: λ × distanza in denaro + costi e commissioni. Qui λ {lambda}, distanza in denaro {distance}, costi e commissioni {lost}.",
+            "distance": "Distanza in denaro {value}",
             "distanceHelp": "Quanto il portafoglio finisce lontano dai suoi obiettivi, in denaro: gli scarti al quadrato di ogni voce sull’intero portafoglio. «Target prima di tutto» la rende più piccola possibile, poi i costi e le commissioni.",
             "moneyLost": "Costi e commissioni {value}"
           },

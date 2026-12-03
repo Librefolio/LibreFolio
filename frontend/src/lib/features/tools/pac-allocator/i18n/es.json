@@ -586,7 +586,7 @@
             "help": {
               "fixedReference": "El importe al que se aplican los porcentajes objetivo: lo que ya tienes de los activos elegidos, más la liquidez que el plan puede alcanzar.",
               "finalInvested": "El valor de los activos elegidos al final del plan.",
-              "explicitCost": "Comisiones de los brókeres, spreads de cambio de divisa y márgenes de precio que fijaste, en todo el plan.",
+              "explicitCost": "Lo que te cuesta el plan: comisiones, diferenciales de cambio, márgenes sobre el precio, impuestos y redondeos.",
               "orders": "Cuántas órdenes te pide el plan que coloques.",
               "selectedFunding": "La liquidez que elegiste para el plan, existente y nueva, a los tipos de cambio del paso Cambio. Una parte que no puede llegar a un bróker donde puedes comprar se marca como no alcanzable y queda fuera de la base de los objetivos."
             },
@@ -926,11 +926,7 @@
           "previous": "Has dejado de esperar: el plan de abajo es el anterior.",
           "title": "Cálculo detenido"
         },
-        "strategy": {
-          "l2Help": "Distancia a los objetivos: para cada activo, la diferencia entre su valor al final del plan y su parte objetivo de R, al cuadrado, luego sumada sobre todos los activos. R es lo ya invertido en estos activos más el efectivo que puedes usar. Gana el plan con la suma más baja; el cuadrado hace pesar más las diferencias grandes. Valores al precio de cotización, sin comisiones ni margen.",
-          "priorityHelp": "Los números los eliges en el paso Rutas, para los activos que varios brókeres pueden comprar, y en el paso Brókeres, para las fuentes de efectivo: gana el más bajo. Todos a 0 = sin preferencia.",
-          "l2Formula": "Distancia a los objetivos:\n$D = \\min \\sum_i (V_i - p_i R)^2$\n• $V_i$: valor del activo al final del plan\n• $p_i$: su objetivo\n• $R$: lo ya invertido más el efectivo utilizable\nGana el plan con la suma más baja: el cuadrado hace pesar más las diferencias grandes. Al precio de cotización, sin comisiones ni margen."
-        },
+        "strategy": {},
         "summary": {
           "assets": "Activos",
           "assetsWithRoute": "Activos con una ruta",
@@ -1061,13 +1057,6 @@
         },
         "policyHelp": {
           "proportional": "Compra de modo que el dinero invertido se reparta entre los activos lo más cerca posible de tus objetivos."
-        },
-        "objectiveHelp": {
-          "fixed_l2": "Cada activo lo más cerca posible de su parte del dinero.",
-          "shortfall": "Menos dinero sin invertir.",
-          "route_priority": "Primero los brókeres y las fuentes de efectivo con el número de prioridad más bajo.",
-          "explicit_cost": "Menos gasto en comisiones, spread de conversión y margen sobre el precio.",
-          "active_order_rows": "Menos órdenes que introducir."
         },
         "policyScope": {
           "proportional": "Solo compras: no vende nada."

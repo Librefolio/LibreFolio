@@ -162,8 +162,8 @@
           },
           "header": {
             "score": "Score {value}",
-            "scoreHelp": "Le score que le plan minimise : λ × distance/F + frais et commissions. Ici λ {lambda}, distance/F {distance}, frais et commissions {lost}.",
-            "distance": "Distance/F {value}",
+            "scoreHelp": "Le score que le plan minimise : λ × distance en argent + frais et commissions. Ici λ {lambda}, distance en argent {distance}, frais et commissions {lost}.",
+            "distance": "Distance en argent {value}",
             "distanceHelp": "L’éloignement du portefeuille de ses objectifs à la fin, en argent : les écarts au carré de chaque ligne sur tout le portefeuille. «La cible avant tout» la réduit au maximum, puis les frais et commissions.",
             "moneyLost": "Frais et commissions {value}"
           },

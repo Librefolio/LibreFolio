@@ -162,8 +162,8 @@
           },
           "header": {
             "score": "Puntuación {value}",
-            "scoreHelp": "La puntuación que el plan minimiza: λ × distancia/F + costes y comisiones. Aquí λ {lambda}, distancia/F {distance}, costes y comisiones {lost}.",
-            "distance": "Distancia/F {value}",
+            "scoreHelp": "La puntuación que el plan minimiza: λ × distancia en dinero + costes y comisiones. Aquí λ {lambda}, distancia en dinero {distance}, costes y comisiones {lost}.",
+            "distance": "Distancia en dinero {value}",
             "distanceHelp": "Lo lejos que acaba la cartera de sus objetivos, en dinero: las diferencias al cuadrado de cada partida sobre toda la cartera. «El objetivo ante todo» la hace lo más pequeña posible, luego los costes y comisiones.",
             "moneyLost": "Costes y comisiones {value}"
           },
