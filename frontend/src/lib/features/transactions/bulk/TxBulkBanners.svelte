@@ -6,8 +6,9 @@
 -->
 <script lang="ts">
     import {_ as t} from '$lib/i18n';
-    import {Link2, ChevronDown, ChevronRight} from 'lucide-svelte';
+    import {Link2, RefreshCw} from 'lucide-svelte';
     import InfoBanner from '$lib/components/ui/feedback/InfoBanner.svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import BrimEvidenceTable from '$lib/features/transactions/import/BrimEvidenceTable.svelte';
     import {resolveBrimTodoMessage} from '$lib/features/transactions/resolveBrimNotice';
     import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
@@ -124,7 +125,18 @@
         rewardFillResult = null,
         onRewardFill,
     }: Props = $props();
-    const rewardFillButtonClass = 'px-2 py-0.5 rounded border border-lf-input bg-lf-field text-lf-primary hover:bg-lf-hover text-xs disabled:opacity-60';
+
+    /** The plain text of an issue's HTML message: a button's name is text, its rich word stays the HTML. */
+    function plainText(html: string): string {
+        if (typeof DOMParser === 'undefined') return html.replace(/<[^>]*>/g, '').trim();
+        return (new DOMParser().parseFromString(html, 'text/html').body.textContent ?? '').trim();
+    }
+
+    /** The row's prefix of an issue line («Row 3:», or the label alone for a group). */
+    function issuePrefix(issue: ValidationIssue): string {
+        const label = getVisualRowLabel(issue);
+        return issue.index < 0 ? label : $t('common.rowN', {values: {n: label}});
+    }
 </script>
 
 <div class="px-5 pt-3 space-y-2 shrink-0">
@@ -134,21 +146,18 @@
         <TransactionResultBanner variant="error" title={`⛔ ${$t('common.saveCancelled')}`} dismissible ondismiss={() => (commitFailed = false)} testId="tx-bulk-error">
             {#snippet titleAction()}
                 {#if hasWacFxIssues}
-                    <button type="button" class="text-xs px-2 py-0.5 rounded bg-lf-danger-line/50 hover:bg-lf-danger-line font-medium whitespace-nowrap" onclick={handleSyncFx} disabled={syncFxLoading} data-testid="tx-bulk-sync-fx-error">
-                        {syncFxLoading ? '⏳' : '🔄'} Sync FX
-                    </button>
+                    <Button label={$t('common.syncFxRates')} icon={RefreshCw} variant="chip" tone="danger" size="xs" wrap busy={syncFxLoading} onclick={handleSyncFx} data-testid="tx-bulk-sync-fx-error" />
                 {/if}
             {/snippet}
             {#if fieldIssues.length > 0}
                 <p class="font-semibold text-sm mt-1 mb-1">{$t('transactions.validate.issuesHeader')}</p>
                 <ul class="list-disc pl-4 space-y-0.5 text-sm text-left" data-testid="tx-bulk-issues">
                     {#each fieldIssues as issue}
+                        {@const message = resolveIssueMessage(issue, $t, resolverCtx)}
                         <li>
-                            <button type="button" class="underline hover:opacity-80 text-left" onclick={() => jumpToIssue(issue)} data-testid="tx-bulk-issue" data-code={issue.code} data-row-label={getVisualRowLabel(issue)}>
-                                {#if issue.index < 0}{getVisualRowLabel(issue)}:
-                                {:else}{$t('common.rowN', {values: {n: getVisualRowLabel(issue)}})}:
-                                {/if}{@html sanitizeHtml(resolveIssueMessage(issue, $t, resolverCtx))}
-                            </button>
+                            <Button label={`${issuePrefix(issue)}: ${plainText(sanitizeHtml(message))}`} variant="link" tint="danger" size="md" dense spread wrap onclick={() => jumpToIssue(issue)} data-testid="tx-bulk-issue" data-code={issue.code} data-row-label={getVisualRowLabel(issue)}>
+                                <span class="underline">{issuePrefix(issue)}: {@html sanitizeHtml(message)}</span>
+                            </Button>
                         </li>
                     {/each}
                 </ul>
@@ -160,9 +169,9 @@
                         <li data-testid="tx-bulk-balance-issue">
                             {@html sanitizeHtml(resolveIssueMessage(issue, $t, resolverCtx))}
                             {#if getIssueRows(issue).length > 0}
-                                <button type="button" class="block underline hover:opacity-80 text-left disabled:opacity-50" disabled={lastIssueDraftKey !== lastDraftKey} onclick={() => jumpToIssue(issue)} data-testid="tx-bulk-balance-rows">
-                                    {issueRowsLabel(issue)}
-                                </button>
+                                <Button label={issueRowsLabel(issue)} variant="link" tint="danger" size="md" dense spread wrap class="w-full" disabled={lastIssueDraftKey !== lastDraftKey} onclick={() => jumpToIssue(issue)} data-testid="tx-bulk-balance-rows">
+                                    <span class="underline">{issueRowsLabel(issue)}</span>
+                                </Button>
                             {:else}
                                 <span class="block text-xs">{bulkDisplayText('transactions.bulk.balanceGroupOutsideWorkspace', "No contributing rows from this workspace match this group. Check the broker's history.")}</span>
                             {/if}
@@ -176,20 +185,17 @@
         <TransactionResultBanner variant="warning" title={`⚠️ ${$t('transactions.validate.issuesHeader')}`} dismissible ondismiss={() => (issuesDismissed = true)} testId="tx-bulk-issues-header">
             {#snippet titleAction()}
                 {#if hasWacFxIssues}
-                    <button type="button" class="text-xs px-2 py-0.5 rounded bg-lf-warning-line/50 hover:bg-lf-warning-line font-medium whitespace-nowrap" onclick={handleSyncFx} disabled={syncFxLoading} data-testid="tx-bulk-sync-fx">
-                        {syncFxLoading ? '⏳' : '🔄'} Sync FX
-                    </button>
+                    <Button label={$t('common.syncFxRates')} icon={RefreshCw} variant="chip" tone="warning" size="xs" wrap busy={syncFxLoading} onclick={handleSyncFx} data-testid="tx-bulk-sync-fx" />
                 {/if}
             {/snippet}
             {#if fieldIssues.length > 0}
                 <ul class="list-disc pl-4 space-y-0.5 text-sm text-left" data-testid="tx-bulk-issues">
                     {#each fieldIssues as issue}
+                        {@const message = resolveIssueMessage(issue, $t, resolverCtx)}
                         <li>
-                            <button type="button" class="underline hover:opacity-80 text-left" onclick={() => jumpToIssue(issue)} data-testid="tx-bulk-issue" data-code={issue.code} data-row-label={getVisualRowLabel(issue)}>
-                                {#if issue.index < 0}{getVisualRowLabel(issue)}:
-                                {:else}{$t('common.rowN', {values: {n: getVisualRowLabel(issue)}})}:
-                                {/if}{@html sanitizeHtml(resolveIssueMessage(issue, $t, resolverCtx))}
-                            </button>
+                            <Button label={`${issuePrefix(issue)}: ${plainText(sanitizeHtml(message))}`} variant="link" tint="warning" size="md" dense spread wrap onclick={() => jumpToIssue(issue)} data-testid="tx-bulk-issue" data-code={issue.code} data-row-label={getVisualRowLabel(issue)}>
+                                <span class="underline">{issuePrefix(issue)}: {@html sanitizeHtml(message)}</span>
+                            </Button>
                         </li>
                     {/each}
                 </ul>
@@ -201,9 +207,9 @@
                         <li data-testid="tx-bulk-balance-issue">
                             {@html sanitizeHtml(resolveIssueMessage(issue, $t, resolverCtx))}
                             {#if getIssueRows(issue).length > 0}
-                                <button type="button" class="block underline hover:opacity-80 text-left disabled:opacity-50" disabled={lastIssueDraftKey !== lastDraftKey} onclick={() => jumpToIssue(issue)} data-testid="tx-bulk-balance-rows">
-                                    {issueRowsLabel(issue)}
-                                </button>
+                                <Button label={issueRowsLabel(issue)} variant="link" tint="warning" size="md" dense spread wrap class="w-full" disabled={lastIssueDraftKey !== lastDraftKey} onclick={() => jumpToIssue(issue)} data-testid="tx-bulk-balance-rows">
+                                    <span class="underline">{issueRowsLabel(issue)}</span>
+                                </Button>
                             {:else}
                                 <span class="block text-xs">{bulkDisplayText('transactions.bulk.balanceGroupOutsideWorkspace', "No contributing rows from this workspace match this group. Check the broker's history.")}</span>
                             {/if}
@@ -224,23 +230,43 @@
         </InfoBanner>
     {/if}
     {#if todoBlockerEntries.length > 0}
-        <div class="bg-lf-danger-soft border border-lf-danger-line rounded-lg text-xs" data-testid="tx-bulk-todo-blockers">
-            <button type="button" class="flex w-full items-center gap-1.5 p-3 text-left font-medium text-lf-danger-on-soft" onclick={() => (todoBlockersExpanded = !todoBlockersExpanded)} data-testid="tx-bulk-todo-blockers-toggle">
-                {#if todoBlockersExpanded}
-                    <ChevronDown size={14} class="shrink-0" />
-                {:else}
-                    <ChevronRight size={14} class="shrink-0" />
-                {/if}
-                <span class="min-w-0 flex-1">🔴 {$t('importWizard.todoBlockerVerifyHint', {values: {n: todoBlockerEntries.length}})}</span>
-            </button>
+        <div class="bg-lf-danger-soft border border-lf-danger-line rounded-lg text-xs text-lf-danger-on-soft" data-testid="tx-bulk-todo-blockers">
+            <Button
+                label={$t('importWizard.todoBlockerVerifyHint', {values: {n: todoBlockerEntries.length}})}
+                variant="ghost"
+                tint="danger"
+                size="sm"
+                spread
+                wrap
+                class="w-full"
+                expanded={todoBlockersExpanded}
+                onclick={() => (todoBlockersExpanded = !todoBlockersExpanded)}
+                data-testid="tx-bulk-todo-blockers-toggle"
+            >
+                <span aria-hidden="true">🔴</span>
+                {$t('importWizard.todoBlockerVerifyHint', {values: {n: todoBlockerEntries.length}})}
+            </Button>
             {#if todoBlockersExpanded}
                 <ul class="max-h-72 space-y-2 overflow-y-auto px-3 pb-3">
                     {#each todoBlockerEntries as entry}
                         <li class="space-y-1.5">
-                            <button type="button" class="block w-full text-left text-lf-danger-on-soft leading-relaxed hover:underline" onclick={() => jumpToTodoRow(entry.rowId)} title={$t('importWizard.todoGoto')} data-testid="tx-bulk-todo-goto" data-row-id={entry.rowId}>
+                            <Button
+                                label={`#${entry.rowNumber} ${resolveBrimTodoMessage(entry.todo, $t)}`}
+                                help={$t('importWizard.todoGoto')}
+                                variant="link"
+                                tint="danger"
+                                size="sm"
+                                dense
+                                spread
+                                wrap
+                                class="w-full"
+                                onclick={() => jumpToTodoRow(entry.rowId)}
+                                data-testid="tx-bulk-todo-goto"
+                                data-row-id={entry.rowId}
+                            >
                                 <span class="font-mono opacity-70">#{entry.rowNumber}</span>
                                 {resolveBrimTodoMessage(entry.todo, $t)}
-                            </button>
+                            </Button>
                             {#each entry.todo.evidence ?? [] as evidence}
                                 <BrimEvidenceTable {evidence} tone="blocker" collapsible />
                             {/each}
@@ -255,9 +281,7 @@
             <div class="flex flex-wrap items-center gap-2" data-testid="tx-bulk-reward-fill" data-pending={rewardFillPending} data-state={rewardFillRunning ? 'running' : 'idle'}>
                 {#if rewardFillPending > 0}
                     <span class="min-w-0 flex-1">{$t('transactions.bulk.rewardFill.pending', {values: {n: rewardFillPending}})}</span>
-                    <button type="button" class={rewardFillButtonClass} disabled={rewardFillRunning} onclick={() => onRewardFill?.()} data-testid="tx-bulk-reward-fill-button">
-                        {rewardFillRunning ? $t('transactions.bulk.rewardFill.running') : $t('transactions.bulk.rewardFill.button')}
-                    </button>
+                    <Button label={$t('transactions.bulk.rewardFill.button')} variant="secondary" size="sm" compact wrap busy={rewardFillRunning} busyLabel={$t('transactions.bulk.rewardFill.running')} onclick={() => onRewardFill?.()} data-testid="tx-bulk-reward-fill-button" />
                 {/if}
                 {#if rewardFillResult}
                     <p class="w-full" data-testid="tx-bulk-reward-fill-result" data-filled={rewardFillResult.filled} data-no-price={rewardFillResult.noPrice} data-no-history={rewardFillResult.noHistory} data-failed={rewardFillResult.failed}>
@@ -285,9 +309,21 @@
                 <ul class="mt-1 max-h-32 space-y-0.5 overflow-y-auto">
                     {#each preFloorEntries as entry (entry.tempId)}
                         <li>
-                            <button type="button" class="block w-full text-left hover:underline" onclick={() => jumpToTodoRow(entry.rowId)} title={$t('importWizard.todoGoto')} data-testid="tx-bulk-pre-floor-row" data-row-id={entry.rowId} data-date={entry.date}>
-                                {$t('transactions.bulk.preFloorDate.row', {values: {row: entry.rowNumber, date: entry.date}})}
-                            </button>
+                            <Button
+                                label={$t('transactions.bulk.preFloorDate.row', {values: {row: entry.rowNumber, date: entry.date}})}
+                                help={$t('importWizard.todoGoto')}
+                                variant="link"
+                                tint="warning"
+                                size="sm"
+                                dense
+                                spread
+                                wrap
+                                class="w-full"
+                                onclick={() => jumpToTodoRow(entry.rowId)}
+                                data-testid="tx-bulk-pre-floor-row"
+                                data-row-id={entry.rowId}
+                                data-date={entry.date}
+                            />
                         </li>
                     {/each}
                 </ul>
@@ -297,22 +333,42 @@
     {#if todoWarningRowCount > 0}
         <InfoBanner variant="warning">
             <div data-testid="tx-bulk-todo-warnings">
-                <button type="button" class="flex w-full items-center gap-1.5 text-left" onclick={() => (todoWarningsExpanded = !todoWarningsExpanded)} data-testid="tx-bulk-todo-warnings-toggle">
-                    {#if todoWarningsExpanded}
-                        <ChevronDown size={14} class="shrink-0" />
-                    {:else}
-                        <ChevronRight size={14} class="shrink-0" />
-                    {/if}
-                    <span class="min-w-0 flex-1">🔧 {$t('importWizard.todoWarningVerifyHint', {values: {n: todoWarningRowCount}})}</span>
-                </button>
+                <Button
+                    label={$t('importWizard.todoWarningVerifyHint', {values: {n: todoWarningRowCount}})}
+                    variant="ghost"
+                    tint="warning"
+                    size="sm"
+                    spread
+                    wrap
+                    class="w-full"
+                    expanded={todoWarningsExpanded}
+                    onclick={() => (todoWarningsExpanded = !todoWarningsExpanded)}
+                    data-testid="tx-bulk-todo-warnings-toggle"
+                >
+                    <span aria-hidden="true">🔧</span>
+                    {$t('importWizard.todoWarningVerifyHint', {values: {n: todoWarningRowCount}})}
+                </Button>
                 {#if todoWarningsExpanded}
                     <ul class="mt-1.5 max-h-48 space-y-1 overflow-y-auto">
                         {#each todoWarningEntries as entry}
                             <li>
-                                <button type="button" class="block w-full text-left leading-relaxed hover:underline" onclick={() => jumpToTodoRow(entry.rowId)} title={$t('importWizard.todoGoto')} data-testid="tx-bulk-todo-goto" data-row-id={entry.rowId}>
+                                <Button
+                                    label={`#${entry.rowNumber} ${resolveBrimTodoMessage(entry.todo, $t) || entry.todo.field}`}
+                                    help={$t('importWizard.todoGoto')}
+                                    variant="link"
+                                    tint="warning"
+                                    size="sm"
+                                    dense
+                                    spread
+                                    wrap
+                                    class="w-full"
+                                    onclick={() => jumpToTodoRow(entry.rowId)}
+                                    data-testid="tx-bulk-todo-goto"
+                                    data-row-id={entry.rowId}
+                                >
                                     <span class="font-mono opacity-70">#{entry.rowNumber}</span>
                                     {resolveBrimTodoMessage(entry.todo, $t) || entry.todo.field}
-                                </button>
+                                </Button>
                             </li>
                         {/each}
                     </ul>
@@ -325,10 +381,7 @@
             <div class="flex items-center gap-2 mb-1.5">
                 <span class="font-medium text-lf-success-on-soft">{$t('transactions.promoteSuggest.detected')}</span>
                 {#if mergeAllPairs.length > 1}
-                    <button type="button" class="ml-auto inline-flex items-center gap-1 px-2 py-0.5 rounded bg-lf-action text-lf-on-action hover:bg-lf-action-hover font-medium" onclick={() => (promoteAllOpen = true)} data-testid="promote-suggest-merge-all">
-                        <Link2 size={12} />
-                        {$t('transactions.promoteSuggest.mergeAll', {values: {n: mergeAllPairs.length}})}
-                    </button>
+                    <Button label={$t('transactions.promoteSuggest.mergeAll', {values: {n: mergeAllPairs.length}})} icon={Link2} variant="primary" size="xs" wrap class="ml-auto" onclick={() => (promoteAllOpen = true)} data-testid="promote-suggest-merge-all" />
                 {/if}
             </div>
             <ul class="space-y-1.5">
@@ -345,46 +398,52 @@
                     {@const typeB = opB?.fields.type ?? ''}
                     {@const deltaDays = opA && opB ? Math.round((new Date(opB.fields.date).getTime() - new Date(opA.fields.date).getTime()) / 86400000) : 0}
                     {@const targetLabel = $t('transactions.types.' + sug.targetType) || sug.targetType}
+                    {@const refA = rowIdxA >= 0 ? $t('transactions.promoteSuggest.rowRef', {values: {n: rowIdxA + 1}}) : typeA}
                     <li class="relative pl-3 flex items-center gap-1.5 flex-wrap" data-testid="promote-suggest-item-{idx}">
                         <span class="absolute left-0 top-1 text-lf-success-on-soft">•</span>
-                        <button type="button" class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-lf-info-soft border border-lf-info-line text-lf-info-on-soft hover:bg-lf-info-line font-medium" onclick={() => triggerPromoteFromSuggestion(sug)} data-testid="promote-suggest-link-{idx}">
-                            <Link2 size={12} />
-                            {$t('transactions.promoteSuggest.merge')}
-                        </button>
+                        <Button label={$t('transactions.promoteSuggest.merge')} icon={Link2} variant="chip" tone="info" size="xs" onclick={() => triggerPromoteFromSuggestion(sug)} data-testid="promote-suggest-link-{idx}" />
                         <!-- Row A reference (clickable — "from" / negative side) -->
-                        <button
-                            type="button"
-                            class="underline text-lf-secondary hover:text-lf-link"
+                        <Button
+                            label={refA}
+                            variant="link-muted"
+                            size="sm"
+                            dense
                             onclick={() => {
                                 if (opA) tableRef?.navigateToRowId(opA.tempId);
                             }}
                         >
-                            {rowIdxA >= 0 ? $t('transactions.promoteSuggest.rowRef', {values: {n: rowIdxA + 1}}) : typeA}
-                        </button>
+                            <span class="underline">{refA}</span>
+                        </Button>
                         <img src={getTransactionTypeIconUrl(typeA)} alt="" class="w-4 h-4 inline object-contain" />
                         <span class="text-lf-muted">{$t('common.and')}</span>
                         <!-- Row B reference -->
                         {#if sug.isDB}
-                            <button
-                                type="button"
-                                class="underline text-lf-secondary hover:text-lf-link"
+                            {@const refDb = rowIdxB >= 0 ? $t('transactions.promoteSuggest.rowRef', {values: {n: rowIdxB + 1}}) : `#${sug.dbCandidateId}`}
+                            <Button
+                                label={refDb}
+                                variant="link-muted"
+                                size="sm"
+                                dense
                                 onclick={() => {
                                     const op = ops.find((o) => o.op === 'edit' && (o as any).txId === sug.dbCandidateId);
                                     if (op) tableRef?.navigateToRowId(op.tempId);
                                 }}
                             >
-                                {rowIdxB >= 0 ? $t('transactions.promoteSuggest.rowRef', {values: {n: rowIdxB + 1}}) : `#${sug.dbCandidateId}`}
-                            </button>
+                                <span class="underline">{refDb}</span>
+                            </Button>
                         {:else}
-                            <button
-                                type="button"
-                                class="underline text-lf-secondary hover:text-lf-link"
+                            {@const refB = rowIdxB >= 0 ? $t('transactions.promoteSuggest.rowRef', {values: {n: rowIdxB + 1}}) : typeB}
+                            <Button
+                                label={refB}
+                                variant="link-muted"
+                                size="sm"
+                                dense
                                 onclick={() => {
                                     if (opB) tableRef?.navigateToRowId(opB.tempId);
                                 }}
                             >
-                                {rowIdxB >= 0 ? $t('transactions.promoteSuggest.rowRef', {values: {n: rowIdxB + 1}}) : typeB}
-                            </button>
+                                <span class="underline">{refB}</span>
+                            </Button>
                         {/if}
                         <img src={getTransactionTypeIconUrl(typeB)} alt="" class="w-4 h-4 inline object-contain" />
                         <span class="text-lf-muted">→</span>

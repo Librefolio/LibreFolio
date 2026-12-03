@@ -23,7 +23,7 @@
  *
  * The component is loaded lazily: while it does not exist each test fails on its own, naming the file.
  */
-import {beforeEach, describe, expect, it, vi} from 'vitest';
+import {beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
 import type {Component} from 'svelte';
 import {readable, writable} from 'svelte/store';
 import {fireEvent, render, screen} from '$test/component';
@@ -95,6 +95,13 @@ async function mountRow(entry: Entry) {
     const Row = await loadRow();
     return render(Row, {props: {entry, onCreate, onLink, onGoto}});
 }
+
+// The first transform of the row is cold, and since 85 BTN-4 its graph holds the standard Button (pressable, the shared
+// tooltip): it runs here, in a hook with its own budget, the way AnalyzeStep.test.ts and GapFixStep.test.ts load theirs,
+// instead of inside the first test's 5 s. A missing module is still reported by each test, through `loadRow`.
+beforeAll(async () => {
+    await loadRow().catch(() => undefined);
+}, 60_000);
 
 beforeEach(() => {
     onCreate.mockReset();

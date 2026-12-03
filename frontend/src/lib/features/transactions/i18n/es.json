@@ -301,7 +301,9 @@
       "target": "Destino",
       "descriptionTooLong": "La descripción combinada supera los {max} caracteres: acórtala para confirmar.",
       "mergeAllLeftTooLong": "{count, plural, one {# pareja quedó} other {# parejas quedaron}} para combinar a mano: la descripción combinada superaría los {max} caracteres.",
-      "chargesBlock": "{type} {ref} tiene gastos vinculados: desvincúlalos primero"
+      "chargesBlock": "{type} {ref} tiene gastos vinculados: desvincúlalos primero",
+      "useSideDescription": "Usar la descripción de la transacción {label}",
+      "useSideTags": "Usar las etiquetas de la transacción {label}"
     },
     "validate": {
       "now": "Validar ahora",
@@ -436,7 +438,8 @@
       "parentFilterLong": "Transacciones enlazables · {broker} · {asset}",
       "linkN": "Enlazar {n} seleccionadas",
       "link": "Enlazar",
-      "noAsset": "sin activo"
+      "noAsset": "sin activo",
+      "tooMany": "Selecciona como máximo {n, plural, one {# fila} other {# filas}}"
     },
     "access": {
       "partnerNotAccessible": "La transacción vinculada está en un bróker al cual el usuario no tiene acceso."

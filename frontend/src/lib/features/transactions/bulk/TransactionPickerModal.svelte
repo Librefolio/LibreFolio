@@ -14,6 +14,8 @@
     import {_ as t} from '$lib/i18n';
     import {Search, X, Plus} from 'lucide-svelte';
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
+    import CloseButton from '$lib/components/ui/button/CloseButton.svelte';
     import TransactionsTable from '../TransactionsTable.svelte';
     import type {BrokerLike} from '$lib/utils/broker/brokerColors';
     import {canEditBroker, getBrokerRole, getBrokerInfo, getAccessibleBrokers} from '$lib/stores/reference/brokerStore';
@@ -119,6 +121,8 @@
     }
 
     let canAdd = $derived(selectedRows.length > 0 && (maxSelect == null || selectedRows.length <= maxSelect));
+    /** More rows ticked than «Add» takes: the button says why it is off (none ticked is «nothing to do yet»: plain disabled). */
+    let tooMany = $derived(maxSelect != null && selectedRows.length > maxSelect);
     let addText = $derived(addLabel ? addLabel(selectedRows.length) : $t('transactions.picker.addN', {values: {n: selectedRows.length}}) || `Add ${selectedRows.length} selected`);
 
     function handleAdd() {
@@ -162,9 +166,7 @@
                 <Search size={20} />
                 {title ?? ($t('transactions.picker.title') || 'Select transactions to add')}
             </h3>
-            <button class="text-lf-muted hover:text-lf-secondary" onclick={handleClose} data-testid="tx-picker-close">
-                <X size={20} />
-            </button>
+            <CloseButton onclick={handleClose} data-testid="tx-picker-close" />
         </div>
 
         <!-- Table -->
@@ -203,14 +205,8 @@
                 </p>
             {/if}
             <div class="flex gap-3">
-                <button class="px-4 py-2 text-sm text-lf-secondary bg-lf-panel rounded-lg hover:bg-lf-neutral transition inline-flex items-center gap-1.5" onclick={handleClose} data-testid="tx-picker-cancel" title={$t('common.cancel') || 'Cancel'}>
-                    <X size={15} />
-                    <span class="hidden sm:inline">{$t('common.cancel') || 'Cancel'}</span>
-                </button>
-                <button class="px-4 py-2 text-sm text-lf-on-action bg-lf-action rounded-lg hover:bg-lf-action-hover transition flex items-center gap-1.5 disabled:opacity-50" disabled={!canAdd} onclick={handleAdd} data-testid="tx-picker-add" title={addText}>
-                    <Plus size={15} />
-                    <span class="hidden sm:inline">{addText}</span>
-                </button>
+                <Button label={$t('common.cancel')} icon={X} display="auto" hideWordBelow="sm" variant="secondary" onclick={handleClose} data-testid="tx-picker-cancel" />
+                <Button label={addText} icon={Plus} display="auto" hideWordBelow="sm" variant="primary" disabled={!canAdd} reason={tooMany ? $t('transactions.picker.tooMany', {values: {n: maxSelect}}) : undefined} reasonCode="too-many-selected" onclick={handleAdd} data-testid="tx-picker-add" />
             </div>
         </div>
     </div>
