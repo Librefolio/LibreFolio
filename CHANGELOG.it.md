@@ -184,6 +184,8 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Ricollega eventi** raggruppa le transazioni per quello che manca (un evento trovato, nessuno, più d'uno), con **Collega tutte** e **Crea tutti** per gruppo, una sola barra della selezione con i numeri, l'azione della riga sempre a portata di mano e una finestra per scegliere l'evento quando quel giorno ce ne sono più d'uno.
 - **Ricollega eventi**: «Crea evento» ora crea l'evento mancante e ci collega la transazione in un solo passo.
 - **I tipi di transazione** hanno un ordine nuovo ovunque: Deposito e Prelievo per primi, poi Acquisto, Vendita, Dividendo, Interesse, **Premio**, Commissione, Tassa e gli altri.
+- **Editor bulk**, modulo di una riga: **Apri** su una riga collegata, con modifiche non ancora applicate, ora offre **Applica e vai** accanto a **Scarta**: le modifiche vanno nella tabella (nulla è salvato finché non salvi l'editor), poi il modulo mostra l'altra riga. Se il modulo ha ancora errori, resta aperto su quelli.
+- **Editor bulk**: dopo **Elimina…** nella finestra di un legame che non può restare, le righe che se ne andranno si vedono subito eliminate nella tabella dietro; escono con **Applica**, e tornano se chiudi il modulo senza applicare.
 
 #### 🪙 Premi in natura (staking, airdrop)
 

@@ -184,6 +184,8 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - **Relier les événements** regroupe les transactions selon ce qui manque (un événement trouvé, aucun, plusieurs), avec **Tout relier** et **Tout créer** par groupe, une seule barre de sélection avec les nombres, l'action de la ligne toujours à portée de main et une fenêtre pour choisir l'événement quand il y en a plusieurs ce jour-là.
 - **Relier les événements** : « Créer l'événement » crée maintenant l'événement manquant et y relie la transaction en une seule étape.
 - **Les types de transaction** suivent un nouvel ordre partout : dépôt et retrait d'abord, puis achat, vente, dividende, intérêt, **Récompense**, frais, impôt et les autres.
+- **Éditeur en masse**, formulaire d'une ligne : **Ouvrir** sur une ligne liée, avec des modifications pas encore appliquées, propose maintenant **Appliquer et y aller** à côté de **Abandonner** : les modifications vont dans le tableau (rien n'est enregistré tant que vous n'enregistrez pas l'éditeur), puis le formulaire affiche l'autre ligne. Si le formulaire a encore des erreurs, il reste ouvert dessus.
+- **Éditeur en masse** : après **Supprimer…** dans la fenêtre d'un lien qui ne peut pas rester, les lignes qui vont partir apparaissent tout de suite supprimées dans le tableau derrière ; elles partent avec **Appliquer**, et reviennent si vous fermez le formulaire sans appliquer.
 
 #### 🪙 Récompenses en nature (staking, airdrops)
 
