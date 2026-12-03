@@ -15,8 +15,10 @@
  * - No assertion reads a translated text.
  */
 import {afterEach, beforeAll, describe, expect, it, vi} from 'vitest';
+import {flushSync} from 'svelte';
 import {Pencil, Trash2} from 'lucide-svelte';
 import {fireEvent, render, screen, setupI18n} from '$test/component';
+import {touch} from '$test/longPress';
 import DataTableToolbar from './DataTableToolbar.svelte';
 
 beforeAll(async () => {
@@ -26,6 +28,25 @@ beforeAll(async () => {
 afterEach(() => {
     document.documentElement.style.removeProperty('--lf-selbar-space');
 });
+
+/**
+ * The bubble of a standard Button (85 BTN-3): a bold first line, the name, drawn only while the word is out of view, then
+ * the help or the reason. `name` is that bold line ('' when there is none), `text` the rest.
+ */
+function tipParts(tip: HTMLElement): {name: string; text: string} {
+    const strong = tip.querySelector('strong');
+    const full = tip.textContent ?? '';
+    const name = strong?.textContent?.trim() ?? '';
+    return {name, text: (strong ? full.replace(strong.textContent ?? '', '') : full).trim()};
+}
+
+/** A focus brought by Tab (the keydown first: `pressable` shows a name only to a keyboard focus), and the bubble it opens. */
+async function tabTo(button: HTMLElement): Promise<HTMLElement> {
+    await fireEvent.keyDown(document, {key: 'Tab'});
+    button.focus();
+    flushSync();
+    return screen.findByTestId('tooltip-content');
+}
 
 function actions() {
     const edit = vi.fn();
@@ -136,11 +157,11 @@ describe('variant inline (the default)', () => {
  * and `reason?: string`, published as `data-disabled-reason` on `toolbar-action-<id>` while it is disabled. Both are
  * optional and additive: an action without them renders exactly as before (the shared bar of every other page).
  *
- * The tooltip is asserted on the channel each case uses: an action that is not «disabled with a hint» keeps the floating
- * bar's `title` (its `aria-label` is the label, the button's name) and the inline bar's `Tooltip` (`tooltip-content`,
- * opened by a click on its trigger, the wrapper around the icon button). A disabled action with a hint shows the hint in
- * the shared `Tooltip` in both variants, opened by a click on the button itself, and has no native `title` (66 F7: the
- * block below pins that contract). The texts are the test's own: nothing here is translated.
+ * 85 BTN-3: every action is a standard `Button`, with no native `title` and no `Tooltip` wrapper. Its name is its
+ * `aria-label` (the label); its bubble (`tooltip-content`) opens at a Tab focus, and for a disabled action with a hint at a
+ * click too. In the inline bar (icons) the bubble is the name in bold, then the hint of a disabled action; in the floating
+ * bar (`display="auto"`) the bold name depends on whether the word is in view, which jsdom does not measure, so only the
+ * text under it is asserted there. The texts are the test's own: nothing here is translated.
  */
 describe('hint and reason of an action (66 F6)', () => {
     const LABEL = 'Link the charges';
@@ -151,16 +172,13 @@ describe('hint and reason of an action (66 F6)', () => {
         return {id: 'link-charges', icon: Pencil, label: LABEL, onClick: vi.fn(), ...extra};
     }
 
-    /** The text of the inline bar's tooltip for an action: a click on its trigger opens it. */
-    async function inlineTooltipText(id: string): Promise<string> {
-        const trigger = screen.getByTestId(`toolbar-action-${id}`).parentElement;
-        if (!trigger) throw new Error(`toolbar-action-${id} has no tooltip trigger around it`);
-        await fireEvent.click(trigger);
-        return (await screen.findByTestId('tooltip-content')).textContent?.trim() ?? '';
+    /** The inline bar's bubble for an action (an icon: its name in bold, then the hint of a disabled one), opened by Tab. */
+    async function inlineTip(id: string): Promise<{name: string; text: string}> {
+        return tipParts(await tabTo(screen.getByTestId(`toolbar-action-${id}`)));
     }
 
     describe('variant floating', () => {
-        it('backward compatibility: an action without hint or reason has its label as title and name, enabled or disabled, and no data-disabled-reason', () => {
+        it('backward compatibility: an action without hint or reason has its label as name and no title, enabled or disabled, and no data-disabled-reason', () => {
             const {list} = actions();
             render(DataTableToolbar, {selectedCount: 3, bulkActions: [...list, linkAction({disabled: true})], variant: 'floating'});
 
@@ -170,7 +188,7 @@ describe('hint and reason of an action (66 F6)', () => {
                 ['link-charges', LABEL],
             ]) {
                 const button = screen.getByTestId(`toolbar-action-${id}`);
-                expect(button, `${id}: title`).toHaveAttribute('title', label);
+                expect(button, `${id}: no title (a Button has none)`).not.toHaveAttribute('title');
                 expect(button, `${id}: name`).toHaveAttribute('aria-label', label);
                 expect(button, `${id}: no reason`).not.toHaveAttribute('data-disabled-reason');
             }
@@ -192,15 +210,15 @@ describe('hint and reason of an action (66 F6)', () => {
             render(DataTableToolbar, {selectedCount: 3, bulkActions: [linkAction({disabled: true, hint: () => HINT, reason: REASON})], variant: 'floating'});
 
             await fireEvent.click(screen.getByTestId('toolbar-action-link-charges'));
-            expect((await screen.findByTestId('tooltip-content')).textContent?.trim()).toBe(HINT);
+            expect(tipParts(await screen.findByTestId('tooltip-content')).text).toBe(HINT);
         });
 
-        it('an enabled action with a hint: the hint is not shown, the title is the label, no data-disabled-reason', () => {
+        it('an enabled action with a hint: the hint is not shown, the name is the label, no title, no data-disabled-reason', () => {
             render(DataTableToolbar, {selectedCount: 3, bulkActions: [linkAction({disabled: false, hint: HINT, reason: REASON})], variant: 'floating'});
 
             const button = screen.getByTestId('toolbar-action-link-charges');
             expect(button).toBeEnabled();
-            expect(button).toHaveAttribute('title', LABEL);
+            expect(button).not.toHaveAttribute('title');
             expect(button).toHaveAttribute('aria-label', LABEL);
             expect(button).not.toHaveAttribute('data-disabled-reason');
         });
@@ -213,7 +231,7 @@ describe('hint and reason of an action (66 F6)', () => {
             const button = screen.getByTestId('toolbar-action-link-charges');
             expect(button).not.toHaveAttribute('title');
             expect(button).not.toHaveAttribute('data-disabled-reason');
-            expect(await inlineTooltipText('link-charges')).toBe(LABEL);
+            expect(await inlineTip('link-charges')).toEqual({name: LABEL, text: ''});
         });
 
         it('backward compatibility: an enabled action without hint has its label as tooltip', async () => {
@@ -221,7 +239,7 @@ describe('hint and reason of an action (66 F6)', () => {
             render(DataTableToolbar, {selectedCount: 3, bulkActions: list});
 
             expect(screen.getByTestId('toolbar-action-delete')).not.toHaveAttribute('data-disabled-reason');
-            expect(await inlineTooltipText('delete')).toBe('Delete');
+            expect(await inlineTip('delete')).toEqual({name: 'Delete', text: ''});
         });
 
         // 66 F7: was `toBeDisabled()` (native `disabled`); a disabled action with a hint is now aria-disabled.
@@ -233,7 +251,7 @@ describe('hint and reason of an action (66 F6)', () => {
             expect(button).not.toHaveAttribute('disabled');
             expect(button).toHaveAttribute('data-disabled-reason', REASON);
             expect([null, LABEL], 'the name, if any, stays the label').toContain(button.getAttribute('aria-label'));
-            expect(await inlineTooltipText('link-charges')).toBe(HINT);
+            expect(await inlineTip('link-charges'), 'the name in bold, then the hint').toEqual({name: LABEL, text: HINT});
         });
 
         it('an enabled action with a hint: the tooltip is the label, no data-disabled-reason', async () => {
@@ -242,7 +260,7 @@ describe('hint and reason of an action (66 F6)', () => {
             const button = screen.getByTestId('toolbar-action-link-charges');
             expect(button).toBeEnabled();
             expect(button).not.toHaveAttribute('data-disabled-reason');
-            expect(await inlineTooltipText('link-charges')).toBe(LABEL);
+            expect(await inlineTip('link-charges'), 'the name alone: the hint of an enabled action is never shown').toEqual({name: LABEL, text: ''});
         });
     });
 });
@@ -256,13 +274,14 @@ describe('hint and reason of an action (66 F6)', () => {
  *  - the button is `aria-disabled="true"` and has no native `disabled` — a natively disabled button takes no focus and no
  *    click, so its reason would be out of reach on touch and from the keyboard (precedent: CorrelationHeatmap's
  *    unavailable orderings);
- *  - it sits in the shared `Tooltip` (`interactiveChild`), whose text is the hint: a click (or a tap) on the button opens
- *    it, and the action's `onClick` is NOT called;
+ *  - a click (or a tap: the click its release makes) on the button opens its bubble (`tooltip-content`) with the hint
+ *    under the name, and the action's `onClick` is NOT called (85 BTN-3: the standard Button's `reason`, no wrapper);
  *  - Enter and Space on the focused button do not call `onClick` either;
  *  - `data-disabled-reason` is published as before; in the floating bar the name (`aria-label`) stays the label and there
- *    is no native `title` any more (the Tooltip replaces it).
- * Unchanged: a disabled action without a hint (or with an empty one) keeps the native `disabled`; an enabled action has
- * neither, runs its `onClick` on a click and ignores its hint.
+ *    is no native `title` any more (the bubble replaces it).
+ * A disabled action without a hint (or with an empty one) is an icon or an `auto` Button (85 BTN-3): `aria-disabled`, not
+ * native `disabled`, so it stays reachable for its name; it never runs, and `data-disabled-reason` is still published. An
+ * enabled action has neither, runs its `onClick` on a click and ignores its hint.
  *
  * jsdom never turns a keydown into a click (a browser does, for Enter and Space on a focused button), so here the click
  * stands for the keyboard activation; the key events are a guard against a keydown handler that would run the action.
@@ -284,9 +303,9 @@ describe('a disabled action with a hint stays reachable (66 F7)', () => {
         return {onClick, button: screen.getByTestId(`toolbar-action-${ID}`)};
     }
 
-    /** The texts of the tooltips open right now (portaled to the body). */
+    /** The texts under the name of the bubbles open right now (portaled to the body). */
     function openTooltipTexts(): string[] {
-        return screen.queryAllByRole('tooltip').map((node) => node.textContent?.trim() ?? '');
+        return screen.queryAllByRole('tooltip').map((node) => tipParts(node).text);
     }
 
     for (const floating of [true, false]) {
@@ -323,23 +342,27 @@ describe('a disabled action with a hint stays reachable (66 F7)', () => {
                 await fireEvent.click(button);
                 const tooltip = await screen.findByRole('tooltip');
                 expect(tooltip).toHaveAttribute('data-testid', 'tooltip-content');
-                expect(tooltip.textContent?.trim()).toBe(HINT);
+                expect(tipParts(tooltip).text).toBe(HINT);
+                // An icon's word is never in view: its bubble names it. The floating bar's word is (in a browser).
+                if (!floating) expect(tipParts(tooltip).name).toBe(LABEL);
                 expect(onClick, 'a click on a disabled action ran it').not.toHaveBeenCalled();
             });
 
-            // A finger: touchstart and touchend on the button (they bubble to the Tooltip's wrapper, which opens and pins on
-            // touchstart), then the click a browser derives from the tap. That click must neither close the reason nor run
-            // the action.
-            it('a tap (touchstart, touchend, then the derived click) opens the shared Tooltip with the hint and does not run the action', async () => {
+            // A finger (85 BTN-3: `pressable` reads pointer events): a short press and its release, then the click a browser
+            // derives from the tap. The tap acts at its release, so the derived click is what shows the reason; it must
+            // not run the action.
+            it('a tap (pointerdown, pointerup, then the derived click) opens the bubble with the hint and does not run the action', async () => {
                 const {button, onClick} = mount(floating, {disabled: true, hint: HINT, reason: REASON});
 
-                await fireEvent.touchStart(button);
-                await fireEvent.touchEnd(button);
-                expect(openTooltipTexts(), 'the touch did not open the reason').toEqual([HINT]);
+                touch(button, 'pointerdown');
+                touch(button, 'pointerup');
                 await fireEvent.click(button);
                 const tooltip = await screen.findByRole('tooltip');
                 expect(tooltip).toHaveAttribute('data-testid', 'tooltip-content');
-                expect(openTooltipTexts(), 'the click derived from the tap closed the reason').toEqual([HINT]);
+                expect(openTooltipTexts(), 'the tap did not show the reason, or showed it twice').toEqual([HINT]);
+                // A second activation shows the reason again: it never toggles it closed (the shared `pressable` contract).
+                await fireEvent.click(button);
+                expect(openTooltipTexts(), 'a second activation closed the reason').toEqual([HINT]);
                 expect(onClick, 'a tap on a disabled action ran it').not.toHaveBeenCalled();
             });
 
@@ -359,13 +382,19 @@ describe('a disabled action with a hint stays reachable (66 F7)', () => {
                 {form: 'no hint', extra: {}},
                 {form: 'an empty hint', extra: {hint: ''}},
                 {form: 'an empty hint function', extra: {hint: () => ''}},
-            ])('unchanged: a disabled action with $form keeps the native disabled, not aria-disabled', ({extra}) => {
-                const {button} = mount(floating, {disabled: true, reason: REASON, ...extra});
+            ])('a disabled action with $form is aria-disabled, not natively disabled (it stays reachable for its name), and never runs', async ({extra}) => {
+                const {button, onClick} = mount(floating, {disabled: true, reason: REASON, ...extra});
 
-                // No click here: a browser dispatches no click to a natively disabled button, jsdom does (and Svelte's
-                // delegated handler runs), so a click would test jsdom, not the bar.
                 expect(button).toBeDisabled();
-                expect(button).not.toHaveAttribute('aria-disabled');
+                expect(button).toHaveAttribute('aria-disabled', 'true');
+                expect(button, 'an icon or an auto button stays reachable: no native disabled').not.toHaveAttribute('disabled');
+                expect(button, 'the code is published with or without a hint').toHaveAttribute('data-disabled-reason', REASON);
+                if (!floating) {
+                    // An icon: a Tab focus shows its name, and nothing under it (no hint to tell).
+                    expect(tipParts(await tabTo(button))).toEqual({name: LABEL, text: ''});
+                }
+                await fireEvent.click(button);
+                expect(onClick, 'a click on a disabled action ran it').not.toHaveBeenCalled();
             });
 
             it.each([

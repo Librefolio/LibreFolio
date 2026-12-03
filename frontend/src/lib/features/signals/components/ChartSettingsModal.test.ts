@@ -77,6 +77,8 @@ vi.mock('$lib/stores/reference/assetStore', async (importOriginal) => ({
 }));
 
 import {tick, type ComponentProps} from 'svelte';
+import {get} from 'svelte/store';
+import {_} from '$lib/i18n';
 import {fireEvent, render, screen, setupI18n, within} from '$test/component';
 import type {SignalDataSources} from '$lib/features/signals/chartSignalRendering';
 import type {RenderedSignal, SignalConfig, SignalStyle} from '$lib/features/signals';
@@ -586,5 +588,34 @@ describe('ChartSettingsModal — the signals list in the rolling-return view (Y5
                 `${signal.id} is saved as it was`,
             ).toEqual(signal);
         expect((onsave.mock.calls[0][0] as ChartSettings).primaryView).toBe('calendar-return');
+    });
+});
+
+/**
+ * 85 BTN-8b: the window's buttons are standard ones, named in the user's language — the ✕ (common.close), the preview's
+ * view group (chart.viewGroup: Abs, %, the rolling-return icon, each named), Cancel and Apply.
+ */
+describe('ChartSettingsModal — its buttons are named (85 BTN-8b)', () => {
+    const tr = (key: string) => get(_)(key);
+
+    it('the ✕, Cancel and Apply by their words; the view group and its three views named, the one shown pressed', async () => {
+        const settings: ChartSettings = {...(JSON.parse(JSON.stringify(DEFAULT_CHART_SETTINGS)) as ChartSettings), primaryView: 'percentage'} as ChartSettings;
+        render(ChartSettingsModal, {open: true, settings, mode: 'pair', pairData: PAIR_DATA, onsave: vi.fn(), calendarPreviewResolver: vi.fn(async () => ({points: [], overlays: []}))} as unknown as ComponentProps<typeof ChartSettingsModal>);
+        await tick();
+        expect(screen.getAllByRole('button', {name: tr('common.close')}).length, 'the ✕ has a name').toBeGreaterThan(0);
+        expect(screen.getByRole('button', {name: tr('common.cancel')})).toBeInTheDocument();
+        expect(screen.getByTestId('chart-settings-apply')).toHaveAccessibleName(tr('common.apply'));
+
+        const group = screen.getByRole('group', {name: tr('chart.viewGroup')});
+        const views = [
+            ['absolute', 'chart.showAbsolute'],
+            ['percentage', 'chart.showPercentage'],
+            ['calendar-return', 'signals.riskRollingReturn.name'],
+        ] as const;
+        for (const [view, key] of views) {
+            const button = within(group).getByTestId(`chart-settings-preview-view-${view}`);
+            expect(button).toHaveAccessibleName(tr(key));
+            expect(button).toHaveAttribute('aria-pressed', view === 'percentage' ? 'true' : 'false');
+        }
     });
 });

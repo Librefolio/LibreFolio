@@ -147,8 +147,18 @@ See [Broker Sharing (User Guide)](../../../../../user/brokers/sharing.md) and [A
 ## 📥 BrokerImportFilesModal
 
 Modal for the BRIM report files of one broker, opened from the broker detail page (*Uploaded
-Reports* in its Transactions tab). It stores and manages files; parsing them is the job of the
+Reports* in its Transactions tab), or of several, from the Dashboard's Transactions tab (`brokers`,
+the brokers of its filter; 66 TL-13b). It stores and manages files; parsing them is the job of the
 [Import Wizard](../import-wizard.md).
+
+- What one broker shows lives in `BrokerImportFilesSection.svelte`: the list, the upload, the
+  preview, the deletes and their confirmations, the pending files.
+- One broker: the modal's head (title with the broker's name, the link to its files, the columns)
+  and footer (Refresh, Upload `import-files-upload-toggle`) drive one `embedded` section.
+- Several brokers: one section each (`import-files-section-<id>`), in the given order, each with its
+  own head (title, link, columns, Refresh, Upload `import-files-upload-toggle-<id>`); the modal keeps
+  the title and the close. Each section publishes its load on its root (`data-busy`, `aria-busy`):
+  `false` once its broker's list is in.
 
 ### ⚡ Features
 
@@ -159,7 +169,7 @@ Reports* in its Transactions tab). It stores and manages files; parsing them is 
   share a `batch_id` (`generateUUID()`), so a report-set plugin can read them as one
   [report set](../import-wizard.md#report-sets). The upload stops at the first failing file and
   names it in the error banner.
-- Closing with files picked but not uploaded asks for confirmation (*Pending Uploads*).
+- Closing with files picked but not uploaded, in any section, asks for confirmation (*Pending Uploads*).
 - The modal does not check the user's role: a Viewer also sees the upload area and the bulk delete,
   and the server refuses them with `403` (EDITOR or OWNER access required on the broker). The row's
   **Delete** comes from `FilesTable`, which hides it on a file whose `can_delete` is `false`, as for

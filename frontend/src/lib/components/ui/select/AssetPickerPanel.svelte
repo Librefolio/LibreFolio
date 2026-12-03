@@ -28,8 +28,7 @@
   it). Its own test ids all start with `testId`, so two pickers on a page never share one.
 
   The action buttons are the standard `Button` (85 BTN-2c): the filters' clear, select/deselect visible, cancel
-  (`{testId}-cancel`) and confirm. The «create new» footer stays a hand-written `<button>` on the recipe
-  (`buttonClasses`): a full-width row whose word cuts and sits left, which `Button` (centred) cannot draw.
+  (`{testId}-cancel`), confirm, and the «create new» footer (`spread` + `truncate`: its word sits left and cuts).
 -->
 <script lang="ts">
     import {untrack, type Snippet} from 'svelte';
@@ -38,7 +37,6 @@
     import {scrollOnOverflow} from '$lib/actions/scrollOnOverflow';
     import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
     import Button from '$lib/components/ui/button/Button.svelte';
-    import {buttonClasses} from '$lib/components/ui/button/buttonClasses';
     import {pressable, type PressableOptions} from '$lib/components/ui/button/pressable.svelte';
     import {_ as t} from '$lib/i18n';
     import {currentLanguage} from '$lib/stores/app/language';
@@ -762,13 +760,9 @@
 
                 <!-- The caller's own action at the foot (RN-12: the transaction form's «New asset»), as SearchSelect's sticky footer. -->
                 {#if createLabel && onCreateNew}
-                    <!-- On the recipe, not `Button` (85 BTN-2c): `Button` centres its word, and this row's word sits left and
-                         cuts. The word takes the free width (`flex-1`), so no `justify-*` fights the recipe's. -->
-                    <div class="shrink-0 border-t border-lf-subtle">
-                        <button type="button" class="{buttonClasses({variant: 'link', truncate: true})} w-full px-4 py-2.5" onclick={createNew} data-testid="{testId}-create-new">
-                            <Plus size={14} class="shrink-0" aria-hidden="true" />
-                            <span class="min-w-0 flex-1 truncate text-left">{createLabel}</span>
-                        </button>
+                    <!-- `spread` + `truncate` (85 BTN): the word sits left and cuts; the row's padding is on the wrapper. -->
+                    <div class="shrink-0 border-t border-lf-subtle px-4 py-2.5">
+                        <Button label={createLabel} icon={Plus} variant="link" truncate spread class="w-full" onclick={createNew} data-testid="{testId}-create-new" />
                     </div>
                 {/if}
             {/snippet}

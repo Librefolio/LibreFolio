@@ -161,14 +161,26 @@ describe('the targets table on the selection panel (77 SEL-D3)', () => {
         expect(within(bar).queryByTestId('toolbar-action-balance-selected')).toBeNull();
     });
 
+    /**
+     * The reason of an off action, as a keyboard user meets it (85 BTN-3: a standard Button shows it to a focus brought by
+     * Tab, the key first). The bubble may carry the action's name in bold above it, depending on whether its word is in
+     * view, which jsdom does not measure: the text under that line is the reason.
+     */
+    async function reasonOnTabFocus(action: HTMLElement): Promise<string> {
+        await fireEvent.keyDown(document, {key: 'Tab'});
+        action.focus();
+        const tip = await screen.findByTestId('tooltip-content');
+        const strong = tip.querySelector('strong');
+        const text = tip.textContent ?? '';
+        return (strong ? text.replace(strong.textContent ?? '', '') : text).trim();
+    }
+
     it('with a target that is not a number the action is off, and its reason opens on focus', async () => {
         mount(['50', 'abc', '0']);
         await tick('asset:a');
         const action = within(screen.getByTestId('selection-toolbar')).getByTestId('toolbar-action-balance-selected');
         expect(action).toHaveAttribute('aria-disabled', 'true');
-        action.focus();
-        const tip = await screen.findByTestId('tooltip-content');
-        expect(tip.textContent?.trim()).toBe(get(t)('tools.pacAllocator.planner.targets.balanceNotNumber'));
+        expect(await reasonOnTabFocus(action)).toBe(get(t)('tools.pacAllocator.planner.targets.balanceNotNumber'));
     });
 
     it('with the rows not ticked at exactly 100 % the balancing would only empty the ticked ones: off, with the same reason', async () => {
@@ -178,9 +190,7 @@ describe('the targets table on the selection panel (77 SEL-D3)', () => {
         expect(action).toHaveAttribute('aria-disabled', 'true');
         await fireEvent.click(action);
         expect(draft.data.targets['asset:c'], 'an action that is off changes nothing').toBe('10');
-        action.focus();
-        const tip = await screen.findByTestId('tooltip-content');
-        expect(tip.textContent?.trim()).toBe(get(t)('tools.pacAllocator.planner.targets.balanceNoRoom'));
+        expect(await reasonOnTabFocus(action)).toBe(get(t)('tools.pacAllocator.planner.targets.balanceNoRoom'));
     });
 
     it('with the rows not ticked already above 100 % the ticked ones have no room: the action is off, and says why', async () => {
@@ -188,9 +198,7 @@ describe('the targets table on the selection panel (77 SEL-D3)', () => {
         await tick('asset:c');
         const action = within(screen.getByTestId('selection-toolbar')).getByTestId('toolbar-action-balance-selected');
         expect(action).toHaveAttribute('aria-disabled', 'true');
-        action.focus();
-        const tip = await screen.findByTestId('tooltip-content');
-        expect(tip.textContent?.trim()).toBe(get(t)('tools.pacAllocator.planner.targets.balanceNoRoom'));
+        expect(await reasonOnTabFocus(action)).toBe(get(t)('tools.pacAllocator.planner.targets.balanceNoRoom'));
     });
 });
 

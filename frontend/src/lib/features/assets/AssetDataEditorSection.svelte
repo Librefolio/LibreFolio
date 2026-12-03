@@ -37,6 +37,7 @@
     import {toasts} from '$lib/stores/app/toastStore.svelte';
     import {formatDay} from '$lib/utils/core/formatAxisDate';
     import DocsLink from '$lib/components/ui/DocsLink.svelte';
+    import {Button} from '$lib/components/ui/button';
 
     // =========================================================================
     // Props
@@ -604,13 +605,7 @@
 
     <!-- Save / Cancel bar -->
     <div class="flex items-center justify-end gap-2 px-1">
-        <button class="flex items-center gap-1.5 px-4 py-2 text-sm bg-lf-action text-lf-on-action rounded-lg hover:bg-lf-action-hover disabled:opacity-50 transition-colors" disabled={saving || _dirtyCount === 0} onclick={handleSave} data-testid="asset-editor-save-btn">
-            <Save size={15} />
-            {saving ? $t('dataEditor.saving') : $t('dataEditor.save', {values: {n: _dirtyCount}})}
-        </button>
-        <button class="flex items-center gap-1.5 px-4 py-2 text-sm bg-lf-panel text-lf-secondary rounded-lg hover:bg-lf-neutral transition-colors" onclick={handleCancel} data-testid="asset-editor-cancel-btn">
-            <X size={15} />
-            {$t('common.cancel')}
-        </button>
+        <Button label={$t('dataEditor.save', {values: {n: _dirtyCount}})} icon={Save} variant="primary" disabled={_dirtyCount === 0} busy={saving} busyLabel={$t('dataEditor.saving')} onclick={handleSave} data-testid="asset-editor-save-btn" />
+        <Button label={$t('common.cancel')} icon={X} onclick={handleCancel} data-testid="asset-editor-cancel-btn" />
     </div>
 </div>

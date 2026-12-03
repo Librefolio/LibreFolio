@@ -12,6 +12,7 @@
     import {assetRowActions} from './assetActions';
     import {_} from '$lib/i18n';
     import DataTable from '$lib/components/table/DataTable.svelte';
+    import TweenedCell from '$lib/components/table/TweenedCell.svelte';
     import type {ColumnDef} from '$lib/components/table/types';
     import BrokerBadge from '$lib/components/ui/display/BrokerBadge.svelte';
     import {getAssetInfo} from '$lib/stores/reference/assetStore';
@@ -185,30 +186,30 @@
             .sort((a, b) => Math.abs(b.pnl ?? 0) - Math.abs(a.pnl ?? 0));
     });
 
+    /**
+     * A figure that moves to its new value after a refresh (86 ANIM step 2, `TweenedCell`). Its colour and its sign follow
+     * the new value; a new display currency is another figure, so it jumps.
+     */
+    function figureCell(value: number, format: (shown: number) => string, classes: string) {
+        return {type: 'custom' as const, component: TweenedCell, props: {value, format, jumpKey: displayCurrency, class: `font-medium tabular-nums ${classes}`}};
+    }
+
     function signedAmountCell(value: number | null) {
         if (value == null) return '—';
         const classes = value > 0 ? SIGN_TEXT.portfolio.gain : value < 0 ? SIGN_TEXT.portfolio.loss : SIGN_TEXT.portfolio.zero;
-        return {
-            type: 'html' as const,
-            html: `<span class="font-medium tabular-nums ${classes}">${escapeHtml(formatCurrencyAmountPlain(value, displayCurrency, {showSign: value !== 0}))}</span>`,
-        };
+        const showSign = value !== 0;
+        return figureCell(value, (shown) => formatCurrencyAmountPlain(shown, displayCurrency, {showSign}), classes);
     }
 
     function amountCell(value: number | null) {
         if (value == null) return '—';
-        return {
-            type: 'html' as const,
-            html: `<span class="font-medium tabular-nums text-lf-secondary">${escapeHtml(formatCurrencyAmountPlain(value, displayCurrency))}</span>`,
-        };
+        return figureCell(value, (shown) => formatCurrencyAmountPlain(shown, displayCurrency), 'text-lf-secondary');
     }
 
     function percentChangeCell(value: number | null) {
         if (value == null) return '—';
         const classes = value >= 0 ? SIGN_TEXT.portfolio.gain : SIGN_TEXT.portfolio.loss;
-        return {
-            type: 'html' as const,
-            html: `<span class="font-medium tabular-nums ${classes}">${formatPercent(value, {scale: 100})}</span>`,
-        };
+        return figureCell(value, (shown) => formatPercent(shown, {scale: 100}), classes);
     }
 
     function statusCell(row: DisplayRow) {

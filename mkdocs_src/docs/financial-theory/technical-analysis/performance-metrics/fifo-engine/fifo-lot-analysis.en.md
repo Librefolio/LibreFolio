@@ -352,7 +352,8 @@ subtracted to produce **net** figures alongside the gross ones.
 
 A **linked charge** — a fee or a tax you linked to the buy or the sell it was paid for — goes straight to the
 lots that trade opened or closed, whatever its date: a commission on the morning buy stays on the morning lot, a
-capital-gains tax booked three days after a sale lands on the lots that sale closed. A linked charge whose trade
+capital-gains tax booked three days after a sale lands on the lots that sale closed. The link makes the target
+certain: the charge is never shared with the other operations of its day. A linked charge whose trade
 is outside the analysis (after its end date) stays unallocated, as an orphan cost with its own notice, until the
 trade enters it.
 
@@ -363,8 +364,13 @@ before gives A 12.50 € and B 37.50 €; a 1 € collection fee linked to it gi
 buy on the same day opened a third lot. When no lot earned the income, the linked charge stays an orphan cost with
 it, with its own notice; when the income is after the end of the analysis, the charge waits, as for a trade.
 
-The other charges form a cost pool (same broker, same day, same type), matched to the first non-empty target in
-this order:
+A linked charge never enters the cost basis of the purchase it was paid for. The lot's cost, average price and gross
+P&L stay what was bought; the charge is listed among the lot's fees or taxes ($\text{Fees}_i$, $\text{Taxes}_i$ in
+*Gross vs net* below), so only the net figures change. A commission of 9 € on a buy of 10 units for 500 €
+gives a lot that cost 500 € (50 € per unit) and carries 9 € of fees.
+
+The other charges form a cost pool (same broker, same day, same type, same currency), matched to the first non-empty
+target in this order:
 
 | Cost | Matching order |
 |------|----------------|

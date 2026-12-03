@@ -7,6 +7,7 @@
 <script lang="ts">
     import {_ as t} from '$lib/i18n';
     import {ArrowRight, ArrowDown, Info} from 'lucide-svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import {getRoleIcon, getRoleIconColor} from '$lib/utils/broker/brokerRoleHelpers';
     import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
     import TxFormAssetField from '$lib/features/transactions/form/TxFormAssetField.svelte';
@@ -270,27 +271,14 @@
             {/if}
         </div>
 
-        <!-- Arrow (clickable to swap Da↔A) -->
-        <button
-            type="button"
-            class="hidden sm:flex items-center justify-center text-lf-muted hover:text-lf-link self-center p-1 rounded-full hover:bg-lf-hover transition-colors"
-            onclick={swapDualSides}
-            title={$t('transactions.form.swapSides') || 'Swap sides'}
-            data-testid="tx-form-dual-swap"
-            disabled={isReadonly || rowSaved}
-        >
-            <ArrowRight size={20} />
-        </button>
-        <button
-            type="button"
-            class="flex sm:hidden items-center justify-center text-lf-muted hover:text-lf-link p-1 rounded-full hover:bg-lf-hover transition-colors"
-            onclick={swapDualSides}
-            title={$t('transactions.form.swapSides') || 'Swap sides'}
-            data-testid="tx-form-dual-swap-mobile"
-            disabled={isReadonly || rowSaved}
-        >
-            <ArrowDown size={20} />
-        </button>
+        <!-- Arrow (clickable to swap Da↔A): → beside the two sides from `sm` up, ↓ between them below. The responsive
+             display sits on a wrapper, never on the Button (85 BTN-4). -->
+        <div class="hidden sm:flex self-center">
+            <Button label={$t('transactions.form.swapSides')} icon={ArrowRight} display="icon" variant="ghost" pill onclick={swapDualSides} disabled={isReadonly || rowSaved} data-testid="tx-form-dual-swap" />
+        </div>
+        <div class="flex justify-center sm:hidden">
+            <Button label={$t('transactions.form.swapSides')} icon={ArrowDown} display="icon" variant="ghost" pill onclick={swapDualSides} disabled={isReadonly || rowSaved} data-testid="tx-form-dual-swap-mobile" />
+        </div>
 
         <!-- A (To) -->
         <div class="border border-lf-subtle rounded-lg p-3 min-w-0" data-testid="tx-form-dual-to">

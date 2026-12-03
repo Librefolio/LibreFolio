@@ -1537,7 +1537,9 @@ describe('ProviderAssignmentSection — the provider’s plugin settings (workst
         const configure = await screen.findByTestId('provider-configure');
         await waitFor(() => expect(configure).toHaveAttribute('data-configured', 'false'));
         expect(within(configure).getByTestId('provider-configure-warning')).toBeInTheDocument();
-        expect(configure.getAttribute('title')).toBeTruthy();
+        // The hint is the button's help (BTN-5e): its description for every input, never a `title` (mouse only)
+        expect(configure).not.toHaveAttribute('title');
+        expect(configure).toHaveAccessibleDescription(/\S/);
         expect(screen.queryByTestId('provider-settings-status'), 'no text badge beside an editable panel').toBeNull();
         expect(configure).toBeEnabled();
         expect(settingsFn()).toHaveBeenCalledTimes(1);

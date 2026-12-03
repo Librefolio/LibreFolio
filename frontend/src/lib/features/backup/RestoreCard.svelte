@@ -14,6 +14,7 @@
     import {onMount, untrack} from 'svelte';
     import {ArchiveRestore, FileArchive, LoaderCircle, RefreshCw, RotateCcw, ShieldAlert, TriangleAlert, Upload, X} from 'lucide-svelte';
     import {_} from '$lib/i18n';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import {notify} from '$lib/stores/app/notify.svelte';
     import {formatDateTime} from '$lib/utils/core/formatDateTime';
     import {RestoreFlowController} from './restoreFlow.svelte';
@@ -116,23 +117,8 @@
                     <span class="min-w-0 flex-1">
                         {held.status === 'running' ? $_('backup.restore.held.running') : $_('backup.restore.held.until', {values: {date: formatDateTime(String(held.expires_at ?? ''))}})}
                     </span>
-                    <button
-                        class="inline-flex items-center gap-1.5 rounded-lg bg-lf-action px-3 py-1.5 text-sm font-medium text-lf-on-action hover:bg-lf-action-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lf-focus"
-                        type="button"
-                        data-testid="restore-waiting-resume"
-                        onclick={() => void controller.resume(held.stage_id)}
-                    >
-                        {$_('backup.restore.held.resume')}
-                    </button>
-                    <button
-                        class="inline-flex items-center gap-1.5 rounded-lg border border-lf-subtle bg-lf-card px-3 py-1.5 text-sm text-lf-secondary hover:bg-lf-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lf-focus"
-                        type="button"
-                        data-testid="restore-waiting-discard"
-                        onclick={() => void controller.discard(held.stage_id)}
-                    >
-                        <X size={14} aria-hidden="true" />
-                        {$_('backup.restore.held.discard')}
-                    </button>
+                    <Button label={$_('backup.restore.held.resume')} variant="primary" compact onclick={() => void controller.resume(held.stage_id)} data-testid="restore-waiting-resume" />
+                    <Button label={$_('backup.restore.held.discard')} icon={X} compact onclick={() => void controller.discard(held.stage_id)} data-testid="restore-waiting-discard" />
                 </li>
             {/each}
         </ul>
@@ -167,24 +153,8 @@
             {/if}
             <p>{$_('backup.restore.pending.restartHint')}</p>
             <div class="flex flex-wrap items-center gap-2">
-                <button
-                    class="inline-flex items-center gap-2 rounded-lg bg-lf-danger-solid px-4 py-2 text-sm font-medium text-lf-on-danger-solid hover:bg-lf-danger-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lf-focus"
-                    type="button"
-                    data-testid="restore-restart"
-                    onclick={() => controller.restartNow()}
-                >
-                    <RotateCcw size={16} aria-hidden="true" />
-                    {$_('backup.restore.pending.restart')}
-                </button>
-                <button
-                    class="inline-flex items-center gap-2 rounded-lg border border-lf-subtle bg-lf-card px-4 py-2 text-sm text-lf-secondary hover:bg-lf-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lf-focus"
-                    type="button"
-                    data-testid="restore-cancel-pending"
-                    onclick={() => controller.cancelPending()}
-                >
-                    <X size={16} aria-hidden="true" />
-                    {$_('backup.restore.pending.cancel')}
-                </button>
+                <Button label={$_('backup.restore.pending.restart')} icon={RotateCcw} variant="danger-solid" onclick={() => controller.restartNow()} data-testid="restore-restart" />
+                <Button label={$_('backup.restore.pending.cancel')} icon={X} onclick={() => controller.cancelPending()} data-testid="restore-cancel-pending" />
             </div>
         </div>
     {/if}
@@ -207,25 +177,9 @@
     {#if controller.state === 'idle' || controller.state === 'failed'}
         <div class="flex flex-wrap items-center gap-2">
             <input bind:this={fileInput} class="hidden" type="file" accept=".zip,.lfbk,application/zip,application/octet-stream" data-testid="restore-file-input" onchange={fileChosen} />
-            <button
-                class="inline-flex items-center gap-2 rounded-lg bg-lf-action px-4 py-2 text-sm font-medium text-lf-on-action hover:bg-lf-action-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lf-focus"
-                type="button"
-                data-testid="restore-choose"
-                onclick={chooseFile}
-            >
-                <Upload size={16} aria-hidden="true" />
-                {$_('backup.restore.choose')}
-            </button>
+            <Button label={$_('backup.restore.choose')} icon={Upload} variant="primary" onclick={chooseFile} data-testid="restore-choose" />
             {#if controller.state === 'failed'}
-                <button
-                    class="inline-flex items-center gap-2 rounded-lg border border-lf-subtle px-4 py-2 text-sm text-lf-secondary hover:bg-lf-neutral focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lf-focus"
-                    type="button"
-                    data-testid="restore-retry"
-                    onclick={() => controller.retry()}
-                >
-                    <RefreshCw size={16} aria-hidden="true" />
-                    {$_('backup.restore.retry')}
-                </button>
+                <Button label={$_('backup.restore.retry')} icon={RefreshCw} onclick={() => controller.retry()} data-testid="restore-retry" />
             {/if}
         </div>
         {#if controller.limitMb !== null && controller.limitMb > 0}

@@ -58,6 +58,7 @@ toolbar's `filters` snippet.
 
 | Section | Components | Description |
 |---------|-----------|-------------|
+| **[Buttons](buttons.md)** | Button, CloseButton, ButtonGroup, `buttonClasses()`, `use:pressable` | The standard button: tap acts, long press names; kinds, off and busy, look, the button gate |
 | **[Modals](modals.md)** | ModalBase, ConfirmModal, SyncModalBase, PageSyncModal | Foundation for all modal dialogs, confirmations and provider syncs |
 | **[Feedback](feedback.md)** | ToastContainer, InfoBanner, DataQualityBanner, LoadingSpinner, Tooltip | Notifications and user feedback |
 | **[Pickers](datePickers.md)** | CalendarMonth, SingleDatePicker, DateRangePicker | Date selection components |

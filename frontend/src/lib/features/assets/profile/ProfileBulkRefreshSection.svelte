@@ -1,7 +1,8 @@
 <!--
-  ProfileBulkRefreshSection — the «Profilo» section of the assets' sync window, under the prices (87, A5): «Aggiorna i
-  profili» reads the enrichers of every asset of the window that has some, in one call. The enrichers are chosen asset by
-  asset; here they are only called together.
+  ProfileBulkRefreshSection — the «Arricchitori» section (87 A5, B7): it reads the enrichers of every asset it was handed
+  that has some, in one call. The enrichers are chosen asset by asset; here they are only called together. It has no
+  button of its own: «Sincronizza tutto» starts it with the prices, «Riallinea» of the Profile tab when its window opens.
+  With no asset that has enrichers it draws nothing, as a sync section with nothing to do.
 
   The server gives no progress, so none is drawn: while it reads the section says so, then it lists each asset with what
   happened. Closing the window does not stop the read (`profileBulkRefresh.svelte.ts` keeps it).
@@ -13,7 +14,6 @@
 -->
 <script lang="ts">
     import {IdCard, RefreshCw} from 'lucide-svelte';
-    import Button from '$lib/components/ui/button/Button.svelte';
     import {_ as t} from '$lib/i18n';
     import {STATUS_ICONS, type SyncStatus} from '$lib/utils/sync/syncHelpers';
     import {STATUS_TONES} from '$lib/theme/toneClasses';
@@ -61,67 +61,63 @@
     }
 
     const running = $derived(refresh.run === 'running');
+    /** Nothing to show yet, or nothing to do: not opened, still finding who has enrichers, or none of its assets has some. */
+    const hidden = $derived(refresh.run === 'idle' && (refresh.status === 'idle' || refresh.status === 'loading' || (refresh.status === 'ready' && !refresh.assetIds.length)));
 </script>
 
-<section
-    class="space-y-2 border-t border-lf-subtle pt-3 text-lf-primary"
-    data-testid="asset-sync-profile"
-    data-status={refresh.status}
-    data-run={refresh.run}
-    data-count={refresh.assetIds.length}
-    data-busy={running || refresh.status === 'loading' ? 'true' : 'false'}
-    aria-busy={running || refresh.status === 'loading'}
->
-    <div class="flex flex-wrap items-center gap-2">
-        <h3 class="mr-auto flex items-center gap-1.5 text-sm font-semibold text-lf-primary">
+{#if !hidden}
+    <section
+        class="space-y-2 border-t border-lf-subtle pt-3 text-lf-primary"
+        data-testid="asset-sync-profile"
+        data-status={refresh.status}
+        data-run={refresh.run}
+        data-count={refresh.assetIds.length}
+        data-busy={running || refresh.status === 'loading' ? 'true' : 'false'}
+        aria-busy={running || refresh.status === 'loading'}
+    >
+        <h3 class="flex items-center gap-1.5 text-sm font-semibold text-lf-primary">
             <IdCard size={16} class="text-lf-muted" aria-hidden="true" />
             {$t('assets.profile.bulk.title')}
         </h3>
-        {#if refresh.status === 'ready' && refresh.assetIds.length}
-            <!-- The standard button (85): while the read runs it is busy, its icon the spinner, and a second click does nothing -->
-            <Button label={$t('assets.profile.bulk.start')} icon={RefreshCw} variant="secondary" size="sm" busy={running} data-testid="asset-sync-profile-start" onclick={() => void refresh.start((key, values) => $t(key, {values}))} />
-        {/if}
-    </div>
 
-    {#if refresh.status === 'unknown'}
-        <p class="text-sm text-lf-warning" role="status" data-testid="asset-sync-profile-unknown">{$t('assets.profile.bulk.unknown')}</p>
-    {:else if refresh.status === 'ready' && !refresh.assetIds.length}
-        <p class="text-sm text-lf-muted" data-testid="asset-sync-profile-none">{$t('assets.profile.bulk.noAssets')}</p>
-    {:else if refresh.status === 'ready'}
-        <p class="text-sm text-lf-secondary">
-            {$t('assets.profile.bulk.description', {values: {count: refresh.assetIds.length}})}
-        </p>
-    {/if}
-
-    <div aria-live="polite">
-        {#if running}
-            <p class="flex items-center gap-1.5 text-xs text-lf-muted" data-testid="asset-sync-profile-running">
-                <RefreshCw size={12} class="animate-spin" aria-hidden="true" />
-                {$t('assets.profile.bulk.running')}
+        {#if refresh.status === 'unknown'}
+            <p class="text-sm text-lf-warning" role="status" data-testid="asset-sync-profile-unknown">{$t('assets.profile.bulk.unknown')}</p>
+        {:else if refresh.status === 'ready' && refresh.assetIds.length && refresh.run === 'idle'}
+            <p class="text-sm text-lf-secondary">
+                {$t('assets.profile.bulk.description', {values: {count: refresh.assetIds.length}})}
             </p>
-        {:else if refresh.run === 'serverRunning'}
-            <p class="text-sm text-lf-info" data-testid="asset-sync-profile-server-running">{$t('assets.profile.bulk.stillRunning')}</p>
-        {:else if refresh.run === 'failed'}
-            <p class="text-sm text-lf-danger" data-testid="asset-sync-profile-failed">{$t('assets.profile.refresh.failed')}</p>
         {/if}
-    </div>
 
-    {#if refresh.run === 'done'}
-        <ul class="space-y-1.5" data-testid="asset-sync-profile-results">
-            {#each refresh.results as result (result.asset_id)}
-                {@const outcome = refreshOutcome(result)}
-                {@const elsewhere = outcome !== 'failed' && outcome !== 'none' && readElsewhere(result)}
-                {@const note = rowNote(outcome, elsewhere)}
-                {@const asset = assets.get(result.asset_id)}
-                {@const status = STATUS[outcome]}
-                {@const StatusIcon = STATUS_ICONS[status]}
-                <li class="flex items-center gap-2 text-xs text-lf-secondary" data-testid="asset-sync-profile-row" data-asset-id={result.asset_id} data-outcome={outcome} data-note={note} data-read-elsewhere={elsewhere ? 'true' : undefined}>
-                    <StatusIcon size={14} class="{STATUS_TONES.syncIcon[status]} shrink-0" />
-                    {#if asset?.icon_url}<img src={asset.icon_url} alt="" class="h-4 w-4 shrink-0 rounded-sm object-contain" />{/if}
-                    <span class="max-w-[45%] shrink-0 truncate font-medium" title={asset?.display_name}>{asset?.display_name ?? `#${result.asset_id}`}</span>
-                    <span class="min-w-0 break-words text-lf-muted">{rowText(result, note, elsewhere)}</span>
-                </li>
-            {/each}
-        </ul>
-    {/if}
-</section>
+        <div aria-live="polite">
+            {#if running}
+                <p class="flex items-center gap-1.5 text-xs text-lf-muted" data-testid="asset-sync-profile-running">
+                    <RefreshCw size={12} class="animate-spin" aria-hidden="true" />
+                    {$t('assets.profile.bulk.running')}
+                </p>
+            {:else if refresh.run === 'serverRunning'}
+                <p class="text-sm text-lf-info" data-testid="asset-sync-profile-server-running">{$t('assets.profile.bulk.stillRunning')}</p>
+            {:else if refresh.run === 'failed'}
+                <p class="text-sm text-lf-danger" data-testid="asset-sync-profile-failed">{$t('assets.profile.refresh.failed')}</p>
+            {/if}
+        </div>
+
+        {#if refresh.run === 'done'}
+            <ul class="space-y-1.5" data-testid="asset-sync-profile-results">
+                {#each refresh.results as result (result.asset_id)}
+                    {@const outcome = refreshOutcome(result)}
+                    {@const elsewhere = outcome !== 'failed' && outcome !== 'none' && readElsewhere(result)}
+                    {@const note = rowNote(outcome, elsewhere)}
+                    {@const asset = assets.get(result.asset_id)}
+                    {@const status = STATUS[outcome]}
+                    {@const StatusIcon = STATUS_ICONS[status]}
+                    <li class="flex items-center gap-2 text-xs text-lf-secondary" data-testid="asset-sync-profile-row" data-asset-id={result.asset_id} data-outcome={outcome} data-note={note} data-read-elsewhere={elsewhere ? 'true' : undefined}>
+                        <StatusIcon size={14} class="{STATUS_TONES.syncIcon[status]} shrink-0" />
+                        {#if asset?.icon_url}<img src={asset.icon_url} alt="" class="h-4 w-4 shrink-0 rounded-sm object-contain" />{/if}
+                        <span class="max-w-[45%] shrink-0 truncate font-medium" title={asset?.display_name}>{asset?.display_name ?? `#${result.asset_id}`}</span>
+                        <span class="min-w-0 break-words text-lf-muted">{rowText(result, note, elsewhere)}</span>
+                    </li>
+                {/each}
+            </ul>
+        {/if}
+    </section>
+{/if}

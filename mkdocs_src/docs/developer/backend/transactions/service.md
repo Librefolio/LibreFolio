@@ -452,7 +452,9 @@ and has nothing to do with `related_transaction_id`, which stays the link of the
 and which are parents is `charge_role` in `TX_TYPE_METADATA` (`charge_types()`, `charge_parent_types()`): FEE and TAX;
 BUY, SELL, DIVIDEND, INTEREST, DEPOSIT and WITHDRAWAL. The two lists share no type, so a chain cannot exist.
 
-Everything about the link lives in `services/transactions/charges.py`.
+Everything about the link lives in `services/transactions/charges.py`. The whole subsystem — the rules with their
+reasons, the principles of changing a linked row, the windows and the selection bar — is mapped in
+[Linked Charges](linked_charges.md).
 
 **Naming the parent in a batch.** A create carries `ref`, a name of its row inside the batch (any type), and a charge
 names its parent with `parent_ref` (a create of the same batch) or `parent_transaction_id` (a saved row), never both

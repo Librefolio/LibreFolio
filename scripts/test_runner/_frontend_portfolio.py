@@ -225,6 +225,18 @@ def front_portfolio_dashboard(verbose: bool = False, ui: bool = False, headed: b
     return _run_playwright("portfolio/dashboard.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
 
 
+def front_portfolio_dashboard_tx_writer(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """The Dashboard's Transactions tab writes as a broker's tab does: bar, checkboxes, pencil, Bulk, reports (project 66, TL-13b)."""
+    print_section("Frontend Portfolio Dashboard Transactions Writer Tests")
+    if not _ensure_frontend_build():
+        return False
+    if not _ensure_db_populated():
+        return False
+    if not _ensure_test_users():
+        return False
+    return _run_playwright("portfolio/dashboard-tx-writer.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
+
+
 def front_portfolio_dashboard_growth_long_history(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
     """Run the growth chart's resolution badge on a 26-year served history (Y2 FB-6)."""
     print_section("Frontend Portfolio Dashboard Growth Long History Tests")
@@ -701,6 +713,14 @@ def populate_registry(registry: dict) -> None:
         tests="portfolio/dashboard-grouping.spec.ts",
     )
     add_test(cat, "dashboard", front_portfolio_dashboard, name="Dashboard Chart Tests", desc="PositionsPanel 2x2 view matrix (treemap + perf chart), toggle persistence, AllocationPanel now/history, loading state", tests="portfolio/dashboard.spec.ts")
+    add_test(
+        cat,
+        "dashboard-tx-writer",
+        front_portfolio_dashboard_tx_writer,
+        name="Dashboard Transactions Writer Tests",
+        desc="Project 66 TL-13b: the Dashboard's Transactions tab writes as a broker's tab does — the bar's five commands as tall as Columns at 1280 and 375 px, checkboxes on the user's rows, the view's pencil opening the Bulk in edit, «Add transaction» starting on the one broker of the filter (none with both), «Uploaded reports» with one section per broker; on the seeded book, a pair with its other leg in a view-only broker has no checkbox — on disposable accounts with two owned brokers",
+        tests="portfolio/dashboard-tx-writer.spec.ts",
+    )
     add_test(
         cat,
         "dashboard-growth-long-history",

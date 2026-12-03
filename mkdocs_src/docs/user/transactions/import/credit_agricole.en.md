@@ -126,7 +126,7 @@ The same step shows a **Starting point** — the cash and the positions at the b
 
 | In the exports | Imported as |
 |:---------------|:------------|
-| Coupon found in both lists | **Interest**, with a stated withholding (`RITENUTA`) as a separate **Tax** |
+| Coupon found in both lists | **Interest**, with a stated withholding (`RITENUTA`) as a separate **Tax** linked to it |
 | Purchase found in both lists (`ACQ.CONT.SU MERC.`, `SICAV: SOTTOSCR`) | **Buy** |
 | Fund redemption found in both lists (`FONDI: RIMBORSO`) | **Sell** |
 | Matured bond found in both lists (`TITOLI SCADUTI`) | **Sell** at par (100), plus **Interest** for any amount paid above par |
@@ -139,6 +139,14 @@ The same step shows a **Starting point** — the cash and the positions at the b
 | A fund redemption paid by bank transfer with no securities row | A **Deposit** for you to complete: the bank states the money, not the units sold |
 | Any other operation | **Deposit** or **Withdrawal** by sign, listed in a notice so you can check it |
 
+**Charges linked to their operation.** Three charges name the row they were paid for, and are [linked](../form.md#linked-charges) to it:
+
+- the withholding (`RITENUTA`) of a coupon, to that coupon;
+- the coupon detach fee (`SPESE STACCO CEDOLA DEL <date>`), to the one coupon of that security on that date;
+- the capital gains tax (`ADDEBITO CAPITAL GAIN … DATA:<date>`), to the one sale of that date: linked, it takes the sale's security and no longer asks you to assign one.
+
+When no row matches, or more than one could (an incoming payment of that day that is not resolved yet counts as one), the charge stays a **Fee** or a **Tax** of its own, as do the other commissions and charges. A file you imported before is still recognised as already imported, and its saved rows stay without a link: you can link them from the [selection bar](../index.md#linked-charges) of the Transactions page, where a disabled **Link** says why a pair cannot be linked.
+
 ## ⚠️ Good to know
 
 - **Some rows ask for your help** in the **Corrections** step of the wizard ([how it works](how-to.md#only-when-needed)):
@@ -148,6 +156,10 @@ The same step shows a **Starting point** — the cash and the positions at the b
 - **Securities are matched by name.** The securities export gives no ISIN: match each security in the **Resolve Assets** panel of [Review](how-to.md#review).
 - **Amounts as written**, in the currency of each row, with no conversion. Dates are the operation dates.
 - **Messages in Italian.** Most of the importer's notices about these files are in Italian, like the report.
+
+## 🚧 Known limitations
+
+- **The capital gains tax and its sale.** Linking the capital gains tax to the sale of its date has not been checked on real statements yet: look at it in the import preview, and if it lands on the wrong sale, please [open an issue](https://github.com/Librefolio/LibreFolio/issues).
 
 ## 🔗 Developer Reference
 

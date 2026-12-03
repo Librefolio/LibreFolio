@@ -189,7 +189,8 @@
         "profileReadDaysLabel": "Giorni di lettura",
         "profileReadTimesRemove": "Rimuovi l'orario di lettura dei profili {slot}",
         "profileReadDay": "Leggi i profili di {day}"
-      }
+      },
+      "lockedReason": "Sblocca le impostazioni per modificarlo."
     },
     "devicePixelRatioHint": "Rapporto tra i pixel fisici del dispositivo e i pixel CSS. 1x = schermo standard, 2x+ = schermo Retina/HiDPI.",
     "viewport": "Viewport",

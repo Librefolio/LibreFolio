@@ -3,8 +3,8 @@
 - ``FAEnricherBinding``: how one enricher names one asset, the object stored under its code in
   ``asset_enrichers.config``: ``identifier_type`` and ``identifier``, plus the free keys that only that plugin reads
   (Borsa Italiana's ``mic`` and ``platform``).
-- ``FAAssetEnrichers``: an asset's ``config`` (code → binding; **the order of the keys is the priority**, kept as sent)
-  and ``state`` (code → its last read and outcome, written only by the reads).
+- ``FAAssetEnrichers``: an asset's ``config`` (code → binding; **the order of the keys is the priority**, kept as sent),
+  ``state`` (code → its last read and outcome, written only by the reads) and ``page_urls`` (code → its page, never stored).
 - ``FAEnricherInfo`` and ``FAEnrichersCatalogue``: what ``GET /assets/enrichers`` answers.
 """
 
@@ -48,6 +48,10 @@ class FAAssetEnrichers(StrictModel):
 
     config: Dict[str, FAEnricherBinding] = Field(default_factory=dict, description="Enricher code → binding; the order of the keys is the priority")
     state: Dict[str, Dict[str, Any]] = Field(default_factory=dict, description="Enricher code → its last read and outcome")
+    page_urls: Dict[str, str] = Field(
+        default_factory=dict,
+        description="Enricher code → the address of its page for this asset, computed at each read (82 ENR-LINK); an enricher not served, or with no page for it, has no key",
+    )
     updated_at: Optional[datetime] = Field(None, description="Last change of the row")
 
 

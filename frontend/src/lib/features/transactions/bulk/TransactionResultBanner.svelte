@@ -15,6 +15,8 @@
 <script lang="ts">
     import type {Snippet} from 'svelte';
     import {sanitizeHtml} from '$lib/utils/core/sanitizeHtml';
+    import CloseButton from '$lib/components/ui/button/CloseButton.svelte';
+    import type {ButtonTone} from '$lib/components/ui/button/buttonClasses';
 
     interface Props {
         /** 'success' = green, 'warning' = amber, 'error' = red */
@@ -43,6 +45,8 @@
         warning: 'text-lf-warning-on-soft bg-lf-warning-soft border-lf-warning-line',
         error: 'text-lf-danger-on-soft bg-lf-danger-soft border-lf-danger-line',
     };
+    /** The state the dismiss ✕ stands on (as InfoBanner's): the fill's text, the hover a step down. */
+    const variantTint: Record<Props['variant'], ButtonTone> = {success: 'success', warning: 'warning', error: 'danger'};
 </script>
 
 <div class="flex items-start gap-2 text-sm {variantStyles[variant]} rounded-lg border p-3 text-left" data-testid={testId}>
@@ -70,6 +74,6 @@
         {/if}
     </div>
     {#if dismissible && ondismiss}
-        <button type="button" class="shrink-0 p-0.5 rounded opacity-60 hover:opacity-100 transition-opacity" onclick={ondismiss} aria-label="Dismiss"> ✕ </button>
+        <CloseButton size="xs" tint={variantTint[variant]} onclick={ondismiss} />
     {/if}
 </div>

@@ -1771,6 +1771,33 @@ test.describe('Gallery Screenshots', () => {
             });
         });
 
+        test('dashboard AI export acceptance notice - all languages and themes', async ({page}, testInfo) => {
+            // 78 R1: «Market Regime and Risk Management» asks the user to accept the developer's notice before anything is
+            // requested. The notice is opened over the panel and cancelled: no snapshot is asked.
+            test.setTimeout(420_000);
+            const viewport = getViewport(testInfo);
+            await setupDashboardMockReport(page);
+
+            await forEachLanguageAndTheme(page, async (lang, theme) => {
+                await page.goto('/dashboard');
+                await page.waitForLoadState('networkidle', {timeout: 20_000});
+                await selectOneYearPreset(page);
+                await freezeAnimations(page);
+                await expectDashboardReportLoaded(page);
+                const panel = await openAiExportPanel(page);
+                await selectAiExportSelection(page, 'analysis', 'portfolio.market_regime');
+                await page.getByTestId('ai-export-copy-button').click();
+                const notice = page.getByTestId('ai-export-acceptance-modal');
+                await expect(notice).toBeVisible();
+                await waitForMotionSettled(notice, 'the acceptance notice');
+                await screenshot(page, viewport, lang, theme, 'ai-export', 'acceptance-notice');
+                await page.getByTestId('confirm-modal-cancel').click();
+                await expect(notice).toBeHidden();
+                await page.keyboard.press('Escape');
+                await expect(panel.menu).toBeHidden();
+            });
+        });
+
         test('dashboard positions FX on cash - all languages and themes', async ({page}, testInfo) => {
             // M-12: the exchange result on foreign cash, a row of the Performance view's secondary table (`other_effects`, code
             // `fx_on_cash`). The captured snapshot holds none, so this one row is made up and added to the date-shifted COPY the
@@ -3881,7 +3908,7 @@ test.describe('Gallery Screenshots', () => {
                     const promoteBtn = page.getByTestId('toolbar-action-promote');
                     await expect(promoteBtn, `the product offers no promote for #${withdrawal.id} and #${deposit.id}`).toBeVisible({timeout: 5_000});
                     // The page's selection bar is the floating one (DataTableToolbar, variant="floating", since 13/11): its buttons
-                    // carry a visible label, `title` and `aria-label`, and sit in no Tooltip, so a click pins none. None on screen
+                    // are standard Buttons (85 BTN-3): a mouse click closes their name and cancels a pending one, so a click pins none. None on screen
                     // before the click, none after: nothing covers the dialog's title in the shot.
                     const tooltip = page.getByTestId('tooltip-content');
                     await expect(tooltip, 'no tooltip is on screen before the promote is clicked').toHaveCount(0);

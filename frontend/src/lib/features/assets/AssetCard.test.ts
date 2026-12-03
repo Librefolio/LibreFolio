@@ -219,3 +219,32 @@ describe('AssetCard — the step its series was sampled at (Y5-F3)', () => {
         expect([undefined, 'daily']).toContain(chart(card).sampledResolution);
     });
 });
+
+/**
+ * 85 BTN-5c — the card's buttons are standard Buttons: each icon carries its name (`aria-label`, never a mouse-only
+ * `title`), and the Sync of an asset with no provider is off with its reason (`data-disabled-reason`): a click asks no
+ * sync and never opens the detail page.
+ *
+ * Red before: the icons were named by a `title` only, and the Sync was natively disabled with an English title.
+ */
+describe('AssetCard — its buttons name themselves (85 BTN-5c)', () => {
+    it.each(['asset-card-view-toggle', 'asset-card-settings', 'asset-card-sync-btn', 'asset-card-merge', 'asset-card-delete-btn'])('%s has an accessible name and no title', (testId) => {
+        const {card} = mount({primaryView: 'percentage'});
+        const button = within(card).getByTestId(testId);
+
+        expect(button.getAttribute('aria-label')?.trim(), 'an icon button is named for everyone').toBeTruthy();
+        expect(button.hasAttribute('title'), 'a title is the mouse only').toBe(false);
+    });
+
+    it('the Sync of an asset without a provider is off with its reason, and a click neither syncs nor opens the detail', async () => {
+        const onsync = vi.fn();
+        const {card} = mount({primaryView: 'percentage', asset: {...ASSET, provider_code: null}, onsync});
+        const button = within(card).getByTestId('asset-card-sync-btn');
+
+        expect(button).toHaveAttribute('data-disabled-reason', 'no-provider');
+        await fireEvent.click(button);
+
+        expect(onsync).not.toHaveBeenCalled();
+        expect(navigation.goto).not.toHaveBeenCalled();
+    });
+});

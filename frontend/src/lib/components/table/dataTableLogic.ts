@@ -403,17 +403,25 @@ export function reorderKeepingAbsent(previousOrder: readonly string[], newOrder:
  * across two pages. `pageSize` 0 or below is one page with every row; no rows is one empty page. The rows themselves
  * are returned, never copies, and the input is not mutated. The transactions table pages its flat mode with it too
  * (`txTableRows.paginateRows`): one implementation.
+ *
+ * `fill` says what fills a page: `'rows'` (the default, the Bulk's grid) every row, so a group overflows a full page;
+ * `'openers'` only the rows that open a page, so the rows that follow take no room (66 TL-19: the transactions list,
+ * where a page of 10 holds 10 parents and every charge open under them).
  */
-export function paginateFlat<R>(rows: readonly R[], pageSize: number, opensPage: (row: R) => boolean): R[][] {
+export function paginateFlat<R>(rows: readonly R[], pageSize: number, opensPage: (row: R) => boolean, fill: 'rows' | 'openers' = 'rows'): R[][] {
     if (pageSize <= 0) return [[...rows]];
     const pages: R[][] = [];
     let page: R[] = [];
+    let filled = 0;
     for (const row of rows) {
-        if (page.length >= pageSize && opensPage(row)) {
+        const opens = opensPage(row);
+        if (filled >= pageSize && opens) {
             pages.push(page);
             page = [];
+            filled = 0;
         }
         page.push(row);
+        if (fill === 'rows' || opens) filled++;
     }
     if (page.length > 0 || pages.length === 0) pages.push(page);
     return pages;
@@ -434,4 +442,18 @@ export function holdRowOrder<R>(rows: readonly R[], order: readonly string[], ge
     for (const row of rows) (position.has(getRowId(row)) ? known : added).push(row);
     known.sort((a, b) => (position.get(getRowId(a)) as number) - (position.get(getRowId(b)) as number));
     return [...known, ...added];
+}
+
+/**
+ * The key of each row drawn (86 ANIM step 2): its id, so Svelte moves a row with its cells when the rows are sorted,
+ * filtered or paged, and a cell with a state (a figure that moves, an edited field) stays with its row. A second row with
+ * an id already used is keyed with its rank after a separator no id carries: both are drawn, never an error.
+ */
+export function uniqueRowKeys(ids: readonly string[]): string[] {
+    const seen = new Map<string, number>();
+    return ids.map((id) => {
+        const rank = (seen.get(id) ?? 0) + 1;
+        seen.set(id, rank);
+        return rank === 1 ? id : `${id}\u0000${rank}`;
+    });
 }

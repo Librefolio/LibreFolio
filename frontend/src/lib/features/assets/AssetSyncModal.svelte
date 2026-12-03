@@ -1,7 +1,8 @@
 <!--
   AssetSyncModal — Thin wrapper around SyncModalBase for Asset price sync.
   Builds a single SyncSection with Asset-specific doSyncFn and resultRow snippet. Under it, when the caller hands
-  `profileAssets`, the «Profilo» section calls their enrichers together (87, A5), with a button of its own.
+  `profileAssets`, the «Arricchitori» section calls their enrichers together (87 A5); the one Start starts the prices
+  and the enrichers (87 B7), and is on when only the enrichers have work.
 -->
 <script lang="ts">
     import {untrack} from 'svelte';
@@ -156,8 +157,9 @@
     {onclose}
     {onsynced}
     {sections}
-    startLabel={profileAssets ? $t('assets.sync.startPrices') : undefined}
     below={profileAssets ? profileSection : undefined}
+    belowCount={profileAssets && profiles.status === 'ready' && profiles.run !== 'running' ? profiles.assetIds.length : 0}
+    onstart={profileAssets ? () => void profiles.start((key, values) => $t(key, {values})) : undefined}
     testId="asset-sync-modal"
     title={$t('assets.sync.modalTitle') ?? 'Sync Asset Prices'}
 ></SyncModalBase>

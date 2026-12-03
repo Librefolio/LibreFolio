@@ -16,6 +16,8 @@
     import {scrollOnOverflow} from '$lib/actions/scrollOnOverflow';
     import {overflowScrollTextClass} from '$lib/utils/overflowScroll';
     import Switch from '$lib/components/ui/input/Switch.svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
+    import CloseButton from '$lib/components/ui/button/CloseButton.svelte';
 
     export interface CompareCell {
         /** Rendered content (may be HTML when `html` is true). */
@@ -157,7 +159,7 @@
     <div class="flex max-h-[85vh] flex-col">
         <div class="flex shrink-0 items-center justify-between border-b border-lf-subtle p-5 pb-4">
             <h2 class="text-base font-semibold text-lf-primary">{title}</h2>
-            <button type="button" class="rounded-lg p-1 text-lf-muted hover:bg-lf-hover hover:text-lf-secondary" onclick={onClose} aria-label="Close" data-testid="import-wizard-compare-close"> ✕ </button>
+            <CloseButton onclick={onClose} data-testid="import-wizard-compare-close" />
         </div>
 
         <div class="min-h-0 flex-1 overflow-auto p-5">
@@ -239,32 +241,22 @@
             </div>
         </div>
 
-        <div class="flex shrink-0 items-center justify-between gap-3 border-t border-lf-subtle p-4">
+        <div class="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-lf-subtle p-4">
             {#if showKeep}
                 <div class="flex flex-wrap items-center gap-2 text-xs">
                     <span class="font-medium text-lf-secondary">{$t('importWizard.compareModal.keptCount', {values: {n: kept.size, total: selectableColumns.length}})}</span>
-                    <button type="button" class="rounded-md border border-lf-subtle px-2 py-1 text-xs text-lf-secondary hover:bg-lf-hover" onclick={() => (kept = new Set(selectableColumns.map((c) => c.id)))} data-testid="import-wizard-compare-keep-all">
-                        {$t('importWizard.compareModal.keepAll')}
-                    </button>
+                    <Button label={$t('importWizard.compareModal.keepAll')} size="sm" compact onclick={() => (kept = new Set(selectableColumns.map((c) => c.id)))} data-testid="import-wizard-compare-keep-all" />
                     {#if resetKept}
-                        <button type="button" class="rounded-md border border-lf-subtle px-2 py-1 text-xs text-lf-secondary hover:bg-lf-hover" onclick={() => (kept = new Set(resetKept))} data-testid="import-wizard-compare-reset">
-                            {$t('importWizard.resolver.resetDefault')}
-                        </button>
+                        <Button label={$t('importWizard.resolver.resetDefault')} size="sm" compact onclick={() => (kept = new Set(resetKept))} data-testid="import-wizard-compare-reset" />
                     {/if}
                 </div>
                 <div class="flex items-center gap-2">
-                    <button type="button" class="rounded-lg border border-lf-subtle px-3 py-1.5 text-sm text-lf-secondary hover:bg-lf-hover" onclick={onClose}>
-                        {$t('common.cancel')}
-                    </button>
-                    <button type="button" class="rounded-lg bg-lf-action px-3 py-1.5 text-sm text-lf-on-action hover:bg-lf-action-hover" onclick={apply} data-testid="import-wizard-compare-apply">
-                        {$t('common.apply')}
-                    </button>
+                    <Button label={$t('common.cancel')} compact onclick={onClose} />
+                    <Button label={$t('common.apply')} variant="primary" compact onclick={apply} data-testid="import-wizard-compare-apply" />
                 </div>
             {:else}
                 <span></span>
-                <button type="button" class="rounded-lg border border-lf-subtle px-3 py-1.5 text-sm text-lf-secondary hover:bg-lf-hover" onclick={onClose}>
-                    {$t('common.close')}
-                </button>
+                <Button label={$t('common.close')} compact onclick={onClose} />
             {/if}
         </div>
     </div>

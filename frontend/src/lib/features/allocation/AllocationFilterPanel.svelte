@@ -17,7 +17,7 @@
 
   One instance is mounted per page (a column on a wide screen, the popover of the «Filters» button on a narrow one), so its
   test ids exist once: `{testId}-class-{CLASS}` (`data-state` on|off|mixed, `-toggle`, `-switch`), `-type-{TYPE}`,
-  `-bucket-{Unknown|Other}`, `-asset-{id}` (`data-on`), `-assets-search`, `-clear`, and the panels `-classes`, `-excluded`,
+  `-bucket-{Unknown|Other}`, `-asset-{id}` (`data-on`), `-assets-search`, `-clear` (in `-footer`, drawn only with a choice on), and the panels `-classes`, `-excluded`,
   `-assets` (each `-toggle`, `-count`, `-all` its title's switch).
 -->
 <script lang="ts">
@@ -223,12 +223,9 @@
         {/if}
     </FoldPanel>
 
-    <div class="flex items-center justify-between gap-3 px-1 text-xs">
-        {#if hasFilters(filters)}
+    {#if hasFilters(filters)}
+        <div class="px-1 text-xs" data-testid="{testId}-footer">
             <button type="button" class="text-lf-link underline hover:no-underline" onclick={() => onchange(emptyFilters())} data-testid="{testId}-clear">{$_('allocation.filters.clear')}</button>
-        {:else}
-            <span></span>
-        {/if}
-        <span class="text-lf-muted">{$_('allocation.filters.remembered')}</span>
-    </div>
+        </div>
+    {/if}
 </div>

@@ -11,4 +11,5 @@ Export your transaction history as **CSV** from Relai and upload it in LibreFoli
 ## 📝 Notes
 
 - Built from sample exports — some edge cases may not be covered yet.
+- The fee of a buy or a sell is a **Fee** [linked](../form.md#linked-charges) to that trade.
 - Found an issue or want to document the export steps? [Open a report](../../../community/contribute.md) — contributions welcome!

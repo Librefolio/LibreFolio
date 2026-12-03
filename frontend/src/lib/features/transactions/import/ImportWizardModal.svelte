@@ -12,7 +12,7 @@
     import {_ as t} from '$lib/i18n';
     import {escapeHtml} from '$lib/utils/core/escapeHtml';
     import {sanitizeHtml} from '$lib/utils/core/sanitizeHtml';
-    import {Upload, Trash2, Eye, Search, ChevronDown, ChevronRight, Check, AlertTriangle, Info, Plus, CheckCircle, FileText, RefreshCw, CheckSquare, Square, ListChecks, X, Wand2, Pencil, Loader2} from 'lucide-svelte';
+    import {Upload, Trash2, Eye, Search, ChevronDown, ChevronRight, Check, AlertTriangle, Info, Plus, CheckCircle, FileText, RefreshCw, CheckSquare, Square, ListChecks, Wand2, Pencil, Loader2} from 'lucide-svelte';
     import {axiosInstance, zodiosApi} from '$lib/api';
     import {extractErrorMessage, trySave} from '$lib/utils/trySave';
     import {storageLimitNumbersOfError, type StorageLimitNumbers} from '$lib/utils/files/storageLimit';
@@ -53,6 +53,8 @@
     import {getTransactionTypeIconUrl, getTypeRule, ensureTypesLoaded, TX_TYPES} from '$lib/features/transactions/transactionTypeStore';
 
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
+    import CloseButton from '$lib/components/ui/button/CloseButton.svelte';
     import ConfirmModal from '$lib/components/ui/modals/ConfirmModal.svelte';
     import InfoBanner from '$lib/components/ui/feedback/InfoBanner.svelte';
     import LoadingSpinner from '$lib/components/ui/feedback/LoadingSpinner.svelte';
@@ -118,7 +120,8 @@
         type SetPreviewState,
     } from '$lib/features/transactions/import/importReportSets';
     import {completePairsOnly, freshLinkFor, linkedPairs, setPairSelected} from '$lib/features/transactions/import/importPairs';
-    import {completeChargeNames, MAX_SPLIT_LEGS, SPLIT_LEG_INDEX_BASE, splitLegRows} from '$lib/features/transactions/import/importChargeNames';
+    import {chargeParents, chargesUnderParents, completeChargeNames, MAX_SPLIT_LEGS, SPLIT_LEG_INDEX_BASE, splitLegRows} from '$lib/features/transactions/import/importChargeNames';
+    import {formatCellDate} from '$lib/components/table/dataTableLogic';
     import {renderFromToHtml, renderImpliedRateHtml} from '$lib/features/transactions/import/pairCellHtml';
     import {buildGapFixRequests, buildGapFixView, defaultGapFixSelection, gapFixHasSomethingToShow, gapFixSelectedCount, resolveTruthAssetId, selectedGapFixCreates, truthSourcesOf, type GapFixOutcome, type GapFixView, type TruthSource} from '$lib/features/transactions/import/gapFixModel';
     import {groupPartitions as groupPartitionsPure, defaultKeeperIndices as defaultKeeperIndicesPure, resolverSelectionFor as resolverSelectionForPure, outlierIndexSet, carryResolverChoices, type ResolverChoices} from '$lib/features/transactions/import/importDuplicateResolver';
@@ -767,7 +770,34 @@
     let pairs = $derived(linkedPairs(mergedTransactions));
     let mergedByIndex = $derived(new Map(mergedTransactions.map((t) => [t.index, t])));
     let step4LegRows = $derived(mergedTransactions.filter((t) => !isResolvedAwayDuplicate(t) && (showBeforeHistory || !beforeHistoryIndices.has(t.index))));
-    let step4Rows = $derived(step4LegRows.filter((t) => !pairs.hidden.has(t.index)));
+    // 66 TL-18: each linked charge right under its parent, on every row of the step whatever is ticked, so a row never
+    // jumps under the user's finger. A pair's hidden leg is first set right after the row that shows it and dropped
+    // after the ordering, so a charge of that leg lands under the pair's row.
+    let step4Rows = $derived(chargesUnderParents(hiddenLegsAfterPartners(step4LegRows)).filter((t) => !pairs.hidden.has(t.index)));
+    /** The rows one hand-over takes (`buildFinalTxList`): ticked, not before opening or history, pairs whole. */
+    let handOverRows = $derived(
+        completePairsOnly(
+            mergedTransactions.filter((t) => t.selected && !beforeOpeningIndices.has(t.index) && !beforeHistoryIndices.has(t.index)),
+            pairs,
+        ),
+    );
+    /**
+     * 66 TL-18: the links the review draws, charge index → its parent's table row. Computed on the hand-over's rows with
+     * the hand-over's rule, so the table shows what the editor will receive (D10); a parent that is a pair's hidden leg
+     * answers through its shown partner.
+     */
+    let reviewChargeParents = $derived.by(() => {
+        const shown = new Map<number, number>();
+        for (const [charge, parent] of chargeParents(handOverRows)) shown.set(charge, pairs.hidden.has(parent) ? (pairs.partnerOf.get(parent) ?? parent) : parent);
+        return shown;
+    });
+    /** Whether the step holds a linked charge, ticked or not: the type column's minimum, steady under the ticks. */
+    let step4HasCharges = $derived(chargeParents(step4LegRows).size > 0);
+    let reviewChargeCounts = $derived.by(() => {
+        const counts = new Map<number, number>();
+        for (const parent of reviewChargeParents.values()) counts.set(parent, (counts.get(parent) ?? 0) + 1);
+        return counts;
+    });
     let step4SelectedCount = $derived(
         completePairsOnly(
             mergedTransactions.filter((t) => t.selected && !beforeOpeningIndices.has(t.index)),
@@ -775,6 +805,26 @@
         ).length,
     );
     let step4TotalCount = $derived(step4LegRows.filter((t) => !beforeOpeningIndices.has(t.index) && !beforeHistoryIndices.has(t.index)).length);
+
+    /** `rows` with each pair's hidden leg moved right after its shown partner (a leg whose partner is absent is kept in place). */
+    function hiddenLegsAfterPartners(rows: readonly MergedTx[]): MergedTx[] {
+        const present = new Set(rows.map((t) => t.index));
+        const legOf = new Map<number, MergedTx>();
+        for (const t of rows) {
+            const partner = pairs.partnerOf.get(t.index);
+            if (pairs.hidden.has(t.index) && partner !== undefined && present.has(partner)) legOf.set(partner, t);
+        }
+        if (legOf.size === 0) return [...rows];
+        const out: MergedTx[] = [];
+        for (const t of rows) {
+            const partner = pairs.partnerOf.get(t.index);
+            if (pairs.hidden.has(t.index) && partner !== undefined && present.has(partner)) continue;
+            out.push(t);
+            const leg = legOf.get(t.index);
+            if (leg) out.push(leg);
+        }
+        return out;
+    }
 
     /** The other leg of a pair's row, shown as its "To"; undefined for a row that is no pair. */
     function pairPartner(mt: MergedTx): MergedTx | undefined {
@@ -1352,9 +1402,9 @@
     function buildFinalTxList(): Array<{tx: TransactionCreateItem; todos: ImportTodo[]}> {
         // Whole pairs only, each under a fresh link_uuid: a plugin's ids repeat in every upload of one statement.
         const freshLinks = new Map<string, string>();
-        const chosen = mergedTransactions.filter((t) => t.selected && !beforeOpeningIndices.has(t.index) && !beforeHistoryIndices.has(t.index));
         // 66 P1b: the linked charges' names too, renewed for this hand-over, a name whose other end is not chosen dropped.
-        return completeChargeNames(completePairsOnly(chosen, pairs), generateUUID).map((t) => {
+        // The review draws its links on these same rows (66 TL-18).
+        return completeChargeNames(handOverRows, generateUUID).map((t) => {
             const tx = {...t.tx} as any;
             const link = freshLinkFor(t, freshLinks, generateUUID);
             if (link) tx.link_uuid = link;
@@ -2040,7 +2090,8 @@
                         return {
                             type: 'html',
                             html: `<span class="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium rounded-full whitespace-nowrap bg-lf-neutral text-lf-secondary cursor-pointer"><span>⛔</span><span class="hidden sm:inline">${$t('importWizard.status.beforeOpening')}</span><span class="text-lf-muted">· ${$t('importWizard.status.editBrokerDate')}</span></span>`,
-                            tooltip: {text: $t('importWizard.status.tooltip.beforeOpening'), position: 'top', maxWidth: '280px'},
+                            // 85 BTN-3 D15: the help leads with the pill's full name (on a phone the pill shows only ⛔).
+                            tooltip: {text: `${$t('importWizard.status.beforeOpening')}\n${$t('importWizard.status.tooltip.beforeOpening')}`, position: 'top', maxWidth: '280px'},
                             onClick: () => openBrokerOpeningEdit(mt),
                             testId: `import-wizard-edit-broker-opening-${mt.index}`,
                         };
@@ -2063,7 +2114,8 @@
                         return {
                             type: 'html',
                             html: `<span data-duplicate-status="likely" class="inline-block px-2 py-0.5 text-xs font-medium rounded-full whitespace-nowrap bg-lf-warning-soft text-lf-warning-on-soft cursor-pointer"><span class="sm:hidden">⚠</span><span class="hidden sm:inline">${$t('importWizard.status.likelyDup')}</span></span>`,
-                            tooltip: {text: $t('importWizard.compareModal.openHint'), position: 'top', maxWidth: '260px'},
+                            // 85 BTN-3 D15: the help leads with the pill's full name (on a phone the pill shows only its symbol).
+                            tooltip: {text: `${$t('importWizard.status.likelyDup')}\n${$t('importWizard.compareModal.openHint')}`, position: 'top', maxWidth: '260px'},
                             onClick: () => openBadgeCompare(mt),
                             testId: `import-wizard-compare-${mt.index}`,
                         };
@@ -2072,7 +2124,7 @@
                         return {
                             type: 'html',
                             html: `<span data-duplicate-status="pending_duplicate" class="inline-block px-2 py-0.5 text-xs font-medium rounded-full whitespace-nowrap bg-lf-warning-soft text-lf-warning-on-soft ring-1 ring-lf-warning-line cursor-pointer"><span class="sm:hidden">⧉</span><span class="hidden sm:inline">${$t('importWizard.status.pendingDuplicate')}</span></span>`,
-                            tooltip: {text: $t('importWizard.status.tooltip.pendingDuplicate'), position: 'top', maxWidth: '300px'},
+                            tooltip: {text: `${$t('importWizard.status.pendingDuplicate')}\n${$t('importWizard.status.tooltip.pendingDuplicate')}`, position: 'top', maxWidth: '300px'},
                             onClick: () => openBadgeCompare(mt),
                             testId: `import-wizard-compare-${mt.index}`,
                         };
@@ -2081,7 +2133,7 @@
                         return {
                             type: 'html',
                             html: `<span data-duplicate-status="pending_possible_duplicate" class="inline-block px-2 py-0.5 text-xs font-medium rounded-full whitespace-nowrap bg-lf-warning-soft text-lf-warning-on-soft ring-1 ring-lf-warning-line cursor-pointer"><span class="sm:hidden">≈</span><span class="hidden sm:inline">${$t('importWizard.status.possiblePendingDuplicate')}</span></span>`,
-                            tooltip: {text: $t('importWizard.status.tooltip.possiblePendingDuplicate'), position: 'top', maxWidth: '300px'},
+                            tooltip: {text: `${$t('importWizard.status.possiblePendingDuplicate')}\n${$t('importWizard.status.tooltip.possiblePendingDuplicate')}`, position: 'top', maxWidth: '300px'},
                             onClick: () => openBadgeCompare(mt),
                             testId: `import-wizard-compare-${mt.index}`,
                         };
@@ -2090,7 +2142,7 @@
                         return {
                             type: 'html',
                             html: `<span data-duplicate-status="possible" class="inline-block px-2 py-0.5 text-xs font-medium rounded-full whitespace-nowrap bg-lf-info-soft text-lf-info-on-soft cursor-pointer"><span class="sm:hidden">ℹ</span><span class="hidden sm:inline">${$t('importWizard.status.possibleDup')}</span></span>`,
-                            tooltip: {text: $t('importWizard.compareModal.openHint'), position: 'top', maxWidth: '260px'},
+                            tooltip: {text: `${$t('importWizard.status.possibleDup')}\n${$t('importWizard.compareModal.openHint')}`, position: 'top', maxWidth: '260px'},
                             onClick: () => openBadgeCompare(mt),
                             testId: `import-wizard-compare-${mt.index}`,
                         };
@@ -2140,7 +2192,8 @@
                 sortable: true,
                 filterable: true,
                 width: 140,
-                minWidth: 100,
+                // 66 TL-18: the review lays out `auto`, where only the minimum holds: room for a parent's «N charges» chip.
+                minWidth: step4HasCharges ? 200 : 100,
                 getValue: (mt) => String(mt.tx.type ?? ''),
                 enumOptions: TX_TYPES.filter((tt) => mergedTransactions.some((mt) => String(mt.tx.type ?? '') === tt)).map((tt) => ({
                     value: tt,
@@ -2153,11 +2206,23 @@
                     const label = $t(`transactions.types.${type}`) || type;
                     const isPair = getTypeRule(type).requiresPair;
                     const arrow = isPair ? '<span class="shrink-0 mr-0.5">↔</span>' : '';
+                    // 66 TL-18: the Transactions table's language (TxTypeIconCell) — ↳ before a linked charge, «N charges» after its parent.
+                    const parentIndex = reviewChargeParents.get(mt.index);
+                    const parent = parentIndex === undefined ? undefined : mergedByIndex.get(parentIndex);
+                    const chargeArrow = parentIndex === undefined ? '' : `<span class="ml-1 inline-block align-middle text-base leading-none text-lf-muted" data-testid="import-wizard-charge-arrow-${mt.index}" data-charge-of="${parentIndex}" aria-hidden="true">↳</span>`;
+                    const count = reviewChargeCounts.get(mt.index) ?? 0;
+                    const badge =
+                        count > 0
+                            ? `<span class="inline-flex items-center whitespace-nowrap rounded-full bg-lf-neutral px-2 text-[11px] font-medium leading-5 text-lf-secondary" data-testid="import-wizard-charges-badge-${mt.index}" data-charges-count="${count}">${escapeHtml($t('transactions.table.chargesN', {values: {n: count}}) || `${count}`)}</span>`
+                            : '';
+                    const parentType = parent ? String(parent.tx.type ?? '') : '';
+                    const tooltip = parent ? {text: $t('transactions.linkTooltip.chargeOf', {values: {type: $t(`transactions.types.${parentType}`) || parentType, date: parent.tx.date ? formatCellDate(parent.tx.date) : ''}}), position: 'top' as const} : undefined;
                     return {
                         type: 'html',
-                        html: `<span class="inline-flex items-center gap-1.5 text-xs leading-snug">\
+                        html: `<span class="inline-flex items-center gap-1.5 text-xs leading-snug">${chargeArrow}\
 <img src="/icons/transactions/${slug}.png" alt="" style="width:1.5rem;height:1.5rem" class="object-contain shrink-0" data-hide-on-error="display"/>\
-${arrow}<span>${label}</span></span>`,
+${arrow}<span>${label}</span>${badge}</span>`,
+                        ...(tooltip ? {tooltip} : {}),
                     };
                 },
             },
@@ -2168,7 +2233,8 @@ ${arrow}<span>${label}</span></span>`,
                 sortable: true,
                 filterable: true,
                 width: 200,
-                minWidth: 150,
+                // 66 TL-18b: 130, not 150 — the name truncates first, so the tags keep one line beside the 200 px type column.
+                minWidth: 130,
                 getValue: (mt) => {
                     const assetId = typeof mt.tx.asset_id === 'number' ? mt.tx.asset_id : null;
                     if (assetId === null) return '__null__';
@@ -2278,7 +2344,9 @@ ${arrow}<span>${label}</span></span>`,
                     if (beforeOpeningIndices.has(mt.index)) {
                         return {
                             type: 'html',
-                            html: `<span class="inline-flex items-center gap-1 cursor-pointer text-lf-secondary hover:text-lf-link" title="${$t('importWizard.status.editBrokerDate')}">${iconHtml}<span class="truncate">${escapeHtml(name)}</span><span class="shrink-0">✏️</span></span>`,
+                            html: `<span class="inline-flex items-center gap-1 cursor-pointer text-lf-secondary hover:text-lf-link">${iconHtml}<span class="truncate">${escapeHtml(name)}</span><span class="shrink-0">✏️</span></span>`,
+                            // 85 BTN-3 D15: the old `title` (mouse only) is the cell's help, after the broker's name (it may be cut).
+                            tooltip: {text: `${name}\n${$t('importWizard.status.editBrokerDate')}`, position: 'top', maxWidth: '260px'},
                             onClick: () => openBrokerOpeningEdit(mt),
                             testId: `import-wizard-broker-edit-${mt.index}`,
                         };
@@ -2359,7 +2427,8 @@ ${arrow}<span>${label}</span></span>`,
                 sortable: true,
                 filterable: true,
                 width: 160,
-                minWidth: 100,
+                // 66 TL-18b: room for two short tags on one line (`import`, the broker's), at the table's narrowest.
+                minWidth: 120,
                 enumOptions: (() => {
                     const tagSet = new Set<string>();
                     for (const mt of mergedTransactions) {
@@ -2376,10 +2445,12 @@ ${arrow}<span>${label}</span></span>`,
                         .map((tag) => {
                             const escaped = tag.replace(/</g, '&lt;').replace(/>/g, '&gt;');
                             const c = getStringColor(tag);
-                            return `<span class="inline-block px-1.5 py-0.5 text-[10px] rounded mr-0.5 mb-0.5" style="background:${c.bg};color:${c.text}">${escaped}</span>`;
+                            return `<span class="inline-block shrink-0 px-1.5 py-0.5 text-[10px] rounded" style="background:${c.bg};color:${c.text}">${escaped}</span>`;
                         })
                         .join('');
-                    return {type: 'html', html: `<span class="flex flex-wrap gap-0.5" data-testid="import-wizard-tags-${mt.index}">${html}</span>`};
+                    // 66 TL-18b: one line, so a row keeps its height — a tag past the cell's edge is clipped, the title names them all.
+                    const all = escapeHtml(tags.join(', '));
+                    return {type: 'html', html: `<span class="flex flex-nowrap gap-0.5 overflow-hidden" title="${all}" data-testid="import-wizard-tags-${mt.index}">${html}</span>`};
                 },
             },
         ];
@@ -4390,16 +4461,14 @@ ${arrow}<span>${label}</span></span>`,
     <!-- ================================================================== -->
     <div class="flex items-center justify-between p-4 border-b border-lf-subtle">
         <h2 class="text-lg font-semibold text-lf-primary">{$t('importWizard.title')}</h2>
-        <button type="button" class="p-1.5 rounded-lg hover:bg-lf-hover text-lf-muted" onclick={handleClose} data-testid="import-wizard-close">
-            <span class="sr-only">Close</span>
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
-        </button>
+        <CloseButton onclick={handleClose} data-testid="import-wizard-close" />
     </div>
 
     <!-- ================================================================== -->
     <!-- Stepper Bar -->
     <!-- ================================================================== -->
-    <div class="flex items-center justify-center gap-0 px-6 py-3 border-b border-lf-subtle" data-testid="import-wizard-stepper">
+    <!-- A step indicator (85 BTN-4): each step a tab, the finished ones reachable; `aria-current="step"` marks where the walk is. -->
+    <div class="flex items-center justify-center gap-0 px-6 py-3 border-b border-lf-subtle" role="tablist" aria-label={$t('importWizard.stepsLabel')} data-testid="import-wizard-stepper">
         {#each visibleSteps as step, i}
             {@const stepNum = i + 1}
             {@const isCompleted = i < currentStepIndex}
@@ -4408,11 +4477,14 @@ ${arrow}<span>${label}</span></span>`,
             {@const isClickable = i < currentStepIndex}
 
             {#if i > 0}
-                <div class="w-8 sm:w-12 h-0.5 mx-1 {isCompleted || isCurrent ? 'bg-lf-checked' : 'bg-lf-neutral'}"></div>
+                <div class="w-8 sm:w-12 h-0.5 mx-1 {isCompleted || isCurrent ? 'bg-lf-checked' : 'bg-lf-neutral'}" aria-hidden="true"></div>
             {/if}
 
             <button
                 type="button"
+                role="tab"
+                aria-selected={isCurrent}
+                aria-label={$t(`importWizard.${step.titleKey}`)}
                 class="flex items-center gap-1.5 px-2 py-1 rounded-lg transition-colors
                     {isClickable ? 'cursor-pointer hover:bg-lf-hover' : 'cursor-default'}
                     {isCurrent ? 'font-semibold' : ''}"
@@ -4448,7 +4520,7 @@ ${arrow}<span>${label}</span></span>`,
         {#if candidatesError}
             <div role="alert" class="rounded-lg border border-lf-danger-line bg-lf-danger-soft p-3 text-sm text-lf-danger" data-testid="import-wizard-candidates-error">
                 <p>{candidatesError}</p>
-                <button type="button" class="mt-2 underline disabled:opacity-50" disabled={candidatesRefreshing} onclick={() => void refreshCandidates()} data-testid="import-wizard-candidates-retry">{$t('common.retry')}</button>
+                <Button label={$t('common.retry')} variant="chip" tone="danger" size="sm" class="mt-2" busy={candidatesRefreshing} onclick={() => void refreshCandidates()} data-testid="import-wizard-candidates-retry" />
             </div>
         {/if}
         <!-- ============================================================ -->
@@ -4771,9 +4843,7 @@ ${arrow}<span>${label}</span></span>`,
                 {step3HasWarningSeverity ? $t('importWizard.warningConfirmMessage', {values: {n: step3NoticeTally.warnings}}) : $t('importWizard.noticeConfirmMessage', {values: {n: step3NoticeTally.notes}})}
             </p>
         </div>
-        <button type="button" class="p-1.5 rounded-lg hover:bg-lf-hover text-lf-muted shrink-0" onclick={() => (showWarningConfirm = false)}>
-            <X size={16} />
-        </button>
+        <CloseButton onclick={() => (showWarningConfirm = false)} />
     </div>
     <!-- Body: one block per severity, accordion by file inside -->
     <div class="p-4 space-y-4 max-h-[55vh] overflow-y-auto">
@@ -4808,12 +4878,8 @@ ${arrow}<span>${label}</span></span>`,
     </div>
     <!-- Footer -->
     <div class="flex justify-end gap-2 p-4 border-t border-lf-subtle">
-        <button type="button" class="px-4 py-2 text-sm rounded-lg text-lf-secondary hover:bg-lf-hover transition-colors" onclick={() => (showWarningConfirm = false)}>
-            {$t('common.cancel')}
-        </button>
-        <button type="button" class="px-4 py-2 text-sm rounded-lg {step3HasWarningSeverity ? 'bg-lf-warning hover:bg-lf-warning-hover' : 'bg-lf-info hover:bg-lf-info-hover'} text-lf-on-status transition-colors" onclick={goNext} data-testid="import-wizard-warning-confirm">
-            {$t('importWizard.warningConfirmOk')}
-        </button>
+        <Button label={$t('common.cancel')} onclick={() => (showWarningConfirm = false)} />
+        <Button label={$t('importWizard.warningConfirmOk')} variant={step3HasWarningSeverity ? 'warning' : 'primary'} onclick={goNext} data-testid="import-wizard-warning-confirm" />
     </div>
 </ModalBase>
 
@@ -4911,12 +4977,8 @@ ${arrow}<span>${label}</span></span>`,
                 testid="create-primary-chooser"
             />
             <div class="mt-5 flex justify-end gap-2">
-                <button type="button" class="rounded border border-lf-input px-3 py-1.5 text-sm text-lf-secondary hover:bg-lf-hover" onclick={() => (createAssetForFakeId = null)} data-testid="create-primary-cancel">
-                    {$t('assets.identifiers.primaryChooser.cancel')}
-                </button>
-                <button type="button" class="rounded bg-lf-info px-3 py-1.5 text-sm font-medium text-lf-on-status hover:bg-lf-info-hover" onclick={confirmCreatePrimary} data-testid="create-primary-confirm">
-                    {$t('assets.identifiers.primaryChooser.confirm')}
-                </button>
+                <Button label={$t('assets.identifiers.primaryChooser.cancel')} compact onclick={() => (createAssetForFakeId = null)} data-testid="create-primary-cancel" />
+                <Button label={$t('assets.identifiers.primaryChooser.confirm')} variant="primary" compact onclick={confirmCreatePrimary} data-testid="create-primary-confirm" />
             </div>
         </div>
     </ModalBase>
@@ -5021,16 +5083,11 @@ ${arrow}<span>${label}</span></span>`,
             </p>
         {/if}
 
-        <div class="flex justify-end gap-2 flex-nowrap mt-5">
-            <button type="button" class="px-3 py-1.5 text-sm rounded-lg border border-lf-subtle text-lf-secondary hover:bg-lf-hover transition-colors whitespace-nowrap" onclick={cancelAddIdentifier} data-testid="identifier-prompt-cancel">
-                {identifierPromptLabels.cancel}
-            </button>
-            <button type="button" class="px-3 py-1.5 text-sm rounded-lg border border-lf-focus/40 text-lf-link hover:bg-lf-selected transition-colors whitespace-nowrap" onclick={skipAddIdentifier} data-testid="identifier-prompt-skip">
-                {identifierPromptLabels.skip}
-            </button>
-            <button type="button" disabled={identifierPromptSaving} class="px-3 py-1.5 text-sm rounded-lg bg-lf-action hover:bg-lf-action-hover text-lf-on-action disabled:opacity-50 transition-colors whitespace-nowrap" onclick={confirmAddIdentifier} data-testid="identifier-prompt-confirm">
-                {identifierPromptSaving ? '…' : identifierPromptLabels.confirm}
-            </button>
+        <!-- Three buttons that never shrink: on a phone, in the longer languages, the row wraps (85 BTN-4). -->
+        <div class="flex flex-wrap justify-end gap-2 mt-5">
+            <Button label={identifierPromptLabels.cancel} compact onclick={cancelAddIdentifier} data-testid="identifier-prompt-cancel" />
+            <Button label={identifierPromptLabels.skip} compact onclick={skipAddIdentifier} data-testid="identifier-prompt-skip" />
+            <Button label={identifierPromptLabels.confirm} variant="primary" compact busy={identifierPromptSaving} onclick={confirmAddIdentifier} data-testid="identifier-prompt-confirm" />
         </div>
     </div>
 </ModalBase>

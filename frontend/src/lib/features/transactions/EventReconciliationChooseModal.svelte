@@ -8,9 +8,11 @@
   Uses Svelte 5 runes.
 -->
 <script lang="ts">
-    import {Link2, ListChecks, X} from 'lucide-svelte';
+    import {Link2, ListChecks} from 'lucide-svelte';
     import {_ as t} from '$lib/i18n';
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
+    import CloseButton from '$lib/components/ui/button/CloseButton.svelte';
     import {formatDay} from '$lib/utils/core/formatAxisDate';
     import {sanitizeHtml} from '$lib/utils/core/sanitizeHtml';
     import {getEventTypeEmoji, typesVersion} from '$lib/features/transactions/transactionTypeStore';
@@ -70,9 +72,7 @@
         <div class="flex items-center gap-3 px-5 py-4 border-b border-lf-subtle text-lf-primary">
             <ListChecks class="flex-shrink-0" size={20} />
             <h2 id="event-reconciliation-choose-title" class="text-base font-semibold">{$t('transactions.reconcile.chooseTitle')}</h2>
-            <button type="button" class="ml-auto p-1 rounded text-lf-muted hover:bg-lf-hover transition-colors" onclick={onclose} aria-label={$t('common.close')} data-testid="event-reconciliation-choose-close">
-                <X size={18} />
-            </button>
+            <CloseButton class="ml-auto" onclick={onclose} data-testid="event-reconciliation-choose-close" />
         </div>
 
         <div class="px-5 py-4 space-y-3 text-sm text-lf-primary">
@@ -101,17 +101,8 @@
         </div>
 
         <div class="flex justify-end gap-2 px-5 py-3 border-t border-lf-subtle bg-lf-panel">
-            <button type="button" class="px-4 py-2 text-sm rounded-lg text-lf-secondary hover:bg-lf-hover transition-colors" onclick={onclose} data-testid="event-reconciliation-choose-cancel">{$t('common.cancel')}</button>
-            <button
-                type="button"
-                class="inline-flex items-center gap-1.5 px-4 py-2 text-sm rounded-lg bg-lf-action text-lf-on-action hover:bg-lf-action-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                disabled={chosen === null || linking}
-                onclick={link}
-                data-testid="event-reconciliation-choose-confirm"
-            >
-                <Link2 size={15} />
-                {$t('transactions.reconcile.link')}
-            </button>
+            <Button label={$t('common.cancel')} variant="secondary" onclick={onclose} data-testid="event-reconciliation-choose-cancel" />
+            <Button label={$t('transactions.reconcile.link')} icon={Link2} variant="primary" disabled={chosen === null} busy={linking} onclick={link} data-testid="event-reconciliation-choose-confirm" />
         </div>
     </ModalBase>
 {/if}

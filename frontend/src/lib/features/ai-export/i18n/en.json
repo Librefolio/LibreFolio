@@ -66,6 +66,10 @@
         "protection_strategies": {
           "display": "Protection Strategies",
           "description": "Assess whether protecting the portfolio makes sense now and, only if it does, with which strategy."
+        },
+        "market_regime": {
+          "display": "Market Regime and Risk Management",
+          "description": "Identify which phase the most exposed part of the portfolio is in and which course makes most sense now: do nothing, rebalance, hold cash in stages, or hedge."
         }
       },
       "broker": {
@@ -191,6 +195,10 @@
         "risk_evidence": {
           "display": "Portfolio Risk Evidence",
           "description": "Deterministic risk measures on today's holdings, over a window of up to 12 months that does not depend on the AI period: where risk is concentrated, the loss of a bad month, and the pairs of holdings that move together, with the measured window, coverage and exclusions."
+        },
+        "volatility_evidence": {
+          "display": "Portfolio Volatility Evidence",
+          "description": "The recent volatility of the portfolio and of each of today's holdings beside that of a long window of up to 12 months, both annualized by the Risk engine, with each window's measured range, observations and the holdings' quotes."
         }
       },
       "broker": {
@@ -356,6 +364,12 @@
           "review": "a last check, then {calculate}."
         },
         "returns": "every Asset and cash item before the plan, at its target and after, as an amount and as a percentage; the steps in the order to execute them; the money the plan loses, item by item. It is a simulation: no order is sent."
+      },
+      "shortIntro": "To go from the chosen course to the numbers, LibreFolio has these tools and this analysis. Point the user, by the name written here, only to the one the chosen course needs; if it needs none, point to none.",
+      "analysisPointer": {
+        "portfolio": {
+          "protection_strategies": "This analysis says whether a hedge is needed now and, only then, which one and how large. Find it in {page}, {feature}."
+        }
       }
     },
     "copyReady": "Copy the ready text",
@@ -365,6 +379,15 @@
       "request": "Computing the data on the server…",
       "render": "Writing the text…",
       "copy": "Copying to the clipboard…"
-    }
+    },
+    "acceptance": {
+      "title": "Warning",
+      "line1": "With this prompt LibreFolio will ask the AI of your choice to give you financial suggestions, and will also give it the objective data of your portfolio.",
+      "line2": "We are not financial advisers and we have no way of checking what the AI will suggest to you.",
+      "line3Strong": "Use this prompt at your own discretion",
+      "line3": "{strong}: we are not responsible for any errors the AI makes.",
+      "accept": "I accept, copy the AI Export"
+    },
+    "detailLevelUnsupported": "This export has no such level of detail"
   }
 }

@@ -16,8 +16,9 @@
     import {getAllContexts, mount, onDestroy, onMount, tick, unmount, untrack, type Component, type Snippet} from 'svelte';
     import {t} from '$lib/i18n';
     import {getUserStorageKey} from '$lib/utils/storage';
-    import {Ban, Check, CheckSquare, ClipboardCopy, ClipboardList, Copy, Filter, Square} from 'lucide-svelte';
+    import {Ban, Check, CheckSquare, ClipboardCopy, ClipboardList, Copy, Filter, MoreVertical, Square} from 'lucide-svelte';
     import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import DataTablePagination from './DataTablePagination.svelte';
     import SelectionPanel from './SelectionPanel.svelte';
     import {selectionToolbarActions, type SelectionToolbarAction} from './selectionActions';
@@ -28,7 +29,8 @@
     import ContextMenu from '$lib/components/ui/ContextMenu.svelte';
     import type {ContextMenuItem} from '$lib/components/ui/ContextMenu.svelte';
     import type {BulkAction, ColumnDef, ColumnWidthsState, FilterValue, FooterCellContent, FooterCells, PaginationState, RowAction, RowActions, SelectionState, SortState, VisibilityState} from './types';
-    import {compareRowsByColumn, holdRowOrder, matchesColumnFilter, paginateFlat, reorderKeepingAbsent, withNewColumns} from './dataTableLogic';
+    import {compareRowsByColumn, holdRowOrder, matchesColumnFilter, paginateFlat, reorderKeepingAbsent, uniqueRowKeys, withNewColumns} from './dataTableLogic';
+    import {setTableMotion, TABLE_MOTION_MAX_ROWS} from './TweenedCell.svelte';
     import {writeTextToClipboard} from '$lib/utils/clipboard';
     import {notify} from '$lib/stores/app/notify.svelte';
     import {cellScreenText, rowScreenText} from './rowCopyText';
@@ -228,6 +230,10 @@
 
     /** Dataset used for computing filter boundaries (min/max, currency ranges). */
     let boundaryData = $derived(fullData ?? data);
+
+    // The figures of the cells move to a new value (`TweenedCell`, 86 ANIM step 2) with 50 rows in view at most; beyond
+    // they jump: hundreds of animations at once cost more than they show.
+    setTableMotion(() => paginatedData.length <= TABLE_MOTION_MAX_ROWS);
 
     // Derived: effective selection mode
     let effectiveSelectionMode = $derived(!enableSelection ? 'none' : selectionMode);
@@ -430,6 +436,11 @@
         const start = pagination.pageIndex * pagination.pageSize;
         return sortedData.slice(start, start + pagination.pageSize);
     });
+    /** The rows drawn with their keys: the row's id, or the id with its rank for a second row with the same id. */
+    let keyedRows = $derived.by(() => {
+        const keys = uniqueRowKeys(paginatedData.map((row) => String(getRowId(row))));
+        return paginatedData.map((row, index) => ({row, key: keys[index]}));
+    });
 
     // Report the display order (every page) when it changes. The last report is a plain variable:
     // it is only compared, never rendered, and must not make this effect depend on itself.
@@ -444,13 +455,10 @@
         untrack(() => report(rowIds));
     });
 
-    // Selected rows
-    let selectedRows = $derived(
-        Object.keys(rowSelection)
-            .filter((id) => rowSelection[id])
-            .map((id) => (selectionData ?? data).find((row) => getRowId(row) === id))
-            .filter((r): r is T => r !== undefined),
-    );
+    /** The selected rows of every page, in the order of their source: what the bar's actions take and count. The ones a
+     *  page outside the table keeps (`fullData`: the grouped Transactions list, 66 BULK-SEL) and the ones a selected id is
+     *  read from out of `data` (`selectionData`) included, as the bar's counter counts them. */
+    let selectedRows = $derived((fullData ?? selectionData ?? data).filter((row) => rowSelection[getRowId(row)]));
 
     let footerSourceRows = $derived(selectedRows.length > 0 ? selectedRows : filteredData);
 
@@ -460,7 +468,7 @@
     /** The selected rows of every page, in the order of the table (85 BTN-0d): what «Copy rows» copies and what the bar
      *  counts. The ones a page outside the table keeps (`fullData`), the ones a selected id is read from out of `data`
      *  (`selectionData`: a closed group's ticked charges in the Bulk, 66 TL-4) and the ones a filter hides included; the
-     *  table's own actions take `selectedRows`, and each says how many. */
+     *  table's own actions take the same rows (`selectedRows`, unsorted), and each says how many. */
     let rowsToCopy = $derived.by<T[]>(() => {
         if (!panelOn) return [];
         const chosen = (fullData ?? selectionData ?? data).filter((row) => rowSelection[getRowId(row)]);
@@ -670,7 +678,7 @@
     }
 
     /** The row menu opened by the ⋮ (or by the keyboard on it): the row's, with no cell. */
-    function openRowActionsMenu(row: T, button: HTMLButtonElement): void {
+    function openRowActionsMenu(row: T, button: HTMLElement): void {
         const rect = button.getBoundingClientRect();
         contextMenuRow = row;
         contextMenuAnchor = button;
@@ -1246,8 +1254,18 @@
                             <th class="th-fixed th-select" style="width: {selectionColumnWidth};" data-testid="dt-select-header">
                                 <div class="flex items-center justify-center gap-1">
                                     <!-- data-state publishes the tri-state of the header checkbox so it can be
-                                         observed without reading the icon's CSS class. -->
-                                    <button type="button" class="checkbox-btn" data-testid="dt-select-all" data-state={isAllPageSelected ? 'checked' : isSomePageSelected ? 'partial' : 'unchecked'} onclick={toggleAllPageRows}>
+                                         observed without reading the icon's CSS class. A checkbox by role (85 BTN-3
+                                         D10): aria-checked says the same to a reader, "mixed" for a partial page. -->
+                                    <button
+                                        type="button"
+                                        role="checkbox"
+                                        class="checkbox-btn"
+                                        aria-checked={isAllPageSelected ? 'true' : isSomePageSelected ? 'mixed' : 'false'}
+                                        aria-label={$t('table.selectAllOnPage')}
+                                        data-testid="dt-select-all"
+                                        data-state={isAllPageSelected ? 'checked' : isSomePageSelected ? 'partial' : 'unchecked'}
+                                        onclick={toggleAllPageRows}
+                                    >
                                         {#if isAllPageSelected}
                                             <Check size={16} class="check-icon checked" />
                                         {:else if isSomePageSelected}
@@ -1256,20 +1274,23 @@
                                             <span class="check-box"></span>
                                         {/if}
                                     </button>
-                                    <button
-                                        type="button"
+                                    <!-- A toggle: a segment, so it rests on the header's own fill and fills when on.
+                                         `filter-btn` is a marker: the column filter's click-outside reads it. -->
+                                    <Button
+                                        segment
+                                        size="xs"
+                                        display="icon"
+                                        dense
+                                        icon={Filter}
+                                        pressed={showSelectedOnly}
+                                        label={$t('table.showSelectedOnly')}
                                         class="filter-btn"
-                                        class:active={showSelectedOnly}
                                         data-testid="dt-show-selected-only"
                                         data-state={showSelectedOnly ? 'on' : 'off'}
                                         onclick={() => {
                                             showSelectedOnly = !showSelectedOnly;
                                         }}
-                                        title={$t('table.showSelectedOnly')}
-                                        aria-label={$t('table.showSelectedOnly')}
-                                    >
-                                        <Filter size={12} />
-                                    </button>
+                                    />
                                 </div>
                             </th>
                         {/if}
@@ -1283,6 +1304,7 @@
                                 class="th-data"
                                 data-testid="dt-header-{column.id}"
                                 data-sort={sortDir ?? 'none'}
+                                aria-sort={column.sortable !== false && enableSorting ? (sortDir === 'asc' ? 'ascending' : sortDir === 'desc' ? 'descending' : 'none') : undefined}
                                 class:sortable={column.sortable !== false && enableSorting}
                                 class:th-fixed={column.pinned != null}
                                 class:th-pinned-right={column.pinned === 'right'}
@@ -1315,7 +1337,9 @@
                             </td>
                         </tr>
                     {:else}
-                        {#each paginatedData as row}
+                        <!-- Keyed by the row's id (86 ANIM step 2): a row moves with its cells, never hands them to another row. -->
+                        {#each keyedRows as entry (entry.key)}
+                            {@const row = entry.row}
                             {@const rowId = getRowId(row)}
                             {@const isSelected = rowSelection[rowId]}
                             {@const visibleRowActions = getVisibleRowActions(row)}
@@ -1355,7 +1379,10 @@
                                                 {@const rowPartial = !isSelected && getRowSelectionState?.(row) === 'partial'}
                                                 <button
                                                     type="button"
+                                                    role="checkbox"
                                                     class="checkbox-btn"
+                                                    aria-checked={isSelected ? 'true' : rowPartial ? 'mixed' : 'false'}
+                                                    aria-label={$t('table.selectRow')}
                                                     data-testid="dt-row-checkbox-{rowId}"
                                                     data-state={isSelected ? 'checked' : rowPartial ? 'partial' : 'unchecked'}
                                                     onclick={(e) => {
@@ -1374,7 +1401,7 @@
                                             {:else}
                                                 {@const dTooltip = disabledRowTooltip?.(row) ?? null}
                                                 {#if dTooltip}
-                                                    <Tooltip html={dTooltip} position="right" maxWidth="280px">
+                                                    <Tooltip html={dTooltip} label={$t('table.rowNotSelectable')} position="right" maxWidth="280px">
                                                         <span class="disabled-select-icon"><Ban size={16} /></span>
                                                     </Tooltip>
                                                 {:else}
@@ -1387,8 +1414,8 @@
                                     </td>
                                 {/if}
 
-                                <!-- Data cells -->
-                                {#each visibleColumns as column}
+                                <!-- Data cells, keyed by the column: a hidden or moved column takes its cells with it. -->
+                                {#each visibleColumns as column (column.id)}
                                     {@const cellContent = column.cell(row)}
                                     <td
                                         class="td-data"
@@ -1406,20 +1433,28 @@
                                     <td class="{stickyActions ? 'td-fixed' : ''} td-actions" data-testid="dt-actions-cell-{rowId}">
                                         <div class="actions-row">
                                             {#if visibleRowActions.length > 0}
-                                                <button
-                                                    type="button"
+                                                <!-- D11: the row's menu. The menu is the table's ContextMenu, so the
+                                                     popup is said by hand, `aria-expanded` always defined. `dense`: a
+                                                     ⋮ per row, one above the other. `row-actions-btn` is a marker: the
+                                                     keyboard's context menu finds the ⋮ by it. -->
+                                                <Button
+                                                    variant="ghost"
+                                                    size="sm"
+                                                    display="icon"
+                                                    pill
+                                                    dense
+                                                    icon={MoreVertical}
+                                                    label={resolvedActionsLabel}
                                                     class="row-actions-btn"
+                                                    aria-haspopup="menu"
+                                                    aria-expanded={contextMenuRow !== null && contextMenuAnchor !== null && getRowId(contextMenuRow) === rowId ? 'true' : 'false'}
                                                     data-testid="row-actions-{rowId}"
-                                                    aria-label={resolvedActionsLabel}
-                                                    title={resolvedActionsLabel}
                                                     onclick={(e) => {
                                                         e.preventDefault();
                                                         e.stopPropagation();
-                                                        openRowActionsMenu(row, e.currentTarget);
+                                                        openRowActionsMenu(row, e.currentTarget as HTMLElement);
                                                     }}
-                                                >
-                                                    ⋮
-                                                </button>
+                                                />
                                             {/if}
                                         </div>
                                     </td>
@@ -1614,31 +1649,6 @@
     .th-data.sortable:hover {
         background: var(--lf-surface-neutral);
         color: var(--lf-text-secondary);
-    }
-
-    /* The "show selected only" button of the selection header; the column headers carry their own copy (DataTableColumnHeader.svelte). */
-    .filter-btn {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        width: 20px;
-        height: 20px;
-        border: none;
-        border-radius: 4px;
-        background: transparent;
-        color: var(--lf-text-muted);
-        cursor: pointer;
-        transition: all 0.15s;
-    }
-
-    .filter-btn:hover {
-        background: var(--lf-surface-neutral);
-        color: var(--lf-text-primary);
-    }
-
-    .filter-btn.active {
-        background: var(--lf-checked);
-        color: var(--lf-on-checked);
     }
 
     /* Body. A row paints the card and, over it, the tint of its state, `--dt-row-tint`, as one image layer: whatever
@@ -1879,31 +1889,6 @@
     .actions-row {
         display: flex;
         justify-content: center;
-    }
-
-    .row-actions-btn {
-        display: inline-flex;
-        height: 1.75rem;
-        width: 1.75rem;
-        align-items: center;
-        justify-content: center;
-        border: 0;
-        border-radius: 9999px;
-        background: transparent;
-        color: var(--lf-text-muted);
-        cursor: pointer;
-        font-size: 1.25rem;
-        line-height: 1;
-        transition:
-            background-color 0.15s,
-            color 0.15s;
-    }
-
-    .row-actions-btn:hover,
-    .row-actions-btn:focus-visible {
-        background: var(--lf-surface-neutral);
-        color: var(--lf-text-primary);
-        outline: none;
     }
 
     /* Phones: the pinned selection and actions columns scroll with the table, header and cells alike (D-Y17, C-38).

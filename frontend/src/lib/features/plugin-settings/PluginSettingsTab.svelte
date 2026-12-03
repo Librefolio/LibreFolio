@@ -29,6 +29,7 @@
     import {currentLanguage} from '$lib/stores/app/language';
     import {_} from '$lib/i18n';
     import DocsLink from '$lib/components/ui/DocsLink.svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import SettingsCategoryNav from '$lib/features/settings/SettingsCategoryNav.svelte';
     import PluginSettingsForm from './PluginSettingsForm.svelte';
     import {fetchPluginEntry, fetchPluginSettings, type PluginSettingsEntry} from './pluginSettingsApi';
@@ -204,14 +205,10 @@
                             {selected === 'all' ? $_('pluginSettings.search.noMatchAll', {values: {query: query.trim()}}) : $_('pluginSettings.search.noMatchFamily', {values: {family: $_(MENU_TITLE_KEYS[selected]), query: query.trim()}})}
                         </p>
                         {#if selected !== 'all' && matching.length > 0}
-                            <button class="mt-3 text-sm text-lf-link hover:underline" data-testid="plugin-settings-search-all" onclick={() => choose('all')} type="button">
-                                {$_('pluginSettings.search.searchAll', {values: {count: matching.length}})}
-                            </button>
+                            <Button label={$_('pluginSettings.search.searchAll', {values: {count: matching.length}})} variant="link" class="mt-3" onclick={() => choose('all')} data-testid="plugin-settings-search-all" />
                         {/if}
                         {#if selected === 'all' && sharedMatching > 0}
-                            <button class="mt-3 text-sm text-lf-link hover:underline" data-testid="plugin-settings-search-shared" onclick={() => choose('group')} type="button">
-                                {$_('pluginSettings.search.inShared', {values: {count: sharedMatching}})}
-                            </button>
+                            <Button label={$_('pluginSettings.search.inShared', {values: {count: sharedMatching}})} variant="link" class="mt-3" onclick={() => choose('group')} data-testid="plugin-settings-search-shared" />
                         {/if}
                     </div>
                 {:else if selected === 'unconfigured' && shown.length === 0}

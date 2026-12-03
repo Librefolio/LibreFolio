@@ -7,8 +7,10 @@
 -->
 <script lang="ts">
     import {_ as t} from '$lib/i18n';
-    import {CheckCircle, HelpCircle, X, CircleAlert, FileText, Wrench, Info, Eye, Download, AlertTriangle} from 'lucide-svelte';
+    import {CheckCircle, HelpCircle, CircleAlert, FileText, Wrench, Info, Eye, Download, AlertTriangle} from 'lucide-svelte';
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
+    import CloseButton from '$lib/components/ui/button/CloseButton.svelte';
     import ExplainLabel from '$lib/components/ui/feedback/ExplainLabel.svelte';
     import BrokerIcon from '$lib/components/ui/display/BrokerIcon.svelte';
     import {getTransactionTypeIconUrl} from '$lib/features/transactions/transactionTypeStore';
@@ -234,9 +236,7 @@
             <h2 class="text-lg font-semibold text-lf-primary">
                 {title}
             </h2>
-            <button type="button" class="p-1.5 rounded-lg hover:bg-lf-hover text-lf-muted" onclick={onClose}>
-                <X size={18} />
-            </button>
+            <CloseButton onclick={onClose} />
         </div>
 
         <!-- Body -->
@@ -297,9 +297,7 @@
                     {/if}
                     <div class="mt-3 flex flex-wrap items-center gap-3 text-xs">
                         {#if onPreview}
-                            <button type="button" class="inline-flex items-center gap-1 text-lf-link hover:underline" onclick={onPreview} data-testid="parse-detail-preview-combined">
-                                <Eye size={12} />{$t('importWizard.reportSet.previewCombined')}
-                            </button>
+                            <Button label={$t('importWizard.reportSet.previewCombined')} icon={Eye} variant="link" size="sm" onclick={onPreview} data-testid="parse-detail-preview-combined" />
                         {/if}
                         <a class="inline-flex items-center gap-1 text-lf-link hover:underline" href={`/api/v1/brokers/import/files/${encodeURIComponent(parseResult.fileId)}/download`} data-testid="parse-detail-download-combined">
                             <Download size={12} />{$t('importWizard.reportSet.downloadCombined')}
@@ -516,14 +514,10 @@
         <div class="flex items-center justify-between p-4 border-t border-lf-subtle">
             <div>
                 {#if parseResult && onPreview}
-                    <button type="button" class="flex items-center gap-1.5 px-3 py-1.5 text-sm rounded-lg text-lf-secondary hover:bg-lf-hover transition-colors" onclick={onPreview}>
-                        <FileText size={14} />{$t('importWizard.previewFile')}
-                    </button>
+                    <Button label={$t('importWizard.previewFile')} icon={FileText} compact onclick={onPreview} />
                 {/if}
             </div>
-            <button type="button" class="px-4 py-2 text-sm rounded-lg text-lf-secondary hover:bg-lf-hover" onclick={onClose} data-testid="parse-detail-close">
-                {$t('common.close')}
-            </button>
+            <Button label={$t('common.close')} onclick={onClose} data-testid="parse-detail-close" />
         </div>
     {/if}
 </ModalBase>

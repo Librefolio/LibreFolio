@@ -621,7 +621,9 @@ describe('TransactionFormModal — exact quantity contract', () => {
         });
 
         const amountInput = (await screen.findByTestId('tx-form-cost-basis-input-amount')) as HTMLInputElement;
-        expect(screen.getByTestId('tx-form-cost-basis-toggle-manual')).toHaveAttribute('aria-pressed', 'true');
+        // 85 BTN-4: auto / manual is a choice of two values, a radio: `aria-checked`, not a toggle's `aria-pressed`.
+        expect(screen.getByTestId('tx-form-cost-basis-toggle-manual')).toHaveAttribute('role', 'radio');
+        expect(screen.getByTestId('tx-form-cost-basis-toggle-manual')).toHaveAttribute('aria-checked', 'true');
         await fireEvent.input(amountInput, {target: {value: override.amount}});
         expect(amountInput).toHaveValue(override.amount);
         await waitFor(() => {
@@ -659,7 +661,9 @@ describe('TransactionFormModal — exact quantity contract', () => {
         });
 
         const amountInput = (await screen.findByTestId('tx-form-cost-basis-input-amount')) as HTMLInputElement;
-        expect(screen.getByTestId('tx-form-cost-basis-toggle-manual')).toHaveAttribute('aria-pressed', 'true');
+        // 85 BTN-4: auto / manual is a choice of two values, a radio: `aria-checked`, not a toggle's `aria-pressed`.
+        expect(screen.getByTestId('tx-form-cost-basis-toggle-manual')).toHaveAttribute('role', 'radio');
+        expect(screen.getByTestId('tx-form-cost-basis-toggle-manual')).toHaveAttribute('aria-checked', 'true');
         await fireEvent.input(amountInput, {target: {value: override.amount}});
         expect(amountInput).toHaveValue(override.amount);
         await waitFor(() => {

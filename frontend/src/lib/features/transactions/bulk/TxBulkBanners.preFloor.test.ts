@@ -144,7 +144,8 @@ describe('TxBulkBanners — the date-before-1900 banner', () => {
         const rows = within(banner).getAllByTestId('tx-bulk-pre-floor-row');
         expect(rows.map((row) => row.getAttribute('data-row-id'))).toEqual(['tmp-a', 'pair-shown', 'tmp-c']);
         expect(rows.map((row) => row.getAttribute('data-date'))).toEqual(['1850-05-01', '1024-03-10', '1899-12-31']);
-        expect(rows.map((row) => row.textContent ?? '')).toEqual([`${KEY}.row(date=1850-05-01, row=2)`, `${KEY}.row(date=1024-03-10, row=5)`, `${KEY}.row(date=1899-12-31, row=9)`]);
+        // 85 BTN-4: each line is the standard Button, whose markup puts spaces around its word: the line's text, trimmed.
+        expect(rows.map((row) => (row.textContent ?? '').trim())).toEqual([`${KEY}.row(date=1850-05-01, row=2)`, `${KEY}.row(date=1024-03-10, row=5)`, `${KEY}.row(date=1899-12-31, row=9)`]);
     });
 
     it("clicking a line calls the editor's jumpToTodoRow with that line's row, once", async () => {

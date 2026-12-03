@@ -8,6 +8,7 @@
 <script lang="ts">
     import {Eye, Link2Off} from 'lucide-svelte';
     import {_ as t} from '$lib/i18n';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import {formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
     import type {TXReadItem} from '../types';
     import type {HandedNewParent} from './txCharges';
@@ -57,20 +58,13 @@
                 {/if}
             </span>
             {#if onUndo}
-                <button type="button" class="px-2 py-1 text-xs rounded-lg border border-lf-input text-lf-link bg-lf-card hover:bg-lf-hover focus-visible:outline-2 focus-visible:outline-lf-focus" data-testid="tx-form-parent-link-undo" onclick={() => onUndo?.()}
-                    >{$t('transactions.form.parent.undo')}</button
-                >
+                <Button label={$t('transactions.form.parent.undo')} size="sm" data-testid="tx-form-parent-link-undo" onclick={() => onUndo?.()} />
             {/if}
         </div>
         <p class="mt-1 text-xs text-lf-secondary">{$t('transactions.form.parent.pending')}</p>
     {:else if parentId === null && !handed}
         {#if onLink}
-            <button
-                type="button"
-                class="mt-2 w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg border border-dashed border-lf-input bg-lf-field text-lf-link hover:border-lf-input-hover focus-visible:outline-2 focus-visible:outline-lf-focus"
-                data-testid="tx-form-parent-link"
-                onclick={() => onLink?.()}>{$t('transactions.form.parent.link')}</button
-            >
+            <Button label={$t('transactions.form.parent.link')} dashed class="mt-2 w-full" data-testid="tx-form-parent-link" onclick={() => onLink?.()} />
         {/if}
     {:else if unlinked}
         <p class="mt-2 text-xs text-lf-secondary" data-testid="tx-form-parent-unlinked">{$t('transactions.form.parent.unlinked')}</p>
@@ -90,24 +84,10 @@
             </span>
             <span class="inline-flex gap-1.5">
                 {#if open}
-                    <button
-                        type="button"
-                        class="p-1.5 rounded-lg border border-lf-input text-lf-link bg-lf-card hover:bg-lf-hover focus-visible:outline-2 focus-visible:outline-lf-focus"
-                        aria-label={$t('transactions.form.charges.open')}
-                        title={$t('transactions.form.charges.open')}
-                        data-testid="tx-form-parent-open"
-                        onclick={() => open()}><Eye size={14} /></button
-                    >
+                    <Button label={$t('transactions.form.charges.open')} icon={Eye} display="icon" size="sm" data-testid="tx-form-parent-open" onclick={() => open()} />
                 {/if}
                 {#if onUnlink}
-                    <button
-                        type="button"
-                        class="p-1.5 rounded-lg border border-lf-input text-lf-link bg-lf-card hover:bg-lf-hover focus-visible:outline-2 focus-visible:outline-lf-focus"
-                        aria-label={$t('transactions.form.parent.unlink')}
-                        title={$t('transactions.form.parent.unlink')}
-                        data-testid="tx-form-parent-unlink"
-                        onclick={() => onUnlink?.()}><Link2Off size={14} /></button
-                    >
+                    <Button label={$t('transactions.form.parent.unlink')} icon={Link2Off} display="icon" size="sm" data-testid="tx-form-parent-unlink" onclick={() => onUnlink?.()} />
                 {/if}
             </span>
         </div>

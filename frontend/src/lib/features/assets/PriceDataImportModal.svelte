@@ -12,7 +12,7 @@
     import type {CsvColumnDef, ParsedRow} from '$lib/components/ui/data-editor/CsvEditor.svelte';
     import DataImportModal from '$lib/components/ui/data-editor/DataImportModal.svelte';
     import InfoBanner from '$lib/components/ui/feedback/InfoBanner.svelte';
-    import {BookOpen} from 'lucide-svelte';
+    import DocsLink from '$lib/components/ui/DocsLink.svelte';
     import {getCurrencyInfo} from '$lib/stores/reference/currencyStore';
     import {_ as t} from '$lib/i18n';
 
@@ -45,12 +45,6 @@
         {key: 'low', label: 'low', type: 'number', required: false},
         {key: 'volume', label: 'volume', type: 'number', required: false},
     ];
-
-    function openDocs() {
-        const lang = localStorage.getItem('librefolio-locale') || 'en';
-        const prefix = lang !== 'en' ? `${lang}/` : '';
-        window.open(`/mkdocs/${prefix}user/assets/detail/data-editor/`, '_blank');
-    }
 </script>
 
 <DataImportModal bind:open columns={priceColumns} {onclose} {onimport} title={$t('import.csv.titlePrices')}>
@@ -72,9 +66,7 @@
                     </p>
                     <p class="text-[11px] opacity-80">{$t('import.csv.extraColumnsIgnored')}</p>
                 </div>
-                <button class="p-1 text-lf-info hover:text-lf-info-on-soft shrink-0" onclick={openDocs} title="Open documentation" type="button">
-                    <BookOpen size={16} />
-                </button>
+                <DocsLink path="user/assets/detail/data-editor/" icon="book" size={16} />
             </div>
         </InfoBanner>
     {/snippet}

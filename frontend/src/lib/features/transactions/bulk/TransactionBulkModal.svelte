@@ -29,9 +29,11 @@
     import {_ as t} from '$lib/i18n';
     import {asFxSyncBusy, fxSyncBusyText, guardedFxSync} from '$lib/features/fx/fxSyncGuard.svelte';
     import {currentLanguage} from '$lib/stores/app/language';
-    import {X, Plus, Pencil, Copy, Trash2, Check, Undo2, Save, Unlink, Link2, Lightbulb, Upload, ChevronDown, ChevronRight} from 'lucide-svelte';
+    import {X, Plus, Pencil, Copy, Trash2, Check, Undo2, Save, Unlink, Link2, Lightbulb, Upload, ChevronDown, ChevronRight, Zap} from 'lucide-svelte';
 
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
+    import CloseButton from '$lib/components/ui/button/CloseButton.svelte';
     import InfoBanner from '$lib/components/ui/feedback/InfoBanner.svelte';
     import BrimEvidenceTable from '$lib/features/transactions/import/BrimEvidenceTable.svelte';
     import {initialCostBasisMode, remainingTodos, withoutPossibleSplit, possibleSplitEntries as buildSplitEntries, rewardFillCandidates, applyRewardFill, type PossibleSplitEntry, type RewardFillAnswer, type RewardFillCounts} from './bulkTodos';
@@ -464,10 +466,18 @@
         return {parentId, target: wasUnderTarget(parentId), state, label: $t('transactions.bulk.wasUnder', {values: {id: parentId}}), help: $t('transactions.bulk.wasUnderTip')};
     }
 
-    /** The Type cell: its HTML, or the custom cell when it carries «was under» (a standard Button cannot live in HTML). */
+    /**
+     * The Type cell: `html` (the type, or a split's transition), then the charges chip, «loses N» and «was under». The
+     * custom cell `TxBulkTypeCell` when it carries a control (the chip, «was under»: a standard Button cannot live in
+     * HTML, 85 BTN-3 G4); HTML otherwise, as before.
+     */
     function typeCell(html: string, row: PendingOp): CellContent {
+        const charges = chargesChipOf(row);
+        const afterHtml = lostChargesHtml(row);
         const wasUnder = wasUnderOfRow(row);
-        return wasUnder ? {type: 'custom', component: TxBulkTypeCell, props: {html, wasUnder}} : {type: 'html', html};
+        if (charges || wasUnder) return {type: 'custom', component: TxBulkTypeCell, props: {html, charges, afterHtml, wasUnder}};
+        if (afterHtml) return {type: 'html', html: `<div class="flex flex-col items-start gap-1" style="white-space:normal">${html}${afterHtml}</div>`};
+        return {type: 'html', html};
     }
 
     /** 66 F7-b: whether any row is owned by another one (`chargeOf`); spares the scan of `parentNeedsRef` otherwise. */
@@ -2248,20 +2258,23 @@
     }
 
     /**
-     * 66 F7-c1 (§13.4, §14.8): the chip of a parent's linked charges in its Type cell, the markup and label of the
-     * transactions table's chip (`TxTypeIconCell`, F5): «N charges» with a chevron, N = the charges under it. A click
-     * (caught in capture, `captureChargeChip`) opens and closes the group and does nothing else. `data-charges-modified`
-     * marks a group with a charge that is not unchanged; the parent's own status stays its own. None when N = 0.
+     * 66 F7-c1 (§13.4, §14.8): the chip of a parent's linked charges in its Type cell, the transactions table's chip
+     * (`TxTypeIconCell`, F5): «N charges» with a chevron, N = the charges under it, drawn by `TxBulkTypeCell` as the
+     * standard Button (85 BTN-3 G4). A click (caught in capture, `captureChargeChip`) opens and closes the group and does
+     * nothing else. `modified` marks a group with a charge that is not unchanged (`data-charges-modified`); the parent's
+     * own status stays its own. None when N = 0.
      */
-    function chargesChipHtml(row: PendingOp): string {
+    function chargesChipOf(row: PendingOp): {parentTempId: string; count: number; label: string; help: string; expanded: boolean; modified: boolean} | null {
         const charges = chargesUnder.get(row.tempId) ?? [];
-        if (charges.length === 0) return '';
-        const expanded = expandedParents.has(row.tempId);
-        const modified = charges.some((c) => deriveStatus(c) !== 'original');
-        const label = $t('transactions.table.chargesN', {values: {n: charges.length}}) || `${charges.length} charges`;
-        const chevron = expanded ? '<path d="m6 9 6 6 6-6"/>' : '<path d="m9 18 6-6-6-6"/>';
-        const toggleText = escapeHtml($t('transactions.linkTooltip.chargesToggle') || 'Show or hide its charges');
-        return `<button type="button" class="ml-1 inline-flex items-center gap-0.5 whitespace-nowrap rounded-full border border-lf-input bg-lf-card px-2 text-[11px] font-medium leading-5 text-lf-link hover:bg-lf-hover" data-tx-bulk-charges-toggle="${escapeHtml(row.tempId)}" data-testid="tx-bulk-charges-toggle-${escapeHtml(row.tempId)}" aria-expanded="${expanded}" data-expanded="${expanded}" data-charges-count="${charges.length}"${modified ? ' data-charges-modified="true"' : ''} title="${toggleText}"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${chevron}</svg>${modified ? '<span class="text-lf-warning" aria-hidden="true">•</span>' : ''}${escapeHtml(label)}</button>`;
+        if (charges.length === 0) return null;
+        return {
+            parentTempId: row.tempId,
+            count: charges.length,
+            label: $t('transactions.table.chargesN', {values: {n: charges.length}}) || `${charges.length} charges`,
+            help: $t('transactions.linkTooltip.chargesToggle') || 'Show or hide its charges',
+            expanded: expandedParents.has(row.tempId),
+            modified: charges.some((c) => deriveStatus(c) !== 'original'),
+        };
     }
 
     /**
@@ -2428,18 +2441,13 @@
                             const targetType = postSplitType(row, pendingSplits);
                             const origSlug = origType.toLowerCase().replace(/_/g, '-');
                             const transition = `<span class="inline-flex items-center gap-1 text-[11px]"><img src="/icons/transactions/${origSlug}.png" alt="" style="width:1.5rem;height:1.5rem" class="object-contain shrink-0" data-hide-on-error="display"/> <span class="text-lf-muted">→</span> ${renderTypeHtml(targetType)}</span>`;
-                            const splitChip = chargesChipHtml(row) + lostChargesHtml(row);
-                            if (wasUnderOf.has(row.tempId)) return typeCell(`${transition}${splitChip}`, row);
-                            return {type: 'html', html: splitChip ? `<div class="flex flex-col items-start gap-1" style="white-space:normal">${transition}${splitChip}</div>` : transition};
+                            return typeCell(transition, row);
                         }
                         return {type: 'html', html: `<span class="text-[11px]">${renderTypeHtml(row.fields.type)} → <span class="text-purple-600 dark:text-purple-400">✂️ ADJUSTMENT</span></span>`};
                     }
-                    const chip = chargesChipHtml(row) + lostChargesHtml(row);
-                    // 66 TL-14: «was under» is a standard Button: the cell becomes `TxBulkTypeCell`, the HTML above it.
-                    if (wasUnderOf.has(row.tempId) && !isContextRow(row)) return typeCell(`${renderTypeHtml(row.fields.type)}${chip}`, row);
-                    // 66 F7-c1: the chip goes under the type, inside the cell (side by side it overflows the column).
-                    if (chip) return {type: 'html', html: `<div class="flex flex-col items-start gap-1" style="white-space:normal">${renderTypeHtml(row.fields.type)}${chip}</div>`};
-                    return {type: 'html', html: renderTypeHtml(row.fields.type)};
+                    // 66 F7-c1: the chip goes under the type, inside the cell (side by side it overflows the column); 66 TL-14:
+                    // «was under» under them. Both are standard Buttons, so the cell is `TxBulkTypeCell` when it carries one.
+                    return typeCell(renderTypeHtml(row.fields.type), row);
                 },
             },
             {
@@ -3025,7 +3033,6 @@
     let todoWarningItems = $derived(ops.flatMap((op) => warningTodos(op.todos).map((todo) => resolveBrimTodoMessage(todo, $t) || todo.field)));
     // 66 F7-c1 (§14.2): while the charges of a parent are being read, the batch is not complete: «Save all» waits.
     let commitDisabled = $derived(committing || ops.length === 0 || actionCount === 0 || hasTodoBlockers || chargesInFlight.size > 0);
-    let commitLabel = $derived(committing ? $t('common.saving') : $t('common.saveAll'));
 
     // -------------------------------------------------------------------------
     // Nested FormModal (Bugfix-5 §A4): "+ Add row" + row-action "Edit single".
@@ -3832,6 +3839,14 @@
 
     /** The body that scrolls, which holds the table and its selection panel. */
     let bulkBodyEl: HTMLElement | undefined = $state();
+    /** The Save button: the Import guide's «save all» step and the Bulk guide's «save» step both point at it. */
+    let commitButtonEl: HTMLElement | undefined = $state();
+    $effect(() => {
+        const el = commitButtonEl;
+        if (!el) return;
+        const releases = ['import.bulk.save-all', 'transaction.bulk.save'].map((id) => guideAnchors.register(id, el));
+        return () => releases.forEach((release) => release());
+    });
 
     // The Bulk guide's «selection» step points at the selection bar (77 SEL-E). The table's panel draws it, at the top of
     // the table or, once scrolled away, in the balloon at the bottom — another element: the anchor follows whichever is on
@@ -4677,9 +4692,7 @@
                     </span>
                 {/if}
             </h2>
-            <button class="p-2 text-lf-muted hover:text-lf-secondary hover:bg-lf-hover rounded-lg transition-colors" onclick={requestClose} data-testid="tx-bulk-close" aria-label="Close">
-                <X size={20} />
-            </button>
+            <CloseButton onclick={requestClose} data-testid="tx-bulk-close" />
         </div>
 
         <!-- Banners -->
@@ -4775,9 +4788,7 @@
              source of truth for validate state). -->
         <div class="flex items-center justify-between gap-2 px-5 py-3 border-t border-lf-subtle shrink-0 text-xs">
             <div class="flex items-center gap-2 flex-wrap" use:guideAnchor={'transaction.bulk.validation'}>
-                <button type="button" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-lf-secondary hover:bg-lf-hover" onclick={() => scheduler.trigger('manual')} data-testid="tx-bulk-validate-now" title={$t('transactions.validate.now')}>
-                    ⚡ <span class="hidden sm:inline">{$t('transactions.validate.now')}</span>
-                </button>
+                <Button label={$t('transactions.validate.now')} icon={Zap} display="auto" hideWordBelow="sm" variant="ghost-strong" size="sm" onclick={() => scheduler.trigger('manual')} data-testid="tx-bulk-validate-now" />
                 {#if scheduler.state.isValidating || scheduler.state.isPending}
                     <span class="text-[11px] text-lf-muted" data-testid="tx-bulk-validating">{$t('transactions.validate.validating')}</span>
                 {:else if isFreshlyValid && !formError && !commitFailed}
@@ -4788,20 +4799,22 @@
                 {/if}
             </div>
             <div class="flex items-center gap-2">
-                <button type="button" class="px-4 py-2 text-sm rounded-lg text-lf-secondary bg-lf-panel hover:bg-lf-neutral inline-flex items-center gap-1.5" onclick={requestClose} data-testid="tx-bulk-cancel" title={$t('common.cancel')}
-                    ><X size={15} /> <span class="hidden sm:inline">{$t('common.cancel')}</span></button
-                >
-                <button
-                    type="button"
-                    class="px-4 py-2 text-sm rounded-lg text-lf-on-action bg-lf-action hover:bg-lf-action-hover disabled:opacity-50 inline-flex items-center gap-1.5"
+                <Button label={$t('common.cancel')} icon={X} display="auto" hideWordBelow="sm" variant="secondary" onclick={requestClose} data-testid="tx-bulk-cancel" />
+                <Button
+                    bind:element={commitButtonEl}
+                    label={$t('common.saveAll')}
+                    icon={Save}
+                    display="auto"
+                    hideWordBelow="sm"
+                    variant="primary"
                     disabled={commitDisabled}
+                    busy={committing}
+                    busyLabel={$t('common.saving')}
+                    reason={hasTodoBlockers && !committing ? $t('importWizard.todoBlockerCommitHint') : undefined}
+                    reasonCode="todo-blockers"
                     onclick={requestCommit}
-                    use:guideAnchor={['import.bulk.save-all', 'transaction.bulk.save']}
                     data-testid="tx-bulk-commit"
-                    title={hasTodoBlockers ? $t('importWizard.todoBlockerCommitHint') : commitLabel}
-                >
-                    <Save size={15} /> <span class="hidden sm:inline">{commitLabel}</span>
-                </button>
+                />
             </div>
         </div>
     </div>

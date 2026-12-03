@@ -9,8 +9,9 @@
   `backups-section-refresh` reads the list again (a backup made from the command line is announced nowhere else).
 -->
 <script lang="ts">
-    import {ChevronDown, ChevronRight, HardDrive, Info, RefreshCw} from 'lucide-svelte';
+    import {HardDrive, Info, RefreshCw} from 'lucide-svelte';
     import {_} from '$lib/i18n';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import {getUserStorage, setUserStorage} from '$lib/utils/storage';
     import BackupCleanupPanel from './BackupCleanupPanel.svelte';
     import BackupList from './BackupList.svelte';
@@ -52,32 +53,10 @@
         </div>
         {#if open}
             <!-- C9-3: a backup made from the command line is not announced to this page: «Refresh» reads the list again. -->
-            <button
-                class="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-lf-subtle px-3 py-1.5 text-sm text-lf-secondary hover:bg-lf-neutral focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lf-focus"
-                type="button"
-                data-testid="backups-section-refresh"
-                onclick={notifyBackupListChanged}
-            >
-                <RefreshCw size={16} aria-hidden="true" />
-                {$_('backup.list.refresh')}
-            </button>
+            <Button label={$_('backup.list.refresh')} icon={RefreshCw} compact onclick={notifyBackupListChanged} data-testid="backups-section-refresh" />
         {/if}
         {#if collapsible}
-            <button
-                class="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-lf-subtle px-3 py-1.5 text-sm text-lf-secondary hover:bg-lf-neutral focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lf-focus"
-                type="button"
-                data-testid="backups-section-toggle"
-                aria-expanded={open}
-                onclick={toggle}
-            >
-                {#if open}
-                    <ChevronDown size={16} aria-hidden="true" />
-                    {$_('backup.list.hide')}
-                {:else}
-                    <ChevronRight size={16} aria-hidden="true" />
-                    {$_('backup.list.show')}
-                {/if}
-            </button>
+            <Button label={open ? $_('backup.list.hide') : $_('backup.list.show')} compact expanded={open} onclick={toggle} data-testid="backups-section-toggle" />
         {/if}
         <DocsLink path="admin/backup_restore/" label={$_('backup.docsHelp')} icon="book" size={16} testId="backups-docs" />
     </header>

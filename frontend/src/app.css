@@ -199,10 +199,6 @@ html.dark .bg-white {
     background-color: var(--theme-bg-card) !important;
 }
 
-html.dark .text-gray-600 {
-    color: var(--theme-text-secondary) !important;
-}
-
 html.dark .border-gray-100 {
     border-color: var(--theme-border-primary) !important;
 }

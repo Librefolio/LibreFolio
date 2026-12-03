@@ -18,6 +18,8 @@ import {login, navigateTo} from '../fixtures/auth-helpers';
 import {TEST_USER} from '../fixtures/test-users';
 import {waitForSettled} from '../fixtures/app-events';
 import {appears} from '../fixtures/probe';
+import {t} from '../fixtures/i18n-data';
+import {pageLanguage} from '../fixtures/sync-overwrite';
 
 // 45 s: login and the 20 s transactions-page gate share this budget; at 20 s they left the read-view checks no time under load.
 test.setTimeout(45_000);
@@ -183,14 +185,18 @@ test.describe('TransactionsTable (main read-view)', () => {
         }
         expect(hiddenLinkIcon, 'Should find a link icon with inaccessible partner').toBeTruthy();
 
-        // Verify tooltip appears on hover with broker name + SVG
+        // The 🔗 still says where it leads (85 BTN-3): its help, plain text, names the hidden broker and «no access» in
+        // words, where the old HTML tooltip drew a lock icon. The help is the button's description, and a resting mouse
+        // shows it in the design system's tooltip.
+        const lang = await pageLanguage(page);
+        const noAccess = t(lang, 'transactions.linkTooltip.noAccess');
+        expect(noAccess, `the "${lang}" catalogue has transactions.linkTooltip.noAccess`).not.toBe('transactions.linkTooltip.noAccess');
+        const partner = `Hidden Admin Broker (${noAccess})`;
+        await expect(hiddenLinkIcon!, 'the 🔗 names the hidden broker, without access').toHaveAccessibleDescription(new RegExp(partner.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+        // The pointer clicked the 🔗 above and is still on it: it leaves first, so the button sees a new rest.
+        await page.mouse.move(0, 0);
         await hiddenLinkIcon!.hover();
-        const tooltip = page.locator('[data-testid="tooltip-content"]');
-        if (await appears(tooltip)) {
-            const html = await tooltip.innerHTML();
-            expect(html, 'Tooltip should mention the hidden broker').toContain('Hidden Admin Broker');
-            expect(html, 'Tooltip should have SVG role icon').toContain('<svg');
-        }
+        await expect(page.getByTestId('tooltip-content').filter({hasText: partner}), 'a rest on the 🔗 shows the hidden broker, without access').toBeVisible({timeout: 5_000});
     });
 
     // === TT10 — Quantity emoji 📈/📉 ===

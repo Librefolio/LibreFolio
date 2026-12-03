@@ -215,12 +215,18 @@ function headerShape(section: Element): string {
 /**
  * The header each branch drew before the slot existed, as `headerShape` writes it — read off the
  * component as it stood then. An intended change to the header updates this table, and says so.
+ *
+ * Changed on purpose by 85 BTN-8c: the collapsible toggle is the standard Button, a disclosure
+ * (`expanded`) whose rich word is the header. The Button wraps its word in one `span` (its
+ * `data-lf-word`), so the header sits one level deeper, and the ▾ (`svg`) is the Button's own,
+ * still the last child of the toggle. Nothing else moved: the docs leaf stays beside the toggle,
+ * never inside it, and the fixed branches are untouched.
  */
 const HEADER_BEFORE_THE_SLOT = [
     {label: 'a fixed level with a manual page', collapsible: false, docsPath: DOCS_PATH, shape: 'div(div(div(h3[title] docs) p[lead])) div[body]'},
     {label: 'a fixed level without one', collapsible: false, docsPath: undefined, shape: 'div(div(div(h3[title]) p[lead])) div[body]'},
-    {label: 'a collapsible level with a manual page', collapsible: true, docsPath: DOCS_PATH, shape: 'div(button[toggle](div(div(h3[title]) p[lead]) svg) docs)'},
-    {label: 'a collapsible level without one', collapsible: true, docsPath: undefined, shape: 'div(button[toggle](div(div(h3[title]) p[lead]) svg))'},
+    {label: 'a collapsible level with a manual page', collapsible: true, docsPath: DOCS_PATH, shape: 'div(button[toggle](span(div(div(h3[title]) p[lead])) svg) docs)'},
+    {label: 'a collapsible level without one', collapsible: true, docsPath: undefined, shape: 'div(button[toggle](span(div(div(h3[title]) p[lead])) svg))'},
 ];
 
 describe('RiskLevelSection — the actions slot: the harness itself', () => {

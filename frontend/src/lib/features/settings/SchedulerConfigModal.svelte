@@ -12,6 +12,8 @@
     import {_} from '$lib/i18n';
     import {zodiosApi} from '$lib/api';
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
+    import CloseButton from '$lib/components/ui/button/CloseButton.svelte';
     import InfoBanner from '$lib/components/ui/feedback/InfoBanner.svelte';
     import {notify} from '$lib/stores/app/notify.svelte';
     import {Clock, Calendar, Search, Lightbulb, Plus, X, Globe, FileText} from 'lucide-svelte';
@@ -223,9 +225,7 @@
                 {$_('settings.global.scheduler.configTitle')}
             </h2>
         </div>
-        <button class="p-1.5 rounded-lg hover:bg-lf-hover text-lf-muted hover:text-lf-secondary transition-colors" onclick={() => (open = false)}>
-            <X size={18} />
-        </button>
+        <CloseButton onclick={() => (open = false)} />
     </div>
 
     <!-- Body -->
@@ -257,10 +257,13 @@
                     }}
                 />
                 {#if tzDropdownOpen}
-                    <div class="absolute z-10 mt-1 w-full max-h-40 overflow-y-auto bg-lf-card border border-lf-raised rounded-lg shadow-lg shadow-lf-shadow">
+                    <div class="absolute z-10 mt-1 w-full max-h-40 overflow-y-auto bg-lf-card border border-lf-raised rounded-lg shadow-lg shadow-lf-shadow" role="listbox" aria-label={$_('settings.global.scheduler.timezone')}>
                         {#each filteredTimezones as tz}
+                            <!-- A choice in the list: an option, not a button; the mousedown keeps the field's focus until the click -->
                             <button
                                 type="button"
+                                role="option"
+                                aria-selected={tz === selectedTz}
                                 class="w-full text-left px-3 py-1.5 text-sm hover:bg-lf-hover {tz === selectedTz ? 'text-lf-link font-medium' : 'text-lf-secondary'}"
                                 onmousedown={(e) => e.preventDefault()}
                                 onclick={() => {
@@ -308,9 +311,7 @@
                 {#each timeSlots as slot}
                     <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-sm font-mono bg-lf-success-soft text-lf-success-on-soft">
                         {slot}
-                        <button type="button" class="ml-0.5 hover:text-lf-danger transition-colors" onclick={() => removeTimeSlot(slot)} aria-label={$_('settings.global.scheduler.historyTimesRemove', {values: {slot}})}>
-                            <X size={14} />
-                        </button>
+                        <Button label={$_('settings.global.scheduler.historyTimesRemove', {values: {slot}})} icon={X} display="icon" size="xs" dense tint="success" onclick={() => removeTimeSlot(slot)} />
                     </span>
                 {/each}
                 <div class="flex items-center gap-1">
@@ -326,10 +327,7 @@
                             }
                         }}
                     />
-                    <button type="button" data-testid="scheduler-config-time-add" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-sm text-lf-link hover:bg-lf-selected transition-colors disabled:opacity-40" disabled={!newTime} onclick={addTimeSlot}>
-                        <Plus size={14} />
-                        {$_('settings.global.scheduler.historyTimesAdd')}
-                    </button>
+                    <Button label={$_('settings.global.scheduler.historyTimesAdd')} icon={Plus} variant="link" disabled={!newTime} onclick={addTimeSlot} data-testid="scheduler-config-time-add" />
                 </div>
             </div>
             <p class="text-xs text-lf-muted mt-1">{$_('settings.global.scheduler.historyTimesHint')}</p>
@@ -343,15 +341,7 @@
             </h3>
             <div class="flex flex-wrap gap-2">
                 {#each DAY_KEYS as day}
-                    <button
-                        type="button"
-                        aria-pressed={selectedDays[day]}
-                        data-testid="scheduler-day-{day}"
-                        class="px-3 py-1.5 rounded-lg text-sm font-medium border transition-colors {selectedDays[day] ? 'bg-lf-checked text-lf-on-checked border-lf-checked' : 'bg-lf-card text-lf-secondary border-lf-input hover:border-lf-focus'}"
-                        onclick={() => toggleDay(day)}
-                    >
-                        {getDayLabel(day)}
-                    </button>
+                    <Button label={getDayLabel(day)} compact pressed={selectedDays[day]} onclick={() => toggleDay(day)} data-testid="scheduler-day-{day}" />
                 {/each}
             </div>
             <p class="text-xs text-lf-muted mt-1">{$_('settings.global.scheduler.historyDaysHint')}</p>
@@ -381,9 +371,7 @@
                 {#each profileTimeSlots as slot}
                     <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-sm font-mono bg-lf-success-soft text-lf-success-on-soft">
                         {slot}
-                        <button type="button" class="ml-0.5 hover:text-lf-danger transition-colors" onclick={() => removeProfileTime(slot)} aria-label={$_('settings.global.scheduler.profileReadTimesRemove', {values: {slot}})}>
-                            <X size={14} />
-                        </button>
+                        <Button label={$_('settings.global.scheduler.profileReadTimesRemove', {values: {slot}})} icon={X} display="icon" size="xs" dense tint="success" onclick={() => removeProfileTime(slot)} />
                     </span>
                 {/each}
                 <div class="flex items-center gap-1">
@@ -399,25 +387,13 @@
                             }
                         }}
                     />
-                    <button type="button" data-testid="scheduler-profile-time-add" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-sm text-lf-link hover:bg-lf-selected transition-colors disabled:opacity-40" disabled={!newProfileTime} onclick={addProfileTime}>
-                        <Plus size={14} />
-                        {$_('settings.global.scheduler.historyTimesAdd')}
-                    </button>
+                    <Button label={$_('settings.global.scheduler.historyTimesAdd')} icon={Plus} variant="link" disabled={!newProfileTime} onclick={addProfileTime} data-testid="scheduler-profile-time-add" />
                 </div>
             </div>
             <p class="text-xs text-lf-muted mt-3 mb-1">{$_('settings.global.scheduler.profileReadDaysLabel')}</p>
             <div class="flex flex-wrap gap-2">
                 {#each DAY_KEYS as day}
-                    <button
-                        type="button"
-                        aria-pressed={profileDays[day]}
-                        aria-label={$_('settings.global.scheduler.profileReadDay', {values: {day: getDayLabel(day)}})}
-                        data-testid="scheduler-profile-day-{day}"
-                        class="px-3 py-1.5 rounded-lg text-sm font-medium border transition-colors {profileDays[day] ? 'bg-lf-checked text-lf-on-checked border-lf-checked' : 'bg-lf-card text-lf-secondary border-lf-input hover:border-lf-focus'}"
-                        onclick={() => toggleProfileDay(day)}
-                    >
-                        {getDayLabel(day)}
-                    </button>
+                    <Button label={$_('settings.global.scheduler.profileReadDay', {values: {day: getDayLabel(day)}})} shortLabel={getDayLabel(day)} compact pressed={profileDays[day]} onclick={() => toggleProfileDay(day)} data-testid="scheduler-profile-day-{day}" />
                 {/each}
             </div>
             <p class="text-xs text-lf-muted mt-1">{$_('settings.global.scheduler.profileReadHint')}</p>
@@ -432,18 +408,7 @@
 
     <!-- Footer -->
     <div class="flex justify-end gap-2 px-6 py-4 border-t border-lf-subtle">
-        <button type="button" data-testid="scheduler-config-cancel" class="px-4 py-2 text-sm font-medium bg-lf-panel text-lf-secondary rounded-lg hover:bg-lf-neutral transition-colors" onclick={() => (open = false)}>
-            {$_('common.cancel')}
-        </button>
-        <button type="button" data-testid="scheduler-config-save" class="px-4 py-2 text-sm font-medium text-lf-on-action bg-lf-action hover:bg-lf-action-hover rounded-lg transition-colors disabled:opacity-50" disabled={!canSave || saving} onclick={handleSave}>
-            {#if saving}
-                <span class="inline-flex items-center gap-1">
-                    <span class="w-3.5 h-3.5 border-2 border-lf-on-action/30 border-t-lf-on-action rounded-full animate-spin"></span>
-                    {$_('common.save')}
-                </span>
-            {:else}
-                {$_('common.save')}
-            {/if}
-        </button>
+        <Button label={$_('common.cancel')} onclick={() => (open = false)} data-testid="scheduler-config-cancel" />
+        <Button label={$_('common.save')} variant="primary" disabled={!canSave} busy={saving} onclick={handleSave} data-testid="scheduler-config-save" />
     </div>
 </ModalBase>

@@ -1,7 +1,9 @@
 <script lang="ts">
     import {browser} from '$app/environment';
     import {untrack} from 'svelte';
-    import {ArrowLeft, ArrowRight, LogOut, MousePointer2, X} from 'lucide-svelte';
+    import {ArrowLeft, ArrowRight, LogOut, MousePointer2} from 'lucide-svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
+    import CloseButton from '$lib/components/ui/button/CloseButton.svelte';
     import type {GuideHighlightMode, GuidePanelPlacement, GuidePointerMode, GuideScrollPolicy} from '$lib/features/onboarding/onboardingGuideCatalog';
 
     interface Props {
@@ -384,12 +386,20 @@
         };
     });
 
+    /* The guide hears a click on its target before the target's own action, as it did before the standard Button (85):
+       a standard Button runs its action in a capture listener on the element itself (`pressable`), registered at mount,
+       ahead of any listener added here — so the listener sits on the document, whose capture phase comes first. A click
+       the Button will drop (off with a reason, busy) does not advance the guide. */
     $effect(() => {
         if (!browser || !open || suspended || !anchor || !advanceOnTarget) return;
         const linkedAnchor = anchor;
-        const activate = () => ontargetactivate?.();
-        linkedAnchor.addEventListener('click', activate, {capture: true});
-        return () => linkedAnchor.removeEventListener('click', activate, {capture: true});
+        const activate = (event: Event) => {
+            if (!(event.target instanceof Node) || !linkedAnchor.contains(event.target)) return;
+            if (linkedAnchor.matches(':disabled, [aria-disabled="true"], [aria-busy="true"]')) return;
+            ontargetactivate?.();
+        };
+        document.addEventListener('click', activate, {capture: true});
+        return () => document.removeEventListener('click', activate, {capture: true});
     });
 
     $effect(() => {
@@ -572,30 +582,12 @@
         >
             <div class="mb-3 flex items-start justify-between gap-3" data-testid="onboarding-coachmark-top-actions">
                 {#if showSkip}
-                    <button
-                        type="button"
-                        class="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm text-lf-secondary hover:bg-lf-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lf-focus disabled:opacity-50"
-                        onclick={onskip}
-                        disabled={busy}
-                        data-testid="onboarding-coachmark-skip"
-                    >
-                        <LogOut size={15} />
-                        {skipLabel}
-                    </button>
+                    <Button label={skipLabel} icon={LogOut} variant="ghost-strong" compact disabled={busy} onclick={onskip} data-testid="onboarding-coachmark-skip" />
                 {:else}
                     <span></span>
                 {/if}
                 {#if showClose}
-                    <button
-                        type="button"
-                        class="rounded-lg p-1.5 text-lf-muted hover:bg-lf-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lf-focus disabled:opacity-50"
-                        aria-label={closeLabel}
-                        onclick={onclose}
-                        disabled={busy}
-                        data-testid="onboarding-coachmark-close"
-                    >
-                        <X size={18} />
-                    </button>
+                    <CloseButton label={closeLabel} disabled={busy} onclick={onclose} data-testid="onboarding-coachmark-close" />
                 {/if}
             </div>
             {#if progressLabel}
@@ -620,30 +612,17 @@
                 <div class="mt-5 flex items-center justify-between gap-3" data-testid="onboarding-coachmark-navigation">
                     <div>
                         {#if showBack}
-                            <button
-                                type="button"
-                                class="inline-flex items-center gap-1.5 rounded-lg border border-lf-input px-3 py-2 text-sm text-lf-secondary hover:bg-lf-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lf-focus disabled:opacity-50"
-                                onclick={onback}
-                                disabled={busy || backDisabled}
-                                data-testid="onboarding-coachmark-back"
-                            >
-                                <ArrowLeft size={15} />
-                                {backLabel}
-                            </button>
+                            <Button label={backLabel} icon={ArrowLeft} disabled={busy || backDisabled} onclick={onback} data-testid="onboarding-coachmark-back" />
                         {/if}
                     </div>
                     <div>
                         {#if showNext}
-                            <button
-                                type="button"
-                                class="inline-flex items-center gap-1.5 rounded-lg bg-lf-action px-4 py-2 text-sm font-medium text-lf-on-action hover:bg-lf-action-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lf-focus disabled:opacity-50"
-                                onclick={onnext}
-                                disabled={busy}
-                                data-testid="onboarding-coachmark-next"
-                            >
-                                {nextLabel}
-                                {#if showNextArrow}<ArrowRight size={15} />{/if}
-                            </button>
+                            <!-- The arrow follows the word («Next →»): a rich word, the label stays the name. -->
+                            <Button label={nextLabel} variant="primary" disabled={busy} onclick={onnext} data-testid="onboarding-coachmark-next">
+                                <span class="inline-flex items-center gap-1.5"
+                                    >{nextLabel}{#if showNextArrow}<ArrowRight size={15} aria-hidden="true" />{/if}</span
+                                >
+                            </Button>
                         {/if}
                     </div>
                 </div>

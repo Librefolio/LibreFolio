@@ -1,16 +1,18 @@
 /**
  * «Riallinea» and «Configura» of the «Profilo» tab (plan 68, E6c; 87 B4, D-19, D-20):
  * - on the Profile tab, the header shows «Riallinea» where the other tabs show «Sincronizza»: with enrichers it carries
- *   the last read, and a click reads the enrichers of that asset again (`POST /assets/profile/refresh` with its id) and
- *   never touches the prices. The tab has no «Aggiorna» of its own any more. A source the server says another round
- *   read (`from_cache`, `joined`) makes the event say `read_elsewhere`, and the notice counts nothing (87 B5b);
+ *   the last read, and a click opens its window (87 B7) with the «Arricchitori» section, which reads the enrichers of
+ *   that asset again at once (`POST /assets/profile/refresh` with its id) and never touches the prices. The tab has no
+ *   «Aggiorna» of its own any more. A source the server says another round read (`from_cache`, `joined`) makes the
+ *   event say `read_elsewhere`, and the row says «read» (87 B5b, B5c);
  * - E6c2 (PROF 19/11): with only enrichers this instance cannot use, «Riallinea» stays, and says nothing was read
- *   (`enrichers_read` 0 in the event), never «nothing changed»;
+ *   (`read` 0 in the event), never «nothing changed»;
  * - an asset without enrichers: «Riallinea» is off with its reason (B-5), and the box «Nessun arricchitore configurato»:
  *   its «Configura» opens the asset window with the enrichers' window on top, for that opening only;
  * - «Ricarica» reads the profile again (B-8), not only the prices;
- * - 87 A5: the Assets list's «Sync All» window calls the enrichers of every asset that has some, with its own button;
- *   87 B5c: a row the server says another round read says «read» (`data-note`), never «nothing changed».
+ * - 87 A5, B7: the Assets list's «Sync All» window calls the enrichers of every asset that has some, started by the
+ *   window's one Start with the prices; 87 B5c: a row the server says another round read says «read» (`data-note`),
+ *   never «nothing changed».
  *
  * The read cache and the reads in flight live in each server process, and the lane runs several: whether a read meets
  * an earlier one is never left to chance. The specs that need a read done elsewhere say so in the answer they receive
@@ -88,10 +90,16 @@ test.describe('«Riallinea» and «Configura» on the Profilo tab (plan 68, E6c;
             const since = await eventSeq(page);
             const [refresh] = await Promise.all([page.waitForRequest((request) => request.method() === 'POST' && new URL(request.url()).pathname === `${API_BASE}/assets/profile/refresh`), button.click()]);
             expect(refresh.postDataJSON(), 'the refresh asks for this asset only').toEqual([assetId]);
-            const event = await waitForEvent(page, 'asset.profile.refreshed', {since});
-            expect((event.detail as {asset_id: number}).asset_id).toBe(assetId);
-            // 87 B5b: a source read by another round, so this round counts nothing
-            expect(event.detail as Record<string, unknown>, 'the answer says another round read it').toMatchObject({read_elsewhere: true});
+            // 87 B7: the click opens the window with the «Arricchitori» section, which reads at once
+            const section = page.getByTestId('profile-realign-modal').getByTestId('asset-sync-profile');
+            const event = await waitForEvent(page, 'asset.profiles.refreshed', {since});
+            // 87 B5b, B5c: a source read by another round, so this round counts nothing, and the row says «read»
+            expect(event.detail as Record<string, unknown>, 'the answer says another round read it').toMatchObject({assets: 1, read: 1, read_elsewhere: 1});
+            await expect(section).toHaveAttribute('data-run', 'done');
+            await expect(section.getByTestId('asset-sync-profile-row')).toHaveAttribute('data-note', 'read');
+            await expect(page.getByTestId('sync-modal-start'), 'no Start: the click was the action').toHaveCount(0);
+            await page.getByTestId('profile-realign-close').click();
+            await expect(page.getByTestId('profile-realign-modal')).toBeHidden();
             await expect(button).toHaveAttribute('data-state', 'idle', {timeout: 10_000});
             await expect(tab).toHaveAttribute('data-busy', 'false', {timeout: 10_000});
             expect(
@@ -144,8 +152,12 @@ test.describe('«Riallinea» and «Configura» on the Profilo tab (plan 68, E6c;
 
             const since = await eventSeq(page);
             await button.click();
-            const event = await waitForEvent(page, 'asset.profile.refreshed', {since});
-            expect(event.detail as Record<string, unknown>).toMatchObject({asset_id: assetId, enrichers_read: 0, written: []});
+            const event = await waitForEvent(page, 'asset.profiles.refreshed', {since});
+            expect(event.detail as Record<string, unknown>).toMatchObject({assets: 1, read: 0, written: 0, failed: 0});
+            const row = page.getByTestId('profile-realign-modal').getByTestId('asset-sync-profile-row');
+            await expect(row).toHaveAttribute('data-asset-id', String(assetId));
+            await expect(row).toHaveAttribute('data-note', 'none');
+            await page.getByTestId('profile-realign-close').click();
             await expect(button).toHaveAttribute('data-state', 'idle', {timeout: 10_000});
         } finally {
             await page.request.delete(`${API_BASE}/assets?asset_ids=${assetId}`);
@@ -170,7 +182,7 @@ test.describe('«Riallinea» and «Configura» on the Profilo tab (plan 68, E6c;
         }
     });
 
-    test('«Sync All» calls the enrichers of the assets that have some, apart from the prices, and lists what came of it (87 A5)', async ({page}) => {
+    test('«Sync All» calls the enrichers of the assets that have some with the prices, from its one Start, and lists what came of it (87 A5, B7)', async ({page}) => {
         test.setTimeout(60_000);
         const isin = `ZZ${uniqueToken(9)}0`.toUpperCase();
         // No price provider: the profiles' list is not the prices'
@@ -185,10 +197,17 @@ test.describe('«Riallinea» and «Configura» on the Profilo tab (plan 68, E6c;
                     await route.fulfill({response, json: rows.map((row) => (row.asset_id === assetId ? row : {...row, enrichers: null}))});
                 },
             );
+            // The same Start syncs the prices of the page: answered here, so no price provider is called
+            const priceSyncs: unknown[] = [];
+            await page.route(
+                (url) => url.pathname === `${API_BASE}/assets/prices/sync`,
+                async (route) => {
+                    priceSyncs.push(route.request().postDataJSON());
+                    await route.fulfill({json: {results: [], success_count: 0, errors: []}});
+                },
+            );
             await page.goto('/assets');
             await page.waitForSelector('[data-testid="assets-page"][data-busy="false"]', {timeout: 20_000});
-            const paths: string[] = [];
-            page.on('request', (request) => paths.push(`${request.method()} ${new URL(request.url()).pathname}`));
             await markReadElsewhere(page);
             await page.getByTestId('assets-sync-all-button').click();
             const section = page.getByTestId('asset-sync-profile');
@@ -196,7 +215,9 @@ test.describe('«Riallinea» and «Configura» on the Profilo tab (plan 68, E6c;
             await expect(section).toHaveAttribute('data-count', '1');
 
             const since = await eventSeq(page);
-            const [refresh] = await Promise.all([page.waitForRequest((request) => request.method() === 'POST' && new URL(request.url()).pathname === `${API_BASE}/assets/profile/refresh`), page.getByTestId('asset-sync-profile-start').click()]);
+            await expect(page.getByTestId('asset-sync-profile-start'), 'no button of its own').toHaveCount(0);
+            const priceTargets = Number(await page.getByTestId('sync-modal-count').getAttribute('data-item-count'));
+            const [refresh] = await Promise.all([page.waitForRequest((request) => request.method() === 'POST' && new URL(request.url()).pathname === `${API_BASE}/assets/profile/refresh`), page.getByTestId('sync-modal-start').click()]);
             expect(refresh.postDataJSON()).toEqual([assetId]);
             const event = await waitForEvent(page, 'asset.profiles.refreshed', {since});
             expect(event.detail as Record<string, unknown>).toMatchObject({assets: 1, read: 1, failed: 0, read_elsewhere: 1});
@@ -206,10 +227,7 @@ test.describe('«Riallinea» and «Configura» on the Profilo tab (plan 68, E6c;
             // 87 B5c: read by another round, so «read», never «nothing changed» nor a count
             await expect(row).toHaveAttribute('data-read-elsewhere', 'true');
             await expect(row).toHaveAttribute('data-note', 'read');
-            expect(
-                paths.filter((path) => path.endsWith('/prices/sync')),
-                'the prices start by their own button',
-            ).toEqual([]);
+            await expect.poll(() => priceSyncs.length > 0, {message: 'the same Start syncs the prices of the page, when it has some'}).toBe(priceTargets > 0);
         } finally {
             await page.request.delete(`${API_BASE}/assets?asset_ids=${assetId}`);
         }

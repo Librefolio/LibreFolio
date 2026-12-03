@@ -1,5 +1,5 @@
 <script lang="ts">
-    import {onMount} from 'svelte';
+    import {onDestroy, onMount} from 'svelte';
     import {goto} from '$app/navigation';
     import {_} from '$lib/i18n';
     import {zodiosApi} from '$lib/api';
@@ -18,7 +18,8 @@
     import {refreshAllBrokers, getAllBrokers, getAccessibleBrokers, invalidateBroker} from '$lib/stores/reference/brokerStore';
     import {getClientSessionGeneration, isClientSessionCurrent} from '$lib/stores/app/clientSession';
     import {notify} from '$lib/stores/app/notify.svelte';
-    import {guideAnchor} from '$lib/features/onboarding/guideAnchors.svelte';
+    import {guideAnchor, guideAnchors} from '$lib/features/onboarding/guideAnchors.svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import {onboardingGuide} from '$lib/features/onboarding/onboardingGuide.svelte';
     import {escapeHtml} from '$lib/utils/core/escapeHtml';
     import type {Broker} from '$lib/types';
@@ -206,6 +207,19 @@
         return pageBusy.track('brokers-refresh', () => loadBrokers(true));
     }
 
+    // «Add broker» is a Button, and a component takes no action: it registers its own element as the guide's anchor of
+    // the add step (the target is the button itself, `add-broker-button`).
+    let addBrokerButton: HTMLElement | undefined;
+    let releaseAddAnchor: (() => void) | null = null;
+
+    function anchorAddBroker(element: HTMLElement | undefined) {
+        releaseAddAnchor?.();
+        releaseAddAnchor = element ? guideAnchors.register('broker.page.add', element) : null;
+    }
+
+    $: anchorAddBroker(addBrokerButton);
+    onDestroy(() => releaseAddAnchor?.());
+
     function openCreateModal() {
         if (onboardingGuide.active?.flow === 'broker_page_guide') {
             onboardingGuide.dismissHost();
@@ -386,13 +400,8 @@
                 </div>
             </div>
 
-            <button class="p-2 text-lf-muted hover:text-lf-link hover:bg-lf-selected rounded-lg transition-colors disabled:opacity-50" data-testid="brokers-refresh" data-busy={pageBusy.busy ? 'true' : 'false'} disabled={pageBusy.busy} on:click={handleRefresh} title={$_('dashboard.syncData')}>
-                <RefreshCw class={pageBusy.busy ? 'animate-spin' : ''} size={18} />
-            </button>
-            <button class="flex items-center justify-center gap-2 px-3 sm:px-4 py-2 bg-lf-action text-lf-on-action rounded-lg hover:bg-lf-action-hover transition-all" data-testid="add-broker-button" use:guideAnchor={'broker.page.add'} on:click={openCreateModal}>
-                <Plus size={18} />
-                <span class="hidden sm:inline">{$_('brokers.addBroker')}</span>
-            </button>
+            <Button label={$_('dashboard.syncData')} icon={RefreshCw} display="icon" variant="ghost" busy={pageBusy.busy} onclick={handleRefresh} data-testid="brokers-refresh" data-busy={pageBusy.busy ? 'true' : 'false'} />
+            <Button label={$_('brokers.addBroker')} icon={Plus} display="auto" hideWordBelow="sm" variant="primary" bind:element={addBrokerButton} onclick={openCreateModal} data-testid="add-broker-button" />
             <DocsLink path="user/brokers/" label={$_('brokers.docsHelp.list')} icon="book" size={16} testId="brokers-docs" />
         </div>
     </div>
@@ -411,9 +420,7 @@
             </div>
             <h3 class="text-lg font-semibold text-lf-secondary mb-2">{$_('common.error')}</h3>
             <p class="text-lf-muted mb-4">{error}</p>
-            <button on:click={() => pageBusy.track('brokers-retry', () => loadBrokers())} class="px-4 py-2 bg-lf-action text-lf-on-action rounded-lg hover:bg-lf-action-hover transition-colors">
-                {$_('common.retry')}
-            </button>
+            <Button label={$_('common.retry')} variant="primary" onclick={() => pageBusy.track('brokers-retry', () => loadBrokers())} />
         </div>
     {:else}
         {#if brokers.length === 0}
@@ -423,10 +430,7 @@
                 </div>
                 <h3 class="text-lg font-semibold text-lf-secondary mb-2">{$_('brokers.noBrokers')}</h3>
                 <p class="text-lf-muted mb-4">{$_('brokers.noBrokersMessage')}</p>
-                <button on:click={openCreateModal} class="inline-flex items-center space-x-2 px-4 py-2 bg-lf-action text-lf-on-action rounded-lg hover:bg-lf-action-hover transition-all">
-                    <Plus size={18} />
-                    <span>{$_('brokers.addBroker')}</span>
-                </button>
+                <Button label={$_('brokers.addBroker')} icon={Plus} variant="primary" onclick={openCreateModal} />
             </div>
         {:else}
             <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4" use:guideAnchor={'broker.page.views'} data-testid="broker-page-views">

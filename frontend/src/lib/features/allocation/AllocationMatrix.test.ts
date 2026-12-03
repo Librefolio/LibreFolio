@@ -4,7 +4,8 @@
  * framed, a click that keeps one class, a column that is a bucket to take out, and the percentages that stay under privacy.
  */
 import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
-import {cleanup, fireEvent, render, screen, setupI18n} from '$test/component';
+import {cleanup, fireEvent, render, screen, setupI18n, waitFor} from '$test/component';
+import {tick} from 'svelte';
 
 vi.mock('$lib/stores/reference/countryStore', () => ({
     ensureCountriesLoaded: async () => {},
@@ -130,5 +131,33 @@ describe('privacy', () => {
         setPrivacyEnabled(false);
         await Promise.resolve();
         await vi.waitFor(() => expect(cell('STOCK', 'USA').getAttribute('title')).not.toContain(PRIVACY_PLACEHOLDER));
+    });
+});
+
+const LATER_MATRIX = {...matrix, cells: matrix.cells.map((cell) => (cell.key === 'USA' ? {...cell, amount: '30000.00', share_of_portfolio: '35.25'} : cell.asset_class === 'BOND' ? {...cell, share_of_portfolio: '15.75'} : cell))};
+
+/**
+ * 86 ANIM step 2 (the developer's decision of 01/12/2026): after a new answer the figures of the table move from the value
+ * on screen to the new one instead of jumping. Right after the change no animation frame has run: a figure that already
+ * reads its new value jumped. The new values are read from a fresh mount of the new answer, so the test assumes no format.
+ * jsdom has no `matchMedia`: motion is on.
+ */
+describe('AllocationMatrix — after a new answer the shares move (86 ANIM step 2)', () => {
+    it('every figure moves to its new value, none jumps', async () => {
+        const read = (cells: string[]) => Object.fromEntries(cells.map((id) => [id, (screen.getByTestId(id).textContent ?? '').trim()]));
+        const IDS = ['m-cell-STOCK-USA', 'm-cell-BOND-ITA'];
+        render(AllocationMatrix, {view: makeView({dimension: 'geography', applicable_buckets: ['Unknown'], matrix: LATER_MATRIX}), filters: emptyFilters(), onchange: vi.fn(), testId: 'm'});
+        const after = read(IDS);
+        cleanup();
+
+        const {rerender} = render(AllocationMatrix, {view: makeView({dimension: 'geography', applicable_buckets: ['Unknown'], matrix}), filters: emptyFilters(), onchange: vi.fn(), testId: 'm'});
+        const before = read(IDS);
+        for (const id of IDS) expect(before[id], `control: ${id} differs between the two answers`).not.toBe(after[id]);
+
+        await rerender({view: makeView({dimension: 'geography', applicable_buckets: ['Unknown'], matrix: LATER_MATRIX}), filters: emptyFilters(), onchange: vi.fn(), testId: 'm'});
+        await tick();
+        const moving = read(IDS);
+        for (const id of IDS) expect(moving[id], `${id} jumped to its new value`).not.toBe(after[id]);
+        await waitFor(() => expect(read(IDS)).toEqual(after), {timeout: 3000});
     });
 });

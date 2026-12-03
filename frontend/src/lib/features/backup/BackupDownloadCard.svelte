@@ -20,6 +20,7 @@
     import PasswordStrength from '$lib/components/ui/input/PasswordStrength.svelte';
     import type {PasswordRule} from '$lib/features/auth/passwordRules';
     import {_} from '$lib/i18n';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import {notify} from '$lib/stores/app/notify.svelte';
     import {formatDateTime} from '$lib/utils/core/formatDateTime';
     import {STORAGE_LIMIT_CODE, STORAGE_LIMIT_SETTINGS_HREF, storageLimitMessage, type StorageLimitNumbers} from '$lib/utils/files/storageLimit';
@@ -225,15 +226,7 @@
                         <Download size={16} aria-hidden="true" />
                         {$_('backup.download.download')}
                     </a>
-                    <button
-                        class="inline-flex items-center gap-2 rounded-lg border border-lf-subtle px-4 py-2 text-sm text-lf-secondary hover:bg-lf-neutral focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lf-focus"
-                        type="button"
-                        data-testid="backup-delete"
-                        onclick={removeArchive}
-                    >
-                        <Trash2 size={16} aria-hidden="true" />
-                        {$_('backup.download.delete')}
-                    </button>
+                    <Button label={$_('backup.download.delete')} icon={Trash2} variant="danger" onclick={removeArchive} data-testid="backup-delete" />
                 </div>
             {/if}
             <p class="text-xs text-lf-muted" data-testid="backup-retention">{$_('backup.download.retention')}</p>
@@ -302,38 +295,12 @@
 
         <div class="flex flex-wrap items-center gap-2">
             {#if controller.canRecheck}
-                <button
-                    class="inline-flex items-center gap-2 rounded-lg border border-lf-subtle px-4 py-2 text-sm text-lf-secondary hover:bg-lf-neutral focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lf-focus"
-                    type="button"
-                    data-testid="backup-recheck"
-                    onclick={() => controller.recheck()}
-                >
-                    <RefreshCw size={16} aria-hidden="true" />
-                    {$_('backup.download.recheck')}
-                </button>
+                <Button label={$_('backup.download.recheck')} icon={RefreshCw} onclick={() => controller.recheck()} data-testid="backup-recheck" />
             {/if}
             {#if controller.state === 'done'}
-                <button
-                    class="inline-flex items-center gap-2 rounded-lg border border-lf-subtle px-4 py-2 text-sm text-lf-secondary hover:bg-lf-neutral focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lf-focus disabled:cursor-not-allowed disabled:opacity-50"
-                    type="button"
-                    data-testid="backup-create"
-                    disabled={!canCreate}
-                    onclick={create}
-                >
-                    <DatabaseBackup size={16} aria-hidden="true" />
-                    {$_('backup.download.createAgain')}
-                </button>
+                <Button label={$_('backup.download.createAgain')} icon={DatabaseBackup} disabled={!canCreate} onclick={create} data-testid="backup-create" />
             {:else}
-                <button
-                    class="inline-flex items-center gap-2 rounded-lg bg-lf-action px-4 py-2 text-sm font-medium text-lf-on-action hover:bg-lf-action-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lf-focus disabled:cursor-not-allowed disabled:opacity-50"
-                    type="button"
-                    data-testid="backup-create"
-                    disabled={!canCreate}
-                    onclick={create}
-                >
-                    <DatabaseBackup size={16} aria-hidden="true" />
-                    {controller.state === 'failed' ? $_('backup.download.retry') : $_('backup.download.create')}
-                </button>
+                <Button label={controller.state === 'failed' ? $_('backup.download.retry') : $_('backup.download.create')} icon={DatabaseBackup} variant="primary" disabled={!canCreate} onclick={create} data-testid="backup-create" />
             {/if}
         </div>
     {/if}

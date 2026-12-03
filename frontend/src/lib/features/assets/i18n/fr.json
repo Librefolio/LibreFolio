@@ -73,7 +73,8 @@
       "measures": "Choisissez deux jours sur le graphique et lisez de combien l'actif, et les lignes tracées avec lui, ont changé entre les deux.",
       "dataEditor": "Corrigez et complétez à la main les données de l'actif : ses prix quotidiens et ses événements, comme les dividendes et les divisions.",
       "profile": "Ce qu'est l'actif : ses pays et secteurs, sa description, ses chiffres clés et ses détails, lus par ses enrichisseurs ou saisis à la main."
-    }
+    },
+    "addMeasureNoPoints": "Rien à mesurer : le graphique doit avoir au moins deux points"
   },
   "assets": {
     "create": "Nouvel actif",
@@ -113,8 +114,7 @@
       "confirmMessage": "{stored, plural, one {# prix enregistré} many {# prix enregistrés} other {# prix enregistrés}} sur cette période {stored, plural, one {sera remplacé} many {seront remplacés} other {seront remplacés}} par les valeurs du fournisseur.",
       "confirmManual": "{manual, plural, one {# a été saisi à la main et sera remplacé} many {# ont été saisis à la main et seront remplacés} other {# ont été saisis à la main et seront remplacés}} aussi.",
       "confirmAction": "Synchroniser",
-      "overwriteManual": "{manual, plural, one {# a été saisi à la main} many {# ont été saisis à la main} other {# ont été saisis à la main}}.",
-      "startPrices": "Synchroniser les prix"
+      "overwriteManual": "{manual, plural, one {# a été saisi à la main} many {# ont été saisis à la main} other {# ont été saisis à la main}}."
     },
     "delete": {
       "confirmQuestion": "Supprimer \"{name}\" ?",
@@ -226,7 +226,6 @@
       "quoteBaseMin": "Doit être au moins 1",
       "quoteBaseInteger": "Nombres entiers uniquement",
       "currencyHelp": "Devise utilisée pour enregistrer les prix de cet actif.",
-      "currencyHelpLabel": "À propos de la devise de l’actif",
       "nameRequired": "Saisissez le nom de l'actif pour continuer.",
       "descriptionPlaceholder": "Brève description de l'actif…",
       "planSplitAdjustmentsWithoutCost": "Le fournisseur n'a été ni modifié ni retiré : la division du {date}, générée par le fournisseur, a {n, plural, one {# ajustement lié} many {# ajustements liés} other {# ajustements liés}} sans coût d'achat{hidden, plural, =0 {} one { (dont # chez un courtier que vous ne voyez pas)} many { (dont # chez des courtiers que vous ne voyez pas)} other { (dont # chez des courtiers que vous ne voyez pas)}}{more, plural, =0 {} one {, ainsi que # autre division} many {, ainsi que # autres divisions} other {, ainsi que # autres divisions}}. Modifier les paramètres ou le fournisseur, ou le retirer, supprime les événements qu'il a générés, et ces unités compteraient comme achetées à un prix inconnu : donnez d'abord un coût d'achat aux ajustements.",
@@ -391,7 +390,8 @@
       },
       "reportCopied": "Détails de la recherche copiés : collez-les dans la page d'assistance.",
       "reportCopyFailed": "Impossible de copier les détails de la recherche : décrivez votre recherche sur la page d'assistance.",
-      "failed": "La recherche a échoué. Veuillez réessayer."
+      "failed": "La recherche a échoué. Veuillez réessayer.",
+      "openProviderPage": "Ouvrir la page du fournisseur"
     },
     "comparison": {
       "title": "Comparaison des données du fournisseur",
@@ -517,7 +517,8 @@
     },
     "docsHelp": {
       "list": "Tous les actifs que LibreFolio suit, avec la source de leurs prix, leur dernier prix et leur variation. Ouvrez-en un pour son graphique, ses événements et ses données."
-    }
+    },
+    "chartView": "Vue du graphique"
   },
   "events": {
     "deleteSuccess": "{n, plural, one {# événement supprimé} many {# événements supprimés} other {# événements supprimés}}",

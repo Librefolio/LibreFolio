@@ -10,7 +10,7 @@
  * - the filter panel is mounted once: a column on a wide screen, behind the «Filters» button on a narrow one.
  */
 import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
-import {cleanup, fireEvent, render, screen, setupI18n, waitFor} from '$test/component';
+import {cleanup, fireEvent, render, screen, setupI18n, waitFor, within} from '$test/component';
 
 const mocks = vi.hoisted(() => ({fetch: vi.fn(), results: vi.fn()}));
 // The chart, the map and the table have their own specs; here they would need a canvas.
@@ -79,6 +79,14 @@ describe('asking', () => {
         await Promise.resolve();
         expect(mocks.fetch).not.toHaveBeenCalled();
         expect(screen.getByTestId('alloc-loading')).toBeInTheDocument();
+    });
+
+    it('the first load turns the wheel of the other tabs, beside its sentence (developer, 02/12)', async () => {
+        render(PortfolioAllocationTab, props({scope: null}));
+        await Promise.resolve();
+        const loading = screen.getByTestId('alloc-loading');
+        expect(within(loading).getByTestId('alloc-loading-spinner')).toBeInTheDocument();
+        expect(loading.textContent?.trim(), 'the sentence stays').not.toBe('');
     });
 
     it('asks once with the report’s scope and the first-opening filters, busy until the answer lands', async () => {
@@ -256,6 +264,60 @@ describe('the results', () => {
     });
 });
 
+/**
+ * 86 SPLIT (developer, 02/12/2026): a results column of 672 px or more draws «Now» and «History» side by side, so every
+ * question it asks carries the history. jsdom lays nothing out: the width the column reports is set here, on that column only.
+ */
+describe('the results side by side (86 SPLIT)', () => {
+    const resultsProps = () => mocks.results.mock.calls.at(-1)?.[1] as {split: boolean; onDimension: (next: string) => void};
+    const original = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientWidth');
+    function columnWidth(width: number) {
+        Object.defineProperty(HTMLElement.prototype, 'clientWidth', {
+            configurable: true,
+            get(this: HTMLElement) {
+                return this.dataset.testid === 'alloc-results-column' ? width : 0;
+            },
+        });
+    }
+    afterEach(() => {
+        // jsdom defines `clientWidth` on `Element.prototype`: the override on `HTMLElement.prototype` goes, and the original shows again.
+        if (original) Object.defineProperty(HTMLElement.prototype, 'clientWidth', original);
+        else delete (HTMLElement.prototype as unknown as Record<string, unknown>).clientWidth;
+    });
+
+    it('a wide column: the first answer draws the pie, then the same question is asked with the history', async () => {
+        columnWidth(785);
+        render(PortfolioAllocationTab, props());
+        await waitFor(() => expect(mocks.fetch).toHaveBeenCalledTimes(2));
+        // The column exists once the first answer is on screen: that first question could not know its width.
+        expect(calls()[0]).not.toHaveProperty('include_history');
+        expect(calls()[1]).toMatchObject({dimension: 'sector', include_history: true});
+        await loaded();
+        expect(resultsProps().split).toBe(true);
+        expect(screen.getByTestId('alloc-results-column')).toHaveAttribute('data-split', 'true');
+    });
+
+    it('a wide column: every later question carries the history, without a click on «History»', async () => {
+        columnWidth(785);
+        render(PortfolioAllocationTab, props());
+        await waitFor(() => expect(mocks.fetch).toHaveBeenCalledTimes(2));
+        await loaded();
+        resultsProps().onDimension('geography');
+        await waitFor(() => expect(mocks.fetch).toHaveBeenCalledTimes(3));
+        expect(calls()[2]).toMatchObject({dimension: 'geography', include_history: true});
+    });
+
+    it('a narrow column asks once, without the history, as before', async () => {
+        columnWidth(671);
+        render(PortfolioAllocationTab, props());
+        await loaded();
+        await waitFor(() => expect(mocks.results).toHaveBeenCalled());
+        expect(resultsProps().split).toBe(false);
+        expect(mocks.fetch).toHaveBeenCalledTimes(1);
+        expect(calls()[0]).not.toHaveProperty('include_history');
+    });
+});
+
 describe('PortfolioAllocationTab — the dimension it opens on (86, C1)', () => {
     it('opens on the dimension it is given, for this mount only: the first question asks for it', async () => {
         viewport(true);
@@ -322,6 +384,7 @@ describe('the figures of the first answer (ANIM)', () => {
         mocks.fetch.mockImplementation(async () => later);
         await rerender(props({refreshVersion: 1}));
         await waitFor(() => expect(mocks.fetch).toHaveBeenCalledTimes(2));
+        expect(screen.queryByTestId('alloc-loading-spinner'), 'a reload keeps the figures, never the wheel').toBeNull();
         await waitFor(() => expect(screen.getByTestId('alloc')).toHaveAttribute('data-busy', 'false'));
 
         expect(read(), 'the later answer jumped').not.toEqual(after);

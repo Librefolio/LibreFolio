@@ -172,8 +172,12 @@ describe('the pills', () => {
     it('a pill turned off leaves the codes asked, and with a text a new search starts after the pause', async () => {
         vi.useFakeTimers();
         const {search} = mount();
+        // 87 BTN-5: a pill is a toggle named after its enricher
+        expect(screen.getByTestId('enrichers-search-pill-yahoo')).toHaveAttribute('aria-pressed', 'true');
+        expect(screen.getByTestId('enrichers-search-pill-yahoo')).toHaveAccessibleName('yahoo name');
         await fireEvent.click(screen.getByTestId('enrichers-search-pill-yahoo'));
         expect(screen.getByTestId('enrichers-search-pill-yahoo').dataset.on).toBe('false');
+        expect(screen.getByTestId('enrichers-search-pill-yahoo')).toHaveAttribute('aria-pressed', 'false');
         expect(search, 'no text, nothing to ask').not.toHaveBeenCalled();
 
         await fireEvent.click(suggestion(ISIN));

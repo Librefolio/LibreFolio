@@ -8,10 +8,11 @@
   values are on.
 
   Test ids: `{testId}-button`, `{testId}-panel`, `{testId}-clear`, and one `{testId}-{value}` per
-  value, the only ones carrying `aria-pressed`.
+  value, the only ones carrying `aria-selected`.
 
-  The value rows stay hand-written (checkbox-like rows: a square, an icon, a count). The clear is the standard `Button`
-  (85 BTN-2c), never `pressed`: a test finds the options by `[aria-pressed]` under the same prefix.
+  The value rows are options of a multi-select list (85 BTN: `role="option"` + `aria-selected` in a `listbox` with
+  `aria-multiselectable`), drawn as checkbox-like rows: a square, an icon, a count. The clear is the standard `Button`
+  (85 BTN-2c), never `pressed`.
 -->
 <script lang="ts">
     import {Check} from 'lucide-svelte';
@@ -55,10 +56,10 @@
     {/snippet}
 
     {#snippet children()}
-        <div class="max-h-64 overflow-y-auto p-1">
+        <div class="max-h-64 overflow-y-auto p-1" role="listbox" aria-multiselectable="true" aria-label={label}>
             {#each items as item (item.value)}
                 {@const on = selected.includes(item.value)}
-                <button type="button" class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] text-lf-secondary hover:bg-lf-hover" aria-pressed={on} onclick={() => ontoggle(item.value)} data-testid="{testId}-{item.value}">
+                <button type="button" class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] text-lf-secondary hover:bg-lf-hover" role="option" aria-selected={on} onclick={() => ontoggle(item.value)} data-testid="{testId}-{item.value}">
                     <span class="flex h-4 w-4 shrink-0 items-center justify-center rounded-sm border transition-colors {on ? 'border-lf-checked bg-lf-checked text-lf-on-checked' : 'border-lf-input bg-lf-field'}">
                         {#if on}<Check size={12} />{/if}
                     </span>

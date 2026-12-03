@@ -313,13 +313,30 @@ describe('DataTable — sorting', () => {
         expect(pageIds()).toEqual(['r3', 'r1', 'r2', 'r4']);
     });
 
+    // 85 BTN-3: the title of a column that cannot sort is plain text (a `span` with the same test id), no longer a
+    // disabled button; its head publishes no `aria-sort`, and a click on it sorts nothing.
     it('does not offer sorting on a column that opted out', async () => {
         await setupI18n();
         const columns: ColumnDef<Row>[] = [COLUMNS[0], {...COLUMNS[1], sortable: false}];
-        const {onSortChange} = mount('sort-optout', {columns});
+        const data = [
+            {id: 'r1', name: 'Name 1', qty: 3},
+            {id: 'r2', name: 'Name 2', qty: 1},
+            {id: 'r3', name: 'Name 3', qty: 2},
+        ];
+        const {onSortChange} = mount('sort-optout', {columns, data});
 
-        expect(screen.getByTestId('dt-sort-qty')).toBeDisabled();
-        expect(screen.getByTestId('dt-sort-name')).toBeEnabled();
+        const qty = screen.getByTestId('dt-sort-qty');
+        expect(qty.tagName, 'the title of a column that cannot sort is not a control').not.toBe('BUTTON');
+        expect(qty.closest('th'), 'premise: the title sits in its head').not.toBeNull();
+        expect(qty.closest('th')).not.toHaveAttribute('aria-sort');
+        const name = screen.getByTestId('dt-sort-name');
+        expect(name.tagName, 'positive control: a sortable title is a button').toBe('BUTTON');
+        expect(name).toBeEnabled();
+        expect(name.closest('th'), 'positive control: a sortable head says how it is sorted').toHaveAttribute('aria-sort', 'none');
+
+        const before = pageIds();
+        await fireEvent.click(qty);
+        expect(pageIds(), 'a click on the title of a column that cannot sort reordered the rows').toEqual(before);
         expect(onSortChange).not.toHaveBeenCalled();
     });
 });
@@ -541,7 +558,8 @@ describe('DataTable — show-selected-only', () => {
     });
 
     // 85 BTN-2c: the button used to say «Show selected only» in English in every language (a literal title).
-    it('is named from the catalogue in the interface language: aria-label and title, never English or the raw key', async () => {
+    // 85 BTN-3: a standard Button, so its name is its aria-label and it has no `title` (the name shows on rest, long press, Tab).
+    it('is named from the catalogue in the interface language: aria-label, no title, never English or the raw key', async () => {
         const expected = itCatalogue.table.showSelectedOnly;
         expect(expected, 'premise: the Italian text differs from the English one').not.toBe(enCatalogue.table.showSelectedOnly);
         await setupI18n('it');
@@ -549,7 +567,8 @@ describe('DataTable — show-selected-only', () => {
             mount('selected-only-it', {data: rows(2)});
             const button = screen.getByTestId('dt-show-selected-only');
             expect(button).toHaveAttribute('aria-label', expected);
-            expect(button).toHaveAttribute('title', expected);
+            expect(button).toHaveAccessibleName(expected);
+            expect(button).not.toHaveAttribute('title');
             expect(button.getAttribute('aria-label')).not.toBe('Show selected only');
             expect(button.getAttribute('aria-label')).not.toBe('table.showSelectedOnly');
         } finally {

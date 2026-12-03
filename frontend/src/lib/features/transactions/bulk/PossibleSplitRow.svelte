@@ -8,6 +8,7 @@
 <script lang="ts">
     import {_ as t} from '$lib/i18n';
     import AssetEventPicker from '$lib/features/transactions/events/AssetEventPicker.svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import type {PossibleSplitEntry} from './bulkTodos';
 
     interface Props {
@@ -22,8 +23,6 @@
     let pickerOpen = $state(false);
     /** An asset not yet resolved (a fake id, or none) has no events to create or link. */
     let resolved = $derived(typeof entry.assetId === 'number' && entry.assetId > 0);
-
-    const buttonClass = 'px-2 py-0.5 rounded border border-lf-input bg-lf-field text-lf-primary hover:bg-lf-hover text-xs';
 </script>
 
 <div class="mt-2 border-t border-lf-warning-line pt-2 text-xs" data-testid="possible-split-row" data-row-id={entry.rowId}>
@@ -35,15 +34,17 @@
         {#if entry.ratio}
             <span data-testid="possible-split-ratio">{$t('transactions.bulk.possibleSplit.ratio', {values: {ratio: entry.ratio, held: entry.heldBefore ?? ''}})}</span>
         {/if}
-        <button type="button" class="ml-auto underline hover:no-underline" onclick={() => onGoto(entry.rowId)} data-testid="possible-split-goto">{$t('transactions.bulk.possibleSplit.goto')}</button>
+        <Button label={$t('transactions.bulk.possibleSplit.goto')} variant="link" tint="warning" size="sm" dense class="ml-auto" onclick={() => onGoto(entry.rowId)} data-testid="possible-split-goto">
+            <span class="underline">{$t('transactions.bulk.possibleSplit.goto')}</span>
+        </Button>
     </div>
     {#if entry.roundingDelta !== null}
         <p class="mt-1" data-testid="possible-split-rounding">{$t('transactions.bulk.possibleSplit.rounding', {values: {ratio: entry.suggestedRatio ?? entry.ratio ?? '', delta: entry.roundingDelta}})}</p>
     {/if}
     {#if resolved}
         <div class="mt-1.5 flex flex-wrap items-center gap-2">
-            <button type="button" class={buttonClass} onclick={() => onCreate(entry)} data-testid="possible-split-create">{$t('transactions.bulk.possibleSplit.create')}</button>
-            <button type="button" class={buttonClass} onclick={() => (pickerOpen = !pickerOpen)} aria-expanded={pickerOpen} data-testid="possible-split-link">{$t('transactions.bulk.possibleSplit.link')}</button>
+            <Button label={$t('transactions.bulk.possibleSplit.create')} variant="secondary" size="sm" compact wrap onclick={() => onCreate(entry)} data-testid="possible-split-create" />
+            <Button label={$t('transactions.bulk.possibleSplit.link')} variant="secondary" size="sm" compact wrap expanded={pickerOpen} onclick={() => (pickerOpen = !pickerOpen)} data-testid="possible-split-link" />
         </div>
         {#if pickerOpen}
             <div class="mt-1.5 max-w-sm">

@@ -128,7 +128,8 @@ afterEach(() => {
 describe('at creation, «Riconosci» by itself', () => {
     it('starts with a prefilled ISIN, proposes what it found, and the creation sends it in its order', async () => {
         createFn().mockResolvedValue({results: [{success: true, asset_id: 42}]} as never);
-        render(AssetModal, {open: true, editMode: false, prefillData: PREFILL, initialNoProvider: true, oncreated: vi.fn()});
+        const oncreated = vi.fn();
+        render(AssetModal, {open: true, editMode: false, prefillData: PREFILL, initialNoProvider: true, oncreated});
         await waitFor(() => expect(calls).toHaveLength(1));
         expect(calls[0].request).toEqual({asset_type: 'ETF', identifiers: {ISIN}, price_provider_code: null, seeds: []});
         expect(banner()).toHaveAttribute('data-state', 'running');
@@ -142,6 +143,8 @@ describe('at creation, «Riconosci» by itself', () => {
         const sent = (createFn().mock.calls[0][0] as Array<Record<string, unknown>>)[0];
         expect(Object.keys(sent.enrichers as object)).toEqual(['justetf', 'esma']);
         expect(sent.enrichers).toEqual({justetf: JUSTETF, esma: ESMA});
+        // 87 B7: the creation saved enrichers, so the list realigns too
+        await waitFor(() => expect(oncreated).toHaveBeenCalledWith(42, {syncing: false, enrichersSaved: true}));
     });
 
     it('never puts in by itself one found by a ticker alone (ENR-1, R2): the creation sends the others', async () => {
@@ -342,7 +345,7 @@ describe('in edit mode', () => {
         await waitFor(() => expect(patchFn()).toHaveBeenCalled());
         expect((patchFn().mock.calls[0][0] as Array<Record<string, unknown>>)[0]).not.toHaveProperty('enrichers');
         // 87 B5: the page realigns only after a save that wrote enrichers
-        await waitFor(() => expect(onupdated).toHaveBeenCalledWith({enrichersSaved: false}));
+        await waitFor(() => expect(onupdated).toHaveBeenCalledWith({assetId: 7, enrichersSaved: false}));
     });
 
     it('a list emptied is saved, and says no enrichers were saved to read (87 B5)', async () => {
@@ -357,7 +360,7 @@ describe('in edit mode', () => {
         await fireEvent.click(screen.getByTestId('asset-modal-save'));
         await waitFor(() => expect(patchFn()).toHaveBeenCalled());
         expect((patchFn().mock.calls[0][0] as Array<Record<string, unknown>>)[0]).toHaveProperty('enrichers', {});
-        await waitFor(() => expect(onupdated).toHaveBeenCalledWith({enrichersSaved: false}));
+        await waitFor(() => expect(onupdated).toHaveBeenCalledWith({assetId: 7, enrichersSaved: false}));
     });
 
     it('sends the list the user applied, and hands the window the last reads', async () => {
@@ -376,7 +379,7 @@ describe('in edit mode', () => {
         const sent = (patchFn().mock.calls[0][0] as Array<Record<string, unknown>>)[0];
         expect(Object.keys(sent.enrichers as object)).toEqual(['yahoo_finance', 'justetf']);
         // 87 B5: the save wrote enrichers, the page realigns
-        await waitFor(() => expect(onupdated).toHaveBeenCalledWith({enrichersSaved: true}));
+        await waitFor(() => expect(onupdated).toHaveBeenCalledWith({assetId: 7, enrichersSaved: true}));
     });
 
     describe('the identifiers the search found (ENR-3, R7)', () => {

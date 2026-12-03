@@ -21,8 +21,19 @@ Save the file and import it into LibreFolio. If you choose CSV, don't open or re
 ## 📝 Notes
 
 - Supports stock, bond, and ETF trades, dividends, taxes (*ritenute fiscali*), and transaction fees.
+- **Charges linked to their operation.** Each charge is [linked](../form.md#linked-charges) to the one row it was paid for:
+    - a commission (*Commissioni*) or a Tobin tax, to the buy or sell of the same order reference (*Riferimento ordine*);
+    - a withholding labelled «Rit.…» with an order reference, such as «Rit. etf», to the sale of that order;
+    - a withholding labelled «Rit.…» without an order reference, such as «Rit.cedola obb.» or «Rit.provento etf», to the dividend or coupon of the same date and security.
+
+    With no such row, or more than one, the charge stays a **Fee** or a **Tax** of its own, as do stamp duty (*Bollo*) and the other taxes. A file you imported before is still recognised as already imported, and its saved rows stay without a link: you can link them from the [selection bar](../index.md#linked-charges) of the Transactions page, where a disabled **Link** says why a pair cannot be linked.
+- **«Rit.provento etf» is a Tax.** Earlier versions imported it as a dividend with a positive amount. If you imported a Directa file with such rows, delete those dividends once and import the file again. The new **Tax** arrives as a row of its own, since its dividend is already saved: you can link it from the selection bar.
 - Both **CSV** and **XLSX** (Excel) formats are supported — not ods.
 - Account operations are denominated in EUR.
 - Rows LibreFolio cannot read (too few columns, a date it cannot understand, a missing or unknown operation type) are not imported: they are listed in an amber warning during the import, with a link to open an issue on GitHub.
 - The export covers up to 3,000 rows per file. For longer histories, export multiple periods and import them in sequence.
 
+## 🚧 Known limitations
+
+- **Other withholdings without an order reference.** Linking a withholding to its dividend or coupon by date and security has been checked on real statements only for «Rit.cedola obb.» and «Rit.provento etf». Another «Rit.…» label without an order reference follows the same rule, but has not been seen on a real export yet: look at it in the import preview.
+- **Something is off?** Please [open an issue](https://github.com/Librefolio/LibreFolio/issues) with an anonymised example file.

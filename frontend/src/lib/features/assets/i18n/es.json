@@ -73,7 +73,8 @@
       "measures": "Elige dos días en el gráfico y lee cuánto cambiaron entre ellos el activo y las líneas dibujadas con él.",
       "dataEditor": "Corrige y completa a mano los datos del activo: sus precios diarios y sus eventos, como dividendos y divisiones.",
       "profile": "Qué es el activo: sus países y sectores, su descripción, sus cifras clave y sus detalles, leídos por sus enriquecedores o escritos a mano."
-    }
+    },
+    "addMeasureNoPoints": "Nada que medir: el gráfico necesita al menos dos puntos"
   },
   "assets": {
     "create": "Nuevo activo",
@@ -113,8 +114,7 @@
       "confirmMessage": "{stored, plural, one {# precio guardado} other {# precios guardados}} en este intervalo {stored, plural, one {se reemplazará} other {se reemplazarán}} con los valores del proveedor.",
       "confirmManual": "{manual, plural, one {# se introdujo a mano y se reemplazará} other {# se introdujeron a mano y se reemplazarán}} también.",
       "confirmAction": "Sincronizar",
-      "overwriteManual": "{manual, plural, one {# se introdujo a mano} other {# se introdujeron a mano}}.",
-      "startPrices": "Sincronizar los precios"
+      "overwriteManual": "{manual, plural, one {# se introdujo a mano} other {# se introdujeron a mano}}."
     },
     "delete": {
       "confirmQuestion": "¿Eliminar \"{name}\"?",
@@ -226,7 +226,6 @@
       "quoteBaseMin": "Debe ser al menos 1",
       "quoteBaseInteger": "Solo números enteros",
       "currencyHelp": "Divisa en la que se guardan los precios de este activo.",
-      "currencyHelpLabel": "Información sobre la divisa del activo",
       "nameRequired": "Introduce el nombre del activo para continuar.",
       "descriptionPlaceholder": "Breve descripción del activo…",
       "planSplitAdjustmentsWithoutCost": "No se ha cambiado ni quitado el proveedor: el split del {date}, generado por el proveedor, tiene {n, plural, one {# ajuste vinculado} other {# ajustes vinculados}} sin coste de compra{hidden, plural, =0 {} one { (# en un bróker que no puedes ver)} other { (# en brókers que no puedes ver)}}{more, plural, =0 {} one {, y # split más también} other {, y # splits más también}}. Cambiar los parámetros o el proveedor, o quitarlo, elimina los eventos que generó, y esas unidades contarían como compradas a un precio desconocido: da primero un coste de compra a los ajustes.",
@@ -391,7 +390,8 @@
       },
       "reportCopied": "Detalles de la búsqueda copiados: pégalos en la página de soporte.",
       "reportCopyFailed": "No se pudieron copiar los detalles de la búsqueda: describe tu búsqueda en la página de soporte.",
-      "failed": "La búsqueda ha fallado. Inténtalo de nuevo."
+      "failed": "La búsqueda ha fallado. Inténtalo de nuevo.",
+      "openProviderPage": "Abrir la página del proveedor"
     },
     "comparison": {
       "title": "Comparación de datos del proveedor",
@@ -517,7 +517,8 @@
     },
     "docsHelp": {
       "list": "Todos los activos que sigue LibreFolio, con la fuente de sus precios, su último precio y su variación. Abre uno para ver su gráfico, eventos y datos."
-    }
+    },
+    "chartView": "Vista del gráfico"
   },
   "events": {
     "deleteSuccess": "{n, plural, one {# evento eliminado} other {# eventos eliminados}}",

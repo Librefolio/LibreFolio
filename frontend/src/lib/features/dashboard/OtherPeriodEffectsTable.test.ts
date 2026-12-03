@@ -58,7 +58,8 @@ vi.mock('$lib/stores/reference/currencyStore', async (importOriginal) => ({
 
 import en from '$lib/i18n/en.json';
 import {uiLocale} from '$lib/stores/app/uiLocale';
-import {render, screen, setupI18n, waitFor} from '$test/component';
+import {cleanup, render, screen, setupI18n, waitFor} from '$test/component';
+import {tick} from 'svelte';
 import OtherPeriodEffectsTable from './OtherPeriodEffectsTable.svelte';
 
 type Effect = ComponentProps<typeof OtherPeriodEffectsTable>['effects'][number];
@@ -312,5 +313,33 @@ describe('OtherPeriodEffectsTable — «Globale» (project 74): a kind of one br
         render(OtherPeriodEffectsTable, {effects: [single], displayCurrency: 'EUR'});
         await waitFor(() => expect(screen.getByTestId('broker-badge-1')).toBeTruthy());
         expect(screen.queryByTestId('broker-badge-stack')).toBeNull();
+    });
+});
+
+/**
+ * 86 ANIM step 2 (the developer's decision of 01/12/2026): after a new answer the figures of the table move from the value
+ * on screen to the new one instead of jumping. Right after the change no animation frame has run: a figure that already
+ * reads its new value jumped. The new values are read from a fresh mount of the new answer, so the test assumes no format.
+ * jsdom has no `matchMedia`: motion is on.
+ */
+describe('OtherPeriodEffectsTable — after a new answer the figures move (86 ANIM step 2)', () => {
+    it('every figure moves to its new value, none jumps', async () => {
+        const read = (columns: string[]) => Object.fromEntries(columns.map((column) => [column, (document.querySelector(`tbody tr[data-row-id] td[data-column-id="${column}"]`)?.textContent ?? '').trim()]));
+        const IDS = ['period-pnl'];
+        render(OtherPeriodEffectsTable, {effects: [fxOnCash(1, 'Broker 1', '250')], displayCurrency: 'EUR'});
+        await amountCellOf(keyOf(0, fxOnCash(1, 'Broker 1', '250')));
+        const after = read(IDS);
+        cleanup();
+
+        const {rerender} = render(OtherPeriodEffectsTable, {effects: [fxOnCash(1, 'Broker 1', '100')], displayCurrency: 'EUR'});
+        await amountCellOf(keyOf(0, fxOnCash(1, 'Broker 1', '100')));
+        const before = read(IDS);
+        for (const id of IDS) expect(before[id], `control: ${id} differs between the two answers`).not.toBe(after[id]);
+
+        await rerender({effects: [fxOnCash(1, 'Broker 1', '250')], displayCurrency: 'EUR'});
+        await tick();
+        const moving = read(IDS);
+        for (const id of IDS) expect(moving[id], `${id} jumped to its new value`).not.toBe(after[id]);
+        await waitFor(() => expect(read(IDS)).toEqual(after), {timeout: 3000});
     });
 });

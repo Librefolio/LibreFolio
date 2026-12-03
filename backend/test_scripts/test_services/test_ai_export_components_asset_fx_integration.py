@@ -466,7 +466,7 @@ class TestComponentRegistryConstruction:
 class TestDatasetAnalysisRegistryConstruction:
     def test_dataset_registry_totals_and_asset_fx_subsets(self):
         registry = build_asset_fx_dataset_registry()
-        assert len(registry) == EXPECTED_DATASET_COUNT == 41
+        assert len(registry) == EXPECTED_DATASET_COUNT == 42
         asset_datasets = {d.dataset_id for d in registry.for_domain(Domain.ASSET)}
         fx_datasets = {d.dataset_id for d in registry.for_domain(Domain.FX)}
         assert asset_datasets == {
@@ -492,7 +492,7 @@ class TestDatasetAnalysisRegistryConstruction:
 
     def test_analysis_registry_totals_and_asset_fx_subsets(self):
         registry = build_asset_fx_analysis_registry()
-        assert len(registry) == EXPECTED_ANALYSIS_COUNT == 12
+        assert len(registry) == EXPECTED_ANALYSIS_COUNT == 13
         asset_analyses = {a.analysis_id for a in registry.for_domain(Domain.ASSET)}
         fx_analyses = {a.analysis_id for a in registry.for_domain(Domain.FX)}
         assert asset_analyses == {"asset.position_review", "asset.market_analysis"}
@@ -501,12 +501,12 @@ class TestDatasetAnalysisRegistryConstruction:
     def test_dataset_registry_builds_over_supplied_component_registry(self):
         component_registry = build_asset_fx_component_registry()
         dataset_registry = build_asset_fx_dataset_registry(component_registry)
-        assert len(dataset_registry) == 41
+        assert len(dataset_registry) == 42
 
     def test_analysis_registry_builds_over_supplied_dataset_registry(self):
         dataset_registry = build_asset_fx_dataset_registry()
         analysis_registry = build_asset_fx_analysis_registry(dataset_registry)
-        assert len(analysis_registry) == 12
+        assert len(analysis_registry) == 13
 
 
 # =============================================================================
@@ -1014,7 +1014,8 @@ class TestAssetDomainValidations:
             assert "transaction_id" not in row
             assert "opening_transaction_id" not in row
         # Independently re-derive via a direct LotsAnalysisService call and cross-check quantities line up
-        # (never a bespoke/standalone FIFO computation of its own).
+        # (never a bespoke/standalone FIFO computation of its own). Read as the component reads it, at the user's
+        # share (78 Q), and compared as numbers: the share's scale may add zeros to the text.
         direct = await LotsAnalysisService(session).get_lots_analysis(
             user_id=test_user.id,
             asset_id=scenario.usd_asset.id,
@@ -1024,9 +1025,10 @@ class TestAssetDomainValidations:
             target_currency=CURRENCY,
             selected_lot_ids=None,
             requested_analyses=[LotAnalysisType.LOT_SUMMARY],
+            apply_ownership_share=True,
         )
-        direct_open_quantities = sorted(str(lot.open_quantity) for lot in (direct.lots or []) if lot.open_quantity != 0)
-        component_open_quantities = sorted(row["open_quantity"] for row in envelope.payload["lots"] if Decimal(row["open_quantity"]) != 0)
+        direct_open_quantities = sorted(lot.open_quantity for lot in (direct.lots or []) if lot.open_quantity != 0)
+        component_open_quantities = sorted(Decimal(row["open_quantity"]) for row in envelope.payload["lots"] if Decimal(row["open_quantity"]) != 0)
         assert direct_open_quantities == component_open_quantities
 
 

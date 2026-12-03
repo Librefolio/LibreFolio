@@ -24,6 +24,9 @@ To export your stock/crypto transaction history from the Revolut app (for Revolu
 
 - Supports stock trades, crypto buys and sells, crypto staking rewards (see [Revolut X](#revolut-x)), dividends paid, custody fees, and cash transfers.
 - Handles multi-currency amounts in the same file automatically.
+- **Fees.** In a crypto file (the Revolut app's or Revolut X's), a fee that is not zero is a **Fee**
+  [linked](../form.md#linked-charges) to its buy or sell. A custody fee in an Invest statement is a row of its own, a
+  **Fee** not linked to any trade.
 - Transfers between your own accounts are left out quietly, since they change nothing.
 
 ## 🔀 Stock Splits
