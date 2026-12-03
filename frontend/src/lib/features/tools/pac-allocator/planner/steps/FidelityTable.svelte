@@ -1,5 +1,6 @@
 <!--
-  The table «Maximum acceptable cost» of the Rebalancer's Strategy step (F3a of project 67, step 10a; M30–M33).
+  The table «Maximum acceptable cost» of the Strategy step (F3a of project 67, step 10a; M30–M33), in both Tools since
+  SLIP-C: the PAC's total is its R, the cash a route can bring to a purchase, which can be zero (a line then says why).
 
   How much the plan may spend at most, in fees and taxes, to put back money that is in the wrong place, per fidelity level.
   The figures are the page's own (`acceptableCost.ts`, R1-F (b) of project 67), on the preview's total and the λ of its
@@ -24,7 +25,7 @@
     import type {DraftFidelity} from '../draft.svelte';
     import {formatExactMoneyCompact, formatExactMoneyPlain} from '../format';
     import type {PlannerPreview, PreviewMoney} from '../preview.svelte';
-    import {acceptableCostTable, type AcceptableCostRow} from '../acceptableCost';
+    import {acceptableCostTable, referenceMisplaced, type AcceptableCostRow} from '../acceptableCost';
     import {fidelityName} from '../strategyText';
     import TableColumns from '../shared/TableColumns.svelte';
     import {BADGE, HINT, SECTION_TITLE} from '../ui';
@@ -174,6 +175,9 @@
     {#if table}
         <DataTable bind:this={tableRef} data={rows} {columns} getRowId={(row) => row.id} storageKey={storageKey('fidelity', profile)} enableSorting={false} enablePagination={false} enableSelection={false} enableColumnFilters={false} tableLayout="auto" />
         <p class={HINT} data-testid={testId('fidelity-target-first', profile)}>{$t(`${T}.targetFirst`)}</p>
+    {:else if numbers && !referenceMisplaced(numbers.total)}
+        <!-- The PAC's R can be zero (SLIP-C of project 67): no money to invest, no table to count on it. -->
+        <p class={HINT} role="status" data-testid={testId('fidelity-reason', profile)} data-reason="no_total">{$t(`${T}.noTotal`)}</p>
     {:else if preview?.reason}
         <p class={HINT} role="status" data-testid={testId('fidelity-reason', profile)} data-reason={preview.reason}>
             {preview.reason === 'incomplete' ? $t(`${T}.incomplete`) : preview.reason === 'unavailable' ? $t(`${T}.unavailable`) : $t(`tools.pacAllocator.planner.issues.${preview.reason}`, {default: $t(`${T}.unavailable`)})}
