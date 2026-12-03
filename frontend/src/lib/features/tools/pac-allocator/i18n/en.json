@@ -581,13 +581,11 @@
             "fixedReference": "Base of the targets",
             "funding": "Cash chosen: {selected}, of which {reachable} reachable by the plan and {trapped} not.",
             "orders": "Orders",
-            "shortfall": "Not invested",
             "source": "Every figure comes from the backend accounting; the interface adds nothing up.",
             "title": "Key figures",
             "help": {
               "fixedReference": "The amount the target percentages apply to: what you already hold of the chosen Assets, plus the cash the plan can reach.",
               "finalInvested": "The value of the chosen Assets at the end of the plan.",
-              "shortfall": "The part of the base that does not end up in the Assets: cash left free, costs and rounding. Under it, the cash currency by currency, each in its own: at the start and at the end, contributions included.",
               "explicitCost": "Broker fees, currency exchange spreads and the price margins you set, over the whole plan.",
               "orders": "How many orders the plan asks you to place.",
               "selectedFunding": "The cash you chose for the plan, existing and new, at the rates of the FX step. A part that cannot reach a Broker where you can buy is marked not reachable and stays out of the base of the targets."
@@ -599,7 +597,6 @@
               "trapped": "Not reachable"
             },
             "assetsHeld": "in {held} of {total, plural, one {# Asset} other {# Assets}}",
-            "allInvested": "All invested",
             "allReachable": "All reachable",
             "noCost": "No costs",
             "selectedFunding": "Cash chosen",

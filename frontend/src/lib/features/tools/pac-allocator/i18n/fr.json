@@ -581,13 +581,11 @@
             "fixedReference": "Base des cibles",
             "funding": "Liquidités choisies : {selected}, dont {reachable} atteignables par le plan et {trapped} non.",
             "orders": "Ordres",
-            "shortfall": "Non investi",
             "source": "Chaque chiffre vient de la comptabilité du backend ; l’interface n’additionne rien.",
             "title": "Chiffres clés",
             "help": {
               "fixedReference": "Le montant auquel s’appliquent les pourcentages cibles : ce que vous détenez déjà des actifs choisis, plus les liquidités que le plan peut atteindre.",
               "finalInvested": "La valeur des actifs choisis à la fin du plan.",
-              "shortfall": "La part de la base qui ne finit pas dans les Actifs : liquidités restées libres, frais et arrondis. En dessous, les liquidités devise par devise, chacune dans la sienne : au début et à la fin, versements compris.",
               "explicitCost": "Frais des courtiers, spreads de change et marges de prix que vous avez définies, sur tout le plan.",
               "orders": "Le nombre d’ordres que le plan vous demande de passer.",
               "selectedFunding": "Les liquidités que vous avez choisies pour le plan, existantes et nouvelles, aux taux de l’étape Change. Une partie qui ne peut atteindre aucun courtier où vous pouvez acheter est marquée non atteignable et reste hors de la base des cibles."
@@ -599,7 +597,6 @@
               "trapped": "Non atteignables"
             },
             "assetsHeld": "dans {held, plural, one {# actif} other {# actifs}} sur {total}",
-            "allInvested": "Tout investi",
             "allReachable": "Toutes atteignables",
             "noCost": "Aucun coût",
             "selectedFunding": "Liquidités choisies",
