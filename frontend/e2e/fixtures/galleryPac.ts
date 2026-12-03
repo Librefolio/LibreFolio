@@ -973,8 +973,9 @@ export async function framePacResult(page: Page): Promise<Locator> {
     await expect(kpi.getByTestId('pac-planner-kpi-compute')).toBeVisible();
     const allocation = resultSection(page, 'allocation');
     await expect(allocation).toHaveAttribute('data-open', 'true');
-    // One row per Asset of the draft: three, all this test's own.
-    await expect(allocation.getByTestId('pac-planner-assets-table').locator('tbody tr[data-row-id]')).toHaveCount(3);
+    // One Asset row per Asset of the draft: three, all this test's own (SLIP-D3c: the common allocation table, with the cash
+    // entries and the uninvested row's two parts below them).
+    await expect(allocation.getByTestId('pac-planner-allocation-table').locator('[data-testid="pac-planner-allocation-item"][data-asset]')).toHaveCount(3);
     await framePacBlock(page, {first: outcome, last: allocation, fallback: outcome});
     return result;
 }
