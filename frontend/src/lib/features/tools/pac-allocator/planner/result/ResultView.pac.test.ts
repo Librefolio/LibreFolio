@@ -7,7 +7,8 @@
  * requests of `test_pac_planner_slip.py`):
  *   - `pac-noroad-100.json`: a contribution of 100 € with cash that has no road (`slip-noroad-max`), the loss of the cash
  *     that cannot reach its targets (`trapped_loss`);
- *   - `pac-top-up-noroad.json`: the same family with a rounding top-up of 0.01 € in the same plan, the free cash at −0.01 €.
+ *   - `pac-top-up-noroad.json`: the same family with a rounding top-up of 0.01 € in the same plan, the free cash at −0.01 €;
+ *   - `pac-trapped-only.json`: all the cash selected has no road, R = 0: a proven «no operation» (SLIP-D3b).
  * Each request is parsed by the PAC's own codec, as the run does, and each result by its output codec. Every section is
  * opened («Expand all»): the exposures, the ledger and the proof render too. Nothing reads translated text.
  *
@@ -56,6 +57,7 @@ import {PAC_PLANNER_PROFILE} from '../profile';
 import type {RunOutcome} from '../run.svelte';
 import noroad from './__fixtures__/pac-noroad-100.json';
 import topUp from './__fixtures__/pac-top-up-noroad.json';
+import trappedOnly from './__fixtures__/pac-trapped-only.json';
 import {formatExactPercent} from '../format';
 import ResultView from './ResultView.svelte';
 
@@ -107,6 +109,8 @@ describe('a ready PAC result renders', () => {
     it.each([
         ['a contribution with cash that has no road', noroad, 'ready_incumbent'],
         ['a top-up and the loss of cash with no road in one plan', topUp, 'ready_incumbent'],
+        // SLIP-D3b: the PAC's own «no operation», all the cash selected with no road (R = 0, F = 2 000 €).
+        ['nothing to invest: all the cash has no road', trappedOnly, 'ready_no_op'],
     ])('%s', async (_name, fixture, state) => {
         expect(() => mounted(fixture)).not.toThrow();
         const root = screen.getByTestId('pac-planner-result');
