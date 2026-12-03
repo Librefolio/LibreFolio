@@ -35,6 +35,7 @@ import t5 from './__fixtures__/rebalancer-t5.json';
 import targetFirst from './__fixtures__/rebalancer-t4-target-first.json';
 import contribution from './__fixtures__/rebalancer-t4-contribution.json';
 import topUp from './__fixtures__/rebalancer-y-top-up.json';
+import pacNoroad from './__fixtures__/pac-noroad-100.json';
 import KpiCards from './KpiCards.svelte';
 
 beforeAll(async () => {
@@ -295,5 +296,27 @@ describe('the Rebalancer «Objectives closed»', () => {
     it('counts two objectives under «Target first»', () => {
         mounted(structuredClone(targetFirst.result) as Json);
         expect(counted()).toEqual(['2', '2']);
+    });
+});
+
+/**
+ * SLIP-D3 of project 67: the PAC's cascade is the Rebalancer's since A2b, and so is the count. On the engine's answer
+ * `pac-noroad-100.json` the three stages closed: one objective of one, the two tie-breaks apart.
+ */
+describe('the PAC «Objectives closed»', () => {
+    it('counts the score, not the tie-breaks', () => {
+        const result = structuredClone(pacNoroad.result) as Json;
+        expect(
+            result.solver_evidence.stages.map((stage: Json) => [stage.objective_code, stage.status]),
+            'PREMISE',
+        ).toEqual([
+            ['plan_score', 'finished'],
+            ['operation_count', 'finished'],
+            ['route_priority', 'finished'],
+        ]);
+        render(ProfileHarness, {props: {profile: PAC_PLANNER_PROFILE, child: KpiCards, childProps: {solution: result.primary_solution, result: result as unknown as PlannerReadyResult, metrics: METRICS, digits: catalogCurrencyDigits(result.catalogs.currencies)}}});
+        flushSync();
+        const row = document.querySelector('[data-testid="pac-planner-kpi-compute-row"][data-row="objectives"] dd');
+        expect([row?.getAttribute('data-closed'), row?.getAttribute('data-total')]).toEqual(['1', '1']);
     });
 });

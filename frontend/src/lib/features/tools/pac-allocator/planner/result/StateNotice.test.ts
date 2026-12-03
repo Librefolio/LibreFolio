@@ -86,7 +86,8 @@ function money(value: string) {
 
 function incumbent(stop_reason: 'completed' | 'time_limit', rounding_top_ups: TopUp[]): PlannerReadyResult {
     const stages = stop_reason === 'completed' ? [{status: 'finished'}] : [{status: 'finished'}, {status: 'unfinished'}];
-    return {result_state: 'ready_incumbent', stop_reason, solver_evidence: {stages}, primary_solution: {rounding_top_ups}} as unknown as PlannerReadyResult;
+    // A plan always carries its proof (contract): the notice reads it to tell a stopped search from a stopped tie-break.
+    return {result_state: 'ready_incumbent', stop_reason, proof: {kind: 'not_proven', reason_code: 'allocation.proof_not_confirmed'}, solver_evidence: {stages}, primary_solution: {rounding_top_ups}} as unknown as PlannerReadyResult;
 }
 
 function noOp(): PlannerReadyResult {
@@ -331,7 +332,7 @@ describe('StateNotice limits banner (F2, M20)', () => {
  *   proven, only an equally good plan may differ; the notice says so (`data-scope="tie_break"`) and counts no stage.
  * - **The Rebalancer, its objective stopped:** the search notice, counting its objectives only (the tie-breaks apart).
  * - **A numerical error** (`allocation.solver_numerical_error`, lot SE): named as the cause (`data-cause`), in both Tools.
- * - **The PAC** counts every stage, as before.
+ * - **The PAC** (SLIP-D3): the same cascade since A2b, so the same reading.
  */
 function limitedResult(stages: {objective_code: string; status: string}[], issues: {code: string}[] = [], proof: object = {kind: 'optimal_proven'}): PlannerReadyResult {
     return {result_state: 'ready_incumbent', stop_reason: 'time_limit', issues, proof, solver_evidence: {stages}, primary_solution: {rounding_top_ups: []}} as unknown as PlannerReadyResult;
@@ -419,11 +420,18 @@ describe('the «limited» notice says why the search stopped (F4a step 7)', () =
         expect(screen.getByTestId('pac-planner-state')).toHaveAttribute('data-cause', 'solver_error');
     });
 
-    it('the PAC counts every stage, and the clock is the cause', async () => {
+    it('the PAC, since A2b on the same cascade: the score closed and a tie-break stopped (SLIP-D3)', async () => {
         await mount(limitedResult(SCORE_CLOSED));
         const notice = screen.getByTestId('pac-planner-state');
-        expect(notice).toHaveAttribute('data-scope', 'search');
+        expect(notice).toHaveAttribute('data-scope', 'tie_break');
         expect(notice).toHaveAttribute('data-cause', 'time_limit');
-        expect(counts(notice)).toEqual(['1', '2']);
+        expect(counts(notice)).toBeNull();
+    });
+
+    it('the PAC: an objective stopped: the search, counting the objectives only (SLIP-D3)', async () => {
+        await mount(limitedResult(DISTANCE_STOPPED));
+        const notice = screen.getByTestId('pac-planner-state');
+        expect(notice).toHaveAttribute('data-scope', 'search');
+        expect(counts(notice)).toEqual(['1', '1']);
     });
 });

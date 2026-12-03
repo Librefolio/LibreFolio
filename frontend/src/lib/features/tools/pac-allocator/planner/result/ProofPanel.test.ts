@@ -33,6 +33,7 @@ import type {PlannerReadyResult} from '../types';
 import browser from './__fixtures__/rebalancer-browser.json';
 import targetFirst from './__fixtures__/rebalancer-t4-target-first.json';
 import yTopUp from './__fixtures__/rebalancer-y-top-up.json';
+import pacNoroad from './__fixtures__/pac-noroad-100.json';
 import ProofPanel from './ProofPanel.svelte';
 
 beforeAll(async () => {
@@ -142,13 +143,36 @@ describe('the Rebalancer proof (F4a step 6)', () => {
     });
 });
 
-describe('the PAC proof keeps its cascade', () => {
-    it('every stage is an objective card, and no tie-break is named', () => {
-        const result = structuredClone(browser.result) as Json;
+/**
+ * SLIP-D3 of project 67: since A2b the PAC runs the Rebalancer's cascade (SLIP-0 §5.2: the score, then «fewer operations»
+ * and the priority, then the fixed order; «the proof: as in the Rebalancer»). Its proof names the same tie-breaks under the
+ * objective, never as objective cards. The score's parts stay out of the PAC's card until the developer answers on the
+ * distance's base (`distance/F` against `R`). On the engine's answer `pac-noroad-100.json` every stage closed: the witness
+ * lists three codes, one of them an objective.
+ */
+describe("the PAC proof names its tie-breaks, as the Rebalancer's (SLIP-D3)", () => {
+    const P = 'pac-planner';
+
+    it('the score is the objective card; the tie-breaks and the fixed order are named below it', () => {
+        const result = structuredClone(pacNoroad.result) as Json;
+        expect(result.proof.witness.objective_codes, 'PREMISE').toEqual(['plan_score', 'operation_count', 'route_priority']);
         mounted(result, PAC_PLANNER_PROFILE);
-        expect(ids('[data-testid="pac-planner-objective"]')).toEqual(result.primary_solution.objectives.stages.map((stage: Json) => stage.objective_code));
-        expect(document.querySelectorAll('[data-testid="pac-planner-objective"] [data-part]')).toHaveLength(0);
-        expect(document.querySelectorAll('[data-testid="pac-planner-proof-tie-break"] [data-objective]')).toHaveLength(0);
-        expect(document.querySelector('[data-testid="pac-planner-proof-witness"]')?.getAttribute('data-closed')).toBe(String(result.proof.witness.objective_codes.length));
+        expect(ids(`[data-testid="${P}-objective"]`)).toEqual(['plan_score']);
+        expect(document.querySelectorAll(`[data-testid="${P}-objective"] [data-part]`)).toHaveLength(0);
+        expect(ids(`[data-testid="${P}-proof-tie-break"] [data-objective]`)).toEqual(['operation_count', 'route_priority', 'fixed_order']);
+        expect(document.querySelector(`[data-testid="${P}-proof-witness"]`)?.getAttribute('data-closed')).toBe('1');
+    });
+
+    it('the same data promise the same plan only when the fixed order was applied (SLIP-P)', () => {
+        const line = () => ids(`[data-testid="${P}-proof-tie-break"] [data-fixed-order]`, 'data-fixed-order');
+        const result = structuredClone(pacNoroad.result) as Json;
+        const canonical = result.primary_solution.score.tie_breaks.find((stage: Json) => stage.objective_code === 'canonical');
+        expect(canonical.status, 'PREMISE: this answer closed its fixed order').toBe('closed');
+        mounted(result, PAC_PLANNER_PROFILE);
+        expect(line()).toEqual(['applied']);
+        cleanup();
+        canonical.status = 'not_applied';
+        mounted(result, PAC_PLANNER_PROFILE);
+        expect(line()).toEqual(['not_applied']);
     });
 });
