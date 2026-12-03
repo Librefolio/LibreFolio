@@ -459,7 +459,7 @@ test.describe('FormModal WAC Payload Tests', () => {
         const manualToggle = page.getByTestId('tx-form-cost-basis-toggle-manual');
         await expect(manualToggle).toBeVisible({timeout: 3_000});
         await manualToggle.click();
-        await expect(manualToggle).toHaveAttribute('aria-pressed', 'true');
+        await expect(manualToggle).toHaveAttribute('aria-checked', 'true');
 
         // Fill manual cost basis amount
         const amountInput = page.getByTestId('tx-form-cost-basis-input-amount');
@@ -550,7 +550,7 @@ test.describe('FormModal WAC Payload Tests', () => {
         const manualToggle = page.getByTestId('tx-form-cost-basis-toggle-manual');
         await expect(manualToggle).toBeVisible({timeout: 3_000});
         await manualToggle.click();
-        await expect(manualToggle).toHaveAttribute('aria-pressed', 'true');
+        await expect(manualToggle).toHaveAttribute('aria-checked', 'true');
 
         const amountInput = page.getByTestId('tx-form-cost-basis-input-amount');
         await expect(amountInput).toBeVisible({timeout: 2_000});
@@ -561,11 +561,11 @@ test.describe('FormModal WAC Payload Tests', () => {
         // Step 3: Re-edit again — should show manual mode with value 50
         await dblClickBulkRow(page, marker);
 
-        // Assert: manual toggle active. aria-pressed is the component saying which mode
+        // Assert: manual toggle active. aria-checked (a radio, 85 BTN-4) says which mode
         // it is in; the `font-medium` class it used to read was a guess about the look.
         const manualToggle2 = page.getByTestId('tx-form-cost-basis-toggle-manual');
         await expect(manualToggle2).toBeVisible({timeout: 3_000});
-        await expect(manualToggle2).toHaveAttribute('aria-pressed', 'true');
+        await expect(manualToggle2).toHaveAttribute('aria-checked', 'true');
 
         // Assert: input still has 50
         const input = page.getByTestId('tx-form-cost-basis-input-amount');

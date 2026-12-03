@@ -83,7 +83,7 @@
  * tx-bulk-close · confirm-modal-confirm · tx-bulk-todo-blockers / -toggle · tx-bulk-todo-goto[data-row-id] ·
  * tx-bulk-cost-basis-auto[data-state] · tx-form-modal / tx-form-modal-root · tx-form-type · tx-form-broker-wrap ·
  * tx-form-asset(-trigger/-search) · tx-form-quantity · tx-form-optional-toggle · tx-form-description ·
- * tx-form-cost-basis-toggle(-auto/-manual)[aria-pressed] · tx-form-cost-basis-input-amount / -currency ·
+ * tx-form-cost-basis-toggle(-auto/-manual)[aria-checked] · tx-form-cost-basis-input-amount / -currency ·
  * tx-form-cost-basis-warning · tx-form-issue[data-code] · tx-form-save · import-wizard-* (fixtures/import-wizard.ts).
  *
  * Plan: `LibreFolio_developer_journal/Release_2/Phase_1/05_numbersAnalysis/plan-phase01NumbersAnalysis.prompt.md`,
@@ -382,13 +382,13 @@ function costToggle(form: Locator, mode: 'auto' | 'manual'): Locator {
     return form.getByTestId(`tx-form-cost-basis-toggle-${mode}`);
 }
 
-/** The Auto | Manual toggle of WacPreviewSection set to Manual: read the state, press only if it is not there. */
+/** The Auto | Manual radios of WacPreviewSection (85 BTN-4: aria-checked) set to Manual: read the state, click only if it is not there. */
 async function chooseManual(form: Locator): Promise<void> {
     const manual = costToggle(form, 'manual');
     await expect(manual).toBeVisible({timeout: UI_TIMEOUT});
-    if ((await manual.getAttribute('aria-pressed')) !== 'true') await manual.click();
-    await expect(manual, 'the cost basis is in Manual').toHaveAttribute('aria-pressed', 'true');
-    await expect(costToggle(form, 'auto'), 'and no longer in Auto').toHaveAttribute('aria-pressed', 'false');
+    if ((await manual.getAttribute('aria-checked')) !== 'true') await manual.click();
+    await expect(manual, 'the cost basis is in Manual').toHaveAttribute('aria-checked', 'true');
+    await expect(costToggle(form, 'auto'), 'and no longer in Auto').toHaveAttribute('aria-checked', 'false');
 }
 
 /** Type a Manual cost; returns the currency the field holds it in (`-currency`, the field's own code), for the read-back. */
@@ -672,7 +672,7 @@ async function importReport(page: Page, owned: Owned, seed: ImportSeed, report: 
  */
 async function applyInAuto(page: Page, row: Locator, what: string): Promise<void> {
     const form = await openRowForm(page, row);
-    await expect(costToggle(form, 'auto'), `${what}, without a blocking cost todo, opens in Auto`).toHaveAttribute('aria-pressed', 'true');
+    await expect(costToggle(form, 'auto'), `${what}, without a blocking cost todo, opens in Auto`).toHaveAttribute('aria-checked', 'true');
     await applyForm(form);
 }
 
@@ -707,8 +707,8 @@ test.describe('J-57 · the single form refuses an Auto cost with nothing to aver
             await pickAsset(page, form, asset);
             await fillQuantity(form, '5');
             await expect(form.getByTestId('tx-form-cost-basis-inline'), 'N78-1: an ADJUSTMENT carries its cost basis in the required section once its quantity is positive').toBeVisible({timeout: UI_TIMEOUT});
-            await expect(costToggle(form, 'auto'), 'the cost basis is in Auto, the default, untouched').toHaveAttribute('aria-pressed', 'true');
-            await expect(costToggle(form, 'manual')).toHaveAttribute('aria-pressed', 'false');
+            await expect(costToggle(form, 'auto'), 'the cost basis is in Auto, the default, untouched').toHaveAttribute('aria-checked', 'true');
+            await expect(costToggle(form, 'manual')).toHaveAttribute('aria-checked', 'false');
         });
 
         await test.step('the verdict of the form: autoCostEmptyPool on the wire (CONTROL), on screen with its code (RED)', async () => {
@@ -743,7 +743,7 @@ test.describe('J-57 · the single form refuses an Auto cost with nothing to aver
 
         const currency = await test.step('Manual: the row opens in its form in Auto; Manual, empty and flagged; 0 is a cost; Save all saves it', async () => {
             const rowForm = await openRowForm(page, row);
-            await expect(costToggle(rowForm, 'auto'), 'the row was applied in Auto: its form opens in Auto').toHaveAttribute('aria-pressed', 'true');
+            await expect(costToggle(rowForm, 'auto'), 'the row was applied in Auto: its form opens in Auto').toHaveAttribute('aria-checked', 'true');
             await chooseManual(rowForm);
             await expect(rowForm.getByTestId('tx-form-cost-basis-input-amount'), 'Auto wrote no cost on the row: Manual starts empty').toHaveValue('');
             await expect(rowForm.getByTestId('tx-form-cost-basis-warning'), 'an empty Manual cost says it is required').toBeVisible();
@@ -989,8 +989,8 @@ test.describe('J-57 · an import whose Receive has nothing to average: the edito
 
         await test.step('its form opens in Manual with the cost field empty', async () => {
             const form = await openRowForm(page, receive);
-            await expect(costToggle(form, 'manual'), 'decisions 2 and 5: a row with a blocking cost todo starts in Manual at the hand-over, and its form opens there (before the cure: Auto)').toHaveAttribute('aria-pressed', 'true');
-            await expect(costToggle(form, 'auto')).toHaveAttribute('aria-pressed', 'false');
+            await expect(costToggle(form, 'manual'), 'decisions 2 and 5: a row with a blocking cost todo starts in Manual at the hand-over, and its form opens there (before the cure: Auto)').toHaveAttribute('aria-checked', 'true');
+            await expect(costToggle(form, 'auto')).toHaveAttribute('aria-checked', 'false');
             await expect(form.getByTestId('tx-form-cost-basis-input-amount'), 'with the cost field empty').toHaveValue('');
             await expect(form.getByTestId('tx-form-cost-basis-warning'), 'and the warning of an empty Manual cost').toBeVisible();
 
@@ -1002,7 +1002,7 @@ test.describe('J-57 · an import whose Receive has nothing to average: the edito
 
         await test.step('0 in the field answers the todo', async () => {
             const form = await openRowForm(page, receive);
-            await expect(costToggle(form, 'manual'), 'the row kept Manual').toHaveAttribute('aria-pressed', 'true');
+            await expect(costToggle(form, 'manual'), 'the row kept Manual').toHaveAttribute('aria-checked', 'true');
             await typeCost(form, '0');
             await applyForm(form);
             await expect(save, 'nothing holds Save any more').toBeEnabled({timeout: UI_TIMEOUT});
