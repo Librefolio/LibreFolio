@@ -1180,4 +1180,58 @@ test.describe('«Allocazione» tab (lane 80, #89)', () => {
         info.annotations.push({type: 'fold', description: seen.join(' · ')});
         console.log(`[86 ICONE] ${seen.join(' · ')}`);
     });
+
+    test('a results column of 672 px or more draws Now and History side by side, and asks every question with the history (86 SPLIT)', async ({page}, info) => {
+        // Developer, 02/12: the pie and the history next to each other when the column has room for both (2 × 328 + 16 px), one
+        // chart and the Now / History buttons below. One measure decides the layout and the question.
+        test.skip(info.project.name !== 'desktop', 'the widths are set here, one project is enough');
+        test.setTimeout(180_000);
+        const calls = recordAllocations(page);
+        await login(page, TEST_USER);
+        const column = page.getByTestId(`${DASH}-results-column`);
+        const results = page.getByTestId(`${DASH}-results`);
+        const seen: string[] = [];
+        for (const width of [1920, 1440, 1366, 1280, 1024, 768, 430, 375]) {
+            await page.setViewportSize({width, height: 1000});
+            const since = calls.length;
+            await openDashboardTab(page);
+            const room = await column.evaluate((element) => element.clientWidth);
+            const split = room >= 2 * 328 + 16;
+            // The cases the developer approved on the mockup: a large screen side by side, a large phone one chart (1280 is his call).
+            if (width === 1440) expect(split, `at 1440 the column (${room} px) has room for both`).toBe(true);
+            if (width === 430) expect(split, `at 430 the column (${room} px) keeps one chart`).toBe(false);
+            await expect(column, `at ${width}: the column says what it measured (${room} px)`).toHaveAttribute('data-split', String(split));
+            await expect(results).toHaveAttribute('data-layout', split ? 'split' : 'single');
+            if (split) {
+                // The first question could not know the column: the same one follows with the history, and the history is drawn.
+                const history = await answeredAfter(calls, since, (body) => body.include_history === true, `at ${width}: a wide column never asked with the history`);
+                expect(history.answer.history, `at ${width}: the history answer carries no history`).not.toBeNull();
+                await expect(page.getByTestId(`${DASH}-results-history-loading`)).toHaveCount(0, {timeout: PAGE_TIMEOUT});
+                await expect(page.getByTestId(`${DASH}-results-chart`)).toBeVisible();
+                await expect(page.getByTestId(`${DASH}-results-history`)).toBeVisible();
+                await expect(page.getByTestId(`${DASH}-results-view-history`)).toHaveCount(0);
+                const pie = await page.getByTestId(`${DASH}-results-chart`).boundingBox();
+                const chart = await page.getByTestId(`${DASH}-results-history`).boundingBox();
+                expect(pie && chart && pie.x + pie.width <= chart.x + 1, `at ${width}: the pie is left of the history`).toBe(true);
+                expect(pie && chart && Math.abs(pie.y - chart.y) <= 1, `at ${width}: both charts start on the same line`).toBe(true);
+                // A later question carries the history at once, without a click on «History».
+                const sinceType = calls.length;
+                await chooseDimension(page, DASH, 'type');
+                await answeredAfter(calls, sinceType, (body) => body.dimension === 'type' && body.include_history === true, `at ${width}: choosing Type in the wide column asked without the history`);
+                await expect(page.getByTestId(`${DASH}-results-history-loading`)).toHaveCount(0, {timeout: PAGE_TIMEOUT});
+                await chooseDimension(page, DASH, 'sector');
+                await waitForSettled(page.getByTestId(DASH), PAGE_TIMEOUT);
+            } else {
+                await expect(page.getByTestId(`${DASH}-results-view-history`)).toBeVisible();
+                await expect(page.getByTestId(`${DASH}-results-history`)).toHaveCount(0);
+                expect(
+                    calls.slice(since).some((call) => call.body.include_history === true),
+                    `at ${width}: a narrow column asked for the history unasked`,
+                ).toBe(false);
+            }
+            seen.push(`${width}: ${split ? 'side by side' : 'one chart'} (column ${room})`);
+        }
+        info.annotations.push({type: 'split', description: seen.join(' · ')});
+        console.log(`[86 SPLIT] ${seen.join(' · ')}`);
+    });
 });
