@@ -42,7 +42,6 @@
     import RoutingStep from './steps/RoutingStep.svelte';
     import TargetsStep from './steps/TargetsStep.svelte';
     import FxStep from './steps/FxStep.svelte';
-    import StrategyStep from './steps/StrategyStep.svelte';
     import RebalancerStrategyStep from './steps/RebalancerStrategyStep.svelte';
     import ReviewStep from './steps/ReviewStep.svelte';
     import BusyPanel from './result/BusyPanel.svelte';
@@ -461,11 +460,8 @@
                 {:else if step === 'fx'}
                     <FxStep {draft} {accountGeneration} />
                 {:else if step === 'strategy'}
-                    {#if profile.toolCode === 'portfolio_rebalancer'}
-                        <RebalancerStrategyStep {draft} {preview} />
-                    {:else}
-                        <StrategyStep {draft} />
-                    {/if}
+                    <!-- One Strategy step for both Tools (SLIP-C of project 67): the strategy and the target fidelity. -->
+                    <RebalancerStrategyStep {draft} {preview} />
                 {:else}
                     <ReviewStep {draft} problems={reviewProblems} busy={working} hasResult={run.outcome !== null} ongoto={go} oncalculate={() => void calculate()} onshowresult={showResult} />
                 {/if}
