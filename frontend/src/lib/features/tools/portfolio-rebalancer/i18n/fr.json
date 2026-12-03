@@ -182,17 +182,17 @@
           },
           "proof": {
             "lambda": "λ {value}",
-            "tieBreaks": "Tie-breaks, among the plans as good on the objectives above",
-            "fixedOrder": "a fixed order of Assets and Brokers",
+            "tieBreaks": "Départages, parmi les plans aussi bons sur les objectifs ci-dessus",
+            "fixedOrder": "un ordre fixe des actifs et des courtiers",
             "sameData": "Une recherche qui se termine d’elle-même donne le même plan avec les mêmes données ; une recherche arrêtée par la limite de temps peut en donner un autre.",
             "help": {
-              "status": "Whether the solver closed this stage. Finished: it proved the best value. Unfinished: it stopped at the time limit, or, for a tie-break, its plan was set aside because it was no better, in exact arithmetic, on the objectives above. After a stage that stopped, the later ones only searched among plans as good as the one already found, so a gap of 0 there proves nothing."
+              "status": "Indique si le solveur a clos cette étape. « Terminée » : il a prouvé la meilleure valeur. « Non terminée » : il s’est arrêté à la limite de temps ou, pour un départage, son plan a été écarté parce qu’il n’était pas meilleur, en arithmétique exacte, sur les objectifs ci-dessus. Après une étape arrêtée, les suivantes n’ont cherché que parmi les plans aussi bons que celui déjà trouvé : là, même un écart de 0 ne prouve rien."
             },
             "fixedOrderNotApplied": "L’ordre fixe n’a pas pu être appliqué à ce plan : un plan tout aussi bon peut exister, et les mêmes données peuvent en donner un autre."
           },
           "badges": {
             "help": {
-              "optimalProven": "The solver proved that no plan has a better score (with «Target first»: a smaller distance from the targets, then lower costs and fees), and the exact check of the plan matches its numbers. The tie-breaks after it may have stopped earlier: they only choose among plans just as good. The proof holds within the solver's small calculation margin, which grows with the amounts."
+              "optimalProven": "Le solveur a prouvé qu’aucun plan n’a un meilleur score (avec «La cible avant tout» : une distance aux cibles plus petite, puis des frais et commissions plus bas), et la vérification exacte du plan concorde avec ses chiffres. Les départages qui suivent ont pu s’arrêter plus tôt : ils ne choisissent qu’entre des plans tout aussi bons. La preuve vaut dans la petite marge de calcul du solveur, qui grandit avec les montants."
             }
           },
           "states": {
@@ -223,7 +223,7 @@
           }
         },
         "objectives": {
-          "route_priority": "Route priority"
+          "route_priority": "Priorité des routes"
         },
         "issues": {
           "allocation": {

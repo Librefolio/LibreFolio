@@ -388,10 +388,10 @@
           "shortfall": "Liquidez no invertida",
           "split_asset_count": "Activos repartidos entre brókeres",
           "turnover": "Rotación",
-          "plan_score": "Score",
-          "target_distance": "Distance from the targets",
+          "plan_score": "Puntuación",
+          "target_distance": "Distancia a los objetivos",
           "wealth_loss": "Costes y comisiones",
-          "operation_count": "Fewer operations"
+          "operation_count": "Menos operaciones"
         },
         "origin": {
           "copied": "Copiado",
@@ -493,7 +493,6 @@
             "help": {
               "planAvailable": "Un plan que respeta todas las restricciones: las secciones de abajo lo detallan.",
               "decimalVerified": "El backend volvió a comprobar el plan en aritmética decimal exacta, aparte del solver: se cumple cada restricción y los valores de los objetivos son exactos.",
-              "optimalProven": "El solver demostró que no existe un plan mejor, objetivo por objetivo en el orden elegido en Estrategia, y la verificación exacta del plan coincide con sus cifras. La prueba vale dentro del pequeño margen de cálculo del solver, que crece con los importes.",
               "completed": "El solver terminó la búsqueda por sí mismo, sin alcanzar ningún límite.",
               "timeLimit": "El solver alcanzó su límite de tiempo antes de terminar la búsqueda.",
               "nodeLimit": "El solver alcanzó su límite de nodos, el número de intentos que puede hacer, antes de terminar la búsqueda.",
@@ -742,7 +741,6 @@
             "solverWitness": "{objectives, plural, one {# objetivo de la cascada cerrado} other {# objetivos de la cascada cerrados}} en el óptimo por el solver",
             "solverInfeasibleWitness": "El solver cerró la primera etapa como inviable: ningún plan cumple todas las restricciones estrictas.",
             "help": {
-              "status": "Si el solver cerró esta etapa. «Terminada»: demostró el mejor valor. «Sin terminar»: se detuvo en un límite. Después de una etapa que se detuvo, las siguientes solo buscaron entre los planes tan buenos como el ya encontrado, así que allí incluso una brecha de 0 no demuestra nada.",
               "primal": "El valor del mejor plan que encontró el solver para esta etapa.",
               "dual": "La cota que demostró el solver para esta etapa: ninguno de los planes que buscó puede hacerlo mejor. A partir de la segunda etapa, solo buscó entre los planes tan buenos como el elegido en las etapas anteriores.",
               "absoluteGap": "Distancia entre los dos valores. Una brecha de 0 demuestra el mejor valor solo si la etapa está terminada.",
@@ -934,8 +932,6 @@
         "strategy": {
           "l2Help": "Distancia a los objetivos: para cada activo, la diferencia entre su valor al final del plan y su parte objetivo de R, al cuadrado, luego sumada sobre todos los activos. R es lo ya invertido en estos activos más el efectivo que puedes usar. Gana el plan con la suma más baja; el cuadrado hace pesar más las diferencias grandes. Valores al precio de cotización, sin comisiones ni margen.",
           "priorityHelp": "Los números los eliges en el paso Rutas, para los activos que varios brókeres pueden comprar, y en el paso Brókeres, para las fuentes de efectivo: gana el más bajo. Todos a 0 = sin preferencia.",
-          "tieBreakTitle": "Desempate final",
-          "tieBreak": "Si aún queda un empate, decide un orden fijo de activos y brókeres. Una búsqueda que termina por sí misma da siempre el mismo plan con los mismos datos; una búsqueda detenida por un límite de tiempo o de nodos puede dar un plan distinto.",
           "l2Formula": "Distancia a los objetivos:\n$D = \\min \\sum_i (V_i - p_i R)^2$\n• $V_i$: valor del activo al final del plan\n• $p_i$: su objetivo\n• $R$: lo ya invertido más el efectivo utilizable\nGana el plan con la suma más baja: el cuadrado hace pesar más las diferencias grandes. Al precio de cotización, sin comisiones ni margen."
         },
         "summary": {

@@ -15,7 +15,7 @@
  * languages and different from English in it, fr and es.
  *
  * Red before TL-7a: its 22 keys held the English text in it, fr and es. Red before SLIP-P: two of its keys did, two were
- * missing. Registered in
+ * missing. Red before SLIP-D3: four more held English. Registered in
  * `scripts/test_runner/_frontend_utility.py`, in the Vitest list of `front_utility_unit` (action `core-unit`), next to
  * `ownerEmailChangeChecks.test.ts`.
  */
@@ -55,6 +55,11 @@ const LOT = [
     'states.tieBreakNotApplied',
     'proof.sameData',
     'proof.fixedOrderNotApplied',
+    // SLIP-D3: read by the PAC's proof too since its cascade is the Rebalancer's.
+    'proof.tieBreaks',
+    'proof.fixedOrder',
+    'proof.help.status',
+    'badges.help.optimalProven',
 ] as const;
 
 /** `lib/features/tools/portfolio-rebalancer/i18n/<lang>.json`, read from disk, never through the generated catalogue. */
@@ -219,5 +224,28 @@ describe('the priority help, a tie-break (SLIP-D, SLIP-0 §4.3)', () => {
         expect(typeof route, lang).toBe('string');
         expect(source, lang).toBe(route);
         expect(route, lang).toMatch(SCORE_WORD[lang]);
+    });
+});
+
+/**
+ * The names of the cascade's stages (SLIP-D3 of project 67): the PAC and the Rebalancer name them from the PAC's catalogue
+ * (`tools.pacAllocator.planner.objectives.<code>`), the Rebalancer's route priority from its own. Each is translated;
+ * French keeps «Score», the word of its own `header.score`.
+ *
+ * Red before SLIP-D3: «Score», «Distance from the targets», «Fewer operations» and «Route priority» in English.
+ */
+const STAGE_NAMES: readonly [string, string, readonly Lang[]][] = [
+    ['pac-allocator', 'tools.pacAllocator.planner.objectives.plan_score', ['it', 'es']],
+    ['pac-allocator', 'tools.pacAllocator.planner.objectives.target_distance', TRANSLATIONS],
+    ['pac-allocator', 'tools.pacAllocator.planner.objectives.operation_count', TRANSLATIONS],
+    ['portfolio-rebalancer', 'tools.portfolioRebalancer.planner.objectives.route_priority', TRANSLATIONS],
+];
+
+describe("the names of the cascade's stages, translated (SLIP-D3)", () => {
+    it.each(STAGE_NAMES)('%s %s', (catalogue, key, languages) => {
+        const read = (lang: Lang) => valueAt(JSON.parse(readFileSync(new URL(`../features/tools/${catalogue}/i18n/${lang}.json`, import.meta.url), 'utf8')), key);
+        const english = read('en');
+        expect(typeof english).toBe('string');
+        for (const lang of languages) expect(read(lang), lang).not.toBe(english);
     });
 });
