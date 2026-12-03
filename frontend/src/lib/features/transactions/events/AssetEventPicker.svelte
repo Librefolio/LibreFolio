@@ -15,6 +15,7 @@
     import {_ as t} from '$lib/i18n';
     import {zodiosApi} from '$lib/api';
     import {Plus} from 'lucide-svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import {formatExactDecimal, formatFixed} from '$lib/utils/core/formatFixed';
     import {uiLocale} from '$lib/stores/app/uiLocale';
     import {registerPortfolioMutationListener} from '$lib/stores/portfolio/portfolioMutation';
@@ -483,18 +484,22 @@
             {/if}
         </div>
         {#if onCreateNew}
-            <button
-                type="button"
-                class="w-full flex items-center gap-2 px-4 py-2.5 text-left text-sm text-lf-link hover:bg-lf-selected border-t border-lf-subtle transition-colors"
-                onclick={() => {
-                    close();
-                    onCreateNew?.();
-                }}
-                data-testid="tx-form-event-create-new"
-            >
-                <Plus size={14} class="shrink-0" />
-                <span class="font-medium">{$t('transactions.form.eventPickerCreateNew') || '+ New event'}</span>
-            </button>
+            <!-- `spread` + `truncate` (85 BTN), as AssetPickerPanel's foot: the word sits left and cuts; the row's padding is on the wrapper. -->
+            <div class="border-t border-lf-subtle px-4 py-2.5">
+                <Button
+                    label={$t('transactions.form.eventPickerCreateNew') || '+ New event'}
+                    icon={Plus}
+                    variant="link"
+                    truncate
+                    spread
+                    class="w-full"
+                    onclick={() => {
+                        close();
+                        onCreateNew?.();
+                    }}
+                    data-testid="tx-form-event-create-new"
+                />
+            </div>
         {/if}
     </div>
 {/if}

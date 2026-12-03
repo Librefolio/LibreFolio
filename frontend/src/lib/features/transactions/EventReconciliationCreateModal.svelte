@@ -12,9 +12,11 @@
 -->
 <script lang="ts">
     import {untrack} from 'svelte';
-    import {Plus, X} from 'lucide-svelte';
+    import {Plus} from 'lucide-svelte';
     import {_ as t} from '$lib/i18n';
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
+    import CloseButton from '$lib/components/ui/button/CloseButton.svelte';
     import SimpleSelect from '$lib/components/ui/select/SimpleSelect.svelte';
     import InfoBanner from '$lib/components/ui/feedback/InfoBanner.svelte';
     import {getAssetInfo, assetStoreVersion} from '$lib/stores/reference/assetStore';
@@ -124,9 +126,7 @@
         <div class="flex items-center gap-3 px-5 py-4 border-b border-lf-subtle">
             <Plus class="text-lf-link flex-shrink-0" size={20} />
             <h2 id="event-reconciliation-create-title" class="text-base font-semibold text-lf-primary">{$t('transactions.reconcile.createTitle')}</h2>
-            <button type="button" class="ml-auto p-1 rounded text-lf-muted hover:bg-lf-hover transition-colors disabled:opacity-50" disabled={saving} onclick={() => onclose?.()} aria-label={$t('transactions.reconcile.close')} data-testid="event-reconciliation-create-close">
-                <X size={18} />
-            </button>
+            <CloseButton label={$t('transactions.reconcile.close')} class="ml-auto" disabled={saving} onclick={() => onclose?.()} data-testid="event-reconciliation-create-close" />
         </div>
 
         <div class="px-5 py-4 space-y-3 text-sm overflow-y-auto">
@@ -182,18 +182,9 @@
         </div>
 
         <div class="flex justify-end gap-2 px-5 py-3 border-t border-lf-subtle bg-lf-panel">
-            <button type="button" class="px-4 py-2 text-sm rounded-lg bg-lf-panel text-lf-secondary hover:bg-lf-neutral transition-colors disabled:opacity-50" disabled={saving} onclick={() => onclose?.()} data-testid="event-reconciliation-create-cancel">
-                {$t('common.cancel')}
-            </button>
-            <button
-                type="button"
-                class="px-4 py-2 text-sm rounded-lg bg-lf-action text-lf-on-action hover:bg-lf-action-hover transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-                disabled={saving || incomplete.length > 0 || lines.length === 0}
-                onclick={create}
-                data-testid="event-reconciliation-create-confirm"
-            >
-                {$t('transactions.reconcile.createConfirm', {values: {n: lines.length}})}
-            </button>
+            <Button label={$t('common.cancel')} variant="secondary" disabled={saving} onclick={() => onclose?.()} data-testid="event-reconciliation-create-cancel" />
+            <!-- Off without a reason: the hint above the footer (`createHint`) already says why. -->
+            <Button label={$t('transactions.reconcile.createConfirm', {values: {n: lines.length}})} variant="primary" disabled={incomplete.length > 0 || lines.length === 0} busy={saving} onclick={create} data-testid="event-reconciliation-create-confirm" />
         </div>
     </ModalBase>
 {/if}

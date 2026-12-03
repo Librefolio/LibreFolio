@@ -123,13 +123,19 @@ function attributeValue(attributes: string, name: string): string | null {
     return null;
 }
 
+/**
+ * The opening tags of every button of the page: the standard `Button` (85 BTN-4, the page's actions) and a hand-written
+ * `<button>`, so the wiring is read whichever element carries the test id.
+ */
+const buttonTags = (code: string): string[] => [...openingTags(code, 'Button'), ...openingTags(code, 'button')];
+
 /** What keeps the page from the button that opens the modal: the button, its click, and the state the click sets. */
 function buttonProblems(source: string): string[] {
     const code = withoutComments(source);
     const problems: string[] = [];
-    const buttons = openingTags(code, 'button').filter((attributes) => attributeValue(attributes, 'data-testid') === BUTTON_ID);
-    if (buttons.length === 0) problems.push(`no <button data-testid="${BUTTON_ID}"> among the page actions`);
-    else if (!buttons.some((attributes) => attributeValue(attributes, 'onclick') !== null)) problems.push(`<button data-testid="${BUTTON_ID}"> has no onclick: it opens nothing`);
+    const buttons = buttonTags(code).filter((attributes) => attributeValue(attributes, 'data-testid') === BUTTON_ID);
+    if (buttons.length === 0) problems.push(`no <Button data-testid="${BUTTON_ID}"> among the page actions`);
+    else if (!buttons.some((attributes) => attributeValue(attributes, 'onclick') !== null)) problems.push(`<Button data-testid="${BUTTON_ID}"> has no onclick: it opens nothing`);
     return problems;
 }
 
@@ -163,7 +169,7 @@ function modalProblems(source: string): string[] {
 /** The button and the modal must share ONE state: the name the button's click assigns is the one the modal opens on. */
 function sharedStateProblems(source: string): string[] {
     const code = withoutComments(source);
-    const button = openingTags(code, 'button').find((attributes) => attributeValue(attributes, 'data-testid') === BUTTON_ID);
+    const button = buttonTags(code).find((attributes) => attributeValue(attributes, 'data-testid') === BUTTON_ID);
     const click = button ? attributeValue(button, 'onclick') : null;
     const modal = openingTags(code, MODAL.name)[0];
     if (!click || !modal) return [];
@@ -181,7 +187,7 @@ describe('N68 wiring, read from the Transactions page’s source', () => {
     it('has the reconcile button among its actions, with a click handler', () => {
         const problems = buttonProblems(source);
 
-        expect(problems, listed(`does not offer the reconciliation: add <button data-testid="${BUTTON_ID}" onclick=…> next to the import and add buttons`, problems)).toEqual([]);
+        expect(problems, listed(`does not offer the reconciliation: add <Button data-testid="${BUTTON_ID}" onclick=…> next to the import and add buttons`, problems)).toEqual([]);
     });
 
     it('renders EventReconciliationModal on a state of its own and reloads the page data when it links something', () => {
@@ -200,7 +206,7 @@ describe('N68 wiring, read from the Transactions page’s source', () => {
         const WIRED = [
             "import EventReconciliationModal from '$lib/features/transactions/EventReconciliationModal.svelte';",
             'let reconcileOpen = $state(false);',
-            '<button class="x" data-testid="tx-reconcile-events-button" onclick={() => (reconcileOpen = true)}>',
+            '<Button label={$_(\'transactions.reconcile.button\')} data-testid="tx-reconcile-events-button" onclick={() => (reconcileOpen = true)} />',
             "<EventReconciliationModal bind:open={reconcileOpen} onlinked={() => void pageBusy.track('tx-reload', () => reload({soft: true}))} />",
         ].join('\n');
 
@@ -211,8 +217,14 @@ describe('N68 wiring, read from the Transactions page’s source', () => {
         });
 
         it('fail a page without the button, or with a button that has no click', () => {
-            expect(buttonProblems(WIRED.replace('data-testid="tx-reconcile-events-button"', 'data-testid="other"'))).toEqual([`no <button data-testid="${BUTTON_ID}"> among the page actions`]);
-            expect(buttonProblems(WIRED.replace(' onclick={() => (reconcileOpen = true)}', ''))).toEqual([`<button data-testid="${BUTTON_ID}"> has no onclick: it opens nothing`]);
+            expect(buttonProblems(WIRED.replace('data-testid="tx-reconcile-events-button"', 'data-testid="other"'))).toEqual([`no <Button data-testid="${BUTTON_ID}"> among the page actions`]);
+            expect(buttonProblems(WIRED.replace(' onclick={() => (reconcileOpen = true)}', ''))).toEqual([`<Button data-testid="${BUTTON_ID}"> has no onclick: it opens nothing`]);
+        });
+
+        it('read a hand-written <button> the same way as the standard Button', () => {
+            const native = WIRED.replace("<Button label={$_('transactions.reconcile.button')}", '<button class="x"').replace(' />', '>');
+            expect(buttonProblems(native)).toEqual([]);
+            expect(sharedStateProblems(native)).toEqual([]);
         });
 
         it('fail a type-only import, a modal never rendered, one without onlinked and one whose onlinked does not reload', () => {
@@ -239,8 +251,8 @@ describe('N68 wiring, read from the Transactions page’s source', () => {
         });
 
         it('ignore a name that only a comment holds', () => {
-            const commented = WIRED.replace('<EventReconciliationModal', '<!-- <EventReconciliationModal --> <div').replace('<button class="x" data-testid="tx-reconcile-events-button"', '<!-- <button data-testid="tx-reconcile-events-button" --> <button class="y"');
-            expect(buttonProblems(commented)).toEqual([`no <button data-testid="${BUTTON_ID}"> among the page actions`]);
+            const commented = WIRED.replace('<EventReconciliationModal', '<!-- <EventReconciliationModal --> <div').replace(`<Button label={$_('transactions.reconcile.button')} data-testid="tx-reconcile-events-button"`, '<!-- <Button data-testid="tx-reconcile-events-button" --> <Button label="y"');
+            expect(buttonProblems(commented)).toEqual([`no <Button data-testid="${BUTTON_ID}"> among the page actions`]);
         });
     });
 });
