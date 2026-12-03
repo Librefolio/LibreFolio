@@ -274,6 +274,9 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - En la página Herramientas, el título de una herramienta pasa a la línea siguiente entre palabras, y el enlace a la documentación queda a su lado, como icono.
 - **Asignador PAC, el resultado**: bajo «No invertido» una línea por divisa muestra el efectivo al inicio → al final; «Costes» ahora se llama «Costes y comisiones»; las exposiciones se disponen como en el Reequilibrador, tipos y sectores lado a lado, y luego los países con sus dos mapas primero; «Plan operativo (N)» cuenta los pasos numerados (aportaciones, transferencias, cambios) además de las órdenes.
 - **Rebalanceador de la cartera**: el efectivo se llama «liquidez» en todos sus textos, y el **?** de **Costes y comisiones** (comisiones, diferenciales de cambio, márgenes sobre el precio, impuestos y redondeos) también está en la prueba, junto a su parte de la puntuación y en la etapa de «Primero el objetivo».
+- **El PAC funciona como el rebalanceador, sobre el mismo motor.** Su paso **Estrategia** es el del rebalanceador: **Proporcional**, y la fidelidad a los objetivos (tres niveles, **El objetivo ante todo**, **Personalizada**) con la tabla del coste máximo que aceptas.
+- **El resultado del PAC se lee como el del rebalanceador.** La tarjeta de liquidez es **Queda en liquidez**, toda la liquidez al final del plan, divisa por divisa; **Costes y comisiones** muestra cuánto cuesta el plan; la cabecera y la **Prueba** muestran la puntuación, con los desempates debajo; la tabla de asignación tiene las filas de liquidez, la **Liquidez libre** y los costes de la base, y sus partes suman el 100 %.
+- En el resultado de los planificadores, la parte de la puntuación llamada «Distancia/F» es ahora **Distancia en dinero**, y la ayuda de la prioridad dice que solo decide entre planes con la misma puntuación; en italiano y en español la liquidez tiene un solo nombre en todas partes.
 
 #### 🤖 Exportación IA
 
@@ -398,6 +401,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - En el resultado del PAC, las barras de exposición dibujan cada sector con su color: los sectores con un espacio en el nombre (Health Care, Real Estate, Consumer Discretionary…) se dibujaban en el gris de «Sin clasificar».
 - Asignador PAC: en un servidor con carga, un cálculo ya terminado podía aparecer como fallido, «El proceso de cálculo se detuvo inesperadamente.». Ahora su resultado se lee.
 - **Rebalanceador: un plan demostrado óptimo lo dice.** Muestra «Óptimo demostrado» y «Completado» en lugar de un falso «límite de tiempo alcanzado».
+- **Rebalanceador y PAC: la liquidez que ninguna compra puede alcanzar ya no detiene el plan.** El plan se publica en lugar de detenerse o de decir que los mínimos superan la base; esa liquidez paga solo su propia conversión.
 
 #### 🤖 Exportación IA
 
