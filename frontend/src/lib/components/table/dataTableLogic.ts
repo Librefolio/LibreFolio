@@ -403,17 +403,25 @@ export function reorderKeepingAbsent(previousOrder: readonly string[], newOrder:
  * across two pages. `pageSize` 0 or below is one page with every row; no rows is one empty page. The rows themselves
  * are returned, never copies, and the input is not mutated. The transactions table pages its flat mode with it too
  * (`txTableRows.paginateRows`): one implementation.
+ *
+ * `fill` says what fills a page: `'rows'` (the default, the Bulk's grid) every row, so a group overflows a full page;
+ * `'openers'` only the rows that open a page, so the rows that follow take no room (66 TL-19: the transactions list,
+ * where a page of 10 holds 10 parents and every charge open under them).
  */
-export function paginateFlat<R>(rows: readonly R[], pageSize: number, opensPage: (row: R) => boolean): R[][] {
+export function paginateFlat<R>(rows: readonly R[], pageSize: number, opensPage: (row: R) => boolean, fill: 'rows' | 'openers' = 'rows'): R[][] {
     if (pageSize <= 0) return [[...rows]];
     const pages: R[][] = [];
     let page: R[] = [];
+    let filled = 0;
     for (const row of rows) {
-        if (page.length >= pageSize && opensPage(row)) {
+        const opens = opensPage(row);
+        if (filled >= pageSize && opens) {
             pages.push(page);
             page = [];
+            filled = 0;
         }
         page.push(row);
+        if (fill === 'rows' || opens) filled++;
     }
     if (page.length > 0 || pages.length === 0) pages.push(page);
     return pages;

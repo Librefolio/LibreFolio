@@ -343,7 +343,8 @@ joins the page of the row before it, which then holds more rows than the page si
 editor passes it so a parent's linked charges stay on the parent's page. With the prop,
 `navigateToRowId`, `getPageRowIds` and the pager (`DataTablePagination`'s optional `pageCount`)
 follow those pages. Without it nothing changes. The transactions table pages its flat mode with the
-same `paginateFlat`.
+same `paginateFlat`, passing `fill: 'openers'`: there only the rows that open a page fill it, so an open
+group takes no room (66 TL-19). The default, `'rows'`, keeps the bulk editor's pages as they were.
 
 ## 🧭 Public methods {: #public-methods }
 
@@ -383,6 +384,7 @@ The main fields; `lib/components/table/types.ts` has the full interface.
 | `pinned` | `'left' \| 'right'` | Sticks to that edge while the table scrolls sideways, at every width — see [Sticky columns](#sticky-columns). |
 | `align` | `'left' \| 'center' \| 'right'` | Cell and header alignment. |
 | `headerTooltip`, `headerTooltipUrl` | `string \| () => string` | `headerTooltip` is a help on the header's title, with no icon and no dots (85 BTN-9). On a sortable column the click sorts, and a resting mouse or a long press shows the help; on one that does not sort, the click, a tap at its release or Enter opens and closes it. The help is the title's description to a screen reader, and starts with the title in bold only when the title is cut. `headerTooltipUrl` adds a guide page: the help ends with a «Guide ↗» link, Shift+Enter on the title opens it, and on a column that does not sort so does a long press. |
+| `headerAction` | `HeaderAction \| () => HeaderAction \| null` | One action in the header, between the sort and the filter buttons: the standard `Button` (ghost, xs, icon only) with `label` (its name: tooltip, long press, `aria-label`), `icon`, `onClick` and `state` (published as `data-state`); `data-testid="dt-header-action-<id>"`. A click never sorts; `null` draws nothing. |
 | `urlKey` | `string` | URL parameter of the column's filter (default: the id). |
 | `integerOnly` | `boolean` | Integer-only number filter. |
 

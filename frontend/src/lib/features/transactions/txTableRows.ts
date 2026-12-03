@@ -92,6 +92,11 @@ export function foldCharges(rows: DisplayRow[], {folded, expandedIds, passes}: F
     return out;
 }
 
+/** A row the page size counts: every row but a charge shown under its open parent (66 TL-19). */
+export function countsOnPage(row: DisplayRow): boolean {
+    return row.chargeOfId == null;
+}
+
 /** A row that never opens a page: the receiver of a pair, or a charge under its open parent. */
 function follows(row: DisplayRow): boolean {
     return row.isReceiver || row.chargeOfId != null;
@@ -103,26 +108,31 @@ function follows(row: DisplayRow): boolean {
  *    half of a pair stays with its giver even when the page is full (that page holds `pageSize + 1` rows).
  *  - Flat mode: standard fixed-size pagination — every row is independent
  *    and ordering wins over pair coupling. `pageSize <= 0` ⇒ single page.
- * In both, a charge shown under its open parent never opens a page: it stays with its group, overflowing like a
- * receiver (F5).
+ * In both, a charge shown under its open parent never opens a page and takes no room on it (66 TL-19, the developer's
+ * choice): a page of 10 holds 10 rows and every charge open under them, so opening or closing a parent moves no row
+ * to another page, and the pager counts the same rows (`countsOnPage`).
  */
 export function paginateRows(rows: DisplayRow[], pageSize: number, grouped: boolean): DisplayRow[][] {
     const result: DisplayRow[][] = [];
-    // Flat mode: a charge under its open parent never opens a page (`paginateFlat`, shared with the Bulk's grid).
-    if (!grouped) return paginateFlat(rows, pageSize, (row) => row.chargeOfId == null);
+    // Flat mode: a charge under its open parent never opens a page nor fills one (`paginateFlat`, shared with the
+    // Bulk's grid, where it still fills).
+    if (!grouped) return paginateFlat(rows, pageSize, countsOnPage, 'openers');
     // Grouped mode — pair-never-split paginator.
     let buf: DisplayRow[] = [];
+    let filled = 0;
     for (let i = 0; i < rows.length; i++) {
         const row = rows[i];
         const isPair = row.pairAnchorId != null;
         const nextIsPartner = isPair && i + 1 < rows.length && rows[i + 1].pairAnchorId === row.pairAnchorId && !row.isReceiver;
-        const wouldExceed = buf.length >= pageSize;
-        const wouldSplitPair = nextIsPartner && buf.length + 1 > pageSize;
+        const wouldExceed = filled >= pageSize;
+        const wouldSplitPair = nextIsPartner && filled + 1 > pageSize;
         if ((wouldExceed && !follows(row)) || wouldSplitPair) {
             result.push(buf);
             buf = [];
+            filled = 0;
         }
         buf.push(row);
+        if (countsOnPage(row)) filled++;
     }
     if (buf.length > 0) result.push(buf);
     if (result.length === 0) result.push([]);

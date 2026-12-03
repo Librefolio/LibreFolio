@@ -343,6 +343,11 @@ test.describe('Import → editor: the linked charges a plugin names (66 P1b)', (
         const [cellBox, badgeBox] = [await buyCell.boundingBox(), await badge.boundingBox()];
         expect(cellBox && badgeBox, 'the type cell and its badge are laid out').toBeTruthy();
         expect(badgeBox!.x + badgeBox!.width, 'the badge ends inside its cell').toBeLessThanOrEqual(cellBox!.x + cellBox!.width);
+        // 66 TL-18b: the row keeps its height — the tags stay on one line, as tall as their first chip.
+        const tags = review.getByTestId(`import-wizard-tags-${buyIndex}`);
+        const [tagsBox, firstTagBox] = [await tags.boundingBox(), await tags.locator(':scope > span').first().boundingBox()];
+        expect(tagsBox && firstTagBox, 'the BUY row has tags, laid out').toBeTruthy();
+        expect(tagsBox!.height, 'the tags sit on one line').toBeLessThanOrEqual(firstTagBox!.height + 1);
 
         const root = await importToEditor(page);
         const buyRowLocator = editorRow(root, seed.buy);
