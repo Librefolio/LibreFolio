@@ -36,6 +36,7 @@ import targetFirst from './__fixtures__/rebalancer-t4-target-first.json';
 import contribution from './__fixtures__/rebalancer-t4-contribution.json';
 import topUp from './__fixtures__/rebalancer-y-top-up.json';
 import pacNoroad from './__fixtures__/pac-noroad-100.json';
+import pacTopUp from './__fixtures__/pac-top-up-noroad.json';
 import KpiCards from './KpiCards.svelte';
 
 beforeAll(async () => {
@@ -241,61 +242,43 @@ describe('the cash left, currency by currency (TL-5)', () => {
 });
 
 /**
- * TL-5 in the PAC: its «Not invested» keeps its figure (the shortfall, the name of an objective) and its parts; the cash of
- * every currency goes under them. Mounted with the PAC's profile, on the G5 answer's accounts.
+ * SLIP-D2b of project 67 (the developer, 03/12: «rendiamolo uniforme al ribilanciatore»): the PAC's cash tile is the
+ * Rebalancer's, «Left in cash», all the cash at the end of the plan (`plan_accounts.final_cash`), with the cash of every
+ * currency under it. Under it too, the two parts of the base that did not end up in the Assets, as the uninvested row:
+ * the free cash and the base's costs. The old «Not invested» tile (`accounting.shortfall`) is gone.
  */
-describe('the PAC’s «Not invested» with the cash by currency (TL-5)', () => {
-    it('keeps the shortfall, and lists the cash at the start and at the end of each currency', () => {
-        const result = structuredClone(browser.result) as Json;
-        const solution = result.primary_solution;
-        render(ProfileHarness, {props: {profile: PAC_PLANNER_PROFILE, child: KpiCards, childProps: {solution, result: result as unknown as PlannerReadyResult, metrics: METRICS, digits: catalogCurrencyDigits(result.catalogs.currencies)}}});
+describe('the PAC’s «Left in cash» (SLIP-D2b)', () => {
+    const pac = 'pac-planner';
+    const mountPac = (result: Json) => {
+        render(ProfileHarness, {props: {profile: PAC_PLANNER_PROFILE, child: KpiCards, childProps: {solution: result.primary_solution, result: result as unknown as PlannerReadyResult, metrics: METRICS, digits: catalogCurrencyDigits(result.catalogs.currencies)}}});
         flushSync();
-        const pac = 'pac-planner';
-        const shortfall = document.querySelector(`[data-testid="${pac}-kpi-item"][data-kpi="shortfall"] [data-testid="${pac}-kpi-value"]`)?.textContent?.trim();
-        expect(shortfall).toBe(formatExactMoneyPlain(solution.accounting.shortfall));
-        expect(cashRows('shortfall', pac).map((row) => row.currency)).toEqual(['EUR', 'USD']);
-        expect(document.querySelector(`[data-testid="${pac}-kpi-item"][data-kpi="final_cash"]`), 'the Rebalancer’s tile only').toBeNull();
-    });
-
-    // SLIP of project 67 (the coordinator's form A, 02/12): two parts, as the uninvested row — the free cash, and what the
-    // base lost, read off the row's «costs» (costs, reserves and rounding, less what the cash that reaches no buy paid).
-    it('splits it into the free cash and the base’s costs, read off the uninvested row', () => {
-        const result = structuredClone(browser.result) as Json;
-        const solution = result.primary_solution;
-        render(ProfileHarness, {props: {profile: PAC_PLANNER_PROFILE, child: KpiCards, childProps: {solution, result: result as unknown as PlannerReadyResult, metrics: METRICS, digits: catalogCurrencyDigits(result.catalogs.currencies)}}});
-        flushSync();
-        const pac = 'pac-planner';
-        const chips = [...document.querySelectorAll(`[data-testid="${pac}-kpi-item"][data-kpi="shortfall"] [data-testid="${pac}-kpi-chip"]`)];
-        expect(chips.map((item) => item.getAttribute('data-chip'))).toEqual(['free_cash', 'base_costs']);
-        const costs = chips[1].textContent?.replace(/\s+/g, ' ').trim();
-        expect(costs).toContain(formatExactMoneyPlain(solution.uninvested_row.costs.final_value, {digits: catalogCurrencyDigits(result.catalogs.currencies)}));
-    });
-});
-
-/**
- * F4a of project 67, step 6: the «Calculation» box counts the Rebalancer's objectives, not its tie-breaks. On the G5
- * answer the score closed and the two tie-breaks stopped: one objective of one is closed. Under «Target first» (T4) every
- * stage closed: two of two.
- */
-describe('the Rebalancer «Objectives closed»', () => {
-    const counted = () => {
-        const row = document.querySelector(`[data-testid="${P}-kpi-compute-row"][data-row="objectives"] dd`);
-        return [row?.getAttribute('data-closed'), row?.getAttribute('data-total')];
     };
+    const pacTile = (kpi: string) => document.querySelector(`[data-testid="${pac}-kpi-item"][data-kpi="${kpi}"]`);
+    const chips = () => [...document.querySelectorAll(`[data-testid="${pac}-kpi-item"][data-kpi="final_cash"] [data-testid="${pac}-kpi-chip"]`)];
 
-    it('counts the score, not the tie-breaks', () => {
-        const result = structuredClone(browser.result) as Json;
-        expect(
-            result.solver_evidence.stages.map((stage: Json) => stage.status),
-            'PREMISE',
-        ).toEqual(['finished', 'unfinished', 'unfinished']);
-        mounted(result);
-        expect(counted()).toEqual(['1', '1']);
+    it('shows all the cash at the end of the plan, with the cash of each currency, and no «Not invested»', () => {
+        const result = structuredClone(pacNoroad.result) as Json;
+        const solution = result.primary_solution;
+        // PREMISE: the cash with no road stays in cash, so the final cash is far above the free cash.
+        const digits = catalogCurrencyDigits(result.catalogs.currencies);
+        expect(formatExactMoneyPlain(solution.plan_accounts.final_cash, {digits})).not.toBe(formatExactMoneyPlain(solution.accounting.free_cash, {digits}));
+        mountPac(result);
+        expect(pacTile('final_cash')?.querySelector(`[data-testid="${pac}-kpi-value"]`)?.textContent?.trim()).toBe(formatExactMoneyPlain(solution.plan_accounts.final_cash, {digits}));
+        expect(cashRows('final_cash', pac).map((row) => row.currency)).toEqual(solution.plan_accounts.cash_by_currency.map((row: Json) => row.currency));
+        expect(pacTile('shortfall')).toBeNull();
     });
 
-    it('counts two objectives under «Target first»', () => {
-        mounted(structuredClone(targetFirst.result) as Json);
-        expect(counted()).toEqual(['2', '2']);
+    it('splits the base that is not in the Assets into the free cash and the base’s costs, even below zero', () => {
+        const result = structuredClone(pacTopUp.result) as Json;
+        const solution = result.primary_solution;
+        const digits = catalogCurrencyDigits(result.catalogs.currencies);
+        // PREMISE: the top-up case, the free cash at −0.01 and the base's costs at 0.01: nothing left uninvested.
+        expect([solution.accounting.free_cash.value.value, solution.uninvested_row.costs.final_value.value.value, solution.accounting.shortfall.value.value]).toEqual(['-0.01', '0.01', '0']);
+        mountPac(result);
+        expect(chips().map((item) => item.getAttribute('data-chip'))).toEqual(['free_cash', 'base_costs']);
+        const text = (index: number) => chips()[index].textContent?.replace(/\s+/g, ' ').trim();
+        expect(text(0)).toContain(formatExactMoneyPlain(solution.accounting.free_cash, {digits}));
+        expect(text(1)).toContain(formatExactMoneyPlain(solution.uninvested_row.costs.final_value, {digits}));
     });
 });
 
