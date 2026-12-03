@@ -307,3 +307,67 @@ describe("the PAC's allocation texts, translated (SLIP-D3c)", () => {
         }
     });
 });
+
+/**
+ * One word for cash in the whole shared catalogue (TL-7b of project 67, decision 6): steps, Brokers, targets, problems,
+ * issues, the result. The checked exceptions of the result's block, plus one: the ICU branch key `liquidity` of
+ * `copy.allInPlan`, a code value the component passes, never a word on screen.
+ *
+ * The step's own name is the word, and the texts that send the user to that step quote its name exactly.
+ *
+ * Red before TL-7b: Italian held «liquidità» in 41 texts outside the result, Spanish «efectivo» in 14, English
+ * «liquidity» in 20, French «trésorerie» in 1.
+ */
+const PLANNER_SHARED = 'tools.pacAllocator.planner';
+const ICU_BRANCH = /\bliquidity \{/g;
+
+describe('the whole shared catalogue says cash with one word (TL-7b, decision 6)', () => {
+    it.each(LANGUAGES)('%s: no text uses the other word', (lang) => {
+        const offenders = strings(valueAt(sharedSource(lang), PLANNER_SHARED))
+            .map(([key, value]) => {
+                const local = key.replace(/^result\./, '');
+                const kept = lang === 'es' && key.startsWith('result.') && local in EFFECTIVE_RATE ? value.replace(EFFECTIVE_RATE[local], '') : value;
+                return [key, kept.replace(ICU_BRANCH, '{')] as const;
+            })
+            .filter(([, value]) => OTHER_WORD[lang].test(value))
+            .map(([key]) => key);
+        expect(offenders, lang).toEqual([]);
+    });
+
+    it.each(LANGUAGES)('%s: the step is named with the word, and the texts that send to it quote its name', (lang) => {
+        const step = valueAt(sharedSource(lang), `${PLANNER_SHARED}.steps.liquidity`) as string;
+        expect(step, lang).toMatch(CASH_WORD[lang]);
+        for (const key of ['brokerEditor.noFunding', 'brokers.fundingOnlyHint']) expect(valueAt(sharedSource(lang), `${PLANNER_SHARED}.${key}`), `${lang} ${key}`).toContain(step);
+    });
+
+    it('the ICU branch key stays a code value', () => {
+        for (const lang of LANGUAGES) expect(valueAt(sharedSource(lang), `${PLANNER_SHARED}.copy.allInPlan`), lang).toContain('liquidity {');
+    });
+});
+
+/**
+ * The PAC's texts still in English on an Italian, French or Spanish page (TL-7b): the proof's reasons and notes, two
+ * states, the rounding note on a cash limit, the margin of a local optimum. Each is translated in it, fr and es.
+ */
+const PAC_TRANSLATED = [
+    'issues.allocation.cash_limit_exceeded_by_rounding',
+    'result.proof.reasons.allocation.proof_not_confirmed',
+    'result.proof.reasons.allocation.limits_leave_no_rounding_room',
+    'result.proof.notConfirmed',
+    'result.proof.limitsLeaveNoRoundingRoom',
+    'result.states.limit.solverError',
+    'result.states.noIncumbent.completedBody',
+    'result.badges.help.margin',
+    'result.badges.notProvenWithin',
+] as const;
+
+describe("the PAC's texts left in English, translated (TL-7b)", () => {
+    it.each(PAC_TRANSLATED)('%s', (key) => {
+        const read = (lang: Lang) => valueAt(sharedSource(lang), `${PLANNER_SHARED}.${key}`) as string;
+        const english = read('en');
+        for (const lang of TRANSLATIONS) {
+            expect(read(lang), lang).not.toBe(english);
+            expect(placeholders(read(lang)), lang).toEqual(placeholders(english));
+        }
+    });
+});
