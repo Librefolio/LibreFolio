@@ -1883,8 +1883,9 @@ test.describe('FX list — one sync per pair at a time (81 U35)', () => {
         await expect(button, 'the pair that is syncing still offers a sync').toBeDisabled();
         await expect(button).toHaveAttribute('data-syncing', 'true');
         await expect(button, 'the button is off with no reason').toHaveAttribute('data-disabled-reason', 'pair-syncing');
-        // 85: a Button has no `title`; the reason shows in its tooltip at the click, and the click is dropped.
-        await button.click();
+        // 85: a Button has no `title`; the reason shows in its tooltip at the click, and the click is dropped. An off
+        // Button is `aria-disabled`, which Playwright's actionability waits out: `force` sends the click it must drop.
+        await button.click({force: true});
         await expect(page.getByRole('tooltip'), 'the reason does not name the pair').toContainText('EUR/USD');
 
         // «Sync all» covers the pair: the window opens, Start is off and says why.

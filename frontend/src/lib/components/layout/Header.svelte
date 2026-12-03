@@ -264,7 +264,8 @@
              security warnings, mark it (plan 36, N69-1). -->
         <Button bind:element={burgerEl} label={menuLabel} display="icon" variant="ghost-strong" class="lg:hidden" onclick={onToggleSidebar} data-testid="mobile-menu-toggle">
             {#snippet leading()}
-                <Menu size={24} />
+                <!-- The burger's icon is the header's primary text (D-T23), whatever the variant's colour at rest. -->
+                <Menu size={24} class="text-lf-primary" />
                 {#if menuDot}
                     <span class="absolute top-1 right-1 h-2.5 w-2.5 rounded-full ring-2 ring-lf-header {menuDot === 'error' ? 'bg-lf-danger' : 'bg-lf-warning'}" data-testid="mobile-menu-security-dot" data-severity={menuDot} aria-hidden="true"></span>
                 {/if}
