@@ -5,6 +5,7 @@
     "step2Title": "Seleccionar",
     "step3Title": "Analizar",
     "step4Title": "Revisión",
+    "stepsLabel": "Pasos de la importación",
     "globalBroker": "Bróker para subidas",
     "brokerRequired": "Bróker obligatorio",
     "selectedCount": "{n} archivo(s) seleccionado(s) de {b} bróker(s)",

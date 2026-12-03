@@ -5,6 +5,7 @@
     "step2Title": "Seleziona File",
     "step3Title": "Analizza",
     "step4Title": "Revisione",
+    "stepsLabel": "Passi dell'importazione",
     "globalBroker": "Broker per i caricamenti",
     "brokerRequired": "Broker obbligatorio",
     "selectedCount": "{n} file selezionati da {b} broker",

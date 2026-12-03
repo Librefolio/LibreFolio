@@ -5,6 +5,7 @@
     "step2Title": "Sélectionner",
     "step3Title": "Analyser",
     "step4Title": "Révision",
+    "stepsLabel": "Étapes de l'importation",
     "globalBroker": "Courtier pour les téléversements",
     "brokerRequired": "Courtier requis",
     "selectedCount": "{n} fichier(s) sélectionné(s) de {b} courtier(s)",

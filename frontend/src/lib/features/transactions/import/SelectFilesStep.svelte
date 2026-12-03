@@ -6,7 +6,8 @@
 -->
 <script lang="ts">
     import {_ as t} from '$lib/i18n';
-    import {Trash2, Eye, ChevronDown, ChevronRight} from 'lucide-svelte';
+    import {Trash2, Eye} from 'lucide-svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import LoadingSpinner from '$lib/components/ui/feedback/LoadingSpinner.svelte';
     import BrokerIcon from '$lib/components/ui/display/BrokerIcon.svelte';
     import DataTable from '$lib/components/table/DataTable.svelte';
@@ -121,22 +122,24 @@
             {#if brokerFiles.length > 0}
                 <div class="rounded-lg border border-lf-subtle overflow-hidden" data-testid={`import-wizard-broker-files-${broker.id}`}>
                     <!-- Broker header (collapsible) -->
-                    <button type="button" class="w-full flex items-center gap-2 px-3 py-2.5 bg-lf-panel hover:bg-lf-neutral text-left" onclick={() => toggleBrokerExpand(broker.id)} aria-expanded={expandedBrokers.has(broker.id)} data-testid={`import-wizard-broker-toggle-${broker.id}`}>
-                        {#if expandedBrokers.has(broker.id)}
-                            <ChevronDown size={14} class="text-lf-muted" />
-                        {:else}
-                            <ChevronRight size={14} class="text-lf-muted" />
-                        {/if}
-                        <BrokerIcon brokerId={broker.id} iconUrl={broker.icon_url} portalUrl={broker.portal_url} pluginCode={broker.default_import_plugin} altText={broker.name} size="sm" />
-                        <span class="font-medium text-sm text-lf-primary">{broker.name}</span>
-                        {#if selectedFiles.filter((f) => f.brokerId === broker.id).length > 0}
-                            <span class="text-xs font-medium text-lf-link ml-1">({selectedFiles.filter((f) => f.brokerId === broker.id).length})</span>
-                        {/if}
-                        <span class="text-xs text-lf-muted ml-auto">
-                            {#if brokerGroups.sets.length > 0}{$t('importWizard.reportSet.setCount', {values: {n: brokerGroups.sets.length}})} ·{/if}
-                            {brokerGroups.singles.length + brokerGroups.sets.reduce((total, set) => total + set.files.length, 0)} file(s)
-                        </span>
-                    </button>
+                    <!-- A standard disclosure (85 BTN-4) on the panel's fill: the broker's logo, its name and counts, the ▾ at the right edge. -->
+                    <div class="bg-lf-panel">
+                        <Button label={broker.name} variant="ghost" size="lg" spread wrap class="w-full" expanded={expandedBrokers.has(broker.id)} onclick={() => toggleBrokerExpand(broker.id)} data-testid={`import-wizard-broker-toggle-${broker.id}`}>
+                            {#snippet leading()}
+                                <BrokerIcon brokerId={broker.id} iconUrl={broker.icon_url} portalUrl={broker.portal_url} pluginCode={broker.default_import_plugin} altText="" size="sm" />
+                            {/snippet}
+                            <span class="flex w-full flex-wrap items-center gap-x-2">
+                                <span class="font-medium text-sm text-lf-primary">{broker.name}</span>
+                                {#if selectedFiles.filter((f) => f.brokerId === broker.id).length > 0}
+                                    <span class="text-xs font-medium text-lf-link">({selectedFiles.filter((f) => f.brokerId === broker.id).length})</span>
+                                {/if}
+                                <span class="text-xs font-normal text-lf-muted ml-auto">
+                                    {#if brokerGroups.sets.length > 0}{$t('importWizard.reportSet.setCount', {values: {n: brokerGroups.sets.length}})} ·{/if}
+                                    {brokerGroups.singles.length + brokerGroups.sets.reduce((total, set) => total + set.files.length, 0)} file(s)
+                                </span>
+                            </span>
+                        </Button>
+                    </div>
 
                     <!-- Report sets, one card each; the single files stay in the table -->
                     {#if expandedBrokers.has(broker.id) && brokerGroups.sets.length > 0}

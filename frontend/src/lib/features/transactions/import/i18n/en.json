@@ -5,6 +5,7 @@
     "step2Title": "Select Files",
     "step3Title": "Parse",
     "step4Title": "Review",
+    "stepsLabel": "Import steps",
     "globalBroker": "Assign broker for uploads",
     "brokerRequired": "Broker required",
     "selectedCount": "{n} file(s) selected from {b} broker(s)",
