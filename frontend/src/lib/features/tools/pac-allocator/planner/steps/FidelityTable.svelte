@@ -46,6 +46,8 @@
     let {preview, fidelity, rememberedLambda = ''}: Props = $props();
 
     const T = 'tools.portfolioRebalancer.planner.strategy.table';
+    /** The line under the title names the total the figures stand on: the PAC's is R, the base of the targets (TL-7c of project 67). */
+    const LEAD_TOTAL = profile.text === 'rebalancer' ? `${T}.leadTotal` : 'tools.pacAllocator.planner.strategy.table.leadTotal';
     /** On a phone (the table's own 768 px breakpoint) the headers are short and the cells drop «up to» (mockup screen 6). */
     const phone = new MediaQuery('max-width: 768px');
 
@@ -170,7 +172,7 @@
     </div>
     <p class="text-sm text-lf-secondary">
         {$t(`${T}.lead`)}
-        {#if totalText !== null}<span data-testid={testId('fidelity-total', profile)}>{$t(`${T}.leadTotal`, {values: {total: totalText}})}</span>{/if}
+        {#if totalText !== null}<span data-testid={testId('fidelity-total', profile)}>{$t(LEAD_TOTAL, {values: {total: totalText}})}</span>{/if}
     </p>
     {#if table}
         <DataTable bind:this={tableRef} data={rows} {columns} getRowId={(row) => row.id} storageKey={storageKey('fidelity', profile)} enableSorting={false} enablePagination={false} enableSelection={false} enableColumnFilters={false} tableLayout="auto" />

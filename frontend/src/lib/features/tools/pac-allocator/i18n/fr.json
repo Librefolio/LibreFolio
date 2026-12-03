@@ -924,7 +924,11 @@
           "previous": "Vous avez arrêté l’attente : le plan ci-dessous est le précédent.",
           "title": "Calcul arrêté"
         },
-        "strategy": {},
+        "strategy": {
+          "table": {
+            "leadTotal": "Les chiffres valent pour la base des cibles : {total}."
+          }
+        },
         "summary": {
           "assets": "Actifs",
           "assetsWithRoute": "Actifs avec une route",

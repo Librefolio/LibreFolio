@@ -924,7 +924,11 @@
           "previous": "You stopped waiting: the plan below is the previous one.",
           "title": "Calculation stopped"
         },
-        "strategy": {},
+        "strategy": {
+          "table": {
+            "leadTotal": "The figures hold for the base of the targets: {total}."
+          }
+        },
         "summary": {
           "assets": "Assets",
           "assetsWithRoute": "Assets with a route",
