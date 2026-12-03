@@ -16,8 +16,9 @@
     import {getAllContexts, mount, onDestroy, onMount, tick, unmount, untrack, type Component, type Snippet} from 'svelte';
     import {t} from '$lib/i18n';
     import {getUserStorageKey} from '$lib/utils/storage';
-    import {Ban, Check, CheckSquare, ClipboardCopy, ClipboardList, Copy, Filter, Square} from 'lucide-svelte';
+    import {Ban, Check, CheckSquare, ClipboardCopy, ClipboardList, Copy, Filter, MoreVertical, Square} from 'lucide-svelte';
     import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import DataTablePagination from './DataTablePagination.svelte';
     import SelectionPanel from './SelectionPanel.svelte';
     import {selectionToolbarActions, type SelectionToolbarAction} from './selectionActions';
@@ -677,7 +678,7 @@
     }
 
     /** The row menu opened by the ⋮ (or by the keyboard on it): the row's, with no cell. */
-    function openRowActionsMenu(row: T, button: HTMLButtonElement): void {
+    function openRowActionsMenu(row: T, button: HTMLElement): void {
         const rect = button.getBoundingClientRect();
         contextMenuRow = row;
         contextMenuAnchor = button;
@@ -1253,8 +1254,18 @@
                             <th class="th-fixed th-select" style="width: {selectionColumnWidth};" data-testid="dt-select-header">
                                 <div class="flex items-center justify-center gap-1">
                                     <!-- data-state publishes the tri-state of the header checkbox so it can be
-                                         observed without reading the icon's CSS class. -->
-                                    <button type="button" class="checkbox-btn" data-testid="dt-select-all" data-state={isAllPageSelected ? 'checked' : isSomePageSelected ? 'partial' : 'unchecked'} onclick={toggleAllPageRows}>
+                                         observed without reading the icon's CSS class. A checkbox by role (85 BTN-3
+                                         D10): aria-checked says the same to a reader, "mixed" for a partial page. -->
+                                    <button
+                                        type="button"
+                                        role="checkbox"
+                                        class="checkbox-btn"
+                                        aria-checked={isAllPageSelected ? 'true' : isSomePageSelected ? 'mixed' : 'false'}
+                                        aria-label={$t('table.selectAllOnPage')}
+                                        data-testid="dt-select-all"
+                                        data-state={isAllPageSelected ? 'checked' : isSomePageSelected ? 'partial' : 'unchecked'}
+                                        onclick={toggleAllPageRows}
+                                    >
                                         {#if isAllPageSelected}
                                             <Check size={16} class="check-icon checked" />
                                         {:else if isSomePageSelected}
@@ -1263,20 +1274,23 @@
                                             <span class="check-box"></span>
                                         {/if}
                                     </button>
-                                    <button
-                                        type="button"
+                                    <!-- A toggle: a segment, so it rests on the header's own fill and fills when on.
+                                         `filter-btn` is a marker: the column filter's click-outside reads it. -->
+                                    <Button
+                                        segment
+                                        size="xs"
+                                        display="icon"
+                                        dense
+                                        icon={Filter}
+                                        pressed={showSelectedOnly}
+                                        label={$t('table.showSelectedOnly')}
                                         class="filter-btn"
-                                        class:active={showSelectedOnly}
                                         data-testid="dt-show-selected-only"
                                         data-state={showSelectedOnly ? 'on' : 'off'}
                                         onclick={() => {
                                             showSelectedOnly = !showSelectedOnly;
                                         }}
-                                        title={$t('table.showSelectedOnly')}
-                                        aria-label={$t('table.showSelectedOnly')}
-                                    >
-                                        <Filter size={12} />
-                                    </button>
+                                    />
                                 </div>
                             </th>
                         {/if}
@@ -1290,6 +1304,7 @@
                                 class="th-data"
                                 data-testid="dt-header-{column.id}"
                                 data-sort={sortDir ?? 'none'}
+                                aria-sort={column.sortable !== false && enableSorting ? (sortDir === 'asc' ? 'ascending' : sortDir === 'desc' ? 'descending' : 'none') : undefined}
                                 class:sortable={column.sortable !== false && enableSorting}
                                 class:th-fixed={column.pinned != null}
                                 class:th-pinned-right={column.pinned === 'right'}
@@ -1364,7 +1379,10 @@
                                                 {@const rowPartial = !isSelected && getRowSelectionState?.(row) === 'partial'}
                                                 <button
                                                     type="button"
+                                                    role="checkbox"
                                                     class="checkbox-btn"
+                                                    aria-checked={isSelected ? 'true' : rowPartial ? 'mixed' : 'false'}
+                                                    aria-label={$t('table.selectRow')}
                                                     data-testid="dt-row-checkbox-{rowId}"
                                                     data-state={isSelected ? 'checked' : rowPartial ? 'partial' : 'unchecked'}
                                                     onclick={(e) => {
@@ -1415,20 +1433,28 @@
                                     <td class="{stickyActions ? 'td-fixed' : ''} td-actions" data-testid="dt-actions-cell-{rowId}">
                                         <div class="actions-row">
                                             {#if visibleRowActions.length > 0}
-                                                <button
-                                                    type="button"
+                                                <!-- D11: the row's menu. The menu is the table's ContextMenu, so the
+                                                     popup is said by hand, `aria-expanded` always defined. `dense`: a
+                                                     ⋮ per row, one above the other. `row-actions-btn` is a marker: the
+                                                     keyboard's context menu finds the ⋮ by it. -->
+                                                <Button
+                                                    variant="ghost"
+                                                    size="sm"
+                                                    display="icon"
+                                                    pill
+                                                    dense
+                                                    icon={MoreVertical}
+                                                    label={resolvedActionsLabel}
                                                     class="row-actions-btn"
+                                                    aria-haspopup="menu"
+                                                    aria-expanded={contextMenuRow !== null && contextMenuAnchor !== null && getRowId(contextMenuRow) === rowId ? 'true' : 'false'}
                                                     data-testid="row-actions-{rowId}"
-                                                    aria-label={resolvedActionsLabel}
-                                                    title={resolvedActionsLabel}
                                                     onclick={(e) => {
                                                         e.preventDefault();
                                                         e.stopPropagation();
-                                                        openRowActionsMenu(row, e.currentTarget);
+                                                        openRowActionsMenu(row, e.currentTarget as HTMLElement);
                                                     }}
-                                                >
-                                                    ⋮
-                                                </button>
+                                                />
                                             {/if}
                                         </div>
                                     </td>
@@ -1623,31 +1649,6 @@
     .th-data.sortable:hover {
         background: var(--lf-surface-neutral);
         color: var(--lf-text-secondary);
-    }
-
-    /* The "show selected only" button of the selection header; the column headers carry their own copy (DataTableColumnHeader.svelte). */
-    .filter-btn {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        width: 20px;
-        height: 20px;
-        border: none;
-        border-radius: 4px;
-        background: transparent;
-        color: var(--lf-text-muted);
-        cursor: pointer;
-        transition: all 0.15s;
-    }
-
-    .filter-btn:hover {
-        background: var(--lf-surface-neutral);
-        color: var(--lf-text-primary);
-    }
-
-    .filter-btn.active {
-        background: var(--lf-checked);
-        color: var(--lf-on-checked);
     }
 
     /* Body. A row paints the card and, over it, the tint of its state, `--dt-row-tint`, as one image layer: whatever
@@ -1888,31 +1889,6 @@
     .actions-row {
         display: flex;
         justify-content: center;
-    }
-
-    .row-actions-btn {
-        display: inline-flex;
-        height: 1.75rem;
-        width: 1.75rem;
-        align-items: center;
-        justify-content: center;
-        border: 0;
-        border-radius: 9999px;
-        background: transparent;
-        color: var(--lf-text-muted);
-        cursor: pointer;
-        font-size: 1.25rem;
-        line-height: 1;
-        transition:
-            background-color 0.15s,
-            color 0.15s;
-    }
-
-    .row-actions-btn:hover,
-    .row-actions-btn:focus-visible {
-        background: var(--lf-surface-neutral);
-        color: var(--lf-text-primary);
-        outline: none;
     }
 
     /* Phones: the pinned selection and actions columns scroll with the table, header and cells alike (D-Y17, C-38).
