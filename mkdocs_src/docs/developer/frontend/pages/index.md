@@ -193,6 +193,13 @@ frontend/src/routes/
   [Deleting a parent and keeping its charges](../state/transaction-draft.md#workspace-intent)); «Link the charges» in
   the selection bar goes through the page's flow too (`chargesLinkFlow.svelte.ts`), and so does «Unlink the charges»
   (`chargesUnlinkFlow.svelte.ts`)
+    - what writes lives in `lib/features/portfolio-view/`, so another page mounting `PortfolioView` can reuse it:
+      `createTransactionsWriter()` (`transactionsWriter.svelte.ts`: the bulk workspace's state, the selection, the
+      three charge flows, the selection bar's actions and the `transactionsWriter` object the view takes; no row
+      actions and no checkboxes when `canWrite()` is false), `PortfolioTransactionsBar.svelte` (the commands above the
+      table, standard `Button`s at the size of «Columns», each line `items-stretch` so they share its height) and
+      `PortfolioTransactionsWriterModals.svelte` (the bulk workspace and the three charge panels). The page gives them
+      its broker and `canEdit`
 - Info tab: broker details and the embedded sharing panel
   ([BrokerSharingPanel](../components/features/brokers/modals.md#broker-sharing-panel))
 
