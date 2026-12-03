@@ -401,8 +401,9 @@ export function localProblems(draft: PlannerDraft): LocalProblem[] {
 
     // Strategy
     if (data.policy === '') problems.add('strategy', 'policyMissing', 'Choose a strategy.');
-    // The Rebalancer's «Custom» fidelity travels as λ, which the preview gives for the euros typed (step 10b of project 67).
-    if (draft.profile.toolCode === 'portfolio_rebalancer' && data.fidelity.kind === 'custom') {
+    // «Custom» fidelity travels as λ, which the preview gives for the euros typed (step 10b of project 67); both Tools since
+    // SLIP-C of project 67.
+    if (data.fidelity.kind === 'custom') {
         const lambda = canonicalInput(data.fidelity.lambda);
         if (lambda === null || decimalSign(lambda) !== 1) problems.add('strategy', 'fidelityCustomMissing', '«Custom»: write how much you accept to spend for the reference row, a figure above zero.');
     }
@@ -637,7 +638,8 @@ export function buildRequest(draft: PlannerDraft, now: Date = new Date(), option
                   policy: 'invest_only',
                   target_fidelity: wireFidelity(data.fidelity, preview),
               }
-            : {...head, ...field('funding_routes', nonEmpty(fundingRoutes)), target_weights: [...assetTargets, ...pacCashLimitEntries(draft)], order_routes: orderRoutes, policy: data.policy}
+            : // The PAC carries the Rebalancer's fidelity (SLIP-A2a and SLIP-C of project 67), in the same place.
+              {...head, ...field('funding_routes', nonEmpty(fundingRoutes)), target_weights: [...assetTargets, ...pacCashLimitEntries(draft)], order_routes: orderRoutes, policy: data.policy, target_fidelity: wireFidelity(data.fidelity, preview)}
     ) as PlannerRequest;
 
     // The codec of the draft's Tool (F1 of project 67). The result views still read the resolved request as the PAC's shape
