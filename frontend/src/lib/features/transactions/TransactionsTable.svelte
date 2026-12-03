@@ -35,15 +35,15 @@
     import {assetStoreVersion, ensureAssetsLoaded, getAssetInfo} from '$lib/stores/reference/assetStore';
     import {ensureCurrenciesLoaded, currencyStoreVersion} from '$lib/stores/reference/currencyStore';
     import {getBrokerColor, type BrokerLike} from '$lib/utils/broker/brokerColors';
-    import {getBrokerIconCandidates, getBrokerIconHtmlById} from '$lib/utils/broker/brokerHelpers';
+    import {getBrokerIconCandidates} from '$lib/utils/broker/brokerHelpers';
     import {getStringBadgeStyle, getStringColor} from '$lib/utils/colors';
     import {formatCurrencyAmountHtml, formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
     import {formatTxQuantity} from './txDisplayHelpers';
     import {getTransactionTypeIconUrl, getTxTypeDocUrl, TX_TYPES, getEventTypeEmoji, typesVersion} from '$lib/features/transactions/transactionTypeStore';
     import {unitPriceCellHtml} from './unitPriceCell';
     import {getAssetTypeIconUrl} from '$lib/utils/assetTypes';
-    import {getRoleSvgHtml} from '$lib/utils/broker/brokerRoleHelpers';
     import {getBrokerRole, canEditBroker, getPairedAccessLevel, getBrokerInfo, brokerStoreVersion} from '$lib/stores/reference/brokerStore';
+    import {getRoleShortLabel} from '$lib/utils/broker/brokerRoleHelpers';
     import TxTooltipCell from './cells/TxTooltipCell.svelte';
     import TxLinksCell from './cells/TxLinksCell.svelte';
     import TxTypeIconCell from './cells/TxTypeIconCell.svelte';
@@ -542,30 +542,24 @@
         return lines.join('\n');
     }
 
-    /**
-     * Build a small HTML string with broker icon (favicon) + name + role SVG icon.
-     * Used inside the rich Tooltip (html mode).
-     */
-    function brokerLabelHtml(brokerId: number | null): string {
+    /** The partner broker's name, plain: the 🔗's `help` is plain text (85 BTN-3, G4). */
+    /** The partner broker in the 🔗's help: its name and, in words, the user's role on it (85 BTN-3: the help is plain
+     *  text, so the role icon and the lock of a broker the user cannot open become a word). */
+    function brokerLabelText(brokerId: number | null): string {
         if (brokerId == null) return '?';
-        const info = getBrokerInfo(brokerId);
-        const nameHtml = escapeHtml(info?.name ?? brokerName(brokerId));
+        const name = getBrokerInfo(brokerId)?.name ?? brokerName(brokerId);
         const role = getBrokerRole(brokerId);
-        const roleSvg = getRoleSvgHtml(role);
-        const iconHtml = getBrokerIconHtmlById(brokerId, brokers, {
-            width: 16,
-            height: 16,
-            style: 'display:inline-block;vertical-align:middle;margin-right:3px;border-radius:2px',
-        });
-        return `${iconHtml}<strong>${nameHtml}</strong> ${roleSvg}`;
+        const access = role ? getRoleShortLabel(role, (key) => $t(key)) : $t('transactions.linkTooltip.noAccess');
+        return `${name} (${access})`;
     }
 
+    /** The 🔗's long text, plain (the Button's `help`, escaped by the tooltip). */
     function linkedPairTooltip(d: DisplayRow): string {
         const type = d.tx.type;
         const partner = d.tx.related_transaction_id != null ? partnerLookup.get(d.tx.related_transaction_id) : null;
         // Bug5-fix: use partner_broker_id when partner row is inaccessible
         const partnerBrokerId = partner?.broker_id ?? d.tx.partner_broker_id ?? null;
-        const partnerBrokerLabel = brokerLabelHtml(partnerBrokerId);
+        const partnerBrokerLabel = brokerLabelText(partnerBrokerId);
         const thisBroker = brokerName(d.tx.broker_id);
         const currency = d.tx.cash?.code ?? '?';
 
@@ -770,37 +764,30 @@
                 const chargesToggle = chargesFolded && (d.chargeCount ?? 0) > 0;
                 const isCharge = d.isChargeRow === true;
                 if (!hasEvent && !hasLink && !chargesToggle && !isCharge) return '';
-                let eventHtml = '';
-                let eventTooltip = '';
-                let linkHtml = '';
-                let linkTooltip = '';
+                // 85 BTN-3 (G4): TxLinksCell draws standard icon Buttons from these fields: a short name, the long
+                // text as `help` (plain), the same `data-*` the click delegation below reads.
+                let event: {txId: number; label: string; help?: string} | null = null;
+                let link: {kind: 'pair' | 'charge-of' | 'charges-toggle'; txId: number; label: string; help?: string; arrow?: 'up' | 'down' | null; expanded?: boolean} | null = null;
                 if (hasEvent) {
-                    eventTooltip = eventTooltipText(d.tx.asset_event_id!);
-                    eventHtml = `<button type="button" class="tx-event-dot" data-tx-event="${d.tx.id}" data-testid="tx-event-dot-${d.tx.id}" aria-label="${escapeHtml(eventTooltip)}"></button>`;
+                    const label = $t('common.linkedEvent') || 'Linked event';
+                    const help = eventTooltipText(d.tx.asset_event_id!);
+                    event = {txId: d.tx.id, label, help: help !== label ? help : undefined};
                 }
+                const goToLinked = $t('transactions.linkTooltip.goToLinked') || 'Go to the linked transaction';
                 if (hasLink) {
                     // Direction arrow: giver ⬇, receiver ⬆
-                    const arrow = d.pairAnchorId != null ? (d.isReceiver ? '<span class="tx-pair-arrow">⬆</span>' : '<span class="tx-pair-arrow">⬇</span>') : '';
-                    linkTooltip = linkedPairTooltip(d);
-                    linkHtml = `${arrow}<button type="button" class="tx-link-icon" data-tx-link="${d.tx.id}" data-testid="tx-link-icon-${d.tx.id}" aria-label="${escapeHtml(linkTooltip)}">🔗</button>`;
+                    link = {kind: 'pair', txId: d.tx.id, label: goToLinked, help: linkedPairTooltip(d), arrow: d.pairAnchorId != null ? (d.isReceiver ? 'up' : 'down') : null};
                 } else if (isCharge) {
                     // F5: a charge's 🔗 leads to its parent.
-                    const text = chargeOfTooltip(d);
-                    linkTooltip = escapeHtml(text);
-                    linkHtml = `<button type="button" class="tx-link-icon" data-tx-link="${d.tx.id}" data-testid="tx-link-icon-${d.tx.id}" aria-label="${escapeHtml(text)}">🔗</button>`;
+                    link = {kind: 'charge-of', txId: d.tx.id, label: goToLinked, help: chargeOfTooltip(d)};
                 } else if (chargesToggle) {
                     // F5: a parent's 🔗 opens or closes its charges, like its badge.
-                    const text = $t('transactions.linkTooltip.chargesToggle') || 'Show or hide its charges';
-                    linkTooltip = escapeHtml(text);
-                    linkHtml = `<button type="button" class="tx-link-icon" data-tx-charges-toggle="${d.tx.id}" data-testid="tx-charges-toggle-${d.tx.id}" aria-expanded="${expandedIds.has(d.tx.id)}" aria-label="${escapeHtml(text)}">🔗</button>`;
+                    link = {kind: 'charges-toggle', txId: d.tx.id, label: $t('transactions.linkTooltip.chargesToggle') || 'Show or hide its charges', expanded: expandedIds.has(d.tx.id)};
                 }
-                // CustomCell with TxLinksCell — two real Tooltip instances
-                // (one per icon), each with its own text. Native `title=""`
-                // is no longer used.
                 return {
                     type: 'custom',
                     component: TxLinksCell,
-                    props: {eventHtml, eventTooltip, linkHtml, linkTooltip},
+                    props: {event, link},
                 };
             },
         },

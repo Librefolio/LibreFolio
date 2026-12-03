@@ -72,7 +72,9 @@
       "withdrawalTo": "Cash out to {broker} ({currency})",
       "chargeOf": "Charge of: {type} · {date}",
       "chargesToggle": "Show or hide its charges",
-      "chargeOfOther": "Charge of another transaction"
+      "chargeOfOther": "Charge of another transaction",
+      "goToLinked": "Go to the linked transaction",
+      "noAccess": "no access"
     },
     "form": {
       "titleCreate": "New transaction",

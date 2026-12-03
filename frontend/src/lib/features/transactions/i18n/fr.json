@@ -72,7 +72,9 @@
       "withdrawalTo": "Retrait vers {broker} ({currency})",
       "chargeOf": "Frais de : {type} · {date}",
       "chargesToggle": "Afficher ou masquer ses frais",
-      "chargeOfOther": "Frais d'une autre transaction"
+      "chargeOfOther": "Frais d'une autre transaction",
+      "goToLinked": "Aller à la transaction liée",
+      "noAccess": "aucun accès"
     },
     "form": {
       "titleCreate": "Nouvelle transaction",

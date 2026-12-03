@@ -1,6 +1,8 @@
 <!--
   TxTypeIconCell — transaction type icon with smart navigation:
-  - Desktop: double-click opens the MkDocs doc page.
+  - Desktop: double-click opens the MkDocs doc page (a mouse shortcut: the same guide is the row menu's «type guide»
+    item, so the icon is an image named by its `alt`, not a control of its own; 85 BTN-3, D15/D6). The keyboard reaches
+    the type's name through the Tooltip's trigger.
   - Touch: a tap only shows the tooltip; a long press is the row's (its menu), and the guide is an item of that menu
     (85 BTN-0d).
   - Single click: only shows the tooltip (no navigation).
@@ -41,7 +43,7 @@
 {#if isCharge}<span class="mr-1.5 ml-1 inline-block align-middle text-base leading-none text-lf-muted" data-testid="tx-charge-arrow-{txId}" aria-hidden="true">↳</span>{/if}<Tooltip text={label} position="top">
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <!-- svelte-ignore a11y_click_events_have_key_events -->
-    <span class="tx-type-icon-link" data-testid="tx-type-icon-{txId}" aria-label={label} role="button" tabindex="-1" ondblclick={handleDblClick}>
+    <span class="tx-type-icon-link" data-testid="tx-type-icon-{txId}" ondblclick={handleDblClick}>
         <img src={iconUrl} alt={label} class="tx-type-icon" />
     </span>
 </Tooltip>{#if charges}{#if charges.interactive}<Button label={charges.label} variant="secondary" size="xs" pill dense class="ml-1" expanded={charges.expanded} data-tx-charges-badge={txId} data-testid="tx-charges-badge-{txId}" data-expanded={charges.expanded ? 'true' : 'false'} />{:else}<span
