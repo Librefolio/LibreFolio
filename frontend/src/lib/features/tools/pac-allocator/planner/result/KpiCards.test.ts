@@ -303,3 +303,25 @@ describe('the PAC «Objectives closed»', () => {
         expect([row?.getAttribute('data-closed'), row?.getAttribute('data-total')]).toEqual(['1', '1']);
     });
 });
+
+/**
+ * SLIP-D3b of project 67: the PAC's «Costs and fees» tile is the score's money lost (`score.wealth_loss`, rounding
+ * included), the same figure as the Rebalancer's; its parts are the published `plan_accounts.money_lost`, which close to
+ * it. Before, the tile read the stage `explicit_cost`, gone with A2b, and showed «—».
+ */
+describe('the PAC «Costs and fees» (SLIP-D3b)', () => {
+    it('shows the money lost, with its parts, rounding included', () => {
+        const result = structuredClone(pacNoroad.result) as Json;
+        const solution = result.primary_solution;
+        const digits = catalogCurrencyDigits(result.catalogs.currencies);
+        render(ProfileHarness, {props: {profile: PAC_PLANNER_PROFILE, child: KpiCards, childProps: {solution, result: result as unknown as PlannerReadyResult, metrics: METRICS, digits}}});
+        flushSync();
+        const item = document.querySelector('[data-testid="pac-planner-kpi-item"][data-kpi="explicit_cost"]');
+        expect(item?.querySelector('[data-testid="pac-planner-kpi-value"]')?.textContent?.trim()).toBe(formatExactMoneyPlain(solution.score.wealth_loss, {digits}));
+        const chips = [...(item?.querySelectorAll('[data-testid="pac-planner-kpi-chip"]') ?? [])].map((chip) => chip.getAttribute('data-chip'));
+        // PREMISE: on this answer the plan loses the exchange spread and a rounding, nothing else.
+        const lost = Object.entries(solution.plan_accounts.money_lost as Record<string, Json>).filter(([, money]) => !(money.value.kind === 'finite_decimal' && money.value.value === '0'));
+        expect(lost.map(([field]) => field)).toEqual(['fx_spread_loss', 'rounding']);
+        expect(chips).toEqual(['fx_spread_loss', 'rounding']);
+    });
+});

@@ -19,10 +19,10 @@
     import {t} from '$lib/i18n';
     import type {ToolItemMetrics} from '$lib/features/tools/contracts';
     import HelpTip from '../shared/HelpTip.svelte';
-    import {formatExactMoneyPlain, formatExactPercent, formatExactPoints, formatObjectiveValue, type CurrencyDigits} from '../format';
-    import type {PlannerCosts, PlannerExactMoney, PlannerReadyResult, PlannerSolution, RebalancerSolution} from '../types';
+    import {formatExactMoneyPlain, formatExactPercent, formatExactPoints, type CurrencyDigits} from '../format';
+    import type {PlannerExactMoney, PlannerReadyResult, PlannerSolution, RebalancerSolution} from '../types';
     import {BADGE, CARD, HINT, SECTION_TITLE} from '../ui';
-    import {exactSign, objectiveStage, resultNames} from './model';
+    import {exactSign, resultNames} from './model';
     import {uiLocale} from '$lib/stores/app/uiLocale';
     import {getPlannerProfile, testId} from '../profile';
     import {isTieBreak} from '../policies';
@@ -48,15 +48,6 @@
     /** The cash of one currency, in that currency (TL-5): at the start, at the end, the contributions not used (null when 0). */
     type CashLine = {currency: string; initial: string; final: string; unused: string | null};
     type Tile = {kpi: Kpi; label: string; help: string; value: string; chips: Chip[]; cash?: CashLine[]};
-
-    const COST_PARTS = [
-        {field: 'buy_fees', key: `${RESULT_KEY}.ledger.fields.buy_fees`, fallback: 'Purchase fees'},
-        {field: 'sell_fees', key: `${RESULT_KEY}.ledger.fields.sell_fees`, fallback: 'Sale fees'},
-        {field: 'fx_spread_loss', key: `${RESULT_KEY}.detail.spreadLoss`, fallback: 'Spread loss'},
-        {field: 'execution_margin_cost', key: `${RESULT_KEY}.detail.marginCost`, fallback: 'Margin cost'},
-        {field: 'broker_withheld_tax', key: `${RESULT_KEY}.ledger.fields.broker_withheld_tax`, fallback: 'Tax withheld by the Broker'},
-        {field: 'self_reserved_tax', key: `${RESULT_KEY}.ledger.fields.self_reserved_tax`, fallback: 'Tax reserved by you'},
-    ] as const satisfies readonly {field: keyof PlannerCosts; key: string; fallback: string}[];
 
     const money = (value: PlannerExactMoney) => formatExactMoneyPlain(value, {digits});
     /** A part that is exactly 0 is left out; one that cannot be read is shown. */
@@ -152,9 +143,7 @@
         if (!solution) return [];
         if (profile.text === 'rebalancer') return rebalancerTiles(solution as unknown as RebalancerSolution);
         const accounting = solution.accounting;
-        const costs = solution.costs;
         const costsOfTheBase = solution.uninvested_row.costs.final_value;
-        const explicitCost = objectiveStage(solution.objectives.stages, 'explicit_cost');
         const reachable = () => part('reachable_funding', text('parts.reachable', 'Reachable cash'), accounting.reachable_funding);
 
         const base = shown(accounting.current_invested) ? [part('current_invested', text('parts.currentInvested', 'Already invested'), accounting.current_invested), reachable()] : [];
@@ -169,7 +158,10 @@
 
         const funding: Chip[] = trapped ? [reachable(), part('trapped_funding', text('parts.trapped', 'Not reachable'), accounting.trapped_funding, 'warning')] : shown(accounting.selected_funding) ? [{id: 'all_reachable', label: text('allReachable', 'All reachable'), tone: 'success'}] : [];
 
-        const costParts = COST_PARTS.filter((cost) => shown(costs[cost.field])).map((cost) => part(cost.field, $t(cost.key, {default: cost.fallback}), costs[cost.field]));
+        // «Costs and fees» (SLIP-D3b of project 67): the score's money lost, as the Rebalancer's tile, with the published
+        // parts that close to it (rounding included). The stage `explicit_cost` it read before is gone with A2b.
+        const lost = solution.plan_accounts.money_lost;
+        const costParts = LOSS_PARTS.filter((entry) => shown(lost[entry.field])).map((entry) => part(entry.field, $t(entry.key, {default: entry.fallback}), lost[entry.field]));
         const cost: Chip[] = costParts.length > 0 ? costParts : [{id: 'no_cost', label: text('noCost', 'No costs'), tone: 'success'}];
 
         const brokers = new Set(solution.order_rows.map((order) => order.broker_id)).size;
@@ -195,7 +187,7 @@
                 money(accounting.selected_funding),
                 funding,
             ),
-            tile('explicit_cost', 'explicitCost', 'Costs', 'Broker fees, currency exchange spreads and the price margins you set, over the whole plan.', explicitCost ? formatObjectiveValue(explicitCost.value, explicitCost.unit, digits) : '—', cost),
+            tile('explicit_cost', 'explicitCost', 'Costs and fees', 'What the plan costs you: fees, currency exchange spreads, price margins, taxes and rounding.', money(solution.score.wealth_loss), cost),
             tile('orders', 'orders', 'Orders', 'How many orders the plan asks you to place.', String(solution.order_rows.length), orders),
         ];
     });
