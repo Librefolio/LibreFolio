@@ -571,6 +571,7 @@
           "header": {
             "basis": "Escenario {date} · Divisa {currency} · borrador rev. {revision} · Backend/API {version}",
             "calculateNew": "Calcular nuevo plan",
+            "distanceHelp": "Lo lejos que acaba el plan de tus objetivos, en dinero: las diferencias al cuadrado de cada activo sobre la base de los objetivos, que deja fuera la liquidez que no puede llegar a un bróker donde puedes comprar. «El objetivo ante todo» la hace lo más pequeña posible, luego los costes y comisiones.",
             "notes": "{count, plural, =0 {sin notas} one {# nota} other {# notas}}",
             "title": "Plan calculado",
             "notesHelp": "Los mensajes que el cálculo dejó sobre este plan, avisos o información. Cuando los hay, se listan justo debajo."

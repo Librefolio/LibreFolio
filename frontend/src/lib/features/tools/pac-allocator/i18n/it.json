@@ -571,6 +571,7 @@
           "header": {
             "basis": "Scenario {date} · Valuta {currency} · bozza rev. {revision} · Backend/API {version}",
             "calculateNew": "Calcola nuovo piano",
+            "distanceHelp": "Quanto il piano finisce lontano dai tuoi obiettivi, in denaro: gli scarti al quadrato di ogni Asset sulla base degli obiettivi, che lascia fuori la cassa che non può raggiungere un Broker dove puoi comprare. «Target prima di tutto» la rende più piccola possibile, poi i costi e le commissioni.",
             "notes": "{count, plural, =0 {nessuna nota} one {# nota} other {# note}}",
             "title": "Piano calcolato",
             "notesHelp": "I messaggi che il calcolo ha lasciato su questo piano, avvisi o informazioni. Quando ce ne sono, sono elencati subito sotto."

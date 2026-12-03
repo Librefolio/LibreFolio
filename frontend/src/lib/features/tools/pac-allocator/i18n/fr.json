@@ -571,6 +571,7 @@
           "header": {
             "basis": "Scénario {date} · Devise {currency} · brouillon rév. {revision} · Backend/API {version}",
             "calculateNew": "Calculer un nouveau plan",
+            "distanceHelp": "L’éloignement du plan de vos cibles à la fin, en argent : les écarts au carré de chaque actif sur la base des cibles, qui laisse de côté les liquidités qui ne peuvent atteindre aucun courtier où vous pouvez acheter. «La cible avant tout» la réduit au maximum, puis les frais et commissions.",
             "notes": "{count, plural, =0 {aucune note} one {# note} other {# notes}}",
             "title": "Plan calculé",
             "notesHelp": "Les messages que le calcul a laissés sur ce plan, avertissements ou informations. Quand il y en a, ils sont listés juste en dessous."
