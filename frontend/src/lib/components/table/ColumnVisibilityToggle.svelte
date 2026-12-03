@@ -1,6 +1,8 @@
 <!--
   ColumnVisibilityToggle — Standalone eye icon button with dropdown
   for toggling DataTable column visibility and reordering via OrderableList.
+  The trigger is the standard Button (85 BTN-3): a disclosure (`expanded`) that opens the dropdown;
+  its word follows `showLabel`, the eye alone carries the name «Columns».
 
   Uses Svelte 5 runes.
 -->
@@ -10,6 +12,7 @@
     import {_ as t} from '$lib/i18n';
     import type DataTable from './DataTable.svelte';
     import OrderableList from '$lib/components/ui/OrderableList.svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
 
     // =========================================================================
     // Props
@@ -43,7 +46,7 @@
     // =========================================================================
 
     let open = $state(false);
-    let triggerEl: HTMLButtonElement | undefined = $state(undefined);
+    let triggerEl: HTMLElement | undefined = $state(undefined);
     let dropdownRef: HTMLDivElement | undefined = $state(undefined);
     let dropdownStyle = $state('position: fixed; top: 8px; left: 8px; width: max-content; max-width: calc(100vw - 1rem); z-index: 9999;');
     let columnItems: ColumnItem[] = $state([]);
@@ -134,10 +137,8 @@
     }
 </script>
 
-<button bind:this={triggerEl} class="flex items-center justify-center gap-1 px-2.5 py-1.5 text-xs bg-lf-card border border-lf-subtle rounded-lg hover:bg-lf-hover text-lf-secondary transition-colors {extraClass}" onclick={toggle} type="button" data-testid="column-visibility-toggle">
-    <Eye size={13} />
-    {#if showLabel}<span>{$t('table.columns')}</span>{/if}
-</button>
+<!-- It opens a panel: `aria-expanded` written whole, not the `expanded` prop, whose ▾ would widen every table toolbar (85 BTN-3). -->
+<Button bind:element={triggerEl} label={$t('table.columns')} icon={Eye} display="auto" hideWord={!showLabel} variant="secondary" size="sm" class={extraClass} aria-haspopup="dialog" aria-expanded={open ? 'true' : 'false'} onclick={toggle} data-testid="column-visibility-toggle" />
 
 {#if open}
     <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -162,9 +163,6 @@
             {/snippet}
         </OrderableList>
 
-        <button type="button" class="w-full flex items-center justify-center gap-1.5 mt-2 px-2 py-1.5 text-xs text-lf-muted hover:text-lf-secondary hover:bg-lf-hover rounded-md border border-lf-subtle transition-colors" onclick={handleReset} data-testid="column-visibility-reset">
-            <RotateCcw size={12} />
-            {$t('table.resetLayout')}
-        </button>
+        <Button label={$t('table.resetLayout')} icon={RotateCcw} variant="secondary" size="sm" class="mt-2 w-full" onclick={handleReset} data-testid="column-visibility-reset" />
     </div>
 {/if}
