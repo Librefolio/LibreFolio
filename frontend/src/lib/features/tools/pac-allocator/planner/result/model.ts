@@ -99,7 +99,7 @@ export function isReady(result: PlannerResult): result is PlannerReadyResult {
  * Four fields, four badges: availability, outcome, proof, stop reason (C1). "Completed" never means optimal. `text` is the
  * Tool's (F4a of project 67, step 7): the Rebalancer's proof names its objective, not the Strategy's order.
  */
-export function resultBadges(result: PlannerReadyResult, text: 'pac' | 'rebalancer' = 'pac', digits?: CurrencyDigits): ResultBadge[] {
+export function resultBadges(result: PlannerReadyResult, digits?: CurrencyDigits): ResultBadge[] {
     const badges: ResultBadge[] = [];
     const verified = 'primary_solution' in result && result.primary_solution.validation === 'decimal_verified';
     switch (result.outcome) {
@@ -152,16 +152,8 @@ export function resultBadges(result: PlannerReadyResult, text: 'pac' | 'rebalanc
                 key: 'tools.pacAllocator.planner.result.badges.optimalProven',
                 fallback: 'Proven optimal',
                 tone: 'success',
-                help:
-                    text === 'rebalancer'
-                        ? {
-                              key: 'tools.portfolioRebalancer.planner.result.badges.help.optimalProven',
-                              fallback: REBALANCER_OPTIMAL_PROVEN,
-                          }
-                        : {
-                              key: 'tools.pacAllocator.planner.result.badges.help.optimalProven',
-                              fallback: "The solver proved that no better plan exists, objective by objective in the order chosen in Strategy, and the exact check of the plan matches its numbers. The proof holds within the solver's small calculation margin, which grows with the amounts.",
-                          },
+                // The objective is proven, the tie-breaks apart: one help for the two Tools since A2b (SLIP-D3 of project 67).
+                help: {key: 'tools.portfolioRebalancer.planner.result.badges.help.optimalProven', fallback: REBALANCER_OPTIMAL_PROVEN},
             });
             break;
         case 'not_proven': {
@@ -576,12 +568,12 @@ function ledgerFieldSpeaks(rows: readonly PlannerLedgerRow[], field: LedgerField
 }
 
 /**
- * The help on the «Status» of the solver's stages. The Rebalancer's names one more reason a stage is unfinished: a
- * tie-break whose plan was set aside because it was no better, in exact arithmetic, on the objectives above (D4 of
- * project 67). The PAC's cascade has no such stage.
+ * The help on the «Status» of the solver's stages. It names one more reason a stage is unfinished: a tie-break whose plan
+ * was set aside because it was no better, in exact arithmetic, on the objectives above (D4 of project 67). The PAC's
+ * cascade has the same tie-breaks since A2b (SLIP-D3).
  */
-export function proofStatusHelpKey(text: 'pac' | 'rebalancer'): string {
-    return text === 'rebalancer' ? 'tools.portfolioRebalancer.planner.result.proof.help.status' : 'tools.pacAllocator.planner.result.proof.help.status';
+export function proofStatusHelpKey(): string {
+    return 'tools.portfolioRebalancer.planner.result.proof.help.status';
 }
 
 /** R9.8: the balance columns to show, of a Tool's `fields` (the PAC's by default); `all` brings back the silent ones. */
