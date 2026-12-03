@@ -356,6 +356,13 @@ export interface ColumnDef<T> {
     headerHtml?: string | (() => string);
 
     /**
+     * One action in the column's header (66 TL-19): the standard `Button` (ghost, xs, icon only), between the sort button
+     * and the filter button, `data-testid="dt-header-action-<id>"`. A function is read at every render; `null` draws
+     * nothing.
+     */
+    headerAction?: HeaderAction | (() => HeaderAction | null);
+
+    /**
      * Display name used in ColumnVisibilityToggle dropdown and other UI that lists columns.
      * Falls back to `header` when not set.
      * Set this when `header` is intentionally empty (icon-only or pinned status columns)
@@ -363,6 +370,17 @@ export interface ColumnDef<T> {
      * are hidden from the visibility dropdown entirely.
      */
     displayName?: string | (() => string);
+}
+
+/** A column header's action (`ColumnDef.headerAction`). */
+export interface HeaderAction {
+    /** The name: the tooltip (mouse rest, long press, Tab) and the `aria-label`. */
+    label: string;
+    /** A lucide icon. */
+    icon: AnyComponent;
+    onClick: () => void;
+    /** Published as `data-state`, for the tests and the styles. */
+    state?: string;
 }
 
 export type FooterCellContent = SimpleCellContent | HtmlCell;

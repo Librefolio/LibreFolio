@@ -187,6 +187,7 @@
                 disabledRowTooltipFn={disabledTooltipFn}
                 onRowDoubleClickOverride={handleRowDoubleClick}
                 hideActions={true}
+                chargesToggleAll={false}
             />
         </div>
 

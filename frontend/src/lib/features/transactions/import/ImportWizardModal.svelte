@@ -2229,7 +2229,8 @@ ${arrow}<span>${label}</span>${badge}</span>`,
                 sortable: true,
                 filterable: true,
                 width: 200,
-                minWidth: 150,
+                // 66 TL-18b: 130, not 150 — the name truncates first, so the tags keep one line beside the 200 px type column.
+                minWidth: 130,
                 getValue: (mt) => {
                     const assetId = typeof mt.tx.asset_id === 'number' ? mt.tx.asset_id : null;
                     if (assetId === null) return '__null__';
@@ -2420,7 +2421,8 @@ ${arrow}<span>${label}</span>${badge}</span>`,
                 sortable: true,
                 filterable: true,
                 width: 160,
-                minWidth: 100,
+                // 66 TL-18b: room for two short tags on one line (`import`, the broker's), at the table's narrowest.
+                minWidth: 120,
                 enumOptions: (() => {
                     const tagSet = new Set<string>();
                     for (const mt of mergedTransactions) {
@@ -2437,10 +2439,12 @@ ${arrow}<span>${label}</span>${badge}</span>`,
                         .map((tag) => {
                             const escaped = tag.replace(/</g, '&lt;').replace(/>/g, '&gt;');
                             const c = getStringColor(tag);
-                            return `<span class="inline-block px-1.5 py-0.5 text-[10px] rounded mr-0.5 mb-0.5" style="background:${c.bg};color:${c.text}">${escaped}</span>`;
+                            return `<span class="inline-block shrink-0 px-1.5 py-0.5 text-[10px] rounded" style="background:${c.bg};color:${c.text}">${escaped}</span>`;
                         })
                         .join('');
-                    return {type: 'html', html: `<span class="flex flex-wrap gap-0.5" data-testid="import-wizard-tags-${mt.index}">${html}</span>`};
+                    // 66 TL-18b: one line, so a row keeps its height — a tag past the cell's edge is clipped, the title names them all.
+                    const all = escapeHtml(tags.join(', '));
+                    return {type: 'html', html: `<span class="flex flex-nowrap gap-0.5 overflow-hidden" title="${all}" data-testid="import-wizard-tags-${mt.index}">${html}</span>`};
                 },
             },
         ];
