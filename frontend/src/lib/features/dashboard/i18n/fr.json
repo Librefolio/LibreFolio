@@ -7,9 +7,6 @@
     "history": "Historique",
     "allBrokers": "Tous les courtiers",
     "syncData": "Actualiser",
-    "typeAllocation": "Par Type",
-    "sectorAllocation": "Par Secteur",
-    "geoAllocation": "Géographique",
     "pct": "%",
     "cashValue": "Liquidités",
     "bookValue": "Coût d'achat",
@@ -153,7 +150,6 @@
     "startValueTooltip": "Valeur de la position au début de la période, calculée comme la colonne Valeur du Portefeuille ; 0 si la position n'existait pas encore. C'est la base des pourcentages de la période.",
     "endValueTooltip": "Valeur de la position à la fin de la période, calculée comme la colonne Valeur du Portefeuille ; 0 si la position était déjà fermée.",
     "transfersAtMarketValue": "Transferts à la valeur de marché",
-    "assetAllocation": "Par actif",
     "positionsChart": {
       "title": "Rendement des positions",
       "viewAbsolute": "Abs",
