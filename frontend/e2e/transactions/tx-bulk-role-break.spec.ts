@@ -11,6 +11,10 @@
  *       FEE, neither with a parent; the FEE on the broker, asset and DAY the BUY had before.
  *   (c) Phone width, the longest English label: the FEE turned into a BUY under the new BUY gives «Delete the buy row N»;
  *       at 375 px the three buttons are on screen and nothing scrolls sideways. «Cancel» → the FEE again, nothing saved.
+ *   (d) 66 FIX-1 (b), «Delete…» is a preview. The setup of (a); right after «Delete…», with the FEE's Form still open, the
+ *       BUY row of the Bulk is drawn as the Bulk's other deletions (`tx-bulk-row-status[data-status="delete"]`); the Form's
+ *       «Cancel» (and its discard confirm) → the BUY is `data-status="new"` again with the FEE still under it, and no
+ *       commit request was sent. RED until FIX-1: the BUY stays `new` while the Form is open.
  *
  * RED until TL-15: each test stops where the window must open; the message says what is on screen instead.
  *
@@ -370,5 +374,44 @@ test.describe('Bulk — a change of type that ends a link asks first (66 TL-15)'
         await dialog.getByTestId('confirm-modal-cancel').click();
         await expect(page.getByTestId('tx-form-role-break')).toBeHidden({timeout: 5_000});
         await expect(form.getByTestId('tx-form-type').locator('img'), 'the type is FEE again').toHaveAttribute('src', /\/fee\.png$/);
+    });
+
+    test('(d) FIX-1: «Delete the buy» shows the BUY going in the Bulk while the Form is open; the Form cancelled → the BUY is back, the FEE under it, nothing sent', async ({page, request}) => {
+        const s = await openFundedAccount(page, request, owned, [], 'fix1d', 'FIX1');
+        brokerId = s.broker.id;
+        const {bulk, fee, buyRowId, buyDescription, feeDescription} = await newBuyWithNewFee(page, s);
+        // From here on nothing may reach the server's commit: the preview changes no operation of the Bulk.
+        const commits: string[] = [];
+        page.on('request', (req) => {
+            if (req.url().includes('/transactions/commit') && req.method() === 'POST') commits.push(req.postData() ?? '');
+        });
+        // The BUY by its row id, whatever its status: `newRow()` filters on data-status="new", which the preview changes.
+        const buyStatus = bulk.getByTestId('tx-bulk-body').locator(`tr[data-row-id="${buyRowId}"]`).getByTestId('tx-bulk-row-status');
+        await expect(buyStatus, 'premise: the BUY is a new row of the Bulk').toHaveAttribute('data-status', 'new');
+
+        const form = await openRowForm(bulk, fee);
+        await expect(form.getByTestId('tx-form-description'), 'premise: the FEE’s Form').toHaveValue(feeDescription);
+        await pickOption(page, form.getByTestId('tx-form-type'), 'DEPOSIT');
+        const dialog = await roleWindow(page, 'charge', `op-${buyRowId}`);
+        const del = dialog.getByTestId('tx-form-role-break-delete');
+        await expect(del, 'its only charge under a new BUY: «Delete…» is offered').toBeVisible();
+        await del.click();
+        await expect(page.getByTestId('tx-form-role-break')).toBeHidden({timeout: 5_000});
+        await expect(form, 'the Form is still open: no «Apply» yet').toBeVisible();
+
+        await expect(buyStatus, '66 FIX-1: after «Delete…», with the Form still open, the Bulk does not show the BUY going (data-status)').toHaveAttribute('data-status', 'delete', {timeout: 8_000});
+
+        // The Form cancelled: it changed the type, so it asks before discarding (always, after «Delete…»).
+        await form.getByTestId('tx-form-cancel').click();
+        const discard = page.getByTestId('confirm-modal-confirm');
+        await expect(discard, 'the Form asks before discarding its changes').toBeVisible({timeout: 5_000});
+        await discard.click();
+        await expect(form).toBeHidden({timeout: 8_000});
+
+        await expect(buyStatus, 'the Form discarded: the BUY is a new row again').toHaveAttribute('data-status', 'new', {timeout: 8_000});
+        await expect(newRow(bulk, buyDescription), 'the BUY is back, once').toHaveCount(1);
+        await expectUnder(fee, buyRowId, 'the FEE, still under the BUY');
+        await waitForSettled(bulk.getByTestId('tx-bulk-modal-root'), 20_000);
+        expect(commits, 'the preview sent no commit').toEqual([]);
     });
 });
