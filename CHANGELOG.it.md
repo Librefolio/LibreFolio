@@ -200,6 +200,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Dashboard e pagina broker, tabelle delle posizioni e dell'allocazione**: dopo un aggiornamento le cifre nelle celle si spostano fino al nuovo valore invece di saltare. In una tabella con più di 50 righe in vista cambiano di colpo.
 - **Allocazione**: il pannello Filtri non finisce più con la nota «Ricordato per questa pagina» (i filtri restano ricordati), e al primo caricamento compare la rotellina delle altre schede della Dashboard.
 - **Allocazione**: ogni dimensione ha la sua icona (Tipo, Settore, Area, Asset), con gli stessi nomi nella scheda Allocazione e nella card della Dashboard; i nomi lasciano il posto alle sole icone solo quando non entrano, e al telefono ci sono gli stessi bottoni al posto della tendina.
+- **Scheda Allocazione**: quando i risultati hanno posto per tutti e due (uno schermo grande, o un tablet in verticale), «Ora» e «Storico» sono affiancati, senza i bottoni per scegliere.
 
 #### 📦 Asset: elenco, ricerca e modifica
 
@@ -296,7 +297,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **La spiegazione di una colonna sta nel suo titolo**: passaci sopra con il mouse, o al telefono tienilo premuto; l'icona ⓘ accanto al titolo non c'è più. Un titolo collegato a una guida chiude la spiegazione con **Guida ↗** (da tastiera, Maiusc+Invio sul titolo la apre), e un titolo che non ordina la tabella si spiega con un clic o un tocco.
 - **Le etichette si spiegano da sole**: nelle impostazioni, nelle transazioni, nell'import, nei piani d'investimento, nei risultati della sincronizzazione, nei broker, nei grafici dei segnali, nella finestra dell'asset e nel laboratorio di rischio è l'etichetta stessa ad aprire la sua spiegazione (mouse fermo, clic o tocco) al posto di un'icona ⓘ a parte; una pressione lunga apre la guida, dove c'è.
 - I selettori del tipo di grafico e Abs/%, la scala degli assi e la forma della linea ora dicono il loro nome nella tua lingua (mouse fermo o pressione lunga), come tutti gli altri bottoni.
-- Impostazioni, accesso, backup, e-mail, broker, FX, file, laboratorio di rischio, AI Export, le pagine degli asset e la finestra **Sincronizza** usano ora i bottoni standard. Una pressione lunga, il mouse fermo o Tab mostrano il nome di ogni bottone; un salvataggio in corso mostra una rotellina e accetta un clic solo, non due; una scelta non disponibile dice perché, anche da tastiera.
+- Impostazioni, accesso, backup, e-mail, broker, FX, file, laboratorio di rischio, AI Export, le pagine degli asset, gli import, le transazioni e la finestra **Sincronizza** usano ora i bottoni standard. Una pressione lunga, il mouse fermo o Tab mostrano il nome di ogni bottone; un salvataggio in corso mostra una rotellina e accetta un clic solo, non due; una scelta non disponibile dice perché, anche da tastiera.
 - Le categorie delle Impostazioni sono annunciate come schede ai lettori di schermo, e le scelte dei menu dei filtri come opzioni selezionabili.
 
 #### ⚙️ Impostazioni, plugin e account
