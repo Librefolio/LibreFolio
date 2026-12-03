@@ -182,17 +182,17 @@
           },
           "proof": {
             "lambda": "λ {value}",
-            "tieBreaks": "Tie-breaks, among the plans as good on the objectives above",
-            "fixedOrder": "a fixed order of Assets and Brokers",
+            "tieBreaks": "Spareggi, fra i piani altrettanto buoni sugli obiettivi sopra",
+            "fixedOrder": "un ordine fisso di Asset e Broker",
             "sameData": "Una ricerca che finisce da sola dà lo stesso piano con gli stessi dati; una fermata dal limite di tempo può darne un altro.",
             "help": {
-              "status": "Whether the solver closed this stage. Finished: it proved the best value. Unfinished: it stopped at the time limit, or, for a tie-break, its plan was set aside because it was no better, in exact arithmetic, on the objectives above. After a stage that stopped, the later ones only searched among plans as good as the one already found, so a gap of 0 there proves nothing."
+              "status": "Se il solver ha chiuso questo stadio. «Terminato»: ha dimostrato il valore migliore. «Non terminato»: si è fermato al limite di tempo oppure, per uno spareggio, il suo piano è stato scartato perché non era migliore, in aritmetica esatta, sugli obiettivi sopra. Dopo uno stadio che si è fermato, i successivi hanno cercato solo fra i piani buoni quanto quello già trovato, quindi lì anche un gap 0 non dimostra niente."
             },
             "fixedOrderNotApplied": "L’ordine fisso non si è potuto applicare a questo piano: può esistere un piano altrettanto buono, e gli stessi dati possono darne uno diverso."
           },
           "badges": {
             "help": {
-              "optimalProven": "The solver proved that no plan has a better score (with «Target first»: a smaller distance from the targets, then lower costs and fees), and the exact check of the plan matches its numbers. The tie-breaks after it may have stopped earlier: they only choose among plans just as good. The proof holds within the solver's small calculation margin, which grows with the amounts."
+              "optimalProven": "Il solver ha dimostrato che nessun piano ha un punteggio migliore (con «Target prima di tutto»: una distanza dagli obiettivi più piccola, poi costi e commissioni più bassi), e il controllo esatto del piano torna con i suoi numeri. Gli spareggi che seguono possono essersi fermati prima: scelgono solo fra piani altrettanto buoni. La prova vale entro il piccolo margine di calcolo del solver, che cresce con gli importi."
             }
           },
           "states": {
@@ -223,7 +223,7 @@
           }
         },
         "objectives": {
-          "route_priority": "Route priority"
+          "route_priority": "Priorità delle Route"
         },
         "issues": {
           "allocation": {

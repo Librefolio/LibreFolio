@@ -182,17 +182,17 @@
           },
           "proof": {
             "lambda": "λ {value}",
-            "tieBreaks": "Tie-breaks, among the plans as good on the objectives above",
-            "fixedOrder": "a fixed order of Assets and Brokers",
+            "tieBreaks": "Desempates, entre los planes igual de buenos en los objetivos de arriba",
+            "fixedOrder": "un orden fijo de activos y brókeres",
             "sameData": "Una búsqueda que termina por sí misma da el mismo plan con los mismos datos; una detenida por el límite de tiempo puede dar otro.",
             "help": {
-              "status": "Whether the solver closed this stage. Finished: it proved the best value. Unfinished: it stopped at the time limit, or, for a tie-break, its plan was set aside because it was no better, in exact arithmetic, on the objectives above. After a stage that stopped, the later ones only searched among plans as good as the one already found, so a gap of 0 there proves nothing."
+              "status": "Si el solver cerró esta etapa. «Terminada»: demostró el mejor valor. «Sin terminar»: se detuvo en el límite de tiempo o, en un desempate, su plan se descartó porque no era mejor, en aritmética exacta, en los objetivos de arriba. Después de una etapa que se detuvo, las siguientes solo buscaron entre los planes tan buenos como el ya encontrado, así que allí incluso una brecha de 0 no demuestra nada."
             },
             "fixedOrderNotApplied": "El orden fijo no se pudo aplicar a este plan: puede existir un plan igual de bueno, y los mismos datos pueden dar otro distinto."
           },
           "badges": {
             "help": {
-              "optimalProven": "The solver proved that no plan has a better score (with «Target first»: a smaller distance from the targets, then lower costs and fees), and the exact check of the plan matches its numbers. The tie-breaks after it may have stopped earlier: they only choose among plans just as good. The proof holds within the solver's small calculation margin, which grows with the amounts."
+              "optimalProven": "El solver demostró que ningún plan tiene una puntuación mejor (con «El objetivo ante todo»: una distancia menor a los objetivos y, después, costes y comisiones más bajos), y la verificación exacta del plan coincide con sus cifras. Los desempates que siguen pueden haberse detenido antes: solo eligen entre planes igual de buenos. La prueba vale dentro del pequeño margen de cálculo del solver, que crece con los importes."
             }
           },
           "states": {
@@ -223,7 +223,7 @@
           }
         },
         "objectives": {
-          "route_priority": "Route priority"
+          "route_priority": "Prioridad de las rutas"
         },
         "issues": {
           "allocation": {

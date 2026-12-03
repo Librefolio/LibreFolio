@@ -389,9 +389,9 @@
           "split_asset_count": "Actifs répartis sur plusieurs courtiers",
           "turnover": "Rotation",
           "plan_score": "Score",
-          "target_distance": "Distance from the targets",
+          "target_distance": "Distance aux cibles",
           "wealth_loss": "Frais et commissions",
-          "operation_count": "Fewer operations"
+          "operation_count": "Moins d’opérations"
         },
         "origin": {
           "copied": "Copié",
@@ -493,7 +493,6 @@
             "help": {
               "planAvailable": "Un plan qui respecte toutes les contraintes : les sections ci-dessous le détaillent.",
               "decimalVerified": "Le backend a revérifié le plan en arithmétique décimale exacte, indépendamment du solveur : chaque contrainte est respectée et les valeurs des objectifs sont exactes.",
-              "optimalProven": "Le solveur a prouvé qu’aucun meilleur plan n’existe, objectif par objectif dans l’ordre choisi dans Stratégie, et la vérification exacte du plan concorde avec ses chiffres. La preuve vaut dans la petite marge de calcul du solveur, qui grandit avec les montants.",
               "completed": "Le solveur a terminé sa recherche de lui-même, sans atteindre de limite.",
               "timeLimit": "Le solveur a atteint sa limite de temps avant de terminer la recherche.",
               "nodeLimit": "Le solveur a atteint sa limite de nœuds, le nombre de tentatives qu’il peut faire, avant de terminer la recherche.",
@@ -742,7 +741,6 @@
             "solverWitness": "{objectives, plural, one {# objectif de la cascade clos} other {# objectifs de la cascade clos}} à l’optimum par le solveur",
             "solverInfeasibleWitness": "Le solveur a clos la première étape comme infaisable : aucun plan ne respecte toutes les contraintes strictes.",
             "help": {
-              "status": "Indique si le solveur a clos cette étape. « Terminée » : il a prouvé la meilleure valeur. « Non terminée » : il s’est arrêté à une limite. Après une étape arrêtée, les suivantes n’ont cherché que parmi les plans aussi bons que celui déjà trouvé : là, même un écart de 0 ne prouve rien.",
               "primal": "La valeur du meilleur plan trouvé par le solveur pour cette étape.",
               "dual": "La borne prouvée par le solveur pour cette étape : aucun des plans qu’il a cherchés ne peut faire mieux. À partir de la deuxième étape, il n’a cherché que parmi les plans aussi bons que celui choisi aux étapes précédentes.",
               "absoluteGap": "Écart entre les deux valeurs. Un écart de 0 ne prouve la meilleure valeur que si l’étape est terminée.",
@@ -934,8 +932,6 @@
         "strategy": {
           "l2Help": "Distance aux cibles : pour chaque actif, l’écart entre sa valeur à la fin du plan et sa part cible de R, au carré, puis additionné sur tous les actifs. R est ce qui est déjà investi dans ces actifs plus les liquidités que vous pouvez utiliser. Le plan avec la somme la plus basse l’emporte ; le carré fait peser davantage les grands écarts. Valeurs au prix coté, sans frais ni marge.",
           "priorityHelp": "Vous choisissez les numéros à l’étape Routes, pour les actifs que plusieurs courtiers peuvent acheter, et à l’étape Courtiers, pour les sources de liquidités : le plus bas l’emporte. Tous à 0 = aucune préférence.",
-          "tieBreakTitle": "Départage final",
-          "tieBreak": "S’il reste encore une égalité, un ordre fixe des actifs et des courtiers décide. Une recherche qui se termine d’elle-même donne toujours le même plan avec les mêmes données ; une recherche arrêtée par une limite de temps ou de nœuds peut donner un autre plan.",
           "l2Formula": "Distance aux cibles :\n$D = \\min \\sum_i (V_i - p_i R)^2$\n• $V_i$ : valeur de l’actif à la fin du plan\n• $p_i$ : sa cible\n• $R$ : déjà investi plus liquidités utilisables\nLe plan à la somme la plus basse l’emporte : le carré fait peser davantage les grands écarts. Au prix coté, sans frais ni marge."
         },
         "summary": {
