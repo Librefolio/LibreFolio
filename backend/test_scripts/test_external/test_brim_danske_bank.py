@@ -4313,3 +4313,45 @@ class TestLinkedCharges:
         for name, sample in LINK_SAMPLES.items():
             previous = load_previous_snapshot(PLUGIN_CODE, sample, BROKER_ID)
             assert version_tuple(_danske().plugin_version) > version_tuple(previous.plugin_version), f"{PLUGIN_CODE} {_danske().plugin_version}: not above the snapshot's {previous.plugin_version} ({name})"
+
+    # -- lot 66 DK-i18n: what the wizard needs to word the charges todo in the user's language --------------------------
+
+    @pytest.mark.parametrize(("source", "name"), [param for param in LINK_SETS if any(kept.todo for kept in _link_expectation(*param.values).kept)])
+    def test_the_charges_todo_names_its_security_and_its_direction(self, source: str, name: str, tmp_path_factory: pytest.TempPathFactory) -> None:
+        """RED before 66 DK-i18n. The todo's message is Finnish («Rivi {line}: osto|myynti {name} — summa sisältää
+        palkkion.»), and the wizard can word it in EN/IT/FR/ES only from its context
+        (``importWizard.brimNotice.danske_trade_charges_included``): so the context carries ``name``, the custody's
+        Sijoituskohde of the row, and ``type``, ``"BUY"`` or ``"SELL"`` as the transaction, besides ``row``."""
+        expect = _link_expectation(source, name)
+        table, _path, output = _combined(source, name, tmp_path_factory)
+        records = _records(table)
+        problems: List[str] = []
+        checked = 0
+        for kept in (kept for kept in expect.kept if kept.todo):
+            indices = _trade_indices(output, kept.tx_type, kept.day, kept.title, kept.quantity, kept.paid)
+            todos = [todo for todo in output.field_todos if todo.tx_index in indices and todo.reason_code == CHARGES]
+            # Presence barrier: the trade is there and keeps its todo, so an empty loop can never be green.
+            assert len(indices) == 1 and len(todos) == 1, f"{name}: {kept.tx_type} {kept.day} {kept.title}: {len(indices)} trades, {len(todos)} charges todos (1 and 1 expected)"
+            context = todos[0].context or {}
+            where = f"{name}: {kept.tx_type} {kept.day} {kept.title}"
+            assert isinstance(context.get("row"), int), f"{where}: premise, the todo names its row: {context}"
+            if "name" not in context or "type" not in context:
+                problems.append(f"{where}: the context has no {[key for key in ('name', 'type') if key not in context]} (keys: {sorted(context)})")
+                continue
+            source_title = records[context["row"] - 2]["custody:Sijoituskohde"]
+            if (context["name"], context["type"]) != (kept.title, kept.tx_type) or context["name"] != source_title:
+                problems.append(f"{where}: name={context['name']!r} type={context['type']!r}, expected {kept.title!r} (row: {source_title!r}) and {kept.tx_type!r}")
+            checked += 1
+        assert not problems, problems
+        assert checked == sum(1 for kept in expect.kept if kept.todo)
+
+    def test_the_charges_todos_cover_both_directions(self, tmp_path_factory: pytest.TempPathFactory) -> None:
+        """RED before 66 DK-i18n. ``p2c_charges`` keeps a purchase and a sale with their todo: their ``type`` is ``BUY``
+        and ``SELL`` (never the Finnish «osto»/«myynti», never a translated word), so the UI can tell the two apart."""
+        _builder, _table, _path, output = _scenario_parse("p2c_charges", tmp_path_factory)
+        todos = [todo for todo in output.field_todos if todo.reason_code == CHARGES]
+        directions = {output.transactions[todo.tx_index].type.value for todo in todos}
+        assert directions == {"BUY", "SELL"}, f"presence barrier: p2c_charges keeps a BUY and a SELL with a charges todo, got {directions}"
+
+        found = sorted(((todo.context or {}).get("type"), output.transactions[todo.tx_index].type.value) for todo in todos)
+        assert all(given == expected for given, expected in found), f"context «type» against the transaction's type: {found}"
