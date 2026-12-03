@@ -258,9 +258,9 @@
         {#if profile.fundingRoutes}
             <section class="space-y-3" aria-labelledby="{ids}-funding" data-testid={testId('broker-editor-funding', profile)}>
                 <div class="flex items-center gap-0.5">
-                    <h3 id="{ids}-funding" class={SECTION_TITLE}>{$t('tools.pacAllocator.planner.brokerEditor.funding', {default: 'Liquidity {name} may use', values: {name: working.name || '—'}})}</h3>
+                    <h3 id="{ids}-funding" class={SECTION_TITLE}>{$t('tools.pacAllocator.planner.brokerEditor.funding', {default: 'Cash {name} may use', values: {name: working.name || '—'}})}</h3>
                     <HelpTip
-                        label={$t('tools.pacAllocator.planner.brokerEditor.funding', {default: 'Liquidity {name} may use', values: {name: working.name || '—'}})}
+                        label={$t('tools.pacAllocator.planner.brokerEditor.funding', {default: 'Cash {name} may use', values: {name: working.name || '—'}})}
                         help={$t('tools.pacAllocator.planner.brokerEditor.fundingHelp', {default: 'Purchases on this Broker can be paid with its own cash and with every source in green here. Everything starts allowed: click a source to exclude it, click again to allow it.'})}
                     />
                 </div>
@@ -334,7 +334,7 @@
                         </li>
                     {:else}
                         {#if localCash.length === 0}
-                            <li class={HINT} data-testid={testId('funding-empty', profile)}>{$t('tools.pacAllocator.planner.brokerEditor.noFunding', {default: 'No liquidity can reach this Broker yet: add cash or a contribution in the Liquidity step.'})}</li>
+                            <li class={HINT} data-testid={testId('funding-empty', profile)}>{$t('tools.pacAllocator.planner.brokerEditor.noFunding', {default: 'No cash can reach this Broker yet: add cash or a contribution in the Cash step.'})}</li>
                         {/if}
                     {/each}
                 </ul>
