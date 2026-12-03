@@ -133,10 +133,10 @@ test.describe('Cost Basis Override — Total/Per unit toggle', () => {
         const totalBtn = page.getByTestId('tx-form-cost-basis-unit-toggle-total');
         await expect(unitBtn).toBeVisible();
         await expect(totalBtn).toBeVisible();
-        // Default state: "Per unit" is the pressed half. aria-pressed is the component
-        // saying which mode it is in; the old `bg-gray-200` was a guess about how it looks.
-        await expect(unitBtn).toHaveAttribute('aria-pressed', 'true');
-        await expect(totalBtn).toHaveAttribute('aria-pressed', 'false');
+        // Default state: "Per unit" is the checked radio (85 BTN-4: the two halves are a radiogroup). aria-checked is the
+        // component saying which mode it is in; the old `bg-gray-200` was a guess about how it looks.
+        await expect(unitBtn).toHaveAttribute('aria-checked', 'true');
+        await expect(totalBtn).toHaveAttribute('aria-checked', 'false');
     });
 
     test('manual entry round-trips correctly between Total and Per unit for a qty=5 lot', async ({page}) => {
@@ -165,9 +165,9 @@ test.describe('Cost Basis Override — Total/Per unit toggle', () => {
         await page.getByTestId('tx-form-cost-basis-toggle-manual').click();
         await page.getByTestId('tx-form-cost-basis-unit-toggle-total').click();
         // The toggle rewrites the field; filling it before that lands would be
-        // overwritten by the conversion. aria-pressed is the component saying which
+        // overwritten by the conversion. aria-checked (a radio, 85 BTN-4) says which
         // mode it is in — a CSS class is a guess about how it looks.
-        await expect(page.getByTestId('tx-form-cost-basis-unit-toggle-total')).toHaveAttribute('aria-pressed', 'true');
+        await expect(page.getByTestId('tx-form-cost-basis-unit-toggle-total')).toHaveAttribute('aria-checked', 'true');
 
         // Total cost basis for the whole 4-unit adjustment: 200 → per-unit must be 50.
         const cbInput = page.getByTestId('tx-form-cost-basis-input-amount');
@@ -191,7 +191,7 @@ test.describe('Cost Basis Override — Total/Per unit toggle', () => {
     test('toggle choice persists across closing and reopening the form (localStorage)', async ({page}) => {
         await openAdjustmentWithCostBasis(page, '3');
         await page.getByTestId('tx-form-cost-basis-unit-toggle-total').click();
-        await expect(page.getByTestId('tx-form-cost-basis-unit-toggle-total')).toHaveAttribute('aria-pressed', 'true');
+        await expect(page.getByTestId('tx-form-cost-basis-unit-toggle-total')).toHaveAttribute('aria-checked', 'true');
 
         // Cancel the form (discards this draft). Type, broker, asset and quantity were
         // filled, so the draft differs from the one the form opened with and the form
@@ -210,6 +210,6 @@ test.describe('Cost Basis Override — Total/Per unit toggle', () => {
 
         // A completely fresh FormModal: the choice comes back from localStorage.
         await openAdjustmentWithCostBasis(page, '3');
-        await expect(page.getByTestId('tx-form-cost-basis-unit-toggle-total')).toHaveAttribute('aria-pressed', 'true');
+        await expect(page.getByTestId('tx-form-cost-basis-unit-toggle-total')).toHaveAttribute('aria-checked', 'true');
     });
 });
