@@ -37,6 +37,7 @@ import {ensureTypesLoaded} from '$lib/features/transactions/transactionTypeStore
 import {txStoreCanEdit, txStoreInvalidate, txStoreSetAll} from '$lib/features/transactions/txStore.svelte';
 import type {TXReadItem} from '$lib/features/transactions/types';
 import type {FilterValue} from '$lib/components/table/types';
+import {canEditBroker, canEditPaired} from '$lib/stores/reference/brokerStore';
 import {createTransactionsWriter} from './transactionsWriter.svelte';
 
 vi.mock('$lib/api', () => ({
@@ -56,6 +57,8 @@ vi.mock('$lib/stores/app/toastStore.svelte', () => ({
 vi.mock('$lib/stores/reference/brokerStore', async (importOriginal) => ({
     ...(await importOriginal<typeof import('$lib/stores/reference/brokerStore')>()),
     canEditBroker: vi.fn(() => true),
+    // 66 TL-13b: mocked on its own — the real one calls the module's own `canEditBroker`, which this mock cannot reach.
+    canEditPaired: vi.fn(() => true),
     getAllBrokers: vi.fn(() => [{id: 77, name: 'TL13a Broker'}]),
 }));
 vi.mock('$lib/stores/reference/assetStore', async (importOriginal) => ({
@@ -140,7 +143,7 @@ type Writer = ReturnType<typeof createTransactionsWriter>;
  * A writer built as the broker page builds it: inside an effect root (the link flow runs an `$effect`), with `canWrite`
  * read through a getter over reactive state, as the page's `canEdit` is a `$derived`.
  */
-function mount(opts: {canWrite?: boolean} = {}) {
+function mount(opts: {canWrite?: boolean; lockReadOnlyRows?: boolean} = {}) {
     const page = reactiveBox<{canWrite: boolean}>({canWrite: opts.canWrite ?? true});
     const calls: string[] = [];
     const clearTableSelection = vi.fn(() => {
@@ -153,7 +156,9 @@ function mount(opts: {canWrite?: boolean} = {}) {
         calls.push('refresh');
         rowsAtRefresh = w.selectedRows.length;
     });
-    const root = effectRoot(() => createTransactionsWriter({canWrite: () => page.canWrite, refresh, clearTableSelection}));
+    // 66 TL-13b: `lockReadOnlyRows` is passed only when the case names it, so «absent» stays absent.
+    const deps = {canWrite: () => page.canWrite, refresh, clearTableSelection, ...(opts.lockReadOnlyRows === undefined ? {} : {lockReadOnlyRows: opts.lockReadOnlyRows})};
+    const root = effectRoot(() => createTransactionsWriter(deps));
     w = root.value;
     flushSync();
     onTestFinished(() => root.stop());
@@ -495,5 +500,155 @@ describe('transactionsWriter — charge flows', () => {
         expect(w.bulkIntent?.action).toBe('delete');
         const intent = w.bulkIntent as {action: 'delete'; txIds: number[]; chargeIds?: number[]};
         expect(intent.txIds).toContain(PARENT.id);
+    });
+});
+
+// ---------------------------------------------------------------------------
+// 66 TL-13b: the Dashboard locks the rows the user cannot edit (no checkbox)
+// ---------------------------------------------------------------------------
+
+/**
+ * The Dashboard's brokers are the user's own, but a pair can have its other leg in a broker they only view, and a row's
+ * partner can be unknown. With `lockReadOnlyRows: true`, `writer.disabledIds` is the Set of the ids, among the rows last
+ * handed to `onLoaded` (main and partners), the user cannot edit:
+ *   - a standalone row (`related_transaction_id == null`) whose `broker_id` fails `canEditBroker`;
+ *   - a paired row when `canEditPaired(broker_id, partner_broker_id)` is false — the partner's broker read from the row,
+ *     else from its partner among the loaded rows (`related_transaction_id`); neither known → locked.
+ * Without the flag (the broker's page) it is `undefined`: unchanged.
+ *
+ * Brokers: 77 and 99 editable, 88 view-only. `canEditBroker` and `canEditPaired` are mocked on their own, keyed by id.
+ */
+describe('transactionsWriter — 66 TL-13b: lockReadOnlyRows', () => {
+    const EDITABLE = 77;
+    const OTHER_EDITABLE = 99;
+    const VIEW_ONLY = 88;
+
+    /** Standalone rows: one per broker. */
+    const S_EDIT = tx(951_001, 'DEPOSIT', {broker_id: EDITABLE, asset_id: null});
+    const S_VIEW = tx(951_002, 'DEPOSIT', {broker_id: VIEW_ONLY, asset_id: null});
+    /** A pair between two editable brokers, both legs naming the partner's broker. */
+    const P_OK_A = tx(951_011, 'TRANSFER', {broker_id: EDITABLE, related_transaction_id: 951_012, partner_broker_id: OTHER_EDITABLE});
+    const P_OK_B = tx(951_012, 'TRANSFER', {broker_id: OTHER_EDITABLE, related_transaction_id: 951_011, partner_broker_id: EDITABLE});
+    /** A pair with its other leg in the view-only broker; the view-only leg arrives as a partner row. */
+    const P_LOCK = tx(951_021, 'TRANSFER', {broker_id: EDITABLE, related_transaction_id: 951_022, partner_broker_id: VIEW_ONLY});
+    const P_LOCK_PARTNER = tx(951_022, 'TRANSFER', {broker_id: VIEW_ONLY, related_transaction_id: 951_021, partner_broker_id: EDITABLE});
+    /** A pair whose row does not name the partner's broker: it is read from the partner row among the loaded ones. */
+    const N_OK = tx(951_031, 'FX_CONVERSION', {broker_id: EDITABLE, related_transaction_id: 951_032, partner_broker_id: null});
+    const N_OK_PARTNER = tx(951_032, 'FX_CONVERSION', {broker_id: OTHER_EDITABLE, related_transaction_id: 951_031, partner_broker_id: null});
+    const N_LOCK = tx(951_041, 'TRANSFER', {broker_id: EDITABLE, related_transaction_id: 951_042, partner_broker_id: null});
+    const N_LOCK_PARTNER = tx(951_042, 'TRANSFER', {broker_id: VIEW_ONLY, related_transaction_id: 951_041, partner_broker_id: null});
+    /** A pair whose partner is neither named nor loaded (a ghost the user cannot read): locked. */
+    const UNKNOWN = tx(951_051, 'TRANSFER', {broker_id: EDITABLE, related_transaction_id: 951_999, partner_broker_id: null});
+
+    beforeEach(() => {
+        vi.mocked(canEditBroker).mockImplementation((brokerId: number) => brokerId !== VIEW_ONLY);
+        vi.mocked(canEditPaired).mockImplementation((a: number, b: number) => a !== VIEW_ONLY && b !== VIEW_ONLY);
+        vi.mocked(canEditBroker).mockClear();
+        vi.mocked(canEditPaired).mockClear();
+    });
+
+    afterEach(() => {
+        // The other describes rely on every broker being editable.
+        vi.mocked(canEditBroker).mockImplementation(() => true);
+        vi.mocked(canEditPaired).mockImplementation(() => true);
+    });
+
+    /** The ids of `disabledIds`, sorted; fails loudly when it is not a Set. */
+    function lockedIds(w: Writer): number[] {
+        const ids = (w.writer as {disabledIds?: Set<number>}).disabledIds;
+        expect(ids, 'disabledIds is a Set with lockReadOnlyRows').toBeInstanceOf(Set);
+        return [...ids!].sort((a, b) => a - b);
+    }
+
+    it('absent or false: disabledIds is undefined, before and after onLoaded (the broker page: unchanged)', () => {
+        for (const lockReadOnlyRows of [undefined, false]) {
+            const {w} = mount({lockReadOnlyRows});
+            expect((w.writer as {disabledIds?: Set<number>}).disabledIds, `lockReadOnlyRows: ${lockReadOnlyRows}, before onLoaded`).toBeUndefined();
+            w.writer.onLoaded([S_VIEW, P_LOCK, UNKNOWN], [P_LOCK_PARTNER]);
+            expect((w.writer as {disabledIds?: Set<number>}).disabledIds, `lockReadOnlyRows: ${lockReadOnlyRows}, after onLoaded`).toBeUndefined();
+        }
+    });
+
+    it('true, nothing loaded yet: an empty Set', () => {
+        const {w} = mount({lockReadOnlyRows: true});
+        expect(lockedIds(w)).toEqual([]);
+    });
+
+    it('a standalone row is locked when its broker fails canEditBroker, and only then', () => {
+        const {w} = mount({lockReadOnlyRows: true});
+        w.writer.onLoaded([S_EDIT, S_VIEW], []);
+
+        expect(lockedIds(w)).toEqual([S_VIEW.id]);
+        expect(vi.mocked(canEditBroker)).toHaveBeenCalledWith(VIEW_ONLY);
+        expect(vi.mocked(canEditBroker)).toHaveBeenCalledWith(EDITABLE);
+    });
+
+    it('a pair naming its partner broker: locked when canEditPaired is false, both legs (main and partner rows)', () => {
+        const {w} = mount({lockReadOnlyRows: true});
+        w.writer.onLoaded([P_OK_A, P_OK_B, P_LOCK], [P_LOCK_PARTNER]);
+
+        expect(lockedIds(w), 'the leg in the editable broker and the partner row in the view-only one').toEqual([P_LOCK.id, P_LOCK_PARTNER.id].sort((a, b) => a - b));
+        expect(vi.mocked(canEditPaired)).toHaveBeenCalledWith(EDITABLE, VIEW_ONLY);
+        expect(vi.mocked(canEditPaired)).toHaveBeenCalledWith(EDITABLE, OTHER_EDITABLE);
+    });
+
+    it('a paired row is decided by canEditPaired, never by its own broker alone', () => {
+        // Both brokers editable one by one, the pair refused: the pair rule wins.
+        vi.mocked(canEditPaired).mockImplementation(() => false);
+        const {w} = mount({lockReadOnlyRows: true});
+        w.writer.onLoaded([P_OK_A, S_EDIT], [P_OK_B]);
+
+        expect(lockedIds(w)).toEqual([P_OK_A.id, P_OK_B.id].sort((a, b) => a - b));
+    });
+
+    it('a pair without partner_broker_id: the partner broker is read from the partner row among the loaded ones', () => {
+        const {w} = mount({lockReadOnlyRows: true});
+        w.writer.onLoaded([N_OK, N_LOCK], [N_OK_PARTNER, N_LOCK_PARTNER]);
+
+        expect(lockedIds(w)).toEqual([N_LOCK.id, N_LOCK_PARTNER.id].sort((a, b) => a - b));
+        expect(vi.mocked(canEditPaired)).toHaveBeenCalledWith(EDITABLE, OTHER_EDITABLE);
+        expect(vi.mocked(canEditPaired)).toHaveBeenCalledWith(EDITABLE, VIEW_ONLY);
+    });
+
+    it('a pair whose partner broker is neither named nor loaded is locked', () => {
+        const {w} = mount({lockReadOnlyRows: true});
+        w.writer.onLoaded([UNKNOWN, S_EDIT], []);
+
+        expect(lockedIds(w)).toEqual([UNKNOWN.id]);
+    });
+
+    it('the Set is about the rows LAST loaded: a second onLoaded replaces it', () => {
+        const {w} = mount({lockReadOnlyRows: true});
+        w.writer.onLoaded([S_VIEW, P_LOCK], [P_LOCK_PARTNER]);
+        expect(lockedIds(w)).toEqual([S_VIEW.id, P_LOCK.id, P_LOCK_PARTNER.id].sort((a, b) => a - b));
+
+        w.writer.onLoaded([S_EDIT, UNKNOWN], []);
+        expect(lockedIds(w)).toEqual([UNKNOWN.id]);
+    });
+
+    it('onLoaded still hands the rows to txStoreSetAll', () => {
+        const {w} = mount({lockReadOnlyRows: true});
+        w.writer.onLoaded([S_EDIT, P_LOCK], [P_LOCK_PARTNER]);
+
+        expect(txStoreSetAll).toHaveBeenCalledTimes(1);
+        expect(txStoreSetAll).toHaveBeenCalledWith([S_EDIT, P_LOCK], [P_LOCK_PARTNER]);
+    });
+
+    it('disabledIds is reactive: an effect reading it (as PortfolioView does) re-runs after onLoaded', () => {
+        const {w} = mount({lockReadOnlyRows: true});
+        const reads = recordReads(() => [...((w.writer as {disabledIds?: Set<number>}).disabledIds ?? [])].sort((a, b) => a - b));
+        onTestFinished(() => reads.stop());
+
+        w.writer.onLoaded([S_VIEW, S_EDIT], []);
+        flushSync();
+
+        expect(reads.values.at(0), 'before: nothing locked').toEqual([]);
+        expect(reads.values.at(-1), 'after: the view-only row').toEqual([S_VIEW.id]);
+    });
+
+    it('the rest of the writer is unchanged by the flag: the five selection actions, actions shown', () => {
+        const {w} = mount({lockReadOnlyRows: true});
+        expect(w.writer.hideActions).toBe(false);
+        expect(w.writer.selectionActions?.map((a) => a.id)).toEqual(['edit', 'clone', 'link-charges', 'unlink-charges', 'delete']);
     });
 });
