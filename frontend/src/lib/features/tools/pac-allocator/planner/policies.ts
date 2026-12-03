@@ -22,11 +22,6 @@ export function defaultPolicy(profile: PlannerProfile = PAC_PLANNER_PROFILE): st
     return policies.length === 1 ? policies[0] : '';
 }
 
-/** W12: `proportional` = fixed_l2 → shortfall → route_priority → explicit_cost → active_order_rows. */
-export const POLICY_OBJECTIVES: Readonly<Record<string, readonly string[]>> = {
-    proportional: ['fixed_l2', 'shortfall', 'route_priority', 'explicit_cost', 'active_order_rows'],
-};
-
 /** The L2 tip (`strategy.l2Formula`): in Strategy, behind the «?», and on the L2 badge of the Result (R11.4). */
 export const L2_FORMULA_FALLBACK =
     'Distance from the targets:\n$D = \\min \\sum_i (V_i - p_i R)^2$\n• $V_i$: value of the Asset at the end of the plan\n• $p_i$: its target\n• $R$: already invested plus usable cash\nThe plan with the lowest sum wins: the square makes big gaps weigh more. At the quote price, without fees or margin.';

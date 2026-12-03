@@ -934,10 +934,6 @@
           "title": "Calcul arrêté"
         },
         "strategy": {
-          "cascade": "Comment elle choisit le plan, dans l’ordre",
-          "intro": "Parmi tous les plans d’achat qui respectent ce que vous avez réglé aux étapes précédentes, la stratégie choisit le meilleur.",
-          "none": "Le contrat du backend ne propose aucune stratégie : le plan ne peut pas être calculé.",
-          "cascadeRule": "Chaque critère ne départage que les plans encore à égalité sur ceux du dessus.",
           "l2Help": "Distance aux cibles : pour chaque actif, l’écart entre sa valeur à la fin du plan et sa part cible de R, au carré, puis additionné sur tous les actifs. R est ce qui est déjà investi dans ces actifs plus les liquidités que vous pouvez utiliser. Le plan avec la somme la plus basse l’emporte ; le carré fait peser davantage les grands écarts. Valeurs au prix coté, sans frais ni marge.",
           "priorityHelp": "Vous choisissez les numéros à l’étape Routes, pour les actifs que plusieurs courtiers peuvent acheter, et à l’étape Courtiers, pour les sources de liquidités : le plus bas l’emporte. Tous à 0 = aucune préférence.",
           "tieBreakTitle": "Départage final",
