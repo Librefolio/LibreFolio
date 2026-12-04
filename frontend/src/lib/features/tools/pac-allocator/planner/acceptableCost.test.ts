@@ -2,20 +2,22 @@
  * The table «Maximum acceptable cost» in the page (R1-F (b) of project 67): `acceptableCost.ts`.
  *
  * Ported case by case from the backend's tests it replaces (`test_financial_math/test_acceptable_cost.py` and the table
- * half of `test_pac_planner_preview.py`, B4 tests 3–6, 12 and the consultant's Q1), so the figures provably do not move:
- *   - the rows are 1 %, 2.5 %, 5 % and 10 % of the total, to two significant digits, half up (on 13 457: 130, 340, 670,
- *     1 300); the 5 % row is the reference;
+ * half of `test_pac_planner_preview.py`, B4 tests 3–6, 12 and the consultant's Q1); the rows since TL-9 of project 67:
+ *   - the reference is `base unit × 10^x`, the one nearest to 5 % of the total (a tie goes up), from 10 to 10 000 base
+ *     units; the base unit is 100 times the currency's smallest unit, never below 1 (EUR 1, JPY 100); the rows are 1/5,
+ *     1/2, 1 and 2 times the reference, the third row is the reference (the developer's rule of 24/11/2026);
  *   - a cell is `2·λ·d²/F`;
  *   - «Custom»: `λ = x·F / (2·d_ref²)` with the row's **shown** figure, to six significant digits, and the column and the
  *     euros computed back from that λ.
  * Values are compared exactly, as rationals (cross-multiplied), never through their text.
  */
 import {describe, expect, it} from 'vitest';
-import {acceptableCostTable, lambdaFromReferenceAmount, LAMBDA_SIGNIFICANT_DIGITS, referenceAmountFor, referenceMisplaced, type FidelityLevelWeights} from './acceptableCost';
+import {acceptableCostTable, baseUnitForDigits, lambdaFromReferenceAmount, LAMBDA_SIGNIFICANT_DIGITS, referenceAmountFor, referenceMisplaced, type FidelityLevelWeights} from './acceptableCost';
 import type {PlannerExactMoney, PlannerExactNumber} from './types';
 
 const decimal = (value: string): PlannerExactNumber => ({kind: 'finite_decimal', value});
-const eur = (value: string): PlannerExactMoney => ({value: decimal(value), currency: 'EUR'});
+const money = (value: string, currency: string): PlannerExactMoney => ({value: decimal(value), currency});
+const eur = (value: string): PlannerExactMoney => money(value, 'EUR');
 const LEVELS: FidelityLevelWeights = {cost_aware: decimal('0.25'), balanced: decimal('1'), faithful: decimal('4')};
 
 /** An exact number as `[numerator, denominator]`. */
@@ -50,33 +52,63 @@ function column(rows: ReturnType<typeof acceptableCostTable>, level: 'misplaced'
     });
 }
 
-describe('the rows: 1 %, 2.5 %, 5 %, 10 % of the total, to two significant digits', () => {
+describe('the rows: a round reference near 5 % of the total, and 1/5, 1/2, 1 and 2 times it (TL-9)', () => {
     it.each([
-        ['13457', ['130', '340', '670', '1300']],
-        ['20000', ['200', '500', '1000', '2000']],
-        // Below 100 €: two significant digits, cents included (1 % of 57.30 is 0.573 → 0.57).
-        ['57.30', ['57/100', '7/5', '29/10', '57/10']],
-    ])('on %s', (total, rows) => {
+        // [total, reference]: the consultant's band edges (REB-scala-riferimento, «Fatto quando»). A tie goes up: 5 % of
+        // 1 100 is 55, as far from 10 as from 100.
+        ['50', 10],
+        ['1099.99', 10],
+        ['1100', 100],
+        ['10999.99', 100],
+        ['11000', 1000],
+        ['47094.19', 1000],
+        ['109999.99', 1000],
+        ['110000', 10000],
+        // Nearest by distance, not by ratio: 5 % of 80 000 is 4 000, 3 000 from 1 000 and 6 000 from 10 000.
+        ['80000', 1000],
+        // Never past 10 000 base units, never below 10: 5 % of 5 000 000 is 250 000; 5 % of 4.56 is 0.228.
+        ['5000000', 10000],
+        ['4.56', 10],
+    ])('in EUR, on %s: the reference is %s', (total, reference) => {
         const table = acceptableCostTable(eur(total), LEVELS, null);
-        expect(column(table, 'misplaced')).toEqual(rows);
+        expect(column(table, 'misplaced')).toEqual([`${reference / 5}`, `${reference / 2}`, `${reference}`, `${reference * 2}`]);
         expect(table?.map((row) => row.reference)).toEqual([false, false, true, false]);
         expect(table?.every((row) => row.misplaced.currency === 'EUR')).toBe(true);
+        expect(is(referenceMisplaced(eur(total)), reference)).toBe(true);
     });
 
     it.each([
-        // [total, its 1 % row]: 134.57 → 130, 335 → 340 (half goes up), 995 → 1 000 (carries to a new digit), one digit
-        // stays, cents keep two digits (0.0456 → 0.046).
-        ['13457', 130n, 1n],
-        ['33500', 340n, 1n],
-        ['99500', 1000n, 1n],
-        ['700', 7n, 1n],
-        ['4.56', 46n, 1000n],
-    ])('half up, on single values: one percent of %s', (total, numerator, denominator) => {
-        expect(is(acceptableCostTable(eur(total), LEVELS, null)?.[0].misplaced, numerator, denominator)).toBe(true);
+        // [currency, total, reference]: the base unit from the currency's digits. USD and INR have 2 (base 1, so 10 000
+        // at most: a low figure for the rupee, accepted by the developer); JPY and KRW have none (base 100).
+        ['USD', '47094.19', 1000],
+        ['INR', '10000000', 10000],
+        ['JPY', '5000000', 100000],
+        ['JPY', '1000', 1000],
+        ['JPY', '1000000000', 1000000],
+        ['KRW', '100000000', 1000000],
+        ['KRW', '200000', 10000],
+    ])('in %s, on %s: the reference is %s', (currency, total, reference) => {
+        const table = acceptableCostTable(money(total, currency), LEVELS, null);
+        expect(column(table, 'misplaced')).toEqual([`${reference / 5}`, `${reference / 2}`, `${reference}`, `${reference * 2}`]);
+        expect(table?.every((row) => row.misplaced.currency === currency)).toBe(true);
     });
 
-    it('the reference row is the 5 % one, as shown', () => {
-        expect(is(referenceMisplaced(eur('13457')), 670)).toBe(true);
+    it.each([
+        // [digits, base unit]: 100 times the smallest unit, never below 1.
+        [0, '100'],
+        [1, '10'],
+        [2, '1'],
+        [3, '1'],
+        [4, '1'],
+    ])('the base unit of a currency with %s digits is %s', (digits, base) => {
+        expect(baseUnitForDigits(digits)).toBe(base);
+    });
+
+    it('a currency code the browser does not know reads as two digits: base unit 1, no error', () => {
+        expect(column(acceptableCostTable(money('47094.19', 'ZZZ'), LEVELS, null), 'misplaced')).toEqual(['200', '500', '1000', '2000']);
+    });
+
+    it('no reference without a positive total', () => {
         expect(referenceMisplaced(eur('0'))).toBeNull();
     });
 });
@@ -88,6 +120,11 @@ describe('a cell is 2·λ·d²/F', () => {
         expect(column(table, 'balanced')).toEqual(['4', '25', '100', '400']);
         expect(column(table, 'faithful')).toEqual(['16', '100', '400', '1600']);
         expect(column(table, 'custom')).toEqual(['—', '—', '—', '—']);
+    });
+
+    it('on 47 094.19 €, «Balanced»: 1.70, 10.62, 42.47 and 169.87 €, exactly 2·d²/F (TL-9)', () => {
+        const table = acceptableCostTable(eur('47094.19'), LEVELS, null);
+        expect(column(table, 'balanced')).toEqual(['8000000/4709419', '50000000/4709419', '200000000/4709419', '800000000/4709419']);
     });
 
     it('reads a level λ given as an exact ratio', () => {
@@ -114,10 +151,12 @@ describe('«Custom»', () => {
         expect(column(acceptableCostTable(eur('20000'), LEVELS, '0.6'), 'custom')).toEqual(['12/5', '15', '60', '240']);
     });
 
-    it('λ is computed on the row as shown, 670, never the exact 5 % (672.85), to six significant digits (B4 test 6, Q1)', () => {
+    it('λ is computed on the reference as shown, 1 000, never the exact 5 % (672.85), to six significant digits (B4 test 6, Q1)', () => {
         expect(LAMBDA_SIGNIFICANT_DIGITS).toBe(6);
-        // 60·13 457/(2·670²) = 40 371/44 890 = 0.89933170…
-        expect(lambdaFromReferenceAmount(eur('13457'), '60')).toBe('0.899332');
+        // 60·13 457/(2·1 000²) = 0.40371.
+        expect(lambdaFromReferenceAmount(eur('13457'), '60')).toBe('0.40371');
+        // 60·4 709 419/(100·2·1 000²) = 1.4128257, to six significant digits.
+        expect(lambdaFromReferenceAmount(eur('47094.19'), '60')).toBe('1.41283');
     });
 
     it('the round trip is stable: the euros come back as 60.00 € to the cent, and λ sent back gives the same column (Q1)', () => {
@@ -172,16 +211,17 @@ describe('a total with no decimal form (an FX rate)', () => {
 
     it('is read from its numerator and denominator, and its cells are exact ratios', () => {
         const table = acceptableCostTable(total, LEVELS, null);
-        expect(column(table, 'misplaced')).toEqual(['90', '220', '450', '900']);
-        expect(column(table, 'balanced')).toEqual(['35154/19501', '210056/19501', '878850/19501', '3515400/19501']);
+        // 5 % of 8 986.64 is 449.33: 100 is nearer than 1 000.
+        expect(column(table, 'misplaced')).toEqual(['20', '50', '100', '200']);
+        expect(column(table, 'balanced')).toEqual(['1736/19501', '10850/19501', '43400/19501', '173600/19501']);
         const cell = table?.[0].balanced.value;
         expect(cell?.kind).toBe('exact_ratio');
-        if (cell?.kind === 'exact_ratio') expect([cell.display_decimal, cell.display_authority]).toEqual(['1.80267678580585611', 'non_authoritative']);
+        if (cell?.kind === 'exact_ratio') expect([cell.display_decimal, cell.display_authority]).toEqual(['0.089021075842264499', 'non_authoritative']);
     });
 
-    it('«Custom» on it: 60 € give λ = 1.33135, and their euros 468 022 779/7 800 400', () => {
+    it('«Custom» on it: 60 € give λ = 26.9599, and their euros 58 502 983/975 050', () => {
         const lambda = lambdaFromReferenceAmount(total, '60');
-        expect(lambda).toBe('1.33135');
-        expect(is(referenceAmountFor(total, lambda), 468022779n, 7800400n)).toBe(true);
+        expect(lambda).toBe('26.9599');
+        expect(is(referenceAmountFor(total, lambda), 58502983n, 975050n)).toBe(true);
     });
 });

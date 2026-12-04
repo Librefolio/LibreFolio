@@ -3,8 +3,12 @@
  *
  * A plan scores `J = λ·D/F + (F − W)`. Moving `d` misplaced euros back to their target shortens the distance `D` by about
  * `2·d²`, so a plan accepts to spend up to `2·λ·d²/F` for it: one row per amount of misplaced money, one column per
- * fidelity level. The rows are 1 %, 2.5 %, 5 % and 10 % of the plan's total `F`, rounded to two significant digits; the
- * reference row is the 5 % one. «Custom» turns the euros typed on that row into `λ = x·F / (2·d_ref²)`, with `d_ref` the
+ * fidelity level. The rows are round figures on a scale (TL-9 of project 67, the developer's rule of 24/11/2026): the
+ * **reference** is `base unit × 10^x`, the one nearest to 5 % of the plan's total `F` (a tie goes up), from 10 to 10 000
+ * base units; the rows are 1/5, 1/2, 1 and 2 times it, the reference third. The base unit is 100 times the smallest unit
+ * of the total's currency, never below 1 (EUR and USD 1, JPY and KRW 100), its digits read from the browser's CLDR data
+ * (`cldrCurrencyDigits`): no table of currencies, and where a currency is worth little the figures stay low (the
+ * developer's choice). «Custom» turns the euros typed on the reference row into `λ = x·F / (2·d_ref²)`, with `d_ref` the
  * figure **shown** in the row, rounded to six significant digits (`LAMBDA_SIGNIFICANT_DIGITS`): `λ` travels to the plan as
  * a decimal, and the column and the field's euros are computed from that rounded `λ`, never from the euros typed, so
  * what the table shows is what the plan runs on.
@@ -19,14 +23,15 @@
  * (a terminating decimal, or a reduced ratio marked non-authoritative for display), so the planner's formatters
  * (`format.ts`) show and mask it as they show the backend's amounts. Rounding is half up, as the backend's was.
  *
- * @financial-math-exception R1-F (b) of project 67 (developer decision of 21/11/2026), the Rebalancer's Strategy step: the table «Maximum acceptable cost» — rows of misplaced money at 1 %, 2.5 %, 5 % and 10 % of the preview's total to two significant digits, 2·λ·d²/F per fidelity level, and the custom λ from the euros the user types on the reference row, x·F/(2·d²) to six significant digits; exact rationals on BigInt
+ * @financial-math-exception R1-F (b) of project 67 (developer decision of 21/11/2026), the Rebalancer's Strategy step: the table «Maximum acceptable cost» — rows of misplaced money at 1/5, 1/2, 1 and 2 times a reference, base unit × 10^x nearest to 5 % of the preview's total, from 10 to 10 000 base units (TL-9, decision of 24/11/2026), 2·λ·d²/F per fidelity level, and the custom λ from the euros the user types on the reference row, x·F/(2·d²) to six significant digits; exact rationals on BigInt
  */
 import {canonicalDecimal, canonicalInput, decimalSign, roundRatio} from '$lib/utils/core/exactDecimal';
+import {cldrCurrencyDigits} from './format';
 import type {PlannerExactMoney, PlannerExactNumber} from './types';
 
 /** The significant digits of a «custom» λ computed from euros (B4, the consultant's Q1): a ppm at most on every cell. */
 export const LAMBDA_SIGNIFICANT_DIGITS = 6;
-/** The reference row: the 5 % one, the third. */
+/** The reference row: the third. */
 const REFERENCE_ROW_INDEX = 2;
 /** The longest decimal the plan's request accepts for λ (`PlannerPositiveDecimal`, 96 characters). */
 const MAX_LAMBDA_CHARS = 96;
@@ -154,12 +159,47 @@ function significant(value: Ratio, digits: number): Ratio {
     return mul(ratio(rounded, 1n), pow10(k));
 }
 
-/** The four rows' shares of the total: 1 %, 2.5 %, 5 %, 10 % (§7.3). */
-const ROW_SHARES: readonly Ratio[] = [ratio(1n, 100n), ratio(1n, 40n), ratio(1n, 20n), ratio(1n, 10n)];
+/** The four rows as multiples of the reference: 1/5, 1/2, 1, 2 (TL-9). */
+const ROW_MULTIPLES: readonly Ratio[] = [ratio(1n, 5n), ratio(1n, 2n), ratio(1n, 1n), ratio(2n, 1n)];
+/** The share of the total the reference is nearest to: 5 %. */
+const REFERENCE_SHARE = ratio(1n, 20n);
+/** The reference's powers of ten, in base units: 10, 100, 1 000, 10 000. */
+const REFERENCE_POWERS = [1, 2, 3, 4] as const;
 
-/** The four rows of misplaced money on `total`, each to two significant digits. */
-function rows(total: Ratio): Ratio[] {
-    return ROW_SHARES.map((share) => significant(mul(total, share), 2));
+/** The base unit of a currency with `digits` fraction digits: 100 times its smallest unit, never below 1. */
+function baseUnit(digits: number): Ratio {
+    return digits >= 2 ? ratio(1n, 1n) : pow10(2 - Math.max(0, Math.trunc(digits)));
+}
+
+/** The base unit, as decimal text, of a currency with `digits` fraction digits (`0` → `100`, `2` → `1`, `3` → `1`). */
+export function baseUnitForDigits(digits: number): string {
+    return terminatingText(baseUnit(digits)) as string;
+}
+
+/** `|a − b|`. */
+function distance(a: Ratio, b: Ratio): Ratio {
+    const difference = ratio(a.n * b.d - b.n * a.d, a.d * b.d);
+    return difference.n < 0n ? ratio(-difference.n, difference.d) : difference;
+}
+
+/**
+ * The reference on `total`: `base × 10^x` for x from 1 to 4, the one nearest to 5 % of the total by distance (on 80 000 €
+ * it is 1 000, 3 000 away, not 10 000, 6 000 away); a tie goes to the higher one (55 → 100).
+ */
+function reference(total: Ratio, base: Ratio): Ratio {
+    const target = mul(total, REFERENCE_SHARE);
+    let best = mul(base, pow10(REFERENCE_POWERS[0]));
+    for (const power of REFERENCE_POWERS.slice(1)) {
+        const candidate = mul(base, pow10(power));
+        if (compare(distance(candidate, target), distance(best, target)) <= 0) best = candidate;
+    }
+    return best;
+}
+
+/** The four rows of misplaced money on `total`, in `currency`: 1/5, 1/2, 1 and 2 times the reference. */
+function rows(total: Ratio, currency: string): Ratio[] {
+    const scale = reference(total, baseUnit(cldrCurrencyDigits(currency)));
+    return ROW_MULTIPLES.map((multiple) => mul(scale, multiple));
 }
 
 /** `2·λ·d²/F`: the most a plan accepts to spend to put `misplaced` back, at fidelity `λ`, on a total `F`. */
@@ -190,7 +230,7 @@ export function acceptableCostTable(total: PlannerExactMoney, levels: FidelityLe
     const weights = LEVELS.map((level) => ratioOf(levels[level]));
     if (weights.some((weight) => weight === null || weight.n <= 0n)) return null;
     const custom = positiveLambda(customLambda);
-    return rows(wealth).map((misplaced, index) => {
+    return rows(wealth, total.currency).map((misplaced, index) => {
         const [costAware, balanced, faithful] = weights.map((weight) => money(maxCost(weight as Ratio, misplaced, wealth), total.currency));
         return {
             misplaced: money(misplaced, total.currency),
@@ -206,7 +246,7 @@ export function acceptableCostTable(total: PlannerExactMoney, levels: FidelityLe
 /** The reference row's misplaced money on `total` (what «Custom»'s sentence names); `null` without a positive total. */
 export function referenceMisplaced(total: PlannerExactMoney): PlannerExactMoney | null {
     const wealth = positiveTotal(total);
-    return wealth === null ? null : money(rows(wealth)[REFERENCE_ROW_INDEX], total.currency);
+    return wealth === null ? null : money(rows(wealth, total.currency)[REFERENCE_ROW_INDEX], total.currency);
 }
 
 /**
@@ -218,8 +258,8 @@ export function lambdaFromReferenceAmount(total: PlannerExactMoney, euros: strin
     const wealth = positiveTotal(total);
     const amount = positiveLambda(euros);
     if (wealth === null || amount === null) return null;
-    const reference = rows(wealth)[REFERENCE_ROW_INDEX];
-    const lambda = significant(div(mul(amount, wealth), mul(ratio(2n, 1n), mul(reference, reference))), LAMBDA_SIGNIFICANT_DIGITS);
+    const shown = rows(wealth, total.currency)[REFERENCE_ROW_INDEX];
+    const lambda = significant(div(mul(amount, wealth), mul(ratio(2n, 1n), mul(shown, shown))), LAMBDA_SIGNIFICANT_DIGITS);
     const text = terminatingText(lambda);
     return text !== null && text.length <= MAX_LAMBDA_CHARS ? text : null;
 }
@@ -229,5 +269,5 @@ export function referenceAmountFor(total: PlannerExactMoney, lambda: string | nu
     const wealth = positiveTotal(total);
     const weight = positiveLambda(lambda);
     if (wealth === null || weight === null) return null;
-    return money(maxCost(weight, rows(wealth)[REFERENCE_ROW_INDEX], wealth), total.currency);
+    return money(maxCost(weight, rows(wealth, total.currency)[REFERENCE_ROW_INDEX], wealth), total.currency);
 }
