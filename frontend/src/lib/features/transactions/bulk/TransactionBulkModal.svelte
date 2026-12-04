@@ -124,12 +124,13 @@
         newGroupOf,
         syncNewGroup,
         lostCharges,
+        savedGroupInBulk,
     } from './bulkCharges';
     import {SPLIT_TYPE_MAP, splitHalfType, postSplitType, splitTypeToSend} from './splitTypes';
     import {txRowRef} from '../chargeLinkRules';
     import {canEditBroker} from '$lib/stores/reference/brokerStore';
     import TxChargesActionModal from '../TxChargesActionModal.svelte';
-    import {bulkRowOf, handedNewParent, type ChargeDraft, type HandedGroupCharge, type HandedNewParent} from '../form/txCharges';
+    import {bulkRowOf, handedNewParent, type BulkSavedGroup, type ChargeDraft, type HandedGroupCharge, type HandedNewParent} from '../form/txCharges';
     import {toasts} from '$lib/stores/app/toastStore.svelte';
     import {notify} from '$lib/stores/app/notify.svelte';
     import {guideAnchor, guideAnchors} from '$lib/features/onboarding/guideAnchors.svelte';
@@ -1270,6 +1271,14 @@
             return {...panelItem(op), id, parent_transaction_id: null, related_transaction_id: null, _rowRef: bulkRowRef(op), ...(op.op === 'create' ? {_bulkKey: `op-${op.tempId}`} : {})} as TXReadItem;
         });
         return {rows, exclude: excluded};
+    }
+
+    /** 66 DLG-4: the Bulk's say on the group of a SAVED parent, for the open Form's windows (coordinator's decision,
+     *  04/12/2026: the Bulk is a workspace and shows what will be saved). The Form joins it with the group it reads from
+     *  the server (`mergeSavedGroup`); the row the Form edits is «this row», never one of the others. */
+    function formSavedGroup(parentId: number): BulkSavedGroup {
+        const {parent, charges, held} = savedGroupInBulk(parentId, ops, txStoreGet, formEditingTempId);
+        return {parent: parent ? panelItem(parent) : null, charges: charges.map((o) => ({key: `op-${o.tempId}`, ref: bulkRowRef(o), id: opTxId(o) ?? null, row: panelItem(o)})), held};
     }
 
     /** A row as the panel shows it: the editor's values, signed as the ledger holds them. */
@@ -3556,8 +3565,10 @@
         const items = resolveFormItemsFromOps(row, ops, opToTxLikeForForm, txStoreGet);
         // 66 F7-b (§11.6): the parent's charges always handed over, `[]` too, so the Form in the Bulk never reads them.
         // 66 DLG-3: the row's name (`_rowRef`), and on each draft that is a row of the Bulk its name, for the windows that
-        // draw the group.
-        formItems = items && items.length === 1 ? [{...items[0], _rowRef: bulkRowRef(row), _charges: namedDrafts(chargeDraftsFor(row, ops, txStoreGet)), ...newParentOf(row)} as TXReadItem] : items;
+        // draw the group. 66 DLG-4: only a real name — a saved id or a grid label, never the «new» word, which the windows
+        // would read as the row's name.
+        const named = opTxId(row) != null || visualRowLabels.has(row.tempId);
+        formItems = items && items.length === 1 ? [{...items[0], ...(named ? {_rowRef: bulkRowRef(row)} : {}), _charges: namedDrafts(chargeDraftsFor(row, ops, txStoreGet)), ...newParentOf(row)} as TXReadItem] : items;
         formChargeEdits = chargesEditable;
         formKey++;
         formDeletePreview = new Set();
@@ -4977,6 +4988,7 @@
     getBulkContext={() => getBulkContextExcluding(formEditingTempId)}
     allowChargeEdits={formChargeEdits}
     bulkCandidates={formBulkCandidates}
+    bulkSavedGroup={formSavedGroup}
     groupSync={formEditingTempId != null && newGroupOf(ops, formEditingTempId) !== null}
     getWacResult={(tempId) => {
         // Direct lookup (standalone ADJUSTMENT)
