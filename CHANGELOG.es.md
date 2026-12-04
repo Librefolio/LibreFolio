@@ -206,6 +206,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **Pestaña Asignación**: cuando los resultados tienen sitio para los dos (una pantalla grande o una tableta en vertical), «Ahora» y «Histórico» se muestran uno al lado del otro, sin los botones para elegir.
 - **Panel, Asignación y página del bróker, botones**: los selectores de vista (gráfico de crecimiento, **Cartera**/**Periodo**, tabla/mapa, «Ahora»/«Histórico» y los demás) son los grupos de botones estándar, con la opción elegida rellena; en la leyenda de **Rendimiento de las posiciones** las líneas activas aparecen rellenas. **Quitar filtros** se presenta como un enlace, la ✕ de una etiqueta de filtro toma su color y «Reintentar» en el aviso rojo es un botón de ese aviso. Los nombres y las explicaciones se muestran también con una pulsación larga y con el teclado, incluido el importe de una celda de la matriz **Clase × Área**.
 - **Pestaña Asignación**: una respuesta ya obtenida aparece al instante, sin volver a pedirla al servidor — volver a una dimensión, a un filtro o al «Histórico» es inmediato. Después de un cambio en tus datos, precios nuevos incluidos, o de **Actualizar**, las cifras anteriores siguen a la vista mientras llegan las nuevas.
+- Matriz **Clase × Área** y **Clase × Sector**: al desplazarla hacia un lado, la columna de las clases ahora permanece entera — las celdas pasan por debajo en lugar de asomar por los huecos — con una línea fina en su borde mientras se desplaza.
 
 #### 📦 Activos: lista, búsqueda y edición
 
