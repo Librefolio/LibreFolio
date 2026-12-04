@@ -206,10 +206,10 @@ function injectRoles(roles: () => Readonly<Partial<Record<ChartRole, string>>>):
     setRoleReader((role, scope) => (isMatrixElement(scope) ? (roles()[role] ?? '') : ''));
 }
 
-// The component is loaded at collection, not inside a hook. Its import compiles the whole component tree (theme,
-// stores, the generated client through `assetTypes.ts`): about 10 s on the development machine, the whole budget a
-// hook is given, so the file went red with «Hook timed out» (journal 78 triage, trains 14b and 15). A missing
-// generated client is still reported, with its fix, before the import that would fail on it.
+// The component is loaded at collection, not inside a hook. Its import reaches the `lucide-svelte` root barrel
+// through `Button`, and Vitest compiles the barrel's ~1 660 icons one by one: about 8 s of the 10 s a hook is given
+// (the generated client adds about 0.4 s), so the file went red with «Hook timed out» (journal 78 triage, trains
+// 14b and 15). A missing generated client is still reported, with its fix, before the import that would fail on it.
 if (!existsSync(GENERATED_TS)) {
     throw new Error('src/lib/api/generated.ts is absent, so assetTypes.ts — and the matrix that imports it — cannot be loaded. Run `./dev.py api sync`.');
 }
