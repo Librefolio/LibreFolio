@@ -371,7 +371,8 @@ function bulkMirror(fields: Partial<TXReadItem> & {id: number; type: string}, bu
 describe('chargeFromPicked — a new row of the Bulk (TL-2)', () => {
     it('a row carrying _bulkKey gives that row’s draft: its key, no id, no original, linked, and no linkNew', () => {
         const draft = chargeFromPicked(bulkMirror({id: -3, type: 'FEE', cash: {code: 'EUR', amount: '-2.50'}, description: 'bulk fee'}, {_bulkKey: 'op-n-fee', _rowRef: 'row 4'}));
-        expect(draft).toEqual({key: 'op-n-fee', id: null, state: 'linked', type: 'FEE', cash: {amount: '2.5', code: 'EUR'}, description: 'bulk fee', original: null});
+        // 66 DLG-3: the row's name (`_rowRef`) comes along as `ref`.
+        expect(draft).toEqual({key: 'op-n-fee', id: null, state: 'linked', type: 'FEE', cash: {amount: '2.5', code: 'EUR'}, description: 'bulk fee', original: null, ref: 'row 4'});
         expect(draft).not.toHaveProperty('linkNew');
     });
 
@@ -610,5 +611,50 @@ describe('roleBreak — a parent that can no longer have charges (TL-15, cases M
         const before = structuredClone(charges);
         roleBreak({from: 'parent', to: 'charge', parent: null, charges});
         expect(charges).toEqual(before);
+    });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+//  66 DLG-3 — the group's data. The Bulk names its rows (`_rowRef`, `ref` on a draft that is one of its rows) and hands
+//  a new parent with ALL its other charges (`charges`), from which the count and the saved ones follow: one source.
+// ---------------------------------------------------------------------------------------------------------------
+
+describe('66 DLG-3: chargeFromPicked — a row of the Bulk keeps its name', () => {
+    it('a new row of the Bulk (`_bulkKey`) carries its `_rowRef` as `ref`', () => {
+        const picked = {...row({id: -3, type: 'FEE', cash: {code: 'EUR', amount: '-2'}}), _bulkKey: 'op-t3', _rowRef: 'row 3'} as TXReadItem;
+        expect(chargeFromPicked(picked)).toMatchObject({key: 'op-t3', id: null, ref: 'row 3', state: 'linked'});
+    });
+
+    it('a saved row picked from the database has no `ref`', () => {
+        expect(chargeFromPicked(row({id: 20, type: 'FEE', cash: {code: 'EUR', amount: '-5'}}))).not.toHaveProperty('ref');
+    });
+
+    it('`ref` is a name, not a value: it never makes the section dirty', () => {
+        const draft = added(1);
+        expect(chargesKey([{...draft, ref: 'row 3'}])).toBe(chargesKey([draft]));
+    });
+});
+
+describe('66 DLG-3: handedNewParent — every other charge of a new parent, and what follows from them', () => {
+    const handedNewParent = (txCharges as unknown as {handedNewParent?: (parent: {key: string; ref: string; row: TXReadItem}, charges: unknown[]) => Record<string, unknown>}).handedNewParent;
+    const parent = {key: 'op-b1', ref: 'row 1', row: row({id: 0, type: 'BUY', quantity: '1', cash: {code: 'EUR', amount: '-100'}})};
+    const newTax = {key: 'op-t2', ref: 'row 2', id: null, row: row({id: 0, type: 'TAX', cash: {code: 'EUR', amount: '-1'}, description: 'stamp'})};
+    const savedFee = {key: 'op-e9', ref: '#9', id: 9, row: row({id: 9, type: 'FEE', cash: {code: 'EUR', amount: '-1.5'}, description: 'bank'})};
+
+    it('keeps the charges as handed, in order', () => {
+        expect(handedNewParent, 'handedNewParent does not exist').toBeTypeOf('function');
+        expect(handedNewParent!(parent, [newTax, savedFee]).charges).toEqual([newTax, savedFee]);
+    });
+
+    it('otherCharges is their count; savedSiblings the saved ones, signed as handed', () => {
+        expect(handedNewParent, 'handedNewParent does not exist').toBeTypeOf('function');
+        const handed = handedNewParent!(parent, [newTax, savedFee]);
+        expect(handed).toMatchObject({key: 'op-b1', ref: 'row 1', row: parent.row, otherCharges: 2});
+        expect(handed.savedSiblings).toEqual([{id: 9, type: 'FEE', cash: {code: 'EUR', amount: '-1.5'}, description: 'bank'}]);
+    });
+
+    it('no other charge: 0 and no saved sibling', () => {
+        expect(handedNewParent, 'handedNewParent does not exist').toBeTypeOf('function');
+        expect(handedNewParent!(parent, [])).toMatchObject({charges: [], otherCharges: 0, savedSiblings: []});
     });
 });

@@ -129,7 +129,7 @@
     import {txRowRef} from '../chargeLinkRules';
     import {canEditBroker} from '$lib/stores/reference/brokerStore';
     import TxChargesActionModal from '../TxChargesActionModal.svelte';
-    import type {ChargeDraft, HandedNewParent, HandedSibling} from '../form/txCharges';
+    import {bulkRowOf, handedNewParent, type ChargeDraft, type HandedGroupCharge, type HandedNewParent} from '../form/txCharges';
     import {toasts} from '$lib/stores/app/toastStore.svelte';
     import {notify} from '$lib/stores/app/notify.svelte';
     import {guideAnchor, guideAnchors} from '$lib/features/onboarding/guideAnchors.svelte';
@@ -3555,7 +3555,9 @@
         // re-pairing them as the original transfer.
         const items = resolveFormItemsFromOps(row, ops, opToTxLikeForForm, txStoreGet);
         // 66 F7-b (§11.6): the parent's charges always handed over, `[]` too, so the Form in the Bulk never reads them.
-        formItems = items && items.length === 1 ? [{...items[0], _charges: chargeDraftsFor(row, ops, txStoreGet), ...newParentOf(row)} as TXReadItem] : items;
+        // 66 DLG-3: the row's name (`_rowRef`), and on each draft that is a row of the Bulk its name, for the windows that
+        // draw the group.
+        formItems = items && items.length === 1 ? [{...items[0], _rowRef: bulkRowRef(row), _charges: namedDrafts(chargeDraftsFor(row, ops, txStoreGet)), ...newParentOf(row)} as TXReadItem] : items;
         formChargeEdits = chargesEditable;
         formKey++;
         formDeletePreview = new Set();
@@ -3563,20 +3565,27 @@
         formOpen = true;
     }
 
+    /** 66 DLG-3: each draft that is a row of the Bulk (`op-<tempId>`) with that row's name; the others as they are. */
+    function namedDrafts(drafts: ChargeDraft[]): ChargeDraft[] {
+        return drafts.map((draft) => {
+            const tempId = bulkRowOf(draft.key);
+            const op = tempId === null ? undefined : ops.find((d) => d.tempId === tempId);
+            return op ? {...draft, ref: bulkRowRef(op)} : draft;
+        });
+    }
+
     /** 66 TL-11: the parent of a charge under a NEW row, handed to the charge's Form: it has no id the Form could read. */
     function newParentOf(row: PendingOp): {_newParent?: HandedNewParent} {
         if (row.chargeOf === undefined || row.parentUnlink || !isUnderParent(row, ops)) return {};
         const owner = ops.find((d) => d.tempId === row.chargeOf);
         if (owner?.op !== 'create') return {};
-        // 66 TL-15: the other charges still linked to it, for the Form's «Delete» on a change of type (0 = this is the last).
-        const others = linkedChargesOf(owner, ops).filter((o) => o.tempId !== row.tempId);
-        // 66 TL-16: the saved ones among them keep their broker and asset: the charge's Form asks before a change of either.
-        const savedSiblings: HandedSibling[] = others.flatMap((o) => {
-            if (o.op !== 'edit') return [];
-            const item = panelItem(o);
-            return [{id: o.txId, type: item.type, cash: item.cash ? {code: item.cash.code, amount: item.cash.amount} : null, description: item.description ?? ''}];
-        });
-        return {_newParent: {key: `op-${owner.tempId}`, ref: bulkRowRef(owner), row: panelItem(owner), otherCharges: others.length, savedSiblings}};
+        // 66 DLG-3: every other charge still linked to it, one by one, for the windows that draw the group. Their count
+        // (TL-15, the Form's «Delete» on a change of type) and the saved ones among them (TL-16, which keep their broker and
+        // asset) follow from them (`handedNewParent`).
+        const charges: HandedGroupCharge[] = linkedChargesOf(owner, ops)
+            .filter((o) => o.tempId !== row.tempId)
+            .map((o) => ({key: `op-${o.tempId}`, ref: bulkRowRef(o), id: opTxId(o) ?? null, row: panelItem(o)}));
+        return {_newParent: handedNewParent({key: `op-${owner.tempId}`, ref: bulkRowRef(owner), row: panelItem(owner)}, charges)};
     }
 
     /** 66 TL-16: «Unlink» in the window of a charge's Form takes these saved charges out of its new parent's group
