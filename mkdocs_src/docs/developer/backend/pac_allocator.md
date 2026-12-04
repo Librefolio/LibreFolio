@@ -563,7 +563,7 @@ One check stands between SCIP and `infeasibility_proven`: doing nothing is a pla
 do-nothing candidate, SCIP's verdict is contradicted and `SolverInfeasibilityContradictedError` is raised, which fails the run. Rule **M20**, as the docstring of
 `plan_exact_scenario` states it: without limits, doing nothing is always a valid plan, so whether the limits caused an
 infeasible model is known without searching again. The test
-`test_zero_plan_passes_the_replay_without_limits_or_required_minimum` (`test_pac_planner_planner.py`) pins it for the
+`test_zero_plan_passes_the_replay_without_limits` (`test_pac_planner_planner.py`) pins it for the
 PAC only: it replays the do-nothing plan over every case and grid variant of the PAC reference corpus. In the Rebalancer
 the replay also checks `REBALANCER_NONEMPTY` (holdings worth more than zero, `evaluation/facts.py`).
 
