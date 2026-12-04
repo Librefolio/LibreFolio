@@ -862,6 +862,7 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/features/backup/RestartOverlay.test.ts",
             "src/lib/components/ui/PreferenceSourceBadge.test.ts",
             "src/lib/components/ui/modals/ConfirmModal.test.ts",
+            "src/lib/actions/buttonsFit.test.ts",
             "src/lib/features/ai-export/__tests__/AiExportMenu.escape.test.ts",
             "src/lib/features/ai-export/__tests__/AiExportMenu.clipboard.test.ts",
             "src/lib/features/ai-export/__tests__/AiExportMenu.acceptance.test.ts",
