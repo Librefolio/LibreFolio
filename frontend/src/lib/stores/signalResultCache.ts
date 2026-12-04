@@ -16,12 +16,18 @@
  * Bounded: the least recently used entry goes past `maxEntries`. Values are deep copies both ways, so no caller can
  * change what another one reads later. Emptied when the signed-in account changes.
  *
+ * The FX answers a list asks (the cards' signals, the Δ columns) are kept the same way (PERF-4a) and filed under
+ * `fxAnswerGenerations`: a pair's store, and a number the portfolio bus renews.
+ *
  * @module stores/signalResultCache
  */
 
 import type {ComparisonAssetsLoadResult} from '$lib/features/signals/loadComparisonData';
 import type {BackendSignalResult} from '$lib/features/signals/backendTypes';
+import type {schemas} from '$lib/api/generated';
 import {registerClientSessionReset} from '$lib/stores/app/clientSession';
+import {registerPortfolioMutationListener} from '$lib/stores/portfolio/portfolioMutation';
+import type {z} from 'zod';
 
 /** The answer of the asset detail page's price query, without the prices (the price store holds them). */
 export interface AssetChartAnswer {
@@ -116,9 +122,42 @@ export function clearAssetPageAnswers(): void {
     comparisonSeriesAnswers.clear();
 }
 
+/** The signals of the FX list's cards (PERF-4a), one entry per card and request. Room for every pair of a long list. */
+export const fxCardSignalAnswers = new SignalResultCache<z.output<typeof schemas.SignalResult>[]>(256);
+
+/** The Δ of one pair as the backend answered it (PERF-4a), one entry per pair, day and range start. */
+export const fxPeriodChangeAnswers = new SignalResultCache<z.output<typeof schemas.FXPeriodChangesResult>>(1000);
+
+/**
+ * The two kinds of answer above are computed from the stored rates. A pair's store moves its generation when the page
+ * sees those rates change; a write made elsewhere (a sync from another page, a rate or a route edit) only shows on the
+ * portfolio bus, as does «Aggiorna», and a chain pair depends on rates its own store never holds. This number is renewed
+ * by each of them and by a change of account. It is read when a request leaves and filed with the answer, so an answer
+ * asked before never comes back, not even one that lands after.
+ */
+let fxAnswerEpoch = 0;
+
+/** What an FX answer is filed under, read when its request leaves: that number and the generation of the pair's store. */
+export function fxAnswerGenerations(storeGeneration: number): number[] {
+    return [fxAnswerEpoch, storeGeneration];
+}
+
+function forgetFxAnswers(): void {
+    fxAnswerEpoch += 1;
+    fxCardSignalAnswers.clear();
+    fxPeriodChangeAnswers.clear();
+}
+
+registerPortfolioMutationListener('fxAnswers', (signal) => {
+    // Most writes touch no rate, the live price poll among them: only an FX one counts.
+    if (signal.kind === 'mutation' && !signal.path.startsWith('/api/v1/fx/')) return;
+    forgetFxAnswers();
+});
+
 // An answer is the signed-in account's data: another account starts empty.
 registerClientSessionReset('signalResultCache', () => {
     assetChartAnswers.clear();
     fxSignalAnswers.clear();
     comparisonSeriesAnswers.clear();
+    forgetFxAnswers();
 });
