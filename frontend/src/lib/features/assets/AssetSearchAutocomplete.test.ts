@@ -131,6 +131,9 @@ import {toasts} from '$lib/stores/app/toastStore.svelte';
 import {writeTextToClipboard} from '$lib/utils/clipboard';
 import {APP_VERSION} from '$lib/version';
 import {buildSearchReport, type ProviderOutcome, type SearchReportContext} from './assetSearchReport';
+import {transitionClientSession} from '$lib/stores/app/clientSession';
+import {notifyPortfolioMutation, requestPortfolioRefresh} from '$lib/stores/portfolio/portfolioMutation';
+import {savePluginSettings} from '$lib/features/plugin-settings/pluginSettingsApi';
 import {GITHUB_NEW_ISSUE_URL, reportHref} from '$lib/features/support/supportChannel';
 import {getAssetProviderAttribution} from '$lib/utils/providerHelpers';
 
@@ -185,9 +188,14 @@ function state(): string | null {
     return screen.queryByTestId('asset-search-results')?.getAttribute('data-state') ?? null;
 }
 
+/** The provider list lasts the session (PERF-1): every case starts on an account of its own, so it reads its own. */
+let accounts = 0;
+const nextAccount = () => transitionClientSession(`asset-search-${++accounts}`);
+
 beforeEach(async () => {
     await setupI18n();
     vi.clearAllMocks();
+    nextAccount();
     listProviders.mockResolvedValue(PROVIDERS as never);
     // Default streamed search: two providers answer, then the stream ends.
     global.fetch = vi.fn(async () => sseResponse([{event: 'provider_results', results: [R1]}, {event: 'provider_results', results: [R2]}, {event: 'done'}])) as never;
@@ -1741,5 +1749,65 @@ describe('AssetSearchAutocomplete — the icon of a result (76 S3)', () => {
         await type('pepe');
         await waitFor(() => expect(state()).toBe('results'));
         expect(iconOf(0)).not.toBeNull();
+    });
+});
+
+/**
+ * PERF-1 — the asset providers are a session-long list: one read however often the search box is mounted, a new one after
+ * a plugin settings write, «Aggiorna» or an account change, and `mockprov` left out of the box without being taken out of
+ * the list the others share.
+ */
+describe('AssetSearchAutocomplete — the provider list lasts the session (PERF-1)', () => {
+    const badge = (code: string) => screen.queryByTestId(`asset-search-provider-${code}`);
+
+    it('is read once across mounts, a portfolio mutation in between included', async () => {
+        const first = await mountReady();
+        first.unmount();
+
+        notifyPortfolioMutation('POST', '/api/v1/transactions/commit');
+        await mountReady();
+
+        expect(badge('beta')).not.toBeNull();
+        expect(listProviders).toHaveBeenCalledTimes(1);
+    });
+
+    it('leaves mockprov out of every mount without touching the answer itself', async () => {
+        const answer = PROVIDERS.map((provider) => ({...provider}));
+        listProviders.mockResolvedValue(answer as never);
+        const first = await mountReady();
+        expect(badge('mockprov')).toBeNull();
+        first.unmount();
+
+        await mountReady();
+
+        expect(badge('mockprov')).toBeNull();
+        expect(answer, 'what other consumers of the list read is as the server gave it').toEqual(PROVIDERS);
+    });
+
+    it('a failed read is asked again by the next mount', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        listProviders.mockRejectedValueOnce(new Error('offline'));
+        const first = render(AssetSearchAutocomplete, {onselect: vi.fn()});
+        await waitFor(() => expect(document.querySelector('[data-search-autocomplete]')).toHaveAttribute('data-providers', 'failed'));
+        first.unmount();
+
+        await mountReady();
+
+        expect(listProviders).toHaveBeenCalledTimes(2);
+    });
+
+    it.each(['a plugin settings write', '«Aggiorna»', 'an account change'] as const)('after %s the next mount reads the list again', async (change) => {
+        const first = await mountReady();
+        first.unmount();
+        listProviders.mockClear().mockResolvedValue([{code: 'gamma', name: 'Gamma', supports_search: true}] as never);
+
+        if (change === '«Aggiorna»') requestPortfolioRefresh();
+        else if (change === 'an account change') nextAccount();
+        else await savePluginSettings([{family: 'asset', plugin_code: 'alpha', field_key: 'api_key', scope: 'system', secret_value: 'test-value'}]);
+        render(AssetSearchAutocomplete, {onselect: vi.fn()});
+
+        await waitFor(() => expect(badge('gamma')).not.toBeNull());
+        expect(badge('alpha')).toBeNull();
+        expect(listProviders).toHaveBeenCalledTimes(1);
     });
 });
