@@ -271,7 +271,7 @@ Windows are `(date_from, date_to]`; `None` leaves that side open.
 |--------|---------|
 | `value_at(day)` | Each broker's cash on `day` in T, every foreign balance at that day's rate. Only brokers with a counted movement on or before `day` appear |
 | `balances(as_of=None)` | Each broker's balance in each currency, in that currency; zero and unconverted movements included |
-| `flows(date_from, date_to)` | `CashFlows`, the window's movements at their own dates: `signed_by_type`, `absolute_by_type`, `income_by_position` and `costs_by_position` keyed `(broker_id, asset_id)`, `unallocated_income` and `unallocated_costs` by broker. Income (DIVIDEND, INTEREST) keeps its sign, costs (FEE, TAX) are absolute |
+| `flows(date_from, date_to)` | `CashFlows`, the window's movements at their own dates: `signed_by_type`, `absolute_by_type`, `income_by_position` and `costs_by_position` keyed `(broker_id, asset_id)`, `unallocated_income` and `unallocated_costs` by broker. Income (DIVIDEND, INTEREST, and REWARD, income in kind, at its value on receipt) keeps its sign, costs (FEE, TAX) are absolute |
 | `position_flow_steps(date_from, date_to)` | Each position's income and costs of the window as running totals, `(broker_id, asset_id)` → `[(day, income, costs)]`, one entry per day with such a movement, by the rules of `flows()`: one pass where a daily series would call `flows()` every day (#48). With the movements in date order, as the engine loads them, each entry equals `flows(date_from, day)` for the position exactly |
 | `sums_by_date(date_from, date_to, transaction_types)` | Counted movements summed by date and type, dates ascending |
 | `missing_conversions(date_from, date_to, transaction_types)` | One `MissingCashConversion` per pair |
@@ -326,7 +326,7 @@ with the layer's command:
 | Caller | Positions | `report_currency` | `asset_leg` |
 |--------|-----------|-------------------|-------------|
 | `PortfolioCalculationEngine.calculate()` (`financial_math/portfolio/engine.py`) | `build_cost_positions()`: one per `(asset_id, broker_id)` | The report's target currency | `True` |
-| `compute_wac_iterative()` (`portfolio_service.py`) | The one `(broker, asset)` asked for | The override, or `determine_target_currency()` | `False` |
+| `compute_wac_iterative()` (`portfolio/wac.py`) | The one `(broker, asset)` asked for | The override, or `determine_target_currency()` | `False` |
 | `LotsAnalysisService` (`lots_analysis_service.py`) | One per broker, plus `"__all__"` pooling every broker in scope | The analysis `target_currency` | `False` |
 
 ### ⚙️ Portfolio engine {: #portfolio-engine }
@@ -386,7 +386,7 @@ keeps its entry. Summed over the currencies, the parts equal `market_value − o
 exactly.
 
 `PortfolioService` turns two of these states into
-`PortfolioSummary.period_unrealized_breakdown` (`_unrealized_breakdown_rows()`):
+`PortfolioSummary.period_unrealized_breakdown` (`_unrealized_breakdown_rows()` in `portfolio/engine_facts.py`):
 `UnrealizedBreakdownRow(kind, asset_currency, period_delta)` holds the change
 between the last state on or before `date_from` (zero without one) and the state
 at the end date — the same two states as `period_unrealized_gain_loss_delta`, so
@@ -418,7 +418,7 @@ page explains how both reach the Dashboard.
 - **Holdings.** `wac_per_unit` is the historical WAC already in the report currency
   (`None` while incomplete). It is also the Yield on Cost denominator, which
   therefore needs no conversion at the end date.
-- **Data quality.** `_engine_missing_fx_pairs()` and `_missing_cost_basis_assets()`
+- **Data quality.** `_engine_missing_fx_pairs()` (`portfolio/engine_facts.py`) and `_missing_cost_basis_assets()`
   feed `build_data_quality_report()` (`financial_math/portfolio/data_quality.py`):
   missing pairs and `MISSING_COST_BASIS`.
 
@@ -811,7 +811,7 @@ acquisition, silently: the form starts in Auto.
 
 So when the average it gets is 0, `_compute_wac_for_auto_items()` asks
 `_nothing_to_average()` why (N88, J-57). It reads the engine's own state through
-`wac_pool_holding()` (`portfolio_service.py`): the quantity and the cost completeness
+`wac_pool_holding()` (`portfolio/wac.py`): the quantity and the cost completeness
 of the pool `compute_wac_iterative()` averaged, same rows, same exclusions, uncached.
 Holding no units, the item is refused with `autoCostEmptyPool`; holding units none of
 which has a known cost, with `autoCostUnknownPool`. A pool of free units — units at a

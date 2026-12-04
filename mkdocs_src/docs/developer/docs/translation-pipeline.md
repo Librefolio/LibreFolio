@@ -10,14 +10,14 @@ The pipeline translates `*.en.md` source files into `it`, `fr`, `es`. The transl
 
 | Scope | Files | Translated? |
 |-------|-------|:-----------:|
-| User Manual | 94 files | ✅ |
-| Admin Manual | 8 files | ✅ |
-| Financial Theory | 99 files (LaTeX) | ✅ |
+| User Manual | 121 files | ✅ |
+| Admin Manual | 22 files | ✅ |
+| Financial Theory | 102 files (LaTeX) | ✅ |
 | Gallery | 3 files | ✅ |
 | Root and Community (Home, FAQ, Contribute, Credits) | 4 files | ✅ |
-| Developer Manual | 114 files | ❌ EN-only |
+| Developer Manual | 144 files | ❌ EN-only |
 
-**Total**: 208 source files → 624 translated files (3 languages)
+**Total**: 252 source files → 756 translated files (3 languages)
 
 Besides the documentation, the pipeline translates the repository's `CHANGELOG.md`, which the app's changelog modal shows, into `CHANGELOG.it.md`, `CHANGELOG.fr.md` and `CHANGELOG.es.md` beside it: see [The CHANGELOG](#changelog).
 
@@ -36,6 +36,7 @@ mkdocs_src/aphra-pipeline/
 ├── code_blocks.py          # Fenced-block pairing + code indentation restore (shared helper)
 ├── glossaries/             # glossary.json: term mappings per language (Critique + Refine)
 ├── page_anchors.py         # Anchor ids of a page's MkDocs render (anchor-missing, check-links)
+├── page_equivalence.py     # Equivalence checks between a page and its translations (see below)
 ├── prompts/short_article/  # Aphra prompt overrides (see 7. Prompt overrides)
 ├── translate_docs.py       # Orchestration script (integrated with dev.py)
 └── validate_translations.py # translate-validate checks (integrated with dev.py)
@@ -899,7 +900,7 @@ other place that must already know it.
 ## 🇬🇧 The Developer Manual Is Built Once {: #developer-english-only }
 
 `mkdocs-static-i18n` copies a page that has no translation into every language (`fallback_to_default` is one switch for the whole site), so
-the 142 pages of the Developer Manual, English only by design, used to exist four times: 113 MB of HTML and three more canonical addresses
+the 144 pages of the Developer Manual, English only by design, used to exist four times: 113 MB of HTML and three more canonical addresses
 for the same text. After the build the hook `mkdocs_src/hooks/developer_english_only.py` (listed under `hooks:`, `event_priority(-150)`, for
 `build` and `gh-deploy`) does three things for `it`, `fr` and `es`:
 

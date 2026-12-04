@@ -1,6 +1,6 @@
 # 🔍 JustETF Provider (`justetf`)
 
-The JustETF provider fetches ETF prices and metadata from [justetf.com](https://www.justetf.com/) using the [`justetf-scraping`](https://github.com/Alfystar/justetf-scraping) library. It provides comprehensive ETF data including sector and geographic distributions.
+The JustETF provider fetches ETF prices and metadata from [justetf.com](https://www.justetf.com/) using the [`justetf-scraping`](https://github.com/Librefolio/justetf-scraping) library. It provides comprehensive ETF data including sector and geographic distributions.
 
 📖 **User Guide**: [JustETF — User Manual](../../../user/assets/providers/justetf.md)
 
@@ -68,7 +68,7 @@ Returns `https://www.justetf.com/en/etf-profile.html?isin={identifier}`.
 The JustETF provider maintains persistent **WebSocket connections** to the Gettex exchange for real-time price feeds:
 
 - **`iterate_live_quote(isin)`** opens a WebSocket stream and yields price updates as they arrive.
-- A background **daemon thread** per ISIN keeps the connection alive, reconnecting with exponential backoff (1 s, doubling, capped at 60 s).
+- A background **daemon thread** per ISIN keeps the connection alive, reconnecting with exponential backoff (1 s, doubling, capped at 60 s). The worker does not retry forever: when the library raises `TimeoutError` (an ETF with no gettex quotes) the thread stops without reconnecting. `get_current_value()` treats a `TimeoutError` from `load_live_quote()` as «no live price» and falls through to the daily `latestQuote`.
 - Prices are stored in a module-level `_live_quote_store` dictionary.
 - **`get_current_value()`** (EUR only): ensures the persistent feed first (`_ensure_live_feed`), then reads `_live_quote_store`, falling back to a one-shot `load_live_quote()`.
 - **`shutdown_live_feeds()`** stops all daemon threads (called from the provider's `shutdown()` method at app teardown).
@@ -120,7 +120,7 @@ All caches are global (module-level) TTL caches via `get_ttl_cache()`. They are 
 
 ## 📦 Dependency
 
-- **Library**: [`justetf-scraping`](https://github.com/Alfystar/justetf-scraping) — installed from the local subrepo or PyPI.
+- **Library**: [`justetf-scraping`](https://github.com/Librefolio/justetf-scraping) — installed from a git URL (ref `main`) declared in the `Pipfile`, not from PyPI.
 - **Optional import**: If not installed, the provider raises `AssetSourceError("NOT_AVAILABLE")` on every call.
 - **Transitive**: `pandas`, `requests`, `beautifulsoup4`.
 

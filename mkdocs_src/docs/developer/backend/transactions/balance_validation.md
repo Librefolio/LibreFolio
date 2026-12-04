@@ -13,8 +13,8 @@ commit and it does not own rollback.
 ## 🧭 Pipeline Boundary
 
 Balance replay runs after delete, split, update, updated-pair validation, create,
-promote, create-link resolution, inline WAC/FX handling, and required-cost-basis
-validation.
+promote, create-link resolution, charge links (`link_charges`), inline WAC/FX
+handling, and required-cost-basis validation.
 
 `TransactionBatchContext.earliest_date_by_broker` is updated by successful
 mutation stages. For each broker, the context retains the minimum date reported
@@ -56,17 +56,25 @@ For an incremental replay beginning at `from_date`, the service first obtains
 cash and asset balances from all rows with `date < from_date`
 (`_get_balances_before_date()`, summed in Python, never in SQL: see
 [Balance Queries](service.md#balance-queries)). It then queries
-the broker's rows from `from_date` onward, groups them by date, and applies every
-row for a date before checking either balance dimension:
+the broker's rows from `from_date` onward. The two dimensions are then checked
+by separate walks, each applying every row of a date before looking at its
+balances:
 
 ```text
 balances = SUM(all rows before from_date)
 
-for from_date, then each later date that holds a transaction, in order:
-    apply every cash and quantity delta dated that day
-    validate all cash balances unless overdraft is allowed
-    validate all asset balances unless shorting is allowed
+cash_hit  = first_negative_cash(movements, opening=cash, check_days=(from_date,))
+            # skipped when allow_cash_overdraft; native_cash.py
+asset_hit = _first_negative_asset(rows, asset_balances, from_date)
+            # skipped when allow_asset_shorting or there are no rows
+
+raise the error of the lowest day; on a tie, cash wins (cash_hit.day <= asset_hit day)
 ```
+
+Cash is read by `financial_math.native_cash.first_negative_cash`, and the opening
+cash is checked on `from_date` even when no transaction follows it. Quantities are
+checked by `_first_negative_asset`, which visits `from_date` and every later
+transaction day. Only one error is raised per broker.
 
 The invariant is therefore **end-of-day**, not per-row or intraday. Opposing
 movements on the same date are netted before validation. A later date cannot

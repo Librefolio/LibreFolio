@@ -329,7 +329,7 @@ finger. Sorting a column makes the table flat and the `↳` stays; a group may c
 
 ## 🧺 Report sets {: #report-sets }
 
-A **report-set plugin** (non-empty `report_roles`; Danske Bank today) imports several exports of
+A **report-set plugin** (non-empty `report_roles`; Danske Bank and Crédit Agricole today) imports several exports of
 one bank as one: the files uploaded together for a broker and recognised by the plugin form a
 **set**, the backend combines them into one **combined file**, and the wizard parses that file.
 The user can read a set another way — with another report-set plugin, or some or all of its files
@@ -964,7 +964,7 @@ single count would crush the two numbers.
 ## 🧑‍🏫 Onboarding: the contextual import guide {: #import-guide-wiring }
 
 The wizard is also one of the two places (with the intro tour) that drives
-`onboardingGuide.svelte.ts` — the `import_guide` flow, one of the fifteen versioned flows in
+`onboardingGuide.svelte.ts` — the `import_guide` flow, one of the sixteen versioned flows in
 `ONBOARDING_FLOW_VERSIONS` (`backend/app/services/accounts/onboarding_service.py`). Its nine step ids
 (`IMPORT_GUIDE_STEP_IDS`, defined in `lib/features/onboarding/onboardingGuideCatalog.ts` and
 re-exported by `onboardingGuide.svelte.ts`) are `import.upload` / `select` / `analyze` / `assets` /
@@ -979,8 +979,9 @@ itself: clicking **Import N transactions** (anchor `import.action.review`) finis
 `import.gapFix`, anchored on the step's **Continue** (`import-wizard-gapfix-continue`, anchor
 `import.action.gapFix`). The anchor is the only guide code the step added to the wizard. Like the
 other conditional steps, it stays pending until an import shows the step. The flow stays at
-**version 1**: the guides have never been released, and `test_settings_service.py` requires every
-unreleased flow to stay there. Existing users get the step anyway, because
+**version 1**: the guides are released, so a flow moves to a new version only when its content
+changes, and `test_settings_service.py` pins which flows are not at 1 (today only
+`broker_detail_guide` and `asset_detail_guide`, both at 2). Existing users get the step anyway, because
 `ensure_onboarding_progress` creates every missing step row as `pending`.
 
 **Wiring, not scripting.** The wizard never imports guide *content* — it only reports its own
@@ -994,13 +995,15 @@ state to the guide and renders anchors for it to point at:
   `dismissHost` ignores `restartAtFirst` for such flows, so nothing is rewound: the next open's
   `startImportAt(...)` shows the guide at the wizard's current step only if that step is still
   due (automatic) or still among the replay's remaining steps (replay).
-- Anchors are registered with the `guideAnchor` action against `createGuideAnchorRegistry()`
+- Anchors are registered, through the `guideAnchor` action or `guideAnchors.register(id, el)` from an
+  `$effect`, against `createGuideAnchorRegistry()`
   (`lib/features/onboarding/guideAnchors.svelte.ts`), a plain `Map<string, HTMLElement>` keyed by
   string id and read back by `OnboardingOverlayHost.svelte`, which owns the single
   `OnboardingCoachmark` instance and the per-step copy/anchor table (`steps: Record<GuideStepId,
   StepPresentation>`). The wizard has no coachmark-specific markup of its own: each step's forward
-  button, rendered only in that step's footer branch, carries a fixed id
-  (`use:guideAnchor={'import.action.upload'}`, `'import.action.select'`, …), which the table maps
+  button, rendered only in that step's footer branch, is registered under a fixed id by
+  `WizardFooter.svelte` (`guideAnchors.register('import.action.upload', el)`, `'import.action.select'`, …),
+  which the table maps
   to the matching `import.*` step. When a registered anchor counts as present is covered in
   [Anchor presence and stalls](#guide-anchor-stall).
 - **Nested-modal suspension** is generic, not wizard-specific: `OnboardingOverlayHost` tracks
@@ -1023,7 +1026,7 @@ state to the guide and renders anchors for it to point at:
   inert (`!guideHandedOff` guards it). `TransactionBulkModal`'s `onImportBatch` arms `import.bulk`,
   and the editor starts it (`onboardingGuide.startImportAt('import.bulk', …)`) once no nested modal
   is open and no guide step is active; only its **Save All** button
-  (`use:guideAnchor={'import.bulk.save-all'}`) is highlighted. `OnboardingOverlayHost` swaps the
+  (`guideAnchors.register('import.bulk.save-all', el)` in `TransactionBulkModal.svelte`) is highlighted. `OnboardingOverlayHost` swaps the
   coachmark's **Next** button for **Finish guide** only on this step (and on the tour's last
   step); pressing it calls `onboardingGuide.finish()`. In automatic pending mode, `finish()`
   completes that step on the server: `import_guide` is step-managed, so every `import.*` step is

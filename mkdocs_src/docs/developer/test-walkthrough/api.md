@@ -40,18 +40,19 @@ Modules share one database, and now share it *at the same time*. Three consequen
   assertion be exact instead of "some number arrived".
 
 A unit that genuinely cannot share the database declares `exclusive_because=` with the surface it
-mutates. There is currently **one** in the whole backend; see `runner_architecture.md` for what
-justifies a second.
+mutates. There are currently a dozen or so across the backend (global settings, backups, plugin settings,
+cache admin, a few service suites that truncate shared tables), each with its reason written in the
+catalogue; see `runner_architecture.md` for what justifies one.
 
 ## 🔑 Key Tests
 
 - **Auth**: Login, token refresh, protected routes.
-- **Assets CRUD**: Create, read, update, delete assets via API (19 tests).
-- **Assets Metadata**: Classification params, sector/geo distributions (4 tests).
-- **Assets Patch**: Partial field updates including identifiers (8 tests).
-- **Assets Provider**: Provider assignment, probe with valid/invalid params, Scheduled Investment via API (16 tests).
-- **Assets Prices**: Bulk upsert, query with backward-fill, sync idempotency, events in response, bulk multi-asset sync (9 tests).
-- **FX**: Currency pair CRUD, conversion, sync, delete (25+ tests).
+- **Assets CRUD**: Create, read, update, delete assets via API (35 tests).
+- **Assets Metadata**: Classification params, sector/geo distributions (3 tests).
+- **Assets Patch**: Partial field updates including identifiers (19 tests).
+- **Assets Provider**: Provider assignment, probe with valid/invalid params, Scheduled Investment via API (30 tests).
+- **Assets Prices**: Bulk upsert, query with backward-fill, sync idempotency, events in response, bulk multi-asset sync (33 tests).
+- **FX**: Currency pair CRUD, conversion, sync, delete (68 tests across the API and API-unit files).
 - **Brokers**: CRUD, sharing, multi-user access control.
 - **Transactions**: Import and manage transactions.
 - **Uploads**: File upload and media management.
@@ -85,8 +86,9 @@ AI Export spans API, service, probe, frontend unit, and live Playwright layers:
 ./dev.py test front-ai-export catalog
 ./dev.py test front-ai-export memory
 ./dev.py test front-ai-export contract
+./dev.py test front-ai-export acceptance
 
-# Compatibility alias for all four Playwright concerns
+# Compatibility alias for all five Playwright concerns (panel, catalog, memory, contract, acceptance)
 ./dev.py test front-ai-export cutover
 
 # Canonical frontend AI Export gate: unit + Playwright

@@ -82,7 +82,7 @@ lateness, `common_range` and `suggested_range` — are in
 [Analysis Eligibility](../../../backend/risk/architecture.md#eligibility). The lab uses the verdicts in
 three ways:
 
-- **The whole list is asked**, in batches of `ELIGIBILITY_BATCH` (500, `eligibility.ts:47`), after a
+- **The whole list is asked**, in batches of `ELIGIBILITY_BATCH` (500, `eligibility.ts:49`), after a
   300 ms debounce (`AssetSetRiskPanel.svelte:246`), and again when the list, the period or the currency
   changes; a superseded answer is dropped. A failed call leaves no verdict (l.294-295): every asset stays
   selectable and the card shows `risk.assetSet.eligibilityFailed`.
@@ -90,7 +90,7 @@ three ways:
   in its tooltip, but only `analysedIds` (l.357) reaches the sections. The counter shows
   `analysedIds.length` of `candidates.length` (l.791). A warning chip is analysed.
 - **The selection is asked again on its own** (`selectionVerdicts`, l.316-340), so that unselected assets
-  cannot narrow the period offered. `fitPeriodOffer()` (`eligibility.ts:109`) returns the answer's
+  cannot narrow the period offered. `fitPeriodOffer()` (`eligibility.ts:111`) returns the answer's
   `suggested_range` when at least one selected asset is not `eligible` and is not `no_price_history`.
   The ranges survive only a single-batch answer, which a selection of at most 100 ids always is. The
   strip's button calls `onfitperiod`; the page clears its preset badge and applies the range to the
@@ -121,8 +121,8 @@ API. Which analytics each section asks for is the table in
   re-ask them. Every analytic that declares the two parameters gets the same annual fraction for both
   (`riskFreeParameters()`, `riskFreeRate.ts`: the Sharpe's rate is the threshold of Sortino, Omega and the
   semi-deviation, Q9 bis).
-- **Bad month.** `MONTHLY_VAR_HORIZON_DAYS = 30` calendar days (`riskAnalysisHelpers.ts:291`, used at
-  l.337 and l.358). The engine turns them into observations at the observed frequency — about 21 on a
+- **Bad month.** `MONTHLY_VAR_HORIZON_DAYS = 30` calendar days (`riskAnalysisHelpers.ts:248`, used at
+  l.297 and l.318). The engine turns them into observations at the observed frequency — about 21 on a
   trading-day calendar, 30 on an every-day one — as explained in
   [Value at Risk](../../../../financial-theory/technical-analysis/risk-metrics/value-at-risk.md#the-observation-count-is-not-the-history-length).
 - **One calendar per request.** The engine prepares one joint calendar per request from the scope, the
@@ -138,7 +138,7 @@ API. Which analytics each section asks for is the table in
   `benchmarkApplies = benchmarkId !== null && comparison.status === 'ok'`
   (`AssetSetComparisonLevels.svelte:218`).
 - **Sync and reload.** `openSync()` opens a `PageSyncModal` on the selection's prices and the configured
-  FX pairs that convert them (`buildSyncTargets()`, `syncTargets.ts:43`). After an accepted sync, and on
+  FX pairs that convert them (`buildSyncTargets()`, `syncTargets.ts:46`). After an accepted sync, and on
   `reload()`, the panel calls `invalidateRisk()` and bumps `refreshVersion` for every section
   (`AssetSetRiskPanel.svelte:200-228`); the replay also forgets its answer
   (`AssetSetReplaySection.svelte:99`).
@@ -153,7 +153,7 @@ API. Which analytics each section asks for is the table in
   with three, its band, the observations and coverage of the pair, and each asset's three largest
   sectors and countries plus a folded rest (l.343, l.487-489). The colour scale runs red at −1, neutral at
   0 and blue at +1 (l.128-129).
-- **Bands and lists.** `correlationBand()` (`correlationHelpers.ts:69-82`): `high` above 0.7, `inverse` at
+- **Bands and lists.** `correlationBand()` (`correlationHelpers.ts:79`): `high` above 0.7, `inverse` at
   −0.3 or below; `near-identical` at 0.9 or above (`NEAR_IDENTICAL`, l.268). `topPairs()` (l.290) lists
   only `high` pairs (*The most alike*) and `inverse` pairs (*The ones that offset*), five each; past
   `PAIR_LIST_THRESHOLD` (20) assets it lists eight, and the lists move ahead of the matrix on `lg`
@@ -242,20 +242,20 @@ title-width rule (`titleWidth()` over `headerWidth()`).
   `capabilities={{ratios: true, benchmark: benchmarkApplies}}` and no weight
   (`AssetSetRiskReturnSection.svelte:198`), so Beta and Correlation exist only with a measured benchmark
   (`RiskReturnLevel.svelte:261`).
-- **Benchmark row.** `withBenchmarkRow()` (`assetSetLevels.ts:422`) adds a `ref-<id>` row for a benchmark
+- **Benchmark row.** `withBenchmarkRow()` (`assetSetLevels.ts:334`) adds a `ref-<id>` row for a benchmark
   outside the selection; a selected benchmark keeps its own row. `referenceRowsFirst()` opens the table
   with it (`RiskReturnLevel.svelte:95`).
 - **Chart and line.** The chart needs two placeable points (l.101). `capitalMarketLineAnchor()`
-  (`frontend/src/lib/components/charts/scatterChartHelpers.ts:160`) anchors the line on a benchmark with positive
+  (`frontend/src/lib/components/charts/scatterChartHelpers.ts:163`) anchors the line on a benchmark with positive
   volatility, else on the portfolio, which a selection never has: no benchmark, no line. The notes come
   from `riskReturnNotes()` (`riskReturnLevel.ts:174`): `above` and `line` only with a line, `return` and
   `priceOnly` always. The line starts at the rate the answers were charged (`usedRiskFreeRate()` of the comparison, else
   of the KPI: `metadata.risk_free.annual_rate`), never at the field's value; Sharpe's and Sortino's helps take their
   `…WithRate` sisters when that rate is not 0.
-- **Period line.** `assetSetCalculationWindow()` (`assetSetLevels.ts:517`) reads the first result with
+- **Period line.** `assetSetCalculationWindow()` (`assetSetLevels.ts:429`) reads the first result with
   metadata — from `end − calendar_days + 1` to `end` — and sets `narrowed` when that start is more than
-  `NARROWED_AFTER_DAYS` (7, l.494) after the toolbar's start, or that end more than 7 days before the
-  toolbar's end. The length is spelled in calendar units by `calendarLength()` (l.563).
+  `NARROWED_AFTER_DAYS` (7, l.406) after the toolbar's start, or that end more than 7 days before the
+  toolbar's end. The length is spelled in calendar units by `calendarLength()` (l.475).
 - **Selection.** Rows and dots share the table's single selection; a selected asset's dot is drawn larger
   in the selection green, while the benchmark keeps its colour (the same `scatterChartHelpers.ts`, l.101).
 
@@ -292,7 +292,7 @@ title-width rule (`titleWidth()` over `headerWidth()`).
   knowing…* when nothing is partial (`levels/RiskPartialNotice.svelte:42`, l.54).
 - **One banner.** The four controllers' `dataQualityIssues` are merged by `mergeQualityIssues()`
   (`AssetSetRiskPanel.svelte:633`) and rendered by [DataQualityBanner](../../data-quality-banner.md) in
-  `grouped` mode. `labQualityAction()` (`syncTargets.ts:78-82`) maps any `sync_*` action to the lab's own
+  `grouped` mode. `labQualityAction()` (`syncTargets.ts:84`) maps any `sync_*` action to the lab's own
   sync, and `navigate_asset`, `navigate_fx` and `add_fx_pair` to navigation.
 - **Frames.** `RiskLevelSection` keeps under each section only what did not come back
   (`levelErrorHealth()`, `levels/partialNotice.ts:49`), in an amber alert
@@ -320,10 +320,10 @@ levels, L1–L4. The two hosts pass the same props with a different scope. What 
 | Host | Scope | What differs |
 |---|---|---|
 | `frontend/src/lib/features/portfolio-view/PortfolioRiskTab.svelte` | `broker_ids`: the brokers of the report on screen (`appliedBrokerIds`), the owned ones with a share above 0 (`getOwnedBrokers()`, `frontend/src/lib/stores/reference/brokerStore.ts`) or the subset the broker filter keeps (RSK-F) | With a filter on, `internalSubset` prints `risk.internalSubset`. `scopeValue` is the summary's net worth, which belongs to the same brokers. `assetIds` are the summary's holdings. |
-| `frontend/src/routes/(app)/brokers/[id]/+page.svelte:753-767` | `broker_ids: [broker.id]` | `scopeValue` is that broker's net worth (l.759); `internalSubset` prints `risk.internalSubset` (l.761). |
+| `frontend/src/lib/features/portfolio-view/PortfolioRiskTab.svelte:58-68` (the `broker` branch, the Risk tab of the broker page's `PortfolioView`) | `broker_ids: [broker.id]` | `scopeValue` is that broker's net worth (l.64); `internalSubset` is always `true`, so it prints `risk.internalSubset` (l.66), and `wholeBroker` asks the broker whole (l.67). |
 
-- **No owned broker, no request.** The Dashboard host mounts the panel only when `canAsk` (l.234);
-  otherwise it shows `common.noData` (l.1125), or a spinner while the brokers load (l.1128).
+- **No owned broker, no request.** The Dashboard host mounts the panel only when `canAsk` (`PortfolioRiskTab.svelte:71`, derived in `PortfolioView.svelte:257`);
+  otherwise it shows `common.noData` (l.85), or a spinner while the brokers load (l.87-90).
 - **Waves.** The controller opts into `includeDrawdownSummary`, `includeMonthlyVar` and
   `includeCurrentCompositionRiskReturn` (`levels/RiskLevelsPanel.svelte:85-103`; the options are in
   [The Panel Controller](../../../backend/risk/architecture.md#panel-controller)). The historical wave
@@ -334,9 +334,9 @@ levels, L1–L4. The two hosts pass the same props with a different scope. What 
 ### 📉 How Much Can It Hurt? {: #dashboard-hurt }
 
 `levels/L1HowMuchItHurts.svelte`, over `historical_var` (two instances), `drawdown_summary` and
-`historical_kpi` (`L1_CODES`, `levels/RiskLevelsPanel.svelte:126`).
+`historical_kpi` (`L1_CODES`, `levels/RiskLevelsPanel.svelte:152`).
 
-- **Cards.** `buildHurtRows()` (`levels/levelHelpers.ts:368`) builds day → month → worst. The day and
+- **Cards.** `buildHurtRows()` (`levels/levelHelpers.ts:382`) builds day → month → worst. The day and
   month cards lead with the CVaR at 95 % (l.378); the VaR is computed as `secondaryLoss` but never drawn,
   and appears only as the histogram's cut. The 30-day horizon is the lab's: see [Requests](#requests),
   *Bad month*. A rung whose analytic failed is omitted, never zero-filled (l.363).
@@ -344,28 +344,28 @@ levels, L1–L4. The two hosts pass the same props with a different scope. What 
   (`levelHelpers.ts:396-397`); the duration follows the depth's source (l.405), so the two never come
   from different analytics. The *recovery needed* line is computed by the backend, not here:
   `drawdown_summary`'s `maximum_drawdown_trough_to_peak_ratio` (`required_recovery_return()`,
-  `backend/app/services/financial_math/returns.py:239`: −50 % needs +100 %), read as it comes (l.408)
+  `backend/app/services/financial_math/returns.py:463`: −50 % needs +100 %), read as it comes (l.408)
   and only on the summary's own depth (`summaryDepth`, l.396) for a fall above 0. No fallback: a depth
   from `historical_kpi` has no recovery. A total loss has none either: the backend leaves the ratio
   `null` and states the `total_loss_no_recovery` warning, which does not degrade the result
   ([The Drawdown Episode](../../../backend/risk/architecture.md#drawdown-episode)). The line is drawn at
   `L1HowMuchItHurts.svelte:155`; a `null` omits it (l.152), as L1 omits every absent sub-measure.
-- **Current drawdown.** `buildCurrentDrawdown()` returns `null` at a peak (`levelHelpers.ts:435`), so the
+- **Current drawdown.** `buildCurrentDrawdown()` returns `null` at a peak (`levelHelpers.ts:454`), so the
   card exists only below one (`L1HowMuchItHurts.svelte:176`). Its *recovery needed* line is the backend's
   `remaining_to_peak_ratio`, read as it comes (`levelHelpers.ts:442`) and drawn at
   `L1HowMuchItHurts.svelte:183`; it is `null` for a total loss, and the line is then omitted.
 - **Tail measures as second rows.** The worst realization sits under the day card; drawdown at risk and
   conditional drawdown at risk under the worst fall (`L1HowMuchItHurts.svelte:161`, l.167, l.170;
-  `buildTailMeasures()`, `levels/l1/l1Helpers.ts:281`). The ulcer index is the caption of the underwater
+  `buildTailMeasures()`, `levels/l1/l1Helpers.ts:314`). The ulcer index is the caption of the underwater
   chart (`levels/l1/UnderwaterChart.svelte:65-70`, value at l.67).
-- **Histogram.** `buildReturnHistogram()` (`l1Helpers.ts:138`) flags the bin holding the VaR cut
+- **Histogram.** `buildReturnHistogram()` (`l1Helpers.ts:154`) flags the bin holding the VaR cut
   (`holdsCut`, l.94), drawn amber, and the bins wholly beyond it (`belowCut`, l.103), drawn red. The
   straddling bin is the amber `holdsCut` one and is never counted as tail: its `belowCut` is false
   (l.175-176), as stated at `levels/l1/ReturnHistogram.svelte:18` and applied by `barClass()` (l.40-43).
   A bar's `title` gives its range (l.68).
 - **Money.** `lossMoney()` is `scopeValue` × loss (`L1HowMuchItHurts.svelte:72`), shown only for a
   positive `scopeValue` (l.65): on the Dashboard, the net worth of the brokers the filter keeps; on Broker Detail,
-  over that broker's own net worth (`frontend/src/routes/(app)/brokers/[id]/+page.svelte:759`).
+  over that broker's own net worth (`frontend/src/lib/features/portfolio-view/PortfolioRiskTab.svelte:64`).
 - **Labels and links.** Each card prints a `technicalName` line
   (`frontend/src/lib/components/ui/display/RiskMetricCard.svelte:108`, keys `risk.levels.l1.technical.*`)
   and links its own metric page (`DOC_PATHS` and `TAIL_DOCS`, `L1HowMuchItHurts.svelte:103`, l.113).
@@ -375,15 +375,15 @@ levels, L1–L4. The two hosts pass the same props with a different scope. What 
 `levels/L2Diversification.svelte`, over `risk_contribution` (current composition, portfolio scope only:
 [The Analytics](../../../backend/risk/architecture.md#analytics)) and `correlation` (historical wave).
 
-- **Rows.** `buildDivergenceRows()` (`levels/levelHelpers.ts:476`) drops a row without weight or
+- **Rows.** `buildDivergenceRows()` (`levels/levelHelpers.ts:497`) drops a row without weight or
   contribution (l.485) and sorts on the signed gap `contribution − weight` (l.496). Eight rows show
   before *Show all* (`visibleRows`, `L2Diversification.svelte:77`, l.338).
 - **Lead.** `leadDivergence()` returns the top row only when its gap reaches 5 points (`minimumGap`,
-  `levelHelpers.ts:507`); `levels/RiskLevelsPanel.svelte:307` words it.
-- **Cards.** `buildConcentration()` (`levelHelpers.ts:556`) returns the effective number of assets and
+  `levelHelpers.ts:528`); `levels/RiskLevelsPanel.svelte:307` words it.
+- **Cards.** `buildConcentration()` (`levelHelpers.ts:577`) returns the effective number of assets and
   the diversification ratio together or not at all. The first card's caption compares the index with the
   measured rows — above, below or equal (`effectiveAssetsReading`, `L2Diversification.svelte:149`).
-  `uncoveredWeight()` (`levelHelpers.ts:601`) splits `cash_weight` into cash and `excluded_weight`,
+  `uncoveredWeight()` (`levelHelpers.ts:640`) splits `cash_weight` into cash and `excluded_weight`,
   worded by `uncoveredCaption` (`L2Diversification.svelte:172`). A card whose metric the scope lacks is
   not drawn (l.243).
 - **Matrix.** The shared heatmap ([Correlation Section](#correlation-section)) receives only `output` and
@@ -427,14 +427,16 @@ current-composition `historical_kpi` and `asset_risk_return` and the on-demand `
 
 ### 🔮 What If…? {: #dashboard-what-if }
 
-`levels/L4WhatIf.svelte` with three snippets — `L4Replay`, `L4Shock`, `L4Simulation`
-(`levels/RiskLevelsPanel.svelte:366-376`) — in a collapsible frame that loads the
-[scenario catalogue](../../../backend/risk/architecture.md#scenario-catalog) on first open (l.364).
+`levels/L4WhatIf.svelte` with three snippets — `L4Replay`, `L4Shock`, `L4Simulation` — and a fourth tool, the
+rates scenario (`L4Rates`, RN-25), passed as the `rates` snippet when the scope offers it, or as a `notes`
+snippet pointing to the profile tab when a bond's duration is missing
+(`levels/RiskLevelsPanel.svelte:415-433`), in a collapsible frame that loads the
+[scenario catalogue](../../../backend/risk/architecture.md#scenario-catalog) on first open (l.413).
 
-- **Tool selector.** With more than one snippet the level is `selectable` (`L4WhatIf.svelte:88`): one
-  *Add:* button per tool, always in `L4_TOOLS` order (l.7). The open set is read at mount from
-  `risk.l4.openTools` in user storage (l.13, l.90, l.100), so the Dashboard and every broker page share
-  it, and written by `add()` and `close()` (l.109, l.113); `close()` also resets that tool's analysis.
+- **Tool selector.** With more than one snippet the level is `selectable` (`L4WhatIf.svelte:81`): one
+  *Add:* button per tool (replay, shock, rates, simulation), always in `L4_TOOLS` order (l.7). The open set is read at mount from
+  `risk.l4.openTools` in user storage (l.16, l.85, l.96, l.102), so the Dashboard and every broker page share
+  it, and written by `add()` and `close()` (l.105, l.109); `close()` also resets that tool's analysis.
   Folding the frame unmounts the body (`levels/RiskLevelSection.svelte:170`) and keeps the controller's
   answers.
 - **Replay.** Controls and lifetime are the lab's ([Replay (L4°)](#replay)); coverage, exclusions and the
@@ -455,8 +457,8 @@ current-composition `historical_kpi` and `asset_risk_return` and the on-demand `
   `SimulationProvenance` (l.244). The model warning is drawn in the simulation box only (`L4WhatIf`);
   the beta banner went when the simulation left beta (RN-06).
 - **Disclosure.** L4 keeps its own: every degraded status, named per step (`L4_STEP_LABELS`,
-  `RiskLevelsPanel.svelte:229`), its reasons (l.239), its errors with discarded runs (l.240) and its
-  metadata (l.241). The replay enters through `replaySectionView()` (l.214), so its warnings are read in
+  `RiskLevelsPanel.svelte:262`), its reasons (l.239), its errors with discarded runs (l.240) and its
+  metadata (l.241). The replay enters through `replaySectionView()` (l.247), so its warnings are read in
   the replay block alone.
 
 ### 🚩 Notices and Refresh {: #dashboard-notices }
@@ -474,7 +476,7 @@ current-composition `historical_kpi` and `asset_risk_return` and the on-demand `
 - **Notice.** The shared notice is described in [Notices and Frames](#notices). Here it reads the L1
   results, `risk_contribution`, `correlation` and the L3 results (`levels/RiskLevelsPanel.svelte:154`), groups
   each partial badge under the first level that renders it (`levelOf`, l.162), and names the two VaR
-  instances and L3's KPI as the levels show them (`L1_LABELS`, l.128; l.141). The L1–L3 frames keep only
+  instances and L3's KPI as the levels show them (`L1_LABELS`, l.155; l.141). The L1–L3 frames keep only
   `unavailable` and `failed` (`levelErrorHealth`, l.334-346); L4 keeps its own (above). Calculation
   details are per level (l.191-193, l.241), as in [Notices and Frames](#notices).
 - **Refresh and retry.** There is no **Retry** button. The header's **Refresh** is `loadBase(true)`
