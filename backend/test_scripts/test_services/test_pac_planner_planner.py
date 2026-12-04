@@ -138,7 +138,6 @@ from backend.app.services.pac_allocator.models import ExactCashEntry, ExactLimit
 from backend.app.services.pac_allocator.normalize import normalize_pac_plan
 from backend.app.services.pac_allocator.numeric import ExactRatio as R
 from backend.app.services.pac_allocator.planner import plan_pac_allocation, plan_rebalancing
-from backend.app.services.pac_allocator.solver import SolverStageError
 from backend.app.services.tools.executor import TOOL_PROGRESS_MESSAGE_CAP
 from backend.test_scripts.test_schemas.test_pac_planner_schemas import _compact_pac_request, _fixture, _pac_request
 from backend.test_scripts.test_services import _pac_reference_values as ref
@@ -493,20 +492,18 @@ def test_rounding_tie_buys_only_what_the_cash_covers(currency):
 
 @pytest.mark.parametrize("currency", sorted(_ROUNDING_TIES))
 def test_rounding_tie_with_one_more_minor_unit_needs_no_top_up(currency):
-    """The counterfactual: one more minor unit of cash buys the third unit, with no top-up.
-
-    Three units' ceiled debit is exactly the cash plus one minor unit, so that
-    minor unit is all the third unit lacks: three units, the pool back at zero,
-    and ``rounding_top_ups`` published and empty.
+    """The counterfactual, on the prudent model (SLIP of project 67, SLIP-0 §6.3): one more minor unit of cash is exactly
+    what the third unit lacks, but its debit rounds, and the model keeps one minor unit back for it. So the plan buys two
+    units, with no top-up; today's PAC (before SLIP) bought the third (3 units, the pool at zero).
     """
     price, cash, one_more = _ROUNDING_TIES[currency]
     wire = _plan_wire(_tie_payload(currency, price, one_more))
 
     assert (wire["result_state"], wire["outcome"], wire["stop_reason"]) == ("ready_incumbent", "incumbent_found", "completed")
     assert wire["proof"]["kind"] == "optimal_proven"
-    _assert_units_bought(wire, 3)
+    _assert_units_bought(wire, 2)
     assert Decimal(one_more) - Decimal(cash) == _published_minor_unit(wire, currency)
-    assert _broker_one_final_cash(wire, currency) == (0, 0)
+    assert _broker_one_final_cash(wire, currency) == (Decimal(one_more) - 2 * Decimal(price), Decimal(one_more) - 2 * Decimal(price))
 
     assert "rounding_top_ups" in wire["primary_solution"], sorted(wire["primary_solution"])
     assert wire["primary_solution"]["rounding_top_ups"] == []
@@ -1323,8 +1320,9 @@ def _fx_eur_usd_residual(wire: dict, currency: str, spread: str) -> Fraction:
 def test_fx_usd_funding_publishes_a_repeating_rounding_residual_as_an_exact_ratio(mode):
     """R1: USD funding, a EUR-quoted Asset at 10.01. The result is a plan, not ``WireNumberTooLargeError``.
 
-    97.75 USD convert to exactly 97.75 / 1.085 = 90.0921658… EUR, floored to 90.09, which
-    buys nine units. The EUR pool's residual is −47/21700, which no decimal of any length spells,
+    97.76 USD convert to exactly 97.76 / 1.085 = 90.1013824… EUR, floored to 90.10, which buys
+    nine units (90.09). The prudent model converts the cent its reserve keeps back (SLIP-0 §6.3;
+    today's PAC converted 97.75 USD, 90.09 EUR). The EUR pool's residual is −3/2170, which no decimal of any length spells,
     so it is published as an ``exact_ratio`` with a non-authoritative display. It must equal the
     residual recomputed from the published action. The USD pool, funded and debited in whole
     cents, has a zero residual. The conversion mode changes nothing (R4.9), and the plan stays a
@@ -1334,11 +1332,11 @@ def test_fx_usd_funding_publishes_a_repeating_rounding_residual_as_an_exact_rati
     wire = _plan_wire(fx_conversion_request(f"usd-funds-eur-{mode}", funding_currency="USD", assets=[("EUR", "10.01")], fx_rates={"EUR/USD": "1.085"}, conversion_mode=mode))
 
     assert (wire["result_state"], wire["proof"]["kind"]) == ("ready_incumbent", "optimal_proven")
-    assert _fx_actions(wire) == [("USD", "97.75", "EUR", "90.09")]
+    assert _fx_actions(wire) == [("USD", "97.76", "EUR", "90.1")]
     eur_residual = _fx_ledger_row(wire, "EUR")["rounding_delta"]
     assert eur_residual["kind"] == "exact_ratio", eur_residual
     assert eur_residual["display_authority"] == "non_authoritative", eur_residual
-    assert _wire_exact(eur_residual) == Fraction(-47, 21700)
+    assert _wire_exact(eur_residual) == Fraction(-3, 2170)
     assert _wire_exact(eur_residual) == _fx_eur_usd_residual(wire, "EUR", spread="0")
     assert _fx_ledger_row(wire, "USD")["rounding_delta"] == {"kind": "finite_decimal", "value": "0"}
 
@@ -1346,18 +1344,19 @@ def test_fx_usd_funding_publishes_a_repeating_rounding_residual_as_an_exact_rati
 def test_fx_usd_funding_with_a_spread_publishes_its_residual_as_an_exact_ratio():
     """R1b: the same direction with a 1% spread, which enters the exact credit and never the posting rule.
 
-    98.64 USD credit exactly 98.64 × 0.99 / 1.085 = 90.0033179… EUR, floored to 90.00, which buys
-    nine units at 10.00. The EUR pool's residual is −18/5425: an ``exact_ratio`` equal to the
+    98.65 USD credit exactly 98.65 × 0.99 / 1.085 = 90.0124424… EUR, floored to 90.01, which buys
+    nine units at 10.00 with the prudent model's cent kept back (SLIP-0 §6.3; today's PAC converted
+    98.64 USD, 90.00 EUR). The EUR pool's residual is −53/21700: an ``exact_ratio`` equal to the
     residual recomputed from the published action, spread included.
     """
     wire = _plan_wire(fx_conversion_request("usd-funds-eur-spread", funding_currency="USD", assets=[("EUR", "10.00")], fx_rates={"EUR/USD": "1.085"}, fx_spread_rate="0.01"))
 
     assert (wire["result_state"], wire["proof"]["kind"]) == ("ready_incumbent", "optimal_proven")
-    assert _fx_actions(wire) == [("USD", "98.64", "EUR", "90")]
+    assert _fx_actions(wire) == [("USD", "98.65", "EUR", "90.01")]
     eur_residual = _fx_ledger_row(wire, "EUR")["rounding_delta"]
     assert eur_residual["kind"] == "exact_ratio", eur_residual
     assert eur_residual["display_authority"] == "non_authoritative", eur_residual
-    assert _wire_exact(eur_residual) == Fraction(-18, 5425)
+    assert _wire_exact(eur_residual) == Fraction(-53, 21700)
     assert _wire_exact(eur_residual) == _fx_eur_usd_residual(wire, "EUR", spread="0.01")
 
 
@@ -1370,28 +1369,28 @@ def eur_funds_usd_wire() -> dict:
 def test_fx_eur_funding_buys_a_usd_asset_through_one_conversion(eur_funds_usd_wire):
     """V1, control: the direction that always planned, and must still plan the same way.
 
-    92.26 EUR credit exactly 92.26 × 1.085 = 100.1021 USD, floored to 100.10, which buys ten units
-    at 10.01: a proven optimum before and after the fix. Nothing here reads the residual, whose
-    shape is the next test's subject.
+    92.27 EUR credit exactly 92.27 × 1.085 = 100.11295 USD, floored to 100.11, which buys ten units
+    at 10.01 with the prudent model's cent kept back (SLIP-0 §6.3; today's PAC converted 92.26 EUR,
+    100.10 USD): a proven optimum. Nothing here reads the residual, whose shape is the next test's subject.
     """
     wire = eur_funds_usd_wire
 
     assert (wire["result_state"], wire["proof"]["kind"]) == ("ready_incumbent", "optimal_proven")
-    assert _fx_actions(wire) == [("EUR", "92.26", "USD", "100.1")]
+    assert _fx_actions(wire) == [("EUR", "92.27", "USD", "100.11")]
     assert _fx_orders(wire) == [("asset-1", "100.1", "USD")]
 
 
 def test_fx_eur_funding_publishes_a_terminating_residual_as_a_finite_decimal(eur_funds_usd_wire):
     """V1: a residual that terminates is the ``finite_decimal`` branch of the same ``ExactNumber``, never bare text.
 
-    The USD pool posts 100.10 against an exact 100.1021: −0.0021, equal to the residual
+    The USD pool posts 100.11 against an exact 100.11295: −0.00295, equal to the residual
     recomputed from the published action. The EUR pool, debited in whole cents, has a zero one,
     and a zero is an exact number too.
     """
     wire = eur_funds_usd_wire
 
     usd_residual = _fx_ledger_row(wire, "USD")["rounding_delta"]
-    assert usd_residual == {"kind": "finite_decimal", "value": "-0.0021"}
+    assert usd_residual == {"kind": "finite_decimal", "value": "-0.00295"}
     assert _wire_exact(usd_residual) == _fx_eur_usd_residual(wire, "USD", spread="0")
     assert _fx_ledger_row(wire, "EUR")["rounding_delta"] == {"kind": "finite_decimal", "value": "0"}
 
@@ -1424,8 +1423,8 @@ def test_fx_incoherent_cross_rate_is_an_invalid_result_not_a_failure(cross_rate,
 @pytest.mark.parametrize(
     ("cross_rate", "spread", "fx_actions"),
     (
-        pytest.param("1.1501", "0", [("CHF", "95.65", "USD", "110")], id="R3-exactly-the-implied-rate"),
-        pytest.param("1.16", "0.01", [("CHF", "95.79", "USD", "110")], id="V2-spread-covers-the-gap"),
+        pytest.param("1.1501", "0", [("CHF", "95.66", "USD", "110.01")], id="R3-exactly-the-implied-rate"),
+        pytest.param("1.16", "0.01", [("CHF", "95.8", "USD", "110.01")], id="V2-spread-covers-the-gap"),
     ),
 )
 def test_fx_coherent_cross_rate_still_plans_to_a_proven_optimum(cross_rate, spread, fx_actions):
@@ -1434,10 +1433,11 @@ def test_fx_coherent_cross_rate_still_plans_to_a_proven_optimum(cross_rate, spre
     The implied rate itself is coherent, because equality is allowed. So is a rate above it once
     the spread covers the gap (1.16 × 0.99 / 1.085 < 1.06). Both plan to a proven optimum, buying
     eleven units at 10.00 USD through one CHF→USD conversion whose credit is floored at the USD
-    cent at the planning rate, the lower of the net rate and the triangle 1.1501. R3 converts at
-    1.1501: 95.65 CHF credit 110.007065 → 110.00, while 95.64 would credit 109.995564 → 109.99,
-    one cent short. V2-ready converts at its net rate 1.16 × 0.99 = 1.1484, below the triangle:
-    95.79 CHF credit 110.005236 → 110.00, leaving no USD behind.
+    cent at the planning rate, the lower of the net rate and the triangle 1.1501. The prudent model
+    keeps one cent of the credit back (SLIP-0 §6.3), so it converts the cent more: R3 at 1.1501,
+    95.66 CHF credit 110.018566 → 110.01 (today's PAC: 95.65 CHF, 110.00); V2-ready at its net rate
+    1.16 × 0.99 = 1.1484, below the triangle, 95.80 CHF credit 110.01672 → 110.01 (today: 95.79 CHF,
+    110.00).
     """
     wire = _plan_wire(fx_conversion_request(f"chf-funds-usd-{cross_rate}-{spread}", funding_currency="CHF", assets=[("USD", "10.00")], fx_rates={**FX_TRIANGLE, "CHF/USD": cross_rate}, fx_spread_rate=spread))
 
@@ -1517,9 +1517,9 @@ def _rounding_direction_request(case: str, *, assets: list[tuple[str, str]], cas
 
 
 def _rounding_direction_payload(case: str) -> dict:
-    """The case's request, built fresh; RON is ``fx_conversion_request`` itself (100 RON, routes capped at 100)."""
+    """The case's request, built fresh; RON is ``fx_conversion_request`` itself (100.05 RON, routes capped at 100)."""
     if case == "RON":
-        return fx_conversion_request("rounding-direction-ron", funding_currency="RON", assets=[("USD", "21.83")], fx_rates=_RD_RON_RATES)
+        return fx_conversion_request("rounding-direction-ron", funding_currency="RON", assets=[("USD", "21.83")], fx_rates=_RD_RON_RATES, amount="100.05")
     return _rounding_direction_request(case, **_ROUNDING_DIRECTION_CASES[case])
 
 
@@ -1625,24 +1625,15 @@ def test_rounding_direction_buys_nothing_only_rounding_would_pay_for(rounding_di
 
 @pytest.mark.parametrize(
     ("case", "fx_actions", "orders"),
-    (
-        pytest.param("P1-11.20", [("USD", "11.2", "EUR", "10")], [("asset-1", "10", "EUR")], id="rounding-direction-P1-11.20"),
-        pytest.param("P3", [], [("asset-2", "410", "USD")], id="rounding-direction-P3"),
-        pytest.param("CTRL", [("EUR", "10", "USD", "11.19")], [("asset-1", "11.19", "USD")], id="rounding-direction-CTRL"),
-    ),
+    (pytest.param("P3", [], [("asset-2", "410", "USD")], id="rounding-direction-P3"),),
 )
 def test_rounding_direction_converts_only_what_a_floored_credit_affords(rounding_direction_plans, case, fx_actions, orders):
     """Plans the rounded postings pin, conversions and orders alike.
 
-    * P1-11.20: 11.20 USD credit exactly 10.00572… EUR, floored to 10.00: the whole contribution
-      converts and buys the unit. Posted HALF_UP, 11.19 USD already credited 10.00 (from an exact
-      9.99679…), so the plan converted one cent less.
     * P3: 52.26 EUR and 410.15 USD at the Broker, a EUR bond at 52.40 (weight 0.125) and a USD
       stock at 410.00 (0.875). The USD buys the stock; the bond lacks 0.14 EUR, and the 0.15 USD
       left credit 0.13 EUR at most, floored: no conversion at all. Posted HALF_UP, a round trip
       (0.21 USD → 0.19 EUR, 0.05 EUR → 0.06 USD) created the missing cent and bought the bond too.
-    * CTRL, control: 10.00 EUR credit exactly 11.19359… USD, floored to 11.19, which buys a USD
-      Asset at 11.19 whichever way the credit is rounded.
     """
     _, wire = rounding_direction_plans[case]
 
@@ -1651,12 +1642,28 @@ def test_rounding_direction_converts_only_what_a_floored_credit_affords(rounding
     assert _fx_orders(wire) == orders
 
 
+@pytest.mark.parametrize("case", [pytest.param(case, id=f"rounding-direction-{case}") for case in ("P1-11.20", "CTRL")])
+def test_rounding_direction_the_prudent_model_leaves_a_plan_to_the_last_cent(rounding_direction_plans, case):
+    """The prudent model (SLIP of project 67, SLIP-0 §6.3): a conversion whose floored credit pays the order to the last cent
+    is one the model cannot hold, because it keeps one minor unit of the credit back. A proven no-op, with no conversion.
+
+    * P1-11.20: 11.20 USD credit exactly 10.00572… EUR, floored to 10.00, the unit's price. Today's PAC converted the whole
+      contribution and bought the unit.
+    * CTRL: 10.00 EUR credit exactly 11.19359… USD, floored to 11.19, the USD Asset's price. Today's PAC bought it.
+    """
+    _, wire = rounding_direction_plans[case]
+
+    assert (wire["result_state"], wire["proof"]["kind"], wire["stop_reason"]) == ("ready_no_op", "optimal_proven", "completed")
+    assert _fx_actions(wire) == []
+    assert wire["primary_solution"]["order_rows"] == []
+
+
 @pytest.mark.parametrize(
     ("case", "order_rows"),
     (
         pytest.param("P2", range(1, 2), id="rounding-direction-P2"),
-        pytest.param("P2-ctrl", range(2, 3), id="rounding-direction-P2-ctrl"),
-        pytest.param("P4-ctrl", range(1, 2), id="rounding-direction-P4-ctrl"),
+        pytest.param("P2-ctrl", range(1, 2), id="rounding-direction-P2-ctrl"),
+        pytest.param("P4-ctrl", range(0, 1), id="rounding-direction-P4-ctrl"),
         pytest.param("R2s", range(0, 2), id="rounding-direction-R2s"),
     ),
 )
@@ -1669,8 +1676,10 @@ def test_rounding_direction_buys_no_more_than_one_conversion_affords(rounding_di
       conversion credits exactly 1233.41087… USD, floored to 1233.41: one Asset, not both.
       Posted HALF_UP, a split conversion (0.13 EUR → 0.15 USD, 1101.76 EUR → 1233.27 USD)
       created the missing cent, and the plan bought both.
-    * P2-ctrl, control: 1101.90 EUR credit exactly 1233.42206… USD, floored to 1233.42: both.
-    * P4-ctrl, control: 10.01 EUR buys the EUR Asset at 10.004, whose debit is ceiled to 10.01.
+    * P2-ctrl: 1101.90 EUR credit exactly 1233.42206… USD, floored to 1233.42, both Assets to the last cent; the prudent
+      model (SLIP-0 §6.3) keeps a cent of the credit back, so one Asset (today's PAC bought both).
+    * P4-ctrl: 10.01 EUR against the EUR Asset at 10.004, whose debit is ceiled to 10.01: to the last cent, so the prudent
+      model keeps the cent back and buys nothing (today's PAC bought it).
     * R2s: P2 with a 0.1% spread and the second Asset at 616.56, 1232.19 USD for both. One
       conversion credits exactly 1232.17745… USD, floored to 1232.17: one Asset at most.
     """
@@ -1700,14 +1709,15 @@ def test_rounding_direction_rounds_every_posting_against_the_plan(rounding_direc
 def test_rounding_direction_cross_rate_inside_the_coherence_band_converts_at_the_triangle(rounding_direction_plans):
     """RON: a stored cross rate a hair above its triangle is coherent, and converts at the triangle.
 
-    100 RON fund a USD Asset at 21.83 (EUR/RON 4.97, EUR/USD 1.085, RON/USD 0.2183098592). The
+    100.05 RON fund a USD Asset at 21.83 (EUR/RON 4.97, EUR/USD 1.085, RON/USD 0.2183098592). The
     triangle through EUR is 1.085 / 4.97 = 31/142 = 0.21830985915…; the stored cross is that
     rate rounded to its 10th decimal, above it by less than half a unit of that decimal, a
     relative gap inside β = 5e-11 × (1/4.97 + 1/1.085 + 1/0.2183098592), the three stored
     rates' own rounding. So the request plans, where it was refused as
     ``allocation.fx_rate_inconsistent``: the conversion uses the planning rate
-    min(0.2183098592, 31/142) = 31/142, 100 RON credit exactly 21.8309859… USD, floored to
-    21.83, and the unit is bought. The FX action publishes the user's rate as its spot and the
+    min(0.2183098592, 31/142) = 31/142, 100.05 RON credit exactly 21.8419014… USD, floored to
+    21.84, and the unit is bought. (100 RON would credit 21.83, the price to the last cent, which
+    the prudent model of SLIP-0 §6.3 cannot hold: today's PAC planned it.) The FX action publishes the user's rate as its spot and the
     planning rate as its effective rate, and a conversion at the triangle loses nothing to the
     spread.
     """
@@ -1720,7 +1730,7 @@ def test_rounding_direction_cross_rate_inside_the_coherence_band_converts_at_the
 
     assert wire["result_state"] == "ready_incumbent", [issue["code"] for issue in wire.get("issues", [])]
     assert (wire["proof"]["kind"], wire["stop_reason"]) == ("optimal_proven", "completed")
-    assert _fx_actions(wire) == [("RON", "100", "USD", "21.83")]
+    assert _fx_actions(wire) == [("RON", "100.05", "USD", "21.84")]
     assert [_order_summary(row) for row in wire["primary_solution"]["order_rows"]] == [("buy", "whole_quantity", Fraction(1), "asset_unit")]
     (action,) = wire["primary_solution"]["conversions"]
     spot, effective = action["spot_rate"], action["effective_rate"]
@@ -1761,7 +1771,6 @@ def test_solver_route_carries_reported_floating_evidence(ready_result):
         "kind": "optimal_proven",
         "proof_source": "solver_status",
         "witness": {"kind": "solver_status", "objective_codes": published_codes},
-        "tie_break_closed": True,
     }
     _revalidate(ready_result)
 
@@ -1926,7 +1935,6 @@ def test_x1_planner_does_not_enumerate_a_large_domain():
         "kind": "optimal_proven",
         "proof_source": "solver_status",
         "witness": {"kind": "solver_status", "objective_codes": published_codes},
-        "tie_break_closed": True,
     }
 
     evidence = wire["solver_evidence"]
@@ -2158,15 +2166,13 @@ def _cut_last_tie_stage(run):
     return replace(run, stages=(*run.stages[:-1], cut), finished_stage_count=run.finished_stage_count - 1)
 
 
-def test_unfinished_tie_stage_reaches_the_wire_as_an_unfinished_objective_row(monkeypatch):
-    """A budget that runs out inside the tie-breaks is a ``time_limit`` stop
-    the wire can carry: the last named objective row reports ``unfinished``,
-    keeping the observations SCIP made for it, the proof is ``not_proven``,
-    and the result survives the wire union.
-
-    Tie stages have no evidence row of their own. Without that row the
-    stop/evidence invariant would reject the very stop the planner derived,
-    and a plan SCIP did find would be lost to a validation error.
+def test_unfinished_tie_stage_reaches_the_wire_as_an_unfinished_canonical_entry(monkeypatch):
+    """A budget that runs out inside the canonical vector is a ``time_limit``
+    stop the wire can carry. Since SLIP of project 67 the PAC has the common
+    form: the canonical vector has its own entry in ``score.tie_breaks``,
+    which reports ``unfinished``, the named stages keep their evidence rows,
+    and the proof stands — a tie-break left open does not downgrade it (D4,
+    specifica §15 n. 10). The result survives the wire union.
 
     Seam: the real SCIP run, its last stage replaced by one the budget never
     reached; the replay, the proof and the report stay real.
@@ -2187,10 +2193,9 @@ def test_unfinished_tie_stage_reaches_the_wire_as_an_unfinished_objective_row(mo
 
     assert len(runs) == 1, "the planner must run SCIP exactly once"
     assert isinstance(outcome, PacPlannerReadyIncumbentResult), f"{type(outcome).__name__}: {outcome}"
-    assert (outcome.stop_reason, outcome.proof.kind) == ("time_limit", "not_proven")
-    top = max(outcome.solver_evidence.stages, key=lambda stage: stage.ordinal)
-    assert top.status == "unfinished", top
-    assert top.primal is not None, top
+    assert (outcome.stop_reason, outcome.proof.kind) == ("time_limit", "optimal_proven")
+    assert {stage.objective_code: stage.status for stage in outcome.primary_solution.score.tie_breaks}["canonical"] == "unfinished"
+    assert {stage.status for stage in outcome.solver_evidence.stages} == {"finished"}
     _revalidate(outcome)
 
 
@@ -2287,10 +2292,11 @@ def _scenario_with_entry_limit(*, minimum: str | None = "10000", cash_maximum: s
 
 
 @pytest.mark.parametrize("name", sorted(ref.GRID_VARIANTS) + sorted(ref.CASES))
-def test_zero_plan_passes_the_replay_without_limits_or_required_minimum(name):
-    """M20: a request with no limit and no required minimum never is ``ready_infeasible``, because doing nothing is a valid
-    and feasible plan. This is the verification of 12/11 turned into a test, over every case of the reference corpus and every
-    variant of the two grids. A new rule that obliges an operation turns it red, and the rule of M20 no longer holds."""
+def test_zero_plan_passes_the_replay_without_limits(name):
+    """M20: a PAC request with no limit never is ``ready_infeasible``, because doing nothing is a valid and feasible plan.
+    This is the verification of 12/11 turned into a test, over every case of the reference corpus and every variant of the
+    two grids. A new rule that obliges an operation turns it red, and the rule of M20 no longer holds. The routes'
+    ``required_minimum``, the one such rule, left the request with A4 (M19): the first assertion keeps the corpus free of it."""
     builders = {**ref.GRID_VARIANTS, **ref.CASES}
     payload = builders[name]()
     assert not ref.uses_required_minimum(payload)
@@ -2531,10 +2537,11 @@ def _pac_buying_request():
 
 
 def test_pac_plan_reports_its_phases_in_order() -> None:
-    """V2 test 1: validate, model, search over the five named stages of the PAC cascade («2 of 5»), verify, report."""
+    """V2 test 1: validate, model, search over the three named stages of the common cascade («2 of 3»: the score, then the
+    two named tie-breaks; SLIP of project 67), verify, report. One run, the test configuration's."""
     recorder = _Recorder()
     plan_pac_allocation(_pac_buying_request(), progress=recorder)
-    assert recorder.messages == [("validate", None, None), ("model", None, None), *(("search", step, 5) for step in range(1, 6)), ("verify", None, None), ("report", None, None)]
+    assert recorder.messages == [("validate", None, None), ("model", None, None), *(("search", step, 3) for step in range(1, 4)), ("verify", None, None), ("report", None, None)]
 
 
 @pytest.mark.parametrize(("fidelity", "total"), [pytest.param(reb.BALANCED, 3, id="weighted"), pytest.param({"kind": "target_first"}, 4, id="target-first")])
@@ -2653,15 +2660,9 @@ def test_a_stage_error_before_any_plan_is_not_an_execution_failure() -> None:
     The gallery's PAC draft of 19/11/2026 (mock data, contract 2.0.0) at EUR/USD 1.0792 with every cash amount and the
     contribution multiplied by 300: SCIP fails inside ``fixed_l2`` in under a second, deterministically, and
     ``_solve_stages`` raises ``SolverStageError``, which the Tool reports as ``execution_failed`` (consultant REB,
-    R1-A, ``r1a_err``). A known defect: the error itself is reported as an expected failure (``pytest.xfail``, the
-    coordinator's decision of 20/11/2026, non-strict), and only that error; anything else stays a real red. The answer
-    it should give is R1-A part 2's, which waits for the developer: that lot replaces the call with its assertion.
+    R1-A, ``r1a_err``). It was a known defect, reported as an expected failure until SLIP-A2b of project 67: the PAC's
+    ``fixed_l2`` stage is retired with the common cascade, and the same request now answers a plan.
     """
     request = _validated(_fixture("pac_plan_request.stage-error-fixed-l2.2-0-0.json"))
-    try:
-        result = plan_pac_allocation(request, solver_time_budget_seconds=_TOOL_ENGINE_WINDOW_SECONDS)
-    except SolverStageError as error:
-        if "'fixed_l2' before holding any plan" in str(error):
-            pytest.xfail(f"known defect R1-A part 2 (project 67), a stage error before any plan: {error}")
-        raise
+    result = plan_pac_allocation(request, solver_time_budget_seconds=_TOOL_ENGINE_WINDOW_SECONDS)
     assert result.result_state in ("ready_incumbent", "ready_no_op", "ready_no_incumbent"), result.result_state

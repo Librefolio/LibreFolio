@@ -101,6 +101,7 @@ plugins:
             "🧠 AI Export": "🧠 AI Export"
             "🧰 Tools": "🧰 Strumenti"
             PAC allocator: Allocatore PAC
+            Portfolio rebalancer: Ribilanciatore
             "🏦 Brokers": "🏦 Broker"
             Broker Sharing: Condivisione Broker
             Broker Transactions: Transazioni del broker
@@ -412,6 +413,7 @@ plugins:
             "🧠 AI Export": "🧠 Export IA"
             "🧰 Tools": "🧰 Outils"
             PAC allocator: Allocateur PAC
+            Portfolio rebalancer: Rééquilibreur de portefeuille
             "🏦 Brokers": "🏦 Courtiers"
             Broker Sharing: Partage de Courtier
             Broker Transactions: Transactions du broker
@@ -723,6 +725,7 @@ plugins:
             "🧠 AI Export": "🧠 Exportación IA"
             "🧰 Tools": "🧰 Herramientas"
             PAC allocator: Asignador PAC
+            Portfolio rebalancer: Reequilibrador de cartera
             "🏦 Brokers": "🏦 Brókeres"
             Broker Sharing: Compartir Broker
             Broker Transactions: Transacciones del bróker
@@ -1443,7 +1446,7 @@ nav:
           - "📧 Email (SMTP)": developer/backend/email.md
           - "🧮 Financial Math Layer": developer/backend/financial_math.md
           - "📉 Risk Engine": developer/backend/risk/architecture.md
-          - "🧮 PAC Allocator Engine": developer/backend/pac_allocator.md
+          - "🧮 Planner Engine (PAC allocator and Portfolio rebalancer)": developer/backend/pac_allocator.md
       - 🎨 Frontend Development:
           - Overview: developer/frontend/index.md
           - "🧠 Core Architecture & State":

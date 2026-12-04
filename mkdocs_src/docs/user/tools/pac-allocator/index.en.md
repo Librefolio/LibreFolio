@@ -24,7 +24,10 @@ only when the scenario needs exchange rates.
 
 You plan a new investment, a "pure PAC": the calculation starts from an empty
 portfolio, so what you already hold is not counted, and it splits the cash you
-choose among the Assets, as close as possible to the target weights.
+choose among the Assets, as close as possible to the target weights. If you
+already hold a portfolio and want the plan to start from it, use
+**Invest only** in the [Portfolio rebalancer](../portfolio-rebalancer/index.md),
+the same planner with your positions in it.
 
 Here you set the **Valuation currency**, in which amounts are compared and
 summarized. At first it is the **Default Currency** of your preferences. Money
@@ -33,7 +36,7 @@ stays in its own currency: every exchange needed appears in the plan.
 The reference date is always today: the planner sets it again before every
 copy from LibreFolio and before every calculation.
 
-### 💰 Liquidity
+### 💰 Cash
 
 Where does the money come from? You can combine several sources:
 
@@ -48,15 +51,17 @@ The Broker that receives a contribution or an external account's money is
 chosen in the **Brokers** step. Each amount stays in its own currency.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
-    <img class="gallery-img" data-category="tools" data-name="pac-step-liquidity" alt="The Liquidity step, beside the list of steps: cash from a Broker, with the amount to use out of what is available; a new contribution, with its amount and currency; and an external account, with its declared liquidity and the amount to use">
+    <img class="gallery-img" data-category="tools" data-name="pac-step-liquidity" alt="The Cash step, beside the list of steps: cash from a Broker, with the amount to use out of what is available; a new contribution, with its amount and currency; and an external account, with its declared cash and the amount to use">
 </div>
 
 ### 🏦 Brokers
 
 Add the Brokers where the plan may buy: **Choose existing Broker** copies one
 of yours, and **Manual Broker** adds one by hand. Either way they are scenario
-data: the Broker itself is never changed. Fees and order modes are not
-recorded in LibreFolio, which is why you set them here.
+data: editing them here leaves the Broker unchanged. A copied Broker brings the
+order modes, fees, and currency conversion recorded for it in LibreFolio, when
+it has them; otherwise you set them here. **Restore the copied values** brings
+back what was copied.
 
 For each currency you buy in, set:
 
@@ -82,13 +87,13 @@ For each currency you buy in, set:
     $$
 
     The fee is charged on every order, and no order means no fee. It is paid
-    from your liquidity and is not invested. For example, with $r = 0.19\%$,
+    from your cash and is not invested. For example, with $r = 0.19\%$,
     $f_{\min} = 1.50$, $f_{\max} = 18$ and no fixed part, an order of $500$
     pays $1.50$, one of $2{,}000$ pays $3.80$, and one of $20{,}000$ pays $18$.
 
 Each Broker also has two settings of its own:
 
-- **Usable liquidity**: the money the plan may use to buy there, that is the
+- **Usable cash**: the money the plan may use to buy there, that is the
   Broker's own cash plus the contributions and other accounts you allow. All
   of them are allowed at first: you can exclude a source, cap how much of it
   is used there, and give it a **Priority** ($0$ = preferred).
@@ -97,11 +102,20 @@ Each Broker also has two settings of its own:
   step minus the spread, so the calculation is the same either way: only the
   way the plan shows the conversion changes.
 
+On a copied Broker, **Save to the broker** writes back to the Broker in
+LibreFolio the order mode, the **Increment**, and the **Purchase fee** of each
+currency of the scenario, and the **Currency conversion**: the planner reads
+the Broker again, lists what would change currency by currency, and writes
+only after you **Confirm**. The Broker's other currencies and its tax regime
+stay as they are; a sale fee set to be the same as the purchase fee follows
+the new purchase fee.
+
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
-    <img class="gallery-img" data-category="tools" data-name="pac-step-brokers" alt="The Broker editor, as scenario data that leaves the Broker unchanged: under How you buy, currency by currency, the Order type By amount, the Increment and the Purchase fee with its minimum, percentage, maximum and fixed part; Currency conversion with The Broker converts when you buy selected; and Apply to the draft">
+    <img class="gallery-img" data-category="tools" data-name="pac-step-brokers" alt="The Broker editor, as scenario data that leaves the Broker unchanged: under How you buy, currency by currency, the Order type By amount, the Increment and the Purchase fee with its minimum, percentage, maximum and fixed part; Currency conversion with The Broker converts when you buy selected; Save to the broker and Apply to the draft">
 </div>
 
-Not supported yet: a tax regime, losses, and sell fees for a Broker.
+Not supported yet: a tax regime, losses, and sell fees for a Broker. They
+concern sales, and the PAC only buys.
 
 ### 💼 Assets
 
@@ -143,16 +157,18 @@ the Asset on that Broker:
 
 A route never forces a purchase: **Minimum purchase** only applies if the plan
 buys there. To make the plan buy at least a given value of an Asset, give the
-Asset itself a minimum, on its target.
+Asset itself a minimum, in the **Limits** column of the **Targets** step.
 
 Two more settings shape how the plan buys there:
 
-- **Priority** ($0$ = preferred): it only breaks ties between plans equally
-  close to the target.
+- **Priority** ($0$ = preferred): a tie-break only. It chooses among plans
+  equally good on the objective of the **Strategy** step and with the same
+  number of operations.
 - **Price margin** $m$: each purchase is counted at $p\,(1 + m)$ instead of
   the price $p$ of one unit, to cover a price that rises before the order. A
   margin of $0.5\%$ on a price of $100$ counts $100.50$. The difference is a
-  reserve, not invested. By amount, an order of $A$ buys
+  reserve, not invested, and the plan counts it as a cost: the
+  **Margin cost** part of **Costs and fees**. By amount, an order of $A$ buys
   $A / \big(p\,(1 + m)\big)$ units.
 
 Empty fields restrict nothing.
@@ -163,9 +179,10 @@ Empty fields restrict nothing.
 
 ### ⚖️ Targets
 
-Here you split the money you invest now among the Assets: one target $w_i$
-per Asset, in percent, decimals allowed. To calculate, the targets must add up
-to exactly $100\%$:
+Here you split among the Assets the cash the plan can invest, the
+**Base of the targets** of the result: one target $w_i$ per Asset, in the
+**Target %** column, decimals allowed. To calculate, the targets must add up to
+exactly $100\%$:
 
 $$
 \sum_i w_i = 100\%
@@ -203,8 +220,29 @@ Two actions help you get there:
     them, and a target you changed is not overwritten without your
     confirmation.
 
+The **Limits** column holds a minimum and a maximum (**min** and **max**) of
+each Asset's value at the end of the plan. Write an amount in the valuation
+currency (`500`) or a percentage of the cash the plan can invest (`35%`); an
+empty field sets no limit. Unlike a target, a limit is a hard constraint: the
+plan does not end below a minimum or above a maximum. Only rounding to the
+cent can push a cash entry with a very narrow band slightly past its limit,
+and a note on the result then says by how much. **Add a cash entry** turns
+a Broker's cash in one currency into a row with limits only, how much must stay
+there at least or at most: it has no target and does not count in the
+$100\%$.
+
+The **Total** row at the bottom of the table adds up the targets, the minimums,
+and the maximums, a percentage counted on the cash the plan can invest. Below
+the table, **Check the limits** lists the problems as you type. A limit that is
+not an amount or a percentage from $0$, a percentage above $100\%$, a minimum
+above its maximum, or minimums in percent that add up to more than $100\%$
+stop the calculation until you fix them. Once the planner has counted the cash
+the plan can invest, it also warns when a minimum alone, or the minimums
+together, are above it; these warnings stop nothing, and **Calculate plan**
+checks them again.
+
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
-    <img class="gallery-img" data-category="tools" data-name="pac-step-targets" alt="The Targets step of the PAC allocator: a target percentage per Asset, with its distribution bar, adding up to 100%; Balance all, disabled because the targets are already balanced; and Copy current distribution">
+    <img class="gallery-img" data-category="tools" data-name="pac-step-targets" alt="The Targets step of the PAC allocator: the note on what to write in the Limits column; for each Asset its distribution bar, its target percentage and its min and max fields; the Total row at 100%; Balance all, disabled because the targets are already balanced, Copy current distribution and Add a cash entry">
 </div>
 
 ### 💱 FX (only when needed)
@@ -265,8 +303,8 @@ Every amount the plan books is rounded once, on its exact final value, to the
 smallest unit of its currency (the cent for EUR or USD), and always against
 the plan: amounts it receives (what a conversion delivers) are rounded down,
 amounts it pays (the cost of an order and its fee) are rounded up. So rounding
-never improves a plan, splitting a conversion into smaller ones gains nothing,
-and the rounding part of **Not invested** is never negative. The **Rounding**
+never improves a plan, and splitting a conversion into smaller ones gains
+nothing. The **Rounding**
 column of **Balances per Broker and currency** shows how much of each row
 comes from rounding: ≈ marks a figure shown rounded, as when the exact
 difference has no finite decimal form (for example after converting USD → EUR
@@ -283,40 +321,78 @@ more than one step (for example EUR → USD → CHF).
 
 ### 🧠 Strategy
 
-The strategy is **Proportional**: purchases only, it sells nothing.
+The strategy is **Proportional**: it buys so that the money you invest splits
+among the Assets as close as possible to your targets. Purchases only: it sells
+nothing.
 
-Among all the purchase plans that respect your settings, it picks the best one
-with a cascade of criteria, each deciding only among the plans still tied on
-the ones above it:
+Below it you choose the **Target fidelity**: how much putting back what is off
+target is worth to you, that is how much the plan may spend to get closer to
+the targets.
 
-1.  **Closeness to the targets (L2 distance)**: the smallest distance
+- **Cost-aware**: it moves only for large deviations.
+- **Balanced**, the default: a middle way.
+- **Faithful to the target**: it moves for small deviations too.
+- **Target first**: it pays any cost to get closer.
+- **Custom**: you write how much you accept to spend for the reference row of
+  the table below.
+
+Among all the purchase plans that respect your settings, the calculation picks
+the one with the lowest score
+
+$$
+J = \lambda\,\frac{D}{R} + C
+$$
+
+- $R$ is the **Base of the targets**: the cash you chose that can reach a
+  Broker where it can buy (in a PAC nothing is already invested).
+- $D$ is the distance from the targets:
 
     $$
-    D = \sum_i \big(V_i - w_i\,R\big)^2
+    D = \sum_i \big(V_i - w_i\,R\big)^2 + N^2,
+    \qquad N = R - \sum_i V_i
     $$
 
-    where $V_i$ is the value of Asset $i$ after the plan, $w_i$ its target,
-    and $R$ the **Base of the targets**: the cash you chose that can reach a
-    Broker where it can buy (in a PAC nothing is already invested). So
-    $w_i\,R$ is the ideal value of Asset $i$. Values are in the valuation
-    currency, at the quote price, without fees or price margin. Squaring makes
-    big gaps weigh more, and $D$ is measured in squared money, for example
-    EUR².
+    where $V_i$ is the value of Asset $i$ after the plan, $w_i$ its target, so
+    that $w_i\,R$ is its ideal value, and $N$ the part of the base that ends in
+    no Asset. Values are in the valuation currency, at the quote price, without
+    fees or price margin. Squaring makes big gaps weigh more; $D/R$ is the
+    **Distance in money** of the result.
 
-2.  **Uninvested money**: the least money left out of the Assets,
-    $R - \sum_i V_i$.
+- $C$ is **Costs and fees**: what the plan costs you, that is fees, currency
+  exchange spreads, price margins, and rounding.
+- $\lambda$ comes from the fidelity: $1/4$ for **Cost-aware**, $1$ for
+  **Balanced**, $4$ for **Faithful to the target**, and for **Custom** the
+  value worked out from the figure you write.
 
-3.  **Broker and source priority**: the smallest sum of the **Priority**
-    numbers of the orders and cash sources the plan uses.
+**Target first** has no $\lambda$: the plan first makes $D$ as small as it
+can, then, among those plans, $C$.
 
-4.  **Explicit costs (fees, spread, margin)**: the lowest total of fees,
-    conversion spread, and price margin, in the valuation currency.
+The table **Maximum acceptable cost** turns the fidelity into money. Each row
+is an amount of money in the wrong place $d$: $1\%$, $2.5\%$, $5\%$ (the
+**reference** row), and $10\%$ of the base of the targets, rounded to two
+significant digits. Each column is a fidelity level, and its cell is the most
+the plan may spend to put that money back where the targets want it:
 
-5.  **Number of orders**: the fewest orders.
+$$
+\frac{2\,\lambda\,d^2}{R}
+$$
 
-A fixed order of Assets and Brokers settles any final tie, so a search that
-completes always gives the same plan for the same data; a search stopped by a
-time or node limit can give a different plan on a slower or busier machine.
+because moving $d$ from where there is too much to where it is missing
+shortens $D$ by about $2\,d^2$. If putting it back costs more, the plan leaves
+it where it is. So the table is not a budget the plan spends: it is the price
+above which the plan prefers the gap to the cost. The line above the table
+names the base of the targets the figures hold for, and when that base is zero
+a line says there is no money to invest yet. **Target first** has no column,
+because it has no maximum: it first gets as close as it can, then picks the
+way that costs least. With **Custom**, the figure you write is the cell of the
+reference row; its column appears beside the others, and stays there for
+comparison when you choose another level.
+
+Among plans with the same score, the calculation prefers the fewest operations
+(orders, cash movements, and currency exchanges), then the smallest sum of the
+**Priority** numbers of the orders and cash sources the plan uses, then a fixed
+order of Assets and Brokers. A search that ends by itself gives the same plan
+for the same data; one stopped by a time or node limit may give another.
 
 ### ✅ Review
 
@@ -361,26 +437,29 @@ you there too.
 ## 📊 Reading the result {: #reading-the-result }
 
 A calculated plan opens with a header: the scenario date, the valuation
-currency, and the draft revision, then a row of badges. Each badge explains
-itself when you point at it, tap it, or focus it. A plan also shows its
-**L2 distance** from the targets (the $D$ of the **Strategy** step), how much
-is **Not invested**, and how many notes the calculation left; the notes are
-listed just below, under **Notes on the calculation**. **Edit configuration**
+currency, the draft revision, and the backend version, then a row of badges.
+Each badge explains itself when you point at it, tap it, or focus it. A plan
+also shows its **Score**, the $J$ of the **Strategy** step, whose explanation
+gives its $\lambda$, its **Distance in money** $D/R$, and its
+**Costs and fees** $C$; with **Target first**, the **Distance in money** and
+the **Costs and fees** are shown apart. Beside them, a badge counts the notes
+the calculation left; the notes are listed just below, under
+**Notes on the calculation**. **Edit configuration**
 takes you back to the **Review** step, and **Calculate new plan** runs the
 calculation again.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
-    <img class="gallery-img" data-category="tools" data-name="pac-result" alt="A calculated plan: the header with its outcome badges, the L2 distance, Not invested and the notes, Edit configuration and Calculate new plan; the Key figures, each with its parts, beside the Calculation box; and the Allocation per Asset table, with each Asset's target share beside its share after the plan, its value after the plan and its ideal value, and the totals">
+    <img class="gallery-img" data-category="tools" data-name="pac-result" alt="A calculated plan: the header with its outcome badges, the Score and the notes, Edit configuration and Calculate new plan; the Key figures, with the parts of most of them and, under Left in cash, the cash at the start and at the end currency by currency, beside the Calculation box; and the Allocation per entry table, with each Asset's target share beside its final share, its ideal value and its final value, then the Free cash and Costs of the base rows, each explained below the table">
 </div>
 
 A calculation ends with one of these outcomes:
 
 | Outcome | What it means |
 |---|---|
-| **Plan available** | A plan that respects every constraint. A second badge says what it is worth. **Proven optimal**: the solver proved, within its small calculation margin (which grows with the amounts), that no better plan exists, objective by objective in the order of the **Strategy** step, and the exact check of the plan matches its numbers. **Local optimum**: the solver reached its time or node limit, or its own numbers do not match the exact check of the plan; it is then the best plan found, but it is not proven to be the best. |
+| **Plan available** | A plan that respects every constraint. A second badge says what it is worth. **Proven optimal**: the solver proved, within its small calculation margin (which grows with the amounts), that no plan has a better score (with **Target first**: a smaller distance from the targets, then lower costs and fees), and the exact check of the plan matches its numbers; the tie-breaks may have stopped earlier, since they only choose among plans just as good. **Local optimum**: the solver reached its time or node limit, its own numbers do not match the exact check of the plan, or no second search confirmed the plan; it is then the best plan found, but it is not proven to be the best. When the solver's bounds allow it, the badge also says at most how much better the best plan should be, as **Local optimum (within …)**, with that amount in the parentheses: an estimate from the solver's bounds, not a proof. |
 | **No operation** | With the cash you chose, no purchase meets the constraints: the plan is to do nothing. No order, no currency exchange, and no funding. |
-| **Infeasible with these constraints** | Marked **Infeasibility proven**: no combination meets every hard constraint together. The constraints involved are listed (the liquidity that can reach the Brokers), each with a link to the step where you can change it. The planner does not choose which one to relax, and no partial plan is shown as valid. |
-| **No plan within the limits** | The solver found no plan before reaching its limit; its badge reads **Optimality not proven**. This is not a proof that none exists. A lighter search helps: fewer Assets or routes, a lower **Maximum purchase**, or a larger **Increment**. |
+| **Infeasible with these constraints** | Marked **Infeasibility proven**: no combination meets every hard constraint together. When the targets carry limits, the notice reads **No solution with these limits** and lists every entry with a limit, its minimum and maximum, each with a link to the **Targets** step. Otherwise it lists the cash that can reach the Brokers, with a link to the **Cash** step. The planner does not choose what to relax, and no partial plan is shown as valid. |
+| **No plan within the limits** | The solver found no plan before reaching its limit, or its search ended without a plan that can be carried out; its badge reads **Optimality not proven**. This is not a proof that none exists. A lighter search helps: fewer Assets or routes, a lower **Maximum purchase**, or a larger **Increment**. |
 | **More data needed** | Something is missing. Your draft is intact, and no Asset is removed silently: add the missing fact or remove the Asset yourself. |
 | **Input not valid** | Some of the data are not valid. |
 | **Scenario not supported** | Not an error in your data: the tool does not handle this case yet. |
@@ -389,8 +468,12 @@ Every plan shown has been checked again in exact decimal arithmetic,
 independently of the solver: that is the **Verified in Decimal** badge. A last
 badge tells how the search ended: **Completed** (the solver ended its search by
 itself), **Time limit**, or **Node limit**. When a plan was found but the search
-stopped at a limit, a notice adds that a better plan may exist; the result
-stays complete and can be consulted. If rounding to the smallest unit of a
+stopped at a limit, or on a numerical error inside the solver, a notice adds
+that a better plan may exist; when the plan is proven and the limit stopped
+only a tie-break, it says instead that an equally good plan may exist. The
+result stays complete and can be consulted. A proven plan whose fixed order of
+Assets and Brokers could not be applied carries a note that an equally good
+plan may exist too. If rounding to the smallest unit of a
 currency leaves a Broker slightly short, a notice says how much more cash that
 Broker needs to execute the plan.
 
@@ -409,14 +492,28 @@ again later. If the tool is unavailable, see
 Below the outcome, a plan is laid out in this order:
 
 1. **Key figures**: the plan in a few numbers, **Base of the targets**,
-   **Invested after**, **Not invested**, **Cash chosen**, **Costs**, and
-   **Orders**, each with a **?** that explains it and, below the value, the
-   parts it is made of. Beside them, the **Calculation** box shows how long the
-   optimizer worked, the time it was allowed for each objective, and how many
-   objectives it closed.
-2. **Allocation per Asset**: for each Asset, its target share next to its share
-   after the plan, with its ideal value $w_i\,R$, its value after the plan
-   $V_i$, the gap from the ideal $V_i - w_i\,R$, and the value bought.
+   **Invested after**, **Left in cash**, **Cash chosen**, **Costs and fees**,
+   and **Orders**, each with a **?** that explains it and, below most values,
+   the parts it is made of. **Left in cash** is all the cash at the end of the
+   plan; below it, currency by currency and each in its own, the cash at the
+   start and at the end, and the contributions not used. **Costs and fees** is
+   what the whole plan costs you, the $C$ of the **Strategy** step, with its
+   parts: fees, spread loss, margin cost, and rounding. Beside the figures, the
+   **Calculation** box shows how long the optimizer worked, the time it was
+   allowed for each objective, how many objectives it closed, its node limit
+   when it has one, and the engine.
+2. **Allocation per entry**: for each Asset, its **Target share** next to its
+   **Final share**, both shares of the base of the targets, with its
+   **Ideal value** $w_i\,R$, its **Final value** $V_i$, and its
+   **Gap from ideal** $V_i - w_i\,R$. **Value bought**, which in a PAC repeats
+   the final value, is hidden at first and comes back from **Columns**. A cash
+   entry with limits shows its final value and its limits only: it is not part
+   of the $100\%$. Two last rows split what is not invested: **Free cash**, the
+   cash of the base that the plan does not invest, contributions not used
+   included, and **Costs of the base**, the fees, spreads, margins, and
+   rounding paid with the cash the plan invests. The Assets and these two rows
+   make $100\%$ of the base, and a note under the table explains each row. When
+   an entry has a limit, **Minimum** and **Maximum** columns appear.
 3. **Operational plan**: the steps to follow, in order. First the cash
    (**Available cash**, **Transfer**, **Deposit**), then the currency exchanges
    you make yourself, then one table of orders per Broker, with the
@@ -431,10 +528,12 @@ Below the outcome, a plan is laid out in this order:
 5. **Balances per Broker and currency**: how each cash balance moves, and what
    is left.
 6. **Proof and solver**: how the outcome was established. The outcome, proof,
-   and stop badges, the exact value of each objective, the solver stages, and
-   the backend timings.
+   and stop badges, the exact value of the objective (the **Score** with its
+   $\lambda$, **Distance in money**, and **Costs and fees**, or, with
+   **Target first**, the distance and the costs), the tie-breaks in their
+   order, the solver stages, and the backend timings.
 
-**Allocation per Asset** and **Operational plan** start open; the other
+**Allocation per entry** and **Operational plan** start open; the other
 sections open on request, and **Expand all** / **Collapse all** opens or closes
 them together. Without a plan (**Infeasible with these constraints** or
 **No plan within the limits**), **Proof and solver** is the only section, and
@@ -455,28 +554,32 @@ with the date and time of the copy or of your entry.
 scrolls to it.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
-    <img class="gallery-img" data-category="tools" data-name="pac-result-proof" alt="The Proof and solver section: the Outcome, Proof and Stop badges; the exact value of each objective, in order, with the final tie-break; the Solver stages table; the Backend timings; and Where the time went, a bar of the calculation's phases">
+    <img class="gallery-img" data-category="tools" data-name="pac-result-proof" alt="The Proof and solver section: the Outcome, Proof and Stop badges; the exact value of the Score, with its λ, Distance in money and Costs and fees; the tie-breaks in order, Fewer operations, Broker and source priority and a fixed order of Assets and Brokers; the Solver stages table; the Backend timings; and Where the time went, a bar of the calculation's phases">
 </div>
 
 Every figure comes from the backend accounting; the interface adds nothing up.
 With privacy mode on (see [User preferences](../../settings/preferences.md)),
 the result hides what would tell how much you own: every amount (key figures,
 values, balances, order amounts, fees and costs, and the objective and solver
-values measured in money, the **L2 distance** included), every quantity, and
-the purchase limits of a route (**Minimum purchase** and
-**Maximum purchase**). The amounts in the problems listed when a calculation
-could not start are hidden too. Market prices, exchange rates, percentages
-(targets, shares, exposure weights, spreads, and margins), increments,
-priorities, counts, and dates stay visible, because they say nothing about how
-much you own.
+values measured in money, the **Score** and the **Distance in money**
+included), every quantity, and the purchase limits of a route
+(**Minimum purchase** and **Maximum purchase**). The amounts in the problems
+listed when a calculation could not start are hidden too, and so are, in the
+steps, the sums of the limits and the amounts named by **Check the limits**,
+the figures of **Maximum acceptable cost**, and the **Custom** figure. Market
+prices, exchange rates, percentages (targets, shares, limits in percent,
+exposure weights, spreads, and margins), the $\lambda$ of the score,
+increments, priorities, counts, and dates stay visible, because they say
+nothing about how much you own.
 
 ## 🧮 What the calculation engine does
 
 The engine behind this tool plans **purchases**. Given a set of Assets with
 their prices, the Brokers and buy routes that can be used to reach them, the
 cash and contributions available, and one target weight per Asset, it searches
-for the combination of purchases whose resulting allocation sits as close as
-possible to those targets.
+for the combination of purchases that best weighs closeness to those targets
+against what the purchases cost, as the target fidelity of the **Strategy**
+step says.
 
 Three properties are worth knowing, because they shape what the planner can
 promise:
@@ -491,20 +594,24 @@ promise:
 - **It never passes off an unproven plan as optimal.** A plan stopped by a time
   or node limit is shown as the best one found and marked
   **Local optimum**. So is a plan whose exact check does not match the
-  solver's own numbers, even when the search ended by itself. When no plan is
-  found, it says so instead of guessing. With amounts of around ten billion
+  solver's own numbers, even when the search ended by itself. The search runs
+  more than once, and a plan is proven only when a second search confirms it.
+  When no plan is found, it says so instead of guessing. With amounts of around ten billion
   units of a currency or more, the solver's calculations can lose precision: the
   tool may then stop with an error, or mark the plan **Local optimum**.
 
 A completed calculation therefore reports one of the small set of honest
 outcomes listed in [Reading the result](#reading-the-result).
 
-The engine plans purchases only. It does not plan sales.
+The engine plans purchases only, starting from an empty portfolio. A portfolio
+you already hold is the starting point of the
+[Portfolio rebalancer](../portfolio-rebalancer/index.md), which runs the same
+engine.
 
 ## 🎯 How its target is meant to be read
 
-The PAC allocator distributes the liquidity available **now** — existing cash
-plus new contributions. Its targets describe how that money should be
+The PAC allocator distributes the cash available **now** — existing cash plus
+new contributions. Its targets describe how that money should be
 allocated; they do not describe the final mix of a portfolio you already hold.
 
 The calculation does not take the positions you already hold as an input at
@@ -518,12 +625,13 @@ The planner and the calculation behind it stay within the Tools platform
 contract:
 
 - it does not place orders, execute trades, or contact a Broker;
-- it does not write to your Assets, Brokers, or transactions;
+- it does not write to your Assets or transactions, and it changes a Broker
+  only through **Save to the broker**, after you confirm the list of changes;
 - it does not read your portfolio by itself: the calculation receives only the
   scenario sent from **Review**, and the planner reads your LibreFolio data
-  only when you copy something or open the **FX** step (for its **Auto**
-  rates), then again just before a calculation for the copied values you have
-  not changed;
+  only when you copy something, open the **FX** step (for its **Auto** rates),
+  or save to a Broker, then again just before a calculation for the copied
+  values you have not changed;
 - its result is a plan to evaluate, not advice and not an instruction.
 
 ## 🔒 Your financial data

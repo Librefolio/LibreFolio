@@ -2360,7 +2360,7 @@
                             html: `<span data-testid="tx-bulk-row-status" data-status="context" class="whitespace-nowrap px-1.5 py-0.5 text-[10px] rounded border border-lf-subtle bg-lf-card text-lf-muted" title="${escapeHtml($t('transactions.bulk.context.tip'))}">${escapeHtml($t('transactions.bulk.context.status'))}</span>`,
                         };
                     }
-                    const st = deriveStatus(row);
+                    const st = shownStatus(row);
                     // B5: split-queued badge takes priority
                     if (row.op === 'edit' && splitTxIdsSet.has((row as any).txId)) {
                         return {type: 'html', html: '<span data-testid="tx-bulk-row-status" data-status="split" class="px-1.5 py-0.5 text-[10px] rounded bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-400">✂️ split</span>'};
@@ -3278,6 +3278,8 @@
         formItems = null;
         formEditingTempId = null;
         formKey++;
+        formDeletePreview = new Set();
+        lastAppliedTempId = null;
         formOpen = true;
     }
 
@@ -3322,11 +3324,14 @@
      *   - a failed read: an error toast; a late answer (the Bulk closed, the Form closed or moved): nothing.
      */
     async function handleFormOpenTransaction(id: number) {
-        const fromTempId = formEditingTempId;
+        // 66 FIX-1: after «Apply and go» the Form has just applied its row and closed: that row is the one it came from, and
+        // a Form opened meanwhile makes the answer late.
+        const applied = !formOpen;
+        const fromTempId = applied ? lastAppliedTempId : formEditingTempId;
         const fromOp = fromTempId !== null ? ops.find((d) => d.tempId === fromTempId) : undefined;
         const fromTxId = fromOp ? (opTxId(fromOp) ?? null) : null;
         const request = chargesReadRequest;
-        const stale = () => !open || !formOpen || formEditingTempId !== fromTempId || request !== chargesReadRequest;
+        const stale = () => !open || request !== chargesReadRequest || (applied ? formOpen : !formOpen || formEditingTempId !== fromTempId);
         if (!findSavedRow(id)) {
             let row: TXReadItem | null = txStoreGet(id) ?? null;
             if (!row) {
@@ -3352,10 +3357,14 @@
         handleEditRowClick(target, fromTxId, fromOp && fromTxId === null ? `op-${fromOp.tempId}` : null);
     }
 
+    /** 66 FIX-1: the row the Form's last «Apply» wrote, the row «Apply and go» comes from. */
+    let lastAppliedTempId: string | null = null;
+
     /** 66 TL-11: «Open» in the Form on a new row of the Bulk, by its `tempId`: the same entry as `handleFormOpenTransaction`,
      *  the group of a charge opened, the row the user came from highlighted (by its id, or its key when it is new too). */
     function handleFormOpenRow(tempId: string) {
-        const from = formEditingTempId !== null ? ops.find((d) => d.tempId === formEditingTempId) : undefined;
+        const fromTempId = formOpen ? formEditingTempId : lastAppliedTempId;
+        const from = fromTempId !== null ? ops.find((d) => d.tempId === fromTempId) : undefined;
         const target = ops.find((d) => d.tempId === tempId);
         if (!target) return;
         if (target.chargeOf !== undefined && isUnderParent(target, ops)) openGroup(target.chargeOf);
@@ -3549,6 +3558,8 @@
         formItems = items && items.length === 1 ? [{...items[0], _charges: chargeDraftsFor(row, ops, txStoreGet), ...newParentOf(row)} as TXReadItem] : items;
         formChargeEdits = chargesEditable;
         formKey++;
+        formDeletePreview = new Set();
+        lastAppliedTempId = null;
         formOpen = true;
     }
 
@@ -3713,6 +3724,7 @@
         // 66 TL-15: a pair carries the link choices of a change of type too (`_parent_unlink`, `_parent_delete`, `_charges`).
         if (pushedTempId != null) applyChargePayload(pushedTempId, payload, formEditingTempId != null, freedBefore);
         if (pushedTempId != null) unlinkSiblings(pushedTempId, payload);
+        lastAppliedTempId = pushedTempId;
         // 66 TL-3b (P-30): in an all-new group, the broker or asset changed on one row moves onto the others, both ways.
         if (before && pushedTempId != null) ops = syncNewGroup(ops, pushedTempId, {broker_id: before.broker_id, asset_id: before.asset_id}, {effective: (d) => followedFields(d), assetAllowed: (type) => getTypeRule(type as TransactionTypeCode).assetField !== 'forbidden'});
         formOpen = false;
@@ -3814,13 +3826,36 @@
     // 66 TL-14: a context row has no action, so no ⋮ and no menu.
     let rowActionsForTable = $derived(((row: PendingOp) => (isContextRow(row) ? [] : rowActions)) as never);
 
+    /** 66 FIX-1: the new rows the open Form will remove on «Apply» («Delete…» of its role-break window), shown going
+     *  meanwhile. A preview only: `ops` changes on «Apply»; closing the Form clears it. */
+    let formDeletePreview = $state.raw<ReadonlySet<string>>(new Set());
+
+    /** The Form's list, kept as «Apply» would act on it: a new parent, or a new charge of the row the Form edits. */
+    function handleFormDeletePreview(tempIds: string[]) {
+        const editing = formEditingTempId;
+        const going = !formOpen
+            ? []
+            : tempIds.filter((tempId) => {
+                  const op = ops.find((d) => d.tempId === tempId);
+                  if (op?.op !== 'create') return false;
+                  return op.chargeOf === editing || ops.find((d) => d.tempId === editing)?.chargeOf === tempId;
+              });
+        if (going.length === formDeletePreview.size && going.every((tempId) => formDeletePreview.has(tempId))) return;
+        formDeletePreview = new Set(going);
+    }
+
+    /** The status a row shows: a row the open Form will remove shows as the Bulk's deletions do. */
+    function shownStatus(row: PendingOp): 'new' | 'edited' | 'original' | 'delete' {
+        return formDeletePreview.has(row.tempId) ? 'delete' : deriveStatus(row);
+    }
+
     /** Row background tint by status for immediate visual recognition.
      *  Color is purely status-based — paired nature is visible from Da:/A: rendering. */
     function getRowClass(row: PendingOp): string {
         if (isContextRow(row)) return 'tx-bulk-row-context';
         const highlight = highlightedIssueIds.has(row.tempId) ? 'highlighted ' : '';
         if (row.todos?.some((t) => t.severity === 'blocker')) return `${highlight}row-todo-blocker`;
-        const st = deriveStatus(row);
+        const st = shownStatus(row);
         if (st === 'delete') return `${highlight}row-deleted`;
         if (st === 'new') return `${highlight}row-appended`;
         if (st === 'edited') return `${highlight}row-edited`;
@@ -4940,12 +4975,14 @@
     editingTempId={formEditingTempId}
     onOpenTransaction={(id) => void handleFormOpenTransaction(id)}
     onOpenRow={handleFormOpenRow}
+    onDeletePreview={handleFormDeletePreview}
     highlightTxId={formHighlightTxId}
     highlightKey={formHighlightKey}
     pendingTxIds={pendingTxIds.size > 0 ? pendingTxIds : null}
     onClose={() => {
         formOpen = false;
         formEditingTempId = null;
+        formDeletePreview = new Set();
     }}
     onPushDraft={handleFormPushed}
 />

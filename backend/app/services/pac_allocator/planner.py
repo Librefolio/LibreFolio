@@ -33,9 +33,15 @@ currency) at most N minor units short, N being the pool's postings that carry
 a quantum, is published with one top-up per such pool — "this broker/currency
 needs D more".
 ``evaluator.rounding_top_ups`` decides. Any other rejection raises
-``ExactReplayRejectedError``, which the Tool reports as ``execution_failed``:
-publishing an unverified plan is the one outcome this package exists to
-prevent, and a SCIP plan the replay rejects is a defect, not a result. One
+``ExactReplayRejectedError`` in its run: publishing an unverified plan is the
+one outcome this package exists to prevent, and a SCIP plan the replay
+rejects is a defect, not a result. On the path of the three seeded runs
+(``seed_runs``) that run counts as failed, its class and code site logged,
+and the plan comes from the others; only when no run can be published does
+the planner raise ``SeededRunsFailedError``, which the Tool reports as
+``execution_failed``, retryable, with that error's message as ``reason``, not
+the replay's. A single run (one seed, as a test asks) raises the replay's
+error to the Tool. One
 rejection is answered «no plan» instead: the plan the solver held for want of
 another, already refused by its own replay, when the cascade ends on it (R1-A
 of project 67, ``_refused_plan``; logged).
@@ -74,7 +80,7 @@ from typing import Literal
 
 from backend.app.config import planner as planner_config
 from backend.app.logging_config import get_logger
-from backend.app.schemas.pac_allocator.evidence import InfeasibilityProvenProof, NotProvenProof, OptimalProvenProof, ProofMargin, RebalancerOptimalProvenProof, SolverStatusWitness
+from backend.app.schemas.pac_allocator.evidence import InfeasibilityProvenProof, NotProvenProof, ProofMargin, RebalancerOptimalProvenProof, SolverStatusWitness
 from backend.app.schemas.pac_allocator.issues import PlannerIssue
 from backend.app.schemas.pac_allocator.request import PacPlannerRequest, RebalancerPlannerRequest
 from backend.app.schemas.pac_allocator.results import (
@@ -156,8 +162,10 @@ class SolverInfeasibilityContradictedError(ExactEvaluatorError):
     scenario has a plan, and SCIP's verdict is wrong: its float arithmetic
     lost precision, as it can with amounts of around ten billion units of a
     currency. Publishing ``infeasibility_proven`` would state something false,
-    so the error goes to the Tool, which reports ``execution_failed``, as it
-    does for ``ExactReplayRejectedError``. The message names no amounts.
+    so the run fails, as with ``ExactReplayRejectedError``: one of the three
+    seeded runs counts as failed, and the Tool sees ``SeededRunsFailedError``
+    only when no run can be published; a single run raises this error to the
+    Tool, which reports ``execution_failed``. The message names no amounts.
     """
 
 
@@ -195,8 +203,8 @@ class PlanReport:
 
     ``limited_entries`` is the internal list of M20 (A3, project 67): the entries that carry a limit, when the result is
     ``ready_infeasible`` and the request has at least one limit; empty otherwise, and always empty with ``ready_no_incumbent``
-    (a search that ran out of time says nothing about the limits). Contract 2.0.0 (A4) turns it into
-    ``allocation.bounds_unsatisfiable``; until then the wire result is the one of 1.0.0.
+    (a search that ran out of time says nothing about the limits). The result of contract 2.0.0 (A4) carries it as one
+    ``allocation.bounds_unsatisfiable`` warning per entry (``_no_incumbent_result``).
     """
 
     result: PacPlannerResult | RebalancerPlannerResult
@@ -208,9 +216,16 @@ def plan_pac_allocation(
     *,
     checkpoint: Checkpoint | None = None,
     solver_time_budget_seconds: float | None = None,
+    solver_window_seconds: float | None = None,
     progress: ProgressReporter | None = None,
+    seeds: tuple[int, ...] | None = None,
 ) -> PacPlannerResult:
     """Plan a PAC allocation and return a wire result.
+
+    The PAC is the common engine's «Invest only» problem (SLIP of project 67, specification §17): no holdings, the money
+    moves only on the routes the request declares, and the reference is ``R = fixed_reference``. It plans as the
+    Rebalancer does: three seeded runs (``seeds``, as ``plan_rebalancing``), each with ``solver_time_budget_seconds``,
+    inside ``solver_window_seconds``.
 
     Never raises on a planning outcome: an infeasible scenario and an exhausted
     budget are *results*, each with its own ``result_state``. A genuine
@@ -219,16 +234,22 @@ def plan_pac_allocation(
     the exact replay rejects for more than rounding (save the one the solver
     held for want of another, answered «no plan», R1-A), and
     ``SolverInfeasibilityContradictedError``, an infeasibility verdict on a
-    scenario where doing nothing is a valid plan.
+    scenario where doing nothing is a valid plan. With the three seeded runs
+    each defect fails its own run only (``seed_runs``); what propagates is
+    ``SeededRunsFailedError``, when no run can be published.
 
     ``solver_time_budget_seconds`` is the engine window the caller has already
     claimed. It matters more than it looks: the lexicographic cascade is what
-    makes the answer unique, so a budget that truncates it at a different stage
-    on a slower machine yields a *different plan for the same input*. Leaving it
+    decides between plans, so a budget that truncates it at a different stage
+    on a slower machine yields a *different plan for the same input*. Even a
+    cascade that completes gives the same plan only when its canonical
+    tie-break closes, since every request draws fresh seeds
+    (``planner_report.build_stop_reason``). Leaving it
     ``None`` keeps ``solver.py``'s own default, which is only correct for a
     caller that has no window to claim — every Tool caller has one.
     """
-    return _plan(request, normalize_pac_plan, _PAC, checkpoint=checkpoint, solver_time_budget_seconds=solver_time_budget_seconds, progress=progress)
+    product = _pac_product(request.target_fidelity)
+    return _plan(request, normalize_pac_plan, product, checkpoint=checkpoint, solver_time_budget_seconds=solver_time_budget_seconds, solver_window_seconds=solver_window_seconds, progress=progress, seeds=seeds)
 
 
 def plan_rebalancing(
@@ -296,13 +317,13 @@ def plan_exact_scenario(
     Lot SEEDS of project 67 (specification §16.11, §16.16): the Rebalancer plans three times, each run the whole path
     above with its own seed, in parallel (``seed_runs``), and publishes the run ``proof.merge_seeded_runs`` chooses: the
     lowest plan, «proven» only when two runs closed on it. ``seeds`` fixes them; None takes the test configuration's or
-    three fresh random ones. One seed, or none (the PAC, which keeps SCIP's own), is one run, as before.
+    three fresh random ones. One seed, or none, is one run, as before. The PAC plans the same way since SLIP.
 
     Lot TURNI of project 67 (specification §16.22): ``solver_time_budget_seconds`` is one run's limit and
     ``solver_window_seconds`` the whole window its turns live in; a run that starts later has the smaller of its limit and
     the time left in the window (``seed_runs``). None for the window is the limit itself: a later run has the time left.
     """
-    product = product or (_rebalancer_product(None) if scenario.product == "rebalancer" else _PAC)
+    product = product or (_rebalancer_product(None) if scenario.product == "rebalancer" else _pac_product(None))
     report_phase(progress, "model")
     view = build_exact_policy_view(scenario, purpose="primary")
     check_budget(checkpoint)
@@ -342,7 +363,7 @@ class _RunOutcome:
 
 
 class SeededRunsFailedError(RuntimeError):
-    """Lot SEEDS: no run of the Rebalancer's three could be published (all failed, or a single «impossible» stood alone:
+    """Lot SEEDS: no run of the three could be published, in either Tool since SLIP of project 67 (all failed, or a single «impossible» stood alone:
     the contract cannot publish an infeasible run as «no plan», lot SEEDS-b). The Tool reports it as ``execution_failed``,
     retryable; the message names no amounts."""
 
@@ -352,10 +373,8 @@ def _answered_impossible(outcome: _RunOutcome) -> bool:
 
 
 def _seeds_for(scenario: ExactPlannerScenario, seeds: tuple[int, ...] | None) -> tuple[int, ...]:
-    """The runs' seeds: none for the PAC (one run, SCIP's own seed); the caller's, the test configuration's, or three fresh
-    random ones for the Rebalancer."""
-    if scenario.product != "rebalancer":
-        return ()
+    """The runs' seeds, the same for both Tools (the PAC since SLIP of project 67, which retired T7, «the PAC stays one
+    search»): the caller's, the test configuration's, or three fresh random ones."""
     if seeds is not None:
         return seeds
     fixed = planner_config.planner_fixed_seeds()
@@ -588,7 +607,7 @@ def _ready_result(
     product: _Product,
 ):
     common = _common_ready_fields(scenario, view, search, evaluation, issues, product)
-    proof = _wire_proof(conclusion, rebalancer=product.incumbent is RebalancerPlannerReadyIncumbentResult)
+    proof = _wire_proof(conclusion)
     parts = product.solution_parts(scenario, view, evaluation, top_ups, search.solver)
 
     # The no-op decision is made *before* choosing the solution model, not
@@ -618,8 +637,8 @@ def _no_incumbent_result(scenario: ExactPlannerScenario, view: ExactPolicyView, 
     Everything else is ``ready_no_incumbent`` with ``not_proven``: a limit that
     left no solution. A SCIP plan the Decimal replay rejects lands here only
     when the solver held it for want of another (R1-A, ``_refused_plan``);
-    otherwise it is published with its rounding top-ups, or
-    ``plan_pac_allocation`` raises ``ExactReplayRejectedError``.
+    otherwise it is published with its rounding top-ups, or the run raises
+    ``ExactReplayRejectedError`` (a failed run, on the seeded path).
     """
     evaluation = evaluate_do_nothing(scenario, view)
     conclusion = _conclude(view, search, published=None)
@@ -676,47 +695,13 @@ def _executable_steps(scenario: ExactPlannerScenario, ledger_rows: list, top_up_
     return funding_actions, transfers, conversions, order_rows
 
 
-def _build_solution_parts(scenario: ExactPlannerScenario, view: ExactPolicyView, evaluation: ExactEvaluation, top_ups: tuple[ExactRoundingTopUp, ...], _solver: SolverRunResult | None = None) -> dict:
-    """Assemble the primary solution.
-
-    One ``_SequenceAllocator`` is shared across funding, manual conversions
-    and order rows — not one per section. The schema wants ids and sequences
-    unique across the sections *and* each section internally ascending;
-    separate counters would collide on row one, and a single dense counter
-    satisfies both at once. The builders number in a fixed order (funding, the conversions the user performs, the orders);
-    ``_executable_steps`` then renumbers the steps in an order the balances can follow.
-    """
-    sequence = report._SequenceAllocator()
-    ledger_rows = report.build_ledger_rows(evaluation)
-    top_up_rows = report.build_rounding_top_ups(scenario, top_ups)
-    funding_actions = report.build_funding_actions(scenario, evaluation, sequence)
-    conversions = report.build_conversions(scenario, evaluation, sequence)
-    order_rows = report.build_order_rows(scenario, evaluation, sequence)
-    funding_actions, _, conversions, order_rows = _executable_steps(scenario, ledger_rows, top_up_rows, funding_actions, [], conversions, order_rows)
-    return {
-        "solution_id": _PRIMARY_SOLUTION_ID,
-        "solution_kind": "primary",
-        "validation": "decimal_verified",
-        "asset_rows": report.build_asset_rows(scenario, evaluation),
-        "cash_rows": report.build_cash_rows(scenario, evaluation),
-        "funding_actions": funding_actions,
-        "conversions": conversions,
-        "order_rows": order_rows,
-        "ledger_rows": ledger_rows,
-        "rounding_top_ups": top_up_rows,
-        "exposure_rows": report.build_exposure_rows(scenario, evaluation),
-        "accounting": report.build_accounting(scenario, evaluation),
-        "costs": report.build_costs(scenario, evaluation),
-        "plan_accounts": report.build_plan_accounts(scenario, evaluation),
-        "objectives": report.build_objective_results(scenario, view, evaluation),
-    }
-
-
-def _rebalancer_solution_parts(scenario: ExactPlannerScenario, view: ExactPolicyView, evaluation: ExactEvaluation, top_ups: tuple[ExactRoundingTopUp, ...], solver: SolverRunResult) -> dict:
-    """Assemble a Rebalancer solution (contract §6): the PAC's shared rows plus the items on ``F``, the transfers, the plan
-    accounts and the score. One step counter, in an order the balances can follow (``_executable_steps``): an exchange
-    before a transfer that spends its proceeds, a transfer before the exchange or purchase that spends what it brings. The
-    tax parts are empty until a plan sells (C1, C2 of project 67)."""
+def _solution_parts(scenario: ExactPlannerScenario, view: ExactPolicyView, evaluation: ExactEvaluation, top_ups: tuple[ExactRoundingTopUp, ...], solver: SolverRunResult, *, cash_rows: list, exposure_rows: list) -> dict:
+    """Assemble a solution of the common form (contract §6; the PAC since SLIP of project 67): the rows of the steps, the
+    items on ``R``, the transfers, the plan accounts and the score. One step counter, in an order the balances can follow
+    (``_executable_steps``): an exchange before a transfer that spends its proceeds, a transfer before the exchange or
+    purchase that spends what it brings. The tax parts are empty until a plan sells (C1, C2 of project 67). The cash and
+    exposure rows are the product's: in the Rebalancer the cash items on ``F`` and the whole portfolio with its cash; in the
+    PAC, whose cash never has a target, its limit rows and the invested value (SLIP-0 §5.2.1, §5.2.2)."""
     sequence = report._SequenceAllocator()
     ledger_rows = report.build_ledger_rows(evaluation)
     top_up_rows = report.build_rounding_top_ups(scenario, top_ups)
@@ -730,7 +715,7 @@ def _rebalancer_solution_parts(scenario: ExactPlannerScenario, view: ExactPolicy
         "solution_kind": "primary",
         "validation": "decimal_verified",
         "asset_rows": rebalancer_report.build_rebalancer_asset_rows(scenario, evaluation),
-        "cash_rows": rebalancer_report.build_cash_item_rows(scenario, evaluation),
+        "cash_rows": cash_rows,
         "uninvested_row": rebalancer_report.build_uninvested_row(scenario, evaluation),
         "funding_actions": funding_actions,
         "conversions": conversions,
@@ -738,7 +723,7 @@ def _rebalancer_solution_parts(scenario: ExactPlannerScenario, view: ExactPolicy
         "order_rows": order_rows,
         "ledger_rows": ledger_rows,
         "rounding_top_ups": top_up_rows,
-        "exposure_rows": rebalancer_report.build_rebalancer_exposure_rows(scenario, evaluation, top_ups),
+        "exposure_rows": exposure_rows,
         "accounting": report.build_accounting(scenario, evaluation),
         "costs": report.build_costs(scenario, evaluation),
         "plan_accounts": report.build_plan_accounts(scenario, evaluation),
@@ -755,25 +740,43 @@ def _is_no_op(evaluation: ExactEvaluation) -> bool:
     return not evaluation.orders and not evaluation.funding_transfers and not evaluation.fx
 
 
+def _rebalancer_solution_parts(scenario: ExactPlannerScenario, view: ExactPolicyView, evaluation: ExactEvaluation, top_ups: tuple[ExactRoundingTopUp, ...], solver: SolverRunResult) -> dict:
+    """A Rebalancer solution: the common form, its exposures on the whole portfolio with the cash row."""
+    return _solution_parts(scenario, view, evaluation, top_ups, solver, cash_rows=rebalancer_report.build_cash_item_rows(scenario, evaluation), exposure_rows=rebalancer_report.build_rebalancer_exposure_rows(scenario, evaluation, top_ups))
+
+
+def _pac_solution_parts(scenario: ExactPlannerScenario, view: ExactPolicyView, evaluation: ExactEvaluation, top_ups: tuple[ExactRoundingTopUp, ...], solver: SolverRunResult) -> dict:
+    """A PAC solution: the common form, its own cash rows (value and limits) and its exposures on the invested value (SLIP-0
+    §5.2.1, §5.2.2: product rules)."""
+    return _solution_parts(scenario, view, evaluation, top_ups, solver, cash_rows=report.build_cash_rows(scenario, evaluation), exposure_rows=report.build_exposure_rows(scenario, evaluation))
+
+
 def _is_rebalancer_no_op(evaluation: ExactEvaluation) -> bool:
     """A plan of transfers alone is not «no operation» (contract §6.3)."""
     return _is_no_op(evaluation) and not any(posting.family == "transfer_out" and posting.exact_amount > 0 for posting in evaluation.postings)
 
 
-_PAC = _Product(
-    needs_input=PacPlannerNeedsInputResult,
-    invalid=PacPlannerInvalidResult,
-    unsupported=PacPlannerUnsupportedResult,
-    no_op=PacPlannerReadyNoOpResult,
-    incumbent=PacPlannerReadyIncumbentResult,
-    infeasible=PacPlannerReadyInfeasibleResult,
-    no_incumbent=PacPlannerReadyNoIncumbentResult,
-    no_op_solution=PacNoOpSolution,
-    incumbent_solution=PacIncumbentSolution,
-    basis=report.build_scenario_basis,
-    solution_parts=_build_solution_parts,
-    is_no_op=_is_no_op,
-)
+def _pac_product(fidelity) -> _Product:
+    """The PAC's product (SLIP of project 67): the common form with the PAC's classes. ``fidelity`` is the request's, as the
+    request wrote it; without a request (a scenario built by hand) it is read back from the exact fidelity."""
+
+    def basis(scenario: ExactPlannerScenario, evaluation: ExactEvaluation):
+        return rebalancer_report.build_pac_scenario_basis(scenario, evaluation, fidelity if fidelity is not None else rebalancer_report.wire_fidelity(scenario.target_fidelity))
+
+    return _Product(
+        needs_input=PacPlannerNeedsInputResult,
+        invalid=PacPlannerInvalidResult,
+        unsupported=PacPlannerUnsupportedResult,
+        no_op=PacPlannerReadyNoOpResult,
+        incumbent=PacPlannerReadyIncumbentResult,
+        infeasible=PacPlannerReadyInfeasibleResult,
+        no_incumbent=PacPlannerReadyNoIncumbentResult,
+        no_op_solution=PacNoOpSolution,
+        incumbent_solution=PacIncumbentSolution,
+        basis=basis,
+        solution_parts=_pac_solution_parts,
+        is_no_op=_is_no_op,
+    )
 
 
 def _rebalancer_product(fidelity) -> _Product:
@@ -799,17 +802,10 @@ def _rebalancer_product(fidelity) -> _Product:
     )
 
 
-def _wire_proof(conclusion: PlanConclusion, *, rebalancer: bool = False):
-    """Project a published plan's conclusion onto the wire union; the Rebalancer's optimum has no ``tie_break_closed``."""
-    if isinstance(conclusion, OptimalProvenConclusion) and rebalancer:
-        return RebalancerOptimalProvenProof(kind="optimal_proven", proof_source="solver_status", witness=_wire_solver_witness(conclusion.witness))
+def _wire_proof(conclusion: PlanConclusion):
+    """Project a published plan's conclusion onto the wire union (both Tools: the common form's optimum)."""
     if isinstance(conclusion, OptimalProvenConclusion):
-        return OptimalProvenProof(
-            kind="optimal_proven",
-            proof_source="solver_status",
-            witness=_wire_solver_witness(conclusion.witness),
-            tie_break_closed=True,
-        )
+        return RebalancerOptimalProvenProof(kind="optimal_proven", proof_source="solver_status", witness=_wire_solver_witness(conclusion.witness))
     return NotProvenProof(kind="not_proven", reason_code=conclusion.reason_code if isinstance(conclusion, UnprovenConclusion) else UnprovenConclusion().reason_code)
 
 
@@ -828,7 +824,7 @@ def _failure_result(availability: str, snapshot: PlannerResultSnapshot, issues: 
     matches its availability, so this never invents one: if normalization
     said ``invalid`` it also produced the controlling issue.
     """
-    product = product or _PAC
+    product = product or _pac_product(None)
     if availability == "needs_input":
         return product.needs_input(operation="plan", result_state="needs_input", availability="needs_input", snapshot=snapshot, issues=issues)
     if availability == "unsupported":

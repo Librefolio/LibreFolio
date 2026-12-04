@@ -133,7 +133,8 @@ from backend.test_scripts.test_services.test_pac_planner_oracle import (
     _two_asset_pac_scenario,
 )
 
-STAGE_CODES_IN_ORDER = ("fixed_l2", "shortfall", "route_priority", "explicit_cost", "active_order_rows")
+# The common cascade (SLIP of project 67), «Balanced»: the PAC's five stages are retired.
+STAGE_CODES_IN_ORDER = ("plan_score", "operation_count", "route_priority")
 
 # --------------------------------------------------------------------------
 # Shared helpers
@@ -761,7 +762,8 @@ def test_objective_stage_values_match_evaluator_two_asset(overrides: dict[str, i
     resolved_quanta = _quanta_map(candidate)
     for code in STAGE_CODES_IN_ORDER:
         scip_value = _stage_value(scenario, view, resolved_quanta, code)
-        expected_value = _objective_value(view, evaluation, code)
+        # SCIP's money is continuous less the reserve (SLIP-0 §6.3): its value is the plan's «as the solver sees it».
+        expected_value = as_float(solver_view_objectives(scenario, view, evaluation)[code])
         assert scip_value == pytest.approx(expected_value, abs=1e-6), f"stage {code!r}: scip={scip_value} evaluator={expected_value}"
 
 
@@ -795,7 +797,8 @@ def test_objective_stage_values_match_evaluator_coarse_funding_fx(overrides: dic
     resolved_quanta = _quanta_map(candidate)
     for code in STAGE_CODES_IN_ORDER:
         scip_value = _stage_value(scenario, view, resolved_quanta, code)
-        expected_value = _objective_value(view, evaluation, code)
+        # SCIP's money is continuous less the reserve (SLIP-0 §6.3): its value is the plan's «as the solver sees it».
+        expected_value = as_float(solver_view_objectives(scenario, view, evaluation)[code])
         assert scip_value == pytest.approx(expected_value, abs=1e-6), f"stage {code!r}: scip={scip_value} evaluator={expected_value}"
 
 
@@ -956,14 +959,10 @@ def test_fractional_fx_credit_floors_and_the_buy_it_cannot_cover_is_infeasible()
 
 
 def test_fractional_fx_credit_whose_floor_covers_the_buy_stays_feasible() -> None:
-    """Green control for the test above, one euro further: 9 EUR convert
-    into an exact `9 * 297/250 = 2673/250 = 10.692` USD. Its floor, 10 USD,
-    still covers the same 10 USD debit -- as every rounding of 10.692 at the
-    whole-USD quantum does -- so the point is feasible in the exact replay
-    and in the pinned SCIP model alike, whether the credit posts 10 against
-    the plan or 11 under HALF_UP. Funding 9 EUR fits the fixture's 12 EUR
-    funding cap and source cash, and the destination EUR cell closes at
-    `9 - 9 = 0`.
+    """One euro further than the test above: 9 EUR convert into an exact `9 * 297/250 = 2673/250 = 10.692` USD. Its floor,
+    10 USD, still covers the same 10 USD debit, so the point is feasible in the exact replay. The compiled model is prudent
+    since SLIP of project 67 (SLIP-0 §6.3, specification §16.6): the credit comes in less one minor unit of reserve, here a
+    whole dollar, 9.692 USD, short of the 10 USD debit. The model refuses a point the replay accepts; never the reverse.
     """
     scenario = _coarse_funding_fx_scenario()
     view = build_exact_policy_view(scenario)
@@ -986,7 +985,7 @@ def test_fractional_fx_credit_whose_floor_covers_the_buy_stays_feasible() -> Non
     assert usd_cell.final_spendable >= ZERO
 
     assert evaluation.feasible is True
-    assert _pinned_status(scenario, view, quanta=quanta) == "optimal"
+    assert _pinned_status(scenario, view, quanta=quanta) == "infeasible"
 
 
 # --------------------------------------------------------------------------
@@ -997,24 +996,14 @@ def test_fractional_fx_credit_whose_floor_covers_the_buy_stays_feasible() -> Non
 
 
 def test_exact_fx_credit_tie_posts_its_floor_and_not_one_quantum_more() -> None:
-    """`_credit_tie_fx_scenario` converts 5 EUR at 3/2 with no spread into an
-    exact 7.5 USD -- a tie of the whole-USD quantum. A credit is rounded
-    against the plan, so even at a tie it posts its floor: 7 USD, a rounding
-    delta of -1/2 -- never the 8 a round-half-up gives. With a 1 USD
-    whole-unit asset and a zero fee every BUY debit is a whole USD, so no
-    debit is ever rounded at all: 7 units (exactly the posted credit) are
-    feasible, 8 units (one quantum more) are not, in the exact replay and in
-    the pinned SCIP model alike.
+    """`_credit_tie_fx_scenario` converts 5 EUR at 3/2 with no spread into an exact 7.5 USD -- a tie of the whole-USD
+    quantum. A credit is rounded against the plan, so even at a tie it posts its floor: 7 USD, a rounding delta of -1/2 --
+    never the 8 a round-half-up gives. With a 1 USD whole-unit asset and a zero fee every BUY debit is a whole USD: 7 units
+    (exactly the posted credit) are feasible in the exact replay, 8 units (one quantum more) are not.
 
-    `_posted_units_term` encodes a credit as `quantum * units` under
-    `q*u <= exact <= q*u + q`. Off a quantum multiple -- 7.5 here -- that pins
-    `units` to the floor itself; only at an exact multiple does it also admit
-    one quantum less, and a smaller credit never helps a ledger `>= 0` row. So
-    the model's feasible set equals the exact one, with no neighbour left to
-    choose at the tie. Before option A the compiler refused this very scenario
-    with `LedgerPostingScopeError` (the credit-tie guard, now removed) before
-    a model existed; `_pinned_status` compiling it at all is the first half of
-    this regression.
+    The compiled model is prudent since SLIP of project 67 (SLIP-0 §6.3): the credit comes in less one minor unit of
+    reserve, 7.5 - 1 = 6.5 USD, so it holds 6 units, refuses 7 (a point the replay accepts) and refuses 8 (one the replay
+    refuses). It never holds a point the replay refuses.
     """
     scenario = _credit_tie_fx_scenario(price=R(1), cap=R(10))
     view = build_exact_policy_view(scenario)
@@ -1029,7 +1018,8 @@ def test_exact_fx_credit_tie_posts_its_floor_and_not_one_quantum_more() -> None:
     assert floored.rounding_delta == R(-1, 2)
 
     for units, expected_feasible, expected_status, expected_usd_balance in (
-        (7, True, "optimal", ZERO),  # 7 posted credit - 7 posted debit
+        (6, True, "optimal", ONE),  # inside the prudent model too
+        (7, True, "infeasible", ZERO),  # 7 posted credit - 7 posted debit; the reserve takes the model's last dollar
         (8, False, "infeasible", R(-1)),  # one quantum more than the posted credit
     ):
         quanta = {funding: 5, fx: 5, buy: units}
@@ -1096,99 +1086,27 @@ def test_rounded_family_guard_fails_closed_on_unmodelled_sell_families() -> None
 
 
 # --------------------------------------------------------------------------
-# Item A4: non-negativity is ENFORCED (a `:nonneg` row per rounded flow), not
-# assumed -- a non-negative `units` floored (credit) or ceiled (debit) at the
-# quantum only matches the ledger's posting against the plan for x >= 0.
-# --------------------------------------------------------------------------
-
-
-def test_posted_units_terms_add_nonneg_row_per_rounded_flow() -> None:
-    """`_posted_units_term` encodes a posting as `quantum * units` for a
-    non-negative integer `units`, rounded against the plan: a credit at
-    `floor(exact/quantum)`, a debit at `ceil(exact/quantum)`. That matches the
-    ledger's posting of a non-negative magnitude (`numeric.post_floor` /
-    `numeric.post_ceiling`) only for a non-negative amount. Each rounded flow
-    therefore gets an explicit `:nonneg` row that *enforces* non-negativity
-    rather than assuming it, so a future negative-capable flow fails loudly
-    instead of rounding the wrong way. This asserts those rows are actually
-    in the compiled model.
-    """
-    scenario = _coarse_funding_fx_scenario()
-    view = build_exact_policy_view(scenario)
-    program = _fresh_program(scenario, view)
-    constraint_names = {constraint.name for constraint in program.model.getConss()}
-
-    assert "posted_buy_debit:route:buy:usd:nonneg" in constraint_names
-    assert "posted_buy_fee:route:buy:usd:nonneg" in constraint_names
-    assert f"posted_fx_credit:{fx_spec(scenario, source='EUR', destination='USD').key}:nonneg" in constraint_names
-
-
-# --------------------------------------------------------------------------
-# Item A5: the exact-flow families stay UNROUNDED -- they never pass through
-# `_posted_units_term`, so no `posted_*` variable is ever created for them.
-# --------------------------------------------------------------------------
-
-
-def test_exact_flow_families_are_not_posted_through_units_terms() -> None:
-    """`ledger.py`'s `_EXACT_FLOW_FAMILIES` (`initial_selected`, `funding_in`,
-    `funding_out`, `fx_debit`) are summed unrounded, so none of them may reach
-    `_posted_units_term`. Only `buy_debit`, `buy_fee` and `fx_credit` are
-    posted -- proven here by the exact set of `posted_*` variables: it
-    contains no funding transfer and no `fx_debit`, even though this scenario
-    genuinely has both.
-    """
-    scenario = _coarse_funding_fx_scenario()
-    view = build_exact_policy_view(scenario)
-    program = _fresh_program(scenario, view)
-    variable_names = {variable.name for variable in program.model.getVars()}
-    posted_variable_names = {name for name in variable_names if name.startswith("posted_")}
-
-    # This scenario really does carry a funding transfer and an fx_debit ...
-    assert "funding:route:funding:eur" in variable_names
-    assert fx_id(scenario, source="EUR", destination="USD") in variable_names
-
-    # ... yet the only posted variables are the three rounded flows -- never a
-    # funding transfer, never the fx_debit leg.
-    assert posted_variable_names == {
-        "posted_buy_debit:route:buy:usd",
-        "posted_buy_fee:route:buy:usd",
-        f"posted_fx_credit:{fx_spec(scenario, source='EUR', destination='USD').key}",
-    }
-    assert not any("funding" in name for name in posted_variable_names)
-    assert not any(name.startswith("posted_fx_debit") for name in posted_variable_names)
-
-
-# --------------------------------------------------------------------------
 # Item A6 (C-FXPOS): an active FX conversion must post a nonzero credit. The
 # Decimal-exact replay checks it (`FX_CREDIT_POSITIVE`); the compiled model
-# must carry it too, as a live `posted_fx_credit:{key}:active` (the key of the FX decision)
-# row -- the rounding rows alone happily post a zero credit.
+# must carry it too, as a live `fx_credit_positive:{key}` row (the key of the FX decision).
 # --------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize(
-    "suffix",
-    [
-        pytest.param("nonneg", id="nonneg-rounding-row"),
-        pytest.param("lo", id="lo-rounding-row"),
-        pytest.param("hi", id="hi-rounding-row"),
-        pytest.param("active", id="active-fx-credit-positive-row"),
-    ],
-)
-def test_fx_credit_positive_has_a_compiled_row_per_fx_conversion(suffix: str) -> None:
-    """The exact replay rejects an FX action whose credit posts zero
-    (`FX_CREDIT_POSITIVE`: no action, or a posted credit `> 0`). The compiled
-    model mirrors that rule with one `:active` row per FX conversion, next
-    to the rounding rows of the same posted credit -- `:nonneg`, `:lo`,
-    `:hi`, which keep their names (the controls of this parametrization).
-    The coarse fixture has exactly one conversion, EUR into the USD route.
+def test_fx_credit_positive_has_a_compiled_row_per_fx_conversion() -> None:
+    """The exact replay rejects an FX action whose credit posts zero (`FX_CREDIT_POSITIVE`: no action, or a posted credit
+    `> 0`). The compiled model mirrors that rule with one `fx_credit_positive` row per FX conversion, on its activity
+    binary: an active conversion credits at least one minor unit. Since SLIP of project 67 the PAC's money is continuous, so
+    the conversion has no rounding rows (`posted_fx_credit:*` is retired). The coarse fixture has exactly one conversion,
+    EUR into the USD route.
     """
     scenario = _coarse_funding_fx_scenario()
     view = build_exact_policy_view(scenario)
     program = _fresh_program(scenario, view)
     constraint_names = {constraint.name for constraint in program.model.getConss()}
+    key = fx_spec(scenario, source="EUR", destination="USD").key
 
-    assert f"posted_fx_credit:{fx_spec(scenario, source='EUR', destination='USD').key}:{suffix}" in constraint_names
+    assert f"fx_credit_positive:{key}" in constraint_names
+    assert not [name for name in constraint_names if name.startswith("posted_")]
 
 
 _ZERO_POSTED_FX_CREDIT_CASES = [
@@ -1233,10 +1151,10 @@ def test_fx_credit_that_posts_zero_is_rejected_by_the_exact_replay(source_eur: i
 @pytest.mark.parametrize(("source_eur", "exact_credit"), _ZERO_POSTED_FX_CREDIT_CASES)
 def test_active_fx_conversion_whose_credit_posts_zero_is_infeasible_in_the_compiled_model(source_eur: int, exact_credit: Any) -> None:
     """The compiled half of the test above, on the very same points: the
-    pinned SCIP model must reject them as the exact replay does. Its rounding
-    rows admit the zero credit (`q*u <= exact <= q*u + q` holds at `u = 0`
-    for any exact credit below one quantum) and nothing is bought with it,
-    so only the `:active` row can object.
+    pinned SCIP model must reject them as the exact replay does. Its money is
+    continuous (SLIP of project 67): the credit is a fraction of a quantum
+    and nothing is bought with it, so only the `fx_credit_positive` row
+    (an active conversion credits at least one minor unit) can object.
     """
     scenario = _sub_quantum_fx_credit_scenario()
     view = build_exact_policy_view(scenario)
@@ -1293,17 +1211,18 @@ def test_fx_credit_positive_admits_a_nonzero_floored_credit_and_no_conversion() 
 
 
 def test_compiled_model_has_one_fx_variable_and_credit_row_per_broker_pair() -> None:
-    """Two buy routes on one pair: one FX decision variable, one posted credit, one active row, keyed by the pair."""
+    """Two buy routes on one pair: one FX decision variable, one activity binary, one credit row, keyed by the pair."""
     scenario = _shared_pair_scenario()
     view = build_exact_policy_view(scenario)
     program = _fresh_program(scenario, view)
     variable_names = {variable.name for variable in program.model.getVars()}
     constraint_names = {constraint.name for constraint in program.model.getConss()}
+    decision = fx_id(scenario, source="EUR", destination="USD")
     key = fx_spec(scenario, source="EUR", destination="USD").key
 
-    assert sorted(name for name in variable_names if name.startswith("fx:")) == [fx_id(scenario, source="EUR", destination="USD")]
-    assert sorted(name for name in variable_names if name.startswith("posted_fx_credit:")) == [f"posted_fx_credit:{key}"]
-    assert f"posted_fx_credit:{key}:active" in constraint_names
+    assert sorted(name for name in variable_names if name.startswith("fx:")) == [decision]
+    assert sorted(name for name in variable_names if name.startswith("active_fx:")) == [f"active_fx:{decision}"]
+    assert sorted(name for name in constraint_names if name.startswith("fx_credit_positive:")) == [f"fx_credit_positive:{key}"]
 
 
 def test_compiled_model_forbids_both_directions_of_a_pair() -> None:

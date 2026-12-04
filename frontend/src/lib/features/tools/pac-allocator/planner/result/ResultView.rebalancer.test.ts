@@ -224,6 +224,10 @@ describe('a plan with a rounding top-up', () => {
         const shown = cashRows[0].textContent ?? '';
         expect(shown).toContain(formatExactPercent(item.final_weight as Parameters<typeof formatExactPercent>[0]));
         expect(shown).not.toContain('NaN');
+        // SLIP-D3c: a limit the row does not set is an empty cell, as on an Asset row, never «—» (the PAC's mark for a field
+        // its cash rows do not publish).
+        expect(item.minimum, 'PREMISE: no minimum on this entry').toBeNull();
+        expect(cashRows[0].querySelector('td[data-column-id="minimum"]')?.textContent?.trim()).toBe('');
     });
 });
 

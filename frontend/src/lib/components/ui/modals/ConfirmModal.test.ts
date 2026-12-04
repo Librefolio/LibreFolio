@@ -130,4 +130,30 @@ describe('ConfirmModal — the optional third button (66 TL-15)', () => {
         render(ConfirmModal, base());
         expect(footerButtons().map((b) => b.getAttribute('data-testid'))).toEqual(['confirm-modal-cancel', 'confirm-modal-confirm']);
     });
+
+    // 66 FIX-1: `tone: 'primary'` when the third button is the way forward («Apply and go» beside «Discard»).
+    it('extraAction with tone primary: the third button publishes the primary tone, and a click still calls it alone', async () => {
+        const props = base();
+        const extra = {label: 'Extra label of the test', onclick: vi.fn(), testId: 'fix1-extra', tone: 'primary'};
+        render(ConfirmModal, {...props, extraAction: extra} as never);
+
+        const button = screen.queryByTestId('fix1-extra');
+        expect(button, 'premise: the third button is drawn').not.toBeNull();
+        expect(footerButtons()).toHaveLength(3);
+        expect(button, '66 FIX-1: tone primary is not published').toHaveAttribute('data-tone', 'primary');
+
+        await fireEvent.click(button!);
+        expect(extra.onclick).toHaveBeenCalledTimes(1);
+        expect(props.onConfirm).not.toHaveBeenCalled();
+        expect(props.onCancel).not.toHaveBeenCalled();
+    });
+
+    it('extraAction with tone danger, or with no tone: the deleting tone', () => {
+        render(ConfirmModal, {...base(), extraAction: {label: 'x', onclick: vi.fn(), testId: 'fix1-danger', tone: 'danger'}} as never);
+        expect(screen.getByTestId('fix1-danger')).toHaveAttribute('data-tone', 'danger');
+        cleanup();
+
+        render(ConfirmModal, {...base(), extraAction: {label: 'x', onclick: vi.fn(), testId: 'fix1-default'}} as never);
+        expect(screen.getByTestId('fix1-default'), 'no tone is the deleting one, as before').toHaveAttribute('data-tone', 'danger');
+    });
 });

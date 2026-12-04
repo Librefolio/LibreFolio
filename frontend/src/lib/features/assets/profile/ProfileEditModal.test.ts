@@ -17,7 +17,9 @@
  * - in save mode the window sends `PATCH /assets` with `profilePatch`, marks the rows the backend refuses
  *   (`profileValueInvalid`), and hands the changes back only once committed;
  * - a value is written as the «Profilo» tab writes it (`formatProfileValue`): one way to write a profile value in the
- *   app, so «Adesso» reads as the tab does (a percentage in the interface locale, an amount with its currency).
+ *   app, so «Adesso» reads as the tab does (a percentage in the interface locale, an amount with its currency);
+ * - a currency (an amount's, or a currency voice) is chosen with the app's searchable `CurrencySearchSelect`, never a
+ *   plain list of every currency (87 FIX-1); a country voice with `CountrySearchSelect` (87 FIX-1b).
  */
 import {afterEach, beforeAll, describe, expect, it, vi} from 'vitest';
 import {get} from 'svelte/store';
@@ -28,6 +30,27 @@ import type {ProfileVoice} from './profileStore';
 import type {AskAnswer, PendingChanges} from './profileEditState';
 import {formatProfileValue} from './profileTabState';
 import {uiLocale} from '$lib/stores/app/uiLocale';
+
+// The currency list of the session store, as CurrencySearchSelect reads it: two entries, no request.
+vi.mock('$lib/stores/reference/currencyStore', async (original) => ({
+    ...(await original<typeof import('$lib/stores/reference/currencyStore')>()),
+    ensureCurrenciesLoaded: vi.fn().mockResolvedValue(undefined),
+    getAllCurrencies: () => [
+        {code: 'EUR', name: 'Euro fixture', symbol: '€', flag_emoji: '🇪🇺', country_codes: ['EU'], country_names: ['Fixture Europe']},
+        {code: 'USD', name: 'Dollar fixture', symbol: '$', flag_emoji: '🇺🇸', country_codes: ['US'], country_names: ['Fixture United States']},
+    ],
+}));
+
+// The country list as CountrySearchSelect reads it: two entries, no request (87 FIX-1b). `getCountryInfo` stays the
+// store's own (nothing loaded: a code reads as itself), as the other tests of this file expect.
+vi.mock('$lib/stores/reference/countryStore', async (original) => ({
+    ...(await original<typeof import('$lib/stores/reference/countryStore')>()),
+    ensureCountriesLoaded: vi.fn().mockResolvedValue(undefined),
+    getAllCountries: () => [
+        {iso3: 'IRL', iso2: 'IE', name: 'Fixture Ireland', flag_emoji: '🇮🇪'},
+        {iso3: 'LUX', iso2: 'LU', name: 'Fixture Luxembourg', flag_emoji: '🇱🇺'},
+    ],
+}));
 
 function voice(key: string, shape: string, extra: Partial<ProfileVoice> = {}): ProfileVoice {
     return {key, shape, sign: null, unit: null, groups: [], key_figure: false, charted: false, volatile: false, choices: [], map_keys: null, ...extra} as ProfileVoice;
@@ -63,7 +86,6 @@ function mount(extra: Record<string, unknown> = {}) {
         current: {ter: {value: '0.0022', source: 'justetf'}},
         pending: FROM_FILE,
         sourceNames: {justetf: 'justETF'},
-        currencies: [{value: 'EUR', label: 'EUR'}],
         onkeep,
         onsaved,
         ask,
@@ -250,6 +272,56 @@ describe('ProfileEditModal — rows and panels', () => {
         const {onkeep, validate} = mount({assetId: null, askTarget: {asset_type: 'ETF', enrichers: {}}});
         await keep(onkeep);
         expect(validate).not.toHaveBeenCalled();
+    });
+});
+
+describe('ProfileEditModal — the currencies (87 FIX-1)', () => {
+    it('an amount and a currency voice choose their currency with the searchable currency select', async () => {
+        const {onkeep} = mount({
+            catalogue: [...CATALOGUE, voice('fund_currency', 'currency', {groups: ['fund']})],
+            pending: {
+                fund_size: {key: 'fund_size', kind: 'value', value: {amount: '56000000000', currency: 'EUR'}, origin: 'new'},
+                fund_currency: {key: 'fund_currency', kind: 'value', value: 'EUR', origin: 'new'},
+            },
+        });
+
+        // The amount: its currency is searched (a country finds its currency), not scrolled.
+        const amountCurrency = within(row('fund_size')!).getByTestId('cell-editable-amount-currency');
+        await fireEvent.click(within(amountCurrency).getByTestId('cell-editable-amount-currency-trigger'));
+        await fireEvent.input(within(amountCurrency).getByTestId('cell-editable-amount-currency-search'), {target: {value: 'United States'}});
+        expect(within(amountCurrency).queryByTestId('search-select-option-EUR'), 'the search filters the list').toBeNull();
+        await fireEvent.click(within(amountCurrency).getByTestId('search-select-option-USD'));
+
+        // The currency voice: the same select, under the row's own test id.
+        const voiceCurrency = screen.getByTestId('profile-row-value-fund_currency');
+        await fireEvent.click(within(voiceCurrency).getByTestId('profile-row-value-fund_currency-trigger'));
+        expect(within(voiceCurrency).getByTestId('profile-row-value-fund_currency-search'), 'a search field').toBeInTheDocument();
+        await fireEvent.click(within(voiceCurrency).getByTestId('search-select-option-USD'));
+
+        const kept = await keep(onkeep);
+        expect(kept.fund_size).toMatchObject({kind: 'value', value: {amount: '56000000000', currency: 'USD'}});
+        expect(kept.fund_currency).toMatchObject({kind: 'value', value: 'USD'});
+    });
+});
+
+describe('ProfileEditModal — the countries (87 FIX-1b)', () => {
+    it('a country voice chooses its country with the searchable country select', async () => {
+        const {onkeep} = mount({
+            catalogue: [...CATALOGUE, voice('fund_domicile', 'country', {groups: ['fund']})],
+            pending: {fund_domicile: {key: 'fund_domicile', kind: 'value', value: 'IRL', origin: 'new'}},
+        });
+
+        const country = screen.getByTestId('profile-row-value-fund_domicile');
+        const trigger = within(country).getByTestId('profile-row-value-fund_domicile-trigger');
+        expect(trigger, 'the cell names the choice').toHaveAccessibleName(/fund_domicile|domicil/i);
+        await fireEvent.click(trigger);
+        // Searched by name, not scrolled through ~250 countries.
+        await fireEvent.input(within(country).getByTestId('profile-row-value-fund_domicile-search'), {target: {value: 'Luxembourg'}});
+        expect(within(country).queryByTestId('search-select-option-IRL'), 'the search filters the list').toBeNull();
+        await fireEvent.click(within(country).getByTestId('search-select-option-LUX'));
+
+        const kept = await keep(onkeep);
+        expect(kept.fund_domicile).toMatchObject({kind: 'value', value: 'LUX'});
     });
 });
 

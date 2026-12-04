@@ -12,9 +12,13 @@ The one place it does arithmetic is the exposure projection, and even there
 it only aggregates quantities the solve already decided (see
 ``build_exposure_rows``).
 
-Scope: the rows both Tools share, and the PAC's own. What only the Rebalancer
-publishes (the items on ``F``, the transfers, the plan accounts, the score) is
-projected by ``rebalancer_report``, which reuses the shared builders here.
+Scope: most rows of the common solution both Tools publish since SLIP of
+project 67 (``planner._solution_parts``): steps, ledger, top-ups, accounting,
+costs, plan accounts, objectives, and the PAC's own cash and exposure rows.
+The Asset rows and the uninvested row on ``F``, the transfers and the score,
+which came with the Rebalancer and are now the PAC's too, are projected by
+``rebalancer_report``, with the Rebalancer's own cash items and exposures; it
+reuses the shared builders here.
 """
 
 from __future__ import annotations
@@ -27,12 +31,11 @@ from backend.app.schemas.pac_allocator.base import PlannerNonNegativeMoneyInput,
 from backend.app.schemas.pac_allocator.evidence import CanonicalKeyUnit, CountUnit, OrdinalPenaltyUnit, ReportedFloatingSolverEvidence, SolverSettingEvidence, SolverStageEvidence, SolverToleranceEvidence, ValuationMoneySquaredUnit, ValuationMoneyUnit
 from backend.app.schemas.pac_allocator.exact import AvailableExactNumber, ExactFxRate, ExactMoney, UnavailableExactNumber
 from backend.app.schemas.pac_allocator.request import ContributionFundingSourceRef, CurrencySpec, DomainCopyProvenance, ExistingCashFundingSourceRef, ManualProvenance, PlannerProvenance
-from backend.app.schemas.pac_allocator.results import PacScenarioBasis, PlannerResultSnapshot
+from backend.app.schemas.pac_allocator.results import PlannerResultSnapshot
 from backend.app.schemas.pac_allocator.rows import (
     ExactEconomicQuantity,
     MonetaryAmountInstruction,
     ObjectiveStageResult,
-    PacAssetPlanRow,
     PacCashEntryRow,
     PacExposurePlanRow,
     PlannerAccountingSummary,
@@ -76,7 +79,6 @@ __all__ = [
     "build_planner_catalogs",
     "build_planner_provenance",
     "build_result_snapshot",
-    "build_scenario_basis",
 ]
 
 _EXACT_ZERO = ExactRatio(0)
@@ -165,11 +167,6 @@ def build_planner_provenance(scenario: ExactPlannerScenario) -> list[PlannerProv
                 )
             )
     return records
-
-
-def build_scenario_basis(scenario: ExactPlannerScenario, evaluation: ExactEvaluation) -> PacScenarioBasis:
-    """Project the scenario-level accounting basis and its object counts."""
-    return PacScenarioBasis(**scenario_basis_fields(scenario, evaluation))
 
 
 def scenario_basis_fields(scenario: ExactPlannerScenario, evaluation: ExactEvaluation) -> dict:
@@ -438,38 +435,6 @@ def _exact_of(value) -> ExactRatio:
 # --------------------------------------------------------------------------
 
 
-def build_asset_rows(scenario: ExactPlannerScenario, evaluation: ExactEvaluation) -> list[PacAssetPlanRow]:
-    """One authoritative row per catalog Asset.
-
-    ``final_weight`` follows the same two-world rule the exposure tables do
-    (`_validate_available_weight_identities`): undefined when nothing is
-    invested, a real share otherwise.
-    """
-    accounting = _require_accounting(evaluation)
-    currency = scenario.valuation_currency
-    final_invested = accounting.final_invested
-    zero_denominator = final_invested == _EXACT_ZERO
-    bounds = resolve_scenario_limits(scenario, plan_reference(scenario, accounting)).assets()
-    rows: list[PacAssetPlanRow] = []
-    for row in evaluation.assets:
-        limit = bounds.get(row.asset_id)
-        share = UnavailableExactNumber(kind="unavailable", reason="zero_final_invested") if zero_denominator else AvailableExactNumber(kind="available", value=ratio_to_exact_number(row.final_value / final_invested))
-        rows.append(
-            PacAssetPlanRow(
-                asset_id=row.asset_id,
-                target_weight=ratio_to_exact_number(row.target_weight),
-                target_value=_money(row.target_value, currency),
-                final_value=_money(row.final_value, currency),
-                residual=_money(row.residual, currency),
-                final_weight=share,
-                buy_mid_value=_money(row.buy_mid_value, currency),
-                minimum=_money(limit.minimum, currency) if limit is not None and limit.minimum is not None else None,
-                maximum=_money(limit.maximum, currency) if limit is not None and limit.maximum is not None else None,
-            )
-        )
-    return rows
-
-
 def build_cash_rows(scenario: ExactPlannerScenario, evaluation: ExactEvaluation) -> list[PacCashEntryRow]:
     """One row per cash entry that carries a limit: the cell's final spendable cash in the valuation currency, and its limits.
 
@@ -694,6 +659,7 @@ def build_accounting(scenario: ExactPlannerScenario, evaluation: ExactEvaluation
         rounding_delta=_money(accounting.rounding_adjustment, currency),
         rounding_bound=_money(accounting.rounding_bound, currency),
         identity_delta=_money(accounting.identity_delta, currency),
+        trapped_loss=_money(accounting.trapped_loss, currency),
     )
 
 
@@ -922,9 +888,6 @@ def build_solver_evidence(scenario: ExactPlannerScenario, view: ExactPolicyView,
     instead (``_published_gap``).
     """
     unit_by_code = {ref.code: ref.unit for ref in view.objectives}
-    # The Rebalancer's canonical vector has its own entry in ``score.tie_breaks`` (B3 of project 67): no row is borrowed.
-    tie_unfinished = scenario.product != "rebalancer" and any(report.status == "unfinished" and report.objective_code not in unit_by_code for report in result.stages)
-    last_ordinal = max((report.ordinal for report in result.stages if report.objective_code in unit_by_code), default=None)
     settings = [SolverSettingEvidence(name=setting.name, value=setting.value) for setting in result.settings]
     tolerances = SolverToleranceEvidence(
         feasibility=_tolerance_text(result.tolerances.feasibility),
@@ -947,7 +910,7 @@ def build_solver_evidence(scenario: ExactPlannerScenario, view: ExactPolicyView,
                 stage=report.stage,
                 objective_code=report.objective_code,
                 ordinal=report.ordinal,
-                status="unfinished" if tie_unfinished and report.ordinal == last_ordinal else report.status,
+                status=report.status,
                 scope=report.scope,
                 sense=report.sense,
                 unit=_objective_unit(unit_by_code[report.objective_code], scenario.valuation_currency),
@@ -981,22 +944,29 @@ def build_stop_reason(result: SolverRunResult) -> str:
     the answer is ``node_limit``; anything else — the clock, or a budget spent
     before the stage could run — is ``time_limit``.
 
-    **This field is also the plan's reproducibility statement**, which is worth
-    stating because nothing in its name says so. SCIP's search is deterministic
-    here — ``randomseedshift``/``permutationseed``/``lpseed`` are all 0 and no
-    concurrent solve is enabled — so what varies between runs is *how much of
-    the lexicographic cascade completes*: each stage gets all of the remaining
+    **This field is also part of the plan's reproducibility statement**, which
+    is worth stating because nothing in its name says so. One run is
+    deterministic for its seed: ``randomization/randomseedshift`` is the run's
+    own seed, ``permutationseed``/``lpseed`` keep SCIP's default 0 and no
+    concurrent solve is enabled. But every request plans three runs on fresh
+    random seeds (``planner._seeds_for``; fixed only in the test
+    configuration) and publishes the one ``proof.merge_seeded_runs`` chooses,
+    so two requests differ by their seeds and by *how much of the
+    lexicographic cascade completes*: each stage gets all of the remaining
     budget (stage 1 keeps a reserve back for the stages after a limit, which
-    split what is left; see ``solver.py``), and the cascade is what makes the
-    answer unique. Therefore:
+    split what is left; see ``solver.py``). What makes the answer unique is
+    the canonical tie-break, when it closes. Therefore:
 
-    - ``completed`` — every stage finished, the total order was fully applied,
-      and the same input yields the same plan on any machine. Two exceptions,
-      both the Rebalancer's, both named in ``score.tie_breaks``: a tie-break
-      the exact comparison rejected (D4), and a fixed order SCIP could not
-      apply because its face came back empty (SLIP-P). No limit stopped the
-      search there, but the fixed order no longer decides alone between plans
-      as good as this one.
+    - ``completed`` — every stage finished. The same input yields the same
+      plan, whatever the seeds, only when the canonical tie-break is
+      ``closed`` in ``score.tie_breaks``. When it is ``rejected`` (the exact
+      comparison refused it, D4) or ``not_applied`` (its face came back
+      empty, SLIP-P), no limit stopped the search, but the fixed order no
+      longer decides alone between plans as good as this one, and two
+      requests may publish different plans. Measured on G5, the browser's
+      request (67, measurement (a), 04/12/2026): ten requests, ten plans,
+      with the same orders and the conversion and transfer amounts a few
+      cents apart.
     - ``time_limit`` / ``node_limit`` — a stage stopped on a limit, and *which*
       stage, and how far the later ones got, depends on machine speed. The plan
       is valid and replayed in exact arithmetic, but **it is not guaranteed to

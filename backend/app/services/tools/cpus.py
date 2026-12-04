@@ -5,7 +5,8 @@ The count is the smaller of the process's CPU affinity and the whole CPUs of its
 shares its CPUs among a group's processes whatever their priority, so the affinity alone overstates a container's CPUs.
 
 Two readers, one count: the Tool platform, which picks an operation's limits by the CPUs of the machine when it builds
-its executor (TURNI), and the Rebalancer's engine, which never runs more searches at once than it can use (``seed_runs``).
+its executor (TURNI), and the planner engine of both Tools, which never runs more searches at once than it can use
+(``seed_runs``).
 A leaf: only the standard library.
 """
 

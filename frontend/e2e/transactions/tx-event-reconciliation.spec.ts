@@ -864,6 +864,11 @@ test.describe('Event reconciliation — the A4 window (77 SEL-C)', () => {
         await setSelected(page, world.none.tx, true);
         const modal = page.getByTestId('event-reconciliation-modal');
         const bar = modal.getByTestId('selection-toolbar');
+        // Reaching the second table's checkbox scrolls the 420 px body (a click scrolls its target into view: measured
+        // 0 → 293 px), and the bar then comes down into the dock, as it should. The bar's place at the top is what is
+        // checked here, so the body goes back to its top and the watcher must have seen it (85 FIX-1, triage).
+        await modal.getByTestId('event-reconciliation-body').evaluate((body) => body.scrollTo(0, 0));
+        await expect(modal.getByTestId('dt-selection-top')).toHaveAttribute('data-in-view', 'true', {timeout: UI_TIMEOUT});
         await expect(bar).toHaveAttribute('data-variant', 'top');
         await expect(bar).toHaveAttribute('data-selected-count', '2');
         await expect(modal.getByTestId('toolbar-action-link-count')).toHaveText('1');

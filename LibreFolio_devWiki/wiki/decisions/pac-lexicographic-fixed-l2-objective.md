@@ -1,10 +1,12 @@
 ---
 title: "PAC allocator: «closest to target» is a lexicographic cascade — fixed-reference L2 first, then unspent cash, route priority, cost and order rows; no weighted sum"
 category: decision
-status: resolved
+status: superseded
 date: 2026-09-16
+superseded_date: 2026-12-03
 tags: [backend, pac-allocator, optimization, objective, lexicographic, l2, miqcp, policy, release-1.2, workstream-d]
 related:
+  - decisions/planner-one-score-objective
   - features/F-107
   - features/F-108
   - decisions/pac-scip-searches-exact-replay-certifies
@@ -13,6 +15,13 @@ related:
 ---
 
 # Decision: the PAC optimises a fixed-reference L2, then breaks ties in a fixed order
+
+> **Superseded on 2026-12-03 (project 67, F-108 filing of 2026-12-04).** The Rebalancer was built on one score
+> (12–13/11/2026) and SLIP moved the PAC onto it (25/11–03/12/2026): both Tools now minimise `plan_score = λ·D/R + C`, or
+> with «Target first» `target_distance` then `wealth_loss`, followed by `operation_count`, `route_priority` and the
+> canonical tie-breaks — [[decisions/planner-one-score-objective]]. The codes of this cascade (`fixed_l2`, `shortfall`,
+> `explicit_cost`, `active_order_rows`) remain only in `ExactObjectiveCode` and in two branches of
+> `evaluation/references._objective_codes` no request reaches. The page below records the 1.2–1.3 decision as it was taken.
 
 ## Context
 

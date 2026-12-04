@@ -93,12 +93,15 @@ The stores are session caches; they never write to the backend themselves.
 
 A component that only has a partial broker (`{id, name}`) can ask for its icon fields with
 `ensureBrokerIconFieldsLoaded(brokerId)`; `BrokerIcon` does it when given a `brokerId` and no icon
-field. The store calls `GET /brokers/{id}` and merges the answer, sharing a request already in
-flight for the same broker.
+field. The store **never asks a broker by id**: it waits for the broker list (the request in flight, or one it
+starts) and settles the id. The list answers for every broker: an accessible one carries `icon_url`, `portal_url` and
+`default_import_plugin`, an inaccessible one its `icon_url`, and an id it lacks is deleted or not visible to the user.
+Until 1.4 it called `GET /brokers/{id}`: useless for a listed broker, and a 404 (with a console line) for another
+user's broker or a deleted one, asked again after every delete.
 
-Since 1.2 each broker is asked **at most once per cache generation**: the first answer, success
-or error, settles the id (`settledIconFieldIds`), because a broker with no icon, portal URL or
-import plugin is a valid state, not missing data. Before this, every answer bumped the cache
-version, the icon effect ran again and found the fields still missing, and a page could request
-the same broker in a loop. `invalidateBroker`, `refreshAllBrokers` and the session reset release
-the settled ids, and an answer from an old session settles nothing.
+Each broker is settled **at most once per cache generation** (`settledIconFieldIds`), because a broker with no icon,
+portal URL or import plugin is a valid state, not missing data: otherwise every cache bump re-ran the icon effect,
+which found the fields still missing and asked again in a loop. Calls for the same broker share one wait, many
+brokers share one list request. `invalidateBroker`, `refreshAllBrokers` and the session reset release the settled
+ids, and a list answer from an old session settles nothing. The store writes nothing to the console: the API client
+logs a failed list request.

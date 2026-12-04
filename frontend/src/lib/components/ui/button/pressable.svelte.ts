@@ -34,12 +34,17 @@
  * The click listener runs in the capture phase, so it is ahead of every handler of the element itself (Svelte
  * delegates `onclick` to the root, a legacy `on:click` sits on the element): a dropped click never reaches them.
  * The tooltip is `Tooltip.svelte` in its external-target mode, mounted in the `body` on its first use.
+ *
+ * The element carries `data-lf-press` while the action lives (`button.css`): no text selection and no callout under a
+ * long press, as on `.lf-btn`, for the controls written by hand that use this behaviour without the recipe (a tab, an
+ * option, a row of a picker — testlist 02/12, 2.6). An attribute, not a class: Svelte rewrites a dynamic `class` whole.
  */
 import {mount, unmount} from 'svelte';
 import type {Action} from 'svelte/action';
 import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
 import {attachDescription, descriptionText} from '$lib/components/ui/feedback/describedBy';
 import {escapeHtml, renderInlineMath} from '$lib/utils/inlineMath';
+import './button.css';
 
 /** A long press lasts this long, the same everywhere in the app. */
 export const LONG_PRESS_MS = 500;
@@ -157,6 +162,7 @@ export const pressable: Action<HTMLElement, PressableOptions> = (element, initia
     let tipInstance: ReturnType<typeof mount> | null = null;
     /** The help as the hidden text the element's `aria-describedby` points at (`describedBy.ts`). */
     const description = attachDescription(element);
+    element.setAttribute('data-lf-press', '');
     /** The open tip was asked for (see `showTip`): Escape stops at it. */
     let tipChosen = false;
     /** An explaining text's open tooltip was closed by the finger's press: the click of its release must not reopen it. */
@@ -483,6 +489,7 @@ export const pressable: Action<HTMLElement, PressableOptions> = (element, initia
             tipProps = null;
             description.drop();
             if (ownShortcut) element.removeAttribute('aria-keyshortcuts');
+            element.removeAttribute('data-lf-press');
         },
     };
 };

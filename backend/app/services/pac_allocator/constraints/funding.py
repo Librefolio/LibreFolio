@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 
 from backend.app.services.pac_allocator.constraints.facts import CompiledVariables, ScenarioFacts, as_float
 from backend.app.services.pac_allocator.evaluation.keys import exact_decision_id
+from backend.app.services.pac_allocator.evaluation.reachability import opposite_lane_pairs
 from backend.app.services.pac_allocator.models import ExactOrderRoute, ExactPlannerScenario
 
 if TYPE_CHECKING:  # pragma: no cover - typing only, avoids a hard pyscipopt import for readers
@@ -62,3 +63,18 @@ def add_funding_activation_constraints(model: Model, scenario: ExactPlannerScena
         quantum = facts.currency_quantum[route.currency]
         transfer_upper = quantum * decision.getUbOriginal()
         model.addCons(quantum * decision <= transfer_upper * active, name=f"funding_active_upper:{route.route_id}")
+
+
+def add_opposite_lane_constraints(model: Model, scenario: ExactPlannerScenario, variables: CompiledVariables) -> None:
+    """C3 of SLIP, «no back and forth» (project 67, SLIP-0 §4.5): of two opposite routes between the same two Brokers in
+    one currency (``reachability.opposite_lane_pairs``), a plan uses one at most. The exact replay checks the same rule as
+    ``FUNDING_NO_OPPOSITE_LANES``.
+
+    Written as an SOS1 constraint on the two routes' amounts (at most one of them nonzero), not on their switches
+    (``funding_active``): the switch is tied to its amount by ``amount <= upper * active`` only, so on a source of more than
+    about 10^9 minor units (10 million euros) one minor unit needs a switch below SCIP's integrality tolerance (1e-9), and a
+    row on the switches lets both routes through (measured with presolve and propagation off: 2·10^10 cents passed). The
+    SOS1 constraint needs no switch and exists only where a pair does, so a scenario without one compiles as before."""
+    for first, second in opposite_lane_pairs(scenario):
+        amounts = [variables.quanta[exact_decision_id("funding_transfer", route_id)] for route_id in (first, second)]
+        model.addConsSOS1(amounts, weights=[1.0, 2.0], name=f"funding_no_opposite_lanes:{first}:{second}")

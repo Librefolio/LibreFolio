@@ -117,5 +117,9 @@
       "weight": "1"
     }
   ],
-  "policy": "proportional"
+  "policy": "proportional",
+  "target_fidelity": {
+    "kind": "level",
+    "level": "balanced"
+  }
 }

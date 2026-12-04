@@ -141,12 +141,15 @@ def test_preview_counts_a_positions_only_broker_in_f_and_today() -> None:
 
 
 def test_pac_preview_total_is_the_cash_to_invest() -> None:
-    """B4 test 8: the PAC's total is the cash it invests (the min fixture's 5 EUR); the PAC has no fidelity."""
+    """B4 test 8: the PAC's total is the cash it invests (the min fixture's 5 EUR, its R). Since SLIP-C of project 67 the PAC
+    has the Rebalancer's fidelity, so its preview gives the λ of the three levels too: the Strategy step's table reads them."""
     request = PAC_TOOL_INPUT_ADAPTER.validate_python({**_pac_request(), "operation": "preview"})
     result = preview_pac_allocation(request)
     assert PAC_TOOL_OUTPUT_ADAPTER.validate_json(PAC_TOOL_OUTPUT_ADAPTER.dump_json(result), strict=True) == result
     assert (result.result_state, _money(result.total)) == ("preview_ready", 5)
-    assert not hasattr(result, "fidelity_level_weights")
+    weights = result.fidelity_level_weights
+    assert {level: exact_fraction(getattr(weights, level)) for level in FIDELITY_LEVEL_WEIGHTS} == {level: Fraction(weight.numerator, weight.denominator) for level, weight in FIDELITY_LEVEL_WEIGHTS.items()}
+    assert not hasattr(result, "items")
 
 
 def test_preview_counts_targets_that_do_not_sum_to_one_and_the_plan_still_refuses_them() -> None:
