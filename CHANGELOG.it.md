@@ -115,7 +115,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
   - **Broker:** un Broker dove hai posizioni ma non operi conta come «solo posizioni», e «Aggiungi al piano» permette al piano di operare anche lì.
   - **Obiettivi:** in percentuale del portafoglio intero, cassa compresa. La cassa di un Broker in una valuta può essere una riga a sé («Aggiungi una cassa»); il resto non ha una riga: il piano la conta, e il risultato la mostra come «Cassa senza obiettivo». La colonna «Ora» mostra il peso di oggi di ogni riga.
   - **Strategia:** «Investi soltanto» usa la cassa per comprare ciò che è sotto obiettivo e non vende nulla; «Investi e vendi» è indicato come in arrivo.
-  - **Fedeltà al target:** «Attento ai costi», «Bilanciato», «Fedele al target», «Target prima di tutto» o «Personalizzata». Dice quanto accetti di spendere in commissioni per rimettere i soldi sull'obiettivo, e la tabella «Costo massimo accettabile» mostra quella cifra per ogni somma nel posto sbagliato.
+  - **Fedeltà al target:** «Attento ai costi», «Bilanciato», «Fedele al target», «Target prima di tutto» o «Personalizzata». Dice quanto accetti di spendere in commissioni per rimettere i soldi sull'obiettivo, e la tabella «Costo massimo accettabile» mostra quella cifra per ogni somma nel posto sbagliato: somme tonde, alla scala del tuo totale (con 47 000 €: 200, 500, 1 000 e 2 000 €).
   - **Risultato:**
     - il piano nell'ordine in cui eseguirlo: prima versamenti, trasferimenti tra Broker e cambi di valuta, poi gli acquisti presso ogni Broker;
     - la tabella «Allocazione per voce»: oggi, obiettivo e dopo il piano, con i tuoi limiti;
