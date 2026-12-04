@@ -18,7 +18,16 @@
 </script>
 
 <TransactionBulkModal open={writer.bulkOpen} intent={writer.bulkIntent} {defaultBrokerId} onClose={writer.closeBulk} onCommitted={writer.bulkCommitted} />
-<TxChargesActionModal open={writer.chargesLink.open} mode="link" parents={writer.chargesLink.parent ? [writer.chargesLink.parent] : []} charges={writer.chargesLink.charges} linked={writer.chargesLink.linked} loading={writer.chargesLink.linking} onConfirm={writer.chargesLink.confirm} onCancel={writer.chargesLink.cancel} />
+<TxChargesActionModal
+    open={writer.chargesLink.open}
+    mode="link"
+    parents={writer.chargesLink.parent ? [writer.chargesLink.parent] : []}
+    charges={writer.chargesLink.charges}
+    linked={writer.chargesLink.linked}
+    loading={writer.chargesLink.linking}
+    onConfirm={writer.chargesLink.confirm}
+    onCancel={writer.chargesLink.cancel}
+/>
 <TxChargesActionModal open={writer.chargesUnlink.open} mode="unlink" parents={[]} charges={writer.chargesUnlink.charges} loading={writer.chargesUnlink.unlinking} onConfirm={writer.chargesUnlink.confirm} onCancel={writer.chargesUnlink.cancel} />
 <TxChargesActionModal
     open={writer.chargesDelete.panel != null}
