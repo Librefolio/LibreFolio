@@ -484,11 +484,12 @@ class ExactCashEntry:
 
 @dataclass(frozen=True, slots=True)
 class ExactTargetFidelity:
-    """How faithful to the target a Rebalancer plan is (specifica §6.3, D7 of the step-2 plan): one of two shapes.
+    """How faithful to the target a plan is, in both Tools (specifica §6.3, D7 of the step-2 plan; the PAC since SLIP of
+    project 67, with ``R`` in place of ``F``): one of two shapes.
 
     ``weighted``: one objective ``J = λ·D/F + (F − W)`` with ``distance_weight`` = ``λ`` > 0, the levels «cost-conscious»
     (¼), «balanced» (1), «faithful» (4) or a custom value. ``target_first``: a chain, the distance ``D`` first, then the money
-    lost ``F − W``; no ``λ``. The PAC has no fidelity: its objectives are its own cascade.
+    lost ``F − W``; no ``λ``.
     """
 
     kind: Literal["weighted", "target_first"]
