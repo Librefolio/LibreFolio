@@ -1072,8 +1072,9 @@ describe('TransactionFormModal — the window before a saved transaction is unli
     // ---------------------------------------------------------------------------------------------------------
 
     describe('66 DLG-5: the window’s shapes', () => {
+        /** A sentence of the catalogue; «After» always says whether the values before and after exist (DLG-5b). */
         const savedText = (key: string, values: Record<string, unknown> = {}) => {
-            const text = get(_)(`transactions.form.savedLinks.${key}`, {values: values as never});
+            const text = get(_)(`transactions.form.savedLinks.${key}`, {values: {hasOld: 'yes', hasNew: 'yes', ...values} as never});
             expect(text, `premise: the catalogue has transactions.form.savedLinks.${key}`).not.toBe(`transactions.form.savedLinks.${key}`);
             return text;
         };
@@ -1141,7 +1142,7 @@ describe('TransactionFormModal — the window before a saved transaction is unli
             expect(afterOf(dialog)).toEqual({leave: savedText('after.leave', {rows: listOf([named('FEE', 'saved', '#21'), named('TAX', 'saved', '#22')]), n: 2, ptype: 'FEE', old: BROKER.name})});
         });
 
-        it('a type that takes the asset (BUY → DEPOSIT): «The change» shows the two types; the new charge follows to «none»', async () => {
+        it('a type that takes the asset (BUY → DEPOSIT): «The change» shows the two types; the new charge is left with no asset, never «moves to none» (DLG-5b)', async () => {
             await reopenedBuy([savedDraft(21), {...opDraft('t3'), ref: 'row 3'}]);
             await TYPE_CHANGE.make();
             const dialog = await shown('parent');
@@ -1150,8 +1151,20 @@ describe('TransactionFormModal — the window before a saved transaction is unli
             expect(within(self).getByTestId('tx-group-type-icon'), 'this row with its type of before').toHaveAttribute('src', getTransactionTypeIconUrl('BUY'));
             expect(afterOf(dialog)).toEqual({
                 leave: savedText('after.leave', {rows: named('FEE', 'saved', '#21'), n: 1, ptype: 'FEE', old: ASSET.display_name}),
-                follow: capFirst(savedText('after.follow', {rows: named('FEE', 'new', 'row 3'), n: 1, ptype: 'FEE', new: links('none')})),
+                follow: capFirst(savedText('after.follow', {rows: named('FEE', 'new', 'row 3'), n: 1, ptype: 'FEE', hasNew: 'no'})),
             });
+            expect(afterOf(dialog).follow, 'no «none» as a value').not.toContain(links('none'));
+        });
+
+        it('2, from no asset to an asset: the saved charge stays behind with no «, on …» (DLG-5b)', async () => {
+            await reopenedBuy([savedDraft(21), {...opDraft('t3'), type: 'TAX', ref: 'row 3'}], {asset_id: null});
+            await ASSET_CHANGE.make();
+            const dialog = await shown('parent');
+            expect(afterOf(dialog)).toEqual({
+                leave: savedText('after.leave', {rows: named('FEE', 'saved', '#21'), n: 1, ptype: 'FEE', hasOld: 'no'}),
+                follow: capFirst(savedText('after.follow', {rows: named('TAX', 'new', 'row 3'), n: 1, ptype: 'TAX', new: ASSET_2.display_name})),
+            });
+            expect(afterOf(dialog).leave, 'no «none» as a value').not.toContain(links('none'));
         });
 
         it('3, a new charge under a saved parent: the parent with its other charge (read), this row leaves alone', async () => {
@@ -1198,8 +1211,24 @@ describe('TransactionFormModal — the window before a saved transaction is unli
         it('the texts: every key formats in en, it, fr and es with no brace left; it, fr and es are not English; in French a single plural type name takes a plural verb', async () => {
             const keys: Array<[string, Record<string, unknown>]> = [
                 ['keep', {}],
-                ...['after.leave', 'after.follow', 'after.selfLeaves'].flatMap((key) => ['BUY', 'SELL', 'INTEREST', 'FEE', 'TAX', 'DEPOSIT', 'other'].flatMap((ptype) => [1, 3].map((n) => [key, {rows: 'ROWS', row: 'ROW', old: 'OLD', new: 'NEW', ptype, n}] as [string, Record<string, unknown>]))),
+                ...['after.leave', 'after.follow', 'after.selfLeaves'].flatMap((key) =>
+                    ['BUY', 'SELL', 'INTEREST', 'FEE', 'TAX', 'DEPOSIT', 'other'].flatMap((ptype) => [1, 3].map((n) => [key, {rows: 'ROWS', row: 'ROW', old: 'OLD', new: 'NEW', hasOld: 'yes', hasNew: 'yes', ptype, n}] as [string, Record<string, unknown>])),
+                ),
             ];
+            // DLG-5b: a value that is absent (no asset before, none after) is never named: no «none» in the sentence.
+            const absent: Array<[string, Record<string, unknown>]> = [
+                ...['BUY', 'FEE', 'INTEREST'].flatMap((ptype) =>
+                    [1, 3].flatMap(
+                        (n) =>
+                            [
+                                ['after.leave', {rows: 'ROWS', ptype, n, hasOld: 'no', hasNew: 'yes'}],
+                                ['after.follow', {rows: 'ROWS', ptype, n, hasOld: 'yes', hasNew: 'no'}],
+                                ['after.selfLeaves', {rows: 'ROWS', row: 'ROW', ptype, n, hasOld: 'yes', hasNew: 'no'}],
+                            ] as Array<[string, Record<string, unknown>]>,
+                    ),
+                ),
+            ];
+            keys.push(...absent);
             const english = new Map<string, string>();
             const format = (key: string, values: Record<string, unknown>) => get(_)(`transactions.form.savedLinks.${key}`, {values: values as never});
             try {
@@ -1216,10 +1245,17 @@ describe('TransactionFormModal — the window before a saved transaction is unli
                         if (lang === 'en') english.set(sample, text);
                         else expect.soft(text, `${label} is not the English text`).not.toBe(english.get(sample));
                     }
+                    for (const [key, values] of absent) {
+                        const text = format(key, values);
+                        const label = `${lang}: savedLinks.${key} ${JSON.stringify(values)}`;
+                        expect.soft(text, `${label}: names «none»`).not.toMatch(new RegExp(`\\b${get(_)('transactions.links.none')}\\b`, 'i'));
+                        expect.soft(text, `${label}: an empty value is left`).not.toMatch(/(\b(on|su|sur|en|to|a|à)\s*[.,;]|\s[.,])/);
+                        expect.soft(text, `${label}: the value given is not used`).not.toMatch(/OLD|NEW|undefined/);
+                    }
                     for (const gone of ['message', 'siblingMessage']) expect.soft(format(gone, {n: 1}), `${lang}: savedLinks.${gone} is gone`).toBe(`transactions.form.savedLinks.${gone}`);
                     if (lang === 'fr') {
                         for (const key of ['after.leave', 'after.follow', 'after.selfLeaves']) {
-                            const as = (ptype: string, n: number) => format(key, {rows: 'ROWS', row: 'ROW', old: 'OLD', new: 'NEW', ptype, n});
+                            const as = (ptype: string, n: number) => format(key, {rows: 'ROWS', row: 'ROW', old: 'OLD', new: 'NEW', hasOld: 'yes', hasNew: 'yes', ptype, n});
                             for (const ptype of ['FEE', 'INTEREST']) expect.soft(as(ptype, 1), `fr ${key}: «les ${ptype}» takes the plural verb`).toBe(as(ptype, 3));
                             expect.soft(as('BUY', 1), `fr ${key}: «l'Achat» takes the singular`).not.toBe(as('BUY', 3));
                         }

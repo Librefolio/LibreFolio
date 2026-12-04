@@ -149,9 +149,9 @@
         "title": "¿Desenlazar {n, plural, one {una transacción guardada} other {# transacciones guardadas}}?",
         "keep": "Una transacción ya guardada conserva su bróker y su activo: no puede seguir el cambio.",
         "after": {
-          "leave": "{rows} {n, plural, one {sale del grupo y se queda como está} other {salen del grupo y se quedan como están}}, en {old}.",
-          "follow": "{rows} {n, plural, one {pasa} other {pasan}} a {new}.",
-          "selfLeaves": "{row} pasa a {new}, como transacción independiente; {rows} {n, plural, one {se queda como está} other {se quedan como están}}."
+          "leave": "{rows} {n, plural, one {sale del grupo y se queda como está} other {salen del grupo y se quedan como están}}{hasOld, select, no {} other {, en {old}}}.",
+          "follow": "{rows} {hasNew, select, no {{n, plural, one {se queda sin activo} other {se quedan sin activo}}} other {{n, plural, one {pasa} other {pasan}} a {new}}}.",
+          "selfLeaves": "{row} {hasNew, select, no {se queda sin activo} other {pasa a {new}}}, como transacción independiente; {rows} {n, plural, one {se queda como está} other {se quedan como están}}."
         },
         "wayOut": "Para mantenerlas juntas: cancela, clónalas con el nuevo activo o bróker y elimina los originales."
       },
