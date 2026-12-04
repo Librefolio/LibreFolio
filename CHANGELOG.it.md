@@ -204,6 +204,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Allocazione**: il pannello Filtri non finisce più con la nota «Ricordato per questa pagina» (i filtri restano ricordati), e al primo caricamento compare la rotellina delle altre schede della Dashboard.
 - **Allocazione**: ogni dimensione ha la sua icona (Tipo, Settore, Area, Asset), con gli stessi nomi nella scheda Allocazione e nella card della Dashboard; i nomi lasciano il posto alle sole icone solo quando non entrano, e al telefono ci sono gli stessi bottoni al posto della tendina.
 - **Scheda Allocazione**: quando i risultati hanno posto per tutti e due (uno schermo grande, o un tablet in verticale), «Ora» e «Storico» sono affiancati, senza i bottoni per scegliere.
+- **Dashboard e pagina broker, grafico delle posizioni**: le linee già disegnate vengono ricordate. Spuntare di nuovo le stesse posizioni dopo essere tornati sulla pagina, o tornare a un periodo, a una valuta o a una finestra mobile già visti, le disegna subito e chiede meno al server; dopo un aggiornamento restano a schermo mentre vengono rilette.
 
 #### 📦 Asset: elenco, ricerca e modifica
 
