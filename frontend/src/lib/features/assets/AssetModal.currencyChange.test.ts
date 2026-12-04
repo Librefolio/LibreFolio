@@ -61,7 +61,7 @@ vi.mock('$lib/utils/providerHelpers', () => ({
 vi.mock('$lib/stores/app/toastStore.svelte', () => ({
     toasts: {success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn()},
 }));
-vi.mock('$lib/stores/reference/assetStore', () => ({mergeAssets: vi.fn(), invalidateAfterMutation: vi.fn()}));
+vi.mock('$lib/stores/reference/assetStore', () => ({mergeAssets: vi.fn(), invalidateAfterMutation: vi.fn(), loadAssetCatalogue: vi.fn(async () => [])}));
 vi.mock('$lib/stores/reference/currencyStore', async () => {
     const {writable} = await import('svelte/store');
     const currencies = [
@@ -120,7 +120,6 @@ async function chooseCurrency(code: string) {
 beforeEach(async () => {
     await setupI18n();
     vi.clearAllMocks();
-    (zodiosApi.list_assets_api_v1_assets_query_get as unknown as ReturnType<typeof vi.fn>).mockResolvedValue([]);
     (zodiosApi.list_providers_api_v1_assets_provider_get as unknown as ReturnType<typeof vi.fn>).mockResolvedValue([]);
     patchFn().mockResolvedValue({results: [{success: true, asset_id: ASSET_ID}], success_count: 1, committed: true, issues: [], warnings: []} as never);
     summaryFn().mockResolvedValue(summary() as never);

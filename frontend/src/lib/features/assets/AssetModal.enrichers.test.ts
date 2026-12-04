@@ -70,7 +70,7 @@ vi.mock('$lib/utils/providerHelpers', () => ({
     getAssetProviderParamKeys: vi.fn(() => ['mic']),
 }));
 vi.mock('$lib/stores/app/toastStore.svelte', () => ({toasts: {success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn()}}));
-vi.mock('$lib/stores/reference/assetStore', () => ({mergeAssets: vi.fn(), invalidateAfterMutation: vi.fn()}));
+vi.mock('$lib/stores/reference/assetStore', () => ({mergeAssets: vi.fn(), invalidateAfterMutation: vi.fn(), loadAssetCatalogue: vi.fn(async () => [])}));
 
 import {fireEvent, render, screen, setupI18n, waitFor} from '$test/component';
 import {zodiosApi} from '$lib/api';
@@ -107,7 +107,6 @@ beforeEach(async () => {
     windowStandIn.mounts.length = 0;
     searchStandIn.mounts.length = 0;
     stream.recognizeEnrichers.mockReset().mockImplementation((request: RecognizeRequest, options: {onEvent: (event: RecognizeEvent) => void; signal: AbortSignal}) => new Promise<RecognizeOutcome>((finish) => calls.push({request, onEvent: options.onEvent, signal: options.signal, finish})));
-    vi.mocked(zodiosApi.list_assets_api_v1_assets_query_get as never as ReturnType<typeof vi.fn>).mockResolvedValue([]);
     vi.mocked(zodiosApi.list_providers_api_v1_assets_provider_get).mockResolvedValue([]);
     vi.mocked(zodiosApi.list_currencies_api_v1_utilities_currencies_get).mockResolvedValue({items: [], language: 'en'});
     vi.mocked(zodiosApi.list_enrichers_api_v1_assets_enrichers_get as never as ReturnType<typeof vi.fn>).mockResolvedValue({enrichers: [], default_order: {}});
