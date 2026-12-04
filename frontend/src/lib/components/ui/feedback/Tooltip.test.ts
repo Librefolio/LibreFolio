@@ -787,3 +787,116 @@ describe('Tooltip — an open help inside a dialog (85 BTN-9)', () => {
         expect(onRequestClose).toHaveBeenCalledTimes(1);
     });
 });
+
+/**
+ * FIX-1d — the body is placed before it shows. It is `position: fixed` at `top: {fixedTop}px; left: {fixedLeft}px`,
+ * both 0 until the animation frame `show()` requests measures and places it: until then it sits in the top-left corner,
+ * where a pointer «moving away» lands inside it and its `mouseenter` cancels the hide (a pinned tooltip never starts its
+ * grace, a hover one never closes). The body publishes `data-placed` — `false` from the moment it appears until its
+ * frame has run, `true` after, `false` again for a reopened body until its own frame — and the component's style hides
+ * the `false` state (jsdom applies no component CSS, so the attribute is what is read here; the visibility is the E2E
+ * describe «an unplaced body is out of the pointer's reach» of `e2e/tooltip-component.spec.ts`).
+ *
+ * Fake timers before the render, so the frame waits for `vi.advanceTimersToNextFrame()`; reads are synchronous, after
+ * `flushSync()` (a polling helper would poll on the fake clock).
+ */
+describe('Tooltip — the body is placed before it shows (FIX-1d)', () => {
+    beforeEach(() => {
+        vi.useFakeTimers();
+    });
+
+    // Same order as the destroy describe: unmount while the clock that issued the handles is installed.
+    afterEach(() => {
+        cleanup();
+        vi.useRealTimers();
+    });
+
+    const body = () => screen.getByTestId('tooltip-content');
+    const noBody = () => screen.queryByTestId('tooltip-content');
+
+    function runFrame() {
+        vi.advanceTimersToNextFrame();
+        flushSync();
+    }
+
+    it('opened by a click: unplaced until its frame, placed after, unplaced again when reopened', async () => {
+        render(Tooltip, {props: {text: 'Placement probe'}});
+        const trigger = screen.getByRole('button');
+
+        await fireEvent.click(trigger);
+        flushSync();
+        expect(body(), 'barrier: the click opened it').toBeInTheDocument();
+        expect(body(), 'before its frame the body is not placed').toHaveAttribute('data-placed', 'false');
+
+        runFrame();
+        expect(body(), 'its frame has run: placed').toHaveAttribute('data-placed', 'true');
+
+        // A click on a pinned tooltip closes it; the next one opens a new body, which waits for its own frame.
+        await fireEvent.click(trigger);
+        flushSync();
+        expect(noBody(), 'barrier: closed').toBeNull();
+        await fireEvent.click(trigger);
+        flushSync();
+        expect(body(), 'reopened, before its frame: not placed, whatever the last body was').toHaveAttribute('data-placed', 'false');
+
+        runFrame();
+        expect(body()).toHaveAttribute('data-placed', 'true');
+    });
+
+    it('opened by a rest: unplaced when the delay opens it, placed after its frame', async () => {
+        render(Tooltip, {props: {text: 'Placement probe'}});
+        await fireEvent.mouseEnter(screen.getByRole('button'));
+
+        // The open fires at +500; the frame it requests lands after it (1–16 ms on the fake clock).
+        await vi.advanceTimersByTimeAsync(500);
+        flushSync();
+        expect(body(), 'barrier: the rest opened it').toBeInTheDocument();
+        expect(body(), 'before its frame the body is not placed').toHaveAttribute('data-placed', 'false');
+
+        runFrame();
+        expect(body()).toHaveAttribute('data-placed', 'true');
+    });
+
+    it('placed against an anchor (77 SEL-M) the same way', async () => {
+        const anchor = document.body.appendChild(document.createElement('div'));
+        try {
+            render(Tooltip, {props: {text: 'Placement probe', anchor}});
+            await fireEvent.click(screen.getByRole('button'));
+            flushSync();
+            expect(body(), 'before its frame the body is not placed').toHaveAttribute('data-placed', 'false');
+
+            runFrame();
+            expect(body(), 'the anchor branch places it too').toHaveAttribute('data-placed', 'true');
+        } finally {
+            anchor.remove();
+        }
+    });
+
+    it('external-target mode (85 BTN-0, pressable): unplaced on open, placed after its frame, unplaced again when reopened', async () => {
+        const trigger = document.body.appendChild(document.createElement('span'));
+        try {
+            const view = render(Tooltip, {props: {trigger, open: false, text: 'Edit'}});
+            expect(noBody()).toBeNull();
+
+            await view.rerender({trigger, open: true, text: 'Edit'});
+            flushSync();
+            expect(body(), 'barrier: open').toBeInTheDocument();
+            expect(body(), 'before its frame the body is not placed').toHaveAttribute('data-placed', 'false');
+
+            runFrame();
+            expect(body(), 'its frame has run: placed').toHaveAttribute('data-placed', 'true');
+
+            await view.rerender({trigger, open: false, text: 'Edit'});
+            flushSync();
+            expect(noBody(), 'barrier: closed').toBeNull();
+            await view.rerender({trigger, open: true, text: 'Edit'});
+            flushSync();
+            expect(body(), 'reopened, before its frame: not placed').toHaveAttribute('data-placed', 'false');
+
+            runFrame();
+            expect(body()).toHaveAttribute('data-placed', 'true');
+        } finally {
+            trigger.remove();
+        }
+    });
+});
