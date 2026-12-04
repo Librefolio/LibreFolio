@@ -204,6 +204,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **Asignación**: el panel de filtros ya no termina con la nota «Recordado para esta página» (los filtros se siguen recordando), y en la primera carga aparece la rueda de carga de las demás pestañas del panel.
 - **Asignación**: cada dimensión tiene su icono (Tipo, Sector, Área, Activo), con los mismos nombres en la pestaña Asignación y en la tarjeta del panel; los nombres dejan solo los iconos únicamente cuando no caben, y el teléfono usa los mismos botones en lugar de un desplegable.
 - **Pestaña Asignación**: cuando los resultados tienen sitio para los dos (una pantalla grande o una tableta en vertical), «Ahora» y «Histórico» se muestran uno al lado del otro, sin los botones para elegir.
+- **Panel y página del bróker, gráfico de las posiciones**: las líneas ya dibujadas se recuerdan. Marcar de nuevo las mismas posiciones al volver a la página, o volver a un periodo, una divisa o una ventana móvil ya vistos, las dibuja al instante y consulta menos al servidor; tras una actualización siguen en pantalla mientras se leen de nuevo.
 
 #### 📦 Activos: lista, búsqueda y edición
 
