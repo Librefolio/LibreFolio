@@ -8,6 +8,10 @@
  * Loads the FULL set of accessible assets via `GET /assets/query` (no filter),
  * matching the existing pattern used by `/assets/+page.svelte`.
  *
+ * **The one reader of the catalogue**: pages and components ask here, so the same answer serves them all.
+ * No time limit. It turns old — kept for the synchronous readers, asked again by the next load — on «Aggiorna»
+ * and on the successful writes that change a row (`changesCatalogue`), and is forgotten on a session change.
+ *
  * Cross-client edits are NOT proactively synced (no WS/SSE). Mitigations:
  * - `mergeAssets(items)`: opportunistic ingress called wherever fresh asset data
  *   naturally flows through the FE (e.g. AssetModal save response,
@@ -30,6 +34,7 @@ import {zodiosApi} from '$lib/api';
 import {createEntityStore} from '../core/entityStore';
 import {derived} from 'svelte/store';
 import {registerClientSessionReset} from '$lib/stores/app/clientSession';
+import {registerPortfolioMutationListener, type PortfolioMutation} from '$lib/stores/portfolio/portfolioMutation';
 
 // ============================================================================
 // TYPES
@@ -66,6 +71,9 @@ export interface AssetInfo {
     identifier_figi?: string | null;
     identifier_uuid?: string | null;
     identifier_other?: string[] | null;
+    /** The price provider's identifier, as the list endpoint sends it: a cached row is the whole row. */
+    identifier?: string | null;
+    identifier_type?: string | null;
 }
 
 // ============================================================================
@@ -108,6 +116,8 @@ function normalize(raw: Record<string, unknown>): AssetInfo {
     copyFlat('identifier_sedol');
     copyFlat('identifier_figi');
     copyFlat('identifier_uuid');
+    copyFlat('identifier');
+    copyFlat('identifier_type');
     // identifier_other is a genuine JSON list — copy it as-is (never flatten to [0],
     // which would silently drop every soft identifier past the first).
     copyDirect('identifier_other');
@@ -141,13 +151,62 @@ export const assetStoreVersion = derived(store.version, (v) => v);
  */
 export const ensureAssetsLoaded = store.ensureLoaded;
 
-/** Force reload — discards the cache and re-fetches. Use behind a manual ↻ button. */
+/** Force reload — empties the cache and re-fetches. */
 export const refreshAllAssets = store.refreshAll;
 
 /** Clear the cached entity list when the authenticated account changes. */
 export const resetAssetStore = store.reset;
 
 registerClientSessionReset('assetStore', resetAssetStore);
+
+/**
+ * The catalogue's rows, in the API's order (by name). Asks the server only when none were read yet or they turned old;
+ * rejects when that request fails — `ensureAssetsLoaded()` is the same load for a reader that can do without.
+ */
+export async function loadAssetCatalogue(): Promise<AssetInfo[]> {
+    await store.load();
+    return store.getAll();
+}
+
+/**
+ * One asset's row, or null when the catalogue has none. An asset the cached answer lacks may have been created since
+ * (another tab, another user): the server is asked once more before saying it is not there.
+ */
+export async function loadCatalogueAsset(id: number): Promise<AssetInfo | null> {
+    const cached = store.isLoaded();
+    await store.load();
+    if (cached && !store.get(id)) {
+        // Another miss may have marked it already: this one joins that request.
+        if (store.isLoaded()) store.markStale();
+        await store.load();
+    }
+    return store.get(id);
+}
+
+/** The rows turned old: the next load asks again. For «Aggiorna», and for a read that must be the server's own. */
+export const markAssetCatalogueStale = store.markStale;
+
+/** Whether the next load answers from the cache. */
+export const isAssetCatalogueFresh = store.isLoaded;
+
+const TRANSACTIONS_COMMIT = '/api/v1/transactions/commit';
+const ASSET_WRITES = new Set(['/api/v1/assets', '/api/v1/assets/merge', '/api/v1/assets/provider']);
+
+/**
+ * Whether a signal of the portfolio bus can change a catalogue row: the assets themselves, their price provider, and
+ * what counts for «mine» and «others'» (transactions, brokers and who may see them, a deleted account). Prices, events
+ * and FX change none — the live price poll alone would otherwise throw the cache away every half minute.
+ */
+function changesCatalogue(signal: PortfolioMutation): boolean {
+    if (signal.kind === 'refresh') return true;
+    if (signal.kind !== 'mutation') return false;
+    const {path} = signal;
+    return path === TRANSACTIONS_COMMIT || ASSET_WRITES.has(path) || path === '/api/v1/brokers' || path.startsWith('/api/v1/brokers/') || path.startsWith('/api/v1/users/');
+}
+
+registerPortfolioMutationListener('assetStore', (signal) => {
+    if (changesCatalogue(signal)) markAssetCatalogueStale();
+});
 
 /**
  * Sync lookup. Returns null if the cache hasn't loaded the id yet.
