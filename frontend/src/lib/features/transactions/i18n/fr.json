@@ -556,7 +556,8 @@
       "group": "Le groupe",
       "thisRow": "cette ligne",
       "saved": "déjà enregistrée",
-      "selected": "sélectionnée"
+      "selected": "sélectionnée",
+      "loadFailed": "Les autres frais de cette transaction n'ont pas pu être lus."
     }
   }
 }

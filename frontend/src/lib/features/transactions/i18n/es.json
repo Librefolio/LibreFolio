@@ -556,7 +556,8 @@
       "group": "El grupo",
       "thisRow": "esta fila",
       "saved": "ya guardada",
-      "selected": "seleccionada"
+      "selected": "seleccionada",
+      "loadFailed": "No se pudieron leer los demás gastos de esta transacción."
     }
   }
 }

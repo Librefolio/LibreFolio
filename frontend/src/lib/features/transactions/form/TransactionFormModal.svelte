@@ -390,6 +390,16 @@
     let parentLoad = $state<'loading' | 'ready' | 'error'>('ready');
     let parentUnlinked = $state(false);
     let parentRequest = 0;
+    /** 66 DLG-3: the other charges of a SAVED parent (`GET ?parent_ids`), for the windows that draw the group (DLG-4, DLG-5).
+     *  Two slots, each its own read beside the parent's (`ids`), so either may fail alone: the parent the row arrives with,
+     *  read at opening, and the one picked here, read at the pick and valid only while it is the one picked. Read only in
+     *  the Bulk's form of a new row (`groupReads`), the only one whose windows draw the group. */
+    type ParentGroup = {parentId: number | null; state: 'none' | 'loading' | 'ready' | 'error'; rows: TXReadItem[]};
+    const NO_GROUP: ParentGroup = {parentId: null, state: 'none', rows: []};
+    let savedGroup = $state.raw<ParentGroup>(NO_GROUP);
+    let pickedGroup = $state.raw<ParentGroup>(NO_GROUP);
+    let savedGroupRequest = 0;
+    let pickedGroupRequest = 0;
     /** «Open» waiting for the discard confirmation: what shows the other row once the user confirms. */
     let pendingOpen = $state.raw<(() => void) | null>(null);
     /** F4: the transaction picked as this charge's parent, linked when the host saves. */
@@ -796,6 +806,9 @@
         pendingChange = null;
         pendingRoleBreak = null;
         const id = row?.parent_transaction_id ?? 0;
+        pickedGroupRequest++;
+        pickedGroup = NO_GROUP;
+        startGroupLoad('saved', id > 0 ? id : null, row?.id ?? null);
         if (!id || id <= 0) {
             parentLoad = 'ready';
             return;
@@ -810,6 +823,29 @@
             } catch {
                 if (request !== parentRequest) return;
                 parentLoad = 'error';
+            }
+        })();
+    }
+
+    /** 66 DLG-3: the other charges of the saved parent `parentId` (`null`: none) into one slot; a late answer for an earlier
+     *  read of that slot is dropped. `selfId` is this row, never one of the others. */
+    function startGroupLoad(slot: 'saved' | 'picked', parentId: number | null, selfId: number | null) {
+        const request = slot === 'saved' ? ++savedGroupRequest : ++pickedGroupRequest;
+        const current = () => request === (slot === 'saved' ? savedGroupRequest : pickedGroupRequest);
+        const set = (group: ParentGroup) => (slot === 'saved' ? (savedGroup = group) : (pickedGroup = group));
+        if (parentId === null || !groupReads) {
+            set(NO_GROUP);
+            return;
+        }
+        set({parentId, state: 'loading', rows: []});
+        void (async () => {
+            try {
+                const rows = (await zodiosApi.query_transactions_api_v1_transactions_get({queries: {parent_ids: [parentId]}} as never)) as TXReadItem[];
+                if (!current()) return;
+                set({parentId, state: 'ready', rows: (rows ?? []).filter((charge) => charge.parent_transaction_id === parentId && charge.id !== selfId)});
+            } catch {
+                if (!current()) return;
+                set({parentId, state: 'error', rows: []});
             }
         })();
     }
@@ -862,6 +898,7 @@
             pickedKeys = new Set([...pickedKeys, ...picked.map((charge) => charge.key).filter((key) => bulkRowOf(key) !== null)]);
         } else if (pickerMode === 'parent' && rows.length === 1) {
             parentPending = rows[0];
+            startGroupLoad('picked', rows[0].id, mainRow?.id ?? null);
         }
         pickerMode = null;
     }
@@ -1211,6 +1248,10 @@
     let chargesEditable = $derived(!isReadonly && !commitOnSave && allowChargeEdits);
     let chargesMissing = $derived(chargesEditable ? chargeRowsMissingAmount(charges) : []);
     let hasSavedParent = $derived((mainRow?.parent_transaction_id ?? 0) > 0);
+    /** 66 DLG-3: the group is read only where a window draws it: the Bulk's form of a new row (`typeRoleBreak`). */
+    let groupReads = $derived(chargesEditable && mode === 'create');
+    /** 66 DLG-3: the group of the saved parent shown: the one picked here while it is picked, else the one the row came with. */
+    let parentGroup = $derived<ParentGroup>(parentPending ? (pickedGroup.parentId === parentPending.id ? pickedGroup : NO_GROUP) : hasSavedParent ? savedGroup : NO_GROUP);
     /** 66 TL-11: the charge's parent, when it is a new row of the Bulk (handed with the row). */
     let newParent = $derived((mainRow as unknown as {_newParent?: HandedNewParent | null} | null)?._newParent ?? null);
     /** The charge's «Linked to»: with a saved parent always; without one only where it can be linked (F4). */
@@ -2274,6 +2315,8 @@
                     pending={parentPending}
                     onLink={chargesEditable && !hasSavedParent && newParent === null && mainRow?.related_transaction_id == null ? openParentPicker : null}
                     onUndo={() => (parentPending = null)}
+                    groupState={parentGroup.state}
+                    groupCount={parentGroup.rows.length}
                 />
             {/if}
 

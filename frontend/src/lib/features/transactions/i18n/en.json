@@ -556,7 +556,8 @@
       "group": "The group",
       "thisRow": "this row",
       "saved": "already saved",
-      "selected": "selected"
+      "selected": "selected",
+      "loadFailed": "The other charges of this transaction could not be read."
     }
   }
 }
