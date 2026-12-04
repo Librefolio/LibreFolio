@@ -11,6 +11,8 @@ import {zodiosApi} from '$lib/api';
 export interface ProfileSource {
     name: string;
     icon: string | (string | null)[] | null;
+    /** `false`: it lacks its settings. As first read: a change of the settings shows once the page is loaded again. */
+    configured?: boolean;
 }
 
 let sources: Promise<Record<string, ProfileSource>> | null = null;
@@ -19,7 +21,7 @@ let sources: Promise<Record<string, ProfileSource>> | null = null;
 export function loadProfileSources(): Promise<Record<string, ProfileSource>> {
     if (sources === null) {
         sources = zodiosApi.list_enrichers_api_v1_assets_enrichers_get().then(
-            (catalogue) => Object.fromEntries(catalogue.enrichers.map((enricher) => [enricher.code, {name: enricher.name, icon: enricher.icon ?? null}])),
+            (catalogue) => Object.fromEntries(catalogue.enrichers.map((enricher) => [enricher.code, {name: enricher.name, icon: enricher.icon ?? null, configured: enricher.configured !== false}])),
             () => {
                 sources = null;
                 return {};
