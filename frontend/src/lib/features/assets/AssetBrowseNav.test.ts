@@ -16,8 +16,10 @@
  *     (`/(app)/assets/[id]`) with an order already chosen that holds the new asset → keep it; coming
  *     from the list (`/(app)/assets`) with the asset in `getAssetListOrder()` → that order (`list`);
  *     anything else (a sideways move off the kept order included) → `defaultAssetBrowseOrder` over
- *     `list_assets_api_v1_assets_query_get({queries: {}})` (`default`). A failed fetch, a position
- *     not found or a total under 2 → `none`, no nav;
+ *     `loadAssetCatalogue()` of `assetStore` (`default`). A failed fetch, a position not found or a
+ *     total under 2 → `none`, no nav;
+ *   - the catalogue is the session's: the default order asks the endpoint (with no argument) only
+ *     when `assetStore` holds no fresh rows — once, and again only after a catalogue write;
  *   - a component that mounts after its navigation ended (`$navigating` null on mount: a direct
  *     entry, whose page the `(app)` layout shows late) gets no callback, so it follows the default
  *     order on mount; a `from: null` call arriving after that decision fetches nothing more;
@@ -35,6 +37,8 @@
  * SvelteKit's and clears `$navigating`, in SvelteKit's order. `mountLate()` mounts after the
  * navigation ended: `$navigating` null, and no callback unless a test calls `arrive()`.
  * `./assetBrowse` is the real module: the list order is published the way the list page publishes it.
+ * `assetStore` is real too, over the mocked endpoint, and emptied before each case: what a case
+ * counts is what its own mounts asked. Writes reach it through the real portfolio mutation bus.
  *
  * Nothing reads translated text: the labels (`assetDetail.browse.*`) are only required non-empty,
  * and the position is digits and a slash, read with its whitespace removed.
@@ -77,6 +81,8 @@ vi.mock('$lib/stores/app/navigationStore', async (importOriginal) => ({
 }));
 
 import {cleanup, fireEvent, render, screen, setupI18n, waitFor, within} from '$test/component';
+import {notifyPortfolioMutation} from '$lib/stores/portfolio/portfolioMutation';
+import {resetAssetStore} from '$lib/stores/reference/assetStore';
 import {publishAssetListOrder, resetAssetBrowse} from './assetBrowse';
 import AssetBrowseNav from './AssetBrowseNav.svelte';
 
@@ -196,6 +202,7 @@ beforeAll(async () => {
 
 beforeEach(() => {
     resetAssetBrowse();
+    resetAssetStore();
     mocks.navigating.set(null);
     window.history.replaceState(null, '', '/');
     mocks.goto.mockClear();
@@ -360,8 +367,7 @@ describe('AssetBrowseNav — no list to follow: the default order', () => {
         await arrive(DIRECT, 1);
         await ready();
 
-        expect(mocks.listAssets).toHaveBeenCalledTimes(1);
-        expect(mocks.listAssets).toHaveBeenCalledWith({queries: {}});
+        expect(mocks.listAssets.mock.calls).toEqual([[]]);
         expect(root()).toHaveAttribute('data-source', 'default');
         // [3, 4, 1, 5]: 1 is third, between 4 and 5.
         expect(position()).toBe('3/4');
@@ -514,6 +520,8 @@ describe('AssetBrowseNav — moving between assets', () => {
         await arrive(FROM_DASHBOARD, 1, 'link');
         await ready();
         expect(position()).toBe('3/4');
+        // The catalogue turns old meanwhile: an order chosen again would now have to ask for it.
+        notifyPortfolioMutation('PATCH', '/api/v1/assets');
 
         mocks.navigating.set(inFlightTo(5));
         showPage(5);
@@ -538,8 +546,7 @@ describe('AssetBrowseNav — mounted after its navigation ended (direct entry)',
 
         await ready();
         expect(root()).toHaveAttribute('data-source', 'default');
-        expect(mocks.listAssets).toHaveBeenCalledTimes(1);
-        expect(mocks.listAssets).toHaveBeenCalledWith({queries: {}});
+        expect(mocks.listAssets.mock.calls).toEqual([[]]);
         // The default order [3, 4, 1, 5]: 1 is third.
         expect(position()).toBe('3/4');
     });
@@ -563,5 +570,47 @@ describe('AssetBrowseNav — mounted after its navigation ended (direct entry)',
         await waitFor(() => expect(root()).toHaveAttribute('data-state', 'none'));
         expect(mocks.listAssets).toHaveBeenCalledTimes(1);
         expect(screen.queryByTestId('asset-browse-nav')).toBeNull();
+    });
+});
+
+describe('AssetBrowseNav — the catalogue is asked once per session, and again only after a change', () => {
+    /** Leave the detail page and enter it again directly, as a new component with no list to follow. */
+    async function enterAgain(assetId: number): Promise<void> {
+        cleanup();
+        resetAssetBrowse();
+        mountLate(assetId);
+        await ready();
+        expect(root()).toHaveAttribute('data-source', 'default');
+    }
+
+    it('a second mount with the catalogue already loaded sends no request', async () => {
+        mountLate(1);
+        await ready();
+        expect(mocks.listAssets).toHaveBeenCalledTimes(1);
+
+        await enterAgain(5);
+
+        // The default order [3, 4, 1, 5]: 5 is fourth, from the rows already held.
+        expect(position()).toBe('4/4');
+        expect(mocks.listAssets, 'the second mount asked for a catalogue the session already holds').toHaveBeenCalledTimes(1);
+        expect(mocks.listAssets.mock.calls).toEqual([[]]);
+    });
+
+    it('after a catalogue write it asks once, orders by the new rows, and then holds them', async () => {
+        mountLate(1);
+        await ready();
+        expect(position()).toBe('3/4');
+        mocks.listAssets.mockResolvedValue([...API_ASSETS, {id: 6, display_name: 'Synthetic own, new', currency: 'EUR', active: true, held_by_me: true, held_by_others: false}]);
+
+        notifyPortfolioMutation('POST', '/api/v1/assets');
+        await enterAgain(1);
+
+        // [3, 6, 4, 1, 5]: the new asset sits with the own ones.
+        expect(position()).toBe('4/5');
+        expect(mocks.listAssets).toHaveBeenCalledTimes(2);
+
+        await enterAgain(6);
+        expect(position()).toBe('2/5');
+        expect(mocks.listAssets, 'one write, one new request').toHaveBeenCalledTimes(2);
     });
 });
