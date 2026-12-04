@@ -47,6 +47,30 @@ function rowsOf(markSaved = true): GroupRow[] {
 
 const rowEls = () => Array.from(screen.getByTestId('tx-group-tree').querySelectorAll<HTMLElement>('[data-testid="tx-group-row"]'));
 
+describe('66 DLG-4: the window 1 handles', () => {
+    const one = (over: Partial<GroupRow>): GroupRow[] => [{tx: NEW_TAX, ref: 'R-2', key: 'k', role: 'charge', current: false, saved: false, selected: false, ...over} as GroupRow];
+
+    it('`affected` → data-affected; a source key → data-row-key; neither when absent', () => {
+        render(TxGroupTree, {rows: one({affected: true, rowKey: 'op-n-tax'} as Partial<GroupRow>)});
+        const [row] = rowEls();
+        expect(row, '66 DLG-4: no data-affected').toHaveAttribute('data-affected', 'true');
+        expect(row).toHaveAttribute('data-row-key', 'op-n-tax');
+        cleanup();
+        render(TxGroupTree, {rows: one({})});
+        expect(rowEls()[0].hasAttribute('data-affected')).toBe(false);
+        expect(rowEls()[0].hasAttribute('data-row-key')).toBe(false);
+    });
+
+    it('a parent never read (no type, no amount): no logo, no type name, no catalogue key, the dash for the amount', () => {
+        render(TxGroupTree, {rows: one({tx: tx(950_110, '', null), ref: '#950110', role: 'parent'})});
+        const [row] = rowEls();
+        expect(within(row).queryByTestId('tx-group-type-icon')).toBeNull();
+        expect(within(row).getByTestId('tx-group-type').textContent?.trim(), 'no type name').toBe('');
+        expect(row.textContent, 'no catalogue key').not.toMatch(/transactions\.types/);
+        expect(within(row).getByTestId('tx-group-badge')).toHaveTextContent('#950110');
+    });
+});
+
 describe('TxGroupTree', () => {
     it('one row per transaction, in order, saved rows by data-tx-id and a new one by data-row-ref', () => {
         render(TxGroupTree, {rows: rowsOf()});

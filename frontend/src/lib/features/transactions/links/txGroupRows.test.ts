@@ -14,7 +14,8 @@
  */
 import {describe, expect, it} from 'vitest';
 import type {TXReadItem} from '../types';
-import {deleteBadges, groupTrees, linkTrees, type GroupRowSource} from './txGroupRows';
+import * as groupRows from './txGroupRows';
+import {deleteBadges, groupTrees, linkTrees, type GroupRow, type GroupRowSource} from './txGroupRows';
 
 const base = {broker_id: 1, asset_id: 2, date: '2026-05-10', tags: [], description: null, related_transaction_id: null, quantity: '0'};
 const tx = (id: number, type: string, parent: number | null = null): TXReadItem => ({...base, id, type, cash: {code: 'EUR', amount: '-1.00'}, parent_transaction_id: parent}) as TXReadItem;
@@ -111,5 +112,42 @@ describe('deleteBadges', () => {
     it('without markSaved (the page, the tabs: every row is saved) no «already saved»', () => {
         const rows = deleteBadges(groupTrees([BUY], [FEE, TAX]), {markSaved: false}).flatMap((t) => t.rows);
         expect(rows.every((r) => !r.saved)).toBe(true);
+    });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+//  66 DLG-4 — the tree of «The link cannot stay» (window 1). `roleBreakTree` puts the parent first and the row the window
+//  is about («this row», `current`) right under it, then the other charges; `affected` marks the other end of the link
+//  (the parent for a charge, the charges for a parent); «already saved» on every row with an id (the Bulk mixes new and
+//  saved rows). A source's `rowKey` (the Bulk's key) comes along, for the tests and the window's handles.
+// ---------------------------------------------------------------------------------------------------------------
+
+describe('66 DLG-4: roleBreakTree', () => {
+    type Tree = (input: {case: 'charge' | 'parent'; parent?: GroupRowSource | null; self: GroupRowSource; others: GroupRowSource[]}) => GroupRow[];
+    const roleBreakTree = (groupRows as unknown as {roleBreakTree?: Tree}).roleBreakTree;
+    const flagsOf = (rows: GroupRow[]) => rows.map((r) => `${r.role}:${r.ref}|${r.current ? 'current' : ''}|${r.saved ? 'saved' : ''}|${r.affected ? 'affected' : ''}|${r.rowKey ?? ''}`);
+    const NEW_BUY: GroupRowSource = {tx: tx(0, 'BUY'), ref: 'row 1', rowKey: 'op-b'};
+    const SELF_FEE: GroupRowSource = {tx: tx(0, 'FEE'), ref: 'row 2'};
+    const NEW_TAX: GroupRowSource = {tx: tx(0, 'TAX'), ref: 'row 3', rowKey: 'op-t'};
+
+    it('a charge: the parent (the other end), this row under it, then the sisters', () => {
+        expect(roleBreakTree, 'roleBreakTree does not exist').toBeTypeOf('function');
+        expect(flagsOf(roleBreakTree!({case: 'charge', parent: NEW_BUY, self: SELF_FEE, others: [NEW_TAX, FEE]}))).toEqual(['parent:row 1|||affected|op-b', 'charge:row 2|current|||', 'charge:row 3||||op-t', 'charge:#940102||saved||']);
+    });
+
+    it('a charge under a saved parent: the parent is «already saved»', () => {
+        expect(roleBreakTree, 'roleBreakTree does not exist').toBeTypeOf('function');
+        expect(flagsOf(roleBreakTree!({case: 'charge', parent: BUY, self: SELF_FEE, others: []}))).toEqual(['parent:#940101||saved|affected|', 'charge:row 2|current|||']);
+    });
+
+    it('a parent: this row first, its charges under it are the other end', () => {
+        expect(roleBreakTree, 'roleBreakTree does not exist').toBeTypeOf('function');
+        expect(flagsOf(roleBreakTree!({case: 'parent', self: {tx: tx(0, 'BUY'), ref: 'row 1'}, others: [NEW_TAX, FEE]}))).toEqual(['parent:row 1|current|||', 'charge:row 3|||affected|op-t', 'charge:#940102||saved|affected|']);
+    });
+
+    it('every row has its own key, even two new rows of one type', () => {
+        expect(roleBreakTree, 'roleBreakTree does not exist').toBeTypeOf('function');
+        const rows = roleBreakTree!({case: 'parent', self: {tx: tx(0, 'BUY'), ref: 'row 1'}, others: [NEW_TAX, {...NEW_TAX, rowKey: 'new-1'}]});
+        expect(new Set(rows.map((r) => r.key)).size).toBe(rows.length);
     });
 });
