@@ -90,6 +90,11 @@ export function isPortfolioAffectingMutation(method: string | undefined, url: st
         return true;
     }
 
+    // An administrator deleting an account: the brokers it was the last owner of go with their transactions.
+    if (normalizedMethod === 'DELETE' && /^\/api\/v1\/users\/\d+$/.test(path)) {
+        return true;
+    }
+
     if (path === '/api/v1/assets' && ['POST', 'PATCH', 'DELETE'].includes(normalizedMethod)) {
         return true;
     }
