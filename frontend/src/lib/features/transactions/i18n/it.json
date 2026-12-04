@@ -149,9 +149,9 @@
         "title": "Scollegare {n, plural, one {una transazione salvata} other {# transazioni salvate}}?",
         "keep": "Una transazione già salvata tiene il suo broker e il suo asset: non può seguire la modifica.",
         "after": {
-          "leave": "{rows} {n, plural, one {esce dal gruppo e resta com'è} other {escono dal gruppo e restano come sono}}, su {old}.",
-          "follow": "{rows} {n, plural, one {passa} other {passano}} a {new}.",
-          "selfLeaves": "{row} passa a {new}, come transazione a sé; {rows} {n, plural, one {resta com'è} other {restano come sono}}."
+          "leave": "{rows} {n, plural, one {esce dal gruppo e resta com'è} other {escono dal gruppo e restano come sono}}{hasOld, select, no {} other {, su {old}}}.",
+          "follow": "{rows} {hasNew, select, no {{n, plural, one {resta senza asset} other {restano senza asset}}} other {{n, plural, one {passa} other {passano}} a {new}}}.",
+          "selfLeaves": "{row} {hasNew, select, no {resta senza asset} other {passa a {new}}}, come transazione a sé; {rows} {n, plural, one {resta com'è} other {restano come sono}}."
         },
         "wayOut": "Per tenerle insieme: annulla, clonale con l'asset o il broker nuovo ed elimina gli originali."
       },

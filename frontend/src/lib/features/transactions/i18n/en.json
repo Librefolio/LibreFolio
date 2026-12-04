@@ -149,9 +149,9 @@
         "title": "Unlink {n, plural, one {a saved transaction} other {# saved transactions}}?",
         "keep": "A saved transaction keeps its broker and its asset: it cannot follow the change.",
         "after": {
-          "leave": "{rows} {n, plural, one {leaves the group and stays as it is} other {leave the group and stay as they are}}, on {old}.",
-          "follow": "{rows} {n, plural, one {moves} other {move}} to {new}.",
-          "selfLeaves": "{row} moves to {new}, as a transaction of its own; {rows} {n, plural, one {stays as it is} other {stay as they are}}."
+          "leave": "{rows} {n, plural, one {leaves the group and stays as it is} other {leave the group and stay as they are}}{hasOld, select, no {} other {, on {old}}}.",
+          "follow": "{rows} {hasNew, select, no {{n, plural, one {is left without an asset} other {are left without an asset}}} other {{n, plural, one {moves} other {move}} to {new}}}.",
+          "selfLeaves": "{row} {hasNew, select, no {is left without an asset} other {moves to {new}}}, as a transaction of its own; {rows} {n, plural, one {stays as it is} other {stay as they are}}."
         },
         "wayOut": "To keep them together: cancel, clone them with the new asset or broker, and delete the originals."
       },

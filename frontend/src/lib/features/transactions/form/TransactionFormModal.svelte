@@ -2013,9 +2013,12 @@
     let savedLinksView = $derived<SavedLinksView | null>(pendingChange ? buildSavedLinksView(pendingChange) : null);
 
     function buildSavedLinksView(pending: NonNullable<typeof pendingChange>): SavedLinksView {
-        const none = $t('transactions.links.none');
-        const old = pending.from ?? none;
-        const fresh = pending.to ?? none;
+        // DLG-5b: an absent value is never named («moves to none»): the sentences take `hasOld` / `hasNew` and say «is left
+        // without an asset», or drop «, on …».
+        const old = pending.from ?? '';
+        const hasOld = pending.from != null ? 'yes' : 'no';
+        const fresh = pending.to ?? '';
+        const hasNew = pending.to != null ? 'yes' : 'no';
         const self = selfSource();
         const selfName = selfNameText();
         type Source = GroupRowSource & {affected?: boolean};
@@ -2023,12 +2026,12 @@
         // Several rows in one sentence: «A, B and C»; the verb agrees with their number (with the noun's own number where a
         // language has plural type names: `ptype`, the type of a single row).
         const rowsOf = (sources: Source[]) => ({rows: new Intl.ListFormat($locale ?? 'en', {type: 'conjunction'}).format(sources.map(nameOf)), n: sources.length, ptype: sources[0]?.tx.type || 'other'});
-        const leaveText = (sources: Source[]) => $t('transactions.form.savedLinks.after.leave', {values: {...rowsOf(sources), old}});
-        const followText = (sources: Source[]) => (sources.length > 0 ? capFirst($t('transactions.form.savedLinks.after.follow', {values: {...rowsOf(sources), new: fresh}})) : null);
+        const leaveText = (sources: Source[]) => $t('transactions.form.savedLinks.after.leave', {values: {...rowsOf(sources), old, hasOld}});
+        const followText = (sources: Source[]) => (sources.length > 0 ? capFirst($t('transactions.form.savedLinks.after.follow', {values: {...rowsOf(sources), new: fresh, hasNew}})) : null);
         if (pending.parent) {
             const group = roleBreakParentGroup();
             const parent: Source = {...group.parent, affected: true};
-            const selfLeaves = $t('transactions.form.savedLinks.after.selfLeaves', {values: {...rowsOf([group.parent, ...group.others]), row: selfName, new: fresh}});
+            const selfLeaves = $t('transactions.form.savedLinks.after.selfLeaves', {values: {...rowsOf([group.parent, ...group.others]), row: selfName, new: fresh, hasNew}});
             return {shape: 'charge', rows: savedLinksTree({parent, self, others: group.others}), leave: null, follow: null, selfLeaves, loadFailed: group.failed};
         }
         if (pending.siblings.length > 0) {

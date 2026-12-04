@@ -149,9 +149,9 @@
         "title": "Délier {n, plural, one {une transaction enregistrée} other {# transactions enregistrées}} ?",
         "keep": "Une transaction déjà enregistrée garde son courtier et son actif : elle ne peut pas suivre la modification.",
         "after": {
-          "leave": "{rows} {n, plural, one {{ptype, select, INTEREST {quittent le groupe et restent sans changement} FEE {quittent le groupe et restent sans changement} other {quitte le groupe et reste sans changement}}} other {quittent le groupe et restent sans changement}}, sur {old}.",
-          "follow": "{rows} {n, plural, one {{ptype, select, INTEREST {passent} FEE {passent} other {passe}}} other {passent}} à {new}.",
-          "selfLeaves": "{row} passe à {new}, comme transaction à part ; {rows} {n, plural, one {{ptype, select, INTEREST {restent sans changement} FEE {restent sans changement} other {reste sans changement}}} other {restent sans changement}}."
+          "leave": "{rows} {n, plural, one {{ptype, select, INTEREST {quittent le groupe et restent sans changement} FEE {quittent le groupe et restent sans changement} other {quitte le groupe et reste sans changement}}} other {quittent le groupe et restent sans changement}}{hasOld, select, no {} other {, sur {old}}}.",
+          "follow": "{rows} {hasNew, select, no {{n, plural, one {{ptype, select, INTEREST {restent sans actif} FEE {restent sans actif} other {reste sans actif}}} other {restent sans actif}}} other {{n, plural, one {{ptype, select, INTEREST {passent} FEE {passent} other {passe}}} other {passent}} à {new}}}.",
+          "selfLeaves": "{row} {hasNew, select, no {reste sans actif} other {passe à {new}}}, comme transaction à part ; {rows} {n, plural, one {{ptype, select, INTEREST {restent sans changement} FEE {restent sans changement} other {reste sans changement}}} other {restent sans changement}}."
         },
         "wayOut": "Pour les garder ensemble : annulez, clonez-les avec le nouvel actif ou le nouveau courtier, puis supprimez les originaux."
       },
