@@ -658,3 +658,34 @@ describe('66 DLG-3: handedNewParent — every other charge of a new parent, and 
         expect(handedNewParent!(parent, [])).toMatchObject({charges: [], otherCharges: 0, savedSiblings: []});
     });
 });
+
+// ---------------------------------------------------------------------------------------------------------------
+//  66 DLG-4 — the group of a saved parent the form draws: the server's rows joined with the Bulk's say (coordinator's
+//  decision, 04/12/2026). A row the Bulk holds is the Bulk's: its version where it is still linked, gone where it is not.
+//  The rest of the server's rows stay in their order; what the Bulk links besides closes the list.
+// ---------------------------------------------------------------------------------------------------------------
+
+describe('66 DLG-4: mergeSavedGroup', () => {
+    type Charge = {key: string; ref: string; id: number | null; row: TXReadItem};
+    type Merge = (server: readonly TXReadItem[], bulk: {parent: TXReadItem | null; charges: Charge[]; held: readonly number[]} | null) => Charge[];
+    const mergeSavedGroup = (txCharges as unknown as {mergeSavedGroup?: Merge}).mergeSavedGroup;
+    const server = [row({id: 11, type: 'FEE'}), row({id: 12, type: 'TAX'}), row({id: 13, type: 'FEE'})];
+
+    it('no Bulk: the server’s rows, named by id', () => {
+        expect(mergeSavedGroup, 'mergeSavedGroup does not exist').toBeTypeOf('function');
+        expect(mergeSavedGroup!(server, null).map((c) => [c.key, c.ref, c.id])).toEqual([
+            ['saved-11', '#11', 11],
+            ['saved-12', '#12', 12],
+            ['saved-13', '#13', 13],
+        ]);
+    });
+
+    it('the Bulk holds #11 («del») and #12 (edited): #11 goes, #12 shows the Bulk’s values, #13 stays, the new one closes the list', () => {
+        expect(mergeSavedGroup, 'mergeSavedGroup does not exist').toBeTypeOf('function');
+        const edited = {key: 'op-t12', ref: '#12', id: 12, row: row({id: 12, type: 'TAX', cash: {code: 'EUR', amount: '-9'}})};
+        const added = {key: 'op-n1', ref: 'row 4', id: null, row: row({id: 0, type: 'FEE'})};
+        const merged = mergeSavedGroup!(server, {parent: null, charges: [edited, added], held: [11, 12]});
+        expect(merged.map((c) => c.key)).toEqual(['op-t12', 'saved-13', 'op-n1']);
+        expect(merged[0].row.cash?.amount).toBe('-9');
+    });
+});
