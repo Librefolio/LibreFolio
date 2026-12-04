@@ -230,6 +230,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - **Réaligner les profils** (la fenêtre de **Sync. Tout**) n'indique plus *rien n'a changé* pour un actif dont les sources viennent d'être lues par une autre lecture : sa ligne indique *lu*, et l'avis final indique *Profils de N actifs lus*, sans décompte.
 - Sur la page **Actifs**, une synchronisation lit ensemble les prix et les **enrichisseurs** : **Sync. Tout** et le **Synchroniser** des lignes choisies ont une section **Enrichisseurs** sous les prix, lancée par le même **Démarrer la synchronisation** (aussi pour les actifs sans fournisseur de prix), et le **Synchroniser** d'une carte ou d'une ligne lit aussi les enrichisseurs de cet actif. Enregistrer les enrichisseurs depuis la page Actifs les lit aussitôt, comme depuis la page de l'actif. **Réaligner** dans l'onglet **Profil** ouvre une petite fenêtre avec la même section, qui lit aussitôt. Le **Synchroniser** de la **Vue d'ensemble** d'un actif ne synchronise toujours que les prix.
 - Une lecture des enrichisseurs reste en cache **une heure** (avant 30 minutes) : un second **Réaligner** ou une synchronisation peu après ne rappellent pas les sources.
+- Sur la page d'un actif, **Réaligner** ouvre une fenêtre qui liste les enrichisseurs de l'actif, en signalant ceux qui ne sont pas actifs sur cette instance ou restent à configurer, propose le champ **Délai d'attente** de la fenêtre de synchronisation (combien de temps attendre la réponse) et lit quand vous appuyez sur **Démarrer**.
 
 #### 🔌 Sources de prix
 

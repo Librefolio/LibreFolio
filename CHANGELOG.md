@@ -230,6 +230,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Realign the profiles** (the **Sync All** window) no longer says *nothing changed* for an asset whose sources were read moments ago by another read: its line says *read*, and the final notice says *Profiles of N assets read*, without a count.
 - On the **Assets** page, a sync reads the prices and the **enrichers** together: **Sync All** and the **Sync** of the selected rows have an **Enrichers** section under the prices, started by the same **Start Sync** (also for assets without a price provider), and the **Sync** of a card or a row reads that asset's enrichers too. Saving enrichers from the Assets page reads them at once, as from the asset's page. **Realign** on the **Profile** tab opens a small window with the same section, which reads at once. The **Sync** of an asset's **Overview** still syncs the prices only.
 - A read of the enrichers stays in the cache for **one hour** (was 30 minutes): a second **Realign** or a sync soon after asks no source again.
+- On an asset's page, **Realign** opens a window that lists the asset's enrichers, marking those not active on this instance or still to configure, has the **Timeout** field of the sync window (how long to wait for the answer), and reads when you press **Start**.
 
 #### 🔌 Price sources
 

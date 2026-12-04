@@ -230,6 +230,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Riallinea i profili** (la finestra di **Sinc. Tutto**) non dice più *nessun dato è cambiato* per un asset le cui fonti sono state lette poco prima da un'altra lettura: la sua riga dice *letto*, e l'avviso finale dice *Letti i profili di N asset*, senza conteggio.
 - Nella pagina **Asset** una sincronizzazione legge insieme i prezzi e gli **arricchitori**: **Sinc. Tutto** e il **Sincronizza** delle righe scelte hanno una sezione **Arricchitori** sotto i prezzi, avviata dallo stesso **Avvia Sincronizzazione** (anche per gli asset senza fornitore di prezzi), e il **Sincronizza** di una card o di una riga legge anche gli arricchitori di quell'asset. Salvare gli arricchitori dalla pagina Asset li legge subito, come dalla pagina dell'asset. **Riallinea** nella scheda **Profilo** apre una finestra piccola con la stessa sezione, che legge subito. Il **Sincronizza** della **Panoramica** di un asset sincronizza ancora solo i prezzi.
 - Una lettura degli arricchitori resta in memoria per **un'ora** (prima 30 minuti): un secondo **Riallinea** o una sincronizzazione poco dopo non richiamano le fonti.
+- Nella pagina di un asset **Riallinea** apre una finestra che elenca gli arricchitori dell'asset, segnando quelli non attivi su questa istanza o da configurare, ha il campo **Timeout** della finestra di sincronizzazione (quanto aspettare la risposta) e legge quando premi **Avvia**.
 
 #### 🔌 Fonti dei prezzi
 
