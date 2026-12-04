@@ -416,6 +416,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - AI Export: no rounding tails in the returns of the technical overview («-8.000000000000007%» → «-8%»).
 - **AI Export: the FIFO lots count your share of a shared broker.** On a broker you own only in part, the lots of a portfolio or asset export now count your share, as the positions already did; before, they counted the whole account. The export of a single broker page still counts that broker whole, and the lots page is unchanged.
 
+#### 📈 Charts
+
+- **PPO uses exponential averages, as it is defined**: it computed them as simple averages, so its two lines and its histogram — on the charts and in AI Export — now show different values.
+
 #### 🖥️ Interface and accessibility
 
 - The FX, Files and Assets lists no longer blank out to a spinner after a refresh or an edit: they stay on screen while the new data arrives.
