@@ -4999,6 +4999,25 @@ describe('TransactionBulkModal — 66 F7-c1: the charges grouped under their par
                     expect({mode: formProbe().mode, allowChargeEdits: formProbe().allowChargeEdits, parent: formRow()?.parent_transaction_id}).toEqual({mode: 'create', allowChargeEdits: true, parent: BUY_L.id});
                     expect(newParentOf(), 'a saved parent is never handed as a new one').toBeNull();
                 });
+
+                // 66 DLG-4 (coordinator's decision, 04/12/2026): the group of a SAVED parent, inside the Bulk, is what will
+                // be saved. The Bulk hands its say (`bulkSavedGroup`): the parent as it holds it, the charges linked to it
+                // here (the Form's own row aside), the saved ids it holds; the Form joins it with the server's read.
+                it('66 DLG-4: a new FEE and a new TAX under a SAVED parent: the FEE’s Form gets the parent, the TAX (signed, named), the ids held', async () => {
+                    await openEditor([DEP.id, BUY_L.id]);
+                    await addRow(chargePayload('FEE', NEW_FEE, {date: BUY.date, _parent_link: BUY_L.id}));
+                    await addRow(chargePayload('TAX', NEW_TAX, {date: BUY.date, _parent_link: BUY_L.id}));
+                    const tax = gridRowDescribed(NEW_TAX);
+                    await editRow(gridRowDescribed(NEW_FEE));
+                    const say = formProbe().bulkSavedGroup as ((parentId: number) => {parent: TXReadItem | null; charges: HandedCharge[]; held: readonly number[]} | null) | undefined;
+                    expect(say, '66 DLG-4: the Bulk hands no bulkSavedGroup').toBeTypeOf('function');
+                    const group = say!(BUY_L.id)!;
+                    expect(group.parent?.id, 'the parent as the Bulk holds it').toBe(BUY_L.id);
+                    expect(group.charges.map((c) => [c.key, c.ref, c.id])).toEqual([[`op-${tempIdOf(NEW_TAX)}`, nameOf(tax), null]]);
+                    expect(String(group.charges[0].row.cash?.amount), 'signed as the ledger').toMatch(/^-/);
+                    expect([...group.held].sort()).toEqual([DEP.id, BUY_L.id].sort());
+                    expect(say!(DEP.id)!.charges, 'another parent has none of them').toEqual([]);
+                });
             });
 
             describe('66 TL-15: _parent_delete from a charge’s Form — unlinked first, then its new parent leaves', () => {
