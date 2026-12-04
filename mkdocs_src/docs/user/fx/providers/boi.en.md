@@ -11,7 +11,7 @@ The **Bank of Israel (BOI)** provider retrieves the representative exchange rate
 ## 🔧 Specifications
 
 - **Base Currency**: ILS 🇮🇱
-- **Update Frequency**: every Israeli business day, in the afternoon (Israel time)
+- **Update Frequency**: Israeli business days
 - **API Key**: Not required
 
 ## 💰 Supported Currencies

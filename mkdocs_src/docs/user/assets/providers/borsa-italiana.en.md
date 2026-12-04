@@ -27,8 +27,9 @@ ExtraMOT, EuroTLX) and closed-end funds (MIV) — plus mutual funds and SICAVs.
 - **Currency** is the one Borsa Italiana quotes the prices in: EUR for ETFs and ETCs on ETFplus,
   even when the fund itself is denominated in USD; USD for a bond traded in dollars on EuroTLX. If
   LibreFolio cannot read it, it leaves your currency as it is — check it before saving.
-- **Type**: ETFs, ETCs and ETNs all arrive as plain **ETF**. If you know what the fund holds,
-  refine it (for example **Equity ETF** or **Commodity ETF**): a later
+- **Type**: ETFs arrive as plain **ETF**, while ETCs and ETNs (the site's single "ETC/ETN" label)
+  arrive as **Commodity ETF**, an approximation for an ETN on an index or a currency. If you know
+  what the fund holds, refine it (for example **Equity ETF**): a later
   [check against the provider's data](../create-edit.md#provider-data-comparison) keeps your choice.
 
 ## ✏️ Set It Up
