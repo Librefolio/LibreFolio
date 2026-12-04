@@ -430,9 +430,9 @@
     $effect(() => onRealigned((id) => afterProfileRead([id])));
 
     /**
-     * «Riallinea» of the header on the «Profilo» tab (87 B4, B7): its window, with the «Arricchitori» section, reads at
-     * once. One run per asset, kept while the page lives: a read left going on one asset never blocks the next, and a
-     * click while it reads opens the window on it again.
+     * «Riallinea» of the header on the «Profilo» tab (87 B4, B7, RA-1): its window, with the «Arricchitori» section,
+     * reads on «Avvia». One run per asset, kept while the page lives: a read left going on one asset never blocks the next,
+     * and a click while it reads opens the window on it again.
      */
     const realignRuns = new Map<number, ProfileBulkRefresh>();
     function realignRunOf(assetId: number): ProfileBulkRefresh {
