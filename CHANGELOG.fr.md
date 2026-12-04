@@ -366,6 +366,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - L'onglet **Profil** d'un actif n'affiche plus un profil périmé lorsque le profil a été écrit ailleurs — par la lecture hebdomadaire, par la lecture après un enregistrement des enrichisseurs, par une fusion ou dans un autre onglet du navigateur : ouvrir l'actif le relit, et une fusion actualise les deux actifs.
 - Le profil d'un actif garde **une donnée par jour et par source** : le relire le même jour, ou avec la même date de la source (**Réaligner** deux fois, une synchronisation peu après), met à jour la valeur de ce jour au lieu d'ajouter une version, et le menu de la **Classification** liste chaque date «données au» une seule fois.
 - Chaque champ devise du profil d'un actif et des plugins est le champ devise avec recherche et drapeaux — par code, nom, symbole ou pays — au lieu d'une liste de toutes les devises, impossible à filtrer : dans **Modifier les données**, la devise de **Taille du fonds** (et de chaque montant) et la **Devise du fonds** ; la **Devise de la capitalisation** (enrichisseur), la **Devise du prix** (source de prix) et la **Devise préférée** de CoinGecko dans les paramètres du plugin, qui ne proposent que les devises prises en charge par CoinGecko, et la **Devise du prix** de justETF.
+- **Modifier les données** du profil d'un actif : **Domicile** et **Pays de l'émetteur** se choisissent avec le champ pays avec recherche et drapeaux — par nom ou code — au lieu d'une liste de tous les pays, impossible à filtrer.
 
 #### 🔌 Sources de prix
 
@@ -437,6 +438,8 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Sur un téléphone, un appui long sur le titre d'une colonne qui a une explication ouvre son aide et ne sélectionne plus le texte du titre.
 - Sur un grand écran, la liste du sélecteur d'actifs est plus large : les noms restent lisibles à côté de leur type et de leur devise.
 - Les icônes des courtiers ne demandent plus les courtiers un par un au serveur : plus de lignes « 404 » dans la console du navigateur pour les courtiers d'autres utilisateurs ou supprimés.
+- Sur un téléphone, un appui long sur un onglet, une option de liste ou une ligne du sélecteur d'actifs ne sélectionne plus son texte et n'ouvre plus le menu du navigateur : il montre le nom du contrôle, comme sur chaque bouton.
+- Un chargement échoué des courtiers ou des actifs n'écrit plus la requête entière dans la console du navigateur.
 
 #### 🗂️ Fichiers et stockage
 
