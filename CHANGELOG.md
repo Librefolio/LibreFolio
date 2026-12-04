@@ -452,6 +452,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Settings › Plugins: typing an API key or a token no longer makes the browser offer to save a password (the key fields are masked text fields, not password fields).
 - Choosing several preferences quickly (for example two line shapes in a row) no longer saves an earlier choice: the preferences are saved one at a time, and the last one wins.
 - Preferences changed at the same time from two tabs or two devices — one the theme, the other the line shape — are both kept; before, the later save could drop the other one. The defect was already in 1.3.0.
+- **Settings › Plugins** no longer jumps once it has loaded: CoinGecko's card is drawn whole from the start, with its «Powered by CoinGecko» line and a one-line **Preferred currency** field, so scrolling back up no longer hides the header again.
 
 #### 🐳 Docker, backups and documentation
 
