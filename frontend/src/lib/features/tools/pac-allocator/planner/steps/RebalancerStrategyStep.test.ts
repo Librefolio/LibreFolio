@@ -363,7 +363,7 @@ describe("the PAC's Strategy step (SLIP-C of project 67: the developer's S1, «c
 
     it('the table «Maximum acceptable cost» on R, the total of its preview', () => {
         setupPac(pacReady('5000'));
-        // Four rows: 1 %, 2.5 %, 5 %, 10 % of 5 000 €.
+        // Four rows around the round reference nearest to 5 % of 5 000 € (100 €): 20, 50, 100 and 200 €.
         const misplaced = screen.getAllByTestId('pac-planner-fidelity-cell').filter((cell) => cell.getAttribute('data-level') === 'misplaced');
         expect(misplaced.map((cell) => cell.getAttribute('data-row'))).toEqual(['0', '1', '2', '3']);
         expect(screen.queryByTestId('pac-planner-fidelity-reason')).toBeNull();
