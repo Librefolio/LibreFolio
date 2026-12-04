@@ -314,8 +314,8 @@ it starts, and applies them from the next search.
 | `LIBREFOLIO_ASSET_PROVIDERS_PREMIUM` | _not set_ | The providers to count as premium, by code, separated by commas, such as `yfinance,justetf`: exactly these, whatever they declare. Not set: what each provider declares. |
 | `LIBREFOLIO_ASSET_PROVIDERS_ORDER` | _not set_ | The providers to list first, in this order, by code, separated by commas; the others follow in their declared order. Premium providers still come before the others. Not set: what each provider declares. |
 
-- The codes of the providers shipped with LibreFolio are `yfinance`, `justetf`, `borsa_italiana`, `css_scraper` and
-  `scheduled_investment`; a provider you add has its own. Case and spaces around the codes do not
+- The codes of the providers shipped with LibreFolio are `yfinance`, `justetf`, `borsa_italiana`, `coingecko`, `css_scraper`
+  and `scheduled_investment`; a provider you add has its own. Case and spaces around the codes do not
   matter.
 - A code that no provider has is ignored, and the server logs it once.
 
