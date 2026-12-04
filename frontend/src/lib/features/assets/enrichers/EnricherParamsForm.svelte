@@ -2,10 +2,14 @@
   EnricherParamsForm — the parameters of one enricher's binding, drawn from its `params_schema` (plan 68, E7b2): the
   plugin describes the fields, as a price provider does, and the form draws itself. Labels come from the plugin's own
   i18n fragment (`x-i18n-key`), else from the label it declares. A field left empty is not sent (`withParams`).
+  A field typed `currency`, or a `select` of currencies (`currencyChoice`), is the app's searchable `CurrencySearchSelect`,
+  as in the price providers' form (87 FIX-1).
 -->
 <script lang="ts">
     import {_ as t} from '$lib/i18n';
     import SimpleSelect from '$lib/components/ui/select/SimpleSelect.svelte';
+    import CurrencySearchSelect from '$lib/components/ui/select/CurrencySearchSelect.svelte';
+    import {currencyChoice} from '$lib/components/ui/select/currencyChoice';
 
     interface ParamField {
         key: string;
@@ -52,7 +56,17 @@
         {#each fields as field (field.key)}
             <label class="block text-xs text-lf-secondary">
                 <span class="block mb-1">{label(field)}</span>
-                {#if field.type === 'select' && field.options}
+                {#if field.type === 'select' && currencyChoice(field.key, field.options)}
+                    <CurrencySearchSelect
+                        value={text(values[field.key] ?? field.default)}
+                        allowedCurrencies={currencyChoice(field.key, field.options) ?? undefined}
+                        compact
+                        dropdownPosition="auto"
+                        ariaLabel={label(field)}
+                        testId="enricher-param-{code}-{field.key}"
+                        onchange={(value) => set(field.key, value)}
+                    />
+                {:else if field.type === 'select' && field.options}
                     <SimpleSelect
                         value={text(values[field.key] ?? field.default)}
                         options={field.options.map((option) => ({value: option, label: option}))}
@@ -60,6 +74,8 @@
                         optionTestId={(option) => `enricher-param-${code}-${field.key}-option-${option.value}`}
                         onchange={(value) => set(field.key, value)}
                     />
+                {:else if field.type === 'currency'}
+                    <CurrencySearchSelect value={text(values[field.key] ?? field.default)} compact dropdownPosition="auto" ariaLabel={label(field)} testId="enricher-param-{code}-{field.key}" onchange={(value) => set(field.key, value)} />
                 {:else}
                     <input
                         type="text"
