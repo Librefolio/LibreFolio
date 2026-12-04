@@ -440,6 +440,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Los iconos de los brókeres ya no piden al servidor los brókeres uno por uno: no más líneas «404» en la consola del navegador para brókeres de otros usuarios o eliminados.
 - En un teléfono, una pulsación larga en una pestaña, una opción de lista o una fila del selector de activos ya no selecciona su texto ni abre el menú del navegador: muestra el nombre del control, como en cada botón.
 - Una carga fallida de brókeres o activos ya no escribe la solicitud entera en la consola del navegador.
+- Un tooltip ya no parpadea en la esquina superior izquierda antes de colocarse en su sitio, y el puntero que pasa por ahí ya no lo mantiene abierto.
 
 #### 🗂️ Archivos y almacenamiento
 
