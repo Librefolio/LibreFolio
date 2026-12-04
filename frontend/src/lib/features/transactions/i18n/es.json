@@ -147,8 +147,12 @@
       "groupSyncHint": "Mientras las filas de este grupo (la transacción y sus gastos vinculados) son todas nuevas, comparten bróker y activo: cambiarlos aquí los cambia en cada fila del grupo.",
       "savedLinks": {
         "title": "¿Desenlazar {n, plural, one {una transacción guardada} other {# transacciones guardadas}}?",
-        "message": "{n, plural, one {Esta transacción ya está guardada y conserva su bróker y su activo, así que no puede seguir el cambio: si continúas, deja de estar vinculada a la que estás editando.} other {Estas transacciones ya están guardadas y conservan su bróker y su activo, así que no pueden seguir el cambio: si continúas, dejan de estar vinculadas a la que estás editando.}}",
-        "siblingMessage": "{n, plural, one {Esta transacción ya está guardada y conserva su bróker y su activo, así que no puede seguir el cambio: si continúas, sale del grupo, y la transacción principal y los gastos nuevos siguen el cambio.} other {Estas transacciones ya están guardadas y conservan su bróker y su activo, así que no pueden seguir el cambio: si continúas, salen del grupo, y la transacción principal y los gastos nuevos siguen el cambio.}}",
+        "keep": "Una transacción ya guardada conserva su bróker y su activo: no puede seguir el cambio.",
+        "after": {
+          "leave": "{rows} {n, plural, one {sale del grupo y se queda como está} other {salen del grupo y se quedan como están}}, en {old}.",
+          "follow": "{rows} {n, plural, one {pasa} other {pasan}} a {new}.",
+          "selfLeaves": "{row} pasa a {new}, como transacción independiente; {rows} {n, plural, one {se queda como está} other {se quedan como están}}."
+        },
         "wayOut": "Para mantenerlas juntas: cancela, clónalas con el nuevo activo o bróker y elimina los originales."
       },
       "roleBreak": {
