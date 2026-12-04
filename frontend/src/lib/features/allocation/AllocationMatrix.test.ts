@@ -119,6 +119,41 @@ describe('clicking', () => {
     });
 });
 
+/** jsdom has no layout: the position is written by hand on the wrapper, and the event a browser would send is fired. */
+async function scrollSideways(element: HTMLElement, left: number) {
+    element.scrollLeft = left;
+    expect(element.scrollLeft, 'precondition: the position is kept').toBe(left);
+    await fireEvent.scroll(element);
+}
+
+describe('scrolled sideways', () => {
+    it('the wrapper says whether the table is scrolled away from its start', async () => {
+        mount();
+        const scroller = screen.getByTestId('m-scroller');
+        expect(scroller, 'at rest').toHaveAttribute('data-scrolled', 'false');
+        await scrollSideways(scroller, 40);
+        expect(scroller, 'scrolled away').toHaveAttribute('data-scrolled', 'true');
+        await scrollSideways(scroller, 0);
+        expect(scroller, 'back at the start').toHaveAttribute('data-scrolled', 'false');
+    });
+
+    it('starts at rest again when the matrix goes away and comes back, even if it was left scrolled', async () => {
+        const props = {view: makeView({dimension: 'geography', applicable_buckets: ['Unknown'], matrix}), filters: emptyFilters(), onchange: vi.fn(), testId: 'm'};
+        const {rerender} = render(AllocationMatrix, props);
+        const first = screen.getByTestId('m-scroller');
+        await scrollSideways(first, 40);
+        expect(first, 'precondition: left scrolled').toHaveAttribute('data-scrolled', 'true');
+
+        await rerender({...props, view: makeView({dimension: 'asset', matrix: null})});
+        expect(screen.queryByTestId('m-scroller'), 'precondition: no matrix, no wrapper').toBeNull();
+
+        await rerender(props);
+        const second = screen.getByTestId('m-scroller');
+        expect(second, 'precondition: a new element').not.toBe(first);
+        await waitFor(() => expect(second).toHaveAttribute('data-scrolled', 'false'));
+    });
+});
+
 /** An element's description (the `help` of `use:pressable`): the text of what its `aria-describedby` names. */
 const description = (element: HTMLElement) =>
     (element.getAttribute('aria-describedby') ?? '')
