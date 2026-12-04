@@ -282,7 +282,8 @@
         "busy": "Realineando…",
         "noEnrichers": "Ningún enriquecedor: elige uno con «Configurar»",
         "afterSave": "Perfil leído de los enriquecedores",
-        "afterSavePartial": "Perfil leído de los enriquecedores; {count, plural, one {# fuente no respondió} other {# fuentes no respondieron}}. La lectura semanal lo volverá a intentar."
+        "afterSavePartial": "Perfil leído de los enriquecedores; {count, plural, one {# fuente no respondió} other {# fuentes no respondieron}}. La lectura semanal lo volverá a intentar.",
+        "start": "Iniciar"
       },
       "bulk": {
         "title": "Enriquecedores",

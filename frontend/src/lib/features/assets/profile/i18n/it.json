@@ -282,7 +282,8 @@
         "busy": "Riallineamento…",
         "noEnrichers": "Nessun arricchitore: scegline uno con «Configura»",
         "afterSave": "Profilo letto dagli arricchitori",
-        "afterSavePartial": "Profilo letto dagli arricchitori; {count, plural, one {# fonte non ha risposto} other {# fonti non hanno risposto}}. Ci riproverà la lettura settimanale."
+        "afterSavePartial": "Profilo letto dagli arricchitori; {count, plural, one {# fonte non ha risposto} other {# fonti non hanno risposto}}. Ci riproverà la lettura settimanale.",
+        "start": "Avvia"
       },
       "bulk": {
         "title": "Arricchitori",
