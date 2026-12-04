@@ -556,7 +556,8 @@
       "group": "Il gruppo",
       "thisRow": "questa riga",
       "saved": "già salvata",
-      "selected": "selezionata"
+      "selected": "selezionata",
+      "loadFailed": "Le altre spese di questa transazione non sono state lette."
     }
   }
 }
