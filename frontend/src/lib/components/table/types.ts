@@ -162,9 +162,9 @@ export interface HtmlCell {
 /**
  * Editable select cell — renders the project's `SimpleSelect` inline (`DataTableCellContent.svelte`), never a native
  * `<select>`: a choice inside a table cell follows the selector rule (M5). For a selector with search or another shape,
- * use a `custom` cell with the project's component, as `TargetInputCell` does. Never for a currency: that is a
- * `custom` cell with `CurrencySearchSelect` (`currencyField.gate.test.ts`).
- * Used for identifier type, sector/country selection in distribution editors, etc.
+ * use a `custom` cell with the project's component, as `TargetInputCell` does. Never for a currency or a country:
+ * that is a `custom` cell with `CurrencySearchSelect` / `CountrySearchSelect` (`currencyField.gate.test.ts`).
+ * Used for the identifier type, a profile voice with fixed choices, a schedule's frequency, a DataEditor option column.
  */
 export interface EditableSelectCell {
     type: 'editable-select';
