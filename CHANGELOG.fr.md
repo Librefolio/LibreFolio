@@ -409,6 +409,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Allocateur PAC : sur un serveur chargé, un calcul déjà terminé pouvait apparaître en échec, « Le processus de calcul s’est arrêté de manière inattendue. ». Son résultat est désormais lu.
 - **Rééquilibreur : un plan prouvé optimal le dit.** Il affiche « Optimum prouvé » et « Terminé » au lieu d'une fausse « limite de temps atteinte ».
 - **Rééquilibreur et PAC : les liquidités qu'aucun achat ne peut atteindre n'arrêtent plus le plan.** Le plan est publié au lieu de s'arrêter ou de dire que les minimums dépassent la base ; ces liquidités ne paient que leur propre conversion.
+- Allocateur PAC et Rééquilibreur de portefeuille : la section de la preuve ne promet plus le même plan pour les mêmes données. Aucun plan ne bat le score d’un plan «Optimum prouvé», dans la petite marge du solveur, mais quand plusieurs plans l’atteignent, celui affiché peut changer d’un calcul à l’autre.
 
 #### 🤖 Export IA
 

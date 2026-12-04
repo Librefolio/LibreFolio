@@ -409,6 +409,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Allocatore PAC: su un server sotto carico, un calcolo già finito poteva risultare fallito, «Il processo di calcolo si è fermato inaspettatamente.». Ora il suo risultato viene letto.
 - **Ribilanciatore: un piano dimostrato ottimo lo dice.** Mostra «Ottimo dimostrato» e «Completato» invece di un falso «limite di tempo raggiunto».
 - **Ribilanciatore e PAC: la cassa che nessun acquisto può raggiungere non ferma più il piano.** Il piano viene pubblicato invece di fermarsi o di dire che i minimi superano la base; quella cassa paga solo la propria conversione.
+- Allocatore PAC e Ribilanciatore: la sezione della prova non promette più lo stesso piano per gli stessi dati. Nessun piano batte il punteggio di un piano «Ottimo dimostrato», entro il piccolo margine del solver, ma quando più piani lo raggiungono, quello mostrato può cambiare da un calcolo all’altro.
 
 #### 🤖 AI Export
 

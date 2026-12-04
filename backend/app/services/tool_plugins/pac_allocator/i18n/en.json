@@ -6,7 +6,7 @@
     },
     "portfolioRebalancer": {
       "name": "Portfolio rebalancer",
-      "description": "Bring an already invested portfolio towards its targets: it buys and, if you allow it, sells, estimating fees and taxes. It places no orders."
+      "description": "Bring an already invested portfolio towards its targets by buying with your cash and contributions, estimating fees. It places no orders."
     }
   }
 }
