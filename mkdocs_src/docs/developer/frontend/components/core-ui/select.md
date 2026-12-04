@@ -262,7 +262,8 @@ drawn from a plugin's schema (price providers, enrichers, plugin settings), a pa
 three-letter code — so justETF's «all / EUR / USD…» stays a plain select.
 The gate `src/currencyField.gate.test.ts` fails on a plain select that asks for a currency, on a
 component that builds its own list with `getAllCurrencies()`, on an `editable-select` cell of
-currencies, and on a schema form that draws a `select` without asking `currencyChoice`.
+currencies, and on a schema form that draws a `select` without asking `currencyChoice`. It holds
+the countries too: see [CountrySearchSelect](#countrysearchselect).
 
 **Used in**: currency fields across the app — FX pair creation (base/quote), broker form, asset
 modal, dashboard and asset detail target currency, settings, the asset profile («Edit data»), the
@@ -270,6 +271,27 @@ plugin parameter and plugin settings forms.
 **Data source**: `GET /api/v1/utilities/currencies` — ISO 4217 reference list; `GET
 /api/v1/utilities/currencies/suggest?value=` — what a stored value stands for (`canonical`,
 `suggestion`, `candidates`).
+
+---
+
+## 🌍 CountrySearchSelect {: #countrysearchselect }
+
+A specialized `SearchSelect` for choosing one country.
+
+- Flag emoji as icon, the ISO3 code and the localized name; searchable by ISO3, ISO2 and name
+- Loads the shared `countryStore` list and reloads it when the language changes
+- `excludedCountries` hides the countries already used (the geographic `DistributionEditor`)
+- `compact` for a table cell; `testId` and `ariaLabel` are forwarded to `SearchSelect`
+
+**Every field that asks for a country is this component** — never a `SimpleSelect` or a native
+`<select>` of ~250 countries. In a DataTable it is a `custom` cell (the asset profile's «Domicile» and
+«Issuer's country» use `ProfileSearchCell`). The gate `src/currencyField.gate.test.ts`
+fails on a plain select that asks for a country, on a component that builds the options of every
+country (`getAllCountries().map(…)`; a lookup by name or code is allowed), and on an
+`editable-select` cell of countries.
+
+**Used in**: the geographic distribution editor, the asset profile («Edit data»).
+**Data source**: `GET /api/v1/utilities/countries`.
 
 ---
 
