@@ -41,7 +41,7 @@
     import {getClientSessionGeneration, isClientSessionCurrent} from '$lib/stores/app/clientSession';
     import {extractErrorMessage} from '$lib/utils/trySave';
     import AssetMergeModal from '$lib/features/assets/AssetMergeModal.svelte';
-    import {invalidateAfterMutation} from '$lib/stores/reference/assetStore';
+    import {invalidateAfterMutation, loadAssetCatalogue, markAssetCatalogueStale} from '$lib/stores/reference/assetStore';
     import ViewModeToggle from '$lib/components/ui/ViewModeToggle.svelte';
     import ColumnVisibilityToggle from '$lib/components/table/ColumnVisibilityToggle.svelte';
     import DataTableToolbar from '$lib/components/table/DataTableToolbar.svelte';
@@ -658,6 +658,40 @@
     // Data Loading
     // =========================================================================
 
+    /** A catalogue row as the list holds it: the asset's own fields, without its prices. */
+    function catalogueFields(item: any) {
+        return {
+            id: item.id,
+            display_name: item.display_name,
+            currency: item.currency,
+            icon_url: item.icon_url ?? null,
+            asset_type: item.asset_type ?? null,
+            is_benchmark: item.is_benchmark === true,
+            quote_base_quantity: item.quote_base_quantity ?? 1,
+            user_url: item.user_url ?? null,
+            provider_code: item.provider_code ?? null,
+            active: item.active ?? true,
+            tx_count: item.tx_count ?? 0,
+            held_by_me: item.held_by_me ?? false,
+            held_by_others: item.held_by_others ?? false,
+        };
+    }
+
+    /**
+     * «Aggiorna»: the rows' own fields asked again (the catalogue has no time limit); each row keeps what it shows until
+     * its prices replace it. A failed read keeps the list as it is.
+     */
+    async function rereadCatalogueRows() {
+        markAssetCatalogueStale();
+        try {
+            const items = (await loadAssetCatalogue()) as any[];
+            const shown = new Map(assets.map((a) => [a.id, a]));
+            assets = items.map((item: any) => ({...(shown.get(item.id) ?? {lastPrice: null, chartData: [], loadingPrices: true}), ...catalogueFields(item)}));
+        } catch {
+            // The API client has already written the failure; the prices are asked anyway.
+        }
+    }
+
     /**
      * `soft`: a reload after the user's own write (create, edit, merge). The list stays on screen and the rows
      * keep their last price until the second wave replaces it, so the page does not blank to a spinner (N-1).
@@ -667,27 +701,12 @@
         if (!opts?.soft) loading = true;
         error = null;
         try {
-            const response = await zodiosApi.list_assets_api_v1_assets_query_get({
-                queries: {},
-            });
-            const items = response as any[];
+            const items = (await loadAssetCatalogue()) as any[];
 
             assets = items.map((item: any) => {
                 const kept = previousRows?.get(item.id);
                 return {
-                    id: item.id,
-                    display_name: item.display_name,
-                    currency: item.currency,
-                    icon_url: item.icon_url ?? null,
-                    asset_type: item.asset_type ?? null,
-                    is_benchmark: item.is_benchmark === true,
-                    quote_base_quantity: item.quote_base_quantity ?? 1,
-                    user_url: item.user_url ?? null,
-                    provider_code: item.provider_code ?? null,
-                    active: item.active ?? true,
-                    tx_count: item.tx_count ?? 0,
-                    held_by_me: item.held_by_me ?? false,
-                    held_by_others: item.held_by_others ?? false,
+                    ...catalogueFields(item),
                     lastPrice: kept?.lastPrice ?? null,
                     chartData: kept?.chartData ?? [],
                     // Born already waiting for wave 2, so the row draws its own
@@ -2443,7 +2462,10 @@
                         event.stopPropagation();
                         for (const a of assets) invalidateAssetPrices(a.id);
                         rearmMaxPendingBeforeReload();
-                        void pageBusy.track('assets-refresh', () => fetchAllPriceData());
+                        void pageBusy.track('assets-refresh', async () => {
+                            await rereadCatalogueRows();
+                            await fetchAllPriceData();
+                        });
                         refreshLivePricesNow();
                     }}
                 />
