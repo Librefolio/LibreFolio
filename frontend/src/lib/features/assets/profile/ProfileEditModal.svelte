@@ -32,13 +32,13 @@
     import {escapeHtml} from '$lib/utils/core/escapeHtml';
     import {notify} from '$lib/stores/app/notify.svelte';
     import {ensureCurrenciesLoaded} from '$lib/stores/reference/currencyStore';
-    import {ensureCountriesLoaded, getAllCountries, getCountryInfo} from '$lib/stores/reference/countryStore';
+    import {ensureCountriesLoaded, getCountryInfo} from '$lib/stores/reference/countryStore';
     import {uiLocale} from '$lib/stores/app/uiLocale';
     import {currentLanguage} from '$lib/stores/app/language';
     import {fractionToPercent} from '$lib/utils/core/exactDecimal';
     import ProviderComparisonModal from '../ProviderComparisonModal.svelte';
     import ProfileVoiceSelect from './ProfileVoiceSelect.svelte';
-    import ProfileCurrencyCell from './ProfileCurrencyCell.svelte';
+    import ProfileSearchCell from './ProfileSearchCell.svelte';
     import ProfileVoiceLabel from './ProfileVoiceLabel.svelte';
     import ProfileMapPanel from './ProfileMapPanel.svelte';
     import {voiceOffered} from './profileTabState';
@@ -117,14 +117,11 @@
     let voices = $derived(new Map(catalogue.map((voice) => [voice.key, voice])));
     let rowVoices = $derived(catalogue.filter((voice) => voicePlace(voice) === 'row'));
     let mapVoices = $derived(catalogue.filter((voice) => voicePlace(voice) === 'panel'));
-    /** Bumped once the reference lists (currencies, countries) are loaded: they live outside the runes. A currency is
-     *  chosen with `CurrencySearchSelect`, which reads the same session list (87 FIX-1); the list is still loaded here
-     *  for «Adesso», which writes an amount with its currency. */
+    /** Bumped once the reference lists (currencies, countries) are loaded: they live outside the runes. A currency or a
+     *  country is chosen with `CurrencySearchSelect` / `CountrySearchSelect`, which read the same session lists
+     *  (87 FIX-1, FIX-1b); the lists are still loaded here for «Adesso», which writes a country by its name and an
+     *  amount with its currency (`display` reads this, so a name replaces its code once the list is in). */
     let referencesLoaded = $state(0);
-    let countryOptions = $derived.by(() => {
-        void referencesLoaded;
-        return getAllCountries().map((country) => ({value: country.iso3, label: `${country.flag_emoji} ${country.name} (${country.iso3})`}));
-    });
 
     onMount(() => {
         const language = $currentLanguage;
@@ -258,6 +255,7 @@
     function display(key: string, value: unknown): string {
         const voice = voices.get(key);
         if (!voice) return '';
+        void referencesLoaded; // a country's name once the list is in
         return formatProfileValue(voice, value, {translate: (label) => $t(label), locale: uiLocale(), countryName: (iso3) => getCountryInfo(iso3).name});
     }
 
@@ -367,10 +365,10 @@
             const options = (voice.choices ?? []).map((code) => ({value: code, label: $t(`assets.profile.choices.${voice.key}.${code}`)}));
             return {type: 'editable-select', value: row.input, options, placeholder: $t('common.select'), testId: `profile-row-value-${row.id}`, onchange: setInput};
         }
-        if (voice.shape === 'currency') {
-            return {type: 'custom', component: ProfileCurrencyCell, props: {value: row.input, placeholder: $t('common.select'), ariaLabel: voiceLabel(voice.key), testId: `profile-row-value-${row.id}`, onchange: setInput}};
+        // A currency or a country: the app's searchable select, never a plain list of every code (87 FIX-1, FIX-1b)
+        if (voice.shape === 'currency' || voice.shape === 'country') {
+            return {type: 'custom', component: ProfileSearchCell, props: {kind: voice.shape, value: row.input, placeholder: $t('common.select'), ariaLabel: voiceLabel(voice.key), testId: `profile-row-value-${row.id}`, onchange: setInput}};
         }
-        if (voice.shape === 'country') return {type: 'editable-select', value: row.input, options: countryOptions, placeholder: $t('common.select'), testId: `profile-row-value-${row.id}`, onchange: setInput};
         // The unit beside the field (E10c3): «0.19» alone reads as 19 % on a TER
         const unit = voice.shape === 'percentage' ? '%' : voice.unit ? $t(`assets.profile.units.${voice.unit}`) : undefined;
         return {type: 'editable-text', value: row.input, unit, onchange: setInput};
