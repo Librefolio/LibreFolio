@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 import json
+from datetime import date, timedelta
 
 import numpy as np
 import pytest
 import talib
 
 from backend.app.schemas.common import DateRangeModel
-from backend.app.schemas.signals.inputs import SignalExecutionContext
+from backend.app.schemas.signals.inputs import SignalExecutionContext, SignalPricePoint
 from backend.app.schemas.signals.result import SignalRequest
 from backend.app.schemas.signals.vocabulary import SignalDomain, SignalSeriesKind, SignalStatus
 from backend.app.services.signal_plugins.kama import plugin as kama_module
@@ -305,6 +306,7 @@ def test_close_only_plugins_match_direct_talib(neutral_points):
         close,
         fastperiod=12,
         slowperiod=26,
+        matype=talib.MA_Type.EMA,
     )
     np.testing.assert_allclose(
         sma,
@@ -336,6 +338,32 @@ def test_close_only_plugins_match_direct_talib(neutral_points):
         ppo[finite, 2],
         ppo[finite, 0] - ppo[finite, 1],
     )
+
+
+def test_ppo_is_the_spread_of_exponential_averages_worked_by_hand():
+    """PPO = 100 × (EMA fast − EMA slow) / EMA slow, signal = EMA of PPO, histogram = PPO − signal.
+
+    Eight invented closes, periods 2 / 3 / 2. Each average starts on the simple mean of its first window and then moves
+    by α = 2 / (period + 1): 2/3 for the fast one and the signal, 1/2 for the slow one. The expected figures are that
+    arithmetic done by hand, written as fractions — nothing here is read from the plugin or from its libraries.
+    """
+    closes = [10.0, 11.0, 12.0, 11.0, 13.0, 15.0, 14.0, 16.0]
+    points = [SignalPricePoint(date=date(2026, 1, 1) + timedelta(days=offset), close=value) for offset, value in enumerate(closes)]
+
+    result = PpoSignalPlugin().compute(points, [], PpoSignalParams(fastPeriod=2, slowPeriod=3, signalPeriod=2), execution_context(points))
+    ppo, signal, histogram = ([point.value for point in series.points] for series in result.series)
+
+    # From the third close on: (fast, slow) = (23/2, 11), (67/6, 11), (223/18, 12), (763/54, 27/2), (2275/162, 55/4), (7459/486, 119/8).
+    line = [50 / 11, 50 / 33, 175 / 54, 3400 / 729, 1900 / 891, 91900 / 28917]
+    smoothed = [(line[0] + line[1]) / 2]
+    for value in line[2:]:
+        smoothed.append((2 * value + smoothed[-1]) / 3)
+
+    assert ppo[:2] == [None, None]
+    assert signal[:3] == histogram[:3] == [None, None, None]
+    assert ppo[2:] == pytest.approx(line)
+    assert signal[3:] == pytest.approx(smoothed)
+    assert histogram[3:] == pytest.approx([value - mean for value, mean in zip(line[1:], smoothed, strict=True)])
 
 
 def test_composite_shapes_and_dynamic_levels(neutral_points):
