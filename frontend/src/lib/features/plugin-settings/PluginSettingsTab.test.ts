@@ -6,6 +6,8 @@
  *   - on mount the tab reads every plugin's settings once, unfiltered (`fetchPluginSettings()`); its root
  *     `plugin-settings-tab` publishes `data-busy` (with `aria-busy`) true while that read is in flight, and shows no
  *     group, no empty state and no error meanwhile;
+ *   - the provider list (`ensureAssetProvidersCached`, where a card's attribution line comes from) is read with the
+ *     plugins: the tab stays busy and draws no card until it is in too, so no line lands after the page is settled (87);
  *   - the entries are grouped by family, one `plugin-settings-family` (`data-family`) per family: the price sources
  *     (`asset`) before the exchange-rate sources (`fx`) whatever the order of the answer, each family in the answer's
  *     order, a family without entries left out; one form `plugin-settings-form-{code}` per entry, inside its family;
@@ -26,7 +28,8 @@
  * pins the same rule where a second read can be started (a re-opening).
  *
  * Mocks, all owned here: `./pluginSettingsApi` (`fetchPluginSettings`, `savePluginSettings`, `fetchPluginEntry` are
- * fakes the test answers, deferred where "in flight" is the subject; the narrowing stays real); `$lib/i18n` (only `_`,
+ * fakes the test answers, deferred where "in flight" is the subject; the narrowing stays real);
+ * `$lib/utils/providerHelpers` (`ensureAssetProvidersCached` answered at once, or held); `$lib/i18n` (only `_`,
  * answering a key with itself); `$lib/stores/app/notify.svelte` (a spy). The forms are the real ones: what the tab
  * hands them is observed as they draw it, and their own contract is pinned by `PluginSettingsForm.component.test.ts`.
  */
@@ -47,6 +50,7 @@ const fake = vi.hoisted(() => ({
     save: vi.fn(),
     fetchEntry: vi.fn(),
     notify: vi.fn(),
+    providers: vi.fn(),
 }));
 
 vi.mock('./pluginSettingsApi', async (importOriginal) => ({
@@ -60,6 +64,11 @@ vi.mock('$lib/i18n', async (importOriginal) => {
     return {...(await importOriginal<typeof import('$lib/i18n')>()), _: readable(fake.translate)};
 });
 vi.mock('$lib/stores/app/notify.svelte', () => ({notify: fake.notify}));
+// The provider list (the cards' attribution lines): answered at once unless a test holds it
+vi.mock('$lib/utils/providerHelpers', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('$lib/utils/providerHelpers')>()),
+    ensureAssetProvidersCached: fake.providers,
+}));
 // The page the tab is open on, held by the test, and the navigation it asks for (S2c: ?family= and ?q=)
 const pageStore = await vi.hoisted(async () => {
     const {writable: hoistedWritable} = await import('svelte/store');
@@ -173,6 +182,7 @@ beforeAll(async () => {
 
 beforeEach(() => {
     for (const mock of Object.values(fake)) if (typeof mock === 'function' && 'mockReset' in mock) mock.mockReset();
+    fake.providers.mockResolvedValue(undefined);
     goto.mockClear();
     pageStore.set({url: new URL('http://librefolio.test/settings/plugins')});
 });
@@ -252,6 +262,25 @@ describe('PluginSettingsTab — the read', () => {
         expect(screen.getByTestId('plugin-settings-load-error')).toHaveAttribute('role', 'alert');
         expect(screen.queryByTestId('plugin-settings-empty'), 'a failure is not an empty list').toBeNull();
         expect(screen.queryAllByTestId('plugin-settings-family')).toEqual([]);
+    });
+
+    it('PST-05b: reads the provider list with the plugins, and stays busy without a card until it is in too (87)', async () => {
+        const providers = deferred<void>();
+        fake.providers.mockReturnValueOnce(providers.promise);
+        fake.fetchAll.mockResolvedValueOnce([JUSTETF]);
+
+        render(PluginSettingsTab);
+
+        await waitFor(() => expect(fake.fetchAll).toHaveBeenCalledTimes(1));
+        expect(fake.providers, 'the provider list is asked for on mount, with the plugins').toHaveBeenCalled();
+        await tick();
+        expect(tab(), 'the plugins are in, the provider list is not: still busy').toHaveAttribute('data-busy', 'true');
+        expect(screen.queryAllByTestId('plugin-settings-family'), 'no card drawn before its attribution can be').toEqual([]);
+
+        providers.resolve();
+
+        await loaded();
+        expect(groups()).toEqual([{family: 'asset', plugins: ['justetf']}]);
     });
 });
 
