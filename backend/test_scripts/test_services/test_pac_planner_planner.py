@@ -2292,10 +2292,11 @@ def _scenario_with_entry_limit(*, minimum: str | None = "10000", cash_maximum: s
 
 
 @pytest.mark.parametrize("name", sorted(ref.GRID_VARIANTS) + sorted(ref.CASES))
-def test_zero_plan_passes_the_replay_without_limits_or_required_minimum(name):
-    """M20: a request with no limit and no required minimum never is ``ready_infeasible``, because doing nothing is a valid
-    and feasible plan. This is the verification of 12/11 turned into a test, over every case of the reference corpus and every
-    variant of the two grids. A new rule that obliges an operation turns it red, and the rule of M20 no longer holds."""
+def test_zero_plan_passes_the_replay_without_limits(name):
+    """M20: a PAC request with no limit never is ``ready_infeasible``, because doing nothing is a valid and feasible plan.
+    This is the verification of 12/11 turned into a test, over every case of the reference corpus and every variant of the
+    two grids. A new rule that obliges an operation turns it red, and the rule of M20 no longer holds. The routes'
+    ``required_minimum``, the one such rule, left the request with A4 (M19): the first assertion keeps the corpus free of it."""
     builders = {**ref.GRID_VARIANTS, **ref.CASES}
     payload = builders[name]()
     assert not ref.uses_required_minimum(payload)
