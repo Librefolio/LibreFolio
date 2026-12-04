@@ -1,0 +1,77 @@
+/**
+ * txGroupRows — the rows of «The group» (lane 66, DLG-1), the list the linked-charges windows draw with `TxGroupTree`:
+ * one row per transaction, a charge under its parent, the badges each row carries. Pure: the caller hands the
+ * transactions and their references (`txRowRef`: `#id` saved, the caller's label new, «new» without one).
+ *
+ *   - `groupTrees`: one tree per parent, in the order of the panels' former table (each parent followed by its charges,
+ *     a charge of no listed parent after them all). Grouped by object, never by id: two new charges both have id 0.
+ *   - `linkTrees`: «Link the charges» — the rows apart before, the group they make after.
+ *   - `deleteBadges`: the badges of «Delete … ?».
+ */
+import type {TXReadItem} from '../types';
+
+/** A transaction and how the window names it. */
+export interface GroupRowSource {
+    tx: TXReadItem;
+    ref: string;
+}
+
+/** One row of a tree: the transaction, its reference, its place, and the badges it carries besides its reference. */
+export interface GroupRow extends GroupRowSource {
+    /** Unique in its window: the row's place, never a transaction id (two new rows both have id 0). */
+    key: string;
+    role: 'parent' | 'charge';
+    /** «this row»: the transaction the window is about. */
+    current: boolean;
+    /** «already saved»: shown where new and saved rows mix (the Bulk). */
+    saved: boolean;
+    /** «selected»: one of several transactions the user chose. */
+    selected: boolean;
+}
+
+export interface GroupTree {
+    rows: GroupRow[];
+}
+
+const row = (source: GroupRowSource, role: GroupRow['role'], key: string): GroupRow => ({...source, key, role, current: false, saved: false, selected: false});
+
+/** Each parent followed by its charges (a charge whose `parent_transaction_id` is the parent's id, each charge once, in
+ *  the order given); the charges of no listed parent close the list, as a tree of their own. */
+export function groupTrees(parents: readonly GroupRowSource[], charges: readonly GroupRowSource[]): GroupTree[] {
+    const placed = new Set<number>();
+    const trees: GroupTree[] = parents.map((parent, pi) => {
+        const rows = [row(parent, 'parent', `p${pi}`)];
+        charges.forEach((charge, ci) => {
+            if (placed.has(ci) || charge.tx.parent_transaction_id !== parent.tx.id) return;
+            rows.push(row(charge, 'charge', `c${ci}`));
+            placed.add(ci);
+        });
+        return {rows};
+    });
+    const stray = charges.flatMap((charge, ci) => (placed.has(ci) ? [] : [row(charge, 'charge', `c${ci}`)]));
+    if (stray.length > 0) trees.push({rows: stray});
+    return trees;
+}
+
+/** «Link the charges»: before, the rows apart (the parent, then the charges chosen); after, the group they make — the
+ *  parent, the charges it already has (`linked`), then the ones being linked. No badge but the reference. */
+export function linkTrees(parent: GroupRowSource, linked: readonly GroupRowSource[], charges: readonly GroupRowSource[]): {before: GroupTree; after: GroupTree} {
+    return {
+        before: {rows: [row(parent, 'parent', 'p0'), ...charges.map((c, ci) => row(c, 'charge', `c${ci}`))]},
+        after: {rows: [row(parent, 'parent', 'p0'), ...linked.map((c, li) => row(c, 'charge', `l${li}`)), ...charges.map((c, ci) => row(c, 'charge', `c${ci}`))]},
+    };
+}
+
+/** «Delete … ?»: «this row» on the parent of a single tree, «selected» on every parent of several; «already saved» on
+ *  every saved row (id > 0) only with `markSaved` — in the Bulk, where new and saved rows mix. */
+export function deleteBadges(trees: readonly GroupTree[], {markSaved}: {markSaved: boolean}): GroupTree[] {
+    const parents = trees.filter((tree) => tree.rows[0]?.role === 'parent').length;
+    return trees.map((tree) => ({
+        rows: tree.rows.map((r) => ({
+            ...r,
+            current: r.role === 'parent' && parents === 1,
+            selected: r.role === 'parent' && parents > 1,
+            saved: markSaved && r.tx.id > 0,
+        })),
+    }));
+}
