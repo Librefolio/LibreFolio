@@ -57,7 +57,7 @@ $$
 r_{\mathrm{ann}}=(1+r_{\mathrm{net}})^{365/d}-1
 $$
 
-La ventana comienza en la primera transacción que afecta al lote: compra, venta, ajuste o transferencia. Se suprimen los valores correspondientes a períodos inferiores a 30 días. Las definiciones completas están en [Rentabilidad anualizada neta](net-annualized-return.md).
+La ventana comienza en la primera transacción que afecta al lote: compra, venta, ajuste, transferencia o recompensa (REWARD). Se suprimen los valores correspondientes a períodos inferiores a 30 días. Las definiciones completas están en [Rentabilidad anualizada neta](net-annualized-return.md).
 
 ## ⚠️ El defecto: dilución por flujos de efectivo
 

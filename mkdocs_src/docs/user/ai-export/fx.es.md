@@ -1,30 +1,25 @@
-# 🧠 Exportación IA para FX
+# 🧠 Exportación IA de FX
 
-Exporta un par FX, con sus tipos de cambio, su tendencia y tu exposición directa a él, para preguntar a una IA
-sobre el par o sobre lo que significa para lo que tienes. Las opciones y cómo pegar están en el
-[Resumen de exportación IA](index.md).
+Exporte un par de divisas, con sus cotizaciones, su tendencia y su exposición directa a él, para preguntar a una IA sobre el par o sobre lo que significa para lo que usted posee. Las opciones y la forma de pegar se encuentran en el [Resumen de exportación IA](index.md).
 
 ---
 
-## 📍 Dónde encontrarlo
+## 📍 Dónde se encuentra
 
-En la página de detalle de un par, selecciona **Exportación IA** en la barra de herramientas de la página. Se abre inicialmente en
-**Análisis del par de divisas**.
+En la página de detalle de un par, seleccione **Exportación IA** en la barra de herramientas de la página. Se abre primero en **Análisis del par de divisas**.
 
-La exportación cubre el par abierto en la página, con el último día del rango de fechas de la página como
-fecha de exportación. Tu exposición tiene en cuenta todos los brókeres que puedas abrir.
+La exportación abarca el par abierto en la página, con el último día del rango de fechas de la página como fecha de exportación. Su exposición se calcula con los brókeres que posee con una participación superior al 0 %, cada uno según **la participación que usted tiene**; los brókeres que solo se comparten con usted quedan excluidos. Si no posee ningún bróker, las exportaciones que consultan su exposición se detienen con un mensaje que lo indica; **Historial del mercado FX** y **Análisis del par de divisas** siguen funcionando.
 
-Si LibreFolio solo dispone de tipos de cambio para parte del periodo que elijas, la exportación usa esos y dice
-qué fechas cubre: nunca usa tipos de cambio futuros.
+Si LibreFolio dispone de cotizaciones solo para una parte del período que elige, la exportación usa esas y indica qué fechas cubre: nunca usa cotizaciones futuras.
 
 ---
 
 ## 📤 Datos de exportación
 
-| Opción | Qué obtienes |
+| Opción | Qué obtiene |
 | :--- | :--- |
-| **Cambio, evolución y exposición** | El tipo de cambio actual, un contexto compacto de mercado y temporal, y tu exposición directa al par |
-| **Historial y datos técnicos del cambio** | Tipos de cambio detallados, rendimientos, volatilidad, indicadores, estados y eventos, con cobertura |
+| **Mercado FX y exposición** | La cotización actual, un contexto compacto sobre el mercado y el momento, y su exposición directa al par |
+| **Historial del mercado FX** | Cotizaciones detalladas, rendimientos, volatilidad, indicadores, estados y eventos, con cobertura |
 
 ---
 
@@ -32,12 +27,12 @@ qué fechas cubre: nunca usa tipos de cambio futuros.
 
 | Análisis | Qué hace la IA |
 | :--- | :--- |
-| **Análisis del par de divisas** | Analiza la dirección del par, rendimientos, tendencia, impulso, volatilidad y eventos, con contexto macroeconómico con fechas |
-| **Impacto de la exposición FX** | Describe cómo tu efectivo y posiciones están directamente vinculados al par, sin mirar dentro de los fondos; necesita al menos un vínculo de este tipo |
+| **Análisis del par de divisas** | Analiza la dirección, los rendimientos, la tendencia, el impulso, la volatilidad y los eventos del par, con un contexto macroeconómico datado |
+| **Impacto de la exposición FX** | Describe cómo su efectivo y sus posiciones están directamente vinculados al par, sin examinar el interior de los fondos; requiere al menos un vínculo de este tipo |
 
 ---
 
 ## 🔗 Relacionado
 
 - 🧠 **[Resumen de exportación IA](index.md)** — opciones, pegado y privacidad
-- 🔍 **[Página de detalle del par](../fx/detail/index.md)** — donde comienza la exportación
+- 🔍 **[Página de detalle del par](../fx/detail/index.md)** — dónde comienza la exportación
