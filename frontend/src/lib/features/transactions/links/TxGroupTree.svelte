@@ -6,8 +6,10 @@
     - the badges: the reference (`#1042`, «row 2»), then «this row», «already saved», «selected» when they hold.
   The rows come from `txGroupRows` (order, roles, badges). `flat` draws every row at one level (the rows apart of «Link»,
   before); `boxed` drops the frame, for a tree inside a coloured box (the «after» of «Link»), whose text colour it takes.
-  Selectors: `tx-group-tree` (`data-part`), `tx-group-row` (`data-tx-id` saved or `data-row-ref` new, `data-role`, and
-  `data-current` / `data-saved` / `data-selected` only with their badge), `tx-group-badge` (`data-badge`).
+  Selectors: `tx-group-tree` (`data-part`), `tx-group-row` (`data-tx-id` saved or `data-row-ref` new, `data-row-key` when
+  the caller gives one, `data-role`, and `data-current` / `data-saved` / `data-selected` only with their badge,
+  `data-affected` on the other end of the link a window is about), `tx-group-badge` (`data-badge`). A row with no type
+  (a parent not read yet) draws no logo and no name.
 -->
 <script lang="ts">
     import {_ as t} from '$lib/i18n';
@@ -28,7 +30,8 @@
 
     let {rows, part, flat = false, boxed = false}: Props = $props();
 
-    const typeLabel = (type: string): string => $t(`transactions.types.${type}`) || type;
+    /** A row whose type is not known yet (a saved parent still being read) draws no name and no logo. */
+    const typeLabel = (type: string): string => (type ? $t(`transactions.types.${type}`) || type : '');
     /** One format in every row of every tree: the sign, the currency, masked as a personal figure. */
     const amountOf = (tx: TXReadItem): string => (tx.cash ? formatCurrencyAmountPlain(Number(tx.cash.amount), tx.cash.code, {showSign: true, sensitivity: 'personal'}) : '—');
 </script>
@@ -41,17 +44,19 @@
             data-testid="tx-group-row"
             data-tx-id={row.tx.id > 0 ? row.tx.id : undefined}
             data-row-ref={row.tx.id > 0 ? undefined : row.ref}
+            data-row-key={row.rowKey}
             data-role={row.role}
             data-indent={indent ? 'true' : undefined}
             data-current={row.current ? 'true' : undefined}
             data-saved={row.saved ? 'true' : undefined}
             data-selected={row.selected ? 'true' : undefined}
+            data-affected={row.affected ? 'true' : undefined}
         >
             {#if indent}
                 <span class="absolute top-2 leading-5 {boxed ? 'left-0' : 'left-3 text-lf-secondary'}" aria-hidden="true">↳</span>
             {/if}
             <div class="flex items-center gap-1.5">
-                {#if getTransactionTypeIconUrl(row.tx.type)}
+                {#if row.tx.type}
                     <img src={getTransactionTypeIconUrl(row.tx.type)} alt="" class="w-5 h-5 object-contain shrink-0" data-testid="tx-group-type-icon" />
                 {/if}
                 <span class="flex-1 min-w-0 font-medium" data-testid="tx-group-type">{typeLabel(row.tx.type)}</span>

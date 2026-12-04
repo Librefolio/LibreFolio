@@ -7,6 +7,7 @@
  *     a charge of no listed parent after them all). Grouped by object, never by id: two new charges both have id 0.
  *   - `linkTrees`: «Link the charges» — the rows apart before, the group they make after.
  *   - `deleteBadges`: the badges of «Delete … ?».
+ *   - `roleBreakTree`: «The link cannot stay» (DLG-4) — the group with the row the window is about and the other end.
  */
 import type {TXReadItem} from '../types';
 
@@ -14,6 +15,8 @@ import type {TXReadItem} from '../types';
 export interface GroupRowSource {
     tx: TXReadItem;
     ref: string;
+    /** The caller's own key for the row (the Bulk's `op-<tempId>`), published as `data-row-key`. */
+    rowKey?: string;
 }
 
 /** One row of a tree: the transaction, its reference, its place, and the badges it carries besides its reference. */
@@ -27,6 +30,8 @@ export interface GroupRow extends GroupRowSource {
     saved: boolean;
     /** «selected»: one of several transactions the user chose. */
     selected: boolean;
+    /** The other end of a link a window is about (DLG-4: the parent of a charge, the charges of a parent). */
+    affected?: boolean;
 }
 
 export interface GroupTree {
@@ -74,4 +79,16 @@ export function deleteBadges(trees: readonly GroupTree[], {markSaved}: {markSave
             saved: markSaved && r.tx.id > 0,
         })),
     }));
+}
+
+/** «The link cannot stay» (DLG-4): the whole group. A charge: the parent first (the other end, `affected`), this row under
+ *  it (`current`), then the parent's other charges. A parent: this row first, then its charges (the other end). «already
+ *  saved» on every row with an id: the window opens in the Bulk, where new and saved rows mix. */
+export function roleBreakTree(input: {case: 'charge' | 'parent'; parent?: GroupRowSource | null; self: GroupRowSource; others: readonly GroupRowSource[]}): GroupRow[] {
+    const badge = (r: GroupRow, current: boolean, affected: boolean): GroupRow => ({...r, current, affected, saved: r.tx.id > 0});
+    if (input.case === 'parent') {
+        return [badge(row(input.self, 'parent', 'self'), true, false), ...input.others.map((c, i) => badge(row(c, 'charge', `o${i}`), false, true))];
+    }
+    const head = input.parent ? [badge(row(input.parent, 'parent', 'parent'), false, true)] : [];
+    return [...head, badge(row(input.self, 'charge', 'self'), true, false), ...input.others.map((c, i) => badge(row(c, 'charge', `o${i}`), false, false))];
 }
