@@ -1,12 +1,13 @@
 /**
  * «Riallinea» and «Configura» of the «Profilo» tab (plan 68, E6c; 87 B4, D-19, D-20):
  * - on the Profile tab, the header shows «Riallinea» where the other tabs show «Sincronizza»: with enrichers it carries
- *   the last read, and a click opens its window (87 B7) with the «Arricchitori» section, which reads the enrichers of
- *   that asset again at once (`POST /assets/profile/refresh` with its id) and never touches the prices. The tab has no
- *   «Aggiorna» of its own any more. A source the server says another round read (`from_cache`, `joined`) makes the
- *   event say `read_elsewhere`, and the row says «read» (87 B5b, B5c);
- * - E6c2 (PROF 19/11): with only enrichers this instance cannot use, «Riallinea» stays, and says nothing was read
- *   (`read` 0 in the event), never «nothing changed»;
+ *   the last read, and a click opens its window (87 B7), which lists the asset's enrichers and reads nothing from them;
+ *   its Start (RA-1) reads them again (`POST /assets/profile/refresh` with the asset's id), shows the «Arricchitori»
+ *   section and never touches the prices; after the end, Start and the Timeout are gone. The tab has no «Aggiorna» of
+ *   its own any more. A source the server says another round read (`from_cache`, `joined`) makes the event say
+ *   `read_elsewhere`, and the row says «read» (87 B5b, B5c);
+ * - E6c2 (PROF 19/11): with only enrichers this instance cannot use, «Riallinea» stays, its window shows them off, and
+ *   Start says nothing was read (`read` 0 in the event), never «nothing changed»;
  * - an asset without enrichers: «Riallinea» is off with its reason (B-5), and the box «Nessun arricchitore configurato»:
  *   its «Configura» opens the asset window with the enrichers' window on top, for that opening only;
  * - «Ricarica» reads the profile again (B-8), not only the prices;
@@ -87,19 +88,32 @@ test.describe('«Riallinea» and «Configura» on the Profilo tab (plan 68, E6c;
             const paths: string[] = [];
             page.on('request', (request) => paths.push(`${request.method()} ${new URL(request.url()).pathname}`));
             await markReadElsewhere(page);
+            // RA-1: the click opens the window, which lists the asset's enrichers and waits for its Start
+            await button.click();
+            const realign = page.getByTestId('profile-realign-modal');
+            await expect(realign).toBeVisible();
+            const enricher = realign.getByTestId('profile-realign-enricher');
+            await expect(enricher).toHaveCount(1);
+            await expect(enricher).toHaveAttribute('data-code', 'mockenrich');
+            await expect(enricher).toHaveAttribute('data-state', 'ready');
+            const start = realign.getByTestId('profile-realign-start');
+            await expect(start).toBeEnabled({timeout: 10_000});
+            await expect(realign.getByTestId('profile-realign-timeout')).toHaveValue('20');
+            const section = realign.getByTestId('asset-sync-profile');
+            expect(paths, 'opening the window asks the enrichers nothing').not.toContain(`POST ${API_BASE}/assets/profile/refresh`);
+
             const since = await eventSeq(page);
-            const [refresh] = await Promise.all([page.waitForRequest((request) => request.method() === 'POST' && new URL(request.url()).pathname === `${API_BASE}/assets/profile/refresh`), button.click()]);
+            const [refresh] = await Promise.all([page.waitForRequest((request) => request.method() === 'POST' && new URL(request.url()).pathname === `${API_BASE}/assets/profile/refresh`), start.click()]);
             expect(refresh.postDataJSON(), 'the refresh asks for this asset only').toEqual([assetId]);
-            // 87 B7: the click opens the window with the «Arricchitori» section, which reads at once
-            const section = page.getByTestId('profile-realign-modal').getByTestId('asset-sync-profile');
             const event = await waitForEvent(page, 'asset.profiles.refreshed', {since});
             // 87 B5b, B5c: a source read by another round, so this round counts nothing, and the row says «read»
             expect(event.detail as Record<string, unknown>, 'the answer says another round read it').toMatchObject({assets: 1, read: 1, read_elsewhere: 1});
             await expect(section).toHaveAttribute('data-run', 'done');
             await expect(section.getByTestId('asset-sync-profile-row')).toHaveAttribute('data-note', 'read');
-            await expect(page.getByTestId('sync-modal-start'), 'no Start: the click was the action').toHaveCount(0);
+            await expect(start, 'the run ended: nothing left to start').toHaveCount(0);
+            await expect(realign.getByTestId('profile-realign-timeout')).toHaveCount(0);
             await page.getByTestId('profile-realign-close').click();
-            await expect(page.getByTestId('profile-realign-modal')).toBeHidden();
+            await expect(realign).toBeHidden();
             await expect(button).toHaveAttribute('data-state', 'idle', {timeout: 10_000});
             await expect(tab).toHaveAttribute('data-busy', 'false', {timeout: 10_000});
             expect(
@@ -150,8 +164,14 @@ test.describe('«Riallinea» and «Configura» on the Profilo tab (plan 68, E6c;
             const button = page.getByTestId('asset-detail-realign-btn');
             await expect(button, 'the button stays: the asset has a binding').toHaveAttribute('data-state', 'idle');
 
-            const since = await eventSeq(page);
             await button.click();
+            const realign = page.getByTestId('profile-realign-modal');
+            const enricher = realign.getByTestId('profile-realign-enricher');
+            await expect(enricher).toHaveAttribute('data-code', 'notinstalled');
+            await expect(enricher).toHaveAttribute('data-state', 'off', {timeout: 10_000});
+
+            const since = await eventSeq(page);
+            await realign.getByTestId('profile-realign-start').click();
             const event = await waitForEvent(page, 'asset.profiles.refreshed', {since});
             expect(event.detail as Record<string, unknown>).toMatchObject({assets: 1, read: 0, written: 0, failed: 0});
             const row = page.getByTestId('profile-realign-modal').getByTestId('asset-sync-profile-row');
