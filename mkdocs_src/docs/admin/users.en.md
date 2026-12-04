@@ -77,6 +77,7 @@ One row per account, oldest first: avatar, username with its badges, email, crea
 | **You** | Your own account |
 | **Admin** | An administrator: it manages the instance, its settings, its users and its invitations |
 | **Deactivated** | The account cannot sign in and takes no place |
+| **Protected** | The paying owner of a managed instance: nobody can deactivate, demote or delete it, reset its password or sign it out. Shown beside the other badges |
 | **Waiting for setup** | The [initial administrator](configuration_accounts.md#initial-admin), not active yet: nobody has used its setup link, nor set it up another way. In the place of **Deactivated**: see [Waiting for Its Setup Link](#pending-setup) |
 | **Waiting for verification** | An account that has not yet opened the verification link sent to its address, even after the link has expired. It cannot sign in and takes a place while the link is live. In the place of **Deactivated**: see [Accounts Waiting for Their Email](#waiting) |
 | **Email change pending** | The account asked for a new address from its [Profile](../user/settings/profile.md#email-change-verified) and waits for the link sent to it: the email shown in the row is still the old one. Added beside the other badges, whatever the account's state. Its link is in [Account Links](#account-links), where you can revoke it; you cannot confirm in the user's place |
@@ -108,6 +109,7 @@ LibreFolio turns off the actions the server would refuse and explains why under 
 | *An administrator must be demoted before it can be deleted.* | **Delete** | **Remove administrator** first, then **Delete** |
 | *It waits for its setup: it keeps its role until then.* | **Remove administrator**, for the initial administrator [waiting for its setup link](#pending-setup) | [Cancel its setup link](#cancel-setup), or **Delete** the account, with no **Remove administrator** first |
 | *This administrator account activates through its setup link. If the link is lost, run `dev.py user setup-link` on the server.* | No **Reactivate**: **Cancel setup link** in its place | Have its setup link used, or give a new one: see [Waiting for Its Setup Link](#pending-setup) |
+| *This account is protected: nobody can deactivate, demote or delete it.* | **Deactivate**, **Cancel setup link**, **Remove administrator**, **Delete**, **Password-reset link**, **Sign out everywhere** | Nothing: the server refuses them for the **Protected** account |
 
 - 👑 The instance always keeps an active administrator. Your own row has no actions: to step down, make another account an administrator, then ask them to remove your rights.
 
