@@ -282,7 +282,8 @@
         "busy": "Réalignement…",
         "noEnrichers": "Aucun enrichisseur : choisissez-en un avec « Configurer »",
         "afterSave": "Profil lu depuis les enrichisseurs",
-        "afterSavePartial": "Profil lu depuis les enrichisseurs ; {count, plural, one {# source n'a pas répondu} other {# sources n'ont pas répondu}}. La lecture hebdomadaire réessaiera."
+        "afterSavePartial": "Profil lu depuis les enrichisseurs ; {count, plural, one {# source n'a pas répondu} other {# sources n'ont pas répondu}}. La lecture hebdomadaire réessaiera.",
+        "start": "Démarrer"
       },
       "bulk": {
         "title": "Enrichisseurs",

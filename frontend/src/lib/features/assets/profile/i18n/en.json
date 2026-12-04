@@ -282,7 +282,8 @@
         "busy": "Realigning…",
         "noEnrichers": "No enricher: choose one with «Configure»",
         "afterSave": "Profile read from the enrichers",
-        "afterSavePartial": "Profile read from the enrichers; {count, plural, one {# source did not answer} other {# sources did not answer}}. The weekly read will try again."
+        "afterSavePartial": "Profile read from the enrichers; {count, plural, one {# source did not answer} other {# sources did not answer}}. The weekly read will try again.",
+        "start": "Start"
       },
       "bulk": {
         "title": "Enrichers",
