@@ -31,6 +31,7 @@
     import DocsLink from '$lib/components/ui/DocsLink.svelte';
     import Button from '$lib/components/ui/button/Button.svelte';
     import SettingsCategoryNav from '$lib/features/settings/SettingsCategoryNav.svelte';
+    import {ensureAssetProvidersCached} from '$lib/utils/providerHelpers';
     import PluginSettingsForm from './PluginSettingsForm.svelte';
     import {fetchPluginEntry, fetchPluginSettings, type PluginSettingsEntry} from './pluginSettingsApi';
     import {entryMatches, entryTitle, FAMILY_ICONS, FAMILY_TITLE_KEYS, filterByMenu, groupByFamily, groupFormId, MENU_ICONS, MENU_TITLE_KEYS, NOTE_CLASSES, pluginMenu, type PluginMenuId, pluginsHref, readPluginsAddress, searchWords} from './pluginSettingsForm';
@@ -117,7 +118,10 @@
         const generation = ++loadGeneration;
         loading = true;
         try {
-            const next = await fetchPluginSettings();
+            // The provider list too: a card's attribution line («Powered by CoinGecko») comes from it. Read with the
+            // plugins, the page is drawn whole and is settled once; a line landing later grew a card above the window
+            // and moved the page under the reader (87, settings-filter-menu). The provider list never rejects.
+            const [next] = await Promise.all([fetchPluginSettings(), ensureAssetProvidersCached()]);
             if (generation !== loadGeneration) return;
             entries = next;
             loadFailed = false;
