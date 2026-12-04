@@ -270,7 +270,8 @@ frontend/src/routes/
   `GET /api/v1/tools/catalog`, one card per tool with its compatibility label
 - `/tools/[tool_code]` mounts `ToolHost`, which resolves the tool's compiled renderer in
   `lib/features/tools/registry.ts` and mounts it; a tool without a compatible renderer is shown as
-  unavailable. Today the registry holds one tool, the PAC allocator
+  unavailable. Today the registry holds two tools, the PAC allocator (`/tools/pac_allocator`) and the
+  Portfolio rebalancer (`/tools/portfolio_rebalancer`)
 - Contract and frontend binding: [Tool plugins](../../architecture/patterns/tool_plugins.md#frontend-and-documentation)
 
 ### 📁 Files (`/files`)
