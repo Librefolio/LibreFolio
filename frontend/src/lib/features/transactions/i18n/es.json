@@ -153,13 +153,27 @@
       },
       "roleBreak": {
         "title": "Este vínculo no puede quedarse",
-        "chargeMessage": "Solo una comisión o un impuesto puede vincularse a otra transacción. Como {type}, esta fila no puede seguir vinculada a:",
-        "parentMessage": "Una transacción de tipo {type} no puede tener gastos vinculados. Estas filas no pueden seguir vinculadas:",
-        "noAssetMessage": "Una transacción de tipo {type} no tiene activo. Con un activo, esta fila no puede seguir vinculada a:",
+        "chargeMessage": "Solo una comisión o un impuesto puede ser el gasto de otra transacción: como {type}, {row} no puede seguir vinculada.",
+        "parentMessage": "Una transacción de tipo {type} no puede tener gastos vinculados: los de {named, select, yes {la {ref}} other {esta fila}} no pueden seguir vinculados.",
+        "noAssetMessage": "Una transacción de tipo {type} no tiene activo: con un activo, {row} no puede seguir vinculada.",
         "unlink": "Desenlazar",
         "deleteOne": "{type, select, BUY {Eliminar la compra} SELL {Eliminar la venta} DIVIDEND {Eliminar el dividendo} INTEREST {Eliminar el interés} DEPOSIT {Eliminar el depósito} WITHDRAWAL {Eliminar el retiro} FEE {Eliminar la comisión} TAX {Eliminar el impuesto} other {Eliminar la transacción}}",
         "deleteOneRow": "{type, select, BUY {Eliminar la compra ({ref})} SELL {Eliminar la venta ({ref})} DIVIDEND {Eliminar el dividendo ({ref})} INTEREST {Eliminar el interés ({ref})} DEPOSIT {Eliminar el depósito ({ref})} WITHDRAWAL {Eliminar el retiro ({ref})} FEE {Eliminar la comisión ({ref})} TAX {Eliminar el impuesto ({ref})} other {Eliminar la transacción ({ref})}}",
-        "deleteMany": "Eliminar los gastos ({n})"
+        "deleteMany": "Eliminar los gastos ({n})",
+        "after": {
+          "chargeUnlink": "{parent} se queda, como fila independiente sin este gasto.",
+          "chargeUnlinkSaved": "{parent} se queda como está, sin este gasto.",
+          "chargeUnlinkSisters": "{row} sale del grupo; {parent} se queda con {n, plural, one {el otro gasto} other {los otros # gastos}}.",
+          "chargeDelete": "{parent} sale del editor: aún no estaba {ptype, select, DIVIDEND {guardado} INTEREST {guardado} DEPOSIT {guardado} WITHDRAWAL {guardado} TAX {guardado} FX_CONVERSION {guardado} ADJUSTMENT {guardado} other {guardada}}.",
+          "parentUnlink": "{n, plural, one {el gasto se queda, como fila independiente: conserva} other {los # gastos se quedan, como filas independientes: conservan}} bróker, activo y fecha.",
+          "parentDelete": "{n, plural, one {el gasto sale del editor: aún no estaba guardado} other {los # gastos salen del editor: aún no estaban guardados}}."
+        },
+        "why": {
+          "parentSaved": "{parent} ya está {ptype, select, DIVIDEND {guardado} INTEREST {guardado} DEPOSIT {guardado} WITHDRAWAL {guardado} TAX {guardado} FX_CONVERSION {guardado} ADJUSTMENT {guardado} other {guardada}}: desde aquí solo se puede desenlazar.",
+          "parentHasCharges": "{parent} tiene otros gastos: desde aquí solo se puede desenlazar.",
+          "chargeSaved": "{n, plural, one {Un gasto ya está guardado} other {# gastos ya están guardados}}: desde aquí solo se puede desenlazar.",
+          "chargePicked": "Un gasto es una fila del editor vinculada ahora: desde aquí solo se puede desenlazar."
+        }
       }
     },
     "bulk": {
@@ -557,7 +571,11 @@
       "thisRow": "esta fila",
       "saved": "ya guardada",
       "selected": "seleccionada",
-      "loadFailed": "No se pudieron leer los demás gastos de esta transacción."
+      "loadFailed": "No se pudieron leer los demás gastos de esta transacción.",
+      "change": "El cambio",
+      "none": "ninguno",
+      "selfName": "{named, select, yes {la {ref}} other {esta fila}}",
+      "rowName": "{type, select, BUY {la Compra} SELL {la Venta} DIVIDEND {el Dividendo} INTEREST {el Interés} DEPOSIT {el Depósito} WITHDRAWAL {el Retiro} FEE {la Comisión} TAX {el Impuesto} TRANSFER {la Transferencia de Activos} FX_CONVERSION {el Cambio de Divisas} ADJUSTMENT {el Ajuste} CASH_TRANSFER {la Transferencia de fondos} REWARD {la Recompensa} other {la transacción}}{form, select, saved { {ref}} new { ({ref})} other {}}"
     }
   }
 }

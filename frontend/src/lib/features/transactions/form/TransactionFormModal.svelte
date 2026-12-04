@@ -36,7 +36,7 @@
     import {onDestroy, tick, untrack} from 'svelte';
     import {_ as t} from '$lib/i18n';
     import {currentLanguage} from '$lib/stores/app/language';
-    import {X, ArrowRight, ArrowDown, Check, Pencil, Save, Info} from 'lucide-svelte';
+    import {X, ArrowRight, ArrowDown, Check, Pencil, Save, Info, Unlink} from 'lucide-svelte';
     import {getRoleIcon, getRoleIconColor} from '$lib/utils/broker/brokerRoleHelpers';
     import {getBrokerIconHtmlById} from '$lib/utils/broker/brokerHelpers';
 
@@ -79,7 +79,7 @@
     import {computeTxFormChecks, type TxFormCell, type TxFormCheckKind} from '$lib/features/transactions/form/txFormChecks';
     import {deduplicateIssues, signLabel, signHintKey} from '$lib/features/transactions/form/txFormFields';
     import {isBulkBalanceIssue} from '$lib/features/transactions/bulk/bulkDisplay';
-    import {applySign, buildCreatePayload, buildUpdateDiff, diffDualItem, buildDualCreatePayloads, exactDecimalSign, upgradeAutoToDetail, type TxFields, type TxOriginal, type TxDualSide, type PairFormLayout as PayloadPairLayout} from '$lib/features/transactions/txPayloadHelpers';
+    import {applySign, buildCreatePayload, buildSignedCash, buildUpdateDiff, diffDualItem, buildDualCreatePayloads, exactDecimalSign, upgradeAutoToDetail, type TxFields, type TxOriginal, type TxDualSide, type PairFormLayout as PayloadPairLayout} from '$lib/features/transactions/txPayloadHelpers';
     import {lookupFxRate, type FxDataPoint} from '$lib/features/fx/fxStoreRegistry';
     import {computeFxConversionInfo, buildFxTooltipData, buildFxTooltipHtml} from '$lib/features/fx/fxConversionHelper';
     import type {TXReadItem} from '../types';
@@ -96,8 +96,29 @@
     import TxFormParentSection from './TxFormParentSection.svelte';
     import TransactionPickerModal from '../bulk/TransactionPickerModal.svelte';
     import {notify} from '$lib/stores/app/notify.svelte';
-    import {brokenSavedLinks, bulkRowOf, chargeCashDirection, chargeFromPicked, chargeRowsMissingAmount, chargesFromRows, chargesKey, linkedCharges, roleBreak, type ChargeDraft, type HandedNewParent, type LinkContext, type RoleBreak, type RoleBreakParent} from './txCharges';
+    import {
+        brokenSavedLinks,
+        bulkRowOf,
+        chargeCashDirection,
+        chargeFromPicked,
+        chargeRowsMissingAmount,
+        chargesFromRows,
+        chargesKey,
+        linkedCharges,
+        roleBreak,
+        mergeSavedGroup,
+        type BulkSavedGroup,
+        type ChargeDraft,
+        type HandedNewParent,
+        type LinkContext,
+        type RoleBreak,
+        type RoleBreakParent,
+    } from './txCharges';
     import {formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
+    import {txRowRef} from '../chargeLinkRules';
+    import TxGroupTree from '../links/TxGroupTree.svelte';
+    import TxChangeBlock, {type TxChange} from '../links/TxChangeBlock.svelte';
+    import {roleBreakTree, type GroupRow, type GroupRowSource} from '../links/txGroupRows';
 
     // =========================================================================
     // Types
@@ -179,6 +200,9 @@
          *  database's (a row in both is the host's), `exclude` drops database rows the host already marked or linked; `null`
          *  for a mode the host does not answer. A new row carries `_bulkKey` (`op-<tempId>`) and its name in `_rowRef`. */
         bulkCandidates?: (mode: 'charges' | 'parent', probe: {broker_id: number; asset_id: number | null; type: string}) => {rows: TXReadItem[]; exclude: number[]} | null;
+        /** Project 66 (DLG-4): the host's say on the group of a SAVED parent (the Bulk: the parent as it holds it, the
+         *  charges linked to it there, the saved ids it holds), joined with the group read from the server. */
+        bulkSavedGroup?: (parentId: number) => BulkSavedGroup | null;
         /** Project 66 (TL-3b): the row belongs to an all-new group of the Bulk, whose broker and asset move together: a line
          *  under the broker says so. */
         groupSync?: boolean;
@@ -212,6 +236,7 @@
         highlightTxId = null,
         highlightKey = null,
         bulkCandidates,
+        bulkSavedGroup,
         groupSync = false,
     }: Props = $props();
 
@@ -419,11 +444,10 @@
     let siblingUnlink = $state.raw<number[]>([]);
     /** Raised when a change is refused: the selects hold their own value, so they are drawn again on the draft's. */
     let revertSeq = $state(0);
-    /** A row the role-break window names: a saved one by its id, a new one of the Bulk (or of this form) by its key. */
-    type RoleBreakItem = {txId: number | null; rowKey: string | null; text: string};
     /** 66 TL-15: a change of type that would take this new row out of its role in a link, waiting for the answer. Nothing
-     *  of it reaches the draft before «Unlink» or «Delete». */
-    let pendingRoleBreak = $state.raw<{apply: () => void; reason: 'type' | 'no-asset'; message: string; found: RoleBreak; items: RoleBreakItem[]; deleteLabel: string | null} | null>(null);
+     *  of it reaches the draft before «Unlink» or «Delete». DLG-4: only the change is kept; what the window draws (the
+     *  group, «After», why «Delete…» is missing) is derived from the form's data as it is now (`roleBreakView`). */
+    let pendingRoleBreak = $state.raw<{apply: () => void; reason: 'type' | 'no-asset'; change: TxChange; found: RoleBreak; deleteLabel: string | null} | null>(null);
     /** 66 TL-15: «Delete the <type>» from a charge's window: its new parent leaves the Bulk on «Apply» (with `parentUnlinked`). */
     let parentDelete = $state(false);
     /** 66 TL-15: the parent's window answered, so `_charges` goes even when the new type hides the section. */
@@ -1777,8 +1801,8 @@
         if (!parent || next.asset_id == null || next.asset_id === current.asset_id) return false;
         if (getTypeRule(parent.row.type as TransactionTypeCode).assetField !== 'forbidden') return false;
         const found: RoleBreak = {case: 'charge', charges: [], canDelete: (parent.otherCharges ?? 0) === 0};
-        const message = $t('transactions.form.roleBreak.noAssetMessage', {values: {type: $t(`transactions.types.${parent.row.type}`)}});
-        openRoleBreak(found, {apply, reason: 'no-asset', message, deleteType: null});
+        const assetName = (id: number | null | undefined) => (id != null ? getAssetInfo(id)?.display_name || `#${id}` : null);
+        openRoleBreak(found, {apply, reason: 'no-asset', change: {kind: 'field', type: draft.type, field: 'asset_id', from: assetName(current.asset_id), to: assetName(next.asset_id)}, deleteType: null});
         return true;
     }
 
@@ -1825,8 +1849,7 @@
         const next = v as TransactionTypeCode;
         const found = typeRoleBreak(next);
         if (found) {
-            const message = $t(found.case === 'charge' ? 'transactions.form.roleBreak.chargeMessage' : 'transactions.form.roleBreak.parentMessage', {values: {type: $t(`transactions.types.${next}`)}});
-            openRoleBreak(found, {apply: () => applyType(next), reason: 'type', message, deleteType: next});
+            openRoleBreak(found, {apply: () => applyType(next), reason: 'type', change: {kind: 'type', from: draft.type, to: next}, deleteType: next});
             return;
         }
         applyType(next);
@@ -1846,30 +1869,80 @@
         return found;
     }
 
-    /** The window's rows and its «Delete» label, named as the sections name them (the amount follows the privacy mode).
-     *  `apply` is the change waiting for the answer; `deleteType` the row's new type, when that is the change (a new parent
-     *  of that same type is named by its row). */
-    function openRoleBreak(found: RoleBreak, change: {apply: () => void; reason: 'type' | 'no-asset'; message: string; deleteType: TransactionTypeCode | null}) {
-        const typeName = (type: string) => $t(`transactions.types.${type}`);
-        const amount = (cash: {amount: string; code: string} | null | undefined) => (cash && cash.amount !== '' ? formatCurrencyAmountPlain(Number(cash.amount), cash.code, {sensitivity: 'personal'}) : '');
-        const join = (...parts: string[]) => parts.filter((part) => part).join(' · ');
-        let items: RoleBreakItem[];
+    /** The window's «Delete…» label (a new parent of the row's new type is named by its row). `apply` is the change waiting
+     *  for the answer; `deleteType` the row's new type, when that is the change. The rest is `roleBreakView`. */
+    function openRoleBreak(found: RoleBreak, change: {apply: () => void; reason: 'type' | 'no-asset'; change: TxChange; deleteType: TransactionTypeCode | null}) {
         let deleteLabel: string | null = null;
         if (found.case === 'charge') {
-            if (newParent !== null && !parentPending) {
+            if (found.canDelete && newParent !== null && !parentPending) {
                 const row = newParent.row;
-                items = [{txId: null, rowKey: newParent.key, text: join(`${typeName(row.type)} ${newParent.ref}`, row.description ?? '', amount(row.cash))}];
-                if (found.canDelete) deleteLabel = row.type === change.deleteType ? $t('transactions.form.roleBreak.deleteOneRow', {values: {type: row.type, ref: newParent.ref}}) : $t('transactions.form.roleBreak.deleteOne', {values: {type: row.type}});
-            } else {
-                const shown = parentPending ?? parentRow;
-                const id = parentPending?.id ?? mainRow?.parent_transaction_id ?? 0;
-                items = [{txId: id, rowKey: null, text: join(`${shown?.id === id ? `${typeName(shown.type)} ` : ''}#${id}`, shown?.id === id ? shown.date : '', shown?.id === id ? amount(shown.cash) : '')}];
+                deleteLabel = row.type === change.deleteType ? $t('transactions.form.roleBreak.deleteOneRow', {values: {type: row.type, ref: newParent.ref}}) : $t('transactions.form.roleBreak.deleteOne', {values: {type: row.type}});
             }
-        } else {
-            items = found.charges.map((charge) => ({txId: charge.id, rowKey: charge.id === null ? charge.key : null, text: join(charge.id !== null ? `${typeName(charge.type)} #${charge.id}` : typeName(charge.type), charge.description, amount(charge.cash))}));
-            if (found.canDelete) deleteLabel = found.charges.length === 1 ? $t('transactions.form.roleBreak.deleteOne', {values: {type: found.charges[0].type}}) : $t('transactions.form.roleBreak.deleteMany', {values: {n: found.charges.length}});
+        } else if (found.canDelete) {
+            deleteLabel = found.charges.length === 1 ? $t('transactions.form.roleBreak.deleteOne', {values: {type: found.charges[0].type}}) : $t('transactions.form.roleBreak.deleteMany', {values: {n: found.charges.length}});
         }
-        pendingRoleBreak = {apply: change.apply, reason: change.reason, message: change.message, found, items, deleteLabel};
+        pendingRoleBreak = {apply: change.apply, reason: change.reason, change: change.change, found, deleteLabel};
+    }
+
+    /** 66 DLG-4: what the role-break window draws, from the form's data as it is now — the group read for a saved parent
+     *  (DLG-3) may land while the window is open. The window's own data only draws: the buttons and what they send are
+     *  `found` and `deleteLabel`, as before. */
+    type RoleBreakAfter = {action: 'unlink' | 'delete'; label: string; text: string};
+    type RoleBreakView = {message: string; rows: GroupRow[]; after: RoleBreakAfter[]; why: string | null; loadFailed: boolean};
+    /** This row's name in the Bulk («row 2»); `null` for a row that has none (a row of «Add row»). */
+    let selfRowRef = $derived((mainRow as unknown as {_rowRef?: string} | null)?._rowRef || null);
+    let roleBreakView = $derived<RoleBreakView | null>(pendingRoleBreak ? buildRoleBreakView(pendingRoleBreak) : null);
+
+    function buildRoleBreakView(pending: NonNullable<typeof pendingRoleBreak>): RoleBreakView {
+        const {found} = pending;
+        const typeName = (type: string) => $t(`transactions.types.${type}`);
+        // Drafts hold magnitudes: a row in the group is signed as the ledger, by its type's rule. No amount, no cash.
+        const signed = (type: string, cash: {code: string; amount: string} | null | undefined) => (cash && cash.amount.trim() !== '' ? buildSignedCash(cash, getTypeRule(type as TransactionTypeCode).cashSign) : null);
+        const draftTx = (id: number | null, type: string, cash: {code: string; amount: string} | null | undefined) => ({id: id ?? 0, type, cash: signed(type, cash), parent_transaction_id: null}) as unknown as TXReadItem;
+        const named = selfRowRef ? 'yes' : 'no';
+        const selfName = $t('transactions.links.selfName', {values: {named, ref: selfRowRef ?? ''}});
+        const rowName = (tx: TXReadItem, ref: string | null) => $t('transactions.links.rowName', {values: {type: tx.type || 'other', form: tx.id > 0 ? 'saved' : ref ? 'new' : 'none', ref: tx.id > 0 ? `#${tx.id}` : (ref ?? '')}});
+        const cap = (text: string) => text.charAt(0).toLocaleUpperCase() + text.slice(1);
+        // This row, with its type of before (the change is not applied yet).
+        const self: GroupRowSource = {tx: draftTx(null, draft.type, draft.cash), ref: selfRowRef ?? txRowRef(null, null, $t)};
+        const unlinkLabel = $t('transactions.form.roleBreak.unlink');
+        const after: RoleBreakAfter[] = [];
+        if (found.case === 'charge') {
+            const group = roleBreakParentGroup();
+            const parentName = rowName(group.parent.tx, group.parent.ref);
+            const values = {parent: parentName, ptype: group.parent.tx.type || 'other', row: selfName, n: group.others.length};
+            const unlinkKey = group.others.length > 0 ? 'chargeUnlinkSisters' : group.saved ? 'chargeUnlinkSaved' : 'chargeUnlink';
+            after.push({action: 'unlink', label: unlinkLabel, text: $t(`transactions.form.roleBreak.after.${unlinkKey}`, {values})});
+            if (pending.deleteLabel) after.push({action: 'delete', label: pending.deleteLabel, text: $t('transactions.form.roleBreak.after.chargeDelete', {values})});
+            const why = pending.deleteLabel ? null : $t(group.saved ? 'transactions.form.roleBreak.why.parentSaved' : 'transactions.form.roleBreak.why.parentHasCharges', {values});
+            const message = pending.reason === 'no-asset' ? $t('transactions.form.roleBreak.noAssetMessage', {values: {type: typeName(group.parent.tx.type), row: selfName}}) : $t('transactions.form.roleBreak.chargeMessage', {values: {type: typeName(pending.change.to ?? ''), row: selfName}});
+            return {message, rows: roleBreakTree({case: 'charge', parent: group.parent, self, others: group.others}), after, why: why && cap(why), loadFailed: group.failed};
+        }
+        const others: GroupRowSource[] = found.charges.map((charge) => ({tx: draftTx(charge.id, charge.type, charge.cash), ref: charge.id !== null ? `#${charge.id}` : charge.ref || txRowRef(null, null, $t), rowKey: charge.key}));
+        const n = found.charges.length;
+        after.push({action: 'unlink', label: unlinkLabel, text: $t('transactions.form.roleBreak.after.parentUnlink', {values: {n}})});
+        if (pending.deleteLabel) after.push({action: 'delete', label: pending.deleteLabel, text: $t('transactions.form.roleBreak.after.parentDelete', {values: {n}})});
+        const saved = found.charges.filter((charge) => charge.id !== null).length;
+        const why = pending.deleteLabel ? null : saved > 0 ? $t('transactions.form.roleBreak.why.chargeSaved', {values: {n: saved}}) : $t('transactions.form.roleBreak.why.chargePicked');
+        const message = $t('transactions.form.roleBreak.parentMessage', {values: {type: typeName(pending.change.to ?? ''), named, ref: selfRowRef ?? ''}});
+        return {message, rows: roleBreakTree({case: 'parent', self, others}), after, why: why && cap(why), loadFailed: false};
+    }
+
+    /** The parent of this charge as the window draws it, with its other charges: a new parent of the Bulk hands its group
+     *  (DLG-3); a saved one (passed or picked) has the group read from the server (`parentGroup`; none while it loads or
+     *  when the read failed) joined with the host's say (`bulkSavedGroup`: the Bulk shows what will be saved — its
+     *  charges «del» or unlinked go, the new ones linked to it come, its drafts' values show). */
+    function roleBreakParentGroup(): {parent: GroupRowSource; others: GroupRowSource[]; saved: boolean; failed: boolean} {
+        if (newParent !== null && !parentPending) {
+            const others = (newParent.charges ?? []).map((charge) => ({tx: charge.row, ref: charge.ref, rowKey: charge.key}));
+            return {parent: {tx: newParent.row, ref: newParent.ref, rowKey: newParent.key}, others, saved: false, failed: false};
+        }
+        const shown = parentPending ?? parentRow;
+        const id = parentPending?.id ?? mainRow?.parent_transaction_id ?? 0;
+        const bulk = bulkSavedGroup?.(id) ?? null;
+        const tx = bulk?.parent ?? (shown?.id === id ? shown : ({id, type: '', cash: null, parent_transaction_id: null} as unknown as TXReadItem));
+        const others = mergeSavedGroup(parentGroup.state === 'ready' ? parentGroup.rows : [], bulk).map((charge) => ({tx: charge.row, ref: charge.ref, rowKey: charge.key}));
+        return {parent: {tx, ref: `#${id}`}, others, saved: true, failed: parentGroup.state === 'error'};
     }
 
     /** «Unlink»: the link goes, the row keeps its values (a new charge set free keeps the parent's), then the type changes. */
@@ -2421,12 +2494,15 @@
     {/snippet}
 </ConfirmModal>
 
-<!-- 66 TL-15: a change of type that takes this new row out of its role in a link: the rows at the other end are named. -->
+<!-- 66 TL-15, DLG-4: a change of type (or an asset) that takes this new row out of its role in a link. «The change», the
+     sentence, «The group» (the other end of the link `data-affected`), «After» one line per button, and why «Delete…» is
+     missing when it is. -->
 <ConfirmModal
     open={pendingRoleBreak !== null}
     title={$t('transactions.form.roleBreak.title')}
-    message={pendingRoleBreak?.message ?? ''}
+    message={roleBreakView?.message ?? ''}
     confirmText={$t('transactions.form.roleBreak.unlink')}
+    confirmIcon={Unlink}
     cancelText={$t('common.cancel')}
     warning
     onConfirm={confirmRoleBreak}
@@ -2436,12 +2512,34 @@
     testId="tx-form-role-break"
     headerData={{'data-case': pendingRoleBreak?.found.case, 'data-reason': pendingRoleBreak?.reason}}
 >
+    {#snippet lead()}
+        {#if pendingRoleBreak}
+            <TxChangeBlock change={pendingRoleBreak.change} rowRef={selfRowRef ?? undefined} />
+        {/if}
+    {/snippet}
     {#snippet details()}
-        <ul class="my-2 list-disc pl-5 space-y-1 text-sm text-lf-primary">
-            {#each pendingRoleBreak?.items ?? [] as item (item.txId ?? item.rowKey)}
-                <li data-testid="tx-form-role-break-item" data-tx-id={item.txId ?? undefined} data-row-ref={item.rowKey ?? undefined}>{item.text}</li>
-            {/each}
-        </ul>
+        {#if roleBreakView}
+            <div class="mt-3 flex flex-col gap-3 text-sm">
+                <div class="flex flex-col gap-1.5" data-testid="tx-link-group">
+                    <div class="text-xs font-semibold text-lf-muted uppercase tracking-wide">{$t('transactions.links.group')}</div>
+                    <TxGroupTree rows={roleBreakView.rows} />
+                    {#if roleBreakView.loadFailed}
+                        <p class="text-xs text-lf-warning" data-testid="tx-link-load-failed">{$t('transactions.links.loadFailed')}</p>
+                    {/if}
+                </div>
+                <div class="flex flex-col gap-1.5">
+                    <div class="text-xs font-semibold text-lf-muted uppercase tracking-wide">{$t('common.after')}</div>
+                    <ul class="flex flex-col gap-1 leading-normal text-lf-secondary" data-testid="tx-link-after">
+                        {#each roleBreakView.after as line (line.action)}
+                            <li data-testid="tx-link-after-{line.action}"><b class="font-medium text-lf-primary">{line.label}</b>: {line.text}</li>
+                        {/each}
+                    </ul>
+                </div>
+                {#if roleBreakView.why}
+                    <p class="leading-normal text-lf-muted" data-testid="tx-link-why">{roleBreakView.why}</p>
+                {/if}
+            </div>
+        {/if}
     {/snippet}
 </ConfirmModal>
 
