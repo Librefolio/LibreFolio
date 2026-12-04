@@ -115,10 +115,10 @@ const store = createEntityStore<BrokerInfo, number>({
 
 const iconFieldLoaders = new Map<number, Promise<void>>();
 /**
- * Brokers already asked for their icon fields in this cache generation. The first answer settles the
- * id, success or error: a broker without icon, portal or plugin is a valid state, not missing data,
- * and asking again would only get the same answer. Emptied by the session reset and
- * `refreshAllBrokers`; `invalidateBroker` releases its ids.
+ * Brokers whose icon fields the list has already answered for in this cache generation, with or without
+ * them: a broker without icon, portal or plugin is a valid state, not missing data, and asking again
+ * would only get the same answer. Emptied by the session reset and `refreshAllBrokers`;
+ * `invalidateBroker` releases its ids.
  */
 const settledIconFieldIds = new Set<number>();
 
@@ -172,12 +172,17 @@ export const getBrokerInfo = store.get;
 export const getAllBrokers = store.getAll;
 
 /**
- * Hydrate icon-relevant fields for a broker when a consumer only has a partial
- * `{id, name}` shape. Shared de-duplication prevents N identical requests.
+ * Make sure a broker's icon fields are in the cache, for a consumer that only has a partial `{id, name}` shape.
  *
- * At most one request per broker per cache generation: the first answer settles the id, so an icon
- * effect that re-runs on every cache change cannot turn a broker without icon fields into a request
- * loop. `invalidateBroker`, `refreshAllBrokers` and the session reset open the id again.
+ * The broker list answers for every broker (testlist 02/12): an accessible one carries `icon_url`, `portal_url` and
+ * `default_import_plugin`, an inaccessible one its `icon_url`, and an id it lacks is deleted or not visible to the
+ * user. So this never asks a broker by id: a by-id request added nothing for an accessible broker and was a 404 for an
+ * inaccessible or deleted one (each with a console line). It waits for the list instead — the request in flight, or
+ * one it starts — and settles the id: at most one list request, never one per broker.
+ *
+ * At most one wait per broker per cache generation: the id is settled once the list has answered, so an icon effect
+ * that re-runs on every cache change cannot loop. `invalidateBroker`, `refreshAllBrokers` and the session reset open
+ * the id again. It writes nothing to the console: the API client logs a failed list request.
  */
 export async function ensureBrokerIconFieldsLoaded(brokerId: number | null | undefined): Promise<void> {
     if (brokerId == null) return;
@@ -189,21 +194,12 @@ export async function ensureBrokerIconFieldsLoaded(brokerId: number | null | und
     const sessionGeneration = getClientSessionGeneration();
     const loader = (async () => {
         try {
-            const broker = (await zodiosApi.get_broker_api_v1_brokers__broker_id__get({
-                params: {broker_id: brokerId},
-            } as never)) as Record<string, unknown>;
-            if (!isClientSessionCurrent(sessionGeneration)) return;
-            // Settled before the merge: the merge bumps the version and re-runs every icon effect,
-            // which must already find this broker answered.
-            settledIconFieldIds.add(brokerId);
-            store.merge([broker]);
-        } catch (e) {
-            if (!isClientSessionCurrent(sessionGeneration)) return;
-            settledIconFieldIds.add(brokerId);
-            // eslint-disable-next-line no-console
-            console.error('[brokerStore] Failed to hydrate broker icon fields:', e);
+            await store.ensureLoaded();
         } finally {
-            if (isClientSessionCurrent(sessionGeneration)) iconFieldLoaders.delete(brokerId);
+            if (isClientSessionCurrent(sessionGeneration)) {
+                settledIconFieldIds.add(brokerId);
+                iconFieldLoaders.delete(brokerId);
+            }
         }
     })();
 

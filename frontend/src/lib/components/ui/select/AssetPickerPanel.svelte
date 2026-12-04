@@ -44,7 +44,7 @@
     import {assetTypeBadgeClass, assetTypeBadgeDotClass, getAssetTypeIconUrl} from '$lib/utils/assetTypes';
     import {overflowScrollTextClass} from '$lib/utils/overflowScroll';
 
-    import {applyFilters, assetScope, assetSearchText, pickerRows, toggleVisibleRows, visibleRowsAllChecked, type PickerAsset, type PickerSection, type PickerVerdict, type SelectionFilters} from './assetPicker';
+    import {applyFilters, assetScope, READABLE_PANEL_WIDTH, assetSearchText, pickerRows, toggleVisibleRows, visibleRowsAllChecked, type PickerAsset, type PickerSection, type PickerVerdict, type SelectionFilters} from './assetPicker';
     import CheckMenu, {type CheckMenuItem} from './CheckMenu.svelte';
     import {filterOptions, firstSelectable, isSelectable, stepSelectable} from './optionFilter';
     import SelectPopover from './SelectPopover.svelte';
@@ -535,7 +535,8 @@
 {/snippet}
 
 {#if mode === 'multi'}
-    <SelectPopover bind:open testId="{testId}-panel" panelClass="w-96">
+    <!-- 24rem, and 32rem from `lg`: the names readable beside the badges (testlist 03/12), the phone unchanged. -->
+    <SelectPopover bind:open testId="{testId}-panel" panelClass="w-96 lg:w-[32rem]">
         {#snippet trigger(popover)}
             {@render customTrigger?.(popover)}
         {/snippet}
@@ -628,7 +629,7 @@
     </SelectPopover>
 {:else}
     <div bind:this={singleRoot} class="relative w-full text-lf-primary" data-testid={testId}>
-        <SelectPopover bind:open rootClass="relative block w-full" testId="{testId}-panel" placement={{position: dropdownPosition, minWidth: dropdownMinWidth}}>
+        <SelectPopover bind:open rootClass="relative block w-full" testId="{testId}-panel" placement={{position: dropdownPosition, minWidth: dropdownMinWidth, readableWidth: READABLE_PANEL_WIDTH}}>
             {#snippet trigger(popover)}
                 {#if customTrigger}
                     {@render customTrigger(popover)}

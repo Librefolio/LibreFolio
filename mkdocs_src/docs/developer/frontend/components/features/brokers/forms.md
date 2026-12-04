@@ -99,8 +99,8 @@ graph LR
 ```
 
 When a `brokerId` is given but none of the three fields is, the icon asks `brokerStore` for them
-(`ensureBrokerIconFieldsLoaded`), which reads `GET /brokers/{id}` at most once per broker until the
-cache is refreshed or the broker invalidated — see
+(`ensureBrokerIconFieldsLoaded`), which waits for the broker list — never `GET /brokers/{id}` — once per broker
+until the cache is refreshed or the broker invalidated — see
 [Reference State](../../../state/reference-state.md#broker-icon-hydration).
 
 ### 📏 Sizes
