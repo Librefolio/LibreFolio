@@ -4,8 +4,8 @@
  * Bulk has its own «Scollega», staged until «Save all» (`tx-bulk-charges-unlink.spec.ts`).
  *
  *   (a) A saved BUY with its FEE and TAX, the group open, the TAX ticked together with the BUY → «Unlink» with the number
- *       1 (a ticked parent drags none of its charges) → the panel in unlink mode: one column, the TAX, its «parent» row
- *       naming the BUY; cancel → nothing saved, the selection kept; again → confirm → ONE commit, the event
+ *       1 (a ticked parent drags none of its charges) → the panel in unlink mode: «Before» is the BUY's group (66 DLG-6),
+ *       the TAX «selected», the FEE drawn but not; cancel → nothing saved, the selection kept; again → confirm → ONE commit, the event
  *       `tx.charges.unlinked` names the TAX alone, the selection is empty, the TAX is a row of its own; and on the server
  *       the TAX has no parent, the FEE still has, the BUY counts one charge.
  *   (b) A BUY and a free FEE ticked: no «Unlink» (the bar is drawn and settled on «Link» for these two rows).
@@ -18,7 +18,7 @@
  * testids relied on: transactions-page[data-busy] · tx-table · tr[data-row-id="tx-<id>"] · dt-row-checkbox-tx-<id>
  * [data-state] · tx-charges-badge-<id>[data-expanded] · tx-charge-arrow-<id> · selection-toolbar[data-selected-count] ·
  * toolbar-action-delete · toolbar-action-link-charges · toolbar-action-unlink-charges · …-count · tx-charges-modal-content
- * [data-mode] · tx-charges-modal-table tr[data-row-id="parent"] · tx-charges-modal-target · tx-charges-modal-cancel ·
+ * [data-mode] · tx-group-row[data-tx-id][data-role][data-selected] · tx-charges-modal-target · tx-charges-modal-cancel ·
  * tx-charges-modal-confirm.
  * The verdict is the server, read back by id, the event's payload and what went on the wire; never the translated words.
  *
@@ -81,15 +81,20 @@ async function expectUnlink(bar: Locator, count: number): Promise<Locator> {
     return unlink;
 }
 
-/** The panel in unlink mode, for one charge of one parent: the charge is its only column, the parent is named by its `#id`. */
-async function expectUnlinkPanel(page: Page, chargeId: number, parentId: number, others: number[]): Promise<Locator> {
+/** The panel in unlink mode, for one charge of one parent (66 DLG-6): «Before» is the parent's group, read by the flow —
+ *  the parent, the charge «selected», its `sisters` drawn but not selected — and no row of `absent`. */
+async function expectUnlinkPanel(page: Page, chargeId: number, parentId: number, sisters: number[], absent: number[]): Promise<Locator> {
     const content = page.getByTestId('tx-charges-modal-content');
     await expect(content).toBeVisible({timeout: 8_000});
     await expect(content).toHaveAttribute('data-mode', 'unlink');
-    const table = content.getByTestId('tx-charges-modal-table');
-    await expect(table.locator('thead')).toContainText(`#${chargeId}`);
-    for (const id of others) await expect(table.locator('thead'), `#${id} is no column of the panel`).not.toContainText(`#${id}`);
-    await expect(table.locator('tbody tr[data-row-id="parent"]')).toContainText(`#${parentId}`);
+    const row = (id: number) => content.locator(`[data-testid="tx-group-row"][data-tx-id="${id}"]`);
+    await expect(row(parentId), 'the parent heads its group').toHaveAttribute('data-role', 'parent', {timeout: 8_000});
+    await expect(row(chargeId)).toHaveAttribute('data-selected', 'true');
+    for (const id of sisters) {
+        await expect(row(id), `#${id} stays linked: drawn, not selected`).toHaveCount(1);
+        await expect(row(id)).not.toHaveAttribute('data-selected', /.*/);
+    }
+    for (const id of absent) await expect(row(id), `#${id} is no row of the panel`).toHaveCount(0);
     await expect(content.getByTestId('tx-charges-modal-target')).toBeVisible();
     await expect(content.getByTestId('tx-charges-modal-confirm')).toBeEnabled({timeout: 5_000});
     return content;
@@ -133,7 +138,7 @@ test.describe('Transactions page — «Unlink the charges» from the selection b
         await (await expectUnlink(bar, 1)).click();
 
         // Cancel: the panel closes, nothing is saved, the selection stays.
-        const content = await expectUnlinkPanel(page, s.taxId, s.buyId, [s.buyId, s.feeId]);
+        const content = await expectUnlinkPanel(page, s.taxId, s.buyId, [s.feeId], []);
         await content.getByTestId('tx-charges-modal-cancel').click();
         await expect(content).toBeHidden({timeout: 8_000});
         const kept = await readByIds(page, [s.buyId, s.feeId, s.taxId]);
@@ -143,7 +148,7 @@ test.describe('Transactions page — «Unlink the charges» from the selection b
 
         // Again, to the end.
         await (await expectUnlink(bar, 1)).click();
-        await expectUnlinkPanel(page, s.taxId, s.buyId, [s.buyId, s.feeId]);
+        await expectUnlinkPanel(page, s.taxId, s.buyId, [s.feeId], []);
         const since = await eventSeq(page);
         await content.getByTestId('tx-charges-modal-confirm').click();
 
@@ -223,7 +228,7 @@ test.describe('Transactions page — «Unlink the charges» from the selection b
             for (const action of [link, unlink]) await expect(action, 'wholly on screen').toBeInViewport({ratio: 0.99});
 
             await unlink.tap();
-            const content = await expectUnlinkPanel(page, s.taxId, s.buyId, [s.feeId, otherBuyId]);
+            const content = await expectUnlinkPanel(page, s.taxId, s.buyId, [s.feeId], [otherBuyId]);
             const panelDoc = await page.evaluate(() => ({scroll: document.documentElement.scrollWidth, client: document.documentElement.clientWidth}));
             expect(panelDoc.scroll, `with the panel open the page scrolls sideways: ${JSON.stringify(panelDoc)}`).toBeLessThanOrEqual(panelDoc.client + 1);
 
