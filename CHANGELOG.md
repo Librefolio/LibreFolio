@@ -204,6 +204,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Allocation**: the filters panel no longer ends with the «Remembered for this page» note (the filters are still remembered), and the first load shows the loading wheel of the other Dashboard tabs.
 - **Allocation**: the dimensions carry an icon each (Type, Sector, Area, Asset), with the same names in the Allocation tab and on the Dashboard card; their names hide behind the icons only when they do not fit, and the phone uses the same buttons instead of a drop-down.
 - **Allocation tab**: when the results have room for both (a large screen, or a tablet held upright), «Now» and «History» are drawn side by side, without the buttons that chose between them.
+- **Dashboard and broker page, positions chart**: the lines already drawn are remembered. Ticking the same positions again after coming back to the page, or going back to a period, a currency or a rolling window already seen, draws them at once and asks the server less; after a refresh they stay on screen while they are read again.
 
 #### 📦 Assets: list, search and editing
 
@@ -245,6 +246,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Currency pairs are written the same way everywhere, with symbols and flags: `$ 🇺🇸 USD / EUR 🇪🇺 €` for a pair, `$ 🇺🇸 USD → EUR 🇪🇺 €` for a conversion, in its direction.
 - The route window of a currency pair opens faster, and a large group of chain routes shows its first 200, with «Show more (n hidden)» for the others; the search still looks through all of them. With the new central banks a single pair can have tens of thousands of chains.
 - In the dialog of an FX pair, a click on a provider of the legend shows or hides its description; a double click opens its guide.
+- The FX Rates pages remember the period changes and the signals on the cards: going back to the list or to a pair asks the server less.
 
 #### 🧮 Lots analysis
 
@@ -263,6 +265,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The effective number of positions on the Risk tab is measured on the holdings with a price alone: cash and holdings without prices no longer inflate it, so it never exceeds the positions measured.
 - **Risk**: the «Risk-free rate» now sits beside «Compared with», in the block «Am I being paid for this risk?» on the Dashboard, on a broker's page and in the asset-set laboratory. On a single asset the block «Compared with a reference» is gone, with its table: the comparison stays on the Dashboard, on a broker's page and in the laboratory.
 - **Dashboard › Risk follows the broker filter**, like the other tabs: with a filter on, the risk is the one of the brokers it keeps, at your share, and the panel says it reads a subset. Before, it always covered every broker you own.
+- The Risk views remember what they have read: going back to the asset laboratory or to an asset's Risk tab asks the server less.
 
 #### 🎯 Portfolio rebalancer and PAC allocator
 
@@ -420,6 +423,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - AI Export: the technical overview no longer lists as «unavailable» the indicators it does not report (Portfolio, Broker, Asset and FX), and the asset's own export gains its daily volatility.
 - AI Export: no rounding tails in the returns of the technical overview («-8.000000000000007%» → «-8%»).
 - **AI Export: the FIFO lots count your share of a shared broker.** On a broker you own only in part, the lots of a portfolio or asset export now count your share, as the positions already did; before, they counted the whole account. The export of a single broker page still counts that broker whole, and the lots page is unchanged.
+
+#### 📈 Charts
+
+- **PPO uses exponential averages, as it is defined**: it computed them as simple averages, so its two lines and its histogram — on the charts and in AI Export — now show different values.
 
 #### 🖥️ Interface and accessibility
 

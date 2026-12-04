@@ -204,6 +204,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - **Allocation** : le panneau des filtres ne se termine plus par la note « Mémorisé pour cette page » (les filtres restent mémorisés), et au premier chargement apparaît la roue de chargement des autres onglets du tableau de bord.
 - **Allocation** : chaque dimension a son icône (Type, Secteur, Zone, Actif), avec les mêmes noms dans l'onglet Allocation et sur la carte du tableau de bord ; les noms ne laissent place aux seules icônes que s'ils ne tiennent pas, et le téléphone utilise les mêmes boutons au lieu d'une liste déroulante.
 - **Onglet Allocation** : quand les résultats ont la place pour les deux (un grand écran, ou une tablette en portrait), « Maintenant » et « Historique » s'affichent côte à côte, sans les boutons pour choisir.
+- **Tableau de bord et page du courtier, graphique des positions** : les courbes déjà tracées sont retenues. Cocher à nouveau les mêmes positions en revenant sur la page, ou revenir à une période, une devise ou une fenêtre glissante déjà vues, les trace aussitôt et interroge moins le serveur ; après un rafraîchissement elles restent à l'écran pendant qu'elles sont relues.
 
 #### 📦 Actifs : liste, recherche et modification
 
@@ -245,6 +246,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Les paires de devises s'écrivent partout de la même façon, avec symboles et drapeaux : `$ 🇺🇸 USD / EUR 🇪🇺 €` pour une paire, `$ 🇺🇸 USD → EUR 🇪🇺 €` pour une conversion, dans son sens.
 - La fenêtre des routes d'une paire de devises s'ouvre plus vite, et un grand groupe de chaînes en montre les 200 premières, avec «Afficher plus (n masquées)» pour les autres ; la recherche parcourt toujours toutes les chaînes. Avec les nouvelles banques centrales, une seule paire peut avoir des dizaines de milliers de chaînes.
 - Dans la fenêtre d'une paire de devises, un clic sur un fournisseur de la légende affiche ou masque sa description ; un double clic ouvre son guide.
+- Les pages Taux de Change retiennent les variations par période et les signaux des cartes : revenir à la liste ou à une paire interroge moins le serveur.
 
 #### 🧮 Analyse des lots
 
@@ -263,6 +265,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Le nombre effectif de positions de l'onglet Risque se mesure sur les seules positions qui ont un prix : les liquidités et les positions sans prix ne le gonflent plus, il ne dépasse donc jamais les positions mesurées.
 - **Risque** : le « Taux sans risque » est maintenant à côté de « Comparé à », dans le bloc « Suis-je payé pour ce risque ? » du tableau de bord, de la page d'un courtier et du laboratoire. Sur un seul actif, le bloc « Par rapport à une référence » disparaît, avec son tableau : la comparaison reste dans le tableau de bord, la page d'un courtier et le laboratoire.
 - **Tableau de bord › Risque suit le filtre des courtiers**, comme les autres onglets : avec un filtre actif, le risque est celui des courtiers conservés, pour votre part, et le panneau indique qu'il lit une partie. Avant, il couvrait toujours tous vos courtiers.
+- Les vues Risque retiennent ce qu'elles ont lu : revenir au laboratoire d'actifs ou à l'onglet Risque d'un actif interroge moins le serveur.
 
 #### 🎯 Rééquilibreur de portefeuille et Allocateur PAC
 
@@ -420,6 +423,10 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - AI Export : l'aperçu technique ne liste plus comme « non disponibles » les indicateurs qu'il ne rapporte pas (Portefeuille, Courtier, Actif et FX), et l'export de l'actif gagne sa volatilité quotidienne.
 - AI Export : plus de traînes d'arrondi dans les rendements de l'aperçu technique (« -8.000000000000007% » → « -8% »).
 - **AI Export : les lots FIFO comptent votre part d'un courtier partagé.** Sur un courtier que vous ne possédez qu'en partie, les lots de l'export du portefeuille ou d'un actif comptent désormais votre part, comme le faisaient déjà les positions ; auparavant ils comptaient le compte entier. L'export depuis la page d'un courtier compte toujours ce courtier en entier, et la page des lots ne change pas.
+
+#### 📈 Graphiques
+
+- **Le PPO utilise des moyennes exponentielles, conformément à sa définition** : il les calculait comme des moyennes simples ; ses deux lignes et son histogramme — sur les graphiques et dans l'Export IA — affichent donc désormais d'autres valeurs.
 
 #### 🖥️ Interface et accessibilité
 

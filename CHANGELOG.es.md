@@ -204,6 +204,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **Asignación**: el panel de filtros ya no termina con la nota «Recordado para esta página» (los filtros se siguen recordando), y en la primera carga aparece la rueda de carga de las demás pestañas del panel.
 - **Asignación**: cada dimensión tiene su icono (Tipo, Sector, Área, Activo), con los mismos nombres en la pestaña Asignación y en la tarjeta del panel; los nombres dejan solo los iconos únicamente cuando no caben, y el teléfono usa los mismos botones en lugar de un desplegable.
 - **Pestaña Asignación**: cuando los resultados tienen sitio para los dos (una pantalla grande o una tableta en vertical), «Ahora» y «Histórico» se muestran uno al lado del otro, sin los botones para elegir.
+- **Panel y página del bróker, gráfico de las posiciones**: las líneas ya dibujadas se recuerdan. Marcar de nuevo las mismas posiciones al volver a la página, o volver a un periodo, una divisa o una ventana móvil ya vistos, las dibuja al instante y consulta menos al servidor; tras una actualización siguen en pantalla mientras se leen de nuevo.
 
 #### 📦 Activos: lista, búsqueda y edición
 
@@ -245,6 +246,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Los pares de divisas se escriben igual en todas partes, con símbolos y banderas: `$ 🇺🇸 USD / EUR 🇪🇺 €` para un par, `$ 🇺🇸 USD → EUR 🇪🇺 €` para una conversión, en su sentido.
 - La ventana de rutas de un par de divisas se abre más rápido, y un grupo grande de cadenas muestra las primeras 200, con «Mostrar más (n ocultas)» para las demás; la búsqueda sigue mirando todas. Con los nuevos bancos centrales un solo par puede tener decenas de miles de cadenas.
 - En la ventana de un par de divisas, un clic en un proveedor de la leyenda muestra u oculta su descripción; un doble clic abre su guía.
+- Las páginas de Tipos de Cambio recuerdan las variaciones por periodo y las señales de las tarjetas: volver a la lista o a un par consulta menos al servidor.
 
 #### 🧮 Análisis de lotes
 
@@ -263,6 +265,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - El número efectivo de posiciones de la pestaña Riesgo se mide solo sobre las posiciones con precio: el efectivo y las posiciones sin precios ya no lo inflan, así que nunca supera las posiciones medidas.
 - **Riesgo**: la «Tasa libre de riesgo» ahora está junto a «Comparado con», en el bloque «¿Me están pagando por este riesgo?» del Panel, de la página de un bróker y del laboratorio. En un solo activo el bloque «Respecto a una referencia» desaparece, con su tabla: la comparación sigue en el Panel, en la página de un bróker y en el laboratorio.
 - **Panel › Riesgo sigue el filtro de brókeres**, como las demás pestañas: con un filtro activo, el riesgo es el de los brókeres que quedan, en tu parte, y el panel indica que lee una parte. Antes cubría siempre todos tus brókeres.
+- Las vistas de Riesgo recuerdan lo que han leído: volver al laboratorio de activos o a la pestaña Riesgo de un activo consulta menos al servidor.
 
 #### 🎯 Reequilibrador de cartera y Asignador PAC
 
@@ -420,6 +423,10 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - AI Export: el resumen técnico ya no lista como «no disponibles» los indicadores que no informa (Cartera, Bróker, Activo y FX), y la exportación del activo gana su volatilidad diaria.
 - AI Export: sin colas de redondeo en los rendimientos del resumen técnico («-8.000000000000007%» → «-8%»).
 - **AI Export: los lotes FIFO cuentan tu parte de un bróker compartido.** En un bróker que solo posees en parte, los lotes de la exportación de la cartera o de un activo cuentan ahora tu parte, como ya hacían las posiciones; antes contaban la cuenta entera. La exportación desde la página de un bróker sigue contando ese bróker entero, y la página de lotes no cambia.
+
+#### 📈 Gráficos
+
+- **El PPO usa medias exponenciales, como indica su definición**: las calculaba como medias simples, así que sus dos líneas y su histograma —en los gráficos y en la Exportación IA— muestran ahora otros valores.
 
 #### 🖥️ Interfaz y accesibilidad
 
