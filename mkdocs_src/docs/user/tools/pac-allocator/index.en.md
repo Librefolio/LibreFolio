@@ -368,10 +368,13 @@ $$
 can, then, among those plans, $C$.
 
 The table **Maximum acceptable cost** turns the fidelity into money. Each row
-is an amount of money in the wrong place $d$: $1\%$, $2.5\%$, $5\%$ (the
-**reference** row), and $10\%$ of the base of the targets, rounded to two
-significant digits. Each column is a fidelity level, and its cell is the most
-the plan may spend to put that money back where the targets want it:
+is an amount of money in the wrong place $d$. The **reference** row is a round
+figure, a power of ten: the one nearest to $5\%$ of the base of the targets,
+from $10$ to $10\,000$ in euros or dollars (in a currency without cents, such as
+the yen, from $1\,000$ to $1\,000\,000$). The other rows are a fifth, half and
+twice the reference: with a base of $47\,000$ €, they are $200$, $500$,
+$1\,000$ and $2\,000$ €. Each column is a fidelity level, and its cell is the
+most the plan may spend to put that money back where the targets want it:
 
 $$
 \frac{2\,\lambda\,d^2}{R}
