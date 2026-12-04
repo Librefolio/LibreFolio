@@ -153,13 +153,27 @@
       },
       "roleBreak": {
         "title": "This link cannot stay",
-        "chargeMessage": "Only a fee or a tax can be linked to another transaction. As {type}, this row cannot stay linked to:",
-        "parentMessage": "A transaction of type {type} cannot have linked charges. These rows cannot stay linked:",
-        "noAssetMessage": "A transaction of type {type} has no asset. With an asset, this row cannot stay linked to:",
+        "chargeMessage": "Only a fee or a tax can be a charge of another transaction: as {type}, {row} cannot stay linked.",
+        "parentMessage": "A transaction of type {type} cannot have linked charges: those of {named, select, yes {{ref}} other {this row}} cannot stay linked.",
+        "noAssetMessage": "A transaction of type {type} has no asset: with an asset, {row} cannot stay linked.",
         "unlink": "Unlink",
         "deleteOne": "{type, select, BUY {Delete the buy} SELL {Delete the sale} DIVIDEND {Delete the dividend} INTEREST {Delete the interest} DEPOSIT {Delete the deposit} WITHDRAWAL {Delete the withdrawal} FEE {Delete the fee} TAX {Delete the tax} other {Delete the transaction}}",
         "deleteOneRow": "{type, select, BUY {Delete the buy ({ref})} SELL {Delete the sale ({ref})} DIVIDEND {Delete the dividend ({ref})} INTEREST {Delete the interest ({ref})} DEPOSIT {Delete the deposit ({ref})} WITHDRAWAL {Delete the withdrawal ({ref})} FEE {Delete the fee ({ref})} TAX {Delete the tax ({ref})} other {Delete the transaction ({ref})}}",
-        "deleteMany": "Delete the charges ({n})"
+        "deleteMany": "Delete the charges ({n})",
+        "after": {
+          "chargeUnlink": "{parent} stays, as a row of its own without this charge.",
+          "chargeUnlinkSaved": "{parent} stays as it is, without this charge.",
+          "chargeUnlinkSisters": "{row} leaves the group; {parent} keeps {n, plural, one {the other charge} other {the other # charges}}.",
+          "chargeDelete": "{parent} leaves the editor: it was not saved yet.",
+          "parentUnlink": "{n, plural, one {the charge stays, as a row of its own: it keeps} other {the # charges stay, as rows of their own: they keep}} broker, asset and date.",
+          "parentDelete": "{n, plural, one {the charge leaves the editor: it was not saved yet} other {the # charges leave the editor: they were not saved yet}}."
+        },
+        "why": {
+          "parentSaved": "{parent} is already saved: from here you can only unlink.",
+          "parentHasCharges": "{parent} has other charges: from here you can only unlink.",
+          "chargeSaved": "{n, plural, one {A charge is already saved} other {# charges are already saved}}: from here you can only unlink.",
+          "chargePicked": "A charge is an editor row linked just now: from here you can only unlink."
+        }
       }
     },
     "bulk": {
@@ -557,7 +571,11 @@
       "thisRow": "this row",
       "saved": "already saved",
       "selected": "selected",
-      "loadFailed": "The other charges of this transaction could not be read."
+      "loadFailed": "The other charges of this transaction could not be read.",
+      "change": "The change",
+      "none": "none",
+      "selfName": "{named, select, yes {{ref}} other {this row}}",
+      "rowName": "{type, select, BUY {the Buy} SELL {the Sell} DIVIDEND {the Dividend} INTEREST {the Interest} DEPOSIT {the Deposit} WITHDRAWAL {the Withdrawal} FEE {the Fee} TAX {the Tax} TRANSFER {the Asset Transfer} FX_CONVERSION {the Currency Exchange} ADJUSTMENT {the Adjustment} CASH_TRANSFER {the Cash Transfer} REWARD {the Reward} other {the transaction}}{form, select, saved { {ref}} new { ({ref})} other {}}"
     }
   }
 }

@@ -153,13 +153,27 @@
       },
       "roleBreak": {
         "title": "Il legame non può restare",
-        "chargeMessage": "Solo una commissione o un'imposta può essere collegata a un'altra transazione. Come {type}, questa riga non può restare collegata a:",
-        "parentMessage": "Una transazione di tipo {type} non può avere spese collegate. Queste righe non possono restare collegate:",
-        "noAssetMessage": "Una transazione di tipo {type} non ha un asset. Con un asset, questa riga non può restare collegata a:",
+        "chargeMessage": "Solo una commissione o un'imposta può essere la spesa di un'altra transazione: come {type}, {row} non può restare collegata.",
+        "parentMessage": "Una transazione di tipo {type} non può avere spese collegate: quelle {named, select, yes {della {ref}} other {di questa riga}} non possono restare collegate.",
+        "noAssetMessage": "Una transazione di tipo {type} non ha un asset: con un asset, {row} non può restare collegata.",
         "unlink": "Scollega",
         "deleteOne": "{type, select, BUY {Elimina l'acquisto} SELL {Elimina la vendita} DIVIDEND {Elimina il dividendo} INTEREST {Elimina l'interesse} DEPOSIT {Elimina il deposito} WITHDRAWAL {Elimina il prelievo} FEE {Elimina la commissione} TAX {Elimina l'imposta} other {Elimina la transazione}}",
         "deleteOneRow": "{type, select, BUY {Elimina l'acquisto ({ref})} SELL {Elimina la vendita ({ref})} DIVIDEND {Elimina il dividendo ({ref})} INTEREST {Elimina l'interesse ({ref})} DEPOSIT {Elimina il deposito ({ref})} WITHDRAWAL {Elimina il prelievo ({ref})} FEE {Elimina la commissione ({ref})} TAX {Elimina l'imposta ({ref})} other {Elimina la transazione ({ref})}}",
-        "deleteMany": "Elimina le spese ({n})"
+        "deleteMany": "Elimina le spese ({n})",
+        "after": {
+          "chargeUnlink": "{parent} resta, come riga a sé senza questa spesa.",
+          "chargeUnlinkSaved": "{parent} resta com'è, senza questa spesa.",
+          "chargeUnlinkSisters": "{row} esce dal gruppo; {parent} resta con {n, plural, one {l'altra spesa} other {le altre # spese}}.",
+          "chargeDelete": "{parent} esce dall'editor: non era ancora {ptype, select, BUY {salvato} DIVIDEND {salvato} INTEREST {salvato} DEPOSIT {salvato} WITHDRAWAL {salvato} TRANSFER {salvato} FX_CONVERSION {salvato} CASH_TRANSFER {salvato} REWARD {salvato} other {salvata}}.",
+          "parentUnlink": "{n, plural, one {la spesa resta, come riga a sé: tiene} other {le # spese restano, come righe a sé: tengono}} broker, asset e data.",
+          "parentDelete": "{n, plural, one {la spesa esce dall'editor: non era ancora salvata} other {le # spese escono dall'editor: non erano ancora salvate}}."
+        },
+        "why": {
+          "parentSaved": "{parent} è già {ptype, select, BUY {salvato} DIVIDEND {salvato} INTEREST {salvato} DEPOSIT {salvato} WITHDRAWAL {salvato} TRANSFER {salvato} FX_CONVERSION {salvato} CASH_TRANSFER {salvato} REWARD {salvato} other {salvata}}: da qui si può solo scollegare.",
+          "parentHasCharges": "{parent} ha altre spese: da qui si può solo scollegare.",
+          "chargeSaved": "{n, plural, one {Una spesa è già salvata} other {# spese sono già salvate}}: da qui si può solo scollegare.",
+          "chargePicked": "Una spesa è una riga dell'editor collegata ora: da qui si può solo scollegare."
+        }
       }
     },
     "bulk": {
@@ -557,7 +571,11 @@
       "thisRow": "questa riga",
       "saved": "già salvata",
       "selected": "selezionata",
-      "loadFailed": "Le altre spese di questa transazione non sono state lette."
+      "loadFailed": "Le altre spese di questa transazione non sono state lette.",
+      "change": "La modifica",
+      "none": "nessuno",
+      "selfName": "{named, select, yes {la {ref}} other {questa riga}}",
+      "rowName": "{type, select, BUY {l'Acquisto} SELL {la Vendita} DIVIDEND {il Dividendo} INTEREST {l'Interesse} DEPOSIT {il Deposito} WITHDRAWAL {il Prelievo} FEE {la Commissione} TAX {l'Imposta} TRANSFER {il Trasferimento Asset} FX_CONVERSION {il Cambio Valuta} ADJUSTMENT {la Rettifica} CASH_TRANSFER {il Giroconto} REWARD {il Premio} other {la transazione}}{form, select, saved { {ref}} new { ({ref})} other {}}"
     }
   }
 }
