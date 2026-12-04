@@ -71,6 +71,7 @@ test.describe('Tooltip component — pinned hover/click model', () => {
         // auto-wait must have room for the delay itself, not just for rendering.
         await expect(page.getByTestId('tooltip-content')).toBeVisible({timeout: 2_500});
 
+        // (10, 10) is where an unplaced body sits: `toBeVisible` above waits for the placement (FIX-1d describe below).
         await page.mouse.move(10, 10);
         await expect(page.getByTestId('tooltip-content')).not.toBeVisible({timeout: 1_000});
     });
@@ -94,6 +95,7 @@ test.describe('Tooltip component — pinned hover/click model', () => {
         await expect(page.getByTestId('tooltip-content')).toBeVisible({timeout: 1_000});
 
         await page.clock.install();
+        // (10, 10) is where an unplaced body sits: `toBeVisible` above waits for the placement (FIX-1d describe below).
         await page.mouse.move(10, 10);
         await page.clock.fastForward(29_000);
         await expect(page.getByTestId('tooltip-content')).toBeVisible();
@@ -228,5 +230,105 @@ test.describe('Tooltip component — hover-open delay (T2)', () => {
         await trigger.focus();
         await page.keyboard.press('Enter');
         await expect(page.getByTestId('tooltip-content')).toBeVisible();
+    });
+});
+
+/** The point every «move the mouse away» test above goes to: the top-left corner of the viewport. */
+const CORNER = {x: 10, y: 10};
+
+type Box = {x: number; y: number; width: number; height: number};
+
+/** The body's box as the page lays it out, read without waiting for anything (no actionability, no animation frame). */
+async function layoutBox(body: Locator): Promise<Box> {
+    return body.evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        return {x: r.x, y: r.y, width: r.width, height: r.height};
+    });
+}
+
+function contains(box: Box, point: {x: number; y: number}): boolean {
+    return point.x >= box.x && point.x < box.x + box.width && point.y >= box.y && point.y < box.y + box.height;
+}
+
+/**
+ * FIX-1d — a body that has not been placed yet cannot be reached by the pointer.
+ *
+ * The body is `position: fixed` at `top: {fixedTop}px; left: {fixedLeft}px`, both 0 until the animation frame that
+ * `show()` requests measures and places it. Until then it sits in the top-left corner — exactly where the tests above
+ * send the pointer to «move away» — and a pointer arriving there enters the body: `handlePointerEnter` cancels the hide
+ * the leave from the trigger had just armed, so a pinned tooltip never starts its 30 s grace and a hover tooltip never
+ * closes, even after the frame moves the body away (the pointer does not move again). Under load the frame is late
+ * enough for this to happen: it turned the 30 s test above red in a full run.
+ *
+ * The clock is paused (`pauseAt`), so the frame never runs until a test advances it: the window between «open» and
+ * «placed», which is a few milliseconds in a real browser, is held open on purpose. Same discipline as the T2 describe:
+ * only `page.mouse.*` after the install, and every assertion is already true when it runs on the fixed code — a retry
+ * would poll on the paused clock. `not.toBeVisible()` reads «not placed yet» (the body is in the DOM: `toHaveCount(1)`
+ * first); `toHaveCount(0)` reads «closed».
+ */
+test.describe('Tooltip component — an unplaced body is out of the pointer’s reach (FIX-1d)', () => {
+    test.beforeEach(async ({page}) => {
+        await login(page, TEST_USER);
+    });
+
+    /** Open the form, measure the trigger, then freeze the page's clock: from here on, no timer and no frame runs by itself. */
+    async function triggerCentreOnPausedClock(page: Page): Promise<{x: number; y: number}> {
+        const trigger = await openBrokerOverdraftHelpTrigger(page);
+        const box = await trigger.boundingBox();
+        expect(box, 'the trigger has a box').toBeTruthy();
+        if (!box) throw new Error('unreachable: asserted above');
+        await page.clock.install();
+        await page.clock.pauseAt(Date.now() + 60_000);
+        return {x: box.x + box.width / 2, y: box.y + box.height / 2};
+    }
+
+    test('pinned by a click, before its frame: hidden, and the pointer in the corner still starts the 30 s grace', async ({page}) => {
+        const centre = await triggerCentreOnPausedClock(page);
+        const body = page.getByTestId('tooltip-content');
+
+        // `mouse.click`, not `locator.click()`: the locator's actionability waits on a frame the paused clock holds.
+        await page.mouse.click(centre.x, centre.y);
+        await expect(body, 'the click opened it: the body is in the DOM').toHaveCount(1);
+        expect(contains(await layoutBox(body), CORNER), 'premise: the unplaced body covers the corner the pointer goes to').toBe(true);
+        await expect.soft(body, 'not placed yet: the body must not be shown (nor hit) at the top-left corner').not.toBeVisible({timeout: 1_000});
+
+        await page.mouse.move(CORNER.x, CORNER.y);
+        // Past the 30 s grace; the position frame runs on the way.
+        await page.clock.fastForward(31_000);
+        await expect(body, 'the pointer left the trigger for the corner: the grace ran out and closed it').toHaveCount(0, {timeout: 2_000});
+    });
+
+    test('opened by a rest, before its frame: hidden, and the pointer in the corner still closes it', async ({page}) => {
+        const centre = await triggerCentreOnPausedClock(page);
+        const body = page.getByTestId('tooltip-content');
+
+        await page.mouse.move(centre.x, centre.y);
+        // Exactly the hover delay (`showDelayMs`, 500): the open fires at +500, the frame it requests lands strictly after
+        // (the paused clock's ticks are whole, the next frame is 1–16 ms away), so it has not run.
+        await page.clock.runFor(500);
+        await expect(body, 'the rest opened it: the body is in the DOM').toHaveCount(1);
+        expect(contains(await layoutBox(body), CORNER), 'premise: the unplaced body covers the corner the pointer goes to').toBe(true);
+        await expect.soft(body, 'not placed yet: the body must not be shown (nor hit) at the top-left corner').not.toBeVisible({timeout: 1_000});
+
+        await page.mouse.move(CORNER.x, CORNER.y);
+        // Past the 150 ms hover bridge; the position frame runs on the way.
+        await page.clock.runFor(1_000);
+        await expect(body, 'the pointer left the trigger for the corner: the hover bridge ran out and closed it').toHaveCount(0, {timeout: 2_000});
+    });
+
+    test('control: once its frame has run the body shows away from the corner, and leaving starts the grace', async ({page}) => {
+        const centre = await triggerCentreOnPausedClock(page);
+        const body = page.getByTestId('tooltip-content');
+
+        await page.mouse.click(centre.x, centre.y);
+        await expect(body, 'the click opened it').toHaveCount(1);
+        // The position frame runs: the hidden reading above is about placement, not about an open that failed.
+        await page.clock.runFor(100);
+        await expect(body, 'placed: the body shows').toBeVisible();
+        expect(contains(await layoutBox(body), CORNER), 'placed beside its trigger, not over the corner').toBe(false);
+
+        await page.mouse.move(CORNER.x, CORNER.y);
+        await page.clock.fastForward(31_000);
+        await expect(body, 'placed first, the pointer in the corner never touched it: the grace closed it').toHaveCount(0, {timeout: 2_000});
     });
 });
