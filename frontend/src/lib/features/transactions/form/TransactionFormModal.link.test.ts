@@ -489,8 +489,9 @@ describe('TransactionFormModal — the two pickers (66 F4)', () => {
             const dialog = screen.getByTestId('tx-form-unlink-saved').closest<HTMLElement>('[role="dialog"]')!;
             expect(
                 within(dialog)
-                    .getAllByTestId('tx-form-unlink-saved-item')
-                    .map((item) => item.getAttribute('data-tx-id')),
+                    .getAllByTestId('tx-group-row')
+                    .filter((row) => row.getAttribute('data-affected') === 'true')
+                    .map((row) => row.getAttribute('data-tx-id')),
             ).toEqual(['10']);
             await fireEvent.click(within(dialog).getByTestId('confirm-modal-confirm'));
             await waitFor(() => expect(screen.queryByTestId('tx-form-unlink-saved')).toBeNull());
