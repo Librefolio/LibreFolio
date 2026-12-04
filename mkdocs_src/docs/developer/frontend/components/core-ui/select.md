@@ -31,7 +31,7 @@ graph TD
 
     TS --> ATS["<b>AssetTypeSelect</b><br/><small>+ Base types at the root · ETF and Crowdfunding families<br/>+ Composite type icons · <code>buildAssetTypeTree()</code></small>"]
 
-    TS --> STS["<b>SignalTreeSelect</b><br/><small>charts/ · signals panel picker<br/>Thin adapter since D-K1 · prefix <code>signal-tree</code></small>"]
+    TS --> STS["<b>SignalTreeSelect</b><br/><small>features/signals/ · signals panel picker<br/>Thin adapter since D-K1 · prefix <code>signal-tree</code></small>"]
 
     FPS["<b>FxProviderSelect</b><br/><small>Self-contained FX route picker<br/>📡 <code>/fx/providers</code></small>"]
 
@@ -55,7 +55,7 @@ Generic selects, then domain-specific wrappers:
 - 🟢 **SimpleSelect / SearchSelect / TreeSelect** — generic, self-contained selects with rendering
 - 🟠 **Specialized selects** — domain data and rendering on top of a generic one; the dashed
   `FxProviderSelect` and `AssetPickerPanel` compose none of them
-- ⚪ **SignalTreeSelect** — lives in `charts/`; `TreeSelect` was generalized from it, and it is now a
+- ⚪ **SignalTreeSelect** — lives in `features/signals/components/`; `TreeSelect` was generalized from it, and it is now a
   thin adapter over `TreeSelect`
 
 !!! note "BaseDropdown is gone"
@@ -153,7 +153,7 @@ CSV case end to end on `ImportPluginSelect`.
 
 A two-level searchable select: **groups** that open and close, **items** inside them, a search box
 that crosses both levels, and a full keyboard model. It was generalized from the signals panel's
-indicator picker, `charts/SignalTreeSelect.svelte`, by decision **D-K1** (workstream K, R15): the
+indicator picker, `features/signals/components/SignalTreeSelect.svelte`, by decision **D-K1** (workstream K, R15): the
 mechanics moved as they were, and the four things that tied them to signals became props — the row
 content (`item` and `groupLabel` snippets), the test ids (`testIdPrefix`), the model (`inline`
 groups) and the trigger (`showSelected` + `selectedItem`).
@@ -214,14 +214,14 @@ Behaviour worth knowing:
 - **Dropdown**: `position: fixed`, at most 420 px tall, opening upwards when less than 360 px remain
   below the trigger and more room is available above it.
 
-**The signals panel.** `charts/SignalTreeSelect.svelte`, where these mechanics were born, is now a
+**The signals panel.** `features/signals/components/SignalTreeSelect.svelte`, where these mechanics were born, is now a
 thin adapter over `TreeSelect`: it supplies only `SignalOptionContent` as row content, the
 `signal-tree` test-id prefix and the `signals.selector.*` texts, and stays an action picker whose
 first family opens by itself. Its props and exported types did not change, so neither did
 `ChartSignalsSection`. The panel's contract — `${testId}-button`, `signal-tree-group-*` rows
 publishing `aria-expanded`, `signal-tree-option-*`, the first group opening by itself, which
 `e2e/gallery.spec.ts` relies on — is pinned by the characterization net
-`charts/SignalTreeSelect.test.ts`, written against the pre-move baseline and required to stay green
+`features/signals/components/SignalTreeSelect.test.ts`, written against the pre-move baseline and required to stay green
 **unedited**.
 
 **Used in**: `AssetTypeSelect` and `SignalTreeSelect`.

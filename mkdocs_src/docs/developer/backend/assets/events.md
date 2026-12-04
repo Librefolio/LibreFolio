@@ -352,7 +352,7 @@ is only an error toast: the change is already made. `currencyBlocker.ts` and the
 old flow are deleted.
 
 Tests: `backend/test_scripts/test_services/test_market_data_wipe_keeps_splits.py`
-(`./dev.py test services market-data-wipe-keeps-splits`), `test_asset_currency_change.py`; in the frontend
+(`./dev.py test services market-data-wipe-keeps-splits`), `backend/test_scripts/test_api/test_asset_currency_change.py`; in the frontend
 `currencyImpact.test.ts`, `AssetModal.currencyChange.test.ts` and `AssetCurrencyChangeModal.test.ts`, in the
 same folder, and `e2e/assets/asset-currency-change.spec.ts`.
 

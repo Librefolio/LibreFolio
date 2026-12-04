@@ -321,6 +321,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **L'immagine Docker è più leggera di circa 22 MB**: i 30 avatar predefiniti nell'immagine sono in WebP (2,6 MB invece di 24,7 MB), e lo sono anche le copie che una nuova istanza mette nella sua cartella dati. Le istanze già avviate tengono gli avatar che hanno.
 - **Il sito della documentazione è molto più leggero**: le pagine non portano più l'indentazione del tema; il manuale per sviluppatori, solo in inglese, non viene più copiato in italiano, francese e spagnolo (i vecchi indirizzi portano alla pagina inglese, e il selettore della lingua dice che il manuale è in inglese); ogni pagina non porta più il menu intero, che legge una volta per lingua da un solo file. L'HTML del sito passa da 387 MB a circa 55 MB; le pagine si vedono e funzionano come prima, e il file del menu si scarica una volta per release.
 - L'immagine Docker è più leggera: gli strumenti che costruiscono la guida, e due librerie che nessun codice usava, non ci sono più.
+- **Il manuale torna a dire quello che fa l'app**: ogni pagina per utenti, amministratori e di teoria finanziaria è stata verificata sul codice di questa release, e circa 450 affermazioni non più vere (etichette, valori predefiniti, limiti, formule) sono state corrette.
 
 ### 🐛 Corretto
 
@@ -441,6 +442,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Sul telefono, una pressione lunga su una scheda, su un'opzione di un elenco o su una riga del selettore degli asset non seleziona più il testo né apre il menu del browser: mostra il nome del controllo, come su ogni bottone.
 - Un caricamento fallito di broker o asset non scrive più la richiesta intera nella console del browser.
 - Un suggerimento non lampeggia più nell'angolo in alto a sinistra prima di andare al suo posto, e il puntatore che passa di lì non lo tiene più aperto.
+- Il suggerimento dell'ampiezza del benchmark Onda Sinusoidale diceva «picco-picco»; ora dice che cos'è il valore: quanto l'onda sale sopra e scende sotto la sua linea centrale.
 
 #### 🗂️ File e spazio di archiviazione
 

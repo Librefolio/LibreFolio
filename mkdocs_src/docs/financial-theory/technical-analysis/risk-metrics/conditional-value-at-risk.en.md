@@ -38,21 +38,17 @@ This is a change to a number you may already have seen. The earlier estimator to
 
 !!! warning "The new figure is not merely different — it is less optimistic"
 
-    The correction moves the Conditional Value at Risk **upward at every confidence level**, in every sample of a measurement study of 2,000 simulated series of 750 observations each: 2,000 out of 2,000, without a single exception in either direction.
+    The correction moves the Conditional Value at Risk **upward at every confidence level**, in every sample of a measurement study of 2,000 simulated series: 2,000 out of 2,000, without a single exception in either direction.
 
     That direction is the point. The previous figure was **understating the tail**: it reported the average bad case as milder than the data said. A user who sees this number rise is not seeing a new methodology produce an arbitrary difference — they are seeing an optimistic estimate replaced by an accurate one.
 
-| Confidence | Measured change (median) | Largest change observed | Samples that moved upward |
-|---|---|---|---|
-| 90% | +0.364% | +0.476% | 2,000 / 2,000 |
-| 95% | +0.267% | +0.404% | 2,000 / 2,000 |
-| 99% | +0.727% | +1.748% | 2,000 / 2,000 |
+The size of the old understatement was measured at about **0.27%** on the 2,000 samples of that study (the code documents this as the bias of the previous estimator).
 
-**The shift grows with the confidence level**, and the reason follows from the mechanism: the higher the level, the fewer observations lie in the tail, so the single partially-included one carries a larger share of the average. At 99% a handful of observations decide the figure, and mis-weighting one of them moves the result more than it would at 90%.
+**The shift is expected to grow with the confidence level**, and the reason follows from the mechanism: the higher the level, the fewer observations lie in the tail, so the single partially-included one carries a larger share of the average. At 99% a handful of observations decide the figure, and mis-weighting one of them moves the result more than it would at 90%.
 
-!!! info "The corrected figure matches the reference implementation"
+!!! info "The corrected figure is the coherent estimator"
 
-    Measured against the standard reference implementation of the same estimator, the remaining difference is $-4.27 \times 10^{-18}$ — floating-point rounding noise, not a methodological gap. The two now compute the same quantity.
+    The current computation is the coherent estimator of Acerbi and Tasche (Rockafellar and Uryasev): the sum of the $k = \lfloor m \rfloor$ worst losses plus the fraction $m - k$ of the next one, divided by $m = (1 - \text{confidence}) \times T$.
 
 The threshold figure moves too, though under a far narrower condition: the [Value at Risk](value-at-risk.md) reported alongside this one changes only when the observation count is divisible in the way the confidence level requires, and where it does change it jumps by a whole observation rather than drifting slightly. The rule, and how to check a particular case, is set out under [what the correction changes](value-at-risk.md#what-the-correction-changes). The two are distinct changes that happen to arrive together: this one is to how the tail is averaged, not to where the tail starts.
 

@@ -240,9 +240,12 @@ link-finder then skips that URL without reporting an error.
 !!! note "Scope"
 
     The capability is generic in the base class, but **Borsa Italiana is the only provider that
-    implements it** in the current pass: a fund detail page resolves to the **IT + EN pair**
-    (Italian first, with flags), each carrying the fund's `codice_fondo`, or to the row of the
-    searching user's preferred language alone.
+    implements it** in the current pass, for two page families. A **fund detail page**
+    (`/borsa/fondi/dettaglio/{code}.html`) resolves to the **IT + EN pair** (Italian first, with
+    flags), each carrying the fund's `codice_fondo`, or to the row of the searching user's
+    preferred language alone. A **stock, bond or ETF scheda page** (`…/scheda/{ISIN}[-{MIC}].html`)
+    is priced by ISIN: the ISIN and the optional MIC are read from the URL, the market platform
+    is rediscovered through a search by ISIN, and the items carry no `codice_fondo`.
 
 ---
 

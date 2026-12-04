@@ -1,6 +1,6 @@
 # 🔬 Lots Analysis
 
-The **Lots Analysis** feature group is the frontend drill-down for the lot engine, in FIFO or LIFO (project 69). It is mounted from the **Dashboard Positions** tab and the **Broker detail Positions** tab, and complements the aggregate portfolio and WAC views with a per-lot perspective: **price vs WAC**, **custody topology**, **tabular inspection**, **value/return comparison**, and **lot-level chronology**.
+The **Lots Analysis** feature group is the frontend drill-down for the lot engine, in FIFO or LIFO (project 69), with an optional reward allocation (project 79). It is mounted from the **Dashboard Positions** tab and the **Broker detail Positions** tab, and complements the aggregate portfolio and WAC views with a per-lot perspective: **price vs WAC**, **custody topology**, **tabular inspection**, **value/return comparison**, and **lot-level chronology**.
 
 ---
 
@@ -44,7 +44,7 @@ graph LR
 | `LotGanttChart` | **Block 2**: lot life & custody | Consumes `visibleLots`, `ganttSegments`, lot events, shared zoom, and open/closed toggle state. Emits `onSelectionChange`, `onZoomChange`, and `onRowDoubleClick`. |
 | `UnifiedLotsTable` | Tabular lot inspection | Consumes `visibleLots`, `selectedLotIds`, brokers, and currency. Emits `onSelectionChange`, `onCustodyCellClick`, `onViewGanttLot`, and `onGotoOpeningTransaction`. |
 | `LotComparisonChart` | **Block 3**: value / return comparison | Consumes `effectiveSelectedLots`, `valueHistory`, `returnHistory`, `incomeEvents`, `currency`, and `xAxisRange`. |
-| `LotCustodyModal` | Lot drill-down modal | Renders only when `modalOpen` is true and `modalLot` is set. Receives the selected lot plus its filtered `lotEvents` timeline. |
+| `LotCustodyModal` | Lot drill-down modal | Always mounted by the panel with `open={modalOpen}`; the modal itself opens its `ModalBase` only when `open && lot != null`. Receives the selected lot plus its filtered `lotEvents` timeline. |
 
 ### Render order inside `LotsAnalysisPanel`
 
@@ -56,7 +56,7 @@ The template renders the feature group in this exact order:
 4. `LotGanttChart` (not on a `FAILED` analysis)
 5. `UnifiedLotsTable` (not on a `FAILED` analysis)
 6. `LotComparisonChart` (not on a `FAILED` analysis)
-7. `LotCustodyModal` (conditionally rendered after the main panel block)
+7. `LotCustodyModal` (always mounted after the main panel block; it shows only while `modalOpen` is true and a lot is set)
 
 ---
 
@@ -69,13 +69,17 @@ When the panel opens or the asset / broker / date-range scope changes, `LotsAnal
 - `LOT_SUMMARY`
 - `GANTT_TOPOLOGY`
 - `EVENT_HISTORY`
-- `MARKET_PRICE_HISTORY` — the asset's price, one point a day whatever lots are open (Y-30; the per-lot `PRICE_HISTORY` is no longer requested)
+- `MARKET_PRICE_HISTORY` — the asset's price, whatever lots are open, as steps (Y-30; the per-lot `PRICE_HISTORY` is no longer requested)
 - `BROKER_WAC_HISTORY`
 - `CUMULATIVE_WAC_HISTORY`
 - `INCOME_EVENTS`
 
 and `matching_methods: ['FIFO', 'LIFO']`: both methods in one answer (decision D1b), the common parts once and one block
 per method under `methods` (see [Response Shape](../../../backend/transactions/lots_analysis_service.md#response-shape)).
+
+When the reward allocation is **MERGED**, the body also carries `reward_allocation: 'MERGED'` (see [Reward allocation](#lots-reward-allocation)); with `OWN_LOT` the field is left out.
+
+Every history of the answer (WAC lines, market price, and the value and return of the second fetch) is a list of **steps**, not of days: a point holds from its `date` to its `through`, both included (`StepSpan`, `backend/app/schemas/portfolio/lots.py`). The charts read points with one date each, so `lotStepRows.ts` turns the steps into the points of their *witness days* (`lotWitnessDays()` then `expandAtDays()`): the first day of every step, the last day each series holds, the ends of the range and, for a coarser resolution, of its weeks and months. The cost follows the steps, not the days of the range.
 
 This populates the shared lot list, the Gantt topology, Block 1 overlays, and the data-quality banner. A `FAILED` answer populates only the WAC lines, the market price line and the issues, and no selection fetch follows: see the `LotsAnalysisPanel` notes below.
 
@@ -87,7 +91,7 @@ A second `POST /portfolio/lots/analysis` request is triggered by the derived `ef
 - `RETURN_HISTORY`
 
 with `matching_methods: [<the method on screen>]`. This fetch is scoped to the current effective lot set and the method
-on screen, and feeds **only** `LotComparisonChart`. Both fetches go through `lotsAnalysisStore` (page cache), whose key
+on screen, and feeds **only** `LotComparisonChart`. It carries the same `reward_allocation: 'MERGED'` as the main fetch while MERGED is on. Both fetches go through `lotsAnalysisStore` (page cache), whose key
 reads `matching_methods` as a list without order, like `broker_ids` and the analyses.
 
 ### 3. Shared selection model
@@ -137,6 +141,7 @@ The parent is intentionally thin in business logic and heavy in orchestration:
 - names the method in the labels it passes down (`matchingMethod`): the title (`brokers.lots.detailTitle`), the table
   hint (`unifiedLotsHint`), the realized P&L of the modal and of the comparison tooltip (`fifoPnl`, a key that keeps its
   name, D5);
+- owns the **reward allocation** (project 79) — see [Reward allocation](#lots-reward-allocation);
 - loads the initial payload and the selection payload in two separate `$effect`-driven requests;
 - resets `selectedLotIds`, shared zoom, and computed range when a new panel instance opens;
 - keeps Gantt and Block 1 zoom synchronized through `sharedZoomStart` / `sharedZoomEnd`;
@@ -148,6 +153,17 @@ The parent is intentionally thin in business logic and heavy in orchestration:
     - `partitionLotIssues(issues, failed)` sends the issues flagged `message_params.fails_analysis === true` to `LotAnalysisFailedNotice`, rendered first, and leaves the others to `LotDataQualityBanner`, rendered after it — on a `FAILED` answer, the gaps of the WAC lines (missing rates, `MISSING_COST_BASIS`) and of the market price line (missing rates). The backend flag decides: the frontend keeps no copy of `_QUANTITATIVE_FAILURE_CODES`;
     - `LotAnalysisFailedNotice` (red, `role="alert"`, `lots-analysis-panel-failed`) explains the failure (`brokers.lots.analysisFailed`), then lists the rows of `buildFailureRows` under `brokers.lots.analysisFailedFix`: one per (code, `transaction_id`), the first occurrence winning, ordered by `transaction_date` (undated last), then transaction id (none last), then code — all read from `message_params`;
     - a row shows the day, the broker named from the panel's `brokers` through `resolveBrokerName` (whose `#<id>` default only covers a broker outside that list), the message, and a **Go to transaction** button to `/transactions?highlight=<id>` (`handleGotoTransaction`) when the issue names a transaction. `related_transaction_id` is never offered: it may name a partner leg the user cannot see. `missing_quantity` is written as a lot quantity (`formatExactDecimal` on the backend's decimal string, up to the 10 decimals of its column) and masked under privacy (`maskableQuantity`), following the toggle in place; `dataQuality.shortTransferNotSupported`, `shortAdjustmentNotSupported` and `fifoSourceQuantityMissing` no longer print `(broker {broker_id})`.
+
+#### Reward allocation {: #lots-reward-allocation }
+
+A second header selector, `lots-reward-allocation-selector` (a `ButtonGroup`, `data-state` = the current value), with two
+buttons `lots-reward-allocation-OWN_LOT` and `lots-reward-allocation-MERGED`:
+
+- `rewardAllocation` is `OWN_LOT` when the panel opens, never saved. `MERGED` is the «spread rewards across lots» mode;
+- the selector shows only while the scope holds a `REWARD` / `REWARD_MERGE` lot event or a `REWARD` income event
+  (`scopeHasRewards`), or while `MERGED` is on, so the user can always go back;
+- it resets to `OWN_LOT` when the asset, the brokers or the panel's open state change the scope;
+- in `MERGED` both POSTs (main and selection) add `reward_allocation: 'MERGED'`; in `OWN_LOT` the field is omitted.
 
 ### `LotDataQualityBanner`
 
@@ -173,7 +189,7 @@ The banner shows the issues `partitionLotIssues` leaves to it, folded when it mo
 This chart is the **price / cost-basis** view of the selected asset.
 
 - draws broker WAC lines, cumulative WAC, market price, transaction markers, income markers, and lot performance bubbles;
-- reads its market price line from `marketPriceHistory`, the analysis' `market_price_history` (Y-30): the asset's price each day whatever lots are open, so the line runs across the days with no open lot and stays with a `FAILED` analysis. `marketPriceLine()` (`lotWacPriceChartHelpers.ts`) turns it into one point a date, in date order: a repeated date keeps its first point, and a price it cannot read keeps its date with a `null` value, a gap in the line. Those points draw the line — a segment that ends on an `estimated` point is dashed — and count in the axis dates and in the point count that decides «No data available»; their prices, read at or before a date, anchor each bubble's connector on its lot's opening day and set the height of an income marker. A new `marketPriceHistory`, like new WAC histories, resets the resolution;
+- reads its market price line from `marketPriceHistory`, the analysis' `market_price_history` (Y-30): the asset's price, as steps, whatever lots are open, so the line runs across the days with no open lot and stays with a `FAILED` analysis. `marketPriceLine()` (`lotWacPriceChartHelpers.ts`) turns the points it receives (the witness days of the steps, see above) into one point a date, in date order: a repeated date keeps its first point, and a price it cannot read keeps its date with a `null` value, a gap in the line. Those points draw the line — a segment that ends on an `estimated` point is dashed — and count in the axis dates and in the point count that decides «No data available»; their prices, read at or before a date, anchor each bubble's connector on its lot's opening day and set the height of an income marker. A new `marketPriceHistory`, like new WAC histories, resets the resolution;
 - draws the cumulative line (**Combined**, dashed) only when `broker_wac_history` spans two or more brokers and `cumulative_wac_history` is not empty;
 - applies `quoteBaseQuantity` scaling so WAC and opening-unit-price values align with market quotes on bond-like assets;
 - supports **Abs / %** mode and **Auto / From 0** Y-axis behavior in absolute mode; the toggle labels come from `dashboard.abs` (`Abs`) and `dashboard.pct` (`%`), and the uppercase `ABS` in the source is only the fallback for a missing key;
@@ -228,6 +244,10 @@ The table is the **inspection and action hub**.
 - mirrors the parent-filtered `visibleLots` set;
 - supports multi-selection and propagates row selection back to the parent;
 - exposes custody cells as clickable drill-down entry points;
+- groups the lots a `REWARD` opened at one broker into one **reward group row** when there are at least two (`reward-group-head`),
+  and lets a lot that received merged rewards unfold its **reward entries** (`reward-entries-toggle`, one `reward-entry` per
+  reward with `reward-entry-units` and a `reward-lot-tag`); the grouping logic is in `rewardLotGroups.ts`. The group's figures
+  are column sums, and the table's totals count each lot once;
 - offers row actions for lot detail, Gantt focus, opening transaction navigation, and lot-id copy;
 - adds four **net columns** (`allocated_fees`, `allocated_taxes`, `net P&L`, `net return`) shown by default
   only when **any visible row** carries allocated FEE/TAX or a fee or tax the API could not value — `null`,
@@ -303,14 +323,14 @@ The list below reflects the literal `data-testid` strings present in the compone
 
 | Component | `data-testid` values |
 |---|---|
-| `LotsAnalysisPanel` | `lots-analysis-panel` (with `data-matching-method`), `lots-method-selector`, `lots-method-FIFO`, `lots-method-LIFO`, `lots-analysis-panel-title`, `lots-analysis-panel-asset-link`, `lots-analysis-panel-close`, `lots-analysis-panel-error`, `lots-analysis-panel-loading` |
+| `LotsAnalysisPanel` | `lots-analysis-panel` (with `data-matching-method`), `lots-method-selector`, `lots-method-FIFO`, `lots-method-LIFO`, `lots-analysis-panel-title`, `lots-analysis-panel-asset-link`, `lots-analysis-panel-close`, `lots-analysis-panel-error`, `lots-analysis-panel-loading`, `lots-reward-allocation-selector`, `lots-reward-allocation-{allocation}` (`OWN_LOT` / `MERGED`) |
 | `LotAnalysisFailedNotice` | `lots-analysis-panel-failed`, `lots-analysis-failed-explanation`, `lots-analysis-failed-list`, `lots-analysis-failed-row-{code}-{transactionId}` (`none` in place of `{transactionId}` when the issue names no transaction), `lots-analysis-failed-date`, `lots-analysis-failed-broker`, `lots-analysis-failed-message`, `lots-analysis-failed-goto-{transactionId}` |
 | `LotDataQualityBanner` | `lot-data-quality-banner`, `lot-data-quality-toggle`, `lot-data-quality-issue-{code}`, `lot-data-quality-message` (one per message line of a block), `lot-data-quality-chip-{lotId}`; the pair actions of `DataQualityIssueActions`: `data-quality-cta-{code}`, `data-quality-fx-pairs-{code}`, `data-quality-fx-pair-{slug}` |
 | `LotWacPriceChart` | `lot-wac-price-chart` (`data-state` is `drawn` when the chart draws, `empty` when it shows «No data available» instead; `data-price-line` is `drawn` when it also draws the market price line — out of «No data available», with a point of the line valued in the current **Abs** / **%** mode, the condition its series is pushed on — and `absent` otherwise), `lot-wac-yaxis-toggle`, `lot-wac-yaxis-auto`, `lot-wac-yaxis-zero`, `lot-wac-toggle-absolute`, `lot-wac-toggle-percentage` |
 | `LotGanttChart` | `lot-gantt-chart`, `lot-gantt-state-filter`, `lot-gantt-filter-open`, `lot-gantt-filter-closed`, `lot-gantt-scroll`, `lot-gantt-echart`, `lot-gantt-segment-{lotId}`, `lot-gantt-marker-{lotId}` (with `data-date` and `data-kinds`), `lot-gantt-sticky-axis`, `lot-gantt-legend`, `lot-gantt-legend-broker-{brokerId}`, `lot-gantt-legend-transit` |
-| `UnifiedLotsTable` | `unified-lots-table`, `unified-lots-custody-{lotId}` |
-| `LotComparisonChart` | `lot-comparison-chart`, `lot-comparison-value-yaxis-toggle`, `lot-comparison-value-yaxis-auto`, `lot-comparison-value-yaxis-zero`, `lot-comparison-mode-toggle`, `lot-comparison-mode-value`, `lot-comparison-mode-return`, `lot-comparison-empty`, `lot-comparison-echart`, `lot-comparison-estimated-at-cost-legend` |
-| `LotCustodyModal` | `lot-custody-modal-title`, `lot-custody-modal-lot-id`, `lot-custody-modal-close`, `lot-custody-modal-summary`, `lot-custody-modal-value-source`, `lot-custody-modal-asset-income`, `lot-custody-modal-market-pnl`, `lot-custody-modal-total-pnl`, `lot-custody-modal-total-return`, `lot-custody-modal-net-breakdown`, `lot-custody-modal-allocated-fees`, `lot-custody-modal-allocated-taxes`, `lot-custody-modal-net-total-pnl`, `lot-custody-modal-net-total-return`, `lot-custody-modal-cash-yield`, `lot-custody-modal-states`, `lot-custody-modal-current-custody`, `lot-custody-modal-absolute-quantity-info`, `lot-custody-modal-custody-summary`, `lot-custody-modal-custody-summary-row-{index}`, `lot-custody-modal-custody-fragments-label`, `lot-custody-modal-custody-row-{index}`, `lot-custody-modal-current-custody-empty`, `lot-custody-modal-history`, `lot-custody-modal-history-row-{index}`, `lot-custody-modal-history-details-{index}`, `lot-custody-modal-history-empty`, `lot-custody-modal-footer-close`, `lot-custody-modal-footer-goto-transaction` |
+| `UnifiedLotsTable` | `unified-lots-table`, `unified-lots-title`, `unified-lots-count`, `unified-lots-custody-{lotId}`, `reward-group-head`, `reward-entries-toggle`, `reward-entry`, `reward-entry-units`, `reward-lot-tag` |
+| `LotComparisonChart` | `lot-comparison-chart`, `lot-comparison-value-yaxis-toggle`, `lot-comparison-value-yaxis-auto`, `lot-comparison-value-yaxis-zero`, `lot-comparison-mode-toggle`, `lot-comparison-mode-value`, `lot-comparison-mode-return`, `lot-comparison-empty`, `lot-comparison-echart`, `lot-comparison-estimated-at-cost-legend`, `lot-comparison-estimated-at-cost-swatch`, `lot-comparison-return-abs`, `lot-comparison-return-pct`, `lot-comparison-return-abs-pct-toggle`, `lot-comparison-return-yaxis-toggle`, `lot-comparison-return-yaxis-auto`, `lot-comparison-return-yaxis-zero` |
+| `LotCustodyModal` | `lot-custody-modal-title`, `lot-custody-modal-lot-id`, `lot-custody-modal-close`, `lot-custody-modal-summary`, `lot-custody-modal-opening-value`, `lot-custody-modal-value-source`, `lot-custody-modal-asset-income`, `lot-custody-modal-market-pnl`, `lot-custody-modal-total-pnl`, `lot-custody-modal-total-return`, `lot-custody-modal-net-breakdown`, `lot-custody-modal-allocated-fees`, `lot-custody-modal-allocated-taxes`, `lot-custody-modal-net-total-pnl`, `lot-custody-modal-net-total-return`, `lot-custody-modal-cash-yield`, `lot-custody-modal-states`, `lot-custody-modal-current-custody`, `lot-custody-modal-absolute-quantity-info`, `lot-custody-modal-custody-summary`, `lot-custody-modal-custody-summary-row-{index}`, `lot-custody-modal-custody-fragments-label`, `lot-custody-modal-custody-row-{index}`, `lot-custody-modal-current-custody-empty`, `lot-custody-modal-history`, `lot-custody-modal-history-row-{index}`, `lot-custody-modal-history-details-{index}`, `lot-custody-modal-history-empty`, `lot-custody-modal-footer-close`, `lot-custody-modal-footer-goto-transaction` |
 
 !!! note "Testing nuance"
 

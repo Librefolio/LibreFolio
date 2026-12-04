@@ -35,7 +35,7 @@ The fastest way to import data from an unsupported source is to **paste this ent
 ## ⭐ Key Features
 
 - **Header Auto-Detection**: Does not rely on fixed column names — maintains a dictionary of common synonyms per field.
-- **Flexible Date Parsing**: Tries `YYYY-MM-DD`, `DD/MM/YYYY`, `MM/DD/YYYY`, and others automatically.
+- **Flexible Date Parsing**: Tries `YYYY-MM-DD`, `DD/MM/YYYY`, `MM/DD/YYYY`, and others automatically. Which reading wins for an ambiguous date such as `03/04/2025` is the user-scoped plugin setting `date_order` (Settings > Plugins > Broker imports > Generic CSV > Date format): `day_first` (default), `month_first`, `day_first_short`, `month_first_short`, `year_first_short` or `year_first`. The `*_short` and `year_first_short` orders also enable two-digit-year formats (`03/04/26`). The plugin is at `plugin_version` `1.1.0`.
 - **Flexible Number Parsing**: Handles both US (`1,234.56`) and European (`1.234,56`) formats.
 - **Transaction Type Mapping**: Maps keywords (`buy`, `acquisto`, `compra`, …) to the `TransactionType` enum.
 - **Low Priority**: `detection_priority = 0`, so specific high-confidence plugins are always tried first.
@@ -52,7 +52,7 @@ The fastest way to import data from an unsupported source is to **paste this ent
 | **`amount`** | Depends on type | Net cash impact. See [Sign Conventions](#sign-conventions). |
 | **`currency`** | Optional | ISO 4217 code (`EUR`, `USD`). Defaults to `EUR`. |
 | **`asset`** | Depends on type | Asset identifier. See [Asset Identifier](#asset-identifier). |
-| **`description`** | Optional | Free text. Used as fallback for asset name resolution when no identifier is available. |
+| **`description`** | Optional | Free text. Stored as the transaction description and as the row context; it is never used to resolve the asset (an empty `asset` cell gets the `UNKNOWN_ROW_<n>` placeholder). |
 
 !!! warning "TRANSFER, FX_CONVERSION and CASH_TRANSFER are rejected"
 
@@ -223,14 +223,17 @@ translates — `csv_only`, `file_unreadable`, `no_header_row`, `missing_columns`
 ### 2️⃣ Row Parsing (`_parse_row`)
 
 1. **Extract Values** via `column_map`
-2. **Parse Date** — tries multiple `strptime` formats
+2. **Parse Date** — tries the `strptime` formats of the chosen `date_order` setting (`parse_date(value, order)`)
 3. **Parse Type** — looks up lowercase string in `TYPE_MAPPINGS`
 4. **Parse Numbers** — handles US and European decimal formats
 5. **Handle Assets** — classifies identifier as ticker/ISIN/name; assigns consistent fake asset IDs for batch mapping in BRIM review
 
-**Errors.** An exception raised for a row — an empty or unreadable date, an unknown type, a
+**Errors.** An exception raised for a row — an empty date, an unknown type, a
 `TRANSFER` (refused: it needs a `link_uuid` pair), a currency code that fails the ISO 4217 check —
-becomes the warning `Row N: <message>` (the header is row 1) and the row is skipped. A row that
+becomes the warning `Row N: <message>` (the header is row 1) and the row is skipped. A non-empty
+date that no format of the chosen `date_order` reads raises `UnreadableDateError` and becomes a
+structured `BRIMNotice` with code `date_unreadable` (the row is skipped too). Only the first 20 such
+rows get their own notice; one `date_unreadable_more` notice then counts the rest. A row that
 parses but breaks a business rule (signs, missing cash; see `validate_transaction_business_rules`)
 is not created either: `_create_transaction` records it in `validation_issues`. An asset-required
 type with an empty `asset` gets the placeholder identifier `UNKNOWN_ROW_<n>`, to be mapped in the

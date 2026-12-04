@@ -31,7 +31,7 @@ erDiagram
         int user_id FK
         string language
         string base_currency
-        string theme
+        string ui_preferences "JSON: theme, chart_line_shape"
         string avatar_url
     }
 
@@ -204,7 +204,7 @@ it acts. Otherwise the upgrade creates the index; the downgrade drops it. `./dev
 
 ### ⚙️ `USER_SETTINGS`
 
-One-to-one with `USER`. Stores user-specific preferences: display language, base currency (`base_currency`), theme (`light`, `dark` or `auto`), and avatar URL. When a setting is not defined here, the system falls back to the corresponding `GLOBAL_SETTING`.
+One-to-one with `USER`. Stores user-specific preferences: display language, base currency (`base_currency`), avatar URL, and the interface preferences (`ui_preferences`, a nullable JSON column holding `theme` as `light`, `dark` or `auto`, and `chart_line_shape`). When a setting is not defined here, or a `ui_preferences` key is absent or the column is `NULL`, the system falls back to the corresponding `GLOBAL_SETTING` (`default_theme`, `default_chart_line_shape`). `ui_preferences` is read and written through `settings_service`.
 
 ### 🌍 `GLOBAL_SETTING` {: #global-setting }
 

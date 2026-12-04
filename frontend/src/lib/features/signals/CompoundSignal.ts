@@ -6,10 +6,10 @@
  *   percentage: pct(t) = ((y(t) / y0) − 1) × 100
  *   where t = daysSinceStart / 365, rate = annualRate / 100
  *
- * For performance, since we need ALL data points in sequence, we compute iteratively:
- * each point multiplies the previous value by the daily growth factor, avoiding N
- * expensive Math.pow() calls. This is computationally equivalent but O(N) multiplications
- * instead of O(N) full power operations.
+ * Since we need ALL data points in sequence, we compute iteratively: each point multiplies the
+ * previous value by the daily growth factor raised to the days elapsed since the previous point
+ * (one Math.pow() call per point, on the gap between two points), so a gap in the data compounds
+ * correctly. This is equivalent to the closed form above, in O(N) steps.
  *
  * Unlimited instances per chart.
  *

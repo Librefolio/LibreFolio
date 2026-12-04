@@ -126,8 +126,9 @@ Adding, editing and removing users only change the panel's local list; nothing i
   the dialog without the discard prompt. The Info tab passes no `onCancel`, so the panel stays
   open and editable after saving.
 - **Closing with unsaved changes.** The modal asks *Discard Changes?* (**Discard & Close**) on
-  **X**, **Cancel**, Escape or a backdrop click. The Info tab binds `hasChanges` but does not use it
-  yet: switching tab unmounts the panel and drops unsaved changes without a prompt.
+  **X**, **Cancel**, Escape or a backdrop click. The Info tab does not bind `hasChanges` (the
+  detail page passes only `brokerId`, `readOnly` and `onChanged`): switching tab unmounts the panel
+  and drops unsaved changes without a prompt.
 - **Read-only** (non-owners): the chips are disabled, and there is no add button, Reset, Save or
   Cancel.
 
@@ -148,7 +149,7 @@ See [Broker Sharing (User Guide)](../../../../../user/brokers/sharing.md) and [A
 
 Modal for the BRIM report files of one broker, opened from the broker detail page (*Uploaded
 Reports* in its Transactions tab), or of several, from the Dashboard's Transactions tab (`brokers`,
-the brokers of its filter; 66 TL-13b). It stores and manages files; parsing them is the job of the
+the brokers of its filter that the user can edit; 66 TL-13b). It stores and manages files; parsing them is the job of the
 [Import Wizard](../import-wizard.md).
 
 - What one broker shows lives in `BrokerImportFilesSection.svelte`: the list, the upload, the

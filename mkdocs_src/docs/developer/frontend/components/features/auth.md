@@ -50,9 +50,11 @@ The `LoginCard` handles user authentication via username/email and password.
   `GET /api/v1/system/instance`, the mode in force with `LIBREFOLIO_REGISTRATION` included
   ([Instance configuration](../../state/app-state.md#instance-config)). `LoginCard` calls
   `instanceConfig.load()` on mount, not forced, so it shares the page load's request; it does not
-  load the global settings, which need a session. Until the server answers, and if it never does, the
-  configuration is `DEFAULT_INSTANCE_CONFIG`, whose mode is `open`: the link is shown, and goes as
-  soon as the answer says `invite` or `disabled` with `first_account_open` false, or absent (an
+  load the global settings, which need a session. The link is not drawn before the instance has
+  answered (`instanceConfig.loaded`) or the request has failed (`instanceConfig.failed`): the default
+  configuration, `DEFAULT_INSTANCE_CONFIG`, whose mode is `open`, would flash it on an invitation-only
+  instance. When the request failed, that default stands and the link is shown. After an answer, the
+  link goes as soon as it says `invite` or `disabled` with `first_account_open` false, or absent (an
   answer from before the flag), without a remount.
 - **Props**: `redirectTo` (default `/dashboard`), `successMessage` — drawn in `login-success`: the
   confirmation of a registration, or the message a [link page](#link-pages) left with
@@ -171,11 +173,13 @@ Once the server has answered:
 
 ## 🔗 Account Link Pages {: #link-pages }
 
-Three routes open the single-use links of the accounts: the invitation and the password reset, which
+Five routes open the single-use links of the accounts. Three are described below, with the shared
+[inspection flow](#link-pages): the invitation and the password reset, which
 an administrator issues from the API or the command line
 ([Registration, Invitations and the Admin API](../../../architecture/access_control.md#registration)),
 and the setup link of the [initial administrator](../../../architecture/access_control.md#initial-admin),
-which the startup issues and `./dev.py user setup-link` replaces:
+which the startup issues and `./dev.py user setup-link` replaces. The other two,
+[`/verify-email` and `/confirm-email-change`](#link-pages-email), are the links of the email flows:
 
 | | `/invite#token=…` | `/reset-password#token=…` | `/setup#token=…` |
 |---|---|---|---|
@@ -186,7 +190,7 @@ which the startup issues and `./dev.py user setup-link` replaces:
 | Success | `RegisterCard` dispatches `gotoLogin` with `auth.accountCreated`, or, when the answer says `verification_required`, with `email.verification.registeredHeld` if `verification_email` is `"held"` and `email.verification.registered` otherwise (a server that sends no `verification_email` included); the page passes the message to `setAuthFlash()` | `ondone`: `setAuthFlash()` with `auth.resetPassword.done` | `ondone`: the setup answered like a login, its session cookie included; the page awaits `auth.checkAuth()`, so that the auth store holds the administrator, and leaves no flash |
 | Then | `goto('/')`: the login page shows the message in `login-success` | The same | `goto('/dashboard')`: the `(app)` layout's bootstrap and gate take over, Welcome first for a new account ([From login to the first guide](../../onboarding.md#layout-gate)) |
 
-All three are outside the `(app)` group: they need no session, and none runs an auth check on mount
+All five are outside the `(app)` group: they need no session, and none runs an auth check on mount
 (`/setup` runs one once its setup has signed the administrator in). They are not prerendered, so the
 backend serves them through the SPA fallback (`200.html`). A valid invitation
 also opens the form in mode `invite`: an invitation is exactly what that mode asks for. The
@@ -208,7 +212,7 @@ flowchart TD
     Form -->|"success: /setup, signed in"| Enter["auth.checkAuth(), then goto /dashboard"]
 ```
 
-What the three pages share:
+What these three pages share (`/verify-email` and `/confirm-email-change` take the token the same way, see [below](#link-pages-email)):
 
 - **The token.** `onMount` calls `takeLinkToken(new URL(window.location.href), replaceAddress)`:
   the token comes from the fragment, and the address bar gets the bare path at once. The page keeps
@@ -227,10 +231,31 @@ What the three pages share:
   does the same through `SetupCard`.
 - **Where a new link comes from.** Under the message of a dead link, `/invite` and
   `/reset-password` keep `LinkStatusCard`'s default line, `auth.link.askAdmin`. `/setup` passes
-  `auth.setup.newLinkHint` as `hintKey` (*Ask your hosting provider for a new link. On your own
-  server, run `dev.py user setup-link`.*): no administrator exists yet to ask.
+  a `hintKey` and a `supportHref` computed by `setupLinkNotice()` (`expiredSetupNotice.ts`): the
+  generic `auth.setup.newLinkHint` (*Ask your hosting provider for a new link. On your own server,
+  run `dev.py user setup-link`.*) — no administrator exists yet to ask — and no link; but for an
+  `expired` link on an instance the server confirmed as managed, `auth.setup.expiredManagedHint` plus
+  a support link (`link-status-support`) to the instance's `support_url`, when it has one.
 - **A `401` stays on the page**: the API client does not send it to the sign-in page, which would
   lose the token. See [A 401 on a Link Page](#link-page-401).
+
+### 📧 The Email Link Pages {: #link-pages-email }
+
+`/verify-email#token=…` (`routes/verify-email/+page.svelte`, `verify-email-page`) and
+`/confirm-email-change#token=…` (`routes/confirm-email-change/+page.svelte`, `email-change-page`) are
+not built on `inspectLinkToken()` or `LinkStatusCard`. Both read the token with `takeLinkToken()`
+(fragment only, bare path put back at once), listen to `hashchange`, add the no-referrer meta, and sit
+in `AuthPageFrame` with their own card, but only the owner's click spends the token:
+
+| | `/verify-email` | `/confirm-email-change` |
+|---|---|---|
+| Card | `VerifyEmailCard` | `EmailChangeCard` |
+| On opening | Nothing is asked: a link is `ready`, none is `missing` | `POST /email/email-change/check` (`checkEmailChangeLink()`), which spends nothing: `ready` (with the new address), `signin`, `otheraccount`, or a dead link's status |
+| The click | `confirmEmailVerification(token)`; then `setAuthFlash()` with `email.verification.verified` and `goto('/')` | `confirmOwnerEmailChange(token)`; if the answer says `sessionKept`, a toast and `goto` to the Profile tab, otherwise `setAuthFlash()` with `email.emailChange.changed` and `goto('/')` |
+| A kept token | None | For `signin` and `otheraccount` the token waits in this tab's `sessionStorage` (`lf-email-change-link`) while the user signs in again, and is read once on return when the address has no `#token` |
+
+Backend side of both: [Email Verification](../../../backend/email.md#verification-frontend) and
+[the change-check endpoint](../../../backend/email.md#api-email-change-check).
 
 ### 🚧 A 401 on a Link Page {: #link-page-401 }
 
@@ -239,7 +264,7 @@ the page to come back to (`goto(loginUrl(pathname + search))`), except on two ki
 
 - `/`, where the sign-in already is, and where a failed sign-in answers `401` too;
 - the anonymous pages of a link: `isLinkPage()` is true when `window.location.pathname` is exactly
-  `/setup`, `/invite`, `/reset-password` or `/verify-email` (`LINK_PAGES`), with or without a
+  `/setup`, `/invite`, `/reset-password`, `/verify-email` or `/confirm-email-change` (`LINK_PAGES`), with or without a
   trailing slash. The query plays no part: `/setup?lang=it` stays. A path that only begins like one
   of them, such as `/setup/extra`, `/invites` or `/setup-something`, still goes to the sign-in.
 
@@ -257,8 +282,8 @@ itself: `SetupCard` shows `setup-blocked`, `RegisterCard` on `/invite` shows `au
   container that centres the card in a column, and the compact legal notice under the card. Props:
   `testId`, put on the container, and the `children` snippet. The login page (`login-page`, which
   also holds the registration and **Forgot Password?**), `/invite` (`invite-page`),
-  `/reset-password` (`reset-password-page`), `/setup` (`setup-page`) and `/verify-email`
-  (`verify-email-page`) use it. The page itself renders `AnimatedBackground`, outside the frame, so the background does not
+  `/reset-password` (`reset-password-page`), `/setup` (`setup-page`), `/verify-email`
+  (`verify-email-page`) and `/confirm-email-change` (`email-change-page`) use it. The page itself renders `AnimatedBackground`, outside the frame, so the background does not
   restart when the page swaps its loading state for the card.
     - **It loads the instance configuration**: `instanceConfig.load()` on mount, not forced, so the
       pages that load it already share the request, and `/verify-email`, which does not, gets it too.
@@ -278,8 +303,9 @@ itself: `SetupCard` shows `setup-blocked`, `RegisterCard` on `/invite` shows `au
 ### 🚦 LinkStatusCard {: #linkstatuscard }
 
 What a link page shows instead of its form. Props: `status` (`LinkPageStatus`), an optional
-`onretry`, and an optional `hintKey`, the line under the message of a dead link (default
-`auth.link.askAdmin`). The card is `link-status`, with the status in `data-status`; the message is
+`onretry`, an optional `hintKey`, the line under the message of a dead link (default
+`auth.link.askAdmin`), and an optional `supportHref`, which draws a support link
+(`link-status-support`, *auth.setup.supportLink*) under that line for a dead link; none draws no link. The card is `link-status`, with the status in `data-status`; the message is
 `link-status-message`.
 
 | `status` | When | Message | + hint |
@@ -355,6 +381,8 @@ In `lib/features/auth/`:
 | `addressBar.ts` | `replaceAddress(path)` | Puts `path` in the address bar with SvelteKit's `replaceState`, which keeps the router in step; before the router has started, it falls back to `history.replaceState`. |
 | `authFlash.ts` | `setAuthFlash(message)`, `takeAuthFlash()` | A message for the login page. `takeAuthFlash()` returns it once, then `''`. Kept in memory only: a reload of the login page shows nothing. |
 | `registrationErrors.ts` | `describeRegistrationError(error)` | See [Registration errors](#registration-errors) below. |
+| `expiredSetupNotice.ts` | `setupLinkNotice(status, managed, supportUrl)`; type `SetupLinkNotice` (`{hintKey, supportHref}`) | What `/setup` shows under a dead link: for an `expired` link on a confirmed managed instance, `auth.setup.expiredManagedHint` and a `mailto:` or http(s) support link from `support_url`; in every other case `auth.setup.newLinkHint` and no link. |
+| `emailCase.ts` | `emailFold(address)`, `sameEmail(first, second)` | Email addresses compared the way the server compares them: A–Z folded to a–z, every other character as written, nothing trimmed. |
 | `localHost.ts` | `isLocalHost(hostname)` | Whether the host the browser reached the instance through is local, for the [open-registration warning](#open-registration-notice). Pure. |
 | `openRegistrationNotice.svelte.ts` | `OPEN_REGISTRATION_NOTICE_ID`, `openRegistrationNoticeFor(state)`, `startOpenRegistrationNotice(dependencies?)`; types `OpenRegistrationNoticeState`, `OpenRegistrationNoticeDependencies` | The [open-registration warning](#open-registration-notice): the pure decision, and the watcher the app bootstrap starts. |
 | `passwordRules.ts` | `PasswordRule` (`{code, value?}`), `DEFAULT_PASSWORD_RULES`, `RULE_UI_KEYS`, `ruleMet(rule, password)`, `unmetRules(password, rules)` | The app's half of the [password rules](../../../architecture/security.md#password-rules), pure: no store, no request. `DEFAULT_PASSWORD_RULES` are the five of release 1.3 (`min_length` 8, `uppercase`, `lowercase`, `digit`, `special`), assumed until the server answers. `RULE_UI_KEYS` maps each code the app knows to its key (`min_length` → `minLength`, `uppercase` → `hasUppercase`, `lowercase` → `hasLowercase`, `digit` → `hasNumber`, `special` → `hasSpecial`). `ruleMet()` checks with the server's classes — `\p{Lu}`, `\p{Ll}`, `\p{Nd}`, a symbol `[^\p{L}\p{N}\s]`, the length in code points — and returns `null` for a code it does not know; `unmetRules()` gives the known codes a password misses, in the order of `rules`. |

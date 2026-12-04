@@ -92,11 +92,11 @@ When multiple transactions occur on the same date:
     WAC = \frac{150 \times 10 + 0 \times 5}{10 + 5} = \frac{1500}{15} = 100.00
     $$
 
-    The WAC is **diluted** because 5 units entered at zero cost — an adjustment whose cost basis override is zero, such as an airdrop. A 3-for-2 split linked to its split event reaches the same $100.00 without any acquisition: the pool keeps its $1,500 and spreads it over 15 units.
+    The WAC is **diluted** because 5 units entered at zero cost — an adjustment whose cost basis override is zero, a free addition of units recorded by hand. (An airdrop is not this case: it is a [reward](../../instruments/transaction-types/reward.md), valued on receipt.) A 3-for-2 split linked to its split event reaches the same $100.00 without any acquisition: the pool keeps its $1,500 and spreads it over 15 units.
 
 ## 🔄 Cost Basis Override {: #cost-basis-override }
 
-For transfers and adjustments, LibreFolio supports a **cost basis override**: a unit cost, in a currency of your choice, that represents the historical cost of the units coming in. A transfer or adjustment that adds quantity needs one: the transaction form requires it.
+For transfers and adjustments, LibreFolio supports a **cost basis override**: a unit cost, in a currency of your choice, that represents the historical cost of the units coming in. A transfer or adjustment that adds quantity needs one: the transaction form requires it. A [reward](../../instruments/transaction-types/reward.md) (income in kind, such as staking or an airdrop) also adds quantity and always carries a stated cost basis, its value on receipt; it enters the WAC as a normal weighted acquisition at that cost and cannot use Auto mode.
 
 **When set (manual mode):**
 

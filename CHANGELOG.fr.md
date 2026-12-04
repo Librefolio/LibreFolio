@@ -321,6 +321,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - **L'image Docker est plus légère d'environ 22 Mo** : les 30 avatars par défaut sont en WebP dans l'image (2,6 Mo au lieu de 24,7 Mo), tout comme les copies qu'une nouvelle instance place dans son dossier de données. Les instances déjà démarrées gardent leurs avatars.
 - **Le site de la documentation est bien plus léger** : les pages ne portent plus l'indentation du thème ; le manuel développeur, en anglais seulement, n'est plus copié en italien, en français et en espagnol (les anciennes adresses mènent à la page anglaise, et le sélecteur de langue indique que le manuel est en anglais) ; chaque page ne porte plus le menu entier, qu'elle lit une fois par langue dans un seul fichier. Le HTML du site passe de 387 Mo à environ 55 Mo ; les pages s'affichent et fonctionnent comme avant, et le fichier du menu se télécharge une fois par version.
 - L'image Docker est plus légère : les outils qui construisent le guide, et deux bibliothèques qu'aucun code n'utilisait, n'y sont plus.
+- **Le manuel correspond de nouveau à l'application** : chaque page pour les utilisateurs, les administrateurs et de théorie financière a été vérifiée sur le code de cette version, et quelque 450 affirmations qui n'étaient plus vraies (libellés, valeurs par défaut, limites, formules) ont été corrigées.
 
 ### 🐛 Corrections
 
@@ -441,6 +442,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Sur un téléphone, un appui long sur un onglet, une option de liste ou une ligne du sélecteur d'actifs ne sélectionne plus son texte et n'ouvre plus le menu du navigateur : il montre le nom du contrôle, comme sur chaque bouton.
 - Un chargement échoué des courtiers ou des actifs n'écrit plus la requête entière dans la console du navigateur.
 - Une infobulle ne clignote plus dans le coin supérieur gauche avant de prendre sa place, et le pointeur qui y passe ne la garde plus ouverte.
+- L'infobulle de l'amplitude du benchmark Onde Sinusoïdale disait « crête à crête » ; elle dit maintenant ce qu'est la valeur : de combien l'onde monte au-dessus et descend au-dessous de sa ligne centrale.
 
 #### 🗂️ Fichiers et stockage
 
