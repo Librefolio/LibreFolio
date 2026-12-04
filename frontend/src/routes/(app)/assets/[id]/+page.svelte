@@ -89,7 +89,7 @@
     } from '$lib/stores/chartSettingsStore.svelte';
     import type {LineShape} from '$lib/components/charts/lineShape';
     import {ensureCurrenciesLoaded, getCurrencyInfo} from '$lib/stores/reference/currencyStore';
-    import {invalidateFxRoutes} from '$lib/stores/reference/fxRoutesStore';
+    import {fetchFxRoutes, invalidateFxRoutes} from '$lib/stores/reference/fxRoutesStore';
     import {loadAssetCatalogue, loadCatalogueAsset, markAssetCatalogueStale} from '$lib/stores/reference/assetStore';
     import {extractErrorMessage} from '$lib/utils/trySave';
     import {currentLanguage} from '$lib/stores/app/language';
@@ -1668,7 +1668,7 @@
         const current = () => pageAlive && data.assetId === requestedAssetId && isClientSessionCurrent(sessionGeneration);
         if (!current()) return;
         try {
-            const response = await zodiosApi.list_routes_api_v1_fx_providers_routes_get();
+            const response = await fetchFxRoutes();
             if (!current()) return;
             const items = response.items ?? [];
             const slugSet = new Set<string>();
@@ -1962,12 +1962,13 @@
     }
 
     /**
-     * The user's «Aggiorna». The catalogue has no time limit, so its rows are asked again too, in silence: a failed read
-     * keeps what the page shows.
+     * The user's «Aggiorna». The catalogue and the configured FX routes have no time limit, so they are asked again too, in
+     * silence: a failed read keeps what the page shows.
      */
     async function handleUserRefresh() {
         markAssetCatalogueStale();
-        await Promise.all([handleRefresh(), applyCatalogueRow().catch(() => false), loadAssetList()]);
+        invalidateFxRoutes();
+        await Promise.all([handleRefresh(), applyCatalogueRow().catch(() => false), loadAssetList(), loadFxPairSlugs()]);
     }
 
     async function reloadMetadata() {
