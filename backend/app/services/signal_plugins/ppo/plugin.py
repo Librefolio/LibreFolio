@@ -86,7 +86,8 @@ _ZERO_LEVEL = SignalReferenceLevel(
 class PpoSignalPlugin(SignalPlugin):
     signal_code = "PPO"
     # 2.0.0 — computes on quote days: SMA 200 = 200 sessions (developer's decision of 30/09/2026).
-    implementation_version = "2.0.0"
+    # 3.0.0 — the two averages are exponential, as PPO is defined: they were simple ones, the library's default.
+    implementation_version = "3.0.0"
     category = SignalCategory.MOMENTUM
     display_name_key = "signals.ppo.name"
     description_key = "signals.ppo.description"
@@ -185,6 +186,8 @@ class PpoSignalPlugin(SignalPlugin):
             fast=params.fast_period,
             slow=params.slow_period,
             signal=params.signal_period,
+            # The library's default is simple averages; PPO is defined on exponential ones.
+            mamode="ema",
             talib=True,
         )
         if output is None:
