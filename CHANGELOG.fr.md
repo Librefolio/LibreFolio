@@ -205,6 +205,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - **Allocation** : chaque dimension a son icône (Type, Secteur, Zone, Actif), avec les mêmes noms dans l'onglet Allocation et sur la carte du tableau de bord ; les noms ne laissent place aux seules icônes que s'ils ne tiennent pas, et le téléphone utilise les mêmes boutons au lieu d'une liste déroulante.
 - **Onglet Allocation** : quand les résultats ont la place pour les deux (un grand écran, ou une tablette en portrait), « Maintenant » et « Historique » s'affichent côte à côte, sans les boutons pour choisir.
 - **Tableau de bord, Allocation et page du courtier, boutons** : les sélecteurs de vue (graphique de croissance, **Portefeuille**/**Période**, tableau/carte, « Maintenant »/« Historique » et les autres) sont les groupes de boutons standard, le choix actif étant rempli ; dans la légende de **Rendement des positions**, les courbes affichées sont remplies. **Retirer les filtres** se présente comme un lien, la ✕ d'une étiquette de filtre prend sa couleur et « Réessayer » dans l'avis rouge est un bouton de cet avis. Les noms et les explications apparaissent aussi par appui long et au clavier, y compris le montant d'une cellule de la matrice **Classe × Zone**.
+- **Tableau de bord et page du courtier, graphique des positions** : les courbes déjà tracées sont retenues. Cocher à nouveau les mêmes positions en revenant sur la page, ou revenir à une période, une devise ou une fenêtre glissante déjà vues, les trace aussitôt et interroge moins le serveur ; après un rafraîchissement elles restent à l'écran pendant qu'elles sont relues.
 
 #### 📦 Actifs : liste, recherche et modification
 
@@ -231,6 +232,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - **Réaligner les profils** (la fenêtre de **Sync. Tout**) n'indique plus *rien n'a changé* pour un actif dont les sources viennent d'être lues par une autre lecture : sa ligne indique *lu*, et l'avis final indique *Profils de N actifs lus*, sans décompte.
 - Sur la page **Actifs**, une synchronisation lit ensemble les prix et les **enrichisseurs** : **Sync. Tout** et le **Synchroniser** des lignes choisies ont une section **Enrichisseurs** sous les prix, lancée par le même **Démarrer la synchronisation** (aussi pour les actifs sans fournisseur de prix), et le **Synchroniser** d'une carte ou d'une ligne lit aussi les enrichisseurs de cet actif. Enregistrer les enrichisseurs depuis la page Actifs les lit aussitôt, comme depuis la page de l'actif. **Réaligner** dans l'onglet **Profil** ouvre une petite fenêtre avec la même section, qui lit aussitôt. Le **Synchroniser** de la **Vue d'ensemble** d'un actif ne synchronise toujours que les prix.
 - Une lecture des enrichisseurs reste en cache **une heure** (avant 30 minutes) : un second **Réaligner** ou une synchronisation peu après ne rappellent pas les sources.
+- Sur la page d'un actif, **Réaligner** ouvre une fenêtre qui liste les enrichisseurs de l'actif, en signalant ceux qui ne sont pas actifs sur cette instance ou restent à configurer, propose le champ **Délai d'attente** de la fenêtre de synchronisation (combien de temps attendre la réponse) et lit quand vous appuyez sur **Démarrer**.
 
 #### 🔌 Sources de prix
 
@@ -245,6 +247,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Les paires de devises s'écrivent partout de la même façon, avec symboles et drapeaux : `$ 🇺🇸 USD / EUR 🇪🇺 €` pour une paire, `$ 🇺🇸 USD → EUR 🇪🇺 €` pour une conversion, dans son sens.
 - La fenêtre des routes d'une paire de devises s'ouvre plus vite, et un grand groupe de chaînes en montre les 200 premières, avec «Afficher plus (n masquées)» pour les autres ; la recherche parcourt toujours toutes les chaînes. Avec les nouvelles banques centrales, une seule paire peut avoir des dizaines de milliers de chaînes.
 - Dans la fenêtre d'une paire de devises, un clic sur un fournisseur de la légende affiche ou masque sa description ; un double clic ouvre son guide.
+- Les pages Taux de Change retiennent les variations par période et les signaux des cartes : revenir à la liste ou à une paire interroge moins le serveur.
 
 #### 🧮 Analyse des lots
 
@@ -310,6 +313,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Les catégories des Paramètres sont annoncées comme des onglets aux lecteurs d'écran, et les choix des menus de filtre comme des options sélectionnables.
 - **Moins d'attente sur les pages des actifs** : la liste des actifs est lue une fois et réutilisée quand vous passez d'un actif à l'autre, entre leurs pages et celles des taux de change, au lieu d'être téléchargée à chaque page. Elle est relue après vos propres modifications, avec « Recharger » ou en rechargeant la page dans le navigateur ; un actif ajouté ou modifié par quelqu'un d'autre apparaît alors. « Modifier » lit toujours l'actif sur le serveur.
 - **Transactions** : dans l'en-tête de la colonne **Type**, **Ouvrir tous les frais** / **Fermer tous les frais** a désormais sa propre icône à la place des flèches du tri voisines, et se place au bord droit de l'en-tête, après le filtre.
+- **Moins d'attente dans les Paramètres, les Fichiers, les imports et les taux de change** : les listes des plugins et des enrichisseurs, des routes de change configurées et des utilisateurs sont lues une fois et réutilisées, au lieu d'être téléchargées à chaque page ou fenêtre. Elles sont relues après vos modifications (paramètres des plugins, taux de change, votre profil), avec « Actualiser » sur le Tableau de bord ou les pages des courtiers, ou en rechargeant la page dans le navigateur ; une modification faite par quelqu'un d'autre apparaît alors. « Recharger Tout » sur les listes des actifs et des taux de change, et « Recharger » sur la page d'un actif ou d'une paire de devises, relisent aussi les routes de change configurées. La modification d'une paire de devises et le rapport système d'« À propos » sont toujours lus sur le serveur.
 
 #### ⚙️ Paramètres, plugins et comptes
 
@@ -389,6 +393,8 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - FX : une paire ne peut plus être synchronisée deux fois en même temps. Tant qu'une paire se synchronise, ses boutons **Synchroniser** sont désactivés et l'indiquent, **Sync. Tout** compte chaque paire qu'il couvre, et le serveur refuse une seconde demande pour la même paire (409) au lieu de la lancer. La synchronisation hebdomadaire laisse à la vôtre une paire que vous synchronisez.
 - API : `POST /fx/currencies/sync` répond **409** `fx_sync_in_progress` (avec les paires occupées et le début de leur synchronisation) lorsqu'une paire de la requête est déjà en cours de synchronisation.
 - Un clic sur le badge d'un fournisseur ou sur une note d'une route FX ajoute maintenant la route, et un clic sur l'avertissement ou le badge d'un actif dans les sélecteurs le choisit : la petite infobulle de ces parties absorbait le clic.
+- Page FX : quand les paires configurées ne peuvent pas être relues après « Ajouter Paire », celles à l'écran restent et un message le dit, au lieu de laisser la place à un encadré d'erreur. Il en va de même pour « Recharger Tout ».
+- Page FX : quand les taux ne peuvent pas être relus après « Recharger Tout », une synchronisation ou le rechargement d'une carte, les cartes gardent ceux qu'elles affichaient et un message le dit, au lieu de se vider. Pendant la relecture des taux, le graphique précédent reste à l'écran.
 
 #### 🧮 Analyse des lots
 

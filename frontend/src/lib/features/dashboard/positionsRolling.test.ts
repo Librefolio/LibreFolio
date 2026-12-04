@@ -8,7 +8,9 @@
  * What is pinned: the request (window, period), the line a view becomes, and the controller (asks once, keeps the newest answer, says
  * when it fails).
  */
-import {describe, expect, it, vi} from 'vitest';
+import {beforeEach, describe, expect, it, vi} from 'vitest';
+import {transitionClientSession} from '$lib/stores/app/clientSession';
+import {notifyPricesCaughtUp, requestPortfolioRefresh} from '$lib/stores/portfolio/portfolioMutation';
 import {CALENDAR_RETURN_INSTANCE_ID, CALENDAR_RETURN_SIGNAL_CODE, emptyCalendarReturnView, type CalendarReturnView} from '$lib/features/signals/calendarReturn';
 import {buildRollingQuery, createPositionsRollingController, rollingLine, rollingAutoPreset, rollingScopeKey, rollingWindowDays, type RollingScope} from './positionsRolling';
 
@@ -48,6 +50,12 @@ function item(assetId: number, points: Array<[string, number | null]>) {
         ],
     };
 }
+
+// The views the controller was answered are kept for the session: a case starts in a session of its own.
+let session = 0;
+beforeEach(() => {
+    transitionClientSession(`positions-rolling-case-${++session}`);
+});
 
 describe('rollingWindowDays — the largest window that fits the period on screen', () => {
     it.each([
@@ -253,5 +261,217 @@ describe('createPositionsRollingController', () => {
         release();
         await new Promise((resolve) => setTimeout(resolve, 0));
         expect(state.views.size).toBe(0);
+    });
+});
+
+describe('the rolling views kept for the session (PERF-4, point 15)', () => {
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+    type State = {views: Map<number, CalendarReturnView>; loading: boolean; failed: boolean};
+    type Items = Array<{asset_id: number}>;
+
+    /** A server whose line of an asset starts at `base + id`, so an older and a newer answer differ. */
+    const answering = (base: number) => vi.fn(async (items: Items) => ({items: items.map(({asset_id}) => item(asset_id, [['2026-01-02', base + asset_id]]))}));
+    const firstValue = (state: State, id: number) => state.views.get(id)?.points[0]?.value;
+    const askedIds = (fetcher: ReturnType<typeof answering>, call = 0) => fetcher.mock.calls[call][0].map((entry) => entry.asset_id);
+
+    function page(fetcher: unknown) {
+        const controller = createPositionsRollingController(fetcher as never);
+        const seen: {state: State} = {state: {views: new Map(), loading: false, failed: false}};
+        controller.subscribe((next) => (seen.state = next));
+        return {controller, seen};
+    }
+
+    /** A page that asked these assets and left. */
+    async function pageThatAsked(ids: number[], scope: RollingScope = SCOPE) {
+        const {controller} = page(answering(0));
+        controller.request(ids, scope);
+        await settle();
+        controller.dispose();
+    }
+
+    function gate() {
+        let release!: () => void;
+        const opened = new Promise<void>((resolve) => (release = resolve));
+        return {opened, release};
+    }
+
+    it('draws the views an earlier page was answered, and asks nothing', async () => {
+        await pageThatAsked([3, 9]);
+        const fetcher = answering(100);
+        const {controller, seen} = page(fetcher);
+        controller.request([3], SCOPE);
+        controller.sync(SCOPE);
+        expect(firstValue(seen.state, 3)).toBe(3);
+        expect(seen.state.loading).toBe(false);
+        expect(fetcher).not.toHaveBeenCalled();
+    });
+
+    it('asks only for the asset it has never read, showing the others meanwhile', async () => {
+        await pageThatAsked([3]);
+        const fetcher = answering(100);
+        const {controller, seen} = page(fetcher);
+        controller.request([3, 9], SCOPE);
+        expect(firstValue(seen.state, 3)).toBe(3);
+        expect(seen.state.loading).toBe(true);
+        await settle();
+        expect(fetcher).toHaveBeenCalledTimes(1);
+        expect(askedIds(fetcher)).toEqual([9]);
+        expect(firstValue(seen.state, 3)).toBe(3);
+        expect(firstValue(seen.state, 9)).toBe(109);
+    });
+
+    it('keeps each period and window apart', async () => {
+        await pageThatAsked([3]);
+        const fetcher = answering(100);
+        const {controller} = page(fetcher);
+        controller.request([3], {...SCOPE, windowDays: 7});
+        await settle();
+        controller.sync({...SCOPE, start: '2026-06-01'});
+        await settle();
+        expect(fetcher).toHaveBeenCalledTimes(2);
+        controller.sync(SCOPE);
+        controller.sync({...SCOPE, windowDays: 7});
+        expect(fetcher, 'both were read: going back asks nothing').toHaveBeenCalledTimes(2);
+    });
+
+    it('after a signal draws the kept views at once and reads them again behind them, once', async () => {
+        await pageThatAsked([3]);
+        notifyPricesCaughtUp();
+        const fetcher = answering(100);
+        const {controller, seen} = page(fetcher);
+        controller.request([3], SCOPE);
+        controller.sync(SCOPE);
+        expect(firstValue(seen.state, 3)).toBe(3);
+        expect(seen.state.loading, 'the lines stay: no skeleton').toBe(false);
+        await settle();
+        expect(fetcher).toHaveBeenCalledTimes(1);
+        expect(firstValue(seen.state, 3)).toBe(103);
+        controller.sync(SCOPE);
+        expect(fetcher).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not read again on the same page just because a signal passed', async () => {
+        const fetcher = answering(0);
+        const {controller} = page(fetcher);
+        controller.request([3, 9], SCOPE);
+        await settle();
+        notifyPricesCaughtUp();
+        controller.request([3], SCOPE);
+        controller.sync(SCOPE);
+        expect(fetcher).toHaveBeenCalledTimes(1);
+    });
+
+    it('asks again when the page asks its figures again, with the lines still on screen', async () => {
+        const fetcher = answering(0);
+        const {controller, seen} = page(fetcher);
+        controller.request([3], SCOPE);
+        await settle();
+        controller.sync({...SCOPE, version: 1});
+        expect(fetcher).toHaveBeenCalledTimes(2);
+        expect(seen.state.loading).toBe(false);
+        expect(firstValue(seen.state, 3)).toBe(3);
+    });
+
+    it('keeps the lines, says nothing and asks again at the next call when the reading behind them fails', async () => {
+        await pageThatAsked([3]);
+        requestPortfolioRefresh();
+        const working = answering(100);
+        const fetcher = vi.fn().mockRejectedValueOnce(new Error('boom')).mockImplementation(working);
+        const {controller, seen} = page(fetcher);
+        controller.request([3], SCOPE);
+        await settle();
+        expect(firstValue(seen.state, 3)).toBe(3);
+        expect(seen.state.failed).toBe(false);
+        expect(seen.state.loading).toBe(false);
+        controller.sync(SCOPE);
+        await settle();
+        expect(fetcher).toHaveBeenCalledTimes(2);
+        expect(firstValue(seen.state, 3)).toBe(103);
+    });
+
+    it('does not keep a view the answer could not give', async () => {
+        const {controller} = page(vi.fn(async () => ({items: []})));
+        controller.request([3], SCOPE);
+        await settle();
+        controller.dispose();
+        const fetcher = answering(0);
+        page(fetcher).controller.request([3], SCOPE);
+        expect(fetcher).toHaveBeenCalledTimes(1);
+    });
+
+    it('drops the answer of the scope left behind when the page goes back before it lands', async () => {
+        const held = gate();
+        const quick = answering(0);
+        const fetcher = vi
+            .fn()
+            .mockImplementationOnce(quick)
+            .mockImplementationOnce(async (items: Items) => {
+                await held.opened;
+                return answering(100)(items);
+            });
+        const {controller, seen} = page(fetcher);
+        controller.request([3], SCOPE);
+        await settle();
+        controller.sync({...SCOPE, windowDays: 7});
+        controller.sync(SCOPE);
+        held.release();
+        await settle();
+        expect(firstValue(seen.state, 3)).toBe(3);
+        expect(seen.state.loading).toBe(false);
+    });
+
+    it('does not take as current an answer that a signal overtook on its way, even when it lands after the page left', async () => {
+        const held = gate();
+        const {controller} = page(
+            vi.fn(async (items: Items) => {
+                await held.opened;
+                return answering(0)(items);
+            }),
+        );
+        controller.request([3], SCOPE);
+        notifyPricesCaughtUp();
+        controller.dispose();
+        held.release();
+        await settle();
+        const fetcher = answering(100);
+        const next = page(fetcher);
+        next.controller.request([3], SCOPE);
+        expect(firstValue(next.seen.state, 3)).toBe(3);
+        expect(fetcher).toHaveBeenCalledTimes(1);
+    });
+
+    it('forgets everything when the session changes, an answer still on its way included', async () => {
+        await pageThatAsked([3]);
+        const held = gate();
+        const leaving = page(
+            vi.fn(async (items: Items) => {
+                await held.opened;
+                return answering(0)(items);
+            }),
+        );
+        leaving.controller.request([9], SCOPE);
+        transitionClientSession(`positions-rolling-other-${session}`);
+        held.release();
+        await settle();
+        const fetcher = answering(100);
+        const {controller, seen} = page(fetcher);
+        controller.request([3, 9], SCOPE);
+        expect(seen.state.views.size).toBe(0);
+        expect(askedIds(fetcher)).toEqual([3, 9]);
+    });
+
+    it('does not carry an open-ended period over to another day', async () => {
+        vi.useFakeTimers({toFake: ['Date']});
+        try {
+            vi.setSystemTime(new Date('2026-03-10T12:00:00'));
+            const open: RollingScope = {start: '2026-01-01', ready: true, windowDays: 7};
+            await pageThatAsked([3], open);
+            vi.setSystemTime(new Date('2026-03-11T12:00:00'));
+            const fetcher = answering(0);
+            page(fetcher).controller.request([3], open);
+            expect(fetcher).toHaveBeenCalledTimes(1);
+        } finally {
+            vi.useRealTimers();
+        }
     });
 });

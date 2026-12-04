@@ -184,14 +184,17 @@ Good to know:
 ### 🔄 Realign {: #refresh }
 
 On the **Profile** tab, the toolbar shows **Realign** where the other tabs show **Sync**: it runs the asset's enrichers
-**now** and saves what changed. Its tooltip says when they last read (*last read: …*, or *never read yet*). On a phone
+when you ask and saves what changed. Its tooltip says when they last read (*last read: …*, or *never read yet*). On a phone
 it shows as an icon only, a circular arrow with a dot, so you do not mistake it for **Sync**. **Reload**, beside it,
 reads again what LibreFolio has stored, the profile included.
 
 **Realign** opens a small window with the **Enrichers** section, the same as in the
-[**Sync All** window](#refresh-all), for this asset alone. The read starts at once: there is nothing else to choose.
+[**Sync All** window](#refresh-all), for this asset alone. It lists the asset's enrichers, marking one that is *not
+active on this instance* or still *to configure*, and has the **Timeout** field of the sync windows: how long your
+browser waits for the answer. Nothing is read until you press **Start**; **Cancel** closes the window and reads nothing.
 While it reads, the section says so, and **Realign** in the toolbar spins. You can close the window: the read goes on,
-and the tab shows the new values when it ends.
+and the tab shows the new values when it ends. If the answer takes longer than the wait, the window says that the server
+goes on reading by itself.
 
 At the end the asset has its line, and a notice tells you how it went:
 

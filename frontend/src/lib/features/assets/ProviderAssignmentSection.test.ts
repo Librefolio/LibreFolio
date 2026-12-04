@@ -160,6 +160,11 @@ import {currentLanguage} from '$lib/stores/app/language';
 import {uiLocale} from '$lib/stores/app/uiLocale';
 import {formatAxisDate} from '$lib/utils/core/formatAxisDate';
 import {formatResumeTime, resumesToday} from './resolveProviderError';
+import {transitionClientSession} from '$lib/stores/app/clientSession';
+import {notifyPortfolioMutation, requestPortfolioRefresh} from '$lib/stores/portfolio/portfolioMutation';
+import {savePluginSettings} from '$lib/features/plugin-settings/pluginSettingsApi';
+import {ensureAssetProvidersCached, getAssetProviderName} from '$lib/utils/providerHelpers';
+import {assetProviderCatalogue} from '$lib/stores/reference/pluginCatalogues';
 
 // --- Provider fixtures --------------------------------------------------
 // mockprov must be filtered out of the options; yahoo has an icon + help url +
@@ -209,9 +214,14 @@ function operationStatuses(rows: HTMLElement[]): string[] {
     return rows.map((row) => `${row.getAttribute('data-operation')}:${row.getAttribute('data-status')}`).sort();
 }
 
+/** The provider list lasts the session (PERF-1): every case starts on an account of its own, so it reads its own. */
+let accounts = 0;
+const nextAccount = () => transitionClientSession(`provider-assignment-${++accounts}`);
+
 beforeEach(async () => {
     await setupI18n();
     vi.clearAllMocks();
+    nextAccount();
     listFn().mockResolvedValue(PROVIDERS as never);
 });
 
@@ -1185,10 +1195,28 @@ describe('ProviderAssignmentSection — probe ownership lifecycle', () => {
         throw new Error(`Unplanned provider lifecycle request: ${operation}`);
     }
 
+    /**
+     * A section mounted here has taken the session's list (PERF-1). Its own wait on that answer was queued first, so
+     * waiting on the same answer and then on Svelte's update boundary comes after it. The premise keeps this from ever
+     * being the read itself: each case sends one list request, and a section mounted again sends none.
+     */
+    async function sectionHasCatalogue() {
+        expect(lifecycleApi.list, 'premise: one provider list read in the case, sent by a section').toHaveBeenCalledTimes(1);
+        await assetProviderCatalogue.load();
+        await tick();
+        flushSync();
+    }
+
     function queueCatalogue() {
         const reply = deferred(providers);
         lifecycleApi.list.mockImplementationOnce(() => reply.promise);
-        return reply;
+        return {
+            ...reply,
+            async finish() {
+                await reply.finish();
+                await sectionHasCatalogue();
+            },
+        };
     }
 
     function queueProbe() {
@@ -1238,8 +1266,6 @@ describe('ProviderAssignmentSection — probe ownership lifecycle', () => {
 
     it('keeps shared manual work across collapse/remount and clears it on a provider switch', async () => {
         const catalogue = queueCatalogue();
-        const firstRemount = queueCatalogue();
-        const secondRemount = queueCatalogue();
         const manual = queueProbe();
         const request = expectedRequest();
         const onchange = vi.fn();
@@ -1264,8 +1290,9 @@ describe('ProviderAssignmentSection — probe ownership lifecycle', () => {
         expect(screen.queryByTestId('provider-test-config')).toBeNull();
         await manual.finish();
 
+        // The section mounted again takes the session's list: a second read would be unplanned and fail the case.
         await fireEvent.click(screen.getByTestId('provider-probe-expand'));
-        await firstRemount.finish();
+        await sectionHasCatalogue();
         expect(testBtn()).toHaveAttribute('data-status', 'passed');
         expect(testBtn()).toBeEnabled();
         expectManualResults(container);
@@ -1278,7 +1305,7 @@ describe('ProviderAssignmentSection — probe ownership lifecycle', () => {
         expect(screen.getByTestId('provider-probe-expand')).toBeEnabled();
         expect(screen.queryByTestId('provider-test-result')).toBeNull();
         await fireEvent.click(screen.getByTestId('provider-probe-expand'));
-        await secondRemount.finish();
+        await sectionHasCatalogue();
         expect(testBtn()).toHaveAttribute('data-status', 'passed');
         expectManualResults(container);
 
@@ -1303,7 +1330,7 @@ describe('ProviderAssignmentSection — probe ownership lifecycle', () => {
         // The actual argument reference is still the original configuration;
         // neither remount nor the switch silently issued another probe.
         expect(lifecycleApi.probe.mock.calls).toStrictEqual([[request]]);
-        expect(lifecycleApi.list.mock.calls).toStrictEqual([[], [], []]);
+        expect(lifecycleApi.list.mock.calls).toStrictEqual([[]]);
     });
 
     it('discards a standalone response after unmount before a fresh instance uses the same configuration', async () => {
@@ -1330,11 +1357,10 @@ describe('ProviderAssignmentSection — probe ownership lifecycle', () => {
         // emitChange: this callback proves its owner rejected the response.
         expect(oldOnchange).not.toHaveBeenCalled();
 
-        const newCatalogue = queueCatalogue();
         const currentResponse = queueProbe();
         const newOnchange = vi.fn();
         const {container} = render(ProviderAssignmentSection, {...configuration(), onchange: newOnchange});
-        await newCatalogue.finish();
+        await sectionHasCatalogue();
 
         expect(testBtn()).toBeVisible();
         expect(testBtn()).toBeEnabled();
@@ -1353,7 +1379,7 @@ describe('ProviderAssignmentSection — probe ownership lifecycle', () => {
         expect(newOnchange).toHaveBeenLastCalledWith({...configuration(), testStatus: 'passed'});
         expect(oldOnchange).not.toHaveBeenCalled();
         expect(lifecycleApi.probe.mock.calls).toStrictEqual([[request], [request]]);
-        expect(lifecycleApi.list.mock.calls).toStrictEqual([[], []]);
+        expect(lifecycleApi.list.mock.calls).toStrictEqual([[]]);
     });
 
     it('clears mounted parameter controls and verification when the parent resets params to null', async () => {
@@ -1931,5 +1957,75 @@ describe('ProviderAssignmentSection — the help icon of a parameter (85 BTN-9)'
         expect(input).toHaveAccessibleName(/^note\b/);
         expect(input).not.toHaveAccessibleName(new RegExp(about.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
         expect(input).not.toHaveAccessibleName(/Note/);
+    });
+});
+
+// =========================================================================
+/**
+ * PERF-1 — the asset providers are a session-long list: one read for the panel however often it is mounted, the same one
+ * the badges and icons of `providerHelpers` use, and a new one after a plugin settings write, «Aggiorna» or an account
+ * change.
+ */
+describe('ProviderAssignmentSection — the provider list lasts the session (PERF-1)', () => {
+    const SAVED = {providerCode: 'yahoo', savedProviderCode: 'yahoo'};
+
+    async function mountOnce(name = 'Yahoo') {
+        const view = mount(SAVED);
+        await waitLoaded(name);
+        return view;
+    }
+
+    it('is read once across remounts, a portfolio mutation in between included', async () => {
+        await mountOnce();
+        cleanup();
+
+        notifyPortfolioMutation('POST', '/api/v1/transactions/commit');
+        await mountOnce();
+
+        expect(listFn()).toHaveBeenCalledTimes(1);
+    });
+
+    it('is the one list the badges and icons use: one read between them', async () => {
+        await ensureAssetProvidersCached();
+        expect(getAssetProviderName('yahoo'), 'precondition: the badges have the list').toBe('Yahoo');
+        const asked = listFn().mock.calls.length;
+
+        await mountOnce();
+
+        expect(listFn(), 'the panel asks nothing the badges already asked').toHaveBeenCalledTimes(asked);
+        expect(asked, 'and the badges asked it once for this account').toBe(1);
+    });
+
+    it('a failed read is asked again by the next mount', async () => {
+        const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+        try {
+            listFn().mockRejectedValueOnce(new Error('offline') as never);
+            mount(SAVED);
+            await waitFor(() => expect(listFn()).toHaveBeenCalledTimes(1));
+            // A macrotask, so the rejection has reached the panel before it goes.
+            await new Promise((resolve) => setTimeout(resolve, 0));
+            cleanup();
+
+            await mountOnce();
+
+            expect(listFn()).toHaveBeenCalledTimes(2);
+        } finally {
+            consoleError.mockRestore();
+        }
+    });
+
+    it.each(['a plugin settings write', '«Aggiorna»', 'an account change'] as const)('after %s the next mount reads the list again and shows the new answer', async (change) => {
+        await mountOnce();
+        cleanup();
+        listFn()
+            .mockClear()
+            .mockResolvedValue(PROVIDERS.map((provider) => (provider.code === 'yahoo' ? {...provider, name: 'Yahoo Renewed'} : provider)) as never);
+
+        if (change === '«Aggiorna»') requestPortfolioRefresh();
+        else if (change === 'an account change') nextAccount();
+        else await savePluginSettings([{family: 'asset', plugin_code: 'yahoo', field_key: 'api_key', scope: 'system', secret_value: 'test-value'}]);
+
+        await mountOnce('Yahoo Renewed');
+        expect(listFn()).toHaveBeenCalledTimes(1);
     });
 });

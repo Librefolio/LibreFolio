@@ -16,6 +16,7 @@ Every action reloads the tab: the backend decides, the tab shows its answer.
     import {zodiosApi} from '$lib/api';
     import {notify} from '$lib/stores/app/notify.svelte';
     import {currentUser} from '$lib/stores/app/auth';
+    import {invalidateUserDirectory} from '$lib/stores/reference/userDirectory';
     import {SimpleSelect} from '$lib/components/ui/select';
     import {instanceConfig} from '$lib/features/instance/instanceConfig.svelte';
     import ConfirmModal from '$lib/components/ui/modals/ConfirmModal.svelte';
@@ -169,6 +170,8 @@ Every action reloads the tab: the backend decides, the tab shows its answer.
     async function perform(action: string, detail: Record<string, unknown>, call: () => Promise<unknown>, event: string, toastMessage?: string) {
         try {
             await call();
+            // The directory lists the active accounts only: an action on one may change it.
+            invalidateUserDirectory();
             notify(toastMessage ? {name: event, detail, toast: {variant: 'success', message: toastMessage}} : {name: event, detail});
         } catch (e) {
             const error = describeAccountError(e);

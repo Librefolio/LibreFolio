@@ -53,6 +53,8 @@
     import type {RangeDelta} from '$lib/utils/rangeChange';
     import {isCardInverted} from '$lib/features/fx/fxCardInversionStore';
     import {toasts} from '$lib/stores/app/toastStore.svelte';
+    import {notify} from '$lib/stores/app/notify.svelte';
+    import {withRequestId} from '$lib/api/requestIdMessage';
     import {pageBusy} from '$lib/stores/app/pageBusy.svelte';
     import {getCurrencyGraph} from '$lib/stores/currencyGraphStore';
     import {getCurrencyInfo} from '$lib/stores/reference/currencyStore';
@@ -61,6 +63,7 @@
     import {buildFxSyncToast} from '$lib/utils/sync/syncToastHelpers';
     import PageToolbar from '$lib/components/ui/toolbar/PageToolbar.svelte';
     import {gotoDateRange} from '$lib/utils/url/dateRangeUrl';
+    import {fetchFxRoutes, invalidateFxRoutes} from '$lib/stores/reference/fxRoutesStore';
     import {signalCatalogStore} from '$lib/features/signals/signalCatalogStore.svelte';
     import {guideAnchor, guideAnchors} from '$lib/features/onboarding/guideAnchors.svelte';
     import {onboardingGuide} from '$lib/features/onboarding/onboardingGuide.svelte';
@@ -352,8 +355,9 @@
         if (!current()) return;
         if (!opts?.soft) loading = true;
         error = null;
+        let routesSaid = false;
         try {
-            const response = await zodiosApi.list_routes_api_v1_fx_providers_routes_get();
+            const response = await fetchFxRoutes();
             if (!current()) return;
             const items = response?.items ?? [];
 
@@ -399,8 +403,13 @@
         } catch (e: any) {
             if (!current()) return;
             console.error('Failed to load pair sources:', e);
-            error = e?.message || $_('fx.loadFailed');
+            // A soft reload throws nothing away: a list on screen stays, and wave 2 below asks the rates of its pairs.
+            const keepList = opts?.soft === true && pairs.length > 0;
+            if (!keepList) error = e?.message || $_('fx.loadFailed');
+            // Whoever asked for the failure reports it.
             if (propagateError) throw e;
+            if (keepList) notify({name: 'fx.pairs.reload-failed', detail: {}, toast: {variant: 'error', message: withRequestId($_, $_('fx.loadFailed'), e)}});
+            routesSaid = keepList;
         } finally {
             if (current()) loading = false;
         }
@@ -410,7 +419,8 @@
         // renders as soon as the pairs are known and each card fills in on its
         // own (loading={pair.loading}). fetchAllPairData() owns its own errors
         // and clears `loading` on every path.
-        if (current() && !error) await fetchAllPairData(propagateError);
+        // A soft reload is one the user asked for: its unread rates are said, unless the routes' message has just spoken.
+        if (current() && !error) await fetchAllPairData(propagateError, false, opts?.soft && !routesSaid ? sayRatesNotReloaded : undefined);
     }
 
     /**
@@ -481,16 +491,16 @@
      * signals' retry, a settings change and an inversion ask only the rates and signals (`fetchAllPairSeries`): the Δ
      * columns come both ways and depend on none of them (X-R60).
      */
-    async function fetchAllPairData(propagateError = false, silent = false) {
+    async function fetchAllPairData(propagateError = false, silent = false, unread?: (failure: unknown) => void) {
         adoptKnownFirstDays();
         // FB-7b: «All» still to be settled: the Δ over the range needs its first day, which the rates' answers give; asked together,
         // it would be valued from a day nobody knows
         if (isMaxPending) {
-            await Promise.all([fetchAllPairSeries(propagateError, silent), fetchCalendarReturns(undefined, silent), fetchComparisonSeries([], silent)]);
+            await Promise.all([fetchAllPairSeries(propagateError, silent, unread), fetchCalendarReturns(undefined, silent), fetchComparisonSeries([], silent)]);
             await loadPeriodChanges(silent);
             return;
         }
-        await Promise.all([fetchAllPairSeries(propagateError, silent), loadPeriodChanges(silent), fetchCalendarReturns(undefined, silent), fetchComparisonSeries([], silent)]);
+        await Promise.all([fetchAllPairSeries(propagateError, silent, unread), loadPeriodChanges(silent), fetchCalendarReturns(undefined, silent), fetchComparisonSeries([], silent)]);
     }
 
     // A price catch-up (the bus's `{kind: 'prices'}`, Y5-1, Z-14b): the rates, the Δ columns, the rolling returns and the compared assets on
@@ -820,7 +830,8 @@
         }
     }
 
-    async function fetchAllPairSeries(propagateError = false, silent = false) {
+    /** `unread` is told a failure of the read that nothing else says: a 404 is an answer, a refusal has its own message. */
+    async function fetchAllPairSeries(propagateError = false, silent = false, unread?: (failure: unknown) => void) {
         const sessionGeneration = getClientSessionGeneration();
         const current = () => pageAlive && isClientSessionCurrent(sessionGeneration);
         if (!current() || pairs.length === 0) return;
@@ -941,21 +952,41 @@
             const refusal = bulkRefusalMessage(requestError, $_);
             if (refusal !== null) toasts.error(refusal);
             signalRequestFailed = [...requestContexts.values()].some((context) => context.plan.requests.length > 0);
-            // Fallback: update with whatever is cached
+            // Fallback: whatever is cached, else what the card shows
             for (const nf of needFetch) {
-                const existingData = getFxStore(nf.slug).getRange(dateStart, dateEnd).data;
-                pairs[nf.index] = {...pairs[nf.index], data: existingData, loading: false};
+                pairs[nf.index] = {...pairs[nf.index], data: ratesAfterFailure(nf.slug, pairs[nf.index].data, requestError), loading: false};
             }
             if (propagateError) throw requestError;
+            if (refusal === null && !isNoRatesAnswer(requestError)) unread?.(requestError);
         }
     }
 
-    /** One pair's rates and signals, and its Δ columns, together. */
-    async function fetchPairData(index: number) {
-        await Promise.all([fetchPairSeries(index), loadPairPeriodChanges(index)]);
+    /** The server answers 404 when a call holds no rate at all: an answer, not a failed read. */
+    function isNoRatesAnswer(failure: unknown): boolean {
+        return (failure as {response?: {status?: number}})?.response?.status === 404;
     }
 
-    async function fetchPairSeries(index: number) {
+    /**
+     * The rates a card keeps when its read fails: those the store holds for the range asked, else what the card already shows of it.
+     * A reload empties the store first, and what is on screen is not thrown away. «All» still pending has no first day yet.
+     */
+    function ratesAfterFailure(slug: string, shown: FxDataPoint[], failure: unknown): FxDataPoint[] {
+        const stored = getFxStore(slug).getRange(dateStart, dateEnd).data;
+        if (stored.length > 0 || isNoRatesAnswer(failure)) return stored;
+        return shown.filter((point) => (isMaxPending || point.date >= dateStart) && point.date <= dateEnd);
+    }
+
+    /** A reload the user asked for could not read the rates: the cards keep theirs, and the page says it. */
+    function sayRatesNotReloaded(failure: unknown) {
+        if (pageAlive) notify({name: 'fx.rates.reload-failed', detail: {}, toast: {variant: 'error', message: withRequestId($_, $_('fxDetail.loadFailed'), failure)}});
+    }
+
+    /** One pair's rates and signals, and its Δ columns, together. */
+    async function fetchPairData(index: number, unread?: (failure: unknown) => void) {
+        await Promise.all([fetchPairSeries(index, unread), loadPairPeriodChanges(index)]);
+    }
+
+    async function fetchPairSeries(index: number, unread?: (failure: unknown) => void) {
         const pair = pairs[index];
         if (!pair) return;
         const store = getFxStore(pair.config.slug);
@@ -1002,13 +1033,13 @@
             signalRequestFailed = false;
         } catch (e: any) {
             signalRequestFailed = plan.requests.length > 0;
-            const existingData = store.getRange(dateStart, dateEnd).data;
-            pairs[index] = {...pair, data: existingData, loading: false};
-            if (e?.response?.status !== 404) {
+            pairs[index] = {...pair, data: ratesAfterFailure(pair.config.slug, pair.data, e), loading: false};
+            if (!isNoRatesAnswer(e)) {
                 console.error(`Failed to fetch data for ${pair.config.slug}:`, e);
             }
             const refusal = bulkRefusalMessage(e, $_);
             if (refusal !== null) toasts.error(refusal);
+            else if (!isNoRatesAnswer(e)) unread?.(e);
         }
     }
 
@@ -1195,22 +1226,25 @@
         try {
             invalidateAllFxStores();
             rearmMaxPendingBeforeReload();
-            pairs = pairs.map((p) => ({...p, data: [], loading: true}));
+            // The charts on screen stay while their rates are asked again (`loading` keeps the page busy).
+            pairs = pairs.map((p) => ({...p, loading: true}));
             // The asset catalogue has no time limit: «Aggiorna» asks it again too.
             markAssetCatalogueStale();
             void loadAssetList({comparisons: false});
-            await pageBusy.track('fx-refresh', () => fetchAllPairData());
+            // The configured routes neither: read again, the pairs are rebuilt and their rates asked.
+            invalidateFxRoutes();
+            await pageBusy.track('fx-refresh', () => loadPairSources(false, {soft: true}));
         } finally {
             refreshing = false;
         }
     }
 
-    async function handleRefreshPair(detail: {slug: string}) {
+    async function handleRefreshPair(detail: {slug: string}, unread: (failure: unknown) => void = sayRatesNotReloaded) {
         const idx = pairs.findIndex((p) => p.config.slug === detail.slug);
         if (idx < 0) return;
         const store = getFxStore(detail.slug);
         store.invalidateRange(dateStart, dateEnd);
-        await fetchPairData(idx);
+        await fetchPairData(idx, unread);
     }
 
     function handleDeletePair(detail: {base: string; quote: string; slug: string}) {
@@ -1308,8 +1342,14 @@
     }
 
     async function handleBulkRefreshFx(rows: FxRow[] = selectedFxRows) {
+        // One gesture, one message, however many rows cannot be read.
+        let said = false;
+        const unread = (failure: unknown) => {
+            if (!said) sayRatesNotReloaded(failure);
+            said = true;
+        };
         for (const row of rows) {
-            await handleRefreshPair({slug: row.slug});
+            await handleRefreshPair({slug: row.slug}, unread);
         }
         fxTableComponent?.getTableRef()?.clearSelection();
         selectedFxRows = [];
@@ -1426,7 +1466,7 @@
             // After sync, refresh the pair
             const store = getFxStore(slug);
             store.invalidateRange(dateStart, dateEnd);
-            await fetchPairData(idx);
+            await fetchPairData(idx, sayRatesNotReloaded);
         } catch (e: any) {
             const busy = asFxSyncBusy(e);
             if (busy) {
@@ -1458,8 +1498,8 @@
         // But refresh data in background
         invalidateAllFxStores();
         rearmMaxPendingBeforeReload();
-        pairs = pairs.map((p) => ({...p, data: [], loading: true}));
-        await fetchAllPairData();
+        pairs = pairs.map((p) => ({...p, loading: true}));
+        await fetchAllPairData(false, false, sayRatesNotReloaded);
     }
 
     /**

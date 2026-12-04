@@ -205,6 +205,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Allocation**: the dimensions carry an icon each (Type, Sector, Area, Asset), with the same names in the Allocation tab and on the Dashboard card; their names hide behind the icons only when they do not fit, and the phone uses the same buttons instead of a drop-down.
 - **Allocation tab**: when the results have room for both (a large screen, or a tablet held upright), «Now» and «History» are drawn side by side, without the buttons that chose between them.
 - **Dashboard, Allocation and broker page, buttons**: the view switches (growth chart, **Portfolio**/**Period**, table/map, «Now»/«History» and the others) are the standard button groups, the chosen one filled; in the legend of **Return of the positions** the lines switched on are filled. **Remove filters** reads as a link, the ✕ of a filter chip takes the chip's colour and «Retry» in the red notice is a button of that notice. Names and explanations also show on a long press and with the keyboard, the amount of a cell of the **Class × Area** matrix included.
+- **Dashboard and broker page, positions chart**: the lines already drawn are remembered. Ticking the same positions again after coming back to the page, or going back to a period, a currency or a rolling window already seen, draws them at once and asks the server less; after a refresh they stay on screen while they are read again.
 
 #### 📦 Assets: list, search and editing
 
@@ -231,6 +232,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Realign the profiles** (the **Sync All** window) no longer says *nothing changed* for an asset whose sources were read moments ago by another read: its line says *read*, and the final notice says *Profiles of N assets read*, without a count.
 - On the **Assets** page, a sync reads the prices and the **enrichers** together: **Sync All** and the **Sync** of the selected rows have an **Enrichers** section under the prices, started by the same **Start Sync** (also for assets without a price provider), and the **Sync** of a card or a row reads that asset's enrichers too. Saving enrichers from the Assets page reads them at once, as from the asset's page. **Realign** on the **Profile** tab opens a small window with the same section, which reads at once. The **Sync** of an asset's **Overview** still syncs the prices only.
 - A read of the enrichers stays in the cache for **one hour** (was 30 minutes): a second **Realign** or a sync soon after asks no source again.
+- On an asset's page, **Realign** opens a window that lists the asset's enrichers, marking those not active on this instance or still to configure, has the **Timeout** field of the sync window (how long to wait for the answer), and reads when you press **Start**.
 
 #### 🔌 Price sources
 
@@ -245,6 +247,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Currency pairs are written the same way everywhere, with symbols and flags: `$ 🇺🇸 USD / EUR 🇪🇺 €` for a pair, `$ 🇺🇸 USD → EUR 🇪🇺 €` for a conversion, in its direction.
 - The route window of a currency pair opens faster, and a large group of chain routes shows its first 200, with «Show more (n hidden)» for the others; the search still looks through all of them. With the new central banks a single pair can have tens of thousands of chains.
 - In the dialog of an FX pair, a click on a provider of the legend shows or hides its description; a double click opens its guide.
+- The FX Rates pages remember the period changes and the signals on the cards: going back to the list or to a pair asks the server less.
 
 #### 🧮 Lots analysis
 
@@ -310,6 +313,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The categories of Settings are announced as tabs to screen readers, and the choices in filter menus as selectable options.
 - **Less waiting on the asset pages**: the asset list is read once and used again as you move between the assets, their pages and the exchange-rate pages, instead of being downloaded at every page. It is read again after your own changes, with «Reload», or when you reload the page in the browser; an asset someone else added or changed shows up then. «Edit» still reads the asset from the server.
 - **Transactions**: in the head of the **Type** column, **Open all charges** / **Close all charges** now has an icon of its own instead of the sort arrows beside it, and sits at the right edge of the head, after the filter.
+- **Less waiting in Settings, Files, imports and exchange rates**: the lists of plugins and enrichers, of the configured exchange-rate routes and of the users are read once and used again, instead of being downloaded at every page or window. They are read again after your changes (plugin settings, exchange rates, your profile), with «Refresh» on the Dashboard or on the broker pages, or when you reload the page in the browser; a change made by someone else shows up then. «Reload All» on the asset and exchange-rate lists, and «Reload» on the page of an asset or of a currency pair, read the configured exchange-rate routes again too. Editing a currency pair and the system report in «About» are still read from the server.
 
 #### ⚙️ Settings, plugins and accounts
 
@@ -389,6 +393,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - FX: a pair can no longer be synced twice at once. While a pair syncs, its **Sync** buttons are off and say so, **Sync All** counts for every pair it covers, and the server refuses a second request for the same pair (409) instead of starting it. The weekly sync leaves a pair you are syncing to your sync.
 - API: `POST /fx/currencies/sync` answers **409** `fx_sync_in_progress` (with the busy pairs and when their sync began) when a pair of the request is already syncing.
 - A click on a provider badge or a note inside an FX route now adds the route, and a click on the warning or the badge of an asset in the asset pickers now chooses it: the small tooltip on those parts used to swallow the click.
+- FX page: when the configured pairs cannot be read again after «Add Pair», the pairs on screen stay and a message says so, instead of giving way to an error box. The same holds for «Reload All».
+- FX page: when the rates cannot be read again after «Reload All», a sync or the reload of a card, the cards keep the rates they showed and a message says so, instead of going blank. While the rates are read again, the previous chart stays on screen.
 
 #### 🧮 Lots analysis
 

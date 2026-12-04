@@ -1,7 +1,8 @@
 <!--
   ProfileBulkRefreshSection — the «Arricchitori» section (87 A5, B7): it reads the enrichers of every asset it was handed
   that has some, in one call. The enrichers are chosen asset by asset; here they are only called together. It has no
-  button of its own: «Sincronizza tutto» starts it with the prices, «Riallinea» of the Profile tab when its window opens.
+  button of its own: «Sincronizza tutto» starts it with the prices, the window of «Riallinea» with its «Avvia», and that
+  window also hands it the list of the asset's enrichers (`enrichers`).
   With no asset that has enrichers it draws nothing, as a sync section with nothing to do.
 
   The server gives no progress, so none is drawn: while it reads the section says so, then it lists each asset with what
@@ -13,6 +14,7 @@
   Pattern: Svelte 5 Runes, Tailwind CSS 4, colour roles only.
 -->
 <script lang="ts">
+    import type {Snippet} from 'svelte';
     import {IdCard, RefreshCw} from 'lucide-svelte';
     import {_ as t} from '$lib/i18n';
     import {STATUS_ICONS, type SyncStatus} from '$lib/utils/sync/syncHelpers';
@@ -26,9 +28,11 @@
         refresh: ProfileBulkRefresh;
         /** The window's assets, by id: the name and icon of a row. */
         assets: Map<number, {display_name: string; icon_url?: string | null}>;
+        /** Drawn under the section's words: which enrichers will be read (the «Riallinea» window, RA-1). */
+        enrichers?: Snippet;
     }
 
-    let {refresh, assets}: Props = $props();
+    let {refresh, assets, enrichers}: Props = $props();
 
     let sources = $state<Record<string, ProfileSource>>({});
     $effect(() => {
@@ -87,6 +91,8 @@
                 {$t('assets.profile.bulk.description', {values: {count: refresh.assetIds.length}})}
             </p>
         {/if}
+
+        {@render enrichers?.()}
 
         <div aria-live="polite">
             {#if running}

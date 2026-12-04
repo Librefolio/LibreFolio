@@ -53,6 +53,10 @@
  * Accounts lot A6d (decision 36) moves the mode's default to `invite`, the
  * backend's for a new install: the row's reset and «reset all» propose it, and
  * the cases that need a row off the default store `open`.
+ *
+ * PERF-1: the pages read the user settings the session holds, and those carry the
+ * administrator's defaults; so a global write that landed reads them again into
+ * the real `userSettings` store, and a refused one reads nothing.
  */
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {tick} from 'svelte';
@@ -186,6 +190,7 @@ import {zodiosApi} from '$lib/api';
 import {_, locale, type SupportedLocale} from '$lib/i18n';
 import {currentLanguage} from '$lib/stores/app/language';
 import * as clickOutside from '$lib/utils/core/clickOutside';
+import {userSettings} from '$lib/stores/app/settings';
 // The real catalogues, read only by the naming invariant below: the rest of the
 // file keeps its own dictionary.
 import en from '$lib/i18n/en.json';
@@ -2002,5 +2007,44 @@ describe('GlobalSettingsTab — the space limit (B10)', () => {
         expect(document.querySelector('[data-highlighted]'), 'no row highlighted').toBeNull();
         expect(field(), 'the tab is still locked').toBeDisabled();
         expect(screen.getByTestId('global-setting-session_ttl_hours'), 'All is shown').toBeInTheDocument();
+    });
+});
+
+// =========================================================================
+describe('GlobalSettingsTab — a global write reads the session’s user settings again (PERF-1)', () => {
+    const userGet = () => vi.mocked(zodiosApi.get_user_settings_endpoint_api_v1_settings_user_get as never) as ReturnType<typeof vi.fn>;
+    const ITEMS = [setting('session_ttl_hours', '24', 'int'), setting('custom_banner', 'hello')];
+    const AFTER = {language: 'en', base_currency: 'EUR', avatar_url: null, ui_preferences: {}, ui_preference_defaults: {theme: 'dark', chart_line_shape: 'steps'}};
+
+    beforeEach(() => {
+        userSettings.reset();
+        userGet().mockResolvedValue(AFTER as never);
+    });
+
+    afterEach(() => {
+        userSettings.reset();
+    });
+
+    it.each(['one setting saved on its row', 'everything saved at once'] as const)('after %s the store holds what the server now answers', async (path) => {
+        await mountUnlocked(ITEMS);
+        await fireEvent.input(screen.getByRole('spinbutton'), {target: {value: '48'}});
+        expect(userGet(), 'precondition: opening and editing read no user settings').not.toHaveBeenCalled();
+
+        await fireEvent.click(path === 'everything saved at once' ? saveAll() : save());
+
+        await waitFor(() => expect(userSettings.get()).toEqual(AFTER));
+        expect(userGet()).toHaveBeenCalledTimes(1);
+    });
+
+    it.each(['one setting saved on its row', 'everything saved at once'] as const)('a refused write, %s, reads nothing', async (path) => {
+        axiosPatch.mockRejectedValue(axiosError(403));
+        await mountUnlocked(ITEMS);
+        await fireEvent.input(screen.getByRole('spinbutton'), {target: {value: '48'}});
+
+        await fireEvent.click(path === 'everything saved at once' ? saveAll() : save());
+
+        await waitFor(() => expect(errorBanner()).not.toBeNull());
+        await tick();
+        expect(userGet()).not.toHaveBeenCalled();
     });
 });

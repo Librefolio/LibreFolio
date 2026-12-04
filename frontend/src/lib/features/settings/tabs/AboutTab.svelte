@@ -11,9 +11,10 @@
     import SocialShareModal from '$lib/features/support/SocialShareModal.svelte';
     import type {SocialPlatform} from '$lib/features/support/supportLinks';
     import ToolAboutPanel from '$lib/features/tools/ToolAboutPanel.svelte';
-    import {mapBackendSignalDefinition} from '$lib/features/signals/catalogMapper';
+    import {signalCatalogStore} from '$lib/features/signals/signalCatalogStore.svelte';
+    import {assetProviderCatalogue, enricherCatalogue, fxProviderCatalogue, importPluginCatalogue} from '$lib/stores/reference/pluginCatalogues';
     import {getRegisteredSignalTypes} from '$lib/features/signals/registry';
-    import type {BackendSignalCatalogResponse, SignalDefinition} from '$lib/features/signals';
+    import type {SignalDefinition} from '$lib/features/signals';
     import {getCurrentResolvedTheme, getStoredThemePreference, type ThemePreference} from '$lib/stores/app/themeStore';
     import {scrollOnOverflow} from '$lib/actions/scrollOnOverflow';
     import {overflowScrollTextClass} from '$lib/utils/overflowScroll';
@@ -143,24 +144,26 @@
         currentLocale = (localStorage.getItem('librefolio-locale') as SupportedLocale) || 'en';
 
         try {
-            const [sysInfo, assetProv, fxProv, brimPlugins, pluginDiagnostics, assetSignalCatalog, fxSignalCatalog, enricherCatalog] = await Promise.all([
+            // The report's own reads (system, discovery failures) are asked at every opening; the inventories are the
+            // session's catalogues.
+            const [sysInfo, assetProv, fxProv, brimPlugins, pluginDiagnostics, assetSignals, fxSignals, enrichers] = await Promise.all([
                 zodiosApi.get_system_info_api_v1_system_info_get(),
-                zodiosApi.list_providers_api_v1_assets_provider_get().catch(() => []),
-                zodiosApi.list_providers_api_v1_fx_providers_get().catch(() => []),
-                zodiosApi.list_plugins_api_v1_brokers_import_plugins_get().catch(() => []),
+                assetProviderCatalogue.load().catch(() => []),
+                fxProviderCatalogue.load().catch(() => []),
+                importPluginCatalogue.load().catch(() => []),
                 zodiosApi.get_plugin_diagnostics_api_v1_system_plugin_diagnostics_get().catch(() => []),
-                zodiosApi.list_asset_signal_catalog_api_v1_assets_prices_signals_get().catch(() => ({items: []})),
-                zodiosApi.list_fx_signal_catalog_api_v1_fx_currencies_signals_get().catch(() => ({items: []})),
-                zodiosApi.list_enrichers_api_v1_assets_enrichers_get().catch(() => ({enrichers: []})),
+                signalCatalogStore.load('asset').catch(() => []),
+                signalCatalogStore.load('fx').catch(() => []),
+                enricherCatalogue.load().catch(() => ({enrichers: []})),
             ]);
             // Without a valid session the answer is the version only (GET /system/info): no report to show.
             systemInfo = 'python_version' in sysInfo ? (sysInfo as SystemInfo) : null;
             assetProviders = assetProv as ProviderInfo[];
             fxProviders = fxProv as ProviderInfo[];
             importPlugins = brimPlugins as ProviderInfo[];
-            installedEnrichers = ((enricherCatalog as {enrichers?: EnricherInfo[]} | undefined)?.enrichers ?? []) as EnricherInfo[];
+            installedEnrichers = ((enrichers as {enrichers?: EnricherInfo[]} | undefined)?.enrichers ?? []) as EnricherInfo[];
             pluginDiscoveryFailures = pluginDiagnostics as PluginDiscoveryFailureInfo[];
-            installedSignals = buildInstalledSignals(assetSignalCatalog as BackendSignalCatalogResponse, fxSignalCatalog as BackendSignalCatalogResponse);
+            installedSignals = buildInstalledSignals(assetSignals, fxSignals);
         } catch (e) {
             console.error('Failed to load system info', e);
         } finally {
@@ -193,9 +196,9 @@
         return `/mkdocs/${lang === 'en' ? '' : `${lang}/`}${pathWithSlash}`;
     }
 
-    function buildInstalledSignals(assetCatalog: BackendSignalCatalogResponse, fxCatalog: BackendSignalCatalogResponse): SignalDefinition[] {
+    function buildInstalledSignals(assetSignals: SignalDefinition[], fxSignals: SignalDefinition[]): SignalDefinition[] {
         const byType = new Map<string, SignalDefinition>();
-        for (const signal of [...(assetCatalog.items ?? []), ...(fxCatalog.items ?? [])].map(mapBackendSignalDefinition)) {
+        for (const signal of [...assetSignals, ...fxSignals]) {
             byType.set(signal.type, signal);
         }
         for (const signal of getRegisteredSignalTypes()) {

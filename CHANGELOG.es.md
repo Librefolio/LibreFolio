@@ -205,6 +205,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **Asignación**: cada dimensión tiene su icono (Tipo, Sector, Área, Activo), con los mismos nombres en la pestaña Asignación y en la tarjeta del panel; los nombres dejan solo los iconos únicamente cuando no caben, y el teléfono usa los mismos botones en lugar de un desplegable.
 - **Pestaña Asignación**: cuando los resultados tienen sitio para los dos (una pantalla grande o una tableta en vertical), «Ahora» y «Histórico» se muestran uno al lado del otro, sin los botones para elegir.
 - **Panel, Asignación y página del bróker, botones**: los selectores de vista (gráfico de crecimiento, **Cartera**/**Periodo**, tabla/mapa, «Ahora»/«Histórico» y los demás) son los grupos de botones estándar, con la opción elegida rellena; en la leyenda de **Rendimiento de las posiciones** las líneas activas aparecen rellenas. **Quitar filtros** se presenta como un enlace, la ✕ de una etiqueta de filtro toma su color y «Reintentar» en el aviso rojo es un botón de ese aviso. Los nombres y las explicaciones se muestran también con una pulsación larga y con el teclado, incluido el importe de una celda de la matriz **Clase × Área**.
+- **Panel y página del bróker, gráfico de las posiciones**: las líneas ya dibujadas se recuerdan. Marcar de nuevo las mismas posiciones al volver a la página, o volver a un periodo, una divisa o una ventana móvil ya vistos, las dibuja al instante y consulta menos al servidor; tras una actualización siguen en pantalla mientras se leen de nuevo.
 
 #### 📦 Activos: lista, búsqueda y edición
 
@@ -231,6 +232,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **Realinear los perfiles** (la ventana de **Sinc. Todo**) ya no indica *nada ha cambiado* para un activo cuyas fuentes acaban de ser leídas por otra lectura: su línea indica *leído*, y el aviso final indica *Perfiles de N activos leídos*, sin recuento.
 - En la página **Activos**, una sincronización lee juntos los precios y los **enriquecedores**: **Sinc. Todo** y el **Sincronizar** de las filas elegidas tienen una sección **Enriquecedores** bajo los precios, iniciada por el mismo **Iniciar sincronización** (también para los activos sin proveedor de precios), y el **Sincronizar** de una tarjeta o de una fila lee también los enriquecedores de ese activo. Guardar los enriquecedores desde la página Activos los lee enseguida, como desde la página del activo. **Realinear** en la pestaña **Perfil** abre una ventana pequeña con la misma sección, que lee enseguida. El **Sincronizar** del **Resumen** de un activo sigue sincronizando solo los precios.
 - Una lectura de los enriquecedores queda en la caché **una hora** (antes 30 minutos): un segundo **Realinear** o una sincronización poco después no vuelven a llamar a las fuentes.
+- En la página de un activo, **Realinear** abre una ventana que enumera los enriquecedores del activo, señalando los que no están activos en esta instancia o están por configurar, tiene el campo **Tiempo de espera** de la ventana de sincronización (cuánto esperar la respuesta) y lee cuando pulsas **Iniciar**.
 
 #### 🔌 Fuentes de precios
 
@@ -245,6 +247,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Los pares de divisas se escriben igual en todas partes, con símbolos y banderas: `$ 🇺🇸 USD / EUR 🇪🇺 €` para un par, `$ 🇺🇸 USD → EUR 🇪🇺 €` para una conversión, en su sentido.
 - La ventana de rutas de un par de divisas se abre más rápido, y un grupo grande de cadenas muestra las primeras 200, con «Mostrar más (n ocultas)» para las demás; la búsqueda sigue mirando todas. Con los nuevos bancos centrales un solo par puede tener decenas de miles de cadenas.
 - En la ventana de un par de divisas, un clic en un proveedor de la leyenda muestra u oculta su descripción; un doble clic abre su guía.
+- Las páginas de Tipos de Cambio recuerdan las variaciones por periodo y las señales de las tarjetas: volver a la lista o a un par consulta menos al servidor.
 
 #### 🧮 Análisis de lotes
 
@@ -310,6 +313,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Las categorías de Ajustes se anuncian como pestañas a los lectores de pantalla, y las opciones de los menús de filtro como opciones seleccionables.
 - **Menos esperas en las páginas de activos**: la lista de activos se lee una vez y se reutiliza al pasar entre los activos, sus páginas y las de tipos de cambio, en lugar de descargarse en cada página. Se vuelve a leer después de tus propios cambios, con «Recargar» o al recargar la página en el navegador; un activo añadido o cambiado por otra persona aparece entonces. «Editar» sigue leyendo el activo del servidor.
 - **Transacciones**: en la cabecera de la columna **Tipo**, **Abrir todos los gastos** / **Cerrar todos los gastos** tiene ahora un icono propio en lugar de las flechas de ordenación de al lado, y se sitúa en el borde derecho de la cabecera, después del filtro.
+- **Menos esperas en Configuración, Archivos, importaciones y tipos de cambio**: las listas de plugins y enriquecedores, de las rutas de cambio configuradas y de los usuarios se leen una vez y se reutilizan, en lugar de descargarse en cada página o ventana. Se vuelven a leer después de tus cambios (configuración de plugins, tipos de cambio, tu perfil), con «Actualizar» en el Panel o en las páginas de los brókeres, o al recargar la página en el navegador; un cambio hecho por otra persona aparece entonces. «Recargar Todo» en las listas de activos y de tipos de cambio, y «Recargar» en la página de un activo o de un par de divisas, también vuelven a leer las rutas de cambio configuradas. La edición de un par de divisas y el informe del sistema de «Acerca de» se siguen leyendo del servidor.
 
 #### ⚙️ Ajustes, plugins y cuentas
 
@@ -389,6 +393,8 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - FX: un par ya no puede sincronizarse dos veces a la vez. Mientras un par se sincroniza, sus botones **Sincronizar** están desactivados y lo indican, **Sinc. Todo** cuenta cada par que abarca, y el servidor rechaza una segunda solicitud para el mismo par (409) en lugar de iniciarla. La sincronización semanal deja a la tuya un par que estás sincronizando.
 - API: `POST /fx/currencies/sync` responde **409** `fx_sync_in_progress` (con los pares ocupados y cuándo empezó su sincronización) cuando un par de la solicitud ya se está sincronizando.
 - Un clic en la insignia de un proveedor o en una nota dentro de una ruta FX ahora añade la ruta, y un clic en el aviso o la insignia de un activo en los selectores ahora lo elige: el pequeño tooltip de esas partes se tragaba el clic.
+- Página FX: cuando tras «Añadir Par» no se pueden volver a leer los pares configurados, los que están en pantalla se quedan y un mensaje lo dice, en lugar de dar paso a un cuadro de error. Lo mismo vale para «Recargar Todo».
+- Página FX: cuando tras «Recargar Todo», una sincronización o la recarga de una tarjeta no se pueden volver a leer los tipos, las tarjetas conservan los que mostraban y un mensaje lo dice, en lugar de quedarse vacías. Mientras se vuelven a leer los tipos, el gráfico anterior sigue en pantalla.
 
 #### 🧮 Análisis de lotes
 

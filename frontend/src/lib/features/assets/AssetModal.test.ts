@@ -83,6 +83,7 @@ import AssetModal from './AssetModal.svelte';
 import {tick, type ComponentProps} from 'svelte';
 import {get} from 'svelte/store';
 import {zodiosApi} from '$lib/api';
+import {transitionClientSession} from '$lib/stores/app/clientSession';
 import {_} from '$lib/i18n';
 import {currentLanguage} from '$lib/stores/app/language';
 import {loadAssetCatalogue} from '$lib/stores/reference/assetStore';
@@ -114,9 +115,13 @@ async function waitForForm() {
     await waitFor(() => expect(screen.queryByTestId('asset-modal-form')).not.toBeNull());
 }
 
+/** The plugin lists last the session (PERF-1): cases feed different provider fixtures, so each starts on an account of its own. */
+let accounts = 0;
+
 beforeEach(async () => {
     await setupI18n();
     vi.clearAllMocks();
+    transitionClientSession(`asset-modal-${++accounts}`);
     // Default: no other assets → duplicate-name check finds nothing.
     catalogueFn().mockResolvedValue([]);
     vi.mocked(zodiosApi.list_providers_api_v1_assets_provider_get).mockResolvedValue([]);

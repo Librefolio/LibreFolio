@@ -94,6 +94,7 @@
     import {firstDateOf, forgetFirstDate, isFirstDateKnown, rememberFirstDate, rememberNoSeries} from '$lib/stores/firstSeriesDates';
     import {bulkRefusalMessage} from '$lib/api/bulkRefusal';
     import type {ProcessedAssetResult} from '$lib/workers/priceProcessing.worker';
+    import {fetchFxRoutes, invalidateFxRoutes} from '$lib/stores/reference/fxRoutesStore';
     import {signalCatalogStore} from '$lib/features/signals/signalCatalogStore.svelte';
     import {defaultDisplayCurrency} from '$lib/stores/app/settings';
     import {matchesAssetLifecycle, orderAssetsByLifecycle} from '$lib/features/assets/assetLifecycle';
@@ -1912,7 +1913,7 @@
     /** Load FX pair slugs and their rate data for cross-domain signal resolution */
     async function loadFxPairSlugs() {
         try {
-            const response = await zodiosApi.list_routes_api_v1_fx_providers_routes_get();
+            const response = await fetchFxRoutes();
             const items = (response as any)?.items || [];
             const slugSet = new Set<string>();
             for (const item of items) {
@@ -2466,6 +2467,8 @@
                             await rereadCatalogueRows();
                             await fetchAllPriceData();
                         });
+                        invalidateFxRoutes();
+                        void loadFxPairSlugs();
                         refreshLivePricesNow();
                     }}
                 />

@@ -192,6 +192,7 @@ vi.mock('$lib/features/instance/instanceConfig.svelte', () => ({
 
 import UsersTab from './UsersTab.svelte';
 import {zodiosApi} from '$lib/api';
+import {loadUserDirectory} from '$lib/stores/reference/userDirectory';
 import {_ as translatorStore} from '$lib/i18n';
 // The real catalogues, read only by the last block of A-43: the tab renders through the identity translator above.
 import en from '$lib/i18n/en.json';
@@ -1700,5 +1701,39 @@ describe('UsersTab — a list that follows what happens elsewhere (UTAB-74…75,
         setVisibility('visible');
         await waitFor(() => expect(listUsers().mock.calls.length).toBe(before + 1));
         await settled();
+    });
+});
+
+// =========================================================================
+describe('UsersTab — an account change made here makes the user directory be read again (PERF-1)', () => {
+    /** The directory (`GET /users/search`, an empty text) names the active accounts only, and lasts the session. */
+    const searchUsers = () => handle(zodiosApi.search_users_endpoint_api_v1_users_search_get);
+
+    beforeEach(() => {
+        searchUsers().mockReset().mockResolvedValue({items: []});
+    });
+
+    it.each([
+        {action: 'deactivate', target: REGULAR, confirm: true, event: 'accounts.user.deactivated'},
+        {action: 'reactivate', target: INACTIVE, confirm: false, event: 'accounts.user.reactivated'},
+        {action: 'sign-out', target: REGULAR, confirm: true, event: 'accounts.user.sessions-revoked'},
+    ] as const)('after a $action the server took, the directory held is asked again', async ({action, target, confirm, event}) => {
+        await mount();
+        const row = await openPanel(target.id);
+        // The directory is module state, shared by the cases: held now, whatever it was before, and counted from here.
+        await loadUserDirectory();
+        const asked = searchUsers().mock.calls.length;
+        await loadUserDirectory();
+        expect(searchUsers(), 'control: held, so nothing is asked').toHaveBeenCalledTimes(asked);
+        const listsBefore = listUsers().mock.calls.length;
+
+        await fireEvent.click(actionIn(row, action));
+        if (confirm) await acceptConfirmation();
+        await oneNote(event);
+        await waitFor(() => expect(listUsers().mock.calls.length, 'control: the action ran to its reload').toBeGreaterThan(listsBefore));
+        await settled();
+
+        await loadUserDirectory();
+        expect(searchUsers().mock.calls.length, 'the directory held from before the action was handed out again').toBe(asked + 1);
     });
 });

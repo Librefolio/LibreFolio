@@ -11,7 +11,8 @@
 -->
 <script lang="ts">
     import {untrack} from 'svelte';
-    import {zodiosApi} from '$lib/api';
+    import {enricherCatalogue} from '$lib/stores/reference/pluginCatalogues';
+    import {getClientSessionGeneration, isClientSessionCurrent} from '$lib/stores/app/clientSession';
     import {_ as t} from '$lib/i18n';
     import {toasts} from '$lib/stores/app/toastStore.svelte';
     import {todayIso} from '$lib/utils/dateOnly';
@@ -49,10 +50,16 @@
         const id = assetId;
         untrack(() => {
             const mine = ++opening;
+            const session = getClientSessionGeneration();
             ready = false;
-            Promise.all([loadProfileCatalogue(), readAssetProfile(id, {start: todayIso()}), zodiosApi.list_enrichers_api_v1_assets_enrichers_get()]).then(
+            Promise.all([loadProfileCatalogue(), readAssetProfile(id, {start: todayIso()}), enricherCatalogue.load()]).then(
                 ([voices, read, enrichers]) => {
                     if (mine !== opening || !open) return;
+                    // Read for the account that opened: another one gets no window over these answers.
+                    if (!isClientSessionCurrent(session)) {
+                        open = false;
+                        return;
+                    }
                     catalogue = voices ?? [];
                     current = read.kind === 'found' ? currentFromRead(read.voices) : {};
                     sourceNames = Object.fromEntries(((enrichers as {enrichers?: Array<{code: string; name: string}>} | undefined)?.enrichers ?? []).map((info) => [info.code, info.name]));
@@ -61,7 +68,7 @@
                 () => {
                     if (mine !== opening) return;
                     open = false;
-                    toasts.error($t('assets.profile.tab.loadFailed'));
+                    if (isClientSessionCurrent(session)) toasts.error($t('assets.profile.tab.loadFailed'));
                 },
             );
         });

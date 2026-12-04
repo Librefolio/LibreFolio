@@ -1,7 +1,6 @@
 /**
- * FX Routes Store — Session-level cache for configured FX conversion routes.
- *
- * Loads once per session from GET /fx/providers/routes and derives:
+ * FX Routes Store — the configured FX conversion routes (`GET /fx/providers/routes`), read once per session (rule E1)
+ * and shared by every page that needs them. Derives:
  *  - the set of currency pair slugs that are configured (backend truth)
  *  - the set of currencies that are "reachable" via a configured route, i.e. the two
  *    endpoints (base and quote) of every configured pair. The currency a chain passes
@@ -16,32 +15,52 @@
  * asset-detail conversion currency) to restrict the list to currencies the user
  * can actually convert to.
  *
+ * Asked again after a write of the routes (the bus), after `invalidateFxRoutes()`, after «Aggiorna» and after an
+ * account change.
+ *
  * @module stores/reference/fxRoutesStore
  */
 import {zodiosApi} from '$lib/api';
-import {writable} from 'svelte/store';
 import {createPairSlug} from '$lib/features/fx/fxStoreRegistry';
+import {registerPortfolioMutationListener} from '$lib/stores/portfolio/portfolioMutation';
+
+import {createReferenceCatalogue, isCatalogueSessionChange} from './referenceCatalogue';
+
+const ROUTES_PATH = '/api/v1/fx/providers/routes';
+
+const routes = createReferenceCatalogue('fxRoutes', () => zodiosApi.list_routes_api_v1_fx_providers_routes_get());
+
+type RoutesResponse = Awaited<ReturnType<typeof routes.load>>;
+
+registerPortfolioMutationListener('fxRoutesStore', (signal) => {
+    if (signal.kind === 'mutation' && signal.path === ROUTES_PATH) routes.invalidate();
+});
 
 // ============================================================================
-// INTERNAL STATE
+// DERIVED SETS
 // ============================================================================
 
-let configuredCurrencies: string[] = [];
-let configuredCurrencySet: Set<string> = new Set();
-let configuredPairSlugs: Set<string> = new Set();
-let loaded = false;
-let loading = false;
-let loadPromise: Promise<void> | null = null;
+interface Configured {
+    from: RoutesResponse | undefined;
+    currencies: Set<string>;
+    slugs: Set<string>;
+}
 
-/**
- * Reactive version counter — incremented whenever the routes data changes.
- * Subscribe in components (`void $fxRoutesVersion`) to retrigger derived
- * computations that call `getConfiguredCurrencySet()`.
- */
-export const fxRoutesVersion = writable(0);
+let configured: Configured = {from: undefined, currencies: new Set(), slugs: new Set()};
 
-function bumpVersion() {
-    fxRoutesVersion.update((v) => v + 1);
+/** The sets of the answer held now, built once per answer. */
+function sets(): Configured {
+    const response = routes.peek();
+    if (response === configured.from) return configured;
+    const currencies = new Set<string>();
+    const slugs = new Set<string>();
+    for (const item of response?.items ?? []) {
+        if (item.base) currencies.add(item.base.toUpperCase());
+        if (item.quote) currencies.add(item.quote.toUpperCase());
+        if (item.base && item.quote) slugs.add(createPairSlug(item.base, item.quote));
+    }
+    configured = {from: response, currencies, slugs};
+    return configured;
 }
 
 // ============================================================================
@@ -49,57 +68,40 @@ function bumpVersion() {
 // ============================================================================
 
 /**
- * Ensure configured FX routes are loaded (idempotent — safe to call from any component).
- * First call triggers the API request; subsequent calls resolve immediately or share
- * the in-flight promise.
+ * Reactive version counter — moves whenever the routes change or turn old.
+ * Subscribe in components (`void $fxRoutesVersion`) to retrigger derived
+ * computations that call `getConfiguredCurrencySet()`.
  */
-export async function ensureFxRoutesLoaded(): Promise<void> {
-    if (loaded) return;
-    if (loadPromise) return loadPromise;
+export const fxRoutesVersion = routes.version;
 
-    loadPromise = (async () => {
-        loading = true;
-        try {
-            const response = await zodiosApi.list_routes_api_v1_fx_providers_routes_get();
-            const items = response?.items ?? [];
-
-            const currencies = new Set<string>();
-            const slugs = new Set<string>();
-            for (const item of items) {
-                if (item.base) currencies.add(item.base.toUpperCase());
-                if (item.quote) currencies.add(item.quote.toUpperCase());
-                if (item.base && item.quote) slugs.add(createPairSlug(item.base, item.quote));
-            }
-
-            configuredCurrencySet = currencies;
-            configuredCurrencies = Array.from(currencies).sort();
-            configuredPairSlugs = slugs;
-            loaded = true;
-            bumpVersion();
-        } catch (e) {
-            console.error('Failed to load FX routes:', e);
-        } finally {
-            loading = false;
-            loadPromise = null;
-        }
-    })();
-
-    return loadPromise;
+/** The server's answer, shared by every reader; rejects when the read fails. `fresh`: ask again, for an edit's baseline. */
+export function fetchFxRoutes(options?: {fresh?: boolean}): Promise<RoutesResponse> {
+    return options?.fresh ? routes.refresh() : routes.load();
 }
 
-/** Invalidate the cache so the next `ensureFxRoutesLoaded()` refetches (e.g. after creating a pair). */
+/**
+ * Ensure configured FX routes are loaded (idempotent — safe to call from any component).
+ * Never rejects: a selector can do without them.
+ */
+export async function ensureFxRoutesLoaded(): Promise<void> {
+    try {
+        await routes.load();
+    } catch (error) {
+        if (!isCatalogueSessionChange(error)) console.error('Failed to load FX routes:', error);
+    }
+}
+
+/** Invalidate the cache so the next read refetches (e.g. after creating a pair). */
 export function invalidateFxRoutes(): void {
-    loaded = false;
-    loadPromise = null;
-    bumpVersion();
+    routes.invalidate();
 }
 
 /** Set of currencies reachable via a configured route: the endpoints of every configured pair. */
 export function getConfiguredCurrencySet(): Set<string> {
-    return configuredCurrencySet;
+    return sets().currencies;
 }
 
 /** Set of configured pair slugs (alphabetical "BASE-QUOTE"). */
 export function getConfiguredPairSlugs(): Set<string> {
-    return configuredPairSlugs;
+    return sets().slugs;
 }

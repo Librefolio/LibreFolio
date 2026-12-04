@@ -205,6 +205,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Allocazione**: ogni dimensione ha la sua icona (Tipo, Settore, Area, Asset), con gli stessi nomi nella scheda Allocazione e nella card della Dashboard; i nomi lasciano il posto alle sole icone solo quando non entrano, e al telefono ci sono gli stessi bottoni al posto della tendina.
 - **Scheda Allocazione**: quando i risultati hanno posto per tutti e due (uno schermo grande, o un tablet in verticale), «Ora» e «Storico» sono affiancati, senza i bottoni per scegliere.
 - **Dashboard, Allocazione e pagina broker, pulsanti**: i selettori di vista (grafico di crescita, **Portafoglio**/**Periodo**, tabella/mappa, «Ora»/«Storico» e gli altri) sono i gruppi di pulsanti standard, con la scelta piena; nella legenda di **Rendimento delle posizioni** le linee accese sono piene. **Rimuovi filtri** si presenta come un collegamento, la ✕ di un'etichetta di filtro prende il suo colore e «Riprova» nell'avviso rosso è un pulsante dell'avviso. Nomi e spiegazioni compaiono anche con la pressione lunga e da tastiera, compreso l'importo di una cella della matrice **Classe × Area**.
+- **Dashboard e pagina broker, grafico delle posizioni**: le linee già disegnate vengono ricordate. Spuntare di nuovo le stesse posizioni dopo essere tornati sulla pagina, o tornare a un periodo, a una valuta o a una finestra mobile già visti, le disegna subito e chiede meno al server; dopo un aggiornamento restano a schermo mentre vengono rilette.
 
 #### 📦 Asset: elenco, ricerca e modifica
 
@@ -231,6 +232,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Riallinea i profili** (la finestra di **Sinc. Tutto**) non dice più *nessun dato è cambiato* per un asset le cui fonti sono state lette poco prima da un'altra lettura: la sua riga dice *letto*, e l'avviso finale dice *Letti i profili di N asset*, senza conteggio.
 - Nella pagina **Asset** una sincronizzazione legge insieme i prezzi e gli **arricchitori**: **Sinc. Tutto** e il **Sincronizza** delle righe scelte hanno una sezione **Arricchitori** sotto i prezzi, avviata dallo stesso **Avvia Sincronizzazione** (anche per gli asset senza fornitore di prezzi), e il **Sincronizza** di una card o di una riga legge anche gli arricchitori di quell'asset. Salvare gli arricchitori dalla pagina Asset li legge subito, come dalla pagina dell'asset. **Riallinea** nella scheda **Profilo** apre una finestra piccola con la stessa sezione, che legge subito. Il **Sincronizza** della **Panoramica** di un asset sincronizza ancora solo i prezzi.
 - Una lettura degli arricchitori resta in memoria per **un'ora** (prima 30 minuti): un secondo **Riallinea** o una sincronizzazione poco dopo non richiamano le fonti.
+- Nella pagina di un asset **Riallinea** apre una finestra che elenca gli arricchitori dell'asset, segnando quelli non attivi su questa istanza o da configurare, ha il campo **Timeout** della finestra di sincronizzazione (quanto aspettare la risposta) e legge quando premi **Avvia**.
 
 #### 🔌 Fonti dei prezzi
 
@@ -245,6 +247,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Le coppie di valute si scrivono allo stesso modo ovunque, con simboli e bandiere: `$ 🇺🇸 USD / EUR 🇪🇺 €` per una coppia, `$ 🇺🇸 USD → EUR 🇪🇺 €` per una conversione, nel suo verso.
 - La finestra delle route di una coppia di valute si apre più in fretta, e un gruppo grande di catene ne mostra le prime 200, con «Mostra altre (n nascoste)» per le restanti; la ricerca guarda sempre tutte. Con le nuove banche centrali una sola coppia può avere decine di migliaia di catene.
 - Nella finestra di una coppia di valute, un clic su un fornitore della legenda mostra o nasconde la sua descrizione; un doppio clic apre la sua guida.
+- Le pagine dei Tassi di Cambio ricordano le variazioni di periodo e i segnali delle card: tornare all'elenco o a una coppia chiede meno al server.
 
 #### 🧮 Analisi dei lotti
 
@@ -310,6 +313,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Le categorie delle Impostazioni sono annunciate come schede ai lettori di schermo, e le scelte dei menu dei filtri come opzioni selezionabili.
 - **Meno attese nelle pagine degli asset**: l'elenco degli asset viene letto una volta e riusato passando tra gli asset, le loro pagine e quelle dei tassi di cambio, invece di essere scaricato a ogni pagina. Viene riletto dopo le tue modifiche, con «Ricarica» o ricaricando la pagina nel browser; un asset aggiunto o cambiato da qualcun altro compare allora. «Modifica» continua a leggere l'asset dal server.
 - **Transazioni**: nella testata della colonna **Tipo**, **Apri tutte le spese** / **Chiudi tutte le spese** ha ora un'icona sua al posto delle frecce dell'ordinamento accanto, e sta sul bordo destro della testata, dopo il filtro.
+- **Meno attese in Impostazioni, File, importazioni e tassi di cambio**: gli elenchi dei plugin e degli arricchitori, delle rotte di cambio configurate e degli utenti vengono letti una volta e riusati, invece di essere scaricati a ogni pagina o finestra. Vengono riletti dopo le tue modifiche (impostazioni dei plugin, tassi di cambio, il tuo profilo), con «Aggiorna» sulla Dashboard o nelle pagine dei broker, o ricaricando la pagina nel browser; una modifica fatta da qualcun altro compare allora. Anche «Ricarica Tutto» negli elenchi degli asset e dei tassi di cambio, e «Ricarica» nella pagina di un asset o di una coppia di valute, rileggono le rotte di cambio configurate. La modifica di una coppia di valute e il resoconto di sistema di «Informazioni» si leggono ancora dal server.
 
 #### ⚙️ Impostazioni, plugin e account
 
@@ -389,6 +393,8 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - FX: una coppia non può più essere sincronizzata due volte nello stesso momento. Finché una coppia si sincronizza, i suoi pulsanti **Sincronizza** sono disattivati e lo dicono, **Sinc. Tutto** conta ogni coppia che copre, e il server rifiuta una seconda richiesta per la stessa coppia (409) invece di avviarla. La sincronizzazione settimanale lascia alla tua una coppia che stai sincronizzando.
 - API: `POST /fx/currencies/sync` risponde **409** `fx_sync_in_progress` (con le coppie occupate e da quando è iniziata la loro sincronizzazione) quando una coppia della richiesta è già in sincronizzazione.
 - Un clic sul badge di un provider o su una nota dentro una route FX ora aggiunge la route, e un clic sull'avviso o sul badge di un asset nei selettori ora lo sceglie: il piccolo tooltip di quelle parti si mangiava il clic.
+- Pagina FX: quando dopo «Aggiungi Coppia» non si riesce a rileggere le coppie configurate, quelle a schermo restano e un messaggio lo dice, invece di lasciare il posto a un riquadro d'errore. Lo stesso vale per «Ricarica Tutto».
+- Pagina FX: quando dopo «Ricarica Tutto», una sincronizzazione o la ricarica di una card non si riescono a rileggere i tassi, le card tengono quelli che mostravano e un messaggio lo dice, invece di svuotarsi. Mentre i tassi si rileggono, il grafico di prima resta a schermo.
 
 #### 🧮 Analisi dei lotti
 
