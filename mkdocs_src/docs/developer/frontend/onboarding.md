@@ -56,7 +56,7 @@ other fifteen are guided flows, declared in `ONBOARDING_GUIDE_CATALOG`
 *Kind* is descriptive. The catalogue itself knows three fields: `trigger` (`automatic` for the
 tour, `contextual` for every other guide), `completionMode: 'steps'` for the two step-managed
 flows, and `navigationMode: 'checkpoint'` for the bulk workspace. Every flow is at **version 1**
-in `ONBOARDING_FLOW_VERSIONS` (`backend/app/services/accounts/onboarding_service.py`).
+except `broker_detail_guide` and `asset_detail_guide`, which are at **version 2**, in `ONBOARDING_FLOW_VERSIONS` (`backend/app/services/accounts/onboarding_service.py`).
 
 ## 🏗️ Architecture {: #architecture }
 
@@ -145,8 +145,8 @@ layout shows `onboarding-redirecting`, never the requested page.
 `routes/(app)/welcome/+page.svelte` renders the form: language, base currency and avatar,
 pre-filled from the user's settings. A new account's settings row is created by its first
 `GET /api/v1/settings/user` (`get_or_create_user_settings` in
-`backend/app/services/accounts/settings_service.py`) from the instance defaults `default_language`,
-`default_currency` and `default_theme`, so Welcome starts from the administrator's choices, as its
+`backend/app/services/accounts/settings_service.py`) from the instance defaults `default_language` and
+`default_currency` (the theme holds no stored preference and follows `default_theme` until the user chooses), so Welcome starts from the administrator's choices, as its
 hint says (`onboarding.welcome.defaultsHint`). Changing the language previews it immediately;
 skipping restores the saved one.
 
@@ -281,7 +281,7 @@ Two more rules keep the page readable behind the panel:
   geometry is `revalidating`: the step keeps its text and spotlight instead of falling back to the
   waiting message. Only a target that loses its box returns to `waiting`.
 - **Panel fade** — `PANEL_FADE_MS` (3 s) after a step appears, the panel turns translucent
-  (`bg-white/80` with `backdrop-blur-sm`). It is opaque again while the pointer is over it or focus
+  (`bg-lf-card/80` with `backdrop-blur-sm`). It is opaque again while the pointer is over it or focus
   is inside it, the timer restarts at every step, and a stalled or suspended step does not fade.
 
 With the default `scrollPolicy: 'nearest-if-hidden'`, the coachmark scrolls only when the target
@@ -371,7 +371,7 @@ step-managed replay, and the `returnTo`. From that key:
 ### 🔁 Replays from Settings {: #replays }
 
 `OnboardingReplaySection.svelte`, the **Onboarding** category of the Preferences tab, lists the
-flows in groups written by hand (setup, core, transactions, broker, fx, asset):
+flows in groups written by hand (setup, core, transactions, broker, fx, asset, tools):
 
 - **Welcome** — arms a Welcome replay and opens `/welcome`; the gate redirects there while it is
   armed.
@@ -590,7 +590,7 @@ test, and provides `deleteDisposableUser()` to remove it at the end.
 
 | File | What it pins |
 |---|---|
-| `backend/test_scripts/test_services/test_settings_service.py` | The registry: exactly sixteen flows, the two step lists, every flow at version 1. Update it when you add a flow or bump a version |
+| `backend/test_scripts/test_services/test_settings_service.py` | The registry: exactly sixteen flows, the two step lists, every flow at version 1 except `asset_detail_guide` and `broker_detail_guide`. Update it when you add a flow or bump a version |
 | `backend/test_scripts/test_api/test_settings_api.py` | The endpoints, including the exact flow and step arrays of the progress read |
 | `backend/test_scripts/test_db/db_schema_validate.py` | Migration 004 and its grandfathered rows |
 | `backend/test_scripts/test_db/test_db_referential_integrity.py` | The canonical E2E users, completed on every flow and step |

@@ -27,7 +27,7 @@ The CSS Scraper is a versatile provider that can extract a price from any public
 
 3. **`get_asset_url()`**: Returns the `identifier` URL itself (the page being scraped).
 
-4. **`params_schema`**: Exposes all 5 configuration fields for dynamic form generation in the frontend. The fields declare no `label`, so the form shows the raw keys as captions, with each `description` as tooltip.
+4. **`params_schema`**: Exposes all 5 configuration fields for dynamic form generation in the frontend. Every field declares a `label` (`Price CSS selector`, `Currency`, `Number format`, `Timeout (seconds)`, `User-Agent`) and a `description`, and the plugin ships `i18n/{en,it,fr,es}.json` files with a `label` section, so the form shows translated captions rather than the raw keys.
 
 Error codes raised by `get_current_value()` (history always raises `NOT_IMPLEMENTED`):
 

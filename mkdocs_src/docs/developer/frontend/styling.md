@@ -92,9 +92,10 @@ Components not yet migrated still use the old system, and `app.css` keeps it ali
   `libre-banner`), with the `primary-50…900` and `surface-50…500` palettes.
 - **`--theme-*` variables** (`--theme-bg-*`, `--theme-text-*`, `--theme-border-*`, `--theme-accent*`,
   `--theme-shadow*`), defined for `:root, html.light` and `html.dark`.
-- **The legacy dark remap**: unlayered `html.dark` rules that repaint common palette utilities
-  (`.bg-white`, `.text-gray-600`, `.border-gray-100`, un-migrated fields…) from the `--theme-*`
-  variables. Every element carrying a `-lf-` class is exempt.
+- **The legacy dark remap**: unlayered `html.dark` rules that repaint a few palette utilities
+  (`.bg-white`, `.border-gray-100`, the `.shadow*` ones) and un-migrated fields, placeholders, rounded
+  containers and options, from the `--theme-*` variables. The four structural rules (fields, placeholders,
+  rounded containers, options) exempt every element carrying a `-lf-` class.
 - **`dark:` variants** still written by un-migrated components; `app.css` binds them to the `dark`
   class with `@custom-variant dark (&:where(.dark, .dark *))`.
 

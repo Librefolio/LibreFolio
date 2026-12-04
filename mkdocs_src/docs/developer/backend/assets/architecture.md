@@ -14,7 +14,6 @@ responsibility:
 | `registry.py` | `AssetProviderRegistry`, which discovers the pricing plugins in `backend/app/services/asset_source_providers/`. |
 | `provider_policy.py` | What the instance decides about each provider: the search `tier` and `search_priority` a plugin declares, overridden by `LIBREFOLIO_ASSET_PROVIDERS_PREMIUM` and `LIBREFOLIO_ASSET_PROVIDERS_ORDER` (read at every call); `provider_tier()`, `provider_priority()`, `search_rank()` and `search_order()`, which `GET /assets/provider` and the search use. |
 | `provider_management.py` | Provider assignment, removal and lookup; parametric-provider data invalidation and the removal, which unlink the transactions linked to the events they delete and are refused, nothing written, while a `SPLIT` they would delete has linked incoming adjustments without a cost ([Parametric Provider Change](events.md#parametric-provider-change), [Provider Removal](events.md#provider-removal)); the dry run of both, `provider_change_impact()` ([Provider Change Impact](events.md#provider-change-impact)); and the non-persisting provider probe. |
-| `metadata.py` | Explicit provider metadata refresh, metadata caching, and application of returned patches through `AssetCRUDService`. |
 | `price_store.py` | Price upserts/deletes, OHLC integrity checks (both bounds real and inconsistent: refused for every source; a manual price whose only real bound lies on the wrong side of the close: refused, a provider's widened around the close), `count_stored_prices()` (the stored and manual rows of a range, behind `POST /assets/prices/stored-count`), the digit limits of prices (a manual price or volume refused; a provider's truncated, and a provider's date with a value no column can keep skipped and reported), the [last storable date](#stored-date-bounds) of a stored price (a manual date after it refused, a provider's skipped and reported), the [currency](#price-currency-coherence) of a manual call's prices (refused before any write), and bounded write chunks. |
 | `currency_change.py` | What a currency change deletes (N68): the asset's prices and every event except the `SPLIT`s, with `asset_event_id` set to `NULL` on the transactions linked to the deleted events; the helpers `PATCH /assets` calls and the counters behind the market-data summary and wipe endpoints; never refused ([Market-Data Wipe](events.md#market-data-wipe)). |
 | `split_guard.py` | The `SPLIT`s among the events a provider change would delete that have linked incoming adjustments without a cost, named as the caller may see them (`splits_with_costless_adjustments()`, `adjustments_count()`): the refusal of the parametric provider change and of the provider removal, and the provider dry run's `blocking_splits`. Not used by the currency change since N68, which keeps the splits. |
@@ -28,7 +27,9 @@ responsibility:
 | `type_rules.py` | Pure rules of the asset type, no database: the family of a type (`asset_type_family()`: `ETF_*` → `ETF`, `CROWDFUND_*` → `CROWDFUND`, any other type is its own), `family_changed()`, `type_allows_transactions()` (only `INDEX` forbids them) and `classify_type_change()`, which judges a change of type for an asset with a given number of transactions. The patch and the transaction batch import what they need from here, so the rule is written once ([Asset Patch](#asset-patch)). |
 | `search.py` | Cross-provider batch search, SSE search, query caching, link-finder fallback, and URL resolution; for each provider that did not answer, the reason the client needs ([Interactive Search Stack](#interactive-search)). |
 | `web_link_finder.py` | The last-resort web lookup of `search.py`: an external metasearch engine that turns a query into candidate provider-domain URLs (see [Asset Search & Link-Finder](search_link_finder.md)). |
-| `manager.py` | The single `AssetSourceManager` class, composed from the provider, metadata, price-store, currency-change, event-store, query, and refresh operation mixins. |
+| `manager.py` | The single `AssetSourceManager` class, composed from the provider-management, price-store, currency-change, event-store, price-query and refresh operation mixins. |
+| `reward_values.py` | The value on receipt of a reward in kind, read from the stored price history: the asset's close of that very day, in the price's own currency, per unit; behind `POST /assets/prices/reward-values`. |
+| `profile/` | The asset profile subpackage: `catalogue.py` (every voice of the profile and the stored form of its values), `freshness.py` (how fresh «now» is for the volatile voices) and `store.py` (a voice written only when it changes, read as steps). |
 | `market_calendar.py` | Market holidays and the rule that tells a stored carry from a quote, shared by risk and by the signal price query (see [Market Calendar](../risk/architecture.md#market-calendar)). |
 
 These are behavioral boundaries, not only file boundaries: `refresh.py` orchestrates remote
@@ -752,7 +753,7 @@ Each signal series is reduced by `sample_signal_series(series, profile, resoluti
 [`aggregation_profile` rule](../../architecture/patterns/signal_plugin_guide.md#plugin-contract)),
 with `render_dates` the plan's dates and the profile that of the output spec the series' `key`
 names, read from the plugin class in `SignalPluginRegistry` as AI Export reads it
-(`_sample_signal_result()`). A series no output spec describes stays daily and is logged as a
+(`sample_signal_result()` in `signals/sampling.py`, called by `_reduce_signal_sample()` in `price_query.py`). A series no output spec describes stays daily and is logged as a
 warning; none does today. The function is pure and reproduces the browser:
 `downsampleRenderedSignal()` (`frontend/src/lib/components/charts/timeSeriesAggregation.ts`), after
 `backendRenderer.ts` (`frontend/src/lib/features/signals/`) has split a line or an area into runs at
@@ -775,8 +776,8 @@ and reduced alone they may not be: a warm-up that ends inside the range (ADX: th
 shows it when the first values fall in different buckets) or a gap one series has and another has not. The developer
 decided on 21/10 to align them (O1): `align_signal_series()` gives every reduced series of a signal
 the union of the dates the reductions left, a point without a value (`value: null`; a band: `lower`,
-`middle` and `upper` null) where a series has none. `_sample_signal_result()` aligns the series it
-reduced and no other. The browser draws a line's or a bar's leading and trailing points without a
+`middle` and `upper` null) where a series has none. `sample_signal_result()` aligns the series it
+reduced (`_align_reduced()`) and no other. The browser draws a line's or a bar's leading and trailing points without a
 value as nothing and a band from its complete points, so a series is drawn as it was; the fifth
 residue (R5) is the one case it is not: a gap marker of one series is a date the others have no
 point on, and there they get a point without a value too, which ends a run of theirs.
@@ -1227,7 +1228,8 @@ box shows a row with **Configure** for each provider not configured, whichever e
 
 `call_provider(provider, fn, *, timeout, scope=None)` in `core.py` is the one boundary of every
 asset provider call, the [scheduler](../scheduler.md)'s included: live price, refresh (history and
-today's quote), metadata refresh, search (streaming too), `resolve_url` and the probe. Besides
+today's quote), the bulk current read, search (streaming too), `resolve_url` and the probe
+(its metadata operation included). Besides
 `NOT_CONFIGURED` and the masking of the secrets
 ([Plugin Settings](../../architecture/patterns/plugin_settings.md)), it consults the process-wide
 pause registry, `backend/app/services/platform/provider_cooldown.py`:
@@ -1243,7 +1245,7 @@ pause registry, `backend/app/services/platform/provider_cooldown.py`:
 - **An answer ends a pause.** When a pause expires, one trial call goes through and the other
   callers keep getting `RATE_LIMITED` until its verdict: an answer ends the pause, a new refusal
   starts a longer one, and any other end (another error, a timeout) lets the next caller try.
-- **Scope.** The callers that have an identifier (live price, refresh, metadata refresh, probe) pass
+- **Scope.** The callers that have an identifier (live price, refresh, bulk current read, probe) pass
   `scope=core.cooldown_scope_for(provider, identifier, identifier_type, provider_params)`, the
   plugin's `cooldown_scope()` hook: a refusal from a site scraped by the CSS Scraper pauses that host
   only. Search and `resolve_url` pass none: they use the provider-wide pause.

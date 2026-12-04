@@ -43,7 +43,7 @@ Every value is ARS per unit: `(d, CUR, 'ARS', tipoCotizacion / units)`. `CODES` 
 | MXN | `MXP` | |
 | VND | `VND` | quoted per 1 000 dong, divided by 1 000 |
 | 29 others | the same | AUD AWG BOB BRL CAD CHF CLP CNY COP CZK DKK EUR GBP HKD ILS INR JPY NIO NOK NZD PEN PYG RSD RUB SEK SGD TRY UYU ZAR |
-| XDR | `DEG` | the IMF's special drawing right (SDR, a basket of USD, EUR, CNY, JPY and GBP), built like the other currencies on the «USD» row: 2103.9547 ARS per 1 XDR on 2026-11-19 |
+| XDR | `XDR` | the IMF's special drawing right (SDR, a basket of USD, EUR, CNY, JPY and GBP), built like the other currencies on the «USD» row: 2103.9547 ARS per 1 XDR on 2026-11-19 |
 
 **Not served**: the «USD» row (`DOLAR E.E.U.U.`, definition not documented), XAU
 and XAG (no ARS value), CNH (not ISO), VEB (three redenominations under one code), the legacy ATS, DEM, ESP, ITL.
@@ -72,14 +72,14 @@ Each value is returned under its `fecha`, in ascending order. Measured on 2026-1
 
 ### 📦 Request Budget
 
-Measured on 2026-11-19:
+Measured on 2026-11-19, with the 32 currencies the provider served then (the SDR, XDR, was added on 2026-11-20; the map holds 33 now, so a run today asks for one more series):
 
 | Range | Requests | Answer | Time |
 |-------|----------|--------|------|
-| 14 days, the 32 currencies | 32 | 37 KB | 12.4 s |
+| 14 days, all the currencies | 33 | 37 KB | 12.4 s |
 | `"min"`, USD alone | 9 | 0.9 MB, 6 059 days | 12.1 s |
 | `"min"`, USD, EUR and BRL | 27 | 2.4 MB | 15.4 s |
-| `"min"`, the 32 currencies | 288 | 23 MB | 125 s |
+| `"min"`, all the currencies | 297 | 23 MB | 125 s |
 
 A sync asks a provider only for the currencies of the configured pairs (`fx/sync.py`, the legs of the routes). Every
 currency costs about 12 s from 2002, three of them at once: a full history stays under ~100 s up to about 20
@@ -113,7 +113,7 @@ limits that can mislead.
 
 - The API can change or be suspended without notice.
 - The other currencies are built on a dollar rate other than REF.
-- A full history of many currencies takes minutes (288 requests for all 32).
+- A full history of many currencies takes minutes (297 requests for all 33).
 
 ### 🧪 Tests
 

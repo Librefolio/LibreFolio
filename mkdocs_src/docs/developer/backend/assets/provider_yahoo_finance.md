@@ -170,11 +170,9 @@ history uses `NO_DATA`, and malformed or unexpected Yahoo responses use `FETCH_E
 - ISIN is obtained via `ticker.isin` (not available for all markets).
 - No description, countries or sectors, and no `Ticker.funds_data` for a fund: they are the asset's profile, which the
   Yahoo enricher reads (`backend/app/services/enricher_providers/yahoo_finance/`).
-- **Error policy**: every piece is read apart (`_read_fund_piece`), so one that Yahoo lacks or that cannot be read costs
-  only itself and is logged as a warning; the metadata still comes back. A «too many requests» refusal is the exception
-  and leaves as `AssetRateLimitedError`, like every other Yahoo call.
-- The country breakdown, the holdings and the asset classes are not read: Yahoo gives no countries, and the rest has no
-  field to land in yet (`TODO_FUTURI.md`, «Profilo dei dati dell'asset»).
+- **Error policy**: the ISIN is read apart (`ticker.isin`), so a market without one costs only the ISIN and is logged;
+  the metadata still comes back. Any other failure is logged as a warning and the method returns `None`. A «too many
+  requests» refusal is the exception and leaves as `AssetRateLimitedError`, like every other Yahoo call.
 
 ### 🔢 Quote Base Suggestion (`suggest_quote_base`) {: #quote-base-suggestion }
 

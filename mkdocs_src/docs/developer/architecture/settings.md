@@ -159,7 +159,7 @@ system: see [Plugin Settings](patterns/plugin_settings.md).
     - `backend/app/config/` is a package; the import path is still `backend.app.config`.
       `__init__.py` is the base: constants, data directories, test mode, the secret reader
       `env_secret()`, the address reader `env_url()`, `Settings` and `get_settings()`. New variables
-      go into one section module per topic, owned by the workstream of that area. Eight exist today:
+      go into one section module per topic, owned by the workstream of that area. Nine exist today:
       `platform.py` (H: `scheduler_disabled()`, `configured_jwt_secret()`, `configured_jwt_secret_origin()`,
       `configured_instance_key()`, `configured_instance_key_origin()`, `owning_test_lane_id()`,
       `frozen_app_version()`, `instance_blocked()`, `instance_deletion_date()`, `support_url()`, and
@@ -191,7 +191,8 @@ system: see [Plugin Settings](patterns/plugin_settings.md).
       [warm-up of the BRIM parse pool](../backend/brim/architecture.md#parse-pool-warm-up), which
       raises `BrimConfigError` on a value it cannot use) and `hosting_panel.py` (H:
       `panel_status_token()`, the token of the hosting panel's status route, also as `_FILE`, with
-      the rules of the backup token, raising `HostingPanelConfigError`). Unlike a `Settings` field, an
+      the rules of the backup token, raising `HostingPanelConfigError`) and `planner.py` (the PAC's and the Rebalancer's engine:
+      `planner_fixed_seeds()`, `LIBREFOLIO_PLANNER_SEEDS`, read in test mode only). Unlike a `Settings` field, an
       invalid `LIBREFOLIO_REGISTRATION`, `LIBREFOLIO_PUBLIC_URL` or
       `LIBREFOLIO_BILLING_URL` never stops the startup: its accessor raises `ValueError`, and
       `registration_service.py` logs it and falls back safely — registration closed for the first,
@@ -233,7 +234,7 @@ system: see [Plugin Settings](patterns/plugin_settings.md).
 | Storage | **Typed columns** on the per-user `UserSettings` row | **Key-value rows** in the `GlobalSetting` table |
 | Who reads | The user themselves (`GET /api/v1/settings/user`) | Any signed-in user (`GET /api/v1/settings/global`): `401` without a session. The app reads them for every user — the `globalSettings` store loaded at bootstrap (the default currency, the upload limit of the Files page), the instance defaults of the Preferences tab — although only administrators have the **Global Settings** tab since lot N69-2. The login page reads none of them: what it needs before sign-in is in [`GET /system/instance`](#public-instance-configuration) |
 | Who writes | The user themselves (`PUT /api/v1/settings/user`) | Admins only (**Global Settings** tab of Settings › Administration, or `PATCH /api/v1/settings/global/bulk`) |
-| Examples | `language`, `base_currency`, `theme`, `avatar_url` | `session_ttl_hours`, `registration_mode`, `scheduler_*`, `default_currency` … |
+| Examples | `language`, `base_currency`, `avatar_url`, `ui_preferences` (with `theme` and `chart_line_shape` inside) | `session_ttl_hours`, `registration_mode`, `scheduler_*`, `default_currency` … |
 
 The split is a deliberate design decision (P2-9), not an accident of history: per-user
 preferences are fixed in number and benefit from typed columns with defaults on row creation,
@@ -241,19 +242,16 @@ while global settings are an open-ended key space that admins extend without mig
 `settings_service.py` (user + global CRUD) and `global_settings_service.py` (typed read helpers
 for global keys) stay separate services for the same reason.
 
-**A stored theme the app does not know** (lot A-11). `UserSettings.theme` is a plain column, so a
-row edited by hand, a global `default_theme` edited by hand and copied into new rows, or a theme of a
-later release after a downgrade can hold a value outside the `Literal` of `UserSettingsRead.theme`
-(`light`, `dark`, `auto`, read into `KNOWN_THEMES` in `settings_service.py`). Every answer that
-carries the user's settings — `POST /api/v1/auth/login`, `POST /api/v1/auth/setup`,
-`GET /api/v1/settings/user` and `PUT /api/v1/settings/user` — builds them with `_settings_read()`,
-which shows such a theme as the instance's `default_theme` when that is a known theme, otherwise
-`auto` (`FALLBACK_THEME`), and logs one WARNING per read, with `user_id`, `stored` (cut to 20
-characters) and `shown`. Reading never rewrites the row, so a release that knows the theme shows it
-again; a `PUT` without `theme` keeps the stored value, and a `PUT` with `theme` replaces it. Before,
-building `UserSettingsRead` raised, and the answer was a `500`: at sign-in, after the login had set its
-cookie, so the user could not sign in. Tests: `./dev.py test api settings`,
-`TestStoredThemeUnknownToTheApp` (SET-A11-01 to SET-A11-07, in-process on a private database).
+**Interface preferences** (`theme`, `chart_line_shape`). They are not columns: they live in one JSON
+column, `UserSettings.ui_preferences` (`UIPreferences`, `backend/app/schemas/settings.py`), added by
+migration `005_release_1_3_0_schema` (step 8), which moved `theme` into it. Every key is optional, and a
+key the user has not chosen follows the global default (`default_theme`, `default_chart_line_shape`):
+a new preference is one more field of `UIPreferences`, then `./dev.py api sync`, with no migration.
+`_settings_read()` in `settings_service.py` builds every answer that carries the user's settings
+(`UserSettingsRead`: `language`, `base_currency`, `avatar_url`, `ui_preferences` through
+`_readable_ui_preferences()`, which tolerates a stored value it cannot read, and
+`ui_preference_defaults`). In a `PUT /api/v1/settings/user` the `ui_preferences` object is a partial
+write: only the keys it names change, and a key sent as `null` is removed.
 
 Admins manage global settings from the **Global Settings** tab of Settings › Administration, which
 only administrators see (`GlobalSettingsTab.svelte`: lock-gated, with the scheduler dialogs and
@@ -307,13 +305,13 @@ class SettingSpec:
 The registry exposes two namespaces mirroring the storage models:
 
 - `SETTINGS_REGISTRY.user` — one `SettingSpec` per `UserSettings` column
-  (`BASE_CURRENCY`, `LANGUAGE`, `THEME`, `AVATAR_URL`);
+  (`BASE_CURRENCY`, `LANGUAGE`, `UI_PREFERENCES`, `AVATAR_URL`);
 - `SETTINGS_REGISTRY.global_` — one `SettingSpec` per `GlobalSetting` key, built by
   `_global_spec()`, which derives `value_type` and `description` **from
   `GLOBAL_SETTINGS_DEFAULTS`** so the defaults table stays the single source for both seeding
   and metadata.
 
-The global keys declared today, and where the **Global Settings** tab shows them
+The global keys declared today (19), and where the **Global Settings** tab shows them
 ([admin view](../../admin/settings.md)):
 
 | Key | Type | Default | In the Global Settings tab |
@@ -327,13 +325,20 @@ The global keys declared today, and where the **Global Settings** tab shows them
 | `scheduler_history_sync_times` | str | `06:00,23:00` | Schedule Configuration dialog → **Sync times** |
 | `scheduler_history_sync_days` | str | `mon,tue,wed,thu,fri,sat` | Schedule Configuration dialog → **Sync days** |
 | `scheduler_history_sync_horizon_days` | int | `14` | Schedule Configuration dialog → **Lookback horizon** |
+| `backup_cleanup_max_mb` | int | `0` | Backup section, clean-up of the kept backups (`0` = no limit; hidden from the generic fields) |
+| `backup_cleanup_max_days` | int | `0` | Backup section, clean-up of the kept backups (`0` = keep for ever; hidden from the generic fields) |
+| `storage_limit_mb` | int | `0` | Memory → space limit (`0` = no limit; `LIBREFOLIO_STORAGE_LIMIT_MB` wins), also in Files › Advanced |
+| `scheduler_profile_read_days` | str | `sat` | Schedule Configuration dialog, weekly read of the asset profiles: days |
+| `scheduler_profile_read_times` | str | `03:00` | Schedule Configuration dialog, weekly read of the asset profiles: times |
 | `scheduler_timezone` | str | `UTC` | Schedule Configuration dialog → **Timezone** |
 | `default_currency` | str | `EUR` | Defaults → **Default Currency** |
 | `default_language` | str | `en` | Defaults → **Default Language** |
 | `default_theme` | str | `auto` | Defaults → **Default Theme** |
+| `default_chart_line_shape` | str | `segments` | Defaults → **Default Chart Line Shape** (`segments`, `steps` or `spline`) |
 
-The five `scheduler_*` keys after `scheduler_enabled` never appear as fields: `GlobalSettingsTab.svelte`
-hides them (`SCHEDULER_HIDDEN_KEYS`) and `SchedulerConfigModal.svelte` writes them in one bulk call.
+The seven `scheduler_*` keys after `scheduler_enabled`, with the two `backup_cleanup_*` keys, never appear as
+fields: `GlobalSettingsTab.svelte` hides them (`SCHEDULER_HIDDEN_KEYS`); `SchedulerConfigModal.svelte` writes
+the scheduler ones in one bulk call, and the Backup section edits the clean-up ones.
 
 ### 📌 Call-site convention
 
@@ -343,9 +348,8 @@ Call sites reference registry constants instead of re-declaring raw string liter
 await get_setting_value(session, SETTINGS_REGISTRY.global_.DEFAULT_CURRENCY.key, "EUR")
 ```
 
-As of 2026-09-03 there are 19 such references across the four call-site files
-(`settings_service.py`, `global_settings_service.py`, `scheduler/settings.py`,
-`api/v1/settings.py`). The legitimate exceptions are Alembic migrations and tests that
+The constants are referenced across the backend services that read a setting (the settings,
+registration, email, asset-profile, backup-retention and storage services, among others). The legitimate exceptions are Alembic migrations and tests that
 deliberately exercise raw keys.
 
 !!! note "Adding a new setting"
@@ -380,7 +384,7 @@ ISO Codes»).
     It replaced a **phantom `base_currency` global key** that was never registered anywhere:
     every reader silently fell back to `EUR` regardless of the configured default. Any new code
     that needs "the user's base currency" must call this helper — the three current consumers
-    are `financial_math/portfolio/engine.py`, `portfolio_service.py`, and `lots_analysis_service.py`.
+    are `financial_math/portfolio/engine.py`, `portfolio/lots_analysis_service.py`, and `portfolio/data_access.py`.
 
 ## 🌍 Public instance configuration {: #public-instance-configuration }
 
@@ -388,11 +392,14 @@ ISO Codes»).
 instance before anyone signs in. The app reads it at startup: the `(app)` layout calls
 `instanceConfig.load()` when it mounts, before the auth check, and works with a self-hosted default
 until the server answers (see [Instance configuration](../frontend/state/app-state.md#instance-config)).
-Its response is `InstanceConfigResponse` (`backend/app/schemas/system.py`), and today it has six fields:
+Its response is `InstanceConfigResponse` (`backend/app/schemas/system.py`), and today it has nine fields:
 
 | Field | Values | Source |
 |-------|--------|--------|
 | `profile` | `selfhosted`, an install run by its owner, or `managed` | `LIBREFOLIO_PROFILE`, a field of `Settings`, so it comes from `.env` or the environment like `PORT`. Default `selfhosted`; case and spaces around the value are ignored, and any other value stops the startup. Admin side: [Configuration](../../admin/configuration.md). The web app shows the **Buy Me a Coffee** links of the header, the Help menu, the sign-in pages and Settings › About, the update check (at an administrator's sign-in, and **Check for updates** in the changelog) and the server commands of **Forgot Password?** only once the answer says `selfhosted`: see [Instance configuration](../frontend/state/app-state.md#instance-config). |
+| `mode` | `normal`, or `awaiting_restore` while the hosting panel restores the instance: every API route but a few then answers `423 instance_awaiting_restore` and the app shows a waiting page | The state of the instance's restore (H-62). Optional in the schema, default `normal`. |
+| `restore_interrupted` | `true` while the state of the instance's restore cannot be read: the instance serves no data, every API route but a few answers `423 instance_restore_interrupted`, and the app shows a page that asks for the administrator | The state of the instance's restore (B-33). Optional in the schema, default `false`. |
+| `restore_interrupted_reason` | Why `restore_interrupted` is true: `restore_state` (recovered with `backup pending --recover previous`) or `owner_assignment` (recovered with `backup pending --recover owner`); `null` otherwise | Set together with `restore_interrupted` (H5-3). Optional in the schema, default `null`. |
 | `accounts` | `{registration_mode, registration_locked, first_account_open, password_rules}` (`AccountsInstanceConfig`, `backend/app/schemas/auth.py`): the registration mode in force, `open`, `invite` or `disabled`; whether `LIBREFOLIO_REGISTRATION` pins it; whether the instance has no account yet, so that the next registration creates the first account, an administrator, whatever the mode; and the rules every new password must meet, in order, `[{code, value}]` (`PasswordRuleRead`, `value` only for `min_length`) | `effective_registration_mode()` (workstream A, `registration_service.py`): the variable, otherwise the `registration_mode` row, so the endpoint is `async`, with a database session. `first_account_open()`, in the same module: true while the `users` table is empty, an inactive account counted; optional in the schema, default `false`. `password_rules_public()` (`password_policy.py`): the same list on every instance; optional in the schema, default empty, and the app then assumes the rules of release 1.3. No count and no limit. Details: [Registration Modes](access_control.md#registration-modes); why the flag may be public: [The First-Account Flag](security.md#first-account-open); the rules: [Password Rules](security.md#password-rules). |
 | `email` | `{available, links}` (`EmailInstanceConfig`, `backend/app/schemas/email.py`): `available`, whether the instance can send emails now, an SMTP server set and every `LIBREFOLIO_SMTP_*` variable usable; `links`, whether emails with a link can go out too, `LIBREFOLIO_PUBLIC_URL` set to an http(s) address; never the configuration itself | `email_instance_config()` (workstream E, `services/email/links.py`), run in a worker thread since it may read the password file. Both booleans default to `false`, so the field is optional in the schema. Details: [Email Service](../backend/email.md#instance-email). |
 | `support_url` | Where the users ask for help: an `http(s)` page, or `mailto:` and one email address; `null` when unset or invalid | `support_link()` (workstream H, `services/platform/instance_links.py`), from `LIBREFOLIO_SUPPORT_URL` through `support_url()` (`config/platform.py`, above). Optional in the schema, default `null`. Its reader is the asset search's «Let us know» row: [Asset Search & Link-Finder](../backend/assets/search_link_finder.md). |

@@ -8,7 +8,7 @@ The package belongs to the [financial math layer](../financial_math.md) and re-e
 
     `FifoLotEngine` answers **lot-level lifecycle** questions: FIFO matching, realized P&L per lot, custody fragments, transfer transit, split-adjusted quantities, and lot history for charts/modals.
 
-    `portfolio_service.compute_wac_iterative()` plus `services/financial_math/average_cost.py` answer **position-level cost basis** questions: one running WAC per `(broker, asset)` scope, suitable for transaction validation and broker summaries.
+    `compute_wac_iterative()` (`services/portfolio/wac.py`) plus `services/financial_math/average_cost.py` answer **position-level cost basis** questions: one running WAC per `(broker, asset)` scope, suitable for transaction validation and broker summaries.
 
 ---
 
@@ -36,6 +36,7 @@ def run_fifo_lot_engine(
     target_currency: str = "",
     replay_until: date | None = None,
     matching_method: LotMatchingMethod = LotMatchingMethod.FIFO,
+    reward_allocation: RewardAllocation = RewardAllocation.OWN_LOT,
 ) -> FifoEngineResult:
 ```
 
@@ -48,9 +49,10 @@ def run_fifo_lot_engine(
 | `split_ratios_by_tx_id` | Split transaction ID → ratio used to synthesize `SPLIT` events. |
 | `split_event_ids_by_tx_id` | Split transaction ID → its `SPLIT` `AssetEvent` id, carried by the synthesized event as `asset_event_id`. Yield on Cost passes it; the lots analysis does not. |
 | `reference_price_lookup` | Optional pure lookup used by current implementation when `ADJUSTMENT_IN` opens a new LONG lot. The lots analysis passes one that reads the asset's daily marks (see [Reference Price](lots_analysis_service.md#reference-price)); without a lookup, or when it returns `None`, the lot gets `reference_price_source = "unavailable"`. |
-| `economic_events` | Asset-linked `DIVIDEND` / `INTEREST` / `FEE` / `TAX` as `EconomicEvent`s, each with its native amount and the target-currency amount its caller resolved; consumed by the [economic allocation stage](#economic-allocation-stage). |
+| `economic_events` | Asset-linked `DIVIDEND` / `INTEREST` / `REWARD` / `FEE` / `TAX` as `EconomicEvent`s, each with its native amount and the target-currency amount its caller resolved; consumed by the [economic allocation stage](#economic-allocation-stage). |
 | `target_currency` | The caller's report currency; each `EconomicEvent` also carries its own `target_currency`. `_close_position_piece()` also reads it: a lot or a closing price without a currency counts in it when a closure's currency is compared with its lot's (see [Closure currency](#closure-currency)). |
 | `matching_method` | `LotMatchingMethod.FIFO` (the default: every caller that passes none replays as before) or `LotMatchingMethod.LIFO`: which open lot of a broker an outflow takes first (see [Matching: FIFO or LIFO](#matching-fifo-or-lifo)). One method per replay; the lots analysis runs one replay per method it is asked. |
+| `reward_allocation` | `RewardAllocation.OWN_LOT` (the default) or `RewardAllocation.MERGED` (STK-3, `models.py`): where a `REWARD`'s units go. `OWN_LOT`: a dated lot of their own, opened at the value on receipt. `MERGED`: the units join, pro rata to their open quantity, the lots the broker held in custody at the close of the day before, at no cost and with no date of their own, and no income is booked for them. |
 | `replay_until` | The last day the replay reaches; `None` reaches every event. An event dated after it is neither applied nor returned in `classified_events`: a lots analysis passes its `date_to`, so a transfer whose arriving leg is dated later departs and stays `IN_TRANSIT` (see [Transfers In Transit at the End](lots_analysis_service.md#in-transit-at-date-to)). The pairing still reads both legs. |
 
 ### 📤 Output
@@ -62,6 +64,7 @@ def run_fifo_lot_engine(
 - custody `fragment_intervals`
 - FIFO `closures`
 - `issues`
+- `reward_allocation` (the view the run used) and `reward_merges` (one `RewardMerge` row per lot a `REWARD` joined in the `MERGED` view; empty in `OWN_LOT`)
 - derived `analysis_status` (`COMPLETE`, `DEGRADED`, or `FAILED`)
 
 !!! warning "The engine does not compute market valuation"
@@ -88,7 +91,7 @@ One FIFO lot. Usually opened by a `BUY`, by the remainder of an `ADJUSTMENT_IN`,
 | `opening_unit_price` | Per-unit opening cost currently attached to lot. |
 | `original_cost` | Original economic cost basis kept invariant across splits/transfers. |
 | `currency` | Currency of the opening price, captured at open time: the opening row's `currency` for a `BUY` or a short-opening `SELL`; for an `ADJUSTMENT_IN` priced by its `cost_basis_override`, the cost basis's (`cost_basis_currency`, or the row's `currency` when that is empty — an adjustment moves no cash, so its own `currency` is often empty); for one without, the row's `currency`. |
-| `open_quantity` | Remaining open quantity after FIFO closures. |
+| `open_quantity` | Remaining open quantity after closures. |
 | `realized_quantity` | Quantity already closed. |
 | `realized_pnl` | Cumulative native realized P&L from closures, in the lot's currency; `None` from the first closure in another currency on (see [Closure currency](#closure-currency)). |
 | `cumulative_proceeds` | Native, in the lot's currency. LONG lots: cumulative closure `proceeds` — a `SELL`'s cash, plus the value a transfer leg read at the scope's edge hands over (an `ADJUSTMENT_OUT` read from the database adds 0) — `None` from the first closure in another currency on. SHORT lots: the opening proceeds, which closures never change. |
@@ -143,7 +146,7 @@ Returned snapshot of complete run.
 | `classified_events` | Normalized event stream after transfer/split classification. |
 | `lots` | Final lots sorted by `(opening_date, lot_id)`. |
 | `fragment_intervals` | All custody intervals sorted by start date. |
-| `closures` | All FIFO closures sorted by close date. |
+| `closures` | All closures (FIFO or LIFO, per the replay) sorted by close date. |
 | `issues` | Data-quality / unsupported-scenario issues. |
 | `economic_allocation_groups` | 3-level economic audit (income + FEE/TAX) with source tx, rule, weights, native+target amounts. |
 | `economic_accumulators_by_lot` | Per-lot `gross_income` (signed: a negative income correction lowers it), `allocated_fees`, `allocated_taxes` (positive magnitudes), all in the target currency. |
@@ -151,7 +154,7 @@ Returned snapshot of complete run.
 
 Useful helpers on result:
 
-- `analysis_status`: `"FAILED"` if any issue is a non-isolable quantitative-replay error (`fails_the_replay(code)`: a code of `_QUANTITATIVE_FAILURE_CODES` in `models.py`), else `"DEGRADED"` if `issues` is non-empty, else `"COMPLETE"`
+- `analysis_status`: `"FAILED"` if any issue is a non-isolable quantitative-replay error (`fails_the_replay(code)`: a code of `_QUANTITATIVE_FAILURE_CODES` in `models.py`), else `"DEGRADED"` if `issues` is non-empty, else `"COMPLETE"`: issues whose code is in `_INFORMATIONAL_CODES` (`REWARD_NOT_MERGED_NO_OPEN_LOT`) are left out before the check, so they keep the status `COMPLETE`
 - `get_lot_states(lot_id)`: derives `LONG`/`SHORT`, `OPEN`/`PARTIALLY_CLOSED`/`CLOSED`, plus `IN_TRANSIT`, `DISTRIBUTED`, `DEGRADED`
 - `active_fragments(...)`: filter live custody fragments
 
@@ -176,7 +179,7 @@ for event in events:
         self._apply_sell(event)
     elif event.kind == "ADJUSTMENT_IN":
         self._apply_adjustment_in(event)
-    # ... TRANSFER_DEPART / TRANSFER_ARRIVE / SPLIT
+    # ... REWARD / REWARD_MERGE / TRANSFER_DEPART / TRANSFER_ARRIVE / SPLIT
 ```
 
 ---
@@ -189,6 +192,8 @@ for event in events:
 EventKind = Literal[
     "BUY",
     "SELL",
+    "REWARD",
+    "REWARD_MERGE",
     "ADJUSTMENT_IN",
     "ADJUSTMENT_OUT",
     "SPLIT",
@@ -201,6 +206,7 @@ EventKind = Literal[
 
 - `BUY` transaction → `BUY`
 - `SELL` transaction → `SELL`
+- positive `REWARD` → `REWARD` in `OWN_LOT`, `REWARD_MERGE` in `MERGED`; its `unit_price` the row's `cost_basis_override` (0 without one), and always 0 for `REWARD_MERGE`
 - positive `ADJUSTMENT` → `ADJUSTMENT_IN`, its `unit_price` the row's `cost_basis_override` (0 without one)
 - negative `ADJUSTMENT` → `ADJUSTMENT_OUT`, its `unit_price` the row's `cost_basis_override` (0 without one), which `FifoInputTransaction.from_transaction()` drops for a row read from the database: such a row has no value, so every fragment closes at 0 (see [An `ADJUSTMENT_OUT` has no value](#handover-at-cost))
 - transaction ID found in `split_ratios_by_tx_id` → `SPLIT`, when its ratio passes `is_valid_split_ratio()`; otherwise the row is skipped: never an `ADJUSTMENT_IN` / `ADJUSTMENT_OUT`, no rescale, no exception (lot MF-D4)
@@ -212,6 +218,8 @@ EventKind = Literal[
 |-----------|---------------------|
 | `BUY` | First closes existing `SHORT` fragments on same broker (`close_reason="BUY"`). Any remainder opens new `LONG` lot. |
 | `SELL` | Closes `LONG` fragments in the replay's order (FIFO or LIFO) on same broker. Any remainder opens new `SHORT` lot only if `broker_shorting[broker_id]` is true; otherwise emits `FIFO_SOURCE_QUANTITY_MISSING`. |
+| `REWARD` | Income in kind (project 79), treated as a `BUY` at the value on receipt: first closes existing `SHORT` fragments on same broker, any remainder opens a new `LONG` lot. |
+| `REWARD_MERGE` | `MERGED` view only (STK-3): the units join, pro rata to their open quantity, the `LONG` lots the broker held in custody at the close of the day before, at no cost: the lots' cost stays and their unit cost falls (a partial split of those lots), each growth recorded as a `RewardMerge`. Units in transit take no part. With no such lot the reward opens a lot of its own at cost 0 and the informational issue `REWARD_NOT_MERGED_NO_OPEN_LOT` is recorded. |
 | `ADJUSTMENT_IN` | First closes existing `SHORT` fragments on same broker (`close_reason="BUY"`) at the event's `unit_price` — the row's `cost_basis_override`, 0 without one — in the cost basis's currency when the row carries one (`cost_basis_currency`, else the row's `currency`), else in the row's `currency`. Any remainder opens a new `LONG` lot at that price, in that currency, and resolves its reference price. |
 | `ADJUSTMENT_OUT` | Closes `LONG` fragments in the replay's order on same broker (`close_reason="ADJUSTMENT_OUT"`): a row read from the database at `close_unit_price = 0` in the lot's currency — it has no value, so it realizes minus the fragments' cost; a transfer leg read at the scope's edge on a day with a price, at its copy's `cost_basis_override`, the market value of one unit that day, in `cost_basis_currency` (the lot's currency when empty); flagged `hands_over_at_own_cost` (a transfer leg leaving the lots' scope on a day without a price, see [Transfers Across the Scope's Edge](lots_analysis_service.md#scope-edge-transfers)), every fragment at its own FIFO unit cost in the lot's currency — realized 0. If quantity still missing, engine emits issue; it never opens/consumes unsupported SHORT adjustment legs. |
 | `TRANSFER_DEPART` | Extracts `LONG` broker fragments in the replay's order from source broker, optionally opens `IN_TRANSIT` fragments, records pending transfer pieces, realizes **no P&L**. |
@@ -221,7 +229,7 @@ EventKind = Literal[
 !!! info "Event ordering on same date"
 
     `classify_events()` sorts events by date, then by phase (`_EVENT_PHASES` in `engine.py`), then by transaction id:
-    `TRANSFER_DEPART` → `TRANSFER_ARRIVE` → `SPLIT` → the inflows (`BUY`, `ADJUSTMENT_IN`) → the outflows (`SELL`,
+    `TRANSFER_DEPART` → `TRANSFER_ARRIVE` → `SPLIT` → `REWARD_MERGE` → the inflows (`BUY`, `REWARD`, `ADJUSTMENT_IN`) → the outflows (`SELL`,
     `ADJUSTMENT_OUT`). The first three preserve half-open transfer intervals and let same-day splits see post-transfer
     custody state. **Inflows before outflows** (decision D4, the same in both methods, since project 69): a sale recorded
     before the purchase of its day no longer fails a broker without shorting, which matches the balance check at saving
@@ -377,10 +385,10 @@ Lot identity stays same across brokers, so frontend can render one lot life with
 
 After the replay loop, `run()` calls `_allocate_economics()`. This stage is **read-only** with respect to
 inventory: quantities, fragments and closures are **never mutated**. It consumes `economic_events`
-(`DIVIDEND` / `INTEREST` / `FEE` / `TAX`, each carrying a `native_amount` and a `target_amount`) and produces
+(`DIVIDEND` / `INTEREST` / `REWARD` / `FEE` / `TAX`, each carrying a `native_amount` and a `target_amount`) and produces
 per-lot accumulators, an audit trail, and asset-level orphans.
 
-### 💵 Income (`DIVIDEND` / `INTEREST`)
+### 💵 Income (`DIVIDEND` / `INTEREST` / `REWARD`)
 
 `_allocate_income_pools()` groups income by pool key
 `(broker, date, economic_type, native_currency, target_currency)` and allocates it to eligible lots:
@@ -396,7 +404,10 @@ per-lot accumulators, an audit trail, and asset-level orphans.
   does (`NativeCash.flows()` keeps income signed; developer decision D-MF3): a negative correction lowers the
   income of the lots, and an orphan pool can be negative;
 - **no eligible lot** → the whole pool becomes `asset_orphan_income`, with an `ASSET_INCOME_NO_ELIGIBLE_LOTS`
-  issue and an audit group tagged `ASSET_INCOME_HOLDINGS`.
+  issue and an audit group tagged `ASSET_INCOME_HOLDINGS`;
+- **`REWARD`**: its income is its value on receipt (income in kind), allocated like a dividend to the lots held the day
+  before; when there are none (an airdrop, a learning reward) it goes to the `LONG` lot the reward opened itself, audit
+  rule `REWARD_OWN_LOT`, never as orphan income.
 
 ### 💸 FEE / TAX
 
@@ -448,7 +459,7 @@ absolute value, as the Dashboard counts fees and taxes:
 The chosen rule is recorded per group (`LINKED_TRADE`, `LINKED_INCOME`, `SAME_DAY_MIXED_TRADES`, `SAME_DAY_TRADES`,
 `PREVIOUS_DAY_TRADES`, `OPEN_LOTS_FALLBACK`, income-linked variants); within each cost type the linked groups
 (`LINKED_TRADE` and `LINKED_INCOME` in one list) come first, by charge date and id. Allocation to a matched trade **crosses** to the lots that
-trade touched (BUY → the opened lot; SELL → the FIFO-consumed lots), so a cost follows the same lots the FIFO
+trade touched (BUY → the opened lot; SELL → the lots the replay consumed), so a cost follows the same lots the matching
 algorithm already selected. A cost with no eligible target becomes `asset_orphan_fees` / `asset_orphan_taxes`.
 
 !!! tip "Per-pool conservation (locked by tests)"
@@ -495,7 +506,7 @@ The engine returns realized P&L plus economic accumulators; `lot_summary_figures
     replay loop never raises, so the engine still returns best-effort lots/fragments/closures for the rest of
     the input stream. `analysis_status` then becomes `DEGRADED` for isolable (economic) issues, or `FAILED`
     for quantity-topology breakages (oversell, broken transfer, short-not-supported) that cannot be isolated
-    because they change which lots later events consume via FIFO order.
+    because they change which lots later events consume in the replay order (FIFO or LIFO).
 
 ---
 

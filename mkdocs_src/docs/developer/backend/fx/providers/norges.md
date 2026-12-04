@@ -67,7 +67,7 @@ On 2026-11-16 the answer listed 41 series, and the plugin keeps the live currenc
 - **NOK**, the base, is always added.
 
 An answer with no currency against NOK raises `FXServiceError`. Right after a restart, while the first discovery is slow
-or fails, the catalogue lists `FALLBACK_CURRENCIES` (the same 35 plus NOK); the live list replaces it as soon as one
+or fails, the catalogue lists `FALLBACK_CURRENCIES` (36 currencies plus NOK, the SDR `XDR` included); the live list replaces it as soon as one
 arrives.
 
 ### 🚨 Errors

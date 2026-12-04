@@ -28,16 +28,20 @@ the modal makes the API calls.
 | **Allow Overdraft** | Checkbox | ❌ | Allow a negative cash balance |
 | **Allow Shorting** | Checkbox | ❌ | Allow a negative asset quantity |
 | **Initial Balances** | Amount + [CurrencySearchSelect](../../core-ui/select.md#currencysearchselect) rows | ❌ | Create mode only: opening cash per currency; the first row uses the user's base currency |
+| **Operating profile** | `BrokerOperatingProfileBox` panel | ❌ | Edit mode only: the broker's operating profile, read by `BrokerModal` with `GET /brokers/{id}` and passed as `operatingProfile` with its `operatingProfileState` (`idle`, `loading`, `ready`, `failed`) |
 
 In edit mode a cleared optional text field is sent as `''`, which clears it on the server; in
-create mode it is left out.
+create mode it is left out. The operating profile travels as `operating_profile` only when the panel
+is ready and its draft differs from the profile read (`profileField()`): an untouched or failed panel
+never overwrites the stored profile.
 
 ### ✅ Validation
 
 Client side, the submit button stays disabled while a save is running or while:
 
 - **Name** is empty after trimming, or longer than 100 characters (`isValid`);
-- **Initial balances** repeat a currency (`hasDuplicateCurrencies`, with a warning under the rows).
+- **Initial balances** repeat a currency (`hasDuplicateCurrencies`, with a warning under the rows);
+- the **operating profile** has a field the backend would refuse (`profileBlocked`, from `profileProblems()`; edit mode, panel ready), and the panel says why.
 
 Balance rows whose amount is zero or negative are dropped on submit. The form has no base-currency
 field: currencies appear only in the initial balance rows.
@@ -66,7 +70,10 @@ recovery guidance:
 | appended to each of the above | `brokers.duplicateNameRecovery` | To resolve this, rename the existing broker or choose a different name for the broker you are adding. |
 
 The message fills the dialog's error banner. The 409 comes from a creation that lost a race on
-the unique name; it also raises an error toast. Any other error is shown as received. The error is
+the unique name. In create mode every message that `localizeDuplicateName` recognises (the three
+duplicate-name messages, read through `extractErrorMessage`) also raises an error toast. In edit
+mode a duplicate name comes back as `success: false` in `results[0].error`: it is localized the same
+way, with no toast. Any other error is shown as received. The error is
 reset whenever a new dialog opens, so it never carries over into the next create or edit.
 
 ### 🔔 Feedback {: #broker-feedback }
@@ -82,20 +89,23 @@ reset whenever a new dialog opens, so it never carries over into the next create
 
 ## 🖼️ BrokerIcon
 
-A smart icon component (`BrokerIcon.svelte`) with a **4-step fallback chain**. The chain itself
+A smart icon component with a **5-candidate fallback chain**. It is a shared display component, not a
+broker-feature one: `frontend/src/lib/components/ui/display/BrokerIcon.svelte`, next to `BrokerBadge`. The chain itself
 lives in `lib/utils/broker/brokerIconChain.svelte.ts`: it lists the candidate URLs in order and
 moves to the next one when an image fails to load.
 
 ```mermaid
 graph LR
-    A["icon_url<br/><small>Custom uploaded</small>"] -->|not set or fails| B["portal_url favicon<br/><small>origin + /favicon.ico</small>"]
-    B -->|not set or fails| C["Plugin icon<br/><small>default_import_plugin</small>"]
-    C -->|not set or fails| D["Briefcase<br/><small>Lucide icon</small>"]
+    A["1. icon_url<br/><small>Custom uploaded</small>"] -->|not set or fails| B["2. Plugin icon<br/><small>plugin made for a broker</small>"]
+    B -->|not set or fails| C["3. portal_url favicon<br/><small>origin + /favicon.ico</small>"]
+    C -->|not set or fails| D["4. Plugin icon<br/><small>generic fallback plugin (generic CSV)</small>"]
+    D -->|not set or fails| E["5. Briefcase<br/><small>Lucide icon</small>"]
 
     style A fill:#e8f5e9,color:#1b1b1b,stroke:#2e7d32
-    style B fill:#e3f2fd,color:#1b1b1b,stroke:#1565c0
-    style C fill:#fff3e0,color:#1b1b1b,stroke:#e65100
-    style D fill:#f3e5f5,color:#1b1b1b,stroke:#7b1fa2
+    style B fill:#fff3e0,color:#1b1b1b,stroke:#e65100
+    style C fill:#e3f2fd,color:#1b1b1b,stroke:#1565c0
+    style D fill:#fff3e0,color:#1b1b1b,stroke:#e65100
+    style E fill:#f3e5f5,color:#1b1b1b,stroke:#7b1fa2
 ```
 
 When a `brokerId` is given but none of the three fields is, the icon asks `brokerStore` for them
@@ -118,8 +128,8 @@ until the cache is refreshed or the broker invalidated — see
 |------|------|-------------|
 | `brokerId` | `number \| null` | Lets the icon fetch missing icon fields from `brokerStore` |
 | `iconUrl` | `string \| null` | Custom icon URL (step 1) |
-| `portalUrl` | `string \| null` | Broker website for favicon (step 2) |
-| `pluginCode` | `string \| null` | BRIM plugin code for icon (step 3) |
+| `portalUrl` | `string \| null` | Broker website for favicon (step 3) |
+| `pluginCode` | `string \| null` | BRIM plugin code for icon (step 2, or step 4 for a generic fallback plugin) |
 | `size` | `'sm' \| 'md' \| 'lg' \| number` | Icon size (default `md`) |
 | `altText` | `string` | Accessible alt text |
 

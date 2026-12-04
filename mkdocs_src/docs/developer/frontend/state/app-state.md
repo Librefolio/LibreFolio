@@ -585,19 +585,19 @@ list would run again at every token — or loop, when it begins one on each run.
 
 ### 📍 Where `track` and `join` go {: #page-busy-triggers }
 
-**On the trigger, never inside a load function.** The same `loadAll()` (Dashboard) or
-`loadOverview()` (broker detail) also reloads the page in background, after a price catch-up or for a
+**On the trigger, never inside a load function.** The same `loadAll()` (the Dashboard and the broker detail share it, in
+`lib/features/portfolio-view/PortfolioView.svelte`) also reloads the page in background, after a price catch-up or for a
 cache a portfolio mutation marked stale, and that reload must not spin the button. So the token wraps
 the call where the user's request arrives:
 
 | Trigger | Examples |
 |:--------|:---------|
-| The first load, in `onMount` | `dashboard-first-load` (`routes/(app)/dashboard/+page.svelte:858`), `broker-first-load` (`routes/(app)/brokers/[id]/+page.svelte:299`), `asset-first-load` (`routes/(app)/assets/[id]/+page.svelte:1145`) |
-| The Refresh handler | `handleSync()` → `dashboard-refresh` (`dashboard/+page.svelte:734`), `handleRefresh()` → `broker-refresh` (`brokers/[id]/+page.svelte:468`). On an asset's page the token sits on the button's `onrefresh`, `asset-refresh` (`assets/[id]/+page.svelte:2316`), because `handleRefresh()` also runs after a sync |
-| A change of period, currency, scope, filter or tab | `createDateRangeController(() => void pageBusy.track('dashboard-period', () => loadAll()))` (`dashboard/+page.svelte:176`), `dashboard-scope` after the broker filter's debounce (`dashboard/+page.svelte:729`), `broker-period` in `handleDateChange()` (`brokers/[id]/+page.svelte:465`); on an asset's page `asset-period`, `asset-currency`, and the chart's view and calendar window, `asset-mode` and `asset-calendar-window` (`assets/[id]/+page.svelte:1806`, `:1217`, `:393`, `:421`) |
-| A reload after a save in a window | `assets-reload` after a create, an edit or a merge on the Assets list (`routes/(app)/assets/+page.svelte:967`, `:1968`, `:1984`); `asset-reload` after an edit, a new FX pair or the data editor's save on an asset's page (`assets/[id]/+page.svelte:2795`, `:1785`, `:2679`): the page rebuilds what the user just changed |
-| A panel that opens, changes its inputs, or follows the page's Refresh | `lib/features/brokers/lots/LotsAnalysisPanel.svelte:365-392` (`lots-panel-load`, `lots-selection-load`, and `lots-*-refresh` on `refreshVersion`); `lib/features/risk/riskPanelController.svelte.ts` (`risk-load` in `applyBaseSignature()`, l.594; `risk-refresh` on `refreshVersion`, l.658); on the Assets list's Correlation tab, `AssetSetRiskPanel.reload()` (`lib/features/risk/AssetSetRiskPanel.svelte:224`) hands each section a new `refreshVersion`, so «Reload All» waits for their `risk-refresh` |
-| A load that completes what the page is doing: `join` | The lazy loads a panel asks by itself: `dashboard-pnl-candles`, `dashboard-contribution` (`dashboard/+page.svelte:1066`, `:1083`); `broker-pnl-candles`, `broker-contribution` (`brokers/[id]/+page.svelte:712`, `:741`). The Δ over the range on an asset's or an FX pair's page (X-R59), from an `$effect`: `asset-detail-range-delta` (`assets/[id]/+page.svelte:545`), `fx-detail-range-delta` (`routes/(app)/fx/[pair]/+page.svelte:327`) |
+| The first load, in `onMount` | `dashboard-first-load` and `broker-first-load`, one call with the key built by `busy('first-load')` (`lib/features/portfolio-view/PortfolioView.svelte:509`), `asset-first-load` (`routes/(app)/assets/[id]/+page.svelte:1214`) |
+| The Refresh handler | `handleSync()` of `PortfolioView` → `dashboard-refresh` or `broker-refresh`, from `busy('refresh')` (`PortfolioView.svelte:439`). On an asset's page the token sits on the button's `onrefresh`, `asset-refresh` (`routes/(app)/assets/[id]/+page.svelte:2572`), because `handleRefresh()` also runs after a sync |
+| A change of period, currency, scope, filter or tab | `createDateRangeController(() => void pageBusy.track(busy('period'), () => loadAll()))` (`PortfolioView.svelte:209`, so `dashboard-period` and `broker-period`), `busy('currency')` (`:242`, `:487`), and `busy('scope')` after the broker filter's debounce (`:424`); on an asset's page `asset-period`, `asset-currency`, and the chart's view and calendar window, `asset-mode` and `asset-calendar-window` (`assets/[id]/+page.svelte:2039`, `:1296`, `:518`, `:560`) |
+| A reload after a save in a window | `assets-reload` after a create, an edit or a merge on the Assets list (`routes/(app)/assets/+page.svelte:1518`, `:1730`, `:2716`, `:2733`); `asset-reload` after an edit, a new FX pair or the data editor's save on an asset's page (`assets/[id]/+page.svelte:3047`, `:2018`, `:2929`): the page rebuilds what the user just changed |
+| A panel that opens, changes its inputs, or follows the page's Refresh | `lib/features/brokers/lots/LotsAnalysisPanel.svelte:424-451` (`lots-panel-load`, `lots-selection-load`, and `lots-*-refresh` on `refreshVersion`); `lib/features/risk/riskPanelController.svelte.ts` (`risk-load` in `applyBaseSignature()`, l.645; `risk-refresh` on `refreshVersion`, l.727); on the Assets list's Correlation tab, `AssetSetRiskPanel.reload()` (`lib/features/risk/AssetSetRiskPanel.svelte:239`) hands each section a new `refreshVersion`, so «Reload All» waits for their `risk-refresh` |
+| A load that completes what the page is doing: `join` | The lazy loads a panel asks by itself: `dashboard-pnl-candles`, `dashboard-contribution`, `broker-pnl-candles`, `broker-contribution`, built by `busy('pnl-candles')` and `busy('contribution')` (`PortfolioView.svelte:576`, `:585`). The Δ over the range on an asset's or an FX pair's page (X-R59), from an `$effect`: `asset-detail-range-delta` (`assets/[id]/+page.svelte:680`), `fx-detail-range-delta` (`routes/(app)/fx/[pair]/+page.svelte:388`) |
 
 Inside an `$effect`, read the inputs tracked and start the load untracked, as the lots panel does:
 
@@ -616,16 +616,16 @@ $effect(() => {
   a save in a modal;
 - per-card and per-row refreshes, and the small background reads;
 - a background reload. On `{kind: 'prices'}` from the portfolio bus (the end of a price catch-up,
-  Z-13), `reloadAfterPriceCatchUp()` calls `loadAll()` or `loadOverview()` without a token
-  (`dashboard/+page.svelte:755`, `brokers/[id]/+page.svelte:486`); the other views on screen (the risk
+  Z-13), `reloadAfterPriceCatchUp()` of `PortfolioView` calls `loadAll()` without a token
+  (`PortfolioView.svelte:455`), for the Dashboard and the broker detail alike; the other views on screen (the risk
   controller, the lots panel, the Assets and FX pages) reload the same way through `onPricesCaughtUp()`
   (Y5-1), also without a token; and the risk controller's own sync,
-  `handleSynced()` (l.612), reloads without a token too. See
+  `handleSynced()` (l.663), reloads without a token too. See
   [How a page uses the cache](domain-state.md#how-a-page-uses-the-cache).
 - the reload after a sync on an asset's page: `handlePageSyncComplete()` and
   `handleFxPairCreationSynced()` call `handleRefresh()` without a token
-  (`assets/[id]/+page.svelte:1752`, `:1780`). A sync can still make the button wait for a panel: the
-  Dashboard's banner syncs bump `refreshVersion` (`dashboard/+page.svelte:396`, `:472`) and the asset
+  (`assets/[id]/+page.svelte:1985`, `:2005`). A sync can still make the button wait for a panel: the
+  banner syncs of the Dashboard and the broker detail bump `refreshVersion` (`onDataChanged` in `PortfolioView.svelte:365`) and the asset
   page's `handleRefresh()` bumps `riskRefreshVersion`, so an open lots panel or Risk tab reloads under
   its own token.
 
@@ -652,7 +652,7 @@ tokens.
 
 ### 🧭 Page scope and timeout
 
-- **Scoped to the page.** `routes/(app)/+layout.svelte:61` calls `pageBusy.reset()` in `onNavigate`
+- **Scoped to the page.** `routes/(app)/+layout.svelte:63` calls `pageBusy.reset()` in `onNavigate`
   when the route id changes, before the new page mounts; a change of parameter on the same route (one
   asset to another) keeps the tokens. `reset` is also a client-session reset
   (`pageBusy.svelte.ts:129`): signing out or switching account drops every token. A request of the
@@ -675,28 +675,28 @@ icon. Trimmed from the Dashboard's:
 
 | Page | Test id | Where |
 |:-----|:--------|:------|
-| Dashboard | `sync-button` | `routes/(app)/dashboard/+page.svelte:1023` |
-| Broker detail | `broker-refresh` | `routes/(app)/brokers/[id]/+page.svelte:661` |
-| Brokers list | `brokers-refresh` | `routes/(app)/brokers/+page.svelte:384` |
-| Transactions | `tx-refresh-button` | `routes/(app)/transactions/+page.svelte:768` |
-| Files | `files-refresh-button` | `routes/(app)/files/+page.svelte:783` |
-| FX list | `fx-refresh-all-button` | `routes/(app)/fx/+page.svelte:1178` |
-| FX detail | `fx-detail-refresh-btn` | `routes/(app)/fx/[pair]/+page.svelte:1371` |
-| Asset detail | `asset-detail-refresh-btn` | `lib/features/assets/detail/AssetDetailToolbarActions.svelte:92`, with `busy={pageBusy.busy}` from `routes/(app)/assets/[id]/+page.svelte:2315` |
-| Assets list | `assets-refresh-button` | `routes/(app)/assets/+page.svelte:1715` |
-| Assets list, Correlation tab | `risk-reload-button` («Reload All») | `routes/(app)/assets/+page.svelte:1665`, in place of the list's button on that tab |
+| Dashboard | `sync-button` | `lib/features/portfolio-view/PortfolioToolbar.svelte:209`, id from `DASHBOARD_TESTIDS` (`portfolioScopeProfile.ts:69`) |
+| Broker detail | `broker-refresh` | `lib/features/portfolio-view/PortfolioToolbar.svelte:209`, id from `BROKER_TESTIDS` (`portfolioScopeProfile.ts:84`) |
+| Brokers list | `brokers-refresh` | `routes/(app)/brokers/+page.svelte:403` |
+| Transactions | `tx-refresh-button` | `routes/(app)/transactions/+page.svelte:877` |
+| Files | `files-refresh-button` | `routes/(app)/files/+page.svelte:825` |
+| FX list | `fx-refresh-all-button` | `routes/(app)/fx/+page.svelte:1658` |
+| FX detail | `fx-detail-refresh-btn` | `routes/(app)/fx/[pair]/+page.svelte:1702` |
+| Asset detail | `asset-detail-refresh-btn` | `lib/features/assets/detail/AssetDetailToolbarActions.svelte:92`, with `busy={pageBusy.busy}` from `routes/(app)/assets/[id]/+page.svelte:2571` |
+| Assets list | `assets-refresh-button` | `routes/(app)/assets/+page.svelte:2441` |
+| Assets list, Correlation tab | `risk-reload-button` («Reload All») | `routes/(app)/assets/+page.svelte:2340`, in place of the list's button on that tab |
 | Tools hub | `tools-hub-refresh` | `lib/features/tools/ToolsHub.svelte:162` |
 | Tool page | `tool-host-refresh` | `lib/features/tools/ToolHost.svelte:263` |
 
 The two Tools buttons are also disabled while their own load runs or the user is signed out.
 
-The page root keeps its own `data-busy` (`dashboard-page`, `brokers-page`, `files-page`, …): it
+The page root keeps its own `data-busy` (`dashboard-page`, `broker-detail-page`, `brokers-page`, `files-page`, …): it
 follows the page's own loading flags, not the tokens, and it is what `waitForSettled()`
 (`frontend/e2e/fixtures/app-events.ts:68`) waits on. After a price catch-up both stay `false`: the
-button because the reload holds no token, the root because the Dashboard runs it as
-`loadAll(false, false, {background: true})` (Z-18, step 5 of
-[How a page uses the cache](domain-state.md#how-a-page-uses-the-cache)). The broker detail page has
-no `data-busy` on its root.
+button because the reload holds no token, the root because the shared view runs it as
+`loadAll(false, false, {background: true})` (`PortfolioView.svelte:457`, Z-18, step 5 of
+[How a page uses the cache](domain-state.md#how-a-page-uses-the-cache)). The Dashboard and the broker detail
+share the root of `PortfolioView` (`PortfolioView.svelte:540`), so both publish it.
 
 ### 🧪 Testing it
 

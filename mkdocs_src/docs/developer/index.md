@@ -81,6 +81,6 @@ Set up your local development environment and learn the daily workflow:
 
 ## 🧪 Testing
 
-- 🔍 **[Test Walkthrough](test-walkthrough/index.md)** — Full guide to the 10-category test suite
+- 🔍 **[Test Walkthrough](test-walkthrough/index.md)** — Full guide to the 12-category test suite
     - 🔧 **Backend**: External, Database, Services, Utils, Schemas, API, E2E
-    - 🎭 **[Frontend (Playwright)](test-walkthrough/front-overview.md)**: Front-Utility, Front-User, Front-FX
+    - 🎭 **[Frontend (Playwright)](test-walkthrough/front-overview.md)**: Front-Utility, Front-Broker, Front-User, Front-FX, Front-Transaction
