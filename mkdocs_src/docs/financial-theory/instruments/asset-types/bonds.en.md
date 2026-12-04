@@ -9,7 +9,7 @@ A **bond** is a fixed-income security representing a loan from an investor to a 
 | Property | Detail |
 |----------|--------|
 | **Code in LibreFolio** | `BOND` |
-| **Pricing** | Quoted as percentage of face value (e.g., 98.50 = 98.5% of par) |
+| **Pricing** | Market price quoted per 100 of face value (e.g., 98.50 = 98.5% of par). In LibreFolio this is the asset's **Units per single price** field (`quote_base_quantity`): a bond defaults to 100 (every other type to 1), and you can change it. A holding's value is `quantity / Units per single price × price` |
 | **Currency** | Denominated in the issuance currency |
 | **Coupons** | Fixed or floating rate, paid semi-annually or annually |
 | **Maturity** | Fixed date when principal is returned |
