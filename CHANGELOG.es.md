@@ -392,6 +392,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - API: `POST /fx/currencies/sync` responde **409** `fx_sync_in_progress` (con los pares ocupados y cuándo empezó su sincronización) cuando un par de la solicitud ya se está sincronizando.
 - Un clic en la insignia de un proveedor o en una nota dentro de una ruta FX ahora añade la ruta, y un clic en el aviso o la insignia de un activo en los selectores ahora lo elige: el pequeño tooltip de esas partes se tragaba el clic.
 - Página FX: cuando tras «Añadir Par» no se pueden volver a leer los pares configurados, los que están en pantalla se quedan y un mensaje lo dice, en lugar de dar paso a un cuadro de error. Lo mismo vale para «Recargar Todo».
+- Página FX: cuando tras «Recargar Todo», una sincronización o la recarga de una tarjeta no se pueden volver a leer los tipos, las tarjetas conservan los que mostraban y un mensaje lo dice, en lugar de quedarse vacías. Mientras se vuelven a leer los tipos, el gráfico anterior sigue en pantalla.
 
 #### 🧮 Análisis de lotes
 

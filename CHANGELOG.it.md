@@ -392,6 +392,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - API: `POST /fx/currencies/sync` risponde **409** `fx_sync_in_progress` (con le coppie occupate e da quando è iniziata la loro sincronizzazione) quando una coppia della richiesta è già in sincronizzazione.
 - Un clic sul badge di un provider o su una nota dentro una route FX ora aggiunge la route, e un clic sull'avviso o sul badge di un asset nei selettori ora lo sceglie: il piccolo tooltip di quelle parti si mangiava il clic.
 - Pagina FX: quando dopo «Aggiungi Coppia» non si riesce a rileggere le coppie configurate, quelle a schermo restano e un messaggio lo dice, invece di lasciare il posto a un riquadro d'errore. Lo stesso vale per «Ricarica Tutto».
+- Pagina FX: quando dopo «Ricarica Tutto», una sincronizzazione o la ricarica di una card non si riescono a rileggere i tassi, le card tengono quelli che mostravano e un messaggio lo dice, invece di svuotarsi. Mentre i tassi si rileggono, il grafico di prima resta a schermo.
 
 #### 🧮 Analisi dei lotti
 
