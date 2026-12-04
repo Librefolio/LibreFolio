@@ -56,20 +56,20 @@
         },
         "brokerEditor": {
           "fee": "Commissione di acquisto",
-          "funding": "Liquidità utilizzabile da {name}",
+          "funding": "Cassa utilizzabile da {name}",
           "fundingCap": "Massimo utilizzabile qui",
           "fundingCapHint": "Il massimo che il piano può prendere da questa fonte per gli acquisti qui. Vuoto = l’intero importo della fonte.",
           "kind": "Tipo di ordine",
           "modes": "Come compri, valuta per valuta",
-          "noFunding": "Nessuna liquidità può ancora raggiungere questo Broker: aggiungi liquidità o un versamento nel passo Liquidità.",
+          "noFunding": "Nessuna cassa può ancora raggiungere questo Broker: aggiungi una riga di cassa o un versamento nel passo Cassa.",
           "restore": "Ripristina i valori copiati",
           "sourceAmount": "sorgente {amount}",
           "step": "Incremento",
           "title": "Configura {name} · dati dello scenario (il Broker non viene modificato)",
           "fundingCapAll": "tutto",
-          "fundingHelp": "Gli acquisti su questo Broker si pagano con la sua liquidità e con ogni fonte in verde qui. All’inizio è tutto consentito: clicca una fonte per escluderla, clicca di nuovo per consentirla.",
+          "fundingHelp": "Gli acquisti su questo Broker si pagano con la sua cassa e con ogni fonte in verde qui. All’inizio è tutto consentito: clicca una fonte per escluderla, clicca di nuovo per consentirla.",
           "modesHelp": "Un blocco per ogni valuta in cui compri su questo Broker: un Asset quotato in quella valuta si compra con le sue regole.",
-          "priorityHelp": "Conta solo tra piani che si avvicinano ugualmente all’obiettivo: in quel caso il piano usa prima le fonti con il numero più basso. 0 = preferita.",
+          "priorityHelp": "Conta solo fra piani con lo stesso punteggio e lo stesso numero di operazioni: fra questi, vince il numero più basso. 0 = preferita. Se rispettarla peggiorerebbe il punteggio, il piano non cambia.",
           "addedFor": "Modalità {currency} aggiunta per comprare {asset}, con valori di partenza: controlla tipo di ordine, incremento e commissioni, poi applica.",
           "notYetSupported": "Non ancora supportati: regime fiscale, minusvalenze, commissioni di vendita.",
           "fixBeforeApplying": "Alcuni campi non sono validi: correggi quelli in rosso per applicare.",
@@ -96,21 +96,21 @@
           "copy": "Scegli Broker esistente",
           "feeZero": "nessuna",
           "fundingOnly": "solo funding",
-          "fundingOnlyHint": "Nessun ordine: finanzia altri Broker tramite route. Modificalo nel passo Liquidità.",
+          "fundingOnlyHint": "Nessun ordine: finanzia altri Broker tramite route. Modificalo nel passo Cassa.",
           "manualName": "Broker manuale {count}",
           "noFunding": "ancora nessuno",
           "stepUnits": "{count, plural, one {{step} quota} other {{step} quote}}",
           "conversionHelp": "Quando un acquisto richiede una valuta che qui non hai, il denaro viene convertito al tasso e con lo spread del passo FX. Se converti tu, il piano indica la conversione come passo numerato prima degli ordini; se converte il Broker quando compri, il piano la mostra accanto ai suoi ordini. Il calcolo è lo stesso in entrambi i casi.",
           "conversionLabel": "Conversione di valuta",
           "conversionValue": "Converti prima di comprare, al tasso del passo FX meno lo spread.",
-          "feeHelp": "Quanto il Broker addebita su ogni acquisto: la percentuale dell’importo, tenuta fra minimo e massimo, più la parte fissa. Nessun acquisto, nessuna commissione. Si paga con la tua liquidità e non viene investita.\n\nEsempi, nella valuta dell’acquisto:\n• 0,19%, minimo 1,50, massimo 18: su 500 paghi 1,50, su 2.000 paghi 3,80, su 20.000 paghi 18.\n• Solo una parte fissa di 2,95: 2,95 su qualsiasi acquisto.\n• Parte fissa 1 più 0,10%: su 1.000 paghi 2.\n• Tutto a 0: nessuna commissione.",
+          "feeHelp": "Quanto il Broker addebita su ogni acquisto: la percentuale dell’importo, tenuta fra minimo e massimo, più la parte fissa. Nessun acquisto, nessuna commissione. Si paga con la tua cassa e non viene investita.\n\nEsempi, nella valuta dell’acquisto:\n• 0,19%, minimo 1,50, massimo 18: su 500 paghi 1,50, su 2.000 paghi 3,80, su 20.000 paghi 18.\n• Solo una parte fissa di 2,95: 2,95 su qualsiasi acquisto.\n• Parte fissa 1 più 0,10%: su 1.000 paghi 2.\n• Tutto a 0: nessuna commissione.",
           "feeMax": "max {amount}",
           "feeMin": "min {amount}",
-          "fundingHelp": "Il denaro che il piano può usare per comprare su questo Broker: la sua liquidità, più i versamenti e la liquidità di altri conti che consenti in Modifica. All’inizio è tutto consentito; in Modifica, clicca una fonte per escluderla.",
-          "fundingLabel": "Liquidità utilizzabile",
+          "fundingHelp": "Il denaro che il piano può usare per comprare su questo Broker: la sua cassa, più i versamenti e la cassa di altri conti che consenti in Modifica. All’inizio è tutto consentito; in Modifica, clicca una fonte per escluderla.",
+          "fundingLabel": "Cassa utilizzabile",
           "incrementHelp": "Ogni ordine proposto è un multiplo di questo valore. Per numero di quote: un numero intero, per esempio 1. Per importo: l’importo più piccolo che puoi inserire, per esempio 0,01; è così che si comprano frazioni di quota.",
           "orderKindHelp": "Come inserisci un ordine su questo Broker: per numero di quote (compri 3 quote) o per importo (investi 150). Stabilisce l’unità dell’incremento e dei limiti di ogni ordine.",
-          "fundingChipHelp": "{kind, select, local {La liquidità in {currency} già su {name}: il piano la usa qui, senza trasferimenti.} account {La liquidità in {currency} di {name}: hai consentito di usarla per gli acquisti su questo Broker.} other {Il versamento {name}: hai consentito di usarlo per gli acquisti su questo Broker.}}",
+          "fundingChipHelp": "{kind, select, local {La cassa in {currency} già su {name}: il piano la usa qui, senza trasferimenti.} account {La cassa in {currency} di {name}: hai consentito di usarla per gli acquisti su questo Broker.} other {Il versamento {name}: hai consentito di usarlo per gli acquisti su questo Broker.}}",
           "conversionValueAuto": "Converte il Broker quando compri, al tasso del passo FX meno lo spread."
         },
         "busy": {
@@ -129,7 +129,7 @@
           "custody": "Disponibile (custodia) {amount}",
           "fundingOnly": "Da questo conto non si compra: nel passo Broker scegli quale Broker riceve questo denaro.",
           "manualTitle": "{name} · conto esterno",
-          "noPrefill": "Scrivi quanta di questa liquidità vuoi investire.",
+          "noPrefill": "Scrivi quanta di questa cassa vuoi investire.",
           "selected": "Importo da usare",
           "share": "quota {share} · tua {amount}",
           "title": "{name} · cassa",
@@ -161,7 +161,7 @@
           "noOwner": "Per copiare serve almeno un Broker di cui sei proprietario. Inserisci invece i valori a mano.",
           "scopeError": "Non è stato possibile caricare l’elenco dei Broker. Non è stato copiato nulla.",
           "sourcePortfolio": "Puoi copiare solo dai Broker di cui sei proprietario.",
-          "allInPlan": "{kind, select, liquidity {La liquidità di tutti i Broker che puoi copiare è già nel piano.} other {Tutti i Broker che puoi copiare sono già nel piano.}}"
+          "allInPlan": "{kind, select, liquidity {La cassa di tutti i Broker che puoi copiare è già nel piano.} other {Tutti i Broker che puoi copiare sono già nel piano.}}"
         },
         "copyNotice": {
           "conflicts": "{count, plural, one {# fatto è cambiato dalla copia precedente: decidi tu nella finestra.} other {# fatti sono cambiati dalla copia precedente: decidi tu nella finestra.}}",
@@ -216,9 +216,9 @@
           "pairMode": "Tasso {pair}",
           "purpose": {
             "valuation": "Valutazione",
-            "valuationHelp": "Esprime in {currency} liquidità, prezzi e versamenti nell’altra valuta, così pesi e totali si possono confrontare. Si usa il tasso ufficiale, senza spread.",
+            "valuationHelp": "Esprime in {currency} la cassa, i prezzi e i versamenti nell’altra valuta, così pesi e totali si possono confrontare. Si usa il tasso ufficiale, senza spread.",
             "conversion": "Conversione",
-            "conversionHelp": "Un Broker può pagare un Asset quotato in una di queste valute con liquidità nell’altra: il calcolo può convertire a questo tasso, con lo spread di conversione."
+            "conversionHelp": "Un Broker può pagare un Asset quotato in una di queste valute con la cassa nell’altra: il calcolo può convertire a questo tasso, con lo spread di conversione."
           },
           "reading": "Lettura del tasso memorizzato in LibreFolio…",
           "ownerless": "LibreFolio legge i tassi memorizzati tramite un Broker di cui sei proprietario, e non ne hai: passa a «Manuale» e scrivi il tasso.",
@@ -270,9 +270,9 @@
             "negative_contribution": "Un versamento non può essere negativo.",
             "negative_fee_amount": "Una commissione non può essere negativa.",
             "negative_inventory_unsupported": "Una posizione negativa non è supportata.",
-            "no_additional_buy_feasible": "Nessun altro acquisto è possibile con la liquidità disponibile.",
-            "no_positive_order_fundable": "La liquidità non basta a pagare alcun ordine.",
-            "no_selected_funding": "Nessuna liquidità è selezionata.",
+            "no_additional_buy_feasible": "Nessun altro acquisto è possibile con la cassa disponibile.",
+            "no_positive_order_fundable": "La cassa non basta a pagare alcun ordine.",
+            "no_selected_funding": "Nessuna cassa è selezionata.",
             "nonpositive_fx_rate": "Un tasso di cambio deve essere maggiore di zero.",
             "nonpositive_order_amount_step": "Il passo dell’importo deve essere maggiore di zero.",
             "nonpositive_price": "Il prezzo deve essere maggiore di zero.",
@@ -299,20 +299,20 @@
             "valuation_currency_missing": "Manca la valuta di valutazione.",
             "wac_fx_missing": "Manca il tasso di cambio necessario per il costo medio.",
             "wac_missing": "Manca il costo medio.",
-            "zero_selected_funding": "La liquidità selezionata è zero.",
+            "zero_selected_funding": "La cassa selezionata è zero.",
             "fx_rate_inconsistent": "Questo tasso di cambio non è coerente con i tassi di {source_currency} e {destination_currency} rispetto a {valuation_currency}: convertire {source_currency} in {destination_currency} creerebbe valore. Allinea i tassi o imposta uno spread di conversione.",
             "saved_fx_skipped": "Il tasso {pair} salvato del {skipped_date} non è valido ed è stato saltato: al suo posto è stato usato quello del {used_date}. Va corretto nell’editor del cambio {pair} (Modifica tassi); fino ad allora i risultati potrebbero essere lievemente approssimati.",
             "bound_max_below_current": "Il massimo è sotto ciò che il piano già possiede e le vendite sono disattivate.",
             "bound_min_above_max": "Il minimo è più alto del massimo.",
-            "bounds_min_sum_exceeds_reference": "I minimi sommano {minimums}: più della liquidità che il piano può investire, {reference}.",
+            "bounds_min_sum_exceeds_reference": "I minimi sommano {minimums}: più della cassa che il piano può investire, {reference}.",
             "bounds_unsatisfiable": "Nessun piano rispetta i minimi e i massimi impostati qui.",
             "solver_numerical_error": "Il risolutore ha incontrato un errore numerico mentre affinava il piano: è mostrato il miglior piano trovato fin qui. È valido ed eseguibile; manca solo la prova che sia il migliore.",
-            "cash_limit_exceeded_by_rounding": "The plan ends this cash entry beyond its limit by {exceeded_by}, because every amount is rounded to the cent. The planner could not hold the plan exactly inside a band this narrow."
+            "cash_limit_exceeded_by_rounding": "Il piano chiude questa voce di cassa oltre il suo limite di {exceeded_by}, perché ogni importo è arrotondato al centesimo. Il pianificatore non è riuscito a tenere il piano esattamente dentro una fascia così stretta."
           },
           "pac_allocator": {
             "initial_holding_forbidden": "Questo strumento non accetta posizioni esistenti.",
             "sell_forbidden": "Questo strumento non vende.",
-            "cash_weight_unsupported": "Un peso sulla liquidità non è supportato nel PAC; imposta solo un minimo o un massimo."
+            "cash_weight_unsupported": "Un peso sulla cassa non è supportato nel PAC; imposta solo un minimo o un massimo."
           },
           "portfolio_rebalancer": {
             "carried_loss_negative": "La perdita riportata non può essere negativa.",
@@ -330,17 +330,17 @@
         },
         "leave": {
           "confirm": "Esci e scarta",
-          "message": "La configurazione attuale non è salvata. Uscendo perderai {assets, plural, one {# Asset} other {# Asset}} e {sources, plural, one {# fonte di liquidità} other {# fonti di liquidità}}.",
+          "message": "La configurazione attuale non è salvata. Uscendo perderai {assets, plural, one {# Asset} other {# Asset}} e {sources, plural, one {# fonte di cassa} other {# fonti di cassa}}.",
           "title": "Uscire dall’allocatore PAC?"
         },
         "liquidity": {
           "addContribution": "Nuovo versamento",
           "addManual": "Conto esterno",
           "copy": "Dai tuoi Broker",
-          "empty": "Ancora nessuna liquidità: scegli una delle fonti qui sopra.",
+          "empty": "Ancora nessuna cassa: scegli una delle fonti qui sopra.",
           "noConversion": "Ogni importo resta nella sua valuta; le conversioni, se servono, le calcola il piano.",
           "intro": "Da dove arriva il denaro da investire? Puoi combinare più fonti.",
-          "copyHint": "La liquidità già presente sui Broker registrati in LibreFolio. Scegli tu quanta usarne.",
+          "copyHint": "La cassa già presente sui Broker registrati in LibreFolio. Scegli tu quanta usarne.",
           "contributionHint": "Denaro nuovo che aggiungi, per esempio la rata del PAC. Nel passo Broker scegli quale Broker lo riceve.",
           "manualHint": "Un saldo che hai già su un conto non registrato in LibreFolio, per esempio in banca. Dichiari quanto c’è e quanto usarne."
         },
@@ -350,19 +350,19 @@
           "custody": "custodia {amount}",
           "noCash": "Nessun saldo di cassa a questa data.",
           "noOwner": "Non possiedi alcun Broker da cui copiare. Usa invece un conto esterno o un nuovo versamento: lo strumento funziona anche senza Broker registrati.",
-          "rule": "Ogni valuta di un Broker diventa una riga di liquidità. L’importo da usare parte da tutto il disponibile: dopo la copia puoi ridurlo.",
-          "title": "Copia liquidità dai Broker",
+          "rule": "Ogni valuta di un Broker diventa una riga di cassa. L’importo da usare parte da tutto il disponibile: dopo la copia puoi ridurlo.",
+          "title": "Copia la cassa dai Broker",
           "yourShare": "la tua quota {amount}"
         },
         "manualAccount": {
           "add": "Aggiungi fonte",
-          "declared": "Liquidità dichiarata",
+          "declared": "Cassa dichiarata",
           "declaredHint": "Quanto c’è sul conto: l’importo da usare non può superarlo.",
           "fundingOnly": "Da questo conto non si compra: nel passo Broker scegli quale Broker riceve questo denaro.",
           "incomplete": "Compila ogni campo segnato con *.",
           "name": "Nome del conto",
           "quantum": "Gli importi seguono l’unità minima della valuta (per l’euro, il centesimo).",
-          "selectedHint": "Al massimo la liquidità dichiarata.",
+          "selectedHint": "Al massimo la cassa dichiarata.",
           "title": "Aggiungi conto esterno"
         },
         "modeKinds": {
@@ -385,13 +385,13 @@
           "incremental_cost": "Costi incrementali",
           "incremental_order_rows": "Ordini aggiuntivi",
           "route_priority": "Priorità di Broker e fonti",
-          "shortfall": "Liquidità non investita",
+          "shortfall": "Cassa non investita",
           "split_asset_count": "Asset divisi fra più Broker",
           "turnover": "Turnover",
-          "plan_score": "Score",
-          "target_distance": "Distance from the targets",
+          "plan_score": "Punteggio",
+          "target_distance": "Distanza dagli obiettivi",
           "wealth_loss": "Costi e commissioni",
-          "operation_count": "Fewer operations"
+          "operation_count": "Meno operazioni"
         },
         "origin": {
           "copied": "Copiato",
@@ -408,7 +408,7 @@
           "brokerNoMode": "Il Broker non ha alcuna modalità d’ordine.",
           "contributionAmountMissing": "L’importo del versamento è vuoto o non è un numero.",
           "contributionLabelMissing": "L’etichetta del versamento è vuota.",
-          "declaredMissing": "«Liquidità dichiarata» è vuoto o non è un numero.",
+          "declaredMissing": "«Cassa dichiarata» è vuoto o non è un numero.",
           "exposureIdTooLong": "Un identificativo di categoria di esposizione è troppo lungo.",
           "exposureIncomplete": "Una riga di esposizione è incompleta.",
           "feeFieldMissing": "Un campo della commissione è vuoto o non è un numero.",
@@ -423,7 +423,7 @@
           "modeStepNotWhole": "Modalità a unità intere: il passo deve essere un numero intero di unità.",
           "noAssets": "Aggiungi almeno un Asset.",
           "noEnabledRoute": "Nessuna route d’ordine è abilitata.",
-          "noLiquidity": "Aggiungi almeno una riga di liquidità o un versamento.",
+          "noLiquidity": "Aggiungi almeno una riga di cassa o un versamento.",
           "noOperativeBroker": "Aggiungi almeno un Broker su cui si possano proporre ordini.",
           "policyMissing": "Scegli una strategia.",
           "priceCurrencyMissing": "Manca la valuta del prezzo.",
@@ -443,7 +443,7 @@
           "targetTotalNotHundred": "Il totale degli obiettivi è {total}%, deve essere 100% (controllo).",
           "valuationCurrencyMissing": "Manca la valuta di valutazione.",
           "selectedNegative": "«Importo da usare» non può essere negativo.",
-          "declaredNegative": "«Liquidità dichiarata» non può essere negativo.",
+          "declaredNegative": "«Cassa dichiarata» non può essere negativo.",
           "contributionAmountNegative": "L’importo del versamento non può essere negativo.",
           "modeStepNotPositive": "Il passo d’ordine deve essere maggiore di zero.",
           "limitInvalid": "Un limite non è un importo o una percentuale da 0 in su.",
@@ -452,7 +452,7 @@
           "limitShareMinimumsAboveHundred": "I minimi in percentuale sommano più del 100%: {assets}.",
           "positionQuantityInvalid": "La quantità di una posizione è vuota, non è un numero o è sotto zero.",
           "fidelityCustomMissing": "«Personalizzata»: scrivi quanto accetti di spendere per la riga di riferimento, una cifra maggiore di zero.",
-          "limitMinimumAboveTotal": "Il minimo da solo supera la liquidità che il piano può investire, {reference}."
+          "limitMinimumAboveTotal": "Il minimo da solo supera la cassa che il piano può investire, {reference}."
         },
         "removal": {
           "cash": "Riga di cassa {broker} · {currency}",
@@ -469,16 +469,13 @@
             "buyMid": "Valore comprato",
             "finalValue": "Valore finale",
             "residual": "Scarto dall’ideale",
-            "residualHint": "Valore finale meno valore ideale: positivo se l’Asset finisce sopra la sua quota, negativo se sotto.",
             "targetValue": "Valore ideale",
-            "totals": "Totali (contabilità)",
             "bars": "Obiettivo e dopo",
-            "buyMidHelp": "Il valore di ciò che il piano compra di questo Asset, al prezzo di quotazione: senza commissioni né margine sul prezzo. In un PAC, che parte da zero, coincide con il valore a fine piano. Quanto esce davvero dalla liquidità è nel Piano operativo.",
             "targetShare": "Quota obiettivo",
             "finalShare": "Quota finale",
             "targetShareHelp": "La quota che hai scelto per questo Asset nel passo Obiettivi.",
-            "finalShareHelp": "La quota dell’Asset sul valore di tutti questi Asset a fine piano. Confrontala con la quota obiettivo per vedere come cambia l’equilibrio fra gli Asset.",
-            "targetValueHelp": "Quanto varrebbe l’Asset con esattamente la sua quota obiettivo: quota obiettivo × base degli obiettivi. In un PAC, che parte da zero, la base è la liquidità utilizzabile.",
+            "finalShareHelp": "Il suo valore a fine piano, come quota della base degli obiettivi: gli Asset e le due parti di ciò che non è investito fanno insieme il 100 %.",
+            "targetValueHelp": "Quanto varrebbe l’Asset con esattamente la sua quota obiettivo: quota obiettivo × base degli obiettivi. In un PAC, che parte da zero, la base è la cassa utilizzabile.",
             "finalValueHelp": "Quanto vale l’Asset a fine piano: le unità che il piano compra, al prezzo di quotazione e, se serve, al tasso del passo FX. In un PAC, che parte da zero, coincide con il valore comprato."
           },
           "badges": {
@@ -493,7 +490,6 @@
             "help": {
               "planAvailable": "Un piano che rispetta tutti i vincoli: le sezioni qui sotto lo dettagliano.",
               "decimalVerified": "Il backend ha ricontrollato il piano in aritmetica decimale esatta, a parte dal solver: ogni vincolo è rispettato e i valori degli obiettivi sono esatti.",
-              "optimalProven": "Il solver ha dimostrato che non esiste un piano migliore, obiettivo per obiettivo nell’ordine scelto in Strategia, e il controllo esatto del piano torna con i suoi numeri. La prova vale entro il piccolo margine di calcolo del solver, che cresce con gli importi.",
               "completed": "Il solver ha concluso la ricerca da solo, senza raggiungere un limite.",
               "timeLimit": "Il solver ha raggiunto il limite di tempo prima di concludere la ricerca.",
               "nodeLimit": "Il solver ha raggiunto il limite di nodi, il numero di tentativi che può fare, prima di concludere la ricerca.",
@@ -572,9 +568,8 @@
           "header": {
             "basis": "Scenario {date} · Valuta {currency} · bozza rev. {revision} · Backend/API {version}",
             "calculateNew": "Calcola nuovo piano",
-            "l2": "Distanza L2 {value}",
+            "distanceHelp": "Quanto il piano finisce lontano dai tuoi obiettivi, in denaro: gli scarti al quadrato di ogni Asset sulla base degli obiettivi, che lascia fuori la cassa che non può raggiungere un Broker dove puoi comprare. «Target prima di tutto» la rende più piccola possibile, poi i costi e le commissioni.",
             "notes": "{count, plural, =0 {nessuna nota} one {# nota} other {# note}}",
-            "shortfall": "Non investito {value}",
             "title": "Piano calcolato",
             "notesHelp": "I messaggi che il calcolo ha lasciato su questo piano, avvisi o informazioni. Quando ce ne sono, sono elencati subito sotto."
           },
@@ -582,30 +577,27 @@
             "explicitCost": "Costi e commissioni",
             "finalInvested": "Investito dopo",
             "fixedReference": "Base degli obiettivi",
-            "funding": "Liquidità scelta: {selected}, di cui {reachable} raggiungibile dal piano e {trapped} no.",
+            "funding": "Cassa scelta: {selected}, di cui {reachable} raggiungibile dal piano e {trapped} no.",
             "orders": "Ordini",
-            "shortfall": "Non investito",
             "source": "Ogni cifra viene dalla contabilità del backend; l’interfaccia non somma nulla.",
             "title": "Cifre chiave",
             "help": {
-              "fixedReference": "L’importo a cui si applicano le percentuali obiettivo: quanto già possiedi degli Asset scelti, più la liquidità che il piano può raggiungere.",
+              "fixedReference": "L’importo a cui si applicano le percentuali obiettivo: quanto già possiedi degli Asset scelti, più la cassa che il piano può raggiungere.",
               "finalInvested": "Il valore degli Asset scelti a fine piano.",
-              "shortfall": "La parte della base che non finisce negli Asset: liquidità rimasta libera, costi e arrotondamenti. Sotto, la liquidità valuta per valuta, ognuna nella sua: all’inizio e alla fine, versamenti compresi.",
-              "explicitCost": "Commissioni dei Broker, spread dei cambi valuta e margini sul prezzo che hai impostato, su tutto il piano.",
+              "explicitCost": "Quanto ti costa il piano: commissioni, spread dei cambi, margini sul prezzo, tasse e arrotondamenti.",
               "orders": "Quanti ordini il piano ti chiede di inserire.",
-              "selectedFunding": "La liquidità che hai scelto per il piano, esistente e nuova, ai tassi del passo FX. Una parte che non può raggiungere un Broker dove puoi comprare è segnata come non raggiungibile e resta fuori dalla base degli obiettivi."
+              "selectedFunding": "La cassa che hai scelto per il piano, esistente e nuova, ai tassi del passo FX. Una parte che non può raggiungere un Broker dove puoi comprare è segnata come non raggiungibile e resta fuori dalla base degli obiettivi."
             },
             "parts": {
               "currentInvested": "Già investito",
-              "reachable": "Liquidità raggiungibile",
-              "freeCash": "Liquidità libera",
+              "reachable": "Cassa raggiungibile",
+              "freeCash": "Cassa libera",
               "trapped": "Non raggiungibile"
             },
             "assetsHeld": "in {held} Asset su {total}",
-            "allInvested": "Tutto investito",
             "allReachable": "Tutta raggiungibile",
             "noCost": "Nessun costo",
-            "selectedFunding": "Liquidità scelta",
+            "selectedFunding": "Cassa scelta",
             "brokers": "su {count} Broker",
             "fxActions": "{count, plural, one {# cambio valuta} other {# cambi valuta}}",
             "compute": {
@@ -623,7 +615,7 @@
               "engine": "Motore"
             },
             "autoConversions": "{count, plural, one {# conversione automatica} other {# conversioni automatiche}}",
-            "cashTitle": "Liquidità all’inizio → alla fine",
+            "cashTitle": "Cassa all’inizio → alla fine",
             "cashTo": "alla fine",
             "cashUnused": "di cui versamenti non usati: {value}"
           },
@@ -639,26 +631,26 @@
               "fx_credit": "Cambio in entrata",
               "fx_debit": "Cambio in uscita",
               "gross_sell_credit": "Vendite",
-              "initial_selected": "Liquidità iniziale",
+              "initial_selected": "Cassa iniziale",
               "rounding_delta": "Arrotondamento",
               "self_reserved_tax": "Imposte accantonate da te",
               "sell_fees": "Commissioni di vendita"
             },
-            "freeCash": "Liquidità rimasta libera a fine piano, in totale: {amount}",
+            "freeCash": "Cassa rimasta libera a fine piano, in totale: {amount}",
             "hideZero": "Mostra meno colonne",
             "item": "Broker e valuta",
             "showZero": "Mostra {count, plural, one {# colonna in più} other {# colonne in più}}",
             "zeroHint": "Nascoste: le colonne a 0 in questo piano, e il saldo fisico quando coincide con quanto resta disponibile.",
             "help": {
-              "initial_selected": "La liquidità di questo Broker in questa valuta che hai messo a disposizione del piano.",
-              "funding_in": "Quanto il piano porta in questa liquidità: versamenti, trasferimenti, e questa stessa liquidità quando la usano gli ordini qui.",
-              "funding_out": "Quanto il piano prende da questa liquidità: trasferimenti verso altri Broker, e quanto usano gli ordini qui (contato anche in Entrate).",
-              "fx_debit": "Quanto i cambi valuta del piano prendono da questa liquidità.",
-              "fx_credit": "Quanto i cambi valuta del piano aggiungono a questa liquidità.",
+              "initial_selected": "La cassa di questo Broker in questa valuta che hai messo a disposizione del piano.",
+              "funding_in": "Quanto il piano porta in questa cassa: versamenti, trasferimenti, e questa stessa cassa quando la usano gli ordini qui.",
+              "funding_out": "Quanto il piano prende da questa cassa: trasferimenti verso altri Broker, e quanto usano gli ordini qui (contato anche in Entrate).",
+              "fx_debit": "Quanto i cambi valuta del piano prendono da questa cassa.",
+              "fx_credit": "Quanto i cambi valuta del piano aggiungono a questa cassa.",
               "buy_debit": "Gli importi degli ordini su questo Broker in questa valuta, commissioni escluse.",
               "buy_fees": "Le commissioni del Broker su quegli ordini.",
               "rounding_delta": "Quanto degli importi di questa riga viene dall’arrotondamento all’unità minima della valuta. È già compreso in essi.",
-              "final_spendable": "Quanto resta in questa liquidità a fine piano.",
+              "final_spendable": "Quanto resta in questa cassa a fine piano.",
               "final_physical": "Quanto resta disponibile più le imposte che hai accantonato.",
               "alwaysZero": "Sempre 0 in un PAC: compra soltanto."
             }
@@ -675,25 +667,20 @@
             "instruction": "Istruzione",
             "midPrice": "Prezzo",
             "ordersAt": "Ordini su {broker}",
-            "sequenceHint": "Segui i numeri: prima la liquidità, poi i cambi valuta, poi gli ordini.",
+            "sequenceHint": "Segui i numeri: prima la cassa, poi i cambi valuta, poi gli ordini.",
             "instructionHelp": "Cosa inserire nell’ordine presso il Broker.",
             "midPriceHelp": "Il prezzo dell’Asset usato dal calcolo, prima del margine sul prezzo.",
-            "cashDebitHelp": "Quanto l’ordine prende dalla liquidità del Broker: il prezzo più il margine sul prezzo impostato nel passo Route, commissioni escluse.",
+            "cashDebitHelp": "Quanto l’ordine prende dalla cassa del Broker: il prezzo più il margine sul prezzo impostato nel passo Route, commissioni escluse.",
             "feeHelp": "La commissione del Broker per questo ordine, dalle commissioni impostate nel passo Broker.",
-            "kind": {
-              "cash": "Liquidità disponibile",
-              "transfer": "Trasferimento",
-              "deposit": "Versamento"
-            },
             "conversionFor": "per gli ordini in {currency}",
             "fxEstimateHelp": "Inserisci l’importo in {source} nella conversione presso il Broker. Quanto ricevi in {destination} dipende dal tasso di quel momento: il piano usa tasso e spread del passo FX.",
             "autoConversion": "Conversione automatica",
             "autoConversionAmounts": "circa {debit} → {credit}",
-            "autoConversionHelp": "Non devi fare nulla: il Broker converte quando inserisci gli ordini in {destination}. Dalla tua liquidità in {source} prende circa questo importo; la cifra esatta dipende dal suo tasso in quel momento, mentre il piano usa tasso e spread del passo FX.",
+            "autoConversionHelp": "Non devi fare nulla: il Broker converte quando inserisci gli ordini in {destination}. Dalla tua cassa in {source} prende circa questo importo; la cifra esatta dipende dal suo tasso in quel momento, mentre il piano usa tasso e spread del passo FX.",
             "sentence": {
               "deposit": "Esegui il versamento «{source}» di {amount} sul Broker «{destination}»",
               "transfer": "Trasferisci {amount} da «{source}» al Broker «{destination}»",
-              "cash": "Usa {amount} della liquidità disponibile sul Broker «{source}»"
+              "cash": "Usa {amount} della cassa disponibile sul Broker «{source}»"
             },
             "automaticConversionNote": "{brokers} converte la valuta a ogni acquisto. Il piano conta una sola conversione per coppia di valute: il broker può arrotondare ogni ordine per conto suo, con qualche centesimo di differenza per ordine."
           },
@@ -719,8 +706,8 @@
             "reasons": {
               "allocation": {
                 "exact_proof_not_established": "non è stata stabilita una prova esatta",
-                "proof_not_confirmed": "no second search confirmed the proof",
-                "limits_leave_no_rounding_room": "the limits leave no room for rounding"
+                "proof_not_confirmed": "nessuna seconda ricerca ha confermato la prova",
+                "limits_leave_no_rounding_room": "i limiti non lasciano spazio agli arrotondamenti"
               },
               "portfolio_rebalancer": {
                 "sell_irreducibility_unresolved": "non è stato stabilito che nessuna vendita possa essere eliminata"
@@ -744,14 +731,13 @@
             "solverWitness": "{objectives, plural, one {# obiettivo della cascata chiuso} other {# obiettivi della cascata chiusi}} all’ottimo dal solver",
             "solverInfeasibleWitness": "Il solver ha chiuso il primo stadio come infattibile: nessun piano rispetta tutti i vincoli rigidi.",
             "help": {
-              "status": "Se il solver ha chiuso questo stadio. «Terminato»: ha dimostrato il valore migliore. «Non terminato»: si è fermato a un limite. Dopo uno stadio che si è fermato, i successivi hanno cercato solo fra i piani buoni quanto quello già trovato, quindi lì anche un gap 0 non dimostra niente.",
               "primal": "Il valore del miglior piano trovato dal solver per questo stadio.",
               "dual": "Il limite che il solver ha dimostrato per questo stadio: nessuno dei piani cercati può fare meglio. Dal secondo stadio in poi ha cercato solo fra i piani buoni quanto quello scelto negli stadi sopra.",
               "absoluteGap": "Distanza fra i due valori. Un gap di 0 dimostra il valore migliore solo se lo stadio è terminato.",
               "relativeGap": "La stessa distanza, come frazione del valore."
             },
-            "notConfirmed": "One search ended on this plan, but no second search confirmed it: it is the best plan found, not a proven one.",
-            "limitsLeaveNoRoundingRoom": "The limits leave no room for rounding, so the plan was found counting the rounding in its favour. It respects the limits once any top-up shown is added, but it is not proven to be the best."
+            "notConfirmed": "Una ricerca è finita su questo piano, ma nessuna seconda ricerca l’ha confermato: è il miglior piano trovato, non uno dimostrato.",
+            "limitsLeaveNoRoundingRoom": "I limiti non lasciano spazio agli arrotondamenti, quindi il piano è stato trovato contando gli arrotondamenti a suo favore. Rispetta i limiti una volta aggiunto l’importo in più indicato, se c’è, ma non è dimostrato che sia il migliore."
           },
           "reasons": {
             "allocation": {
@@ -759,7 +745,6 @@
             }
           },
           "sections": {
-            "allocation": "Allocazione per Asset",
             "exposures": "Esposizioni – ideale vs reale",
             "ledger": "Saldi per Broker e valuta",
             "plan": "Piano operativo",
@@ -776,7 +761,7 @@
             "infeasible": {
               "body": "Dimostrato: nessuna combinazione rispetta insieme tutti i vincoli rigidi.",
               "constraints": "Vincoli rigidi coinvolti (dalla richiesta; tetti e minimi mascherati con la privacy attiva):",
-              "funding": "Liquidità raggiungibile: {amount}",
+              "funding": "Cassa raggiungibile: {amount}",
               "note": "L’interfaccia non sceglie quale vincolo allentare: li elenca. Nessun piano parziale viene mostrato come valido.",
               "title": "Infattibile con questi vincoli",
               "limitsTitle": "Nessuna soluzione con questi limiti",
@@ -789,13 +774,13 @@
               "node": "Il solver si è fermato al limite di nodi con un piano valido. Potrebbe esisterne uno migliore.",
               "stages": "Stadi: {finished} terminati · {unfinished} non terminati · nessun gap certificato.",
               "time": "Il solver si è fermato al limite di tempo con un piano valido. Potrebbe esisterne uno migliore.",
-              "solverError": "The solver stopped on a numerical error with a valid plan. A better one may exist."
+              "solverError": "Il solver si è fermato su un errore numerico con un piano valido. Può esisterne uno migliore."
             },
             "noIncumbent": {
               "body": "Il solver non ha trovato alcun piano prima del limite. Non è una prova che non esista un piano.",
               "tips": "Per ridurre la ricerca: meno Asset o route, tetti più stretti, passi più grandi.",
               "title": "Nessun piano entro i limiti",
-              "completedBody": "The search ended without a plan that can be carried out within these limits. This is not a proof that no plan exists."
+              "completedBody": "La ricerca è finita senza un piano eseguibile entro questi limiti. Non è la prova che un piano non esista."
             },
             "noOp": {
               "body": "Con {amount} nessun acquisto rispetta i vincoli: il piano è non fare nulla.",
@@ -833,6 +818,12 @@
             "hint": "Un colore per fase, nell’ordine in cui avvengono, sul totale dell’elemento ({total}). Le fasi non misurate o sotto 1 ms non compaiono.",
             "unattributed": "Non attribuito",
             "unattributedHelp": "Tempo dentro il totale che nessuna fase misura: caricamento dello strumento, sua preparazione, consegna del risultato."
+          },
+          "allocation": {
+            "untargetedCashHelp": "La cassa della base degli obiettivi che il piano non investe, versamenti non usati compresi. La cassa che non può raggiungere un Broker dove puoi comprare non è qui.",
+            "costs": "Costi della base",
+            "costsHelp": "Ciò che la base degli obiettivi perde nel piano: commissioni, spread, margini e arrotondamenti pagati con la cassa che il piano investe. Quello che costa la cassa che non raggiunge un acquisto non è qui. Insieme alla cassa libera fa ciò che non è investito.",
+            "cashRowsNote": "Le righe di cassa mostrano tutta la cassa di ogni Broker e valuta con un minimo o un massimo, anche quella fuori dalla base degli obiettivi: non sono parti del 100 %."
           }
         },
         "review": {
@@ -859,7 +850,7 @@
           "colKind": "Tipo",
           "kind": {
             "broker": "Broker",
-            "cash": "Liquidità",
+            "cash": "Cassa",
             "contribution": "Versamento",
             "price": "Prezzo",
             "fx": "Cambio"
@@ -882,8 +873,8 @@
           "modeLine": "{kind} · Incremento: {step} · Commissione di acquisto: {fee}",
           "minimumNone": "nessun minimo",
           "minimumHelp": "Vale solo se il piano compra su questa rotta: allora compra almeno questo. Vuoto = basta l’incremento del Broker. Utile quando un acquisto piccolo farebbe pesare troppo la commissione. Per obbligare un acquisto, imposta un minimo sull’obiettivo dell’Asset.",
-          "capHelp": "Il massimo che il piano può comprare di questo Asset su questo Broker. Vuoto = nessun limite proprio: il piano non compra mai più della liquidità che può arrivare a questo Broker. Compilalo per fermare gli acquisti qui oltre una certa dimensione.",
-          "priorityHelp": "Conta solo fra piani che arrivano ugualmente vicini all’obiettivo: fra questi, si preferisce comprare sui Broker con il numero più basso. Pesa più delle commissioni: per lasciar decidere il costo, lasciali tutti a 0. Tutti a 0 = nessuna preferenza.",
+          "capHelp": "Il massimo che il piano può comprare di questo Asset su questo Broker. Vuoto = nessun limite proprio: il piano non compra mai più della cassa che può arrivare a questo Broker. Compilalo per fermare gli acquisti qui oltre una certa dimensione.",
+          "priorityHelp": "Conta solo fra piani con lo stesso punteggio e lo stesso numero di operazioni: fra questi, vince il numero più basso. 0 = preferita. Se rispettarla peggiorerebbe il punteggio, il piano non cambia.",
           "marginHelp": "Ogni acquisto è calcolato a prezzo × (1 + margine), per coprire un prezzo che sale prima dell’ordine. Esempio: 0,5% su 100 → 100,50. La differenza è una riserva per il rialzo: non conta come investito.",
           "capNone": "nessun limite",
           "modeMissing": "{broker} non ha ancora una modalità d’ordine in {currency}",
@@ -902,8 +893,8 @@
         },
         "scenario": {
           "currency": "Valuta di valutazione",
-          "intro": "Pianifichi un nuovo investimento (PAC puro): il calcolo parte da un portafoglio vuoto, quindi ciò che possiedi già non entra nel conto, e divide la liquidità che scegli fra gli Asset, il più vicino possibile ai pesi obiettivo. È una simulazione: nessun ordine viene inviato.",
-          "currencyHint": "La valuta in cui il piano confronta e riassume gli importi (pesi, scostamenti, liquidità non investita). Il denaro resta nella sua valuta: ogni cambio necessario compare nel piano come operazione FX."
+          "intro": "Pianifichi un nuovo investimento (PAC puro): il calcolo parte da un portafoglio vuoto, quindi ciò che possiedi già non entra nel conto, e divide la cassa che scegli fra gli Asset, il più vicino possibile ai pesi obiettivo. È una simulazione: nessun ordine viene inviato.",
+          "currencyHint": "La valuta in cui il piano confronta e riassume gli importi (pesi, scostamenti, cassa non investita). Il denaro resta nella sua valuta: ogni cambio necessario compare nel piano come operazione FX."
         },
         "scope": {
           "inactive": "Inattivo",
@@ -921,7 +912,7 @@
           "assets": "Asset",
           "brokers": "Broker",
           "fx": "FX",
-          "liquidity": "Liquidità",
+          "liquidity": "Cassa",
           "review": "Riepilogo",
           "routing": "Route",
           "scenario": "Scenario",
@@ -934,15 +925,9 @@
           "title": "Calcolo interrotto"
         },
         "strategy": {
-          "cascade": "Come sceglie il piano, in ordine",
-          "intro": "Fra tutti i piani d’acquisto che rispettano quanto hai impostato nei passi precedenti, la strategia sceglie il migliore.",
-          "none": "Il contratto del backend non offre alcuna strategia: il piano non può essere calcolato.",
-          "cascadeRule": "Ogni criterio decide solo fra i piani rimasti alla pari su quelli sopra.",
-          "l2Help": "Distanza dagli obiettivi: per ogni Asset, la differenza fra il suo valore a fine piano e la sua quota obiettivo di R, al quadrato, poi sommata su tutti gli Asset. R è quanto è già investito in questi Asset più la liquidità che puoi usare. Vince il piano con la somma più bassa; il quadrato fa pesare di più gli scarti grandi. Valori al prezzo di quotazione, senza commissioni né margine.",
-          "priorityHelp": "I numeri li scegli nel passo Route, per gli Asset che più Broker possono comprare, e nel passo Broker, per le fonti di liquidità: vince il più basso. Tutti a 0 = nessuna preferenza.",
-          "tieBreakTitle": "Spareggio finale",
-          "tieBreak": "Se resta ancora un pareggio, decide un ordine fisso di Asset e Broker. Una ricerca che finisce da sola dà sempre lo stesso piano con gli stessi dati; una fermata da un limite di tempo o di nodi può darne un altro.",
-          "l2Formula": "Distanza dagli obiettivi:\n$D = \\min \\sum_i (V_i - p_i R)^2$\n• $V_i$: valore dell’Asset a fine piano\n• $p_i$: il suo obiettivo\n• $R$: già investito più liquidità utilizzabile\nFra i piani possibili vince quello con la somma più bassa: il quadrato fa pesare di più gli scarti grandi. Al prezzo di quotazione, senza commissioni né margine."
+          "table": {
+            "leadTotal": "Le cifre valgono per la base degli obiettivi: {total}."
+          }
         },
         "summary": {
           "assets": "Asset",
@@ -977,20 +962,20 @@
         },
         "targets": {
           "copyDistribution": "Copia la distribuzione attuale",
-          "intro": "Come dividere fra gli Asset la liquidità che il piano può investire, in percentuale.",
+          "intro": "Come dividere fra gli Asset la cassa che il piano può investire, in percentuale.",
           "remaining": "{value} mancante",
           "shape": "Distribuzione",
           "target": "Obiettivo %",
           "total": "Totale",
-          "wire": "La quota della liquidità che il piano può investire che va a questo Asset, in percentuale. Sono ammessi i decimali.",
+          "wire": "La quota della cassa che il piano può investire che va a questo Asset, in percentuale. Sono ammessi i decimali.",
           "copyHelp": "Legge quanto pesa oggi ciascuno di questi Asset nei Broker che spunti, contando solo questi Asset e non la cassa, e porta i rapporti al 100%. Gli Asset inseriti a mano valgono 0. Vedi i pesi prima di usarli, e un obiettivo che hai cambiato viene sostituito solo dopo la tua conferma.",
           "excess": "+{value} in eccesso",
           "balance": "Bilancia al 100%",
-          "totalHelp": "Gli obiettivi dividono fra gli Asset la liquidità che il piano può investire, versamenti compresi: per calcolare devono sommare esattamente il 100%. «Bilancia tutto» riscala ogni obiettivo mantenendo i loro rapporti (parti uguali se sono tutti a 0). Spunta alcune righe per riscalare solo quelle, con «Bilancia le righe selezionate al 100%». «Bilancia al 100%» su una riga dà a quell’Asset quanto manca, o toglie l’eccesso.",
+          "totalHelp": "Gli obiettivi dividono fra gli Asset la cassa che il piano può investire, versamenti compresi: per calcolare devono sommare esattamente il 100%. «Bilancia tutto» riscala ogni obiettivo mantenendo i loro rapporti (parti uguali se sono tutti a 0). Spunta alcune righe per riscalare solo quelle, con «Bilancia le righe selezionate al 100%». «Bilancia al 100%» su una riga dà a quell’Asset quanto manca, o toglie l’eccesso.",
           "balanceAll": "Bilancia tutto",
           "balanceSelected": "Bilancia le righe selezionate al 100%",
           "limits": "Limiti",
-          "limitsHelp": "Minimo e massimo del valore di questo Asset alla fine del piano. Scrivi un importo nella valuta di valutazione (500) o una percentuale del totale del piano (35%): il totale è la liquidità che il piano può investire. Campo vuoto = nessun limite.",
+          "limitsHelp": "Minimo e massimo del valore di questo Asset alla fine del piano. Scrivi un importo nella valuta di valutazione (500) o una percentuale del totale del piano (35%): il totale è la cassa che il piano può investire. Campo vuoto = nessun limite.",
           "limitMinimum": "min",
           "limitMaximum": "max",
           "limitMinimumLabel": "Minimo di {asset}",
@@ -1006,8 +991,8 @@
             "title": "La colonna «Limiti»: cosa scrivere in Min e Max",
             "end": "Sono limiti sul valore della voce alla fine del piano.",
             "amount": "Un importo: «500» vuol dire 500 nella valuta di valutazione.",
-            "percent": "Una percentuale: «35%» vuol dire il 35% della liquidità che il piano può investire.",
-            "percentTotal": "Una percentuale: «35%» vuol dire il 35% della liquidità che il piano può investire, {total}.",
+            "percent": "Una percentuale: «35%» vuol dire il 35% della cassa che il piano può investire.",
+            "percentTotal": "Una percentuale: «35%» vuol dire il 35% della cassa che il piano può investire, {total}.",
             "empty": "Campo vuoto: nessun limite."
           },
           "limitsChecking": "Verifica dei limiti in corso…"
@@ -1074,13 +1059,6 @@
         },
         "policyHelp": {
           "proportional": "Compra in modo che il denaro investito si divida fra gli Asset il più vicino possibile ai tuoi obiettivi."
-        },
-        "objectiveHelp": {
-          "fixed_l2": "Ogni Asset il più vicino possibile alla sua quota del denaro.",
-          "shortfall": "Meno denaro lasciato non investito.",
-          "route_priority": "Prima i Broker e le fonti di liquidità con il numero di priorità più basso.",
-          "explicit_cost": "Meno spesa in commissioni, spread di conversione e margine sul prezzo.",
-          "active_order_rows": "Meno ordini da inserire."
         },
         "policyScope": {
           "proportional": "Solo acquisti: non vende nulla."

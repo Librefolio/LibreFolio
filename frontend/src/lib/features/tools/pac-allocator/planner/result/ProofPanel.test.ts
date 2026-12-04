@@ -5,7 +5,7 @@
  * worse on the objectives above (B2, D4: «fewer operations», «route priority», then a fixed order).
  *
  * - **«Balanced»** (the engine's G5 answer, `rebalancer-browser.json`): one objective card, the score, with its three
- *   parts (λ, distance/F, money lost: the published `score` fields); the tie-breaks named in order, then the fixed order;
+ *   parts (λ, the distance, money lost: the published `score` fields); the tie-breaks named in order, then the fixed order;
  *   the witness counts the objective, not the tie-breaks.
  * - **«Target first»** (`rebalancer-t4-target-first.json`): two cards, the distance then the money lost.
  * - **A reason of its own** for a plan not proven (`rebalancer-y-top-up.json`, the wide model's plan): the reason is
@@ -33,6 +33,8 @@ import type {PlannerReadyResult} from '../types';
 import browser from './__fixtures__/rebalancer-browser.json';
 import targetFirst from './__fixtures__/rebalancer-t4-target-first.json';
 import yTopUp from './__fixtures__/rebalancer-y-top-up.json';
+import pacNoroad from './__fixtures__/pac-noroad-100.json';
+import pacTargetFirst from './__fixtures__/pac-target-first.json';
 import ProofPanel from './ProofPanel.svelte';
 
 beforeAll(async () => {
@@ -142,13 +144,62 @@ describe('the Rebalancer proof (F4a step 6)', () => {
     });
 });
 
-describe('the PAC proof keeps its cascade', () => {
-    it('every stage is an objective card, and no tie-break is named', () => {
-        const result = structuredClone(browser.result) as Json;
+/**
+ * SLIP-D3 of project 67: since A2b the PAC runs the Rebalancer's cascade (SLIP-0 §5.2: the score, then «fewer operations»
+ * and the priority, then the fixed order; «the proof: as in the Rebalancer»). Its proof names the same tie-breaks under the
+ * objective, never as objective cards. SLIP-D3b: the score's card names its parts as the Rebalancer's (the distance's
+ * words name no base). On the engine's answer `pac-noroad-100.json` every stage closed: the witness lists three codes,
+ * one of them an objective.
+ */
+describe("the PAC proof names its tie-breaks, as the Rebalancer's (SLIP-D3)", () => {
+    const P = 'pac-planner';
+
+    it('the score is the objective card; the tie-breaks and the fixed order are named below it', () => {
+        const result = structuredClone(pacNoroad.result) as Json;
+        expect(result.proof.witness.objective_codes, 'PREMISE').toEqual(['plan_score', 'operation_count', 'route_priority']);
         mounted(result, PAC_PLANNER_PROFILE);
-        expect(ids('[data-testid="pac-planner-objective"]')).toEqual(result.primary_solution.objectives.stages.map((stage: Json) => stage.objective_code));
-        expect(document.querySelectorAll('[data-testid="pac-planner-objective"] [data-part]')).toHaveLength(0);
-        expect(document.querySelectorAll('[data-testid="pac-planner-proof-tie-break"] [data-objective]')).toHaveLength(0);
-        expect(document.querySelector('[data-testid="pac-planner-proof-witness"]')?.getAttribute('data-closed')).toBe(String(result.proof.witness.objective_codes.length));
+        expect(ids(`[data-testid="${P}-objective"]`)).toEqual(['plan_score']);
+        expect(ids(`[data-testid="${P}-objective"] [data-part]`, 'data-part')).toEqual(['distance_weight', 'distance_per_wealth', 'wealth_loss']);
+        // The money lost part carries the PAC's costs help, not the Rebalancer's (one text per Tool, SLIP-D3b).
+        const partHelp = document.querySelector(`[data-testid="${P}-objective"] [data-part="wealth_loss"] button[aria-label]`)?.getAttribute('aria-label') ?? '';
+        expect(partHelp).toContain((en as Json).tools.pacAllocator.planner.result.kpi.help.explicitCost);
+        expect(partHelp).not.toContain((en as Json).tools.portfolioRebalancer.planner.result.kpi.moneyLostHelp);
+        expect(ids(`[data-testid="${P}-proof-tie-break"] [data-objective]`)).toEqual(['operation_count', 'route_priority', 'fixed_order']);
+        expect(document.querySelector(`[data-testid="${P}-proof-witness"]`)?.getAttribute('data-closed')).toBe('1');
+    });
+
+    it('the same data promise the same plan only when the fixed order was applied (SLIP-P)', () => {
+        const line = () => ids(`[data-testid="${P}-proof-tie-break"] [data-fixed-order]`, 'data-fixed-order');
+        const result = structuredClone(pacNoroad.result) as Json;
+        const canonical = result.primary_solution.score.tie_breaks.find((stage: Json) => stage.objective_code === 'canonical');
+        expect(canonical.status, 'PREMISE: this answer closed its fixed order').toBe('closed');
+        mounted(result, PAC_PLANNER_PROFILE);
+        expect(line()).toEqual(['applied']);
+        cleanup();
+        canonical.status = 'not_applied';
+        mounted(result, PAC_PLANNER_PROFILE);
+        expect(line()).toEqual(['not_applied']);
+    });
+});
+
+/**
+ * SLIP-D3b: under «Target first» (the engine's PAC answer `pac-target-first.json`) the money lost card carries the help of
+ * the PAC's «Costs and fees» tile: one text for the PAC wherever it shows that figure (the Rebalancer's second sentence
+ * names tiles the PAC has not).
+ */
+describe('the PAC proof: the money lost help (SLIP-D3b)', () => {
+    it("under «Target first» the money lost card carries the help of the PAC's costs tile", () => {
+        const help = (en as Json).tools.pacAllocator.planner.result.kpi.help.explicitCost as string;
+        const rebalancerHelp = (en as Json).tools.portfolioRebalancer.planner.result.kpi.moneyLostHelp as string;
+        expect(rebalancerHelp, "PREMISE: the Rebalancer's help says more than the PAC's").not.toBe(help);
+        const result = structuredClone(pacTargetFirst.result) as Json;
+        expect(
+            result.primary_solution.objectives.stages.map((stage: Json) => stage.objective_code),
+            'PREMISE',
+        ).toEqual(['target_distance', 'wealth_loss', 'operation_count', 'route_priority']);
+        mounted(result, PAC_PLANNER_PROFILE);
+        const card = document.querySelector('[data-testid="pac-planner-objective"][data-objective="wealth_loss"]');
+        expect(card?.querySelector('[data-testid="pac-planner-objective-help"]')?.getAttribute('aria-label')).toContain(help);
+        expect(card?.querySelector('[data-testid="pac-planner-objective-help"]')?.getAttribute('aria-label')).not.toContain(rebalancerHelp);
     });
 });

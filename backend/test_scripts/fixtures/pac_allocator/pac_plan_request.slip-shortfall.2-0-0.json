@@ -508,5 +508,9 @@
       "provenance_id": "manual:route:40"
     }
   ],
-  "policy": "proportional"
+  "policy": "proportional",
+  "target_fidelity": {
+    "kind": "level",
+    "level": "balanced"
+  }
 }

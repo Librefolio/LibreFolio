@@ -208,7 +208,7 @@ describe('buildRequest: an all-default scenario', () => {
         expect(draft.requiredPairs).toEqual([]);
 
         const request = wireOf(build(draft));
-        expect(keysOf(request)).toEqual(['as_of', 'assets', 'brokers', 'existing_cash', 'funding_routes', 'operation', 'order_routes', 'policy', 'provenance', 'snapshot', 'target_weights', 'valuation_currency']);
+        expect(keysOf(request)).toEqual(['as_of', 'assets', 'brokers', 'existing_cash', 'funding_routes', 'operation', 'order_routes', 'policy', 'provenance', 'snapshot', 'target_fidelity', 'target_weights', 'valuation_currency']);
 
         const asset = itemBy(request.assets, 'asset_id', assetKey);
         expect(keysOf(asset)).toEqual(['asset_id', 'identity', 'quote']);
@@ -344,7 +344,7 @@ describe('buildRequest: values the user changed', () => {
 
         const built = build(draft);
         const request = wireOf(built);
-        expect(keysOf(request)).toEqual(['as_of', 'assets', 'brokers', 'contributions', 'funding_routes', 'operation', 'order_routes', 'policy', 'provenance', 'snapshot', 'target_weights', 'valuation_currency']);
+        expect(keysOf(request)).toEqual(['as_of', 'assets', 'brokers', 'contributions', 'funding_routes', 'operation', 'order_routes', 'policy', 'provenance', 'snapshot', 'target_fidelity', 'target_weights', 'valuation_currency']);
 
         const scheduleId = feeScheduleId(brokerKey, mode);
         const schedule = {fee_schedule_id: scheduleId, capability_id: capabilityId(brokerKey, mode), side: 'buy', fixed_fee: {amount: '1.5', currency: 'EUR'}};
@@ -534,9 +534,10 @@ describe('localProblems: the sign of an amount and of an order step (C-76, TP-12
 
 /**
  * The request of a two-Asset draft (60% / 40%) as today's builder wrote it before limits existed, captured from the
- * code at HEAD `e4a5ae6cb` with the clock fixed at NOW. A draft with no limit must still send exactly these bytes.
+ * code at HEAD `e4a5ae6cb` with the clock fixed at NOW. A draft with no limit must still send exactly these bytes, plus,
+ * since SLIP-C of project 67, the target fidelity the PAC's request requires («Balanced», the draft's default), last.
  */
-const BEFORE_LIMITS = String.raw`{"operation":"plan","snapshot":{"snapshot_id":"draft:1","draft_revision":1,"captured_at":"2026-09-16T12:00:00.000Z"},"as_of":"2026-09-16","valuation_currency":"EUR","provenance":[{"kind":"manual","provenance_id":"manual:manual-asset:3/quote","label":"manual price","entered_at":"2026-09-16T12:00:00.000Z"},{"kind":"manual","provenance_id":"manual:manual-asset:8/quote","label":"manual price","entered_at":"2026-09-16T12:00:00.000Z"},{"kind":"manual","provenance_id":"manual:manual-broker:1","label":"manual broker","entered_at":"2026-09-16T12:00:00.000Z"},{"kind":"manual","provenance_id":"manual:manual-broker:5","label":"manual broker","entered_at":"2026-09-16T12:00:00.000Z"},{"kind":"manual","provenance_id":"manual:manual-cash:6","label":"manual cash","entered_at":"2026-09-16T12:00:00.000Z"},{"kind":"manual","provenance_id":"manual:funding:7","label":"funding route","entered_at":"2026-09-16T12:00:00.000Z"},{"kind":"manual","provenance_id":"manual:route:4","label":"order route","entered_at":"2026-09-16T12:00:00.000Z"},{"kind":"manual","provenance_id":"manual:route:9","label":"order route","entered_at":"2026-09-16T12:00:00.000Z"}],"assets":[{"asset_id":"manual-asset:3","identity":{"kind":"manual_asset","name":"Manual ETF probe","ticker":null,"asset_class":"etf"},"quote":{"amount":"10","currency":"EUR","quote_base_quantity":"1","provenance_id":"manual:manual-asset:3/quote"}},{"asset_id":"manual-asset:8","identity":{"kind":"manual_asset","name":"Second probe","ticker":null,"asset_class":"etf"},"quote":{"amount":"10","currency":"EUR","quote_base_quantity":"1","provenance_id":"manual:manual-asset:8/quote"}}],"brokers":[{"broker_id":"manual-broker:1","identity":{"kind":"manual_broker","name":"Broker probe"},"provenance_id":"manual:manual-broker:1","conversion_mode":"manual","capabilities":[{"kind":"whole_quantity","capability_id":"manual-broker:1/mode:EUR","quantity_unit":"asset_unit","quantity_step":"1"}]},{"broker_id":"manual-broker:5","identity":{"kind":"manual_broker","name":"Bank probe"},"provenance_id":"manual:manual-broker:5","conversion_mode":"manual"}],"existing_cash":[{"cash_id":"manual-cash:6","broker_id":"manual-broker:5","available":{"amount":"100","currency":"EUR"},"selected":{"amount":"50","currency":"EUR"},"provenance_id":"manual:manual-cash:6"}],"funding_routes":[{"funding_route_id":"funding:manual-broker:1/funding:7","source":{"kind":"existing_cash","cash_id":"manual-cash:6"},"broker_id":"manual-broker:1","currency":"EUR","provenance_id":"manual:funding:7"}],"target_weights":[{"kind":"asset","asset_id":"manual-asset:3","weight":"0.6"},{"kind":"asset","asset_id":"manual-asset:8","weight":"0.4"}],"order_routes":[{"route_id":"route:4","asset_id":"manual-asset:3","broker_id":"manual-broker:1","capability_id":"manual-broker:1/mode:EUR","side":"buy","provenance_id":"manual:route:4"},{"route_id":"route:9","asset_id":"manual-asset:8","broker_id":"manual-broker:1","capability_id":"manual-broker:1/mode:EUR","side":"buy","provenance_id":"manual:route:9"}],"policy":"proportional"}`;
+const BEFORE_LIMITS = String.raw`{"operation":"plan","snapshot":{"snapshot_id":"draft:1","draft_revision":1,"captured_at":"2026-09-16T12:00:00.000Z"},"as_of":"2026-09-16","valuation_currency":"EUR","provenance":[{"kind":"manual","provenance_id":"manual:manual-asset:3/quote","label":"manual price","entered_at":"2026-09-16T12:00:00.000Z"},{"kind":"manual","provenance_id":"manual:manual-asset:8/quote","label":"manual price","entered_at":"2026-09-16T12:00:00.000Z"},{"kind":"manual","provenance_id":"manual:manual-broker:1","label":"manual broker","entered_at":"2026-09-16T12:00:00.000Z"},{"kind":"manual","provenance_id":"manual:manual-broker:5","label":"manual broker","entered_at":"2026-09-16T12:00:00.000Z"},{"kind":"manual","provenance_id":"manual:manual-cash:6","label":"manual cash","entered_at":"2026-09-16T12:00:00.000Z"},{"kind":"manual","provenance_id":"manual:funding:7","label":"funding route","entered_at":"2026-09-16T12:00:00.000Z"},{"kind":"manual","provenance_id":"manual:route:4","label":"order route","entered_at":"2026-09-16T12:00:00.000Z"},{"kind":"manual","provenance_id":"manual:route:9","label":"order route","entered_at":"2026-09-16T12:00:00.000Z"}],"assets":[{"asset_id":"manual-asset:3","identity":{"kind":"manual_asset","name":"Manual ETF probe","ticker":null,"asset_class":"etf"},"quote":{"amount":"10","currency":"EUR","quote_base_quantity":"1","provenance_id":"manual:manual-asset:3/quote"}},{"asset_id":"manual-asset:8","identity":{"kind":"manual_asset","name":"Second probe","ticker":null,"asset_class":"etf"},"quote":{"amount":"10","currency":"EUR","quote_base_quantity":"1","provenance_id":"manual:manual-asset:8/quote"}}],"brokers":[{"broker_id":"manual-broker:1","identity":{"kind":"manual_broker","name":"Broker probe"},"provenance_id":"manual:manual-broker:1","conversion_mode":"manual","capabilities":[{"kind":"whole_quantity","capability_id":"manual-broker:1/mode:EUR","quantity_unit":"asset_unit","quantity_step":"1"}]},{"broker_id":"manual-broker:5","identity":{"kind":"manual_broker","name":"Bank probe"},"provenance_id":"manual:manual-broker:5","conversion_mode":"manual"}],"existing_cash":[{"cash_id":"manual-cash:6","broker_id":"manual-broker:5","available":{"amount":"100","currency":"EUR"},"selected":{"amount":"50","currency":"EUR"},"provenance_id":"manual:manual-cash:6"}],"funding_routes":[{"funding_route_id":"funding:manual-broker:1/funding:7","source":{"kind":"existing_cash","cash_id":"manual-cash:6"},"broker_id":"manual-broker:1","currency":"EUR","provenance_id":"manual:funding:7"}],"target_weights":[{"kind":"asset","asset_id":"manual-asset:3","weight":"0.6"},{"kind":"asset","asset_id":"manual-asset:8","weight":"0.4"}],"order_routes":[{"route_id":"route:4","asset_id":"manual-asset:3","broker_id":"manual-broker:1","capability_id":"manual-broker:1/mode:EUR","side":"buy","provenance_id":"manual:route:4"},{"route_id":"route:9","asset_id":"manual-asset:8","broker_id":"manual-broker:1","capability_id":"manual-broker:1/mode:EUR","side":"buy","provenance_id":"manual:route:9"}],"policy":"proportional","target_fidelity":{"kind":"level","level":"balanced"}}`;
 
 /** `cashScenario` with a second Asset: targets 60% and 40%, and the two Asset keys. */
 function twoAssetScenario(): Scenario & {secondKey: string} {
@@ -763,9 +764,34 @@ describe('the Rebalancer and its own request (F3a of project 67, step 11)', () =
 
         expect(outcome.ok ? [] : outcome.problems.map((problem) => problem.key)).toEqual([]);
         if (!outcome.ok) return;
-        expect(outcome.built.request).toMatchObject({operation: 'preview', policy: 'proportional'});
+        // The preview always sends «Balanced»: none of its numbers depends on the fidelity (R1-F (b) of project 67).
+        expect(outcome.built.request).toMatchObject({operation: 'preview', policy: 'proportional', target_fidelity: {kind: 'level', level: 'balanced'}});
         expect(outcome.built.request).not.toHaveProperty('custom_reference_amount');
         // The plan still stops on it.
+        expect(buildRequest(draft, NOW).ok).toBe(false);
+    });
+});
+
+describe("the PAC's target fidelity (SLIP-C of project 67)", () => {
+    it.each([
+        ['a level', {kind: 'level', level: 'faithful'} as const, {kind: 'level', level: 'faithful'}],
+        ['«Target first»', {kind: 'target_first'} as const, {kind: 'target_first'}],
+        ['«Custom» with its λ', {kind: 'custom', lambda: '2.5'} as const, {kind: 'custom', lambda: '2.5'}],
+    ])("the plan carries the draft's choice: %s", (_label, fidelity, wire) => {
+        const {draft} = cashScenario();
+        draft.data.fidelity = {...fidelity};
+        expect(localProblems(draft)).toEqual([]);
+        const request = wireOf(build(draft));
+        expect(request.target_fidelity).toEqual(wire);
+        // The preview keeps «Balanced» whatever the choice.
+        const preview = buildRequest(draft, NOW, {operation: 'preview'});
+        expect(preview.ok && preview.built.request).toMatchObject({target_fidelity: {kind: 'level', level: 'balanced'}});
+    });
+
+    it('«Custom» without a λ above zero is a problem of the Strategy step, as in the Rebalancer', () => {
+        const {draft} = cashScenario();
+        draft.data.fidelity = {kind: 'custom', lambda: ''};
+        expect(localProblems(draft).map((problem) => [problem.step, problem.key])).toEqual([['strategy', 'fidelityCustomMissing']]);
         expect(buildRequest(draft, NOW).ok).toBe(false);
     });
 });

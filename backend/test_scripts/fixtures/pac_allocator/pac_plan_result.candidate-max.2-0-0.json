@@ -9,34 +9,138 @@
   },
   "catalogs": {
     "assets": [
-      {"asset_id": "asset-01", "name": "Synthetic Asset 01", "ticker": "S01", "asset_class": "etf"},
-      {"asset_id": "asset-02", "name": "Synthetic Asset 02", "ticker": "S02", "asset_class": "etf"},
-      {"asset_id": "asset-03", "name": "Synthetic Asset 03", "ticker": "S03", "asset_class": "etf"},
-      {"asset_id": "asset-04", "name": "Synthetic Asset 04", "ticker": "S04", "asset_class": "etf"},
-      {"asset_id": "asset-05", "name": "Synthetic Asset 05", "ticker": "S05", "asset_class": "etf"},
-      {"asset_id": "asset-06", "name": "Synthetic Asset 06", "ticker": "S06", "asset_class": "etf"},
-      {"asset_id": "asset-07", "name": "Synthetic Asset 07", "ticker": "S07", "asset_class": "etf"},
-      {"asset_id": "asset-08", "name": "Synthetic Asset 08", "ticker": "S08", "asset_class": "etf"},
-      {"asset_id": "asset-09", "name": "Synthetic Asset 09", "ticker": "S09", "asset_class": "fund"},
-      {"asset_id": "asset-10", "name": "Synthetic Asset 10", "ticker": "S10", "asset_class": "fund"},
-      {"asset_id": "asset-11", "name": "Synthetic Asset 11", "ticker": "S11", "asset_class": "fund"},
-      {"asset_id": "asset-12", "name": "Synthetic Asset 12", "ticker": "S12", "asset_class": "fund"},
-      {"asset_id": "asset-13", "name": "Synthetic Asset 13", "ticker": "S13", "asset_class": "fund"},
-      {"asset_id": "asset-14", "name": "Synthetic Asset 14", "ticker": "S14", "asset_class": "fund"},
-      {"asset_id": "asset-15", "name": "Synthetic Asset 15", "ticker": "S15", "asset_class": "fund"},
-      {"asset_id": "asset-16", "name": "Synthetic Asset 16", "ticker": "S16", "asset_class": "fund"}
+      {
+        "asset_id": "asset-01",
+        "name": "Synthetic Asset 01",
+        "ticker": "S01",
+        "asset_class": "etf"
+      },
+      {
+        "asset_id": "asset-02",
+        "name": "Synthetic Asset 02",
+        "ticker": "S02",
+        "asset_class": "etf"
+      },
+      {
+        "asset_id": "asset-03",
+        "name": "Synthetic Asset 03",
+        "ticker": "S03",
+        "asset_class": "etf"
+      },
+      {
+        "asset_id": "asset-04",
+        "name": "Synthetic Asset 04",
+        "ticker": "S04",
+        "asset_class": "etf"
+      },
+      {
+        "asset_id": "asset-05",
+        "name": "Synthetic Asset 05",
+        "ticker": "S05",
+        "asset_class": "etf"
+      },
+      {
+        "asset_id": "asset-06",
+        "name": "Synthetic Asset 06",
+        "ticker": "S06",
+        "asset_class": "etf"
+      },
+      {
+        "asset_id": "asset-07",
+        "name": "Synthetic Asset 07",
+        "ticker": "S07",
+        "asset_class": "etf"
+      },
+      {
+        "asset_id": "asset-08",
+        "name": "Synthetic Asset 08",
+        "ticker": "S08",
+        "asset_class": "etf"
+      },
+      {
+        "asset_id": "asset-09",
+        "name": "Synthetic Asset 09",
+        "ticker": "S09",
+        "asset_class": "fund"
+      },
+      {
+        "asset_id": "asset-10",
+        "name": "Synthetic Asset 10",
+        "ticker": "S10",
+        "asset_class": "fund"
+      },
+      {
+        "asset_id": "asset-11",
+        "name": "Synthetic Asset 11",
+        "ticker": "S11",
+        "asset_class": "fund"
+      },
+      {
+        "asset_id": "asset-12",
+        "name": "Synthetic Asset 12",
+        "ticker": "S12",
+        "asset_class": "fund"
+      },
+      {
+        "asset_id": "asset-13",
+        "name": "Synthetic Asset 13",
+        "ticker": "S13",
+        "asset_class": "fund"
+      },
+      {
+        "asset_id": "asset-14",
+        "name": "Synthetic Asset 14",
+        "ticker": "S14",
+        "asset_class": "fund"
+      },
+      {
+        "asset_id": "asset-15",
+        "name": "Synthetic Asset 15",
+        "ticker": "S15",
+        "asset_class": "fund"
+      },
+      {
+        "asset_id": "asset-16",
+        "name": "Synthetic Asset 16",
+        "ticker": "S16",
+        "asset_class": "fund"
+      }
     ],
     "brokers": [
-      {"broker_id": "broker-eur", "name": "Synthetic EUR Broker"},
-      {"broker_id": "broker-usd", "name": "Synthetic USD Broker"},
-      {"broker_id": "broker-gbp", "name": "Synthetic GBP Broker"},
-      {"broker_id": "broker-jpy", "name": "Synthetic JPY Broker"}
+      {
+        "broker_id": "broker-eur",
+        "name": "Synthetic EUR Broker"
+      },
+      {
+        "broker_id": "broker-usd",
+        "name": "Synthetic USD Broker"
+      },
+      {
+        "broker_id": "broker-gbp",
+        "name": "Synthetic GBP Broker"
+      },
+      {
+        "broker_id": "broker-jpy",
+        "name": "Synthetic JPY Broker"
+      }
     ],
     "currencies": [
-      {"currency": "EUR", "minor_unit": "0.01"},
-      {"currency": "USD", "minor_unit": "0.01"},
-      {"currency": "GBP", "minor_unit": "0.01"},
-      {"currency": "JPY", "minor_unit": "1"}
+      {
+        "currency": "EUR",
+        "minor_unit": "0.01"
+      },
+      {
+        "currency": "USD",
+        "minor_unit": "0.01"
+      },
+      {
+        "currency": "GBP",
+        "minor_unit": "0.01"
+      },
+      {
+        "currency": "JPY",
+        "minor_unit": "1"
+      }
     ]
   },
   "provenance": [
@@ -64,11 +168,52 @@
       "order_routes": 32,
       "provenance": 1
     },
-    "current_invested": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"},
-    "selected_funding": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"},
-    "reachable_funding": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"},
-    "trapped_funding": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"},
-    "fixed_reference": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"}
+    "current_invested": {
+      "value": {
+        "kind": "finite_decimal",
+        "value": "0"
+      },
+      "currency": "EUR"
+    },
+    "selected_funding": {
+      "value": {
+        "kind": "finite_decimal",
+        "value": "0"
+      },
+      "currency": "EUR"
+    },
+    "reachable_funding": {
+      "value": {
+        "kind": "finite_decimal",
+        "value": "0"
+      },
+      "currency": "EUR"
+    },
+    "trapped_funding": {
+      "value": {
+        "kind": "finite_decimal",
+        "value": "0"
+      },
+      "currency": "EUR"
+    },
+    "fixed_reference": {
+      "value": {
+        "kind": "finite_decimal",
+        "value": "0"
+      },
+      "currency": "EUR"
+    },
+    "target_fidelity": {
+      "kind": "level",
+      "level": "balanced"
+    },
+    "initial_wealth": {
+      "value": {
+        "kind": "finite_decimal",
+        "value": "0"
+      },
+      "currency": "EUR"
+    }
   },
   "proof": {
     "kind": "not_proven",
@@ -78,12 +223,97 @@
   "solver_evidence": {
     "kind": "reported_floating",
     "stages": [
-      {"kind": "reported_floating", "stage": "fixed_l2", "objective_code": "fixed_l2", "ordinal": 1, "status": "finished", "scope": "global", "sense": "min", "unit": {"kind": "valuation_money_squared", "currency_code": "EUR"}, "primal": "0", "dual": "0", "absolute_gap": "0", "relative_gap": "0", "tolerances": {"feasibility": "0.000001", "integrality": "0.000000001", "absolute_gap": "0", "relative_gap": "0"}, "engine": "SCIP", "version": "10.0", "settings": [{"name": "time_budget", "value": "30"}]},
-      {"kind": "reported_floating", "stage": "shortfall", "objective_code": "shortfall", "ordinal": 2, "status": "finished", "scope": "incumbent_face", "sense": "min", "unit": {"kind": "valuation_money", "currency_code": "EUR"}, "primal": "0", "dual": "0", "absolute_gap": "0", "relative_gap": "0", "tolerances": {"feasibility": "0.000001", "integrality": "0.000000001", "absolute_gap": "0", "relative_gap": "0"}, "engine": "SCIP", "version": "10.0", "settings": [{"name": "time_budget", "value": "30"}]},
-      {"kind": "reported_floating", "stage": "split_asset_count", "objective_code": "split_asset_count", "ordinal": 3, "status": "finished", "scope": "incumbent_face", "sense": "min", "unit": {"kind": "count"}, "primal": "0", "dual": "0", "absolute_gap": "0", "relative_gap": "0", "tolerances": {"feasibility": "0.000001", "integrality": "0.000000001", "absolute_gap": "0", "relative_gap": "0"}, "engine": "SCIP", "version": "10.0", "settings": [{"name": "time_budget", "value": "30"}]},
-      {"kind": "reported_floating", "stage": "active_order_rows", "objective_code": "active_order_rows", "ordinal": 4, "status": "finished", "scope": "incumbent_face", "sense": "min", "unit": {"kind": "count"}, "primal": "0", "dual": "0", "absolute_gap": "0", "relative_gap": "0", "tolerances": {"feasibility": "0.000001", "integrality": "0.000000001", "absolute_gap": "0", "relative_gap": "0"}, "engine": "SCIP", "version": "10.0", "settings": [{"name": "time_budget", "value": "30"}]},
-      {"kind": "reported_floating", "stage": "route_priority", "objective_code": "route_priority", "ordinal": 5, "status": "finished", "scope": "incumbent_face", "sense": "min", "unit": {"kind": "ordinal_penalty"}, "primal": "0", "dual": "0", "absolute_gap": "0", "relative_gap": "0", "tolerances": {"feasibility": "0.000001", "integrality": "0.000000001", "absolute_gap": "0", "relative_gap": "0"}, "engine": "SCIP", "version": "10.0", "settings": [{"name": "time_budget", "value": "30"}]},
-      {"kind": "reported_floating", "stage": "explicit_cost", "objective_code": "explicit_cost", "ordinal": 6, "status": "finished", "scope": "incumbent_face", "sense": "min", "unit": {"kind": "valuation_money", "currency_code": "EUR"}, "primal": "0", "dual": "0", "absolute_gap": "0", "relative_gap": "0", "tolerances": {"feasibility": "0.000001", "integrality": "0.000000001", "absolute_gap": "0", "relative_gap": "0"}, "engine": "SCIP", "version": "10.0", "settings": [{"name": "time_budget", "value": "30"}]}
+      {
+        "kind": "reported_floating",
+        "stage": "plan_score",
+        "objective_code": "plan_score",
+        "ordinal": 1,
+        "status": "finished",
+        "scope": "global",
+        "sense": "min",
+        "unit": {
+          "kind": "valuation_money",
+          "currency_code": "EUR"
+        },
+        "primal": "0",
+        "dual": "0",
+        "absolute_gap": "0",
+        "relative_gap": "0",
+        "tolerances": {
+          "feasibility": "0.000001",
+          "integrality": "0.000000001",
+          "absolute_gap": "0",
+          "relative_gap": "0"
+        },
+        "engine": "SCIP",
+        "version": "10.0",
+        "settings": [
+          {
+            "name": "time_budget",
+            "value": "30"
+          }
+        ]
+      },
+      {
+        "kind": "reported_floating",
+        "stage": "operation_count",
+        "objective_code": "operation_count",
+        "ordinal": 2,
+        "status": "finished",
+        "scope": "incumbent_face",
+        "sense": "min",
+        "unit": {
+          "kind": "count"
+        },
+        "primal": "0",
+        "dual": "0",
+        "absolute_gap": "0",
+        "relative_gap": "0",
+        "tolerances": {
+          "feasibility": "0.000001",
+          "integrality": "0.000000001",
+          "absolute_gap": "0",
+          "relative_gap": "0"
+        },
+        "engine": "SCIP",
+        "version": "10.0",
+        "settings": [
+          {
+            "name": "time_budget",
+            "value": "30"
+          }
+        ]
+      },
+      {
+        "kind": "reported_floating",
+        "stage": "route_priority",
+        "objective_code": "route_priority",
+        "ordinal": 3,
+        "status": "finished",
+        "scope": "incumbent_face",
+        "sense": "min",
+        "unit": {
+          "kind": "ordinal_penalty"
+        },
+        "primal": "0",
+        "dual": "0",
+        "absolute_gap": "0",
+        "relative_gap": "0",
+        "tolerances": {
+          "feasibility": "0.000001",
+          "integrality": "0.000000001",
+          "absolute_gap": "0",
+          "relative_gap": "0"
+        },
+        "engine": "SCIP",
+        "version": "10.0",
+        "settings": [
+          {
+            "name": "time_budget",
+            "value": "30"
+          }
+        ]
+      }
     ]
   },
   "issues": [
@@ -104,77 +334,1408 @@
     "solution_kind": "primary",
     "validation": "decimal_verified",
     "asset_rows": [
-      {"asset_id": "asset-01", "target_weight": {"kind": "finite_decimal", "value": "0.0625"}, "target_value": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"}, "final_value": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"}, "residual": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"}, "final_weight": {"kind": "unavailable", "reason": "zero_final_invested"}, "buy_mid_value": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"}, "minimum": null, "maximum": null},
-      {"asset_id": "asset-02", "target_weight": {"kind": "finite_decimal", "value": "0.0625"}, "target_value": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"}, "final_value": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"}, "residual": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"}, "final_weight": {"kind": "unavailable", "reason": "zero_final_invested"}, "buy_mid_value": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"}, "minimum": null, "maximum": null},
-      {"asset_id": "asset-03", "target_weight": {"kind": "finite_decimal", "value": "0.0625"}, "target_value": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"}, "final_value": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"}, "residual": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"}, "final_weight": {"kind": "unavailable", "reason": "zero_final_invested"}, "buy_mid_value": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"}, "minimum": null, "maximum": null},
-      {"asset_id": "asset-04", "target_weight": {"kind": "finite_decimal", "value": "0.0625"}, "target_value": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"}, "final_value": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"}, "residual": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"}, "final_weight": {"kind": "unavailable", "reason": "zero_final_invested"}, "buy_mid_value": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"}, "minimum": null, "maximum": null},
-      {"asset_id": "asset-05", "target_weight": {"kind": "finite_decimal", "value": "0.0625"}, "target_value": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"}, "final_value": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"}, "residual": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"}, "final_weight": {"kind": "unavailable", "reason": "zero_final_invested"}, "buy_mid_value": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"}, "minimum": null, "maximum": null},
-      {"asset_id": "asset-06", "target_weight": {"kind": "finite_decimal", "value": "0.0625"}, "target_value": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"}, "final_value": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"}, "residual": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"}, "final_weight": {"kind": "unavailable", "reason": "zero_final_invested"}, "buy_mid_value": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"}, "minimum": null, "maximum": null},
-      {"asset_id": "asset-07", "target_weight": {"kind": "finite_decimal", "value": "0.0625"}, "target_value": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"}, "final_value": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"}, "residual": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"}, "final_weight": {"kind": "unavailable", "reason": "zero_final_invested"}, "buy_mid_value": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"}, "minimum": null, "maximum": null},
-      {"asset_id": "asset-08", "target_weight": {"kind": "finite_decimal", "value": "0.0625"}, "target_value": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"}, "final_value": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"}, "residual": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"}, "final_weight": {"kind": "unavailable", "reason": "zero_final_invested"}, "buy_mid_value": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"}, "minimum": null, "maximum": null},
-      {"asset_id": "asset-09", "target_weight": {"kind": "finite_decimal", "value": "0.0625"}, "target_value": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"}, "final_value": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"}, "residual": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"}, "final_weight": {"kind": "unavailable", "reason": "zero_final_invested"}, "buy_mid_value": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"}, "minimum": null, "maximum": null},
-      {"asset_id": "asset-10", "target_weight": {"kind": "finite_decimal", "value": "0.0625"}, "target_value": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"}, "final_value": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"}, "residual": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"}, "final_weight": {"kind": "unavailable", "reason": "zero_final_invested"}, "buy_mid_value": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"}, "minimum": null, "maximum": null},
-      {"asset_id": "asset-11", "target_weight": {"kind": "finite_decimal", "value": "0.0625"}, "target_value": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"}, "final_value": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"}, "residual": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"}, "final_weight": {"kind": "unavailable", "reason": "zero_final_invested"}, "buy_mid_value": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"}, "minimum": null, "maximum": null},
-      {"asset_id": "asset-12", "target_weight": {"kind": "finite_decimal", "value": "0.0625"}, "target_value": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"}, "final_value": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"}, "residual": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"}, "final_weight": {"kind": "unavailable", "reason": "zero_final_invested"}, "buy_mid_value": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"}, "minimum": null, "maximum": null},
-      {"asset_id": "asset-13", "target_weight": {"kind": "finite_decimal", "value": "0.0625"}, "target_value": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"}, "final_value": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"}, "residual": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"}, "final_weight": {"kind": "unavailable", "reason": "zero_final_invested"}, "buy_mid_value": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"}, "minimum": null, "maximum": null},
-      {"asset_id": "asset-14", "target_weight": {"kind": "finite_decimal", "value": "0.0625"}, "target_value": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"}, "final_value": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"}, "residual": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"}, "final_weight": {"kind": "unavailable", "reason": "zero_final_invested"}, "buy_mid_value": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"}, "minimum": null, "maximum": null},
-      {"asset_id": "asset-15", "target_weight": {"kind": "finite_decimal", "value": "0.0625"}, "target_value": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"}, "final_value": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"}, "residual": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"}, "final_weight": {"kind": "unavailable", "reason": "zero_final_invested"}, "buy_mid_value": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"}, "minimum": null, "maximum": null},
-      {"asset_id": "asset-16", "target_weight": {"kind": "finite_decimal", "value": "0.0625"}, "target_value": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"}, "final_value": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"}, "residual": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"}, "final_weight": {"kind": "unavailable", "reason": "zero_final_invested"}, "buy_mid_value": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"}, "minimum": null, "maximum": null}
+      {
+        "asset_id": "asset-01",
+        "before_value": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "before_weight": {
+          "kind": "finite_decimal",
+          "value": "0"
+        },
+        "target_weight": {
+          "kind": "finite_decimal",
+          "value": "0.0625"
+        },
+        "target_value": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "final_value": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "final_weight": {
+          "kind": "finite_decimal",
+          "value": "0"
+        },
+        "residual": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "buy_mid_value": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "sell_mid_value": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "minimum": null,
+        "maximum": null
+      },
+      {
+        "asset_id": "asset-02",
+        "before_value": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "before_weight": {
+          "kind": "finite_decimal",
+          "value": "0"
+        },
+        "target_weight": {
+          "kind": "finite_decimal",
+          "value": "0.0625"
+        },
+        "target_value": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "final_value": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "final_weight": {
+          "kind": "finite_decimal",
+          "value": "0"
+        },
+        "residual": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "buy_mid_value": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "sell_mid_value": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "minimum": null,
+        "maximum": null
+      },
+      {
+        "asset_id": "asset-03",
+        "before_value": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "before_weight": {
+          "kind": "finite_decimal",
+          "value": "0"
+        },
+        "target_weight": {
+          "kind": "finite_decimal",
+          "value": "0.0625"
+        },
+        "target_value": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "final_value": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "final_weight": {
+          "kind": "finite_decimal",
+          "value": "0"
+        },
+        "residual": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "buy_mid_value": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "sell_mid_value": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "minimum": null,
+        "maximum": null
+      },
+      {
+        "asset_id": "asset-04",
+        "before_value": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "before_weight": {
+          "kind": "finite_decimal",
+          "value": "0"
+        },
+        "target_weight": {
+          "kind": "finite_decimal",
+          "value": "0.0625"
+        },
+        "target_value": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "final_value": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "final_weight": {
+          "kind": "finite_decimal",
+          "value": "0"
+        },
+        "residual": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "buy_mid_value": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "sell_mid_value": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "minimum": null,
+        "maximum": null
+      },
+      {
+        "asset_id": "asset-05",
+        "before_value": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "before_weight": {
+          "kind": "finite_decimal",
+          "value": "0"
+        },
+        "target_weight": {
+          "kind": "finite_decimal",
+          "value": "0.0625"
+        },
+        "target_value": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "final_value": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "final_weight": {
+          "kind": "finite_decimal",
+          "value": "0"
+        },
+        "residual": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "buy_mid_value": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "sell_mid_value": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "minimum": null,
+        "maximum": null
+      },
+      {
+        "asset_id": "asset-06",
+        "before_value": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "before_weight": {
+          "kind": "finite_decimal",
+          "value": "0"
+        },
+        "target_weight": {
+          "kind": "finite_decimal",
+          "value": "0.0625"
+        },
+        "target_value": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "final_value": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "final_weight": {
+          "kind": "finite_decimal",
+          "value": "0"
+        },
+        "residual": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "buy_mid_value": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "sell_mid_value": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "minimum": null,
+        "maximum": null
+      },
+      {
+        "asset_id": "asset-07",
+        "before_value": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "before_weight": {
+          "kind": "finite_decimal",
+          "value": "0"
+        },
+        "target_weight": {
+          "kind": "finite_decimal",
+          "value": "0.0625"
+        },
+        "target_value": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "final_value": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "final_weight": {
+          "kind": "finite_decimal",
+          "value": "0"
+        },
+        "residual": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "buy_mid_value": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "sell_mid_value": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "minimum": null,
+        "maximum": null
+      },
+      {
+        "asset_id": "asset-08",
+        "before_value": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "before_weight": {
+          "kind": "finite_decimal",
+          "value": "0"
+        },
+        "target_weight": {
+          "kind": "finite_decimal",
+          "value": "0.0625"
+        },
+        "target_value": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "final_value": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "final_weight": {
+          "kind": "finite_decimal",
+          "value": "0"
+        },
+        "residual": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "buy_mid_value": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "sell_mid_value": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "minimum": null,
+        "maximum": null
+      },
+      {
+        "asset_id": "asset-09",
+        "before_value": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "before_weight": {
+          "kind": "finite_decimal",
+          "value": "0"
+        },
+        "target_weight": {
+          "kind": "finite_decimal",
+          "value": "0.0625"
+        },
+        "target_value": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "final_value": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "final_weight": {
+          "kind": "finite_decimal",
+          "value": "0"
+        },
+        "residual": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "buy_mid_value": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "sell_mid_value": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "minimum": null,
+        "maximum": null
+      },
+      {
+        "asset_id": "asset-10",
+        "before_value": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "before_weight": {
+          "kind": "finite_decimal",
+          "value": "0"
+        },
+        "target_weight": {
+          "kind": "finite_decimal",
+          "value": "0.0625"
+        },
+        "target_value": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "final_value": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "final_weight": {
+          "kind": "finite_decimal",
+          "value": "0"
+        },
+        "residual": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "buy_mid_value": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "sell_mid_value": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "minimum": null,
+        "maximum": null
+      },
+      {
+        "asset_id": "asset-11",
+        "before_value": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "before_weight": {
+          "kind": "finite_decimal",
+          "value": "0"
+        },
+        "target_weight": {
+          "kind": "finite_decimal",
+          "value": "0.0625"
+        },
+        "target_value": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "final_value": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "final_weight": {
+          "kind": "finite_decimal",
+          "value": "0"
+        },
+        "residual": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "buy_mid_value": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "sell_mid_value": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "minimum": null,
+        "maximum": null
+      },
+      {
+        "asset_id": "asset-12",
+        "before_value": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "before_weight": {
+          "kind": "finite_decimal",
+          "value": "0"
+        },
+        "target_weight": {
+          "kind": "finite_decimal",
+          "value": "0.0625"
+        },
+        "target_value": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "final_value": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "final_weight": {
+          "kind": "finite_decimal",
+          "value": "0"
+        },
+        "residual": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "buy_mid_value": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "sell_mid_value": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "minimum": null,
+        "maximum": null
+      },
+      {
+        "asset_id": "asset-13",
+        "before_value": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "before_weight": {
+          "kind": "finite_decimal",
+          "value": "0"
+        },
+        "target_weight": {
+          "kind": "finite_decimal",
+          "value": "0.0625"
+        },
+        "target_value": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "final_value": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "final_weight": {
+          "kind": "finite_decimal",
+          "value": "0"
+        },
+        "residual": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "buy_mid_value": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "sell_mid_value": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "minimum": null,
+        "maximum": null
+      },
+      {
+        "asset_id": "asset-14",
+        "before_value": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "before_weight": {
+          "kind": "finite_decimal",
+          "value": "0"
+        },
+        "target_weight": {
+          "kind": "finite_decimal",
+          "value": "0.0625"
+        },
+        "target_value": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "final_value": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "final_weight": {
+          "kind": "finite_decimal",
+          "value": "0"
+        },
+        "residual": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "buy_mid_value": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "sell_mid_value": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "minimum": null,
+        "maximum": null
+      },
+      {
+        "asset_id": "asset-15",
+        "before_value": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "before_weight": {
+          "kind": "finite_decimal",
+          "value": "0"
+        },
+        "target_weight": {
+          "kind": "finite_decimal",
+          "value": "0.0625"
+        },
+        "target_value": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "final_value": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "final_weight": {
+          "kind": "finite_decimal",
+          "value": "0"
+        },
+        "residual": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "buy_mid_value": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "sell_mid_value": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "minimum": null,
+        "maximum": null
+      },
+      {
+        "asset_id": "asset-16",
+        "before_value": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "before_weight": {
+          "kind": "finite_decimal",
+          "value": "0"
+        },
+        "target_weight": {
+          "kind": "finite_decimal",
+          "value": "0.0625"
+        },
+        "target_value": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "final_value": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "final_weight": {
+          "kind": "finite_decimal",
+          "value": "0"
+        },
+        "residual": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "buy_mid_value": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "sell_mid_value": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "minimum": null,
+        "maximum": null
+      }
     ],
     "cash_rows": [],
+    "uninvested_row": {
+      "before_value": {
+        "value": {
+          "kind": "finite_decimal",
+          "value": "0"
+        },
+        "currency": "EUR"
+      },
+      "before_weight": {
+        "kind": "finite_decimal",
+        "value": "0"
+      },
+      "final_value": {
+        "value": {
+          "kind": "finite_decimal",
+          "value": "0"
+        },
+        "currency": "EUR"
+      },
+      "final_weight": {
+        "kind": "finite_decimal",
+        "value": "0"
+      },
+      "untargeted_cash": {
+        "before_value": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "before_weight": {
+          "kind": "finite_decimal",
+          "value": "0"
+        },
+        "final_value": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "final_weight": {
+          "kind": "finite_decimal",
+          "value": "0"
+        }
+      },
+      "costs": {
+        "before_value": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "before_weight": {
+          "kind": "finite_decimal",
+          "value": "0"
+        },
+        "final_value": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "final_weight": {
+          "kind": "finite_decimal",
+          "value": "0"
+        }
+      }
+    },
     "funding_actions": [],
     "conversions": [],
+    "transfers": [],
     "order_rows": [],
     "ledger_rows": [
-      {"broker_id": "broker-eur", "currency": "EUR", "initial_selected": "0", "funding_in": "0", "funding_out": "0", "transfer_in": "0", "transfer_out": "0", "fx_debit": "0", "fx_credit": "0", "buy_debit": "0", "gross_sell_credit": "0", "buy_fees": "0", "sell_fees": "0", "broker_withheld_tax": "0", "foreign_withholding_tax": "0", "self_reserved_tax": "0", "rounding_delta": {"kind": "finite_decimal", "value": "0"}, "final_spendable": "0", "final_physical": "0"},
-      {"broker_id": "broker-usd", "currency": "USD", "initial_selected": "0", "funding_in": "0", "funding_out": "0", "transfer_in": "0", "transfer_out": "0", "fx_debit": "0", "fx_credit": "0", "buy_debit": "0", "gross_sell_credit": "0", "buy_fees": "0", "sell_fees": "0", "broker_withheld_tax": "0", "foreign_withholding_tax": "0", "self_reserved_tax": "0", "rounding_delta": {"kind": "finite_decimal", "value": "0"}, "final_spendable": "0", "final_physical": "0"},
-      {"broker_id": "broker-gbp", "currency": "GBP", "initial_selected": "0", "funding_in": "0", "funding_out": "0", "transfer_in": "0", "transfer_out": "0", "fx_debit": "0", "fx_credit": "0", "buy_debit": "0", "gross_sell_credit": "0", "buy_fees": "0", "sell_fees": "0", "broker_withheld_tax": "0", "foreign_withholding_tax": "0", "self_reserved_tax": "0", "rounding_delta": {"kind": "finite_decimal", "value": "0"}, "final_spendable": "0", "final_physical": "0"},
-      {"broker_id": "broker-jpy", "currency": "JPY", "initial_selected": "0", "funding_in": "0", "funding_out": "0", "transfer_in": "0", "transfer_out": "0", "fx_debit": "0", "fx_credit": "0", "buy_debit": "0", "gross_sell_credit": "0", "buy_fees": "0", "sell_fees": "0", "broker_withheld_tax": "0", "foreign_withholding_tax": "0", "self_reserved_tax": "0", "rounding_delta": {"kind": "finite_decimal", "value": "0"}, "final_spendable": "0", "final_physical": "0"}
+      {
+        "broker_id": "broker-eur",
+        "currency": "EUR",
+        "initial_selected": "0",
+        "funding_in": "0",
+        "funding_out": "0",
+        "transfer_in": "0",
+        "transfer_out": "0",
+        "fx_debit": "0",
+        "fx_credit": "0",
+        "buy_debit": "0",
+        "gross_sell_credit": "0",
+        "buy_fees": "0",
+        "sell_fees": "0",
+        "broker_withheld_tax": "0",
+        "foreign_withholding_tax": "0",
+        "self_reserved_tax": "0",
+        "rounding_delta": {
+          "kind": "finite_decimal",
+          "value": "0"
+        },
+        "final_spendable": "0",
+        "final_physical": "0"
+      },
+      {
+        "broker_id": "broker-usd",
+        "currency": "USD",
+        "initial_selected": "0",
+        "funding_in": "0",
+        "funding_out": "0",
+        "transfer_in": "0",
+        "transfer_out": "0",
+        "fx_debit": "0",
+        "fx_credit": "0",
+        "buy_debit": "0",
+        "gross_sell_credit": "0",
+        "buy_fees": "0",
+        "sell_fees": "0",
+        "broker_withheld_tax": "0",
+        "foreign_withholding_tax": "0",
+        "self_reserved_tax": "0",
+        "rounding_delta": {
+          "kind": "finite_decimal",
+          "value": "0"
+        },
+        "final_spendable": "0",
+        "final_physical": "0"
+      },
+      {
+        "broker_id": "broker-gbp",
+        "currency": "GBP",
+        "initial_selected": "0",
+        "funding_in": "0",
+        "funding_out": "0",
+        "transfer_in": "0",
+        "transfer_out": "0",
+        "fx_debit": "0",
+        "fx_credit": "0",
+        "buy_debit": "0",
+        "gross_sell_credit": "0",
+        "buy_fees": "0",
+        "sell_fees": "0",
+        "broker_withheld_tax": "0",
+        "foreign_withholding_tax": "0",
+        "self_reserved_tax": "0",
+        "rounding_delta": {
+          "kind": "finite_decimal",
+          "value": "0"
+        },
+        "final_spendable": "0",
+        "final_physical": "0"
+      },
+      {
+        "broker_id": "broker-jpy",
+        "currency": "JPY",
+        "initial_selected": "0",
+        "funding_in": "0",
+        "funding_out": "0",
+        "transfer_in": "0",
+        "transfer_out": "0",
+        "fx_debit": "0",
+        "fx_credit": "0",
+        "buy_debit": "0",
+        "gross_sell_credit": "0",
+        "buy_fees": "0",
+        "sell_fees": "0",
+        "broker_withheld_tax": "0",
+        "foreign_withholding_tax": "0",
+        "self_reserved_tax": "0",
+        "rounding_delta": {
+          "kind": "finite_decimal",
+          "value": "0"
+        },
+        "final_spendable": "0",
+        "final_physical": "0"
+      }
     ],
     "rounding_top_ups": [],
     "exposure_rows": [
-      {"dimension": "asset_type", "category_id": "equity", "label": "Equity", "target_weight": {"kind": "finite_decimal", "value": "1"}, "final_weight": {"kind": "unavailable", "reason": "zero_final_invested"}, "provenance_ids": ["prov-candidate-max"]},
-      {"dimension": "sector", "category_id": "unknown", "label": "Unknown", "target_weight": {"kind": "finite_decimal", "value": "1"}, "final_weight": {"kind": "unavailable", "reason": "zero_final_invested"}, "provenance_ids": ["prov-candidate-max"]},
-      {"dimension": "geography", "category_id": "unknown", "label": "Unknown", "target_weight": {"kind": "finite_decimal", "value": "1"}, "final_weight": {"kind": "unavailable", "reason": "zero_final_invested"}, "provenance_ids": ["prov-candidate-max"]}
+      {
+        "dimension": "asset_type",
+        "category_id": "equity",
+        "label": "Equity",
+        "target_weight": {
+          "kind": "finite_decimal",
+          "value": "1"
+        },
+        "final_weight": {
+          "kind": "unavailable",
+          "reason": "zero_final_invested"
+        },
+        "provenance_ids": [
+          "prov-candidate-max"
+        ]
+      },
+      {
+        "dimension": "sector",
+        "category_id": "unknown",
+        "label": "Unknown",
+        "target_weight": {
+          "kind": "finite_decimal",
+          "value": "1"
+        },
+        "final_weight": {
+          "kind": "unavailable",
+          "reason": "zero_final_invested"
+        },
+        "provenance_ids": [
+          "prov-candidate-max"
+        ]
+      },
+      {
+        "dimension": "geography",
+        "category_id": "unknown",
+        "label": "Unknown",
+        "target_weight": {
+          "kind": "finite_decimal",
+          "value": "1"
+        },
+        "final_weight": {
+          "kind": "unavailable",
+          "reason": "zero_final_invested"
+        },
+        "provenance_ids": [
+          "prov-candidate-max"
+        ]
+      }
     ],
     "accounting": {
-      "current_invested": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"},
-      "selected_funding": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"},
-      "reachable_funding": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"},
-      "trapped_funding": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"},
-      "fixed_reference": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"},
-      "final_invested": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"},
-      "shortfall": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"},
-      "free_cash": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"},
-      "physical_reserves": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"},
-      "economic_losses": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"},
-      "rounding_delta": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"},
-      "rounding_bound": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"},
-      "identity_delta": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"}
+      "current_invested": {
+        "value": {
+          "kind": "finite_decimal",
+          "value": "0"
+        },
+        "currency": "EUR"
+      },
+      "selected_funding": {
+        "value": {
+          "kind": "finite_decimal",
+          "value": "0"
+        },
+        "currency": "EUR"
+      },
+      "reachable_funding": {
+        "value": {
+          "kind": "finite_decimal",
+          "value": "0"
+        },
+        "currency": "EUR"
+      },
+      "trapped_funding": {
+        "value": {
+          "kind": "finite_decimal",
+          "value": "0"
+        },
+        "currency": "EUR"
+      },
+      "fixed_reference": {
+        "value": {
+          "kind": "finite_decimal",
+          "value": "0"
+        },
+        "currency": "EUR"
+      },
+      "final_invested": {
+        "value": {
+          "kind": "finite_decimal",
+          "value": "0"
+        },
+        "currency": "EUR"
+      },
+      "shortfall": {
+        "value": {
+          "kind": "finite_decimal",
+          "value": "0"
+        },
+        "currency": "EUR"
+      },
+      "free_cash": {
+        "value": {
+          "kind": "finite_decimal",
+          "value": "0"
+        },
+        "currency": "EUR"
+      },
+      "physical_reserves": {
+        "value": {
+          "kind": "finite_decimal",
+          "value": "0"
+        },
+        "currency": "EUR"
+      },
+      "economic_losses": {
+        "value": {
+          "kind": "finite_decimal",
+          "value": "0"
+        },
+        "currency": "EUR"
+      },
+      "rounding_delta": {
+        "value": {
+          "kind": "finite_decimal",
+          "value": "0"
+        },
+        "currency": "EUR"
+      },
+      "rounding_bound": {
+        "value": {
+          "kind": "finite_decimal",
+          "value": "0"
+        },
+        "currency": "EUR"
+      },
+      "identity_delta": {
+        "value": {
+          "kind": "finite_decimal",
+          "value": "0"
+        },
+        "currency": "EUR"
+      },
+      "trapped_loss": {
+        "value": {
+          "kind": "finite_decimal",
+          "value": "0"
+        },
+        "currency": "EUR"
+      }
     },
     "costs": {
-      "buy_fees": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"},
-      "sell_fees": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"},
-      "fx_spread_loss": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"},
-      "execution_margin_cost": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"},
-      "broker_withheld_tax": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"},
-      "self_reserved_tax": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"},
-      "foreign_withholding_tax": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"}
+      "buy_fees": {
+        "value": {
+          "kind": "finite_decimal",
+          "value": "0"
+        },
+        "currency": "EUR"
+      },
+      "sell_fees": {
+        "value": {
+          "kind": "finite_decimal",
+          "value": "0"
+        },
+        "currency": "EUR"
+      },
+      "fx_spread_loss": {
+        "value": {
+          "kind": "finite_decimal",
+          "value": "0"
+        },
+        "currency": "EUR"
+      },
+      "execution_margin_cost": {
+        "value": {
+          "kind": "finite_decimal",
+          "value": "0"
+        },
+        "currency": "EUR"
+      },
+      "broker_withheld_tax": {
+        "value": {
+          "kind": "finite_decimal",
+          "value": "0"
+        },
+        "currency": "EUR"
+      },
+      "self_reserved_tax": {
+        "value": {
+          "kind": "finite_decimal",
+          "value": "0"
+        },
+        "currency": "EUR"
+      },
+      "foreign_withholding_tax": {
+        "value": {
+          "kind": "finite_decimal",
+          "value": "0"
+        },
+        "currency": "EUR"
+      }
     },
     "plan_accounts": {
-      "initial_wealth": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"},
-      "final_wealth": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"},
-      "money_lost": {
-        "buy_fees": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"},
-        "sell_fees": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"},
-        "fx_spread_loss": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"},
-        "execution_margin_cost": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"},
-        "broker_withheld_tax": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"},
-        "self_reserved_tax": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"},
-        "foreign_withholding_tax": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"},
-        "rounding": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"}
+      "initial_wealth": {
+        "value": {
+          "kind": "finite_decimal",
+          "value": "0"
+        },
+        "currency": "EUR"
       },
-      "uninvested": {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"},
+      "final_wealth": {
+        "value": {
+          "kind": "finite_decimal",
+          "value": "0"
+        },
+        "currency": "EUR"
+      },
+      "money_lost": {
+        "buy_fees": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "sell_fees": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "fx_spread_loss": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "execution_margin_cost": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "broker_withheld_tax": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "self_reserved_tax": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "foreign_withholding_tax": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "rounding": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        }
+      },
+      "uninvested": {
+        "value": {
+          "kind": "finite_decimal",
+          "value": "0"
+        },
+        "currency": "EUR"
+      },
       "final_cash": {
         "value": {
           "kind": "finite_decimal",
@@ -184,16 +1745,118 @@
       },
       "cash_by_currency": []
     },
+    "score": {
+      "distance_weight": {
+        "kind": "finite_decimal",
+        "value": "1"
+      },
+      "target_distance": {
+        "kind": "finite_decimal",
+        "value": "0"
+      },
+      "distance_per_wealth": {
+        "value": {
+          "kind": "finite_decimal",
+          "value": "0"
+        },
+        "currency": "EUR"
+      },
+      "wealth_loss": {
+        "value": {
+          "kind": "finite_decimal",
+          "value": "0"
+        },
+        "currency": "EUR"
+      },
+      "plan_score": {
+        "value": {
+          "kind": "finite_decimal",
+          "value": "0"
+        },
+        "currency": "EUR"
+      },
+      "largest_deviation_before": {
+        "kind": "finite_decimal",
+        "value": "0.0625"
+      },
+      "largest_deviation_after": {
+        "kind": "finite_decimal",
+        "value": "0.0625"
+      },
+      "largest_deviation_before_item": {
+        "kind": "asset",
+        "asset_id": "asset-01"
+      },
+      "largest_deviation_after_item": {
+        "kind": "asset",
+        "asset_id": "asset-01"
+      },
+      "tie_breaks": [
+        {
+          "objective_code": "operation_count",
+          "status": "closed"
+        },
+        {
+          "objective_code": "route_priority",
+          "status": "closed"
+        },
+        {
+          "objective_code": "canonical",
+          "status": "closed"
+        }
+      ]
+    },
+    "tax_basket_rows": [],
+    "tax_scope_rows": [],
+    "tax_reserves": [],
+    "asset_type_tax_rows": [],
     "objectives": {
       "stages": [
-        {"objective_code": "fixed_l2", "ordinal": 1, "sense": "min", "unit": {"kind": "valuation_money_squared", "currency_code": "EUR"}, "value": {"kind": "finite_decimal", "value": "0"}},
-        {"objective_code": "shortfall", "ordinal": 2, "sense": "min", "unit": {"kind": "valuation_money", "currency_code": "EUR"}, "value": {"kind": "finite_decimal", "value": "0"}},
-        {"objective_code": "split_asset_count", "ordinal": 3, "sense": "min", "unit": {"kind": "count"}, "value": {"kind": "finite_decimal", "value": "0"}},
-        {"objective_code": "active_order_rows", "ordinal": 4, "sense": "min", "unit": {"kind": "count"}, "value": {"kind": "finite_decimal", "value": "0"}},
-        {"objective_code": "route_priority", "ordinal": 5, "sense": "min", "unit": {"kind": "ordinal_penalty"}, "value": {"kind": "finite_decimal", "value": "0"}},
-        {"objective_code": "explicit_cost", "ordinal": 6, "sense": "min", "unit": {"kind": "valuation_money", "currency_code": "EUR"}, "value": {"kind": "finite_decimal", "value": "0"}}
+        {
+          "objective_code": "plan_score",
+          "ordinal": 1,
+          "sense": "min",
+          "unit": {
+            "kind": "valuation_money",
+            "currency_code": "EUR"
+          },
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          }
+        },
+        {
+          "objective_code": "operation_count",
+          "ordinal": 2,
+          "sense": "min",
+          "unit": {
+            "kind": "count"
+          },
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          }
+        },
+        {
+          "objective_code": "route_priority",
+          "ordinal": 3,
+          "sense": "min",
+          "unit": {
+            "kind": "ordinal_penalty"
+          },
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          }
+        }
       ],
-      "tie_break": {"code": "canonical_key", "unit": {"kind": "canonical_key"}, "ordered_keys": []}
+      "tie_break": {
+        "code": "canonical_key",
+        "unit": {
+          "kind": "canonical_key"
+        },
+        "ordered_keys": []
+      }
     }
   },
   "deployment": {

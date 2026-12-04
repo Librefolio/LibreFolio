@@ -187,9 +187,9 @@
             {#if profile.fundingRoutes}
                 <div class="space-y-1.5" data-testid={testId('broker-funding', profile)}>
                     <p class={LABEL_ROW}>
-                        {$t('tools.pacAllocator.planner.brokers.fundingLabel', {default: 'Usable liquidity'})}
+                        {$t('tools.pacAllocator.planner.brokers.fundingLabel', {default: 'Usable cash'})}
                         <HelpTip
-                            label={$t('tools.pacAllocator.planner.brokers.fundingLabel', {default: 'Usable liquidity'})}
+                            label={$t('tools.pacAllocator.planner.brokers.fundingLabel', {default: 'Usable cash'})}
                             help={$t('tools.pacAllocator.planner.brokers.fundingHelp', {
                                 default: 'The money the plan may use to buy on this Broker: its own cash, plus the contributions and the cash of other accounts you allow in Edit. Everything is allowed at first; in Edit, click a source to exclude it.',
                             })}
@@ -247,7 +247,7 @@
                 </div>
             </div>
             <p class={HINT}>
-                {profile.fundingRoutes ? $t('tools.pacAllocator.planner.brokers.fundingOnlyHint', {default: 'No order: it funds other Brokers through routes. Edit it in the Liquidity step.'}) : $t('tools.portfolioRebalancer.planner.brokers.cashOnlyHint')}
+                {profile.fundingRoutes ? $t('tools.pacAllocator.planner.brokers.fundingOnlyHint', {default: 'No order: it funds other Brokers through routes. Edit it in the Cash step.'}) : $t('tools.portfolioRebalancer.planner.brokers.cashOnlyHint')}
             </p>
         </section>
     {/each}

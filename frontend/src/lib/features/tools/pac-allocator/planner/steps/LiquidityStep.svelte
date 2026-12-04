@@ -167,7 +167,7 @@
                                     {#if broker}<input class={INPUT} bind:value={broker.name} maxlength="120" data-testid={testId('cash-name', profile)} />{/if}
                                 </label>
                                 <label for="{ids}-{cash.key}-available">
-                                    <span class={LABEL}>{$t('tools.pacAllocator.planner.manualAccount.declared', {default: 'Declared liquidity'})} * <CurrencyCode code={cash.currency} /></span>
+                                    <span class={LABEL}>{$t('tools.pacAllocator.planner.manualAccount.declared', {default: 'Declared cash'})} * <CurrencyCode code={cash.currency} /></span>
                                     <ExactDecimalInput id="{ids}-{cash.key}-available" bind:value={cash.available} step={cldrCurrencyStep(cash.currency)} className={INPUT} testid={testId('cash-declared', profile)} />
                                 </label>
                             </div>
@@ -239,7 +239,7 @@
             {/snippet}
         </OrderableList>
     {:else}
-        <p class={NOTICE.info} data-testid={testId('liquidity-empty', profile)}>{$t('tools.pacAllocator.planner.liquidity.empty', {default: 'No liquidity yet: pick one of the sources above.'})}</p>
+        <p class={NOTICE.info} data-testid={testId('liquidity-empty', profile)}>{$t('tools.pacAllocator.planner.liquidity.empty', {default: 'No cash yet: pick one of the sources above.'})}</p>
     {/if}
     <p class={HINT}>{$t('tools.pacAllocator.planner.liquidity.noConversion', {default: 'Each amount stays in its own currency; conversions, if needed, are worked out by the plan.'})}</p>
 </div>

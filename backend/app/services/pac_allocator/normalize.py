@@ -1175,8 +1175,8 @@ class _PlannerV2Normalizer:
             transfer_lanes=_rebalancer_lanes(self.request) if isinstance(self.request, RebalancerPlannerRequest) else (),
             # A cash entry with no weight, no minimum and no maximum says nothing: it is left out. The PAC's weight is zero.
             cash_entries=tuple(ExactCashEntry(broker_id=item.broker_id, currency=item.currency, minimum=self.build_limit(item.minimum), maximum=self.build_limit(item.maximum), weight=weight_of(item) if rebalancer else ExactRatio(0)) for item in cash_items),
-            # «Balanced» until B3 (project 67) reads the fidelity from the Rebalancer's request (specifica §14 n. 9).
-            target_fidelity=exact_fidelity(self.request.target_fidelity) if isinstance(self.request, RebalancerPlannerRequest) else None,
+            # Both requests carry it: the Rebalancer's since B3, the PAC's since SLIP-A2 (project 67).
+            target_fidelity=exact_fidelity(self.request.target_fidelity),
         )
 
     def run(self) -> PlannerV2NormalizationResult:

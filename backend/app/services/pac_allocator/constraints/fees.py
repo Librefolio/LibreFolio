@@ -117,8 +117,7 @@ def add_fee_epigraph_constraints(model: Model, scenario: ExactPlannerScenario, f
             model.addCons(fee >= (fixed + cap) * capped, name=f"fee_cap:{route.route_id}")
             cap_relief = cap_excess * capped
         model.addCons(fee >= fixed + rate * notional_expr - big_m * (1 - active) - cap_relief, name=f"fee_linear:{route.route_id}")
-        if scenario.product == "rebalancer":
-            _add_fee_upper_rows(model, route.route_id, fee, fixed, floor, rate, notional_expr, big_m, capped, fee_schedule)
+        _add_fee_upper_rows(model, route.route_id, fee, fixed, floor, rate, notional_expr, big_m, capped, fee_schedule)
 
 
 def _add_fee_upper_rows(model: Model, route_id: str, fee, fixed: float, floor: float, rate: float, notional_expr: LinearTerm, big_m: float, capped, fee_schedule: ExactFeeSchedule) -> None:

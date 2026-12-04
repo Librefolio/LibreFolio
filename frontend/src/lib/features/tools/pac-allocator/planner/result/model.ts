@@ -13,6 +13,7 @@ import type {
     PlannerFundingAction,
     PlannerLedgerRow,
     PlannerNumberAvailability,
+    PlannerCashRow,
     PlannerOrderRow,
     PlannerResult,
     PlannerReadyResult,
@@ -99,7 +100,7 @@ export function isReady(result: PlannerResult): result is PlannerReadyResult {
  * Four fields, four badges: availability, outcome, proof, stop reason (C1). "Completed" never means optimal. `text` is the
  * Tool's (F4a of project 67, step 7): the Rebalancer's proof names its objective, not the Strategy's order.
  */
-export function resultBadges(result: PlannerReadyResult, text: 'pac' | 'rebalancer' = 'pac', digits?: CurrencyDigits): ResultBadge[] {
+export function resultBadges(result: PlannerReadyResult, digits?: CurrencyDigits): ResultBadge[] {
     const badges: ResultBadge[] = [];
     const verified = 'primary_solution' in result && result.primary_solution.validation === 'decimal_verified';
     switch (result.outcome) {
@@ -152,16 +153,8 @@ export function resultBadges(result: PlannerReadyResult, text: 'pac' | 'rebalanc
                 key: 'tools.pacAllocator.planner.result.badges.optimalProven',
                 fallback: 'Proven optimal',
                 tone: 'success',
-                help:
-                    text === 'rebalancer'
-                        ? {
-                              key: 'tools.portfolioRebalancer.planner.result.badges.help.optimalProven',
-                              fallback: REBALANCER_OPTIMAL_PROVEN,
-                          }
-                        : {
-                              key: 'tools.pacAllocator.planner.result.badges.help.optimalProven',
-                              fallback: "The solver proved that no better plan exists, objective by objective in the order chosen in Strategy, and the exact check of the plan matches its numbers. The proof holds within the solver's small calculation margin, which grows with the amounts.",
-                          },
+                // The objective is proven, the tie-breaks apart: one help for the two Tools since A2b (SLIP-D3 of project 67).
+                help: {key: 'tools.portfolioRebalancer.planner.result.badges.help.optimalProven', fallback: REBALANCER_OPTIMAL_PROVEN},
             });
             break;
         case 'not_proven': {
@@ -486,7 +479,9 @@ export const UNINVESTED_PARTS = ['untargeted_cash', 'costs'] as const;
 export type UninvestedPartKind = (typeof UNINVESTED_PARTS)[number];
 
 /** One row of the allocation: an Asset, a cash entry with a target (the Rebalancer's), or a part of the uninvested row. */
-export type AllocationRow<A extends {asset_id: string} = RebalancerAssetRow> = {kind: 'asset'; id: string; row: A} | {kind: 'cash'; id: string; row: RebalancerCashRow} | {kind: UninvestedPartKind; id: UninvestedPartKind; row: RebalancerUninvestedPart};
+/** A cash row: the Rebalancer's, with its shares; the PAC's (SLIP-D3c of project 67), its value and limits only. */
+export type AllocationCashRow = RebalancerCashRow | PlannerCashRow;
+export type AllocationRow<A extends {asset_id: string} = RebalancerAssetRow> = {kind: 'asset'; id: string; row: A} | {kind: 'cash'; id: string; row: AllocationCashRow} | {kind: UninvestedPartKind; id: UninvestedPartKind; row: RebalancerUninvestedPart};
 
 /** Whether a row is a part of the uninvested row: no target, no gap, no limits. */
 export function isUninvestedPart(entry: AllocationRow<{asset_id: string}>): entry is Extract<AllocationRow<{asset_id: string}>, {kind: UninvestedPartKind}> {
@@ -498,7 +493,7 @@ export function isUninvestedPart(entry: AllocationRow<{asset_id: string}>): entr
  * (contract §6.2; TL-5 of project 67, the developer's answer of 24/11: «Cassa senza obiettivo» and «Costi e commissioni»,
  * the same words as everywhere). The PAC's solution has its Assets only. Nothing is computed: each row is the backend's.
  */
-export function allocationRows<A extends {asset_id: string}>(solution: {asset_rows: readonly A[]; cash_rows?: readonly RebalancerCashRow[]; uninvested_row?: RebalancerUninvestedRow}): AllocationRow<A>[] {
+export function allocationRows<A extends {asset_id: string}>(solution: {asset_rows: readonly A[]; cash_rows?: readonly AllocationCashRow[]; uninvested_row?: RebalancerUninvestedRow}): AllocationRow<A>[] {
     const uninvested = solution.uninvested_row;
     return [
         ...solution.asset_rows.map((row): AllocationRow<A> => ({kind: 'asset', id: row.asset_id, row})),
@@ -576,12 +571,29 @@ function ledgerFieldSpeaks(rows: readonly PlannerLedgerRow[], field: LedgerField
 }
 
 /**
- * The help on the «Status» of the solver's stages. The Rebalancer's names one more reason a stage is unfinished: a
- * tie-break whose plan was set aside because it was no better, in exact arithmetic, on the objectives above (D4 of
- * project 67). The PAC's cascade has no such stage.
+ * The help of the score's distance in money, one text per Tool (SLIP-D3b2 of project 67): the Rebalancer measures it on
+ * the whole portfolio, the PAC on the base of the targets (R), which leaves out the cash that cannot reach a buy.
  */
-export function proofStatusHelpKey(text: 'pac' | 'rebalancer'): string {
-    return text === 'rebalancer' ? 'tools.portfolioRebalancer.planner.result.proof.help.status' : 'tools.pacAllocator.planner.result.proof.help.status';
+export function distanceHelpKey(text: 'pac' | 'rebalancer'): string {
+    return text === 'rebalancer' ? 'tools.portfolioRebalancer.planner.result.header.distanceHelp' : 'tools.pacAllocator.planner.result.header.distanceHelp';
+}
+
+/**
+ * The help of the money lost («Costs and fees»), one text per Tool wherever it shows that figure (SLIP-D3b of project 67,
+ * decision 6): the Rebalancer's names its «worth today» and «worth after» tiles too; the PAC's, which has not those tiles,
+ * is its first sentence only, the help of the PAC's costs tile.
+ */
+export function moneyLostHelpKey(text: 'pac' | 'rebalancer'): string {
+    return text === 'rebalancer' ? 'tools.portfolioRebalancer.planner.result.kpi.moneyLostHelp' : 'tools.pacAllocator.planner.result.kpi.help.explicitCost';
+}
+
+/**
+ * The help on the «Status» of the solver's stages. It names one more reason a stage is unfinished: a tie-break whose plan
+ * was set aside because it was no better, in exact arithmetic, on the objectives above (D4 of project 67). The PAC's
+ * cascade has the same tie-breaks since A2b (SLIP-D3).
+ */
+export function proofStatusHelpKey(): string {
+    return 'tools.portfolioRebalancer.planner.result.proof.help.status';
 }
 
 /** R9.8: the balance columns to show, of a Tool's `fields` (the PAC's by default); `all` brings back the silent ones. */
