@@ -147,19 +147,37 @@
       "groupSyncHint": "While the rows of this group (the transaction and its linked charges) are all new, they share broker and asset: changing them here changes every row of the group.",
       "savedLinks": {
         "title": "Unlink {n, plural, one {a saved transaction} other {# saved transactions}}?",
-        "message": "{n, plural, one {This transaction is already saved and keeps its broker and asset, so it cannot follow the change: if you go on, it is no longer linked to the one you are editing.} other {These transactions are already saved and keep their broker and asset, so they cannot follow the change: if you go on, they are no longer linked to the one you are editing.}}",
-        "siblingMessage": "{n, plural, one {This transaction is already saved and keeps its broker and asset, so it cannot follow the change: if you go on, it leaves the group, and the parent and the new charges follow the change.} other {These transactions are already saved and keep their broker and asset, so they cannot follow the change: if you go on, they leave the group, and the parent and the new charges follow the change.}}",
+        "keep": "A saved transaction keeps its broker and its asset: it cannot follow the change.",
+        "after": {
+          "leave": "{rows} {n, plural, one {leaves the group and stays as it is} other {leave the group and stay as they are}}{hasOld, select, no {} other {, on {old}}}.",
+          "follow": "{rows} {hasNew, select, no {{n, plural, one {is left without an asset} other {are left without an asset}}} other {{n, plural, one {moves} other {move}} to {new}}}.",
+          "selfLeaves": "{row} {hasNew, select, no {is left without an asset} other {moves to {new}}}, as a transaction of its own; {rows} {n, plural, one {stays as it is} other {stay as they are}}."
+        },
         "wayOut": "To keep them together: cancel, clone them with the new asset or broker, and delete the originals."
       },
       "roleBreak": {
         "title": "This link cannot stay",
-        "chargeMessage": "Only a fee or a tax can be linked to another transaction. As {type}, this row cannot stay linked to:",
-        "parentMessage": "A transaction of type {type} cannot have linked charges. These rows cannot stay linked:",
-        "noAssetMessage": "A transaction of type {type} has no asset. With an asset, this row cannot stay linked to:",
+        "chargeMessage": "Only a fee or a tax can be a charge of another transaction: as {type}, {row} cannot stay linked.",
+        "parentMessage": "A transaction of type {type} cannot have linked charges: those of {named, select, yes {{ref}} other {this row}} cannot stay linked.",
+        "noAssetMessage": "A transaction of type {type} has no asset: with an asset, {row} cannot stay linked.",
         "unlink": "Unlink",
         "deleteOne": "{type, select, BUY {Delete the buy} SELL {Delete the sale} DIVIDEND {Delete the dividend} INTEREST {Delete the interest} DEPOSIT {Delete the deposit} WITHDRAWAL {Delete the withdrawal} FEE {Delete the fee} TAX {Delete the tax} other {Delete the transaction}}",
         "deleteOneRow": "{type, select, BUY {Delete the buy ({ref})} SELL {Delete the sale ({ref})} DIVIDEND {Delete the dividend ({ref})} INTEREST {Delete the interest ({ref})} DEPOSIT {Delete the deposit ({ref})} WITHDRAWAL {Delete the withdrawal ({ref})} FEE {Delete the fee ({ref})} TAX {Delete the tax ({ref})} other {Delete the transaction ({ref})}}",
-        "deleteMany": "Delete the charges ({n})"
+        "deleteMany": "Delete the charges ({n})",
+        "after": {
+          "chargeUnlink": "{parent} stays, as a row of its own without this charge.",
+          "chargeUnlinkSaved": "{parent} stays as it is, without this charge.",
+          "chargeUnlinkSisters": "{row} leaves the group; {parent} keeps {n, plural, one {the other charge} other {the other # charges}}.",
+          "chargeDelete": "{parent} leaves the editor: it was not saved yet.",
+          "parentUnlink": "{n, plural, one {the charge stays, as a row of its own: it keeps} other {the # charges stay, as rows of their own: they keep}} broker, asset and date.",
+          "parentDelete": "{n, plural, one {the charge leaves the editor: it was not saved yet} other {the # charges leave the editor: they were not saved yet}}."
+        },
+        "why": {
+          "parentSaved": "{parent} is already saved: from here you can only unlink.",
+          "parentHasCharges": "{parent} has other charges: from here you can only unlink.",
+          "chargeSaved": "{n, plural, one {A charge is already saved} other {# charges are already saved}}: from here you can only unlink.",
+          "chargePicked": "A charge is an editor row linked just now: from here you can only unlink."
+        }
       }
     },
     "bulk": {
@@ -524,7 +542,6 @@
       "actionShort": "Link",
       "title": "Link the charges",
       "subtitle": "{n} separate rows → 1 {type} with its charges",
-      "target": "{type} {ref} with {n, plural, one {# linked charge} other {# linked charges}}",
       "note": "The charges stay transactions of their own: only the link changes.",
       "confirm": "Link",
       "failed": "Linking the charges failed",
@@ -552,6 +569,17 @@
     "chargesUnlink": {
       "failed": "Unlinking the charges failed",
       "target": "{n, plural, one {# charge no longer linked: it stays as a transaction of its own} other {# charges no longer linked: each stays as a transaction of its own}}"
+    },
+    "links": {
+      "group": "The group",
+      "thisRow": "this row",
+      "saved": "already saved",
+      "selected": "selected",
+      "loadFailed": "The other charges of this transaction could not be read.",
+      "change": "The change",
+      "none": "none",
+      "selfName": "{named, select, yes {{ref}} other {this row}}",
+      "rowName": "{type, select, BUY {the Buy} SELL {the Sell} DIVIDEND {the Dividend} INTEREST {the Interest} DEPOSIT {the Deposit} WITHDRAWAL {the Withdrawal} FEE {the Fee} TAX {the Tax} TRANSFER {the Asset Transfer} FX_CONVERSION {the Currency Exchange} ADJUSTMENT {the Adjustment} CASH_TRANSFER {the Cash Transfer} REWARD {the Reward} other {the transaction}}{form, select, saved { {ref}} new { ({ref})} other {}}"
     }
   }
 }
