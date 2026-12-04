@@ -524,7 +524,6 @@
       "actionShort": "Link",
       "title": "Link the charges",
       "subtitle": "{n} separate rows → 1 {type} with its charges",
-      "target": "{type} {ref} with {n, plural, one {# linked charge} other {# linked charges}}",
       "note": "The charges stay transactions of their own: only the link changes.",
       "confirm": "Link",
       "failed": "Linking the charges failed",
@@ -552,6 +551,12 @@
     "chargesUnlink": {
       "failed": "Unlinking the charges failed",
       "target": "{n, plural, one {# charge no longer linked: it stays as a transaction of its own} other {# charges no longer linked: each stays as a transaction of its own}}"
+    },
+    "links": {
+      "group": "The group",
+      "thisRow": "this row",
+      "saved": "already saved",
+      "selected": "selected"
     }
   }
 }

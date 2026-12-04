@@ -1,34 +1,38 @@
 // @vitest-environment jsdom
 /**
- * TxChargesActionModal — the rich confirmation for «link the charges» (Z) and «delete a parent that has charges» (V1)
- * (project 66, lot F6). Component test (Vitest + jsdom). RED FIRST: `./TxChargesActionModal.svelte` does not exist yet.
- * Contract: `66-F6-contract.md` §2 and §5.
+ * TxChargesActionModal — the rich confirmation for «link the charges» (Z), «unlink the charges» (66 TL-9) and «delete a
+ * parent that has charges» (V1) (project 66, lot F6; «The group» in DLG-1). Component test (Vitest + jsdom).
+ * Contract: `66-F6-contract.md` §2 and §5; `plan-phase02FeeLinkingDialogs.prompt.md`, DLG-1.
  *
- * The props this file pins (the implementer follows them):
+ * The props this file pins:
  *
  *   {
  *       open: boolean;
- *       mode: 'link' | 'deleteParent';
+ *       mode: 'link' | 'unlink' | 'deleteParent';
  *       parents: TXReadItem[];
  *       charges: TXReadItem[];
+ *       linked?: TXReadItem[];                        // link mode: the charges the parent already has
  *       loading?: boolean;
- *       onConfirm?: () => void;                       // link mode
+ *       onConfirm?: () => void;                       // link and unlink mode
  *       onChoose?: (choice: 'keep' | 'all') => void;  // deleteParent mode
  *       onCancel: () => void;
+ *       markSaved?: boolean;                          // deleteParent: «already saved» on saved rows (the Bulk)
+ *       parentRefs?, chargeRefs?, linkedRefs?: (string | null)[];
  *   }
  *
- * data-testid: `tx-charges-modal` (the dialog), `tx-charges-modal-table` (wraps the DataTable), `tx-charges-modal-cancel`,
- * `tx-charges-modal-confirm` (link and unlink), `tx-charges-modal-keep` and `tx-charges-modal-all` (deleteParent only).
- * Mode `unlink` (66 TL-9: `parents` empty, the charges alone, a field row `parent`) has a block of its own.
+ * data-testid: `tx-charges-modal` (the dialog), `tx-charges-modal-cancel`, `tx-charges-modal-close` (the ✕, link and
+ * deleteParent), `tx-charges-modal-confirm` (link and unlink), `tx-charges-modal-keep` and `tx-charges-modal-all`
+ * (deleteParent only), `tx-charges-modal-target` (the outcome box).
  *
- * The table: a DataTable with one COLUMN per transaction, header `TX #<id>`, column ids positional (`c0`, `c1`, …, read
- * from DataTable's own `dt-header-<column id>` testids), parent first then its charges; selection and row actions off.
- * A column for the field names (Date, Type, …) may come first: the per-transaction columns are the headers that name
- * a `#<id>`.
+ * DLG-1: link and deleteParent draw «The group» — `tx-group-tree` lists (one per parent; `data-part="before|after"` in
+ * link mode) of `tx-group-row` (`data-tx-id` saved or `data-row-ref` new, `data-role`, `data-current` / `data-saved` /
+ * `data-selected` with their badge) — and no table (`tx-charges-modal-table` is gone in those two modes). Unlink keeps
+ * its DataTable (`tx-charges-modal-table`) until DLG-6: one COLUMN per transaction, header `TX #<id>`, column ids
+ * positional (`c0`, `c1`, …), a field row `parent`.
  *
  * On text. `$lib/i18n` is replaced by a translator that renders a key with its values (`key(name=value)`), as in
  * PromoteMergeModal.test.ts: no catalogue key is needed for this file, and the only text read is a NUMBER (the
- * `#<id>` of a column, the count N of «Delete all (N)»), never a word.
+ * `#<id>` of a column, the count N of «Delete all (N)»), or a key the translator renders, never a catalogue word.
  *
  * Storage. This jsdom exposes no `localStorage` (DataTable.test.ts, Y-27 block), so a spy on `Storage.prototype`
  * would never fire: the last block stubs a recording `localStorage` over a Map, and checks that no key and no value
@@ -87,6 +91,12 @@ type Props = {
     onCancel: () => void;
     /** deleteParent only: the counts of the real plan (mixed selection), overriding parents + charges. */
     counts?: {keep: number; all: number};
+    /** link only: the charges the parent already has. */
+    linked?: TXReadItem[];
+    /** deleteParent: «already saved» on the saved rows (the Bulk). */
+    markSaved?: boolean;
+    parentRefs?: (string | null)[];
+    chargeRefs?: (string | null)[];
 };
 
 const onConfirm = vi.fn<() => void>();
@@ -150,50 +160,108 @@ beforeEach(() => {
     onCancel.mockReset();
 });
 
-// ─── the table ───────────────────────────────────────────────────────────────────────────────────────────────────
+// ─── «The group» (DLG-1) ─────────────────────────────────────────────────────────────────────────────────────────
 
-describe('TxChargesActionModal — one column per transaction', () => {
-    it('link mode: the parent first, then the charges in order, each header naming #<id>', async () => {
-        mount();
-        await dialog();
-        const {ids} = await txColumns();
-        expect(ids).toEqual([BUY.id, FEE.id, TAX.id]);
-    });
+/** The trees of «The group», in DOM order. */
+async function trees(): Promise<HTMLElement[]> {
+    await waitFor(() => expect(screen.queryAllByTestId('tx-group-tree').length, 'the group is drawn').toBeGreaterThan(0));
+    return screen.getAllByTestId('tx-group-tree');
+}
 
-    it('the per-transaction column ids are positional (c0, c1, …), never a transaction id', async () => {
-        mount();
-        await dialog();
-        const {columnIds} = await txColumns();
-        expect(columnIds).toEqual(['c0', 'c1', 'c2']);
-        for (const id of ALL_IDS) for (const col of columnIds) expect(col).not.toContain(String(id));
-    });
+/** The rows of a tree: `id:role` for a saved row, `ref:role` for a new one. */
+function rowsOf(tree: HTMLElement): string[] {
+    return Array.from(tree.querySelectorAll<HTMLElement>('[data-testid="tx-group-row"]')).map((r) => `${r.getAttribute('data-tx-id') ?? r.getAttribute('data-row-ref')}:${r.getAttribute('data-role')}`);
+}
 
-    it('selection and row actions are off', async () => {
-        mount();
-        await dialog();
-        const table = screen.getByTestId('tx-charges-modal-table');
-        // presence barrier: the transaction columns are drawn
-        expect((await txColumns()).ids).toHaveLength(3);
-        expect(within(table).queryByTestId('dt-select-header')).toBeNull();
-        expect(within(table).queryByTestId('dt-select-all')).toBeNull();
-        expect(within(table).queryByTestId('dt-actions-header')).toBeNull();
-    });
+/** The badges a row publishes. */
+function badgesOf(tree: HTMLElement, at: number): string[] {
+    const row = tree.querySelectorAll<HTMLElement>('[data-testid="tx-group-row"]')[at];
+    return ['current', 'saved', 'selected'].filter((b) => row.hasAttribute(`data-${b}`));
+}
 
-    it('deleteParent with one parent: the parent and all its charges', async () => {
+describe('TxChargesActionModal — «The group» in deleteParent (DLG-1)', () => {
+    it('one parent: one tree, the parent then its charges, «this row» on the parent; no table', async () => {
         mount({mode: 'deleteParent', parents: [structuredClone(BUY)], charges: [structuredClone(FEE), structuredClone(TAX)]});
         await dialog();
-        const {ids} = await txColumns();
-        expect(ids[0], 'the parent comes first').toBe(BUY.id);
-        expect([...ids].sort((a, b) => a - b)).toEqual([BUY.id, FEE.id, TAX.id].sort((a, b) => a - b));
+        const all = await trees();
+        expect(all).toHaveLength(1);
+        expect(rowsOf(all[0])).toEqual([`${BUY.id}:parent`, `${FEE.id}:charge`, `${TAX.id}:charge`]);
+        expect(badgesOf(all[0], 0)).toEqual(['current']);
+        expect(badgesOf(all[0], 1)).toEqual([]);
+        expect(screen.queryByTestId('tx-charges-modal-table'), 'the table is gone in this mode').toBeNull();
     });
 
-    it('deleteParent with several parents: one table, every parent and every charge as a column', async () => {
-        mount({mode: 'deleteParent', parents: [structuredClone(BUY), structuredClone(SELL)], charges: [FEE, TAX, SELL_FEE, SELL_TAX, SELL_FEE2].map((r) => structuredClone(r))});
+    it('several parents: one tree per parent, each charge under its own, «selected» on every parent', async () => {
+        mount({mode: 'deleteParent', parents: [structuredClone(BUY), structuredClone(SELL)], charges: [SELL_FEE, FEE, SELL_TAX, TAX, SELL_FEE2].map((r) => structuredClone(r))});
         await dialog();
-        expect(screen.queryAllByTestId('tx-charges-modal-table'), 'one table for all the parents').toHaveLength(1);
-        const {ids, columnIds} = await txColumns();
-        expect([...ids].sort((a, b) => a - b)).toEqual([...ALL_IDS].sort((a, b) => a - b));
-        expect(columnIds).toEqual(ALL_IDS.map((_, i) => `c${i}`));
+        const all = await trees();
+        expect(all).toHaveLength(2);
+        expect(rowsOf(all[0])).toEqual([`${BUY.id}:parent`, `${FEE.id}:charge`, `${TAX.id}:charge`]);
+        expect(rowsOf(all[1])).toEqual([`${SELL.id}:parent`, `${SELL_FEE.id}:charge`, `${SELL_TAX.id}:charge`, `${SELL_FEE2.id}:charge`]);
+        expect(badgesOf(all[0], 0)).toEqual(['selected']);
+        expect(badgesOf(all[1], 0)).toEqual(['selected']);
+    });
+
+    it('«already saved» only with markSaved (the Bulk), and then on every saved row', async () => {
+        mount({mode: 'deleteParent', parents: [structuredClone(BUY)], charges: [structuredClone(FEE)]});
+        await dialog();
+        expect(rowsOf((await trees())[0]), 'presence barrier').toHaveLength(2);
+        expect(screen.getAllByTestId('tx-group-row').some((r) => r.hasAttribute('data-saved'))).toBe(false);
+        cleanup();
+        mount({mode: 'deleteParent', parents: [structuredClone(BUY)], charges: [structuredClone(FEE)], markSaved: true});
+        await dialog();
+        const [tree] = await trees();
+        expect(badgesOf(tree, 0)).toEqual(['current', 'saved']);
+        expect(badgesOf(tree, 1)).toEqual(['saved']);
+    });
+
+    it('the ✕ closes like «Cancel»', async () => {
+        mount({mode: 'deleteParent', parents: [structuredClone(BUY)], charges: [structuredClone(FEE)]});
+        const dlg = await dialog();
+        await fireEvent.click(within(dlg).getByTestId('tx-charges-modal-close'));
+        expect(onCancel).toHaveBeenCalledTimes(1);
+        expect(onChoose).not.toHaveBeenCalled();
+    });
+});
+
+describe('TxChargesActionModal — «The group» in link mode (DLG-1)', () => {
+    it('before: the rows apart, the parent then the charges, at one level; after: the group, inside the outcome box', async () => {
+        mount();
+        const dlg = await dialog();
+        const all = await trees();
+        const before = all.find((t) => t.getAttribute('data-part') === 'before')!;
+        const after = all.find((t) => t.getAttribute('data-part') === 'after')!;
+        expect(rowsOf(before)).toEqual([`${BUY.id}:parent`, `${FEE.id}:charge`, `${TAX.id}:charge`]);
+        expect(before.querySelectorAll('[data-indent]'), 'before: no row under another').toHaveLength(0);
+        expect(rowsOf(after)).toEqual([`${BUY.id}:parent`, `${FEE.id}:charge`, `${TAX.id}:charge`]);
+        expect(after.querySelectorAll('[data-indent]'), 'after: the two charges under the parent').toHaveLength(2);
+        expect(within(dlg).getByTestId('tx-charges-modal-target').contains(after), 'the group sits in the outcome box').toBe(true);
+        expect(screen.queryByTestId('tx-charges-modal-table'), 'the table is gone in this mode').toBeNull();
+    });
+
+    it('the parent’s charges already linked are in «after», before the ones being linked, and not in «before»', async () => {
+        const OLD: TXReadItem = {...base, id: 930_105, type: 'FEE', quantity: '0', cash: {code: 'EUR', amount: '-1.50'}, parent_transaction_id: BUY.id};
+        mount({charges: [{...structuredClone(TAX), parent_transaction_id: null}], linked: [structuredClone(OLD)]});
+        await dialog();
+        const all = await trees();
+        expect(rowsOf(all.find((t) => t.getAttribute('data-part') === 'before')!)).toEqual([`${BUY.id}:parent`, `${TAX.id}:charge`]);
+        expect(rowsOf(all.find((t) => t.getAttribute('data-part') === 'after')!)).toEqual([`${BUY.id}:parent`, `${OLD.id}:charge`, `${TAX.id}:charge`]);
+    });
+
+    it('no badge but the reference, and no sentence naming the target', async () => {
+        mount();
+        const dlg = await dialog();
+        await trees();
+        expect(screen.getAllByTestId('tx-group-row').some((r) => r.hasAttribute('data-current') || r.hasAttribute('data-saved') || r.hasAttribute('data-selected'))).toBe(false);
+        expect(within(dlg).getByTestId('tx-charges-modal-target').textContent ?? '').not.toContain('transactions.chargesLink.target');
+    });
+
+    it('the ✕ closes like «Cancel»', async () => {
+        mount();
+        const dlg = await dialog();
+        await fireEvent.click(within(dlg).getByTestId('tx-charges-modal-close'));
+        expect(onCancel).toHaveBeenCalledTimes(1);
+        expect(onConfirm).not.toHaveBeenCalled();
     });
 });
 
@@ -340,12 +408,11 @@ describe('TxChargesActionModal — deleteParent, counts of a mixed selection', (
         expect(holdsNumber(allAfter.textContent, 3), `the all after-line names 3, got: ${allAfter.textContent}`).toBe(true);
     });
 
-    it('counts given: the table still has one column per parent and per charge (3)', async () => {
+    it('counts given: the group still lists the parent and every charge (3)', async () => {
         mountMixed({counts: {keep: 1, all: 4}});
         await dialog();
-        const {ids} = await txColumns();
-        expect(ids[0], 'the parent comes first').toBe(BUY.id);
-        expect([...ids].sort((a, b) => a - b)).toEqual([BUY.id, FEE.id, TAX.id].sort((a, b) => a - b));
+        const [tree] = await trees();
+        expect(rowsOf(tree)).toEqual([`${BUY.id}:parent`, `${FEE.id}:charge`, `${TAX.id}:charge`]);
     });
 });
 
@@ -354,44 +421,28 @@ describe('TxChargesActionModal — deleteParent, counts of a mixed selection', (
 /**
  * In the Bulk a parent's charges may be new (id 0, not saved yet). The Bulk hands each with `parent_transaction_id` = its
  * owner's id (contract 66-F7 §18.1), so the panel places it under its parent. Two new charges both have id 0: the panel
- * groups by object, never by id, or the second one vanishes. A column of a transaction not saved yet is headed by the
- * catalogue's `transactions.bulk.stateNew` (here, under the key-rendering translator, the key itself), never `TX #0`.
+ * groups by object, never by id, or the second one vanishes. A row of a transaction not saved yet is named by the
+ * caller's reference, or by the catalogue's `transactions.bulk.stateNew` (here, under the key-rendering translator, the
+ * key itself), never `#0`.
  */
 describe('TxChargesActionModal — deleteParent with new charges (66 F7-c2)', () => {
     const NEW_FEE: TXReadItem = {...base, id: 0, type: 'FEE', quantity: '0', cash: {code: 'EUR', amount: '-5.00'}, parent_transaction_id: BUY.id};
     const NEW_TAX: TXReadItem = {...base, id: 0, type: 'TAX', quantity: '0', cash: {code: 'EUR', amount: '-3.00'}, parent_transaction_id: SELL.id};
 
-    /** The headers of the per-transaction columns (every header but the field-name column), in DOM order. */
-    async function columnHeaders(): Promise<HTMLElement[]> {
-        return (await headers()).filter((th) => th.getAttribute('data-testid') !== 'dt-header-field');
-    }
-
-    /** The text of a field's cell in a transaction column. */
-    function cellText(field: string, columnId: string): string {
-        const table = screen.getByTestId('tx-charges-modal-table');
-        return (table.querySelector(`tbody tr[data-row-id="${field}"] td[data-column-id="${columnId}"]`)?.textContent ?? '').trim();
-    }
-
-    it('two parents, each with one new charge: four columns, each new charge right after its own parent', async () => {
-        mount({mode: 'deleteParent', parents: [structuredClone(BUY), structuredClone(SELL)], charges: [structuredClone(NEW_FEE), structuredClone(NEW_TAX)]});
+    it('two parents, each with one new charge: two trees, each new charge under its own parent', async () => {
+        mount({mode: 'deleteParent', parents: [structuredClone(BUY), structuredClone(SELL)], charges: [structuredClone(NEW_FEE), structuredClone(NEW_TAX)], chargeRefs: ['R-2', 'R-4']});
         await dialog();
-        const ths = await columnHeaders();
-        expect(ths, 'two parents + two new charges: no charge is lost to a shared id 0').toHaveLength(4);
-        const ids = ths.map((th) => th.getAttribute('data-testid')!.slice('dt-header-'.length));
-        expect(idOf(ths[0]), 'the BUY first').toBe(BUY.id);
-        expect(cellText('type', ids[1]), 'then the BUY’s new FEE').toBe('transactions.types.FEE');
-        expect(idOf(ths[2]), 'then the SELL').toBe(SELL.id);
-        expect(cellText('type', ids[3]), 'then the SELL’s new TAX').toBe('transactions.types.TAX');
+        const all = await trees();
+        expect(rowsOf(all[0])).toEqual([`${BUY.id}:parent`, 'R-2:charge']);
+        expect(rowsOf(all[1])).toEqual([`${SELL.id}:parent`, 'R-4:charge']);
     });
 
-    it('a new charge’s column is headed by the catalogue’s «new», never TX #0', async () => {
-        mount({mode: 'deleteParent', parents: [structuredClone(BUY), structuredClone(SELL)], charges: [structuredClone(NEW_FEE), structuredClone(NEW_TAX)]});
+    it('a new charge without a caller’s reference is named by the catalogue’s «new», never #0', async () => {
+        mount({mode: 'deleteParent', parents: [structuredClone(BUY)], charges: [structuredClone(NEW_FEE)]});
         await dialog();
-        const ths = await columnHeaders();
-        for (const at of [1, 3]) {
-            expect(ths[at].textContent ?? '', `column ${at}`).toContain('transactions.bulk.stateNew');
-            expect(ths[at].textContent ?? '', `column ${at}`).not.toContain('#0');
-        }
+        const row = screen.getAllByTestId('tx-group-row')[1];
+        expect(row.getAttribute('data-row-ref') ?? '').toContain('transactions.bulk.stateNew');
+        expect(row.textContent ?? '').not.toContain('#0');
     });
 
     it('without counts, the keep after-line counts both new charges (2) and «all» names 2 parents + 2 charges (4)', async () => {
@@ -401,13 +452,13 @@ describe('TxChargesActionModal — deleteParent with new charges (66 F7-c2)', ()
         expect(holdsNumber(within(dlg).getByTestId('tx-charges-modal-all').textContent, 4)).toBe(true);
     });
 
-    it('a saved charge and a new one under the same parent: both columns, the saved one headed by its #id', async () => {
-        mount({mode: 'deleteParent', parents: [structuredClone(BUY)], charges: [structuredClone(FEE), structuredClone(NEW_FEE)]});
+    it('a saved charge and a new one under the same parent, in the Bulk: «already saved» on the saved rows only', async () => {
+        mount({mode: 'deleteParent', parents: [structuredClone(BUY)], charges: [structuredClone(FEE), structuredClone(NEW_FEE)], chargeRefs: [null, 'R-3'], markSaved: true});
         await dialog();
-        const ths = await columnHeaders();
-        expect(ths).toHaveLength(3);
-        expect(ths.map((th) => idOf(th))).toEqual([BUY.id, FEE.id, null]);
-        expect(ths[2].textContent ?? '').toContain('transactions.bulk.stateNew');
+        const [tree] = await trees();
+        expect(rowsOf(tree)).toEqual([`${BUY.id}:parent`, `${FEE.id}:charge`, 'R-3:charge']);
+        expect(badgesOf(tree, 1)).toEqual(['saved']);
+        expect(badgesOf(tree, 2)).toEqual([]);
     });
 });
 
@@ -468,16 +519,16 @@ describe('TxChargesActionModal — unlink mode (66 TL-9)', () => {
         expect((cell('date', 'c0')?.textContent ?? '').trim()).toBe(TAX.date);
     });
 
-    it('link mode has no row «parent»', async () => {
+    it('link and deleteParent draw no table, so no row «parent» either (DLG-1)', async () => {
         mount();
         await dialog();
-        expect(await fieldRows()).not.toContain('parent');
-    });
-
-    it('deleteParent mode has no row «parent», although its charges have one', async () => {
+        await trees();
+        expect(screen.queryByTestId('tx-charges-modal-table')).toBeNull();
+        cleanup();
         mount({mode: 'deleteParent', parents: [structuredClone(BUY)], charges: [structuredClone(FEE), structuredClone(TAX)]});
         await dialog();
-        expect(await fieldRows()).not.toContain('parent');
+        await trees();
+        expect(screen.queryByTestId('tx-charges-modal-table')).toBeNull();
     });
 
     it('the outcome names the count of the charges: 2', async () => {
@@ -593,14 +644,18 @@ describe('TxChargesActionModal — nothing tied to a transaction id reaches loca
         for (const key of reads) for (const id of ALL_IDS) expect(key, `a read key names #${id}`).not.toContain(String(id));
     }
 
-    it('link mode: mount, click every header and the buttons', async () => {
+    it('link mode: no table, so nothing read or written; the buttons clicked', async () => {
         expect(globalThis.localStorage, 'precondition: the recording storage is the one the component sees').toBe(stub);
         mount();
         const dlg = await dialog();
-        for (const th of await headers()) await fireEvent.click(th);
+        await trees();
         await fireEvent.click(within(dlg).getByTestId('tx-charges-modal-confirm'));
         await fireEvent.click(within(dlg).getByTestId('tx-charges-modal-cancel'));
-        expectNoTxId();
+        expect(writes, 'nothing written').toEqual([]);
+        expect(
+            reads.filter((key) => key.includes('txChargesModal')),
+            'no table layout read',
+        ).toEqual([]);
     });
 
     it('unlink mode: mount, click every header and the buttons', async () => {
@@ -613,14 +668,18 @@ describe('TxChargesActionModal — nothing tied to a transaction id reaches loca
         expectNoTxId();
     });
 
-    it('deleteParent with several parents: mount, click every header and the buttons', async () => {
+    it('deleteParent with several parents: no table, so nothing read or written; the buttons clicked', async () => {
         expect(globalThis.localStorage, 'precondition: the recording storage is the one the component sees').toBe(stub);
         mount({mode: 'deleteParent', parents: [structuredClone(BUY), structuredClone(SELL)], charges: [FEE, TAX, SELL_FEE, SELL_TAX, SELL_FEE2].map((r) => structuredClone(r))});
         const dlg = await dialog();
-        for (const th of await headers()) await fireEvent.click(th);
+        await trees();
         await fireEvent.click(within(dlg).getByTestId('tx-charges-modal-keep'));
         await fireEvent.click(within(dlg).getByTestId('tx-charges-modal-all'));
         await fireEvent.click(within(dlg).getByTestId('tx-charges-modal-cancel'));
-        expectNoTxId();
+        expect(writes, 'nothing written').toEqual([]);
+        expect(
+            reads.filter((key) => key.includes('txChargesModal')),
+            'no table layout read',
+        ).toEqual([]);
     });
 });

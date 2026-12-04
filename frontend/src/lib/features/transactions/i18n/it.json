@@ -524,7 +524,6 @@
       "actionShort": "Collega",
       "title": "Collega le spese",
       "subtitle": "{n} righe separate → 1 {type} con le sue spese",
-      "target": "{type} {ref} con {n, plural, one {# spesa collegata} other {# spese collegate}}",
       "note": "Le spese restano transazioni a sé: cambia solo il collegamento.",
       "confirm": "Collega",
       "failed": "Collegamento delle spese non riuscito",
@@ -552,6 +551,12 @@
     "chargesUnlink": {
       "failed": "Lo scollegamento delle spese non è riuscito",
       "target": "{n, plural, one {# spesa non più collegata: resta come transazione a sé} other {# spese non più collegate: ognuna resta come transazione a sé}}"
+    },
+    "links": {
+      "group": "Il gruppo",
+      "thisRow": "questa riga",
+      "saved": "già salvata",
+      "selected": "selezionata"
     }
   }
 }

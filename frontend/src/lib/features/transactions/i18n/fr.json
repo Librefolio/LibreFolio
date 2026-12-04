@@ -524,7 +524,6 @@
       "actionShort": "Lier",
       "title": "Lier les frais",
       "subtitle": "{n} lignes séparées → 1 {type} avec ses frais",
-      "target": "{type} {ref} avec {n, plural, one {# frais lié} other {# frais liés}}",
       "note": "Les frais restent des transactions à part : seul le lien change.",
       "confirm": "Lier",
       "failed": "La liaison des frais a échoué",
@@ -552,6 +551,12 @@
     "chargesUnlink": {
       "failed": "La suppression du lien des frais a échoué",
       "target": "{n, plural, one {# frais qui n'est plus lié : il reste une transaction à part} other {# frais qui ne sont plus liés : chacun reste une transaction à part}}"
+    },
+    "links": {
+      "group": "Le groupe",
+      "thisRow": "cette ligne",
+      "saved": "déjà enregistrée",
+      "selected": "sélectionnée"
     }
   }
 }

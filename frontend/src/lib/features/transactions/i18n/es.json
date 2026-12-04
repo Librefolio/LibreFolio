@@ -524,7 +524,6 @@
       "actionShort": "Vincular",
       "title": "Vincular los gastos",
       "subtitle": "{n} filas separadas → 1 {type} con sus gastos",
-      "target": "{type} {ref} con {n, plural, one {# gasto vinculado} other {# gastos vinculados}}",
       "note": "Los gastos siguen siendo transacciones propias: solo cambia el vínculo.",
       "confirm": "Vincular",
       "failed": "No se pudieron vincular los gastos",
@@ -552,6 +551,12 @@
     "chargesUnlink": {
       "failed": "No se pudieron desenlazar los gastos",
       "target": "{n, plural, one {# gasto ya no enlazado: queda como transacción propia} other {# gastos ya no enlazados: cada uno queda como transacción propia}}"
+    },
+    "links": {
+      "group": "El grupo",
+      "thisRow": "esta fila",
+      "saved": "ya guardada",
+      "selected": "seleccionada"
     }
   }
 }
