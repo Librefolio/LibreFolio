@@ -99,6 +99,10 @@ A simple **animated spinner** for async loading states (`ui/feedback/LoadingSpin
 - Positions: `top` (default), `bottom`, `left`, `right` — flips when it would leave the viewport;
   the tooltip is moved to `document.body` and drawn with fixed positioning, so a modal's overflow
   or a parent's opacity never affects it
+- The body is placed in the animation frame after it opens; until then it carries `data-placed="false"` and stays
+  `visibility: hidden` (measurable, never hit by the pointer). Unplaced, it would sit in the top-left corner: a pointer
+  passing there would enter it and cancel the pending hide. A test that needs the placed body waits for `toBeVisible`,
+  or for `data-placed="true"`
 - Plain hover opens after `showDelayMs` (default 500 ms), so crossing the page does not flash
   tooltips; a click, a tap or Enter/Space on the focused trigger opens it at once and pins it
 - A pinned tooltip stays while the pointer is on the trigger or on the tooltip itself; it closes on
