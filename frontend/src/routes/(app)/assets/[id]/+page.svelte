@@ -90,6 +90,8 @@
     import type {LineShape} from '$lib/components/charts/lineShape';
     import {ensureCurrenciesLoaded, getCurrencyInfo} from '$lib/stores/reference/currencyStore';
     import {invalidateFxRoutes} from '$lib/stores/reference/fxRoutesStore';
+    import {loadAssetCatalogue, loadCatalogueAsset, markAssetCatalogueStale} from '$lib/stores/reference/assetStore';
+    import {extractErrorMessage} from '$lib/utils/trySave';
     import {currentLanguage} from '$lib/stores/app/language';
     import type {ViewMode, ChartType} from '$lib/components/charts/ChartToolbar.svelte';
     import type {LayoutMode} from '$lib/utils/layout/responsiveLayout.svelte';
@@ -382,8 +384,32 @@
     // Edit data — computed on-demand when modal opens (NOT $derived, to avoid effect loops)
     let editDataForModal = $state<ReturnType<typeof buildEditData>>(null);
 
-    /** Open the asset window; `withEnrichers` for this opening only, so every other way in opens it plain. */
-    function openAssetEdit(withEnrichers = false): void {
+    let assetEditOpening = false;
+
+    /**
+     * Open the asset window; `withEnrichers` for this opening only, so every other way in opens it plain. Its save sends
+     * every field back, so the asset's row is asked to the server first, never taken from the session catalogue.
+     */
+    async function openAssetEdit(withEnrichers = false): Promise<void> {
+        if (assetEditOpening) return;
+        assetEditOpening = true;
+        const assetId = data.assetId;
+        const session = getClientSessionGeneration();
+        const current = () => pageAlive && data.assetId === assetId && isClientSessionCurrent(session);
+        try {
+            markAssetCatalogueStale();
+            const found = await applyCatalogueRow();
+            if (!current()) return;
+            if (!found) {
+                toasts.error($t('assetDetail.notFound', {values: {id: String(assetId)}}));
+                return;
+            }
+        } catch (e) {
+            if (current()) toasts.error(extractErrorMessage(e, $t('common.errorOccurred')));
+            return;
+        } finally {
+            assetEditOpening = false;
+        }
         editDataForModal = buildEditData();
         editModalEnrichers = withEnrichers;
         editModalOpen = true;
@@ -1301,19 +1327,31 @@
     // Data Loading
     // =========================================================================
 
+    /**
+     * The asset's row from the session catalogue, put on the page. False when the catalogue has no such asset, or when
+     * the page moved on while it was read. Throws when the catalogue cannot be read.
+     */
+    async function applyCatalogueRow(): Promise<boolean> {
+        const assetId = data.assetId;
+        const session = getClientSessionGeneration();
+        // The whole catalogue, inactive assets included: an expired or delisted instrument is filed as inactive and
+        // must still be able to open its own detail page.
+        const row = await loadCatalogueAsset(assetId);
+        if (!row || data.assetId !== assetId || !isClientSessionCurrent(session)) return false;
+        const next = {...row} as unknown as AssetDetail;
+        // The same row again is left alone: what reads the asset on screen has nothing to redo.
+        if (JSON.stringify(next) !== JSON.stringify(assetInfo)) assetInfo = next;
+        if (!displayCurrency) displayCurrency = next.currency;
+        return true;
+    }
+
     async function loadAssetInfo() {
+        const assetId = data.assetId;
+        const session = getClientSessionGeneration();
         try {
-            // Tri-state `active` omitted on purpose: an expired or delisted instrument is
-            // filed as inactive and must still be able to open its own detail page.
-            const response = await zodiosApi.list_assets_api_v1_assets_query_get({queries: {}});
-            const items = response as any[];
-            const asset = items.find((a: any) => a.id === data.assetId);
-            if (asset) {
-                assetInfo = asset as AssetDetail;
-                if (!displayCurrency) displayCurrency = asset.currency;
-            } else {
-                error = catalogueError('assetDetail.notFound');
-            }
+            const found = await applyCatalogueRow();
+            // «Not found» only for the asset and the account still on the page: a session change empties the catalogue.
+            if (!found && data.assetId === assetId && isClientSessionCurrent(session)) error = catalogueError('assetDetail.notFound');
         } catch (e: any) {
             console.error('Failed to load asset info:', e);
             error = e?.message || catalogueError('assetDetail.loadFailed');
@@ -1649,8 +1687,8 @@
 
     async function loadAssetList() {
         try {
-            const response = await zodiosApi.list_assets_api_v1_assets_query_get({queries: {}});
-            allAssets = (response as any[]).map((a: any) => ({
+            const rows = await loadAssetCatalogue();
+            allAssets = rows.map((a) => ({
                 id: a.id,
                 display_name: a.display_name,
                 icon_url: a.icon_url ?? null,
@@ -1921,6 +1959,15 @@
         // nothing else would ask them (Y2-CMP)
         await maybeLoadComparison(propagateError, requestedSignals, true);
         if (current()) riskRefreshVersion += 1;
+    }
+
+    /**
+     * The user's «Aggiorna». The catalogue has no time limit, so its rows are asked again too, in silence: a failed read
+     * keeps what the page shows.
+     */
+    async function handleUserRefresh() {
+        markAssetCatalogueStale();
+        await Promise.all([handleRefresh(), applyCatalogueRow().catch(() => false), loadAssetList()]);
     }
 
     async function reloadMetadata() {
@@ -2569,7 +2616,7 @@
                 {providerAssignmentLoaded}
                 onsync={handleSync}
                 busy={pageBusy.busy}
-                onrefresh={() => void pageBusy.track('asset-refresh', () => handleRefresh())}
+                onrefresh={() => void pageBusy.track('asset-refresh', () => handleUserRefresh())}
                 realign={activeTab === 'profile'
                     ? {
                           enrichers: profileEnrichers,
