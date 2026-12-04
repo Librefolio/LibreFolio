@@ -31,13 +31,14 @@
     import type {CellContent, ColumnDef, RowAction} from '$lib/components/table/types';
     import {escapeHtml} from '$lib/utils/core/escapeHtml';
     import {notify} from '$lib/stores/app/notify.svelte';
-    import {ensureCurrenciesLoaded, getAllCurrencies} from '$lib/stores/reference/currencyStore';
+    import {ensureCurrenciesLoaded} from '$lib/stores/reference/currencyStore';
     import {ensureCountriesLoaded, getAllCountries, getCountryInfo} from '$lib/stores/reference/countryStore';
     import {uiLocale} from '$lib/stores/app/uiLocale';
     import {currentLanguage} from '$lib/stores/app/language';
     import {fractionToPercent} from '$lib/utils/core/exactDecimal';
     import ProviderComparisonModal from '../ProviderComparisonModal.svelte';
     import ProfileVoiceSelect from './ProfileVoiceSelect.svelte';
+    import ProfileCurrencyCell from './ProfileCurrencyCell.svelte';
     import ProfileVoiceLabel from './ProfileVoiceLabel.svelte';
     import ProfileMapPanel from './ProfileMapPanel.svelte';
     import {voiceOffered} from './profileTabState';
@@ -81,8 +82,6 @@
         pending?: PendingChanges;
         /** Enricher code → its name, for «dalla fonte» and the comparison window. */
         sourceNames?: Record<string, string>;
-        /** The currencies of an amount or a currency voice; the loaded reference list by default. */
-        currencies?: Array<{value: string; label: string}>;
         zIndex?: number;
         onkeep?: (pending: PendingChanges) => void;
         onsaved?: (pending: PendingChanges) => void;
@@ -104,7 +103,6 @@
         current = {},
         pending: initialPending = {},
         sourceNames = {},
-        currencies,
         zIndex = 60,
         onkeep,
         onsaved,
@@ -119,13 +117,10 @@
     let voices = $derived(new Map(catalogue.map((voice) => [voice.key, voice])));
     let rowVoices = $derived(catalogue.filter((voice) => voicePlace(voice) === 'row'));
     let mapVoices = $derived(catalogue.filter((voice) => voicePlace(voice) === 'panel'));
-    /** Bumped once the reference lists (currencies, countries) are loaded: they live outside the runes. */
+    /** Bumped once the reference lists (currencies, countries) are loaded: they live outside the runes. A currency is
+     *  chosen with `CurrencySearchSelect`, which reads the same session list (87 FIX-1); the list is still loaded here
+     *  for «Adesso», which writes an amount with its currency. */
     let referencesLoaded = $state(0);
-    let currencyOptions = $derived.by(() => {
-        if (currencies) return currencies;
-        void referencesLoaded;
-        return getAllCurrencies().map((currency) => ({value: currency.code, label: `${currency.code} ${currency.symbol}`}));
-    });
     let countryOptions = $derived.by(() => {
         void referencesLoaded;
         return getAllCountries().map((country) => ({value: country.iso3, label: `${country.flag_emoji} ${country.name} (${country.iso3})`}));
@@ -133,7 +128,7 @@
 
     onMount(() => {
         const language = $currentLanguage;
-        Promise.allSettled([ensureCountriesLoaded(language), currencies ? Promise.resolve() : ensureCurrenciesLoaded(language)]).then(() => (referencesLoaded += 1));
+        Promise.allSettled([ensureCountriesLoaded(language), ensureCurrenciesLoaded(language)]).then(() => (referencesLoaded += 1));
     });
     let canAsk = $derived(assetId !== null || askTarget !== null);
 
@@ -365,14 +360,16 @@
         if (row.emptied) return {type: 'html', html: `<span class="text-lf-muted italic">${escapeHtml($t('assets.profile.edit.stateEmptied'))}</span>`};
         const setInput = (input: string) => updateRow(row.id, {input});
         if (voice.shape === 'amount') {
-            return {type: 'editable-amount', amount: row.amount?.amount ?? null, currency: row.amount?.currency ?? null, currencies: currencyOptions, ariaLabel: voiceLabel(voice.key), onchange: (amount) => updateRow(row.id, {amount})};
+            return {type: 'editable-amount', amount: row.amount?.amount ?? null, currency: row.amount?.currency ?? null, ariaLabel: voiceLabel(voice.key), currencyAriaLabel: `${voiceLabel(voice.key)} · ${$t('common.currency')}`, onchange: (amount) => updateRow(row.id, {amount})};
         }
         if (voice.shape === 'date') return {type: 'editable-date', value: row.input || null, onchange: (date) => setInput(date ?? '')};
         if (voice.shape === 'choice') {
             const options = (voice.choices ?? []).map((code) => ({value: code, label: $t(`assets.profile.choices.${voice.key}.${code}`)}));
             return {type: 'editable-select', value: row.input, options, placeholder: $t('common.select'), testId: `profile-row-value-${row.id}`, onchange: setInput};
         }
-        if (voice.shape === 'currency') return {type: 'editable-select', value: row.input, options: currencyOptions, placeholder: $t('common.select'), testId: `profile-row-value-${row.id}`, onchange: setInput};
+        if (voice.shape === 'currency') {
+            return {type: 'custom', component: ProfileCurrencyCell, props: {value: row.input, placeholder: $t('common.select'), ariaLabel: voiceLabel(voice.key), testId: `profile-row-value-${row.id}`, onchange: setInput}};
+        }
         if (voice.shape === 'country') return {type: 'editable-select', value: row.input, options: countryOptions, placeholder: $t('common.select'), testId: `profile-row-value-${row.id}`, onchange: setInput};
         // The unit beside the field (E10c3): «0.19» alone reads as 19 % on a TER
         const unit = voice.shape === 'percentage' ? '%' : voice.unit ? $t(`assets.profile.units.${voice.unit}`) : undefined;
