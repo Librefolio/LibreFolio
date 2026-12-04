@@ -41,10 +41,10 @@ class LedgerPostingScopeError(ValueError):
     """
 
 
-# The rounded families this module actually builds SCIP terms for. PAC
-# ``proportional`` never posts the four SELL/tax families, but that is a
-# property of today's scope, not of this module — hence the guard below
-# rather than an assumption.
+# The rounded families this module actually builds SCIP terms for. Neither
+# Tool posts the four SELL/tax families today (the PAC never sells, the
+# Rebalancer plans «Invest only»), but that is a property of today's scope,
+# not of this module — hence the guard below rather than an assumption.
 _MODELLED_ROUNDED_FAMILIES: frozenset[str] = frozenset({"fx_credit", "buy_debit", "buy_fee"})
 
 
@@ -113,9 +113,9 @@ def add_ledger_balance_constraints(
     ``final_spendable = initial_selected + funding_in + fx_credit +
     gross_sell_credit - funding_out - fx_debit - buy_debit - buy_fee -
     sell_fee - broker_withheld_tax - self_reserved_tax`` with every SELL-only
-    term at its always-zero value for PAC ``proportional`` (SELL is always
-    off): ``gross_sell_credit = sell_fee = broker_withheld_tax =
-    self_reserved_tax = 0``.
+    term at zero while no plan sells (the PAC never does, the Rebalancer plans
+    «Invest only» for now): ``gross_sell_credit = sell_fee =
+    broker_withheld_tax = self_reserved_tax = 0``.
 
     **The cell sums continuous amounts, each rounded posting less its reserve.** ``ledger.py``'s ``_ROUNDED_FAMILIES``
     are posted to the currency quantum against the plan (a credit floored, a debit ceiled); the model takes each one's
