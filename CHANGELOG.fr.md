@@ -302,6 +302,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Les sélecteurs du type de graphique et Abs/%, l'échelle des axes et la forme de la ligne indiquent désormais leur nom dans votre langue (souris immobile ou appui long), comme tous les autres boutons.
 - Les paramètres, la connexion, les sauvegardes, l'e-mail, les courtiers, le FX, les fichiers, le laboratoire de risque, l'Export IA, les pages des actifs, les imports, les transactions, les tableaux et la fenêtre **Synchroniser** utilisent maintenant les boutons standard. Un appui long, la souris immobile ou Tab affichent le nom de chaque bouton ; un enregistrement en cours affiche un indicateur et n'accepte qu'un clic, pas deux ; un choix indisponible dit pourquoi, aussi au clavier.
 - Les catégories des Paramètres sont annoncées comme des onglets aux lecteurs d'écran, et les choix des menus de filtre comme des options sélectionnables.
+- **Transactions** : dans l'en-tête de la colonne **Type**, **Ouvrir tous les frais** / **Fermer tous les frais** a désormais sa propre icône à la place des flèches du tri voisines, et se place au bord droit de l'en-tête, après le filtre.
 
 #### ⚙️ Paramètres, plugins et comptes
 
