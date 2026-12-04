@@ -16,6 +16,7 @@
     import {SimpleSelect} from '$lib/components/ui/select';
     import {CurrencySearchSelect} from '$lib/components/ui/select';
     import type {SelectOption} from '$lib/components/ui/select';
+    import {currencyChoice} from '$lib/components/ui/select/currencyChoice';
     import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
     import {Button} from '$lib/components/ui/button';
     import {AlertCircle, AlertTriangle, CheckCircle2, Circle, CircleHelp, ClipboardCopy, ExternalLink, Info, Loader2, Play, SlidersHorizontal} from 'lucide-svelte';
@@ -24,7 +25,7 @@
     import ScheduledInvestmentEditor from './ScheduledInvestmentEditor.svelte';
     import {toasts} from '$lib/stores/app/toastStore.svelte';
     import {writeTextToClipboard} from '$lib/utils/clipboard';
-    import {getCurrencyInfo, currencyStoreVersion, ensureCurrenciesLoaded} from '$lib/stores/reference/currencyStore';
+    import {currencyStoreVersion, ensureCurrenciesLoaded} from '$lib/stores/reference/currencyStore';
     import {currentLanguage} from '$lib/stores/app/language';
     import {isSoftProbeFailure, summarizeProbeError, formatCurrencyForTooltip, buildProbeTooltipHtml} from './providerProbe';
     import {formatFixed, formatPrice} from '$lib/utils/core/formatFixed';
@@ -207,30 +208,14 @@
     /** Generic fields for the params form loop (excluding meta-fields like ui_component) */
     let genericFields = $derived(paramsSchema.filter((f) => f.type !== 'ui_component'));
 
-    /** Format select options: enrich currency codes with flag + symbol.
-     *  Reactive: recomputes when currencyStoreVersion bumps (async load). */
+    /** The options of a plain `select` parameter: the provider's own labels, else the value. A `select` of currencies is
+     *  not drawn from these: it is `CurrencySearchSelect` restricted to them (`currencyChoice`, 87 FIX-1). */
     let formattedFieldOptions = $derived.by<Record<string, SelectOption[]>>(() => {
-        void $currencyStoreVersion; // reactive dependency on currency data load
         const map: Record<string, SelectOption[]> = {};
         for (const field of genericFields) {
             if (field.type !== 'select' || !field.options) continue;
             const optLabels = field.option_labels as Record<string, string> | undefined;
-            const isCurrencyField = field.key?.toLowerCase().includes('currency') && field.options.every((o: string) => /^[A-Z]{3}$/.test(o));
-            map[field.key] = field.options.map((o: string) => {
-                // 1. Provider-defined labels (e.g. option_labels: {en: "🇬🇧 English"})
-                if (optLabels?.[o]) {
-                    return {value: o, label: optLabels[o]};
-                }
-                // 2. Currency enrichment (flag + symbol)
-                if (isCurrencyField) {
-                    const info = getCurrencyInfo(o);
-                    const flag = info.flag_emoji && info.flag_emoji !== '🏳️' ? info.flag_emoji : '';
-                    const symbol = info.symbol && info.symbol !== o ? info.symbol : '';
-                    const parts = [flag, o, symbol].filter(Boolean);
-                    return {value: o, label: parts.join(' ')};
-                }
-                return {value: o, label: o};
-            });
+            map[field.key] = field.options.map((o: string) => ({value: o, label: optLabels?.[o] ?? o}));
         }
         return map;
     });
@@ -591,7 +576,17 @@
                                 </Tooltip>
                             {/if}
                         </div>
-                        {#if field.type === 'select' && field.options}
+                        {#if field.type === 'select' && currencyChoice(field.key, field.options)}
+                            <!-- A select of currencies (CoinGecko's `vs_currency`): searchable, with the flags (87 FIX-1). -->
+                            <CurrencySearchSelect
+                                value={paramsValues[field.key] ?? field.default ?? ''}
+                                allowedCurrencies={currencyChoice(field.key, field.options) ?? undefined}
+                                disabled={disabled || readonly}
+                                dropdownPosition="auto"
+                                testId="param-{field.key}"
+                                onchange={(v) => handleParamChange(field.key, v)}
+                            />
+                        {:else if field.type === 'select' && field.options}
                             <SimpleSelect
                                 value={paramsValues[field.key] ?? field.default ?? ''}
                                 options={formattedFieldOptions[field.key] ?? field.options.map((o: string) => ({value: o, label: o}))}
