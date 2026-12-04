@@ -324,3 +324,78 @@ describe('the period changes are reads, not writes (X-R53)', () => {
         expect(classify('POST', '/api/v1/assets/prices/current'), 'today’s live price, which writes today’s candle (E1)').toBe(true);
     });
 });
+
+/**
+ * The asset profile's writes, and the dry run of a provider change (ALLOC-2).
+ *
+ * The profile holds the countries and sectors the exposure views split by. «Aggiorna» of a profile is a write only when
+ * some asset saved a voice, «Dimentica» only when a row was deleted: as for the syncs, an answer that cannot be read counts
+ * as a write. `POST /assets/provider/impact` only says what a change of provider would do.
+ */
+describe('the asset profile writes read the response, and the provider impact is a dry run', () => {
+    const REFRESH = '/api/v1/assets/profile/refresh';
+    const FORGET = '/api/v1/assets/profile';
+    const IMPACT = '/api/v1/assets/provider/impact';
+
+    /** One asset of a profile refresh, as `FAProfileRefreshResult` carries it. */
+    function refreshResult(assetId: number, written: string[]) {
+        return {asset_id: assetId, written, outcomes: [], error: null, enrichers_read: 1};
+    }
+
+    /** A profile refresh answer (`FAProfileRefreshResponse`). */
+    function refreshAnswer(...results: object[]) {
+        return {results};
+    }
+
+    /** A «Dimentica» answer (`FAProfileForgetResponse`). */
+    function forgetAnswer(deleted: number) {
+        return {results: [{asset_id: 6, success: true, deleted_count: deleted, message: null}], success_count: 1, errors: [], total_deleted: deleted};
+    }
+
+    it('counts a profile refresh as a change only when one of its assets saved a voice', () => {
+        expect(classify('POST', REFRESH, refreshAnswer(refreshResult(1, []), refreshResult(2, []))), 'a refresh that saved nothing changed no view').toBe(false);
+        expect(classify('POST', REFRESH, refreshAnswer()), 'no asset, nothing saved').toBe(false);
+        expect(classify('POST', REFRESH, refreshAnswer(refreshResult(1, []), refreshResult(2, ['sectors']))), 'one asset with a saved voice is a change').toBe(true);
+    });
+
+    it('counts a profile refresh it cannot read as a change', () => {
+        for (const body of [undefined, null, 'ok', 42, {}, {results: 'none'}, refreshAnswer({asset_id: 1})]) {
+            expect(classify('POST', REFRESH, body), `POST ${REFRESH} with ${JSON.stringify(body) ?? 'no body'} must count as a change`).toBe(true);
+        }
+    });
+
+    it('counts «Dimentica» as a change only when it deleted a row', () => {
+        expect(classify('DELETE', FORGET, forgetAnswer(0)), 'nothing deleted, nothing changed').toBe(false);
+        expect(classify('DELETE', FORGET, forgetAnswer(2))).toBe(true);
+    });
+
+    it('counts a «Dimentica» it cannot read as a change', () => {
+        for (const body of [undefined, null, 'ok', 42, {}, {total_deleted: '0'}]) {
+            expect(classify('DELETE', FORGET, body), `DELETE ${FORGET} with ${JSON.stringify(body) ?? 'no body'} must count as a change`).toBe(true);
+        }
+    });
+
+    it('does not count the impact of a provider change, while the provider writes stay writes', () => {
+        expect(classify('POST', IMPACT), 'a dry run writes nothing').toBe(false);
+        expect(classify('POST', `http://librefolio.local${IMPACT}/?x=1`, {results: []}), 'whatever the URL’s form and the answer').toBe(false);
+        expect(classify('POST', '/api/v1/assets/provider'), 'assigning a provider').toBe(true);
+        expect(classify('DELETE', '/api/v1/assets/provider'), 'removing a provider').toBe(true);
+    });
+
+    it('tells the listeners only of the profile answers that wrote something', () => {
+        const listener = vi.fn();
+        onTestFinished(registerPortfolioMutationListener('portfolioMutation.test:profile', listener));
+
+        notify('POST', REFRESH, refreshAnswer(refreshResult(1, [])));
+        notify('DELETE', FORGET, forgetAnswer(0));
+        notify('POST', IMPACT, {results: []});
+        expect(listener).not.toHaveBeenCalled();
+
+        notify('POST', REFRESH, refreshAnswer(refreshResult(1, ['countries'])));
+        notify('DELETE', FORGET, forgetAnswer(1));
+        expect(listener.mock.calls.map(([signal]) => signal)).toEqual([
+            {kind: 'mutation', method: 'POST', path: REFRESH},
+            {kind: 'mutation', method: 'DELETE', path: FORGET},
+        ]);
+    });
+});
