@@ -230,6 +230,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **Realinear los perfiles** (la ventana de **Sinc. Todo**) ya no indica *nada ha cambiado* para un activo cuyas fuentes acaban de ser leídas por otra lectura: su línea indica *leído*, y el aviso final indica *Perfiles de N activos leídos*, sin recuento.
 - En la página **Activos**, una sincronización lee juntos los precios y los **enriquecedores**: **Sinc. Todo** y el **Sincronizar** de las filas elegidas tienen una sección **Enriquecedores** bajo los precios, iniciada por el mismo **Iniciar sincronización** (también para los activos sin proveedor de precios), y el **Sincronizar** de una tarjeta o de una fila lee también los enriquecedores de ese activo. Guardar los enriquecedores desde la página Activos los lee enseguida, como desde la página del activo. **Realinear** en la pestaña **Perfil** abre una ventana pequeña con la misma sección, que lee enseguida. El **Sincronizar** del **Resumen** de un activo sigue sincronizando solo los precios.
 - Una lectura de los enriquecedores queda en la caché **una hora** (antes 30 minutos): un segundo **Realinear** o una sincronización poco después no vuelven a llamar a las fuentes.
+- En la página de un activo, **Realinear** abre una ventana que enumera los enriquecedores del activo, señalando los que no están activos en esta instancia o están por configurar, tiene el campo **Tiempo de espera** de la ventana de sincronización (cuánto esperar la respuesta) y lee cuando pulsas **Iniciar**.
 
 #### 🔌 Fuentes de precios
 
