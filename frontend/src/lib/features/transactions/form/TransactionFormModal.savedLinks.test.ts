@@ -15,7 +15,8 @@
  *   4. new charge, new parent (`_newParent`)   → no window
  *
  * The window is the ConfirmModal with testId `tx-form-unlink-saved` (on its header, so the dialog is the closest
- * `[role="dialog"]`), one `tx-form-unlink-saved-item[data-tx-id]` per transaction, always on screen.
+ * `[role="dialog"]`). DLG-5: it draws «The group» (`tx-group-row`); the transactions that stay behind are the rows with
+ * `data-affected` (by `data-tx-id`), always on screen. Its shapes, «The change» and «After» are the last describe.
  *
  * What a select shows, by a handle that is not translated: the asset's and the broker's names are this file's own data; the
  * type's trigger has only its icon (`/icons/transactions/<slug>.png`). The three selects write their own `value` when the
@@ -28,7 +29,8 @@
  * data-testid, data-* and payloads only, never a translated text.
  */
 import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
-import {writable} from 'svelte/store';
+import {get, writable} from 'svelte/store';
+import {_, locale, waitLocale} from 'svelte-i18n';
 import {cleanup, fireEvent, render, screen, setupI18n, waitFor, within} from '$test/component';
 import {zodiosApi} from '$lib/api';
 import {schemas} from '$lib/api/generated';
@@ -116,6 +118,7 @@ vi.mock('$lib/features/onboarding/onboardingGuide.svelte', async (importOriginal
 }));
 
 import TransactionFormModal from './TransactionFormModal.svelte';
+import {handedNewParent, type HandedGroupCharge} from './txCharges';
 
 // ---------------------------------------------------------------------------------------------------------------
 //  Invented data. Broker and asset ids never meet: their options share `search-select-option-<id>`.
@@ -267,7 +270,9 @@ async function windowNames(ids: number[]): Promise<HTMLElement> {
     await waitFor(() => expect(unlinkWindow(), '66 TL-12: the window tx-form-unlink-saved does not open').not.toBeNull());
     const dialog = unlinkWindow()!.closest<HTMLElement>('[role="dialog"]');
     expect(dialog, 'the window is a dialog').not.toBeNull();
-    const items = within(dialog!).queryAllByTestId('tx-form-unlink-saved-item');
+    const items = within(dialog!)
+        .queryAllByTestId('tx-group-row')
+        .filter((row) => row.getAttribute('data-affected') === 'true');
     expect(
         items.map((item) => item.getAttribute('data-tx-id')),
         'the transactions it names, with no click',
@@ -933,7 +938,7 @@ describe('TransactionFormModal — the window before a saved transaction is unli
     //  Planned contract: the Bulk hands the saved charges still linked under that parent on `_newParent.savedSiblings`
     //  (`{id, type, cash, description}[]`, never this row). When the form has such a parent, not unlinked, with saved
     //  siblings, a change of broker or asset opens the D-26 window (`tx-form-unlink-saved`) naming each sibling
-    //  (`tx-form-unlink-saved-item[data-tx-id]`). «Unlink» sends `_sibling_unlink: number[]` and applies the change; the
+    //  (DLG-5: `tx-group-row[data-affected][data-tx-id]`). «Unlink» sends `_sibling_unlink: number[]` and applies the change; the
     //  charge itself stays under its new parent. «Cancel» keeps the old value and sends nothing. Today (verified here)
     //  nothing asks: the change is made on this row alone; per the brief the Bulk then flags the charge
     //  (`chargeBrokerMismatch` / `chargeAssetMismatch`) and refuses «Save all» — not exercised by these tests.
@@ -943,11 +948,12 @@ describe('TransactionFormModal — the window before a saved transaction is unli
         type Sibling = {id: number; type: string; cash: {code: string; amount: string}; description: string};
         const sibling = (id: number): Sibling => ({id, type: 'FEE', cash: {code: 'EUR', amount: '-4'}, description: `saved fee ${id}`});
 
-        /** A new FEE under the new BUY `op-n-buy` of the Bulk, with these saved charges linked there beside it, as
-         *  `newParentOf` would hand them (`otherCharges` counts them: they stay linked). */
+        /** A new FEE under the new BUY `op-n-buy` of the Bulk, with these saved charges linked there beside it, as the Bulk
+         *  hands them (`handedNewParent`: the whole group, DLG-3; `otherCharges` counts them, `savedSiblings` names them). */
         async function feeInMixedGroup(siblings: Sibling[] = [sibling(21)]) {
             const row = txRow({date: '2024-05-17'});
-            const mounted = bulkNewRow(newFee({_newParent: {key: 'op-n-buy', ref: 'row 4', row, otherCharges: siblings.length, savedSiblings: siblings}}));
+            const group = siblings.map((s) => ({key: `op-saved-${s.id}`, ref: `#${s.id}`, id: s.id, row: txRow({id: s.id, type: s.type, quantity: '0', cash: s.cash, description: s.description})}) as unknown as HandedGroupCharge);
+            const mounted = bulkNewRow(newFee({_newParent: handedNewParent({key: 'op-n-buy', ref: 'row 4', row: row as never}, group)}));
             await formSettled();
             await waitFor(() => expect(parentBox()).toHaveAttribute('data-state', 'ready'));
             return mounted;
@@ -1055,6 +1061,210 @@ describe('TransactionFormModal — the window before a saved transaction is unli
             const payload = await applied(onPushDraft);
             expect(payload).toMatchObject({type: 'DEPOSIT', broker_id: BROKER_2.id, _parent_unlink: true});
             expect(payload).not.toHaveProperty('_sibling_unlink');
+        });
+    });
+
+    // ---------------------------------------------------------------------------------------------------------
+    //  66 DLG-5 — the window's shapes. «The change» (the field, by name, before and after; the two types when a type
+    //  takes the asset), one sentence, «The group» with what stays behind `data-affected`, «After» one line for
+    //  «Unlink» (who leaves and who follows, or this row leaving alone), the way to keep them together. Texts are read
+    //  from the catalogue by key; names of brokers and assets are this file's own data.
+    // ---------------------------------------------------------------------------------------------------------
+
+    describe('66 DLG-5: the window’s shapes', () => {
+        /** A sentence of the catalogue; «After» always says whether the values before and after exist (DLG-5b). */
+        const savedText = (key: string, values: Record<string, unknown> = {}) => {
+            const text = get(_)(`transactions.form.savedLinks.${key}`, {values: {hasOld: 'yes', hasNew: 'yes', ...values} as never});
+            expect(text, `premise: the catalogue has transactions.form.savedLinks.${key}`).not.toBe(`transactions.form.savedLinks.${key}`);
+            return text;
+        };
+        const links = (key: string, values: Record<string, unknown> = {}) => get(_)(`transactions.links.${key}`, {values: values as never});
+        const capFirst = (text: string) => text.charAt(0).toLocaleUpperCase() + text.slice(1);
+        const listOf = (names: string[]) => new Intl.ListFormat('en', {type: 'conjunction'}).format(names);
+        const named = (type: string, form: 'saved' | 'new' | 'none', ref = '') => links('rowName', {type, form, ref});
+        const UNLINK = () => get(_)('transactions.form.roleBreak.unlink');
+        const dialogOf = () => unlinkWindow()!.closest<HTMLElement>('[role="dialog"]')!;
+
+        /** «The group», one line per row: role, handle (`#id` saved, the key new, `self` for this row), its badges. */
+        const groupOf = (dialog: HTMLElement) =>
+            within(dialog)
+                .getAllByTestId('tx-group-row')
+                .map((row) => {
+                    const handle = row.getAttribute('data-tx-id') ? `#${row.getAttribute('data-tx-id')}` : (row.getAttribute('data-row-key') ?? 'self');
+                    const flags = ['current', 'saved', 'affected'].filter((flag) => row.getAttribute(`data-${flag}`) === 'true');
+                    return [row.getAttribute('data-role'), handle, ...flags].join(' ');
+                });
+        /** «After»: its parts by name, each with its text. */
+        const afterOf = (dialog: HTMLElement) =>
+            Object.fromEntries(
+                within(dialog)
+                    .queryAllByTestId(/^tx-link-after-(leave|follow|selfLeaves)$/)
+                    .map((part) => [part.getAttribute('data-testid')!.replace('tx-link-after-', ''), (part.textContent ?? '').trim()]),
+            );
+        async function shown(shape: string): Promise<HTMLElement> {
+            await waitFor(() => expect(unlinkWindow(), '66 TL-12: the window does not open').not.toBeNull());
+            expect(unlinkWindow()).toHaveAttribute('data-shape', shape);
+            const dialog = dialogOf();
+            expect(within(dialog).getByTestId('confirm-modal-message')).toHaveTextContent(savedText('keep'));
+            expect(within(dialog).getByTestId('tx-form-unlink-saved-way-out')).toHaveTextContent(savedText('wayOut'));
+            expect(within(dialog).getByTestId('confirm-modal-confirm').querySelector('svg'), '«Unlink» has its icon').not.toBeNull();
+            expect(within(dialog).getByTestId('tx-link-after-unlink').textContent!.replace(/\s+/g, ' ').trim().startsWith(`${UNLINK()}:`), '«After» names the button').toBe(true);
+            return dialog;
+        }
+        function changeIs(dialog: HTMLElement, attrs: Record<string, string | null>) {
+            const box = within(dialog).getByTestId('tx-link-change');
+            for (const [name, value] of Object.entries(attrs)) {
+                if (value === null) expect(box.hasAttribute(`data-${name}`), `no data-${name}`).toBe(false);
+                else expect(box).toHaveAttribute(`data-${name}`, value);
+            }
+        }
+
+        it('2, a new parent: its saved charge stays behind, its new charge follows; «The change» names the asset and the row', async () => {
+            await reopenedBuy([savedDraft(21), {...opDraft('t3'), type: 'TAX', ref: 'row 3'}], {_rowRef: 'row 1'});
+            await ASSET_CHANGE.make();
+            const dialog = await shown('parent');
+            changeIs(dialog, {kind: 'field', field: 'asset_id', from: ASSET.display_name, to: ASSET_2.display_name});
+            expect(within(dialog).getByTestId('tx-link-change-ref')).toHaveTextContent('row 1');
+            expect(groupOf(dialog)).toEqual(['parent self current', 'charge #21 saved affected', 'charge op-t3']);
+            expect(afterOf(dialog)).toEqual({
+                leave: savedText('after.leave', {rows: named('FEE', 'saved', '#21'), n: 1, ptype: 'FEE', old: ASSET.display_name}),
+                follow: capFirst(savedText('after.follow', {rows: named('TAX', 'new', 'row 3'), n: 1, ptype: 'TAX', new: ASSET_2.display_name})),
+            });
+        });
+
+        it('2, the broker, two saved charges and no new one: both stay behind, nobody else to name', async () => {
+            await reopenedBuy([savedDraft(21), savedDraft(22, {type: 'TAX'})]);
+            await BROKER_CHANGE.make();
+            const dialog = await shown('parent');
+            changeIs(dialog, {kind: 'field', field: 'broker_id', from: BROKER.name, to: BROKER_2.name});
+            expect(within(dialog).queryByTestId('tx-link-change-ref'), 'a row with no name has no badge').toBeNull();
+            expect(groupOf(dialog)).toEqual(['parent self current', 'charge #21 saved affected', 'charge #22 saved affected']);
+            expect(afterOf(dialog)).toEqual({leave: savedText('after.leave', {rows: listOf([named('FEE', 'saved', '#21'), named('TAX', 'saved', '#22')]), n: 2, ptype: 'FEE', old: BROKER.name})});
+        });
+
+        it('a type that takes the asset (BUY → DEPOSIT): «The change» shows the two types; the new charge is left with no asset, never «moves to none» (DLG-5b)', async () => {
+            await reopenedBuy([savedDraft(21), {...opDraft('t3'), ref: 'row 3'}]);
+            await TYPE_CHANGE.make();
+            const dialog = await shown('parent');
+            changeIs(dialog, {kind: 'type', from: 'BUY', to: 'DEPOSIT'});
+            const self = within(dialog).getAllByTestId('tx-group-row')[0];
+            expect(within(self).getByTestId('tx-group-type-icon'), 'this row with its type of before').toHaveAttribute('src', getTransactionTypeIconUrl('BUY'));
+            expect(afterOf(dialog)).toEqual({
+                leave: savedText('after.leave', {rows: named('FEE', 'saved', '#21'), n: 1, ptype: 'FEE', old: ASSET.display_name}),
+                follow: capFirst(savedText('after.follow', {rows: named('FEE', 'new', 'row 3'), n: 1, ptype: 'FEE', hasNew: 'no'})),
+            });
+            expect(afterOf(dialog).follow, 'no «none» as a value').not.toContain(links('none'));
+        });
+
+        it('2, from no asset to an asset: the saved charge stays behind with no «, on …» (DLG-5b)', async () => {
+            await reopenedBuy([savedDraft(21), {...opDraft('t3'), type: 'TAX', ref: 'row 3'}], {asset_id: null});
+            await ASSET_CHANGE.make();
+            const dialog = await shown('parent');
+            expect(afterOf(dialog)).toEqual({
+                leave: savedText('after.leave', {rows: named('FEE', 'saved', '#21'), n: 1, ptype: 'FEE', hasOld: 'no'}),
+                follow: capFirst(savedText('after.follow', {rows: named('TAX', 'new', 'row 3'), n: 1, ptype: 'TAX', new: ASSET_2.display_name})),
+            });
+            expect(afterOf(dialog).leave, 'no «none» as a value').not.toContain(links('none'));
+        });
+
+        it('3, a new charge under a saved parent: the parent with its other charge (read), this row leaves alone', async () => {
+            queryApi().mockImplementation((async (arg: {queries: {ids?: number[]; parent_ids?: number[]}}) => {
+                if (arg.queries.parent_ids) return [txRow({id: 11, type: 'TAX', quantity: '0', cash: {code: 'EUR', amount: '-1'}, parent_transaction_id: 10})];
+                if (arg.queries.ids) return [savedBuy(10)];
+                return [];
+            }) as never);
+            bulkNewRow(newFee({parent_transaction_id: 10, _rowRef: 'row 2'}));
+            await formSettled();
+            await waitFor(() => expect(parentBox()).toHaveAttribute('data-group-state', 'ready'));
+            await ASSET_CHANGE.make();
+            const dialog = await shown('charge');
+            changeIs(dialog, {kind: 'field', field: 'asset_id', from: ASSET.display_name, to: ASSET_2.display_name});
+            expect(groupOf(dialog)).toEqual(['parent #10 saved affected', 'charge self current', 'charge #11 saved']);
+            expect(afterOf(dialog)).toEqual({
+                selfLeaves: savedText('after.selfLeaves', {row: links('selfName', {named: 'yes', ref: 'row 2'}), new: ASSET_2.display_name, rows: listOf([named('BUY', 'saved', '#10'), named('TAX', 'saved', '#11')]), n: 2, ptype: 'BUY'}),
+            });
+        });
+
+        it('3, a saved parent picked here, the broker: the parent alone stays, «this row» leaves', async () => {
+            await feeWithPickedParent();
+            await BROKER_CHANGE.make();
+            const dialog = await shown('charge');
+            expect(groupOf(dialog)).toEqual(['parent #10 saved affected', 'charge self current']);
+            expect(afterOf(dialog)).toEqual({selfLeaves: savedText('after.selfLeaves', {row: links('selfName', {named: 'no', ref: ''}), new: BROKER_2.name, rows: named('BUY', 'saved', '#10'), n: 1, ptype: 'BUY'})});
+        });
+
+        it('TL-16, a new charge under a new parent with a saved sister: the sister stays behind; the parent, this row and the new sister follow', async () => {
+            const sister = (key: string, over: Row) => ({key, ref: over.id ? `#${over.id}` : 'row 3', id: (over.id as number | undefined) ?? null, row: txRow({type: 'TAX', quantity: '0', cash: {code: 'EUR', amount: '-1'}, ...over})}) as unknown as HandedGroupCharge;
+            const group = [sister('op-saved-21', {id: 21, type: 'FEE', cash: {code: 'EUR', amount: '-4'}}), sister('op-t3', {})];
+            bulkNewRow(newFee({_rowRef: 'row 2', _newParent: handedNewParent({key: 'op-n-buy', ref: 'row 1', row: txRow() as never}, group)}));
+            await formSettled();
+            await waitFor(() => expect(parentBox()).toHaveAttribute('data-state', 'ready'));
+            await ASSET_CHANGE.make();
+            const dialog = await shown('sibling');
+            expect(groupOf(dialog)).toEqual(['parent op-n-buy', 'charge self current', 'charge #21 saved affected', 'charge op-t3']);
+            const leave = savedText('after.leave', {rows: named('FEE', 'saved', '#21'), n: 1, ptype: 'FEE', old: ASSET.display_name});
+            const follow = capFirst(savedText('after.follow', {rows: listOf([named('BUY', 'new', 'row 1'), links('selfName', {named: 'yes', ref: 'row 2'}), named('TAX', 'new', 'row 3')]), n: 3, ptype: 'BUY', new: ASSET_2.display_name}));
+            expect(afterOf(dialog)).toEqual({leave, follow});
+            expect(within(dialog).getByTestId('tx-link-after-unlink').textContent!.replace(/\s+/g, ' ').trim(), 'one line: the button, then the two sentences apart').toBe(`${UNLINK()}: ${leave} ${follow}`);
+        });
+
+        it('the texts: every key formats in en, it, fr and es with no brace left; it, fr and es are not English; in French a single plural type name takes a plural verb', async () => {
+            const keys: Array<[string, Record<string, unknown>]> = [
+                ['keep', {}],
+                ...['after.leave', 'after.follow', 'after.selfLeaves'].flatMap((key) =>
+                    ['BUY', 'SELL', 'INTEREST', 'FEE', 'TAX', 'DEPOSIT', 'other'].flatMap((ptype) => [1, 3].map((n) => [key, {rows: 'ROWS', row: 'ROW', old: 'OLD', new: 'NEW', hasOld: 'yes', hasNew: 'yes', ptype, n}] as [string, Record<string, unknown>])),
+                ),
+            ];
+            // DLG-5b: a value that is absent (no asset before, none after) is never named: no «none» in the sentence.
+            const absent: Array<[string, Record<string, unknown>]> = [
+                ...['BUY', 'FEE', 'INTEREST'].flatMap((ptype) =>
+                    [1, 3].flatMap(
+                        (n) =>
+                            [
+                                ['after.leave', {rows: 'ROWS', ptype, n, hasOld: 'no', hasNew: 'yes'}],
+                                ['after.follow', {rows: 'ROWS', ptype, n, hasOld: 'yes', hasNew: 'no'}],
+                                ['after.selfLeaves', {rows: 'ROWS', row: 'ROW', ptype, n, hasOld: 'yes', hasNew: 'no'}],
+                            ] as Array<[string, Record<string, unknown>]>,
+                    ),
+                ),
+            ];
+            keys.push(...absent);
+            const english = new Map<string, string>();
+            const format = (key: string, values: Record<string, unknown>) => get(_)(`transactions.form.savedLinks.${key}`, {values: values as never});
+            try {
+                for (const lang of ['en', 'it', 'fr', 'es']) {
+                    locale.set(lang);
+                    await waitLocale(lang);
+                    for (const [key, values] of keys) {
+                        const text = format(key, values);
+                        const label = `${lang}: savedLinks.${key} ${JSON.stringify(values)}`;
+                        expect.soft(text, label).not.toBe(`transactions.form.savedLinks.${key}`);
+                        expect.soft(text, `${label}: a brace is left`).not.toMatch(/[{}]/);
+                        expect.soft(text, `${label}: no double space`).not.toMatch(/ {2}/);
+                        const sample = `${key} ${JSON.stringify(values)}`;
+                        if (lang === 'en') english.set(sample, text);
+                        else expect.soft(text, `${label} is not the English text`).not.toBe(english.get(sample));
+                    }
+                    for (const [key, values] of absent) {
+                        const text = format(key, values);
+                        const label = `${lang}: savedLinks.${key} ${JSON.stringify(values)}`;
+                        expect.soft(text, `${label}: names «none»`).not.toMatch(new RegExp(`\\b${get(_)('transactions.links.none')}\\b`, 'i'));
+                        expect.soft(text, `${label}: an empty value is left`).not.toMatch(/(\b(on|su|sur|en|to|a|à)\s*[.,;]|\s[.,])/);
+                        expect.soft(text, `${label}: the value given is not used`).not.toMatch(/OLD|NEW|undefined/);
+                    }
+                    for (const gone of ['message', 'siblingMessage']) expect.soft(format(gone, {n: 1}), `${lang}: savedLinks.${gone} is gone`).toBe(`transactions.form.savedLinks.${gone}`);
+                    if (lang === 'fr') {
+                        for (const key of ['after.leave', 'after.follow', 'after.selfLeaves']) {
+                            const as = (ptype: string, n: number) => format(key, {rows: 'ROWS', row: 'ROW', old: 'OLD', new: 'NEW', hasOld: 'yes', hasNew: 'yes', ptype, n});
+                            for (const ptype of ['FEE', 'INTEREST']) expect.soft(as(ptype, 1), `fr ${key}: «les ${ptype}» takes the plural verb`).toBe(as(ptype, 3));
+                            expect.soft(as('BUY', 1), `fr ${key}: «l'Achat» takes the singular`).not.toBe(as('BUY', 3));
+                        }
+                    }
+                }
+            } finally {
+                locale.set('en');
+                await waitLocale('en');
+            }
         });
     });
 });

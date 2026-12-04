@@ -124,12 +124,13 @@
         newGroupOf,
         syncNewGroup,
         lostCharges,
+        savedGroupInBulk,
     } from './bulkCharges';
     import {SPLIT_TYPE_MAP, splitHalfType, postSplitType, splitTypeToSend} from './splitTypes';
     import {txRowRef} from '../chargeLinkRules';
     import {canEditBroker} from '$lib/stores/reference/brokerStore';
     import TxChargesActionModal from '../TxChargesActionModal.svelte';
-    import type {ChargeDraft, HandedNewParent, HandedSibling} from '../form/txCharges';
+    import {bulkRowOf, handedNewParent, type BulkSavedGroup, type ChargeDraft, type HandedGroupCharge, type HandedNewParent} from '../form/txCharges';
     import {toasts} from '$lib/stores/app/toastStore.svelte';
     import {notify} from '$lib/stores/app/notify.svelte';
     import {guideAnchor, guideAnchors} from '$lib/features/onboarding/guideAnchors.svelte';
@@ -1270,6 +1271,14 @@
             return {...panelItem(op), id, parent_transaction_id: null, related_transaction_id: null, _rowRef: bulkRowRef(op), ...(op.op === 'create' ? {_bulkKey: `op-${op.tempId}`} : {})} as TXReadItem;
         });
         return {rows, exclude: excluded};
+    }
+
+    /** 66 DLG-4: the Bulk's say on the group of a SAVED parent, for the open Form's windows (coordinator's decision,
+     *  04/12/2026: the Bulk is a workspace and shows what will be saved). The Form joins it with the group it reads from
+     *  the server (`mergeSavedGroup`); the row the Form edits is «this row», never one of the others. */
+    function formSavedGroup(parentId: number): BulkSavedGroup {
+        const {parent, charges, held} = savedGroupInBulk(parentId, ops, txStoreGet, formEditingTempId);
+        return {parent: parent ? panelItem(parent) : null, charges: charges.map((o) => ({key: `op-${o.tempId}`, ref: bulkRowRef(o), id: opTxId(o) ?? null, row: panelItem(o)})), held};
     }
 
     /** A row as the panel shows it: the editor's values, signed as the ledger holds them. */
@@ -3555,7 +3564,11 @@
         // re-pairing them as the original transfer.
         const items = resolveFormItemsFromOps(row, ops, opToTxLikeForForm, txStoreGet);
         // 66 F7-b (§11.6): the parent's charges always handed over, `[]` too, so the Form in the Bulk never reads them.
-        formItems = items && items.length === 1 ? [{...items[0], _charges: chargeDraftsFor(row, ops, txStoreGet), ...newParentOf(row)} as TXReadItem] : items;
+        // 66 DLG-3: the row's name (`_rowRef`), and on each draft that is a row of the Bulk its name, for the windows that
+        // draw the group. 66 DLG-4: only a real name — a saved id or a grid label, never the «new» word, which the windows
+        // would read as the row's name.
+        const named = opTxId(row) != null || visualRowLabels.has(row.tempId);
+        formItems = items && items.length === 1 ? [{...items[0], ...(named ? {_rowRef: bulkRowRef(row)} : {}), _charges: namedDrafts(chargeDraftsFor(row, ops, txStoreGet)), ...newParentOf(row)} as TXReadItem] : items;
         formChargeEdits = chargesEditable;
         formKey++;
         formDeletePreview = new Set();
@@ -3563,20 +3576,27 @@
         formOpen = true;
     }
 
+    /** 66 DLG-3: each draft that is a row of the Bulk (`op-<tempId>`) with that row's name; the others as they are. */
+    function namedDrafts(drafts: ChargeDraft[]): ChargeDraft[] {
+        return drafts.map((draft) => {
+            const tempId = bulkRowOf(draft.key);
+            const op = tempId === null ? undefined : ops.find((d) => d.tempId === tempId);
+            return op ? {...draft, ref: bulkRowRef(op)} : draft;
+        });
+    }
+
     /** 66 TL-11: the parent of a charge under a NEW row, handed to the charge's Form: it has no id the Form could read. */
     function newParentOf(row: PendingOp): {_newParent?: HandedNewParent} {
         if (row.chargeOf === undefined || row.parentUnlink || !isUnderParent(row, ops)) return {};
         const owner = ops.find((d) => d.tempId === row.chargeOf);
         if (owner?.op !== 'create') return {};
-        // 66 TL-15: the other charges still linked to it, for the Form's «Delete» on a change of type (0 = this is the last).
-        const others = linkedChargesOf(owner, ops).filter((o) => o.tempId !== row.tempId);
-        // 66 TL-16: the saved ones among them keep their broker and asset: the charge's Form asks before a change of either.
-        const savedSiblings: HandedSibling[] = others.flatMap((o) => {
-            if (o.op !== 'edit') return [];
-            const item = panelItem(o);
-            return [{id: o.txId, type: item.type, cash: item.cash ? {code: item.cash.code, amount: item.cash.amount} : null, description: item.description ?? ''}];
-        });
-        return {_newParent: {key: `op-${owner.tempId}`, ref: bulkRowRef(owner), row: panelItem(owner), otherCharges: others.length, savedSiblings}};
+        // 66 DLG-3: every other charge still linked to it, one by one, for the windows that draw the group. Their count
+        // (TL-15, the Form's «Delete» on a change of type) and the saved ones among them (TL-16, which keep their broker and
+        // asset) follow from them (`handedNewParent`).
+        const charges: HandedGroupCharge[] = linkedChargesOf(owner, ops)
+            .filter((o) => o.tempId !== row.tempId)
+            .map((o) => ({key: `op-${o.tempId}`, ref: bulkRowRef(o), id: opTxId(o) ?? null, row: panelItem(o)}));
+        return {_newParent: handedNewParent({key: `op-${owner.tempId}`, ref: bulkRowRef(owner), row: panelItem(owner)}, charges)};
     }
 
     /** 66 TL-16: «Unlink» in the window of a charge's Form takes these saved charges out of its new parent's group
@@ -4670,8 +4690,9 @@
     });
     /** Why «Link» is off, naming the row by its reference (`bulkRowRef`). */
     let bulkLinkHint = $derived(bulkLinkState.kind === 'disabled' ? $t(`transactions.chargesLink.reason.${bulkLinkState.reason}`, {values: {type: $t(`transactions.types.${bulkLinkState.params.type}`) || bulkLinkState.params.type, ref: bulkRowRef(bulkLinkState.params.op)}}) : '');
-    /** The open panel of «Link»: the parent and the charges by `tempId`, and what the panel shows. */
-    let linkPanel = $state<{parentId: string; chargeIds: string[]; parent: TXReadItem; charges: TXReadItem[]; parentRef: string; chargeRefs: string[]} | null>(null);
+    /** The open panel of «Link»: the parent and the charges by `tempId`, and what the panel shows — with the charges
+     *  the parent already has in the Bulk (`linked`, DLG-1), drawn in «After» before the ones being linked. */
+    let linkPanel = $state<{parentId: string; chargeIds: string[]; parent: TXReadItem; charges: TXReadItem[]; parentRef: string; chargeRefs: string[]; linked: TXReadItem[]; linkedRefs: string[]} | null>(null);
 
     function openLinkPanel() {
         const state = bulkLinkState;
@@ -4683,7 +4704,14 @@
             charges: state.charges.map((c) => panelItem(c)),
             parentRef: bulkRowRef(state.parent),
             chargeRefs: state.charges.map((c) => bulkRowRef(c)),
+            ...linkedOf(state.parent, new Set(state.charges.map((c) => c.tempId))),
         };
+    }
+
+    /** DLG-1: the charges the parent already has in the Bulk, but the ones being linked, as the panel shows them. */
+    function linkedOf(parent: PendingOp, chosen: ReadonlySet<string>): {linked: TXReadItem[]; linkedRefs: string[]} {
+        const own = linkedChargesOf(parent, ops).filter((c) => !chosen.has(c.tempId));
+        return {linked: own.map((c) => panelItem(c)), linkedRefs: own.map((c) => bulkRowRef(c))};
     }
 
     /** The confirmation: the charges go under the parent (`linkInBulk`), its group opens, the selection empties. */
@@ -4960,6 +4988,7 @@
     getBulkContext={() => getBulkContextExcluding(formEditingTempId)}
     allowChargeEdits={formChargeEdits}
     bulkCandidates={formBulkCandidates}
+    bulkSavedGroup={formSavedGroup}
     groupSync={formEditingTempId != null && newGroupOf(ops, formEditingTempId) !== null}
     getWacResult={(tempId) => {
         // Direct lookup (standalone ADJUSTMENT)
@@ -4988,7 +5017,8 @@
 />
 
 <!-- Plan B Step 9: PickerModal for adding existing DB transactions -->
-<!-- 66 F7-c2: the panel V1 inside the Bulk — what to do with the linked charges of the parents being deleted. -->
+<!-- 66 F7-c2: the panel V1 inside the Bulk — what to do with the linked charges of the parents being deleted. «already
+     saved» marks the saved rows (DLG-1): here new and saved rows mix. -->
 <TxChargesActionModal
     open={deletePanel != null}
     mode="deleteParent"
@@ -4997,6 +5027,7 @@
     parentRefs={deletePanel?.parentRefs}
     chargeRefs={deletePanel?.chargeRefs}
     counts={deletePanel?.plan.counts}
+    markSaved
     onChoose={chooseDelete}
     onCancel={cancelDelete}
     zIndex={70}
@@ -5010,6 +5041,8 @@
     charges={linkPanel?.charges ?? []}
     parentRefs={linkPanel ? [linkPanel.parentRef] : undefined}
     chargeRefs={linkPanel?.chargeRefs}
+    linked={linkPanel?.linked ?? []}
+    linkedRefs={linkPanel?.linkedRefs}
     onConfirm={confirmLinkPanel}
     onCancel={() => (linkPanel = null)}
     zIndex={70}

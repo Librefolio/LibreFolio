@@ -489,8 +489,9 @@ describe('TransactionFormModal — the two pickers (66 F4)', () => {
             const dialog = screen.getByTestId('tx-form-unlink-saved').closest<HTMLElement>('[role="dialog"]')!;
             expect(
                 within(dialog)
-                    .getAllByTestId('tx-form-unlink-saved-item')
-                    .map((item) => item.getAttribute('data-tx-id')),
+                    .getAllByTestId('tx-group-row')
+                    .filter((row) => row.getAttribute('data-affected') === 'true')
+                    .map((row) => row.getAttribute('data-tx-id')),
             ).toEqual(['10']);
             await fireEvent.click(within(dialog).getByTestId('confirm-modal-confirm'));
             await waitFor(() => expect(screen.queryByTestId('tx-form-unlink-saved')).toBeNull());
@@ -715,5 +716,69 @@ describe('TransactionFormModal — the charges picker inside the Bulk (66 TL-2)'
             drafts.map((d) => [d.key, d.state]),
             'the picked one left no draft; the one handed stays linked',
         ).toEqual([['op-n-own', 'linked']]);
+    });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+//  66 DLG-3 — a parent picked in the Bulk's form of a new row: its other charges are read when picked (`parent_ids`), for
+//  the windows that draw the group (DLG-4, DLG-5); valid while it is the one picked. Published on the parent box
+//  (`data-group-state`, `data-group-count`); the saved parent's reads are in TransactionFormModal.parent.test.ts.
+// ---------------------------------------------------------------------------------------------------------------
+
+describe('TransactionFormModal — the charges of a parent picked in the Bulk (66 DLG-3)', () => {
+    beforeAll(async () => {
+        vi.mocked(zodiosApi.get_transaction_types_api_v1_transactions_types_get).mockResolvedValue(TYPES_WITH_CHARGE_ROLES);
+        await setupI18n();
+        await ensureTypesLoaded();
+    });
+
+    beforeEach(() => {
+        queryApi().mockReset();
+        queryApi().mockImplementation(async () => []);
+        vi.mocked(notify).mockClear();
+        guideAnchors.clear();
+    });
+
+    afterEach(() => {
+        cleanup();
+        guideAnchors.clear();
+    });
+
+    const parentIdsCalls = () => queryApi().mock.calls.filter((c) => (c[0] as {queries: {parent_ids?: number[]}}).queries.parent_ids);
+
+    async function pickParent(id: number) {
+        await fireEvent.click(screen.getByTestId('tx-form-parent-link'));
+        await waitForPickerIds([id]);
+        await pickRow(id);
+        await fireEvent.click(screen.getByTestId('tx-picker-add'));
+        await waitFor(() => expect(parentBox()).toHaveAttribute('data-state', 'pending'));
+    }
+
+    it('read when picked, only that parent’s charges kept; «Undo» forgets them', async () => {
+        answerPickers({parents: () => [parentRow(10, 5)], linked: [charge(11, 5, {parent_transaction_id: 10}), charge(12, 5, {parent_transaction_id: 10}), charge(99, 5, {parent_transaction_id: 77})]});
+        const fee = txRow({id: 0, broker_id: 1, asset_id: 5, type: 'FEE', quantity: '0', cash: {code: 'EUR', amount: '-2'}, parent_transaction_id: null});
+        mount({mode: 'create', commitOnSave: false, allowChargeEdits: true, onPushDraft: vi.fn(), items: [fee]});
+        await waitFor(() => expect(parentBox()).toHaveAttribute('data-state', 'empty'));
+        expect(parentBox(), 'no parent: nothing read').toHaveAttribute('data-group-state', 'none');
+
+        await pickParent(10);
+        await waitFor(() => expect(parentBox(), '66 DLG-3: the picked parent’s charges are not read').toHaveAttribute('data-group-state', 'ready'));
+        expect(parentBox()).toHaveAttribute('data-group-count', '2');
+        expect(parentIdsCalls()).toHaveLength(1);
+        expect((parentIdsCalls()[0][0] as {queries: {parent_ids: number[]}}).queries.parent_ids).toEqual([10]);
+
+        await fireEvent.click(screen.getByTestId('tx-form-parent-link-undo'));
+        await waitFor(() => expect(parentBox()).toHaveAttribute('data-group-state', 'none'));
+    });
+
+    it('not in the Bulk’s form of a new row (a saved charge edited): picked, nothing read', async () => {
+        answerPickers({parents: () => [parentRow(10, 5)], linked: [charge(11, 5, {parent_transaction_id: 10})]});
+        const fee = txRow({id: 30, broker_id: 1, asset_id: 5, type: 'FEE', quantity: '0', cash: {code: 'EUR', amount: '-2'}, parent_transaction_id: null});
+        mount({mode: 'edit', unlockImmutable: true, commitOnSave: false, allowChargeEdits: true, onPushDraft: vi.fn(), items: [fee]});
+        await waitFor(() => expect(parentBox()).toHaveAttribute('data-state', 'empty'));
+
+        await pickParent(10);
+        expect(parentBox()).toHaveAttribute('data-group-state', 'none');
+        expect(parentIdsCalls()).toHaveLength(0);
     });
 });

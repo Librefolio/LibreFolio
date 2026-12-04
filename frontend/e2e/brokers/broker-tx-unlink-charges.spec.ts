@@ -20,7 +20,7 @@
  * broker-transactions-tab · broker-transactions · tx-table · tr[data-row-id="tx-<id>"] · dt-row-checkbox-tx-<id>
  * [data-state] · tx-charges-badge-<id>[data-expanded] · tx-charge-arrow-<id> · selection-toolbar[data-selected-count] ·
  * toolbar-action-delete · toolbar-action-unlink-charges · …-count · tx-charges-modal-content[data-mode] ·
- * tx-charges-modal-table tr[data-row-id="parent"] · tx-charges-modal-confirm.
+ * tx-group-row[data-tx-id][data-role][data-selected] (66 DLG-6) · tx-charges-modal-confirm.
  * The verdict is the server, read back by id, the event's payload and the requests; never the translated words.
  *
  * Every test works on an account of its own (`../fixtures/linked-charges.ts`); the afterEach deletes what of its rows is
@@ -42,6 +42,8 @@ const TYPES_PATH = '/api/v1/transactions/types';
 
 const txTable = (page: Page) => page.getByTestId('broker-transactions');
 const tableRow = (page: Page, id: number) => txTable(page).locator(`tr[data-row-id="tx-${id}"]`);
+/** A row of the unlink panel's «Before» (66 DLG-6), by transaction id. */
+const groupRow = (page: Page, id: number) => page.getByTestId('tx-charges-modal-content').locator(`[data-testid="tx-group-row"][data-tx-id="${id}"]`);
 
 /** The broker's page loaded from scratch on its Transactions tab, the BUY's group open; ends with its charges on screen, each drawn as a charge (`↳`). */
 async function openTabOnGroup(page: Page, brokerId: number, buyId: number, chargeIds: number[]): Promise<void> {
@@ -110,8 +112,10 @@ test.describe('Broker page, Transactions tab — «Unlink the charges» from the
         const content = page.getByTestId('tx-charges-modal-content');
         await expect(content).toBeVisible({timeout: 8_000});
         await expect(content).toHaveAttribute('data-mode', 'unlink');
-        await expect(content.getByTestId('tx-charges-modal-table').locator('thead')).toContainText(`#${s.taxId}`);
-        await expect(content.locator('[data-testid="tx-charges-modal-table"] tbody tr[data-row-id="parent"]')).toContainText(`#${s.buyId}`);
+        // 66 DLG-6: «Before» is the BUY's group, the TAX «selected», the FEE drawn but not.
+        await expect(groupRow(page, s.buyId)).toHaveAttribute('data-role', 'parent', {timeout: 8_000});
+        await expect(groupRow(page, s.taxId)).toHaveAttribute('data-selected', 'true');
+        await expect(groupRow(page, s.feeId)).not.toHaveAttribute('data-selected', /.*/);
         const confirm = content.getByTestId('tx-charges-modal-confirm');
         await expect(confirm).toBeEnabled({timeout: 5_000});
         expect(commits, 'nothing is saved before the confirmation').toEqual([]);
@@ -190,10 +194,9 @@ test.describe('Broker page, Transactions tab — «Unlink the charges» from the
             const content = page.getByTestId('tx-charges-modal-content');
             await expect(content).toBeVisible({timeout: 8_000});
             await expect(content).toHaveAttribute('data-mode', 'unlink');
-            const heads = content.getByTestId('tx-charges-modal-table').locator('thead');
-            await expect(heads).toContainText(`#${s.taxId}`);
-            await expect(heads, 'the other BUY is no column of the panel').not.toContainText(`#${otherBuyId}`);
-            await expect(content.locator('[data-testid="tx-charges-modal-table"] tbody tr[data-row-id="parent"]')).toContainText(`#${s.buyId}`);
+            await expect(groupRow(page, s.buyId)).toHaveAttribute('data-role', 'parent', {timeout: 8_000});
+            await expect(groupRow(page, s.taxId)).toHaveAttribute('data-selected', 'true');
+            await expect(groupRow(page, otherBuyId), 'the other BUY is no row of the panel').toHaveCount(0);
 
             await content.getByTestId('tx-charges-modal-cancel').tap();
             await expect(content).toBeHidden({timeout: 8_000});

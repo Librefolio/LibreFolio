@@ -9,6 +9,10 @@
  *     action would stay hidden. Not before: the broker's page opens without them (the Bulk's cold path).
  *   - `action`: the bar's entry (`link-charges`): hidden when the selection is not one parent with charges, off with
  *     the reason when a rule refuses it, otherwise it opens the panel.
+ *   - `linked` (DLG-1): the charges the parent already has, for «The group» after the link. Read at the click
+ *     (`parent_ids`), only when the parent has some (`charges_count > 0`), before the panel opens, as
+ *     `chargesDeleteFlow` does. A failed read opens the panel all the same, with the chosen rows only; a cancel, a
+ *     later click or a selection moved to another parent while the read is in flight drops its answer.
  *   - `confirm()`: saves the links in one commit (`linkCommit`). Committed → the panel closes, `tx.charges.linked` is
  *     sent (the parent's badge shows the outcome: no toast) and `onLinked` runs (the page empties its selection and
  *     reloads). Refused → a toast with the reasons, the panel stays open.
@@ -16,6 +20,7 @@
  */
 import {fromStore} from 'svelte/store';
 import {Link2} from 'lucide-svelte';
+import {zodiosApi} from '$lib/api';
 import {_} from '$lib/i18n';
 import {notify} from '$lib/stores/app/notify.svelte';
 import {toasts} from '$lib/stores/app/toastStore.svelte';
@@ -45,6 +50,8 @@ export interface ChargesLinkFlow {
     readonly open: boolean;
     readonly parent: TXReadItem | null;
     readonly charges: TXReadItem[];
+    /** The parent's charges already saved, read at the click; empty when it has none or the read failed. */
+    readonly linked: TXReadItem[];
     /** The commit is in flight. */
     readonly linking: boolean;
     /** The selection bar's entry. */
@@ -82,6 +89,27 @@ export function createChargesLinkFlow({selection, onLinked, issueContext}: Charg
     const hint = $derived(state.kind === 'disabled' ? t(`transactions.chargesLink.reason.${state.reason}`, state.reason, {type: t(`transactions.types.${state.params.type}`, state.params.type), ref: txRowRef(state.params.id, null, translate.current)}) : '');
     let panelOpen = $state(false);
     let linking = $state(false);
+    let linked = $state<TXReadItem[]>([]);
+    /** Bumped by every click and every cancel: a read answers only the click that asked for it. */
+    let clickSeq = 0;
+
+    async function openPanel(): Promise<void> {
+        const seq = ++clickSeq;
+        linked = [];
+        const parent = state.kind === 'ok' ? state.parent : null;
+        if (parent && (parent.charges_count ?? 0) > 0) {
+            let read: TXReadItem[] = [];
+            try {
+                read = ((await zodiosApi.query_transactions_api_v1_transactions_get({queries: {parent_ids: [parent.id]}} as never)) ?? []) as TXReadItem[];
+            } catch {
+                read = [];
+            }
+            // A cancel, a later click, or a selection now on another parent: the answer is not this panel's.
+            if (seq !== clickSeq || state.kind !== 'ok' || state.parent.id !== parent.id) return;
+            linked = read.filter((c) => c.parent_transaction_id === parent.id);
+        }
+        panelOpen = true;
+    }
 
     const action: BulkAction<TXReadItem> = {
         id: 'link-charges',
@@ -90,9 +118,7 @@ export function createChargesLinkFlow({selection, onLinked, issueContext}: Charg
         shortLabel: () => t('transactions.chargesLink.actionShort', 'Link'),
         pointless: () => state.kind === 'hidden',
         blocked: () => (state.kind === 'disabled' ? {hint, reason: state.reason} : null),
-        onClick: () => {
-            panelOpen = true;
-        },
+        onClick: () => openPanel(),
     };
 
     async function confirm(): Promise<void> {
@@ -127,12 +153,16 @@ export function createChargesLinkFlow({selection, onLinked, issueContext}: Charg
         get charges() {
             return state.kind === 'ok' ? state.charges : [];
         },
+        get linked() {
+            return linked;
+        },
         get linking() {
             return linking;
         },
         action,
         confirm,
         cancel: () => {
+            clickSeq++;
             panelOpen = false;
         },
     };

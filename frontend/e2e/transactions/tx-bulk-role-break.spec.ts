@@ -11,6 +11,11 @@
  *       FEE, neither with a parent; the FEE on the broker, asset and DAY the BUY had before.
  *   (c) Phone width, the longest English label: the FEE turned into a BUY under the new BUY gives «Delete the buy row N»;
  *       at 375 px the three buttons are on screen and nothing scrolls sideways. «Cancel» → the FEE again, nothing saved.
+ *   66 DLG-2, the footer's rule (`confirm-modal-footer[data-layout]`), in (a) with the short «Delete…» at 1440 px and in
+ *       (c) with the long one at 1440 and at 375: the buttons' natural widths, measured here on copies outside the footer,
+ *       plus the gaps, against the footer's room → `row` (one line, «Delete…» on the left) or `column` (Cancel, Unlink,
+ *       Delete… one under the other, as wide as each other). At 1440 the short label must give a row; at 375 a column,
+ *       and the button that had the focus keeps it.
  *   (d) 66 FIX-1 (b), «Delete…» is a preview. The setup of (a); right after «Delete…», with the FEE's Form still open, the
  *       BUY row of the Bulk is drawn as the Bulk's other deletions (`tx-bulk-row-status[data-status="delete"]`); the Form's
  *       «Cancel» (and its discard confirm) → the BUY is `data-status="new"` again with the FEE still under it, and no
@@ -24,7 +29,7 @@
  * tx-form-asset(-trigger/-search) · search-select-option-<id> · tx-form-quantity · tx-form-cash-wrap ·
  * tx-form-optional-toggle · tx-form-description · tx-form-date-wrap · single-date-picker-root[data-open][data-invalid] ·
  * tx-form-save · tx-form-cancel · tx-form-charges · tx-form-charges-add-FEE · tx-form-charge-row[data-charge-key] ·
- * tx-form-unlink-saved · tx-form-role-break[data-case] · tx-form-role-break-item[data-row-ref] ·
+ * tx-form-unlink-saved · tx-form-role-break[data-case] · tx-group-row[data-affected][data-row-key] (66 DLG-4) ·
  * tx-form-role-break-delete · confirm-modal-{cancel,confirm}.
  * Rows are found by the description the test gave them. The verdict is the batch sent and the server, read back by id;
  * never the translated words.
@@ -227,10 +232,65 @@ async function roleWindow(page: Page, kind: 'charge' | 'parent', rowRef: string)
     await expect(header).toHaveAttribute('data-case', kind);
     await expect(page.getByTestId('tx-form-unlink-saved'), 'one window only: never also TL-12’s').toHaveCount(0);
     const dialog = page.getByRole('dialog').filter({has: header}).last();
-    await expect(dialog.locator(`[data-testid="tx-form-role-break-item"][data-row-ref="${rowRef}"]`), `the window names ${rowRef}`).toBeVisible();
+    // 66 DLG-4: «The group» draws the whole group; the other end of the link carries `data-affected` and its key.
+    await expect(dialog.locator(`[data-testid="tx-group-row"][data-affected="true"][data-row-key="${rowRef}"]`), `the window names ${rowRef}`).toBeVisible();
     await expect(dialog.getByTestId('confirm-modal-cancel')).toBeVisible();
     await expect(dialog.getByTestId('confirm-modal-confirm')).toBeVisible();
     return dialog;
+}
+
+/**
+ * 66 DLG-2: the footer's layout against its rule. The natural widths are measured on copies of the buttons placed
+ * outside the footer (absolute, hidden, `max-content`), not on the buttons, which are stretched in a column; the room is
+ * the footer's inner width. Then the geometry must match: one line for `row`, a column of equal widths for `column`.
+ */
+async function expectFooterRule(dialog: Locator, viewport: string): Promise<'row' | 'column'> {
+    const footer = dialog.getByTestId('confirm-modal-footer');
+    await expect(footer).toHaveAttribute('data-layout', /^(row|column)$/);
+    const read = await footer.evaluate((el) => {
+        const buttons = [...el.querySelectorAll<HTMLElement>(':scope > button')];
+        const host = el.parentElement ?? document.body;
+        const natural = buttons.map((button) => {
+            const copy = button.cloneNode(true) as HTMLElement;
+            copy.removeAttribute('data-testid');
+            copy.style.cssText += ';position:absolute;visibility:hidden;left:0;top:0;width:max-content;flex:none';
+            host.appendChild(copy);
+            const width = copy.getBoundingClientRect().width;
+            copy.remove();
+            return width;
+        });
+        const style = getComputedStyle(el);
+        const room = el.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+        const gap = parseFloat(style.columnGap) || 0;
+        const needed = natural.reduce((sum, w) => sum + w, 0) + gap * (natural.length - 1);
+        return {
+            layout: el.getAttribute('data-layout'),
+            expected: needed <= room + 1 ? 'row' : 'column',
+            needed,
+            room,
+            ids: buttons.map((b) => b.getAttribute('data-testid')),
+            boxes: buttons.map((b) => {
+                const r = b.getBoundingClientRect();
+                return {left: r.left, top: r.top, width: r.width};
+            }),
+        };
+    });
+    const dump = `${viewport}: ${JSON.stringify(read)}`;
+    expect(read.ids, `three buttons in the footer: ${dump}`).toHaveLength(3);
+    expect(read.layout, `the layout follows the rule (natural widths + gaps against the room): ${dump}`).toBe(read.expected);
+    if (read.layout === 'row') {
+        expect(read.ids, `on a row, the order of before: ${dump}`).toEqual(['tx-form-role-break-delete', 'confirm-modal-cancel', 'confirm-modal-confirm']);
+        for (const box of read.boxes) expect(Math.abs(box.top - read.boxes[0].top), `one line, never a wrapped row: ${dump}`).toBeLessThan(1);
+    } else {
+        expect(read.ids, `in a column: Cancel, Unlink, Delete…: ${dump}`).toEqual(['confirm-modal-cancel', 'confirm-modal-confirm', 'tx-form-role-break-delete']);
+        for (const box of read.boxes) {
+            expect(Math.abs(box.left - read.boxes[0].left), `one column: ${dump}`).toBeLessThan(1);
+            expect(Math.abs(box.width - read.boxes[0].width), `as wide as each other: ${dump}`).toBeLessThan(1);
+        }
+        expect(read.boxes[1].top, `one under the other: ${dump}`).toBeGreaterThan(read.boxes[0].top);
+        expect(read.boxes[2].top, `one under the other: ${dump}`).toBeGreaterThan(read.boxes[1].top);
+    }
+    return read.layout as 'row' | 'column';
 }
 
 /** On the server: what this test created, by id. */
@@ -275,6 +335,15 @@ test.describe('Bulk — a change of type that ends a link asks first (66 TL-15)'
         const del = dialog.getByTestId('tx-form-role-break-delete');
         await expect(del, 'its only charge under a new BUY: «Delete…» is offered').toBeVisible();
         await expect(del).toHaveAttribute('data-tone', 'danger');
+        // DLG-2: the short label at 1440 px fits on one row.
+        const size = page.viewportSize() ?? {width: 1280, height: 720};
+        await page.setViewportSize({width: 1440, height: 900});
+        try {
+            await expect(dialog.getByTestId('confirm-modal-footer')).toHaveAttribute('data-layout', 'row', {timeout: 5_000});
+            expect(await expectFooterRule(dialog, '1440, short label')).toBe('row');
+        } finally {
+            await page.setViewportSize(size);
+        }
         await del.click();
         await expect(page.getByTestId('tx-form-role-break')).toBeHidden({timeout: 5_000});
         await applyForm(form);
@@ -353,8 +422,16 @@ test.describe('Bulk — a change of type that ends a link asks first (66 TL-15)'
         const dialog = await roleWindow(page, 'charge', `op-${buyRowId}`);
 
         const before = page.viewportSize() ?? {width: 1280, height: 720};
+        // DLG-2: the long label at 1440 px — a row or a column, as the rule says, never a wrapped row.
+        await page.setViewportSize({width: 1440, height: 900});
+        await expectFooterRule(dialog, '1440, long label');
+        // The focus on «Unlink», then the phone: the footer turns into a column and the focus stays where it was.
+        await dialog.getByTestId('confirm-modal-confirm').focus();
         await page.setViewportSize({width: 375, height: 812});
         try {
+            await expect(dialog.getByTestId('confirm-modal-footer')).toHaveAttribute('data-layout', 'column', {timeout: 5_000});
+            expect(await expectFooterRule(dialog, '375, long label')).toBe('column');
+            await expect(dialog.getByTestId('confirm-modal-confirm'), 'the focus stays on «Unlink» across the reorder').toBeFocused();
             const buttons = [dialog.getByTestId('confirm-modal-cancel'), dialog.getByTestId('confirm-modal-confirm'), dialog.getByTestId('tx-form-role-break-delete')];
             for (const button of buttons) {
                 await expect(button).toBeVisible({timeout: 5_000});
