@@ -1,8 +1,9 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {AxiosError, AxiosHeaders, CanceledError, type AxiosResponse, type InternalAxiosRequestConfig} from 'axios';
 import {ZodiosError} from '@zodios/core';
+import {get} from 'svelte/store';
 
-import {createEntityStore} from './entityStore';
+import {createEntityStore, type EntityStore} from './entityStore';
 
 interface Item {
     id: number;
@@ -225,5 +226,460 @@ describe('createEntityStore — a failed load and the console', () => {
         expect(loader, 'the second ensureLoaded asked again').toHaveBeenCalledTimes(2);
         expect(store.isLoaded()).toBe(true);
         expect(store.get(1)).toEqual({id: 1, name: 'A broker'});
+    });
+});
+
+/**
+ * `load()` and `markStale()` — what a session cache needs of the store (the asset catalogue is asked once per session and
+ * again only after a change).
+ *
+ * `load()` is `ensureLoaded()` for a caller that must know the answer failed: it rejects with the loader's failure, where
+ * `ensureLoaded()` keeps swallowing it; the two share one request in flight.
+ *
+ * `markStale()` says «what you hold is old», without throwing it away: `get`/`getAll` keep answering, `version` does not
+ * move, `isLoaded()` turns false and the next call asks again. A request already in flight was asked before the change:
+ * its answer is not applied, a caller arriving after the mark does not settle on it, and the callers who were already
+ * waiting resolve only once an answer asked after the mark is applied.
+ *
+ * No clock: every request is answered by hand, and `flush()` is one macrotask turn, which runs every queued promise
+ * continuation. The cases hold whether the request asked after a mark leaves at once or when the old one has answered.
+ */
+type SessionStore = EntityStore<Item, number> & {load: () => Promise<void>; markStale: () => void};
+type Method = 'load' | 'ensureLoaded';
+
+function deferred<T>() {
+    let resolve!: (value: T) => void;
+    let reject!: (reason: unknown) => void;
+    const promise = new Promise<T>((done, fail) => {
+        resolve = done;
+        reject = fail;
+    });
+    return {promise, resolve, reject};
+}
+
+/** What a promise has done so far. The handlers are attached at once, so a rejection is never left unhandled. */
+function track(promise: Promise<unknown>) {
+    const state: {status: 'pending' | 'fulfilled' | 'rejected'; reason?: unknown} = {status: 'pending'};
+    void promise.then(
+        () => {
+            state.status = 'fulfilled';
+        },
+        (reason: unknown) => {
+            state.status = 'rejected';
+            state.reason = reason;
+        },
+    );
+    return state;
+}
+
+const flush = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+
+/** A store whose every request the test answers by hand, in `requests`, oldest first. */
+function handAnswered() {
+    const requests: Array<ReturnType<typeof deferred<unknown[]>>> = [];
+    const loader = vi.fn(() => {
+        const request = deferred<unknown[]>();
+        requests.push(request);
+        return request.promise;
+    });
+    const store = createEntityStore<Item, number>({loader, getId: (item) => item.id, normalize}) as SessionStore;
+    expect(typeof store.load, 'createEntityStore exposes no load(): a caller cannot tell a failed load from an empty one').toBe('function');
+    expect(typeof store.markStale, 'createEntityStore exposes no markStale(): it can only throw entries away, or keep serving old ones').toBe('function');
+    return {store, loader, requests};
+}
+
+const OLD: Item[] = [{id: 1, name: 'before the change'}];
+const NEW: Item[] = [
+    {id: 2, name: 'added by the change'},
+    {id: 1, name: 'after the change'},
+];
+
+/** A store that has loaded `OLD` with one request. */
+async function loadedStore() {
+    const handle = handAnswered();
+    const first = handle.store.load();
+    handle.requests[0].resolve(OLD);
+    await first;
+    expect(handle.store.getAll(), 'premise: the store holds the first answer').toEqual(OLD);
+    return handle;
+}
+
+describe('createEntityStore — load()', () => {
+    beforeEach(() => {
+        // A loader's own failure (not the API's) is written by `ensureLoaded`: its line is not these cases' subject.
+        vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    });
+
+    afterEach(() => {
+        vi.restoreAllMocks();
+    });
+
+    it('loads once, resolves when the entries are in, and asks nothing more while they are fresh', async () => {
+        const {store, loader, requests} = handAnswered();
+        const before = get(store.version);
+
+        const first = store.load();
+        const state = track(first);
+        await flush();
+        expect(state.status, 'load() resolved before the loader answered').toBe('pending');
+        requests[0].resolve(OLD);
+        await first;
+
+        expect(store.getAll()).toEqual(OLD);
+        expect(store.isLoaded()).toBe(true);
+        expect(get(store.version)).toBeGreaterThan(before);
+        await store.load();
+        await store.ensureLoaded();
+        expect(loader).toHaveBeenCalledOnce();
+    });
+
+    it('rejects with the loader’s failure, leaves the store not loaded, and the next load asks again', async () => {
+        const {store, loader, requests} = handAnswered();
+        const failure = new Error('synthetic: network down');
+
+        const first = store.load();
+        requests[0].reject(failure);
+
+        await expect(first).rejects.toBe(failure);
+        expect(store.isLoaded()).toBe(false);
+        expect(store.getAll()).toEqual([]);
+
+        const second = store.load();
+        expect(loader, 'the next load() asked again').toHaveBeenCalledTimes(2);
+        requests[1].resolve(NEW);
+        await second;
+        expect(store.getAll()).toEqual(NEW);
+    });
+
+    it.each<[Method, Method]>([
+        ['load', 'ensureLoaded'],
+        ['ensureLoaded', 'load'],
+        ['load', 'load'],
+    ])('%s() then %s() share one request in flight, and both resolve on its answer', async (first, second) => {
+        const {store, loader, requests} = handAnswered();
+
+        const a = store[first]();
+        const b = store[second]();
+        expect(loader).toHaveBeenCalledOnce();
+        requests[0].resolve(OLD);
+        await Promise.all([a, b]);
+
+        expect(store.getAll()).toEqual(OLD);
+        expect(loader).toHaveBeenCalledOnce();
+    });
+
+    it.each<[Method, Method]>([
+        ['load', 'ensureLoaded'],
+        ['ensureLoaded', 'load'],
+    ])('a shared request that fails: %s() then %s() — load() rejects, ensureLoaded() still resolves', async (first, second) => {
+        const {store, loader, requests} = handAnswered();
+        const failure = new Error('synthetic: network down');
+
+        const states = {[first]: track(store[first]()), [second]: track(store[second]())} as Record<Method, ReturnType<typeof track>>;
+        expect(loader).toHaveBeenCalledOnce();
+        requests[0].reject(failure);
+        await flush();
+
+        expect(states.ensureLoaded.status, 'ensureLoaded keeps swallowing').toBe('fulfilled');
+        expect(states.load.status).toBe('rejected');
+        expect(states.load.reason).toBe(failure);
+    });
+});
+
+describe('createEntityStore — markStale()', () => {
+    beforeEach(() => {
+        vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    });
+
+    afterEach(() => {
+        vi.restoreAllMocks();
+    });
+
+    it.each<[Method]>([['load'], ['ensureLoaded']])('keeps the entries and the version, asks nothing by itself; the next %s() asks again and replaces them', async (method) => {
+        const {store, loader, requests} = await loadedStore();
+        const version = get(store.version);
+
+        store.markStale();
+        await flush();
+
+        expect(store.isLoaded()).toBe(false);
+        expect(store.get(1), 'get() still answers with what it holds').toEqual(OLD[0]);
+        expect(store.getAll()).toEqual(OLD);
+        expect(get(store.version), 'nothing a view shows changed: the version stays').toBe(version);
+        expect(loader, 'a mark is not a request').toHaveBeenCalledOnce();
+
+        const next = store[method]();
+        expect(loader).toHaveBeenCalledTimes(2);
+        expect(store.getAll(), 'the old entries answer while the new request is in flight').toEqual(OLD);
+        requests[1].resolve(NEW);
+        await next;
+
+        expect(store.getAll(), 'the new answer replaces the entries and their order').toEqual(NEW);
+        expect(store.isLoaded()).toBe(true);
+        expect(get(store.version)).toBeGreaterThan(version);
+    });
+
+    it('a refresh that fails after a mark keeps the old entries, rejects load(), and the next call asks again', async () => {
+        const {store, loader, requests} = await loadedStore();
+        store.markStale();
+
+        const refresh = store.load();
+        requests[1].reject(new Error('synthetic: network down'));
+
+        await expect(refresh).rejects.toThrow('synthetic: network down');
+        expect(store.getAll()).toEqual(OLD);
+        expect(store.isLoaded()).toBe(false);
+        const again = store.load();
+        expect(loader).toHaveBeenCalledTimes(3);
+        requests[2].resolve(NEW);
+        await again;
+        expect(store.getAll()).toEqual(NEW);
+    });
+
+    it.each<[Method, Method]>([
+        ['load', 'load'],
+        ['ensureLoaded', 'ensureLoaded'],
+        ['load', 'ensureLoaded'],
+        ['ensureLoaded', 'load'],
+    ])('a request in flight at the mark is not applied: %s() before it and %s() after it both wait for a newer answer', async (before, after) => {
+        const {store, loader, requests} = handAnswered();
+        const earlier = track(store[before]());
+        store.markStale();
+        const later = track(store[after]());
+
+        requests[0].resolve(OLD);
+        await flush();
+
+        expect(store.getAll(), 'an answer asked before the change was applied').toEqual([]);
+        expect(store.isLoaded()).toBe(false);
+        expect(earlier.status, 'the caller who was waiting settled on the old answer').toBe('pending');
+        expect(later.status, 'the caller who came after the mark settled on the old answer').toBe('pending');
+        expect(loader, 'one new request, for both').toHaveBeenCalledTimes(2);
+
+        requests[1].resolve(NEW);
+        await flush();
+        expect(earlier.status).toBe('fulfilled');
+        expect(later.status).toBe('fulfilled');
+        expect(store.getAll()).toEqual(NEW);
+        expect(store.isLoaded()).toBe(true);
+        expect(loader).toHaveBeenCalledTimes(2);
+    });
+
+    it.each<[Method]>([['load'], ['ensureLoaded']])('with nobody arriving after the mark, a waiting %s() still gets an answer asked after it', async (method) => {
+        const {store, loader, requests} = handAnswered();
+        const waiting = track(store[method]());
+        store.markStale();
+
+        requests[0].resolve(OLD);
+        await flush();
+
+        expect(store.getAll()).toEqual([]);
+        expect(waiting.status).toBe('pending');
+        expect(loader, 'nobody else will ask: the store does, or this caller never resolves').toHaveBeenCalledTimes(2);
+        requests[1].resolve(NEW);
+        await flush();
+        expect(waiting.status).toBe('fulfilled');
+        expect(store.getAll()).toEqual(NEW);
+    });
+
+    it('the old answer arriving last does not overwrite the newer one', async () => {
+        const {store, loader, requests} = handAnswered();
+        const earlier = track(store.load());
+        store.markStale();
+        const later = track(store.load());
+        await flush();
+
+        // Two designs are allowed: the new request leaves at once, or once the old one has answered. Only the first lets
+        // the old answer arrive last; the second is answered in the only order it can be.
+        if (loader.mock.calls.length === 2) {
+            requests[1].resolve(NEW);
+            await flush();
+            requests[0].resolve(OLD);
+        } else {
+            requests[0].resolve(OLD);
+            await flush();
+            expect(loader).toHaveBeenCalledTimes(2);
+            requests[1].resolve(NEW);
+        }
+        await flush();
+
+        expect(store.getAll()).toEqual(NEW);
+        expect(store.isLoaded()).toBe(true);
+        expect([earlier.status, later.status]).toEqual(['fulfilled', 'fulfilled']);
+    });
+
+    it('a second mark, on a refresh already in flight, discards that refresh too, and the shown entries stay until a newer answer', async () => {
+        const {store, loader, requests} = await loadedStore();
+        store.markStale();
+        const waiting = track(store.load());
+        expect(loader).toHaveBeenCalledTimes(2);
+        store.markStale();
+
+        requests[1].resolve([{id: 3, name: 'asked between the two changes'}]);
+        await flush();
+
+        expect(store.getAll()).toEqual(OLD);
+        expect(waiting.status).toBe('pending');
+        expect(loader).toHaveBeenCalledTimes(3);
+        requests[2].resolve(NEW);
+        await flush();
+        expect(waiting.status).toBe('fulfilled');
+        expect(store.getAll()).toEqual(NEW);
+    });
+
+    it('when the request asked after the mark fails, a waiting load() rejects, a waiting ensureLoaded() resolves, and nothing old is applied', async () => {
+        const {store, loader, requests} = handAnswered();
+        const quiet = track(store.ensureLoaded());
+        const loud = track(store.load());
+        store.markStale();
+        requests[0].resolve(OLD);
+        await flush();
+        expect(loader).toHaveBeenCalledTimes(2);
+
+        const failure = new Error('synthetic: network down');
+        requests[1].reject(failure);
+        await flush();
+
+        expect(quiet.status).toBe('fulfilled');
+        expect(loud.status).toBe('rejected');
+        expect(loud.reason).toBe(failure);
+        expect(store.getAll()).toEqual([]);
+        expect(store.isLoaded()).toBe(false);
+        const again = store.load();
+        expect(loader).toHaveBeenCalledTimes(3);
+        requests[2].resolve(NEW);
+        await again;
+        expect(store.getAll()).toEqual(NEW);
+    });
+});
+
+/**
+ * `refreshAll()` («Aggiorna») throws the entries away and asks again. A caller already waiting on the request it replaces
+ * must not be told «done» over an empty store: it waits for the refreshed answer, and neither the old answer nor the old
+ * request's failure reaches it. `reset()` alone (the account changed) keeps releasing its waiters, and asks nothing.
+ */
+describe('createEntityStore — refreshAll() and reset() while a request is in flight', () => {
+    beforeEach(() => {
+        vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    });
+
+    afterEach(() => {
+        vi.restoreAllMocks();
+    });
+
+    /** How the replaced request ends. */
+    const endings: Array<[string, (request: ReturnType<typeof deferred<unknown[]>>) => void]> = [
+        ['answers', (request) => request.resolve(OLD)],
+        ['fails', (request) => request.reject(new Error('synthetic: the replaced request failed'))],
+    ];
+
+    describe.each<[Method]>([['load'], ['ensureLoaded']])('a %s() waiting when refreshAll() is called', (method) => {
+        it.each(endings)('stays waiting when the old request %s, and resolves on the refreshed answer', async (_how, end) => {
+            const {store, loader, requests} = handAnswered();
+            const waiting = track(store[method]());
+            const refresh = track(store.refreshAll());
+            expect(loader).toHaveBeenCalledTimes(2);
+
+            end(requests[0]);
+            await flush();
+
+            expect(waiting.status, 'the waiting caller was released over an empty store').toBe('pending');
+            expect(store.getAll()).toEqual([]);
+            expect(store.isLoaded()).toBe(false);
+            expect(loader, 'it waits for the refresh already asked').toHaveBeenCalledTimes(2);
+
+            requests[1].resolve(NEW);
+            await flush();
+            expect(waiting.status).toBe('fulfilled');
+            expect(refresh.status).toBe('fulfilled');
+            expect(store.getAll()).toEqual(NEW);
+            expect(loader).toHaveBeenCalledTimes(2);
+        });
+    });
+
+    it('when the refreshed request fails, the waiting load() rejects with that failure, the waiting ensureLoaded() resolves', async () => {
+        const {store, loader, requests} = handAnswered();
+        const quiet = track(store.ensureLoaded());
+        const loud = track(store.load());
+        const refresh = track(store.refreshAll());
+        requests[0].resolve(OLD);
+        await flush();
+
+        const failure = new Error('synthetic: the refresh failed');
+        requests[1].reject(failure);
+        await flush();
+
+        expect(loud.status).toBe('rejected');
+        expect(loud.reason).toBe(failure);
+        expect([quiet.status, refresh.status]).toEqual(['fulfilled', 'fulfilled']);
+        expect(store.getAll()).toEqual([]);
+        expect(loader).toHaveBeenCalledTimes(2);
+    });
+
+    it('a second refreshAll() replaces the first: the waiting load() resolves only on the last answer', async () => {
+        const {store, loader, requests} = handAnswered();
+        const waiting = track(store.load());
+        void store.refreshAll();
+        void store.refreshAll();
+        expect(loader).toHaveBeenCalledTimes(3);
+
+        requests[0].resolve(OLD);
+        requests[1].resolve([{id: 3, name: 'the refresh that was replaced'}]);
+        await flush();
+
+        expect(waiting.status).toBe('pending');
+        expect(store.getAll()).toEqual([]);
+        requests[2].resolve(NEW);
+        await flush();
+        expect(waiting.status).toBe('fulfilled');
+        expect(store.getAll()).toEqual(NEW);
+        expect(loader).toHaveBeenCalledTimes(3);
+    });
+
+    it('guard — the old answer arriving after the refreshed one changes nothing', async () => {
+        const {store, loader, requests} = handAnswered();
+        const waiting = track(store.load());
+        void store.refreshAll();
+
+        requests[1].resolve(NEW);
+        await flush();
+        requests[0].resolve(OLD);
+        await flush();
+
+        expect(waiting.status).toBe('fulfilled');
+        expect(store.getAll()).toEqual(NEW);
+        expect(loader).toHaveBeenCalledTimes(2);
+    });
+
+    describe.each<[Method]>([['load'], ['ensureLoaded']])('guard — a %s() waiting when reset() alone is called', (method) => {
+        it.each(endings)('resolves when the old request %s, with nothing applied and no new request', async (_how, end) => {
+            const {store, loader, requests} = handAnswered();
+            const waiting = track(store[method]());
+
+            store.reset();
+            end(requests[0]);
+            await flush();
+
+            expect(waiting.status).toBe('fulfilled');
+            expect(store.getAll()).toEqual([]);
+            expect(store.isLoaded()).toBe(false);
+            expect(loader).toHaveBeenCalledOnce();
+        });
+    });
+
+    it('guard — reset() after a refreshAll() still releases every waiter, applies nothing and asks nothing more', async () => {
+        const {store, loader, requests} = handAnswered();
+        const waiting = track(store.load());
+        const refresh = track(store.refreshAll());
+        store.reset();
+
+        requests[0].resolve(OLD);
+        requests[1].resolve(NEW);
+        await flush();
+
+        expect([waiting.status, refresh.status]).toEqual(['fulfilled', 'fulfilled']);
+        expect(store.getAll()).toEqual([]);
+        expect(store.isLoaded()).toBe(false);
+        expect(loader).toHaveBeenCalledTimes(2);
     });
 });
