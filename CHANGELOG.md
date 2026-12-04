@@ -388,6 +388,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - FX: a pair can no longer be synced twice at once. While a pair syncs, its **Sync** buttons are off and say so, **Sync All** counts for every pair it covers, and the server refuses a second request for the same pair (409) instead of starting it. The weekly sync leaves a pair you are syncing to your sync.
 - API: `POST /fx/currencies/sync` answers **409** `fx_sync_in_progress` (with the busy pairs and when their sync began) when a pair of the request is already syncing.
 - A click on a provider badge or a note inside an FX route now adds the route, and a click on the warning or the badge of an asset in the asset pickers now chooses it: the small tooltip on those parts used to swallow the click.
+- FX page: when the configured pairs cannot be read again after «Add Pair», the pairs on screen stay and a message says so, instead of giving way to an error box. The same holds for «Reload All».
 
 #### 🧮 Lots analysis
 
