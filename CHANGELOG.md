@@ -392,6 +392,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - API: `POST /fx/currencies/sync` answers **409** `fx_sync_in_progress` (with the busy pairs and when their sync began) when a pair of the request is already syncing.
 - A click on a provider badge or a note inside an FX route now adds the route, and a click on the warning or the badge of an asset in the asset pickers now chooses it: the small tooltip on those parts used to swallow the click.
 - FX page: when the configured pairs cannot be read again after «Add Pair», the pairs on screen stay and a message says so, instead of giving way to an error box. The same holds for «Reload All».
+- FX page: when the rates cannot be read again after «Reload All», a sync or the reload of a card, the cards keep the rates they showed and a message says so, instead of going blank. While the rates are read again, the previous chart stays on screen.
 
 #### 🧮 Lots analysis
 
