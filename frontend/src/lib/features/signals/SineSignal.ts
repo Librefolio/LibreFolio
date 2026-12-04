@@ -5,7 +5,7 @@
  * and as a general-purpose oscillation benchmark.
  *
  * Parameters:
- *   - amplitude: peak-to-peak size as % of baseline (default 15%)
+ *   - amplitude: half-swing (the peak, above and below the centre line) as % of baseline (default 15%)
  *   - period: oscillation period in days (default 45)
  *   - offset: vertical shift as % of baseline (default 0%)
  *
