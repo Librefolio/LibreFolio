@@ -148,8 +148,6 @@ def _probe_objective_inputs(scenario: ExactPlannerScenario, view: ExactPolicyVie
         raise PolicyProgramContractError("compiler.py's internal probe candidate was rejected; the policy view is not well-formed")
     target_value_by_asset = {asset.asset_id: as_float(asset.target_value) for asset in evaluation.assets}
     reference = plan_reference(scenario, evaluation.accounting)
-    if scenario.product != "rebalancer":
-        return compute_objective_inputs(target_value_by_asset, as_float(evaluation.accounting.fixed_reference)), reference
     initial_wealth = evaluation.accounting.initial_wealth
     return (
         compute_objective_inputs(
@@ -177,10 +175,8 @@ def _create_variables(model: Model, scenario: ExactPlannerScenario, view: ExactP
         buy_active[route.route_id] = model.addVar(vtype="B", name=f"active_buy:{route.route_id}")
         buy_fee[route.route_id] = model.addVar(vtype="C", lb=0.0, name=f"fee:{route.route_id}")
     funding_active = {route.route_id: model.addVar(vtype="B", name=f"active_funding:{route.route_id}") for route in scenario.funding_routes}
-    if scenario.product != "rebalancer":
-        return CompiledVariables(quanta=quanta, buy_active=buy_active, funding_active=funding_active, buy_fee=buy_fee)
-    # The Rebalancer counts its operations (B2 of project 67): one activity binary per conversion; its transfers are counted
-    # off the cash rule's balances (lot CR).
+    # Both Tools count their operations (B2 of project 67; the PAC since SLIP): one activity binary per conversion. The
+    # Rebalancer's transfers are counted off the cash rule's balances (lot CR); the PAC has no lane, so no balance.
     fx_active = {access.decision_id: model.addVar(vtype="B", name=f"active_fx:{access.decision_id}") for access in view.decisions if access.family == "fx_debit"}
     return CompiledVariables(quanta=quanta, buy_active=buy_active, funding_active=funding_active, buy_fee=buy_fee, fx_active=fx_active, pool=create_pool_variables(model, scenario, view))
 

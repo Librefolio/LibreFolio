@@ -63,6 +63,8 @@ export type PlannerConversion = PlannerSolution['conversions'][number];
 export type PlannerOrderRow = PlannerSolution['order_rows'][number];
 export type PlannerLedgerRow = PlannerSolution['ledger_rows'][number];
 export type PlannerRoundingTopUp = PlannerSolution['rounding_top_ups'][number];
+/** The PAC's cash entry row (`PacCashEntryRow`): its value and limits, no share (SLIP-0 §5.2.2). */
+export type PlannerCashRow = PlannerSolution['cash_rows'][number];
 export type PlannerExposureRow = PlannerSolution['exposure_rows'][number];
 export type PlannerAccounting = PlannerSolution['accounting'];
 export type PlannerCosts = PlannerSolution['costs'];
@@ -70,7 +72,9 @@ export type PlannerObjectiveStage = PlannerSolution['objectives']['stages'][numb
 
 export type PlannerExactNumber = PlannerAssetRow['target_weight'];
 export type PlannerExactMoney = PlannerAssetRow['target_value'];
-export type PlannerNumberAvailability = PlannerAssetRow['final_weight'];
+// A number that may be unavailable, with its reason: the PAC's exposure rows still carry it; its Asset rows, the
+// Rebalancer's since lot A2b of project 67, publish a plain number.
+export type PlannerNumberAvailability = PlannerExposureRow['final_weight'];
 export type PlannerExactPrice = PlannerOrderRow['mid_price'];
 export type PlannerExactFxRate = PlannerConversion['spot_rate'];
 export type PlannerObjectiveUnit = PlannerObjectiveStage['unit'];

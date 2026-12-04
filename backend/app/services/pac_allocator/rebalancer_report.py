@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from backend.app.schemas.pac_allocator.exact import AvailableExactNumber
 from backend.app.schemas.pac_allocator.request import RebalancerCustomFidelityInput, RebalancerFidelityInput, RebalancerLevelFidelityInput, RebalancerTargetFirstFidelityInput
-from backend.app.schemas.pac_allocator.results import RebalancerScenarioBasis
+from backend.app.schemas.pac_allocator.results import PacScenarioBasis, RebalancerScenarioBasis
 from backend.app.schemas.pac_allocator.rows import (
     PlannerTransfer,
     RebalancerAssetItemRef,
@@ -79,8 +79,29 @@ def build_rebalancer_scenario_basis(scenario: ExactPlannerScenario, evaluation: 
     return RebalancerScenarioBasis(**report.scenario_basis_fields(scenario, evaluation), target_fidelity=fidelity, initial_wealth=ratio_to_money(accounting.initial_wealth, scenario.valuation_currency))
 
 
+def build_pac_scenario_basis(scenario: ExactPlannerScenario, evaluation: ExactEvaluation, fidelity: RebalancerFidelityInput) -> PacScenarioBasis:
+    """The PAC's basis (SLIP of project 67): the shared one plus the request's fidelity and ``F``, as the Rebalancer's."""
+    accounting = _accounting(evaluation)
+    return PacScenarioBasis(**report.scenario_basis_fields(scenario, evaluation), target_fidelity=fidelity, initial_wealth=ratio_to_money(accounting.initial_wealth, scenario.valuation_currency))
+
+
 def _share(value: ExactRatio, wealth: ExactRatio):
+    """``value / R``. At ``R = 0`` (the PAC with nothing reachable: nothing selected, or every selected cash trapped) a weight
+    is read by ``weight × R = value`` (SLIP-0 §5.2.2): a zero value has the weight 0; any other value has none and fails."""
+    if wealth == _ZERO and value == _ZERO:
+        return ratio_to_exact_number(_ZERO)
     return ratio_to_exact_number(value / wealth)
+
+
+def _largest_deviation(items: list[tuple[ExactRatio, ExactRatio]], wealth: ExactRatio) -> tuple[ExactRatio, int | None]:
+    """The largest deviation of the items' weights from their targets and the first item at it (X14), on ``R``. At ``R = 0``
+    every published weight is 0 (``_share``), so an item is off its target by its target weight."""
+    found = largest_weight_deviation_at(items, wealth)
+    if found is not None:
+        return found
+    targets = [target for _value, target in items]
+    largest = max(targets, default=_ZERO)
+    return largest, (targets.index(largest) if largest > _ZERO else None)
 
 
 def build_rebalancer_asset_rows(scenario: ExactPlannerScenario, evaluation: ExactEvaluation) -> list[RebalancerAssetPlanRow]:
@@ -160,8 +181,10 @@ def build_uninvested_row(scenario: ExactPlannerScenario, evaluation: ExactEvalua
     before_items = sum((before.get((entry.broker_id, entry.currency), _ZERO) for entry in scenario.cash_entries if entry.weight != _ZERO), _ZERO)
     before_value = wealth - accounting.current_invested - before_items
     # TL-5 of project 67: the row's two parts. The money lost is ``F − W`` (``wealth_loss``); what is left of ``N`` is the
-    # cash with no target and the contributions not deposited.
-    lost = accounting.wealth_loss
+    # cash with no target and the contributions not deposited. In the PAC the base is ``R``, and the cash outside it pays its
+    # own losses (SLIP, the developer's decision (b) of 02/12/2026): the row's «costs» is what the base lost, ``F − W`` less
+    # ``trapped_loss``. In the Rebalancer the base is all of ``F``.
+    lost = accounting.wealth_loss if scenario.product == "rebalancer" else accounting.wealth_loss - accounting.trapped_loss
 
     def part(before: ExactRatio, final: ExactRatio) -> RebalancerUninvestedPart:
         return RebalancerUninvestedPart(
@@ -324,12 +347,13 @@ def build_score(scenario: ExactPlannerScenario, view: ExactPolicyView, evaluatio
     before_items += [(before.get((entry.broker_id, entry.currency), _ZERO), entry.weight) for entry in targeted]
     after_items = [(row.final_value, row.target_weight) for row in evaluation.assets]
     after_items += [(final.get((entry.broker_id, entry.currency), _ZERO), entry.weight) for entry in targeted]
-    before_deviation, before_at = largest_weight_deviation_at(before_items, wealth)
-    after_deviation, after_at = largest_weight_deviation_at(after_items, wealth)
+    before_deviation, before_at = _largest_deviation(before_items, wealth)
+    after_deviation, after_at = _largest_deviation(after_items, wealth)
     return RebalancerScoreSummary(
         distance_weight=ratio_to_exact_number(fidelity.distance_weight) if weighted else None,
         target_distance=ratio_to_exact_number(score["target_distance"]),
-        distance_per_wealth=ratio_to_money(score["target_distance"] / wealth, currency),
+        # D/R; at R = 0 every item and N are 0, so D is 0 and so is D/R (SLIP-0 §5.2.2).
+        distance_per_wealth=ratio_to_money(_ZERO if wealth == _ZERO and score["target_distance"] == _ZERO else score["target_distance"] / wealth, currency),
         wealth_loss=ratio_to_money(score["wealth_loss"], currency),
         plan_score=ratio_to_money(score["plan_score"], currency) if weighted else None,
         largest_deviation_before=ratio_to_exact_number(before_deviation),

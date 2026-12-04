@@ -34,13 +34,13 @@ the solver's own budget for one search, set to 30 s by the developer. Every othe
     request  = ingress + queue + job + cleanup + response
     client   = request + 6 000                today's transport time
 
-    T = 1:  30 000 / 44 000 / 45 000 / 59 000 /  65 000   the PAC, and the Rebalancer on 3+ CPUs
-    T = 2:  65 000 / 79 000 / 80 000 / 94 000 / 100 000   the Rebalancer on 2 usable CPUs
-    T = 3: 100 000 /114 000 /115 000 /129 000 / 135 000   the Rebalancer on 1 usable CPU (the platform's ceilings)
+    T = 1:  30 000 / 44 000 / 45 000 / 59 000 /  65 000   3+ usable CPUs
+    T = 2:  65 000 / 79 000 / 80 000 / 94 000 / 100 000   2 usable CPUs
+    T = 3: 100 000 /114 000 /115 000 /129 000 / 135 000   1 usable CPU (the platform's ceilings)
 
-The Rebalancer declares its row by the machine's usable CPUs (``operations_by_usable_cpus``); the platform picks it once,
-when it builds its executor. The PAC runs one search: its limits are the one-turn row. The rule runs at import as
-arithmetic on constants: nothing is read.
+Both Tools run three searches (the PAC since SLIP of project 67, which retired T7, «the PAC stays one search») and declare
+their row by the machine's usable CPUs (``operations_by_usable_cpus``); the platform picks it once, when it builds its
+executor. The rule runs at import as arithmetic on constants: nothing is read.
 
 ``server_bound`` equals exactly ``request`` in every row: **the margin is zero**. Raising ``queue``, ``cleanup`` or ``job`` by a
 single millisecond fails validation — and an invalid operation policy removes
@@ -155,10 +155,11 @@ _PREVIEW_POLICY = ToolOperationPolicy(
     max_parameter_bytes=262_144,
     max_result_bytes=_PLAN_RESULT_BYTES,
 )
-#: The PAC runs one search, and the Rebalancer on a machine with enough CPUs for its three at once: the one-turn row.
+#: A machine with enough CPUs for the three searches at once: the one-turn row.
 _OPERATION_POLICIES = (plan_policy(1), _PREVIEW_POLICY)
-#: The Rebalancer's rows by usable CPUs: three turns on one CPU, two on two, one from three up (TURNI of project 67).
-_REBALANCER_OPERATIONS_BY_CPUS = tuple((cpus, (plan_policy(turns_for(cpus)), _PREVIEW_POLICY)) for cpus in range(1, RUN_COUNT + 1))
+#: Both Tools' rows by usable CPUs: three turns on one CPU, two on two, one from three up (TURNI of project 67; the PAC since
+#: SLIP).
+_PLANNER_OPERATIONS_BY_CPUS = tuple((cpus, (plan_policy(turns_for(cpus)), _PREVIEW_POLICY)) for cpus in range(1, RUN_COUNT + 1))
 
 
 def _log_engine_failure(exc: Exception, execution_id: str) -> None:
@@ -207,6 +208,7 @@ class PacAllocatorTool(ToolPlugin):
                 version="1.0.0",
             ),
             operations=_OPERATION_POLICIES,
+            operations_by_usable_cpus=_PLANNER_OPERATIONS_BY_CPUS,
             input_type=PacPlannerRequest,
             output_type=PacToolOutput,
         ),
@@ -230,7 +232,7 @@ class PacAllocatorTool(ToolPlugin):
             # The PAC's one-turn row by default; on a machine with fewer usable CPUs than searches, its row of turns, which the
             # platform picks when it builds its executor (TURNI of project 67, module docstring).
             operations=_OPERATION_POLICIES,
-            operations_by_usable_cpus=_REBALANCER_OPERATIONS_BY_CPUS,
+            operations_by_usable_cpus=_PLANNER_OPERATIONS_BY_CPUS,
             input_type=RebalancerPlannerRequest,
             output_type=RebalancerToolOutput,
         ),
@@ -283,9 +285,9 @@ class PacAllocatorTool(ToolPlugin):
             # strict output check run after this method returns, outside the
             # reserve: at most 2.8 ms for a 28.5 KB result.
             window = context.claim_engine_window(post_engine_reserve_ms=_POST_ENGINE_RESERVE_MS)
-            # The Rebalancer's window holds its turns (TURNI of project 67): each search has its own limit, the window the
-            # whole of them. The PAC runs one search, which has the whole window, as before.
-            turned = {"solver_time_budget_seconds": min(RUN_LIMIT_MS, window.timeout_ms) / 1000, "solver_window_seconds": window.timeout_ms / 1000} if tool_code == "portfolio_rebalancer" else {"solver_time_budget_seconds": window.timeout_ms / 1000}
+            # The window holds the turns (TURNI of project 67): each search has its own limit, the window the whole of them.
+            # Both Tools (the PAC since SLIP).
+            turned = {"solver_time_budget_seconds": min(RUN_LIMIT_MS, window.timeout_ms) / 1000, "solver_window_seconds": window.timeout_ms / 1000}
             try:
                 return plan(
                     parameters,

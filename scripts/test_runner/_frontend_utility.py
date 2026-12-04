@@ -813,6 +813,7 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/features/tools/pac-allocator/planner/limitsCheck.test.ts",
             "src/lib/features/tools/pac-allocator/planner/steps/RebalancerStrategyStep.test.ts",
             "src/lib/features/tools/pac-allocator/planner/result/ResultView.rebalancer.test.ts",
+            "src/lib/features/tools/pac-allocator/planner/result/ResultView.pac.test.ts",
             "src/lib/features/tools/pac-allocator/planner/result/OperationalPlan.test.ts",
             "src/lib/features/tools/pac-allocator/planner/result/RebalancerAllocationTable.test.ts",
             "src/lib/features/tools/pac-allocator/planner/result/KpiCards.test.ts",
@@ -1163,6 +1164,18 @@ def front_pac_allocator_real(verbose: bool = False, ui: bool = False, headed: bo
     if not _ensure_test_users():
         return False
     return _run_playwright("pac-allocator-real.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
+
+
+def front_rebalancer_invest_only(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """Run the portfolio Rebalancer's «Invest only» end to end on real data (S6 of lot T1a, project 67) on the desktop project, the runner default."""
+    print_section("Frontend Rebalancer Invest-Only Tests")
+    if not _ensure_frontend_build():
+        return False
+    if not _ensure_db_populated():
+        return False
+    if not _ensure_test_users():
+        return False
+    return _run_playwright("tools/rebalancer-invest-only.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
 
 
 def front_pac_phone_layout(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
@@ -1865,6 +1878,15 @@ def populate_registry(registry: dict) -> None:
         desc="The PAC allocator (beta) end to end on real data (1.2 gap 3): a disposable account holds two priced positions and cash in its own broker; the Tools hub opens the planner (tool code read from the catalogue), «copy from LibreFolio» brings the broker's cash, the positions with their stored prices and their current distribution as the targets, a budget is typed and «Calculate plan» runs the real engine; the tool's own request carries the copied facts, its answer is a proven optimum, and the screen prints it — run state, result state and proof the answer's, per Asset the value after the plan, the ideal value and the signed gap, per order the amount and the fee, on sign and digits at the currency's minor unit — within the budget",
         prereq="Populated DB + test users (registration enabled)",
         tests="pac-allocator-real.spec.ts",
+    )
+    add_test(
+        cat,
+        "rebalancer-invest-only",
+        front_rebalancer_invest_only,
+        name="Rebalancer Invest-Only Real-Data Tests",
+        desc="The portfolio Rebalancer, «Invest only», end to end on real data (S6 of lot T1a, project 67): a disposable account holds two priced positions and a fifth of its wealth in cash in its own broker, one position above the target typed; the Tools hub opens the Rebalancer (tool code read from the catalogue by its interface), «copy from LibreFolio» brings the broker's cash and the positions with their quantities and stored prices, the targets are typed and «Calculate plan» runs the real engine; the request carries the strategy invest_only, the positions with their quantities and no cost basis, the default fidelity «Balanced»; the answer buys only (no sell row, no position reduced, the overweight one still above its target), and the screen prints it — per row of the allocation before, target and after as weights and values and the signed gap, the key figures, per order the amount and the fee, no order beyond the answer's — on sign and digits at the currency's minor unit",
+        prereq="Populated DB + test users (registration enabled)",
+        tests="tools/rebalancer-invest-only.spec.ts",
     )
     add_test(
         cat,

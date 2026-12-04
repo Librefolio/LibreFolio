@@ -10,7 +10,7 @@ from backend.app.services.pac_allocator.evaluation.economics import EconomicStat
 from backend.app.services.pac_allocator.evaluation.errors import ExactPolicyContractError
 from backend.app.services.pac_allocator.evaluation.keys import asset_broker_key, exact_decision_id, is_quantum_multiple
 from backend.app.services.pac_allocator.evaluation.limits import plan_reference, resolve_scenario_limits
-from backend.app.services.pac_allocator.evaluation.reachability import fx_decision_specs, fx_relay_groups, transfer_relay_groups
+from backend.app.services.pac_allocator.evaluation.reachability import fx_decision_specs, fx_relay_groups, opposite_lane_key, opposite_lane_pairs, transfer_relay_groups
 from backend.app.services.pac_allocator.evaluation.references import ledger_keys
 from backend.app.services.pac_allocator.evaluation.scenario import ScenarioIndex, fx_rate, order_prices, source_broker, valuation_rate_of
 from backend.app.services.pac_allocator.ledger import (
@@ -242,6 +242,18 @@ def _transfer_relay_constraint_facts(
         check_budget(checkpoint)
         sides = ExactRatio(sum(1 for side in (group.receiving, group.giving) if any(quanta[decision_id] > 0 for decision_id in side)))
         facts[_constraint_id("TRANSFER_NO_RELAY", group.key)] = _ConstraintFact(value=sides, lower_bound=_EXACT_ZERO, upper_bound=ExactRatio(1), satisfied=sides <= ExactRatio(1))
+    return facts
+
+
+def _opposite_lane_constraint_facts(*, scenario: ExactPlannerScenario, quanta: Mapping[str, int], checkpoint: Checkpoint | None) -> dict[str, _ConstraintFact]:
+    """C3 of SLIP (project 67, SLIP-0 §4.5): of two opposite routes between the same two Brokers in one currency, a plan uses
+    one at most (``FUNDING_NO_OPPOSITE_LANES``, ``reachability.opposite_lane_pairs``). The fact counts the routes of the pair
+    in use, 0 to 2, as ``TRANSFER_NO_RELAY``'s counts sides."""
+    facts: dict[str, _ConstraintFact] = {}
+    for pair in opposite_lane_pairs(scenario):
+        check_budget(checkpoint)
+        used = ExactRatio(sum(1 for route_id in pair if quanta[exact_decision_id("funding_transfer", route_id)] > 0))
+        facts[_constraint_id("FUNDING_NO_OPPOSITE_LANES", opposite_lane_key(pair))] = _ConstraintFact(value=used, lower_bound=_EXACT_ZERO, upper_bound=ExactRatio(1), satisfied=used <= ExactRatio(1))
     return facts
 
 
@@ -551,6 +563,7 @@ def constraint_facts(
     )
     facts.update(_fx_relay_constraint_facts(scenario=scenario, index=index, state=state, checkpoint=checkpoint))
     facts.update(_transfer_relay_constraint_facts(scenario=scenario, index=index, quanta=quanta, checkpoint=checkpoint))
+    facts.update(_opposite_lane_constraint_facts(scenario=scenario, quanta=quanta, checkpoint=checkpoint))
     facts.update(_limit_constraint_facts(scenario=scenario, index=index, state=state, checkpoint=checkpoint))
     facts.update(
         _order_constraint_facts(
@@ -684,7 +697,9 @@ def objective_value_map(
         "incremental_order_rows": ExactRatio(incremental_order_rows),
         "route_priority": ExactRatio(route_priority),
     }
-    if scenario.product == "rebalancer":
+    # The common score (both Tools since SLIP of project 67); a PAC view kept only by the tests (``min_fragmentation``, the
+    # deployment) has no fidelity and reads none of it.
+    if scenario.target_fidelity is not None:
         values |= rebalancer_score(scenario.target_fidelity, state.assets, state.cash_targets, state.accounting, reference=plan_reference(scenario, state.accounting))
         values["operation_count"] = _operation_count(view, quanta, state)
     expected = {item.code for item in view.objectives}

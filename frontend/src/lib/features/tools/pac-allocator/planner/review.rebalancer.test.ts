@@ -131,9 +131,9 @@ describe('the Review of the Rebalancer', () => {
         expect(counts.strategy).toEqual({policy: 'invest_only', fidelity: {kind: 'level', level: 'balanced'}});
     });
 
-    it('the PAC counts as before: no position, no positions-only Broker, no fidelity, the Assets as entries', () => {
+    it('the PAC counts as before: no position, no positions-only Broker, the Assets as entries; its fidelity since SLIP-C', () => {
         const counts = sectionCounts(scenario(PAC_PLANNER_PROFILE));
-        expect([counts.assets.positions, counts.brokers.positionsOnly, counts.strategy.fidelity]).toEqual([0, 0, null]);
+        expect([counts.assets.positions, counts.brokers.positionsOnly, counts.strategy.fidelity]).toEqual([0, 0, {kind: 'level', level: 'balanced'}]);
         expect(counts.targets).toEqual({entries: 2, count: 1, limited: 0});
     });
 
@@ -183,7 +183,7 @@ function mountReview(profile: PlannerProfile, draft: PlannerDraft): void {
 }
 
 describe('the Review and the side panel on screen', () => {
-    it('the side panel counts positions, positions-only Brokers, entries and the fidelity; the PAC keeps its rows', () => {
+    it('the side panel counts positions, positions-only Brokers, entries and the fidelity; the PAC keeps its rows, with the fidelity', () => {
         // An external account (a manual account in Liquidity) the Rebalancer has too; no funding route.
         expect(summaryRows(REBALANCER_PLANNER_PROFILE, 'brokers', ['positions-only'])).toEqual(['operative', 'positions-only=1', 'funding-only', 'modes']);
         expect(summaryRows(REBALANCER_PLANNER_PROFILE, 'assets', ['positions'])).toEqual(['assets', 'positions=1', 'prices', 'stale', 'exposures']);
@@ -192,7 +192,8 @@ describe('the Review and the side panel on screen', () => {
         expect(summaryRows(PAC_PLANNER_PROFILE, 'brokers')).toEqual(['operative', 'funding-only', 'modes', 'funding-routes']);
         expect(summaryRows(PAC_PLANNER_PROFILE, 'assets')).toEqual(['assets', 'prices', 'stale', 'exposures']);
         expect(summaryRows(PAC_PLANNER_PROFILE, 'targets')).toEqual(['assets', 'total', 'limits']);
-        expect(summaryRows(PAC_PLANNER_PROFILE, 'strategy')).toEqual(['policy']);
+        // SLIP-C of project 67: the PAC has the target fidelity too.
+        expect(summaryRows(PAC_PLANNER_PROFILE, 'strategy')).toEqual(['policy', 'fidelity']);
     });
 
     it('the strategy is named, never shown as its wire code; the Review and the panel say the same', () => {
@@ -211,6 +212,26 @@ describe('the Review and the side panel on screen', () => {
         expect(section).toBeDefined();
         const text = section!.closest('tr')!.textContent ?? '';
         expect(text).not.toMatch(/invest_only|balanced/);
+        expect(text).toContain(strategy);
+        expect(text).toContain(fidelity);
+    });
+
+    it("the PAC's strategy and fidelity are named too, the same in the Review and the panel (SLIP-C of project 67)", () => {
+        const draft = scenario(PAC_PLANNER_PROFILE);
+        render(ProfileHarness, {props: {profile: PAC_PLANNER_PROFILE, child: SummaryPanel, childProps: {draft, step: 'strategy', apiVersion: '2.0.0', uiVersion: '1.0.0'}}});
+        flushSync();
+        const panel = screen.getByTestId('pac-planner-summary');
+        expect(panel.textContent).not.toMatch(/proportional|balanced|cost_aware/);
+        const value = (id: string) => panel.querySelector(`[data-row="${id}"] dd`)?.textContent?.trim() ?? '';
+        const [strategy, fidelity] = [value('policy'), value('fidelity')];
+        expect([strategy, fidelity].every((text) => text !== '' && text !== '—')).toBe(true);
+        cleanup();
+
+        mountReview(PAC_PLANNER_PROFILE, draft);
+        const section = screen.getAllByTestId('pac-planner-review-section').find((cell) => cell.getAttribute('data-step') === 'strategy');
+        expect(section).toBeDefined();
+        const text = section!.closest('tr')!.textContent ?? '';
+        expect(text).not.toMatch(/proportional|balanced/);
         expect(text).toContain(strategy);
         expect(text).toContain(fidelity);
     });

@@ -2352,7 +2352,8 @@ FIDELITY_LAMBDA_CASES = (
 @pytest.mark.parametrize(("fidelity", "kind", "distance_weight"), FIDELITY_LAMBDA_CASES)
 def test_normalizer_maps_each_fidelity_level_to_its_lambda(fidelity: JsonObject, kind: str, distance_weight: ExactRatio | None) -> None:
     """B3 test 5 (specifica §6.3): a level reads its ``λ`` off the one table (¼, 1, 4) the preview of B4 reuses; a custom
-    ``λ`` goes through exactly; «Target first» has none. The PAC has no fidelity: its objectives do not depend on it."""
+    ``λ`` goes through exactly; «Target first» has none. The PAC's request carries one too since SLIP-A2a (project 67), and
+    the scenario keeps it."""
     payload = _ready_rebalancer_payload()
     payload["target_fidelity"] = fidelity
     scenario = _ready_scenario("rebalancer", payload)
@@ -2360,8 +2361,10 @@ def test_normalizer_maps_each_fidelity_level_to_its_lambda(fidelity: JsonObject,
     if fidelity["kind"] == "level":
         assert FIDELITY_LEVEL_WEIGHTS[fidelity["level"]] == distance_weight
 
-    pac = _normalize_payload("pac", _fixture(PAC_FIXTURE))
-    assert pac.ready and pac.normalized.target_fidelity is None
+    pac_payload = _fixture(PAC_FIXTURE)
+    pac_payload["target_fidelity"] = fidelity
+    pac = _normalize_payload("pac", pac_payload)
+    assert pac.ready and (pac.normalized.target_fidelity.kind, pac.normalized.target_fidelity.distance_weight) == (kind, distance_weight)
 
 
 def test_rebalancer_deposits_and_lanes_are_generated() -> None:

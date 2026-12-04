@@ -11,17 +11,18 @@
   maximum of others.
   TL-5 of project 67 (the developer's answers of 24/11): «Uninvested» becomes «Rimasto in cassa», all the cash at the end
   (`plan_accounts.final_cash`), and «Money lost» «Costi e commissioni». Under the cash, currency by currency and each in
-  its own (`plan_accounts.cash_by_currency`), the cash at the start and at the end, and the contributions not used: in the
-  Rebalancer's tile and under the parts of the PAC's «Not invested», which keeps its figure (the shortfall, an objective).
+  its own (`plan_accounts.cash_by_currency`), the cash at the start and at the end, and the contributions not used.
+  SLIP-D2b of project 67 (the developer, 03/12): the PAC's cash tile is the Rebalancer's «Rimasto in cassa» too, with no
+  chips under it (the free cash and the base's costs are rows of the allocation table); its «Not invested» is gone.
 -->
 <script lang="ts">
     import {t} from '$lib/i18n';
     import type {ToolItemMetrics} from '$lib/features/tools/contracts';
     import HelpTip from '../shared/HelpTip.svelte';
-    import {formatExactMoneyPlain, formatExactPercent, formatExactPoints, formatObjectiveValue, type CurrencyDigits} from '../format';
-    import type {PlannerCosts, PlannerExactMoney, PlannerReadyResult, PlannerSolution, RebalancerSolution} from '../types';
+    import {formatExactMoneyPlain, formatExactPercent, formatExactPoints, type CurrencyDigits} from '../format';
+    import type {PlannerExactMoney, PlannerReadyResult, PlannerSolution, RebalancerSolution} from '../types';
     import {BADGE, CARD, HINT, SECTION_TITLE} from '../ui';
-    import {exactSign, objectiveStage, resultNames} from './model';
+    import {exactSign, resultNames} from './model';
     import {uiLocale} from '$lib/stores/app/uiLocale';
     import {getPlannerProfile, testId} from '../profile';
     import {isTieBreak} from '../policies';
@@ -43,19 +44,10 @@
 
     type Tone = keyof typeof BADGE;
     type Chip = {id: string; label: string; value?: string; tone: Tone};
-    type Kpi = 'fixed_reference' | 'final_invested' | 'shortfall' | 'selected_funding' | 'explicit_cost' | 'orders' | 'value_today' | 'value_after' | 'money_lost' | 'largest_deviation' | 'final_cash';
+    type Kpi = 'fixed_reference' | 'final_invested' | 'selected_funding' | 'explicit_cost' | 'orders' | 'value_today' | 'value_after' | 'money_lost' | 'largest_deviation' | 'final_cash';
     /** The cash of one currency, in that currency (TL-5): at the start, at the end, the contributions not used (null when 0). */
     type CashLine = {currency: string; initial: string; final: string; unused: string | null};
     type Tile = {kpi: Kpi; label: string; help: string; value: string; chips: Chip[]; cash?: CashLine[]};
-
-    const COST_PARTS = [
-        {field: 'buy_fees', key: `${RESULT_KEY}.ledger.fields.buy_fees`, fallback: 'Purchase fees'},
-        {field: 'sell_fees', key: `${RESULT_KEY}.ledger.fields.sell_fees`, fallback: 'Sale fees'},
-        {field: 'fx_spread_loss', key: `${RESULT_KEY}.detail.spreadLoss`, fallback: 'Spread loss'},
-        {field: 'execution_margin_cost', key: `${RESULT_KEY}.detail.marginCost`, fallback: 'Margin cost'},
-        {field: 'broker_withheld_tax', key: `${RESULT_KEY}.ledger.fields.broker_withheld_tax`, fallback: 'Tax withheld by the Broker'},
-        {field: 'self_reserved_tax', key: `${RESULT_KEY}.ledger.fields.self_reserved_tax`, fallback: 'Tax reserved by you'},
-    ] as const satisfies readonly {field: keyof PlannerCosts; key: string; fallback: string}[];
 
     const money = (value: PlannerExactMoney) => formatExactMoneyPlain(value, {digits});
     /** A part that is exactly 0 is left out; one that cannot be read is shown. */
@@ -151,8 +143,6 @@
         if (!solution) return [];
         if (profile.text === 'rebalancer') return rebalancerTiles(solution as unknown as RebalancerSolution);
         const accounting = solution.accounting;
-        const costs = solution.costs;
-        const explicitCost = objectiveStage(solution.objectives.stages, 'explicit_cost');
         const reachable = () => part('reachable_funding', text('parts.reachable', 'Reachable cash'), accounting.reachable_funding);
 
         const base = shown(accounting.current_invested) ? [part('current_invested', text('parts.currentInvested', 'Already invested'), accounting.current_invested), reachable()] : [];
@@ -160,18 +150,12 @@
         const held = solution.asset_rows.filter((row) => shown(row.final_value)).length;
         const invested: Chip[] = solution.asset_rows.length > 0 ? [{id: 'assets', label: $t(`${KEY}.assetsHeld`, {default: 'in {held} of {total, plural, one {# Asset} other {# Assets}}', values: {held, total: solution.asset_rows.length}}), tone: 'neutral'}] : [];
 
-        const shortfall: Chip[] = shown(accounting.shortfall)
-            ? [
-                  ...(shown(accounting.free_cash) ? [part('free_cash', text('parts.freeCash', 'Free cash'), accounting.free_cash)] : []),
-                  ...(shown(accounting.economic_losses) ? [part('economic_losses', text('explicitCost', 'Costs'), accounting.economic_losses)] : []),
-                  ...(shown(accounting.physical_reserves) ? [part('physical_reserves', $t(`${RESULT_KEY}.ledger.fields.self_reserved_tax`, {default: 'Tax reserved by you'}), accounting.physical_reserves)] : []),
-                  ...(shown(accounting.rounding_delta) ? [part('rounding_delta', $t(`${RESULT_KEY}.ledger.fields.rounding_delta`, {default: 'Rounding'}), accounting.rounding_delta)] : []),
-              ]
-            : [{id: 'all_invested', label: text('allInvested', 'All invested'), tone: 'success'}];
-
         const funding: Chip[] = trapped ? [reachable(), part('trapped_funding', text('parts.trapped', 'Not reachable'), accounting.trapped_funding, 'warning')] : shown(accounting.selected_funding) ? [{id: 'all_reachable', label: text('allReachable', 'All reachable'), tone: 'success'}] : [];
 
-        const costParts = COST_PARTS.filter((cost) => shown(costs[cost.field])).map((cost) => part(cost.field, $t(cost.key, {default: cost.fallback}), costs[cost.field]));
+        // «Costs and fees» (SLIP-D3b of project 67): the score's money lost, as the Rebalancer's tile, with the published
+        // parts that close to it (rounding included). The stage `explicit_cost` it read before is gone with A2b.
+        const lost = solution.plan_accounts.money_lost;
+        const costParts = LOSS_PARTS.filter((entry) => shown(lost[entry.field])).map((entry) => part(entry.field, $t(entry.key, {default: entry.fallback}), lost[entry.field]));
         const cost: Chip[] = costParts.length > 0 ? costParts : [{id: 'no_cost', label: text('noCost', 'No costs'), tone: 'success'}];
 
         const brokers = new Set(solution.order_rows.map((order) => order.broker_id)).size;
@@ -187,17 +171,9 @@
         return [
             tile('fixed_reference', 'fixedReference', 'Base of the targets', 'The amount the target percentages apply to: what you already hold of the chosen Assets, plus the cash the plan can reach.', money(accounting.fixed_reference), base),
             tile('final_invested', 'finalInvested', 'Invested after', 'The value of the chosen Assets at the end of the plan.', money(accounting.final_invested), invested),
-            {
-                ...tile(
-                    'shortfall',
-                    'shortfall',
-                    'Not invested',
-                    'The part of the base that does not end up in the Assets: cash left free, costs and rounding. Under it, the cash currency by currency, each in its own: at the start and at the end, contributions included.',
-                    money(accounting.shortfall),
-                    shortfall,
-                ),
-                cash: cashLines(solution.plan_accounts),
-            },
+            // The Rebalancer's tile (SLIP-D2b; the developer, 03/12: «uniforme al ribilanciatore»): all the cash at the end, and,
+            // as there, no chips under it (the developer, 03/12).
+            {kpi: 'final_cash', label: $t(`${R}.finalCash`), help: $t(`${R}.finalCashHelp`), value: money(solution.plan_accounts.final_cash), chips: [], cash: cashLines(solution.plan_accounts)},
             tile(
                 'selected_funding',
                 'selectedFunding',
@@ -206,7 +182,7 @@
                 money(accounting.selected_funding),
                 funding,
             ),
-            tile('explicit_cost', 'explicitCost', 'Costs', 'Broker fees, currency exchange spreads and the price margins you set, over the whole plan.', explicitCost ? formatObjectiveValue(explicitCost.value, explicitCost.unit, digits) : '—', cost),
+            tile('explicit_cost', 'explicitCost', 'Costs and fees', 'What the plan costs you: fees, currency exchange spreads, price margins, taxes and rounding.', money(solution.score.wealth_loss), cost),
             tile('orders', 'orders', 'Orders', 'How many orders the plan asks you to place.', String(solution.order_rows.length), orders),
         ];
     });
@@ -217,9 +193,9 @@
     const budget = $derived(setting('time_budget'));
     const nodeLimit = $derived(setting('limits/nodes'));
     const infeasible = $derived(stages.some((stage) => stage.status === 'infeasible'));
-    // The Rebalancer's tie-breaks are not objectives (F4a of project 67, step 6): only its score, or the distance and the
-    // money lost, are counted. Every stage of the PAC's cascade is an objective.
-    const objectiveStages = $derived(stages.filter((stage) => !isTieBreak(stage.objective_code, profile.text)));
+    // The tie-breaks are not objectives (F4a of project 67, step 6; the PAC's too since A2b, SLIP-D3): only the score, or
+    // the distance and the money lost, are counted.
+    const objectiveStages = $derived(stages.filter((stage) => !isTieBreak(stage.objective_code)));
     const closed = $derived(objectiveStages.filter((stage) => stage.status === 'finished').length);
     const engines = $derived([...new Set(stages.map((stage) => `${stage.engine} ${stage.version}`))].join(', '));
 

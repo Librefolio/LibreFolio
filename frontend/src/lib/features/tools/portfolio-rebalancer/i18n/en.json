@@ -28,7 +28,7 @@
         },
         "brokers": {
           "cashOnly": "cash only",
-          "cashOnlyHint": "No order here: its cash counts in the portfolio, and the plan can move it to the Brokers where it buys. Edit it in the Liquidity step.",
+          "cashOnlyHint": "No order here: its cash counts in the portfolio, and the plan can move it to the Brokers where it buys. Edit it in the Cash step.",
           "positionsOnly": "positions only",
           "positionsOnlyHint": "Its positions count in the portfolio, but the plan buys and sells nothing here and does not use its cash. Add it to the plan to trade here too.",
           "addToPlan": "Add to the plan",
@@ -107,7 +107,8 @@
             "customShort": "Yours",
             "targetFirst": "«Target first» has no maximum: it first gets as close as it can, then picks the way that costs least.",
             "incomplete": "The figures appear once the fields marked in red are complete.",
-            "unavailable": "The figures are not available right now; the calculation is not affected."
+            "unavailable": "The figures are not available right now; the calculation is not affected.",
+            "noTotal": "There is no money to invest yet: the figures appear once a contribution or some cash can reach a purchase."
           }
         },
         "result": {
@@ -161,8 +162,8 @@
           },
           "header": {
             "score": "Score {value}",
-            "scoreHelp": "The score the plan minimizes: λ × distance/F + costs and fees. Here λ {lambda}, distance/F {distance}, costs and fees {lost}.",
-            "distance": "Distance/F {value}",
+            "scoreHelp": "The score the plan minimizes: λ × distance in money + costs and fees. Here λ {lambda}, distance in money {distance}, costs and fees {lost}.",
+            "distance": "Distance in money {value}",
             "distanceHelp": "How far the portfolio ends from its targets, in money: the squared gaps of every entry over the whole portfolio. «Target first» makes it as small as it can, then the costs and fees.",
             "moneyLost": "Costs and fees {value}"
           },

@@ -56,12 +56,12 @@
         },
         "brokerEditor": {
           "fee": "Purchase fee",
-          "funding": "Liquidity {name} may use",
+          "funding": "Cash {name} may use",
           "fundingCap": "Maximum usable here",
           "fundingCapHint": "The most the plan may take from this source for purchases here. Empty = the whole amount of the source.",
           "kind": "Order type",
           "modes": "How you buy, currency by currency",
-          "noFunding": "No liquidity can reach this Broker yet: add cash or a contribution in the Liquidity step.",
+          "noFunding": "No cash can reach this Broker yet: add cash or a contribution in the Cash step.",
           "restore": "Restore the copied values",
           "sourceAmount": "source {amount}",
           "step": "Increment",
@@ -69,7 +69,7 @@
           "fundingCapAll": "all",
           "fundingHelp": "Purchases on this Broker can be paid with its own cash and with every source in green here. Everything starts allowed: click a source to exclude it, click again to allow it.",
           "modesHelp": "One block for each currency you buy in at this Broker: an Asset priced in that currency is bought with its rules.",
-          "priorityHelp": "It counts only between plans that get equally close to the target: then the plan uses first the sources with the lowest number. 0 = preferred.",
+          "priorityHelp": "It counts only between plans with the same score and the same number of operations: among them, the lowest number wins. 0 = preferred. If respecting it would worsen the score, the plan does not change.",
           "addedFor": "{currency} mode added to buy {asset}, with starting values: check order type, increment and fees, then apply.",
           "notYetSupported": "Not supported yet: tax regime, losses, sell fees.",
           "fixBeforeApplying": "Some fields are not valid: fix the ones in red to apply.",
@@ -96,18 +96,18 @@
           "copy": "Choose existing Broker",
           "feeZero": "none",
           "fundingOnly": "funding only",
-          "fundingOnlyHint": "No order: it funds other Brokers through routes. Edit it in the Liquidity step.",
+          "fundingOnlyHint": "No order: it funds other Brokers through routes. Edit it in the Cash step.",
           "manualName": "Manual Broker {count}",
           "noFunding": "none yet",
           "stepUnits": "{count, plural, one {{step} unit} other {{step} units}}",
           "conversionHelp": "When a purchase needs a currency you do not hold here, money is converted at the rate and spread of the FX step. If you convert yourself, the plan gives the conversion as a numbered step before the orders; if the Broker converts when you buy, the plan shows it next to its orders. The calculation is the same either way.",
           "conversionLabel": "Currency conversion",
           "conversionValue": "You convert before buying, at the rate of the FX step minus the spread.",
-          "feeHelp": "What the Broker charges on each purchase: the percentage of the amount, kept between minimum and maximum, plus the fixed part. No purchase, no fee. It is paid from your liquidity and is not invested.\n\nExamples, in the currency of the purchase:\n• 0.19%, minimum 1.50, maximum 18: on 500 you pay 1.50, on 2,000 you pay 3.80, on 20,000 you pay 18.\n• Only a fixed part of 2.95: 2.95 on any purchase.\n• Fixed part 1 plus 0.10%: on 1,000 you pay 2.\n• Everything at 0: no fee.",
+          "feeHelp": "What the Broker charges on each purchase: the percentage of the amount, kept between minimum and maximum, plus the fixed part. No purchase, no fee. It is paid from your cash and is not invested.\n\nExamples, in the currency of the purchase:\n• 0.19%, minimum 1.50, maximum 18: on 500 you pay 1.50, on 2,000 you pay 3.80, on 20,000 you pay 18.\n• Only a fixed part of 2.95: 2.95 on any purchase.\n• Fixed part 1 plus 0.10%: on 1,000 you pay 2.\n• Everything at 0: no fee.",
           "feeMax": "max {amount}",
           "feeMin": "min {amount}",
           "fundingHelp": "The money the plan may use to buy on this Broker: its own cash, plus the contributions and the cash of other accounts you allow in Edit. Everything is allowed at first; in Edit, click a source to exclude it.",
-          "fundingLabel": "Usable liquidity",
+          "fundingLabel": "Usable cash",
           "incrementHelp": "Every proposed order is a multiple of this value. By number of units: a whole number, for example 1. By amount: the smallest amount you can enter, for example 0.01; this is how you buy fractions of a unit.",
           "orderKindHelp": "How you enter an order at this Broker: by number of units (you buy 3 units) or by amount (you invest 150). It sets the unit of the increment and of the limits on each order.",
           "fundingChipHelp": "{kind, select, local {The cash already on {name} in {currency}: the plan uses it here, with no transfer.} account {The cash of {name} in {currency}: you allowed it to pay for purchases on this Broker.} other {The contribution {name}: you allowed it to pay for purchases on this Broker.}}",
@@ -161,7 +161,7 @@
           "noOwner": "Copying needs at least one Broker you own. Enter the values by hand instead.",
           "scopeError": "The Broker list could not be loaded. Nothing was copied.",
           "sourcePortfolio": "You can copy only from Brokers you own.",
-          "allInPlan": "{kind, select, liquidity {The liquidity of every Broker you can copy is already in the plan.} other {Every Broker you can copy is already in the plan.}}"
+          "allInPlan": "{kind, select, liquidity {The cash of every Broker you can copy is already in the plan.} other {Every Broker you can copy is already in the plan.}}"
         },
         "copyNotice": {
           "conflicts": "{count, plural, one {# fact changed since the previous copy: you decide in the dialog.} other {# facts changed since the previous copy: you decide in the dialog.}}",
@@ -270,9 +270,9 @@
             "negative_contribution": "A contribution cannot be negative.",
             "negative_fee_amount": "A fee cannot be negative.",
             "negative_inventory_unsupported": "A negative holding is not supported.",
-            "no_additional_buy_feasible": "No further purchase is possible with the available liquidity.",
-            "no_positive_order_fundable": "The liquidity cannot pay for any order.",
-            "no_selected_funding": "No liquidity is selected.",
+            "no_additional_buy_feasible": "No further purchase is possible with the available cash.",
+            "no_positive_order_fundable": "The cash cannot pay for any order.",
+            "no_selected_funding": "No cash is selected.",
             "nonpositive_fx_rate": "An exchange rate must be greater than zero.",
             "nonpositive_order_amount_step": "The amount step must be greater than zero.",
             "nonpositive_price": "The price must be greater than zero.",
@@ -299,7 +299,7 @@
             "valuation_currency_missing": "The valuation currency is missing.",
             "wac_fx_missing": "The exchange rate needed for the average cost is missing.",
             "wac_missing": "The average cost is missing.",
-            "zero_selected_funding": "The selected liquidity is zero.",
+            "zero_selected_funding": "The selected cash is zero.",
             "fx_rate_inconsistent": "This exchange rate does not match the {source_currency} and {destination_currency} rates against {valuation_currency}: converting {source_currency} into {destination_currency} would create value. Align the rates or set a conversion spread.",
             "saved_fx_skipped": "The saved {pair} rate of {skipped_date} is not valid and was skipped: the rate of {used_date} was used instead. Correct it in the {pair} exchange rate editor (Edit Rates); until then the results may be slightly approximate.",
             "bound_max_below_current": "The maximum is below what the plan already holds and sales are off.",
@@ -330,14 +330,14 @@
         },
         "leave": {
           "confirm": "Leave and discard",
-          "message": "The current configuration is not saved. Leaving, you will lose {assets, plural, one {# Asset} other {# Assets}} and {sources, plural, one {# liquidity source} other {# liquidity sources}}.",
+          "message": "The current configuration is not saved. Leaving, you will lose {assets, plural, one {# Asset} other {# Assets}} and {sources, plural, one {# cash source} other {# cash sources}}.",
           "title": "Leave the PAC allocator?"
         },
         "liquidity": {
           "addContribution": "New contribution",
           "addManual": "External account",
           "copy": "From your Brokers",
-          "empty": "No liquidity yet: pick one of the sources above.",
+          "empty": "No cash yet: pick one of the sources above.",
           "noConversion": "Each amount stays in its own currency; conversions, if needed, are worked out by the plan.",
           "intro": "Where does the money to invest come from? You can combine several sources.",
           "copyHint": "Cash already on the Brokers registered in LibreFolio. You choose how much to use.",
@@ -350,19 +350,19 @@
           "custody": "custody {amount}",
           "noCash": "No cash balance on this date.",
           "noOwner": "You own no Broker to copy from. Use an external account or a new contribution instead: the Tool works without any registered Broker.",
-          "rule": "Each currency of a Broker becomes one liquidity row. The amount to use starts from the whole available amount: you can lower it after the copy.",
-          "title": "Copy liquidity from Brokers",
+          "rule": "Each currency of a Broker becomes one cash row. The amount to use starts from the whole available amount: you can lower it after the copy.",
+          "title": "Copy cash from Brokers",
           "yourShare": "your share {amount}"
         },
         "manualAccount": {
           "add": "Add source",
-          "declared": "Declared liquidity",
+          "declared": "Declared cash",
           "declaredHint": "How much is on the account: the amount to use cannot exceed it.",
           "fundingOnly": "Nothing is bought from this account: in the Broker step you choose which Broker receives this money.",
           "incomplete": "Fill in every field marked *.",
           "name": "Account name",
           "quantum": "Amounts follow the smallest unit of the currency (for the euro, one cent).",
-          "selectedHint": "At most the declared liquidity.",
+          "selectedHint": "At most the declared cash.",
           "title": "Add external account"
         },
         "modeKinds": {
@@ -408,7 +408,7 @@
           "brokerNoMode": "The Broker has no order mode.",
           "contributionAmountMissing": "The contribution amount is empty or not a number.",
           "contributionLabelMissing": "The contribution label is empty.",
-          "declaredMissing": "'Declared liquidity' is empty or not a number.",
+          "declaredMissing": "'Declared cash' is empty or not a number.",
           "exposureIdTooLong": "An exposure category identifier is too long.",
           "exposureIncomplete": "An exposure row is incomplete.",
           "feeFieldMissing": "A fee field is empty or not a number.",
@@ -443,7 +443,7 @@
           "targetTotalNotHundred": "The target total is {total}%, it must be 100% (control).",
           "valuationCurrencyMissing": "The valuation currency is missing.",
           "selectedNegative": "'Amount to use' cannot be negative.",
-          "declaredNegative": "'Declared liquidity' cannot be negative.",
+          "declaredNegative": "'Declared cash' cannot be negative.",
           "contributionAmountNegative": "The contribution amount cannot be negative.",
           "modeStepNotPositive": "The order step must be greater than zero.",
           "limitInvalid": "A limit is not an amount or a percentage from 0.",
@@ -469,15 +469,12 @@
             "buyMid": "Value bought",
             "finalValue": "Final value",
             "residual": "Gap from ideal",
-            "residualHint": "Final value minus ideal value: positive if the Asset ends above its share, negative if below.",
             "targetValue": "Ideal value",
-            "totals": "Totals (accounting)",
             "bars": "Target and after",
-            "buyMidHelp": "The value of what the plan buys of this Asset, at the quote price: without fees or price margin. In a PAC, which starts from zero, it equals the value at the end of the plan. What really leaves the cash is in the Operational plan.",
             "targetShare": "Target share",
             "finalShare": "Final share",
             "targetShareHelp": "The share you chose for this Asset in the Targets step.",
-            "finalShareHelp": "The share of the Asset in the value of all these Assets at the end of the plan. Compare it with the target share to see how the balance between the Assets changes.",
+            "finalShareHelp": "Its value at the end of the plan, as a share of the base of the targets: the Assets and the two parts of what is not invested make 100 % together.",
             "targetValueHelp": "What the Asset would be worth with exactly its target share: target share × base of the targets. In a PAC, which starts from zero, the base is the usable cash.",
             "finalValueHelp": "What the Asset is worth at the end of the plan: the units the plan buys, at the quote price and, when needed, at the rate of the FX step. In a PAC, which starts from zero, it equals the value bought."
           },
@@ -493,7 +490,6 @@
             "help": {
               "planAvailable": "A plan that respects every constraint: the sections below detail it.",
               "decimalVerified": "The backend checked the plan again in exact decimal arithmetic, apart from the solver: every constraint holds and the values of the objectives are exact.",
-              "optimalProven": "The solver proved that no better plan exists, objective by objective in the order chosen in Strategy, and the exact check of the plan matches its numbers. The proof holds within the solver's small calculation margin, which grows with the amounts.",
               "completed": "The solver ended its search by itself, without reaching a limit.",
               "timeLimit": "The solver reached its time limit before ending the search.",
               "nodeLimit": "The solver reached its node limit, the number of attempts it may make, before ending the search.",
@@ -572,9 +568,8 @@
           "header": {
             "basis": "Scenario {date} · Currency {currency} · draft rev. {revision} · Backend/API {version}",
             "calculateNew": "Calculate new plan",
-            "l2": "L2 distance {value}",
+            "distanceHelp": "How far the plan ends from your targets, in money: the squared gaps of every Asset on the base of the targets, which leaves out the cash that cannot reach a Broker where you can buy. «Target first» makes it as small as it can, then the costs and fees.",
             "notes": "{count, plural, =0 {no notes} one {# note} other {# notes}}",
-            "shortfall": "Not invested {value}",
             "title": "Calculated plan",
             "notesHelp": "The messages the calculation left about this plan, warnings or information. When there are any, they are listed just below."
           },
@@ -584,14 +579,12 @@
             "fixedReference": "Base of the targets",
             "funding": "Cash chosen: {selected}, of which {reachable} reachable by the plan and {trapped} not.",
             "orders": "Orders",
-            "shortfall": "Not invested",
             "source": "Every figure comes from the backend accounting; the interface adds nothing up.",
             "title": "Key figures",
             "help": {
               "fixedReference": "The amount the target percentages apply to: what you already hold of the chosen Assets, plus the cash the plan can reach.",
               "finalInvested": "The value of the chosen Assets at the end of the plan.",
-              "shortfall": "The part of the base that does not end up in the Assets: cash left free, costs and rounding. Under it, the cash currency by currency, each in its own: at the start and at the end, contributions included.",
-              "explicitCost": "Broker fees, currency exchange spreads and the price margins you set, over the whole plan.",
+              "explicitCost": "What the plan costs you: fees, currency exchange spreads, price margins, taxes and rounding.",
               "orders": "How many orders the plan asks you to place.",
               "selectedFunding": "The cash you chose for the plan, existing and new, at the rates of the FX step. A part that cannot reach a Broker where you can buy is marked not reachable and stays out of the base of the targets."
             },
@@ -602,7 +595,6 @@
               "trapped": "Not reachable"
             },
             "assetsHeld": "in {held} of {total, plural, one {# Asset} other {# Assets}}",
-            "allInvested": "All invested",
             "allReachable": "All reachable",
             "noCost": "No costs",
             "selectedFunding": "Cash chosen",
@@ -680,11 +672,6 @@
             "midPriceHelp": "The Asset price used by the calculation, before the price margin.",
             "cashDebitHelp": "What the order takes from the Broker cash: the price plus the price margin set in the Routing step, fees excluded.",
             "feeHelp": "The Broker fee for this order, from the fees set in the Brokers step.",
-            "kind": {
-              "cash": "Available cash",
-              "transfer": "Transfer",
-              "deposit": "Deposit"
-            },
             "conversionFor": "for the orders in {currency}",
             "fxEstimateHelp": "Enter the {source} amount in the conversion at the Broker. What you receive in {destination} depends on the rate at that moment: the plan uses the rate and spread of the FX step.",
             "autoConversion": "Automatic conversion",
@@ -744,7 +731,6 @@
             "solverWitness": "{objectives, plural, one {# objective of the cascade} other {# objectives of the cascade}} closed at the optimum by the solver",
             "solverInfeasibleWitness": "The solver closed the first stage as infeasible: no plan meets every hard constraint.",
             "help": {
-              "status": "Whether the solver closed this stage. Finished: it proved the best value. Unfinished: it stopped at a limit. After a stage that stopped, the later ones only searched among plans as good as the one already found, so a gap of 0 there proves nothing.",
               "primal": "The value of the best plan the solver found for this stage.",
               "dual": "The bound the solver proved for this stage: none of the plans it searched can do better. From the second stage on, it searched only among plans as good as the chosen one on the stages above.",
               "absoluteGap": "Distance between the two values. A gap of 0 proves the best value only when the stage is finished.",
@@ -759,7 +745,6 @@
             }
           },
           "sections": {
-            "allocation": "Allocation per Asset",
             "exposures": "Exposures – ideal vs actual",
             "ledger": "Balances per Broker and currency",
             "plan": "Operational plan",
@@ -776,7 +761,7 @@
             "infeasible": {
               "body": "Proven: no combination meets every hard constraint together.",
               "constraints": "Hard constraints involved (from the request; caps and minimums masked with privacy on):",
-              "funding": "Liquidity reachable: {amount}",
+              "funding": "Reachable cash: {amount}",
               "note": "The interface does not choose which constraint to relax: it lists them. No partial plan is shown as valid.",
               "title": "Infeasible with these constraints",
               "limitsTitle": "No solution with these limits",
@@ -833,6 +818,12 @@
             "hint": "One colour per phase, in the order they run, over the item total ({total}). Phases not measured, or under 1 ms, are left out.",
             "unattributed": "Not attributed",
             "unattributedHelp": "Time inside the total that no phase measures: loading the tool, preparing it, handing over the result."
+          },
+          "allocation": {
+            "untargetedCashHelp": "The cash of the base of the targets that the plan does not invest, contributions not used included. The cash that cannot reach a Broker where you can buy is not here.",
+            "costs": "Costs of the base",
+            "costsHelp": "What the base of the targets loses in the plan: fees, spreads, margins and rounding paid with the cash the plan invests. What the cash that cannot reach a buy costs is not here. With the free cash it makes up what is not invested.",
+            "cashRowsNote": "The cash rows show all the cash of each Broker and currency with a minimum or a maximum, also the cash outside the base of the targets: they are not parts of the 100 %."
           }
         },
         "review": {
@@ -882,8 +873,8 @@
           "modeLine": "{kind} · Increment: {step} · Purchase fee: {fee}",
           "minimumNone": "no minimum",
           "minimumHelp": "Applies only if the plan buys on this route: it then buys at least this much. Empty = the Broker increment is enough. Useful when a small purchase would make the fee weigh too much. To oblige a purchase, set a minimum on the Asset’s target.",
-          "capHelp": "The most the plan may buy of this Asset on this Broker. Empty = no limit of its own: the plan never buys more than the liquidity that can reach this Broker. Fill it to stop purchases here beyond a given size.",
-          "priorityHelp": "It counts only between plans that get equally close to the target: among them, buying on the Brokers with the lowest number is preferred. It weighs more than the fees: to let the cost decide, leave them all at 0. All at 0 = no preference.",
+          "capHelp": "The most the plan may buy of this Asset on this Broker. Empty = no limit of its own: the plan never buys more than the cash that can reach this Broker. Fill it to stop purchases here beyond a given size.",
+          "priorityHelp": "It counts only between plans with the same score and the same number of operations: among them, the lowest number wins. 0 = preferred. If respecting it would worsen the score, the plan does not change.",
           "marginHelp": "Each purchase is counted at price × (1 + margin), to cover a price that rises before the order. Example: 0.5% on 100 → 100.50. The difference is a reserve for the rise: it does not count as invested.",
           "capNone": "no limit",
           "modeMissing": "{broker} has no order mode in {currency} yet",
@@ -921,7 +912,7 @@
           "assets": "Assets",
           "brokers": "Brokers",
           "fx": "FX",
-          "liquidity": "Liquidity",
+          "liquidity": "Cash",
           "review": "Review",
           "routing": "Routing",
           "scenario": "Scenario",
@@ -934,15 +925,9 @@
           "title": "Calculation stopped"
         },
         "strategy": {
-          "cascade": "How it picks the plan, in order",
-          "intro": "Among all the purchase plans that respect what you set in the previous steps, the strategy picks the best one.",
-          "none": "The backend contract offers no strategy: the plan cannot be calculated.",
-          "cascadeRule": "Each criterion decides only among the plans still tied on the ones above it.",
-          "l2Help": "Distance from the targets: for each Asset, the difference between its value at the end of the plan and its target share of R, squared, then summed over the Assets. R is what is already invested in these Assets plus the cash you can use. The plan with the lowest sum wins; squaring makes big gaps weigh more. Values at the quote price, without fees or margin.",
-          "priorityHelp": "You choose the numbers in the Routing step, for the Assets that more than one Broker can buy, and in the Brokers step, for the cash sources: the lowest wins. All at 0 = no preference.",
-          "tieBreakTitle": "Final tie-break",
-          "tieBreak": "If a tie is still left, a fixed order of Assets and Brokers decides. A search that ends by itself always gives the same plan for the same data; one stopped by a time or node limit may give a different plan.",
-          "l2Formula": "Distance from the targets:\n$D = \\min \\sum_i (V_i - p_i R)^2$\n• $V_i$: value of the Asset at the end of the plan\n• $p_i$: its target\n• $R$: already invested plus usable cash\nThe plan with the lowest sum wins: the square makes big gaps weigh more. At the quote price, without fees or margin."
+          "table": {
+            "leadTotal": "The figures hold for the base of the targets: {total}."
+          }
         },
         "summary": {
           "assets": "Assets",
@@ -1074,13 +1059,6 @@
         },
         "policyHelp": {
           "proportional": "It buys so that the money you invest splits among the Assets as close as possible to your targets."
-        },
-        "objectiveHelp": {
-          "fixed_l2": "Each Asset as close as possible to its share of the money.",
-          "shortfall": "Less money left uninvested.",
-          "route_priority": "First the Brokers and the cash sources with the lowest priority number.",
-          "explicit_cost": "Less spent on fees, conversion spread and price margin.",
-          "active_order_rows": "Fewer orders to place."
         },
         "policyScope": {
           "proportional": "Purchases only: it sells nothing."
