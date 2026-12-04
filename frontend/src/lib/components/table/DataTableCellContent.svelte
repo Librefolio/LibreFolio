@@ -13,6 +13,7 @@
     import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
     import Button from '$lib/components/ui/button/Button.svelte';
     import SimpleSelect from '$lib/components/ui/select/SimpleSelect.svelte';
+    import CurrencySearchSelect from '$lib/components/ui/select/CurrencySearchSelect.svelte';
     import Switch from '$lib/components/ui/input/Switch.svelte';
     import SingleDatePicker from '$lib/components/ui/date/SingleDatePicker.svelte';
     import type {CellContent} from './types';
@@ -243,18 +244,9 @@
                     if (e.key === 'Enter') e.currentTarget.blur();
                 }}
             />
+            <!-- The app's currency field (87 FIX-1): searchable by code, name, symbol and country, with the flags. -->
             <div class="cell-editable-amount-currency">
-                <SimpleSelect
-                    value={cellContent.currency ?? ''}
-                    options={cellContent.currencies}
-                    compact
-                    showChevron={false}
-                    dropdownPosition="auto"
-                    ariaLabel={cellContent.currencyAriaLabel}
-                    testId="cell-editable-amount-currency"
-                    optionTestId={(option) => `cell-editable-amount-currency-option-${option.value}`}
-                    onchange={(v) => cellContent.onchange({amount: cellContent.amount, currency: v || null})}
-                />
+                <CurrencySearchSelect value={cellContent.currency ?? ''} compact dropdownPosition="auto" ariaLabel={cellContent.currencyAriaLabel} testId="cell-editable-amount-currency" onchange={(v) => cellContent.onchange({amount: cellContent.amount, currency: v || null})} />
             </div>
         </div>
     {:else if cellContent.type === 'html'}
@@ -494,8 +486,10 @@
         border-color: var(--lf-danger);
     }
 
+    /* Wide enough for the compact trigger: a flag, the code, its symbol and the chevron */
     .cell-editable-amount-currency {
-        min-width: 5.5rem;
+        min-width: 7.5rem;
+        flex-shrink: 0;
         position: relative;
     }
 

@@ -57,24 +57,26 @@ LibreFolio replays every transaction for an asset **in chronological order**, cl
 | SELL | Closes open LONG lots in FIFO order on that broker; any remainder opens a new SHORT lot only where the broker allows shorting |
 | Adjustment in | Same matching logic as BUY, at the adjustment's per-unit cost basis (zero without one): any remainder opens a new LONG lot at that cost — in the cost basis's currency when it has one |
 | Adjustment out | Closes open LONG lots in FIFO order on that broker, like a SELL, at zero: it has no value, so each lot realizes minus the cost of the units it gives up; it never opens a SHORT lot |
+| REWARD | Income in kind (units received with no cash): like a BUY at the value of the units on receipt, it opens a lot of its own, dated on receipt |
+| REWARD (merged view) | In the MERGED view the received units are not a lot of their own: they are spread over the lots the broker held the day before |
 | SPLIT | Rescales quantity and unit cost for every open lot of the asset |
 | Transfer (depart / arrive) | Moves custody of a lot's open quantity from one broker to another |
 
 !!! info "Same-day ordering"
 
-    When several events fall on the same date, LibreFolio always processes them in a fixed order — transfer departures, then transfer arrivals, then splits, then ordinary buys/sells/adjustments — so that same-day transfers and splits always see a consistent custody state.
+    When several events fall on the same date, LibreFolio always processes them in a fixed order — transfer departures, then transfer arrivals, then splits, then merged rewards, then the **inflows** (BUY, REWARD, adjustment in), and last the **outflows** (SELL, adjustment out) — so that same-day transfers and splits always see a consistent custody state. Because every inflow of a day is processed before every outflow, a sale recorded before a purchase of the same day still closes that purchase.
 
 ---
 
 ## ⛏️ FIFO Matching
 
-When a closing event (a SELL, or the opposite-direction leg of an adjustment) needs to consume a quantity $Q$, LibreFolio always matches against the **oldest still-open lot first**, on that same broker:
+When a closing event (a SELL, or the opposite-direction leg of an adjustment) needs to consume a quantity $Q$, LibreFolio matches against the lots open on that same broker, in the order of the **matching method** chosen for the replay: **FIFO** (the default) takes the **oldest still-open lot first**, **LIFO** takes the **most recent** one first. The lots analysis can replay the same history with either method, or with both. For FIFO:
 
 $$
 \text{MatchOrder} = \text{sort by } (\text{OpeningDate}, \text{LotId})
 $$
 
-It walks this ordered list, closing quantity from the oldest lot until $Q$ is fully matched, only moving to the next-oldest lot once the current one is exhausted. Realized profit or loss is computed **per matched piece**, using the price carried by the exact lot fragment consumed:
+In LIFO the same sort is reversed. The engine walks this ordered list, closing quantity from the first lot until $Q$ is fully matched, only moving to the next lot once the current one is exhausted. Realized profit or loss is computed **per matched piece**, using the price carried by the exact lot fragment consumed:
 
 $$
 \text{RealizedPnL}_{\text{LONG}} = \text{MatchedQuantity} \times (\text{ClosePrice} - \text{LotUnitCost})
@@ -123,9 +125,11 @@ This custody history — which broker (or in transit) held a lot's open quantity
 
 ## ⚠️ Data Quality: Best-Effort, Not All-or-Nothing {: #data-quality-best-effort-not-all-or-nothing }
 
-If the transaction history contains something the engine cannot fully resolve — for example a closing transaction with no matching open lot on that broker, or a transfer whose paired leg is missing — LibreFolio does **not** abort the whole calculation. It records the specific issue, marks the affected lot(s) as degraded, and continues processing the rest of the history with the best available data.
+If the transaction history contains something the engine cannot fully resolve — for example a closing transaction with no matching open lot on that broker, or a transfer whose paired leg is missing — LibreFolio does **not** abort the replay: it records the specific issue, marks the affected lot(s), and continues processing the rest of the history. What the result then shows depends on the kind of issue.
 
-The overall result is then marked **complete** or **degraded** as a whole, but charts and tables built on a degraded result still render normally for every lot that was **not** affected. You may see this reflected as a data-quality banner in the [FIFO Lots Analysis panel](../../../../user/dashboard/positions.md#fifo-lots-analysis).
+The overall result carries one of three statuses: **complete**, **degraded** or **failed**. Issues that are isolable to a lot or a pool (for example income or costs with no lot to go to, a missing reference price or exchange rate) leave the result **degraded**: charts and tables still render normally for every lot that was **not** affected.
+
+Quantitative issues instead make the whole reconstruction unreliable, so the result is **failed**: a transfer whose paired leg is missing, a closing transaction (a sale or an outgoing adjustment) with no open lot to consume, or a transfer or adjustment that would need a short position. On a failed result no lot figure is shown: the service withholds every lot and answers only the analyses that do not depend on the replay. You may see this reflected as a data-quality banner in the [FIFO Lots Analysis panel](../../../../user/dashboard/positions.md#fifo-lots-analysis).
 
 ---
 

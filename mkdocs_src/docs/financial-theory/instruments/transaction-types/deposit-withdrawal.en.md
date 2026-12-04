@@ -28,7 +28,7 @@ Deposits and withdrawals don't change your portfolio's market value, but they ar
 
 Without accurate deposit/withdrawal tracking, it's impossible to distinguish between returns *generated* by the portfolio and returns *caused* by adding/removing cash.
 
-Broker-import nuance: a securities-only export may omit the bank-account cash legs that funded trades or received proceeds. In that case a plugin can auto-generate cash counterparts to keep the imported broker cash neutral: `DEPOSIT + BUY` for a cash purchase, or `SELL + WITHDRAWAL` for a sale/redemption. Crédit Agricole uses this model only for its **Securities Account Activity List**: coupons and maturity premiums remain income, but receive balancing `WITHDRAWAL` entries. Its **Account Activity List** carries real bank cash and does not create those balancing entries.
+Broker-import nuance: a securities-only export may omit the bank-account cash legs that funded trades or received proceeds. In that case a plugin can auto-generate cash counterparts to keep the imported broker cash neutral: `DEPOSIT + BUY` for a cash purchase, or `SELL + WITHDRAWAL` for a sale/redemption. Crédit Agricole no longer works this way: its plugin imports a report set, the securities export ("Lista Movimenti Deposito Titoli") and the account export ("Lista Movimenti Conto") uploaded together. Each coupon, purchase, redemption and maturity is imported once, paired with the cash the account export states, so no balancing `DEPOSIT` or `WITHDRAWAL` is generated for the paired legs. The opening balance of the Excel account export starts the cash, and a stretch with no account export becomes a proposed cash correction.
 
 !!! tip "Learn more"
 

@@ -29,7 +29,7 @@ Set up your local development environment and learn the daily workflow:
 - 🧩 **Technologies & Patterns**:
     - ⚡ [Async Architecture](architecture/patterns/async.md) — async/await, aiosqlite, non-blocking I/O
     - 🔌 [Registry & Plugin System](architecture/patterns/registry_pattern.md) — Provider plugins for BRIM, Assets, FX
-    - 🧰 [Tool Plugins](architecture/patterns/tool_plugins.md) — Atomic, typed calculations behind a versioned catalogue (first tool: the PAC allocator), each computed in a spawned process the executor owns
+    - 🧰 [Tool Plugins](architecture/patterns/tool_plugins.md) — Atomic, typed calculations behind a versioned catalogue (today two Tools on one planner engine: the PAC allocator and the Portfolio rebalancer), each computed in a spawned process the executor owns
     - 🗄️ [Database Migrations](architecture/patterns/alembic.md) — Alembic workflow, SQLite batch mode
     - ⚙️ [Configuration](architecture/settings.md) — `.env` loading, Pydantic `BaseSettings`, global settings (admin options: [Configuration](../admin/configuration.md))
 - 🔐 **Core Systems**:
@@ -81,6 +81,6 @@ Set up your local development environment and learn the daily workflow:
 
 ## 🧪 Testing
 
-- 🔍 **[Test Walkthrough](test-walkthrough/index.md)** — Full guide to the 10-category test suite
+- 🔍 **[Test Walkthrough](test-walkthrough/index.md)** — Full guide to the 12-category test suite
     - 🔧 **Backend**: External, Database, Services, Utils, Schemas, API, E2E
-    - 🎭 **[Frontend (Playwright)](test-walkthrough/front-overview.md)**: Front-Utility, Front-User, Front-FX
+    - 🎭 **[Frontend (Playwright)](test-walkthrough/front-overview.md)**: Front-Utility, Front-Broker, Front-User, Front-FX, Front-Transaction

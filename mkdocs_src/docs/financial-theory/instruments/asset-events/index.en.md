@@ -35,11 +35,11 @@ Understanding asset events is essential for accurate price analysis, total retur
 
 Some providers produce events during data synchronization:
 
-- **Scheduled Investment**: generates `INTEREST` and `PRICE_ADJUSTMENT` events from the configured interest schedule
-- **Yahoo Finance**: may produce `DIVIDEND` events from historical data
+- **Scheduled Investment**: generates `INTEREST` and `MATURITY_SETTLEMENT` events from the configured interest schedule (`PRICE_ADJUSTMENT` stays a manual event: the plugin only reads it into the running value)
+- **Yahoo Finance**: may produce `DIVIDEND` events from historical data and `SPLIT` events from split ratios
 - **justETF**: produces `DIVIDEND` events from chart data (ETF distribution history)
 
-Provider-generated events have a `provider_assignment_id` and are automatically refreshed during sync (deduplication on `asset_id + date + type`).
+Provider-generated events have a `provider_assignment_id` and are automatically refreshed during sync: the stored rows of the same asset and provider assignment are matched by `date + type` and updated, added or deleted (when the provider sends fewer) to match the incoming list. There is no uniqueness on `asset_id + date + type`, so a manual and an automatic event can coexist on the same date and type.
 
 ### ✏️ User-created (manual)
 
@@ -49,7 +49,7 @@ Events can be added manually via the **Data Editor** or **CSV Import**. Manual e
 
 ## 📈 Event Markers on the Chart
 
-Events appear as **colored diamond markers** (◆) on the interactive price chart. Each event type has a distinct color. Hover over a marker to see full details (date, type, value, currency, notes).
+Events appear as **colored markers** on the interactive price chart. Each event type has a distinct color and shape: diamond for Interest, triangle for Dividend, rectangle for Price Adjustment, rounded rectangle for Maturity Settlement, arrow for Split. Hover over a marker to see full details (date, type, value, currency, notes).
 
 Double-clicking an event marker while the Data Editor is open will **scroll directly to that event's row** in the Events tab.
 

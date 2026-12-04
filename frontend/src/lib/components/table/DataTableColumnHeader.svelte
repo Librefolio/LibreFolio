@@ -111,10 +111,12 @@
     {#if tooltipText}
         <!-- The help sits on the title (85 BTN-9, R2 and R1): no ⓘ, no dots in a head. Sortable: the click sorts, a
              resting mouse and a long press explain. Not sortable: the click, a tap or Enter open and close the help,
-             a long press opens the guide. A guide ends the help with a link; Shift+Enter opens it. -->
+             a long press opens the guide. A guide ends the help with a link; Shift+Enter opens it.
+             `lf-btn` (button.css): no text selection and no callout under the long press, as on a standard Button
+             (testlist 02/12, 2.6); `lf-btn-dense` keeps the 24 px target beside the filter button, `relative` holds it. -->
         <button
             type="button"
-            class="header-sort-btn"
+            class="header-sort-btn lf-btn lf-btn-dense relative"
             class:explain-only={!sortable}
             data-testid="dt-sort-{column.id}"
             onclick={() => {

@@ -15,8 +15,8 @@ This plugin parses CSV exports from Coinbase (crypto exchange).
 - Sell → SELL
 - Staking Income / Rewards Income / Learning Reward → REWARD (income in kind, at the Subtotal's value)
 - Convert → BUY (of target asset)
-- Send → WITHDRAWAL (of crypto)
-- Receive → DEPOSIT (of crypto)
+
+**Skipped rows:** Send and Receive (internal crypto transfers) are skipped, not imported (``SKIP_TYPES``).
 
 **Columns:**
 - Timestamp: ISO datetime with UTC

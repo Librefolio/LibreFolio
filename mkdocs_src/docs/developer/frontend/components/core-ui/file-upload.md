@@ -314,8 +314,10 @@ Server side:
   the scope switch only on a file whose `can_delete` is not `false` ([FilesTable](#filestable),
   [FileGrid](#filegrid)).
 - **Broker reports** — EDITOR or OWNER on the target broker (`403`), an empty file is refused
-  (`400`), `batch_id` must be a UUID (`422`). There is no server-side extension check: only the
-  uploader's `accept` limits them to CSV and Excel.
+  (`400`), `batch_id` must be a UUID (`422`). The server checks the extension only against a
+  blocklist (`BLOCKED_EXTENSIONS`, the same one as the static uploads): a name, custom or original, whose suffix
+  is blocked is refused (`400`, *File extension … is not allowed*). It is not an allow-list: only the uploader's
+  `accept` limits them to CSV and Excel.
 
 The two families differ deliberately: someone else's personal static file answers `404`, so its existence is not
 revealed, while the broker report routes answer `403` to a user without access to the file's broker.

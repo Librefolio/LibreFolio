@@ -17,13 +17,6 @@ La piattaforma degli Strumenti è **stabile** e ancora in fase di rifinitura. Il
 La sua scheda apre un pianificatore guidato. La sua pagina dedicata spiega come usarlo e cosa
 fa il motore di calcolo che vi sta dietro.
 
-!!! note "Un secondo strumento è stato rimosso"
-
-    Il catalogo offriva in precedenza un Ribilanciatore di portafoglio accanto
-    all'allocatore PAC. Entrambi erano prototipi ed entrambi sono stati rimossi.
-    Finora è stato ricostruito solo l'allocatore PAC, quindi un segnalibro alla
-    pagina di documentazione del Ribilanciatore non si risolve più.
-
 ## 🖱️ Aprire uno strumento
 
 Apri **Strumenti** dalla barra laterale per vedere il catalogo come una griglia di schede. Per uno strumento pronto, l'**intera scheda** è cliccabile, non solo il suo titolo o un'icona; un indicatore a freccia lo segnala come apribile. Uno strumento la cui interfaccia è assente non presenta nessuno dei due, e sulla scheda indica invece la propria situazione.

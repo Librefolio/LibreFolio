@@ -1,12 +1,13 @@
 # 📡 Live Prices
 
-LibreFolio shows **live current prices** on the Assets list and on the asset detail page. Both
-pages poll the bulk current-price endpoint themselves, through one shared helper that pauses while
+LibreFolio shows **live current prices** on the Assets list, on the asset detail page and on the
+portfolio view (the Dashboard and a broker's page). The three poll the bulk current-price endpoint
+themselves, through one shared helper that pauses while
 nobody is using the page ([Pause and resume](#pause-and-resume)) and waits longer after a failed
 poll or during a provider's pause ([Failures and provider pauses](#backoff)); there is no ticker
-component. The Assets list fetches through a small service, `livePriceService`; the asset detail
-page posts its one id itself, through the generated API client, and uses only the service's helpers
-to read the answer, one answer feeding both its price summary and its chart.
+component. The Assets list and the portfolio view fetch through a small service, `livePriceService`; the asset
+detail page posts its one id itself, through the generated API client, and uses only the service's
+helpers to read the answer, one answer feeding both its price summary and its chart.
 
 The page also covers the notice **Updating prices…**, which the web app shows while the server
 catches up on prices, through the same helper: see [Updating prices…](#price-refresh).
@@ -14,8 +15,8 @@ catches up on prices, through the same helper: see [Updating prices…](#price-r
 !!! note "No `LiveTicker` component"
 
     The `LiveTicker` badge strip this page used to describe was removed in August 2026 (commit
-    `cd7b24bb4`); the page keeps its address for the existing links. The dashboard shows no live
-    prices: it never calls the endpoint.
+    `cd7b24bb4`); the page keeps its address for the existing links. The Dashboard and the broker page
+    are one component, `PortfolioView`, which polls the prices of the held assets ([below](#portfolio-view-polling)).
 
 ## 🧩 The shared service {: #live-price-service }
 
@@ -23,11 +24,11 @@ catches up on prices, through the same helper: see [Updating prices…](#price-r
 
 | Export | Used by | Description |
 |---|---|---|
-| `fetchCurrentPrices(ids)` | Assets list | Wraps `POST /api/v1/assets/prices/current` and returns `LivePriceResult[]`: `{assetId, value, currency, source, error, errorCode, retryAfter}`, with `value` parsed to a number (`null` when the asset has no price). An empty `ids` list sends nothing. The endpoint refuses more than 1,000 ids (422 `bulk_too_many_items`, R13-SEC9-1), so the ids go through `sendBulkBatches(ids, () => 0, send)` (`lib/api/bulkBatches.ts`, Z-27; X-R64): consecutive batches of at most 1,000, in the order given, one request after the other, with no day estimate, and the items of every batch mapped in that order, as if one request had answered; up to 1,000 ids it is one request. All or nothing: a failed batch rejects the call with its own error, as axios raised it, so `livePollFailure` still reads its `Retry-After`, and nothing is sent after it. |
-| `toLivePriceResult(raw)` | both pages | One item of the answer as a `LivePriceResult`; `fetchCurrentPrices` maps every item through it. `errorCode` is the item's `error_code`: `RATE_LIMITED` while the asset's provider is paused. `retryAfter` is its `retry_after`, the seconds until that pause ends, `null` when absent or not a number. |
-| `livePollOutcome(results, now?)` | both pages | The [outcome](#backoff) of a poll that got an answer: `{ok: true, notBefore}` at the end of the shortest pause when every result is `RATE_LIMITED` with a `retryAfter`; `{ok: false}` when every result is `RATE_LIMITED` and one has no `retryAfter`; `{ok: true}` otherwise, an empty list included. |
-| `livePollFailure(error, now?)` | both pages | The [outcome](#backoff) of a request that failed: `{ok: false}`, with `notBefore` when the answer is a 429 or a 503 that carries a usable `Retry-After`, in seconds or as an HTTP date. |
-| `computeDirection(current, prev)` | both pages | `'up'`, `'down'` or `'neutral'` — neutral when either value is missing or both are equal. |
+| `fetchCurrentPrices(ids, options)` | Assets list, portfolio view | Wraps `POST /api/v1/assets/prices/current` and returns `LivePriceResult[]`: `{assetId, value, currency, source, error, errorCode, retryAfter, rangeChange}`, with `value` parsed to a number (`null` when the asset has no price). An empty `ids` list sends nothing. `options` is `{rangeStart?}`: with it every request carries the `range_start` query parameter and each result carries `rangeChange`, the Δ from the range's reference to the quote (`null` when absent). The endpoint refuses more than 1,000 ids (422 `bulk_too_many_items`, R13-SEC9-1), so the ids go through `sendBulkBatches(ids, () => 0, send)` (`lib/api/bulkBatches.ts`, Z-27; X-R64): consecutive batches of at most 1,000, in the order given, one request after the other, with no day estimate, and the items of every batch mapped in that order, as if one request had answered; up to 1,000 ids it is one request. All or nothing: a failed batch rejects the call with its own error, as axios raised it, so `livePollFailure` still reads its `Retry-After`, and nothing is sent after it. |
+| `toLivePriceResult(raw)` | all three | One item of the answer as a `LivePriceResult`; `fetchCurrentPrices` maps every item through it. `errorCode` is the item's `error_code`: `RATE_LIMITED` while the asset's provider is paused. `retryAfter` is its `retry_after`, the seconds until that pause ends, `null` when absent or not a number. |
+| `livePollOutcome(results, now?)` | all three | The [outcome](#backoff) of a poll that got an answer: `{ok: true, notBefore}` at the end of the shortest pause when every result is `RATE_LIMITED` with a `retryAfter`; `{ok: false}` when every result is `RATE_LIMITED` and one has no `retryAfter`; `{ok: true}` otherwise, an empty list included. |
+| `livePollFailure(error, now?)` | all three | The [outcome](#backoff) of a request that failed: `{ok: false}`, with `notBefore` when the answer is a 429 or a 503 that carries a usable `Retry-After`, in seconds or as an HTTP date. |
+| `computeDirection(current, prev)` | Assets list, asset detail | `'up'`, `'down'` or `'neutral'` — neutral when either value is missing or both are equal. |
 
 Callers never block on it: they fire the request, keep what they show until the answer arrives,
 and on an error keep the last known value. Each poll then returns its outcome to the poller —
@@ -38,17 +39,19 @@ outcome spaces the next poll.
 
 | Poll | Interval | Runs while | Asks for | Feeds |
 |---|---|---|---|---|
-| Assets list (`routes/(app)/assets/+page.svelte`) | at once, then every 60 s | the date range ends today or later, and the list is not empty | every asset of the list: one request up to 1,000 assets, consecutive batches of at most 1,000 beyond ([The shared service](#live-price-service)) | `livePriceMap` → `AssetCard`, `AssetTable` |
-| Asset detail (`routes/(app)/assets/[id]/+page.svelte`) | at once, then every 30 s | the date range ends today or later, the asset is loaded, and it has a provider ([below](#asset-detail)) | the asset | `AssetPriceSummary`, then today's point of the price chart |
+| Assets list (`routes/(app)/assets/+page.svelte`) | at once, then every 60 s | the date range ends today or later, and the list is not empty | every asset of the list, with `range_start` (`rangeStartFor(dateStart, todayIso())`, none while «All» is still to resolve) so that each result carries `range_change`: one request up to 1,000 assets, consecutive batches of at most 1,000 beyond ([The shared service](#live-price-service)) | `livePriceMap` → `AssetCard`, `AssetTable` |
+| Asset detail (`routes/(app)/assets/[id]/+page.svelte`) | at once, then every 30 s | the date range ends today or later, the asset is loaded, and it has a provider ([below](#asset-detail)) | the asset, with `range_start` and, when the summary converts, `target_currency` ([below](#asset-detail)) | `AssetPriceSummary` (price and range Δ), then today's point of the price chart |
+| Portfolio view (`lib/features/portfolio-view/portfolioData.ts`; Dashboard and broker page) | every `PORTFOLIO_LIVE_INTERVAL_MS` (60 s), the first poll after one interval | the period ends today or later, and the page can ask ([below](#portfolio-view-polling)) | the held assets (`fetchCurrentPrices(held)`, no range) | the light summary of the scope, asked again after the prices |
 
-Both polls run on `startActivePolling()`, so both pause while the tab is hidden and after two
+All three polls run on `startActivePolling()`, so all pause while the tab is hidden and after two
 minutes without input, and resume by themselves — see [Pause and resume](#pause-and-resume). After
 a failed poll they wait longer, and while every asset they ask about has its provider paused they
 wait for the first of those pauses to end — see [Failures and provider pauses](#backoff). The
-three numbers are the constants of `lib/features/live-updates/cadence.ts`, set by developer
+numbers are the constants of `lib/features/live-updates/cadence.ts`, set by developer
 decision 31 (2026-10-15): `ASSET_LIST_LIVE_INTERVAL_MS` (60 s), `ASSET_DETAIL_LIVE_INTERVAL_MS`
-(30 s) and `LIVE_UPDATES_IDLE_MS` (2 min). The detail page is the faster one because it is the
-page where a fresh price matters. A fourth constant, `LIVE_UPDATES_MAX_BACKOFF_MS` (10 min), caps
+(30 s) and `LIVE_UPDATES_IDLE_MS` (2 min), with `PORTFOLIO_LIVE_INTERVAL_MS` (60 s, the portfolio
+view, FB-28). The detail page is the faster one because it is the
+page where a fresh price matters. Another constant, `LIVE_UPDATES_MAX_BACKOFF_MS` (10 min), caps
 the wait after failures (decision 34, D-Z7-1).
 
 "The date range ends today or later" is the `isHeadToday` flag of both pages: `dateEnd` compared
@@ -102,14 +105,23 @@ summary every 30 s, the chart head every minute after a 5 s warm-up, so three re
 for an asset with a provider — and the chart-head loop kept asking even on a range that ends in
 the past.
 
-The instance's effect reads `assetInfo`, `displayCurrency`, `fxConversionMissing`, `isHeadToday`
-and, through a `$derived` boolean, `providerAssignment` — nothing else from the page. It re-runs
-when one of the first four changes or when a provider code appears or goes, and each run that finds
+The instance's effect reads `assetInfo`, `displayCurrency`, `fxConversionMissing`, `isHeadToday`,
+`rangeStart` and, through a `$derived` boolean, `providerAssignment` — nothing else from the page.
+It re-runs when one of the first five changes or when a provider code appears or goes, and each run that finds
 the range reaching today, an asset and a provider code starts a new poller, so one poll at once. An
 answer that lands after the effect re-ran — another asset, another currency, the provider code
 gone — changes nothing on the page: each run hands the poll its own `isCurrent()` check, read after
 the price request, after the conversion and before the chart head, and the poll also checks that
 the asset is still the page's.
+
+The same request carries the **range change**. `rangeStartFor(rangeStart, todayIso())` gives the
+`range_start` query parameter, and `target_currency` goes with it when the summary converts (the
+display currency differs from the asset's and `fxConversionMissing` is false); the item's
+`range_change` is read by `assetRangeDelta` and written to `AssetDetailLive.rangeDelta` by
+`#writeRangeDelta` (none beside a price left native because its conversion failed), so the price
+summary's Δ agrees with the polled price. With no usable range start, the request has no query and
+the Δ is empty. Each run of the effect resets `rangeDelta` first (the change belonged to the context
+that just changed), as does `resetPrice()` when the page reloads everything.
 
 Without a provider code (Z-8) — a manual asset, or any asset until its assignment has loaded — no
 poller starts, `updatesState` (the page's `data-live-updates`) is `stopped` and nothing is asked:
@@ -169,6 +181,19 @@ chart converted to another currency (the polled close is in the asset's own curr
 calendar-return mode, a close that changed reloads the chart silently (`loadChartData(true)`)
 instead of merging.
 
+### 💼 Portfolio view: prices, then the summary {: #portfolio-view-polling }
+
+The Dashboard and the broker page are both `lib/features/portfolio-view/PortfolioView.svelte`; the
+route files are thin shells. Its data layer, `portfolioData.ts`, runs a third caller of
+`startActivePolling()` (`livePoll`, with `initialDelayMs` equal to the interval, so the first poll
+comes one interval after the load). Each poll asks the prices of the assets held in the summary on
+screen (`fetchCurrentPrices(held)`, which writes today's quote, so it is a portfolio mutation like the
+others), then asks the summary of the scope again, forced, in background: the page is not busy
+meanwhile, nothing is retried and a failure is silent. The poll's outcome goes through
+`livePollOutcome(…)` or `livePollFailure(…)`. The summary is asked even if the prices were not had.
+No poller runs for a period that ended before today, or while the page cannot ask. The poller's state
+is published as `data-live-updates` on the page's root.
+
 ## ⏸️ Pause and resume {: #pause-and-resume }
 
 A live poll runs only while someone is using the page. A tab in the background, or one left open
@@ -178,7 +203,7 @@ providers, and no longer keeps a cloud instance awake. Both pages get this from
 
 | File | Role |
 |---|---|
-| `cadence.ts` | The three numbers of decision 31 (see [above](#polling)), and the cap of the wait after failures |
+| `cadence.ts` | The numbers of decision 31 and the portfolio view's interval (see [above](#polling)), and the cap of the wait after failures |
 | `activityTracker.ts` | Whether someone is using the page: the time of the last input, and whether the tab is visible |
 | `activePolling.ts` | `startActivePolling()`: the cadence, the wait after failures, the pause and the resume |
 | `LiveUpdatesStatus.svelte` | The «Updates paused» pill |
@@ -386,7 +411,10 @@ route — is in [Catch-up Progress](../../../backend/scheduler.md#price-refresh)
 
 The response interceptor of `lib/api/zodios-client.ts` hands the headers of every successful answer
 to `priceRefresh.observe(response.headers)`, right after `notifyPortfolioMutation()`; a failed answer
-goes to the error interceptor and is not read.
+goes to the error interceptor and is not read. `observeFetchAnswer(url, answer)` does the same for a
+`POST` made with `fetch` instead of Axios (the Tool stream): on a 2xx answer it calls
+`priceRefresh.observe(headers)`, and on a failure it runs the error handling and returns the
+`AxiosError` an Axios call would have raised.
 
 - `readPriceRefreshHeader(headers)` reads `x-librefolio-price-refresh` (`PRICE_REFRESH_HEADER`, in
   lower case, as axios exposes it) through the `get()` of axios's `AxiosHeaders`, or as a key of a
@@ -473,7 +501,7 @@ flowchart LR
 
 Two helpers do the second half:
 
-- **Dashboard and broker page** keep their own listener, `reloadAfterPriceCatchUp()`, described below.
+- **Dashboard and broker page** (`PortfolioView`) keep their own listener, `reloadAfterPriceCatchUp()`, described below.
 - **Every other view** calls `onPricesCaughtUp(reload)` (`lib/features/price-refresh/onPricesCaughtUp.ts`),
   once per call, in its lifecycle, and keeps the function it returns to stop it. It ignores
   `mutation` and `refresh`; on `{kind: 'prices'}` it queues `reload` with `queueMicrotask()`, so the
@@ -499,13 +527,14 @@ holds points for the range (`TimeSeriesStore.isStale`) shows them at once, and t
 in background with no loading state; a store with no points for the range loads as on a first visit.
 `isStale` is read-only and stays set until `invalidateAll()`: a fetch covering the range clears the gaps, not the flag.
 
-Two pages also reload while on screen: the Dashboard (`routes/(app)/dashboard/+page.svelte`) and the
-broker detail page (`routes/(app)/brokers/[id]/+page.svelte`). Each registers a bus listener in
-`onMount`, `dashboard:prices` or `broker-page:<id>:prices`, and removes it on destroy. On
+Two pages also reload while on screen, the Dashboard and the broker detail page. Both routes
+(`routes/(app)/dashboard/+page.svelte`, `routes/(app)/brokers/[id]/+page.svelte`) are thin shells
+around `lib/features/portfolio-view/PortfolioView.svelte`, which holds the one listener: registered
+in `onMount` under the key `` `${busy('view')}:${brokerScopeId ?? 'all'}:prices` `` and removed on destroy. On
 `{kind: 'prices'}`, and on no other kind, the listener queues `reloadAfterPriceCatchUp()` with
 `queueMicrotask()`: the reload runs once the dispatch is over, when every cache has marked its
 answers stale, whatever the order of the listeners. The reload calls the page's report loader
-without `force`, in background: `loadAll()` on the Dashboard, `loadOverview()` on the broker page.
+without `force`, in background: `loadAll(false, false, {background: true})`, for both scopes.
 The mark has made the report on screen stale, so the loader asks that question again; the figures
 stay until the new ones land.
 
@@ -514,25 +543,24 @@ It touches neither `refreshVersion` nor `requestPortfolioRefresh()`, the signals
 risk and lots panels on screen reload on their own `onPricesCaughtUp`. Nor does it hold the
 **Refresh** button. Since Y11
 (decision 48) the button of each page, `sync-button` on the Dashboard and `broker-refresh` on the
-broker page, follows `pageBusy.busy` (`lib/stores/app/pageBusy.svelte.ts`): it spins, disabled,
+broker page (the `testIds` profile of `portfolioScopeProfile.ts`), follows `pageBusy.busy` (`lib/stores/app/pageBusy.svelte.ts`): it spins, disabled,
 while one of the page's big requests is pending — a load the page starts on a trigger (the first
 load, a **Refresh**, a change of period or currency), wrapped there in `pageBusy.track()`, or a
 panel's own load, which `pageBusy.join()` counts only while one of those is pending. The reload is
 wrapped in neither, so no **Refresh** button waits or spins while it runs.
 
-On the Dashboard the call is `loadAll(false, false, {background: true})`, and the option keeps the
+The `background` option keeps the
 page from saying it is busy (Z-18): a screen reader would announce «busy» for a price refresh
-nobody asked for. The root (`data-testid="dashboard-page"`) binds `aria-busy` and `data-busy` to
-`reportLoading || contributionLoading || contributionRefreshing || syncLoading`. With `background`,
+nobody asked for. The one `PortfolioView` root (`data-testid="dashboard-page"` on the Dashboard,
+`broker-detail-page` on the broker page) binds `aria-busy` and `data-busy` to
+`reportLoading || contributionLoading || contributionRefreshing || refreshing || banners.syncLoading`
+(`refreshing` is the user's **Refresh**), and publishes `data-live-updates` from the poller's state. With `background`,
 `loadAll()` does not turn `reportLoading` on, and `loadContribution({background})` asks a stale
 cached contribution again under `contributionInBackground` instead of `contributionRefreshing`: a
 non-reactive flag that keeps a second request from leaving, as `contributionRefreshing` does, but
 that the root does not read. The reload thus turns neither attribute on, while a load the user asks
-for still does; and it does nothing once the page is destroyed (`pageAlive`). On the broker page
-`loadOverview()` has no such option: the `reportLoading` it turns on only shows the skeletons drawn
-while no figures are on screen yet, and the page's root publishes no `aria-busy`. The broker
-summary (`loadBroker()`) and the transactions, which that page's **Refresh** asks again too, are
-left as they are.
+for still does; and it does nothing once the page is destroyed (`pageAlive`). The two pages differ only by that
+`testIds` profile; whatever else the broker page asks beside the report is left as it is.
 
 The pages in the table above reload the same way. The broker list
 (`routes/(app)/brokers/+page.svelte`) does not listen: it reads the caches the signal marked stale,
@@ -598,7 +626,7 @@ sink at once.
 
 | Test | Runner action | What it pins |
 |---|---|---|
-| `lib/features/live-updates/activePolling.test.ts` (Vitest, node, fake timers) | `./dev.py test front-utility core-unit` | Every rule of [`startActivePolling`](#active-polling) on a clock and a tracker the test owns, [failures and provider pauses](#backoff) included, and the four numbers of `cadence.ts` |
+| `lib/features/live-updates/activePolling.test.ts` (Vitest, node, fake timers) | `./dev.py test front-utility core-unit` | Every rule of [`startActivePolling`](#active-polling) on a clock and a tracker the test owns, [failures and provider pauses](#backoff) included, and the numbers of `cadence.ts` |
 | `lib/services/livePriceService.test.ts` (Vitest, node) | `./dev.py test front-utility core-unit` | `toLivePriceResult`, `fetchCurrentPrices` on a faked axios adapter, its batches included (LPS-14 to LPS-16: 1,001 ids go as two requests, 1,000 then 1, in the order given, the results of both mapped as if one request had answered; exactly 1,000 as one request; a 429 with `Retry-After` on the second of three batches reaches the caller as axios raised it, nothing is sent after it, and `livePollFailure` still reads the header), `livePollOutcome`, `livePollFailure` and `computeDirection` |
 | `lib/features/live-updates/activityTracker.test.ts` (Vitest, node, fake clock) | `./dev.py test front-utility core-unit` | The five input events, `hidden` and `visible`, `touch()`, the subscribers, and no listener left after `dispose()` |
 | `lib/features/price-refresh/priceRefresh.test.ts` (Vitest, node) | `./dev.py test front-utility core-unit` | [Updating prices…](#price-refresh): `readPriceRefreshHeader`; the tracking that a header starts, one at a time; the notice; the ends of a tracking (`idle`, ten `starting`, five failures); a `4xx`, after which the headers are ignored until `reset()`; the portfolio refresh, only after a job seen running and with `last_refreshed`; `stop()`, and `reset()` at a change of account; the defaults, the `fetch` of the status route included, and the refresh of the app's tracker: `notifyPricesCaughtUp()` once a catch-up that updated something is over, never `requestPortfolioRefresh()`, and neither signal when nothing was updated or no job was seen running; the default `notices`: importing the module or building a tracker loads no `instanceNotices.svelte.ts`, the first notice loads it, once, and a `show()` and a `hide()` issued while it is loading reach it in their order |
@@ -611,8 +639,8 @@ sink at once.
 | `lib/features/live-updates/LiveUpdatesStatus.test.ts` (Vitest, jsdom) | `./dev.py test front-utility component-unit` | The pill only in `paused-idle`, with a label and a hint, and no button |
 | `lib/features/assets/detail/assetDetailLive.svelte.test.ts` (Vitest, jsdom, fake clock around the flash) | `./dev.py test front-utility core-unit` | The [asset detail poll](#asset-detail): what its effect reads; when it starts and stops the poller: none without a provider code (none assigned, no code, an empty code), one as soon as the code arrives alone, stopped when it goes, and no restart when the assignment is reloaded with the same code or another one (Z-8); the outcome it hands back, the answers it drops, the price summary with its conversion and fallback, the [flash](#price-flash) and its decay, put out by the effect's cleanup too, and the [chart head](#chart-head): the merge, the same-close guard on the native close, and the silent reload |
 | `frontend/e2e/assets/asset-live-pause.spec.ts` (Playwright) | `./dev.py test front-asset live-pause` | The list asks every 60 s and the detail exactly once per 30 s; both pause after 2 minutes without input, show the pill and ask at once on the next pointer move; the list pauses in a hidden tab and asks at once on the return; the detail asks nothing on a range in the past; (g) on the detail page, an endpoint that answers 500 spaces the requests 60, 120, 240, 480, 600 and 600 s apart; (h) on the list, an answer where every asset is `RATE_LIMITED` with `retry_after` 300 holds the next request for 300 s after the answer. In both, the state stays `running` and the pill hidden. (i)–(l), today on the user's calendar (Z-3): (i) on the list and (j) on the detail page, at 21:00 in New York, already the next day in UTC, a range ending today (`end=max`) asks when the page opens and again one interval later, and the detail's summary shows the polled quote, not the chart's last close; (k) on the list and (l) on the detail page, at 00:30 in Rome, still the day before in UTC, a range that ended yesterday asks nothing over the load and 65 s more, and the page is `stopped` |
-| `frontend/e2e/portfolio/price-refresh-reload.spec.ts` (Playwright) | `./dev.py test front-portfolio price-refresh` | [Updating prices…](#price-refresh) on a stubbed catch-up: the notice while a job runs, gone at `idle`. (a) Once a catch-up that updated something is over, the Dashboard asks for its main report again, once, the very question on screen, with no navigation; (b) a broker's page, the same on its overview report; (c) on the Dashboard, no reload after a catch-up whose job the page never saw run (`starting` → `idle`, no notice at any moment, even with `last_refreshed` true), nor after one that updated nothing (the notice comes and goes); then the control in the same page, a catch-up that updated something, reloads it once; (d) on the Dashboard, from the end of a catch-up that updated something to the user's next click, the whole reload in it, neither the root (`dashboard-page`) nor `sync-button` takes `data-busy="true"`, read from a record in the page of every value `data-busy` takes on `dashboard-page`, `sync-button` and `broker-refresh`, while the control, a **Refresh** the user asks for in the same page, makes both say busy, then idle again; (e) a broker's page, the same for `broker-refresh` (its root publishes no `data-busy`), with the same control; (f) the Dashboard on its Positions tab with the Performance view saved, the same as (d), the cached contribution, turned stale by the catch-up, asked again by the reload beside the main report; (g) an asset's page and (h) an FX pair's page without backend signals, on a range ending today, left for the Dashboard through the sidebar and found again with the browser's Back, an in-app navigation the session caches survive (the document's time origin is checked at every return); on the Dashboard both round trips press its **Refresh**, which starts the tracker on the case's header (its main report must come back first: a premise) and which the caches ignore: back without a catch-up the cache answers, the asset page's `POST /assets/prices/query` item carrying `include_price: false` though the live poll ran on the way, and the pair's page sending no `POST /fx/currencies/convert`; back after a catch-up that updated something, ended on the Dashboard, the asset page asks its prices again (`include_price: true`) and the pair's page asks again rates that cover its whole range |
-| `frontend/e2e/portfolio/page-busy.spec.ts` (Playwright) | `./dev.py test front-portfolio page-busy` | Its two cases of [Updating prices…](#price-refresh), on a stubbed catch-up that updated something, the reload held by `page.route` until the case lets it through and every value of the button's `data-busy` recorded in the page. Dashboard: from the reload's send to its landing `sync-button` stays idle and enabled, and the root (`dashboard-page`) keeps `data-busy="false"` while the reload is held; the control, a change of period to 6M in the same page, keeps the button busy until the new report is back. Broker detail: the same for `broker-refresh` and the broker's overview (its root publishes no `data-busy`) |
+| `frontend/e2e/portfolio/price-refresh-reload.spec.ts` (Playwright) | `./dev.py test front-portfolio price-refresh` | [Updating prices…](#price-refresh) on a stubbed catch-up: the notice while a job runs, gone at `idle`. (a) Once a catch-up that updated something is over, the Dashboard asks for its main report again, once, the very question on screen, with no navigation; (b) a broker's page, the same on its overview report; (c) on the Dashboard, no reload after a catch-up whose job the page never saw run (`starting` → `idle`, no notice at any moment, even with `last_refreshed` true), nor after one that updated nothing (the notice comes and goes); then the control in the same page, a catch-up that updated something, reloads it once; (d) on the Dashboard, from the end of a catch-up that updated something to the user's next click, the whole reload in it, neither the root (`dashboard-page`) nor `sync-button` takes `data-busy="true"`, read from a record in the page of every value `data-busy` takes on `dashboard-page`, `sync-button` and `broker-refresh`, while the control, a **Refresh** the user asks for in the same page, makes both say busy, then idle again; (e) a broker's page, the same for `broker-refresh`, with the same control; (f) the Dashboard on its Positions tab with the Performance view saved, the same as (d), the cached contribution, turned stale by the catch-up, asked again by the reload beside the main report; (g) an asset's page and (h) an FX pair's page without backend signals, on a range ending today, left for the Dashboard through the sidebar and found again with the browser's Back, an in-app navigation the session caches survive (the document's time origin is checked at every return); on the Dashboard both round trips press its **Refresh**, which starts the tracker on the case's header (its main report must come back first: a premise) and which the caches ignore: back without a catch-up the cache answers, the asset page's `POST /assets/prices/query` item carrying `include_price: false` though the live poll ran on the way, and the pair's page sending no `POST /fx/currencies/convert`; back after a catch-up that updated something, ended on the Dashboard, the asset page asks its prices again (`include_price: true`) and the pair's page asks again rates that cover its whole range |
+| `frontend/e2e/portfolio/page-busy.spec.ts` (Playwright) | `./dev.py test front-portfolio page-busy` | Its two cases of [Updating prices…](#price-refresh), on a stubbed catch-up that updated something, the reload held by `page.route` until the case lets it through and every value of the button's `data-busy` recorded in the page. Dashboard: from the reload's send to its landing `sync-button` stays idle and enabled, and the root (`dashboard-page`) keeps `data-busy="false"` while the reload is held; the control, a change of period to 6M in the same page, keeps the button busy until the new report is back. Broker detail: the same for `broker-refresh` and the broker's overview |
 
 The live-pause E2E drives time with `page.clock`, since minutes of cadence can be neither waited for nor
 guessed, and answers `POST /assets/prices/current` in the browser with an empty, schema-valid

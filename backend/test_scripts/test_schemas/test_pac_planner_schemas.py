@@ -64,7 +64,7 @@ GENERATED_CONTRACT = ROOT / "frontend" / "src" / "lib" / "api" / "tool-contracts
 
 PLANNER_PARAMETER_BYTES = 131_072
 from backend.app.schemas.pac_allocator.base import AllocationStrictModel, NotProvenReasonCode, PlannerIntegerText, PlannerIssueCode, PlannerPositiveWholeDecimal, PlannerWholeQuantityStep
-from backend.app.schemas.pac_allocator.evidence import InfeasibilityProvenProof, NotProvenProof, ObjectiveSense, OptimalProvenProof, ReadyPlanProof, ReportedFloatingSolverEvidence, SolverStatusWitness
+from backend.app.schemas.pac_allocator.evidence import InfeasibilityProvenProof, NotProvenProof, ObjectiveSense, RebalancerOptimalProvenProof, RebalancerReadyPlanProof, ReportedFloatingSolverEvidence, SolverStatusWitness
 from backend.app.schemas.pac_allocator.request import NoFeeCap, NoOrderCap, NoOrderMinimum, PlannerOrderRouteInput, PlannerSellOrderRouteInput, QuantityOrderCap, WholeQuantityCapability, WholeQuantityMinimum
 from backend.app.schemas.pac_allocator.rows import PlannerCatalogAsset, PlannerFundingAction
 from backend.app.schemas.pac_allocator.solutions import DeploymentCoincident, DeploymentUnavailable
@@ -190,11 +190,15 @@ def _reprice_rebalancer(
     before: dict[str, Fraction] | None = None,
     cash_final: dict[tuple[str, str], Fraction] | None = None,
     money_lost: dict[str, Fraction] | None = None,
+    reference: Fraction | None = None,
 ) -> None:
-    """Recompute, exactly, what a Rebalancer solution reads off its values (B3 of project 67): the Asset and cash item rows on
-    ``F``, the uninvested row, the plan accounts' ``N`` and ``W``, the score and its stages, and the accounting's invested
-    totals. The validators compare exactly, so a variant of the medium fixture is never edited by hand."""
-    wealth = _money_wire_fraction(solution["plan_accounts"]["initial_wealth"])
+    """Recompute, exactly, what a solution of the common form reads off its values (B3 of project 67): the Asset and cash item
+    rows on ``R``, the uninvested row, the plan accounts' ``N`` and ``W``, the score and its stages, and the accounting's
+    invested totals. ``R`` is ``reference`` (the PAC's fixed reference, SLIP of project 67), ``F`` when none is given (the
+    Rebalancer); ``W`` and the money lost stay on ``F``. The validators compare exactly, so a variant of a fixture is never
+    edited by hand."""
+    initial = _money_wire_fraction(solution["plan_accounts"]["initial_wealth"])
+    wealth = initial if reference is None else reference
     rows = [*solution["asset_rows"], *solution["cash_rows"]]
     # The items of the distance: the Assets and the cash rows with a target; a limit-only cash row sits inside N.
     items = [*solution["asset_rows"], *(row for row in solution["cash_rows"] if _exact_wire_fraction(row["target_weight"]) != 0)]
@@ -213,7 +217,7 @@ def _reprice_rebalancer(
     accounts = solution["plan_accounts"]
     accounts["money_lost"] = {name: _wire_money(lost.get(name, Fraction())) for name in _MONEY_LOST_FIELDS}
     loss = sum(lost.values(), Fraction())
-    accounts["final_wealth"] = _wire_money(wealth - loss)
+    accounts["final_wealth"] = _wire_money(initial - loss)
     uninvested = {side: wealth - sum((_money_wire_fraction(row[f"{side}_value"]) for row in items), Fraction()) for side in ("before", "final")}
     left = uninvested["final"] - loss
     solution["uninvested_row"] = {
@@ -228,7 +232,7 @@ def _reprice_rebalancer(
     accounts["uninvested"] = _wire_money(uninvested["final"])
     solution["accounting"]["current_invested"] = _wire_money(sum((_money_wire_fraction(row["before_value"]) for row in solution["asset_rows"]), Fraction()))
     solution["accounting"]["final_invested"] = _wire_money(sum((_money_wire_fraction(row["final_value"]) for row in solution["asset_rows"]), Fraction()))
-    accounts["final_cash"] = _wire_money(wealth - loss - _money_wire_fraction(solution["accounting"]["final_invested"]))
+    accounts["final_cash"] = _wire_money(initial - loss - _money_wire_fraction(solution["accounting"]["final_invested"]))
     _reprice_score(solution, items, wealth, uninvested["final"], loss)
 
 
@@ -397,100 +401,10 @@ def _restated_cash_by_currency(solution: JsonObject, valuation: str) -> list[Jso
 
 
 def _pac_incumbent_result() -> JsonObject:
-    payload = _pac_no_op_result()
-    payload["result_state"] = "ready_incumbent"
-    payload["outcome"] = "incumbent_found"
-
-    solution = payload["primary_solution"]
-    solution["solution_id"] = "pac-primary-incumbent"
-    asset = _find(solution["asset_rows"], "asset_id", "asset-one")
-    asset["final_value"] = _money("5")
-    asset["residual"] = _money("0")
-    asset["final_weight"] = _available("1")
-    asset["buy_mid_value"] = _money("5")
-    for exposure in solution["exposure_rows"]:
-        exposure["final_weight"] = {"kind": "available", "value": deepcopy(exposure["target_weight"])}
-
-    accounting = solution["accounting"]
-    for field, value in {
-        "current_invested": "0",
-        "selected_funding": "5",
-        "reachable_funding": "5",
-        "trapped_funding": "0",
-        "fixed_reference": "5",
-        "final_invested": "5",
-        "shortfall": "0",
-        "free_cash": "0",
-        "physical_reserves": "0",
-        "economic_losses": "0",
-        "rounding_delta": "0",
-        "rounding_bound": "0",
-        "identity_delta": "0",
-    }.items():
-        accounting[field] = _money(value)
-    for field in ("current_invested", "selected_funding", "reachable_funding", "trapped_funding", "fixed_reference"):
-        accounting[field] = deepcopy(payload["scenario_basis"][field])
-
-    source_order = _find(_rebalancer_incumbent_result()["primary_solution"]["order_rows"], "order_id", "order-buy-b-beta")
-    order = deepcopy(source_order)
-    order["order_id"] = "order-buy-asset-one"
-    order["sequence"] = 1
-    order["asset_id"] = "asset-one"
-    order["broker_id"] = "broker-one"
-    order["route_id"] = "route-one"
-    order["instruction"]["amount"] = {"amount": "5", "currency": "EUR"}
-    order["economic_quantity"]["value"] = {
-        "kind": "exact_ratio",
-        "numerator": "1",
-        "denominator": "4",
-        "display_decimal": "0.25",
-        "display_scale": 4,
-        "display_authority": "non_authoritative",
-    }
-    for price_field in ("source_price", "mid_price", "charge_price"):
-        order[price_field]["value"] = _finite("20")
-        order[price_field]["currency"] = "EUR"
-    order["mid_value"] = _money("5")
-    order["execution_margin_cost"] = _money("0")
-    order["cash_debit"] = {"amount": "5", "currency": "EUR"}
-    order["fee"] = {"amount": "0", "currency": "EUR"}
-    order["buffer"] = {"amount": "0", "currency": "EUR"}
-    order["provenance_ids"] = ["prov-manual"]
-    solution["order_rows"] = [order]
-
-    ledger = _find(solution["ledger_rows"], "broker_id", "broker-one")
-    ledger.update(
-        {
-            "initial_selected": "5",
-            "funding_in": "0",
-            "funding_out": "0",
-            "fx_debit": "0",
-            "fx_credit": "0",
-            "buy_debit": "5",
-            "gross_sell_credit": "0",
-            "buy_fees": "0",
-            "sell_fees": "0",
-            "broker_withheld_tax": "0",
-            "self_reserved_tax": "0",
-            "rounding_delta": _finite("0"),
-            "final_spendable": "0",
-            "final_physical": "0",
-        }
-    )
-
-    for objective_code, value in {
-        "fixed_l2": "0",
-        "shortfall": "0",
-        "route_priority": "1",
-        "explicit_cost": "0",
-        "active_order_rows": "1",
-    }.items():
-        _find(solution["objectives"]["stages"], "objective_code", objective_code)["value"] = _finite(value)
-    solution["objectives"]["tie_break"]["ordered_keys"] = ["order-buy-asset-one"]
-    _restate_pac_plan_accounts(solution)
-    payload["issues"] = []
-    payload["deployment"] = {"kind": "coincident", "reason_code": "allocation.primary_is_deployment"}
-    return payload
+    """The PAC's incumbent (SLIP of project 67): ``min`` with 10.00 EUR selected buys one unit at 10.00, planned by the engine
+    on the common form (``fixtures/pac_allocator/pac_plan_result.incumbent.2-0-0.json``), with ``min``'s snapshot and
+    ``not_proven`` proof, no issue and a coincident deployment."""
+    return _fixture("pac_plan_result.incumbent.2-0-0.json")
 
 
 _MEDIUM_BEFORE = {"asset-a": Fraction(80), "asset-b": Fraction(20), "asset-c": Fraction(40), "asset-d": Fraction(10)}
@@ -640,11 +554,12 @@ def _ready_no_incumbent_result(product: str) -> JsonObject:
 
 
 def _reported_solver_stage(status: str = "unfinished") -> JsonObject:
-    objective = _find(_pac_no_op_result()["primary_solution"]["objectives"]["stages"], "objective_code", "fixed_l2")
+    # The common cascade's first stage, the score (SLIP of project 67).
+    objective = _find(_pac_no_op_result()["primary_solution"]["objectives"]["stages"], "objective_code", "plan_score")
     return {
         "kind": "reported_floating",
-        "stage": "solver-fixed-l2",
-        "objective_code": "fixed_l2",
+        "stage": "solver-plan-score",
+        "objective_code": "plan_score",
         "ordinal": 1,
         "status": status,
         "scope": "global",
@@ -673,10 +588,10 @@ def _primary_objective_codes(payload: JsonObject) -> list[str]:
 
 
 def _optimal_proven_proof(objective_codes: list[str], product: str = "PAC") -> JsonObject:
-    """An optimum as the product wires it: SCIP's own status, over ``objective_codes``. The Rebalancer's has no
-    ``tie_break_closed``: its tie-breaks may stay open (specifica §15 n. 10, B3 of project 67)."""
-    proof = {"kind": "optimal_proven", "proof_source": "solver_status", "witness": {"kind": "solver_status", "objective_codes": list(objective_codes)}}
-    return proof if product == "Rebalancer" else {**proof, "tie_break_closed": True}
+    """An optimum as both products wire it (the PAC since SLIP of project 67): SCIP's own status, over ``objective_codes``,
+    with no ``tie_break_closed``: the tie-breaks may stay open (specifica §15 n. 10)."""
+    del product  # the same form for both Tools
+    return {"kind": "optimal_proven", "proof_source": "solver_status", "witness": {"kind": "solver_status", "objective_codes": list(objective_codes)}}
 
 
 def _finished_evidence_codes(payload: JsonObject) -> list[str]:
@@ -691,7 +606,7 @@ def _distinct_deployment_pac_result() -> JsonObject:
     deployed = deepcopy(primary)
     deployed["solution_id"] = "pac-deployment-distinct"
     deployed["solution_kind"] = "deployment"
-    changed_order = _find(deployed["order_rows"], "order_id", "order-buy-asset-one")
+    changed_order = _find(deployed["order_rows"], "order_id", "order:route-asset-one-broker-one-buy")
     changed_order["explanation_keys"] = [*changed_order["explanation_keys"], "tools.allocation.explanations.deploymentRounding"]
     deltas = [
         {
@@ -2355,7 +2270,8 @@ def test_cost_totals_carry_the_foreign_withholding_tax_line_and_a_no_op_publishe
 def test_pac_asset_row_and_cash_row_publish_their_limits() -> None:
     """Contract §6.2: an Asset row says its minimum and maximum when they are set (amounts in the valuation currency, ``null``
     otherwise), and a PAC cash entry with a limit has a row of its own: the Broker, the currency, its final spendable cash in
-    the valuation currency and its limits."""
+    the valuation currency and its limits. A PAC cash never has a target, so it keeps this row in the common form (SLIP-0
+    §5.2.2)."""
     payload = _pac_incumbent_result()
     solution = payload["primary_solution"]
     asset = _find(solution["asset_rows"], "asset_id", "asset-one")
@@ -2379,6 +2295,20 @@ def test_pac_asset_row_and_cash_row_publish_their_limits() -> None:
         _reject(PAC_PLAN_OUTPUT_ADAPTER, broken)
 
 
+@pytest.mark.parametrize("section", ("transfers", "tax_basket_rows", "tax_scope_rows", "asset_type_tax_rows"))
+def test_a_pac_plan_has_no_transfer_and_no_tax_part(section: str) -> None:
+    """SLIP-0 §5.2: the PAC's product rules on the common form. Money moves only on its declared routes (``funding_actions``),
+    and nothing is sold: the transfers and the tax parts are always empty. A row the Rebalancer may publish is refused."""
+    payload = _pac_incumbent_result()
+    PAC_PLAN_OUTPUT_ADAPTER.validate_python(payload)
+    row = deepcopy(_rebalancer_incumbent_result()["primary_solution"][section][0])
+    payload["primary_solution"][section] = [row]
+    with pytest.raises(ValidationError) as exc_info:
+        PAC_PLAN_OUTPUT_ADAPTER.validate_json(_wire(payload), strict=True)
+    errors = exc_info.value.errors(include_url=False)
+    assert any(error["type"] == "too_long" and error["loc"][-1] == section for error in errors), errors
+
+
 def test_pac_asset_row_limits_are_never_absent() -> None:
     payload = _pac_incumbent_result()
     asset = _find(payload["primary_solution"]["asset_rows"], "asset_id", "asset-one")
@@ -2393,10 +2323,15 @@ def test_pac_request_excludes_holdings_tax_and_sell_routes() -> None:
     pac = _pac_request()
     rebalancer = _rebalancer_request()
 
-    for field in ("holdings", "tax", "target_fidelity"):
+    for field in ("holdings", "tax"):
         impossible = deepcopy(pac)
         impossible[field] = deepcopy(rebalancer[field])
         _reject(PAC_PLAN_INPUT_ADAPTER, impossible)
+    # SLIP-A2a (project 67): the PAC's request carries the fidelity, required, in the Rebalancer's three forms.
+    assert "target_fidelity" in PacPlannerRequest.model_fields
+    missing = deepcopy(pac)
+    del missing["target_fidelity"]
+    _reject(PAC_PLAN_INPUT_ADAPTER, missing)
 
     impossible = deepcopy(pac)
     impossible["order_routes"].append(_medium_sell_route("route-a-alpha-sell"))
@@ -2778,7 +2713,7 @@ def test_ready_result_non_optimal_proof_matrix_remains_typed() -> None:
     wire = PAC_PLAN_OUTPUT_ADAPTER.dump_python(model, mode="json")
     assert wire["proof"]["kind"] == "not_proven"
 
-    ready_proof_union, _discriminator = get_args(ReadyPlanProof.__value__)
+    ready_proof_union, _discriminator = get_args(RebalancerReadyPlanProof.__value__)
     ready_proof_kinds = {get_args(member.model_fields["kind"].annotation) for member in get_args(ready_proof_union)}
     assert ready_proof_kinds == {("optimal_proven",), ("not_proven",)}
 
@@ -2826,7 +2761,8 @@ def test_optimal_proven_witness_covers_every_published_objective_stage_in_exact_
     assert wire["proof"]["proof_source"] == "solver_status"
     assert witness == {"kind": "solver_status", "objective_codes": published_codes}, product
     assert witness["objective_codes"] == [stage["objective_code"] for stage in wire["solver_evidence"]["stages"]]
-    assert wire["proof"].get("tie_break_closed", "absent") == ("absent" if product == "Rebalancer" else True)
+    # Neither product's proof carries ``tie_break_closed`` (the PAC since SLIP of project 67: specifica §15 n. 10).
+    assert "tie_break_closed" not in wire["proof"], product
 
 
 def _mutated_witness_codes(mutation: str, published_codes: list[str], extra_code: str) -> list[str]:
@@ -2861,11 +2797,9 @@ def test_optimal_proven_witness_rejects_incomplete_or_false_objective_closure(
     witness_codes = _mutated_witness_codes(mutation, published_codes, extra_code)
 
     payload["proof"] = _optimal_proven_proof(witness_codes, product)
-    if mutation == "tie-closure-missing" and product == "Rebalancer":
-        # The Rebalancer's proof has no such field: carrying it is the error.
+    if mutation == "tie-closure-missing":
+        # Neither product's proof has such a field (the PAC since SLIP of project 67): carrying it is the error.
         payload["proof"]["tie_break_closed"] = True
-    elif mutation == "tie-closure-missing":
-        payload["proof"].pop("tie_break_closed")
     elif mutation == "tie-closure-false":
         payload["proof"]["tie_break_closed"] = False
     _reject(adapter, payload)
@@ -2955,11 +2889,10 @@ def _optimal_ready_result(product: str) -> JsonObject:
 
 
 def _optimal_over_an_unfinished_stage(product: str) -> JsonObject:
-    """The PAC's last stage left open; for the Rebalancer, whose last stages are named tie-breaks that may stay open (D4),
-    the score stage itself and everything after it."""
+    """The score stage itself and everything after it left open: the last stages are named tie-breaks that may stay open
+    (D4), in both Tools since SLIP of project 67."""
     payload = _optimal_ready_result(product)
-    stages = payload["solver_evidence"]["stages"]
-    for stage in stages if product == "Rebalancer" else [max(stages, key=lambda stage: stage["ordinal"])]:
+    for stage in payload["solver_evidence"]["stages"]:
         stage["status"] = "unfinished"
     payload["stop_reason"] = "time_limit"
     return payload
@@ -3140,7 +3073,7 @@ def test_infeasibility_proof_names_exactly_one_objective_code() -> None:
 
 
 SOLVER_STATUS_PROOF_CASES = (
-    pytest.param(OptimalProvenProof, _optimal_proof_specimen, id="optimal"),
+    pytest.param(RebalancerOptimalProvenProof, _optimal_proof_specimen, id="optimal"),
     pytest.param(InfeasibilityProvenProof, _infeasibility_proof_specimen, id="infeasibility"),
 )
 
@@ -3229,7 +3162,8 @@ def test_exact_accounting_ledger_projection_and_objective_identities_are_enforce
     elif mutation == "asset-residual":
         _find(solution["asset_rows"], "asset_id", "asset-one")["residual"] = _money("1")
     else:
-        _find(solution["objectives"]["stages"], "objective_code", "shortfall")["value"] = _finite("1")
+        # The score's stage off the score (the PAC's ``shortfall`` stage is retired by SLIP of project 67).
+        _find(solution["objectives"]["stages"], "objective_code", "plan_score")["value"] = _finite("1")
     _reject(PAC_PLAN_OUTPUT_ADAPTER, payload)
 
 
@@ -3245,51 +3179,45 @@ def _top_up_row(amount: str, *, rounded_postings: int = 1, valuation: JsonObject
 
 
 def _pac_top_up_result(deficit: str = "0.01", *, rounded_postings: int = 1) -> JsonObject:
-    """The €5 PAC incumbent bought with ``deficit`` less cash, published with the top-up that covers it.
+    """The PAC incumbent (one unit at 10.00 EUR) bought with ``deficit`` less cash, published with the top-up that covers it.
 
-    This is the shape the exact replay publishes when a candidate, rounded
-    against the plan, leaves a pool a few minor units short (QX1-b, the top-up
-    safety net): the plan stands, the pool goes negative, and the top-up tells
-    the user what to add.  Every field that
-    reports the selected cash moves with it - the scenario basis and the
-    accounting (selected, reachable, fixed reference ``5 - deficit``; shortfall
-    and free cash ``-deficit``), the Asset's fixed-reference target and
-    residual, the ledger row (initial ``5 - deficit``, final balances
-    ``-deficit``) and the shortfall and fixed-L2 objectives - so the negative
-    pool is the only unusual thing in the payload, and the top-up the only
-    thing that excuses it.  The payload is derived from the JSON fixture
-    (through ``_pac_incumbent_result``), whose ``rounding_top_ups`` is ``[]``
-    because every pool there balances; the helper sets the top-up rows
-    itself, one row covering ``deficit`` over ``rounded_postings``.
+    This is the shape the exact replay publishes when a candidate, rounded against the plan, leaves a pool a few minor units
+    short (QX1-b, the top-up safety net): the plan stands, the pool goes negative, and the top-up tells the user what to add.
+    Every field that reports the selected cash moves with it — the scenario basis and the accounting (selected, reachable,
+    fixed reference and ``F``, ``10 - deficit``; shortfall and free cash ``-deficit``), the ledger row (initial
+    ``10 - deficit``, final balances ``-deficit``), the cash by currency, and what the common form reads off them on ``R``
+    (the Asset's target and weights, the uninvested ``N = -deficit``, the score; ``_reprice_rebalancer``) — so the negative
+    pool is the only unusual thing in the payload, and the top-up the only thing that excuses it. The helper sets the top-up
+    rows itself, one row covering ``deficit`` over ``rounded_postings``.
     """
-    gap = Decimal(deficit)
-    cash = str(Decimal("5") - gap)
+    gap = Fraction(Decimal(deficit))
+    cash = Fraction(10) - gap
     payload = _pac_incumbent_result()
-    for field in ("selected_funding", "reachable_funding", "fixed_reference"):
-        payload["scenario_basis"][field] = _money(cash)
+    basis = payload["scenario_basis"]
+    for field in ("selected_funding", "reachable_funding", "fixed_reference", "initial_wealth"):
+        basis[field] = _wire_money(cash)
 
     solution = payload["primary_solution"]
     accounting = solution["accounting"]
     for field in ("current_invested", "selected_funding", "reachable_funding", "trapped_funding", "fixed_reference"):
-        accounting[field] = deepcopy(payload["scenario_basis"][field])
-    accounting["final_invested"] = _money("5")
-    accounting["shortfall"] = _money(str(-gap))
-    accounting["free_cash"] = _money(str(-gap))
+        accounting[field] = deepcopy(basis[field])
+    accounting["shortfall"] = _wire_money(-gap)
+    accounting["free_cash"] = _wire_money(-gap)
     accounting["rounding_delta"] = _money("0")
 
     asset = _find(solution["asset_rows"], "asset_id", "asset-one")
-    asset["target_value"] = _money(cash)
-    asset["residual"] = _money(deficit)
+    asset["target_value"] = _wire_money(cash)
 
     ledger = _find(solution["ledger_rows"], "broker_id", "broker-one")
-    ledger["initial_selected"] = cash
-    ledger["final_spendable"] = str(-gap)
-    ledger["final_physical"] = str(-gap)
+    ledger["initial_selected"] = str(Decimal("10") - Decimal(deficit))
+    ledger["final_spendable"] = str(-Decimal(deficit))
+    ledger["final_physical"] = str(-Decimal(deficit))
 
-    _find(solution["objectives"]["stages"], "objective_code", "shortfall")["value"] = _finite(str(-gap))
-    _find(solution["objectives"]["stages"], "objective_code", "fixed_l2")["value"] = _finite(str(gap * gap))
+    solution["plan_accounts"]["initial_wealth"] = _wire_money(cash)
+    (eur,) = solution["plan_accounts"]["cash_by_currency"]
+    eur["initial"], eur["final"] = _wire_money(cash), _wire_money(-gap)
     solution["rounding_top_ups"] = [_top_up_row(deficit, rounded_postings=rounded_postings)]
-    _restate_pac_plan_accounts(solution)
+    _reprice_rebalancer(solution, final={"asset-one": Fraction(10)}, reference=cash)
     return payload
 
 
@@ -3334,7 +3262,7 @@ def _negative_pool_without_top_up() -> JsonObject:
     """
     payload = _pac_incumbent_result()
     ledger = _find(payload["primary_solution"]["ledger_rows"], "broker_id", "broker-one")
-    ledger.update({"initial_selected": "4.99", "final_spendable": "-0.01", "final_physical": "-0.01"})
+    ledger.update({"initial_selected": "9.99", "final_spendable": "-0.01", "final_physical": "-0.01"})
     payload["primary_solution"]["rounding_top_ups"] = []
     return payload
 
@@ -3399,23 +3327,22 @@ def _free_cash_negative_beyond_the_top_ups() -> JsonObject:
 
 
 def _shortfall_beyond_the_top_ups() -> JsonObject:
-    # The shortfall and everything that reports it (fixed reference, target, residual,
-    # objective) move to -0.02 while free cash, the pool and its top-up stay at one cent.
-    # No coherent payload breaks this rule alone - free cash + top-ups >= 0, the
-    # decomposition and |rounding| <= bound together imply it - so the decomposition,
-    # checked after it as today, is the one other rule broken here.
+    # The shortfall and everything that reports it (fixed reference and F, target, residual, N and the score, read off R
+    # by ``_reprice_rebalancer``) move to -0.03 while free cash, the pool and its top-up stay at one cent: the engine's
+    # incumbent has a one-cent rounding bound, so -0.03 + 0.01 is the first shortfall beyond it. No coherent payload
+    # breaks this rule alone - free cash + top-ups >= 0, the decomposition and |rounding| <= bound together imply it - so
+    # the decomposition, checked after it as today, is the one other rule broken here.
     payload = _pac_top_up_result()
-    for field in ("selected_funding", "reachable_funding", "fixed_reference"):
-        payload["scenario_basis"][field] = _money("4.98")
+    reference = Fraction(Decimal("9.97"))
+    for field in ("selected_funding", "reachable_funding", "fixed_reference", "initial_wealth"):
+        payload["scenario_basis"][field] = _wire_money(reference)
     solution = payload["primary_solution"]
     for field in ("selected_funding", "reachable_funding", "fixed_reference"):
         solution["accounting"][field] = deepcopy(payload["scenario_basis"][field])
-    solution["accounting"]["shortfall"] = _money("-0.02")
-    asset = _find(solution["asset_rows"], "asset_id", "asset-one")
-    asset["target_value"] = _money("4.98")
-    asset["residual"] = _money("0.02")
-    _find(solution["objectives"]["stages"], "objective_code", "shortfall")["value"] = _finite("-0.02")
-    _find(solution["objectives"]["stages"], "objective_code", "fixed_l2")["value"] = _finite("0.0004")
+    solution["accounting"]["shortfall"] = _money("-0.03")
+    solution["plan_accounts"]["initial_wealth"] = _wire_money(reference)
+    _find(solution["asset_rows"], "asset_id", "asset-one")["target_value"] = _wire_money(reference)
+    _reprice_rebalancer(solution, final={"asset-one": Fraction(10)}, reference=reference)
     return payload
 
 
@@ -3882,43 +3809,29 @@ def test_no_op_publishes_no_conversion(adapter: TypeAdapter[Any], factory: Paylo
     assert any(error["type"] == "too_long" and error["loc"][-1] == "conversions" for error in errors), errors
 
 
-def _assert_available_weight_identities(rows: list[JsonObject], weight_field: str, value_field: str, total: Fraction, zero_reason: str) -> None:
-    if total == 0:
-        assert all(row[weight_field] == {"kind": "unavailable", "reason": zero_reason} for row in rows)
-        return
-    for row in rows:
-        weight = row[weight_field]
-        assert weight["kind"] == "available"
-        assert _exact_wire_fraction(weight["value"]) * total == _money_wire_fraction(row[value_field])
-
-
-ASSET_WEIGHT_IDENTITY_CASES = (
-    pytest.param(PAC_PLAN_OUTPUT_ADAPTER, _pac_no_op_result, False, id="pac-zero-final"),
-    pytest.param(PAC_PLAN_OUTPUT_ADAPTER, _pac_incumbent_result, False, id="pac-invested"),
+PAC_ITEM_WEIGHT_CASES = (
+    pytest.param(_pac_no_op_result, id="pac-zero-final"),
+    pytest.param(_pac_incumbent_result, id="pac-invested"),
 )
 
 
-@pytest.mark.parametrize(("adapter", "factory", "has_before_weights"), ASSET_WEIGHT_IDENTITY_CASES)
-def test_asset_weights_match_values_by_exact_cross_multiplication_and_preserve_valid_zero_cases(
-    adapter: TypeAdapter[Any],
-    factory: PayloadFactory,
-    has_before_weights: bool,
-) -> None:
-    model, _emitted = _strict_roundtrip(adapter, factory())
-    solution = adapter.dump_python(model, mode="json")["primary_solution"]
+@pytest.mark.parametrize("factory", PAC_ITEM_WEIGHT_CASES)
+def test_pac_item_weights_are_shares_of_the_fixed_reference(factory: PayloadFactory) -> None:
+    """SLIP of project 67 (SLIP-0 §6.2, §5.2.1): the PAC's weights are the common form's, on ``R = fixed_reference``. Every
+    weight of an Asset and of the uninvested row is its value over ``R``; the targets are their weights of ``R`` and sum to
+    one; nothing is held before the plan; the Assets and the uninvested row add up to ``R`` before and after."""
+    model, _emitted = _strict_roundtrip(PAC_PLAN_OUTPUT_ADAPTER, factory())
+    solution = PAC_PLAN_OUTPUT_ADAPTER.dump_python(model, mode="json")["primary_solution"]
+    reference = _money_wire_fraction(solution["accounting"]["fixed_reference"])
     rows = solution["asset_rows"]
-    accounting = solution["accounting"]
-
-    fixed_reference = _money_wire_fraction(accounting["fixed_reference"])
-    target_weights = [_exact_wire_fraction(row["target_weight"]) for row in rows]
-    assert sum(target_weights, Fraction()) == 1
-    assert all(weight * fixed_reference == _money_wire_fraction(row["target_value"]) for row, weight in zip(rows, target_weights, strict=True))
-
-    final_invested = _money_wire_fraction(accounting["final_invested"])
-    _assert_available_weight_identities(rows, "final_weight", "final_value", final_invested, "zero_final_invested")
-    if has_before_weights:
-        current_invested = _money_wire_fraction(accounting["current_invested"])
-        _assert_available_weight_identities(rows, "before_weight", "before_value", current_invested, "zero_current_invested")
+    assert sum((_exact_wire_fraction(row["target_weight"]) for row in rows), Fraction()) == 1
+    assert all(_exact_wire_fraction(row["target_weight"]) * reference == _money_wire_fraction(row["target_value"]) for row in rows)
+    assert all(_money_wire_fraction(row["before_value"]) == 0 for row in rows)
+    for row in [*rows, solution["uninvested_row"]]:
+        for side in ("before", "final"):
+            assert _exact_wire_fraction(row[f"{side}_weight"]) * reference == _money_wire_fraction(row[f"{side}_value"])
+    for side in ("before", "final"):
+        assert sum((_money_wire_fraction(row[f"{side}_value"]) for row in [*rows, solution["uninvested_row"]]), Fraction()) == reference
 
 
 REBALANCER_ITEM_WEIGHT_CASES = (
@@ -4004,7 +3917,7 @@ def test_no_op_results_forbid_actions_costs_and_portfolio_changes(product: str, 
         broker_id = "broker-one" if product == "PAC" else "broker-alpha"
         _find(solution["ledger_rows"], "broker_id", broker_id)["funding_in"] = "1"
     elif mutation == "order":
-        order_id = "order-buy-asset-one" if product == "PAC" else "order-buy-b-beta"
+        order_id = "order:route-asset-one-broker-one-buy" if product == "PAC" else "order-buy-b-beta"
         solution["order_rows"] = [deepcopy(_find(action_source["primary_solution"]["order_rows"], "order_id", order_id))]
     else:
         asset_id = "asset-one" if product == "PAC" else "asset-a"
@@ -4082,11 +3995,11 @@ def test_distinct_deployment_rejects_identity_count_coverage_and_arithmetic_erro
     elif mutation == "identical-order-rows":
         deployment["solution"]["order_rows"] = deepcopy(primary["order_rows"])
     elif mutation == "missing-objective-delta":
-        comparison["objective_deltas"] = [delta for delta in comparison["objective_deltas"] if delta["objective_code"] != "fixed_l2"]
+        comparison["objective_deltas"] = [delta for delta in comparison["objective_deltas"] if delta["objective_code"] != "plan_score"]
     elif mutation == "wrong-objective-identity":
-        _find(comparison["objective_deltas"], "objective_code", "fixed_l2")["unit"] = {"kind": "count"}
+        _find(comparison["objective_deltas"], "objective_code", "plan_score")["unit"] = {"kind": "count"}
     else:
-        _find(comparison["objective_deltas"], "objective_code", "fixed_l2")["delta"] = _finite("1")
+        _find(comparison["objective_deltas"], "objective_code", "plan_score")["delta"] = _finite("1")
     _reject(PAC_PLAN_OUTPUT_ADAPTER, payload)
 
 
@@ -4112,17 +4025,22 @@ def test_distinct_deployment_rejects_identity_count_coverage_and_arithmetic_erro
 # TL-5 (project 67, the developer's answers of 24/11) moves both: the plan accounts gain the cash at the end and the cash
 # by currency, and the Rebalancer's uninvested row its two parts, the cash with no target and the costs.
 # SLIP-P (project 67, SLIP-0 §11) moves the Rebalancer's alone: the fixed order's status ``not_applied``.
+# SLIP-A2a (project 67) moves the PAC's alone: its request gains ``target_fidelity``, required.
+# SLIP-A2b (project 67) moves the PAC's alone: its result takes the common form (score, uninvested row, empty transfers and
+# tax parts, the common proof, the basis with the fidelity and F), with its own cash and exposure rows.
+# SLIP of project 67 (cash that reaches no buy, the developer's decision (b) of 02/12) moves both: the accounting summary
+# gains ``trapped_loss``, what that cash lost, outside the base.
 PLANNER_FULL_SCHEMA_FINGERPRINT_CASES = (
     pytest.param(
         PAC_PLAN_INPUT_ADAPTER,
         PAC_PLAN_OUTPUT_ADAPTER,
-        "96aefec9524787fa1d001b313bb818abf7174c1c5caa1fba0fd218422a2bfab4",
+        "d243cd4df3e809cf9973bd51f461069c286e27b49e8ceaa9f70397c5a13c1a44",
         id="pac",
     ),
     pytest.param(
         REBALANCER_PLAN_INPUT_ADAPTER,
         REBALANCER_PLAN_OUTPUT_ADAPTER,
-        "ed8ccfb908c8c158a207a611772d59621f8a5b7ee5db29e8818f32d608989e78",
+        "cd4b6312ae8d0f0dc33fb238d338686a77254dc2261383cbc13a295800b9dbd1",
         id="rebalancer",
     ),
 )
@@ -4560,6 +4478,8 @@ REBALANCER_RESULT_REJECTION_CASES = (
     pytest.param(_medium_mutated(_set(("primary_solution", "plan_accounts", "uninvested"), _money("1.42"))), "The uninvested value must be the initial wealth less the final invested value and the cash items with a target", id="uninvested"),
     pytest.param(_medium_mutated(_set(("primary_solution", "objectives", "stages", ("objective_code", "plan_score"), "value"), _finite("2.27"))), "The published objective stages must match the score", id="plan-score-stage"),
     pytest.param(_medium_mutated(_set(("scenario_basis", "initial_wealth"), _money("199"))), "Rebalancer initial wealth must equal current invested plus selected funding", id="basis-initial-wealth"),
+    # SLIP-A2b-0 of project 67: the shared ready result names its product; the Rebalancer's still asks for a positive invested value.
+    pytest.param(_medium_mutated(_set(("scenario_basis", "current_invested"), _money("0"))), "Ready Rebalancer scenarios require positive current invested value", id="basis-zero-current-invested"),
     pytest.param(_medium_mutated(_set(("primary_solution", "transfers", ("transfer_id", "transfer-alpha-beta-eur"), "destination_broker_id"), "broker-alpha")), "A transfer moves cash between two different Brokers", id="transfer-to-itself"),
     pytest.param(_medium_mutated(_set(("primary_solution", "transfers", ("transfer_id", "transfer-alpha-beta-eur"), "destination_broker_id"), "broker-gamma")), "Transfer rows must reference catalog Broker IDs", id="transfer-unknown-broker"),
     pytest.param(_medium_mutated(_set(("primary_solution", "transfers", ("transfer_id", "transfer-alpha-beta-eur"), "sequence"), 4)), "Rebalancer action sequences must be unique", id="transfer-on-an-order-step"),
@@ -4779,9 +4699,15 @@ def test_a_fixed_order_is_not_applied_only_after_every_named_tie_break_closed(st
 # levels' λ (``fidelity_level_weights``).
 # TL-5 (project 67) moves both: the plan accounts' cash at the end and by currency, the uninvested row's two parts.
 # SLIP-P (project 67) moves the Rebalancer's alone: the fixed order's status ``not_applied``.
+# SLIP-A2a (project 67) moves the PAC's alone: its request gains ``target_fidelity``, required.
+# SLIP-A2b (project 67) moves the PAC's alone: its result takes the common form (score, uninvested row, empty transfers and
+# tax parts, the common proof, the basis with the fidelity and F), with its own cash and exposure rows.
+# SLIP of project 67 (cash that reaches no buy, the developer's decision (b) of 02/12) moves both: the accounting summary
+# gains ``trapped_loss``, what that cash lost, outside the base.
+# SLIP-C (project 67) moves the PAC's alone: its preview gives the λ of the three fidelity levels, as the Rebalancer's.
 TOOL_SCHEMA_FINGERPRINT_CASES = (
-    pytest.param("pac_allocator", PAC_TOOL_INPUT_ADAPTER, PAC_TOOL_OUTPUT_ADAPTER, "dd1709317f7aa5306b7a1421b1072087dd738aa30d76dabd28b2b9bf736f0235", id="pac"),
-    pytest.param("portfolio_rebalancer", REBALANCER_TOOL_INPUT_ADAPTER, REBALANCER_TOOL_OUTPUT_ADAPTER, "8b38944f097d2d187b7e354b296c2cfbd452e5932910f7293426c900d32c1558", id="rebalancer"),
+    pytest.param("pac_allocator", PAC_TOOL_INPUT_ADAPTER, PAC_TOOL_OUTPUT_ADAPTER, "92ae3495fd196e1cf728d6e0807866a001a4c63d5dcdfa740e8afc523717eec5", id="pac"),
+    pytest.param("portfolio_rebalancer", REBALANCER_TOOL_INPUT_ADAPTER, REBALANCER_TOOL_OUTPUT_ADAPTER, "737b1c7fe47d024d879065d0dd4368f7de4e805a370fbc9e4354496083f3de89", id="rebalancer"),
 )
 
 
@@ -4982,12 +4908,15 @@ def test_a_result_without_a_plan_carries_no_margin() -> None:
         REBALANCER_TOOL_OUTPUT_ADAPTER.validate_python(data)
 
 
-def test_the_pac_never_carries_a_margin() -> None:
-    """Lot MG, the consultant's ruling of 17/11: the PAC is one search, one bound, never the second a margin needs. Its
-    contract refuses one, even beside a published plan in the valuation currency."""
+def test_the_pac_carries_a_margin_as_the_rebalancer() -> None:
+    """Lot MG, since SLIP of project 67 (S4, T7 retired): the PAC plans three times, so a plan not proven may carry the
+    margin two runs' bounds give, as the Rebalancer's. Beside a published plan, in the valuation currency; in another
+    currency it is refused."""
     result = _pac_no_op_result()
     currency = result["scenario_basis"]["valuation_currency"]
-    PAC_PLAN_OUTPUT_ADAPTER.validate_python(result)
+    assert result["proof"]["kind"] == "not_proven", "PREMISE: a plan not proven"
     result["proof"]["margin"] = {"amount": "0.01", "currency": currency}
-    with pytest.raises(ValidationError, match="PAC"):
+    PAC_PLAN_OUTPUT_ADAPTER.validate_python(result)
+    result["proof"]["margin"] = {"amount": "0.01", "currency": "USD"}
+    with pytest.raises(ValidationError, match="valuation currency"):
         PAC_PLAN_OUTPUT_ADAPTER.validate_python(result)

@@ -164,6 +164,8 @@ def front_utility_unit(verbose: bool = False, ui: bool = False, headed: bool = F
             "src/lib/features/risk/assetSetI18n.test.ts",
             "src/lib/features/risk/warningTranslatorSites.test.ts",
             "src/nativeDateInput.gate.test.ts",
+            "src/currencyField.gate.test.ts",
+            "src/lib/components/ui/select/currencyChoice.test.ts",
             "src/lib/features/risk/syncTargets.test.ts",
             "src/lib/features/risk/stressBucketLabel.test.ts",
             "src/lib/features/risk/RiskReturnLevelPagination.test.ts",
@@ -569,6 +571,7 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/features/assets/enrichers/AssetEnrichersModal.test.ts",
             "src/lib/features/assets/enrichers/EnricherOnlineSearch.test.ts",
             "src/lib/features/assets/enrichers/AssetEnricherSources.test.ts",
+            "src/lib/features/assets/enrichers/EnricherParamsForm.test.ts",
             "src/lib/features/assets/enrichers/enricherRecognition.test.ts",
             "src/lib/features/assets/AssetModal.enrichers.test.ts",
             "src/lib/features/assets/AssetModal.profile.test.ts",
@@ -810,6 +813,7 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/features/tools/pac-allocator/planner/limitsCheck.test.ts",
             "src/lib/features/tools/pac-allocator/planner/steps/RebalancerStrategyStep.test.ts",
             "src/lib/features/tools/pac-allocator/planner/result/ResultView.rebalancer.test.ts",
+            "src/lib/features/tools/pac-allocator/planner/result/ResultView.pac.test.ts",
             "src/lib/features/tools/pac-allocator/planner/result/OperationalPlan.test.ts",
             "src/lib/features/tools/pac-allocator/planner/result/RebalancerAllocationTable.test.ts",
             "src/lib/features/tools/pac-allocator/planner/result/KpiCards.test.ts",
@@ -1162,6 +1166,42 @@ def front_pac_allocator_real(verbose: bool = False, ui: bool = False, headed: bo
     return _run_playwright("pac-allocator-real.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
 
 
+def front_rebalancer_invest_only(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """Run the portfolio Rebalancer's «Invest only» end to end on real data (S6 of lot T1a, project 67) on the desktop project, the runner default."""
+    print_section("Frontend Rebalancer Invest-Only Tests")
+    if not _ensure_frontend_build():
+        return False
+    if not _ensure_db_populated():
+        return False
+    if not _ensure_test_users():
+        return False
+    return _run_playwright("tools/rebalancer-invest-only.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
+
+
+def front_rebalancer_limits_banner(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """Run the portfolio Rebalancer's «No solution with these limits» banner end to end on real data (S8 of lot T1a, project 67) on the desktop project, the runner default."""
+    print_section("Frontend Rebalancer Limits Banner Tests")
+    if not _ensure_frontend_build():
+        return False
+    if not _ensure_db_populated():
+        return False
+    if not _ensure_test_users():
+        return False
+    return _run_playwright("tools/rebalancer-limits-banner.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
+
+
+def front_rebalancer_phone_layout(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """Run the portfolio Rebalancer on a phone at 375 px (S9 of lot T1a, project 67) on the desktop project, the runner default: every test sets the phone viewport itself."""
+    print_section("Frontend Rebalancer Phone Layout Tests")
+    if not _ensure_frontend_build():
+        return False
+    if not _ensure_db_populated():
+        return False
+    if not _ensure_test_users():
+        return False
+    return _run_playwright("tools/rebalancer-phone-layout.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
+
+
 def front_pac_phone_layout(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
     """Run the PAC allocator's phone-width checks: the Targets and Review steps fit a 375 px screen, no table and no page scrolls sideways (Y-9)."""
     print_section("Frontend PAC Allocator Phone Layout Tests")
@@ -1460,6 +1500,16 @@ def front_select(verbose: bool = False, ui: bool = False, headed: bool = False, 
     if not _ensure_test_users():
         return False
     return _run_playwright("select-components.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
+
+
+def front_press_no_select(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """Run the press-no-select E2E tests: every use:pressable control is unselectable at 390 px."""
+    print_section("Frontend Press No-Select Tests")
+    if not _ensure_frontend_build():
+        return False
+    if not _ensure_test_users():
+        return False
+    return _run_playwright("press-no-select.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
 
 
 def front_image_crop(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
@@ -1865,6 +1915,33 @@ def populate_registry(registry: dict) -> None:
     )
     add_test(
         cat,
+        "rebalancer-invest-only",
+        front_rebalancer_invest_only,
+        name="Rebalancer Invest-Only Real-Data Tests",
+        desc="The portfolio Rebalancer, «Invest only», end to end on real data (S6 of lot T1a, project 67): a disposable account holds two priced positions and a fifth of its wealth in cash in its own broker, one position above the target typed; the Tools hub opens the Rebalancer (tool code read from the catalogue by its interface), «copy from LibreFolio» brings the broker's cash and the positions with their quantities and stored prices, the targets are typed and «Calculate plan» runs the real engine; the request carries the strategy invest_only, the positions with their quantities and no cost basis, the default fidelity «Balanced»; the answer buys only (no sell row, no position reduced, the overweight one still above its target), and the screen prints it — per row of the allocation before, target and after as weights and values and the signed gap, the key figures, per order the amount and the fee, no order beyond the answer's — on sign and digits at the currency's minor unit",
+        prereq="Populated DB + test users (registration enabled)",
+        tests="tools/rebalancer-invest-only.spec.ts",
+    )
+    add_test(
+        cat,
+        "rebalancer-limits-banner",
+        front_rebalancer_limits_banner,
+        name="Rebalancer Limits Banner Real-Data Tests",
+        desc="The portfolio Rebalancer, «No solution with these limits», end to end on real data (S8 of lot T1a, project 67): a disposable account holds two priced positions and cash in its own broker, copied from LibreFolio; on the Targets step the broker's cash becomes a target entry of its own and every entry gets limits whose maxima sum below the wealth, under «Invest only»; the request carries the limits typed, per entry and side, as an amount or a share; the answer is a proven «no solution» (ready_infeasible) naming every limited entry; the banner says the limits are the cause, lists one line per limited entry of the request with its minimum and maximum exactly where the request has them, and its «go to» leads back to the Targets step; the same draft with the limits cleared has a plan and no such banner",
+        prereq="Populated DB + test users (registration enabled)",
+        tests="tools/rebalancer-limits-banner.spec.ts",
+    )
+    add_test(
+        cat,
+        "rebalancer-phone-layout",
+        front_rebalancer_phone_layout,
+        name="Rebalancer Phone Layout Tests",
+        desc="The portfolio Rebalancer on a phone at 375 px (S9 of lot T1a, project 67): a disposable account per test with a wide seed (long Asset names, amounts of six digits, the broker's cash as a target entry, a minimum and a maximum on every entry); on the Targets, Strategy and Review steps and on the «Invest only» plan the page never scrolls sideways, every table lies inside the page, the tables that fit keep fitting their card and the wide ones («Maximum acceptable cost», the allocation, the orders, the balances per broker) scroll inside their card, not the page; on the Assets step of the Rebalancer and of the PAC the search and its help take the row and «Your Assets» and «Manual Asset» sit under it half and half across the row",
+        prereq="Populated DB + test users (registration enabled)",
+        tests="tools/rebalancer-phone-layout.spec.ts",
+    )
+    add_test(
+        cat,
         "pac-phone-layout",
         front_pac_phone_layout,
         name="PAC Allocator Phone Layout Tests",
@@ -2064,6 +2141,15 @@ def populate_registry(registry: dict) -> None:
     )
     add_test(cat, "files-destructive", front_files_destructive, name="Files Destructive Tests", desc="Single + bulk file delete, confirm/cancel, delete failure, BRIM delete + empty state (disposable rows, self-restoring)", prereq="Login working", tests="files-destructive.spec.ts")
     add_test(cat, "select", front_select, name="Select Components Tests", desc="SimpleSelect, SearchSelect, keyboard nav", prereq="Login working", tests="select-components.spec.ts")
+    add_test(
+        cat,
+        "press-no-select",
+        front_press_no_select,
+        name="Press No-Select Tests",
+        desc="85 testlist 02/12 item 2.6, phone 390 px: the computed user-select and -webkit-user-select are none on a TabBar tab (Files), a SearchSelect option and a FxProviderSelect route row (FX add pair, stubbed providers), an AssetPickerPanel row (Dashboard Risk benchmark, an owned asset) and the AssetPickerModal tabs (new broker icon); a standard Button on each screen is the control. Nothing saved",
+        prereq="Login working",
+        tests="press-no-select.spec.ts",
+    )
     add_test(cat, "image-crop", front_image_crop, name="Image Crop & Media Tests", desc="ImageEditModal, AssetPicker, FileGrid, avatar", prereq="Login working", tests="image-crop.spec.ts")
     add_test(cat, "utilities", front_utilities, name="Utilities API E2E", desc="Currencies, countries, sectors API", prereq="Login working", tests="utilities.spec.ts")
     add_test(cat, "onboarding-tour", front_onboarding_tour, name="Onboarding Tour Tests", desc="Welcome handoff, semantic intro tour and contextual import guide on desktop/mobile", prereq="Test users created", tests="onboarding-tour.spec.ts")

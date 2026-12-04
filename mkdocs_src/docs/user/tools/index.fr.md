@@ -17,13 +17,6 @@ outil :
 Sa carte ouvre un planificateur guidé. Sa propre page explique comment l'utiliser et ce que
 fait le moteur de calcul qui le sous-tend.
 
-!!! note "Un second outil a été retiré"
-
-    Le catalogue proposait auparavant un Rééquilibreur de portefeuille à côté de
-    l'allocateur PAC. Tous deux étaient des prototypes et tous deux ont été supprimés. Seul
-    l'allocateur PAC a été reconstruit jusqu'à présent, donc un signet vers la page de
-    documentation du Rééquilibreur n'est plus valide.
-
 ## 🖱️ Ouvrir un outil
 
 Ouvrez **Outils** depuis la barre latérale pour voir le catalogue sous forme de grille de cartes. Pour un outil prêt, la **carte entière** est cliquable, pas seulement son titre ou une icône ; un indicateur en forme de flèche le signale comme ouvrable. Un outil dont l'interface est manquante n'a ni l'un ni l'autre, et indique sa situation sur la carte à la place.

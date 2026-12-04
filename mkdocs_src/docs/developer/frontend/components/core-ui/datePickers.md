@@ -79,7 +79,7 @@ A **date range picker** with start and end dates.
 - Visual highlight of selected range
 - Quick presets: **1W**, **1M**, **3M**, **6M**, **1Y**, **2Y**, **YTD** and **MAX**, plus a custom window (an amount
   and a granularity). **3Y**, **5Y**, **10Y**, **MTD**, **QTD** and **WTD** fill the toolbar only when a JS
-  measurement finds room to spare, never at the cost of an extra line (`DateRangePicker.svelte:36,216-251`)
+  measurement finds room to spare, never at the cost of an extra line (`DateRangePicker.svelte:40,226-260,602`)
 - Start and end date text inputs
 
 **Used by**:

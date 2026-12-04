@@ -3,14 +3,13 @@
     import type {PlannerDraft} from '../draft.svelte';
     import {formatPlannerPercentUnits} from '../format';
     import {sectionCounts} from '../review';
-    import {fidelityName, rebalancerStrategyName} from '../strategyText';
+    import {fidelityName, strategyName} from '../strategyText';
     import type {PlannerStep} from '../types';
     import {SECTION_TITLE} from '../ui';
     import {getPlannerProfile, testId} from '../profile';
 
     /** Read once, while the component is created: the Tool's profile (F1 of project 67), the PAC's when none is set. */
     const profile = getPlannerProfile();
-    const PLANNER_KEY = 'tools.pacAllocator.planner';
 
     interface Props {
         draft: PlannerDraft;
@@ -21,8 +20,6 @@
     }
 
     let {draft, step, apiVersion, uiVersion, testid = testId('summary', profile)}: Props = $props();
-
-    const POLICY_FALLBACKS: Record<string, string> = {proportional: 'Proportional'};
 
     interface Row {
         id: string;
@@ -87,18 +84,10 @@
                     ...(c.fx.conversions > 0 ? [{id: 'spread', label: $t('tools.pacAllocator.planner.summary.spread', {default: 'Spread'}), value: c.fx.spreadPercent ? formatPlannerPercentUnits(c.fx.spreadPercent) : '—'}] : []),
                 ];
             case 'strategy': {
-                const fidelity = c.strategy.fidelity;
-                if (fidelity !== null)
-                    return [
-                        {id: 'policy', label: $t('tools.pacAllocator.planner.summary.strategy', {default: 'Strategy'}), value: rebalancerStrategyName($t, c.strategy.policy)},
-                        {id: 'fidelity', label: $t('tools.portfolioRebalancer.planner.strategy.fidelityTitle'), value: fidelityName($t, fidelity)},
-                    ];
+                // The strategy by its Tool's name; the target fidelity in both Tools (the PAC's since SLIP-C of project 67).
                 return [
-                    {
-                        id: 'policy',
-                        label: $t('tools.pacAllocator.planner.summary.strategy', {default: 'Strategy'}),
-                        value: c.strategy.policy ? $t(`${PLANNER_KEY}.policies.${c.strategy.policy}`, {default: POLICY_FALLBACKS[c.strategy.policy] ?? c.strategy.policy}) : '—',
-                    },
+                    {id: 'policy', label: $t('tools.pacAllocator.planner.summary.strategy', {default: 'Strategy'}), value: strategyName($t, c.strategy.policy, profile.positions)},
+                    {id: 'fidelity', label: $t('tools.portfolioRebalancer.planner.strategy.fidelityTitle'), value: fidelityName($t, c.strategy.fidelity)},
                 ];
             }
             case 'review': {

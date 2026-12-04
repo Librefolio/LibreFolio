@@ -26,6 +26,7 @@ import {cleanup, fireEvent, render, screen, setupI18n, within} from '$test/compo
 import Button from './Button.svelte';
 import LegacyButtonHost from './__tests__/LegacyButtonHost.svelte';
 import ButtonGroupHarness from './__tests__/ButtonGroupHarness.svelte';
+import PressableHarness from './__tests__/PressableHarness.svelte';
 import CloseButton from './CloseButton.svelte';
 import {buttonClasses} from './buttonClasses';
 import {HOVER_DELAY_MS, LONG_PRESS_CLICK_WINDOW_MS, LONG_PRESS_MS, MOVE_TOLERANCE_PX, pressable, tipHtml, type PressableOptions} from './pressable.svelte';
@@ -661,6 +662,59 @@ describe('Button — hideWord, compact and a segment alone (BTN-2d, C16)', () =>
         expect(button.className).toBe(buttonClasses({size: 'sm', compact: true, segment: true, pressed}));
         expect(button.classList.contains('lf-btn-segment'), 'only a group joins it').toBe(false);
         expect(button).toHaveAttribute('aria-pressed', String(pressed));
+    });
+});
+
+/**
+ * 85, testlist 02/12 item 2.6: on a phone a long press on a hand-written control (a TabBar tab, a SearchSelect option, a
+ * route row of FxProviderSelect, a row of AssetPickerPanel, a tab of AssetPickerModal) selected its words and opened the
+ * iOS callout, because the no-selection rules lived only on `.lf-btn`. Every element with `use:pressable` is marked
+ * `data-lf-press` for as long as the behaviour is on it, and `button.css` gives the mark the rules of `.lf-btn`. An
+ * attribute, not a class: Svelte rewrites `className` whole on an element with a dynamic `class={…}` (the rows'
+ * highlight), and a class added by the action would vanish at the next move.
+ *
+ * jsdom computes no style from the stylesheet, so these tests read the mark; the phone E2E
+ * (`e2e/press-no-select.spec.ts`) reads the computed `user-select` the mark produces.
+ */
+describe('pressable — the mark that makes a pressable element unselectable (85, 2.6)', () => {
+    it('an element with use:pressable carries data-lf-press once mounted; one without the behaviour does not', () => {
+        render(PressableHarness, {props: {highlighted: false}});
+        // The control first: the reading tells a marked element from an unmarked one.
+        expect(screen.getByTestId('probe-plain').hasAttribute('data-lf-press'), 'control: an element without pressable is not marked').toBe(false);
+        expect(screen.getByTestId('probe-press-row').hasAttribute('data-lf-press'), 'the pressable row is marked').toBe(true);
+    });
+
+    it("the mark survives a re-render that rewrites the element's dynamic class (a row highlighted, then not)", async () => {
+        const view = render(PressableHarness, {props: {highlighted: false}});
+        const row = screen.getByTestId('probe-press-row');
+
+        await view.rerender({highlighted: true});
+        flushSync();
+        // The barrier: the class really was rewritten, so the mark is read after the rewrite.
+        expect(row.classList.contains('probe-highlighted'), 'premise: the re-render rewrote the class').toBe(true);
+        expect(row.classList.contains('probe-idle')).toBe(false);
+        expect(row.hasAttribute('data-lf-press'), 'still marked after the class was rewritten').toBe(true);
+
+        await view.rerender({highlighted: false});
+        flushSync();
+        expect(row.classList.contains('probe-idle'), 'premise: the class was rewritten back').toBe(true);
+        expect(row.hasAttribute('data-lf-press'), 'still marked after a second rewrite').toBe(true);
+    });
+
+    it('the action marks the element it is given, and takes the mark away on destroy', () => {
+        const element = document.createElement('button');
+        element.textContent = 'Tab';
+        document.body.appendChild(element);
+        try {
+            const action = pressable(element, {label: 'Tab', wordVisible: () => true});
+            if (!action?.destroy) throw new Error('pressable returns its destroy');
+            expect(element.hasAttribute('data-lf-press'), 'marked while the behaviour is on').toBe(true);
+            action.destroy();
+            // The positive half was read above on this very element: the absence is not "never marked".
+            expect(element.hasAttribute('data-lf-press'), 'the mark goes with the behaviour').toBe(false);
+        } finally {
+            element.remove();
+        }
     });
 });
 

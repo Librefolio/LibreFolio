@@ -118,7 +118,7 @@ scripts/visual_review/designer_live.sh
 - The app, in other tabs: `http://<this-machine>:6160`, logged in with the E2E admin user the script
   prints.
 
-`--test` already serves the debug build: the Lab is there without the script's `--debug` option.
+`--test` already serves the debug build: the Lab is there, and the script takes no `--debug` option (its options are `--refresh`, `--port`, `--data-dir`, `--from` and `--from-port`).
 
 `./dev.py server` lists `http://localhost:<port>/designer-lab` in its «Available endpoints» whenever the
 build it serves holds the Lab's [marker](#release-builds): a `--test` or `--debug` build, not a release or
@@ -349,8 +349,12 @@ Workstream DV keeps them in `frontend/src/lib/theme/chartCategories.ts`, under a
   the semi-donut and the countries of the allocation history through `sequenceColor`, the Growth chart's
   broker lines and their tooltip rows through `growthBrokerColor()`. The GR4 subtype shades are mixed
   from the colour it returns.
-- **C2, one literal per line.** The tables write one literal per line, each entry under its key, as
-  `light:` and `dark:`: an edit is exported by file and line.
+- **C2, one literal per line.** The sector table and the `Unknown` bucket write one literal per line, each
+  entry under its key, as `light:` and `dark:`: an edit is exported by file and line. The asset types and
+  `Liquidity` (the cash) are not literals of the file since DV-11: their colours are the roles `--lf-cat-*`
+  of `tokens.css` (`ASSET_TYPE_ROLES`, `LIQUIDITY_ROLE`, listed by `CATEGORY_ROLES`), which the badges read
+  too. The Lab shows each as a view of its role and edits that role, so a change reaches the badges and the
+  charts together.
 - **C3, a hook in debug builds.** `categoryColor` first asks
   `globalThis.__lfDesignerLab?.categoryColor?.(kind, key, dark)`, inside a
   `typeof __LF_DESIGNER_LAB__ !== 'undefined' && __LF_DESIGNER_LAB__` branch that a release build drops.
@@ -365,9 +369,11 @@ Workstream DV keeps them in `frontend/src/lib/theme/chartCategories.ts`, under a
 **By key, not by value.** Types and sectors share values (`ETF` and `Technology`, `BOND` and
 `Utilities`…), and some category values are written elsewhere too, by a role or another chart: a change
 of the value in the **Charts** tab would recolour several categories at once. A `category` change — the
-sixth [change layer](#change-layers) — names one category by its key: `type:<KEY>`, `sector:<Key>`,
-`bucket:Liquidity` or `bucket:Unknown`, as the table writes it. Its id is `category:<target>@<scope>`, and
-its value any colour the editor accepts: a literal, a `var()`, a mix with `transparent`.
+sixth [change layer](#change-layers) — names one category by its key: `sector:<Key>` or `bucket:Unknown`, as the table writes it. Its id is
+`category:<target>@<scope>`, and its value any colour the editor accepts: a literal, a `var()`, a mix with
+`transparent`. The layer no longer covers the asset types or the cash: a `category` change on `type:<KEY>`
+or `bucket:Liquidity` (an old saved state, an import) is converted by `asRoleChange()` into a `css-var`
+change of its `--lf-cat-*` role, when the state is read and on import.
 
 **The engine.** `engine/categories.ts`, part of the engine chunk of the app tabs, holds the `category`
 changes of the applied state and answers the hook, which `client.ts` publishes as `categoryColor`
@@ -518,7 +524,7 @@ about 870 KB of JSON (measured on 14/10/2026).
 | `palette` | Every colour variable a Tailwind class reaches (`text-emerald-600` → `--color-emerald-600`, `bg-libre-green` → `--color-libre-green`, `bg-lf-card` → `--color-lf-card`): uses, uses under `dark:`, classes, files, `occ`, the `[file, line, classIndex]` of every use — `classIndex` points into `Object.keys(classes)` — and `role` for the alias of a colour role |
 | `literals` | Every hand-written colour: `id`, `file`, `line`, `col`, `raw`, `kind` (`hex`, `fn`, `mix`), `key`, `alpha`, `zone`, `theme`, `layer`, `preview`, `snippet`. Stylesheet colours add `selector`, `at` (the enclosing at-rules) and `property`; script colours add `chart`; markup colours add `via`; a line of the chart category tables adds `category`, the category it colours (`type:ETF`) |
 | `by_value` | Colour key → literal ids |
-| `categories` | The [chart categories](#chart-categories), in the order of their tables: `target` (`type:ETF`, `sector:Health Care`, `bucket:Liquidity`), `kind` (`type`, `sector` or `bucket`), `key` as the table writes it, and `light` and `dark`, the id of the literal that holds each theme's value (`null` when the table writes none) |
+| `categories` | The [chart categories](#chart-categories) whose tables write a colour line, in the order of their tables: `target` (`sector:Health Care`, `bucket:Unknown`; the asset types and `bucket:Liquidity` are views of their roles and are not listed here), `kind` (`type`, `sector` or `bucket`), `key` as the table writes it, and `light` and `dark`, the id of the literal that holds each theme's value (`null` when the table writes none) |
 | `testids` | Every static test id → the `[file, line, via]` of each place that writes it: `via` is `attr` for `data-testid=`, `prop` for a prop that a component renders as its `data-testid` (`testid=`, `optionTestId=`…), `script` for a property or variable of a script (`testId: 'x'`) |
 | `testid_prefixes` | The templated test ids (`row-{id}`): `[prefix, file, line, via]`, longest prefix first |
 
@@ -562,11 +568,13 @@ line, `? '#…'` and `: '#…'` on the next ones); a negated condition (`!isDark
 neighbouring class. `null` otherwise.
 
 **Chart categories.** In `src/lib/theme/chartCategories.ts` (`CATEGORY_FILE`), `categoryLines()` reads the
-tables of the chart categories line by line: `ASSET_TYPE_COLORS` and `SECTOR_COLORS`,
-one entry per key, and the two buckets, `LIQUIDITY_COLOR` and `UNCLASSIFIED_COLOR`. Each literal on one of
-their lines gets `category`, the target a change names (`type:ETF`, `sector:Health Care`,
-`bucket:Liquidity`), and as `theme` the property it is written in, `light:` or `dark:`; `categories` lists
-the categories in table order. The file is a chart file by its name, so these literals stay in the
+tables of the chart categories line by line: `SECTOR_COLORS`, one entry per key, and the bucket
+`UNCLASSIFIED_COLOR`. (The scanner still reads `ASSET_TYPE_COLORS` and `LIQUIDITY_COLOR` where a tree
+writes them, such as an older tree or the synthetic ones of the tests; the real file holds neither since
+DV-11. Asset types and the cash appear in the catalogue as views of their `--lf-cat-*` roles, with no
+`category` literal lines.) Each literal on one of their lines gets `category`, the target a change names
+(`sector:Health Care`, `bucket:Unknown`), and as `theme` the property it is written in, `light:` or
+`dark:`; `categories` lists the categories in table order. The file is a chart file by its name, so these literals stay in the
 `chart-color` layer, and the **Charts** tab still lists their values.
 
 ### 🎭 Colour Roles {: #colour-roles }
@@ -723,7 +731,7 @@ the checkbox, which would filter nothing there: the picker does not name a categ
 | App variables | Variables the app defines with a colour value: brand, `--theme-*`, the colour roles, component variables — never an inline alias |
 | Stylesheets | `css-literal` colours grouped by value, alpha variants together, with occurrences, files, alphas and theme hints |
 | Charts | `chart-color` colours, grouped the same way |
-| Categories | The [chart categories](#chart-categories) in three groups — asset types, sectors, cash and unclassified — each row with its light and dark swatches and values; a row opens the editor on its category |
+| Categories | The [chart categories](#chart-categories) in three groups — asset types, sectors, cash and unclassified — each row with its light and dark swatches and values. The asset types and the cash come from `CATEGORY_ROLES` (`chartCategories.ts`) as views of their `--lf-cat-*` roles, the sectors and `Unknown` from the catalogue's `categories`; a row opens the editor on its category |
 | No preview | `script`, `markup` and `static` colours: proposals only |
 | Changes | The current changes, from → to, with layer, theme and note; a specialisation shows its property, and opens the editor with its anchor |
 | Contrast | WCAG ratios before and after the changes, in both themes, plus a free pair |
@@ -771,7 +779,7 @@ aliases (`appVars()`), which no stylesheet defines at runtime.
 - for a **category**, opened from the **Categories** tab: the value its table writes in the theme being
   edited as the current one, a note on the reach — every chart reads the colour through `categoryColor`,
   the subtype shades follow, and only this category changes, even where another one has the same value —
-  and **Written at**, the line of each theme in `chartCategories.ts`, with its value. There is no
+  and, for the categories the catalogue lists (sectors and `Unknown`), **Written at**, the line of each theme in `chartCategories.ts`, with its value; an asset type or the cash, which are views of a role, has no such section. There is no
   translucent-variant or reach choice: the change is by key.
 
 **Contrast** (`contrast.ts`, `ContrastPanel.svelte`). The declared pairs come from the catalogue: every
@@ -1049,7 +1057,7 @@ their alias, so their chips show.
 | `chart-color` | A colour written in a chart script, as it reaches an ECharts option | L3 | The value with its translucent variants |
 | `proposal` | Colours with no live path: inline styles, other markup and scripts, generated colours, `app.html`, `offline.html`, `manifest.json` | — | Exported only, with `preview: false` |
 | `element` | A specialisation: one colour property of a picked element, or one colour of the charts inside its component | [Specialisation rules](#specialisations); L3 for a chart colour | The elements the selector matches, in every instance of the component |
-| `category` | The fixed colour of a [chart category](#chart-categories): an asset type, a sector, or the `Liquidity` or `Unknown` bucket — `type:<KEY>`, `sector:<Key>`, `bucket:…` | `engine/categories.ts`, through the hook `categoryColor` asks (C3), then the redraw signal (C4) | That category in every chart that reads it, its subtype shades included; never another category with the same value |
+| `category` | The fixed colour of a [chart category](#chart-categories): a sector or the `Unknown` bucket — `sector:<Key>`, `bucket:Unknown` (asset types and `Liquidity` are `css-var` changes of their `--lf-cat-*` role) | `engine/categories.ts`, through the hook `categoryColor` asks (C3), then the redraw signal (C4) | That category in every chart that reads it, its subtype shades included; never another category with the same value |
 
 ### ⚠️ Known Limits {: #known-limits }
 
@@ -1268,8 +1276,9 @@ with `raw`, the class: the line names neither the role nor a palette shade, so t
 `tokens.css`. The schema is unchanged: occurrences already had `raw`.
 
 A `category` change ([Chart Categories](#chart-categories)) adds `category: {kind, key}`, and its
-`occurrences[]` are the lines of `chartCategories.ts` that write the category's colour in the themes of
-the change: the `light:` line, the `dark:` line, or both for `both`, each with `raw`, the value written
+`occurrences[]` are the lines of `chartCategories.ts` that write the category's colour (a sector or
+`Unknown`: asset types and the cash are exported as `css-var` changes of their `--lf-cat-*` role in
+`tokens.css`) in the themes of the change: the `light:` line, the `dark:` line, or both for `both`, each with `raw`, the value written
 there, and `theme_context`, the theme of the line. They are never the other places that write the same
 value, and [`verify-export`](#verify-export) finds them again by key and theme, not by value. A
 `category` change has no `granularity` and no `alpha_variants`. These are additions too: the schema keeps
@@ -1466,10 +1475,11 @@ variable, or a role token, and binds it at the places the candidates list. The s
 the preview's, context rather than code to paste; since no element text is exported, the component is
 found by route, test ids and CSS path, never by content.
 
-A `category` change is applied on the lines its `occurrences[]` list in `chartCategories.ts`, one per
-theme of the change, and **never by value**: another category, a role or another chart may write the
-same value. The subtype shades follow the new colour by themselves, and a `bucket` change edits the one
-entry both kinds share.
+A `category` change (a sector or `bucket:Unknown`) is applied on the lines its `occurrences[]` list in
+`chartCategories.ts`, one per theme of the change, and **never by value**: another category, a role or
+another chart may write the same value. The subtype shades follow the new colour by themselves, and a
+`bucket:Unknown` change edits the one entry both kinds share. An asset type or the cash arrives as a
+`css-var` change of its `--lf-cat-*` role and is applied in `tokens.css`.
 
 Changing how the app looks is a decision: an agent applies an export only when the developer asks, in a
 workstream allowed to change the appearance.

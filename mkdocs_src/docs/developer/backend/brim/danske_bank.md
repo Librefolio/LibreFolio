@@ -503,8 +503,8 @@ set*) is generic:
 - `backend/app/services/brim_providers/broker_danske_bank/sample_reports/` holds the **main** set
   (`danske_bank-custody.xlsx`, `danske_bank-cash.csv`) and the **gap** set
   (`danske_bank-gap-custody-1.xlsx`, `danske_bank-gap-custody-2.xlsx`, `danske_bank-gap-cash.csv`):
-  synthetic values on the real column layout, declared in `test_sample_sets` and described in the
-  folder's `README.md`.
+  synthetic values on the real column layout, declared in `test_sample_sets` (the folder holds no
+  README).
 - `./dev.py test external brim-danske-bank` (`test_external/test_brim_danske_bank.py`) pins the
   plugin's own rules — `TestOperationDateTruths` the operation date, the truths in flight and the
   A13 opening, end to end through the gap-fix of a first import; the generic suites are listed in

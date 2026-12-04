@@ -64,7 +64,7 @@ graph TD
     style S4 fill:#f3e5f5,color:#1b1b1b,stroke:#7b1fa2
 ```
 
-**Phase 1** happens whenever the frontend asks for the provider catalogue — once per page session, on the first view that uses the currency graph (for example when a user adds a currency pair), and on each opening of the About tab. The system queries providers to discover which currencies they support. That query is `GET /fx/providers`, which reaches `get_supported_currencies()` only through `backend/app/services/fx/catalog.py`: each provider's list is cached for 24 hours (named cache `fx_provider_currencies`, see [Cache Registry](../settings_cache.md)); if the call raises or takes longer than 5 seconds, the endpoint answers with the last list that provider returned in this process (empty before its first success) and tries again 5 minutes later. A provider may therefore fetch its list over the network, but must not rely on being called on every request.
+**Phase 1** happens whenever the frontend asks for the provider catalogue — once per page session, on the first view that uses the currency graph (for example when a user adds a currency pair), and on each opening of the About tab. The system queries providers to discover which currencies they support. That query is `GET /fx/providers`, which reaches `get_supported_currencies()` only through `backend/app/services/fx/catalog.py`: each provider's list is cached for 24 hours (named cache `fx_provider_currencies`, see [Cache Registry](../settings_cache.md)); if the call raises or takes longer than 5 seconds, the endpoint answers with the last list that provider returned in this process and tries again 5 minutes later. Right after a restart there is no such list: the provider's own `fallback_currencies` answers instead and the next attempt comes after 30 seconds. A provider with neither is reported as `unavailable`, so the client does not read its empty list as "covers nothing". A provider may therefore fetch its list over the network, but must not rely on being called on every request.
 
 **Phase 2** happens during sync — the system requests actual rate data for specific date ranges.
 
@@ -92,6 +92,7 @@ graph TD
 |--------|---------|-------------|
 | `icon` | `None` | Provider icon URL |
 | `base_currencies` | `[base_currency]` | List of supported bases (single-base for now) |
+| `fallback_currencies` | `[]` | The list shown while `get_supported_currencies()` cannot be fetched and none was fetched before (right after a restart). A provider that fetches its list over the network should override it with the list it returns when it answers (ECB does) |
 | `calls_external_service` | `True` | A class attribute: whether the provider reaches an external service. Each call through `call_fx_provider()` is then counted, and refused with `FXCallLimitError` when an instance limit is full (project 76). `False` for a provider that never fetches, such as `MANUAL` |
 | `description` | Auto-generated | Provider description |
 | `description_i18n` | `{"en": description}` | Multilingual descriptions |

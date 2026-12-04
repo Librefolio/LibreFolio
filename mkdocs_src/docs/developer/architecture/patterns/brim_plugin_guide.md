@@ -129,7 +129,7 @@ The detection itself takes no lock, because it reads the file. The save takes th
 the sidecar is still where it was read and still lacks the current signature, changing only
 `compatible_plugins` and `plugins_signature`: a move, a deletion or another write made meanwhile is
 never undone. Because a read may now open the file, the API calls `list_files` and `get_file_info`
-(in `_get_brim_file_with_access`) through `asyncio.to_thread`.
+(`get_brim_file_with_access` in `api/v1/brokers/guards.py` calls `get_file_info`; `files.py` calls `list_files`) through `asyncio.to_thread`.
 
 ### 🔒 The broker metadata lock {: #broker-metadata-lock }
 
@@ -885,7 +885,7 @@ transaction breaks these rules, so flip source signs as needed:
     `importWizard.evidenceRowsTitle` (*Source rows*, *Righe del file*), where the table folds
     behind its caption — the confirmation modal; the parse-detail modal shows such a table
     without a caption. The Scalable plugins write in English, so they leave `title` empty and
-    give each of their twelve notice codes both keys: the user reads the whole notice —
+    give each of their ten notice codes both keys: the user reads the whole notice —
     message, caption and comment — in the UI language. `TestWhatTheWizardWords`
     (`test_brim_scalable.py`, `./dev.py test external brim-scalable`) holds them to it: both
     keys for every code in the four catalogues, and no title on the samples' evidence tables. A
@@ -977,8 +977,8 @@ transaction breaks these rules, so flip source signs as needed:
       reduce a position instead of inflating paid-in capital (consistent with the
       securities-export fallback). With no held position and no reported price, assume a par
       (100) redemption so the derived nominal equals the cash (`SELL` with `quantity < 0`,
-      flagged for the user to verify). See `broker_credit_agricole/plugin.py`
-      (`_parse_account_movements`, `income_identity_by_date`, `_ACCT_MATURITY_CAUSALI`).
+      flagged for the user to verify). See `broker_credit_agricole/_booking.py`
+      (`Booking.book_account_row`, `income_identity_by_date`) and `_classify.py` (`ACCT_MATURITY_CAUSALI`).
     - A price **at or below par** yields `surplus_cash == 0` → emit a single plain SELL
       (pass-through); don't invent negative income.
     - Keep the plugin's usual cash model: if BUYs get a balancing `DEPOSIT` and SELLs a
@@ -1329,7 +1329,7 @@ BRIMFieldTodo(
     interest paid on a purchase is money **leaving**. `FEE` is also the semantically right
     answer, not a workaround: accrued interest is not part of the security's cost — it comes
     back with the first gross coupon — and `FEE` is exactly the type the FIFO engine keeps
-    out of the cost basis (`_LOT_AFFECTING_TYPES` in `portfolio_service.py`).
+    out of the cost basis (`_LOT_AFFECTING_TYPES` in `services/portfolio/engine_facts.py`).
 
 ## 🆔 Fake asset IDs
 

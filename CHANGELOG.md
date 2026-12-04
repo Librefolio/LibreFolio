@@ -272,8 +272,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The scenario's Broker editor uses the operating profile's panel**: purchase and sale fees with minimum, percentage, maximum and fixed part, currency by currency.
 - **When the solver stops on a numerical error** after finding a plan, the result now says so in a note: the plan is valid and can be carried out, and a better one may exist.
 - On the Tools page, a tool's title wraps between words, and the documentation link stays beside it, as an icon.
-- **PAC allocator, the result**: under «Not invested» one line per currency shows the cash at the start → at the end; «Costs» is now «Costs and fees»; the exposures are laid out as in the Rebalancer, types and sectors side by side, then the countries with their two maps first; «Operational plan (N)» counts the numbered steps (deposits, transfers, exchanges) as well as the orders.
+- **PAC allocator, the result**: «Costs» is now «Costs and fees»; the exposures are laid out as in the Rebalancer, types and sectors side by side, then the countries with their two maps first; «Operational plan (N)» counts the numbered steps (deposits, transfers, exchanges) as well as the orders.
 - **Portfolio rebalancer**: the **?** of **Costs and fees** (fees, currency exchange spreads, price margins, taxes and rounding) is also in the proof, beside its part of the score and in the step of «Target first».
+- **The PAC works like the portfolio rebalancer, on the same engine.** Its **Strategy** step is the rebalancer's: **Proportional**, and the fidelity to the targets (three levels, **Target first**, **Custom**) with the table of the maximum cost you accept.
+- **The PAC's result reads like the rebalancer's.** The cash tile is **Left in cash**, all the cash at the end of the plan, currency by currency; **Costs and fees** shows what the plan costs; the header and the **Proof** show the score, with the tie-breaks under it; the allocation table has the cash rows, the **Free cash** and the base's costs, and its shares add up to 100 %.
+- In the planners' result the part of the score once called «Distance/F» is now **Distance in money**, and the priority's help says it only decides between plans with the same score; in Italian and Spanish the cash has one name everywhere.
+- In the PAC's **Strategy** step, the table of the maximum cost says which amount its figures refer to: the base of the targets, no longer «your total».
 
 #### 🤖 AI Export
 
@@ -318,6 +322,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The Docker image is about 22 MB lighter**: the 30 default avatars are WebP in the image (2.6 MB instead of 24.7 MB), and so are the copies a new instance seeds into its data folder. Instances already started keep the avatars they have.
 - **The documentation site is much lighter**: its pages no longer carry the theme's indentation; the developer manual, English only, is no longer copied into Italian, French and Spanish (the old addresses lead to the English page, and the language selector says the manual is in English); each page no longer carries the whole menu, which it reads once per language from one file. The site's HTML goes from 387 MB to about 55 MB; the pages look and work the same, and the menu file is downloaded once per release.
 - The Docker image is lighter: the tools that build the guide, and two libraries no code used, are no longer in it.
+- **The manual matches the app again**: every user, administrator and financial-theory page was checked against the code of this release, and some 450 statements that no longer held (labels, defaults, limits, formulas) were corrected.
 
 ### 🐛 Fixed
 
@@ -362,6 +367,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - An asset's **Profile** tab no longer shows an old profile after the profile was written elsewhere — by the weekly read, by the read after a save of the enrichers, by a merge or in another browser tab: opening the asset reads it again, and a merge refreshes both assets.
 - An asset's profile keeps **one datum per day for a source**: reading it again the same day, or with the same date of the source (**Realign** twice, a sync soon after), updates that day's value instead of adding a version, and the **Classification** menu lists each «data as of» date once.
+- Every currency field of an asset's profile and of the plugins is the searchable currency field, with the flags — by code, name, symbol or country — instead of a list of every currency that could not be filtered: in **Edit data**, the currency of **Fund size** (and of every amount) and **Fund currency**; CoinGecko's **Market capitalisation currency** (enricher), **Price currency** (price source) and **Preferred currency** in the plugin settings, which offer only the currencies CoinGecko supports, and justETF's **Price currency**.
+- **Edit data** of an asset's profile: **Domicile** and **Issuer's country** are chosen with the searchable country field, with the flags — by name or code — instead of a list of every country that could not be filtered.
 
 #### 🔌 Price sources
 
@@ -399,6 +406,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - In the PAC result, the exposure bars draw every sector in its own colour: sectors with a space in their name (Health Care, Real Estate, Consumer Discretionary…) were drawn in the grey of «Uncategorised».
 - PAC allocator: on a busy server, a calculation that had finished could be shown as failed, «The calculation process stopped unexpectedly.». Its result is now read.
 - **Portfolio rebalancer: a plan proven optimal says so.** It reads «Proven optimal» and «Completed» instead of a false «time limit reached».
+- **Portfolio rebalancer and PAC: cash that no buy can reach no longer stops the plan.** The plan is published instead of stopping or saying the minimums exceed the base; that cash pays only its own conversion.
 
 #### 🤖 AI Export
 
@@ -429,6 +437,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Screen readers read a formula in a help text as words, not as its LaTeX source.
 - A click elsewhere in a dialog now closes a pinned tooltip.
 - The style choices of a chart signal (markers, line type, width) are now named in your language, also for screen readers, instead of English codes such as «arrow» or «width 2».
+- On a phone, a long press on a column title that explains itself opens its help and no longer selects the title's text.
+- The asset picker's list is wider on a large screen, so the names stay readable beside their type and currency.
+- Broker icons no longer ask the server about brokers one by one: no more «404» lines in the browser console for other users' or deleted brokers.
+- On a phone, a long press on a tab, a list option or a row of the asset picker no longer selects its text or opens the browser's menu: it shows the control's name, as on every button.
+- A failed load of brokers or assets no longer writes the whole request to the browser console.
+- A tooltip no longer flashes in the top-left corner before taking its place, and a pointer passing there no longer keeps it open.
+- The tooltip of the Sine Wave benchmark's amplitude said «peak-to-peak»; it now says what the value is: how far the wave rises above and falls below its centre line.
 
 #### 🗂️ Files and storage
 
@@ -444,6 +459,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Settings › Plugins: typing an API key or a token no longer makes the browser offer to save a password (the key fields are masked text fields, not password fields).
 - Choosing several preferences quickly (for example two line shapes in a row) no longer saves an earlier choice: the preferences are saved one at a time, and the last one wins.
 - Preferences changed at the same time from two tabs or two devices — one the theme, the other the line shape — are both kept; before, the later save could drop the other one. The defect was already in 1.3.0.
+- **Settings › Plugins** no longer jumps once it has loaded: CoinGecko's card is drawn whole from the start, with its «Powered by CoinGecko» line and a one-line **Preferred currency** field, so scrolling back up no longer hides the header again.
 
 #### 🐳 Docker, backups and documentation
 

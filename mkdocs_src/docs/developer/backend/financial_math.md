@@ -72,7 +72,9 @@ backend/app/services/financial_math/
 ├── valuation.py             holding value from quantity, price and quote_base_quantity
 ├── trade_amount.py          a trade's unit price on the quote's axis, unrounded (`unit_price_on_quote_axis`), which the trade marks of price_marks.py read; amount ↔ unit price on quote_base_quantity, half-even to a given scale (the transaction form computes its own in the browser since W5-9)
 ├── fx_rates.py              the orientation of a stored FX rate: a pair read from source to destination, either way (oriented_rate, any number type); the unit rates a calculation reads by day, as steps answered on the asked days only (AskedDayRates)
-├── interest.py              day count conventions (ACT/365, ACT/360, ACT/ACT, 30/360), simple interest and daily compounding over a span in closed form, at a cost independent of the span (compound_growth, memoized): the primitives the Scheduled Investment provider builds its accrual on
+├── income.py                the income of a transaction in its own currency: a DIVIDEND or INTEREST earns its cash amount, a REWARD the value of the units on receipt (`income_value`, `IncomeValue`, `is_income`, `is_in_kind_income`); none, never zero, when the value is unknown; read by native_cash.py and the other readers of income
+├── fees.py                a broker's fee on an order: fixed + clamp(rate × notional, floor, cap), nothing for a zero notional (calculate_fee, any number type): the fees of the PAC allocator and the Portfolio rebalancer
+├── interest.py              day count conventions (ACT/365, ACT/360, ACT/ACT, 30/360), simple interest and daily compounding over a span in closed form, at a cost independent of the span (compound_growth, memoized): the primitives the Scheduled Investment provider builds its accrual on; a bond's annual coupon from its period coupon (`annual_coupon_rate`, which the Borsa Italiana enricher reads)
 ├── bond_duration.py         a bond's first-order price change for a parallel move of its yield, −modified duration × Δy (duration_price_change), up and down alike: the rates scenario of an asset (RN-25)
 ├── price_marks.py           daily mark of an asset: MARKET, TRADE_AVG, CARRIED or MISSING; the days with an observation (observation_dates); an incoming TRANSFER's cost as an estimated trade observation while the asset has nothing else (W-B94)
 ├── series_steps.py          series as steps (D-P4): the point holding a day (value_at), the points of a window clipped (points_between), the steps of a list of change rows (steps_from_rows, Decimals compared with their exponent)
@@ -436,7 +438,7 @@ not one object a day, asks one day (`state_on()`, `state_as_of()`) or walks
 `iter_segments(date_from, date_to)` (segments clipped to the window): `period.state_as_of()`, the
 data-quality report's incomplete-NAV days, `_engine_missing_fx_pairs()`, and the derived views,
 whose windows are found by date arithmetic and read day by day from their segment's state
-(`DerivedViewsBuilder._window_days()`, the day's date taken from the walk, never from the state).
+(`DerivedViewsBuilder._window()`, `window_range()` and `_change_rows()`, the day's date taken from the walk, never from the state).
 Nobody mutates a state or its containers after the build.
 
 **Position frames (#48).** With `include_positions` (`calculate()`, part of the blob-cache key) or
@@ -511,7 +513,7 @@ slice keeps its sign, so with negative cash and a positive sum the cash slice is
 more than 100 (`{Stock: 1500, Liquidity: −500}` → 150 / −50). When the sum is zero or negative, no slice has a share:
 `slice_percents()` returns None for every slice and `percent_cents()` keeps it, while `name`, `amount`, `id`, `emoji` and the
 order (by amount, descending) are unchanged — stocks bought on an overdraft (`{Stock: 500, Liquidity: −500}`), or an
-emptied portfolio (`{Liquidity: 0}`). The contracts carry the None: `AllocationItem.value` (`schemas/portfolio.py`,
+emptied portfolio (`{Liquidity: 0}`). The contracts carry the None: `AllocationItem.value` (`schemas/portfolio/summary.py`,
 also inside `AllocationHistoryPoint.components`) and the AI Export `AllocationSlice.percent`
 (`ai_export/components/payloads/portfolio_broker.py`) are nullable, serialised as JSON null; the broker concentration
 context sorts a slice without a percent as 0 (`_map_slices()`). Before, the sum was replaced by 1 when it was zero
@@ -1007,7 +1009,7 @@ for. The gate runs with the chart-safety unit tests:
 | `yield_on_cost.py` | — | [Yield on Cost](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/yield-on-cost.md) |
 | `splits.py` | — | [Split](../../financial-theory/instruments/asset-events/split.md) |
 | `ledger_totals.py` | [Ledger control totals](#ledger-totals) | — |
-| `interest.py` | [Scheduled Investment Provider](assets/provider_scheduled_investment.md#accrual-walk), its only consumer; `compound_growth()` in its [late interest](assets/provider_scheduled_investment.md#late-interest) | [Day Count Conventions](../../financial-theory/fundamentals/day-count.md); simple interest in [Interest](../../financial-theory/instruments/asset-events/interest.md) |
+| `interest.py` | [Scheduled Investment Provider](assets/provider_scheduled_investment.md#accrual-walk), which builds its accrual on it, and the Borsa Italiana enricher (`annual_coupon_rate()`); `compound_growth()` in its [late interest](assets/provider_scheduled_investment.md#late-interest) | [Day Count Conventions](../../financial-theory/fundamentals/day-count.md); simple interest in [Interest](../../financial-theory/instruments/asset-events/interest.md) |
 
 ---
 

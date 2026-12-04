@@ -219,13 +219,14 @@ does the dropdown split it into a **Premium** section and a closed community sec
 |----------|-----------|---------------------|:---:|-------|
 | **Yahoo Finance** | ✅ | `"Apple"` | ✅ | Full ticker search with the core query cache (15 min TTL) |
 | **JustETF** | ✅ | `"iShares Core S&P 500"` | ✅ | ISIN-based search across cached ETF list; a row per currency, or only the user's `preferred_currency` ([Shipped Plugins](plugin_settings.md#shipped-plugins)) |
+| **CoinGecko** | ✅ | `"bitcoin"` | ✅ | Coin search; bulk current values (`supports_bulk_current`) |
 | **CSS Scraper** | ❌ | `None` | ✅ | No search — URL must be provided manually |
 | **Scheduled Investment** | ❌ | `None` | — | Synthetic provider, no external search |
 | **Borsa Italiana** | ✅ | `"ENEL"` | ✅ | Full search on borsaitaliana.it; funds price by `provider_params.codice_fondo`; search and `resolve_url` emit IT + EN rows, or only the user's `preferred_language` |
 
 !!! info "`supports_search` detection"
 
-    The `list_providers` endpoint checks `instance.test_search_query is not None` (a local property) to determine search support. This avoids cold-start HTTP calls.
+    The `list_providers` endpoint reads the instance's `supports_search` property. Its default derives from `test_search_query` (`None` means no search), and a provider may override it (Scheduled Investment does). A local property, so it avoids cold-start HTTP calls.
 
 ### 🧵 Last-resort external fallback (optional)
 
@@ -512,8 +513,8 @@ need not be the folder's name — the `yahoo_finance/` folder registers `yfinanc
   `description.<field>` and `option.<field>.<value>`, the keys its `settings_fields` declare
   ([Labels and Translations](plugin_settings.md#translations)).
 
-Borsa Italiana's fragment (`borsa_italiana/i18n/`) holds both; justETF's (`justetf/i18n/`) holds its
-setting's texts only. Add the keys in the four languages, naming the folder with `--into`:
+Borsa Italiana's fragment (`borsa_italiana/i18n/`) holds both; justETF's (`justetf/i18n/`) holds both too
+(its `currency` param and its setting). Add the keys in the four languages, naming the folder with `--into`:
 
 ```bash
 ./dev.py i18n add "assets.providerParams.my_provider.label.exchange" --en "Exchange" --it "Borsa" --fr "Place de cotation" --es "Bolsa" --into asset_source_providers/my_provider
@@ -758,7 +759,7 @@ pause would outlive the test.
 ## 🔗 Related Documentation
 
 - 🏗️ [Asset Architecture](../../backend/assets/architecture.md) — Provider interface, caching, refresh logic
-- 🔌 [Asset Providers](../../backend/assets/system_providers.md) — All providers (Yahoo Finance, JustETF, CSS Scraper, Scheduled Investment)
+- 🔌 [Asset Providers](../../backend/assets/system_providers.md) — All providers (Yahoo Finance, JustETF, CoinGecko, CSS Scraper, Scheduled Investment, Borsa Italiana)
 - 📦 [Providers Overview](../../backend/assets/system_providers.md) — Summary table of all providers
 - 🔄 [Registry Pattern Overview](registry_pattern.md) — How the plugin system works
 - 🎛️ [Plugin Settings](plugin_settings.md) — Declared settings, secrets and the provider call boundary

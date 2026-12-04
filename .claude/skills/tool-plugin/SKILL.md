@@ -58,7 +58,7 @@ Required metadata for every `ToolService`:
 - Stable lowercase `tool_code`.
 - Plain `name`/`description`, optional `name_i18n_key`/`description_i18n_key`, whose texts live
   in the plugin's own `i18n/` (`./dev.py i18n add … --into tool_plugins/<name>`); the tool's
-  UI vocabulary stays in its catalogue subsystem (e.g. `pacAllocator`).
+  UI vocabulary stays in its catalogue subsystem (e.g. `pac-allocator`, `portfolio-rebalancer`: the feature folders that hold an `i18n/`).
 - Category and compiled icon key.
 - `ToolUIDescriptor(kind="custom", component_key=..., version="x.y.z")`. UI version
   is an independent SemVer compatibility contract, not the plugin implementation
@@ -103,6 +103,47 @@ server cancellation acknowledgement.
 Metrics belong to the platform envelope: measured queue/startup/compute/output/
 execution/cleanup and item/batch elapsed durations. Missing observations remain null.
 Do not add timing fields to a numerical result or sum parallel job times into latency.
+
+## Progress phases
+
+A long calculation may tell the page which phase it is in. Declare the phases, in order, on the operation policy:
+`ToolOperationPolicy.progress_phases` (`schemas/tools.py`; at most `TOOL_MAX_PROGRESS_PHASES` = 16, names
+`^[a-z][a-z0-9_]*$` of at most 32 characters, each once). An operation that reports nothing declares none.
+
+Inside `compute()`, call `context.report_progress(phase, step=None, total=None)` before each phase (`tools/base.py`).
+Pass the context's function down to a pure engine as an optional callable; never import the Tool runtime there.
+
+- A message is a declared phase name and at most two whole counts (`step` of `total`): **never a datum of the
+  scenario or of the result, never a percentage.**
+- It never blocks or raises. The platform drops what it does not accept: an undeclared phase, bad counts, a repeat,
+  anything past the caps (64 frames from the child, `CHILD_PROGRESS_FRAME_CAP` in `worker.py`; 50 messages per item,
+  `TOOL_PROGRESS_MESSAGE_CAP` in `executor.py`). Keep the reports few: one per phase and per named stage, never one per
+  loop iteration.
+- `POST /api/v1/tools/compute` is unchanged. The page that wants the phases calls `POST /api/v1/tools/compute/stream`
+  (NDJSON: `progress` lines, then one `result` line carrying the `/compute` answer), through `runTool` with
+  `onProgress` (`frontend/src/lib/features/tools/client.ts`, `computeStream.ts`). If a proxy holds the answer back,
+  every line arrives at the end: same result, late progress; nothing falls back to another route.
+- The phase texts are the Tool's i18n keys, `tools.<tool>.progress.<phase>`, in four languages, written whole in the
+  renderer (a key composed at run time is one the i18n audit cannot prove; see `BusyPanel.svelte`).
+
+The planner's phases (`validate`, `model`, `search`, `verify`, `report`) are in
+`backend/app/services/pac_allocator/progress.py`. Details: the developer page, «Progress phases».
+
+## Limits by usable CPUs
+
+When an operation's time limits depend on how many CPUs the machine can use (an engine that runs several searches
+at once), declare `ToolService.operations_by_usable_cpus`: rows of (fewest CPUs, operations), starting at one CPU and
+going up, where a row may change **only the time fields** of the operations (otherwise the registry quarantines the
+service with `invalid_operation_policy`). The platform counts the usable CPUs once (`services/tools/cpus.py`: affinity
+and cgroup quota) and picks the last row the machine reaches (`catalog.operations_for`), for the catalogue and for
+every job. Empty: the declared `operations` hold on every machine. The planner's table: `turns_for` and
+`_PLANNER_OPERATIONS_BY_CPUS` in `tool_plugins/pac_allocator/plugin.py`. Details: the developer page, «Rows by usable
+CPUs».
+
+`deterministic` on an operation policy is a declaration only: the catalogue publishes it, nothing branches on it. It
+enables no cache and no shared execution.
+
+## Log lines
 
 Lines logged in `compute()` (`get_logger(__name__)`) reach the server's log through the
 worker's pipe, at the server's level, with `execution_id` and `request_id`: at most 200

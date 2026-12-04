@@ -2,7 +2,7 @@ import type {Route} from '@playwright/test';
 import {expect, test as base, type Locator, type Page, type Request} from '../fixtures/playwright';
 import {login, navigateTo} from '../fixtures/auth-helpers';
 import {eventSeq, waitForEvent, waitForSettled} from '../fixtures/app-events';
-import {deleteDisposableUser, registerDisposableUser, skipDueFlowsExcept, type DisposableUser} from '../fixtures/onboarding-accounts';
+import {createOwnedBroker, deleteDisposableUser, registerDisposableUser, skipDueFlowsExcept, type DisposableUser} from '../fixtures/onboarding-accounts';
 import {TEST_USER} from '../fixtures/test-users';
 import {uniqueSuffix} from '../fixtures/unique';
 import {t} from '../fixtures/i18n-data';
@@ -69,7 +69,12 @@ async function openSeededOwnedCard(page: Page): Promise<number> {
 }
 
 const REPORT_PATH = '/api/v1/portfolio/report';
-const BROKERS_PATH = '/api/v1/brokers';
+const API = '/api/v1';
+const BROKERS_PATH = `${API}/brokers`;
+/** One broker asked by id (`GET /api/v1/brokers/{id}`): what a broker icon must never send (85). */
+const BY_ID_PATH = /^\/api\/v1\/brokers\/\d+$/;
+/** The API client's console line for a by-id 404 (`apiErrorConsole.ts`, written at `client_log_level` debug only). */
+const BY_ID_404_LINE = /404 GET \/api\/v1\/brokers\/\d+/;
 /** A page load, or a round trip to the backend (the report is computed on the spot). A deadline, never a delay. */
 const ROUND_TRIP_MS = 30_000;
 /** The sign-in, a full page load and a held round trip, with room for one deadline that runs out on a red. */
@@ -241,8 +246,9 @@ test.describe('Brokers', () => {
      * `requestPortfolioRefresh()`, no price catch-up (the E2E backend runs with `--no-scheduler`). The Refresh must ask
      * the same question (checked below), so that only the force can send it. Its brokers are part of the cache key too: a
      * neighbour creating or deleting a broker of TEST_USER between the two loads (brokers-detail, broker-recovery and
-     * broker-create-feedback do, in `front-broker all`) makes the Refresh miss the cache whatever it forces — a green that
-     * does not isolate the force, never a red. This file creates brokers on disposable accounts only.
+     * broker-create-feedback do, in `front-broker all`, and so does this file's «Broker icons ask nothing by id») makes the
+     * Refresh miss the cache whatever it forces — a green that does not isolate the force, never a red. The rest of this
+     * file creates brokers on disposable accounts only.
      *
      * The report is held (`page.route`, let through with `route.fallback()`), so its pending state belongs to the test.
      * Any `POST /portfolio/report` once the page has settled is the Refresh's: `loadBrokers` is the page's only
@@ -297,6 +303,144 @@ test.describe('Brokers', () => {
                 expect((await asked.response())?.ok(), 'the report of the cards Refresh asked again failed').toBe(true);
             } finally {
                 await gate.dispose();
+            }
+        });
+    });
+
+    /**
+     * 85: a broker icon never asks its broker by id. `BrokerIcon` used to send `GET /api/v1/brokers/{id}` for every broker
+     * it was handed without icon fields: on /brokers one per discovery card — other users' brokers, which TEST_USER cannot
+     * read, so a 404 each, with an `[API] 404 GET /api/v1/brokers/N` and a `[brokerStore] Failed to hydrate…` line in the
+     * console — asked again as a batch after a delete reloaded the list; on /transactions a useless 200 for an owned broker
+     * without icon fields. The store now waits for the broker list (`GET /brokers?include_inaccessible=true`), which
+     * answers for every broker.
+     *
+     * Witnesses, armed before the first navigation and kept across it (`page.on` survives a `goto`): every GET under
+     * `/api/v1/brokers` the page sends, and every console line of the shape the defect printed. The by-id GETs must be
+     * none; the list GETs must be there, so an empty record means "nothing asked", not "nothing recorded". The request
+     * record is the contract. The console is the defect's own symptom, so it is recorded too, but only in part: the
+     * `[API] 404` line is written only when the instance logs at `debug` (`apiErrorConsole.ts`), so its absence alone
+     * proves little; the `[brokerStore]` line was a plain `console.error`.
+     *
+     * Barriers, so the zero is not read before the requests could have left: the old requests left when an icon mounted,
+     * so each leg waits for the icons it is about — an iconless discovery card on screen, the same after the delete's
+     * reload (a list GET counted after the confirm), the owned broker's badge in its DEPOSIT row — and for its page's
+     * `data-busy`. The last read follows the badge's mount by a few awaits: a request it sent would already be recorded
+     * unless its network event came later than that, a gap narrow enough to accept.
+     *
+     * Owned data: two brokers of TEST_USER with no icon field (`createOwnedBroker`: a name and an opening date), created
+     * over the API before the page loads, so their cards are in the first load. Seeded brokers all carry a portal and a
+     * plugin, so without these the transactions leg would assert a zero nothing could break. One is deleted through the
+     * UI: a broker without transactions goes at the first confirm (`confirmDelete`, brokers/+page.svelte), no force step.
+     * Once `broker.deleted` names it, its id is no longer this test's: SQLite recycles the highest rowid (see the CRUD test
+     * above), so its card is checked gone by its unique name. The other keeps one DEPOSIT, so the transactions table,
+     * filtered to it, draws its badge. The cleanup deletes the DEPOSIT, then by id only a broker still listed under this
+     * test's unique name. No edit modal and no detail page: both read a broker by id legitimately
+     * (`BrokerModal.readProfile`, brokers/[id]).
+     */
+    test.describe('Broker icons ask nothing by id', () => {
+        test.describe.configure({timeout: REFRESH_TEST_MS});
+
+        test('no broker is asked by id on the broker list, after a delete there, nor on the transactions page (85)', async ({page}) => {
+            const brokerGets: Array<{from: string; path: string; search: string}> = [];
+            const consoleLines: string[] = [];
+            const pathOf = (url: string): string => new URL(url).pathname;
+            page.on('request', (request) => {
+                if (request.method() !== 'GET') return;
+                const url = new URL(request.url());
+                if (url.pathname === BROKERS_PATH || url.pathname.startsWith(`${BROKERS_PATH}/`)) brokerGets.push({from: pathOf(page.url()), path: url.pathname, search: url.search});
+            });
+            page.on('console', (message) => {
+                const text = message.text();
+                if (text.includes('[brokerStore]') || BY_ID_404_LINE.test(text)) consoleLines.push(`${pathOf(page.url())} [${message.type()}] ${text}`);
+            });
+            const byIdGets = (): string[] => brokerGets.filter((get) => BY_ID_PATH.test(get.path)).map((get) => `${get.from} -> GET ${get.path}${get.search}`);
+            const listGets = (): number => brokerGets.filter((get) => get.path === BROKERS_PATH && new URLSearchParams(get.search).get('include_inaccessible') === 'true').length;
+            const record = (): string => `by-id GETs: ${JSON.stringify(byIdGets(), null, 2)}\nconsole lines: ${JSON.stringify(consoleLines, null, 2)}`;
+
+            // Two owned brokers, both without icon fields (`createOwnedBroker` gives a name and an opening date only): one
+            // deleted through the UI, the other kept with one DEPOSIT, so the transactions table draws its badge.
+            const ownedIds: number[] = [];
+            const owned: Array<{id: number; name: string}> = [];
+            const ownedTransactionIds: number[] = [];
+            const deleting = await createOwnedBroker(page, 'icons-del', ownedIds);
+            owned.push(deleting);
+            const keeping = await createOwnedBroker(page, 'icons-tx', ownedIds);
+            owned.push(keeping);
+            try {
+                const committed = await page.request.post(`${API}/transactions/commit`, {
+                    data: {creates: [{broker_id: keeping.id, type: 'DEPOSIT', date: '2025-01-02', cash: {code: 'EUR', amount: '100'}, description: `85 icons deposit ${keeping.name}`}]},
+                });
+                expect(committed.ok(), `commit the owned DEPOSIT: HTTP ${committed.status()} ${await committed.text()}`).toBe(true);
+                const commit = (await committed.json()) as {committed: boolean; issues?: unknown; results: Array<{operation: string; ids: number[]}>};
+                expect(commit.committed, `the owned DEPOSIT rolled back: ${JSON.stringify(commit.issues ?? [])}`).toBe(true);
+                ownedTransactionIds.push(...commit.results.filter((result) => result.operation === 'create').flatMap((result) => result.ids));
+                expect(ownedTransactionIds, 'the commit created exactly the one owned DEPOSIT').toHaveLength(1);
+
+                // === /brokers, first load ===
+                // The list answered to /brokers, not the one the Dashboard the sign-in landed on may still be asking.
+                const listBack = page.waitForResponse((response) => isBrokerList(response.request()) && pathOf(page.url()) === '/brokers', {timeout: ROUND_TRIP_MS});
+                await navigateTo(page, '/brokers');
+                const list = await listBack;
+                expect(list.ok(), `the list of brokers: HTTP ${list.status()}`).toBe(true);
+                const {inaccessible = []} = (await list.json()) as {inaccessible?: Array<{id: number; icon_url?: string | null}>};
+                // The cards that sent the 404s: other users' brokers with no icon_url (the discovery card passes only that).
+                const iconless = inaccessible.filter((item) => !item.icon_url?.trim()).map((item) => item.id);
+                if (iconless.length === 0) {
+                    throw new Error(`precondition: ${TEST_USER.username} sees no inaccessible broker without icon_url (${inaccessible.length} inaccessible): other users' brokers are seeded by backend/test_scripts/test_db/populate_mock_data.py`);
+                }
+                const brokersPage = page.getByTestId('brokers-page');
+                await waitForSettled(brokersPage, ROUND_TRIP_MS);
+                await expect(page.getByTestId('brokers-other-existing'), 'precondition: the other brokers are listed as discovery cards').toBeVisible();
+                await expect(page.getByTestId(`broker-discovery-card-${iconless[0]}`), 'precondition: a discovery card without icon fields is on screen').toBeVisible();
+                for (const broker of owned) await expect(page.getByTestId(`broker-card-${broker.id}`), `the owned broker ${broker.name} is in the first load`).toBeVisible({timeout: ROUND_TRIP_MS});
+                expect(listGets(), 'the recorder saw the list of brokers: it is live').toBeGreaterThan(0);
+
+                // === /brokers, delete through the UI ===
+                await page.getByTestId(`broker-delete-${deleting.id}`).click();
+                const dialog = page.getByTestId('delete-broker-dialog');
+                await expect(dialog).toBeVisible();
+                const listsBefore = listGets();
+                const since = await eventSeq(page);
+                await page.getByTestId('delete-broker-confirm').click();
+                const deleted = await waitForEvent(page, 'broker.deleted', {since, timeout: ROUND_TRIP_MS});
+                expect(deleted.detail?.brokerId, 'the delete went through for the owned broker').toBe(deleting.id);
+                expect(deleted.detail?.transactionCount, 'a broker without transactions is deleted at the first confirm').toBe(0);
+                // Gone through the UI: its id is no longer this test's to delete.
+                owned.splice(owned.indexOf(deleting), 1);
+                await expect(dialog).toBeHidden();
+                // The reload after the delete: the moment the old store asked the whole batch again.
+                await expect.poll(listGets, {message: 'the page reloads the list of brokers after the delete', timeout: ROUND_TRIP_MS}).toBeGreaterThan(listsBefore);
+                await expectIdle(page.getByTestId('brokers-refresh'), 'the reload after the delete never ended');
+                await waitForSettled(brokersPage, ROUND_TRIP_MS);
+                await expect(page.locator('[data-testid^="broker-card-"]').filter({hasText: deleting.name}), 'the deleted broker is gone from the list').toHaveCount(0, {timeout: ROUND_TRIP_MS});
+                await expect(page.getByTestId('brokers-other-existing'), 'the discovery cards are drawn again after the reload').toBeVisible();
+                await expect(page.getByTestId(`broker-card-${keeping.id}`), 'the kept broker is drawn again after the reload').toBeVisible();
+
+                // === /transactions, on the kept broker's rows ===
+                await navigateTo(page, `/transactions?broker_id=${keeping.id}`);
+                await waitForSettled(page.getByTestId('transactions-page'), ROUND_TRIP_MS);
+                const keptBadge = page.getByTestId('tx-table').locator(`tr[data-row-id="tx-${ownedTransactionIds[0]}"]`).getByTestId(`broker-badge-${keeping.id}`);
+                await expect(keptBadge, 'the owned DEPOSIT row shows the badge of a broker without icon fields').toBeVisible({timeout: ROUND_TRIP_MS});
+
+                expect(byIdGets(), `no broker is asked by id (GET ${BROKERS_PATH}/{id}).\n${record()}`).toEqual([]);
+                expect(consoleLines, `no console line of the by-id hydration.\n${record()}`).toEqual([]);
+            } finally {
+                const failures: string[] = [];
+                if (ownedTransactionIds.length > 0) {
+                    const removed = await page.request.post(`${API}/transactions/commit`, {data: {creates: [], updates: [], deletes: ownedTransactionIds}});
+                    if (!removed.ok()) failures.push(`transactions ${ownedTransactionIds.join(', ')}: HTTP ${removed.status()} ${await removed.text()}`);
+                }
+                // Only a broker still listed under this test's unique name: an id freed by the UI delete may name a neighbour's now.
+                const response = await page.request.get(BROKERS_PATH);
+                if (!response.ok()) failures.push(`list ${TEST_USER.username}'s brokers: HTTP ${response.status()}`);
+                const {items = []} = response.ok() ? ((await response.json()) as {items?: Array<{id: number; name: string}>}) : {};
+                for (const broker of owned) {
+                    if (!items.some((item) => item.id === broker.id && item.name === broker.name)) continue;
+                    const removed = await page.request.delete(`${BROKERS_PATH}?ids=${broker.id}&force=true`);
+                    if (!removed.ok()) failures.push(`broker ${broker.id}: HTTP ${removed.status()} ${await removed.text()}`);
+                }
+                expect(failures, 'cleanup deletes what this test created, and only that').toEqual([]);
             }
         });
     });

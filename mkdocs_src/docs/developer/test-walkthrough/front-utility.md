@@ -127,8 +127,8 @@ on desktop only (each `<name>.spec.ts` under `frontend/e2e/`): `auth`, `layout/p
 `layout/csp-collector`, `portfolio/dashboard`, `portfolio/risk-analysis`, `assets/asset-modal`,
 `transactions/transactions-table`, `transactions/tx-brim-import`, `files`, `brokers/brokers`,
 `settings/security-tab`, `settings/admin-users` and `ai-export/ai-export-panel`.
-`layout/legal-and-managed` stays out until its tests of the lane's own answer (LGM-E-01, LGM-E-03)
-read the lane's profile: they pin a self-hosted lane, and fail on a managed one by design.
+`layout/legal-and-managed` is not in the list: it has its own entry (`legal-managed`) and runs on
+both kinds of lane, its tests of the lane's own answer (LGM-E-01, LGM-E-03) reading the lane's profile first.
 
 On any lane it runs only when named: registered `named_only=True`, it is left out of
 `front-utility all`, `all-frontend` and `all`, their consolidated pass included (see
@@ -171,7 +171,7 @@ frontend/e2e/
 │   ├── admin-users.spec.ts      # The Users tab (administrators)
 │   └── plugin-settings.spec.ts  # Settings › Plugins and «Configure»
 ├── files.spec.ts         # File upload and management
-├── select.spec.ts        # Dropdown and search select
+├── select-components.spec.ts  # Dropdown and search select
 └── image-crop.spec.ts    # Image editing modal
 ```
 

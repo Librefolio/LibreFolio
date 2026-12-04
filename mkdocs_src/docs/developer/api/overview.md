@@ -91,7 +91,7 @@ correct OpenAPI, but `openapi-zod-client` exports each member as
 `const Member: z.ZodType<Member> = …` — the exported `z.ZodType<T>` annotation **hides the
 `ZodObject` methods** that `z.discriminatedUnion` needs, and the generated client fails to
 compile. The post-processor `frontend/scripts/fix-openapi-discriminators.mjs` strips that
-annotation for a hardcoded list of schemas (**56 today**), letting TypeScript infer the
+annotation for a hardcoded list of schemas (**62 today**), letting TypeScript infer the
 concrete type while keeping the exported alias. It runs as part of `npm run generate-api`
 (which `./dev.py api sync` / `./dev.py api client` wrap) and **throws** if a registered schema
 is not found exactly once — a stale entry fails loud, never silently.
@@ -175,7 +175,8 @@ as the SvelteKit bundle and the documentation served by the same process.
 - Left untouched: bodies under 1 KiB sent in one piece, responses that already declare a
   `Content-Encoding`, `206 Partial Content` range replies, Server-Sent Events
   (`text/event-stream`, such as `GET /assets/provider/search/stream`), AVIF, GIF, JPEG, PNG,
-  and WebP images, WOFF and WOFF2 fonts, audio, video, and gzip or zip archives. SVG is text
+  and WebP images, WOFF and WOFF2 fonts, audio, video, gzip or zip archives, and JSON lines (`application/x-ndjson`, the Tool stream:
+  compressed, a line would wait in the compressor instead of reaching the browser). SVG is text
   and is compressed.
 - A body chunk of 128 KiB or more is compressed in a worker thread, off the event loop.
 
@@ -196,7 +197,9 @@ curl -s --compressed -D - -o /dev/null http://localhost:6040/api/v1/openapi.json
 
 Returns the **current price** of each asset in a list: the assigned provider's latest quote, or the last close stored in the database when no provider answers. The response is designed for the frontend's live-price polling.
 
-**Request body**: `List[int]` — asset IDs.
+**Request body**: `List[int]` — asset IDs; more than 1000 (`MAX_BULK_ITEMS`) are refused with HTTP 422 before any read.
+
+**Query parameters** (both optional): `range_start` — with it each item also carries `range_change` (`FARangeChange`: `reference_date`, `change_abs`, `change_ratio`), the change from the range's reference price to the current one; `target_currency` — used with `range_start`, the currency of `range_change` (the reference converted at its own day's rate, the price at today's; null when a rate is missing). The quotes stay in their own currency.
 
 **Response** (`FACurrentPriceResponse`, a `BaseBulkResponse`): one `results` item per requested ID, in request order; `success_count`, the number of items that carry a `value`; and `errors`, for operation-level errors, which this endpoint leaves empty — a per-asset problem goes in the item's `error`, and a failure of the whole call is an HTTP 500.
 

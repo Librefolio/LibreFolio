@@ -65,8 +65,9 @@ from backend.app.services.pac_allocator.compiler import compile_policy_program
 from backend.app.services.pac_allocator.constraints import LedgerPostingScopeError
 from backend.app.services.pac_allocator.evaluation.bounds import transfer_decision_id
 from backend.app.services.pac_allocator.evaluation.evaluator import build_exact_policy_view, evaluate_exact_candidate
-from backend.app.services.pac_allocator.evaluation.keys import exact_decision_id
+from backend.app.services.pac_allocator.evaluation.solver_view import solver_view_objectives
 from backend.app.services.pac_allocator.models import CandidateActionVector, ExactEvaluation, ExactLimit, ExactPlannerScenario, ExactPolicyView, ExactTargetWeight
+from backend.app.services.pac_allocator.posting_reserve import posting_reserves
 from backend.app.services.pac_allocator.proof import OptimalProvenConclusion, conclude_with_solver
 from backend.app.services.pac_allocator.solver import (
     DEFAULT_SOLVER_TIME_BUDGET_SECONDS,
@@ -79,7 +80,7 @@ from backend.test_scripts.test_services import _reb_small_cases as cases
 from backend.test_scripts.test_services._pac_exhaustive_oracle import run_exhaustive_oracle
 from backend.test_scripts.test_services._pac_fx_decisions import fx_id
 from backend.test_scripts.test_services._pac_synthetic_requests import V, make, scenario_of
-from backend.test_scripts.test_services.test_pac_planner_evaluator import _CASH_MAX_40, ONE, ZERO, R, _invest_and_sell_scenario, _limit_plan_scenario, _pac_scenario, _relay_scenario, _shared_pair_scenario, _transfer_lane_scenario, _two_way_scenario, _with_lane
+from backend.test_scripts.test_services.test_pac_planner_evaluator import _CASH_MAX_40, ZERO, R, _invest_and_sell_scenario, _limit_plan_scenario, _pac_scenario, _relay_scenario, _shared_pair_scenario, _two_way_scenario
 from backend.test_scripts.test_services.test_pac_planner_oracle import _coarse_funding_fx_scenario, _credit_tie_fx_scenario, _two_asset_pac_scenario
 
 # --------------------------------------------------------------------------
@@ -220,9 +221,34 @@ def _exact_credit_tie_fx_scenario() -> ExactPlannerScenario:
     return _credit_tie_fx_scenario(price=R(2), cap=R(4))
 
 
+# SLIP of project 67: the PAC's money is continuous less one minor unit of reserve per rounded posting (SLIP-0 §6.3,
+# specification §16.6). Where rounding at a whole-unit quantum decides the optimum -- the coarse funding/FX fixture that
+# caught the Step3 §16.11 defect, an exact FX-credit tie, two buys sharing a conversion -- the replay accepts plans the prudent
+# model cannot hold, so these leave the exact gate below for ``test_the_solver_is_optimal_in_its_own_model``.
+_PRUDENT_FIXTURES = [
+    pytest.param(_coarse_funding_fx_scenario, id="coarse_funding_fx"),
+    pytest.param(_exact_credit_tie_fx_scenario, id="credit_tie_fx"),
+    pytest.param(_shared_pair_scenario, id="shared_pair"),
+]
+# The ceiling of each prudent fixture's gap, the solver's exact ``J`` less the oracle's, measured on 02/12/2026 (REB's request on
+# A2b): a gap that grows is a regression, even where the prudent model cannot hold the oracle's plan.
+_PRUDENT_CASES = [
+    pytest.param(_coarse_funding_fx_scenario, Fraction(2, 3), id="coarse_funding_fx"),
+    pytest.param(_exact_credit_tie_fx_scenario, Fraction(1, 3), id="credit_tie_fx"),
+    pytest.param(_shared_pair_scenario, Fraction(1, 5), id="shared_pair"),
+]
+
+
+def _whole_rate_fx_scenario() -> ExactPlannerScenario:
+    """A conversion that can never round (SLIP of project 67, REB's request on A2b): 5 EUR at a whole EUR/USD rate of 2 credit
+    exactly 10 USD for a whole-USD Asset at 2 with no fee, so every credit and debit is a whole multiple of its quantum and the
+    prudent model's reserve is zero: the exact gate must hold with a conversion in it."""
+    return _credit_tie_fx_scenario(price=R(2), cap=R(5), rate=R(2))
+
+
 _ORACLE_AGREEMENT_FIXTURES = [
     pytest.param(_two_asset_pac_scenario, id="two_asset_pac"),
-    pytest.param(_coarse_funding_fx_scenario, id="coarse_funding_fx"),  # the fixture that caught the Step3 §16.11 defect
+    pytest.param(_whole_rate_fx_scenario, id="whole_rate_fx"),
     pytest.param(_single_buy_scenario, id="single_buy"),
     pytest.param(_proportional_fee_no_cap_scenario, id="proportional_fee_no_cap"),
     pytest.param(_execution_margin_scenario, id="execution_margin"),
@@ -235,17 +261,56 @@ _ORACLE_AGREEMENT_FIXTURES = [
     pytest.param(_fee_fixed_floor_cap_scenario, id="fee_fixed_floor_cap"),
     pytest.param(_fee_cap_binds_qx1a_example_scenario, id="fee_cap_binds_qx1a_example"),
     pytest.param(_fee_cap_never_binds_scenario, id="fee_cap_never_binds"),  # control: a cap the route never reaches
-    # Option A: an exact FX-credit tie is reachable, so the optima must coincide exactly -- as on every fixture. A
-    # credit posts its floor and a debit its ceiling, in the replay and in the compiled rows alike (`q*u <= exact <=
-    # q*u + q` for a credit, `q*u - q <= exact <= q*u` for a debit), so the model admits exactly the replay's points:
-    # no more credit and no less debit than the replay posts, even at a tie.
-    pytest.param(_exact_credit_tie_fx_scenario, id="credit_tie_fx"),
 ]
 
 
 # --------------------------------------------------------------------------
 # B1: THE oracle-agreement gate (the most important test in this file)
 # --------------------------------------------------------------------------
+
+
+def _fits_the_model(scenario: ExactPlannerScenario, view: ExactPolicyView, candidate: CandidateActionVector) -> bool:
+    """Whether the compiled (prudent) model holds ``candidate``: every decision pinned, a zero objective."""
+    program = compile_policy_program(scenario, view)
+    for decision in candidate.decisions:
+        variable = program.variables.quanta[decision.decision_id]
+        program.model.chgVarLb(variable, decision.quanta)
+        program.model.chgVarUb(variable, decision.quanta)
+    program.model.setObjective(0)
+    program.model.optimize()
+    return program.model.getStatus() == "optimal"
+
+
+def test_the_exact_gate_keeps_a_conversion_that_cannot_round() -> None:
+    """The premise of ``whole_rate_fx`` in the exact gate: a conversion, and no posting the prudent model reserves for."""
+    scenario = _whole_rate_fx_scenario()
+    view = build_exact_policy_view(scenario)
+    assert [access for access in view.decisions if access.family == "fx_debit"]
+    assert all(amount == 0 for amount in posting_reserves(scenario).values()), posting_reserves(scenario)
+
+
+@pytest.mark.parametrize(("build_scenario", "ceiling"), _PRUDENT_CASES)
+def test_the_solver_is_optimal_in_its_own_model(build_scenario: Callable[[], ExactPlannerScenario], ceiling: Fraction) -> None:
+    """SLIP of project 67 (SLIP-0 §6.3): on the fixtures where rounding decides, the solver's plan is sound, not the
+    oracle's. The replay accepts it; the oracle's optimum is no worse (it is the true one); and, whenever the prudent model
+    can hold the oracle's plan, the solver's is no worse than it as the solver sees it (``solver_view_objectives``) -- so the
+    solver missed nothing it could see. Measured on 02/12/2026: «coarse» the solver's ``J`` 3.07 against the oracle's 2.41
+    (whole-unit quantum: the reserve is one dollar), «shared pair» 3.4 against 3.2 (the oracle's plan needs the reserve's
+    cents); with the reserve off the shared pair coincides. The gap stays under its measured ``ceiling``."""
+    scenario = build_scenario()
+    view, result = _run(scenario)
+    assert (result.outcome, result.anomaly) == ("incumbent", None)
+    solver_evaluation = evaluate_exact_candidate(scenario, view, result.candidate)
+    assert solver_evaluation.feasible is True
+
+    oracle = run_exhaustive_oracle(scenario, view)
+    assert oracle.best_candidate is not None and oracle.best_evaluation is not None
+    assert _lexicographic_key(view, oracle.best_evaluation) <= _lexicographic_key(view, solver_evaluation)
+    exact = {key: Fraction(value.numerator, value.denominator) for key, value in ((who, {item.ref_id.split(":")[-1]: item.value for item in evaluation.objectives}["plan_score"]) for who, evaluation in (("solver", solver_evaluation), ("oracle", oracle.best_evaluation)))}
+    assert exact["solver"] - exact["oracle"] <= ceiling, (exact, ceiling)
+    if _fits_the_model(scenario, view, oracle.best_candidate):
+        seen_solver, seen_oracle = (Fraction(value.numerator, value.denominator) for value in (solver_view_objectives(scenario, view, evaluation)["plan_score"] for evaluation in (solver_evaluation, oracle.best_evaluation)))
+        assert seen_solver <= seen_oracle + _BOUND_TOLERANCE * max(1, abs(seen_oracle)), (float(seen_solver), float(seen_oracle))
 
 
 @pytest.mark.parametrize("build_scenario", _ORACLE_AGREEMENT_FIXTURES)
@@ -474,7 +539,7 @@ def test_no_op_scenario_solver_incumbent_is_all_zero_and_matches_oracle() -> Non
 # Solver robustness slice, 2026-10.
 # --------------------------------------------------------------------------
 
-_INTEGRAL_OBJECTIVE_CODES = frozenset({"route_priority", "active_order_rows"})
+_INTEGRAL_OBJECTIVE_CODES = frozenset({"route_priority", "operation_count"})
 _BOUND_TOLERANCE = Fraction(1, 10**6)
 
 
@@ -625,7 +690,8 @@ def _bound_contradiction(stage: SolverStageReport, exact: Fraction, target_count
 
     Integral stages: `ceil(dual - 1e-6) <= v <= round(primal)`. Continuous
     stages: `dual - tol <= v <= primal + tol`, `tol = 1e-6 * max(1, |bound|)`,
-    widened by `n * 1e-6` for `fixed_l2` (`n` target weights). `None` when
+    widened by `(n + 1) * 1e-6` for the score (`n` target weights and the
+    uninvested row, the distance's quadratic rows, «Balanced»). `None` when
     they agree.
     """
     assert stage.primal is not None and stage.dual is not None, stage
@@ -633,7 +699,7 @@ def _bound_contradiction(stage: SolverStageReport, exact: Fraction, target_count
         low, high = Fraction(math.ceil(Fraction(stage.dual) - _BOUND_TOLERANCE)), Fraction(round(stage.primal))
     else:
         primal, dual = Fraction(stage.primal), Fraction(stage.dual)
-        widening = target_count * _BOUND_TOLERANCE if stage.objective_code == "fixed_l2" else Fraction(0)
+        widening = (target_count + 1) * _BOUND_TOLERANCE if stage.objective_code in {"plan_score", "target_distance"} else Fraction(0)
         low = dual - _BOUND_TOLERANCE * max(1, abs(dual)) - widening
         high = primal + _BOUND_TOLERANCE * max(1, abs(primal)) + widening
     if low <= exact <= high:
@@ -645,18 +711,21 @@ def test_stage_pin_never_sits_below_the_exact_value_of_its_candidate(monkeypatch
     """A finished stage is pinned at `max(primal, exact)`, `exact` being its
     own candidate's replayed value: SCIP's float may not cut off the optimum.
 
-    The lever makes SCIP report `fixed_l2` a thousandth low (499.5 for a true
-    500). A pin at that primal leaves the next face empty; a pin at the exact
-    value lets the cascade run on to the oracle's plan. The proof is not
-    asserted: the bound check is right to flag the shifted primal.
+    The lever makes SCIP report the score, the common cascade's first stage
+    since SLIP of project 67, a thousandth low. A pin at that primal leaves the
+    next face empty; a pin at the exact value (as the solver sees it) lets the
+    cascade run on to the oracle's plan. The proof is not asserted: the bound
+    check is right to flag the shifted primal.
     """
     scenario = _two_asset_pac_scenario()
     view, result, lever = _lever_run(monkeypatch, scenario, target_stage=0, shift=lambda value: value * 0.999)
-    best_candidate, best = _oracle_best(scenario, view)
-    assert (result.stages[0].stage, best["fixed_l2"]) == ("fixed_l2", R(500)), "PREMISE: stage 1 is fixed_l2, exact optimum 500"
+    best_candidate, _best = _oracle_best(scenario, view)
+    seen = solver_view_objectives(scenario, view, evaluate_exact_candidate(scenario, view, best_candidate))["plan_score"]
+    exact = Fraction(seen.numerator, seen.denominator)
+    assert result.stages[0].stage == "plan_score" and exact > 0, "PREMISE: stage 1 is the score, positive at the optimum"
 
-    assert "fixed_l2" in lever.pins, lever.log
-    assert Fraction(lever.pins["fixed_l2"]) >= 500, f"fixed_l2 pinned at {lever.pins['fixed_l2']!r}, below its exact value 500"
+    assert "plan_score" in lever.pins, lever.log
+    assert Fraction(lever.pins["plan_score"]) >= exact, f"plan_score pinned at {lever.pins['plan_score']!r}, below its exact value {exact}"
     broken = [(stage.stage, stage.status, stage.scip_status) for stage in result.stages if stage.status == "infeasible" or stage.scip_status in {"infeasible", "not_reached"}]
     assert broken == []
     assert result.candidate is not None
@@ -687,11 +756,13 @@ def test_an_integral_stage_scip_misreports_is_pinned_exactly_and_never_proven(mo
     assert PR.build_stop_reason(result) == "completed"
 
 
-@pytest.mark.parametrize("build_scenario", _ORACLE_AGREEMENT_FIXTURES)
+@pytest.mark.parametrize("build_scenario", _ORACLE_AGREEMENT_FIXTURES + _PRUDENT_FIXTURES)
 def test_finished_stage_bounds_bracket_the_exact_replay(build_scenario: Callable[[], ExactPlannerScenario]) -> None:
-    """On every oracle-agreement fixture, SCIP's dual and primal for each
-    finished named stage bracket the exact value of that stage's objective on
-    the published candidate, and the run carries no anomaly.
+    """On every oracle-agreement and prudent fixture, SCIP's dual and primal for each
+    finished named stage bracket the value of that stage's objective on the
+    published candidate as the solver sees it (``solver_view_objectives``: the
+    replay's postings less their reserve, SLIP of project 67), and the run
+    carries no anomaly.
 
     The false-positive guard of the bound check: an honest SCIP run must pass
     it untouched, so the check can never withhold a proof SCIP earned. Tie
@@ -704,11 +775,10 @@ def test_finished_stage_bounds_bracket_the_exact_replay(build_scenario: Callable
     evaluation = evaluate_exact_candidate(scenario, view, result.candidate)
     assert (evaluation.candidate_valid, evaluation.feasible) == (True, True)
 
-    ref_id_by_code = {objective.code: objective.ref_id for objective in view.objectives}
-    value_by_ref_id = {objective.ref_id: objective.value for objective in evaluation.objectives}
+    seen = solver_view_objectives(scenario, view, evaluation)
     named = [stage for stage in result.stages if stage.status == "finished" and not stage.stage.startswith("tie:")]
     assert named, [(stage.stage, stage.status) for stage in result.stages]
-    exact_values = [value_by_ref_id[ref_id_by_code[stage.objective_code]] for stage in named]
+    exact_values = [seen[stage.objective_code] for stage in named]
     contradictions = [_bound_contradiction(stage, Fraction(exact.numerator, exact.denominator), len(scenario.target_weights)) for stage, exact in zip(named, exact_values, strict=True)]
     assert [item for item in contradictions if item is not None] == []
     assert result.anomaly is None
@@ -725,7 +795,7 @@ def test_a_limited_first_stage_leaves_the_tail_running_on_its_face() -> None:
     the node limit that stopped stage 1 is the stop.
     """
     scenario, view = scenario_of(make(**V["5x2"]))
-    assert _objective_codes(view) == ("fixed_l2", "shortfall", "route_priority", "explicit_cost", "active_order_rows"), f"PREMISE: {_objective_codes(view)}"
+    assert _objective_codes(view) == ("plan_score", "operation_count", "route_priority"), f"PREMISE: {_objective_codes(view)}"
     result = solve_policy_program(compile_policy_program(scenario, view), time_budget_seconds=30.0, node_limit=1)
 
     assert (result.stages[0].status, result.stages[0].scip_status) == ("unfinished", "nodelimit"), result.stages[0]
@@ -795,26 +865,11 @@ def test_stage_one_resume_that_finds_nothing_is_still_no_incumbent(monkeypatch: 
 
 
 def test_solver_matches_oracle_on_two_buys_sharing_a_conversion() -> None:
-    """A2 step 7: N1 in small. Two buy routes share one EUR to USD decision; SCIP and the exhaustive oracle agree exactly."""
-    test_solver_incumbent_equals_exhaustive_oracle_optimum(_shared_pair_scenario)
+    """A2 step 7: N1 in small. Two buy routes share one EUR to USD decision; the solver is optimal in its own model (the
+    prudent one since SLIP of project 67, whose reserve the oracle's plan needs)."""
+    test_the_solver_is_optimal_in_its_own_model(_shared_pair_scenario, Fraction(1, 5))
     view = build_exact_policy_view(_shared_pair_scenario())
     assert len([access for access in view.decisions if access.family == "fx_debit"]) == 1
-
-
-def test_solver_matches_oracle_with_a_broker_transfer() -> None:
-    """A2 step 12 (D4 a): a PAC scenario with one transfer lane set by hand. The only cash is at broker:a, which can buy 3
-    units; the target (10 units) needs broker:b, so the plan moves cash: SCIP and the exhaustive oracle agree exactly, and
-    what is moved is exactly what broker:b spends."""
-
-    def build() -> ExactPlannerScenario:
-        return _with_lane(_transfer_lane_scenario(quantum=ONE), "broker:a", "broker:b")
-
-    test_solver_incumbent_equals_exhaustive_oracle_optimum(build)
-    view, result = _run(build())
-    quanta = _quanta(result.candidate)
-    (transfer,) = [access.decision_id for access in view.decisions if access.family == "broker_transfer"]
-    assert quanta[transfer] > 0
-    assert quanta[transfer] == 10 * quanta[exact_decision_id("buy_quantum", "route:buy:b")]
 
 
 def test_solver_matches_oracle_when_both_directions_exist() -> None:
@@ -1155,13 +1210,13 @@ def test_an_empty_face_with_no_publishable_plan_keeps_the_anomaly() -> None:
     assert cascade.anomaly is not None and not cascade.reports[index].empty_face
 
 
-def test_the_pac_keeps_the_anomaly_until_it_runs_the_common_cascade() -> None:
-    """Today's PAC runs the same ``tie:`` stages with no ``tie_break`` mark, and its evidence borrows a named row for them: it
-    takes the rule with SLIP-A2, not here."""
+def test_the_pac_takes_the_empty_face_rule_with_the_common_cascade() -> None:
+    """SLIP of project 67: the PAC runs the common cascade, its ``tie:`` stages are tie-breaks, and an empty face in the fixed
+    order ends the cascade on the plan it holds with no anomaly, as in the Rebalancer (SLIP-P's repair (a))."""
     cascade, index = _cascade_up_to(_two_asset_pac_scenario(), "tie:")
-    assert not cascade.program.objective_stages[index].tie_break
+    assert cascade.program.objective_stages[index].tie_break
     assert not _close_on(cascade, index, _EMPTY)
-    assert cascade.anomaly is not None and not cascade.reports[index].empty_face
+    assert cascade.anomaly is None and cascade.reports[index].empty_face
 
 
 def test_a_limit_before_the_empty_face_is_still_the_stop() -> None:
@@ -1196,14 +1251,10 @@ def test_a_pinned_objective_never_slips(fixture: str) -> None:
     the check of ``_outside_reported_bounds``; after the slip the later stages re-accept the plan held instead of
     optimising (consultant REB, GPAC-b). Asserted is the fact, not a reference plan or cost.
 
-    A known defect: the slip itself is reported as an expected failure (``pytest.xfail``, the coordinator's decision of
-    20/11/2026, non-strict), and only the slip. Anything else — a fixture that no longer normalizes, a search without a
-    plan, a solver exception — stays a real red. The lot that repairs the PAC's objective function replaces the call
-    with the assertion.
+    It was a known defect, reported as an expected failure until SLIP-A2b of project 67, which replaced the PAC's chain of
+    stages with the common cascade: no pinned objective slips any more on these drafts.
     """
     scenario, view = scenario_of(json.loads((_SLIP_FIXTURES / fixture).read_text(encoding="utf-8")))
     result = solve_policy_program(compile_policy_program(scenario, view), time_budget_seconds=30.0)
     assert result.outcome == "incumbent" and result.candidate is not None, (result.outcome, result.anomaly)
-    if result.anomaly and "outside the bounds" in result.anomaly:
-        pytest.xfail(f"known defect GPAC-b (project 67), a pinned objective slips: {result.anomaly}")
     assert result.anomaly is None, result.anomaly

@@ -531,10 +531,10 @@ async function buildPacDraftSteps(page: Page, ids: PacIds): Promise<PacDraft> {
  * The result's data pin (coordinator, 20/11/2026): Apple's price and EUR/USD typed by hand, for the «PAC allocator result»
  * shots only. The two are the draft's only market data copied from LibreFolio (DEGIRO's cash is copied too, but the plan
  * spends the amount typed), and the mock data draw them up to the day of the populate (`populate_mock_data.py`,
- * `date.today()`). On some days the PAC's chain of pinned objectives slips inside
- * SCIP's tolerance and the result is «not proven» (known defect GPAC-b; its test is lot 0b,
- * `test_pac_planner_solver.py::test_a_pinned_objective_never_slips`; its repair is SLIP, the PAC's objective function).
- * Typed here, the result is the same every day. When SLIP lands, decide whether this pin can go.
+ * `date.today()`). Typed here, the result is the same every day. It came in for the known defect GPAC-b, the PAC's chain of
+ * pinned objectives slipping inside SCIP's tolerance on some days («not proven»): SLIP of project 67 replaced that chain
+ * with the common score, and two runs without the pin on 03/12/2026 were proven (SLIP-E). What the pin still gives is
+ * shots that do not move from day to day.
  */
 export async function pinPacMarketData(page: Page, draft: PacDraft): Promise<void> {
     await withToolBatches(page, () => pinPacMarketDataSteps(page, draft));
@@ -969,12 +969,13 @@ export async function framePacResult(page: Page): Promise<Locator> {
         await expect(badges.locator(`[data-testid="pac-planner-outcome-badge"][data-badge="${badge}"]`), `the ${badge} badge is not ${tone}`).toHaveAttribute('data-tone', tone);
     }
     const kpi = result.getByTestId('pac-planner-kpi');
-    for (const id of ['fixed_reference', 'final_invested', 'shortfall', 'selected_funding', 'explicit_cost', 'orders']) await expect(kpi.locator(`[data-testid="pac-planner-kpi-item"][data-kpi="${id}"]`)).toBeVisible();
+    for (const id of ['fixed_reference', 'final_invested', 'final_cash', 'selected_funding', 'explicit_cost', 'orders']) await expect(kpi.locator(`[data-testid="pac-planner-kpi-item"][data-kpi="${id}"]`)).toBeVisible();
     await expect(kpi.getByTestId('pac-planner-kpi-compute')).toBeVisible();
     const allocation = resultSection(page, 'allocation');
     await expect(allocation).toHaveAttribute('data-open', 'true');
-    // One row per Asset of the draft: three, all this test's own.
-    await expect(allocation.getByTestId('pac-planner-assets-table').locator('tbody tr[data-row-id]')).toHaveCount(3);
+    // One Asset row per Asset of the draft: three, all this test's own (SLIP-D3c: the common allocation table, with the cash
+    // entries and the uninvested row's two parts below them).
+    await expect(allocation.getByTestId('pac-planner-allocation-table').locator('[data-testid="pac-planner-allocation-item"][data-asset]')).toHaveCount(3);
     await framePacBlock(page, {first: outcome, last: allocation, fallback: outcome});
     return result;
 }
@@ -1121,8 +1122,8 @@ export async function closePacExposures(page: Page): Promise<void> {
 }
 
 /**
- * `tools/pac-result-proof`: Proof and solver from its title — the outcome, proof and stop badges, the exact value of each objective
- * of the Proportional cascade, the solver stages and the backend timings. Opened once, through «Proof and timings» (it scrolls
+ * `tools/pac-result-proof`: Proof and solver from its title — the outcome, proof and stop badges, the score's card with its
+ * exact value and parts, the tie-breaks below it, the solver stages and the backend timings. Opened once, through «Proof and timings» (it scrolls
  * there smoothly: the frame waits for the section to arrive); it stays open for the next languages and themes. On the desktop the
  * shot then gets a screen as tall as the section: {@link fitScreenToPacProof}.
  */
@@ -1138,10 +1139,14 @@ export async function framePacProof(page: Page): Promise<Locator> {
     const panel = proof.getByTestId('pac-planner-proof');
     await expect(panel).toHaveAttribute('data-proof', 'optimal_proven');
     await expect(panel.getByTestId('pac-planner-proof-stop')).toBeVisible();
-    // policies.ts, POLICY_OBJECTIVES.proportional: the cascade the result publishes, one exact value each.
-    for (const objective of ['fixed_l2', 'shortfall', 'route_priority', 'explicit_cost', 'active_order_rows']) {
-        await expect(panel.locator(`[data-testid="pac-planner-objective"][data-objective="${objective}"]`).getByTestId('pac-planner-objective-value')).toBeVisible();
-    }
+    // SLIP of project 67: the common cascade (SLIP-0 §5.2). One objective card, the score, with its exact value and its three
+    // parts; the tie-breaks named below it, then the fixed order (SLIP-D3a, D3b).
+    const score = panel.locator('[data-testid="pac-planner-objective"][data-objective="plan_score"]');
+    await expect(score.getByTestId('pac-planner-objective-value')).toBeVisible();
+    await expect(panel.getByTestId('pac-planner-objective')).toHaveCount(1);
+    await expect(score.locator('[data-part]')).toHaveCount(3);
+    const tieBreaks = panel.locator('[data-testid="pac-planner-proof-tie-break"] [data-objective]');
+    await expect.poll(() => tieBreaks.evaluateAll((items) => items.map((item) => item.getAttribute('data-objective')).join(' '))).toBe('operation_count route_priority fixed_order');
     await expect(panel.getByTestId('pac-planner-solver-stages')).toBeVisible();
     // The platform's «Backend timings» box, then the planner's own bar of where the time went.
     const timings = panel.getByTestId('tool-execution-metrics');

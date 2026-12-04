@@ -76,6 +76,7 @@ flowchart TB
 | `signals/validation.py` | Normalize a plugin's output (`NaN` becomes a missing value, infinity an error), check its series count and metadata against `output_specs` and its dates against the input, rewrite an availability as unavailable or partial, and build a failure's details. |
 | `signals/annotations.py` | Derive line crossovers and threshold crossings from extended canonical data, and attach them, with their warnings, to the target results (`attach_annotations`). |
 | `signals/series.py` | Provide the pure helpers that planning and execution use: the calendar days loaded per warm-up session (`SESSION_WARMUP_DAY_MULTIPLIER`), quote-day selection (`is_quote_day()`), field and date coverage (`SignalInputCoverage`), the input segment the data policy allows, event filtering, the availability decision and its warnings, and the check and slice of the visible output. |
+| `signals/sampling.py` | `sample_signal_result`: reduce a `SignalResult` onto the dates of a sampled series, each series by its output's `aggregation_profile` (the Asset price query and the FX endpoint use it). |
 | `signals/risk_adapters.py` | Provide the helpers the prepared-series risk plugins share: read the prepared returns and the annualization factor from the execution context, compute rolling volatility, Sharpe, beta, semi-deviation and Omega with vectorised passes (the last two sum each window afresh, so a window without a loss is an exact zero by construction) (the loop versions stay as the reference that `test_risk_metrics_oracle.py` checks them against), warn about mathematically undefined windows (`undefined_metric_window`), and build a line or area output from its `SignalOutputSpec`. |
 | Chart Asset/FX adapters | Load chart-domain data, perform currency conversion, and map it into neutral points. |
 | AI Export runtime/components | Compose selected datasets, share request-scoped resources, and call the same `SignalService` for curated technical components. |
@@ -390,8 +391,8 @@ Set `computes_on_quote_days = False` only when:
 - the windows are calendar spans by definition, as in `calendar_rolling_return`: its
   input keeps every calendar point, and its window is declared in days;
 - the plugin uses the prepared series (`input_requirements.uses_prepared_asset_series`),
-  as the four prepared-series risk signals do (drawdown and rolling beta, Sharpe,
-  volatility): that series is already on the quote calendar, and the service never
+  as the six prepared-series risk signals do (drawdown, rolling beta, Sharpe,
+  volatility, Omega and semi-deviation): that series is already on the quote calendar, and the service never
   filters it.
 
 AI Export technical components follow the same rule; see
@@ -684,7 +685,7 @@ which triggers `@register_plugin(SignalPluginRegistry)`:
 
 ```text
 backend/app/services/signal_plugins/
-├── base.py            ← the SignalPlugin contract, shared by every plugin (the registry ignores `base`)
+├── __init__.py        ← its docstring; the contract is `signals/base.py`
 └── typical_price/
     ├── __init__.py    ← its docstring and nothing else
     ├── plugin.py      ← the code above

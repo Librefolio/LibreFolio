@@ -18,6 +18,7 @@ Each family keeps its registry in its own runtime package:
 - `SignalPluginRegistry` in `backend/app/services/signals/registry.py`
 - `RiskAnalyticRegistry` in `backend/app/services/risk/registry.py`
 - `ToolPluginRegistry` in `backend/app/services/tools/registry.py`
+- `EnricherRegistry` in `backend/app/services/enrichers/registry.py`
 
 `backend/app/services/platform/provider_registry.py` keeps what they share: the base classes `AbstractPluginRegistry` and `AbstractProviderRegistry`, the folder-per-plugin discovery (`PLUGIN_MODULE_NAME`), the registry errors, and both decorators.
 
@@ -57,7 +58,7 @@ graph TD
 
 ## 🗂️ Plugin Folder Layout {: #plugin-layout }
 
-Every first-party plugin of the six families — `brim_providers`, `asset_source_providers`, `fx_providers`, `risk_plugins`, `signal_plugins` and `tool_plugins`, all under `backend/app/services/` — is a folder of its family:
+Every first-party plugin of the seven families — `brim_providers`, `asset_source_providers`, `fx_providers`, `risk_plugins`, `signal_plugins`, `tool_plugins` and `enricher_providers`, all under `backend/app/services/` — is a folder of its family:
 
 ```text
 backend/app/services/<family>/
@@ -91,7 +92,7 @@ with patch("backend.app.services.fx_providers.ecb.plugin.httpx") as fake_httpx:
 
 The package re-exports nothing, so `from backend.app.services.fx_providers.ecb import ECBProvider` fails at import time, and a patch aimed at the package (`"backend.app.services.fx_providers.ecb.httpx"`) fails as well, instead of patching a copy the code never reads: a forgotten patch target turns the test red.
 
-`./dev.py test utils gate-plugin-layout` keeps the six families in this form: no plugin left as a single module, every plugin folder with both `__init__.py` and `plugin.py`, every plugin `__init__.py` a docstring and nothing else. Over `backend/app`, `backend/test_scripts`, `scripts` and `dev.py`, it also rejects any import or string (a `patch()` target, a logger name, a `__module__`) that reaches a plugin's package instead of its `plugin` module or one of its `_*` helpers.
+`./dev.py test utils gate-plugin-layout` keeps the seven families in this form: no plugin left as a single module, every plugin folder with both `__init__.py` and `plugin.py`, every plugin `__init__.py` a docstring and nothing else. Over `backend/app`, `backend/test_scripts`, `scripts` and `dev.py`, it also rejects any import or string (a `patch()` target, a logger name, a `__module__`) that reaches a plugin's package instead of its `plugin` module or one of its `_*` helpers.
 
 ## 🌐 A Plugin's Translations {: #plugin-translations }
 
@@ -157,13 +158,15 @@ The base class of every registry. Each subclass gets its own storage, discovery 
 | `auto_discover(cls)` | Scan plugin folder and import all modules, once |
 | `get_discovery_errors(cls)` | Import failures recorded by the discovery |
 
-Outside test mode (`is_test_mode()` false, read at each call), a class whose `test_only` is `True` is withheld (`_withheld()`): `get_plugin()` returns `None`, so `get_plugin_instance()` and `get_provider_instance()` return `None` too, and `list_plugin_codes()` and `AbstractProviderRegistry.list_providers()` leave it out. These base methods are the only ones that withhold it, so only asset and FX plugins may set the flag: the BRIM, signal, risk and tool registries also serve their plugins through methods of their own that never ask `_withheld()`, the tool registry's own `get_plugin_instance()` among them — see [Test-Only Plugins](plugin_settings.md#test-only).
+Outside test mode (`is_test_mode()` false, read at each call), a class whose `test_only` is `True` is withheld (`_withheld()`): `get_plugin()` returns `None`, so `get_plugin_instance()` and `get_provider_instance()` return `None` too, and `list_plugin_codes()` and `AbstractProviderRegistry.list_providers()` leave it out. These base methods are the only ones that withhold it, so the flag takes effect through them for the asset, FX and enricher registries. The BRIM, signal and risk registries also serve their plugins through methods of their own that never ask `_withheld()`. The Tool registry asks it once, when it publishes its snapshot (`_publish_snapshot`), and drops a test-only Tool outside test mode; its own `get_plugin_instance()` does not ask it again — see [Test-Only Plugins](plugin_settings.md#test-only).
 
-A subclass specializes it through class-method hooks: `_get_plugin_folder()` (a folder under `backend/app/services/`), `_get_plugin_code_attr()` (default `plugin_code`), `_normalize_lookup_code()`, `_validate_plugin_class()`, `_ignored_module_stems()`, `_reject_duplicate_codes()`, `_fail_on_discovery_errors()`, and `settings_family()` (`asset` or `fx` for the registries whose plugins may declare settings, `None` otherwise).
+The same base lookups also hide a plugin that the instance's allow-list switches off (`_served()`: registered, not withheld, not switched off). `get_plugin()` returns `None` for it and `list_plugin_codes()` / `list_providers()` leave it out. The hooks are `_enabled_codes()` (the allow-list, `None` meaning every plugin), `_enabled_variable()` (the name of its environment variable), `_always_enabled()` (codes it never switches off) and `_switched_off()`. The asset registry reads `LIBREFOLIO_ASSET_PROVIDERS_ENABLED`, the FX registry `LIBREFOLIO_FX_PROVIDERS_ENABLED` (it keeps the `MANUAL` sentinel always on) and the enricher registry `LIBREFOLIO_ENRICHERS_ENABLED`. `registered_plugin(cls, code)` returns the class even when it is switched off, for facts about rows already stored.
+
+A subclass specializes it through class-method hooks: `_get_plugin_folder()` (a folder under `backend/app/services/`), `_get_plugin_code_attr()` (default `plugin_code`), `_normalize_lookup_code()`, `_validate_plugin_class()`, `_ignored_module_stems()`, `_reject_duplicate_codes()`, `_fail_on_discovery_errors()`, and `settings_family()` (`asset`, `fx`, `brim`, `enricher` or `tool` for the registries whose plugins may declare settings, `None` otherwise), plus the allow-list hooks above.
 
 ### 📋 `AbstractProviderRegistry`
 
-The specialization shared by the three provider registries (asset, FX, BRIM). It stores classes in `_providers` and reads `provider_code` from an instance when the class can be built without arguments, from the class attribute otherwise. Provides:
+The specialization shared by the four provider registries (asset, FX, BRIM, enricher). It stores classes in `_providers` and reads `provider_code` from an instance when the class can be built without arguments, from the class attribute otherwise. Provides:
 
 | Method | Description |
 |--------|-------------|
@@ -176,7 +179,7 @@ The specialization shared by the three provider registries (asset, FX, BRIM). It
 
 ### 🛑 Provider Lifecycle — Shutdown
 
-Each ABC base class (`AssetSourceProvider`, `FXRateProvider`, `BRIMProvider`) declares a no-op `shutdown()` method. Providers that hold persistent resources (e.g., background threads, WebSocket connections) override it to release them.
+Each ABC base class (`AssetSourceProvider`, `FXRateProvider`, `BRIMProvider` and `EnricherPlugin`) declares a no-op `shutdown()` method. Providers that hold persistent resources (e.g., background threads, WebSocket connections) override it to release them.
 
 At application shutdown, the `providers` step of the lifespan (`SHUTDOWN_STEPS` in `backend/app/services/platform/app_lifespan.py`) calls:
 
@@ -184,6 +187,7 @@ At application shutdown, the `providers` step of the lifespan (`SHUTDOWN_STEPS` 
 AssetProviderRegistry.shutdown_all_providers()
 FXProviderRegistry.shutdown_all_providers()
 BRIMProviderRegistry.shutdown_all_providers()
+EnricherRegistry.shutdown_all_providers()
 ```
 
 `shutdown_all_providers()` iterates every registered provider, instantiates its class without arguments, and calls `shutdown()`; an error is logged as a warning and does not stop the other providers. No `hasattr` check is needed because the method is defined in the ABC.
@@ -200,21 +204,23 @@ BRIMProviderRegistry.shutdown_all_providers()
 | `SignalPluginRegistry` | `signal_plugins/` | `SignalPlugin` | Compute schema-driven technical signals |
 | `RiskAnalyticRegistry` | `risk_plugins/` | `RiskAnalytic` (`backend/app/services/risk/base.py`) | Compute multi-asset risk analytics |
 | `ToolPluginRegistry` | `tool_plugins/` | `ToolPlugin` (`backend/app/services/tools/base.py`) | Publish atomic, versioned Tool calculations |
+| `EnricherRegistry` | `enricher_providers/` | `EnricherPlugin` (`backend/app/services/enrichers/base.py`) | Read an asset's descriptive profile from one outside source |
 
 The registries share the folder scan but differ in when they discover, how they key a class, and how they react to a broken module:
 
 | Registry | Code attribute (lookup) | Discovery runs | Import failure | Duplicate code |
 |----------|-------------------------|----------------|----------------|----------------|
 | Asset, FX, BRIM | `provider_code` (exact) | First lookup. At startup, the background cache pre-warm walks the asset registry | Logged and recorded; the other modules stay registered | The class imported last replaces the earlier one |
+| `EnricherRegistry` | `code` (exact, a class attribute) | First lookup | Logged and recorded; the other modules stay registered. A class whose declarations break the contract fails as `EnricherDeclarationError` | The class imported last replaces the earlier one |
 | `SignalPluginRegistry` | `signal_code` (trimmed, upper-cased) | Startup, in the `signal-plugins` step of the lifespan (`app_lifespan.py`) | Every later lookup raises `PluginDiscoveryError`, so the application does not start | `DuplicatePluginCodeError`, which fails that module's import |
 | `RiskAnalyticRegistry` | `analytic_code` (trimmed, lower-cased) | First risk catalogue request or analytic run | Every later lookup raises `PluginDiscoveryError` | `DuplicatePluginCodeError`, which fails that module's import |
 | `ToolPluginRegistry` | `services`: one definition per `ToolService.tool_code` | Startup, off the event loop (`asyncio.to_thread(ToolPluginRegistry.get_snapshot)`) | The module's claims are quarantined as `import_failed`; healthy services stay available | Every claimant is quarantined as `duplicate_code` |
 
 The signal and risk registries are strict in one more way: `register()` accepts only subclasses of their base class and calls its `validate_definition()`, so an invalid declaration fails at import. The Tool registry does not store classes as they register. It stages claims, expands each packaged class into its services, validates every service definition, and publishes one read-only, code-sorted snapshot; registration is closed afterwards. See [Tool plugins](tool_plugins.md#discovery-and-version-lifecycle).
 
-The shared `register()` also checks a plugin's settings declaration (`settings_fields`, see [Plugin Settings](plugin_settings.md)) against its family's rules, which only the asset, FX and BRIM registries define (`settings_family()`: `asset`, `fx`, `brim`), and reserves the environment variables of its fields for that plugin alone: an invalid declaration, a variable another plugin already reads, or any declaration in the signal or risk registries raises `SettingsDeclarationError`, so the module's import fails and the plugin is not registered.
+The shared `register()` also checks a plugin's settings declaration (`settings_fields`, see [Plugin Settings](plugin_settings.md)) against its family's rules, which the asset, FX, BRIM, enricher and Tool registries define (`settings_family()`: `asset`, `fx`, `brim`, `enricher`, `tool`), and reserves the environment variables of its fields for that plugin alone: an invalid declaration, a variable another plugin already reads, or any declaration in the signal or risk registries (no settings family) raises `SettingsDeclarationError`, so the module's import fails and the plugin is not registered.
 
-`GET /api/v1/system/plugin-diagnostics` lists the import failures of the asset, FX, BRIM, and signal registries. Quarantined Tool services appear in `GET /api/v1/tools/diagnostics` instead.
+`GET /api/v1/system/plugin-diagnostics` lists the import failures of the asset, FX, BRIM, enricher, signal and risk registries (`system` values `asset`, `fx`, `brim`, `enricher`, `signals`, `risk`), and the quarantined Tool services too (`system` `tools`, from the Tool registry snapshot). `GET /api/v1/tools/diagnostics` lists the Tool failures as well.
 
 ### 🎯 `@register_provider` Decorator
 
@@ -255,6 +261,7 @@ Each subsystem has its own detailed guide with ABC method tables, flow diagrams,
 | **BRIM** | [BRIM Plugin Guide](brim_plugin_guide.md) | `BRIMProvider` | Parse broker export files (CSV, Excel) into transactions |
 | **Assets** | [Asset Plugin Guide](asset_plugin_guide.md) | `AssetSourceProvider` | Fetch current and historical asset prices |
 | **FX** | [FX Plugin Guide](fx_plugin_guide.md) | `FXRateProvider` | Fetch exchange rates from central banks |
+| **Enrichers** | [Enricher Plugin Guide](enricher_plugin_guide.md) | `EnricherPlugin` | Read an asset's descriptive profile (costs, countries, sectors…) from one outside source |
 | **Signals** | [Signal Plugin Guide](signal_plugin_guide.md) | `SignalPlugin` | Compute backend technical indicators and expose schema-driven UI metadata |
 | **Risk** | [Adding a Risk Analytic](../../backend/risk/architecture.md#adding-an-analytic) | `RiskAnalytic` (`backend/app/services/risk/base.py`) | Compute multi-asset risk analytics over prepared return series |
 | **Tools** | [Tool Plugin Guide](tool_plugins.md) | `ToolPlugin` | Publish atomic, versioned calculations with generated codecs and compiled renderers |

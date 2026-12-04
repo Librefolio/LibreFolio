@@ -7,7 +7,7 @@ description: Atomic Tool contracts, multi-service packages, transactional discov
 
 Tools package an **atomic calculation** behind a typed, versioned contract. The caller supplies a complete scenario; the backend computes a result without obtaining portfolio data or authority on the caller's behalf.
 
-This capability is stable and still being refined. Its boundaries are integrated in current source: transport models, multi-service discovery, schema export and generated codecs, authenticated API routes, a per-process executor, worker/process-tree ownership, catalogue cards, per-service frontend routes, and compiled custom renderers. The bundled `PacAllocatorTool` currently exposes a single service, `pac_allocator`. Source integration still does **not** replace runtime evidence for every cancellation race or kernel-level descendant-cleanup scenario.
+This capability is stable and still being refined. Its boundaries are integrated in current source: transport models, multi-service discovery, schema export and generated codecs, authenticated API routes, a per-process executor, worker/process-tree ownership, catalogue cards, per-service frontend routes, and compiled custom renderers. The bundled `PacAllocatorTool` exposes two services on the same [planner engine](../../backend/pac_allocator.md): `pac_allocator` (the PAC allocator) and `portfolio_rebalancer` (the Portfolio rebalancer). Source integration still does **not** replace runtime evidence for every cancellation race or kernel-level descendant-cleanup scenario.
 
 ## 🎯 Scope and authority
 
@@ -24,7 +24,7 @@ The current contract excludes:
 
 A future service-layer integration is not part of this contract. The backend owns calculation semantics; a Tool-specific frontend owns its form, host, and result presentation.
 
-Filling a draft from the user's own data is therefore a renderer action that runs before dispatch, through an ordinary domain endpoint rather than the Tool API. The PAC planner's copies are explicit: each one is a single read of the authenticated, uncached, read-only `POST /api/v1/portfolio/allocation-source` (`backend/app/api/v1/portfolio_api.py`; client in `frontend/src/lib/features/tools/pac-allocator/planner/source.ts`), previewed in a dialog before it is written into the draft. From then on the copied facts are ordinary compute parameters; neither the copy nor the calculation refreshes a missing price or rate from a provider.
+Filling a draft from the user's own data is therefore a renderer action that runs before dispatch, through an ordinary domain endpoint rather than the Tool API. The planner's copies, in both Tools, are explicit: each one is a single read of the authenticated, uncached, read-only `POST /api/v1/portfolio/allocation-source` (`backend/app/api/v1/portfolio_api.py`; client in `frontend/src/lib/features/tools/pac-allocator/planner/source.ts`), previewed in a dialog before it is written into the draft. From then on the copied facts are ordinary compute parameters; neither the copy nor the calculation refreshes a missing price or rate from a provider.
 
 ## 🗺️ Source map
 
@@ -38,15 +38,16 @@ Paths below are relative to the repository root.
 | `backend/app/services/tools/registry.py` | Staged registration claims, quarantine, definition validation, and the published snapshot. |
 | `backend/app/services/tools/schema.py` | Pydantic schema profile, local references, operation discovery, and fingerprinting. |
 | `backend/app/services/tools/schema_export.py` | Build-only Tool manifest and schema bundles derived from registry definitions. |
-| `backend/app/services/tools/catalog.py` | Read-only catalogue projection and effective operation limits. |
+| `backend/app/services/tools/catalog.py` | Read-only catalogue projection, effective operation limits, and the choice of a service's row of operations by usable CPUs (`operations_for`). |
+| `backend/app/services/tools/cpus.py` | `cpu_count_usable()`: the CPUs the API process can use at once (affinity and cgroup CPU quota). |
 | `backend/app/services/tools/wire.py` | Unicode-safe bounded JSON and sanitized validation issues. |
 | `backend/app/services/tools/executor.py` | Per-process admission, item tickets, lane scheduling, absolute deadlines, handshake, cancellation, and cleanup ownership. |
 | `backend/app/services/tools/worker.py` | Child handshake, version-pin checks, validation, computation, and result frames. |
 | `backend/app/services/tools/process_tree.py` | Owned process identities, descendant tracking, and termination checks. |
 | `backend/app/services/tools/resources.py` | Memory-enforcement capability detection and per-job cgroup-v2 memory containment. |
-| `backend/app/services/tool_plugins/pac_allocator/plugin.py` | Current packaged plugin with one complete public service and code-based compute dispatch. |
-| `backend/app/services/tool_plugins/pac_allocator/i18n/` | The service's name and description in English, Italian, French and Spanish: the texts of its `name_i18n_key` and `description_i18n_key`. |
-| `backend/app/api/v1/tools.py` | Bounded transport handlers, authentication dependencies, and disconnect handling. |
+| `backend/app/services/tool_plugins/pac_allocator/plugin.py` | Current packaged plugin with two public services (`pac_allocator`, `portfolio_rebalancer`) and code-based compute dispatch. |
+| `backend/app/services/tool_plugins/pac_allocator/i18n/` | Both services' names and descriptions in English, Italian, French and Spanish: the texts of their `name_i18n_key` and `description_i18n_key`. |
+| `backend/app/api/v1/tools.py` | Bounded transport handlers (including the streaming compute route), authentication dependencies, and disconnect handling. |
 | `backend/app/api/v1/router.py` | Inclusion of the Tool router in the API v1 router. |
 | `backend/app/api/v1/auth.py` | `get_current_user`, the authentication dependency used by all Tool routes. |
 | `backend/app/main.py` | API prefix mounting. |
@@ -55,6 +56,7 @@ Paths below are relative to the repository root.
 | `frontend/scripts/generate-tools-client.mjs` | Strict codec generation and the generated code/version-to-codec map. |
 | `frontend/src/lib/api/tool-contract-map.generated.ts` | Generated service identities, schema fingerprints, UI versions, and codecs. |
 | `frontend/src/lib/features/tools/contracts.ts` | Runtime catalogue validation, compiled-contract compatibility, and typed execution preparation. |
+| `frontend/src/lib/features/tools/client.ts`, `computeStream.ts` | Compute calls: `POST /tools/compute` through Axios, or the streaming route read line by line when the caller wants progress. |
 | `frontend/src/lib/features/tools/registry.ts` | Source-owned compiled renderer registrations and renderer resolution. |
 | `frontend/src/lib/features/tools/ToolsHub.svelte` | One catalogue card per returned service descriptor. |
 | `frontend/src/lib/features/tools/presentation.ts` | Stable `/tools/<tool_code>` frontend route construction. |
@@ -78,16 +80,24 @@ The packaged plugin and its public services are distinct contract levels. `ToolP
 | Service | `name`, `description` | Required human-readable metadata. |
 | Service | `name_i18n_key`, `description_i18n_key` | Optional translation keys; both default to `None`. Preserve them in catalogue and frontend integration. Their texts live in the plugin's own `i18n/` fragment ([Folder and translations](#folder-and-translations)); a key the translation catalogue lacks falls back to `name` or `description`. |
 | Service | `category`, `icon_key` | Required identifiers using the Tool code format. |
-| Service | `ui` | `ToolUIDescriptor(kind="custom", component_key=..., version="1.0.0")`, with a service-owned string SemVer at `ui.version`. |
+| Service | `ui` | `ToolUIDescriptor(kind="custom", component_key=..., version=...)`, with a service-owned string SemVer at `ui.version`. |
 | Service | `documentation` | `ToolDocumentation(path=..., version=...)`, pointing to a real documentation destination. |
 | Service | `operations` | A nonempty tuple of `ToolOperationPolicy` objects with unique operation names. |
+| Service | `operations_by_usable_cpus` | Optional table of `(fewest usable CPUs, operations)` rows; defaults to `()`. See [Rows by usable CPUs](#rows-by-usable-cpus). |
 | Service | `input_type`, `output_type` | Real Pydantic model types or supported model-union type expressions, used to construct `TypeAdapter` instances. |
 
 `contract_version` and `implementation_version` belong to `ToolPlugin`, so every service in one packaged class shares them. UI compatibility is independent: each service owns `ToolUIDescriptor.version`, serialized as `descriptor.ui.version`. It is a SemVer string, not a numeric compatibility flag, and it does **not** inherit from or have to equal `implementation_version`, even when their current values happen to match.
 
 One package may therefore expose multiple complete service definitions and tool codes. The registry expands them independently; the catalogue publishes one descriptor per service; the frontend renders one catalogue card and `/tools/<tool_code>` route per descriptor; and compute resolves the submitted `tool_code` to that service's adapters and policy. These identities share the generic `/api/v1/tools/*` transport routes, not a service-specific backend endpoint.
 
-The current `PacAllocatorTool` declares one service, `pac_allocator`, with its own name, description, category/icon, policies, input/output models, UI descriptor, and documentation descriptor. Its synchronous dispatcher resolves on the service code **and** the declared operation rather than on the shape of the submitted parameters, so a second service added later cannot make it confuse two model pairs.
+The current `PacAllocatorTool` (`contract_version` and `implementation_version` `2.0.0`) declares two services, each with its own name, description, category/icon, input/output models, UI descriptor, and documentation descriptor:
+
+| Service | `tool_code` | Input / output | `ui.component_key` / `ui.version` | `documentation.path` |
+|---------|-------------|----------------|-----------------------------------|----------------------|
+| PAC allocator | `pac_allocator` | `PacPlannerRequest` / `PacToolOutput` | `pac-allocator` / `2.0.0` | `user/tools/pac-allocator/` |
+| Portfolio rebalancer | `portfolio_rebalancer` | `RebalancerPlannerRequest` / `RebalancerToolOutput` | `portfolio-rebalancer` / `1.0.0` | `user/tools/portfolio-rebalancer/` |
+
+Both services declare the same two operations: `plan` (the optimization, built by `plan_policy`) and `preview` (the numbers the screen shows before a calculation, `_PREVIEW_POLICY`), and the same table of rows by usable CPUs. Its synchronous dispatcher resolves on the service code **and** the declared operation rather than on the shape of the submitted parameters, so the two services cannot confuse their model pairs. What each operation computes is on the [planner engine](../../backend/pac_allocator.md#tool-envelope) page.
 
 A `component_key` is an identifier for a source-owned compiled renderer, not a module URL. The descriptor alone does not prove that the current frontend bundle contains a compatible registration.
 
@@ -103,7 +113,7 @@ Pydantic types are the canonical source for both validation and published schema
 - The complete set of input operation values must exactly match the declared policies. Neither an undocumented operation nor an unreachable policy is accepted.
 - Input and output validation use the real adapters. Do not substitute handwritten JSON Schema or handwritten TypeScript transport types.
 
-`ToolOperationPolicy` requires `pure=True`, carries a `deterministic` flag, and fixes `deduplication` to `"none"`. It also declares input/output byte limits; queue, engine, soft, hard, cleanup, request, and client budgets; and a per-job memory limit. The platform clamps every one of them (see [Supervisor and budgets](#supervisor-and-budgets)). Determinism metadata does not enable caching or shared execution.
+`ToolOperationPolicy` requires `pure=True`, carries a `deterministic` flag, and fixes `deduplication` to `"none"`. It also declares input/output byte limits; queue, engine, soft, hard, cleanup, request, and client budgets; and a per-job memory limit. The platform clamps every one of them (see [Supervisor and budgets](#supervisor-and-budgets)). It may also list the operation's ordered `progress_phases` (see [Progress phases](#progress-phases)). Determinism metadata does not enable caching or shared execution: `effective_operation` copies `deterministic` into the effective policy, and the catalogue publishes it, but no backend or frontend code branches on it. It is a declaration only.
 
 ### ⏱️ Synchronous computation
 
@@ -111,9 +121,9 @@ Implement synchronous `compute(tool_code, parameters, context)` and return a com
 
 The class must be constructible with no arguments. Discovery checks this with signature binding without constructing the plugin. Worker construction is a single attempt; the Tool registry's instance helper likewise does not retry a constructor after `TypeError`.
 
-`ToolExecutionContext` contains an execution identifier, monotonic soft and hard deadlines, a cancellation callback, and the effective `engine_timeout_ms`. Call **`context.checkpoint()` without arguments** at bounded intervals. It raises `ToolExecutionError("execution_limit", retryable=True)` when cancellation is observed or the soft deadline has elapsed. It is cooperative: it does not itself terminate a process at the hard deadline.
+`ToolExecutionContext` contains an execution identifier, monotonic soft and hard deadlines, a cancellation callback, the effective `engine_timeout_ms`, and an optional progress channel behind `report_progress` (see [Progress phases](#progress-phases)). Call **`context.checkpoint()` without arguments** at bounded intervals. It raises `ToolExecutionError("execution_limit", retryable=True)` when cancellation is observed or the soft deadline has elapsed. It is cooperative: it does not itself terminate a process at the hard deadline.
 
-A calculation that hands its work to a long-running engine, such as a solver, claims one engine window first: `context.claim_engine_window(post_engine_reserve_ms=...)`. The claim runs a checkpoint, then raises the same `execution_limit` error unless the remaining soft window still holds the engine budget plus the reserve the caller needs for its own post-processing. It returns a `ToolEngineWindow` whose `deadline` and `timeout_ms` the engine must honour. `PacAllocatorTool` passes `window.timeout_ms` to its solver as the time budget.
+A calculation that hands its work to a long-running engine, such as a solver, claims one engine window first: `context.claim_engine_window(post_engine_reserve_ms=...)`. The claim runs a checkpoint, then raises the same `execution_limit` error unless the remaining soft window still holds the engine budget plus the reserve the caller needs for its own post-processing. It returns a `ToolEngineWindow` whose `deadline` and `timeout_ms` the engine must honour. For `plan`, `PacAllocatorTool` hands the planner the whole `window.timeout_ms` as the window of its search turns, and `min(30 s, window.timeout_ms)` as the limit of each search ([The plan's time limits](../../backend/pac_allocator.md#time-limits)); `preview` claims no engine window.
 
 A reusable calculation library can accept a no-argument checkpoint callback without depending on Tool types. Constructors, imports, and calculation code must respect the same authority and job-lifetime boundaries.
 
@@ -152,12 +162,12 @@ backend/app/services/tool_plugins/
 └── pac_allocator/
     ├── __init__.py    ← its docstring and nothing else
     ├── plugin.py      ← PacAllocatorTool, loaded as backend.app.services.tool_plugins.pac_allocator.plugin
-    └── i18n/          ← en.json, it.json, fr.json, es.json: tools.pacAllocator.name and .description
+    └── i18n/          ← en.json, it.json, fr.json, es.json: tools.pacAllocator and tools.portfolioRebalancer, .name and .description
 ```
 
 Registration claims are attributed to that `plugin` module, and a failure is reported under the filename `<name>/plugin.py` (`_safe_filename()` in `backend/app/services/tools/registry.py`, `ToolDiscoveryFailure.filename` in `backend/app/schemas/tools.py`). Import and patch the package's names from its `plugin` module: the package re-exports nothing. A helper only this Tool uses sits beside `plugin.py` as `_*.py`. The layout rules, and the gate that keeps them (`./dev.py test utils gate-plugin-layout`), are in [Plugin Folder Layout](registry_pattern.md#plugin-layout).
 
-A service's translation space is exactly its `name_i18n_key` and `description_i18n_key`, and both keys live in the package's fragment. The rest of a Tool's wording belongs to a frontend subsystem of the translation catalogue: the PAC planner's `tools.pacAllocator.*` to `pacAllocator`, the hub's `tools.*` to `tools`. Name the folder with `--into` when you add the two keys: without it, `add` writes a new Tool's keys into the `tools` subsystem, and `./dev.py test utils gate-plugin-i18n-ownership` fails ([A Plugin's Translations](registry_pattern.md#plugin-translations)).
+A service's translation space is exactly its `name_i18n_key` and `description_i18n_key`, and both keys live in the package's fragment. The rest of a Tool's wording belongs to a frontend subsystem of the translation catalogue: the PAC planner's `tools.pacAllocator.*` to `pac-allocator`, the Rebalancer's `tools.portfolioRebalancer.*` to `portfolio-rebalancer`, the hub's `tools.*` to `tools`. Name the folder with `--into` when you add the two keys: without it, `add` writes a new Tool's keys into the `tools` subsystem, and `./dev.py test utils gate-plugin-i18n-ownership` fails ([A Plugin's Translations](registry_pattern.md#plugin-translations)).
 
 ```bash
 ./dev.py i18n add "tools.myTool.name" --en "My tool" --it "…" --fr "…" --es "…" --into tool_plugins/my_tool
@@ -173,9 +183,10 @@ The route module declares handlers on a `/tools` router. `api/v1/router.py` incl
 |-----------------|---------|
 | `GET /api/v1/tools/catalog` | Catalogue version `"2"`, effective policy, one full descriptor per healthy service, and coarse unavailable summaries. |
 | `POST /api/v1/tools/compute` | One heterogeneous batch of atomic calculation items. |
+| `POST /api/v1/tools/compute/stream` | The same batch and the same answer, streamed as JSON lines: progress messages, then the result line ([Progress phases](#progress-phases)). |
 | `GET /api/v1/tools/diagnostics` | Sanitized, read-only diagnostics for the API process handling the request. |
 
-**All three handlers depend on `get_current_user`. Diagnostics does not require an administrator.** The same dependency rejects a disabled account with `401`, so catalogue, compute, and diagnostics share one active-account boundary. The mount and executor dependency are present in source; this is not a claim that these endpoints have passed runtime verification.
+**All four handlers depend on `get_current_user`. Diagnostics does not require an administrator.** The same dependency rejects a disabled account with `401`, so catalogue, compute (plain and streamed), and diagnostics share one active-account boundary. The mount and executor dependency are present in source; this is not a claim that these endpoints have passed runtime verification.
 
 At startup, the application initializes the catalogue with `await asyncio.to_thread(ToolPluginRegistry.get_snapshot)`. This is discovery, not worker prewarming. The lifespan wraps its serving `yield` in `try/finally` and awaits `shutdown_tool_executor()` on exit.
 
@@ -210,9 +221,27 @@ Transport failures are distinct from per-item results. The route rejects malform
 
 Per-item `ToolError` exposes a code, `retryable`, and bounded validation issues. The sanitizer omits input values, validator context, URLs, and raw messages. It returns at most 32 issues, each with at most 16 safe path segments; `issue_count` retains the total issue count.
 
-The platform sets `retryable=True` only on `queue_full`, `queue_timeout`, `execution_limit`, `execution_timeout`, `version_mismatch`, and a `service_unavailable` raised by the supervisor. Every other platform code — and the `service_unavailable` of the child's non-POSIX guard, and that of a Tool whose required [setting](#settings) has no value — carries `retryable=False`; a plugin's own `ToolExecutionError` keeps the flag it was raised with. Renderers read this flag to decide whether to offer a retry: the PAC planner's `ToolErrorPanel.svelte` shows **Retry** only when it is set.
+The platform sets `retryable=True` only on `queue_full`, `queue_timeout`, `execution_limit`, `execution_timeout`, `version_mismatch`, and a `service_unavailable` raised by the supervisor. Every other platform code — and the `service_unavailable` of the child's non-POSIX guard, and that of a Tool whose required [setting](#settings) has no value — carries `retryable=False`; a plugin's own `ToolExecutionError` keeps the flag it was raised with. Renderers read this flag to decide whether to offer a retry: the planner's `ToolErrorPanel.svelte`, shared by both Tools, shows **Retry** only when it is set.
 
 The handler watches for client disconnection and cancels the awaited computation task. The executor propagates cancellation to item tasks and signals owned jobs; tickets and cleanup callbacks govern capacity release. Cancellation alone is not evidence that physical cleanup has completed.
+
+### 📶 Progress phases {: #progress-phases }
+
+A long calculation can tell the page which phase it is in. Progress is a side channel: it never changes the result, and a message the platform does not accept is dropped, never a failure.
+
+**Declaring.** An operation lists its phases, in order, in `ToolOperationPolicy.progress_phases` (`backend/app/schemas/tools.py`). Each name follows the Tool code format, at most 32 characters, declared once; an operation declares at most `TOOL_MAX_PROGRESS_PHASES` (16) of them, and none by default. `effective_operation` copies the list into the effective policy, so the catalogue publishes it. The planner's `plan` declares `validate`, `model`, `search`, `verify`, `report` (`PLANNER_PHASES`, explained on the [planner engine](../../backend/pac_allocator.md#progress) page); `preview` declares none.
+
+**Reporting.** Inside `compute`, call `context.report_progress(phase, step=None, total=None)`. A message is a phase name and at most two optional whole counts, «step of total»: never a datum of the scenario or of the result, never a percentage. The call never blocks, raises, or slows the calculation, and without a channel it does nothing.
+
+**Bounds along the way:**
+
+- **Child.** `PipeProgressReporter` (`worker.py`) writes a progress frame on the worker's response pipe, between `ready` and the result frame. It stops after `CHILD_PROGRESS_FRAME_CAP` (64) frames and as soon as `compute` returns. A frame is at most `PROGRESS_FRAME_MAX_BYTES` (256 bytes, `wire.py`), and a process forked from the worker sends nothing.
+- **Parent.** `_accept_progress` (`executor.py`) forwards a frame only when it has the exact shape, its phase is on the operation's list, its counts are whole numbers of at least 1 with `step ≤ total` (a `total` needs a `step`), and it is new. Each item forwards at most `TOOL_PROGRESS_MESSAGE_CAP` (50) distinct `(phase, step, total)` messages, and a repeat is dropped. The parent checks only that the phase is declared, not the order.
+- **Message.** Each accepted message becomes a `ToolComputeProgress`: `kind: "progress"`, the item's `correlation_id`, `phase`, `step`, `total`, and `elapsed_ms` measured from the item's admission. It reaches the listener before that item's result. A listener that fails is logged and never fails the calculation.
+
+**Transport.** `POST /tools/compute` is unchanged and carries no progress. `POST /api/v1/tools/compute/stream` takes the same request, with the same admission, deadlines, cancellation, and result, and answers `application/x-ndjson`: one `ToolComputeStreamLine` per line, `{"kind": "progress", …}` messages and then `{"kind": "result", "response": …}`, whose `response` is the `ToolComputeBatchResponse` that `/compute` returns. Until the first line, a refusal stays a plain HTTP answer (`429` for `queue_full`, `503` otherwise), and a disconnect answers `499`. Once lines flow, a deadline, an unexpected failure, or a result line over `max_response_bytes` ends the stream **without** a result line, and the client reads that as a broken answer. The GZip middleware excludes the media type (`MIDDLEWARE_STACK`, `platform/middleware.py`), and the response asks proxies not to transform or buffer it (`Cache-Control: no-cache, no-transform`, `X-Accel-Buffering: no`).
+
+**Frontend.** `runTool` (`client.ts`) uses the streaming route only when the caller passes `onProgress`, and `/compute` through Axios otherwise. `postComputeStream` (`computeStream.ts`) reads the body with `fetch` and its `ReadableStream`. It skips a progress line that fails validation and a line of an unknown kind, returns at the result line, and treats a stream that ends without one as `invalid_response`. It does not retry on `/compute`: if a proxy still buffers the answer, every line arrives together at the end, so the result is the same and only the progress comes late. Until a phase arrives, the planner's waiting panel (`BusyPanel.svelte`) keeps its generic wait message beside its elapsed-time bar. When phases do arrive, it shows the latest declared phase and its position in the declared list, not the `step`/`total` counts.
 
 ### 🔬 Process-local diagnostics
 
@@ -220,7 +249,7 @@ The handler watches for client disconnection and cancels the awaited computation
 
 Pool fields report availability, active, queued, pending, degraded lanes, completed, and failed counts, plus `resources`: the memory capacity (`workers × memory_limit_bytes`) and the memory limits reserved by the jobs the executor still tracks. They describe one API process, **not global deployment capacity**. The catalogue exposes only coarse unavailable summaries; diagnostics adds safe filenames (`<name>/plugin.py` for a plugin folder) and bounded failure reasons.
 
-`_item_finished` increments `completed` for every tracked item task that reaches a terminal state, including cancellation or an exception. `failed` is the subset without a platform-success result, not an additional disjoint total. These counters can advance while physical cleanup remains outstanding; `completed` does not certify process termination or released capacity. Both start at zero when `get_tool_executor()` lazily creates the process-local executor, on the first Tool request the process serves, and they count the items of every principal: they are neither installation-wide totals nor a per-user history.
+`_item_finished` increments `completed` for every tracked item task that reaches a terminal state, including cancellation or an exception. `failed` is the subset without a platform-success result, not an additional disjoint total. These counters can advance while physical cleanup remains outstanding; `completed` does not certify process termination or released capacity. Both start at zero when `get_tool_executor()` lazily creates the process-local executor, normally on the first Tool request the process serves (with `LIBREFOLIO_IDLE_SUSPEND_MODE=fly`, the idle monitor's `tools` busy check can ask first), and they count the items of every principal: they are neither installation-wide totals nor a per-user history.
 
 Diagnostics must not expose submitted scenarios, results, cookies, raw traces, or logs. It is not a probe, reset, repair, or other mutation interface.
 
@@ -275,7 +304,7 @@ A spawn child never runs the server's `configure_logging`, so the worker routes 
 - **Bounded:** at most `CHILD_LOG_FRAME_CAP` (200) lines per job. One more line, «Tool worker log lines dropped», counts the rest. A line too long for its frame (`LOG_FRAME_MAX_BYTES`) keeps its head. A malformed frame, or one past the parent's cap, is dropped, never a crash.
 - **Masked:** the job's setting secrets are in flight while it runs (`secrets_in_flight`), so a line that shows one carries `***`.
 - **A plugin failure keeps its cause:** when `compute` (or the plugin's output) fails, the worker writes one line, «Tool plugin failed». It names the Tool, the phase, the exception's class and where it was raised (`code_site`: code locations only), never the message, which can carry the user's amounts. A failure the plugin already logged, which carries the «reported» mark, gets no second line. Invalid parameters are the caller's and get none. The log lines stay open until the result frame; only the progress frames stop when `compute` returns.
-- **One process:** a process forked from the worker (the Rebalancer's seeded runs) inherits the handler but sends nothing on the pipe; its warnings go to stderr, as before.
+- **One process:** a process forked from the worker (the planner's seeded runs, in both Tools) inherits the handler but sends nothing on the pipe; its warnings go to stderr, as before.
 
 Log what helps a diagnosis, such as identifiers, counts, timings and states. Never log the parameters or personal data.
 
@@ -301,7 +330,7 @@ Each item task has an `_ItemTicket` and a registered done callback. If cancellat
 
 Shutdown closes admission, cancels tracked item tasks, signals owned jobs, and waits within the cleanup budget. Jobs with unconfirmed termination remain quarantined. The process-local executor reference is cleared only when its pending count reaches zero. These source paths do not replace runtime verification of cancellation races or descendant cleanup.
 
-The following are the `ToolPlatformPolicy` defaults declared in `backend/app/schemas/tools.py`. The process-local executor runs with them: `get_tool_executor()` builds `ToolExecutor()` without a policy override. They are limits, not measured throughput or latency guarantees:
+The following are the `ToolPlatformPolicy` defaults declared in `backend/app/schemas/tools.py`. The process-local executor runs with them: `get_tool_executor()` builds `ToolExecutor(usable_cpus=...)` without a policy override. They are limits, not measured throughput or latency guarantees:
 
 | Limit or budget | Platform default |
 |-----------------|------------------|
@@ -313,22 +342,28 @@ The following are the `ToolPlatformPolicy` defaults declared in `backend/app/sch
 | Parameters per item / result per item | 128 KiB / 256 KiB |
 | JSON nesting depth | 32 |
 | Compute ingress / shared queue budget | 2 s / 5 s |
-| Engine budget (one claimed engine window) | 30 s |
-| Hard job budget, including startup | 45 s |
-| Cooperative soft budget / output reserve | 44 s / 1 s |
+| Engine budget (one claimed engine window) | 100 s |
+| Hard job budget, including startup | 115 s |
+| Cooperative soft budget / output reserve | 114 s / 1 s |
 | Cleanup / response reserve | 5 s / 2 s |
-| Server request / client budget | 59 s / 65 s |
+| Server request / client budget | 129 s / 135 s |
 | Memory limit per job | 1 GiB |
 
-`ToolPlatformPolicy` validates its own coherence: the engine budget must fit within the soft deadline, the soft deadline plus the output reserve within the hard deadline, and ingress + queue + hard job + cleanup + response reserve within the request deadline; the client timeout must exceed the request deadline, and a full batch of maximum-size items plus the envelope reserve must fit both the request and the response caps. At the defaults the server bound equals the request deadline exactly (2 + 5 + 45 + 5 + 2 = 59 s).
+`ToolPlatformPolicy` validates its own coherence: the engine budget must fit within the soft deadline, the soft deadline plus the output reserve within the hard deadline, and ingress + queue + hard job + cleanup + response reserve within the request deadline; the client timeout must exceed the request deadline, and a full batch of maximum-size items plus the envelope reserve must fit both the request and the response caps. At the defaults the server bound equals the request deadline exactly (2 + 5 + 115 + 5 + 2 = 129 s). The time ceilings are sized for the longest operation a shipped Tool declares: the planner's `plan` in three turns of searches on one usable CPU (see [Rows by usable CPUs](#rows-by-usable-cpus)). They are the same on every machine.
 
 A `ToolOperationPolicy` declares its own values. A field the plugin omits takes the model's default — 4 s engine and soft, 5 s hard, 5 s queue, 2 s cleanup, 20 s request, 25 s client, 128 KiB / 256 KiB, and 1 GiB — so an operation that needs longer budgets must declare them. `effective_operation` (`backend/app/services/tools/catalog.py`) then clamps each operation to the platform. Every limit becomes the smaller of the two values, the soft deadline is also capped at the hard deadline minus the output reserve, and the engine budget at the soft deadline. A clamped soft deadline that is not positive, or a server bound that no longer fits the clamped request deadline, rejects the definition with `invalid_operation_policy`, and the whole service leaves the catalogue. The catalogue publishes, and the executor enforces, only the clamped values.
 
-For example, the `plan` operation of `PacAllocatorTool` (`backend/app/services/tool_plugins/pac_allocator/plugin.py`) declares 256 KiB of parameters and 512 KiB of results. The clamp caps them at the platform's 128 KiB and 256 KiB (`max_parameter_bytes` and `max_result_bytes` in `effective_operation`). Its time budgets equal the platform defaults (30 s engine, 44 s soft, 45 s hard, 5 s queue and cleanup, 59 s request, 65 s client), so its server bound has no slack: a request budget one millisecond lower would make the service unavailable.
+For example, the `plan` and `preview` operations of both `PacAllocatorTool` services (`backend/app/services/tool_plugins/pac_allocator/plugin.py`) declare 256 KiB of parameters and 512 KiB of results. The clamp caps them at the platform's 128 KiB and 256 KiB (`max_parameter_bytes` and `max_result_bytes` in `effective_operation`). `preview` keeps the model's short time defaults. `plan` derives its time budgets from the number of search turns (`plan_policy`, table on the [planner engine](../../backend/pac_allocator.md#time-limits) page): 30 s engine, 44 s soft, 45 s hard, 59 s request, and 65 s client in one turn, up to the platform ceilings above in three. Every row has 5 s queue and cleanup, and its server bound equals its request budget, so it has no slack: a request budget one millisecond lower would make the service unavailable.
 
-The catalogue and diagnostics routes declare no request body, so they have no ingress phase (`ToolRoute` in `backend/app/api/v1/tools.py`): their 20 s request budget, capped by the platform `request_timeout_ms`, starts with the request and covers authentication. A compute request opens under the 2 s ingress window, which bounds receiving, decoding, and validating its envelope together with the dependencies resolved with it, authentication included. Its deadline then moves to the batch's request budget: the largest effective `request_timeout_ms` among its resolvable items (`ToolExecutor.batch_request_timeout_ms`), or 20 s when none resolves. The frontend Tool client applies the catalogue policy's `client_timeout_ms` to the compute request (`prepareToolRun` in `frontend/src/lib/features/tools/contracts.ts`); it remains a client transport budget, not a throughput or completion guarantee.
+The catalogue and diagnostics routes declare no request body, so they have no ingress phase (`ToolRoute` in `backend/app/api/v1/tools.py`): their 20 s request budget, capped by the platform `request_timeout_ms`, starts with the request and covers authentication. A compute request opens under the 2 s ingress window, which bounds receiving, decoding, and validating its envelope together with the dependencies resolved with it, authentication included. Its deadline then moves to the batch's request budget: the largest effective `request_timeout_ms` among its resolvable items (`ToolExecutor.batch_request_timeout_ms`), or 20 s when none resolves. The frontend Tool client applies the `client_timeout_ms` of the operation the sent parameters name, read from the live descriptor (and so from the machine's row), to the compute request (`clientTimeoutFor` from `prepareToolRun` in `frontend/src/lib/features/tools/contracts.ts`, called by `client.ts`); it remains a client transport budget, not a throughput or completion guarantee.
 
 Each job also runs under its `memory_limit_bytes`. On Linux, when the API process's own cgroup-v2 directory is writable and enables the memory controller for its children, every job gets a private child cgroup holding that hard limit (`cgroup_v2_hard`). Otherwise the supervisor sums the resident memory of the owned process tree while it waits for the worker, at most 50 ms apart (`process_tree_observed`); a non-POSIX host reports `unavailable`. A breach ends the item with `memory_limit`. The mode in use appears in diagnostics under `capabilities.memory` (`backend/app/services/tools/resources.py`).
+
+### 🔢 Rows by usable CPUs {: #rows-by-usable-cpus }
+
+A service whose time limits depend on the machine declares `operations_by_usable_cpus` beside `operations`: rows of `(fewest usable CPUs, operations)`, the first for one CPU, then in increasing order. Registration (`_check_cpu_table` in `registry.py`) requires every row to hold the same operations as `operations` and to change only their time limits (`queue`, `engine`, `job`, `soft`, `cleanup`, `request`, and `client` timeouts). Otherwise the service is quarantined with `invalid_operation_policy`. Each row is still clamped by `effective_operation`, like `operations`.
+
+The row is picked once per API process. `get_tool_executor()` counts the usable CPUs with `cpu_count_usable()` (`backend/app/services/tools/cpus.py`), which takes the smaller of the process's CPU affinity and the whole CPUs of its cgroup CPU quota (v2 `cpu.max` or v1 `cpu.cfs_quota_us` over `cpu.cfs_period_us`, the process's cgroup and every ancestor), never below 1. The count happens when the executor is first built, lazily, normally on the process's first Tool request rather than at startup. It is logged as `Tool executor built` with `usable_cpus`, and the executor keeps it. `operations_for` (`catalog.py`) then takes the last row whose CPU count the machine reaches. One chooser serves everything: the catalogue and diagnostics routes pass the executor's count to it, and the executor resolves every item's operation through it, so the published limits and the enforced limits are the same row. Without a table, or for an executor built without a count (as tests build it), the declared `operations` hold. Both planner services declare three rows, built by `turns_for` with `plan_policy`: three turns on one CPU, two on two, and one from three CPUs up (`_PLANNER_OPERATIONS_BY_CPUS`, and `RUN_LIMIT_MS` = 30 s per search). The declared `operations` are the one-turn row.
 
 ### 📊 Timing metrics
 
@@ -338,7 +373,7 @@ The child measures its validation, computation, and serialization phases. The ex
 
 Do not sum parallel item durations and label the sum as request latency: their execution windows can overlap. Phase measurements and aggregate fields can overlap too. Browser network round-trip time is a distinct observation, not another name for `compute_ms` or the batch's `server_processing_ms`.
 
-The shared `ToolExecutionMetrics.svelte` (`frontend/src/lib/features/tools/components/`) renders these fields under **Backend timings**: batch `server_processing_ms` and item `total_ms` first, then queue wait, worker startup, compute, worker execution, and cleanup, with the two validation phases and serialization behind a **Detail** disclosure. A `null` renders as the localized *No data available* label, never as `0 ms`, and the caption states that the values are backend measurements excluding network time, that phases can overlap, and that parallel items are not added together. The PAC planner shows it in its result proof panel (`ProofPanel.svelte`).
+The shared `ToolExecutionMetrics.svelte` (`frontend/src/lib/features/tools/components/`) renders these fields under **Backend timings**: batch `server_processing_ms` and item `total_ms` first, then queue wait, worker startup, compute, worker execution, and cleanup, with the two validation phases and serialization behind a **Detail** disclosure. A `null` renders as the localized *No data available* label, never as `0 ms`, and the caption states that the values are backend measurements excluding network time, that phases can overlap, and that parallel items are not added together. The planner shows it, in both Tools, in its result proof panel (`ProofPanel.svelte`).
 
 ## 🖥️ Frontend and documentation
 
@@ -346,7 +381,7 @@ Frontend compatibility first resolves the exact service code and contract versio
 
 `registry.ts` accepts only source-owned literal component imports. A registration repeats the service code, contract version, component key, and UI SemVer and must agree with the generated contract before it can bind a catalogue descriptor. Duplicate code/version registrations, cross-tool component-key collisions, missing registrations, and mismatches stay unavailable. A server descriptor never becomes an arbitrary module URL, and incompatibility never falls back to a generic generated financial form.
 
-The compiled registry currently holds one registration: the `pac_allocator` service at contract version `1.0.0`, with component key `pac-allocator`, UI version `1.0.0`, and a lazy import of `frontend/src/lib/features/tools/pac-allocator/planner/PacPlannerTool.svelte`. A compatible catalogue descriptor without a registration resolves as unavailable with `renderer_missing`, while its backend service stays listed in the catalogue. When a custom component exists, it owns domain-specific input and result presentation while the backend owns the calculation. A descriptor and schema still do not make a service usable until its generated contract and compiled renderer registration are present and compatible.
+The compiled registry currently holds two registrations, both at contract version `2.0.0`. The first is `pac_allocator`, with component key `pac-allocator`, UI version `2.0.0`, and a lazy import of `frontend/src/lib/features/tools/pac-allocator/planner/PacPlannerTool.svelte`. The second is `portfolio_rebalancer`, with component key `portfolio-rebalancer`, UI version `1.0.0`, and a lazy import of `frontend/src/lib/features/tools/portfolio-rebalancer/RebalancerPlannerTool.svelte`, which sets the Rebalancer profile and mounts the same planner shell (`pac-allocator/planner/PlannerShell.svelte`). With these registrations both catalogue cards open a Tool, at `/tools/pac_allocator` and `/tools/portfolio_rebalancer`. A compatible catalogue descriptor without a registration resolves as unavailable with `renderer_missing`, while its backend service stays listed in the catalogue. When a custom component exists, it owns domain-specific input and result presentation while the backend owns the calculation. A descriptor and schema still do not make a service usable until its generated contract and compiled renderer registration are present and compatible.
 
 `resolveToolRenderer` returns either a `ready` binding or one `unavailable` reason. The hub card (`ToolsHub.svelte`) and the Tool host (`ToolHost.svelte`) then show that reason's `unavailableMessage` (`presentation.ts`, keys under `tools.availability.*`) instead of a link or a mounted renderer, so no calculation can start:
 
@@ -385,7 +420,7 @@ The following work must be completed and verified before presenting a new Tool a
 
 - [ ] Define the atomic boundary and pack every required input before dispatch. Exclude ambient authority and side effects.
 - [ ] Declare package-wide contract/implementation versions and a nonempty service tuple; give every service complete metadata, policies, models, UI SemVer, and documentation.
-- [ ] Define strict nested models, operation discriminators without defaults, and matching operation policies.
+- [ ] Define strict nested models, operation discriminators without defaults, and matching operation policies; declare `progress_phases` only for phases `compute` reports, and `operations_by_usable_cpus` only when the time limits depend on the machine's CPUs.
 - [ ] Register the packaged class and verify service expansion, healthy siblings, failed imports, duplicate-code quarantine, invalid definitions, and closed registration.
 - [ ] Place the package in its folder, `tool_plugins/<name>/plugin.py` beside a docstring-only `__init__.py`, and add each service's `name_i18n_key` and `description_i18n_key` texts to its `i18n/` fragment in the four languages (`./dev.py i18n add … --into tool_plugins/<name>`); `./dev.py test utils gate-plugin-layout` and `gate-plugin-i18n-ownership` hold both.
 - [ ] Implement a zero-argument constructor and synchronous code-based dispatch with bounded checkpoints and job-scoped child work.

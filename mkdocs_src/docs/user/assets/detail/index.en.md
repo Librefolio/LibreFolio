@@ -36,7 +36,7 @@ The sector and country breakdown, at the top of the **Profile** tab, with the as
 
 ### 👤 [Profile](profile.md)
 
-The **Profile** tab as a whole: what the asset is, the enrichers that read it once a week, **Refresh**, **Edit data**, the latest changes and the history of each item.
+The **Profile** tab as a whole: what the asset is, the enrichers that read it once a week, **Realign**, **Edit data**, the latest changes and the history of each item.
 
 ### 📅 [Events](events.md)
 

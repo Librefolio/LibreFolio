@@ -3,7 +3,8 @@
 import subprocess
 
 from . import _common
-from ._common import PROJECT_ROOT, Colors, _get_category_tests_for_all, _run_test_suite, print_error, print_section, print_success
+from ._backend_db import db_populate
+from ._common import PROJECT_ROOT, Colors, _get_category_tests_for_all, _run_test_suite, add_test, make_category, print_error, print_section, print_success
 from ._coverage import vitest_env
 from ._frontend_common import _ensure_db_populated, _ensure_frontend_build, _ensure_test_users, _run_playwright, reset_setup_scope
 
@@ -680,8 +681,6 @@ def front_tx_brim_import(verbose: bool = False, ui: bool = False, headed: bool =
     if not _ensure_frontend_build():
         return False
     # Populate DB with broker report files (--with-reports flag)
-    from ._backend_db import db_populate
-
     if not db_populate(verbose=verbose, force=True, with_reports=True):
         return False
     if not _ensure_test_users():
@@ -719,8 +718,6 @@ def front_tx_import_resolution(verbose: bool = False, ui: bool = False, headed: 
     if not _ensure_frontend_build():
         return False
     # Populate DB with broker report files (--with-reports flag for generic_simple.csv)
-    from ._backend_db import db_populate
-
     if not db_populate(verbose=verbose, force=True, with_reports=True):
         return False
     if not _ensure_test_users():
@@ -905,8 +902,6 @@ def front_tx_import_flow(verbose: bool = False, ui: bool = False, headed: bool =
     if not _ensure_frontend_build():
         return False
     # Parses the seeded generic_simple.csv report → needs --with-reports.
-    from ._backend_db import db_populate
-
     if not db_populate(verbose=verbose, force=True, with_reports=True):
         return False
     if not _ensure_test_users():
@@ -1005,8 +1000,6 @@ def front_transaction_all(verbose: bool = False, ui: bool = False, headed: bool 
 
 def populate_registry(registry: dict) -> None:
     """Register all frontend transaction test entries."""
-    from ._common import add_test, make_category
-
     cat = make_category(help_text="Frontend Transaction E2E tests (bulk modal, form, paired, type swap, table read-view, broker access, tooltips)", description="""Frontend Transaction Tests\n\nOptions: --ui, --headed, --debug""")
     add_test(cat, "transactions-modals", front_transactions_modals, name="Transaction Modal Tests", desc="BulkModal, FormModal, paired rows, type swap, i18n, CRUD", tests="transactions/transactions-modals.spec.ts")
     add_test(cat, "transactions-table", front_transactions_table, name="TransactionsTable Tests", desc="Main read-view table: pairs, ghost rows, GoTo, actions, selection", tests="transactions/transactions-table.spec.ts")
@@ -1313,7 +1306,7 @@ def populate_registry(registry: dict) -> None:
         "tx-broker-icon-hydration",
         front_tx_broker_icon_hydration,
         name="TX Broker Icon Hydration Tests",
-        desc="C3: an owned broker without icon fields is asked for (GET /brokers/{id}) at most once per cache generation, across a Refresh round trip; portal_url control never asked",
+        desc="C3: a broker icon never asks GET /brokers/{id} (an owned broker without icon fields, and one with a portal_url): it waits for the broker list, asked once, across a Refresh round trip; a by-id GET sent by hand is the witnesses' control",
         tests="transactions/tx-broker-icon-hydration.spec.ts",
     )
     add_test(cat, "tx-reward-form", front_tx_reward_form, name="TX Reward Form Tests", desc="79 STK-2a: REWARD through the FormModal, its value on receipt prefilled from the price history, no Auto toggle, a typed value saved", tests="transactions/tx-reward-form.spec.ts")
