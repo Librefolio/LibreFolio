@@ -262,6 +262,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The effective number of positions on the Risk tab is measured on the holdings with a price alone: cash and holdings without prices no longer inflate it, so it never exceeds the positions measured.
 - **Risk**: the «Risk-free rate» now sits beside «Compared with», in the block «Am I being paid for this risk?» on the Dashboard, on a broker's page and in the asset-set laboratory. On a single asset the block «Compared with a reference» is gone, with its table: the comparison stays on the Dashboard, on a broker's page and in the laboratory.
 - **Dashboard › Risk follows the broker filter**, like the other tabs: with a filter on, the risk is the one of the brokers it keeps, at your share, and the panel says it reads a subset. Before, it always covered every broker you own.
+- The Risk views remember what they have read: going back to the asset laboratory or to an asset's Risk tab asks the server less.
 
 #### 🎯 Portfolio rebalancer and PAC allocator
 

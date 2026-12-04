@@ -262,6 +262,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Il numero effettivo di posizioni della scheda Rischio si misura solo sulle posizioni con un prezzo: la liquidità e le posizioni senza prezzi non lo gonfiano più, così non supera mai le posizioni misurate.
 - **Rischio**: il «Tasso privo di rischio» ora sta accanto a «Confrontato con», nel blocco «Sto venendo pagato per questo rischio?» della Dashboard, della pagina di un broker e del laboratorio. Sul singolo asset il blocco «Rispetto a un riferimento» non c'è più, con la sua tabella: il confronto resta nella Dashboard, nella pagina di un broker e nel laboratorio.
 - **Dashboard › Rischio segue il filtro dei broker**, come le altre schede: con un filtro attivo il rischio è quello dei broker che restano, per la tua quota, e il pannello dice che legge una parte. Prima copriva sempre tutti i broker che possiedi.
+- Le viste di Rischio ricordano ciò che hanno letto: tornare al laboratorio degli asset o al tab Rischio di un asset chiede meno al server.
 
 #### 🎯 Ribilanciatore e Allocatore PAC
 

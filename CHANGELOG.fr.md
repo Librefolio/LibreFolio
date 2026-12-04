@@ -262,6 +262,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Le nombre effectif de positions de l'onglet Risque se mesure sur les seules positions qui ont un prix : les liquidités et les positions sans prix ne le gonflent plus, il ne dépasse donc jamais les positions mesurées.
 - **Risque** : le « Taux sans risque » est maintenant à côté de « Comparé à », dans le bloc « Suis-je payé pour ce risque ? » du tableau de bord, de la page d'un courtier et du laboratoire. Sur un seul actif, le bloc « Par rapport à une référence » disparaît, avec son tableau : la comparaison reste dans le tableau de bord, la page d'un courtier et le laboratoire.
 - **Tableau de bord › Risque suit le filtre des courtiers**, comme les autres onglets : avec un filtre actif, le risque est celui des courtiers conservés, pour votre part, et le panneau indique qu'il lit une partie. Avant, il couvrait toujours tous vos courtiers.
+- Les vues Risque retiennent ce qu'elles ont lu : revenir au laboratoire d'actifs ou à l'onglet Risque d'un actif interroge moins le serveur.
 
 #### 🎯 Rééquilibreur de portefeuille et Allocateur PAC
 
