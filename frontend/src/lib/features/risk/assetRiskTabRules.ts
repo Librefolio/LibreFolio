@@ -4,7 +4,7 @@
  * The browser computes no value here: the position's value is the backend portfolio report's, and the rule for «prices
  * from the plan» reads fields the page already holds.
  */
-import {zodiosApi} from '$lib/api';
+import {fetchReport, peekReport, type PortfolioReport, type ReportOptions} from '$lib/stores/portfolio/portfolioStore.svelte';
 import {safeScalar} from '$lib/types/common';
 
 /** The asset types whose prices are not observed on a market (Q20): kept by hand or built from a plan. */
@@ -37,18 +37,28 @@ export function positionValueFromHoldings(holdings: readonly HoldingRow[] | null
 }
 
 /**
- * Read the position's value once: the portfolio report, summary only, grouped by asset, in the page's currency, with no
- * period — so the summary is today's, «your position today» (Q17), never the end of a past period the page shows. All
- * your brokers at your share, as the Dashboard's net worth. A failed read gives `null` — no amounts — never a guess.
+ * The report the position is read from: summary only, grouped by asset, every broker you can see at your share, and no
+ * period — so the summary is today's, «your position today» (Q17), never the end of a past period the page shows.
  */
-export async function loadAssetPositionValue(assetId: number, currency: string): Promise<number | null> {
-    const report = await zodiosApi.get_portfolio_report_api_v1_portfolio_report_post({
-        include_summary: true,
-        include_history: false,
-        include_allocation_history: false,
-        group_by: 'asset',
-        target_currency: currency,
-    });
+const POSITION_REPORT: ReportOptions = {groupByAsset: true};
+
+function positionValueFromReport(report: PortfolioReport, assetId: number): number | null {
     // The generated client types a scalar field as «a value or a list of values»: read through `safeScalar`.
     return positionValueFromHoldings(safeScalar(report.summary)?.holdings as readonly HoldingRow[] | undefined, assetId);
+}
+
+/** The position's value as the session's report cache holds it, without asking; `null` when that report was never read. */
+export function peekAssetPositionValue(assetId: number, currency: string): {value: number | null} | null {
+    const cached = peekReport(undefined, undefined, undefined, currency, false, false, false, false, POSITION_REPORT);
+    return cached ? {value: positionValueFromReport(cached.report, assetId)} : null;
+}
+
+/**
+ * The position's value, from the session's report cache (`portfolioStore`): asked once per currency while the answer is
+ * fresh, again after a portfolio write, or when `force` says the reader asked for it. A failed read leaves the value the
+ * cache already held; with none, `null` — no amounts — never a guess.
+ */
+export async function loadAssetPositionValue(assetId: number, currency: string, force = false): Promise<number | null> {
+    const report = await fetchReport(undefined, undefined, undefined, currency, force, false, false, false, false, POSITION_REPORT);
+    return report ? positionValueFromReport(report, assetId) : (peekAssetPositionValue(assetId, currency)?.value ?? null);
 }
