@@ -119,18 +119,35 @@ describe('clicking', () => {
     });
 });
 
+/** An element's description (the `help` of `use:pressable`): the text of what its `aria-describedby` names. */
+const description = (element: HTMLElement) =>
+    (element.getAttribute('aria-describedby') ?? '')
+        .split(/\s+/)
+        .filter(Boolean)
+        .map((id) => document.getElementById(id)?.textContent ?? '')
+        .join(' ');
+
 describe('privacy', () => {
     it('keeps the percentages in the cells, masks the amounts (the tooltip and the line under the table), and shows them again', async () => {
         mount();
-        expect(cell('STOCK', 'USA').getAttribute('title')).not.toContain(PRIVACY_PLACEHOLDER);
+        // The one element throughout: the amount is masked and comes back in place, nothing is remounted.
+        const usa = cell('STOCK', 'USA');
+        /** The cell's amount (23600.00), whatever the grouping separator of the locale. */
+        const AMOUNT = /23\D?600/;
+        const shown = description(usa);
+        expect(shown, 'precondition: the amount is in the description').toMatch(AMOUNT);
+        expect(shown).not.toContain(PRIVACY_PLACEHOLDER);
         setPrivacyEnabled(true);
         await Promise.resolve();
-        await vi.waitFor(() => expect(cell('STOCK', 'USA').getAttribute('title')).toContain(PRIVACY_PLACEHOLDER));
-        expect(cell('STOCK', 'USA').textContent, 'the percentage stays').toContain('29');
+        await vi.waitFor(() => expect(description(usa)).toContain(PRIVACY_PLACEHOLDER));
+        expect(description(usa), 'no figure beside the placeholder').not.toMatch(AMOUNT);
+        expect(cell('STOCK', 'USA'), 'the same element').toBe(usa);
+        expect(usa.textContent, 'the percentage stays').toContain('29');
         expect(screen.getByTestId('m-unattributed').textContent).toContain(PRIVACY_PLACEHOLDER);
         setPrivacyEnabled(false);
         await Promise.resolve();
-        await vi.waitFor(() => expect(cell('STOCK', 'USA').getAttribute('title')).not.toContain(PRIVACY_PLACEHOLDER));
+        await vi.waitFor(() => expect(description(usa)).toBe(shown));
+        expect(cell('STOCK', 'USA'), 'the same element').toBe(usa);
     });
 });
 

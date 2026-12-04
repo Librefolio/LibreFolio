@@ -5342,19 +5342,25 @@ describe('canonical overlay axis and reference helpers', () => {
                 ] as const;
 
                 for (const [testid, key] of pairs) {
-                    // Sliced by index, not by a `<button[^>]*…>` regex: these buttons carry
-                    // `onclick={() => (pnlSubmode = 'line')}`, and the `=>` arrow ends a
+                    // Sliced by index, not by a `<Button[^>]*…>` regex: these buttons carry
+                    // `onclick={() => selectSubmode('line')}`, and the `=>` arrow ends a
                     // `[^>]*` run early, so the regex form silently matches nothing.
                     const anchor = source.indexOf(`data-testid="${testid}"`);
                     expect(anchor, `testid ${testid} not found`).toBeGreaterThan(-1);
-                    const open = source.lastIndexOf('<button', anchor);
-                    const close = source.indexOf('</button>', anchor);
+                    // The last `<Button` + whitespace before the testid: never `<ButtonGroup`.
+                    const open = [...source.slice(0, anchor).matchAll(/<Button\s/g)].at(-1)?.index ?? -1;
+                    const close = source.indexOf('/>', anchor);
                     expect(open).toBeGreaterThan(-1);
                     expect(close).toBeGreaterThan(anchor);
                     if (open < 0 || close <= anchor) throw new Error(`GrowthChart ${testid} button not found`);
 
-                    const button = source.slice(open, close);
-                    expect(button).toContain(`$_('${key}')`);
+                    const button = source.slice(open, close + '/>'.length);
+                    // The slice is this one self-closing Button: its first `/>` is the last thing in it,
+                    // and it holds one opening and one testid, so no neighbour was swallowed.
+                    expect(button.indexOf('/>')).toBe(button.length - '/>'.length);
+                    expect(button.match(/<Button\b/g) ?? []).toHaveLength(1);
+                    expect(button.match(/data-testid=/g) ?? []).toHaveLength(1);
+                    expect(button).toContain(`label={$_('${key}')}`);
                     // ...and only its own key: no other submode's label may appear inside it.
                     for (const [, otherKey] of pairs.filter(([otherTestid]) => otherTestid !== testid)) {
                         expect(button).not.toContain(`$_('${otherKey}')`);
@@ -5364,13 +5370,13 @@ describe('canonical overlay axis and reference helpers', () => {
         });
 
         describe('P&L candle-width ladder markup', () => {
-            it('renders one button per available rung of the eight-rung CANDLE_WIDTH_ORDER, with testid, selectCandleWidth handler and aria-pressed bound to the same width, and no zoom-window selector left', () => {
+            it('renders one button per available rung of the eight-rung CANDLE_WIDTH_ORDER, with testid, selectCandleWidth handler and pressed bound to the same width, and no zoom-window selector left', () => {
                 const source = readFileSync(new URL('../../features/dashboard/GrowthChart.svelte', import.meta.url), 'utf8');
                 // Why (re-pin, S10): round 3 removed the 1W/1M/1Y/All visible-range selector
                 // (selectZoomWindow). The control in that place is now the candle-width ladder: it
                 // picks how many days one body covers and keeps the whole history on the axis.
                 // The pins: the eight rungs in order; ONE button per rung through the `#each`,
-                // with testid, handler and aria-pressed all bound to the same loop variable; and
+                // with testid, handler and pressed (the Button's `aria-pressed`) all bound to the same loop variable; and
                 // no trace of the old selector, so it cannot come back unnoticed.
                 const order = source.match(/const CANDLE_WIDTH_ORDER: CandleWidth\[\] = \[([^\]]*)\];/)?.[1] ?? '';
                 expect([...order.matchAll(/'(\w+)'/g)].map((m) => m[1])).toEqual(['1D', '3D', '1W', '2W', '1M', '3M', '6M', '1Y']);
@@ -5382,10 +5388,14 @@ describe('canonical overlay axis and reference helpers', () => {
                 if (eachStart < 0 || eachEnd <= eachStart) throw new Error('GrowthChart candle-width ladder #each not found');
 
                 const rung = source.slice(eachStart, eachEnd);
-                expect(rung.match(/<button\b/g) ?? []).toHaveLength(1);
-                expect(rung).toContain('onclick={() => selectCandleWidth(width)}');
-                expect(rung).toContain('aria-pressed={candleWidth === width}');
-                expect(rung).toContain('data-testid="growth-candle-width-{width.toLowerCase()}"');
+                // One standard Button per rung, and no hand-written <button> beside it.
+                expect(rung.match(/<Button\b/g) ?? []).toHaveLength(1);
+                expect(rung.match(/<button\b/g) ?? []).toHaveLength(0);
+                // All three facts on that one self-closing element.
+                const button = rung.match(/<Button\s[\s\S]*?\/>/)?.[0] ?? '';
+                expect(button).toContain('onclick={() => selectCandleWidth(width)}');
+                expect(button).toMatch(/\spressed=\{candleWidth === width\}/);
+                expect(button).toContain('data-testid="growth-candle-width-{width.toLowerCase()}"');
 
                 expect(source).not.toContain('growth-zoom-window-');
                 expect(source).not.toContain('selectZoomWindow');

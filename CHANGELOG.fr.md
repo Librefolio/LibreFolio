@@ -204,6 +204,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - **Allocation** : le panneau des filtres ne se termine plus par la note « Mémorisé pour cette page » (les filtres restent mémorisés), et au premier chargement apparaît la roue de chargement des autres onglets du tableau de bord.
 - **Allocation** : chaque dimension a son icône (Type, Secteur, Zone, Actif), avec les mêmes noms dans l'onglet Allocation et sur la carte du tableau de bord ; les noms ne laissent place aux seules icônes que s'ils ne tiennent pas, et le téléphone utilise les mêmes boutons au lieu d'une liste déroulante.
 - **Onglet Allocation** : quand les résultats ont la place pour les deux (un grand écran, ou une tablette en portrait), « Maintenant » et « Historique » s'affichent côte à côte, sans les boutons pour choisir.
+- **Tableau de bord, Allocation et page du courtier, boutons** : les sélecteurs de vue (graphique de croissance, **Portefeuille**/**Période**, tableau/carte, « Maintenant »/« Historique » et les autres) sont les groupes de boutons standard, le choix actif étant rempli ; dans la légende de **Rendement des positions**, les courbes affichées sont remplies. **Retirer les filtres** se présente comme un lien, la ✕ d'une étiquette de filtre prend sa couleur et « Réessayer » dans l'avis rouge est un bouton de cet avis. Les noms et les explications apparaissent aussi par appui long et au clavier, y compris le montant d'une cellule de la matrice **Classe × Zone**.
 
 #### 📦 Actifs : liste, recherche et modification
 

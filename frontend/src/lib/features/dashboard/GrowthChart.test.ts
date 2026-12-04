@@ -1690,7 +1690,8 @@ describe('GrowthChart mode persistence (S5)', () => {
  *
  * A period or broker change is driven as the Dashboard drives it: the next history replaces the previous
  * one with `loading` false throughout (`historyLoading` is true only while there is no history at all).
- * Observed through the toggles' `aria-pressed` and the % button's `disabled`, never a colour class.
+ * Observed through the toggles' `aria-pressed` and the % button's disabled state (`aria-disabled` with the
+ * `no-pct-data` reason, never the native attribute: the button stays reachable), never a colour class.
  */
 describe('GrowthChart % view without % data, after every load (I-03)', {timeout: 30_000}, () => {
     /** Mounts over HISTORY, which has returns, and turns the % view on by a click: the user's own choice, persisted. */
@@ -1714,7 +1715,16 @@ describe('GrowthChart % view without % data, after every load (I-03)', {timeout:
         await rerender(withMwrr({history, loading: false}));
         await tick();
         const pctData = history.some((point) => point.twrr != null || point.roi != null);
-        expect(screen.getByTestId('growth-toggle-pct').hasAttribute('disabled'), `barrier: the % button is ${pctData ? 'enabled' : 'disabled'} for the history just loaded`).toBe(!pctData);
+        const pctToggle = screen.getByTestId('growth-toggle-pct');
+        const barrier = `barrier: the % button is ${pctData ? 'enabled' : 'disabled'} for the history just loaded`;
+        if (pctData) {
+            expect(pctToggle, barrier).toBeEnabled();
+            expect(pctToggle, barrier).not.toHaveAttribute('data-disabled-reason');
+        } else {
+            expect(pctToggle, barrier).toBeDisabled();
+            expect(pctToggle, barrier).toHaveAttribute('data-disabled-reason', 'no-pct-data');
+            expect(pctToggle, 'off with a reason: still reachable, never natively disabled').not.toHaveAttribute('disabled');
+        }
     }
 
     it('falls back to Abs when a history without % data replaces the one the user chose % on, keeping the stored choice', async () => {
