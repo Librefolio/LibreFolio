@@ -440,6 +440,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Le icone dei broker non chiedono più al server i broker uno per uno: niente più righe «404» nella console del browser per broker di altri utenti o cancellati.
 - Sul telefono, una pressione lunga su una scheda, su un'opzione di un elenco o su una riga del selettore degli asset non seleziona più il testo né apre il menu del browser: mostra il nome del controllo, come su ogni bottone.
 - Un caricamento fallito di broker o asset non scrive più la richiesta intera nella console del browser.
+- Un suggerimento non lampeggia più nell'angolo in alto a sinistra prima di andare al suo posto, e il puntatore che passa di lì non lo tiene più aperto.
 
 #### 🗂️ File e spazio di archiviazione
 

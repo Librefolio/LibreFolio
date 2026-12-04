@@ -440,6 +440,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Broker icons no longer ask the server about brokers one by one: no more «404» lines in the browser console for other users' or deleted brokers.
 - On a phone, a long press on a tab, a list option or a row of the asset picker no longer selects its text or opens the browser's menu: it shows the control's name, as on every button.
 - A failed load of brokers or assets no longer writes the whole request to the browser console.
+- A tooltip no longer flashes in the top-left corner before taking its place, and a pointer passing there no longer keeps it open.
 
 #### 🗂️ Files and storage
 

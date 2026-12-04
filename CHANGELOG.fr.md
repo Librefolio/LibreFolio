@@ -440,6 +440,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Les icônes des courtiers ne demandent plus les courtiers un par un au serveur : plus de lignes « 404 » dans la console du navigateur pour les courtiers d'autres utilisateurs ou supprimés.
 - Sur un téléphone, un appui long sur un onglet, une option de liste ou une ligne du sélecteur d'actifs ne sélectionne plus son texte et n'ouvre plus le menu du navigateur : il montre le nom du contrôle, comme sur chaque bouton.
 - Un chargement échoué des courtiers ou des actifs n'écrit plus la requête entière dans la console du navigateur.
+- Une infobulle ne clignote plus dans le coin supérieur gauche avant de prendre sa place, et le pointeur qui y passe ne la garde plus ouverte.
 
 #### 🗂️ Fichiers et stockage
 
