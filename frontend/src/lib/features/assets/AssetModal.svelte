@@ -64,7 +64,7 @@
     import {isQuoteBaseQuantityInvalid, quoteBaseQuantityErrorKey, defaultQuoteBaseQuantity, proposeQuoteBase, quoteBaseNote, computeHasProvider, computeProviderDirty, groupImportNotices, type QuoteBaseSource, type QuoteBaseSuggestion} from './assetFormState';
     import {ensureAssetProvidersCached, getAssetProviderAcceptedTypes, getAssetProviderName, getAssetProviderParamKeys, isParametricProvider} from '$lib/utils/providerHelpers';
     import type {AssetCreateSyncResult} from '$lib/utils/sync/syncHelpers';
-    import {mergeAssets, invalidateAfterMutation} from '$lib/stores/reference/assetStore';
+    import {mergeAssets, invalidateAfterMutation, loadAssetCatalogue} from '$lib/stores/reference/assetStore';
     import {entityDetailLinkHtml} from '$lib/utils/core/entityLink';
     import {escapeHtml} from '$lib/utils/core/escapeHtml';
     import {createProviderProbeState, providerConfigurationKey, type ProviderConfiguration, type ProviderRequestTicket} from './providerProbeState.svelte';
@@ -921,12 +921,9 @@
         let current = true;
         const timer = setTimeout(async () => {
             try {
-                const response = await zodiosApi.list_assets_api_v1_assets_query_get({
-                    queries: {},
-                });
-                const items = response as any[];
+                const items = await loadAssetCatalogue();
                 if (!current || !open || !providerProbe.isContextCurrent(context) || displayName.trim() !== name) return;
-                const match = items.find((a: any) => {
+                const match = items.find((a) => {
                     if (editMode && editData?.id === a.id) return false;
                     return a.display_name.toLowerCase() === name.toLowerCase();
                 });
@@ -1109,10 +1106,9 @@
         if (trimmed.length < 2) return;
         const context = providerProbe.captureContext();
         try {
-            const response = await zodiosApi.list_assets_api_v1_assets_query_get({queries: {}});
-            const items = response as any[];
+            const items = await loadAssetCatalogue();
             if (!open || saving || !providerProbe.isContextCurrent(context) || displayName.trim() !== trimmed) return;
-            const match = items.find((a: any) => (a.display_name ?? '').toLowerCase() === trimmed.toLowerCase());
+            const match = items.find((a) => (a.display_name ?? '').toLowerCase() === trimmed.toLowerCase());
             if (match) {
                 reuseExistingId = match.id;
                 reuseExistingName = match.display_name;

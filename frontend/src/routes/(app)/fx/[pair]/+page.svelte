@@ -58,6 +58,7 @@
     import {DEFAULT_AXIS_SCALE, effectiveCalendarReturnWindow, getGlobalLineShape, getSettingsForPair, lineShapeFollowsGlobal, normalizeAxisScaleSettings, resolveLineShape, setPairSettings, type AxisScaleSettings, type ChartPrimaryView} from '$lib/stores/chartSettingsStore.svelte';
     import type {LineShape} from '$lib/components/charts/lineShape';
     import {ensureCurrenciesLoaded, getCurrencyInfo} from '$lib/stores/reference/currencyStore';
+    import {loadAssetCatalogue, markAssetCatalogueStale} from '$lib/stores/reference/assetStore';
     import {currentLanguage} from '$lib/stores/app/language';
     import {defaultDisplayCurrency} from '$lib/stores/app/settings';
     import type {ViewMode} from '$lib/components/charts/ChartToolbar.svelte';
@@ -1021,17 +1022,19 @@
 
     async function loadAssetList() {
         try {
-            const response = await zodiosApi.list_assets_api_v1_assets_query_get({queries: {active: true}});
-            allAssets = (response as any[]).map((a: any) => ({
-                id: a.id,
-                display_name: a.display_name,
-                icon_url: a.icon_url ?? null,
-                asset_type: a.asset_type ?? null,
-                // N64b: a comparison series is cached over the peer's price store, named by the asset's own currency.
-                currency: a.currency ?? undefined,
-                // The comparison picker lists the benchmarks first (Y5-F4, X5-F4b).
-                is_benchmark: a.is_benchmark === true,
-            }));
+            const rows = await loadAssetCatalogue();
+            allAssets = rows
+                .filter((a) => a.active === true)
+                .map((a) => ({
+                    id: a.id,
+                    display_name: a.display_name,
+                    icon_url: a.icon_url ?? null,
+                    asset_type: a.asset_type ?? null,
+                    // N64b: a comparison series is cached over the peer's price store, named by the asset's own currency.
+                    currency: a.currency ?? undefined,
+                    // The comparison picker lists the benchmarks first (Y5-F4, X5-F4b).
+                    is_benchmark: a.is_benchmark === true,
+                }));
         } catch (e) {
             console.error('Failed to load asset list:', e);
         }
@@ -1299,6 +1302,13 @@
     // =========================================================================
     // Actions
     // =========================================================================
+
+    /** The user's «Aggiorna»: the page's refresh, and the asset catalogue (it has no time limit) asked again. */
+    function handleUserRefresh() {
+        markAssetCatalogueStale();
+        void loadAssetList();
+        return handleRefresh();
+    }
 
     async function handleRefresh() {
         const slug = data.canonicalSlug;
@@ -1699,7 +1709,7 @@
                 data-testid="fx-detail-sync-btn"
                 data-syncing={pairSyncing}
             />
-            <Button label={$t('common.refresh')} icon={RefreshCw} display="auto" hideWord={!showActionLabels} size="sm" busy={pageBusy.busy} onclick={() => void pageBusy.track('fx-detail-refresh', handleRefresh)} data-testid="fx-detail-refresh-btn" data-busy={pageBusy.busy ? 'true' : 'false'} />
+            <Button label={$t('common.refresh')} icon={RefreshCw} display="auto" hideWord={!showActionLabels} size="sm" busy={pageBusy.busy} onclick={() => void pageBusy.track('fx-detail-refresh', handleUserRefresh)} data-testid="fx-detail-refresh-btn" data-busy={pageBusy.busy ? 'true' : 'false'} />
         {/snippet}
     </PageToolbar>
 

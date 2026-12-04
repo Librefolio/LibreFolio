@@ -30,7 +30,10 @@ vi.mock('echarts', () => ({
 
 import {cleanup, render, screen, setupI18n, waitFor} from '$test/component';
 import {_} from '$lib/i18n';
+import {transitionClientSession} from '$lib/stores/app/clientSession';
 import {setPrivacyEnabled} from '$lib/stores/app/privacyStore.svelte';
+import {notifyPortfolioMutation} from '$lib/stores/portfolio/portfolioMutation';
+import {resetPortfolioCache} from '$lib/stores/portfolio/portfolioStore.svelte';
 import {formatCurrencyAmount} from './riskAnalysisHelpers';
 import AssetRiskTab from './AssetRiskTab.svelte';
 
@@ -45,6 +48,8 @@ beforeAll(async () => {
 });
 
 beforeEach(() => {
+    // The report cache lasts the session: each case starts with an empty one.
+    resetPortfolioCache();
     fetchRiskCatalog.mockReset().mockResolvedValue({items: []});
     fetchRiskScenarioCatalog.mockReset().mockResolvedValue({items: []});
     invalidateRisk.mockReset();
@@ -119,5 +124,67 @@ describe('AssetRiskTab — prices from the plan, not the market (Q20 a)', () => 
 
         await waitFor(() => expect(screen.getByTestId('risk-levels-panel')).toHaveAttribute('data-catalog', 'ready'));
         expect(screen.queryByTestId('asset-risk-plan-prices')).toBeNull();
+    });
+});
+
+describe('AssetRiskTab — the position’s report lasts the session (PERF-3)', () => {
+    const held = (value: string) => ({summary: {holdings: [{asset_id: ASSET, current_value: value}]}});
+    const ready = () => waitFor(() => expect(screen.getByTestId('asset-risk-tab')).toHaveAttribute('data-position', 'ready'));
+    const amount = () => screen.getByTestId('asset-risk-position').textContent ?? '';
+
+    it('asks nothing when the tab is opened again', async () => {
+        const first = mount();
+        await ready();
+        first.unmount();
+
+        mount();
+        await ready();
+
+        expect(amount()).toMatch(/12[,.\u202f\u00a0]?400/);
+        expect(reportApi).toHaveBeenCalledTimes(1);
+    });
+
+    it('asks again after a portfolio write, showing the value it had meanwhile', async () => {
+        const first = mount();
+        await ready();
+        first.unmount();
+
+        notifyPortfolioMutation('POST', '/api/v1/transactions/commit');
+        let answer: (report: unknown) => void = () => undefined;
+        reportApi.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+        mount();
+
+        await waitFor(() => expect(reportApi).toHaveBeenCalledTimes(2));
+        expect(screen.getByTestId('asset-risk-tab')).toHaveAttribute('data-position', 'loading');
+        expect(amount()).toMatch(/12[,.\u202f\u00a0]?400/);
+
+        answer(held('13900.00'));
+        await waitFor(() => expect(amount()).toMatch(/13[,.\u202f\u00a0]?900/));
+    });
+
+    it('asks again on the page’s Refresh, which marks nothing', async () => {
+        const tab = mount({refreshVersion: 3});
+        await ready();
+        reportApi.mockResolvedValue(held('13900.00'));
+
+        await tab.rerender({refreshVersion: 4});
+
+        await waitFor(() => expect(amount()).toMatch(/13[,.\u202f\u00a0]?900/));
+        expect(reportApi).toHaveBeenCalledTimes(2);
+    });
+
+    it('never shows another account the previous one’s value', async () => {
+        transitionClientSession(81);
+        const first = mount();
+        await ready();
+        first.unmount();
+
+        transitionClientSession(82);
+        reportApi.mockResolvedValue({summary: {holdings: []}});
+        mount();
+        await ready();
+
+        expect(screen.queryByTestId('asset-risk-position')).toBeNull();
+        expect(reportApi).toHaveBeenCalledTimes(2);
     });
 });

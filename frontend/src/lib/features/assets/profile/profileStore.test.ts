@@ -14,7 +14,10 @@
  *   `PROFILE_UPDATES_NEWER` or 404 `PROFILE_UPDATES_NOT_FOUND` is a typed result (with the ids), never a throw, and
  *   forgets the asset's reads too (the page reloads); any other error is thrown as it came;
  * - «Aggiorna» (E6c) sends `[asset_id]`, answers that asset's result and forgets its reads, whatever the server says;
- *   «Riallinea i profili» (87 A5) sends every id in one call, answers one result per id asked and forgets all their reads.
+ *   «Riallinea i profili» (87 A5) sends every id in one call, answers one result per id asked and forgets all their reads;
+ * - `readAssetProfiles` asks the assets not remembered in one request and shares the per-asset memory (PERF-3);
+ * - every read is forgotten on «Aggiorna» of a portfolio view and on a write on the assets, not on a price write, and
+ *   the whole memory when the signed-in user changes (PERF-3).
  */
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 
@@ -28,7 +31,9 @@ const mocks = vi.hoisted(() => ({
 }));
 vi.mock('$lib/api', () => ({zodiosApi: mocks.api}));
 
-import {clearProfileMemory, forgetProfileRows, invalidateAssetProfile, loadProfileCatalogue, profileVoice, readAssetProfile, refreshAssetProfile, refreshAssetProfiles} from './profileStore';
+import {transitionClientSession} from '$lib/stores/app/clientSession';
+import {notifyPortfolioMutation, requestPortfolioRefresh} from '$lib/stores/portfolio/portfolioMutation';
+import {clearProfileMemory, forgetProfileRows, invalidateAssetProfile, loadProfileCatalogue, profileVoice, readAssetProfile, readAssetProfiles, refreshAssetProfile, refreshAssetProfiles} from './profileStore';
 
 const catalogueCall = mocks.api.profile_catalogue_api_v1_assets_profile_catalogue_get;
 const queryCall = mocks.api.query_profile_api_v1_assets_profile_query_post;
@@ -221,5 +226,60 @@ describe('«Riallinea i profili» (87 A5)', () => {
         await expect(refreshAssetProfiles([7])).rejects.toMatchObject({code: 'ECONNABORTED'});
         await readAssetProfile(7, RANGE);
         expect(queryCall).toHaveBeenCalledTimes(2);
+    });
+});
+
+describe('many assets at once (PERF-3)', () => {
+    const OPTIONS = {keys: ['geography']};
+    const several = (...ids: number[]) => ({as_of: AS_OF, items: ids.map((asset_id) => ({asset_id, voices: {}, changes: null, error: null}))});
+    const asked = () => queryCall.mock.calls.map(([items]) => (items as Array<{asset_id: number}>).map((item) => item.asset_id));
+
+    it('asks the unknown assets in one request, answers one read per id, and shares the memory with single reads', async () => {
+        queryCall.mockResolvedValueOnce(several(1)).mockResolvedValueOnce(several(3, 2));
+        await readAssetProfile(1, RANGE, OPTIONS);
+
+        const answers = await readAssetProfiles([3, 1, 2], RANGE, OPTIONS);
+        await readAssetProfile(2, RANGE, OPTIONS);
+
+        expect(asked()).toEqual([[1], [3, 2]]);
+        expect(answers.map((read) => read.kind)).toEqual(['found', 'found', 'found']);
+    });
+
+    it('answers «missing» for an asset the server did not answer', async () => {
+        queryCall.mockResolvedValue(several(1));
+
+        const answers = await readAssetProfiles([1, 2], RANGE, OPTIONS);
+
+        expect(answers.map((read) => read.kind)).toEqual(['found', 'missing']);
+    });
+
+    it('keeps nothing of a request that failed', async () => {
+        queryCall.mockRejectedValueOnce(new Error('invented: the read failed')).mockResolvedValue(several(1, 2));
+        await expect(readAssetProfiles([1, 2], RANGE, OPTIONS)).rejects.toThrow('invented');
+
+        await readAssetProfiles([1, 2], RANGE, OPTIONS);
+
+        expect(asked()).toEqual([
+            [1, 2],
+            [1, 2],
+        ]);
+    });
+
+    it.each([
+        {why: '«Aggiorna»', signal: () => requestPortfolioRefresh(), requests: 2},
+        {why: 'a write on the assets', signal: () => notifyPortfolioMutation('PATCH', '/api/v1/assets'), requests: 2},
+        {why: 'the live-price poll', signal: () => notifyPortfolioMutation('POST', '/api/v1/assets/prices/current'), requests: 1},
+        {why: 'a committed transaction', signal: () => notifyPortfolioMutation('POST', '/api/v1/transactions/commit'), requests: 1},
+        {why: 'another account', signal: () => void transitionClientSession(91), requests: 2},
+    ])('after $why a repeated question costs $requests request(s) in all', async ({signal, requests}) => {
+        // A signed-in account: the first identity of a session resets nothing, a change of account does.
+        transitionClientSession(90);
+        queryCall.mockResolvedValue(several(1));
+        await readAssetProfiles([1], RANGE, OPTIONS);
+
+        signal();
+        await readAssetProfiles([1], RANGE, OPTIONS);
+
+        expect(queryCall).toHaveBeenCalledTimes(requests);
     });
 });

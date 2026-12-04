@@ -1,18 +1,19 @@
 import type {ComponentProps} from 'svelte';
 import {zodiosApi} from '$lib/api';
+import {loadAssetCatalogue, markAssetCatalogueStale} from '$lib/stores/reference/assetStore';
 import {safeNumber, safeScalar, safeString} from '$lib/types/common';
 import type AssetModal from './AssetModal.svelte';
 import type {EnricherBinding, EnricherReadState} from './enrichers/enrichersEditState';
 
 export type AssetEditData = NonNullable<ComponentProps<typeof AssetModal>['editData']>;
 
-/** An edit needs all three authoritative reads (the description, the sectors and the countries are the profile's, plan 68 E9). */
+/**
+ * An edit needs all three authoritative reads (the description, the sectors and the countries are the profile's, plan 68 E9).
+ * The catalogue's too: the save sends every field back, so a cached row could write old values over a newer change.
+ */
 export async function loadAssetEditData(assetId: number): Promise<AssetEditData> {
-    const [assets, metadata, assignments] = await Promise.all([
-        zodiosApi.list_assets_api_v1_assets_query_get({queries: {}}),
-        zodiosApi.read_assets_bulk_api_v1_assets_get({queries: {asset_ids: [assetId]}}),
-        zodiosApi.get_provider_assignments_api_v1_assets_provider_assignments_get({queries: {asset_ids: [assetId]}}),
-    ]);
+    markAssetCatalogueStale();
+    const [assets, metadata, assignments] = await Promise.all([loadAssetCatalogue(), zodiosApi.read_assets_bulk_api_v1_assets_get({queries: {asset_ids: [assetId]}}), zodiosApi.get_provider_assignments_api_v1_assets_provider_assignments_get({queries: {asset_ids: [assetId]}})]);
     const asset = assets.find((item) => item.id === assetId);
     const detail = metadata.find((item) => item.asset_id === assetId);
     if (!asset || !detail) {

@@ -306,6 +306,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Los selectores del tipo de gráfico y Abs/%, la escala de los ejes y la forma de la línea ahora dicen su nombre en tu idioma (ratón quieto o pulsación larga), como todos los demás botones.
 - Los ajustes, el acceso, las copias de seguridad, el correo, los brókeres, el FX, los archivos, el laboratorio de riesgo, la Exportación IA, las páginas de los activos, las importaciones, las transacciones, las tablas y la ventana **Sincronizar** usan ahora los botones estándar. Una pulsación larga, el ratón quieto o Tab muestran el nombre de cada botón; un guardado en curso muestra un indicador y acepta un solo clic, no dos; una opción no disponible dice por qué, también con el teclado.
 - Las categorías de Ajustes se anuncian como pestañas a los lectores de pantalla, y las opciones de los menús de filtro como opciones seleccionables.
+- **Menos esperas en las páginas de activos**: la lista de activos se lee una vez y se reutiliza al pasar entre los activos, sus páginas y las de tipos de cambio, en lugar de descargarse en cada página. Se vuelve a leer después de tus propios cambios, con «Recargar» o al recargar la página en el navegador; un activo añadido o cambiado por otra persona aparece entonces. «Editar» sigue leyendo el activo del servidor.
 
 #### ⚙️ Ajustes, plugins y cuentas
 
