@@ -452,6 +452,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Configuración › Plugins: escribir una clave de API o un token ya no hace que el navegador ofrezca guardar una contraseña (los campos de clave son campos de texto enmascarados, no campos de contraseña).
 - Elegir varias preferencias rápidamente (por ejemplo, dos formas de línea seguidas) ya no guarda una elección anterior: las preferencias se guardan una a una, y gana la última.
 - Las preferencias cambiadas al mismo tiempo desde dos pestañas o dos dispositivos, una el tema y la otra la forma de las líneas, se conservan las dos; antes, el último guardado podía borrar la otra. El defecto ya estaba en la 1.3.0.
+- **Configuración › Plugins** ya no salta tras cargar: la tarjeta de CoinGecko se dibuja entera desde el principio, con su línea «Powered by CoinGecko» y el campo **Moneda preferida** en una línea, y al volver a subir la cabecera ya no se oculta sola.
 
 #### 🐳 Docker, copias de seguridad y documentación
 
