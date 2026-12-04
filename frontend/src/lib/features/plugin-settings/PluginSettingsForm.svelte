@@ -303,13 +303,17 @@
                             <p class="text-sm text-lf-primary" data-testid="plugin-setting-value" id={inputId}>{displayValue(field, $_)}</p>
                         {/if}
                     {:else if field.type === 'select' && currencyChoice( field.key, field.options.map((option) => String(option.value)), )}
-                        <!-- A select of currencies (CoinGecko's «Preferred currency»): searchable, with the flags (87 FIX-1). -->
+                        <!-- A select of currencies (CoinGecko's «Preferred currency»): searchable, with the flags (87 FIX-1).
+                             Compact: one line, loading or loaded, as high as the other fields. The list arrives after the
+                             page has settled, and a field that grew then, above the window, moved the page under the
+                             reader (the header hid again: settings-filter-menu.spec.ts). -->
                         <CurrencySearchSelect
                             allowedCurrencies={currencyChoice(
                                 field.key,
                                 field.options.map((option) => String(option.value)),
                             ) ?? undefined}
                             ariaLabel={fieldLabel(field, $_)}
+                            compact
                             disabled={saving}
                             dropdownPosition="auto"
                             onchange={(value) => update(field.key, chosen(form, field.key, value))}
