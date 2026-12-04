@@ -6,7 +6,10 @@
  *   it once loaded. A failed load is not kept.
  * - A read (`POST /assets/profile/query`) is remembered per request: asset, range, voices and changes. A read that fails
  *   is not kept. `invalidateAssetProfile(id)` forgets one asset's reads — call it after anything that writes the
- *   profile (`PATCH /assets` with `profile`, «Aggiorna»); «Dimentica» calls it itself.
+ *   profile (`PATCH /assets` with `profile`, «Aggiorna»); «Dimentica» calls it itself. `readAssetProfiles` reads many
+ *   assets in one request, and shares the same per-asset memory.
+ * - Every read is forgotten on «Aggiorna» of a portfolio view and on a write that may change an asset
+ *   (`profileMayHaveChanged`); the whole memory, catalogue included, when the signed-in user changes.
  * - «Dimentica» (`DELETE /assets/profile`) sends the `as_of` of the read the page shows: the server refuses, whole, rows
  *   written after it (409 `PROFILE_UPDATES_NEWER`) or not of that asset (404 `PROFILE_UPDATES_NOT_FOUND`). Those two
  *   are typed results, never a throw, so the page can say «reload» and read again.
@@ -16,6 +19,8 @@
  * Plain module, no runes: nothing here is reactive; a component keeps what it reads in its own state.
  */
 import {schemas, zodiosApi} from '$lib/api';
+import {registerClientSessionReset} from '$lib/stores/app/clientSession';
+import {registerPortfolioMutationListener, type PortfolioMutation} from '$lib/stores/portfolio/portfolioMutation';
 import type {z} from 'zod';
 
 /** One voice of the catalogue: its key, shape, sign, unit, groups and choices. */
@@ -80,30 +85,62 @@ function requestKey(range: ProfileDateRange, options: ProfileReadOptions): strin
     return JSON.stringify([range.start, range.end ?? null, options.keys ?? null, options.changes ? [options.changes.key ?? null, options.changes.page ?? 0] : null]);
 }
 
-/** The profile of one asset in `range`: remembered per request until the asset is invalidated. */
-export function readAssetProfile(assetId: number, range: ProfileDateRange, options: ProfileReadOptions = {}): Promise<AssetProfileRead> {
-    const key = requestKey(range, options);
+function queryItem(assetId: number, range: ProfileDateRange, options: ProfileReadOptions) {
+    return {asset_id: assetId, date_range: range, ...(options.keys !== undefined ? {keys: options.keys} : {}), ...(options.changes !== undefined ? {changes: options.changes} : {})};
+}
+
+type ProfileQueryResponse = Awaited<ReturnType<typeof zodiosApi.query_profile_api_v1_assets_profile_query_post>>;
+
+function toRead(asOf: string, result: ProfileQueryResponse['items'][number] | undefined): AssetProfileRead {
+    if (!result || result.error) return {kind: 'missing', asOf};
+    return {kind: 'found', asOf, voices: (result.voices ?? {}) as ProfileVoices, changes: (result.changes ?? null) as ProfileChangesPage | null};
+}
+
+/** Remember a read in flight under its asset and request; it is dropped again if it fails. */
+function remember(assetId: number, key: string, answer: Promise<AssetProfileRead>): Promise<AssetProfileRead> {
     let byRequest = reads.get(assetId);
     if (!byRequest) {
         byRequest = new Map();
         reads.set(assetId, byRequest);
     }
-    const remembered = byRequest.get(key);
-    if (remembered) return remembered;
-    const item = {asset_id: assetId, date_range: range, ...(options.keys !== undefined ? {keys: options.keys} : {}), ...(options.changes !== undefined ? {changes: options.changes} : {})};
-    const read = zodiosApi.query_profile_api_v1_assets_profile_query_post([item]).then(
-        (response): AssetProfileRead => {
-            const result = response.items[0];
-            if (!result || result.error) return {kind: 'missing', asOf: response.as_of};
-            return {kind: 'found', asOf: response.as_of, voices: (result.voices ?? {}) as ProfileVoices, changes: (result.changes ?? null) as ProfileChangesPage | null};
-        },
-        (error: unknown) => {
-            if (reads.get(assetId)?.get(key) === read) reads.get(assetId)?.delete(key);
-            throw error;
-        },
-    );
+    const read: Promise<AssetProfileRead> = answer.catch((error: unknown) => {
+        if (reads.get(assetId)?.get(key) === read) reads.get(assetId)?.delete(key);
+        throw error;
+    });
     byRequest.set(key, read);
     return read;
+}
+
+/** The profile of one asset in `range`: remembered per request until the asset is invalidated. */
+export function readAssetProfile(assetId: number, range: ProfileDateRange, options: ProfileReadOptions = {}): Promise<AssetProfileRead> {
+    const key = requestKey(range, options);
+    const remembered = reads.get(assetId)?.get(key);
+    if (remembered) return remembered;
+    const answer = zodiosApi.query_profile_api_v1_assets_profile_query_post([queryItem(assetId, range, options)]).then((response) => toRead(response.as_of, response.items[0]));
+    return remember(assetId, key, answer);
+}
+
+/** How many items `POST /assets/profile/query` takes in one request (`MAX_BULK_ITEMS`). */
+const PROFILE_QUERY_BATCH = 1000;
+
+/**
+ * As `readAssetProfile`, for many assets: the ones not remembered are asked together, in as few requests as the server
+ * takes, and remembered one by one — so a later question about any of them asks nothing. One answer per id, in order.
+ */
+export function readAssetProfiles(assetIds: readonly number[], range: ProfileDateRange, options: ProfileReadOptions = {}): Promise<AssetProfileRead[]> {
+    const key = requestKey(range, options);
+    const unknown = [...new Set(assetIds)].filter((id) => !reads.get(id)?.has(key));
+    for (let start = 0; start < unknown.length; start += PROFILE_QUERY_BATCH) {
+        const batch = unknown.slice(start, start + PROFILE_QUERY_BATCH);
+        const answers = zodiosApi.query_profile_api_v1_assets_profile_query_post(batch.map((id) => queryItem(id, range, options))).then((response) => ({asOf: response.as_of, items: new Map(response.items.map((item) => [item.asset_id, item]))}));
+        for (const id of batch)
+            remember(
+                id,
+                key,
+                answers.then(({asOf, items}) => toRead(asOf, items.get(id))),
+            );
+    }
+    return Promise.all(assetIds.map((id) => readAssetProfile(id, range, options)));
 }
 
 /** Forget the remembered reads of one asset: call after anything that writes its profile. */
@@ -117,6 +154,20 @@ export function clearProfileMemory(): void {
     voicesByKey = new Map();
     reads.clear();
 }
+
+/**
+ * Whether a signal of the portfolio bus may have changed an asset's type or profile: «Aggiorna», or a write on the
+ * assets. Prices and events change neither, so the live-price poll keeps what was read.
+ */
+export function profileMayHaveChanged(signal: PortfolioMutation): boolean {
+    if (signal.kind !== 'mutation') return signal.kind === 'refresh';
+    return signal.path.startsWith('/api/v1/assets') && !signal.path.startsWith('/api/v1/assets/prices') && !signal.path.startsWith('/api/v1/assets/events');
+}
+
+registerClientSessionReset('profileStore', clearProfileMemory);
+registerPortfolioMutationListener('profileStore', (signal) => {
+    if (profileMayHaveChanged(signal)) reads.clear();
+});
 
 const REFUSALS: Record<string, 'newer' | 'not_found'> = {PROFILE_UPDATES_NEWER: 'newer', PROFILE_UPDATES_NOT_FOUND: 'not_found'};
 
