@@ -3,9 +3,11 @@
  * PreferencesTab — component test (Vitest + jsdom).
  *
  * The user's own three preferences: language, base currency, theme. It takes no
- * props at all, so everything that decides its behaviour arrives from two GETs
- * (`/settings/global` for the defaults, `/settings/user` for the current values)
- * and leaves through one PUT — all three fully controllable from here.
+ * props at all, so everything that decides its behaviour arrives from two reads
+ * (`/settings/global` for the defaults, and the current values: the settings the
+ * session holds from the server, else `GET /settings/user`, PERF-1) and leaves
+ * through one PUT — all fully controllable from here. Each case starts with the
+ * session holding nothing.
  *
  * Why a component test and not an E2E. The happy path is already covered by
  * `front-utility settings`; what is not covered is everything that happens when
@@ -118,9 +120,14 @@ vi.mock('$lib/stores/app/language', () => {
 });
 
 const setDirect = vi.fn();
+// The record a case declares to be the built-in settings the real store falls back to when the server could not be read.
+const fallbackRecord = vi.hoisted(() => ({current: null as unknown}));
 // What the store already holds when the tab writes to it. Null (the store before its
 // first load) unless a test says otherwise: see `beforeEach`.
 const storedSettings = vi.fn<() => Record<string, unknown> | null>();
+// Whether «Aggiorna» has aged what the store holds (PERF-1): `get()` still answers it, `current()` no longer does. Which
+// signals age it, and what makes it current again, is `settings.test.ts`'s.
+const sessionAge = vi.hoisted(() => ({aged: false}));
 // A writable-based fake of the user settings store (lot UIP): the tab reads `$userSettings` for «follows the global
 // default», and `updateUiPreference` is the optimistic write the real store makes: it applies the key, sends the PUT
 // through the mocked client (so the body is observable as `userPut()`), takes the answer, and puts the key back on failure.
@@ -133,15 +140,22 @@ vi.mock('$lib/stores/app/settings', async () => {
         subscribe: store.subscribe,
         setDirect: (value: unknown) => {
             setDirect(value);
+            sessionAge.aged = false;
             store.set(value);
         },
         get: () => storedSettings() ?? storeGet(store),
+        // What the store holds from the server and has not aged. It reads the store, never `get()`'s stand-in above.
+        current: () => {
+            const value = storeGet(store);
+            return value === null || value === fallbackRecord.current || sessionAge.aged ? null : value;
+        },
         updateUiPreference: async (key: string, value: unknown) => {
             const before = storeGet(store);
             const previous = before?.ui_preferences?.[key] ?? null;
             if (before) store.set(withUiPreference(before, key as never, value as never));
             try {
                 const response = await (zodiosApi as any).update_user_settings_endpoint_api_v1_settings_user_put({ui_preferences: {[key]: value}});
+                sessionAge.aged = false;
                 store.set(response);
                 return true;
             } catch {
@@ -150,9 +164,12 @@ vi.mock('$lib/stores/app/settings', async () => {
                 return false;
             }
         },
-        reset: () => store.set(null),
+        reset: () => {
+            sessionAge.aged = false;
+            store.set(null);
+        },
     };
-    return {userSettings, isFallbackUserSettings: () => false};
+    return {userSettings, isFallbackUserSettings: (settings: unknown) => settings !== null && settings === fallbackRecord.current};
 });
 
 // The currency dropdown fetches its own catalogue; stub it with two entries so
@@ -188,6 +205,9 @@ import PreferencesTab from './PreferencesTab.svelte';
 import {zodiosApi} from '$lib/api';
 import {locale} from '$lib/i18n';
 import {currentLanguage} from '$lib/stores/app/language';
+import {userSettings} from '$lib/stores/app/settings';
+import {transitionClientSession} from '$lib/stores/app/clientSession';
+import type {UserSettings} from '$lib/types';
 
 // --- Helpers ------------------------------------------------------------
 
@@ -284,6 +304,9 @@ beforeEach(() => {
     vi.clearAllMocks();
     // clearAllMocks keeps implementations, so a stored record one test programmed would leak.
     storedSettings.mockReturnValue(null);
+    // Nor may a case find the settings an earlier one loaded.
+    userSettings.reset();
+    fallbackRecord.current = null;
     globalGet().mockResolvedValue(globalItems() as never);
     userGet().mockResolvedValue(userRead({language: 'en', base_currency: 'EUR'}) as never);
     userPut().mockResolvedValue({} as never);
@@ -1095,7 +1118,7 @@ describe('PreferencesTab — Runes read boundaries', () => {
         expectInitialReadsOnly();
     });
 
-    it('starts exactly the same two reads on remount and discards only the old local draft', async () => {
+    it('a remount asks the global defaults again and not the user settings it already holds, and discards only the old local draft', async () => {
         const first = await mount();
         await chooseLanguage('Italiano');
         expect(within(languageRow()).getByTestId('setting-save')).toBeEnabled();
@@ -1109,7 +1132,7 @@ describe('PreferencesTab — Runes read boundaries', () => {
         expect(within(languageRow()).getByRole('combobox')).toHaveTextContent('English');
         expect(within(languageRow()).queryByTestId('setting-save')).not.toBeInTheDocument();
         expect(globalGet().mock.calls).toEqual([[], []]);
-        expect(userGet().mock.calls).toEqual([[], []]);
+        expect(userGet().mock.calls).toEqual([[]]);
         expect(userPut()).not.toHaveBeenCalled();
     });
 });
@@ -1141,6 +1164,7 @@ describe('PreferencesTab — where a preference comes from (lot UIP)', () => {
         expect(themeBadge('global'), 'own, though auto: it does not follow the global default').toBeNull();
         first.unmount();
 
+        userSettings.reset();
         userGet().mockResolvedValue(userRead({defaults: {theme: 'auto'}}) as never);
         await mount();
         expect(themeBadge('auto'), 'inherited auto').not.toBeNull();
@@ -1160,6 +1184,7 @@ describe('PreferencesTab — where a preference comes from (lot UIP)', () => {
         expect(within(themeRow()).queryByTestId('setting-reset')).toBeNull();
         first.unmount();
 
+        userSettings.reset();
         userGet().mockResolvedValue(userRead({own: {theme: 'dark'}}) as never);
         await mount();
         expect(within(themeRow()).getByTestId('setting-reset')).toBeInTheDocument();
@@ -1296,5 +1321,72 @@ describe('PreferencesTab — where a preference comes from (lot UIP)', () => {
         await waitFor(() => expect(userPut()).toHaveBeenCalledTimes(1));
         expect(userPut()).toHaveBeenCalledWith({ui_preferences: {chart_line_shape: null}});
         await waitFor(() => expect(within(lineShapeRow()).queryByTestId('setting-reset')).toBeNull());
+    });
+});
+
+// =========================================================================
+describe('PreferencesTab — the settings the session already holds (PERF-1)', () => {
+    const language = () => within(languageRow()).getByRole('combobox');
+    const currency = () => within(currencyRow()).getByRole('combobox');
+
+    it('shows what the session holds from the server, and asks only the global defaults', async () => {
+        userSettings.setDirect(userRead({language: 'it', base_currency: 'USD', own: {theme: 'dark'}}) as unknown as UserSettings);
+
+        await mount();
+
+        expect(language()).toHaveTextContent('Italiano');
+        expect(currency()).toHaveTextContent('USD');
+        expect(within(themeRow()).queryByTestId('preference-theme-badge-global'), 'the own theme held').toBeNull();
+        expect(screen.queryByTestId('setting-save'), 'nothing looks edited').toBeNull();
+        expect(userGet()).not.toHaveBeenCalled();
+        expect(globalGet()).toHaveBeenCalledTimes(1);
+    });
+
+    it('asks the server when what the session holds are the built-in fallback settings', async () => {
+        const fallback = userRead();
+        fallbackRecord.current = fallback;
+        userSettings.setDirect(fallback as unknown as UserSettings);
+        userGet().mockResolvedValue(userRead({language: 'it', base_currency: 'USD'}) as never);
+
+        await mount();
+
+        expect(language()).toHaveTextContent('Italiano');
+        expect(userGet()).toHaveBeenCalledTimes(1);
+    });
+
+    it('asks the server once «Aggiorna» has aged what the session holds, and the store adopts the answer', async () => {
+        const held = {...userRead({language: 'en', base_currency: 'EUR'}), future_field: 'kept'};
+        userSettings.setDirect(held as unknown as UserSettings);
+        sessionAge.aged = true;
+        const answer = userRead({language: 'it', base_currency: 'USD'});
+        userGet().mockResolvedValue(answer as never);
+
+        await mount();
+
+        expect(userGet(), 'the aged settings were shown as current').toHaveBeenCalledTimes(1);
+        expect(language()).toHaveTextContent('Italiano');
+        expect(currency()).toHaveTextContent('USD');
+        // Over what was held: a key the answer does not carry is kept.
+        expect(userSettings.get()).toEqual({...held, ...answer});
+        expect(userSettings.current(), 'what was just read is current again').toBe(userSettings.get());
+    });
+
+    it('an answer that arrives after the account changed is not handed to the new account', async () => {
+        transitionClientSession('preferences-tab-late-a');
+        const late = deferred<unknown>();
+        userGet().mockReturnValue(late.promise as never);
+        render(PreferencesTab);
+        await waitFor(() => expect(userGet(), 'precondition: the read is out').toHaveBeenCalledTimes(1));
+
+        // The real store resets itself on this; the stand-in is emptied by hand.
+        transitionClientSession('preferences-tab-late-b');
+        userSettings.reset();
+        setDirect.mockClear();
+        late.resolve(userRead({language: 'it', base_currency: 'USD'}));
+        // A macrotask boundary: everything the answer sets off has run.
+        await new Promise((resolve) => setTimeout(resolve, 0));
+
+        expect(setDirect, 'one account was handed the settings of another').not.toHaveBeenCalled();
+        expect(userSettings.get()).toBeNull();
     });
 });
