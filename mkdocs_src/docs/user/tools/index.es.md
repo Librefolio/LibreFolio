@@ -17,13 +17,6 @@ La plataforma de Herramientas es **estable** y todavía se está perfeccionando.
 Su tarjeta abre un planificador guiado. Su propia página explica cómo usarla y qué
 hace el motor de cálculo que tiene detrás.
 
-!!! note "Se retiró una segunda herramienta"
-
-    Anteriormente, el catálogo ofrecía un Rebalanceador de cartera junto al asignador
-    PAC. Ambos eran prototipos y ambos se eliminaron. Hasta ahora solo se ha
-    reconstruido el asignador PAC, por lo que un marcador a la página de
-    documentación del Rebalanceador ya no conduce a ninguna página.
-
 ## 🖱️ Abrir una herramienta
 
 Abre **Herramientas** desde la barra lateral para ver el catálogo como una cuadrícula de tarjetas. Para una herramienta lista para usar, **toda la tarjeta** es clicable, no solo su título o un icono; un indicador de flecha la marca como que se puede abrir. Una herramienta cuya interfaz falta carece de ambas cosas, y en su lugar indica su situación en la tarjeta.
