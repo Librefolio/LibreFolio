@@ -1,16 +1,17 @@
 # 👥 Front-User Tests
 
-Frontend E2E tests for user-facing broker and multi-user features.
+Frontend tests for multi-user isolation, broker sharing, account deletion and the user stores.
 
 ## 🔍 What's Tested
 
-These Playwright tests cover the broker management UI and multi-user collaboration features:
+These Playwright and Vitest tests cover multi-user collaboration features:
 
 | Test Suite | Description |
 |------------|-------------|
-| **Brokers** | Broker CRUD (create, edit, delete), broker list, broker detail page |
-| **Multi-User** | Multiple user accounts, visibility rules, data isolation |
-| **Sharing** | Broker sharing modal, RBAC roles (Owner, Editor, Viewer), share percentage |
+| **Multi-User** (`multi-user`) | Data isolation between users, visibility rules |
+| **User Store Unit Tests** (`user-unit`) | Vitest units for `auth` and `clientSession` stores |
+| **Broker Sharing** (`broker-sharing`) | BrokerSharingModal, ownership chart, RBAC roles (Owner, Editor, Viewer), share percentage |
+| **Account Deletion** (`account-deletion`) | Settings → Profile deletion: the last-owner rule on a shared and a co-owned broker |
 
 ## 🚀 Running
 
@@ -24,8 +25,8 @@ These Playwright tests cover the broker management UI and multi-user collaborati
 # List the Playwright tests of every unit, without running them (Vitest files are not listed)
 ./dev.py test front-user all --list
 
-# Run a specific test file
-./dev.py test front-user brokers
+# Run a single action (multi-user, user-unit, broker-sharing, account-deletion)
+./dev.py test front-user broker-sharing
 
 # Run with visible browser
 ./dev.py test front-user all --headed
@@ -34,9 +35,12 @@ These Playwright tests cover the broker management UI and multi-user collaborati
 ## 📂 Test Location
 
 ```
-frontend/e2e/
-├── brokers.spec.ts       # Broker CRUD operations
-├── multi-user.spec.ts    # Multi-user scenarios
-└── sharing.spec.ts       # Broker sharing & RBAC
-```
+frontend/e2e/brokers/
+├── multi-user.spec.ts        # Multi-user isolation
+├── broker-sharing.spec.ts    # Broker sharing & RBAC
+└── account-deletion.spec.ts  # Account deletion, last-owner rule
 
+frontend/src/lib/stores/app/
+├── auth.test.ts              # Vitest unit (user-unit)
+└── clientSession.test.ts     # Vitest unit (user-unit)
+```

@@ -53,7 +53,7 @@ described in [AI Export Composition](../../architecture/patterns/ai_export_compo
 | `backend/app/services/risk/metrics.py` | Pure numeric primitives: volatility, Sharpe and Sortino, drawdown episodes, VaR/CVaR, correlation, risk contributions, buy-and-hold replay. |
 | `backend/app/services/risk/acquired.py` | Measures re-implemented from the Riskfolio-Lib catalogue in the project's sign conventions; the library is their test oracle, never a runtime dependency. |
 | `backend/app/services/risk/analytic_helpers.py` | Extraction helpers that turn a missing input into a declared refusal (`require_primary_returns`, `prepared_scope_series`, …). |
-| `backend/app/services/signals/risk_adapters.py` | Adapters reused by the four risk-family [signal plugins](../../architecture/patterns/signal_plugin_guide.md) that read the prepared series (drawdown and rolling volatility, Sharpe, beta). |
+| `backend/app/services/signals/risk_adapters.py` | Adapters reused by the six risk-family [signal plugins](../../architecture/patterns/signal_plugin_guide.md) that read the prepared series (drawdown, rolling volatility, Sharpe, beta, downside deviation and Omega). |
 | `backend/app/services/risk/quant/` | The simulation and optimization boundary: engine request and result models, content-keyed caches, spawn worker pools, the QuantLib and Riskfolio workers, the NumPy block bootstrap. |
 | `backend/app/services/risk/scenario_catalog/` | Built-in YAML scenarios and the loader that runs at startup. |
 | `backend/app/services/risk_plugins/` | The analytics, one folder each: the code in `<analytic_code>/plugin.py`, the `risk.analytics.*` name and description in its `i18n/` fragment. |
@@ -147,9 +147,9 @@ response echoes the request's own range. A replay bounds its window in
 3. **Existence check.** A scope asset id that does not exist → **404**. A benchmark named by
    `comparison_asset_id` that does not exist only makes its own analytic `invalid_parameters`.
 4. **One preparation.** The market holiday table is awaited once; the prices of the scope assets
-   **plus every comparison benchmark of the request** are loaded in bulk
-   (`AssetSourceManager.get_prices_bulk`, from the day before the start) and handed to
-   `prepare_asset_series_set()`, which converts them to the target currency and aligns them on one
+   **plus every comparison benchmark of the request** are read one asset at a time as observed
+   prices (`PriceQueryOperations.observed_prices()`, from the day before the start) and handed to
+   `prepare_asset_series_set_from_readings()` (`prepare_asset_series_set()` only for an empty scope), which converts them to the target currency and aligns them on one
    joint calendar. Every analytic of the request reads that same set, so their figures are
    commensurable; a benchmark joins that calendar too.
 5. **Execution context** (`build_execution_context()` in `risk/results.py`). A frozen, DB-free
@@ -246,7 +246,7 @@ forbid `output`.
 | `insufficient_history` | The observation gate, or a plugin (for example an optimization with fewer than two usable assets). |
 | `data_unavailable` | No usable series, or an invalid current composition. |
 | `invalid_covariance` | The GBM simulation worker rejected the estimated covariance. |
-| `resource_limit` | Every size limit of `simulation` ([Budgets](#budgets)): a request over one of the three engine budgets, more than `MAX_SIMULATION_ASSETS` assets with a usable return series, a bootstrap window over `MAX_HISTORY_OBSERVATIONS` observations, or QMC needing more Sobol dimensions than `MAX_SOBOL_DIMENSION`; the optimization return matrix exceeds its budget. |
+| `resource_limit` | Every size limit of `simulation` ([Budgets](#budgets)): a request over one of the three engine budgets, more than `MAX_SIMULATION_ASSETS` assets with a usable return series, a bootstrap window over `MAX_HISTORY_OBSERVATIONS` observations, or QMC needing more Sobol dimensions than `MAX_SOBOL_DIMENSION`; the optimization selection has more than `MAX_OPTIMIZATION_ASSETS` assets, or its return matrix exceeds its budget. |
 | `worker_busy`, `execution_timeout` | The spawn pool and its queue are full; the job exceeded the pool's timeout. |
 | `optimization_infeasible` | Riskfolio-Lib found no feasible portfolio. |
 | `execution_failed` | Status `failed` for an undeclared exception. `simulation` and `portfolio_optimization` also return it, as `unavailable`, when the worker's handler raised an unexpected exception type. |
@@ -592,8 +592,9 @@ All these checks run after the service's parameter validation and observation ga
 | Percentile matrix: paths × (horizon + 1) | 20 000 000 | `quant/engine.py`; the plugin lowers the paths first (`fit_path_count`) | `ok` with fewer paths; never reached at 1 024 paths |
 | Stochastic workload: paths × horizon × assets | 200 000 000 | `quant/engine.py`; the plugin lowers the paths first (`fit_path_count`) | `ok` with fewer paths; `unavailable` · `resource_limit` (`horizon`) when 1 024 do not fit |
 | Bootstrap history: observations × assets | 250 000 | `quant/engine.py`; `execute()` keeps the most recent observations that fit first | `ok`, `history_truncated` (the engine's defence: `resource_limit`, no remedy) |
+| Optimization selection: assets | `MAX_OPTIMIZATION_ASSETS = 100` | `quant/optimization_models.py`, checked by the `portfolio_optimization` plugin before the request is built | `unavailable` · `resource_limit`, metric `assets`, remedy `positions` |
 | Optimization returns: observations × assets | 2 000 000 | `quant/optimization_engine.py` | `unavailable` · `resource_limit` |
-| Prices of the scope, every analytic: assets × days of the period (or of a replay window) | `MAX_BULK_ITEM_DAYS = 1_000_000` (Z-25, lowered by R13-SEC9-2) | `assets/price_query.py`, raised as `BulkTooManyDaysError` and turned into the refusal by `risk/scope.py::prepare_asset_series` (J-50) | `unavailable` · `resource_limit`, remedy `period_or_assets`, for every analytic of the request (a replay window: that analytic only) |
+| Prices of the scope, every analytic: assets × days of the period (or of a replay window) | `MAX_BULK_ITEM_DAYS = 1_000_000` (Z-25, lowered by R13-SEC9-2) | Defined in `utils/date_range_limits.py`; `risk/scope.py::prepare_asset_series` counts the per-day points over the observed-price readings (from each asset's first point) and raises the refusal itself (J-50) | `unavailable` · `resource_limit`, remedy `period_or_assets`, for every analytic of the request (a replay window: that analytic only) |
 
 Every `resource_limit` with a remedy is built by `resource_limit_error()` (`risk/base.py`).
 `simulation`'s builders call it directly; the three engine budgets raise `SimulationResourceLimitError` in
@@ -616,9 +617,10 @@ answer `failed` · `execution_failed` ([Result Statuses](#statuses)).
 
 The optimization row belongs to `portfolio_optimization`, a separate analytic: `run_optimization()`
 checks observations × assets against `MAX_OPTIMIZATION_CELLS` as its first step, before the cache
-lookup. The plugin answers `resource_limit` with only `actual` and `limit` in `details`, copied from
+lookup. For that matrix the plugin answers `resource_limit` with only `actual` and `limit` in `details`, copied from
 `OptimizationResourceLimitError`: no `metric` and no `remedy`, so its wording is the generic
-`risk.errors.resource_limit`.
+`risk.errors.resource_limit`. A selection of more than `MAX_OPTIMIZATION_ASSETS` assets is refused earlier by
+the plugin through `resource_limit_error()`, with `metric` `assets` and the remedy `positions`.
 
 The engine request models (`SimulationEngineRequest`, `OptimizationEngineRequest`) are
 library-neutral and validated again inside the worker. `SimulationEngineRequest` keeps the two

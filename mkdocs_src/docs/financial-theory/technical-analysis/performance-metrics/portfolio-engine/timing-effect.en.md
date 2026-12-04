@@ -76,7 +76,7 @@ LibreFolio displays the Timing Effect on the **Returns** dashboard card. This ca
 
 !!! note "Tooltip Helper"
 
-    Difference between Cumulative MWRR and Cumulative TWRR. Shows how much the timing and size of your cash flows impacted your overall return.
+    If positive, deposits and withdrawals happened at favorable times and improved your return compared to the pure strategy. If negative, they happened at unfavorable times.
 
 
 ---

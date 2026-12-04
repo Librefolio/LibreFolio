@@ -36,6 +36,9 @@ $$
 
 For example, $N = 14 \implies \alpha = 2/15 \approx 0.133$.
 
+**Start and warm-up.**
+The recurrence needs a starting value. LibreFolio computes the EMA with pandas-ta-classic, which delegates to TA-Lib. The series has **no value for the first $N-1$ sessions** (they are returned as missing, never filled), and the EMA starts at session $N$. Because the influence of that starting value fades only gradually, the backend asks for extra history so the EMA can stabilise: at least $N$ points are required, and $6N$ points in total are requested (a stabilisation tolerance of $10^{-6}$ on the normalised value). With very short histories the first visible values may therefore still depend on the starting value.
+
 ---
 
 ## ⚙️ Parameters

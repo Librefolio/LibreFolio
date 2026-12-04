@@ -11,7 +11,7 @@ The **Reserve Bank of India (RBI)** provider retrieves the reference rate of the
 ## 🔧 Specifications
 
 - **Base Currency**: INR 🇮🇳
-- **Update Frequency**: every Mumbai business day, around 1:30 p.m. India time
+- **Update Frequency**: every Mumbai business day
 - **API Key**: Not required
 
 ## 💰 Supported Currencies

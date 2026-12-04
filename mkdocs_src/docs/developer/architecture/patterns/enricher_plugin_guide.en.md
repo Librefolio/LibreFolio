@@ -101,7 +101,7 @@ filters every value through the profile catalogue, merges the enrichers voice by
 
 **Plugin responsibility**: reach the source, translate its fields into catalogue voices (codes, ISO countries, decimal
 strings), pace its own calls, and say for each binding whether it was read, not found, or failed.
-**Core responsibility**: when to read, the 30-minute read cache, the call limits, the catalogue check, the merge and
+**Core responsibility**: when to read, the one-hour read cache, the call limits, the catalogue check, the merge and
 the order, storage, the weekly schedule and its retry after a refusal.
 
 ---

@@ -88,7 +88,7 @@ leaves without saving).
 ??? info "🧩 Import guide and Bulk workspace overview — guides with steps"
 
     Expand the row of either guide to see each step with its own status. An optional Import step
-    (**Unify assets**, **Corrections**, **Duplicates**, **Align with the bank**) stays **Pending**
+    (**Unify asset identities**, **Resolve flagged rows**, **Choose between duplicates**, **Align with the bank**) stays **Pending**
     until an import first needs it.
 
     In these two guides, **✕** skips only the current step: the next one starts when the wizard or

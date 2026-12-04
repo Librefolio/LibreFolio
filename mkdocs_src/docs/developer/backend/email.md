@@ -7,8 +7,8 @@ confirmation of the owner's new address, and the two emails of a change asked fr
 The service lives in `backend/app/services/email/`, its configuration in `backend/app/config/email.py`, and its
 hourly budget counts with the sliding-window limiter of `backend/app/utils/runtime/rate_window.py`. Its routes
 (`backend/app/api/v1/email.py`) give administrators the state of email, a test email and the emailing of the links
-they create; one more lets anyone ask for a reset link for a forgotten password; two more spend
-the link of a verification email and send it again. The Email tab of the settings
+they create; one more lets anyone ask for a reset link for a forgotten password; two more read and spend
+the link of an email change; two more spend the link of a verification email and send it again. The Email tab of the settings
 (`frontend/src/lib/features/email/`) shows the state and sends the test email; the same folder holds the page of a
 verification link and the sign-in's notice, «Send by email» and the «forgot password» form. The administrator's
 guide is [Email](../../admin/email.md).
@@ -53,12 +53,12 @@ Email is optional (feature F04 of the release 1.3 plan). Four rules shape the wh
 | `backend/app/config/email.py` | The `LIBREFOLIO_SMTP_*` accessors and `EmailConfigError` |
 | `services/email/smtp.py` | The transport: `deliver()`, `SmtpServer`, `SmtpErrorCode`, `SmtpDeliveryError` |
 | `services/email/delivery.py` | `email_config_state()`, the hourly budget (`INSTANCE_BUDGET`, `budget_status()`), `send_email()`, the `EmailError` family, and `mailbox_budget_key()`, the key of the per-mailbox limits ([The Key of a Mailbox](#mailbox-key)) |
-| `services/email/messages.py` and `templates/` | `EmailKind`, `email_language()`, the builders and `compose_message()`; the texts in four languages and the HTML layout. Nothing here sends, reads the configuration or logs |
+| `services/email/messages.py` and `templates/` | `EmailKind`, `email_language()`, the builders and `compose_message()`; the texts in four languages and the HTML layout and the logo (`templates/logo.png`). Nothing here sends, reads the configuration or logs |
 | `services/email/checks.py` | `check_smtp_configuration()`, `check_smtp_encryption()`, `check_email_links()`, `EMAIL_CONFIG_CHECKS`, which closes the platform's `CONFIG_CHECKS` |
 | `services/email/links.py` | `links_state()`, `require_links()`, `email_link()`, `email_instance_config()` and `EmailLinksUnavailableError`: every emailed link from `LIBREFOLIO_PUBLIC_URL` ([Links](#links)) |
 | `services/email/flows.py` | What an action of the application sends, to whom and in which language: the test email, a link an administrator emails, a forgotten password and its limits, the notice of an email change ([Flows](#flows)); `require_email()` and `link_ttl()`, which `verification.py` reuses |
 | `services/email/verification.py` | Email verification at sign-up (developer decision 44): the wait, the emailed link, its confirmation, «send the link again», and the place a waiting account holds ([Email Verification](#verification)) |
-| `backend/app/api/v1/email.py` and `backend/app/schemas/email.py` | `GET /email/status`, `POST /email/test` and `POST /email/links` for administrators, `POST /email/password-reset`, `POST /email/verification/confirm` and `POST /email/verification/resend` for anyone, and their models ([The API](#api)); `EmailInstanceConfig`, the `email` field of `GET /system/instance` |
+| `backend/app/api/v1/email.py` and `backend/app/schemas/email.py` | `GET /email/status`, `POST /email/test` and `POST /email/links` for administrators, `POST /email/password-reset`, `POST /email/email-change/check`, `POST /email/email-change/confirm`, `POST /email/verification/confirm` and `POST /email/verification/resend` for anyone, and their models ([The API](#api)); `EmailInstanceConfig`, the `email` field of `GET /system/instance` |
 | `backend/app/utils/runtime/rate_window.py` | `SlidingWindowLimiter` and `RateDecision`, the [sliding-window limiter](#rate-window) |
 | `frontend/src/lib/features/email/` and `frontend/src/lib/features/email/i18n/` | The Email tab of the settings, its seam over the API client, the check of the links' base from the browser, and its texts ([The Email Tab](#email-tab)); the frontend of email verification ([In the Frontend](#verification-frontend)); «Send by email» and the «forgot password» form ([Links by Email in the Interface](#link-actions)) |
 | `frontend/src/routes/verify-email/+page.svelte` | The page of a verification link ([In the Frontend](#verification-frontend)) |
@@ -267,10 +267,13 @@ The three `Email*Error` classes derive from `EmailError`, which carries `code`: 
 | `Forgotten password: no email sent` | `warning` | `reason` (the exception's class) and `code`: the configuration changed after the answer, or a refusal; a link created for it is revoked |
 | `Forgotten password: the request failed` | `error` | `error`, the exception's class, and no traceback: a database error would print its SQL parameters, the identifier among them |
 | `Email change notice sent to the previous address` | `info` | `user_id`, `language`: logged by [`email_changed_work()`](#flow-email-changed) after `Email sent` |
+| `Email change notice sent to the new address` | `info` | `user_id`, `language`: the confirmation to the address the account has now, after its `Email sent` |
+| `Email change notice: the previous mailbox is past its limit, not sent there` | `info` | `user_id`: the previous mailbox had 3 notices in the hour; the email to the new address is still tried |
+| `Email change notice: the new mailbox is past its limit, not sent there` | `info` | `user_id`: the same for the new mailbox |
 | `Email change notice: email is off, nothing sent` | `info` | `user_id`: no host is set, the default of a self-hosted instance, so never a warning |
-| `Email change notice: past its limits, nothing sent` | `info` | `user_id`: the account, or the old mailbox, had 3 notices in the hour (`EMAIL_CHANGE_NOTICES_BY_ACCOUNT`, `EMAIL_CHANGE_NOTICES_BY_MAILBOX`) |
+| `Email change notice: past its limits, nothing sent` | `info` | `user_id`: the account had 3 changes with emails in the hour (`EMAIL_CHANGE_NOTICES_BY_ACCOUNT`); the mailboxes' own limit (`EMAIL_CHANGE_NOTICES_BY_MAILBOX`) has the two events above |
 | `Email change notice: the account no longer exists, nothing sent` | `info` | `user_id` |
-| `Email change notice: not sent` | `warning` | `user_id`, `reason` (the exception's class) and `code`: email set but unusable, a blocked instance, the hourly budget spent, an old address that is not exactly one address, a message the server did not take |
+| `Email change notice: not sent` | `warning` | `user_id`, `reason` (the exception's class) and `code`, and `recipient` (`previous` or `new`) when it is one email that failed: email set but unusable, a blocked instance, the hourly budget spent, an address that is not exactly one address, a message the server did not take |
 | `Email change notice: the request failed` | `error` | `user_id`, `error`, the exception's class, and no traceback |
 
 Each reset link also leaves workstream A's `Password reset link created` event (`create_password_reset()`), with
@@ -341,7 +344,8 @@ Each kind of email has a keyword-only builder that returns an `EmailContent`, a 
 | `admin_setup` | `build_admin_setup()` | `language`, `username`, `link`, `ttl`, `instance` | By username | Yes |
 | `email_change_confirmation` | `build_email_change_confirmation()` | `language`, `username`, `link`, `ttl`, `instance` | By username | Yes |
 | `test` | `build_test_message()` | `language`, `username`, `instance` | By username | No |
-| `email_changed` | `build_email_changed()` | `language`, `instance` | Anonymous | No |
+| `email_changed` | `build_email_changed()` | `language`, `instance`, `by_host=False` | Anonymous | No |
+| `email_changed` | `build_email_changed_new_address()` | `language`, `instance`, `by_host=False` | Anonymous | No |
 | `email_change_request` | `build_email_change_request_confirmation()` | `language`, `link`, `ttl`, `instance` | Anonymous | Yes |
 | `email_change_request` | `build_email_change_requested()` | `language`, `instance` | Anonymous | No |
 
@@ -356,7 +360,9 @@ Each kind of email has a keyword-only builder that returns an `EmailContent`, a 
 - An invitation opens without a name (the account does not exist yet), names the inviter only when `inviter` is
   given, and adds one sentence when `grants_admin` is true.
 - The notice of an email change says only that the address changed, with no part of the new one
-  ([No Stranger's Text](#no-strangers-text)). It goes to the old address and carries no link
+  ([No Stranger's Text](#no-strangers-text)). It goes to the old address and carries no link; the confirmation to the
+  new address (`build_email_changed_new_address()`) says that it is now the account's address, with nothing of the
+  old one. With `by_host`, the change was decided by the host of a managed instance and the advice is to ask the host
   ([An Email Address Changes](#flow-email-changed)).
 - `instance` names the instance in the body and in the footer. The test email passes the host the request was sent
   to ([`POST /email/test`](#api-test)); an email with a link passes the host of `LIBREFOLIO_PUBLIC_URL`, port
@@ -427,7 +433,8 @@ keeps its primary subtag and falls back to English: `it-IT`, `it_IT` and `IT` gi
 `templates/en.json`, `it.json`, `fr.json` and `es.json` share one structure: a `common` section (`greeting`,
 `greeting_anonymous`, `button_fallback`, `footer`) and one section per `EmailKind` value, holding `subject`,
 `intro` and, for the link kinds, `action`, `expiry` and `ignore`; `invite` adds `intro_anonymous` and
-`admin_role`; `test` has `outro` instead, and `email_changed` `advice`.
+`admin_role`; `test` has `outro` instead, and `email_changed` `advice`, with `intro_host`, `advice_host`, `new_subject`,
+`new_intro`, `new_advice`, `new_intro_host` and `new_advice_host` for the host's change and the email to the new address.
 
 `./dev.py test services email-messages` guards the catalogue:
 
@@ -478,6 +485,10 @@ in every language, then list it in the builder (the `before` or `after` keys tha
 The body is `multipart/alternative`, the plain text first and the HTML last: a client shows the last alternative it
 can display. `Content-Language` is set **after** the body, because `set_content()` clears every `Content-*` header
 and turning the message into a multipart moves them into its first part.
+
+The HTML alternative is itself a `multipart/related`: the logo (`templates/logo.png`, content id `LOGO_CONTENT_ID`)
+travels inside the message as an inline image that the HTML names with `cid:`, because Gmail blocks a `data:` image
+and a link to the site would need `LIBREFOLIO_PUBLIC_URL`. A client that shows only the plain text never sees it.
 
 `to` must be **exactly one** bare address: one `@` with something on both sides, and no whitespace (not even a
 trailing line break: nothing is trimmed), comma, `<`, `>` or `"`. Anything else is an `EmailRecipientError` (a
@@ -583,10 +594,10 @@ content, the recipient and the language; `send_email()` checks the configuration
 | `async send_test_email(session, user, *, instance)` | `build_test_message()` in the account's language, with `user.username` and `instance`, sent to `user.email` with `user_id`; returns the language. Raises what `send_email()` raises |
 | `async send_link_email(session, *, admin, purpose, token, to=None, language=None, now=None)` | A link an administrator has just created, by email: [A Link an Administrator Emails](#flow-link). Returns `LinkEmailSent(to, language)` |
 | `async admit_forgotten_password(address, identifier)` | Whether a «forgot password» request may go on, before anything about the accounts is read: [A Forgotten Password](#flow-forgot) |
-| `async forgotten_password_work(identifier, *, engine=None, now=None)` | The work of that request, after its answer; never raises |
+| `async forgotten_password_work(identifier, *, engine=None, now=None, address=None)` | The work of that request, after its answer; never raises |
 | `async require_email()` | The configuration (`EmailConfigState`) when email can be used now, read in a worker thread; else `EmailUnavailableError`, its code `INSTANCE_BLOCKED` while the hosting provider blocks the instance ([`sending_blocked()`](#send-email)), `EMAIL_NOT_CONFIGURED` without a host, else the problem of the configuration. The flows with a link — `send_link_email()`, the «forgot password» flow and `verification.py` — call it before they create or send anything |
 | `link_ttl(record, now)` | How long the link of a token row still works at `now`, never negative: the lifetime an email states. `verification.py` reuses it |
-| `async email_changed_work(user_id, old_address, new_address, *, engine=None)` | The notice to the address an account had before its email changed, after the answer: [An Email Address Changes](#flow-email-changed). Never raises |
+| `async email_changed_work(user_id, old_address, new_address, *, engine=None, by_host=False)` | The two emails of a completed change of address, the notice to the previous address and the confirmation to the new one, after the answer: [An Email Address Changes](#flow-email-changed). Never raises |
 | `INSTANCE_FALLBACK` | `"LibreFolio"`: the name of the instance in an email without a link when `LIBREFOLIO_PUBLIC_URL` gives none |
 
 - `supported_email_language()` reduces `it-IT`, `it_IT` and `IT` to `it`, and gives `None` for a language the emails
@@ -693,12 +704,17 @@ every client still shares the proxy's address and one count. The details:
 
 ### 🔔 An Email Address Changes {: #flow-email-changed }
 
-`email_changed_work(user_id, old_address, new_address)` tells the address an account had before that its email
-address changed. It runs after the answer, as a background task with a session of its own, and never raises.
-`update_profile` (`PUT /api/v1/auth/profile`, `backend/app/api/v1/auth.py`) queues it on the request's engine
-(`session.bind`) after a change of address — an `email` that differs from the stored one, compared exactly, saved
-with the current password — with the address read before the change. A username-only change, or a refused one,
-queues nothing. In this order:
+`email_changed_work(user_id, old_address, new_address, *, by_host=False)` sends the two emails of a completed change of
+address: the notice to the address the account had, and the confirmation to the address it has now. It runs after the
+answer, as a background task with a session of its own, and never raises. It is queued only when the change is
+complete: by `update_profile` (`PUT /api/v1/auth/profile`, `backend/app/api/v1/auth.py`) in the immediate mode, on
+the request's engine (`session.bind`), after a change of address — an `email` that differs from the stored one,
+compared exactly, saved with the current password — with the address read before the change; by
+[`POST /email/email-change/confirm`](#api-email-change-confirm) after the click on the link, with `by_host` false for
+a Profile link and true for the owner of a managed instance. When `email_change.verification_mode()` is `verified`,
+`update_profile` neither changes the address nor queues this: it queues `email_change_requested_work()`
+([A Change Asked from Profile](#flow-profile-email-change)). A username-only change, or a refused one, queues
+nothing. In this order:
 
 1. The old and the new address the same, as workstream A's `user_service.same_email()` compares them (A–Z in any
    case, nothing else folded, decision P18): nothing, not even a log line. A's route already queues the notice only
@@ -708,19 +724,22 @@ queues nothing. In this order:
 3. An account that no longer exists: the `info` event `Email change notice: the account no longer exists, nothing sent`.
 4. Email usable now ([`require_email()`](#flows)): set but unusable, or the instance blocked, ends with the
    `warning` event `Email change notice: not sent`.
-5. The limits, peeked: `EMAIL_CHANGE_NOTICES_BY_ACCOUNT` (3 an hour, by `user_id`) and
-   `EMAIL_CHANGE_NOTICES_BY_MAILBOX` (3 an hour, by the old address through [`mailbox_budget_key()`](#mailbox-key)).
-   Past either, the `info` event `Email change notice: past its limits, nothing sent`: nothing is composed, nothing is
-   spent.
-6. `build_email_changed()` in the [account's language](#flows), with the instance's name alone — no username and
-   nothing of the new address ([No Stranger's Text](#no-strangers-text)) —, then `send_email()` to the **old**
-   address and the `Email change notice sent to the previous address` event. Only then are both limits hit, so an
-   email that did not go counts for neither. The email spends a unit of the hourly budget like any other; past it, or
-   when the server does not take the message, the `warning` event says why.
+5. The account's limit, peeked: `EMAIL_CHANGE_NOTICES_BY_ACCOUNT` (3 an hour, by `user_id`). Past it, the `info`
+   event `Email change notice: past its limits, nothing sent`: nothing is composed, nothing is spent.
+6. Two emails in the [account's language](#flows), the previous address first, with the instance's name alone — no
+   username and nothing of the other address ([No Stranger's Text](#no-strangers-text)): `build_email_changed()` to the
+   **old** address and `build_email_changed_new_address()` to the **new** one (both with `by_host`). Each goes through
+   its own step: the mailbox's limit `EMAIL_CHANGE_NOTICES_BY_MAILBOX` (3 an hour, by the address through
+   [`mailbox_budget_key()`](#mailbox-key)) is peeked, and a mailbox past it gets nothing, with an `info` event naming
+   the side, while the other email still goes; then `send_email()`, the `sent to the previous address` or `sent to the
+   new address` event, and the mailbox's hit. A refusal or a failure of one email is the `warning` event
+   `Email change notice: not sent` with `recipient`, and never stops the other. The account's limit is hit once, if
+   at least one email went, so an email that did not go counts for nothing. Each email spends a unit of the hourly
+   budget like any other.
 
-The email carries no link, so it does not need `LIBREFOLIO_PUBLIC_URL`: the variable, when usable, only names the
-instance (`LinksState.instance`), and `INSTANCE_FALLBACK`, «LibreFolio», does otherwise. Its own events hold neither
-address; `Email sent` gives the domain of the old one, as for any email ([What Is Logged](#logs)).
+The emails carry no link, so they do not need `LIBREFOLIO_PUBLIC_URL`: the variable, when usable, only names the
+instance (`LinksState.instance`), and `INSTANCE_FALLBACK`, «LibreFolio», does otherwise. Their own events hold neither
+address; `Email sent` gives the domain of the recipient, as for any email ([What Is Logged](#logs)).
 
 Three decisions of the night of 15/10, to be reviewed, the first since replaced:
 
@@ -728,7 +747,7 @@ Three decisions of the night of 15/10, to be reviewed, the first since replaced:
   the username ([No Stranger's Text](#no-strangers-text)).
 - **(b) The instance's name**: the host of `LIBREFOLIO_PUBLIC_URL`, else «LibreFolio», never the host of a request,
   which whoever sends the request writes.
-- **(c) The old address only**: the new address gets no email.
+- **(c) Both addresses** (replacing «the old address only»): the old address gets the notice, the new one a confirmation that carries nothing of the old address. With `by_host` the texts say that the host of a managed instance decided the change.
 
 And one from the security review of lot E4b (16/10), to be reviewed:
 
@@ -1104,7 +1123,7 @@ wrong credentials leave an event; the answer says the others. The email itself l
 mounts under `/api/v1`; its models, all `StrictModel`, are in `backend/app/schemas/email.py`. Three routes are for
 administrators, `/status`, `/test` and `/links`: they depend on `require_admin` (`backend/app/api/v1/settings.py`),
 401 without a session, 403 for an account that is not an administrator; then the email configuration is not read,
-and nothing is sent or spent. `/password-reset`, `/verification/confirm` and `/verification/resend` need no session.
+and nothing is sent or spent. `/password-reset`, `/email-change/check`, `/email-change/confirm`, `/verification/confirm` and `/verification/resend` need no session.
 One more route, outside this router, publishes whether email is usable:
 [`email` in `GET /api/v1/system/instance`](#instance-email).
 
@@ -1186,6 +1205,15 @@ active account matches, its owner gets an email with a link to choose a new pass
 
 None of them depends on the accounts. `EMAIL_UNAVAILABLE` and `EMAIL_LINKS_UNAVAILABLE` say nothing that
 `GET /system/instance` does not publish already (`email.available` and `email.links`).
+
+### 🔎 `POST /api/v1/email/email-change/check` {: #api-email-change-check }
+
+The page of a change link (`/confirm-email-change`) asks this on opening (`check_email_change_link()`). The body is an
+`EmailChangeConfirmRequest` (`token`); a 200 is an `EmailChangeCheckResponse`: `status` is `ready`, `signin` or
+`other_account`, read from the session of the request without demanding it. The link is neither spent nor revoked, and the
+answer names no account. Only with `ready` the answer also carries `new_email`, the address the click would confirm, as a
+double check; with `signin` and `other_account` the field is absent. A link that no longer works answers as its click
+would: 400 `TOKEN_INVALID` with its `status`, whoever asks, and no address.
 
 ### 🔀 `POST /api/v1/email/email-change/confirm` {: #api-email-change-confirm }
 
@@ -1366,8 +1394,9 @@ Where they are hosted, in workstream A's files:
   (F05; [ForgotPasswordCard](../frontend/components/features/auth.md#forgotpasswordcard)). When the request fails
   before any answer (`instanceConfig.failed`, never `loaded`), `email.links` is unknown: the card shows only
   `forgot-ask-admin`, the advice that holds in both profiles (FPM-08, workstream A).
-- **The email change notice**: `update_profile` (`PUT /api/v1/auth/profile`) queues
-  [`email_changed_work()`](#flow-email-changed) after a change of address.
+- **The email change notice**: [`email_changed_work()`](#flow-email-changed) is queued once a change of address is
+  complete: by `update_profile` (`PUT /api/v1/auth/profile`) in the immediate mode, or by
+  [`POST /email/email-change/confirm`](#api-email-change-confirm) after the click on the link.
 
 ### 📧 Send by Email {: #send-by-email }
 
@@ -1499,13 +1528,13 @@ too. A new limit of this kind uses it too, instead of a counter of its own.
 | `./dev.py test services email-checks` | `test_services/test_email_checks.py` (EMK-001…017) | The three checks in every state (`email.smtp`, `email.smtp_encryption` with local and public hosts, `email.links` off/ready/missing/invalid, invalid including an empty `?`, credentials and a bad port), `EMAIL_CONFIG_CHECKS`, no password in any field and no host, user or sender in a `detail`; the three checks closing the platform's `CONFIG_CHECKS` and `run_config_checks()`; the import orders, each in a fresh interpreter; the startup audit: one `email.smtp` error and no exception for an unusable configuration, one `email.smtp_encryption` warning for plain text to a public host, the `email.links` `info` and `warning`, nothing when email is off, never the password |
 | `./dev.py test utils rate-window` | `test_utilities/test_rate_window.py` (RWL-001…029) | The window edge, `peek` never counting, refused hits not recorded, `retry_after`, the per-call limit, independent keys, `len` counting only the keys with a hit in the window (RWL-029), the eviction at `max_keys` of the key with the fewest hits still in the window, the least recently used among them (RWL-014…016, RWL-018…028: no limit enters the choice, the lightest key wherever it stands, never the new key, never more than `max_keys`, a locked identifier kept through 1,000 fresh ones, one a hit short of its limit too, a locked one behind 31 full ones too, expired hits protecting nothing even on a key read since, the expiry heap within two entries per key plus 64), exactly N allowed under concurrent threads |
 | `./dev.py test services email-links` | `test_services/test_email_links.py` (EML-001…012) | `links_state()` (ready, missing, invalid: no host, whitespace, a `?` or `#` even empty, an invalid port, an unclosed IPv6 bracket, credentials; an IPv6 literal and a capitalised scheme ready), `require_links()`, `email_link()` (the base plus the page path, the token in the fragment), `LinksState.instance`, `email_instance_config()` in every combination, a blocked instance included |
-| `./dev.py test services email-flows` | `test_services/test_email_flows.py` (EMF-001…062) | `supported_email_language()` and `account_language()` (the account's own language when the emails speak it, else `default_language`, else English, never creating a row, a row that no longer validates still giving its language); `send_test_email()`; `send_link_email()`: the order of its refusals, live tokens of the right purpose only, recipients and languages per purpose, a reset link of an inactive account refused, the link from `LIBREFOLIO_PUBLIC_URL` only; «forgot password» open as shipped, with nothing left to hold it (EMF-053); one home for the per-client key, workstream H's `client_rate_key()`, with no copy in `flows` (EMF-036); admission (configuration, 10 per address with an IPv6 client by its /64 and an IPv4 address sharing its count with its mapped form, 3 per identifier, the budget, no address no shared count), the background work (lookup as the login, active accounts only, nothing while an administrator's reset link is live, 3 emails an hour per mailbox, one reset every 5 minutes and 3 an hour per account, counted again inside the write transaction against a rival link made meanwhile, the link created only when the email can go and revoked when it does not, a blocked instance creating nothing, never raising, a failure logged with its type and without traceback or identifier); the email change notice (`email_changed_work()`: the old address only, the account's language, no username and no part of the new address, the public host or «LibreFolio», nothing for the same address, an `info` line with email off and a warning when configured but unusable, 3 an hour per account and per old mailbox in any letter case with a failed email counted for neither, no address in a log, never raising); the aliases of one mailbox — `+tag`s, Gmail's dots, `googlemail.com` — sharing the budget of the reset emails and of the notices, each email still at the address as stored, and two Outlook mailboxes apart in a dot keeping a budget each (EMF-060…062) |
+| `./dev.py test services email-flows` | `test_services/test_email_flows.py` (EMF-001…062) | `supported_email_language()` and `account_language()` (the account's own language when the emails speak it, else `default_language`, else English, never creating a row, a row that no longer validates still giving its language); `send_test_email()`; `send_link_email()`: the order of its refusals, live tokens of the right purpose only, recipients and languages per purpose, a reset link of an inactive account refused, the link from `LIBREFOLIO_PUBLIC_URL` only; «forgot password» open as shipped, with nothing left to hold it (EMF-053); one home for the per-client key, workstream H's `client_rate_key()`, with no copy in `flows` (EMF-036); admission (configuration, 10 per address with an IPv6 client by its /64 and an IPv4 address sharing its count with its mapped form, 3 per identifier, the budget, no address no shared count), the background work (lookup as the login, active accounts only, nothing while an administrator's reset link is live, 3 emails an hour per mailbox, one reset every 5 minutes and 3 an hour per account, counted again inside the write transaction against a rival link made meanwhile, the link created only when the email can go and revoked when it does not, a blocked instance creating nothing, never raising, a failure logged with its type and without traceback or identifier); the email change emails (`email_changed_work()`: the notice to the old address and the confirmation to the new one, the account's language, no username and nothing of the other address, the public host or «LibreFolio», nothing for the same address, an `info` line with email off and a warning when configured but unusable, 3 an hour per account and per mailbox in any letter case with a failed email counted for neither, a mailbox past its limit not stopping the other email, no address in a log, never raising); the aliases of one mailbox — `+tag`s, Gmail's dots, `googlemail.com` — sharing the budget of the reset emails and of the notices, each email still at the address as stored, and two Outlook mailboxes apart in a dot keeping a budget each (EMF-060…062) |
 | `./dev.py test api email` | `test_api/test_email_api.py` (EMA-001…052) | Admin only: 401 without a session, 403 for a member, nothing sent or spent; the status in its three states with the three checks, `links` and, when ready, the budget, never the SMTP configuration or a check's `summary`, without a connection or a name lookup; the test email (409, 422 only for `EmailRecipientError`, 429 with `Retry-After`, 502 with the `SmtpErrorCode`); `POST /email/links` with every answer, `EMAIL_ACCOUNT_INACTIVE` included; `POST /email/password-reset` open as shipped, with every answer, the same 202 for any identifier, IPv6 clients counted by their /64, and one email to a member with a live reset link (EMA-049); every link equal to the `LIBREFOLIO_PUBLIC_URL` one whatever Host, Origin, X-Forwarded-Host or Referer the request forges, and an unparsable `LIBREFOLIO_PUBLIC_URL` never a 500; `GET /system/instance`: `email` exactly `{available, links}`, false on a blocked instance, never a value of the configuration; both routes reading the configuration off the event loop; behind a reverse proxy LibreFolio does not trust (lot E-13): two visitors through one local proxy share no per-address count and the limiter holds no key, while a public peer's own forwarding header or a LAN client without one is still counted |
 | `./dev.py test services email-verification` | `test_services/test_email_verification.py` (EMV-001…050) | The option and `links_can_go()`; `hold_for_verification()` (never the first account, the option off, 409 code when no email with a link can go, the account inactive with a hold token, nothing committed); `awaiting_verification()` (inactive with an unspent token, live or expired; not after a revocation or a use); the registration email (a token with the address replaces the hold, the link from `LIBREFOLIO_PUBLIC_URL`, the account's language, no username, never raising); a failed email after the commit, six ways, leaving a hold that still waits, refused at confirmation without being revoked, and an immediate resend; the timeout after `DATA`; `confirm_email()` (active, `email_verified_at`, the other links revoked, a link sent to another address revoked); resend (the address limit before the password, the same refusal for an unknown account and a wrong password, active, deactivated, the per-account limits on emailed links only and recounted in the write transaction, a place again after an expired link, counted again inside the write); the mailbox limit across accounts, its aliases folded — a Gmail mailbox under four addresses, `+tag`s outside Gmail, each link still at the address as stored (EMV-049, EMV-050) —, a failed email not counted; an account that stopped waiting meanwhile gets no new link; a wrong password logged without what was typed; no token, address or identifier in a log |
 | `./dev.py test api email-verification` | `test_api/test_email_verification_api.py` (EVA-001…020) | Both routes without a session, none set; every status and body; the 401 coded `INVALID_CREDENTIALS`, one answer for an unknown account and a wrong password, with the sign-in's status and content type; the 403 byte for byte the sign-in's; the 409s and the 502 without `problem` or `smtp_code`; `Retry-After`, for the mailbox limit too; neither route in `ALLOWED_WHEN_BLOCKED` (EVA-017). The module mounts the routers without the block, so its blocked cases read the routes' own answers; behind a reverse proxy LibreFolio does not trust (lot E-13): two visitors through one local proxy share no per-address count and the limiter holds no key, while a public peer's own forwarding header or a LAN client without one is still counted |
 | `./dev.py test services email-verification-hooks` | `test_services/test_email_verification_hooks.py` (EVK-001…018) | The hooks in workstream A's services: `user_usage()` counts an inactive account with a live verification link once (not one whose link expired, was revoked or used; an active account once); `register_user()` holds the account and the limit counts it, or rolls everything back on `EMAIL_VERIFICATION_UNAVAILABLE`, the invitation still live; `update_user_status()` revokes the verification links on a change of `is_active`, and on deactivating an account already inactive that waits (a regular inactive account unchanged, nothing committed), `set_user_active()` either way (deactivating ends the wait); `registration_email_verdict()`: 20 an hour per client address by default, or `LIBREFOLIO_SIGNUP_EMAILS_PER_ADDRESS` read at every call (a bad value: the default, no exception), an IPv6 /64 one client, none without an address, the instance's budget spent holding the registration, and the longest wait when both hold it; `holds_place()` and `place_holders()`: inactive with a live link, `now` deciding; `_refuse_what_cannot_turn_on()`: only `require_email_verification` off to on, without an email with a link |
 | `./dev.py test api email-verification-hooks` | `test_api/test_email_verification_hooks_api.py` (EVH-001…023) | In process, on the real auth, users, settings and email routers, with the option on: a registration answers 201 `verification_required`, the account inactive and the email's link from `LIBREFOLIO_PUBLIC_URL`; the login 403 `EMAIL_NOT_VERIFIED`, a wrong password the 401 of an unknown account; resend, the link confirmed, the login 200; the first account never waits; an invited one waits and spends its invitation; no email with a link: 409 `EMAIL_VERIFICATION_UNAVAILABLE`, nothing created, the invitation live; the option off as before. A waiting account takes a place while its link is live (`usage`, `holds_place`, a registration refused when full), none once expired; a reactivation on a full instance accepted while the link is live, refused once expired, the old link then revoked; `is_active: false` on a waiting account ends the wait (its link revoked, its place freed, the login then `ACCOUNT_DISABLED`); the `PATCH` answer and `GET /users` carry `holds_place`, true while the link is live and false once it has expired or the wait has ended; past the per-client limit a registration still waits, without its email, and its resend goes. The answer's `verification_email` (`"sending"`, `"held"` or `null`) is asserted as a pair with `verification_required` in every register case, and the held message with it; EVH-017: «sending» is queued, not delivered (the mailbox limit spent: no email, the account waits with its hold, `Verification email: not sent` logged); EVH-018: an invited administrator held keeps ` (Admin)` on the held message. Settings: off to on 409 without email, nothing saved, 200 with email; on again, or off, always saved; behind a reverse proxy LibreFolio does not trust (lot E-13): two visitors through one local proxy share no per-address count and the limiter holds no key, while a public peer's own forwarding header or a LAN client without one is still counted |
-| `./dev.py test api email-change-notice` | `test_api/test_email_change_notice_api.py` (ECN-001…009) | The hook in `PUT /api/v1/auth/profile`: the notice queued only after a change of address, with the old and the new address, and sent without the username or any part of the new address; nothing for a username-only change, and nothing sent for the same address in other capitals A–Z, while `é` in another case is a change, with its notice; the answer and the cookie unchanged; past the account's 3 notices in the hour, the change still answers 200 with a new cookie, and only the `info` line is logged |
+| `./dev.py test api email-change-notice` | `test_api/test_email_change_notice_api.py` (ECN-001…009) | The hook in `PUT /api/v1/auth/profile` (immediate mode): the work queued only after a change of address, with the old and the new address, and its emails sent without the username or any part of the other address; nothing for a username-only change, and nothing sent for the same address in other capitals A–Z, while `é` in another case is a change, with its notice; the answer and the cookie unchanged; past the account's 3 notices in the hour, the change still answers 200 with a new cookie, and only the `info` line is logged |
 | `./dev.py test front-utility core-unit` | `frontend/src/lib/features/email/emailText.test.ts` (ETX-01…14), `emailApi.test.ts` (EAP-01…11), `emailLinks.test.ts` (ELK-01…09), `verificationApi.test.ts` (VFA-01…26), `sendLinkApi.test.ts` (SLA-01…16), `forgotPasswordApi.test.ts` (FPA-01…10) | The code-to-key maps (own entries only), the minutes, the failure messages and their keys in the four catalogues, the role classes (no palette class, no hex, no `dark:`); the links' keys and classes, `linksProbeWarns()`; `fetchEmailStatus()` narrowing the answer, `links` included; `issueProbeNonce()`; `readTestFailure()` on an `AxiosError` and on an `ApiError`, with the real client and a fake transport; `probeEmailLinks()` through workstream A's real `checkAddress()` and a fake fetch: `invalid` and `insecure` before any request, the normalized base probed, every verdict mapped, a timeout, never a rejection; the exported refusal helpers; the nine verification page keys, `ready` included (ETX-07, ETX-08b), and `resendFailureMessage()` (`INSTANCE_BLOCKED` with `auth.instanceBlocked`); `confirmEmailVerification()`, `resendEmailVerification()`, `readLinkRefusal()` (the block's 401 and 423 `instance_blocked` as `blocked`, not any other 423) and `readResendFailure()` (`INVALID_CREDENTIALS` only for the route's coded 401; any other 401 and the 423 `instance_blocked` as `INSTANCE_BLOCKED`, not any other 423) with the real client; `tokenFromLink()`, `sendByEmailVisible()`, `sendLinkByEmail()` and `readLinkSendFailure()` (a 422 of the request's validation read as an invalid address); `requestPasswordResetEmail()` and `readForgotFailure()`; `linkSendFailureMessage()` and `forgotFailureMessage()` |
 | `./dev.py test front-utility component-unit` | `frontend/src/lib/features/email/EmailSettingsTab.test.ts` (ETB-01…10 for the links), `VerifyEmailCard.test.ts` (VEC-01…12), `VerificationNotice.test.ts` (VNT-01…08), `frontend/src/routes/verify-email/page.test.ts` (VEP-01…15), `SendLinkByEmail.test.ts` (SLE-01…17), `ForgotPasswordEmailForm.test.ts` (FPF-01…06) | The tab in jsdom: each state, the notices, the budget, `data-busy` over every request, one email per click, the outcome after 200, 409, 422, 429, 502 and a network error, a failed read keeping the last state; the links' base checked only when ready, once per base (not after a test email), every outcome and **Check again**, an overtaken or unmounted check writing nothing, the block's own `data-busy`. jsdom pages are `http:`: the https case is pinned in `emailLinks.test.ts`. The verification card in each of its nine states, the confirm button and its hint belonging to `ready` alone (VEC-09…12); the sign-in's «send the link again» and its outcomes, the block's 401 said as `auth.instanceBlocked` with the button still enabled; the `/verify-email` page: the token out of the address bar with nothing asked until the click (a mail scanner opening the page spends nothing, VEP-01), success to the sign-in with a message after the click, one request per click with `checking` and nothing to click meanwhile (VEP-13), each refusal after the click, a blocked instance (401 and 423) without a retry, a missing token, a retry, `hashchange` bringing the page back to `ready` and a fragment without a token changing nothing (VEP-08, VEP-14, VEP-15), a late answer about an older link dropped (VEP-09, VEP-10). «Send by email» on its own (an invitation's editable address sent trimmed or not at all, a reset link without one, every failure, the busy state); the «forgot password» form on its own (the same answer as information, each refusal) |
 | `./dev.py test front-utility core-unit` | `frontend/src/lib/stores/app/auth.verification.test.ts` (AVR-01…05), `frontend/src/lib/features/auth/registrationErrors.verification.test.ts` (RVR-01…03) | The hooks in workstream A's modules: a 403 `EMAIL_NOT_VERIFIED` read as `email.verification.loginRequired`, `ACCOUNT_DISABLED` still `auth.accountDisabled`, any other 403 still `auth.loginFailed`, the code on a 401 changing nothing; a 409 `EMAIL_VERIFICATION_UNAVAILABLE` read as `email.verification.signUpUnavailable`, the other refusals keeping their keys; both texts sentences in the four catalogues |
@@ -1558,8 +1587,6 @@ Backup. The gallery has a `settings/email` shot, with the state answered `ready`
 ---
 
 ## 🔭 Coming Next {: #coming-next }
-
-Not in release 1.3: a choice of language for «Send by email» (backlog E-8).
 
 The per-mailbox limits fold the aliases they can see ([The Key of a Mailbox](#mailbox-key), backlog E-9), not those
 of a catch-all domain or of Fastmail-style subdomain addresses (`anything@user.fastmail.com`): there each local part

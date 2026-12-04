@@ -190,7 +190,7 @@ export const SETTINGS_TABS: readonly SettingsTab[] = [
   `alignEnd`, `security` the only tab with a badge and a prefetch, the bar of each context;
   STAB-14, lot N69-2: no `administration` entry nor any of its members in a regular user's bar,
   the entry once in an administrator's, `admin` its first member), and `settingsBar()` on lists of
-  its own (SBAR-01 to SBAR-05). `routes/(app)/settings/page.tabs.test.ts` tests the page on a
+  its own (SBAR-01 to SBAR-05). `routes/(app)/settings/[...path]/page.tabs.test.ts` tests the page on a
   registry of its own, with two groups (`crew`, and `office`, the stand-in for Administration as
   lot A8b had it, with one visible member for a regular user) and counts in a reactive box
   (SPAGE-01 to SPAGE-21: the top bar, the second bar and its clicks, `?tab=` naming a member or a
@@ -254,34 +254,43 @@ The category menu of a settings page, written once (project 76, lot S1a): `Setti
     <img class="gallery-img" data-category="settings" data-name="user-preferences" alt="User Preferences" style="width: 100%; display: block;">
 </div>
 
-Manages user-specific settings (Language, Currency, Theme) and hosts the **Onboarding** category
+Manages user-specific settings (Language, Currency, Theme, Chart line shape) and hosts the **Onboarding** category
 described below. Its categories are `display` (Language), `currency` (Default Currency),
-`appearance` (Theme) and `onboarding`, plus *All Settings* when none is selected.
+`appearance` (Theme and Chart line shape) and `onboarding`, plus *All Settings* when none is selected.
 
 **Logic** (`lib/features/settings/tabs/PreferencesTab.svelte`):
 
 1. **Load**: Fetches Global Defaults (`/settings/global`) and User Settings (`/settings/user`) in parallel.
 2. **State Tracking**:
-    - `originalValues`: The values currently saved in the DB.
+    - `originalValues`: The values currently saved in the DB. `theme` and `chart_line_shape` are
+      interface preferences: the user's own value, or `null` when they follow the administrator's default.
     - `editedValues`: The values currently in the form inputs.
-    - `globalDefaults`: The system-wide default values — `FALLBACK_DEFAULTS` (`en`, `EUR`, `auto`)
-      when `/settings/global` cannot be loaded.
+    - `globalDefaults`: The system-wide default values — `FALLBACK_DEFAULTS` (`en`, `EUR`, theme `auto`,
+      line shape `segments`) when they cannot be loaded. Language and currency come from
+      `/settings/global`; theme and line shape from the `ui_preference_defaults` of the user settings.
 3. **Computed States**:
     - `isModified`: `editedValues !== originalValues` (Shows Save/Undo).
-    - `isNonDefault`: `originalValues !== globalDefaults` (Shows Reset, but only while the field
-      has no pending edit: `SettingActions.svelte`).
-4. **Persistence**: Saves to `/settings/user` via `PUT`, one field per request. **Save** sends that
+    - `isNonDefault`: language and currency: `originalValues !== globalDefaults`; theme and line shape:
+      a saved own value (`originalValues.theme !== null`). Shows Reset, but only while the field
+      has no pending edit (`SettingActions.svelte`).
+4. **Persistence**: Saves to `/settings/user` via `PUT`, one field per request (theme and line shape travel under
+    `ui_preferences`, where `null` removes the key). **Save** sends that
     field; **Save All** sends the modified fields one after the other, then reports what was saved
     and what failed in a single toast (success, partial or error). Language and theme take effect
     only once their write succeeds (`currentLanguage.set()`, `applyTheme()`), and
-    `userSettings.setDirect()` then writes the saved language, currency and theme into the store.
-    **Reset** only copies the global default into `editedValues`: it still has to be saved.
+    `userSettings.setDirect()` then writes the saved language and currency (and the interface
+    preferences the server answers with) into the store.
+    **Reset** only changes `editedValues` (language and currency take the global default; theme and line
+    shape become `null`, following the administrator's default): it still has to be saved.
 
 The Default Currency (`base_currency`) is proposed when something new is created: `BrokerForm.svelte`
 uses it for the first initial balance, `AssetModal.svelte` for a new asset's currency and
-`PacPlannerTool.svelte` for a new plan's valuation currency. The Dashboard, the Brokers list and
-detail pages, and the risk panel of the Assets page start their display currency from the global
-`default_currency` (`$globalSettings`) instead.
+`PlannerShell.svelte` (the planner of the PAC tool) for a new plan's valuation currency. The pages
+that show a display currency (the Dashboard, the Brokers list and detail pages, the Assets page and
+its risk panel, the FX pair page) start from `defaultDisplayCurrency`
+(`lib/stores/app/settings.ts`), a derived store: the user's `base_currency` first, the instance's
+`default_currency` (`$globalSettings`, the one *new* users get) only as the fallback for a user who
+has none, and `'EUR'` as the last resort.
 
 ### 🧭 OnboardingReplaySection
 
@@ -360,6 +369,21 @@ Manages user profile information:
   empty; the username's Saves do not wait for it. The email's request is
   `{email, current_password}`, the username's never carries the password. The password is emptied
   whenever the email is back to the stored address, after a save included
+- **A change of address that waits for its link** (project 71): `PUT /api/v1/auth/profile` can
+  answer `email_change: 'pending'` for an email save. Nothing is saved then, and it is no failure
+  either: the row goes back to the account's address, `settings.profile.email.pending` is notified
+  with an info toast (`settings.emailPending.sent`), and the tab draws `PendingEmailChangeBox`
+  (`features/settings/PendingEmailChangeBox.svelte`, `profile-email-pending`, with
+  `data-expires-at`) from the account's `pending_email_change`, read only when it is an object with
+  both the address and `expires_at`: the waiting address in full (`profile-email-pending-address`),
+  the expiry (`profile-email-pending-expires`), **Send again** (`profile-email-pending-resend`:
+  `resend_pending_email_change_api_v1_auth_profile_email_change_resend_post`, event
+  `settings.profile.email.resent`) and **Cancel the request** (`profile-email-pending-cancel`:
+  `cancel_pending_email_change_api_v1_auth_profile_email_change_delete`, event
+  `settings.profile.email.cancelled`). Both buttons wait while a request of the tab runs, and the
+  account is read again after each (`auth.checkAuth()`). A refusal `ACCOUNT_PROTECTED` on an email
+  save opens `ProtectedEmailModal` (the paying administrator of a managed instance cannot change
+  the address: the host does) and notifies `settings.profile.save.refused`
 - **Only the capitals changed** (P18, A-25): «another address» is decided by `sameEmail()` of
   `lib/features/auth/emailCase.ts`, which folds A–Z only, like the server's index on `lower(email)`
   (`user_service.email_fold`). The stored address in other A–Z capitals is still a modification (the
@@ -508,6 +532,16 @@ no props. The accounts of the instance, every account link (lot UA3) and the pla
   whether it succeeded or not. The tab never updates a row by itself: it shows the backend's
   answer. The invitation and reset-link dialogs reload when they close (the new link is an open
   row), the deletion dialog after a deletion.
+- **Registration mode** (`users-registration`, with `data-locked`, `data-mode`, `data-saving` and
+  `data-shown`): an inline select (`users-registration-mode`, its options
+  `users-registration-option-*`) in the header, the same setting as the Global settings tab. There
+  is no Save button: a choice is saved at once by `saveRegistrationMode`, and `settings.global.saved`
+  (`{keys: ['registration_mode'], count: 1}`) is notified. Choosing `open` first asks for a
+  confirmation. A refusal goes back to the mode shown before, with an error toast, and notifies
+  `accounts.registration.failed` (`{mode, code}`, the code being `SETTING_LOCKED_BY_ENV` when the
+  mode is pinned by `LIBREFOLIO_REGISTRATION`). The select is disabled while `registration_locked`
+  or while saving, and `users-registration-locked` then names the variable. The header also holds
+  `users-reload-button` and the docs link `users-docs`.
 - **Header**: `users-usage` with `data-used` and `data-max` (empty without a limit), drawn with
   `settings.usersTab.usage` (*{used} / {max} accounts*) or `usageUnlimited`.
   `users-billing-link` (`target="_blank"`, `rel="noopener noreferrer"`) only when
@@ -575,6 +609,7 @@ toast, when there is one, is a field of the same call.
 | `accounts.user.deleted` | `{user_id, brokers_deleted, mode}` |
 | `accounts.address.checked` | `{state, purpose}`, without a toast ([LinkShare](#linkshare)) |
 | `accounts.link.copied` | `{purpose}`, with a success toast ([LinkShare](#linkshare)) |
+| `accounts.registration.failed` | `{mode, code}`, with an error toast ([UsersTab](#userstab)) |
 | `accounts.action.failed` | `{action, code}`, plus `user_id`, or `link_id` and `purpose`, when there is one, always with an error toast. `action` is `load`, `deactivate`, `cancel-setup`, `reactivate`, `promote`, `demote`, `sign-out`, `restart-guides`, `revoke-link`, `invite`, `reset-link` or `delete`; `code` comes from [`accountErrors.ts`](#account-errors) |
 
 #### UserRow {: #userrow }
@@ -591,7 +626,8 @@ all four optional in `users/types.ts`), `isSelf`, `isOnlyActiveAdmin`, `full`,
   verification, described below, not the raw flag).
 - `users-row-toggle`, a button with `aria-expanded` and `aria-controls`, shows the chevron, the
   account's avatar, the username, the badges (`settings.usersTab.badges.you`, `admin`, `inactive`,
-  with the test id `users-badge-inactive`, `protected`, and the two of a waiting account below), the
+  with the test id `users-badge-inactive`, `protected`, the two of a waiting account below, and
+  `users-badge-pending-email-change`, drawn whatever the account's state is: see below), the
   email and `settings.usersTab.createdOn`, and opens or closes the panel of actions under the row.
 - **The avatar** (lot N69-4, decision D8 a): a [`UserAvatar`](../core-ui/file-upload.md#useravatar)
   right after the chevron, given `account.avatar_url ?? null`, its root `users-row-avatar` with
@@ -627,6 +663,10 @@ all four optional in `users/types.ts`), `isSelf`, `isOnlyActiveAdmin`, `full`,
 
     Its other buttons are those of any inactive account.
 
+- **An account with a change of address waiting** (`pending_email_change`, project 71):
+  `users-badge-pending-email-change` (`settings.usersTab.badges.pendingEmailChange`, an info badge
+  with a clock icon) shows when `account.pending_email_change === true`, a field of `AdminAccount`
+  (`users/types.ts`). It is a sign beside the account's state, so it never replaces another badge.
 - **An account waiting for its email verification** (`pending_verification`, lot E-7, the developer's
   decisions of 21/10/2026): the row derives
   `pendingVerification = account.pending_verification === true && !account.is_active && !pendingSetup`,
@@ -657,7 +697,9 @@ condition that holds gives the reason:
 | `users-action-demote` | `protected` when `account.protected`; `pending-setup` when the account has `pending_setup`; `last-admin` when the account is active and `isOnlyActiveAdmin` |
 | `users-action-delete` | `protected` when `account.protected`; `demote-first` when the account is an administrator, active or not, unless it has `pending_setup` |
 
-Promote, the reset link, sign out everywhere and restart the guides are never disabled. Under the
+| `users-action-reset-link`, `users-action-sign-out` | `protected` when `account.protected`: nobody else resets the password of a protected account or signs it out, and the server answers `409` |
+
+Promote and restart the guides are never disabled. Under the
 buttons, one line per distinct reason (`settings.usersTab.reasons.*`). The backend stays the
 authority: `last-admin` never shows in a live session, as whoever reads the tab is an active
 administrator and their own row has no actions, so the `409` `LAST_ADMIN` of the server covers what
@@ -727,17 +769,18 @@ fragment, as the backend's `token_path()` builds it), `url` (`LIBREFOLIO_PUBLIC_
 A newer edit outruns an older check: each run takes a generation number, and the verdict of a stale
 one is dropped. Each verdict is notified as `accounts.address.checked`, without a toast.
 
-`checkAddress(base, {issueNonce, fetchImpl?, timeoutMs?})` (`users/addressProbe.ts`) never throws.
+`checkAddress(base, {issueNonce, loadImage?, timeoutMs?})` (`users/addressProbe.ts`) never throws.
 The nonce comes from the Zodios client (`issue_address_probe_api_v1_users_address_probe_post`,
-`POST /users/address-probe`); then `GET <base>/api/v1/auth/address-probe?nonce=…` (`probeUrl()`)
-goes through a bare `fetch` — the global one, read at call time, or `fetchImpl` — called as a plain
-function, with `{method: 'GET', credentials: 'omit', cache: 'no-store', referrerPolicy:
-'no-referrer', signal}` and nothing else: no `headers`, no `body`, no `mode`. It must stay a CORS
-simple request, as the backend's `CORSMiddleware` refuses every preflight. A `2xx` with
-`{match: true}` is `match`, with `{match: false}` `mismatch`; anything else is `unverifiable`: the
-nonce refused, a network or CORS error, mixed content, a local-network permission denied, another
-status, a body that is not JSON or has no boolean `match`, or `PROBE_TIMEOUT_MS` (8 s) passed, when
-the request is aborted. The server's half: [Address Probe](../../../architecture/security.md#address-probe).
+`POST /users/address-probe`); then `<base>/api/v1/auth/address-probe.png?nonce=…`
+(`probeImageUrl()`) is loaded as an image, not fetched: the Content-Security-Policy limits
+`connect-src` to the instance's own origins, while images stay free, and a browser reads the natural
+size of an image from any origin without CORS. The loader is `loadImage` (or the `loadImage` option):
+an `Image` with `referrerPolicy = 'no-referrer'` and no `crossOrigin`, which resolves with the
+natural size on `load`, rejects on `error`, and on abort clears its `src`. An image of 1×1 is
+`match` (the instance that issued the nonce), one of 2×1 `mismatch` (any other instance); anything
+else is `unverifiable`: the nonce refused, an image that does not load (mixed content, a
+local-network permission denied, an address that does not answer, a `401`), any other size, or
+`PROBE_TIMEOUT_MS` (8 s) passed, when the load is aborted. The server's half: [Address Probe](../../../architecture/security.md#address-probe).
 
 - **Copy**: `link-share-copy` writes the link with `writeTextToClipboard()`
   (`$lib/utils/clipboard`: the Clipboard API, then the legacy copy) and notifies
@@ -892,7 +935,7 @@ evaluates, and one check that only the browser can make, most severe first. Admi
 | `SecurityTab.svelte` | The body |
 
 **The findings.** `securityFindings(checks, browser)`, where `browser` is
-`{registrationMode, registrationLocked, hostname}`, returns `{attention, passed}`, two lists of
+`{registrationMode, registrationLocked, hostname, blockedScripts?}`, returns `{attention, passed}`, two lists of
 `SecurityFinding`, `{id, severity, messageKey, params, action?, source}`; it changes neither of its
 inputs.
 
@@ -908,11 +951,17 @@ inputs.
   `LIBREFOLIO_REGISTRATION` the notice is `auth.notices.openRegistrationLocked`, without an action.
   The finding holds whether or not the notice was closed: the tab does not read the
   [instance notices](../../state/app-state.md#instance-notices).
+- The browser's second check: when `blockedScripts` (the sources of the scripts the
+  Content-Security-Policy blocked in this tab, read by `readBlockedScripts()`) is not empty, a
+  `warning` with the id `platform.blockedScript` (`BLOCKED_SCRIPT_ID`), `messageKey`
+  `settings.securityTab.blockedScript`, `params` `{sources}` (the sources joined with `, `), no
+  action and `source: 'browser'`, pushed after the registration notice.
 - `passed`: the `ok` checks, in the server's order, with the severity `info` and never an action;
   their message is the check's own `ok` sentence.
 - **Actions**, the in-app links where a setting of the app fixes the finding (`SERVER_ACTIONS`):
   `email.smtp`, `email.smtp_encryption` and `email.links` → `settings.securityTab.openEmail`
-  (*Open the Email tab*), `/settings/admin/email`; `platform.plugin_secrets` →
+  (*Open the Email tab*), `/settings/admin/email`; `platform.plugin_secrets` and
+  `platform.instance_key_check` →
   `settings.securityTab.openPlugins` (*Open the plugin settings*), `/settings/plugins`; the
   browser's finding → its notice's action, `auth.notices.openRegistrationAction`
   (*Change who can sign up*), `/settings/admin/global`. The other checks are fixed in the server's
@@ -1012,10 +1061,11 @@ store. Neither has a branch for the managed profile (D1 a): the dot is the same 
 - **Who sees it.** `isAdmin` is `$auth.user?.is_superuser === true`. The line's count, `attention`,
   is `securityChecks.attentionCount` for an administrator and `0` for anyone else; its severity is
   `securityChecks.attentionSeverity` while `attention > 0`, none otherwise. The role is checked in
-  the components, not in the store: `securityChecks` is not reset when the account changes (it has
-  no `registerClientSessionReset`, as since lot A8b), so an administrator's answer stays in memory
-  for the rest of the page load, and a member who signs in after them in the same tab is shown none
-  of it.
+  the components, not in the store: `securityChecks` forgets its answer when the account changes
+  (`reset()`, registered with `registerClientSessionReset('securityChecks', …)`; a read still on
+  its way for the account that left is dropped through `isClientSessionCurrent(generation)`), so a
+  member who signs in after an administrator in the same tab finds it empty, and is shown none of it
+  anyway.
 - **One read per page load.** An `$effect` of the line calls `securityChecks.ensureLoaded()` for an
   administrator, inside `untrack()`: `ensureLoaded()` reads the store's `status` and moves it, and a
   tracked call would run the effect again at each move — after a failure, a new request, in a loop.

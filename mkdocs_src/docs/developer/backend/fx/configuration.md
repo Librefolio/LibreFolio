@@ -56,7 +56,6 @@ class FxConversionRoute(SQLModel, table=True):
     quote: str                  # e.g., "USD"
     priority: int               # 1 = primary, 2+ = fallback
     chain_steps: str            # JSON array of conversion steps
-    fetch_interval: int | None  # Optional refresh frequency (minutes), default 1440
     created_at: datetime
     updated_at: datetime
 ```

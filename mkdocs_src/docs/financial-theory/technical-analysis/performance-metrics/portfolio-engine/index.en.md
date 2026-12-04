@@ -254,7 +254,7 @@ $$
 Contribution position set:
 
 $$
-\mathcal{P} = \text{positions with BUY/SELL/ADJUSTMENT/TRANSFER activity or boundary quantity}
+\mathcal{P} = \text{positions with BUY/SELL/ADJUSTMENT/TRANSFER/REWARD activity or boundary quantity}
 $$
 
 $\mathrm{UGL}(a,b,t)$ is the position state of §3 at the end of day $t$, the one the portfolio aggregates (§5): the mark of §2 — a trade-derived mark restated through any later split —, the cost basis when the asset has no mark at all, the exchange rate of $t$ itself. A position not held on $t$ counts 0. A position held on $t$ whose $\mathrm{UGL}(a,b,t)$ is unknown — no rate, an incomplete cost — makes $\Delta\mathrm{UGL}(a,b)$ unknown, never the known side minus zero. When every row is known, the rows add up to the portfolio's change, that of the positions held — the period unrealized of [§5](#two-unrealized-figures), securities in transit left out:
@@ -379,8 +379,7 @@ A fund held on Friday 23, Saturday 24, Sunday 25 and Monday 26 October, quoted o
 - **Gaps.** A day that no step covers has no value: a broker that starts mid-window, or a day without a P&L candle (a held asset could not be valued).
 - **TWRR and ROI** stay inside the steps. On a quiet day the TWRR factor is exactly 1 and the ROI does not change. The first point of the TWRR is pinned to 0, being period-relative. A step on which the NAV is zero or less carries no TWRR (`null`), under the same rule as the card ([When No TWRR Is Shown](twrr.md#when-no-twrr)); the chain keeps compounding through it, so the TWRR returns once the NAV is above zero again. The ROI's capital is the card's ([The ROI of a Period](roi.md#dashboard-period-roi)).
 - **MWRR** moves every day, because time passes, and with several flows it has no closed form: it does not sit in the steps but in `mwrr_line`, a series of **true values**, each equal to the [MWRR](mwrr.md) of the period ending that day, under the same rule as the card (no rate when the portfolio's value or the net invested capital is not positive). The line has a point at the `date` and at the `through` of every step; inside a step longer than 62 days it adds the last day of each calendar month strictly inside it, at most 24 per step, evenly spread. Its first point is pinned to 0.
-- **Data quality** follows the same idea: `incomplete_nav_ranges`, `incomplete_book_value_ranges`, `incomplete_allocation_ranges` and `incomplete_valuation_ranges` are lists of `{start, end}` with consecutive days merged. `missing_fx_pairs[].dates` holds only the dates of the movements, and `missing_fx_pairs[].ranges` the valuation days, merged. The older `incomplete_*_dates` lists are transitional.
-
+- **Data quality** follows the same idea: `incomplete_nav_ranges`, `incomplete_book_value_ranges`, `incomplete_allocation_ranges` and `incomplete_valuation_ranges` are lists of `{start, end}` with consecutive days merged. `missing_fx_pairs[].dates` holds only the dates of the movements, and `missing_fx_pairs[].ranges` the valuation days, merged.
 ---
 
 ## 📐 10. Performance Metrics (Layer 2)
