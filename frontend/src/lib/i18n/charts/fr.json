@@ -130,7 +130,7 @@
     "yAxisInclude0": "Inclure 0",
     "tooltips": {
       "annualRate": "Taux de croissance annuel en pourcentage. Appliqué linéairement ou exponentiellement selon le type de signal.",
-      "amplitude": "Plage d'oscillation crête-à-crête en pourcentage de la valeur de base.",
+      "amplitude": "De combien l'onde monte au-dessus et descend sous la ligne centrale, en pourcentage de la valeur de base.",
       "period": "Longueur de la mémoire du filtre en jours. Valeurs plus élevées = plus lisse mais réponse plus lente.",
       "offset": "Décalage vertical en pourcentage de la valeur de base. Déplace le signal vers le haut ou le bas.",
       "emaPeriod": "Fenêtre de recul en séances, les jours avec une cotation. Correspond au coefficient $\\alpha = 2/(N+1)$. Plus court = réaction rapide, plus long = plus lisse.",

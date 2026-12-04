@@ -39,7 +39,7 @@ Use these transactions when cash arrives in your broker account as yield from an
 | **Scope** | Global — affects the asset price | Personal — affects your portfolio |
 | **Example** | "Apple declared $0.25/share" | "I received $12.50 from my 50 shares" |
 | **Recorded by** | Provider or manual (Data Editor) | Broker report (BRIM import) |
-| **Chart impact** | Diamond marker (◆) on price chart | Not visible on chart |
+| **Chart impact** | Triangle marker (▲) on price chart | Not visible on chart |
 
 ### Dividend Amount
 

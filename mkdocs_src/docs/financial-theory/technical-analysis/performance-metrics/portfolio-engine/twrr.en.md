@@ -107,7 +107,7 @@ $$
 
 ## 🚫 When No TWRR Is Shown {: #when-no-twrr }
 
-The KPI card and the TWRR line of the Dashboard chart follow the same rule on every day of the period: a day has a TWRR only when the portfolio's value on that day is above zero. A portfolio you emptied — everything sold and the cash withdrawn — or one whose debts exceed what it holds has no time-weighted return to show.
+The KPI card and the TWRR line of the Dashboard chart follow the same rule on every day of the period: a day has a TWRR only when two conditions hold. First, the portfolio's value on that day is above zero: a portfolio you emptied — everything sold and the cash withdrawn — or one whose debts exceed what it holds has no time-weighted return to show. Second, the period holds at least one external flow (a deposit or a withdrawal): with none, there are no sub-periods to chain, so no day has a TWRR, even with a positive value. This happens, for example, when you rebase the period to start after your last deposit or withdrawal.
 
 On such a day the card shows `—` and the line has a gap. The card always shows the line's last point, so a card without TWRR goes with a line that ends in a gap, and the [Timing Effect](timing-effect.md), which needs the TWRR, shows `—` too. When new deposits bring the value back above zero, the line resumes from the return it had reached before the gap: the days at zero add no gain and no loss, and the chain of sub-periods keeps compounding from there.
 

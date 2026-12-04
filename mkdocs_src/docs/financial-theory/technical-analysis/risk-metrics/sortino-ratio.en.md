@@ -16,7 +16,7 @@ where:
 - $R_f$ = risk-free rate (or minimum acceptable return)
 - $\sigma_d$ = **downside deviation** (annualized)
 
-In LibreFolio the threshold is the reader's **risk-free rate**: the one fixed annual rate set under the period line of every risk page, 0% until it is set, and the same value as the Sharpe ratio's $R_f$ and the threshold of [Gains Against Losses (Omega)](omega-ratio.md) and of the semi-deviation. Which rate to choose, and why a short bill rather than a long bond, is explained under [The Risk-Free Rate](sharpe-ratio.md#risk-free-rate).
+In LibreFolio the threshold is the reader's **risk-free rate**: the one fixed annual rate set in the rate field of every risk page (under the period line on a single asset's Risk tab, beside **Compare with** on the others), 0% until it is set, and the same value as the Sharpe ratio's $R_f$ and the threshold of [Gains Against Losses (Omega)](omega-ratio.md) and of the semi-deviation. Which rate to choose, and why a short bill rather than a long bond, is explained under [The Risk-Free Rate](sharpe-ratio.md#risk-free-rate).
 
 !!! info "How the threshold enters the calculation"
 

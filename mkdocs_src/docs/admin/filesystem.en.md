@@ -26,11 +26,13 @@ backend/data/
 │   │   └── ❌ failed/                # Reports that could not be read
 │   ├── 📝 logs/                      # Application log files
 │   ├── 💾 backups/                   # Backups kept by LibreFolio, one folder each
+│   ├── ♻️ .restore/                  # Created by a restore check, not part of any backup
 │   ├── 🎭 scenario_catalog/          # Optional: your own stress scenarios
 │   ├── 🗄️ cache/                     # Safe to delete: PDF preview fonts, fetched again
 │   ├── 🔐 secrets/                   # Created when LibreFolio first needs the key
 │   │   └── 🔑 instance.key           # The instance key: back it up, never change it
-│   └── 📋 scheduler_state.json       # Scheduled syncs: last run, pending retry
+│   ├── 📋 scheduler_state.json       # Scheduled syncs: last run, pending retry
+│   └── 🎫 panel_tickets.sqlite3      # Only with a hosting panel: tickets already used
 │
 └── 🧪 test/                          # Test data (completely isolated)
     ├── 🗃️ sqlite/app.db
@@ -43,13 +45,15 @@ backend/data/
 | --- | --- | --- |
 | 🗃️ `sqlite/` | `app.db`: users, brokers, transactions, assets, prices, FX rates, settings | The server |
 | 🖼️ `custom-uploads/` | Files uploaded in the app (such as those of the **Files** page) and default avatars | The app |
-| 📊 `broker_reports/` | The uploaded broker reports, one `broker_<id>/` folder per broker | The import |
+| 📊 `broker_reports/` | The uploaded broker reports, sorted by status and then by broker | The import |
 | 📝 `logs/` | `librefolio.log` and its weekly archives | The server writes, you read |
 | 💾 `backups/` | The backups kept on the server, one folder each | Backup and restore |
 | 🎭 `scenario_catalog/` | Your own stress scenarios, if you added any | You |
 | 🗄️ `cache/` | Copies that can be downloaded again (`pdf-fonts/`) | The PDF preview |
 | 🔐 `secrets/` | `instance.key`, the instance key | LibreFolio, the first time it needs the key |
+| ♻️ `.restore/` | The archives uploaded for a restore and their opened copies, the restore waiting for the next start | Restore |
 | 📋 `scheduler_state.json` | Last run and pending retry of the scheduled syncs | The scheduled syncs |
+| 🎫 `panel_tickets.sqlite3` | A hosting panel's registry of the tickets it has already accepted (small SQLite file, `0600`) | The server, on first use of a panel ticket |
 
 ---
 
@@ -67,7 +71,7 @@ Each file has a random name and a `.json` next to it that describes it: keep the
 
 ### 📊 `broker_reports/`
 
-Inside `broker_<id>/`, a report moves from `uploaded/` to `parsed/` or `failed/`: the original is always in one of the three.
+A report moves from `uploaded/` to `parsed/` or `failed/`: the original is always in one of the three. Inside each of them there is one `broker_<id>/` folder per broker, holding the report as `<uuid>.<ext>` with a `<uuid>.json` next to it.
 
 - **📥 `uploaded/`** — waiting to be read
 - **✅ `parsed/`** — read successfully
@@ -119,6 +123,14 @@ A line written during a request carries its `request_id`; when something fails, 
 
 - `fromjson?` skips the lines that are not JSON, such as those of the libraries LibreFolio uses.
 - Archived week: `gzip -dc librefolio.log.2026-10-12.gz | jq -cR …`.
+
+### ♻️ `.restore/`
+
+Created the first time an archive is checked for a restore, as `0700`. It holds the uploaded archives, their opened copies and the restore confirmed for the next start. It is never part of a [backup](backup_restore.md): leave it alone.
+
+### 🎫 `panel_tickets.sqlite3`
+
+Present only when a hosting panel opens your instance. It is not in a [backup](backup_restore.md) and a restore does not touch it; it can be left out of a manual copy.
 
 ### 🗄️ `cache/`
 

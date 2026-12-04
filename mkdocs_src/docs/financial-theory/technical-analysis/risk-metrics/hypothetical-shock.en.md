@@ -35,7 +35,7 @@ A scenario is never complete. You shock technology, and the portfolio also holds
 | Dimension | What happens to what you did not configure |
 |---|---|
 | **Sector**, **geography** | You cannot leave it undefined. The scenario is **refused** unless it includes an `Other` bucket, so the remainder moves by an amount **you chose** |
-| **Asset class** | An unconfigured bucket receives a shock of **zero**, and the result labels that row *Unconfigured → zero shock* |
+| **Asset class** | An unconfigured bucket receives a shock of **zero**, and the result records it with the rule `unconfigured_zero`; the app lists those buckets under the total |
 
 The refusal in the first row happens at the door: a sector or geography scenario without an `Other` bucket is rejected **before anything is computed**, so there is never a partial result built on an undeclared residual.
 
@@ -51,21 +51,22 @@ The asymmetry between the dimensions is worth knowing rather than judging: on se
 
 ## 🖥️ What the Result Shows {: #what-the-result-shows }
 
-A hypothetical shock is offered on the **Risk** tab of the Dashboard and of a broker's page, as the second tool of **What if…?**, and on the **Risk & Scenarios** tab of an asset's detail page. The [Correlation tab](../../../user/assets/correlation.md#what-if) of the Assets page does not offer it: a selection has no weights to shock.
+A hypothetical shock is offered on the **Risk** tab of the Dashboard and of a broker's page, as the second tool of **What if…?**, and on the **Risk & Scenarios** tab of an asset's detail page, which mounts the same panel. The [Correlation tab](../../../user/assets/correlation.md#what-if) of the Assets page does not offer it: a selection has no weights to shock.
 
-On the Dashboard and on a broker's page, a scenario is one click. Each named scenario — *Global risk-off*, *Equity crash*, *Banking crisis*, *European Union shock* — runs as soon as it is chosen, along the dimension it is written for. **Show the shock per bucket** opens its buckets, each with its shock in whole percent; changing one sets the named scenario aside, since what is on screen is no longer that scenario, and **Run scenario** runs the edited one. The result reads:
+A scenario is one click. Each named scenario — *Global risk-off*, *Equity crash*, *Banking crisis*, *European Union shock* — runs as soon as it is chosen, along the dimension it is written for. **Show the shock per bucket** opens its buckets, each with its shock in whole percent; changing one sets the named scenario aside, since what is on screen is no longer that scenario, and **Run scenario** runs the edited one. The result reads:
 
 - the total, $r_{shock}$, as *This scenario would move the scope by …*, with the amount it stands for;
 - a table with **one row per bucket of the scenario**, not one per holding, worst first: the shock applied to the bucket (**Return**), what the holdings that landed in it did to the total (**Contribution**: each holding's weight times the part of its shock that this bucket supplied, summed over the holdings, so that the rows add up to the total), and a bar of that contribution (**Effect**), on one scale shared by every row;
+- when a held bucket was left out of the scenario, a note naming it: *Not in this scenario, so shocked by 0*, with the total counting it as untouched;
 - when not every holding could be classified, a note giving the share that could — see [When the Classification Is Missing](#when-the-classification-is-missing).
 
-The holding-by-holding view, with the rule behind every applied shock, is the audit below. It appears on the asset's **Risk & Scenarios** tab, where the dimension and the shock of each bucket can also be set by hand.
+The dimension is the one the chosen named scenario is written for; there is no separate dimension selector. On a single asset the asset-class scenarios are not offered, since one asset has no class mix to shock. The holding-by-holding view, with the rule behind every applied shock, is the audit below, which the app does not display.
 
 ---
 
 ## 🔍 Reading the Audit {: #reading-the-audit }
 
-On the asset's **Risk & Scenarios** tab, the impact comes with a per-bucket audit, which is where a scenario stops being something you believe and becomes something you verify. Each row reports:
+The app does not draw the audit, but the analysis returns it with the result (the `bucket_audit` of each holding in the API output), which is where a scenario stops being something you believe and becomes something you verify. The app reads it only to build the per-bucket rows and to name the unconfigured buckets. Each audit line reports:
 
 | Column | What it tells you |
 |---|---|
@@ -76,18 +77,18 @@ On the asset's **Risk & Scenarios** tab, the impact comes with a per-bucket audi
 | Contribution | That shock scaled by the exposure |
 | Rule | **How** the applied bucket was chosen |
 
-The last column is the one to read first, because two holdings can show the same shock for entirely different reasons and only the rule tells them apart. Six rules exist, and on the geography dimension they form a cascade that is tried in order:
+The last column is the one to read first, because two holdings can show the same shock for entirely different reasons and only the rule tells them apart. Six rules exist, named as the API returns them, and on the geography dimension they form a cascade that is tried in order:
 
 | Rule | When a row carries it |
 |---|---|
-| **Direct** | The holding's own bucket is one you configured — the ordinary case on asset class and sector |
-| **Country** | Geography, first step: you configured **that country** itself |
-| **Geography group** | Geography, second step: not the country, but a **group that contains it**, such as a regional bucket |
-| **Other** | Geography, last step — and the sector equivalent: nothing above matched, so the mandatory residual applied |
-| **Missing metadata → Other** | The holding's classification was unavailable, so it was treated as `Other` at 100% |
-| **Unconfigured → zero shock** | Asset class only: the bucket was never configured, and zero was applied |
+| `direct` | The holding's own bucket is one you configured — the ordinary case on asset class and sector |
+| `country` | Geography, first step: you configured **that country** itself |
+| `geography_group` | Geography, second step: not the country, but a **group that contains it**, such as a regional bucket |
+| `other` | Geography, last step — and the sector equivalent: nothing above matched, so the mandatory residual applied |
+| `missing_metadata_other` | The holding's classification was unavailable, so it was treated as `Other` at 100% |
+| `unconfigured_zero` | Asset class only: the bucket was never configured, and zero was applied |
 
-Reading down that list tells you how far from your intention a shock travelled before it landed. A *Country* row is the scenario you wrote; an *Other* row is the residual catching something you did not name; a *Missing metadata* row is a classification problem wearing the same clothes.
+Reading down that list tells you how far from your intention a shock travelled before it landed. A `country` row is the scenario you wrote; an `other` row is the residual catching something you did not name; a `missing_metadata_other` row is a classification problem wearing the same clothes.
 
 !!! info "Ambiguity is refused, not resolved"
 

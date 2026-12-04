@@ -68,6 +68,7 @@ but are hidden until you switch the preview back to **Abs** or **%**.
 | **Area Fill** | Gradient under the line |
 | **Grid Lines** | Horizontal dashed grid |
 | **Stale Gradient** | Fades the days without a new value, which repeat an earlier one |
+| **Line shape** | How the chart joins its points: **Segments**, **Steps** or **Smooth curve**. This row is in the detail pages' inline appearance panel, for that chart only; the shape of every chart is a preference in your user settings |
 
 ### 📏 Axis ranges
 
@@ -117,5 +118,7 @@ diagnostics icon.
 - Chart settings are saved in **this browser**, for your user, separately for the FX and asset
   lists. A chart's own settings sit on top of its list's settings.
 - They are not stored on the server: another browser or device starts from the defaults, and
-  clearing this site's browser data resets them.
+  clearing this site's browser data resets them. The exception is the **Line shape** of every chart:
+  it is a user preference kept by the server, with the administrator's default, so it follows you to
+  other browsers. Only a chart's own shape stays in this browser.
 - The selected period is not a chart setting: the pages of the same browser tab share it.

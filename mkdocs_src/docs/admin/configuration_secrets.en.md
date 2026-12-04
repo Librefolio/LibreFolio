@@ -153,7 +153,7 @@ Next to the key, LibreFolio keeps a **check value**: `secrets/instance.key.check
 
 ## 🧩 Plugin Settings {: #plugin-settings }
 
-A plugin can ask for settings of its own: the API key of a paid data source, a region, a preference. Of the plugins shipped with LibreFolio, two ask for one, a personal search preference each: justETF and Borsa Italiana. None asks for an instance-wide setting; a plugin you add may. Two kinds:
+A plugin can ask for settings of its own: the API key of a paid data source, a region, a preference. Several of the plugins shipped with LibreFolio have settings. Some are personal preferences, such as the search preference of justETF and Borsa Italiana. Others are instance-wide and an administrator must set them: the exchange-rate providers Banxico (the API token) and BoK (the ECOS API key) cannot work without one, and CoinGecko takes a shared API key and a price refresh interval. Two kinds:
 
 | Kind | Who saves it | Who reads it | From an environment variable |
 | --- | --- | --- | --- |
@@ -172,7 +172,7 @@ The plugins that have settings, with the keys of their settings, are listed by `
 LIBREFOLIO_PLUGIN_<KIND>_<PLUGIN CODE>_<SETTING KEY>
 ```
 
-- `<KIND>` is `ASSET` for a price provider and `FX` for an exchange-rate provider.
+- `<KIND>` is the plugin's family: `ASSET` for a price provider, `FX` for an exchange-rate provider, `BRIM` for a broker import plugin, `ENRICHER` for an enricher. Only instance-wide settings have a variable, so a family with personal settings only (a tool) has none. A *shared group* of settings, read by more than one plugin, uses `GROUP` as the kind and the group name as the code: the CoinGecko key, shared by the price provider and the enricher, is `LIBREFOLIO_PLUGIN_GROUP_COINGECKO_API_KEY`.
 - All uppercase; every character other than a letter or a digit becomes `_`. The `api_key` setting of the price provider `my_provider`:
 
     ```env

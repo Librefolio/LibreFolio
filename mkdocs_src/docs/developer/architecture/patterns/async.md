@@ -19,15 +19,18 @@ another task instead of blocking. This leads to:
 
 ### 🚀 FastAPI
 
-**FastAPI** is an asynchronous web framework by default. All API endpoint functions in LibreFolio are defined with `async def`, allowing them to be run concurrently by the ASGI
-server (Uvicorn).
+**FastAPI** is an asynchronous web framework by default. Endpoints that touch the database or call out to services are defined with `async def`, allowing them to be run
+concurrently by the ASGI server (Uvicorn). An endpoint that only does light synchronous work (for example the admin email status route) is a plain `def`, which FastAPI runs in
+its thread pool.
 
 ```python
-@router.get("/assets", response_model=List[AssetRead])
-async def get_assets(session: AsyncSession = Depends(get_session)):
-    # This is an async function
-    assets = await AssetCRUDService.get_all(session)
-    return assets
+@crud_router.get("/query", response_model=List[FAinfoResponse])
+async def list_assets(
+    session: AsyncSession = Depends(get_session_generator),
+    current_user: User = Depends(get_current_user),
+):
+    # This is an async function (filters omitted here)
+    ...
 ```
 
 ### 🗃️ SQLAlchemy with `asyncio`
@@ -35,7 +38,7 @@ async def get_assets(session: AsyncSession = Depends(get_session)):
 All database interactions are performed using SQLAlchemy's `asyncio` extension.
 
 - **`AsyncSession`**: Instead of a regular `Session`, the application uses an `AsyncSession` which provides an awaitable interface for all database operations.
-- **`asyncpg` / `aiosqlite`**: Asynchronous database drivers are used to communicate with the database in a non-blocking way.
+- **`aiosqlite`**: The asynchronous SQLite driver (`sqlite+aiosqlite://`) is used to communicate with the database in a non-blocking way.
 
 ```python
 # Example of an async database query
@@ -65,7 +68,7 @@ modules and `AssetSearchService` route provider I/O through it. For every call, 
 1. starts a worker with `asyncio.to_thread()`;
 2. creates a new event loop inside that worker thread;
 3. runs the provider coroutine to completion on that loop;
-4. closes the loop and applies the caller's timeout with `asyncio.wait_for()`.
+4. resets the thread's current loop with `asyncio.set_event_loop(None)`, closes the loop, and applies the caller's timeout with `asyncio.wait_for()`.
 
 The implementation is equivalent to this shortened excerpt:
 
@@ -77,6 +80,7 @@ async def _run_provider_in_thread(coro_factory, *, timeout=60.0):
         try:
             return loop.run_until_complete(coro_factory())
         finally:
+            asyncio.set_event_loop(None)
             loop.close()
 
     return await asyncio.wait_for(
@@ -85,7 +89,7 @@ async def _run_provider_in_thread(coro_factory, *, timeout=60.0):
     )
 ```
 
-Provider implementations must therefore leave synchronous I/O direct:
+Provider code already runs on that worker thread, so a provider may leave synchronous I/O direct:
 
 ```python
 class YahooFinanceProvider(AssetSourceProvider):
@@ -99,9 +103,11 @@ class YahooFinanceProvider(AssetSourceProvider):
         ...
 ```
 
-Do not add `asyncio.to_thread()` or `run_in_executor()` inside an asset provider. A nested
-offload is redundant and makes timeout and exception behavior harder to reason about. Async-native
-provider clients remain valid; they simply run on the worker thread's event loop.
+A provider whose library does synchronous I/O may also wrap the call in `asyncio.to_thread()`, as the project rule
+for synchronous libraries asks of any `async def`. The JustETF provider does so: `justetf-scraping` is synchronous
+(`requests` for the charts, a websocket for the live quote), and its `async` methods call `load_live_quote` and
+`load_raw_chart` through `asyncio.to_thread()`. That is correct, not a leftover. Async-native provider clients remain
+valid; they simply run on the worker thread's event loop.
 
 !!! warning "Event Loop Blocking Rule"
 

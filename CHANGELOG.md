@@ -322,6 +322,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The Docker image is about 22 MB lighter**: the 30 default avatars are WebP in the image (2.6 MB instead of 24.7 MB), and so are the copies a new instance seeds into its data folder. Instances already started keep the avatars they have.
 - **The documentation site is much lighter**: its pages no longer carry the theme's indentation; the developer manual, English only, is no longer copied into Italian, French and Spanish (the old addresses lead to the English page, and the language selector says the manual is in English); each page no longer carries the whole menu, which it reads once per language from one file. The site's HTML goes from 387 MB to about 55 MB; the pages look and work the same, and the menu file is downloaded once per release.
 - The Docker image is lighter: the tools that build the guide, and two libraries no code used, are no longer in it.
+- **The manual matches the app again**: every user, administrator and financial-theory page was checked against the code of this release, and some 450 statements that no longer held (labels, defaults, limits, formulas) were corrected.
 
 ### 🐛 Fixed
 
@@ -442,6 +443,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - On a phone, a long press on a tab, a list option or a row of the asset picker no longer selects its text or opens the browser's menu: it shows the control's name, as on every button.
 - A failed load of brokers or assets no longer writes the whole request to the browser console.
 - A tooltip no longer flashes in the top-left corner before taking its place, and a pointer passing there no longer keeps it open.
+- The tooltip of the Sine Wave benchmark's amplitude said «peak-to-peak»; it now says what the value is: how far the wave rises above and falls below its centre line.
 
 #### 🗂️ Files and storage
 

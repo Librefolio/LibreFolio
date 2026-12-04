@@ -57,7 +57,7 @@ $$
 r_{\mathrm{ann}}=(1+r_{\mathrm{net}})^{365/d}-1
 $$
 
-The window starts at the first lot-affecting transaction: BUY, SELL, ADJUSTMENT, or TRANSFER. Values shorter than 30 days are suppressed. Full definitions are in [Net Annualized Return](net-annualized-return.md).
+The window starts at the first lot-affecting transaction: BUY, SELL, ADJUSTMENT, TRANSFER, or REWARD. Values shorter than 30 days are suppressed. Full definitions are in [Net Annualized Return](net-annualized-return.md).
 
 ## ⚠️ The Flaw: Cash Flow Dilution
 

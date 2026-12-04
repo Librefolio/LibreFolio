@@ -1,6 +1,6 @@
 # 🛡️ Risk Tab
 
-The **Risk** tab of the [Dashboard](index.md) shows how risky your portfolio is, through plain questions — from what really happened to what could happen. It sits between **Positions & Analysis** and **Transactions**, and every broker's page has the same tab for that broker alone.
+The **Risk** tab of the [Dashboard](index.md) shows how risky your portfolio is, through plain questions — from what really happened to what could happen. It sits between **Allocation** and **Transactions**, and every broker's page has the same tab for that broker alone.
 
 Each block below follows one pattern: what it answers, a screenshot, its tools and how to read them.
 
@@ -130,7 +130,7 @@ What would a past crisis, or a shock you imagine, do to the portfolio you hold t
 **Tools shown**
 
 - **Historical replay** — a real past period, applied to your portfolio as it is today → [Historical Replay](../../financial-theory/technical-analysis/risk-metrics/historical-replay.md)
-- **Hypothetical shock** — a fall or a rise you assume for each asset class, sector or region → [Hypothetical Shock](../../financial-theory/technical-analysis/risk-metrics/hypothetical-shock.md)
+- **Hypothetical shock** — a fall or a rise you assume for each asset class, sector or geography → [Hypothetical Shock](../../financial-theory/technical-analysis/risk-metrics/hypothetical-shock.md)
 - **Simulation** — a range of possible futures, built from your own history → [Simulation Modes](../../financial-theory/technical-analysis/risk-metrics/simulation-modes.md)
 
 **How to read it**

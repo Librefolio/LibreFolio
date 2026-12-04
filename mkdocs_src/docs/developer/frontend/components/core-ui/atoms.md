@@ -86,6 +86,7 @@ A **drag-and-drop reorderable list** (`ui/OrderableList.svelte`).
 A **password field with visibility toggle** (eye icon).
 
 - Toggle between `type="password"` and `type="text"`
+- `neverSaved`: for a secret that must not be stored by a password manager. It forces `autocomplete="off"`, renders the field as `type="text"` with the `lf-masked` class while hidden, and exposes `data-masked` (`true`/`false`)
 - Eye / EyeOff icon from lucide-svelte, on a `type="button"` that never submits the form and is
   disabled with the field
 - The eye button is named after what a press does: `aria-label` and `title` are
@@ -232,9 +233,9 @@ and `risk/` so any panel can reuse them.
 | Component | What it draws | Used by |
 |---|---|---|
 | `KpiMetricBar` | Label, value and a horizontal bar (`barPct`, clamped to 0–100, non-finite → 0), with an optional caret `marker`; `numericValue` + `formatValue` animate the value | `KpiSection` |
-| `KpiDivergingFlowBar` | A bar growing left or right of a centre line: two magnitudes (`depositPct`, `withdrawPct`) or one signed value (`signedPct`); `layout` `stacked` or `inline` | `KpiSection`, risk L2 |
+| `KpiDivergingFlowBar` | A bar growing left or right of a centre line: two magnitudes (`depositPct`, `withdrawPct`) or one signed value (`signedPct`); `layout` `stacked`, `inline` or `responsive` (inline while its own box is at least `inlineFromWidth` wide, name and value above the bar below that) | `KpiSection`, risk L2 |
 | `RiskMetricCard` | One risk metric: plain-language `label` with its `technicalName`, animated value, `caption`, `sentiment` accent, `docsPath` ⓘ link, optional `submetrics`/`sparkline`; the number scales with the card (container queries) and the value line keeps its place while `loading` | risk levels L1–L2 |
 | `RiskCardGrid` | The layout of risk cards: `auto-fit` columns of at least `minWidth` (default `16rem`), no breakpoints, rows always full (the column count drops to a divisor of the card count) | risk levels L1–L2 |
-| `CurrencyAmount` | One money amount through `formatCurrencyAmountHtml`, rendered in runes mode so a legacy parent follows the privacy toggle — see [legacy components](../../state/app-state.md#privacy-legacy-freeze) | `BrokerCard`, broker detail, import gap fix |
+| `CurrencyAmount` | One money amount through `formatCurrencyAmountHtml`, rendered in runes mode so a legacy parent follows the privacy toggle — see [legacy components](../../state/app-state.md#privacy-legacy-freeze) | `BrokerCard`, `GapFixStep`, the portfolio overview and allocation panels |
 | `BrokerBadge` | Inline broker name with its icon fallback chain | Lots views, import wizard, transaction modals |
-| `CompactCashCell` | Compact `{amount, currency}` editor for table cells, with a sign hint | `TransactionFormModal`, WAC preview |
+| `CompactCashCell` (in `lib/features/transactions/form/`, not in `ui/display/`) | Compact `{amount, currency}` editor for table cells, with a sign hint | `TransactionFormModal`, WAC preview |

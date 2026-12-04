@@ -16,11 +16,7 @@ A **pie chart** showing the breakdown by industry sector (e.g., Technology 35%, 
 
 ### World Map
 
-An **interactive world map** with countries colored by allocation weight. Hover over a country to see its percentage.
-
-### Country Breakdown
-
-A **pie chart** showing the percentage breakdown by country or region (e.g., United States 60%, Europe 25%, Asia 15%...).
+An **interactive world map** with countries colored by allocation weight. Hover over a country to see its percentage. The geography is shown only as this map, with no separate pie chart; countries without data are not drawn.
 
 ---
 

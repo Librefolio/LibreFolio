@@ -4,7 +4,7 @@
 each into a LibreFolio broker of its own: the **broker account** (*Scalable Capital broker*) and the
 **overnight account** (*Scalable Capital overnight account*). They live in
 `backend/app/services/brim_providers/broker_scalable/plugin.py` and `broker_scalable_deposit/plugin.py`
-(`plugin_version` 1.1.0, `.csv` only, `detection_priority` 100), which hold only their properties
+(`plugin_version` 1.3.0, `.csv` only, `detection_priority` 100), which hold only their properties
 and calls to the shared reader, `_scalable.py`: recognition, refusals and parsing are written once,
 for both accounts. The leading underscore keeps `_scalable.py` out of the registry's
 auto-discovery.
@@ -57,10 +57,10 @@ what each status gets), and so is a row without a readable `date`, `amount` or `
 
 | In the file (`type`) | Imported as |
 |:--|:--|
-| `Buy`, `Savings plan` | `BUY` on the gross `amount` — the value of the shares, as Scalable's CSV and exporter 1.0.1 or later write it — with `fee` as a `FEE` and a positive `tax` as a `TAX` of the same asset. A negative `tax`, given back, becomes an `INTEREST` of the same asset, prefixed `Tax refund` (1.2.0; a `DEPOSIT` without asset up to 1.1.0) |
-| `Sell` | `SELL`, the same way |
-| a type containing `Distribution` | `DIVIDEND`, gross — `amount` plus the tax withheld in `tax` — with that tax as a `TAX` of the same asset; net when `tax` is empty |
-| `Interest` | `INTEREST`, gross, with the tax withheld as a `TAX`, both without asset; net when `tax` is empty |
+| `Buy`, `Savings plan` | `BUY` on the gross `amount` — the value of the shares, as Scalable's CSV and exporter 1.0.1 or later write it — with `fee` as a `FEE` and a positive `tax` as a `TAX` of the same asset, both linked to the `BUY` (1.3.0). A negative `tax`, given back, becomes an `INTEREST` of the same asset, prefixed `Tax refund`, linked to nothing (1.2.0; a `DEPOSIT` without asset up to 1.1.0) |
+| `Sell` | `SELL`, the same way, with its `FEE` and `TAX` linked to the `SELL` |
+| a type containing `Distribution` | `DIVIDEND`, gross — `amount` plus the tax withheld in `tax` — with that tax as a `TAX` of the same asset, linked to the `DIVIDEND` (1.3.0); net when `tax` is empty |
+| `Interest` | `INTEREST`, gross, with the tax withheld as a `TAX`, both without asset, the `TAX` linked to the `INTEREST` (1.3.0); net when `tax` is empty |
 | `Deposit`, `Withdrawal` — bank transfers, and transfers between the two accounts | `DEPOSIT`, `WITHDRAWAL` |
 | `Fee` | `FEE`, without asset |
 | `Taxes`, `Tax` | `TAX`, without asset; a positive amount, a refund, becomes an `INTEREST` without asset, prefixed `Tax refund` (1.2.0; a `DEPOSIT` up to 1.1.0) |

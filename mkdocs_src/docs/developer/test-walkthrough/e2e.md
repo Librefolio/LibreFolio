@@ -277,12 +277,13 @@ the switch would no longer reach Playwright.
 3. Add a baseline entry only by a recorded decision: the violation understood, its `reason`
    written, its `owner` the lot that will cure it.
 4. `test.use({cspFailOnUnknown: false})` belongs only to a test whose subject is the violations
-   themselves, never to silence a red. Two specs use it today, each in a nested `describe`: the
+   themselves, never to silence a red. Three specs use it today: the
    collector's own (`e2e/layout/csp-collector.spec.ts`), for its two tests that record an unknown
-   violation without failing on it, and `e2e/layout/page-policy.spec.ts`, for its positive-control
-   test, which raises three enforced violations on purpose (`base-uri`, `object-src`,
-   `form-action`) and checks them itself. The collector still records and attaches what they
-   raise.
+   violation without failing on it; `e2e/layout/page-policy.spec.ts`, in a nested `describe`, for
+   its positive-control test, which raises three enforced violations on purpose (`base-uri`,
+   `object-src`, `form-action`) and checks them itself; and `e2e/files-pdf-offline.spec.ts`, in
+   its own `describe`, for its positive control, which fetches jsDelivr and raises an enforced
+   `connect-src` violation. The collector still records and attaches what they raise.
 
 The collector's own tests and the cloud smoke, the main specs on a managed lane, are actions of
 `front-utility`: see [CSP Collector](front-utility.md#csp-collector) and

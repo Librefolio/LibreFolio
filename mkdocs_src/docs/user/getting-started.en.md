@@ -200,6 +200,7 @@ Later, short guides start the first time you reach a place where they help:
 | **Brokers** | Brokers page, Add Broker form, and broker details |
 | **FX** | FX page, Add Pair form, and pair details |
 | **Assets** | Assets page, Add Asset form, and asset details |
+| **Tools** | Tools page: overview and refresh |
 
 - They point at real controls and never click, upload, edit or save for you.
 - A pulsing frame marks the area a step talks about; a small cursor marks a button you can try.

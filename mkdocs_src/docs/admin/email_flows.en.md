@@ -573,7 +573,7 @@ The checks of **Send the link again** are in the diagram of [Email Verification]
 **What stays invisible** after a registration. None of these reaches the page:
 
 - the mailbox limit of 3 verification emails an hour;
-- the hourly limit of the instance;
+- the hourly limit of the instance, when it is spent only after the answer (spent before it, the page says so: the email is held);
 - an SMTP error;
 - email or `LIBREFOLIO_PUBLIC_URL` that stopped working meanwhile;
 - a restart.

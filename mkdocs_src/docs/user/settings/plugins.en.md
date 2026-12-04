@@ -16,8 +16,10 @@ for its [Calls](#calls) block: under **Prices** for the
 [exchange-rate providers](../fx/providers/index.md), each heading after its family's icon (a column
 chart for prices, coins for exchange rates); a heading with no such plugin is left out. Of
 the plugins shipped with LibreFolio, **JustETF** and **Borsa Italiana** have a personal search preference each
-(see [Search Preferences](#search-preferences)); the others that call an outside service, such as **Yahoo Finance**
-and the central banks of the exchange rates, show their **Calls** block alone. A plugin added
+(see [Search Preferences](#search-preferences)); other plugins ask for something else: **CoinGecko** has an account card (API key and plan) and
+a few settings of its own, and the exchange-rate providers **Banxico** and **BOK** each need a key
+(a token for Banxico). The others that call an outside service, such as **Yahoo Finance** and most
+central banks of the exchange rates, show their **Calls** block alone. A plugin added
 to your installation may ask for more. The tab also has a **Tools** group, for the [Tools](../tools/index.md) that have settings of their own; none of them does yet, so you will not see it today. When no plugin asks for anything, the tab says *No installed
 plugin asks for settings.*
 
@@ -163,8 +165,10 @@ The badge next to each plugin's name says whether it can work:
 
 LibreFolio does not call a plugin that is **To configure**: its prices or exchange rates are not
 updated, a search says that it must be configured, and **Test Configuration** fails with ❌ *This
-provider must be configured before use*. The plugins shipped with LibreFolio need no setting to
-work: **JustETF** and **Borsa Italiana** are always **Configured**.
+provider must be configured before use*. Some plugins shipped with LibreFolio need no setting to
+work: **JustETF** and **Borsa Italiana** are always **Configured**. Others stay **To configure**
+until a required key is set: **CoinGecko** (the account's API key), **Banxico** (the token) and
+**BOK** (the API key).
 
 ---
 
@@ -204,8 +208,9 @@ form as this tab, for that one price provider, over the dialog you are in.
 - **In the asset dialog** (**+ Add Asset**, or **Edit** on an asset), under **Provider Assignment**:
   when the chosen provider has settings, **Configure** sits next to its
   :material-help-circle-outline: help link — on a phone, its :material-tune: icon alone. When the
-  provider cannot work yet, **To configure** shows there too. After a save the badge follows, and
-  the asset you are editing is left as it was.
+  provider cannot work yet, a yellow warning triangle replaces the sliders icon on **Configure**,
+  with a tooltip saying it needs configuring (on a read-only panel, the triangle alone, with no
+  **Configure**). After a save the triangle follows, and the asset you are editing is left as it was.
 - **In Search Online**: when a provider must be configured before it can search, the list of
   results starts with a line *… must be configured before it can search*, naming the provider, and
   its own **Configure** button. Once you save, the search runs again. So a provider that could not
