@@ -1111,6 +1111,18 @@ def front_rebalancer_limits_banner(verbose: bool = False, ui: bool = False, head
     return _run_playwright("tools/rebalancer-limits-banner.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
 
 
+def front_rebalancer_phone_layout(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """Run the portfolio Rebalancer on a phone at 375 px (S9 of lot T1a, project 67) on the desktop project, the runner default: every test sets the phone viewport itself."""
+    print_section("Frontend Rebalancer Phone Layout Tests")
+    if not _ensure_frontend_build():
+        return False
+    if not _ensure_db_populated():
+        return False
+    if not _ensure_test_users():
+        return False
+    return _run_playwright("tools/rebalancer-phone-layout.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
+
+
 def front_pac_phone_layout(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
     """Run the PAC allocator's phone-width checks: the Targets and Review steps fit a 375 px screen, no table and no page scrolls sideways (Y-9)."""
     print_section("Frontend PAC Allocator Phone Layout Tests")
@@ -1773,6 +1785,15 @@ def populate_registry(registry: dict) -> None:
         desc="The portfolio Rebalancer, «No solution with these limits», end to end on real data (S8 of lot T1a, project 67): a disposable account holds two priced positions and cash in its own broker, copied from LibreFolio; on the Targets step the broker's cash becomes a target entry of its own and every entry gets limits whose maxima sum below the wealth, under «Invest only»; the request carries the limits typed, per entry and side, as an amount or a share; the answer is a proven «no solution» (ready_infeasible) naming every limited entry; the banner says the limits are the cause, lists one line per limited entry of the request with its minimum and maximum exactly where the request has them, and its «go to» leads back to the Targets step; the same draft with the limits cleared has a plan and no such banner",
         prereq="Populated DB + test users (registration enabled)",
         tests="tools/rebalancer-limits-banner.spec.ts",
+    )
+    add_test(
+        cat,
+        "rebalancer-phone-layout",
+        front_rebalancer_phone_layout,
+        name="Rebalancer Phone Layout Tests",
+        desc="The portfolio Rebalancer on a phone at 375 px (S9 of lot T1a, project 67): a disposable account per test with a wide seed (long Asset names, amounts of six digits, the broker's cash as a target entry, a minimum and a maximum on every entry); on the Targets, Strategy and Review steps and on the «Invest only» plan the page never scrolls sideways, every table lies inside the page, the tables that fit keep fitting their card and the wide ones («Maximum acceptable cost», the allocation, the orders, the balances per broker) scroll inside their card, not the page; on the Assets step of the Rebalancer and of the PAC the search and its help take the row and «Your Assets» and «Manual Asset» sit under it half and half across the row",
+        prereq="Populated DB + test users (registration enabled)",
+        tests="tools/rebalancer-phone-layout.spec.ts",
     )
     add_test(
         cat,
