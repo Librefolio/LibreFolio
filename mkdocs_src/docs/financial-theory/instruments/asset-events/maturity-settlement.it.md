@@ -1,94 +1,97 @@
-# 🏁 Regolamento alla Scadenza
+# 🏁 Liquidazione a scadenza
 
-Un evento di **regolamento alla scadenza** segna la fine di uno strumento finanziario a termine: l'emittente restituisce il capitale (valore nominale) all'investitore e non avvengono ulteriori calcoli del prezzo.
+Un evento di **liquidazione a scadenza** segna la fine di uno strumento finanziario a scadenza fissa — l'emittente restituisce il capitale (valore nominale) all'investitore e non vengono più effettuati calcoli di prezzo.
 
 ---
 
 ## 📖 Definizione
 
-La scadenza è la data in cui uno strumento di debito (obbligazione, nota, certificato di deposito, prestito a termine) raggiunge la sua conclusione contrattuale. In questa data:
+La scadenza è la data in cui uno strumento di debito (obbligazione, titolo di debito, certificato di deposito, prestito a termine) raggiunge la propria fine contrattuale. A questa data:
 
-1. Il **capitale** (valore nominale / valore alla pari) viene restituito all'investitore
-2. Viene effettuato l'eventuale **ultimo pagamento degli interessi** (se applicabile)
-3. Lo strumento **cessa di esistere** — non vi sono più quotazioni o scambi
+1. Il **capitale** (valore nominale / valore facciale) viene restituito all'investitore
+2. Viene effettuato il **pagamento di interessi finale**, se applicabile
+3. Lo strumento **cessa di esistere** — non avvengono più quotazioni né negoziazioni
 
-### Instruments con Data di Scadenza
+### Strumenti con data di scadenza
 
-| Strumento | Scadenza Tipica | Regolamento |
+| Strumento | Scadenza tipica | Liquidazione |
 |------------|-----------------|------------|
-| **Buoni del Tesoro (Treasury Bills)** | 4 settimane – 1 anno | Valore nominale alla scadenza |
+| **Buoni del Tesoro** | 4 settimane – 1 anno | Valore nominale a scadenza |
 | **Titoli di Stato** | 2 – 30 anni | Valore nominale + cedola finale |
-| **Obbligazioni Societarie** | 1 – 30 anni | Valore nominale + cedola finale |
-| **Certificati di Deposito** | 1 mese – 5 anni | Capitale + interessi maturati |
-| **Depositi a Termine** | 1 mese – 5 anni | Capitale + interessi |
+| **Obbligazioni societarie** | 1 – 30 anni | Valore nominale + cedola finale |
+| **Certificati di deposito** | 1 mese – 5 anni | Capitale + interessi maturati |
+| **Depositi a termine** | 1 mese – 5 anni | Capitale + interessi |
 | **Prestiti P2P** | 1 – 5 anni | Capitale residuo |
 
 ---
 
-## 📉 Impatto sul Prezzo di Mercato
+## 📉 Impatto sul prezzo di mercato
 
-Man mano che un'obbligazione si avvicina alla scadenza, il suo prezzo di mercato converge verso il **valore nominale** (par), indipendentemente dal fatto che sia stata scambiata a premio o a sconto:
+Man mano che un'obbligazione si avvicina alla scadenza, il suo prezzo di mercato converge verso il **valore nominale** (alla pari), indipendentemente dal fatto che sia stata negoziata sopra o sotto la pari:
 
 $$
-\lim_{d \to \text{scadenza}} P(d) = \text{Valore Nominale}
+\lim_{d \to \text{maturity}} P(d) = \text{Face Value}
 $$
 
 Questo fenomeno è chiamato **pull to par**:
 
-- **Obbligazioni emesse a premio** (prezzo > par): il prezzo diminuisce gradualmente verso il valore nominale
-- **Obbligazioni emesse a sconto** (prezzo < par): il prezzo aumenta gradualmente verso il valore nominale
+- **Obbligazioni sopra la pari** (prezzo > pari): il prezzo diminuisce gradualmente verso la pari
+- **Obbligazioni sotto la pari** (prezzo < pari): il prezzo aumenta gradualmente verso la pari
 
-!!! example "Esempio: Scadenza di un Titolo di Stato"
+!!! example "Esempio: scadenza di un titolo di Stato"
 
-    Un titolo di stato a 10 anni con valore nominale di 1.000 € e cedola annuale del 3%:
+    Un titolo di Stato decennale con valore nominale di 1.000 € e cedola annuale del 3%:
 
-    - **All'emissione** (2015): Prezzo = 1.000 € (par)
-    - **A metà vita** (2020): Prezzo = 1.050 € (premio, perché i tassi di mercato sono scesi)
-    - **Vicino alla scadenza** (2024): Prezzo = 1.005 € (convergenza verso il par)
-    - **Alla scadenza** (2025-01-15): L'investitore riceve:
-    - 1.000 € (restituzione del valore nominale)
-    - 30 € (ultima cedola annuale)
-    - Totale: 1.030 €
+    - **All'emissione** (2015): prezzo = 1.000 € (alla pari)
+    - **A metà vita** (2020): prezzo = 1.050 € (sopra la pari, perché i tassi di mercato sono scesi)
+    - **Vicino alla scadenza** (2024): prezzo = 1.005 € (convergenza verso la pari)
+    - **Alla scadenza** (2025-01-15): l'investitore riceve:
+        - 1.000 € (restituzione del valore nominale)
+        - 30 € (cedola annuale finale)
+        - Totale: 1.030 €
 
-!!! example "Esempio: Obbligazione Zero-Coupon"
+!!! example "Esempio: obbligazione zero-coupon"
 
-    Un'obbligazione zero-coupon con valore nominale di $1.000 acquistata a $850:
+    Un'obbligazione zero-coupon con valore nominale di 1.000 $ acquistata a 850 $:
 
-    - **All'acquisto**: Prezzo = $850 (sconto)
-    - **Alla scadenza**: L'investitore riceve $1.000
-    - **Rendimento implicito**: $150 ($1.000 − $850)
-    - Nessun pagamento di interessi intermedi — tutto il rendimento deriva dal regolamento alla scadenza
+    - **All'acquisto**: prezzo = 850 $ (sotto la pari)
+    - **Alla scadenza**: l'investitore riceve 1.000 $
+    - **Rendimento implicito**: 150 $ (1.000 $ − 850 $)
+    - Nessun pagamento di interessi intermedi — l'intero rendimento deriva dalla liquidazione a scadenza
 
 ---
 
-## 📊 Dopo la Scadenza
+## 📊 Dopo la scadenza
 
-Una volta che un evento di regolamento alla scadenza viene registrato in LibreFolio:
+Una volta registrato un evento di liquidazione a scadenza in LibreFolio:
 
 - La **serie di prezzi** dell'asset termina alla data di scadenza
-- L'importo del regolamento rappresenta l'**ultimo valore della serie**
-- L'asset può rimanere nel sistema per analisi storiche, ma non riceverà nuovi dati di prezzo
+- L'importo della liquidazione rappresenta il **punto dati finale**
+- L'asset può rimanere nel sistema per analisi storiche ma non riceverà nuovi dati di prezzo
 
-!!! note "Eccezione: interessi di mora dopo la scadenza"
+!!! note "Eccezione: interessi tardivi dopo la scadenza"
 
-    Gli asset valorizzati dal provider **Scheduled Investment** possono essere configurati con
-    l'**Interesse di Mora**: dopo la fine dell'ultimo periodo programmato, si applica prima un
-    periodo di grazia configurabile (in giorni), poi un tasso di penale continua a maturare oltre
-    la scadenza fino al regolamento. In quel caso la serie di prezzi non si ferma alla
-    scadenza — vedi [provider Scheduled Investment](../../../user/assets/providers/scheduled-investment.md#late-interest).
+    Gli asset prezzati dal provider **Investimento programmato** possono essere configurati con
+    **Interessi tardivi**: dopo la fine dell'ultimo periodo pianificato, si applica prima un periodo
+    di grazia configurabile (in giorni), poi un tasso di penalità continua a maturare oltre
+    la scadenza. In tal caso la serie di prezzi non si interrompe alla scadenza. La
+    serie termina solo se la configurazione degli interessi tardivi ha l'opzione **Genera interessi**
+    attiva: il provider aggiunge quindi un `MATURITY_SETTLEMENT` sull'ultima data di
+    maturazione tardiva e la serie si interrompe dopo di essa. Senza questa opzione, la maturazione non
+    termina mai — vedi [provider Investimento programmato](../../../user/assets/providers/scheduled-investment.md#late-interest).
 
 ---
 
-## 🧮 Come LibreFolio Gestisce il Regolamento alla Scadenza
+## 🧮 Come LibreFolio gestisce la liquidazione a scadenza
 
 In LibreFolio, un evento `MATURITY_SETTLEMENT` viene registrato con:
 
-- **Data**: La data di scadenza
-- **Importo**: Il valore nominale / l'importo del capitale restituito
-- **Valuta**: La valuta del regolamento
-- **Note**: Descrizione opzionale (es. "Scadenza obbligazione Treasury 10Y")
+- **Data**: la data di scadenza
+- **Importo**: l'importo restituito in quel giorno (tipicamente il valore nominale / capitale; vedi la nota sul provider Investimento programmato qui sotto per come lo imposta il provider)
+- **Valuta**: la valuta della liquidazione
+- **Note**: descrizione facoltativa (ad es. "titolo di Stato decennale giunto a scadenza")
 
-Per il provider **Scheduled Investment**, la data di scadenza è configurata nelle impostazioni del provider. La formula di calcolo del prezzo riconosce che non avviene ulteriore maturazione dopo la scadenza:
+Per il provider **Investimento programmato** non esiste un'impostazione separata della data di scadenza: la data di scadenza è la `end_date` dell'**ultimo periodo di pianificazione**. Il provider crea automaticamente un `MATURITY_SETTLEMENT` a quella data solo se l'ultimo periodo ha l'opzione **Genera interessi** attiva e gli **interessi tardivi** sono disattivati. Il suo importo è ciò che resta dopo la cedola di quel giorno: il capitale quando la cedola finale viene pagata in quel giorno (la cedola è un evento `INTEREST` separato), oppure il valore maturato di quel giorno quando non viene pagata alcuna cedola. Con una liquidazione in essere, dopo la scadenza non si verifica alcuna ulteriore maturazione:
 
 $$
 \text{price}(d) = \begin{cases}
@@ -97,11 +100,13 @@ $$
 \end{cases}
 $$
 
+Senza tale liquidazione (ultimo periodo con l'opzione **Genera interessi** disattivata, oppure interessi tardivi attivi senza la relativa opzione **Genera interessi**), la formula non si applica e non esiste alcun evento di liquidazione.
+
 ---
 
 ## 🔗 Correlati
 
-- 📅 **[Panoramica Eventi Asset](index.md)** — Tutti i tipi di eventi
-- 📈 **[Interessi](interest.md)** — Pagamenti periodici di cedole prima della scadenza
-- 📆 **[Convenzioni di Conteggio dei Giorni](../../fundamentals/day-count.md)** — Come viene calcolato il maturato tra le date di cedola
+- 📅 **[Panoramica degli eventi dell'asset](index.md)** — Tutti i tipi di evento
+- 📈 **[Interesse](interest.md)** — Pagamenti periodici delle cedole prima della scadenza
+- 📆 **[Convenzioni di conteggio dei giorni](../../fundamentals/day-count.md)** — Come viene calcolata la maturazione tra le date delle cedole
 - 📊 **[Rettifica prezzo](price-adjustment.md)** — Variazioni di valore non monetarie prima della scadenza
