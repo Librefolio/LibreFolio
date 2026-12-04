@@ -184,7 +184,7 @@
             "lambda": "λ {value}",
             "tieBreaks": "Tie-breaks, among the plans as good on the objectives above",
             "fixedOrder": "a fixed order of Assets and Brokers",
-            "sameData": "A search that ends by itself gives the same plan for the same data; one stopped by the time limit may give another.",
+            "sameData": "With the same data, no plan beats the score of a «Proven optimal» plan, within the solver's small calculation margin; when several plans reach that score, the calculation shows one of them, which can change from one calculation to the next.",
             "help": {
               "status": "Whether the solver closed this stage. Finished: it proved the best value. Unfinished: it stopped at the time limit, or, for a tie-break, its plan was set aside because it was no better, in exact arithmetic, on the objectives above. After a stage that stopped, the later ones only searched among plans as good as the one already found, so a gap of 0 there proves nothing."
             },

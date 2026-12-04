@@ -67,7 +67,7 @@
     const scoreMoney = (value: Parameters<typeof formatExactMoneyPlain>[0]) => formatExactMoneyPlain(value, {digits});
     /** The objectives the solver closed at the optimum: the witness, without the tie-breaks. */
     const closedObjectives = $derived(proof.kind === 'optimal_proven' ? proof.witness.objective_codes.filter((code) => !isTieBreak(code)).length : 0);
-    /** «The same data give the same plan» holds only when the fixed order was applied (SLIP-P of project 67). */
+    /** The fixed order could not be applied (SLIP-P of project 67): its own line, instead of `proof.sameData` (D-7). */
     const notApplied = $derived(fixedOrderNotApplied(result));
     const R = 'tools.portfolioRebalancer.planner.result';
     const stages = $derived(solver.stages);
@@ -255,7 +255,9 @@
                     {#if notApplied}
                         {$t(`${R}.proof.fixedOrderNotApplied`, {default: 'The fixed order could not be applied to this plan: an equally good plan may exist, and the same data may give a different one.'})}
                     {:else}
-                        {$t(`${R}.proof.sameData`, {default: 'A search that ends by itself gives the same plan for the same data; one stopped by the time limit may give another.'})}
+                        {$t(`${R}.proof.sameData`, {
+                            default: "With the same data, no plan beats the score of a «Proven optimal» plan, within the solver's small calculation margin; when several plans reach that score, the calculation shows one of them, which can change from one calculation to the next.",
+                        })}
                     {/if}
                 </p>
             </div>
