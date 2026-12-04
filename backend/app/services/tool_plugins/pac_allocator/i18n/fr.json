@@ -6,7 +6,7 @@
     },
     "portfolioRebalancer": {
       "name": "Rééquilibreur de portefeuille",
-      "description": "Ramène un portefeuille déjà investi vers ses cibles : il achète et, si vous l'autorisez, vend, en estimant frais et impôts. Il n'envoie aucun ordre."
+      "description": "Ramène un portefeuille déjà investi vers ses cibles en achetant avec vos liquidités et vos versements, en estimant les frais. Il n'envoie aucun ordre."
     }
   }
 }
