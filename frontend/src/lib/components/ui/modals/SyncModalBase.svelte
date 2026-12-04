@@ -13,7 +13,7 @@
 -->
 <script lang="ts">
     import {onDestroy, type Snippet} from 'svelte';
-    import {Clock, RefreshCw, SkipForward, Timer} from 'lucide-svelte';
+    import {Clock, RefreshCw, SkipForward} from 'lucide-svelte';
     import Button from '$lib/components/ui/button/Button.svelte';
     import CloseButton from '$lib/components/ui/button/CloseButton.svelte';
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
@@ -23,7 +23,7 @@
     import type {SyncResult, SyncSection} from '$lib/utils/sync/syncHelpers';
     import {formatTime, syncRequestTimeoutMs} from '$lib/utils/sync/syncHelpers';
 
-    import {numericArrows} from '$lib/actions/numericArrows';
+    import SyncTimeoutField from './SyncTimeoutField.svelte';
     interface Props {
         open: boolean;
         dateStart: string;
@@ -425,22 +425,7 @@
 
         <!-- Timeout setting -->
         {#if !hasResults || failedItems.length > 0 || isTimeout}
-            <div class="flex items-center gap-2 text-xs text-lf-muted">
-                <Timer size={13} class="shrink-0" />
-                <span>{$t('fx.sync.timeout') ?? 'Timeout'}:</span>
-                <input
-                    type="number"
-                    use:numericArrows
-                    min="10"
-                    max="600"
-                    step="10"
-                    bind:value={timeoutSec}
-                    disabled={syncing}
-                    data-testid="sync-modal-timeout"
-                    class="w-16 px-1.5 py-0.5 text-xs text-center rounded border border-lf-input hover:border-lf-input-hover focus:border-lf-focus bg-lf-field text-lf-primary disabled:opacity-50"
-                />
-                <span>sec</span>
-            </div>
+            <SyncTimeoutField bind:value={timeoutSec} disabled={syncing} testId="sync-modal-timeout" />
         {/if}
 
         <!-- Progress bar during sync. `data-remaining` is the countdown in
