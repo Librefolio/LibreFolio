@@ -68,16 +68,17 @@ window (90 days), if the rate is 1.0845 today and was 1.0500 ninety days ago, th
   rates it needs. The **?** button opens the [same explanation](../../assets/detail/chart.md#rolling-return)
   given for assets, and the [Chart Settings](../chart-settings.md#rolling-return-view) preview draws
   this view too.
-- 💱 **Compare with another pair** — add an **FX Pair** in the [Signals](signals.md#data-comparison)
-  panel: each compared pair draws its own rolling return, with the same window. In this mode the panel
-  offers only these comparisons; your other signals stay saved and come back with **Prices**.
+- 💱 **Compare with another pair or an asset** — add an **FX Pair** or an **Asset Comparison** in the
+  [Signals](signals.md#data-comparison) panel: each compared pair or asset draws its own rolling return,
+  with the same window. In this mode the panel offers only these two comparisons; your other signals
+  stay saved and come back with **Prices**.
 - 🔄 **Direction** — the return follows the direction the page shows, EUR → USD or USD → EUR.
 - 📏 ✏️ **Measure** and **Edit Rates** are hidden: they work on the rates, so they belong to **Prices**.
 - 💾 **Remembered** — the mode and the window are saved with this pair's chart settings, in this
   browser. The pair's card in the FX list shares them: a card in **Rolling Return** opens the page in
   it, and the page opens again in the mode you left it in. Going back to **Prices** is immediate.
 
-Changing the period, the window, the direction or the compared pairs, or clicking **Refresh**,
+Changing the period, the window, the direction or the compared pairs or assets, or clicking **Refresh**,
 computes the return again, and a spinner shows until the answer arrives. If no return can be
 computed, the chart shows the reason instead of a curve.
 

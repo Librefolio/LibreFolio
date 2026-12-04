@@ -12,7 +12,7 @@ The **About** tab shows:
 - A **Support LibreFolio** card with the coffee link and the share buttons — see [Support LibreFolio](#support-librefolio) below
 - A **Legal notice** card — see [Legal Notice](#legal-notice) below
 - A **system information** grid (Python version, operating system, deployment mode — Docker or local — browser, viewport, theme and language) with a **copy-for-issue** button that packs these details into a ready-to-paste bug report
-- The **installed plugins**: collapsible lists of the asset price providers, FX rate providers, broker import plugins, and signal indicators detected at startup, followed by **Plugin diagnostics**
+- The **installed plugins**: collapsible lists of the asset price providers, enrichers (shown when at least one is installed), FX rate providers, broker import plugins, and signal indicators detected at startup, followed by **Plugin diagnostics**
 
 ---
 
@@ -77,11 +77,11 @@ version number, while the sidebar is expanded. Every text you copy with
 
 ## 🧩 Plugin Diagnostics
 
-The **Plugin diagnostics** collapsible reports the health of the four plugin registries — **Asset**
-(price providers), **FX** (rate providers), **BRIM** (broker importers), and **Signals**
-(indicators) — and, below them, of the **Tools**.
+The **Plugin diagnostics** collapsible reports the health of the plugin registries — **Asset**
+(price providers), **Enrichers**, **FX** (rate providers), **BRIM** (broker importers), **Signals**
+(indicators), and **Risk** (risk analytics) — and, below them, of the **Tools**.
 
-Each registry is either marked **All loaded** (green) or lists the **plugins that failed to import** (red), with the file name and the underlying error. If a provider, importer, or indicator you expected is missing from the rest of the application, this panel tells you why — a plugin that fails to load at startup is simply not registered.
+Each registry is either marked **All loaded** (green) or lists the **plugins that failed to import** (red), with the file name and the underlying error. If a provider, enricher, importer, indicator, or risk analytic you expected is missing from the rest of the application, this panel tells you why — a plugin that fails to load at startup is simply not registered.
 <div class="screenshot-container" style="max-width: 620px; margin: 1rem auto;">
     <img class="gallery-img" data-category="settings" data-name="about-plugin-diagnostics" alt="Plugin diagnostics collapsible in the About tab">
 </div>
