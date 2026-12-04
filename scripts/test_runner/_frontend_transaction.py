@@ -1313,7 +1313,7 @@ def populate_registry(registry: dict) -> None:
         "tx-broker-icon-hydration",
         front_tx_broker_icon_hydration,
         name="TX Broker Icon Hydration Tests",
-        desc="C3: an owned broker without icon fields is asked for (GET /brokers/{id}) at most once per cache generation, across a Refresh round trip; portal_url control never asked",
+        desc="C3: a broker icon never asks GET /brokers/{id} (an owned broker without icon fields, and one with a portal_url): it waits for the broker list, asked once, across a Refresh round trip; a by-id GET sent by hand is the witnesses' control",
         tests="transactions/tx-broker-icon-hydration.spec.ts",
     )
     add_test(cat, "tx-reward-form", front_tx_reward_form, name="TX Reward Form Tests", desc="79 STK-2a: REWARD through the FormModal, its value on receipt prefilled from the price history, no Auto toggle, a typed value saved", tests="transactions/tx-reward-form.spec.ts")
