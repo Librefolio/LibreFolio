@@ -272,11 +272,12 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **El editor del bróker del escenario usa el panel del perfil operativo**: comisiones de compra y de venta con mínimo, porcentaje, máximo y parte fija, divisa por divisa.
 - **Cuando el solver se detiene por un error numérico** tras encontrar un plan, el resultado ahora lo dice en una nota: el plan es válido y se puede ejecutar, y puede existir uno mejor.
 - En la página Herramientas, el título de una herramienta pasa a la línea siguiente entre palabras, y el enlace a la documentación queda a su lado, como icono.
-- **Asignador PAC, el resultado**: bajo «No invertido» una línea por divisa muestra el efectivo al inicio → al final; «Costes» ahora se llama «Costes y comisiones»; las exposiciones se disponen como en el Reequilibrador, tipos y sectores lado a lado, y luego los países con sus dos mapas primero; «Plan operativo (N)» cuenta los pasos numerados (aportaciones, transferencias, cambios) además de las órdenes.
+- **Asignador PAC, el resultado**: «Costes» ahora se llama «Costes y comisiones»; las exposiciones se disponen como en el Reequilibrador, tipos y sectores lado a lado, y luego los países con sus dos mapas primero; «Plan operativo (N)» cuenta los pasos numerados (aportaciones, transferencias, cambios) además de las órdenes.
 - **Rebalanceador de la cartera**: el efectivo se llama «liquidez» en todos sus textos, y el **?** de **Costes y comisiones** (comisiones, diferenciales de cambio, márgenes sobre el precio, impuestos y redondeos) también está en la prueba, junto a su parte de la puntuación y en la etapa de «Primero el objetivo».
 - **El PAC funciona como el rebalanceador, sobre el mismo motor.** Su paso **Estrategia** es el del rebalanceador: **Proporcional**, y la fidelidad a los objetivos (tres niveles, **El objetivo ante todo**, **Personalizada**) con la tabla del coste máximo que aceptas.
 - **El resultado del PAC se lee como el del rebalanceador.** La tarjeta de liquidez es **Queda en liquidez**, toda la liquidez al final del plan, divisa por divisa; **Costes y comisiones** muestra cuánto cuesta el plan; la cabecera y la **Prueba** muestran la puntuación, con los desempates debajo; la tabla de asignación tiene las filas de liquidez, la **Liquidez libre** y los costes de la base, y sus partes suman el 100 %.
 - En el resultado de los planificadores, la parte de la puntuación llamada «Distancia/F» es ahora **Distancia en dinero**, y la ayuda de la prioridad dice que solo decide entre planes con la misma puntuación; en italiano y en español la liquidez tiene un solo nombre en todas partes.
+- En el paso **Estrategia** del PAC, la tabla del coste máximo dice a qué importe se refieren sus cifras: la base de los objetivos, ya no «tu total».
 
 #### 🤖 Exportación IA
 
@@ -364,6 +365,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 
 - La pestaña **Perfil** de un activo ya no muestra un perfil antiguo cuando el perfil se ha escrito en otro lugar — por la lectura semanal, por la lectura tras guardar los enriquecedores, por una fusión o en otra pestaña del navegador: al abrir el activo se vuelve a leer, y una fusión actualiza ambos activos.
 - El perfil de un activo guarda **un dato por día y por fuente**: volver a leerlo el mismo día, o con la misma fecha de la fuente (**Realinear** dos veces, una sincronización poco después), actualiza el valor de ese día en lugar de añadir una versión, y el menú de la **Clasificación** lista cada fecha «datos al» una sola vez.
+- Cada campo de divisa del perfil de un activo y de los plugins es el campo de divisa con búsqueda y banderas — por código, nombre, símbolo o país — en lugar de una lista de todas las divisas que no se podía filtrar: en **Editar los datos**, la divisa de **Tamaño del fondo** (y de cada importe) y la **Divisa del fondo**; la **Moneda de la capitalización** (enriquecedor), la **Moneda del precio** (fuente de precios) y la **Moneda preferida** de CoinGecko en los ajustes del plugin, que solo ofrecen las divisas que CoinGecko admite, y la **Divisa del precio** de justETF.
 
 #### 🔌 Fuentes de precios
 
@@ -432,6 +434,9 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Los lectores de pantalla leen una fórmula de un texto de ayuda como palabras, no como su código LaTeX.
 - Un clic en otro punto de una ventana cierra ahora una descripción fijada.
 - Las opciones de estilo de una señal del gráfico (marcadores, tipo de línea, grosor) tienen ahora el nombre en tu idioma, también para los lectores de pantalla, en lugar de códigos ingleses como «arrow» o «width 2».
+- En un teléfono, una pulsación larga en el título de una columna que tiene explicación abre su ayuda y ya no selecciona el texto del título.
+- En una pantalla grande, la lista del selector de activos es más ancha: los nombres se leen junto a su tipo y su divisa.
+- Los iconos de los brókeres ya no piden al servidor los brókeres uno por uno: no más líneas «404» en la consola del navegador para brókeres de otros usuarios o eliminados.
 
 #### 🗂️ Archivos y almacenamiento
 
