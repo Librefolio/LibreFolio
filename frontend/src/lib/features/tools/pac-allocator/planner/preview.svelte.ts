@@ -51,7 +51,7 @@ export interface PreviewReady {
     limit_problems: PreviewLimitProblem[];
     /** Every target entry today, and «other cash» (the cash outside the entries, G5-2 of project 67). */
     items?: ({kind: 'asset'; asset_id: string; value: PreviewMoney; weight: PreviewNumber} | {kind: 'cash'; broker_id: string; currency: string; value: PreviewMoney; weight: PreviewNumber} | {kind: 'other_cash'; value: PreviewMoney; weight: PreviewNumber})[];
-    /** The Rebalancer's: the λ of the three fidelity levels, the columns of the table «maximum acceptable cost». */
+    /** Both Tools' (the PAC's since SLIP-C of project 67): the λ of the three fidelity levels, the table's columns. */
     fidelity_level_weights?: FidelityLevelWeights;
 }
 

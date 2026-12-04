@@ -4,8 +4,8 @@
       "accounting": {
         "economic_losses": "0",
         "final_invested": "22000/217",
-        "free_cash": "4611/1000",
-        "rounding_delta": "1413/217000",
+        "free_cash": "2500717/542500",
+        "rounding_delta": "4283/542500",
         "shortfall": "1002/217"
       },
       "asset_target_values": {
@@ -15,18 +15,18 @@
         "broker-one|CHF": {
           "final_spendable": "0",
           "fx_credit": "0",
-          "fx_debit": "1913/20"
+          "fx_debit": "4783/50"
         },
         "broker-one|USD": {
-          "final_spendable": "0",
-          "fx_credit": "110",
+          "final_spendable": "1/100",
+          "fx_credit": "11001/100",
           "fx_debit": "0"
         }
       },
       "conversions": {
         "broker-one|CHF|USD": {
-          "credit": "110",
-          "debit": "1913/20",
+          "credit": "11001/100",
+          "debit": "4783/50",
           "spread_loss": "0"
         }
       },
@@ -39,7 +39,7 @@
         "sell_fees": "0"
       },
       "fundings": {
-        "funding-ext-broker-one": "1913/20"
+        "funding-ext-broker-one": "4783/50"
       },
       "fx_actions_per_pair": {
         "broker-one|CHF|USD": 1
@@ -50,11 +50,9 @@
         "USD": "1/100"
       },
       "objective_vector": [
-        "1004004/47089",
-        "1002/217",
-        "2",
-        "0",
-        "1"
+        "2559268783/6239292500",
+        "3",
+        "2"
       ],
       "orders": {
         "route-asset-1-buy": {
@@ -84,10 +82,10 @@
     },
     "fx-chf-funds-usd-spread": {
       "accounting": {
-        "economic_losses": "5253/35000",
+        "economic_losses": "8143/54250",
         "final_invested": "22000/217",
-        "free_cash": "22313/5000",
-        "rounding_delta": "187/38750",
+        "free_cash": "242021/54250",
+        "rounding_delta": "24/3875",
         "shortfall": "1002/217"
       },
       "asset_target_values": {
@@ -97,31 +95,31 @@
         "broker-one|CHF": {
           "final_spendable": "0",
           "fx_credit": "0",
-          "fx_debit": "9579/100"
+          "fx_debit": "479/5"
         },
         "broker-one|USD": {
-          "final_spendable": "0",
-          "fx_credit": "110",
+          "final_spendable": "1/100",
+          "fx_credit": "11001/100",
           "fx_debit": "0"
         }
       },
       "conversions": {
         "broker-one|CHF|USD": {
-          "credit": "110",
-          "debit": "9579/100",
-          "spread_loss": "5253/35000"
+          "credit": "11001/100",
+          "debit": "479/5",
+          "spread_loss": "8143/54250"
         }
       },
       "costs": {
         "broker_withheld_tax": "0",
         "buy_fees": "0",
         "execution_margin_cost": "0",
-        "fx_spread_loss": "5253/35000",
+        "fx_spread_loss": "8143/54250",
         "self_reserved_tax": "0",
         "sell_fees": "0"
       },
       "fundings": {
-        "funding-ext-broker-one": "9579/100"
+        "funding-ext-broker-one": "479/5"
       },
       "fx_actions_per_pair": {
         "broker-one|CHF|USD": 1
@@ -132,11 +130,9 @@
         "USD": "1/100"
       },
       "objective_vector": [
-        "1004004/47089",
-        "1002/217",
-        "2",
-        "5253/35000",
-        "1"
+        "348517979/623929250",
+        "3",
+        "2"
       ],
       "orders": {
         "route-asset-1-buy": {
@@ -168,8 +164,8 @@
       "accounting": {
         "economic_losses": "0",
         "final_invested": "2860/31",
-        "free_cash": "387/50",
-        "rounding_delta": "3/1550",
+        "free_cash": "167941/21700",
+        "rounding_delta": "59/21700",
         "shortfall": "240/31"
       },
       "asset_target_values": {
@@ -179,18 +175,18 @@
         "broker-one|EUR": {
           "final_spendable": "0",
           "fx_credit": "0",
-          "fx_debit": "4613/50"
+          "fx_debit": "9227/100"
         },
         "broker-one|USD": {
-          "final_spendable": "0",
-          "fx_credit": "1001/10",
+          "final_spendable": "1/100",
+          "fx_credit": "10011/100",
           "fx_debit": "0"
         }
       },
       "conversions": {
         "broker-one|EUR|USD": {
-          "credit": "1001/10",
-          "debit": "4613/50",
+          "credit": "10011/100",
+          "debit": "9227/100",
           "spread_loss": "0"
         }
       },
@@ -203,7 +199,7 @@
         "sell_fees": "0"
       },
       "fundings": {
-        "funding-ext-broker-one": "4613/50"
+        "funding-ext-broker-one": "9227/100"
       },
       "fx_actions_per_pair": {
         "broker-one|EUR|USD": 1
@@ -213,11 +209,9 @@
         "USD": "1/100"
       },
       "objective_vector": [
-        "57600/961",
-        "240/31",
-        "2",
-        "0",
-        "1"
+        "808229/672700",
+        "3",
+        "2"
       ],
       "orders": {
         "route-asset-1-buy": {
@@ -248,8 +242,8 @@
       "accounting": {
         "economic_losses": "0",
         "final_invested": "9009/100",
-        "free_cash": "450/217",
-        "rounding_delta": "47/21700",
+        "free_cash": "6431/3100",
+        "rounding_delta": "3/2170",
         "shortfall": "45047/21700"
       },
       "asset_target_values": {
@@ -257,20 +251,20 @@
       },
       "cells": {
         "broker-one|EUR": {
-          "final_spendable": "0",
-          "fx_credit": "9009/100",
+          "final_spendable": "1/100",
+          "fx_credit": "901/10",
           "fx_debit": "0"
         },
         "broker-one|USD": {
           "final_spendable": "0",
           "fx_credit": "0",
-          "fx_debit": "391/4"
+          "fx_debit": "2444/25"
         }
       },
       "conversions": {
         "broker-one|USD|EUR": {
-          "credit": "9009/100",
-          "debit": "391/4",
+          "credit": "901/10",
+          "debit": "2444/25",
           "spread_loss": "0"
         }
       },
@@ -283,7 +277,7 @@
         "sell_fees": "0"
       },
       "fundings": {
-        "funding-ext-broker-one": "391/4"
+        "funding-ext-broker-one": "2444/25"
       },
       "fx_actions_per_pair": {
         "broker-one|USD|EUR": 1
@@ -293,11 +287,9 @@
         "USD": "1/100"
       },
       "objective_vector": [
-        "2029232209/470890000",
-        "45047/21700",
-        "2",
-        "0",
-        "1"
+        "2059232209/21700000000",
+        "3",
+        "2"
       ],
       "orders": {
         "route-asset-1-buy": {
@@ -326,10 +318,10 @@
     },
     "fx-usd-funds-eur-spread": {
       "accounting": {
-        "economic_losses": "4932/5425",
+        "economic_losses": "1973/2170",
         "final_invested": "90",
-        "free_cash": "272/217",
-        "rounding_delta": "18/5425",
+        "free_cash": "27217/21700",
+        "rounding_delta": "53/21700",
         "shortfall": "470/217"
       },
       "asset_target_values": {
@@ -337,33 +329,33 @@
       },
       "cells": {
         "broker-one|EUR": {
-          "final_spendable": "0",
-          "fx_credit": "90",
+          "final_spendable": "1/100",
+          "fx_credit": "9001/100",
           "fx_debit": "0"
         },
         "broker-one|USD": {
           "final_spendable": "0",
           "fx_credit": "0",
-          "fx_debit": "2466/25"
+          "fx_debit": "1973/20"
         }
       },
       "conversions": {
         "broker-one|USD|EUR": {
-          "credit": "90",
-          "debit": "2466/25",
-          "spread_loss": "4932/5425"
+          "credit": "9001/100",
+          "debit": "1973/20",
+          "spread_loss": "1973/2170"
         }
       },
       "costs": {
         "broker_withheld_tax": "0",
         "buy_fees": "0",
         "execution_margin_cost": "0",
-        "fx_spread_loss": "4932/5425",
+        "fx_spread_loss": "1973/2170",
         "self_reserved_tax": "0",
         "sell_fees": "0"
       },
       "fundings": {
-        "funding-ext-broker-one": "2466/25"
+        "funding-ext-broker-one": "1973/20"
       },
       "fx_actions_per_pair": {
         "broker-one|USD|EUR": 1
@@ -373,11 +365,9 @@
         "USD": "1/100"
       },
       "objective_vector": [
-        "220900/47089",
-        "470/217",
-        "2",
-        "4932/5425",
-        "1"
+        "5498/5425",
+        "3",
+        "2"
       ],
       "orders": {
         "route-asset-1-buy": {
@@ -446,10 +436,8 @@
         "EUR": "1/100"
       },
       "objective_vector": [
-        "10075/4",
-        "5/2",
+        "961/300",
         "10",
-        "599/400",
         "10"
       ],
       "orders": {
@@ -541,11 +529,11 @@
     },
     "m-10x2_disjoint": {
       "accounting": {
-        "economic_losses": "1587/200",
-        "final_invested": "2935",
-        "free_cash": "1426/25",
-        "rounding_delta": "1/40",
-        "shortfall": "65"
+        "economic_losses": "3191/400",
+        "final_invested": "5955/2",
+        "free_cash": "29/2",
+        "rounding_delta": "9/400",
+        "shortfall": "45/2"
       },
       "asset_target_values": {
         "asset-00": "300",
@@ -566,7 +554,7 @@
           "fx_debit": "0"
         },
         "broker-01|EUR": {
-          "final_spendable": "2677/50",
+          "final_spendable": "11",
           "fx_credit": "0",
           "fx_debit": "0"
         }
@@ -574,7 +562,7 @@
       "conversions": {},
       "costs": {
         "broker_withheld_tax": "0",
-        "buy_fees": "1587/200",
+        "buy_fees": "3191/400",
         "execution_margin_cost": "0",
         "fx_spread_loss": "0",
         "self_reserved_tax": "0",
@@ -586,11 +574,9 @@
         "EUR": "1/100"
       },
       "objective_vector": [
-        "3900",
-        "65",
-        "15",
-        "1587/200",
-        "10"
+        "10",
+        "10",
+        "15"
       ],
       "orders": {
         "route-asset-00-broker-00-buy": {
@@ -617,9 +603,9 @@
         "route-asset-03-broker-01-buy": {
           "asset_id": "asset-03",
           "broker_id": "broker-01",
-          "cash_debit": "595/2",
-          "fee": "13/10",
-          "quantity": "7"
+          "cash_debit": "340",
+          "fee": "67/50",
+          "quantity": "8"
         },
         "route-asset-04-broker-00-buy": {
           "asset_id": "asset-04",
@@ -717,11 +703,9 @@
         "EUR": "1/100"
       },
       "objective_vector": [
-        "1600",
-        "40",
-        "3",
-        "99/25",
-        "2"
+        "377/75",
+        "2",
+        "3"
       ],
       "orders": {
         "route-asset-00-broker-00-buy": {
@@ -756,11 +740,11 @@
     },
     "m-2x2": {
       "accounting": {
-        "economic_losses": "997/200",
-        "final_invested": "2985",
-        "free_cash": "1001/100",
+        "economic_losses": "793/200",
+        "final_invested": "2965",
+        "free_cash": "3103/100",
         "rounding_delta": "1/200",
-        "shortfall": "15"
+        "shortfall": "35"
       },
       "asset_target_values": {
         "asset-00": "1500",
@@ -768,12 +752,12 @@
       },
       "cells": {
         "broker-00|EUR": {
-          "final_spendable": "1",
+          "final_spendable": "1351/100",
           "fx_credit": "0",
           "fx_debit": "0"
         },
         "broker-01|EUR": {
-          "final_spendable": "901/100",
+          "final_spendable": "438/25",
           "fx_credit": "0",
           "fx_debit": "0"
         }
@@ -781,7 +765,7 @@
       "conversions": {},
       "costs": {
         "broker_withheld_tax": "0",
-        "buy_fees": "997/200",
+        "buy_fees": "793/200",
         "execution_margin_cost": "0",
         "fx_spread_loss": "0",
         "self_reserved_tax": "0",
@@ -793,40 +777,24 @@
         "EUR": "1/100"
       },
       "objective_vector": [
-        "225",
-        "15",
-        "6",
-        "997/200",
-        "4"
+        "344/75",
+        "2",
+        "3"
       ],
       "orders": {
-        "route-asset-00-broker-00-buy": {
-          "asset_id": "asset-00",
-          "broker_id": "broker-00",
-          "cash_debit": "40",
-          "fee": "1/25",
-          "quantity": "2"
-        },
         "route-asset-00-broker-01-buy": {
           "asset_id": "asset-00",
           "broker_id": "broker-01",
-          "cash_debit": "1460",
-          "fee": "123/50",
-          "quantity": "73"
+          "cash_debit": "1480",
+          "fee": "62/25",
+          "quantity": "74"
         },
         "route-asset-01-broker-00-buy": {
           "asset_id": "asset-01",
           "broker_id": "broker-00",
-          "cash_debit": "2915/2",
-          "fee": "73/50",
-          "quantity": "53"
-        },
-        "route-asset-01-broker-01-buy": {
-          "asset_id": "asset-01",
-          "broker_id": "broker-01",
-          "cash_debit": "55/2",
-          "fee": "103/100",
-          "quantity": "1"
+          "cash_debit": "1485",
+          "fee": "149/100",
+          "quantity": "54"
         }
       },
       "proof_kind": "optimal_proven",
@@ -846,11 +814,11 @@
     },
     "m-5x1": {
       "accounting": {
-        "economic_losses": "37/25",
-        "final_invested": "1480",
-        "free_cash": "1851/100",
-        "rounding_delta": "1/100",
-        "shortfall": "20"
+        "economic_losses": "299/200",
+        "final_invested": "1495",
+        "free_cash": "349/100",
+        "rounding_delta": "3/200",
+        "shortfall": "5"
       },
       "asset_target_values": {
         "asset-00": "300",
@@ -861,7 +829,7 @@
       },
       "cells": {
         "broker-00|EUR": {
-          "final_spendable": "1851/100",
+          "final_spendable": "349/100",
           "fx_credit": "0",
           "fx_debit": "0"
         }
@@ -869,7 +837,7 @@
       "conversions": {},
       "costs": {
         "broker_withheld_tax": "0",
-        "buy_fees": "37/25",
+        "buy_fees": "299/200",
         "execution_margin_cost": "0",
         "fx_spread_loss": "0",
         "self_reserved_tax": "0",
@@ -881,19 +849,17 @@
         "EUR": "1/100"
       },
       "objective_vector": [
-        "825/2",
-        "20",
+        "1171/600",
         "5",
-        "37/25",
         "5"
       ],
       "orders": {
         "route-asset-00-broker-00-buy": {
           "asset_id": "asset-00",
           "broker_id": "broker-00",
-          "cash_debit": "300",
-          "fee": "3/10",
-          "quantity": "15"
+          "cash_debit": "280",
+          "fee": "7/25",
+          "quantity": "14"
         },
         "route-asset-01-broker-00-buy": {
           "asset_id": "asset-01",
@@ -905,9 +871,9 @@
         "route-asset-02-broker-00-buy": {
           "asset_id": "asset-02",
           "broker_id": "broker-00",
-          "cash_debit": "280",
-          "fee": "7/25",
-          "quantity": "8"
+          "cash_debit": "315",
+          "fee": "8/25",
+          "quantity": "9"
         },
         "route-asset-03-broker-00-buy": {
           "asset_id": "asset-03",
@@ -981,10 +947,8 @@
         "EUR": "1/100"
       },
       "objective_vector": [
-        "75",
+        "913/300",
         "5",
-        "5",
-        "599/200",
         "5"
       ],
       "orders": {
@@ -1041,11 +1005,11 @@
     },
     "m-5x2_disjoint": {
       "accounting": {
-        "economic_losses": "469/100",
-        "final_invested": "2690",
-        "free_cash": "3053/10",
+        "economic_losses": "49/10",
+        "final_invested": "2900",
+        "free_cash": "9509/100",
         "rounding_delta": "1/100",
-        "shortfall": "310"
+        "shortfall": "100"
       },
       "asset_target_values": {
         "asset-00": "600",
@@ -1061,7 +1025,7 @@
           "fx_debit": "0"
         },
         "broker-01|EUR": {
-          "final_spendable": "29679/100",
+          "final_spendable": "4329/50",
           "fx_credit": "0",
           "fx_debit": "0"
         }
@@ -1069,7 +1033,7 @@
       "conversions": {},
       "costs": {
         "broker_withheld_tax": "0",
-        "buy_fees": "469/100",
+        "buy_fees": "49/10",
         "execution_margin_cost": "0",
         "fx_spread_loss": "0",
         "self_reserved_tax": "0",
@@ -1081,11 +1045,9 @@
         "EUR": "1/100"
       },
       "objective_vector": [
-        "32150",
-        "310",
-        "7",
-        "469/100",
-        "5"
+        "10599/400",
+        "5",
+        "7"
       ],
       "orders": {
         "route-asset-00-broker-00-buy": {
@@ -1098,9 +1060,9 @@
         "route-asset-01-broker-01-buy": {
           "asset_id": "asset-01",
           "broker_id": "broker-01",
-          "cash_debit": "605",
-          "fee": "161/100",
-          "quantity": "22"
+          "cash_debit": "1375/2",
+          "fee": "169/100",
+          "quantity": "25"
         },
         "route-asset-02-broker-00-buy": {
           "asset_id": "asset-02",
@@ -1112,9 +1074,9 @@
         "route-asset-03-broker-01-buy": {
           "asset_id": "asset-03",
           "broker_id": "broker-01",
-          "cash_debit": "595",
-          "fee": "8/5",
-          "quantity": "14"
+          "cash_debit": "1445/2",
+          "fee": "173/100",
+          "quantity": "17"
         },
         "route-asset-04-broker-00-buy": {
           "asset_id": "asset-04",
@@ -1181,11 +1143,9 @@
         "EUR": "1/100"
       },
       "objective_vector": [
-        "75",
-        "5",
-        "9",
-        "3",
-        "6"
+        "91/30",
+        "6",
+        "9"
       ],
       "orders": {
         "route-asset-00-broker-01-buy": {
@@ -1288,11 +1248,9 @@
         "EUR": "1/100"
       },
       "objective_vector": [
-        "75",
-        "5",
-        "9",
-        "0",
-        "6"
+        "1/30",
+        "6",
+        "9"
       ],
       "orders": {
         "route-asset-00-broker-01-buy": {
@@ -1395,11 +1353,9 @@
         "EUR": "1/100"
       },
       "objective_vector": [
-        "75",
-        "5",
-        "9",
-        "599/200",
-        "6"
+        "229/75",
+        "6",
+        "9"
       ],
       "orders": {
         "route-asset-00-broker-01-buy": {
@@ -1462,10 +1418,10 @@
     },
     "n1-two-usd-assets": {
       "accounting": {
-        "economic_losses": "17689/10000",
+        "economic_losses": "1769/1000",
         "final_invested": "38000/217",
-        "free_cash": "2311/100",
-        "rounding_delta": "12787/2170000",
+        "free_cash": "50147/2170",
+        "rounding_delta": "1427/217000",
         "shortfall": "5400/217"
       },
       "asset_target_values": {
@@ -1476,31 +1432,31 @@
         "broker-one|EUR": {
           "final_spendable": "0",
           "fx_credit": "0",
-          "fx_debit": "17689/100"
+          "fx_debit": "1769/10"
         },
         "broker-one|USD": {
-          "final_spendable": "0",
-          "fx_credit": "190",
+          "final_spendable": "1/100",
+          "fx_credit": "19001/100",
           "fx_debit": "0"
         }
       },
       "conversions": {
         "broker-one|EUR|USD": {
-          "credit": "190",
-          "debit": "17689/100",
-          "spread_loss": "17689/10000"
+          "credit": "19001/100",
+          "debit": "1769/10",
+          "spread_loss": "1769/1000"
         }
       },
       "costs": {
         "broker_withheld_tax": "0",
         "buy_fees": "0",
         "execution_margin_cost": "0",
-        "fx_spread_loss": "17689/10000",
+        "fx_spread_loss": "1769/1000",
         "self_reserved_tax": "0",
         "sell_fees": "0"
       },
       "fundings": {
-        "funding-ext-broker-one": "17689/100"
+        "funding-ext-broker-one": "1769/10"
       },
       "fx_actions_per_pair": {
         "broker-one|EUR|USD": 1
@@ -1510,11 +1466,9 @@
         "USD": "1/100"
       },
       "objective_vector": [
-        "16580000/47089",
-        "5400/217",
-        "3",
-        "17689/10000",
-        "2"
+        "3123101/470890",
+        "4",
+        "3"
       ],
       "orders": {
         "route-asset-1-buy": {
@@ -1550,10 +1504,10 @@
     },
     "n2-two-way": {
       "accounting": {
-        "economic_losses": "548/5425",
+        "economic_losses": "549/5425",
         "final_invested": "18680/217",
-        "free_cash": "1808/217",
-        "rounding_delta": "2/5425",
+        "free_cash": "180617/21700",
+        "rounding_delta": "187/21700",
         "shortfall": "1830/217"
       },
       "asset_target_values": {
@@ -1562,28 +1516,28 @@
       },
       "cells": {
         "broker-one|EUR": {
-          "final_spendable": "0",
-          "fx_credit": "10",
+          "final_spendable": "1/100",
+          "fx_credit": "1001/100",
           "fx_debit": "0"
         },
         "broker-one|USD": {
-          "final_spendable": "226/25",
+          "final_spendable": "451/50",
           "fx_credit": "0",
-          "fx_debit": "274/25"
+          "fx_debit": "549/50"
         }
       },
       "conversions": {
         "broker-one|USD|EUR": {
-          "credit": "10",
-          "debit": "274/25",
-          "spread_loss": "548/5425"
+          "credit": "1001/100",
+          "debit": "549/50",
+          "spread_loss": "549/5425"
         }
       },
       "costs": {
         "broker_withheld_tax": "0",
         "buy_fees": "0",
         "execution_margin_cost": "0",
-        "fx_spread_loss": "548/5425",
+        "fx_spread_loss": "549/5425",
         "self_reserved_tax": "0",
         "sell_fees": "0"
       },
@@ -1596,10 +1550,8 @@
         "USD": "1/100"
       },
       "objective_vector": [
-        "2545650/47089",
-        "1830/217",
-        "2",
-        "548/5425",
+        "63833033/44506700",
+        "3",
         "2"
       ],
       "orders": {
@@ -1636,10 +1588,10 @@
     },
     "n3-two-brokers": {
       "accounting": {
-        "economic_losses": "931/1000",
+        "economic_losses": "582/625",
         "final_invested": "20000/217",
-        "free_cash": "269/10",
-        "rounding_delta": "673/217000",
+        "free_cash": "145924/5425",
+        "rounding_delta": "606/135625",
         "shortfall": "6040/217"
       },
       "asset_target_values": {
@@ -1647,43 +1599,43 @@
       },
       "cells": {
         "broker-one|EUR": {
-          "final_spendable": "269/20",
+          "final_spendable": "336/25",
           "fx_credit": "0",
-          "fx_debit": "931/20"
+          "fx_debit": "1164/25"
         },
         "broker-one|USD": {
-          "final_spendable": "0",
-          "fx_credit": "50",
+          "final_spendable": "1/100",
+          "fx_credit": "5001/100",
           "fx_debit": "0"
         },
         "broker-two|EUR": {
-          "final_spendable": "269/20",
+          "final_spendable": "336/25",
           "fx_credit": "0",
-          "fx_debit": "931/20"
+          "fx_debit": "1164/25"
         },
         "broker-two|USD": {
-          "final_spendable": "0",
-          "fx_credit": "50",
+          "final_spendable": "1/100",
+          "fx_credit": "5001/100",
           "fx_debit": "0"
         }
       },
       "conversions": {
         "broker-one|EUR|USD": {
-          "credit": "50",
-          "debit": "931/20",
-          "spread_loss": "931/2000"
+          "credit": "5001/100",
+          "debit": "1164/25",
+          "spread_loss": "291/625"
         },
         "broker-two|EUR|USD": {
-          "credit": "50",
-          "debit": "931/20",
-          "spread_loss": "931/2000"
+          "credit": "5001/100",
+          "debit": "1164/25",
+          "spread_loss": "291/625"
         }
       },
       "costs": {
         "broker_withheld_tax": "0",
         "buy_fees": "0",
         "execution_margin_cost": "0",
-        "fx_spread_loss": "931/1000",
+        "fx_spread_loss": "582/625",
         "self_reserved_tax": "0",
         "sell_fees": "0"
       },
@@ -1697,11 +1649,9 @@
         "USD": "1/100"
       },
       "objective_vector": [
-        "36481600/47089",
-        "6040/217",
-        "3",
-        "931/1000",
-        "2"
+        "48906476/3531675",
+        "4",
+        "3"
       ],
       "orders": {
         "route-asset-1-broker-two-buy": {
@@ -1737,10 +1687,10 @@
     },
     "n4-two-sources": {
       "accounting": {
-        "economic_losses": "232743/500000",
+        "economic_losses": "58209/125000",
         "final_invested": "10000/217",
-        "free_cash": "179257/5000",
-        "rounding_delta": "17869/108500000",
+        "free_cash": "9722147/271250",
+        "rounding_delta": "253947/27125000",
         "shortfall": "39404/1085"
       },
       "asset_target_values": {
@@ -1748,38 +1698,38 @@
       },
       "cells": {
         "broker-one|CHF": {
-          "final_spendable": "1619/100",
+          "final_spendable": "1669/50",
           "fx_credit": "0",
-          "fx_debit": "2381/100"
+          "fx_debit": "331/50"
         },
         "broker-one|EUR": {
-          "final_spendable": "1869/100",
+          "final_spendable": "9/20",
           "fx_credit": "0",
-          "fx_debit": "2131/100"
+          "fx_debit": "791/20"
         },
         "broker-one|USD": {
-          "final_spendable": "0",
-          "fx_credit": "50",
+          "final_spendable": "1/100",
+          "fx_credit": "5001/100",
           "fx_debit": "0"
         }
       },
       "conversions": {
         "broker-one|CHF|USD": {
-          "credit": "2711/100",
-          "debit": "2381/100",
-          "spread_loss": "126193/500000"
+          "credit": "753/100",
+          "debit": "331/50",
+          "spread_loss": "17543/250000"
         },
         "broker-one|EUR|USD": {
-          "credit": "2289/100",
-          "debit": "2131/100",
-          "spread_loss": "2131/10000"
+          "credit": "1062/25",
+          "debit": "791/20",
+          "spread_loss": "791/2000"
         }
       },
       "costs": {
         "broker_withheld_tax": "0",
         "buy_fees": "0",
         "execution_margin_cost": "0",
-        "fx_spread_loss": "232743/500000",
+        "fx_spread_loss": "58209/125000",
         "self_reserved_tax": "0",
         "sell_fees": "0"
       },
@@ -1794,10 +1744,8 @@
         "USD": "1/100"
       },
       "objective_vector": [
-        "1552675216/1177225",
-        "39404/1085",
-        "1",
-        "232743/500000",
+        "196964395403/6062708750",
+        "3",
         "1"
       ],
       "orders": {
@@ -1828,11 +1776,11 @@
     },
     "r-12x2": {
       "accounting": {
-        "economic_losses": "1197/100",
-        "final_invested": "194439/100",
-        "free_cash": "1091/25",
+        "economic_losses": "423/50",
+        "final_invested": "198227/100",
+        "free_cash": "927/100",
         "rounding_delta": "0",
-        "shortfall": "5561/100"
+        "shortfall": "1773/100"
       },
       "asset_target_values": {
         "asset-00": "3432/5",
@@ -1850,12 +1798,12 @@
       },
       "cells": {
         "broker-00|EUR": {
-          "final_spendable": "791/100",
+          "final_spendable": "353/50",
           "fx_credit": "0",
           "fx_debit": "0"
         },
         "broker-01|EUR": {
-          "final_spendable": "3573/100",
+          "final_spendable": "221/100",
           "fx_credit": "0",
           "fx_debit": "0"
         }
@@ -1863,7 +1811,7 @@
       "conversions": {},
       "costs": {
         "broker_withheld_tax": "0",
-        "buy_fees": "1197/100",
+        "buy_fees": "423/50",
         "execution_margin_cost": "0",
         "fx_spread_loss": "0",
         "self_reserved_tax": "0",
@@ -1875,75 +1823,59 @@
         "EUR": "1/100"
       },
       "objective_vector": [
-        "78027991/10000",
-        "5561/100",
-        "12",
-        "1197/100",
-        "9"
+        "133841119/10000000",
+        "7",
+        "11"
       ],
       "orders": {
-        "route-asset-00-broker-01-buy": {
+        "route-asset-00-broker-00-buy": {
           "asset_id": "asset-00",
-          "broker_id": "broker-01",
+          "broker_id": "broker-00",
           "cash_debit": "33711/50",
-          "fee": "99/100",
+          "fee": "3/2",
           "quantity": "6"
         },
         "route-asset-01-broker-00-buy": {
           "asset_id": "asset-01",
           "broker_id": "broker-00",
-          "cash_debit": "8764/25",
+          "cash_debit": "2191/5",
           "fee": "3/2",
-          "quantity": "4"
+          "quantity": "5"
         },
-        "route-asset-02-broker-00-buy": {
+        "route-asset-02-broker-01-buy": {
           "asset_id": "asset-02",
-          "broker_id": "broker-00",
+          "broker_id": "broker-01",
           "cash_debit": "28161/100",
-          "fee": "3/2",
+          "fee": "99/100",
           "quantity": "9"
         },
-        "route-asset-03-broker-00-buy": {
+        "route-asset-03-broker-01-buy": {
           "asset_id": "asset-03",
-          "broker_id": "broker-00",
+          "broker_id": "broker-01",
           "cash_debit": "1229/5",
-          "fee": "3/2",
+          "fee": "99/100",
           "quantity": "1"
         },
-        "route-asset-04-broker-00-buy": {
+        "route-asset-04-broker-01-buy": {
           "asset_id": "asset-04",
-          "broker_id": "broker-00",
-          "cash_debit": "3948/25",
-          "fee": "3/2",
-          "quantity": "16"
+          "broker_id": "broker-01",
+          "cash_debit": "6909/50",
+          "fee": "99/100",
+          "quantity": "14"
         },
-        "route-asset-05-broker-00-buy": {
+        "route-asset-05-broker-01-buy": {
           "asset_id": "asset-05",
-          "broker_id": "broker-00",
+          "broker_id": "broker-01",
           "cash_debit": "3206/25",
-          "fee": "3/2",
+          "fee": "99/100",
           "quantity": "2"
         },
-        "route-asset-06-broker-01-buy": {
+        "route-asset-06-broker-00-buy": {
           "asset_id": "asset-06",
-          "broker_id": "broker-01",
-          "cash_debit": "5973/100",
-          "fee": "99/100",
-          "quantity": "11"
-        },
-        "route-asset-08-broker-00-buy": {
-          "asset_id": "asset-08",
           "broker_id": "broker-00",
-          "cash_debit": "474/25",
+          "cash_debit": "3801/50",
           "fee": "3/2",
-          "quantity": "1"
-        },
-        "route-asset-11-broker-01-buy": {
-          "asset_id": "asset-11",
-          "broker_id": "broker-01",
-          "cash_debit": "547/20",
-          "fee": "99/100",
-          "quantity": "1"
+          "quantity": "14"
         }
       },
       "proof_kind": "optimal_proven",
@@ -1963,10 +1895,10 @@
     },
     "r-3x2": {
       "accounting": {
-        "economic_losses": "549/100",
+        "economic_losses": "5401527/1000000",
         "final_invested": "197523/100",
-        "free_cash": "482/25",
-        "rounding_delta": "0",
+        "free_cash": "484/25",
+        "rounding_delta": "8473/1000000",
         "shortfall": "2477/100"
       },
       "asset_target_values": {
@@ -1976,12 +1908,12 @@
       },
       "cells": {
         "broker-00|EUR": {
-          "final_spendable": "343/50",
+          "final_spendable": "249/25",
           "fx_credit": "0",
           "fx_debit": "0"
         },
         "broker-01|EUR": {
-          "final_spendable": "621/50",
+          "final_spendable": "47/5",
           "fx_credit": "0",
           "fx_debit": "0"
         }
@@ -1989,7 +1921,7 @@
       "conversions": {},
       "costs": {
         "broker_withheld_tax": "0",
-        "buy_fees": "549/100",
+        "buy_fees": "5401527/1000000",
         "execution_margin_cost": "0",
         "fx_spread_loss": "0",
         "self_reserved_tax": "0",
@@ -2001,39 +1933,37 @@
         "EUR": "1/100"
       },
       "objective_vector": [
-        "22935741/10000",
-        "2477/100",
-        "5",
-        "549/100",
-        "4"
+        "13727127/2000000",
+        "4",
+        "6"
       ],
       "orders": {
         "route-asset-00-broker-00-buy": {
           "asset_id": "asset-00",
           "broker_id": "broker-00",
-          "cash_debit": "11237/50",
-          "fee": "3/2",
-          "quantity": "2"
-        },
-        "route-asset-00-broker-01-buy": {
-          "asset_id": "asset-00",
-          "broker_id": "broker-01",
-          "cash_debit": "78659/100",
-          "fee": "99/100",
-          "quantity": "7"
+          "cash_debit": "101133/100",
+          "fee": "193/100",
+          "quantity": "9"
         },
         "route-asset-01-broker-00-buy": {
           "asset_id": "asset-01",
           "broker_id": "broker-00",
-          "cash_debit": "13146/25",
+          "cash_debit": "4382/25",
           "fee": "3/2",
-          "quantity": "6"
+          "quantity": "2"
         },
-        "route-asset-02-broker-00-buy": {
+        "route-asset-01-broker-01-buy": {
+          "asset_id": "asset-01",
+          "broker_id": "broker-01",
+          "cash_debit": "8764/25",
+          "fee": "99/100",
+          "quantity": "4"
+        },
+        "route-asset-02-broker-01-buy": {
           "asset_id": "asset-02",
-          "broker_id": "broker-00",
+          "broker_id": "broker-01",
           "cash_debit": "21903/50",
-          "fee": "3/2",
+          "fee": "99/100",
           "quantity": "14"
         }
       },
@@ -2054,11 +1984,11 @@
     },
     "r-3x3": {
       "accounting": {
-        "economic_losses": "949/100",
-        "final_invested": "61728/25",
-        "free_cash": "2139/100",
+        "economic_losses": "349/50",
+        "final_invested": "243783/100",
+        "free_cash": "5519/100",
         "rounding_delta": "0",
-        "shortfall": "772/25"
+        "shortfall": "6217/100"
       },
       "asset_target_values": {
         "asset-00": "1250",
@@ -2067,17 +1997,17 @@
       },
       "cells": {
         "broker-00|EUR": {
-          "final_spendable": "653/100",
+          "final_spendable": "91/25",
           "fx_credit": "0",
           "fx_debit": "0"
         },
         "broker-01|EUR": {
-          "final_spendable": "621/50",
+          "final_spendable": "303/100",
           "fx_credit": "0",
           "fx_debit": "0"
         },
         "broker-02|EUR": {
-          "final_spendable": "61/25",
+          "final_spendable": "1213/25",
           "fx_credit": "0",
           "fx_debit": "0"
         }
@@ -2085,7 +2015,7 @@
       "conversions": {},
       "costs": {
         "broker_withheld_tax": "0",
-        "buy_fees": "949/100",
+        "buy_fees": "349/50",
         "execution_margin_cost": "0",
         "fx_spread_loss": "0",
         "self_reserved_tax": "0",
@@ -2097,54 +2027,45 @@
         "EUR": "1/100"
       },
       "objective_vector": [
-        "1905171/5000",
-        "772/25",
-        "11",
-        "949/100",
-        "6"
+        "57285657/6250000",
+        "5",
+        "9"
       ],
       "orders": {
         "route-asset-00-broker-00-buy": {
           "asset_id": "asset-00",
           "broker_id": "broker-00",
-          "cash_debit": "11237/100",
-          "fee": "3/2",
-          "quantity": "1"
-        },
-        "route-asset-00-broker-01-buy": {
-          "asset_id": "asset-00",
-          "broker_id": "broker-01",
           "cash_debit": "78659/100",
-          "fee": "99/100",
+          "fee": "3/2",
           "quantity": "7"
         },
         "route-asset-00-broker-02-buy": {
           "asset_id": "asset-00",
           "broker_id": "broker-02",
-          "cash_debit": "33711/100",
+          "cash_debit": "11237/25",
           "fee": "2",
-          "quantity": "3"
+          "quantity": "4"
         },
-        "route-asset-01-broker-00-buy": {
+        "route-asset-01-broker-01-buy": {
           "asset_id": "asset-01",
-          "broker_id": "broker-00",
+          "broker_id": "broker-01",
           "cash_debit": "17528/25",
-          "fee": "3/2",
+          "fee": "99/100",
           "quantity": "8"
         },
         "route-asset-02-broker-00-buy": {
           "asset_id": "asset-02",
           "broker_id": "broker-00",
-          "cash_debit": "9387/25",
+          "cash_debit": "40677/100",
           "fee": "3/2",
-          "quantity": "12"
+          "quantity": "13"
         },
-        "route-asset-02-broker-02-buy": {
+        "route-asset-02-broker-01-buy": {
           "asset_id": "asset-02",
-          "broker_id": "broker-02",
-          "cash_debit": "3129/20",
-          "fee": "2",
-          "quantity": "5"
+          "broker_id": "broker-01",
+          "cash_debit": "9387/100",
+          "fee": "99/100",
+          "quantity": "3"
         }
       },
       "proof_kind": "optimal_proven",
@@ -2164,11 +2085,11 @@
     },
     "r-5x2": {
       "accounting": {
-        "economic_losses": "399/50",
-        "final_invested": "198257/100",
-        "free_cash": "189/20",
+        "economic_losses": "162/25",
+        "final_invested": "19727/10",
+        "free_cash": "1041/50",
         "rounding_delta": "0",
-        "shortfall": "1743/100"
+        "shortfall": "273/10"
       },
       "asset_target_values": {
         "asset-00": "3977/5",
@@ -2179,12 +2100,12 @@
       },
       "cells": {
         "broker-00|EUR": {
-          "final_spendable": "789/100",
+          "final_spendable": "519/100",
           "fx_credit": "0",
           "fx_debit": "0"
         },
         "broker-01|EUR": {
-          "final_spendable": "39/25",
+          "final_spendable": "1563/100",
           "fx_credit": "0",
           "fx_debit": "0"
         }
@@ -2192,7 +2113,7 @@
       "conversions": {},
       "costs": {
         "broker_withheld_tax": "0",
-        "buy_fees": "399/50",
+        "buy_fees": "162/25",
         "execution_margin_cost": "0",
         "fx_spread_loss": "0",
         "self_reserved_tax": "0",
@@ -2204,32 +2125,30 @@
         "EUR": "1/100"
       },
       "objective_vector": [
-        "8989923/10000",
-        "1743/100",
-        "8",
-        "399/50",
-        "6"
+        "74891283/10000000",
+        "5",
+        "7"
       ],
       "orders": {
-        "route-asset-00-broker-01-buy": {
+        "route-asset-00-broker-00-buy": {
           "asset_id": "asset-00",
-          "broker_id": "broker-01",
+          "broker_id": "broker-00",
           "cash_debit": "78659/100",
-          "fee": "99/100",
+          "fee": "3/2",
           "quantity": "7"
         },
-        "route-asset-01-broker-00-buy": {
+        "route-asset-01-broker-01-buy": {
           "asset_id": "asset-01",
-          "broker_id": "broker-00",
+          "broker_id": "broker-01",
           "cash_debit": "2191/5",
-          "fee": "3/2",
+          "fee": "99/100",
           "quantity": "5"
         },
-        "route-asset-02-broker-00-buy": {
+        "route-asset-02-broker-01-buy": {
           "asset_id": "asset-02",
-          "broker_id": "broker-00",
+          "broker_id": "broker-01",
           "cash_debit": "34419/100",
-          "fee": "3/2",
+          "fee": "99/100",
           "quantity": "11"
         },
         "route-asset-03-broker-00-buy": {
@@ -2245,13 +2164,6 @@
           "cash_debit": "3948/25",
           "fee": "3/2",
           "quantity": "16"
-        },
-        "route-asset-04-broker-01-buy": {
-          "asset_id": "asset-04",
-          "broker_id": "broker-01",
-          "cash_debit": "987/100",
-          "fee": "99/100",
-          "quantity": "1"
         }
       },
       "proof_kind": "optimal_proven",
@@ -2271,11 +2183,11 @@
     },
     "r-5x3": {
       "accounting": {
-        "economic_losses": "949/100",
-        "final_invested": "61201/25",
-        "free_cash": "4247/100",
-        "rounding_delta": "0",
-        "shortfall": "1299/25"
+        "economic_losses": "9401527/1000000",
+        "final_invested": "123389/50",
+        "free_cash": "2281/100",
+        "rounding_delta": "8473/1000000",
+        "shortfall": "1611/50"
       },
       "asset_target_values": {
         "asset-00": "3977/4",
@@ -2286,17 +2198,17 @@
       },
       "cells": {
         "broker-00|EUR": {
-          "final_spendable": "459/100",
+          "final_spendable": "249/25",
           "fx_credit": "0",
           "fx_debit": "0"
         },
         "broker-01|EUR": {
-          "final_spendable": "621/50",
+          "final_spendable": "47/5",
           "fx_credit": "0",
           "fx_debit": "0"
         },
         "broker-02|EUR": {
-          "final_spendable": "1273/50",
+          "final_spendable": "69/20",
           "fx_credit": "0",
           "fx_debit": "0"
         }
@@ -2304,7 +2216,7 @@
       "conversions": {},
       "costs": {
         "broker_withheld_tax": "0",
-        "buy_fees": "949/100",
+        "buy_fees": "9401527/1000000",
         "execution_margin_cost": "0",
         "fx_spread_loss": "0",
         "self_reserved_tax": "0",
@@ -2316,39 +2228,37 @@
         "EUR": "1/100"
       },
       "objective_vector": [
-        "18445541/5000",
-        "1299/25",
-        "11",
-        "949/100",
-        "6"
+        "28632429/2500000",
+        "6",
+        "12"
       ],
       "orders": {
-        "route-asset-00-broker-01-buy": {
+        "route-asset-00-broker-00-buy": {
           "asset_id": "asset-00",
-          "broker_id": "broker-01",
-          "cash_debit": "78659/100",
-          "fee": "99/100",
-          "quantity": "7"
-        },
-        "route-asset-00-broker-02-buy": {
-          "asset_id": "asset-00",
-          "broker_id": "broker-02",
-          "cash_debit": "11237/50",
-          "fee": "2",
-          "quantity": "2"
+          "broker_id": "broker-00",
+          "cash_debit": "101133/100",
+          "fee": "193/100",
+          "quantity": "9"
         },
         "route-asset-01-broker-00-buy": {
           "asset_id": "asset-01",
           "broker_id": "broker-00",
-          "cash_debit": "13146/25",
+          "cash_debit": "4382/25",
           "fee": "3/2",
-          "quantity": "6"
+          "quantity": "2"
         },
-        "route-asset-02-broker-00-buy": {
+        "route-asset-01-broker-01-buy": {
+          "asset_id": "asset-01",
+          "broker_id": "broker-01",
+          "cash_debit": "8764/25",
+          "fee": "99/100",
+          "quantity": "4"
+        },
+        "route-asset-02-broker-01-buy": {
           "asset_id": "asset-02",
-          "broker_id": "broker-00",
+          "broker_id": "broker-01",
           "cash_debit": "21903/50",
-          "fee": "3/2",
+          "fee": "99/100",
           "quantity": "14"
         },
         "route-asset-03-broker-02-buy": {
@@ -2358,12 +2268,12 @@
           "fee": "2",
           "quantity": "1"
         },
-        "route-asset-04-broker-00-buy": {
+        "route-asset-04-broker-02-buy": {
           "asset_id": "asset-04",
-          "broker_id": "broker-00",
-          "cash_debit": "22701/100",
-          "fee": "3/2",
-          "quantity": "23"
+          "broker_id": "broker-02",
+          "cash_debit": "987/4",
+          "fee": "2",
+          "quantity": "25"
         }
       },
       "proof_kind": "optimal_proven",
@@ -2384,7 +2294,7 @@
   },
   "header": {
     "note": "Frozen: written once from the code of the commit above. A difference that A2-A4 cause goes to pac_reference_accepted_differences.json, approved by the release coordinator.",
-    "recorded_at_commit": "5beba725b893dcda159b256c56934b02eaf548ce",
+    "recorded_at_commit": "bcfe51665cddc0868be3b3a63e80b715fa6d04df",
     "recorder": "backend/test_scripts/diagnostics/pac_reference_recorder.py",
     "solver_budget_seconds": 30.0
   }

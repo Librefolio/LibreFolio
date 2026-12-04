@@ -201,14 +201,14 @@ def conclude_with_solver(
     * ``optimal_proven`` — ``incumbent``, no anomaly, every stage (the
       canonical tie-breaks included) closed ``optimal``, and ``published``
       exactly SCIP's candidate. A proof about SCIP's optimum is never
-      transferred to a candidate SCIP did not return. The Rebalancer's
-      tie-breaks (``operation_count``, ``route_priority`` and its canonical
-      vector, on one level: specifica §6.4) are the one exception: one left
-      open, by a limit, by the exact comparison that rejected its plan (D4),
-      or, in the canonical vector only, by a face SCIP found empty (SLIP-P),
-      does not downgrade the proof, which is about ``J`` or the «Target
-      first» chain (§15 n. 10). The witness then names the stages that closed.
-      The PAC's stages are never tie-breaks, so its rule is unchanged.
+      transferred to a candidate SCIP did not return. The tie-breaks
+      (``operation_count``, ``route_priority`` and the canonical vector, on one
+      level: specifica §6.4) are the one exception, in both Tools since SLIP of
+      project 67: one left open, by a limit, by the exact comparison that
+      rejected its plan (D4), or, in the canonical vector only, by a face SCIP
+      found empty (SLIP-P), does not downgrade the proof, which is about ``J``
+      or the «Target first» chain (§15 n. 10). The witness then names the
+      stages that closed.
     * ``not_proven`` — everything else. Downgrading is always sound.
 
     ``outer_model`` (lot ZB of project 67): the run was on the outer model, solved because the prudent one closed

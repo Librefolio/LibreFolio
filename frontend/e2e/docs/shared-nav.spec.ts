@@ -102,7 +102,9 @@ async function watch(page: Page, origin: string): Promise<Diagnostics> {
     });
     page.on('requestfailed', (request) => {
         const url = new URL(request.url());
-        if (url.origin === origin) diag.laneFailures.push(`failed ${url.pathname}: ${request.failure()?.errorText ?? ''}`);
+        const error = request.failure()?.errorText ?? '';
+        // A navigation cancels what the page was still loading (a gallery picture, the search index): the browser gave up, the lane did not fail.
+        if (url.origin === origin && error !== 'net::ERR_ABORTED') diag.laneFailures.push(`failed ${url.pathname}: ${error}`);
     });
     return diag;
 }

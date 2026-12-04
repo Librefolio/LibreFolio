@@ -1,10 +1,12 @@
 """Hard-constraint builders for the PAC/Rebalancer SCIP compiler (Step 3).
 
-Scope for this build: PAC ``proportional`` policy, ``primary`` purpose only
-(see ``plan-phase00Step3PacRebalancerSolverPolicies.prompt.md`` §16.6/§16.9).
-SELL is always off for this policy, so every SELL-only ``ExactConstraintCode``
-(``SELL_WITHIN_INVENTORY``, ``NO_ASSET_BUY_AND_SELL``, ...)
-is out of scope by construction, not merely deferred.
+Scope: the ``primary`` purpose of both Tools, the PAC ``proportional`` and
+the Rebalancer (B2 of project 67). SELL is off for both today: the PAC never
+sells, and the Rebalancer plans «Invest only» (its request refuses sale routes
+at the schema), so no SELL-only ``ExactConstraintCode``
+(``SELL_WITHIN_INVENTORY``, ``NO_ASSET_BUY_AND_SELL``, ...) is built here; a
+sale that got through would fail closed in the ledger guard
+(``LedgerPostingScopeError``).
 
 Every ``ExactConstraintCode`` that ``evaluator.py`` enforces at replay time
 falls into exactly one of three buckets here:
@@ -27,9 +29,12 @@ falls into exactly one of three buckets here:
    ``FUNDING_WITHIN_SELECTED`` (funding-source pooling),
    ``NO_SHORT_OR_LEVERAGE`` (Broker×currency ledger balance, folding in
    ``FX_SOURCE_CASH``'s spendable-cash floor), ``FX_CREDIT_POSITIVE`` (an
-   active conversion posts a nonzero credit: the ``:active`` row of its
-   posted credit, ``_posted_units_term``), ``ORDER_MIN_IF_ACTIVE`` (semi-continuous:
-   measure is either exactly zero or at least the active floor), and the
+   active conversion credits at least one minor unit: ``fx_credit_positive``
+   in ``cells._add_fx_terms``), ``ORDER_MIN_IF_ACTIVE`` (semi-continuous:
+   measure is either exactly zero or at least the active floor),
+   ``FUNDING_NO_OPPOSITE_LANES`` (at most one of two opposite funding routes,
+   C3 of SLIP: an SOS1 constraint on their amounts, ``addConsSOS1``, not an
+   ``addCons`` row; ``funding.add_opposite_lane_constraints``), and the
    fee epigraph (linearizes ``financial_math.fees.calculate_fee``'s ``fixed +
    clamp(rate * notional, floor, cap)`` for the ``explicit_cost`` objective).
 
@@ -94,7 +99,7 @@ from backend.app.services.pac_allocator.constraints.facts import (
     valuation_rate,
 )
 from backend.app.services.pac_allocator.constraints.fees import add_fee_epigraph_constraints
-from backend.app.services.pac_allocator.constraints.funding import add_funding_activation_constraints, add_funding_pool_constraints
+from backend.app.services.pac_allocator.constraints.funding import add_funding_activation_constraints, add_funding_pool_constraints, add_opposite_lane_constraints
 from backend.app.services.pac_allocator.constraints.fx import add_fx_no_relay_constraints
 from backend.app.services.pac_allocator.constraints.limits import add_limit_constraints
 from backend.app.services.pac_allocator.constraints.orders import add_order_activation_constraints
@@ -150,6 +155,7 @@ def compile_hard_constraints(
     cells = add_ledger_balance_constraints(model, scenario, facts, variables, reserves_by_cell, outer=outer)
     add_order_activation_constraints(model, scenario, facts, variables)
     add_funding_activation_constraints(model, scenario, facts, variables)
+    add_opposite_lane_constraints(model, scenario, variables)
     add_fee_epigraph_constraints(model, scenario, facts, variables)
     add_fx_no_relay_constraints(model, scenario, facts, variables)
     add_limit_constraints(model, scenario, facts, variables, cells, limits, reserves_by_cell, outer=outer)
@@ -158,10 +164,10 @@ def compile_hard_constraints(
 
 
 def add_move_activity_constraints(model: Model, variables: CompiledVariables) -> None:
-    """Rebalancer only (B2 of project 67): a conversion that moves money switches its activity binary on, for
-    ``operation_count`` and the cash rule's R1 (``constraints.pool``, lot CR, where a transfer is a cell balance).
+    """Both Tools (B2 of project 67; the PAC since SLIP): a conversion that moves money switches its activity binary on,
+    for ``operation_count`` and the cash rule's R1 (``constraints.pool``, lot CR, where a transfer is a cell balance).
     ``decision <= upper * active``, the upper read off the variable (P5); minimizing the count keeps a binary off when its
-    decision is zero. The PAC has no such binary, so it gets no row."""
+    decision is zero. Every conversion has one (``compiler.py``, ``fx_active``)."""
     for decision_id, active in variables.fx_active.items():
         decision = variables.quanta[decision_id]
         model.addCons(decision <= decision.getUbOriginal() * active, name=f"move_active:{decision_id}")

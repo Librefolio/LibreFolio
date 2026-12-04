@@ -184,6 +184,8 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - **Relier les événements** regroupe les transactions selon ce qui manque (un événement trouvé, aucun, plusieurs), avec **Tout relier** et **Tout créer** par groupe, une seule barre de sélection avec les nombres, l'action de la ligne toujours à portée de main et une fenêtre pour choisir l'événement quand il y en a plusieurs ce jour-là.
 - **Relier les événements** : « Créer l'événement » crée maintenant l'événement manquant et y relie la transaction en une seule étape.
 - **Les types de transaction** suivent un nouvel ordre partout : dépôt et retrait d'abord, puis achat, vente, dividende, intérêt, **Récompense**, frais, impôt et les autres.
+- **Éditeur en masse**, formulaire d'une ligne : **Ouvrir** sur une ligne liée, avec des modifications pas encore appliquées, propose maintenant **Appliquer et y aller** à côté de **Abandonner** : les modifications vont dans le tableau (rien n'est enregistré tant que vous n'enregistrez pas l'éditeur), puis le formulaire affiche l'autre ligne. Si le formulaire a encore des erreurs, il reste ouvert dessus.
+- **Éditeur en masse** : après **Supprimer…** dans la fenêtre d'un lien qui ne peut pas rester, les lignes qui vont partir apparaissent tout de suite supprimées dans le tableau derrière ; elles partent avec **Appliquer**, et reviennent si vous fermez le formulaire sans appliquer.
 
 #### 🪙 Récompenses en nature (staking, airdrops)
 
@@ -270,8 +272,12 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - **L'éditeur du courtier du scénario utilise le panneau du profil opérationnel** : frais d'achat et de vente avec minimum, pourcentage, maximum et partie fixe, devise par devise.
 - **Quand le solveur s'arrête sur une erreur numérique** après avoir trouvé un plan, le résultat le dit désormais dans une note : le plan est valide et peut être exécuté, et un meilleur peut exister.
 - Sur la page Outils, le titre d'un outil passe à la ligne entre les mots, et le lien vers la documentation reste à côté, sous forme d'icône.
-- **Allocateur PAC, le résultat** : sous « Non investi », une ligne par devise montre les liquidités au début → à la fin ; « Frais » s'appelle maintenant « Frais et commissions » ; les expositions sont disposées comme dans le Rééquilibreur, types et secteurs côte à côte, puis les pays avec d'abord leurs deux cartes ; « Plan opérationnel (N) » compte les étapes numérotées (versements, transferts, changes) en plus des ordres.
+- **Allocateur PAC, le résultat** : « Frais » s'appelle maintenant « Frais et commissions » ; les expositions sont disposées comme dans le Rééquilibreur, types et secteurs côte à côte, puis les pays avec d'abord leurs deux cartes ; « Plan opérationnel (N) » compte les étapes numérotées (versements, transferts, changes) en plus des ordres.
 - **Rééquilibrage du portefeuille** : le **?** de **Frais et commissions** (frais, écarts de change, marges sur le prix, impôts et arrondis) est aussi dans la preuve, à côté de sa part du score et dans l'étape de « Cible d'abord ».
+- **Le PAC fonctionne comme le rééquilibreur, sur le même moteur.** Son étape **Stratégie** est celle du rééquilibreur : **Proportionnelle**, et la fidélité aux cibles (trois niveaux, **La cible avant tout**, **Personnalisée**) avec le tableau du coût maximum que vous acceptez.
+- **Le résultat du PAC se lit comme celui du rééquilibreur.** La carte des liquidités est **Resté en liquidités**, toutes les liquidités à la fin du plan, devise par devise ; **Frais et commissions** montre ce que coûte le plan ; l'en-tête et la **Preuve** montrent le score, avec les départages en dessous ; le tableau d'allocation a les lignes de liquidités, les **Liquidités libres** et les coûts de la base, et ses parts font 100 %.
+- Dans le résultat des planificateurs, la part du score appelée «Distance/F» est maintenant **Distance en argent**, et l'aide de la priorité dit qu'elle ne départage que des plans de même score ; en italien et en espagnol, les liquidités ont un seul nom partout.
+- Dans l'étape **Stratégie** du PAC, le tableau du coût maximal dit à quel montant se rapportent ses chiffres : la base des cibles, et non plus « votre total ».
 
 #### 🤖 Export IA
 
@@ -359,6 +365,8 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 
 - L'onglet **Profil** d'un actif n'affiche plus un profil périmé lorsque le profil a été écrit ailleurs — par la lecture hebdomadaire, par la lecture après un enregistrement des enrichisseurs, par une fusion ou dans un autre onglet du navigateur : ouvrir l'actif le relit, et une fusion actualise les deux actifs.
 - Le profil d'un actif garde **une donnée par jour et par source** : le relire le même jour, ou avec la même date de la source (**Réaligner** deux fois, une synchronisation peu après), met à jour la valeur de ce jour au lieu d'ajouter une version, et le menu de la **Classification** liste chaque date «données au» une seule fois.
+- Chaque champ devise du profil d'un actif et des plugins est le champ devise avec recherche et drapeaux — par code, nom, symbole ou pays — au lieu d'une liste de toutes les devises, impossible à filtrer : dans **Modifier les données**, la devise de **Taille du fonds** (et de chaque montant) et la **Devise du fonds** ; la **Devise de la capitalisation** (enrichisseur), la **Devise du prix** (source de prix) et la **Devise préférée** de CoinGecko dans les paramètres du plugin, qui ne proposent que les devises prises en charge par CoinGecko, et la **Devise du prix** de justETF.
+- **Modifier les données** du profil d'un actif : **Domicile** et **Pays de l'émetteur** se choisissent avec le champ pays avec recherche et drapeaux — par nom ou code — au lieu d'une liste de tous les pays, impossible à filtrer.
 
 #### 🔌 Sources de prix
 
@@ -396,6 +404,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Dans le résultat du PAC, les barres d'exposition dessinent chaque secteur dans sa couleur : les secteurs dont le nom contient une espace (Health Care, Real Estate, Consumer Discretionary…) étaient dessinés dans le gris de « Non classé ».
 - Allocateur PAC : sur un serveur chargé, un calcul déjà terminé pouvait apparaître en échec, « Le processus de calcul s’est arrêté de manière inattendue. ». Son résultat est désormais lu.
 - **Rééquilibreur : un plan prouvé optimal le dit.** Il affiche « Optimum prouvé » et « Terminé » au lieu d'une fausse « limite de temps atteinte ».
+- **Rééquilibreur et PAC : les liquidités qu'aucun achat ne peut atteindre n'arrêtent plus le plan.** Le plan est publié au lieu de s'arrêter ou de dire que les minimums dépassent la base ; ces liquidités ne paient que leur propre conversion.
 
 #### 🤖 Export IA
 
@@ -426,6 +435,12 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Les lecteurs d'écran lisent une formule dans un texte d'aide comme des mots, et non comme sa source LaTeX.
 - Un clic ailleurs dans une fenêtre ferme désormais une infobulle épinglée.
 - Les choix de style d'un signal du graphique (marqueurs, type de ligne, épaisseur) sont maintenant nommés dans ta langue, aussi pour les lecteurs d'écran, au lieu de codes anglais comme «arrow» ou «width 2».
+- Sur un téléphone, un appui long sur le titre d'une colonne qui a une explication ouvre son aide et ne sélectionne plus le texte du titre.
+- Sur un grand écran, la liste du sélecteur d'actifs est plus large : les noms restent lisibles à côté de leur type et de leur devise.
+- Les icônes des courtiers ne demandent plus les courtiers un par un au serveur : plus de lignes « 404 » dans la console du navigateur pour les courtiers d'autres utilisateurs ou supprimés.
+- Sur un téléphone, un appui long sur un onglet, une option de liste ou une ligne du sélecteur d'actifs ne sélectionne plus son texte et n'ouvre plus le menu du navigateur : il montre le nom du contrôle, comme sur chaque bouton.
+- Un chargement échoué des courtiers ou des actifs n'écrit plus la requête entière dans la console du navigateur.
+- Une infobulle ne clignote plus dans le coin supérieur gauche avant de prendre sa place, et le pointeur qui y passe ne la garde plus ouverte.
 
 #### 🗂️ Fichiers et stockage
 
@@ -441,6 +456,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Paramètres › Plugins : saisir une clé d'API ou un jeton ne fait plus proposer au navigateur d'enregistrer un mot de passe (les champs de clé sont des champs de texte masqués, pas des champs de mot de passe).
 - Choisir plusieurs préférences rapidement (par exemple deux formes de ligne à la suite) n'enregistre plus un choix précédent : les préférences sont enregistrées une à une, et la dernière l'emporte.
 - Des préférences modifiées au même moment depuis deux onglets ou deux appareils, l'une le thème, l'autre la forme des lignes, sont toutes deux conservées ; avant, le dernier enregistrement pouvait effacer l'autre. Le défaut existait déjà dans la 1.3.0.
+- **Paramètres › Plugins** ne saute plus une fois chargé : la carte de CoinGecko est dessinée entière dès le départ, avec sa ligne « Powered by CoinGecko » et le champ **Devise préférée** sur une ligne, et en remontant l'en-tête ne se cache plus tout seul.
 
 #### 🐳 Docker, sauvegardes et documentation
 

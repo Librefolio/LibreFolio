@@ -148,5 +148,9 @@
       "maximum": null
     }
   ],
-  "policy": "proportional"
+  "policy": "proportional",
+  "target_fidelity": {
+    "kind": "level",
+    "level": "balanced"
+  }
 }

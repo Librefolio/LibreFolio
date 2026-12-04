@@ -106,11 +106,14 @@ def test_the_rebalancer_model_has_no_rounding_variable() -> None:
     assert fx and all(names[decision_id] == "INTEGER" for decision_id in fx)
 
 
-def test_the_pac_keeps_its_rounded_postings() -> None:
-    """The PAC's model does not move: its buys still post through rounding integers."""
+def test_the_pac_money_is_continuous_as_the_rebalancer_s() -> None:
+    """SLIP of project 67 (SLIP-0 §6.3): the PAC's model takes the Rebalancer's money, continuous less one minor unit of
+    reserve per rounded posting; no posting goes through rounding integers any more (the PAC's ``posted_*`` rows are
+    retired)."""
     scenario = _two_asset_pac_scenario()
     program = compile_policy_program(scenario, build_exact_policy_view(scenario))
-    assert [var.name for var in program.model.getVars() if var.name.startswith("posted_buy_debit:")]
+    assert not [var.name for var in program.model.getVars() if var.name.startswith("posted_")]
+    assert any(constraint.name.startswith("ledger_nonnegative:") for constraint in program.model.getConss())
 
 
 # ---------------------------------------------------------------------------

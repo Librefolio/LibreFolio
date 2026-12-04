@@ -16,7 +16,8 @@
     import ProviderAttributionNote from '$lib/features/assets/ProviderAttributionNote.svelte';
     import {Activity, Lock, Puzzle, Share2} from 'lucide-svelte';
     import {_} from '$lib/i18n';
-    import {SimpleSelect} from '$lib/components/ui/select';
+    import {CurrencySearchSelect, SimpleSelect} from '$lib/components/ui/select';
+    import {currencyChoice} from '$lib/components/ui/select/currencyChoice';
     import Button from '$lib/components/ui/button/Button.svelte';
     import PasswordInput from '$lib/components/ui/input/PasswordInput.svelte';
     import {notify} from '$lib/stores/app/notify.svelte';
@@ -301,6 +302,24 @@
                         {:else}
                             <p class="text-sm text-lf-primary" data-testid="plugin-setting-value" id={inputId}>{displayValue(field, $_)}</p>
                         {/if}
+                    {:else if field.type === 'select' && currencyChoice( field.key, field.options.map((option) => String(option.value)), )}
+                        <!-- A select of currencies (CoinGecko's «Preferred currency»): searchable, with the flags (87 FIX-1).
+                             Compact: one line, loading or loaded, as high as the other fields. The list arrives after the
+                             page has settled, and a field that grew then, above the window, moved the page under the
+                             reader (the header hid again: settings-filter-menu.spec.ts). -->
+                        <CurrencySearchSelect
+                            allowedCurrencies={currencyChoice(
+                                field.key,
+                                field.options.map((option) => String(option.value)),
+                            ) ?? undefined}
+                            ariaLabel={fieldLabel(field, $_)}
+                            compact
+                            disabled={saving}
+                            dropdownPosition="auto"
+                            onchange={(value) => update(field.key, chosen(form, field.key, value))}
+                            testId="plugin-setting-select"
+                            value={String(shownChoice(field, form) ?? '')}
+                        />
                     {:else if field.type === 'select'}
                         <SimpleSelect
                             ariaLabel={fieldLabel(field, $_)}

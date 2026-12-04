@@ -139,6 +139,14 @@
     let fixedTop = $state(0);
     let fixedLeft = $state(0);
     let pendingPositionFrame: number | null = null;
+    /** The body has been placed at least once since it opened. Until then it sits at top 0 / left 0, where it would
+     *  flash for a frame and, worse, catch a pointer that passes the corner: its `mouseenter` cancels the pending hide,
+     *  and the tooltip stays open (testlist triage, train 16). Published as `data-placed`; the CSS keeps an unplaced
+     *  body `visibility: hidden`, still measurable, never hit by the pointer. */
+    let placed = $state(false);
+    $effect(() => {
+        if (!visible) placed = false;
+    });
 
     /** True once opened via click/tap ("pinned") rather than plain hover.
      *  Pinned tooltips stay open indefinitely while the pointer remains over
@@ -381,6 +389,7 @@
 
         if (anchor) {
             placeAgainst(anchor.getBoundingClientRect(), triggerRect, tooltipRect, vw, vh, gap, pad);
+            placed = true;
             return;
         }
 
@@ -437,6 +446,7 @@
 
         fixedTop = top;
         fixedLeft = left;
+        placed = true;
     }
 
     /** Beside the anchor (the asked side first, then the other), level with the trigger; else above it, else below. */
@@ -614,6 +624,7 @@
         role={bodyRole}
         aria-label={bodyRole === 'group' ? bodyLabel || undefined : undefined}
         data-testid="tooltip-content"
+        data-placed={placed ? 'true' : 'false'}
         data-dismissable={listenersAttached ? 'true' : 'false'}
         onmouseenter={() => (external ? onbodypointer?.(true) : handlePointerEnter())}
         onmouseleave={() => (external ? onbodypointer?.(false) : handlePointerLeave())}
@@ -647,6 +658,11 @@
     }
 
     /* Fixed-position tooltip: rendered relative to viewport, never clipped by overflow */
+    /* Not placed yet: measurable, invisible, out of the pointer's reach (see `placed`). */
+    .tooltip-fixed[data-placed='false'] {
+        visibility: hidden;
+    }
+
     .tooltip-fixed {
         position: fixed;
         z-index: 9999;

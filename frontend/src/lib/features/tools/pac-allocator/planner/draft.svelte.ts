@@ -222,8 +222,8 @@ export interface DraftCashEntry {
 }
 
 /**
- * The Rebalancer's target fidelity (§7.3, M29): one of three levels, a custom λ (the preview turns the user's figure in
- * money into it; the draft keeps λ), or «Target first». «Balanced» by default.
+ * The target fidelity of both Tools (§7.3, M29; the PAC's since SLIP-C of project 67): one of three levels, a custom λ
+ * (the preview turns the user's figure in money into it; the draft keeps λ), or «Target first». «Balanced» by default.
  */
 export type DraftFidelity = {kind: 'level'; level: 'cost_aware' | 'balanced' | 'faithful'} | {kind: 'custom'; lambda: string} | {kind: 'target_first'};
 
@@ -248,7 +248,7 @@ export interface DraftData {
     positions: DraftPosition[];
     /** The cash entries of the targets, in the order they were added (none for the PAC in F3a). */
     cashEntries: DraftCashEntry[];
-    /** The Rebalancer's target fidelity (unused by the PAC). */
+    /** The target fidelity, in both Tools' requests (the PAC's since SLIP-C of project 67). */
     fidelity: DraftFidelity;
     routes: Record<string, DraftRoute>;
     targets: Record<string, string>;

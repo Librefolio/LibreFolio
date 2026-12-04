@@ -8,8 +8,9 @@
  * - `editable-amount`: a decimal text and a currency, side by side. The number is typed as text (a native number input
  *   reads the browser locale and eats «5,9»), normalized on blur («1.234,56» → «1234.56») and handed over as TEXT, never
  *   a float, so 55 173 000 000 or 0.0000001 stay exact. An empty field → `amount: null`; a text that is not a number →
- *   nothing is handed over and the field says it is invalid (`aria-invalid`). The currency is a choice among
- *   `currencies`; picking one hands over the amount as it is with the new currency.
+ *   nothing is handed over and the field says it is invalid (`aria-invalid`). The currency is the app's searchable
+ *   `CurrencySearchSelect` (87 FIX-1: a plain list of every currency could not be filtered); picking one hands over
+ *   the amount as it is with the new currency.
  * - `editable-text` (E10c3): an optional `unit` drawn beside the field, inside the cell («0.19 %», «6.8 years»), so a
  *   value typed in percent is not read as a fraction; without one the cell is the field alone.
  * - `editable-select` (E10c2): an optional `placeholder` while nothing is chosen, and an optional `testId` — the select
@@ -17,7 +18,7 @@
  *   and value columns) can be driven without reading translated text.
  */
 import {afterEach, beforeAll, describe, expect, it, vi} from 'vitest';
-import {cleanup, fireEvent, render, screen, setupI18n} from '$test/component';
+import {cleanup, fireEvent, render, screen, setupI18n, within} from '$test/component';
 import DataTable from './DataTable.svelte';
 import type {ColumnDef} from './types';
 
@@ -32,10 +33,15 @@ function mount(cellValue: unknown) {
     });
 }
 
-const CURRENCIES = [
-    {value: 'EUR', label: 'EUR €'},
-    {value: 'USD', label: 'USD $'},
-];
+// The currency list of the session store, as CurrencySearchSelect reads it: two entries, no request.
+vi.mock('$lib/stores/reference/currencyStore', async (original) => ({
+    ...(await original<typeof import('$lib/stores/reference/currencyStore')>()),
+    ensureCurrenciesLoaded: vi.fn().mockResolvedValue(undefined),
+    getAllCurrencies: () => [
+        {code: 'EUR', name: 'Euro fixture', symbol: '€', flag_emoji: '🇪🇺', country_codes: ['EU'], country_names: ['Fixture Europe']},
+        {code: 'USD', name: 'Dollar fixture', symbol: '$', flag_emoji: '🇺🇸', country_codes: ['US'], country_names: ['Fixture United States']},
+    ],
+}));
 
 beforeAll(async () => {
     await setupI18n();
@@ -80,7 +86,7 @@ describe('DataTable — editable-amount', () => {
 
     it('normalizes the typed number on blur and hands it over as text with the currency', async () => {
         const onchange = vi.fn();
-        mount({type: 'editable-amount', amount: '55173000000', currency: 'EUR', currencies: CURRENCIES, onchange});
+        mount({type: 'editable-amount', amount: '55173000000', currency: 'EUR', onchange});
         expect(amountInput().value).toBe('55173000000');
 
         await fireEvent.input(amountInput(), {target: {value: '1.234,56'}});
@@ -92,7 +98,7 @@ describe('DataTable — editable-amount', () => {
 
     it('keeps a tiny or huge amount exact: text, never a float', async () => {
         const onchange = vi.fn();
-        mount({type: 'editable-amount', amount: null, currency: 'USD', currencies: CURRENCIES, onchange});
+        mount({type: 'editable-amount', amount: null, currency: 'USD', onchange});
 
         await fireEvent.input(amountInput(), {target: {value: '0.0000001'}});
         await fireEvent.blur(amountInput());
@@ -105,7 +111,7 @@ describe('DataTable — editable-amount', () => {
 
     it('reads an emptied number as a null amount', async () => {
         const onchange = vi.fn();
-        mount({type: 'editable-amount', amount: '10', currency: 'EUR', currencies: CURRENCIES, onchange});
+        mount({type: 'editable-amount', amount: '10', currency: 'EUR', onchange});
 
         await fireEvent.input(amountInput(), {target: {value: ''}});
         await fireEvent.blur(amountInput());
@@ -115,7 +121,7 @@ describe('DataTable — editable-amount', () => {
 
     it('hands nothing over for a text that is not a number, and marks the field invalid', async () => {
         const onchange = vi.fn();
-        mount({type: 'editable-amount', amount: '10', currency: 'EUR', currencies: CURRENCIES, onchange});
+        mount({type: 'editable-amount', amount: '10', currency: 'EUR', onchange});
 
         await fireEvent.input(amountInput(), {target: {value: 'abc'}});
         await fireEvent.blur(amountInput());
@@ -124,12 +130,18 @@ describe('DataTable — editable-amount', () => {
         expect(amountInput()).toHaveAttribute('aria-invalid', 'true');
     });
 
-    it('hands over the amount with the currency picked', async () => {
+    it('hands over the amount with the currency picked from the searchable currency select, by its name or its country', async () => {
         const onchange = vi.fn();
-        mount({type: 'editable-amount', amount: '10', currency: 'EUR', currencies: CURRENCIES, onchange});
+        mount({type: 'editable-amount', amount: '10', currency: 'EUR', currencyAriaLabel: 'Currency of the amount', onchange});
 
-        await fireEvent.click(screen.getByTestId('cell-editable-amount-currency-button'));
-        await fireEvent.click(screen.getByTestId('cell-editable-amount-currency-option-USD'));
+        const currency = screen.getByTestId('cell-editable-amount-currency');
+        const trigger = screen.getByTestId('cell-editable-amount-currency-trigger');
+        expect(trigger, 'the cell names the currency choice').toHaveAccessibleName('Currency of the amount');
+        await fireEvent.click(trigger);
+        // A search field, as every currency field of the app (87 FIX-1): typing a country finds its currency.
+        await fireEvent.input(within(currency).getByTestId('cell-editable-amount-currency-search'), {target: {value: 'United States'}});
+        expect(within(currency).queryByTestId('search-select-option-EUR'), 'the search filters the list').toBeNull();
+        await fireEvent.click(within(currency).getByTestId('search-select-option-USD'));
 
         expect(onchange).toHaveBeenLastCalledWith({amount: '10', currency: 'USD'});
     });

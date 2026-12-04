@@ -126,6 +126,13 @@ vi.mock('$lib/api', () => {
 vi.mock('$lib/stores/reference/currencyStore', () => ({
     currencyStoreVersion: writable(0),
     ensureCurrenciesLoaded: vi.fn(async () => undefined),
+    // The session list CurrencySearchSelect reads: three entries, so a select restricted to two shows the restriction.
+    getAllCurrencies: () => [
+        {code: 'EUR', name: 'Euro fixture', symbol: '€', flag_emoji: '🇪🇺', country_codes: ['EU'], country_names: ['Fixture Europe']},
+        {code: 'JPY', name: 'Yen fixture', symbol: '¥', flag_emoji: '🇯🇵', country_codes: ['JP'], country_names: ['Fixture Japan']},
+        {code: 'USD', name: 'Dollar fixture', symbol: '$', flag_emoji: '🇺🇸', country_codes: ['US'], country_names: ['Fixture United States']},
+    ],
+    suggestCurrency: vi.fn(async () => ({canonical: false, suggestion: null, candidates: []})),
     getCurrencyInfo: vi.fn((code: string) => {
         const table: Record<string, {symbol: string; flag_emoji: string}> = {
             USD: {symbol: '$', flag_emoji: '🇺🇸'},
@@ -379,6 +386,19 @@ describe('ProviderAssignmentSection — dynamic params', () => {
             const last = onchange.mock.calls.at(-1)?.[0];
             expect(last?.providerParams).toMatchObject({count: 7});
         });
+    });
+
+    it('a select of currencies is the searchable currency select, restricted to its options (87 FIX-1)', async () => {
+        const {onchange} = mount({providerCode: 'paramprov'});
+        await waitLoaded('ParamProv');
+
+        // `base_currency` offers USD and EUR (CoinGecko's `vs_currency` offers 45): searchable, with the flags.
+        const field = await screen.findByTestId('param-base_currency');
+        await fireEvent.click(within(field).getByTestId('param-base_currency-trigger'));
+        expect(within(field).getByTestId('param-base_currency-search'), 'a search field').toBeInTheDocument();
+        expect(within(field).queryByTestId('search-select-option-JPY'), 'only the currencies the provider offers').toBeNull();
+        await fireEvent.click(within(field).getByTestId('search-select-option-USD'));
+        await waitFor(() => expect(onchange.mock.calls.at(-1)?.[0]?.providerParams).toMatchObject({base_currency: 'USD'}));
     });
 
     it('seeds paramsValues from the providerParams prop', async () => {

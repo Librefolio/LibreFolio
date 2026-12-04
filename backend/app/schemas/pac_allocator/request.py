@@ -510,6 +510,8 @@ class PacPlannerRequest(_PlannerScenarioInputBase):
     # `min_fragmentation` is deferred (TODO_FUTURI): the exact model keeps the
     # branch, the wire does not accept it.
     policy: Literal["proportional"]
+    # SLIP-A2 of project 67: the PAC plans on the Rebalancer's engine, with the same three forms of fidelity.
+    target_fidelity: RebalancerFidelityInput
 
 
 class RebalancerPlannerRequest(_PlannerScenarioInputBase):

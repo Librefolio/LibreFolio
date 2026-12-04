@@ -62,7 +62,7 @@ from fractions import Fraction
 import pytest
 from pydantic import ValidationError
 
-from backend.app.schemas.pac_allocator.evidence import OptimalProvenProof, ReportedFloatingSolverEvidence, SolverStageEvidence, SolverStatusWitness
+from backend.app.schemas.pac_allocator.evidence import RebalancerOptimalProvenProof, ReportedFloatingSolverEvidence, SolverStageEvidence, SolverStatusWitness
 from backend.app.schemas.pac_allocator.exact import ExactRatio as WireExactRatio
 from backend.app.schemas.pac_allocator.exact import FiniteDecimal, exact_fraction, validate_weight_availability
 from backend.app.schemas.pac_allocator.results import PacPlannerReadyIncumbentResult
@@ -208,35 +208,13 @@ def _assert_schema_accepts_exposure(rows, final_invested: R) -> None:
         validate_weight_availability([row.final_weight for row in dim_rows], total, "zero_final_invested", f"{dimension} final exposure")
 
 
-def _build_primary_solution(scenario, view, evaluation, *, sequence: PR._SequenceAllocator | None = None) -> PacIncumbentSolution:
-    """Assemble every solution projection into the wire ``PacIncumbentSolution``.
-
-    Shares one ``_SequenceAllocator`` across the funding/conversion/order
-    builders, called in execution order exactly as ``_build_solution_parts``
-    calls them, so the produced sequences obey the schema's cross-section
-    uniqueness and per-section ordering rules.
+def _build_primary_solution(scenario, view, evaluation, *, solver=None) -> PacIncumbentSolution:
+    """Assemble the wire ``PacIncumbentSolution`` as the planner does: ``planner._pac_solution_parts``, the common form since
+    SLIP of project 67, one step counter shared by every section. ``solver`` is the run whose tie-breaks the score reports;
+    when none is given, the scenario is solved here. Every caller asserts a feasible replay, which has no top-up.
     """
-    allocator = sequence or PR._SequenceAllocator()
-    funding_actions = PR.build_funding_actions(scenario, evaluation, allocator)
-    conversions = PR.build_conversions(scenario, evaluation, allocator)
-    order_rows = PR.build_order_rows(scenario, evaluation, allocator)
-    return PacIncumbentSolution(
-        solution_id="solution:primary",
-        solution_kind="primary",
-        validation="decimal_verified",
-        asset_rows=PR.build_asset_rows(scenario, evaluation),
-        cash_rows=PR.build_cash_rows(scenario, evaluation),
-        funding_actions=funding_actions,
-        conversions=conversions,
-        order_rows=order_rows,
-        ledger_rows=PR.build_ledger_rows(evaluation),
-        rounding_top_ups=[],  # every caller asserts a feasible replay, and a feasible replay has no top-up
-        exposure_rows=PR.build_exposure_rows(scenario, evaluation),
-        accounting=PR.build_accounting(scenario, evaluation),
-        costs=PR.build_costs(scenario, evaluation),
-        plan_accounts=PR.build_plan_accounts(scenario, evaluation),
-        objectives=PR.build_objective_results(scenario, view, evaluation),
-    )
+    run = solver if solver is not None else solve_policy_program(compile_policy_program(scenario, view))
+    return PacIncumbentSolution(**PL._pac_solution_parts(scenario, view, evaluation, (), run))
 
 
 def _referenced_provenance_ids(solution: PacIncumbentSolution) -> set[str]:
@@ -928,7 +906,7 @@ def test_full_ready_incumbent_result_validates_end_to_end_with_uncategorised_ass
     evaluation = evaluate_exact_candidate(scenario, view, result.candidate)
     assert evaluation.feasible is True
 
-    solution = _build_primary_solution(scenario, view, evaluation)
+    solution = _build_primary_solution(scenario, view, evaluation, solver=result)
 
     # Containment asserted on the builder outputs before pydantic also enforces
     # it, so a regression in the published provenance list surfaces here.
@@ -941,11 +919,10 @@ def test_full_ready_incumbent_result_validates_end_to_end_with_uncategorised_ass
     objective_codes = [ref.code for ref in sorted(view.objectives, key=lambda ref: ref.ordinal)]
     conclusion = conclude_with_solver(result, objective_codes=objective_codes, published=result.candidate)
     assert isinstance(conclusion, OptimalProvenConclusion)
-    proof = OptimalProvenProof(
+    proof = RebalancerOptimalProvenProof(
         kind="optimal_proven",
         proof_source="solver_status",
         witness=SolverStatusWitness(kind="solver_status", objective_codes=list(conclusion.witness.objective_codes)),
-        tie_break_closed=True,
     )
 
     full = PacPlannerReadyIncumbentResult(
@@ -956,7 +933,7 @@ def test_full_ready_incumbent_result_validates_end_to_end_with_uncategorised_ass
         snapshot=PR.build_result_snapshot(scenario, view),
         catalogs=PR.build_planner_catalogs(scenario),
         provenance=PR.build_planner_provenance(scenario),
-        scenario_basis=PR.build_scenario_basis(scenario, evaluation),
+        scenario_basis=RR.build_pac_scenario_basis(scenario, evaluation, RR.wire_fidelity(scenario.target_fidelity)),
         stop_reason=PR.build_stop_reason(result),
         solver_evidence=PR.build_solver_evidence(scenario, view, result),
         issues=[],
@@ -998,12 +975,10 @@ def _two_asset_full_run():
     return scenario, view, result
 
 
-def test_an_unfinished_tie_stage_marks_the_last_objective_row_unfinished() -> None:
-    """Tie stages have no evidence row (the wire ``ObjectiveCode`` has no
-    ``tie:*``), so a limit hit inside the tie-breaks would vanish from the
-    evidence while the stop reason names it. The named row with the highest
-    ordinal carries it: its status becomes ``unfinished``, every observation it
-    holds stays as SCIP reported it, and no other row changes.
+def test_an_unfinished_tie_stage_leaves_the_evidence_rows_as_scip_reported_them() -> None:
+    """Tie stages have no evidence row (the wire ``ObjectiveCode`` has no ``tie:*``). Since SLIP of project 67 the PAC has
+    the common form: a limit hit inside the canonical vector is its own entry in ``score.tie_breaks``, so no named row
+    borrows it any more. Every evidence row stays as SCIP reported it, and the stop reason still names the limit.
     """
     scenario, view, result = _two_asset_full_run()
     last = result.stages[-1]
@@ -1013,25 +988,22 @@ def test_an_unfinished_tie_stage_marks_the_last_objective_row_unfinished() -> No
 
     original_rows = list(PR.build_solver_evidence(scenario, view, result).stages)
     doctored_rows = list(PR.build_solver_evidence(scenario, view, doctored).stages)
-    assert len(doctored_rows) == len(original_rows)
-    top = max(range(len(original_rows)), key=lambda index: original_rows[index].ordinal)
-    assert doctored_rows[top].status == "unfinished", doctored_rows[top]
-    assert doctored_rows[top].model_copy(update={"status": original_rows[top].status}) == original_rows[top]
-    assert doctored_rows[:top] + doctored_rows[top + 1 :] == original_rows[:top] + original_rows[top + 1 :]
+    assert doctored_rows == original_rows
+    assert {row.status for row in doctored_rows} == {"finished"}
     assert PR.build_stop_reason(doctored) == "time_limit"
 
 
 @pytest.mark.parametrize(
     ("scip_statuses", "expected"),
     [
-        pytest.param((None,) * 7, "completed", id="C1-all-finished"),
-        pytest.param(("nodelimit", *("optimal",) * 6), "node_limit", id="C2-node-limit-on-stage-one"),
-        pytest.param(("timelimit", "optimal", "nodelimit", *("optimal",) * 4), "time_limit", id="C3-clock-before-a-later-node-limit"),
-        pytest.param(("timelimit", "optimal", "nodelimit", *("not_reached",) * 4), "time_limit", id="C4-clock-before-node-limit-and-not-reached"),
-        pytest.param((None, "optimal", "nodelimit", *("optimal",) * 4), "node_limit", id="C5-node-limit-in-the-tail"),
-        pytest.param((*(None,) * 6, "budget_exhausted"), "time_limit", id="C6-budget-gone-in-the-last-tie"),
-        pytest.param((None, "infeasible", *("not_reached",) * 5), "time_limit", id="C7-empty-face"),
-        pytest.param((None, *("optimal",) * 6), "time_limit", id="C8-no-deciding-stage"),
+        pytest.param((None,) * 5, "completed", id="C1-all-finished"),
+        pytest.param(("nodelimit", *("optimal",) * 4), "node_limit", id="C2-node-limit-on-stage-one"),
+        pytest.param(("timelimit", "optimal", "nodelimit", *("optimal",) * 2), "time_limit", id="C3-clock-before-a-later-node-limit"),
+        pytest.param(("timelimit", "optimal", "nodelimit", *("not_reached",) * 2), "time_limit", id="C4-clock-before-node-limit-and-not-reached"),
+        pytest.param((None, "optimal", "nodelimit", *("optimal",) * 2), "node_limit", id="C5-node-limit-in-the-tail"),
+        pytest.param((*(None,) * 4, "budget_exhausted"), "time_limit", id="C6-budget-gone-in-the-last-tie"),
+        pytest.param((None, "infeasible", *("not_reached",) * 3), "time_limit", id="C7-empty-face"),
+        pytest.param((None, *("optimal",) * 4), "time_limit", id="C8-no-deciding-stage"),
     ],
 )
 def test_stop_reason_is_read_from_the_first_deciding_stage(scip_statuses: tuple[str | None, ...], expected: str) -> None:
@@ -1042,10 +1014,11 @@ def test_stop_reason_is_read_from_the_first_deciding_stage(scip_statuses: tuple[
 
     A node limit met by a later stage, after stage 1 already ran out of time,
     is not the cause: the clock is. Each case doctors one genuine
-    7-stage run; ``None`` leaves a stage finished.
+    5-stage run (the common cascade since SLIP of project 67: the score, the
+    two named tie-breaks, two canonical ties); ``None`` leaves a stage finished.
     """
     _scenario, _view, result = _two_asset_full_run()
-    assert len(result.stages) == 7, f"PREMISE: two_asset_pac runs 5 named stages and 2 ties, got {len(result.stages)}"
+    assert len(result.stages) == 5, f"PREMISE: two_asset_pac runs 3 named stages and 2 ties, got {len(result.stages)}"
     stages = tuple(stage if status is None else replace(stage, status="unfinished", scip_status=status) for stage, status in zip(result.stages, scip_statuses, strict=True))
     doctored = replace(result, stages=stages, finished_stage_count=sum(stage.status == "finished" for stage in stages))
 
@@ -1459,15 +1432,16 @@ def test_plan_accounts_sum_the_money_lost_to_f_minus_w(build) -> None:
     assert lost == _wire_fraction(accounts.initial_wealth) - _wire_fraction(accounts.final_wealth)
     assert lost == Fraction(evaluation.accounting.wealth_loss.numerator, evaluation.accounting.wealth_loss.denominator)
     if scenario.product == "pac":
-        accounting = evaluation.accounting
-        expected = accounting.shortfall + accounting.trapped_funding
+        # N = R − invested (SLIP-0 §6.2): the shortfall, the PAC having no cash with a target; the trapped cash is not in it.
+        expected = evaluation.accounting.shortfall
         assert _wire_fraction(accounts.uninvested) == Fraction(expected.numerator, expected.denominator)
 
 
-def test_pac_plan_accounts_count_trapped_cash_as_uninvested() -> None:
-    """The PAC's accounts on the wire (B3 of project 67): ``F`` counts every selected cash and contribution, trapped or not
-    (10 reachable + 7 trapped + a 5 contribution no route reaches = 22), and ``N`` is the shortfall plus the trapped cash; no
-    validator equates the uninvested with the shortfall alone."""
+def test_pac_plan_accounts_keep_trapped_cash_out_of_the_uninvested() -> None:
+    """The PAC's accounts on the wire: ``F`` counts every selected cash and contribution, trapped or not (10 reachable + 7
+    trapped + a 5 contribution no route reaches = 22), and ``N`` stands on ``R`` (SLIP-0 §6.2, §5.2.1): the reachable cash
+    less the invested value, the shortfall. The 12 € that cannot reach a purchase are in ``F`` and out of ``N``; with ``F`` in
+    place of ``R`` they would count as uninvested again."""
     capability = ev._capability("capability:buy")
     fee = ev._fee("fee:buy", capability.capability_id, "buy")
     broker_a, broker_b = ev._broker("broker:a", (capability,), (fee,)), ev._broker("broker:b")
@@ -1485,8 +1459,8 @@ def test_pac_plan_accounts_count_trapped_cash_as_uninvested() -> None:
     evaluation = evaluate_exact_candidate(scenario, view, ev._candidate(view))
     accounts = PR.build_plan_accounts(scenario, evaluation)
     assert evaluation.accounting.trapped_funding == R(12)
-    # Nothing is bought (the do-nothing candidate): the shortfall is the 10 reachable, the trapped 12 the rest.
-    assert (_wire_fraction(accounts.initial_wealth), _wire_fraction(accounts.uninvested)) == (22, 10 + 12)
+    # Nothing is bought (the do-nothing candidate): the shortfall is the 10 reachable; the trapped 12 stay out of N.
+    assert (_wire_fraction(accounts.initial_wealth), _wire_fraction(accounts.uninvested)) == (22, 10)
 
 
 # =============================================================================
@@ -1598,7 +1572,7 @@ def test_the_conversion_mode_changes_no_figure_of_a_pac_plan() -> None:
         scenario = _with_conversion_mode(base, "broker:destination", mode)
         view = build_exact_policy_view(scenario, purpose="primary")
         evaluation = evaluate_exact_candidate(scenario, view, replace(run.candidate, view_id=view.view_id))
-        parts[mode] = PL._build_solution_parts(scenario, view, evaluation, ())
+        parts[mode] = PL._pac_solution_parts(scenario, view, evaluation, (), run)
     assert parts["automatic"]["conversions"] and {row.mode for row in parts["automatic"]["conversions"]} == {"automatic"}
     assert all(row.sequence is None for row in parts["automatic"]["conversions"])
     assert all(row.sequence is not None for row in parts["manual"]["conversions"])

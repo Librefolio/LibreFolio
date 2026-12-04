@@ -117,6 +117,11 @@ class PlannerPreviewUnsupportedResult(_PreviewFailureBase):
 LIMIT_PROBLEM_CODES = frozenset({"allocation.bound_min_above_max", "allocation.bounds_min_sum_exceeds_reference", "allocation.bound_max_below_current"})
 
 
+# The λ of the three fidelity levels, in both Tools' previews (the PAC's since SLIP-C of project 67). Declared on each class,
+# after its own fields, so the Rebalancer's contract keeps its key order.
+_LEVEL_WEIGHTS_DESCRIPTION = "The distance weight λ of each fidelity level, as the plan reads it: the page computes the table «maximum acceptable cost» from these and the total."
+
+
 class _PreviewReadyBase(AllocationStrictModel):
     operation: Literal["preview"]
     result_state: Literal["preview_ready"]
@@ -139,14 +144,16 @@ class _PreviewReadyBase(AllocationStrictModel):
 
 
 class PacPreviewReadyResult(_PreviewReadyBase):
-    """The PAC's preview: the cash the plan invests."""
+    """The PAC's preview: the cash the plan invests, and the λ of the three fidelity levels (SLIP-C of project 67)."""
+
+    fidelity_level_weights: FidelityLevelWeights = Field(description=_LEVEL_WEIGHTS_DESCRIPTION)
 
 
 class RebalancerPreviewReadyResult(_PreviewReadyBase):
     """The Rebalancer's preview: ``F``, today's items on it, and the λ of the three fidelity levels."""
 
     items: list[PreviewItem]
-    fidelity_level_weights: FidelityLevelWeights = Field(description="The distance weight λ of each fidelity level, as the plan reads it: the page computes the table «maximum acceptable cost» from these and the total.")
+    fidelity_level_weights: FidelityLevelWeights = Field(description=_LEVEL_WEIGHTS_DESCRIPTION)
 
     @model_validator(mode="after")
     def validate_items(self) -> RebalancerPreviewReadyResult:
