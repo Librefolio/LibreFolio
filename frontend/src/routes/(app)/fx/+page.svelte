@@ -53,6 +53,8 @@
     import type {RangeDelta} from '$lib/utils/rangeChange';
     import {isCardInverted} from '$lib/features/fx/fxCardInversionStore';
     import {toasts} from '$lib/stores/app/toastStore.svelte';
+    import {notify} from '$lib/stores/app/notify.svelte';
+    import {withRequestId} from '$lib/api/requestIdMessage';
     import {pageBusy} from '$lib/stores/app/pageBusy.svelte';
     import {getCurrencyGraph} from '$lib/stores/currencyGraphStore';
     import {getCurrencyInfo} from '$lib/stores/reference/currencyStore';
@@ -400,8 +402,12 @@
         } catch (e: any) {
             if (!current()) return;
             console.error('Failed to load pair sources:', e);
-            error = e?.message || $_('fx.loadFailed');
+            // A soft reload throws nothing away: a list on screen stays, and wave 2 below asks the rates of its pairs.
+            const keepList = opts?.soft === true && pairs.length > 0;
+            if (!keepList) error = e?.message || $_('fx.loadFailed');
+            // Whoever asked for the failure reports it.
             if (propagateError) throw e;
+            if (keepList) notify({name: 'fx.pairs.reload-failed', detail: {}, toast: {variant: 'error', message: withRequestId($_, $_('fx.loadFailed'), e)}});
         } finally {
             if (current()) loading = false;
         }
