@@ -4907,6 +4907,100 @@ describe('TransactionBulkModal — 66 F7-c1: the charges grouped under their par
                 });
             });
 
+            // 66 DLG-3 — the group's data: every other charge of a new parent, one by one, and the rows' names. Nothing is
+            // drawn with them yet (DLG-4, DLG-5 draw the group); the probe reads what the Bulk hands its Form.
+            describe('66 DLG-3: _newParent.charges and the rows’ names', () => {
+                type HandedCharge = {key: string; ref: string; id: number | null; row: TXReadItem};
+                const chargesHanded = (): HandedCharge[] | undefined => (newParentOf() as unknown as {charges?: HandedCharge[]} | null)?.charges;
+                const rowRefHanded = (): unknown => (formRow() as unknown as {_rowRef?: unknown} | undefined)?._rowRef;
+                /** A row's name as the grid gives it: its label, which a charge under its parent keeps in its title (it shows «↳»). */
+                function nameOf(row: HTMLElement): string {
+                    const cell = row.querySelector('[data-testid="tx-bulk-row-label"]');
+                    const label = (cell?.getAttribute('title') ?? cell?.textContent ?? '').trim();
+                    expect(label, 'premise: the row has a label').not.toBe('');
+                    return get(_)('transactions.bulk.rowRef', {values: {n: label}});
+                }
+
+                it('a new FEE beside a new TAX: the TAX handed by key, name, no id, and its row signed', async () => {
+                    await newBuyWithFeeAndTax();
+                    const tax = gridRowDescribed(NEW_TAX);
+                    await editRow(gridRowDescribed(NEW_FEE));
+                    const handed = chargesHanded();
+                    expect(handed, '66 DLG-3: _newParent carries no charges').toBeDefined();
+                    expect(handed!.map((c) => [c.key, c.ref, c.id])).toEqual([[`op-${tempIdOf(NEW_TAX)}`, nameOf(tax), null]]);
+                    expect(handed![0].row.type).toBe('TAX');
+                    expect(String(handed![0].row.cash?.amount), 'signed as the ledger').toMatch(/^-/);
+                    expect(otherChargesHanded(), 'the count follows the charges').toBe(1);
+                });
+
+                it('a saved sister linked here is handed with its id; the count and the saved siblings follow', async () => {
+                    await openEditor([DEP.id, FREE.id]);
+                    await addRow(buyPayload({description: NEW_BUY, _charges: [pickedFree(), newDraft('FEE', '2', NEW_FEE)]}));
+                    await editRow(gridRowDescribed(NEW_FEE));
+                    const handed = chargesHanded();
+                    expect(handed, '66 DLG-3: _newParent carries no charges').toBeDefined();
+                    expect(handed!.map((c) => [c.key, c.id, c.ref])).toEqual([[`op-${rowIdOf(gridRow(FREE.id))}`, FREE.id, `#${FREE.id}`]]);
+                    expect(otherChargesHanded()).toBe(1);
+                    expect((newParentOf() as unknown as {savedSiblings?: {id: number}[]}).savedSiblings?.map((s) => s.id)).toEqual([FREE.id]);
+                });
+
+                it('a sister unlinked is not handed', async () => {
+                    await newBuyWithFeeAndTax();
+                    await editRow(gridRowDescribed(NEW_BUY));
+                    await push(buyPayload({description: NEW_BUY, _charges: handedDrafts().map((draft): ChargeDraft => (draft.description === NEW_TAX ? {...draft, state: 'unlink'} : draft))}));
+                    await editRow(gridRowDescribed(NEW_FEE));
+                    expect(chargesHanded(), '66 DLG-3: _newParent carries no charges').toEqual([]);
+                });
+
+                it('a saved sister «del» is not handed', async () => {
+                    await openEditor([DEP.id, FREE.id]);
+                    await addRow(buyPayload({description: NEW_BUY, _charges: [pickedFree(), newDraft('TAX', '1', NEW_TAX)]}));
+                    await editRow(gridRowDescribed(NEW_BUY));
+                    await push(buyPayload({description: NEW_BUY, _charges: handedDrafts().map((draft): ChargeDraft => (draft.id === FREE.id ? {...draft, state: 'delete'} : draft))}));
+                    await editRow(gridRowDescribed(NEW_TAX));
+                    expect(chargesHanded()).toEqual([]);
+                });
+
+                it('the Form’s row is named (`_rowRef`): a new row by its label, a saved one by its id', async () => {
+                    await newBuyWithNewFee();
+                    const fee = gridRowDescribed(NEW_FEE);
+                    await editRow(fee);
+                    expect(rowRefHanded(), '66 DLG-3: the Form’s row has no _rowRef').toBe(nameOf(fee));
+                    await push(shown());
+                    await editRow(gridRow(DEP.id));
+                    expect(rowRefHanded()).toBe(`#${DEP.id}`);
+                });
+
+                it('the parent’s drafts that are rows of the Bulk carry their name; a saved one keyed by its id has none', async () => {
+                    await openEditor([DEP.id, FREE.id]);
+                    await addRow(buyPayload({description: NEW_BUY, _charges: [pickedFree(), newDraft('FEE', '2', NEW_FEE)]}));
+                    const fee = gridRowDescribed(NEW_FEE);
+                    await editRow(gridRowDescribed(NEW_BUY));
+                    const drafts = handedDrafts();
+                    const newOne = drafts.find((draft) => draft.key.startsWith('op-'));
+                    expect(newOne, 'premise: the new FEE is handed as a row of the Bulk').toBeDefined();
+                    expect((newOne as ChargeDraft & {ref?: string}).ref, '66 DLG-3: the draft of a Bulk row has no name').toBe(nameOf(fee));
+                    const savedOne = drafts.find((draft) => draft.id === FREE.id);
+                    expect(savedOne).not.toHaveProperty('ref');
+
+                    // A name, never a value: handed back as they are, «Save all» never sends the row's name (the batch's own
+                    // `ref` of a create is another thing, its key inside the batch) nor `_rowRef`.
+                    const name = nameOf(fee);
+                    await push(buyPayload({description: NEW_BUY, _charges: drafts}));
+                    const body = JSON.stringify(await saveAll());
+                    expect(body).not.toContain(JSON.stringify(name));
+                    expect(body).not.toMatch(/_rowRef/);
+                });
+
+                it('a new FEE under a SAVED parent: its Form is the one that reads the group (create, charge edits, the parent’s id)', async () => {
+                    await openEditor([DEP.id, BUY_L.id]);
+                    await addRow(chargePayload('FEE', NEW_FEE, {date: BUY.date, _parent_link: BUY_L.id}));
+                    await editRow(gridRowDescribed(NEW_FEE));
+                    expect({mode: formProbe().mode, allowChargeEdits: formProbe().allowChargeEdits, parent: formRow()?.parent_transaction_id}).toEqual({mode: 'create', allowChargeEdits: true, parent: BUY_L.id});
+                    expect(newParentOf(), 'a saved parent is never handed as a new one').toBeNull();
+                });
+            });
+
             describe('66 TL-15: _parent_delete from a charge’s Form — unlinked first, then its new parent leaves', () => {
                 it('the FEE turned into a DEPOSIT with «Delete the buy»: the BUY leaves the Bulk, the row being changed stays, free', async () => {
                     await newBuyWithNewFee();
