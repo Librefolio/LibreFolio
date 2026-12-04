@@ -4,14 +4,13 @@
  * Structure:
  *  1. Shared (colours, chain parsing)
  *  2. FX Provider (icon lookup from currencyGraphStore, badge HTML)
- *  3. Asset Provider (lazy cache from API, icon lookup, badge HTML)
+ *  3. Asset Provider (the session's list, icon lookup, badge HTML)
  *  4. FX-specific formatting (toast text, per-leg breakdown)
  */
 
 import {getCachedFxProviders} from '$lib/stores/currencyGraphStore';
 import {getCurrencyInfo} from '$lib/stores/reference/currencyStore';
-import {zodiosApi} from '$lib/api';
-import {writable} from 'svelte/store';
+import {assetProviderCatalogue} from '$lib/stores/reference/pluginCatalogues';
 import {escapeHtml} from '$lib/utils/core/escapeHtml';
 import {entityDetailLinkHtml} from '$lib/utils/core/entityLink';
 
@@ -94,64 +93,67 @@ export function fxPairHtml(slug: string, options: FxPairHtmlOptions = {}): strin
 // 3. ASSET PROVIDER — lazy cache from API, icon, badge HTML
 // =========================================================================
 
-/**
- * In-memory cache for asset provider icons.
- * Populated lazily via ensureAssetProvidersCached().
- * Kept separate from FX providers to avoid registry key collisions.
- */
-let assetProviderIcons: Map<string, string | null> = new Map();
-let assetProviderNames: Map<string, string> = new Map();
-let assetProviderKinds: Map<string, string> = new Map();
-let assetProviderAcceptedTypes: Map<string, string[]> = new Map();
-let assetProviderParamKeys: Map<string, string[]> = new Map();
-let assetProviderAttributions: Map<string, {text: string; url: string}> = new Map();
-let assetProvidersFetched = false;
-let assetProvidersFetchPromise: Promise<void> | null = null;
+/** What the asset providers' getters answer from, read off the session's list. Kept apart from the FX providers (their codes could collide). */
+interface AssetProviderIndex {
+    from: unknown;
+    icons: Map<string, string | null>;
+    names: Map<string, string>;
+    kinds: Map<string, string>;
+    acceptedTypes: Map<string, string[]>;
+    paramKeys: Map<string, string[]>;
+    attributions: Map<string, {text: string; url: string}>;
+}
+
+function emptyIndex(from: unknown): AssetProviderIndex {
+    return {from, icons: new Map(), names: new Map(), kinds: new Map(), acceptedTypes: new Map(), paramKeys: new Map(), attributions: new Map()};
+}
+
+let assetProviderIndex = emptyIndex(undefined);
+
+/** The index of the list held now, built once per answer: the old one stands until a new answer lands, none after an account change. */
+function assetProviders(): AssetProviderIndex {
+    const providers = assetProviderCatalogue.peek();
+    if (providers === assetProviderIndex.from) return assetProviderIndex;
+    const index = emptyIndex(providers);
+    for (const p of (providers ?? []) as any[]) {
+        index.icons.set(p.code, p.icon_url ?? null);
+        index.names.set(p.code, p.name ?? p.code);
+        // kind is optional on the schema (defaults to "online_scraper" BE-side)
+        index.kinds.set(p.code, p.kind ?? 'online_scraper');
+        index.acceptedTypes.set(p.code, Array.isArray(p.accepted_identifier_types) ? [...p.accepted_identifier_types] : []);
+        index.paramKeys.set(p.code, Array.isArray(p.params_schema) ? p.params_schema.map((field: {key?: unknown}) => String(field?.key ?? '')).filter(Boolean) : []);
+        if (p.attribution?.text && p.attribution?.url) index.attributions.set(p.code, {text: p.attribution.text, url: p.attribution.url});
+    }
+    assetProviderIndex = index;
+    return index;
+}
 
 /**
- * Reactive version counter — incremented when asset providers are cached.
+ * Reactive version counter — moves when the asset providers are read, or turn old.
  * Subscribe in Svelte components to trigger re-evaluation when provider icons load.
  */
-export const assetProvidersVersion = writable(0);
+export const assetProvidersVersion = assetProviderCatalogue.version;
 
 /**
- * Ensure asset provider info is cached (lazy, one-shot).
- * Safe to call multiple times — deduplicates concurrent calls.
+ * Ensure asset provider info is cached (the session's list; concurrent calls share the request).
+ * Never rejects; a failed read is asked again by the next call.
  */
 export async function ensureAssetProvidersCached(): Promise<void> {
-    if (assetProvidersFetched) return;
-    if (assetProvidersFetchPromise) return assetProvidersFetchPromise;
-    assetProvidersFetchPromise = (async () => {
-        try {
-            const providers = await zodiosApi.list_providers_api_v1_assets_provider_get();
-            for (const p of providers as any[]) {
-                assetProviderIcons.set(p.code, p.icon_url ?? null);
-                assetProviderNames.set(p.code, p.name ?? p.code);
-                // kind is optional on the schema (defaults to "online_scraper" BE-side)
-                assetProviderKinds.set(p.code, p.kind ?? 'online_scraper');
-                assetProviderAcceptedTypes.set(p.code, Array.isArray(p.accepted_identifier_types) ? [...p.accepted_identifier_types] : []);
-                assetProviderParamKeys.set(p.code, Array.isArray(p.params_schema) ? p.params_schema.map((field: {key?: unknown}) => String(field?.key ?? '')).filter(Boolean) : []);
-                if (p.attribution?.text && p.attribution?.url) assetProviderAttributions.set(p.code, {text: p.attribution.text, url: p.attribution.url});
-            }
-        } catch {
-            // Fail silently — icon lookup will just return null
-        } finally {
-            assetProvidersFetched = true;
-            assetProvidersFetchPromise = null;
-            assetProvidersVersion.update((v) => v + 1);
-        }
-    })();
-    return assetProvidersFetchPromise;
+    try {
+        await assetProviderCatalogue.load();
+    } catch {
+        // Fail silently — icon lookup will just return null
+    }
 }
 
 /** Get asset provider icon_url from the asset provider cache. */
 export function getAssetProviderIconUrl(code: string): string | null {
-    return assetProviderIcons.get(code) ?? null;
+    return assetProviders().icons.get(code) ?? null;
 }
 
 /** Get asset provider display name from the asset provider cache. */
 export function getAssetProviderName(code: string): string {
-    return assetProviderNames.get(code) ?? code;
+    return assetProviders().names.get(code) ?? code;
 }
 
 /**
@@ -159,7 +161,7 @@ export function getAssetProviderName(code: string): string {
  * `ensureAssetProvidersCached()`.
  */
 export function getAssetProviderAcceptedTypes(code: string | null | undefined): string[] {
-    return code ? (assetProviderAcceptedTypes.get(code) ?? []) : [];
+    return code ? (assetProviders().acceptedTypes.get(code) ?? []) : [];
 }
 
 /**
@@ -167,7 +169,7 @@ export function getAssetProviderAcceptedTypes(code: string | null | undefined): 
  * `ensureAssetProvidersCached()`.
  */
 export function getAssetProviderParamKeys(code: string | null | undefined): string[] | null {
-    return code ? (assetProviderParamKeys.get(code) ?? null) : null;
+    return code ? (assetProviders().paramKeys.get(code) ?? null) : null;
 }
 
 /**
@@ -175,7 +177,7 @@ export function getAssetProviderParamKeys(code: string | null | undefined): stri
  * Settings › Plugins only (TL42), or null. Requires `ensureAssetProvidersCached()`; read it with `assetProvidersVersion` to follow the cache.
  */
 export function getAssetProviderAttribution(code: string | null | undefined): {text: string; url: string} | null {
-    return code ? (assetProviderAttributions.get(code) ?? null) : null;
+    return code ? (assetProviders().attributions.get(code) ?? null) : null;
 }
 
 /**
@@ -193,7 +195,7 @@ export function getAssetProviderAttribution(code: string | null | undefined): {t
  */
 export function getAssetProviderKind(code: string | null | undefined): 'online_scraper' | 'parametric_generation' {
     if (!code) return 'online_scraper';
-    const v = assetProviderKinds.get(code);
+    const v = assetProviders().kinds.get(code);
     return v === 'parametric_generation' ? 'parametric_generation' : 'online_scraper';
 }
 
@@ -204,8 +206,8 @@ export function isParametricProvider(code: string | null | undefined): boolean {
 
 /** Build an asset provider badge as HTML (icon + name). */
 export function assetProviderBadgeHtml(providerCode: string): string {
-    const iconUrl = assetProviderIcons.get(providerCode);
-    const name = assetProviderNames.get(providerCode) ?? providerCode;
+    const iconUrl = assetProviders().icons.get(providerCode);
+    const name = assetProviders().names.get(providerCode) ?? providerCode;
     const cls = PROVIDER_COLORS[providerCode] ?? DEFAULT_PROVIDER_COLOR;
     if (iconUrl) {
         return `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded ${cls}" title="${providerCode}"><img src="${escapeHtml(iconUrl)}" alt="${providerCode}" class="w-3.5 h-3.5 rounded-sm object-contain" data-hide-on-error="display" /><span class="text-[10px] font-medium">${escapeHtml(name)}</span></span>`;
