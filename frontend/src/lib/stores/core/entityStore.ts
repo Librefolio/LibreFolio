@@ -25,6 +25,13 @@
  */
 
 import {writable, type Readable} from 'svelte/store';
+import {isAxiosError} from 'axios';
+import {ZodiosError} from '@zodios/core';
+
+/** A failure of an API call (a cancellation included): the API client has already said what can be said of it. */
+function isApiError(error: unknown): boolean {
+    return isAxiosError(error) || error instanceof ZodiosError;
+}
 
 // ============================================================================
 // TYPES
@@ -102,9 +109,12 @@ export function createEntityStore<T extends object, Id = number>(opts: EntitySto
                 bump();
             } catch (e) {
                 if (requestGeneration !== generation) return;
-                // Fail silently — get() returns null for unknown ids.
+                // Fail silently — get() returns null for unknown ids. A failed API call is already written to the
+                // console by the API client, in its own safe words (`apiErrorConsole.ts`): nothing more here. Anything
+                // else is a defect of a loader or `normalize`: its message, never the object (it could hold a payload).
+                if (isApiError(e)) return;
                 // eslint-disable-next-line no-console
-                console.error('[entityStore] Failed to load:', e);
+                console.error('[entityStore] Failed to load:', e instanceof Error ? e.message : String(e));
             } finally {
                 if (requestGeneration === generation) loadPromise = null;
             }
