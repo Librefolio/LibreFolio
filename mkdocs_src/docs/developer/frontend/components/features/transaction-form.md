@@ -295,10 +295,12 @@ with the reasons behind each window, is in [Linked Charges](../../../backend/tra
     - «Link to a transaction…», in the form of a FEE or TAX with no parent: the rows of the same broker whose type has
       `charge_role` `parent`, on the charge's asset and not paired. One row; it shows as pending, with «Undo», and «Apply»
       hands `_parent_link`.
-    - A failed fetch shows a toast and opens no picker. A change of broker or asset that would break a link not saved yet with a saved transaction (the saved charges picked or handed under a new parent, the saved parent of a new charge: `brokenSavedLinks`) goes through `changeContext`: `ConfirmModal` `tx-form-unlink-saved` names them (`tx-form-unlink-saved-item`); «Unlink» (`roleBreak.unlink`) unlinks them as the row's «Unlink» does and applies the change, «Cancel» writes nothing and redraws the selects (`revertSeq`, they keep a value of their own) (66 TL-12).
+    - A failed fetch shows a toast and opens no picker. A change of broker or asset that would break a link not saved yet with a saved transaction (the saved charges picked or handed under a new parent, the saved parent of a new charge: `brokenSavedLinks`) goes through `changeContext`: `ConfirmModal` `tx-form-unlink-saved` draws the group with them marked (`tx-group-row` with `data-affected`); «Unlink» (`roleBreak.unlink`) unlinks them as the row's «Unlink» does and applies the change, «Cancel» writes nothing and redraws the selects (`revertSeq`, they keep a value of their own) (66 TL-12).
 - **«Open»** (`onOpenTransaction`): the host shows the other transaction in the same modal, in the same mode, and passes
   `highlightTxId` so the charge the user came from is highlighted in its parent's section. With unsaved changes the
-  existing discard confirmation comes first. The transactions page and the portfolio views wire it in read-only; the
+  existing discard confirmation comes first; in the bulk workspace it also offers «Apply and go»
+  (`tx-form-apply-and-open`, `applyAndOpen`, 66 FIX-1): the row goes to the workspace as «Apply» takes it, then the
+  other row opens, and a form that cannot apply stays open with its cells marked. The transactions page and the portfolio views wire it in read-only; the
   bulk workspace wires it too, and brings the target into the batch as a row ([«Open» in the
   workspace](../../state/transaction-draft.md#workspace-intent)).
 - **New rows of the Bulk (66 TL-11).** They have no id, so the Form reaches them by key (`op-<tempId>`):
@@ -311,8 +313,9 @@ with the reasons behind each window, is in [Linked Charges](../../../backend/tra
 - **A change of type that ends the role (66 TL-15).** On a new row of the Bulk (`mode: 'create'`), `setType` first asks
   `roleBreak` (`txCharges.ts`): a charge with a parent that becomes a type with another `chargeRole`, or a parent with
   linked charges that becomes a type that cannot have them (pair types included). Then `ConfirmModal` `tx-form-role-break`
-  (`data-case` `charge` | `parent` on its header) names the other end (`tx-form-role-break-item`, `data-tx-id` for a saved
-  row, `data-row-ref` with the key for a new one) and TL-12's window never opens for the same change.
+  (`data-case` `charge` | `parent` on its header) draws the group with the other end marked (`tx-group-row` with
+  `data-affected`: `data-tx-id` for a saved row, `data-row-ref` with its name and `data-row-key` with its key for a new
+  one) and TL-12's window never opens for the same change.
     - «Unlink»: a charge sets `parentUnlinked` (or drops its pick); a parent puts its linked drafts in state `unlink`.
     - «Delete…» (`extraAction`, `tx-form-role-break-delete`): only when the other end is all new — a charge under a new
       parent of which it is the last (`_newParent.otherCharges === 0`) adds `_parent_delete`; a parent's `op-` drafts go
@@ -329,9 +332,16 @@ with the reasons behind each window, is in [Linked Charges](../../../backend/tra
       The same three answers: «Unlink» sets `parentUnlinked`, «Delete…» (last charge only) adds `_parent_delete`, and
       the asset applies; «Cancel» redraws the select. `pendingRoleBreak` carries the change waiting (`apply`), not a type;
     - a broker or asset changed while saved charges sit beside it under that parent (`_newParent.savedSiblings`): TL-12's
-      window names them, with the message `savedLinks.siblingMessage` (they leave the group, they are not linked to this
-      row). «Unlink» keeps this charge's link, applies the change and adds their ids to `_sibling_unlink`; the Bulk
-      unlinks them, then the group, all new, moves together.
+      window marks them in the group (`data-shape="sibling"` on its header; «After» says they leave the group and the
+      rest follows). «Unlink» keeps this charge's link, applies the change and adds their ids to `_sibling_unlink`; the
+      Bulk unlinks them, then the group, all new, moves together.
+- **What the two windows draw (66 DLG-3…DLG-5).** Both are a `ConfirmModal` with the same blocks: «The change»
+  (`TxChangeBlock` as `lead`), the sentence, «The group» (`TxGroupTree`), «After» one line per button, and the reason
+  «Delete…» is missing or the way out. To draw the group the form needs more than its row: the Bulk hands the row's
+  name (`_rowRef`, only a real one), the new parent's other charges (`_newParent.charges`), its drafts' names
+  (`ChargeDraft.ref`) and its say on a saved parent's group (`bulkSavedGroup`); the form reads a saved parent's charges
+  itself (`parent_ids`, only when `groupReads`). The blocks, the test ids, the footer rule and the reasons are on
+  [Linked Charges, «What a window shows»](../../../backend/transactions/linked_charges.md#window-anatomy).
 - **The unsaved-changes baseline** (`baselineKey()`) includes the charges; a charge row without an amount is a local
   error that blocks «Apply».
 
