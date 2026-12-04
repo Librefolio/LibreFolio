@@ -1,10 +1,12 @@
 """Hard-constraint builders for the PAC/Rebalancer SCIP compiler (Step 3).
 
-Scope for this build: PAC ``proportional`` policy, ``primary`` purpose only
-(see ``plan-phase00Step3PacRebalancerSolverPolicies.prompt.md`` §16.6/§16.9).
-SELL is always off for this policy, so every SELL-only ``ExactConstraintCode``
-(``SELL_WITHIN_INVENTORY``, ``NO_ASSET_BUY_AND_SELL``, ...)
-is out of scope by construction, not merely deferred.
+Scope: the ``primary`` purpose of both Tools, the PAC ``proportional`` and
+the Rebalancer (B2 of project 67). SELL is off for both today: the PAC never
+sells, and the Rebalancer plans «Invest only» (its request refuses sale routes
+at the schema), so no SELL-only ``ExactConstraintCode``
+(``SELL_WITHIN_INVENTORY``, ``NO_ASSET_BUY_AND_SELL``, ...) is built here; a
+sale that got through would fail closed in the ledger guard
+(``LedgerPostingScopeError``).
 
 Every ``ExactConstraintCode`` that ``evaluator.py`` enforces at replay time
 falls into exactly one of three buckets here:
@@ -162,10 +164,10 @@ def compile_hard_constraints(
 
 
 def add_move_activity_constraints(model: Model, variables: CompiledVariables) -> None:
-    """Rebalancer only (B2 of project 67): a conversion that moves money switches its activity binary on, for
-    ``operation_count`` and the cash rule's R1 (``constraints.pool``, lot CR, where a transfer is a cell balance).
+    """Both Tools (B2 of project 67; the PAC since SLIP): a conversion that moves money switches its activity binary on,
+    for ``operation_count`` and the cash rule's R1 (``constraints.pool``, lot CR, where a transfer is a cell balance).
     ``decision <= upper * active``, the upper read off the variable (P5); minimizing the count keeps a binary off when its
-    decision is zero. The PAC has no such binary, so it gets no row."""
+    decision is zero. Every conversion has one (``compiler.py``, ``fx_active``)."""
     for decision_id, active in variables.fx_active.items():
         decision = variables.quanta[decision_id]
         model.addCons(decision <= decision.getUbOriginal() * active, name=f"move_active:{decision_id}")

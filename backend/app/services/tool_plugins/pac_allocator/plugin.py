@@ -301,8 +301,10 @@ class PacAllocatorTool(ToolPlugin):
                 # A platform code (time or cancellation limit): not a failure of the engine.
                 raise
             except SeededRunsFailedError as exc:
-                # Lot SEEDS-b of project 67: none of the Rebalancer's three runs answered (they crashed or overran, or a
-                # lone «impossible» the contract cannot publish as «no plan»). The same request may answer on a retry.
+                # Lot SEEDS-b of project 67: none of the three runs answered, in either Tool since SLIP (they crashed or
+                # overran, or a lone «impossible» the contract cannot publish as «no plan»). The same request may answer on a
+                # retry. A run's own failure (``ExactReplayRejectedError`` among them) stays in that run: ``reason`` is this
+                # error's message.
                 _log_engine_failure(exc, context.execution_id)
                 raise ToolExecutionError("execution_failed", retryable=True) from exc
             except Exception as exc:

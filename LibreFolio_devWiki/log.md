@@ -4109,3 +4109,17 @@ Filed: [[decisions/allocation-filter-by-content-own-endpoint]].
 Project 66 (issue #25), lot D2: why a Fee or Tax points at its parent with one column, which types can be parent or
 child, why every row keeps only its own amount, the service as the one guard, and why a saved Reward has no type change.
 Filed: [[decisions/linked-charges-child-to-parent]].
+
+
+## [2026-12-04] file | F-108 Portfolio Rebalancer, documented; one score for both planner Tools
+Project 67 filed from the code and the commits, not from the plans: F-108 rewritten (`planned` → `documented`, user page,
+status history from `git log`); F-107's sentences that 1.4 made false (contract `2.0.0`, `constraints/`, three seeded
+searches, option (e) and the engine page done); the lexicographic L2 decision superseded by the one-score decision; the
+measurement of 04/12 on repeated calls filed as an open problem; the contract decision's `2.0.0` note and its fixture
+path; the registry row and counts, the Calculations domain and the index.
+Filed: [[decisions/planner-one-score-objective]], [[problems/planner-same-request-different-plans]], [[sources/project67-rebalancer-2026-11]].
+Updated: [[features/F-108]], [[features/F-107]], [[features/registry]], [[domains/calculations]], [[decisions/pac-lexicographic-fixed-l2-objective]], [[decisions/pac-contract-compacted-before-release]].
+Graph not updated: this worktree's `graphify-out/` holds only its five tracked files (`GRAPH_REPORT.md`, `cost.json`,
+`manifest.json`, `.graphify_labels.json` and its `.sig`), no `graph.json` and no `.graphify_python`; the semantic pass is
+queued for the checkout that holds the graph.
+Also updated: [[decisions/pac-scip-searches-exact-replay-certifies]] (the three seeded searches).

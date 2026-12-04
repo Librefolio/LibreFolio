@@ -379,13 +379,9 @@
           "visited": "visitée"
         },
         "objectives": {
-          "active_order_rows": "Nombre d’ordres",
-          "explicit_cost": "Coûts explicites (frais, spread, marge)",
-          "fixed_l2": "Proximité des cibles (distance L2)",
           "incremental_cost": "Coûts incrémentaux",
           "incremental_order_rows": "Ordres supplémentaires",
           "route_priority": "Priorité des courtiers et des sources",
-          "shortfall": "Liquidités non investies",
           "split_asset_count": "Actifs répartis sur plusieurs courtiers",
           "turnover": "Rotation",
           "plan_score": "Score",

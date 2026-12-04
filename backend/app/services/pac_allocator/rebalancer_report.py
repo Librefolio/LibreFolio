@@ -1,11 +1,13 @@
-"""Wire projection of a Rebalancer plan (B3 of project 67): what the Rebalancer publishes beyond the PAC's rows.
+"""Wire projection of the rows that came with the Rebalancer (B3 of project 67), published by both Tools since SLIP.
 
 Like ``planner_report``, this module **computes no economics**: every figure is on the exact evaluation already, or is read
 through the one function that computes it (``evaluation.facts.rebalancer_score`` for ``D`` and ``J``,
 ``financial_math.weights.largest_weight_deviation_at`` for the largest deviation and its item, ``evaluation.economics`` for the value of a
 cash cell). What it adds is the shape of contract §6: the items on ``F`` (Assets, cash items, the uninvested row), the
-transfers between Brokers, the plan accounts, the score and its tie-breaks, the exposure before and after. The rows the PAC
-shares (deposits, conversions, buys, ledger, top-ups, accounting, costs, objectives) come from ``planner_report``.
+transfers between Brokers, the score and its tie-breaks, the exposure before and after, and both Tools' scenario basis.
+The PAC's solution takes the Asset rows, the uninvested row, the transfers (always empty there) and the score from here, and
+keeps its own cash and exposure rows (``planner_report``). The other rows (deposits, conversions, buys, ledger, top-ups,
+accounting, costs, plan accounts, objectives) come from ``planner_report``.
 """
 
 from __future__ import annotations

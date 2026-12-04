@@ -98,9 +98,11 @@ layer — its boundaries, imports and guards — are in `financial-math.instruct
 | Technical indicators | `services/signal_plugins/` (the plugins), `services/signals/` (runtime, contract, registry) |
 | Risk metrics: the statistics of a return series (volatility, VaR, drawdown, correlation) | `services/risk/metrics.py` |
 | Risk simulation and optimization | `services/risk/quant/` |
-| PAC allocation | `services/pac_allocator/` |
+| A broker's fee on an order: `fixed + clamp(rate × notional, floor, cap)`, nothing for a zero notional (the fees of both planner Tools, A0 of project 67) | `services/financial_math/fees.py` (`calculate_fee`) |
+| The tax on a sale in the planner: the taxable gain `max(proceeds − fee − sold cost, 0)` and the reserve set aside for it | `services/pac_allocator/numeric.py` (`calculate_taxable_gain`, `calculate_tax_reserve`), read by `evaluation/economics.py`: modelled but unreachable while both Tools only buy. Not yet in its home: it moves into `financial_math/`, beside `realized_gain`, when the sales arrive (C2 of project 67; no exception, X11) |
+| The planner of the PAC allocator and the Portfolio rebalancer: the SCIP model and the exact replay, which call the formulas above | `services/pac_allocator/` |
 
-Risk, signals and PAC stay where they are, but take the common math — returns, annualization, conversions, average
+Risk, signals and the planner stay where they are, but take the common math — returns, annualization, conversions, average
 cost, valuation — from `financial_math/`. The frontend computes none of these (`.github/copilot-instructions.md`,
 decision 1).
 

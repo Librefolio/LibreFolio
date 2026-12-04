@@ -82,7 +82,7 @@ class PipeProgressReporter:
     between ``ready`` and the result. It never blocks for long, never raises: a malformed call is dropped, past its cap it
     stops, a broken pipe is swallowed. Progress frames stop when compute returns (``close_progress``); log lines go on until
     ``close``, just before the result frame, and after it nothing is sent, so a stray thread cannot split the result frame. It writes progress and log frames only: no raw frame reaches the pipe through it, and one lock serialises
-    both. It sends only from the process that made it: a process forked from the worker (a seeded run of the Rebalancer)
+    both. It sends only from the process that made it: a process forked from the worker (a seeded run of the planner, in either Tool)
     inherits it and must never write on the same pipe. The parent checks every frame again: shape, phase, level, its own caps."""
 
     def __init__(self, connection: Connection, execution_id: str) -> None:

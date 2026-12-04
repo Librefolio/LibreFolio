@@ -19,7 +19,7 @@
 | [[domains/transactions]] | TRANSACTIONS | F-046–F-051 | implemented (F-048 recognised as shipped, C-64, 2026-10-12) |
 | [[domains/scheduler]] | SCHEDULER | F-052–F-053 | implemented (registry corrected 2026-10-09) |
 | [[domains/dashboard]] | DASHBOARD | F-054–F-055, F-100, F-111–F-113 | implemented |
-| [[domains/calculations]] | CALCULATIONS | F-056–F-058, F-107, F-110 | stable |
+| [[domains/calculations]] | CALCULATIONS | F-056–F-058, F-107, F-108, F-110 | stable |
 | [[domains/infrastructure]] | INFRASTRUCTURE | F-059–F-074, F-106 | stable |
 | [[domains/email]] | EMAIL | — (no feature code yet) | implemented (release 1.3; E6 shipped, the 1.3 closing lot E9 on 07/11 — lint 2026-11-07) |
 
@@ -50,8 +50,8 @@
 | [[features/F-113]] | Risk tab of Asset Detail — the levels panel on one asset (RN-17, 1.4); the legacy panel deleted | Dashboard | implemented |
 | [[features/F-114]] | Benchmark assets — a switch that offers an asset as a comparison benchmark (`2ff8207e1`) | Assets | implemented |
 | [[features/F-109]] | In-app changelog — the bundled CHANGELOG in a modal; each release in the UI language when translated, English with a label otherwise | Layout & Settings | documented |
-| [[features/F-107]] | PAC allocator — a purchase planner in broker increments: SCIP searches, an exact Decimal replay certifies, a fixed-reference L2 first | Calculations | documented |
-| [[features/F-108]] | Portfolio Rebalancer — the PAC engine with existing positions, sales and a tax reserve; designed, contract without a service | Planned | planned |
+| [[features/F-107]] | PAC allocator — a purchase planner in broker increments: SCIP searches, an exact Decimal replay certifies; one score shared with the Rebalancer since 1.4 | Calculations | documented |
+| [[features/F-108]] | Portfolio Rebalancer — the second Tool on the planner engine: buys that bring a held portfolio back towards its targets («Invest only», 1.4) | Calculations | documented |
 | [[features/F-106]] | Tool platform — atomic Tool plugins with an explicit scenario, an owned process per item, generated codecs and compiled renderers | Infrastructure | documented |
 | [[features/F-105]] | Guided onboarding — Welcome setup, intro tour and contextual guides; versioned progress per flow, positions in the browser | Layout & Settings | documented |
 | [[features/F-100]] | Yield on Cost (YOC) per position — trailing-year ledger income per eligible unit over the residual average cost | Dashboard | documented |
@@ -91,6 +91,7 @@
 ## Decisions
 
 | [[decisions/allocation-filter-by-content-own-endpoint]] | **Project 80, issue #89.** The «Allocazione» tab (Dashboard and broker pages) filters by content (`asset_type_content`), while its charts keep the family; its own `POST /portfolio/allocation` reads the page's cached engine run (no replay); `allocation_view.py` on the replay's own split; base + outside + excluded = NAV, always declared | 2026-11-24 | dashboard, allocation, asset-types, financial-math, api |
+| [[decisions/planner-one-score-objective]] | **Project 67 (1.4).** Both planner Tools minimise one score, `plan_score = λ·D/R + C` (distance over the reference plus the money lost), `λ` the user's target fidelity; «Target first» the only cascade; then `operation_count`, `route_priority`, canonical tie-breaks; supersedes the PAC's lexicographic L2 | 2026-11-10 | pac, rebalancer, planner, objective, scip |
 | [[decisions/storage-limit-enforced]] | **Wave 8 (C8).** The space limit is enforced: uploads, broker reports, manual backups (after the clean-up) and restores refused past it with a 507 and the numbers to fix it; automatic, panel and command-line backups always made; transactions, prices and the database never stopped. | 2026-11-06 | backup, storage, restore, limits |
 | [[decisions/restore-waits-and-restores-from-kept-backup]] | **Wave 9 (C9).** Waiting restore checks listed by the server for any tab or device; a check refused for space deleted at once; restore from a kept backup without download; password verified on the opened copy; avatars and a parts bar. | 2026-11-07 | backup, restore, security |
 | [[decisions/pnl-day-change-against-yesterdays-nav]] | **Wave 9 (R9, D8).** The P&L day change shown as a share of yesterday's NAV; `pnl_change_1d_vs_total_pnl_percent` removed from the API without deprecation (it exploded near zero). | 2026-11-07 | dashboard, kpi, api, breaking-change |
@@ -133,8 +134,8 @@
 | [[decisions/gallery-is-a-release-gate-with-real-data]] | **M, R12.** The gallery blocks releases (tolerant on `dev`); no invented fixture (D1), retries kept, no runner pin; disposable accounts, no network, reduced motion, screens as tall as their subject | 2026-10-07 | ci, gallery, playwright, fixtures |
 | [[decisions/release-image-tags-latest-light]] | **M, release images.** `latest` = light, `X.Y.Z` = full, `X.Y.Z-light`; a prerelease is `vX.Y.Z-rc.N`, never moves `latest` or deploys the docs; the tag must match the release kind, both ways | 2026-10-07 | ci, release, docker, tags |
 | [[decisions/http-gzip-in-the-app]] | **M, release images.** `GZipMiddleware(minimum_size=1024, compresslevel=6)` in `main.py`: a first visit −63 %, a warm session −84 %; no build-time precompression for 1.2 | 2026-10-06 | backend, http, gzip, performance |
-| [[decisions/pac-scip-searches-exact-replay-certifies]] | **D, PAC, D-X1.** In production only SCIP runs and its status is the proof; the exhaustive oracle moved to the tests after it exhausted the budget on ordinary plans (X1); the exact replay certifies every number (`decimal_verified`) | 2026-09-24 | pac, scip, proof, oracle |
-| [[decisions/pac-lexicographic-fixed-l2-objective]] | **D, PAC.** `F_ref = V0 + K_reachable`, `L2_fixed` first, then unspent cash, route priority, cost, rows — lexicographic, no weighted sum; only `proportional` on the wire | 2026-09-16 | pac, optimization, objective |
+| [[decisions/pac-scip-searches-exact-replay-certifies]] | **D, PAC, D-X1.** In production only SCIP runs and its status is the proof (*since 1.4: three seeded searches, proven when two closed runs agree*); the exhaustive oracle moved to the tests after it exhausted the budget on ordinary plans (X1); the exact replay certifies every number (`decimal_verified`) | 2026-09-24 | pac, scip, proof, oracle |
+| [[decisions/pac-lexicographic-fixed-l2-objective]] | **Superseded 2026-12-03** by [[decisions/planner-one-score-objective]]. **D, PAC.** `F_ref = V0 + K_reachable`, `L2_fixed` first, then unspent cash, route priority, cost, rows — lexicographic, no weighted sum; only `proportional` on the wire | 2026-09-16 | pac, optimization, objective |
 | [[decisions/pac-fx-one-rate-map-direct-conversions]] | **D, PAC.** One unordered rate map and one spread per scenario, direct conversions only (developer, 2026-09-17); extras dropped on 2026-10-02; a broker's conversion mode only changes the presentation | 2026-09-17 | pac, fx, spread |
 | [[decisions/pac-draft-copies-from-owned-data]] | **D, PAC.** Explicit copies through `POST /portfolio/allocation-source` — owner-only, `no-store`, saved data only, 403 on a mixed selection; re-read before Calculate; no result computed in the browser | 2026-09-16 | pac, copies, authority, privacy |
 | [[decisions/pac-contract-compacted-before-release]] | **D, PAC.** The wire compacted before integration at `1.0.0` (never released): defaults in the schema with `Field(default=…)`, optional fields with a meaning, freshness removed; the fingerprint moved again later at `1.0.0` | 2026-10-05 | pac, contract, versioning |
@@ -325,6 +326,7 @@
 
 ## Problems
 
+| [[problems/planner-same-request-different-plans]] | **Project 67, measurement (a).** Three random seeds per request: small cases gave one plan in ten calls, the G5 browser request ten plans differing by cents on one conversion and one transfer (canonical tie-break `rejected`); the user texts wait for the developer | open | planner, scip, seeds, determinism |
 | [[problems/derived-css-properties-resolve-where-declared]] | **Docs (07/11).** A custom property naming another is computed where declared: derived roles on `:root` kept light values under Material's dark scheme on `body`; the hook adds the scheme selector to the derived block. | resolved | docs, css, custom-properties, dark-mode |
 | [[problems/body-background-covers-negative-z-fixed-layer]] | **Theme (06–07/11).** Giving `html` a background stopped the body background from propagating to the canvas; the dark body background then covered the fixed `z-index: -10` login animation. One element owns the page background. | resolved | frontend, css, dark-mode |
 | [[problems/exact-key-tests-break-when-response-gains-a-field]] | **Waves 8–9.** Exact-key assertions on the restore report broke twice when other lots added fields (C8, C9); grep for them before adding a field; partial mocks keep real exports. | recurs | testing, api, parallel-work |
@@ -560,6 +562,7 @@
 
 ## Sources
 
+| [[sources/project67-rebalancer-2026-11]] | `Release_2/Phase_2/67_rebalancer/` — project 67: specification, contract, decisions M1–M34, eight block plans (single objective, search time, SLIP); short filing with F-108 | 2026-12-04 | pac, rebalancer, planner, release-1.4 |
 | [[sources/wave8-9-release-1.3-closing-2026-11]] | The coordinator's decision, triage and kickoff files of waves 8–9 (outside the repository), the commits of 06–07/11 and `Release_2/Phase_2/ATTIVITA_INIZIO_1.4.md` — the 1.3 closing | 2026-11-07 | release-1.3, backup, restore, dashboard, risk, pac, docs |
 | Page | Original | Date Ingested | Tags |
 |------|----------|---------------|------|
@@ -703,6 +706,7 @@
 
 | Date | What happened | New pages |
 |------|---------------|-----------|
+| 2026-12-04 | **Project 67, F-108 filed.** The Portfolio Rebalancer `documented` (1.4, «Invest only»); one score for both planner Tools (the lexicographic decision superseded); the same request can publish plans that differ by cents; contract `2.0.0` | [[decisions/planner-one-score-objective]], [[problems/planner-same-request-different-plans]], [[sources/project67-rebalancer-2026-11]] |
 | 2026-11-07 | **Waves 8–9, the 1.3 closing.** The space limit enforced, the restore that waits and starts from a kept backup, one colour per asset, the P&L day change against yesterday's NAV, the WebP gallery, the docs badges and dark derived colours, the login animation, exact-key tests, `pipefail` guards; Mermaid ELK still in review | [[sources/wave8-9-release-1.3-closing-2026-11]] *(12 pages — 7 decisions, 4 problems, 1 source; see log)* |
 | 2026-11-05 | **Wave 6 closing.** The broker page as a `PortfolioView`, backups kept in `backups/`, unused routes removed without deprecation, `core.ignorecase` hiding a test file, tags before branches after a history rewrite | [[decisions/broker-page-is-a-portfolio-view]], [[decisions/backups-kept-in-backups-folder]], [[decisions/api-routes-removed-without-deprecation]], [[problems/core-ignorecase-hides-a-test-file]], [[problems/history-rewrite-publish-tags-before-branches]] *(5 pages)* |
 | 2026-10-19 | **Workstream A, lot A-CL1 (release 1.3, `Phase_1/02_accounts`).** The changelog stuck on «loading» from Settings › About: a `$derived` over a non-reactive module cache, and a duplicated window | [[problems/svelte5-derived-stale-over-non-reactive-cache]] |

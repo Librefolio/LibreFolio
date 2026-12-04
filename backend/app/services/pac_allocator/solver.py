@@ -1,10 +1,10 @@
 """Lexicographic SCIP search adapter for the PAC/Rebalancer planner (Step 3, Stage 3).
 
 Takes a ``CompiledProgram`` from ``compiler.py`` and runs the cascade
-``fixed_l2 -> shortfall -> route_priority -> explicit_cost ->
-active_order_rows -> canonical tie-breaks`` as a genuine lexicographic
-search: solve stage *k*, freeze its optimum as a hard constraint, then
-solve stage *k+1* on that face. The stage order is whatever
+``plan_score`` (or, with «Target first», ``target_distance -> wealth_loss``)
+``-> operation_count -> route_priority -> canonical tie-breaks`` as a genuine
+lexicographic search: solve stage *k*, freeze its optimum as a hard
+constraint, then solve stage *k+1* on that face. The stage order is whatever
 ``compiler.build_objective_cascade`` produced from the view's own
 ``ordinal`` values — never re-sorted or hardcoded here.
 
@@ -135,8 +135,9 @@ DEFAULT_SOLVER_TIME_BUDGET_SECONDS = 3.5
 STAGE_PIN_RELATIVE_SLACK = 1e-12
 
 # Stage codes whose expression is provably integral: ``route_priority`` sums
-# ``int`` route priorities times binaries, ``active_order_rows`` sums binaries,
-# and every ``tie:*`` stage is one integer decision variable. These are pinned
+# ``int`` route priorities times binaries, ``operation_count`` sums binaries
+# (as ``active_order_rows`` did in the old cascade, still accepted by the exact
+# model), and every ``tie:*`` stage is one integer decision variable. These are pinned
 # at their exact rounded value, so the lexicographic contract is exact — not
 # merely tolerant — for that part of the cascade.
 _INTEGRAL_STAGE_CODES = frozenset({"route_priority", "active_order_rows", "operation_count"})
@@ -177,8 +178,9 @@ _STAGE_ONE_RESERVE_CAP_SECONDS = 3.0
 _STAGE_ONE_RESERVE_SHARE = 0.1
 
 # After a limit, each later objective stage gets half of what is left and
-# each tie-break stage all of it: there are five objectives, but there can be
-# dozens of tie-breaks, each a single integer variable (measured: the 30
+# each tie-break stage all of it: there are at most four objective stages
+# (two with «Target first», then ``operation_count`` and ``route_priority``),
+# but there can be dozens of tie-breaks, each a single integer variable (measured: the 30
 # tie-breaks of a 10-asset, 3-broker scenario took 1.85 s together). The floor
 # lets SCIP at least re-check the plans it carries over before it stops.
 _TAIL_OBJECTIVE_SHARE = 0.5
@@ -187,9 +189,9 @@ _TAIL_MINIMUM_SECONDS = 0.05
 # How far the exact value of the returned plan may stray from a bound SCIP
 # reported before it counts as a contradiction: SCIP's default
 # ``numerics/feastol``, which this module never changes, relative to the
-# bound with a floor of 1. ``fixed_l2`` sums one squared term per target
-# weight, each evaluated in float, so its band widens by one tolerance per
-# term. Integral stages are compared exactly against the rounded bounds.
+# bound with a floor of 1. The distance ``D`` inside ``plan_score`` and
+# ``target_distance`` sums one squared term per target weight, each evaluated
+# in float, so its band widens by one tolerance per term. Integral stages are compared exactly against the rounded bounds.
 _BOUND_CHECK_TOLERANCE = 1e-6
 #: The bound check's relative tolerance, public for the merge of the Rebalancer's seeded runs (``proof.seeded_runs_agree``).
 BOUND_CHECK_TOLERANCE = _BOUND_CHECK_TOLERANCE
@@ -431,7 +433,8 @@ def solve_policy_program(
     """Run the lexicographic cascade over ``program`` and return a candidate.
 
     ``seed`` sets SCIP's ``randomization/randomseedshift`` and publishes it among the settings (lot SEEDS of project 67);
-    None leaves SCIP's own, as the PAC does.
+    None leaves SCIP's own: the planner passes one to every run of both Tools (``planner._seeds_for``), so None comes only
+    from a caller that asks for no seed.
 
     The returned candidate is a *proposal*: it has not been checked in exact
     arithmetic and must be replayed through ``evaluate_exact_candidate``

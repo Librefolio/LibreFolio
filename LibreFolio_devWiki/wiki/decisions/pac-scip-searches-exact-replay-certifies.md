@@ -7,6 +7,8 @@ updated: 2026-10-06
 tags: [backend, pac-allocator, tools, scip, optimization, proof, exact-arithmetic, oracle, testing, release-1.2, workstream-d]
 related:
   - features/F-107
+  - features/F-108
+  - decisions/planner-one-score-objective
   - decisions/pac-lexicographic-fixed-l2-objective
   - decisions/pac-rounding-against-the-plan
   - problems/pac-scip-tolerance-misreported-proof
@@ -15,6 +17,14 @@ related:
 ---
 
 # Decision: SCIP proposes and proves; the exact replay certifies
+
+> **Update of 2026-12-04 (project 67).** Since 1.4 both planner Tools run **three searches** per request, each with
+> its own random seed, and merge them (`backend/app/services/pac_allocator/seed_runs.py`, `proof.merge_seeded_runs`):
+> a plan is proven only when at least two closed runs agree with it, and «infeasible, proven» needs two runs saying so.
+> A single run's SCIP status is no longer the published proof on its own. What stays: in production only SCIP searches,
+> the exact replay certifies every number, the oracle is test-only. The objective the stages minimise is now
+> [[decisions/planner-one-score-objective]]; same data may give different plans —
+> [[problems/planner-same-request-different-plans]].
 
 ## Context
 

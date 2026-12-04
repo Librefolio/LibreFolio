@@ -6,6 +6,7 @@ date: 2026-10-05
 tags: [backend, frontend, pac-allocator, tools, contract, versioning, pydantic, json-schema, codegen, mcp, release-1.2, workstream-d]
 related:
   - features/F-107
+  - features/F-108
   - decisions/tool-contract-from-pydantic-compiled-renderer
   - decisions/ai-export-version-bump-once-per-release
   - decisions/pac-p1-prototype-removed
@@ -13,6 +14,13 @@ related:
 ---
 
 # Decision: a compact wire and a resolved request, at version 1.0.0
+
+> **Update of 2026-12-04 (project 67).** Release 1.4 serves contract **`2.0.0`** for both services of the plugin
+> (`pac_allocator` and `portfolio_rebalancer`); `1.0.0`, released with 1.2 and 1.3, is no longer served (CHANGELOG
+> `[Unreleased]`, «⚠️ Breaking changes»). The request names its `operation` (`plan` or `preview`), a route no longer
+> takes a required purchase (`required_minimum` removed, M19: a minimum on the target entry replaces it), and the
+> solution carries `plan_accounts`. The compaction rules below still hold. The wire fixtures are now
+> `pac_plan_request.*.2-0-0.json` and `rebalancer_plan_request.*.2-0-0.json`.
 
 ## Context
 
@@ -73,5 +81,5 @@ floor is zero; a BUY route without a fee schedule pays no commission — the nor
 | Issue codes | `backend/app/services/pac_allocator/issues.py` |
 | Request builder (compact form) | `frontend/src/lib/features/tools/pac-allocator/planner/request.ts` |
 | Schema tests | `backend/test_scripts/test_schemas/test_pac_planner_schemas.py` |
-| Wire fixture | `backend/test_scripts/fixtures/pac_allocator/pac_plan_request.compact.v2.json` |
+| Wire fixture | `backend/test_scripts/fixtures/pac_allocator/pac_plan_request.compact.2-0-0.json` |
 | Compaction plan | `LibreFolio_developer_journal/Release_2/Phase_0/13_pacAllocator/implementation/plan-phase00PacContractCompaction.prompt.md` |
