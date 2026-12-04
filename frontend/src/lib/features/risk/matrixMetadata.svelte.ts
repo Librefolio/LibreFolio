@@ -11,13 +11,19 @@
  * Where the data comes from: two reads, neither of which writes, so neither can
  * trigger `notifyPortfolioMutation` and discard a risk answer in flight.
  * - the bulk read of the asset metadata (`GET /api/v1/assets?asset_ids=…`) gives
- *   each asset's type;
+ *   each asset's type, kept here per set of ids;
  * - the asset profile (plan 68, E5: `POST /api/v1/assets/profile/query`) gives its
  *   sectors and countries: one day, today, the voices `geography` and `sector`, the
  *   last step of each (I15). The old `classification_params` is no longer read: a
  *   correction written only in the profile, or an enricher's read, would never
- *   reach the matrix.
+ *   reach the matrix. It is read through the profile memory (`profileStore`), asset
+ *   by asset, so an asset already read is not asked again.
  * The country store is loaded first, so the area groups never flash as ISO codes.
+ *
+ * Both reads last the session (PERF-3, the rule of decision E1): they are asked again after «Aggiorna» or a write
+ * that may change an asset (`profileMayHaveChanged`), and forgotten when the signed-in user changes. A matrix
+ * mounted on a set already drawn shows that answer at once while the reads run. A change of language reads the
+ * country names only: the maps are keyed by codes.
  *
  * Nothing is computed here beyond reading what the backend stores: an asset
  * without a usable distribution maps to `null`, and a failed read yields empty
@@ -27,6 +33,9 @@
  */
 import {zodiosApi} from '$lib/api';
 import {normalizeDistribution, type Distribution} from '$lib/features/assets/assetPayload';
+import {profileMayHaveChanged, readAssetProfiles} from '$lib/features/assets/profile/profileStore';
+import {getClientSessionGeneration, getClientSessionUserId, isClientSessionCurrent, registerClientSessionReset} from '$lib/stores/app/clientSession';
+import {registerPortfolioMutationListener} from '$lib/stores/portfolio/portfolioMutation';
 import {todayIso} from '$lib/utils/dateOnly';
 import {ensureCountriesLoaded} from '$lib/stores/reference/countryStore';
 import {safeString} from '$lib/types/common';
@@ -109,25 +118,66 @@ export function assetIdsKey(assetIds: readonly number[]): string {
     return [...new Set(assetIds)].sort((left, right) => left - right).join(',');
 }
 
-/** The profile items of a set of assets, today, the two maps; in requests of at most `MAX_BULK_ITEMS` (1000) items. */
+/** The profile items of a set of assets, today, the two maps. An asset that no longer exists has no item. */
 async function readProfiles(assetIds: readonly number[]): Promise<MatrixProfileItem[]> {
     const ids = [...new Set(assetIds)].sort((left, right) => left - right);
-    const today = todayIso();
-    const items: MatrixProfileItem[] = [];
-    for (let start = 0; start < ids.length; start += 1000) {
-        const request = ids.slice(start, start + 1000).map((asset_id) => ({asset_id, date_range: {start: today}, keys: MATRIX_VOICES}));
-        const response = await zodiosApi.query_profile_api_v1_assets_profile_query_post(request);
-        items.push(...(response.items as MatrixProfileItem[]));
-    }
-    return items;
+    const reads = await readAssetProfiles(ids, {start: todayIso()}, {keys: MATRIX_VOICES});
+    return reads.flatMap((read, index) => (read.kind === 'found' ? [{asset_id: ids[index], voices: read.voices}] : []));
 }
 
-/** The two reads for a set of assets. No ids, no request. */
+/** The rows of one set of assets, in flight or answered, and the mark they were asked under. */
+interface RowsRead {
+    rows: Promise<readonly MatrixMetadataRow[]>;
+    seq: number;
+}
+
+/** Per user and set of ids. A read that fails is not kept. */
+const rowReads = new Map<string, RowsRead>();
+/** The last answer drawn per user and set of ids: what a matrix shows while it reads again. It answers no question. */
+const drawn = new Map<string, MatrixMetadata>();
+/** Bumped when an asset may have changed: rows asked before it are asked again. */
+let markSeq = 0;
+
+function setKey(assetIds: readonly number[]): string {
+    return `${getClientSessionUserId() ?? 'anonymous'}|${assetIdsKey(assetIds)}`;
+}
+
+function readRows(assetIds: readonly number[]): Promise<readonly MatrixMetadataRow[]> {
+    const key = setKey(assetIds);
+    const kept = rowReads.get(key);
+    if (kept && kept.seq >= markSeq) return kept.rows;
+    const read: RowsRead = {
+        seq: markSeq,
+        rows: zodiosApi.read_assets_bulk_api_v1_assets_get({queries: {asset_ids: [...assetIds]}}).catch((error: unknown) => {
+            if (rowReads.get(key) === read) rowReads.delete(key);
+            throw error;
+        }),
+    };
+    rowReads.set(key, read);
+    return read.rows;
+}
+
+/** Forget every read and every drawn answer: a session change, and tests. */
+export function resetMatrixMetadataCache(): void {
+    rowReads.clear();
+    drawn.clear();
+}
+
+registerClientSessionReset('matrixMetadata', resetMatrixMetadataCache);
+registerPortfolioMutationListener('matrixMetadata', (signal) => {
+    if (profileMayHaveChanged(signal)) markSeq += 1;
+});
+
+/** The two reads for a set of assets, from the session's memory when it holds them. No ids, no request. */
 export async function loadMatrixMetadata(assetIds: readonly number[], language: string): Promise<MatrixMetadata> {
     if (assetIds.length === 0) return EMPTY_MATRIX_METADATA;
+    const session = getClientSessionGeneration();
+    const key = setKey(assetIds);
     await ensureCountriesLoaded(language);
-    const [rows, profiles] = await Promise.all([zodiosApi.read_assets_bulk_api_v1_assets_get({queries: {asset_ids: [...assetIds]}}), readProfiles(assetIds)]);
-    return matrixMetadataFromReads(rows, profiles);
+    const [rows, profiles] = await Promise.all([readRows(assetIds), readProfiles(assetIds)]);
+    const metadata = matrixMetadataFromReads(rows, profiles);
+    if (isClientSessionCurrent(session)) drawn.set(key, metadata);
+    return metadata;
 }
 
 /**
@@ -157,15 +207,20 @@ export function createMatrixMetadata(inputs: () => {assetIds: readonly number[];
             status = 'ready';
             return;
         }
-        status = 'loading';
+        // A set drawn before is shown at once while it is read again (decision E1).
+        const shown = drawn.get(setKey(ids));
+        if (shown) metadata = shown;
+        status = shown ? 'ready' : 'loading';
         void (async () => {
             try {
                 const next = await loadMatrixMetadata(ids, lang);
                 if (current !== request) return;
+                // New maps even from the same reads: the heatmap reads the country names again, in the new language.
                 metadata = next;
                 status = 'ready';
             } catch {
-                if (current !== request) return;
+                // With an answer on screen, a failed refresh keeps it.
+                if (current !== request || shown) return;
                 metadata = EMPTY_MATRIX_METADATA;
                 status = 'failed';
             }

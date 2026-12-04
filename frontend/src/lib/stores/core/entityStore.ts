@@ -15,6 +15,9 @@
  * next `ensureLoaded()` MUST re-fetch (otherwise the cache silently keeps a
  * partial view). This was the root cause of the `assetStore` icon-stale bug.
  *
+ * **Old but kept**: `markStale` keeps the entries — readers keep answering — and only makes the next
+ * load ask again; an answer asked before the mark is never applied.
+ *
  * **Merge semantics**: `merge(items)` upserts partial payloads into existing
  * entries (preserving fields not present in the patch) and only enforces the
  * `requiredFields` guard for **new** entries — so it can be safely called
@@ -52,8 +55,12 @@ export interface EntityStoreOptions<T extends object, Id> {
 }
 
 export interface EntityStore<T extends object, Id> {
-    /** Lazy load — idempotent, concurrent-safe. */
+    /** Lazy load — idempotent, concurrent-safe. Resolves also when the request fails. */
     ensureLoaded: () => Promise<void>;
+    /** The same load, for a caller that must know: it rejects when the request fails. */
+    load: () => Promise<void>;
+    /** The entries turned old: they stay, and the next load asks again. No network call by itself. */
+    markStale: () => void;
     /** Force discard + reload. */
     refreshAll: () => Promise<void>;
     /** Clear all entries without triggering a reload. */
@@ -88,39 +95,58 @@ export function createEntityStore<T extends object, Id = number>(opts: EntitySto
     let loaded = false;
     let loadPromise: Promise<void> | null = null;
     let generation = 0;
+    /** Moved by `markStale`: a request that left before the move answers with data already old. */
+    let staleMark = 0;
 
     const versionStore = writable(0);
     const bump = (): void => versionStore.update((v) => v + 1);
 
-    async function ensureLoaded(): Promise<void> {
-        if (loaded) return;
-        if (loadPromise) return loadPromise;
-        const requestGeneration = generation;
-        const request = (async () => {
-            try {
-                const items = (await opts.loader()) as Array<Record<string, unknown>>;
-                if (requestGeneration !== generation) return;
-                map.clear();
-                for (const it of items) {
-                    const info = opts.normalize(it);
-                    map.set(opts.getId(info), info);
-                }
-                loaded = true;
-                bump();
-            } catch (e) {
-                if (requestGeneration !== generation) return;
-                // Fail silently — get() returns null for unknown ids. A failed API call is already written to the
-                // console by the API client, in its own safe words (`apiErrorConsole.ts`): nothing more here. Anything
-                // else is a defect of a loader or `normalize`: its message, never the object (it could hold a payload).
-                if (isApiError(e)) return;
-                // eslint-disable-next-line no-console
-                console.error('[entityStore] Failed to load:', e instanceof Error ? e.message : String(e));
-            } finally {
-                if (requestGeneration === generation) loadPromise = null;
+    async function fetchEntries(requestGeneration: number, requestMark: number): Promise<void> {
+        try {
+            const items = (await opts.loader()) as Array<Record<string, unknown>>;
+            if (requestGeneration !== generation) return;
+            // Asked before a mark: dropped, and the callers wait for an answer asked after it.
+            if (requestMark !== staleMark) return load();
+            map.clear();
+            for (const it of items) {
+                const info = opts.normalize(it);
+                map.set(opts.getId(info), info);
             }
-        })();
+            loaded = true;
+            bump();
+        } catch (e) {
+            if (requestGeneration !== generation) return;
+            if (requestMark !== staleMark) return load();
+            // A failed API call is already written to the console by the API client, in its own safe words
+            // (`apiErrorConsole.ts`): nothing more here. Anything else is a defect of a loader or `normalize`: its
+            // message, never the object (it could hold a payload).
+            // eslint-disable-next-line no-console
+            if (!isApiError(e)) console.error('[entityStore] Failed to load:', e instanceof Error ? e.message : String(e));
+            throw e;
+        }
+    }
+
+    function load(): Promise<void> {
+        if (loaded) return Promise.resolve();
+        if (loadPromise) return loadPromise;
+        const request = fetchEntries(generation, staleMark);
         loadPromise = request;
+        const release = (): void => {
+            if (loadPromise === request) loadPromise = null;
+        };
+        request.then(release, release);
         return request;
+    }
+
+    /** Fails silently — `get()` returns null for unknown ids. */
+    function ensureLoaded(): Promise<void> {
+        return load().catch(() => undefined);
+    }
+
+    function markStale(): void {
+        staleMark += 1;
+        loaded = false;
+        loadPromise = null;
     }
 
     function reset(): void {
@@ -132,7 +158,10 @@ export function createEntityStore<T extends object, Id = number>(opts: EntitySto
     }
 
     async function refreshAll(): Promise<void> {
-        reset();
+        map.clear();
+        // Not a `reset()`: a load in flight is only old, so its caller waits for the new answer, not for an empty store.
+        markStale();
+        bump();
         return ensureLoaded();
     }
 
@@ -204,6 +233,8 @@ export function createEntityStore<T extends object, Id = number>(opts: EntitySto
 
     return {
         ensureLoaded,
+        load,
+        markStale,
         refreshAll,
         reset,
         get,
