@@ -61,6 +61,20 @@ vi.mock('$lib/api', () => ({
     axiosInstance: {},
 }));
 
+/** DLG-2: jsdom measures nothing, so the footer's layout is forced here; `null` leaves the real action (no report: row). */
+const fit = vi.hoisted(() => ({forced: null as 'row' | 'column' | null}));
+vi.mock('$lib/actions/buttonsFit', async (importOriginal) => {
+    const real = await importOriginal<typeof import('$lib/actions/buttonsFit')>();
+    return {
+        ...real,
+        buttonsFit: (node: HTMLElement, params: {onchange: (layout: 'row' | 'column') => void}) => {
+            if (!fit.forced) return real.buttonsFit(node, params);
+            params.onchange(fit.forced);
+            return {update: () => undefined, destroy: () => undefined};
+        },
+    };
+});
+
 import TxChargesActionModal from './TxChargesActionModal.svelte';
 import type {TXReadItem} from './types';
 
@@ -367,6 +381,33 @@ describe('TxChargesActionModal — deleteParent mode (V1)', () => {
         await fireEvent.click(within(dlg).getByTestId('tx-charges-modal-cancel'));
         expect(onCancel).toHaveBeenCalledTimes(1);
         expect(onChoose).not.toHaveBeenCalled();
+    });
+});
+
+describe('TxChargesActionModal — the footer of deleteParent, on one row or in a column (66 DLG-2)', () => {
+    afterEach(() => {
+        fit.forced = null;
+    });
+    const footer = () => screen.getByTestId('tx-charges-modal-footer');
+    const order = () => [...footer().querySelectorAll<HTMLElement>('button')].map((b) => b.getAttribute('data-testid'));
+
+    it('the buttons fit: data-layout row, Cancel, Keep, Delete all', async () => {
+        mount({mode: 'deleteParent', parents: [structuredClone(BUY)], charges: [structuredClone(FEE)]});
+        await waitFor(() => expect(footer()).toHaveAttribute('data-layout', 'row'));
+        expect(order()).toEqual(['tx-charges-modal-cancel', 'tx-charges-modal-keep', 'tx-charges-modal-all']);
+    });
+
+    it('they do not fit: data-layout column, the same order (already Cancel first, Delete all last)', async () => {
+        fit.forced = 'column';
+        mount({mode: 'deleteParent', parents: [structuredClone(BUY)], charges: [structuredClone(FEE)]});
+        await waitFor(() => expect(footer()).toHaveAttribute('data-layout', 'column'));
+        expect(order()).toEqual(['tx-charges-modal-cancel', 'tx-charges-modal-keep', 'tx-charges-modal-all']);
+    });
+
+    it('guard: link mode keeps its two-button footer, no layout', async () => {
+        mount({mode: 'link', parents: [structuredClone(BUY)], charges: [structuredClone(FEE)]});
+        await waitFor(() => expect(screen.getByTestId('tx-charges-modal-confirm')).toBeInTheDocument());
+        expect(screen.queryByTestId('tx-charges-modal-footer')).toBeNull();
     });
 });
 
