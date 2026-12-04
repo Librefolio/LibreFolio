@@ -130,7 +130,7 @@
     "yAxisInclude0": "Incluir 0",
     "tooltips": {
       "annualRate": "Tasa de crecimiento anual en porcentaje. Aplicada lineal o exponencialmente según el tipo de señal.",
-      "amplitude": "Rango de oscilación pico a pico como porcentaje del valor base.",
+      "amplitude": "Cuánto sube la onda por encima y baja por debajo de la línea central, como porcentaje del valor base.",
       "period": "Longitud de la memoria del filtro en días. Valores más altos = más suave pero respuesta más lenta.",
       "offset": "Desplazamiento vertical como porcentaje del valor base. Mueve la señal arriba o abajo.",
       "emaPeriod": "Ventana retrospectiva en sesiones, los días con cotización. Corresponde al coeficiente $\\alpha = 2/(N+1)$. Más corto = reacción rápida, más largo = más suave.",

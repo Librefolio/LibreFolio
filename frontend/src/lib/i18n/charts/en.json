@@ -130,7 +130,7 @@
     "yAxisInclude0": "Include 0",
     "tooltips": {
       "annualRate": "Annual growth rate in percent. Applied linearly or exponentially depending on the signal type.",
-      "amplitude": "Peak-to-peak oscillation range as percentage of the base value.",
+      "amplitude": "How far the wave rises above and falls below the centre line, as a percentage of the base value.",
       "period": "Memory length of the filter in days. Higher values = smoother but slower response.",
       "offset": "Vertical offset as percentage of the base value. Shifts the signal up or down.",
       "emaPeriod": "Lookback window in sessions, the days with a quote. Maps to filter coefficient $\\alpha = 2/(N+1)$. Shorter = faster reaction, longer = smoother.",
