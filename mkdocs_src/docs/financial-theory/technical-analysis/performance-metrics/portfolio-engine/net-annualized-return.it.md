@@ -58,10 +58,10 @@ $$
 I tipi di transazione che influiscono sui lotti sono:
 
 $$
-\{\text{BUY},\ \text{SELL},\ \text{ADJUSTMENT},\ \text{TRANSFER}\}
+\{\text{BUY},\ \text{SELL},\ \text{ADJUSTMENT},\ \text{TRANSFER},\ \text{REWARD}\}
 $$
 
-Ciò include successioni in natura, trasferimenti tra broker e posizioni create da rettifiche. Una vecchia individuazione basata solo su BUY/SELL perderebbe quelle posizioni.
+Ciò include successioni in natura, trasferimenti tra broker, ricompense ricevute in natura e posizioni create da rettifiche. Una vecchia individuazione basata solo su BUY/SELL perderebbe quelle posizioni.
 
 ## 🪟 Vista del periodo
 

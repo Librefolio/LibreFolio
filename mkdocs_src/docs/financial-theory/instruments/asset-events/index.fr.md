@@ -1,20 +1,20 @@
-# 📅 Événements d'actifs
+# 📅 Événements sur les actifs
 
-Les événements d'actifs représentent des **opérations sur titres ou des occurrences financières planifiées** qui affectent un actif globalement — indépendamment du portefeuille de chaque investisseur. Ils sont distincts des [transactions](../transaction-types/index.md), qui suivent ce qui se passe au niveau du portefeuille (par exemple, un utilisateur achetant ou vendant des actions).
+Les événements sur les actifs représentent des **opérations sur titres ou des événements financiers planifiés** qui affectent un actif de manière globale — indépendamment du portefeuille d’un investisseur particulier. Ils se distinguent des [transactions](../transaction-types/index.md), qui suivent ce qui se passe au niveau du portefeuille (par exemple, l’achat ou la vente d’actions par un utilisateur).
 
-La compréhension des événements d'actifs est essentielle pour une analyse précise des prix, le calcul du rendement total et l'interprétation des graphiques historiques.
+Comprendre les événements sur les actifs est essentiel pour une analyse précise des prix, le calcul du rendement total et l’interprétation des graphiques historiques.
 
 ---
 
-## 📊 Vue d'ensemble des types d'événements
+## 📊 Vue d’ensemble des types d’événements
 
 | Type | Emoji | Impact sur le prix | Actifs typiques | Détails |
-|------|-------|-------------------|-----------------|---------|
-| **Dividende** | 💰 | Le prix baisse du montant du dividende (ex-date) | Actions, ETF | [📖](dividend.md) |
-| **Intérêt** | 📈 | L'accumulation réduit le rendement restant | Obligations, Prêts, Titres à revenu fixe | [📖](interest.md) |
-| **Division (Split)** | ✂️ | Le prix est divisé, la quantité est multipliée | Actions, ETF | [📖](split.md) |
-| **Ajustement de prix** | 📊 | Changement algébrique (+/−) de la valeur juste | Obligations, Actifs illiquides | [📖](price-adjustment.md) |
-| **Règlement à échéance** | 🏁 | Retour final du capital, fin de la valorisation | Obligations, Dépôts à terme | [📖](maturity-settlement.md) |
+|------|-------|----------------|----------------|---------|
+| **Dividende** | 💰 | Le prix baisse du montant du dividende (date ex-dividende) | Actions, ETF | [📖](dividend.md) |
+| **Intérêt** | 📈 | L’intérêt couru réduit le rendement restant | Obligations, Prêts, Titres à revenu fixe | [📖](interest.md) |
+| **Division** | ✂️ | Le prix est divisé, la quantité est multipliée | Actions, ETF | [📖](split.md) |
+| **Ajustement de prix** | 📊 | Modification algébrique (+/−) de la juste valeur | Obligations, Actifs illiquides | [📖](price-adjustment.md) |
+| **Règlement à l’échéance** | 🏁 | Remboursement final du capital, aucune valorisation ultérieure | Obligations, Dépôts à terme | [📖](maturity-settlement.md) |
 
 ---
 
@@ -22,10 +22,10 @@ La compréhension des événements d'actifs est essentielle pour une analyse pr�
 
 | Concept | Événements | Transactions |
 |---------|--------|-------------|
-| **Portée** | Globale — affecte l'actif lui-même | Personnelle — affecte le portefeuille d'un utilisateur |
-| **Exemple** | "Apple a déclaré un dividende de 0,25 $ le 2024-05-10" | "J'ai reçu 12,50 $ de mes 50 actions AAPL" |
+| **Portée** | Globale — affecte l’actif lui-même | Personnelle — affecte le portefeuille d’un utilisateur |
+| **Exemple** | « Apple a déclaré un dividende de 0,25 $ le 10 mai 2024 » | « J’ai reçu 12,50 $ de mes 50 actions AAPL » |
 | **Effet sur le graphique** | Marqueur sur le graphique des prix | Non visible sur le graphique des prix |
-| **Création par** | Fournisseur (automatique) ou utilisateur (manuel) | Importation depuis les rapports du courtier (BRIM) |
+| **Qui les crée** | Fournisseur (automatique) ou utilisateur (manuel) | Importation depuis les rapports de courtier (BRIM) |
 
 ---
 
@@ -35,28 +35,28 @@ La compréhension des événements d'actifs est essentielle pour une analyse pr�
 
 Certains fournisseurs produisent des événements lors de la synchronisation des données :
 
-- **Scheduled Investment** : génère des événements `INTEREST` et `PRICE_ADJUSTMENT` à partir du calendrier d'intérêts configuré
-- **Yahoo Finance** : peut produire des événements `DIVIDEND` à partir de données historiques
-- **justETF** : produit des événements `DIVIDEND` à partir des données du graphique (historique des distributions des ETF)
+- **Investissement programmé** : génère des événements `INTEREST` et `MATURITY_SETTLEMENT` à partir du calendrier d’intérêts configuré (`PRICE_ADJUSTMENT` reste un événement manuel : le plugin ne fait que le lire pour l’intégrer à la valeur courante)
+- **Yahoo Finance** : peut produire des événements `DIVIDEND` à partir des données historiques et des événements `SPLIT` à partir des ratios de division
+- **justETF** : produit des événements `DIVIDEND` à partir des données du graphique (historique de distribution de l’ETF)
 
-Les événements générés par le fournisseur possèdent un `provider_assignment_id` et sont automatiquement actualisés lors de la synchronisation (déduplication sur `asset_id + date + type`).
+Les événements générés par un fournisseur possèdent un `provider_assignment_id` et sont automatiquement actualisés lors de la synchronisation : les lignes stockées pour le même actif et la même affectation de fournisseur sont appariées par `date + type` et mises à jour, ajoutées ou supprimées (lorsque le fournisseur en envoie moins) afin de correspondre à la liste entrante. Il n’existe aucune contrainte d’unicité sur `asset_id + date + type` ; ainsi, un événement manuel et un événement automatique peuvent coexister à la même date et pour le même type.
 
-### ✏️ Créés par l'utilisateur (manuel)
+### ✏️ Créés par l’utilisateur (manuel)
 
-Les événements peuvent être ajoutés manuellement via l'**Éditeur de données** ou l'**Import CSV**. Les événements manuels n'ont pas de `provider_assignment_id` et ne sont jamais supprimés automatiquement lors de la synchronisation.
-
----
-
-## 📈 Marqueurs d'événements sur le graphique
-
-Les événements apparaissent sous forme de **marqueurs en forme de losange colorés** (◆) sur le graphique de prix interactif. Chaque type d'événement possède une couleur distincte. Survolez un marqueur pour voir tous les détails (date, type, valeur, devise, notes).
-
-Un double-clic sur un marqueur d'événement alors que l'Éditeur de données est ouvert **fait défiler directement jusqu'à la ligne de cet événement** dans l'onglet Événements.
+Les événements peuvent être ajoutés manuellement via l’**Éditeur de données** ou l’**Import CSV**. Les événements manuels n’ont pas de `provider_assignment_id` et ne sont jamais supprimés automatiquement lors de la synchronisation.
 
 ---
 
-## 🔗 Liens connexes
+## 📈 Marqueurs d’événements sur le graphique
 
-- 📈 **[Graphique interactif](../../../user/assets/detail/chart.md)** — Marqueurs d'événements sur le graphique
+Les événements apparaissent sous forme de **marqueurs colorés** sur le graphique des prix interactif. Chaque type d’événement possède une couleur et une forme distinctes : un losange pour l’intérêt, un triangle pour le dividende, un rectangle pour l’ajustement de prix, un rectangle arrondi pour le règlement à l’échéance, une flèche pour la division. Survolez un marqueur pour afficher tous les détails (date, type, valeur, devise, notes).
+
+Un double-clic sur un marqueur d’événement, lorsque l’Éditeur de données est ouvert, fait **défiler directement jusqu’à la ligne de cet événement** dans l’onglet Événements.
+
+---
+
+## 🔗 Voir aussi
+
+- 📈 **[Graphique interactif](../../../user/assets/detail/chart.md)** — Marqueurs d’événements sur le graphique
 - ✏️ **[Éditeur de données](../../../user/assets/detail/data-editor.md)** — Gestion manuelle des événements
 - 💸 **[Types de transactions](../transaction-types/index.md)** — Opérations au niveau du portefeuille
