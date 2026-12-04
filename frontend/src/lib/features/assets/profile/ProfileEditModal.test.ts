@@ -19,7 +19,7 @@
  * - a value is written as the «Profilo» tab writes it (`formatProfileValue`): one way to write a profile value in the
  *   app, so «Adesso» reads as the tab does (a percentage in the interface locale, an amount with its currency);
  * - a currency (an amount's, or a currency voice) is chosen with the app's searchable `CurrencySearchSelect`, never a
- *   plain list of every currency (87 FIX-1).
+ *   plain list of every currency (87 FIX-1); a country voice with `CountrySearchSelect` (87 FIX-1b).
  */
 import {afterEach, beforeAll, describe, expect, it, vi} from 'vitest';
 import {get} from 'svelte/store';
@@ -38,6 +38,17 @@ vi.mock('$lib/stores/reference/currencyStore', async (original) => ({
     getAllCurrencies: () => [
         {code: 'EUR', name: 'Euro fixture', symbol: '€', flag_emoji: '🇪🇺', country_codes: ['EU'], country_names: ['Fixture Europe']},
         {code: 'USD', name: 'Dollar fixture', symbol: '$', flag_emoji: '🇺🇸', country_codes: ['US'], country_names: ['Fixture United States']},
+    ],
+}));
+
+// The country list as CountrySearchSelect reads it: two entries, no request (87 FIX-1b). `getCountryInfo` stays the
+// store's own (nothing loaded: a code reads as itself), as the other tests of this file expect.
+vi.mock('$lib/stores/reference/countryStore', async (original) => ({
+    ...(await original<typeof import('$lib/stores/reference/countryStore')>()),
+    ensureCountriesLoaded: vi.fn().mockResolvedValue(undefined),
+    getAllCountries: () => [
+        {iso3: 'IRL', iso2: 'IE', name: 'Fixture Ireland', flag_emoji: '🇮🇪'},
+        {iso3: 'LUX', iso2: 'LU', name: 'Fixture Luxembourg', flag_emoji: '🇱🇺'},
     ],
 }));
 
@@ -290,6 +301,27 @@ describe('ProfileEditModal — the currencies (87 FIX-1)', () => {
         const kept = await keep(onkeep);
         expect(kept.fund_size).toMatchObject({kind: 'value', value: {amount: '56000000000', currency: 'USD'}});
         expect(kept.fund_currency).toMatchObject({kind: 'value', value: 'USD'});
+    });
+});
+
+describe('ProfileEditModal — the countries (87 FIX-1b)', () => {
+    it('a country voice chooses its country with the searchable country select', async () => {
+        const {onkeep} = mount({
+            catalogue: [...CATALOGUE, voice('fund_domicile', 'country', {groups: ['fund']})],
+            pending: {fund_domicile: {key: 'fund_domicile', kind: 'value', value: 'IRL', origin: 'new'}},
+        });
+
+        const country = screen.getByTestId('profile-row-value-fund_domicile');
+        const trigger = within(country).getByTestId('profile-row-value-fund_domicile-trigger');
+        expect(trigger, 'the cell names the choice').toHaveAccessibleName(/fund_domicile|domicil/i);
+        await fireEvent.click(trigger);
+        // Searched by name, not scrolled through ~250 countries.
+        await fireEvent.input(within(country).getByTestId('profile-row-value-fund_domicile-search'), {target: {value: 'Luxembourg'}});
+        expect(within(country).queryByTestId('search-select-option-IRL'), 'the search filters the list').toBeNull();
+        await fireEvent.click(within(country).getByTestId('search-select-option-LUX'));
+
+        const kept = await keep(onkeep);
+        expect(kept.fund_domicile).toMatchObject({kind: 'value', value: 'LUX'});
     });
 });
 
