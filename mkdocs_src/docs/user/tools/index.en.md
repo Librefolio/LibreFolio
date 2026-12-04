@@ -8,28 +8,23 @@ description: What a Tool is, the tools available today, and how to open one.
 A **Tool** is a standalone calculation: you supply the data for one operation, and it returns a result or a structured error. It is not an instruction to modify your portfolio.
 
 The Tool platform is **stable** and still being refined. The catalogue
-currently offers exactly **one** tool:
+currently offers **two** tools:
 
 | Tool | What it does |
 |---|---|
 | [PAC allocator](pac-allocator/index.md) | Plans which purchases bring an allocation as close as possible to its target, using the cash and contributions available now. |
+| [Portfolio rebalancer](portfolio-rebalancer/index.md) | Starts from the positions you hold and plans which purchases bring the whole portfolio, cash included, as close as possible to its targets. |
 
-Its card opens a guided planner. Its own page explains how to use it and what
-the calculation engine behind it does.
-
-!!! note "A second tool was withdrawn"
-
-    The catalogue previously offered a Portfolio Rebalancer next to the PAC
-    allocator. Both were prototypes and both were removed. Only the PAC
-    allocator has been rebuilt so far, so a bookmark to the Rebalancer's
-    documentation page no longer resolves.
+Each card opens a guided planner: the two tools share the same planner, and
+the rebalancer adds your positions to it. Each tool's own page explains how to
+use it and what the calculation engine behind it does.
 
 ## 🖱️ Opening a tool
 
 Open **Tools** from the sidebar to see the catalogue as a grid of cards. For a ready tool, the **entire card** is clickable, not just its title or an icon; an arrow indicator marks it as open-able. A tool whose interface is missing has neither, and states its situation on the card instead.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
-    <img class="gallery-img" data-category="tools" data-name="hub" alt="Tools catalogue with the PAC allocator card, its version pair, and the Documentation and Reload actions">
+    <img class="gallery-img" data-category="tools" data-name="hub" alt="Tools catalogue with two cards, the PAC allocator and the Portfolio rebalancer, each with its version pair, and the Documentation and Reload actions">
 </div>
 
 Both the catalogue and an open tool show:
