@@ -186,6 +186,8 @@
     "analyzeAllocation": "Analizza",
     "incomeDividends": "Dividendi",
     "incomeInterest": "Interessi",
-    "incomeRewards": "Premi"
+    "incomeRewards": "Premi",
+    "barPeriod": "Periodo di ogni barra",
+    "positionsMode": "Dati delle posizioni"
   }
 }

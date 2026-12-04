@@ -540,4 +540,8 @@ The hand-written `<button>` elements that stay for good, each with its count and
 | `lib/components/ui/select/FxProviderSelect.svelte` | 2 | The direct and chain route rows: each part carries its own tip (`pressable` `partTips`), which `Button` does not pass |
 | `lib/components/ui/select/FilterButton.svelte` | 1 | The soft info fill of «a filter is on»: no variant draws it, and the button opens a popup, so it is never a toggle |
 | `lib/features/brokers/lots/LotGanttChart.svelte` | 2 | The invisible hit areas over each segment and marker: transparent overlays kept in step with the canvas, driving the chart's own tooltip; a Button's name would collide with it |
+| `lib/features/allocation/AllocationMatrix.svelte` | 1 | The cell of the matrix: its fill is the data (an inline style), which `Button` does not pass; `pressable` gives it the behaviour |
+| `lib/features/dashboard/YieldOnCostCell.svelte` | 3 | The Yield on Cost value, its dash and their ⓘ: they only explain, with no action (`Tooltip interactiveChild` + `describedBy`) |
+| `lib/features/portfolio-view/BrokerFilterSelect.svelte` | 1 | The trigger of the broker filter: the tint of «a filter is on», which no variant draws (as `FilterButton`) |
+| `lib/features/portfolio-view/PortfolioToolbar.svelte` | 1 | «Refresh»: the tone of «updates paused for inactivity», which no variant draws; `pressable` gives it the behaviour |
 

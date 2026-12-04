@@ -6,6 +6,7 @@
 <script lang="ts">
     import {X} from 'lucide-svelte';
     import {_} from '$lib/i18n';
+    import {Button} from '$lib/components/ui/button';
     import {filterChips, removeChip, type AllocationChip, type AllocationFilters} from './allocationFilters';
     import type {AllocationResponse} from './allocationQuery';
     import {chipName, chipText, type Translate} from './allocationLabels';
@@ -33,15 +34,10 @@
         {#each chips as chip (`${chip.kind}:${chip.value}`)}
             <li class="inline-flex items-center gap-1 rounded-full border border-lf-info-line bg-lf-info-soft py-0.5 pl-2.5 pr-1 text-xs text-lf-info-on-soft" data-testid="{testId}-chip" data-kind={chip.kind} data-value={chip.value}>
                 {text(chip)}
-                <button
-                    type="button"
-                    class="inline-flex rounded-full p-0.5 hover:bg-lf-hover focus-visible:outline-2 focus-visible:outline-lf-focus"
-                    aria-label={$_('allocation.chip.remove', {values: {name: name(chip)}})}
-                    onclick={() => onchange(removeChip(filters, chip))}
-                    data-testid="{testId}-chip-remove"
-                >
-                    <X size={12} aria-hidden="true" />
-                </button>
+                <!-- The wrapper's negative margin gives back the button's extra padding: the chip keeps its height. -->
+                <span class="-m-0.5 flex">
+                    <Button tint="info" size="xs" dense pill display="icon" icon={X} label={$_('allocation.chip.remove', {values: {name: name(chip)}})} onclick={() => onchange(removeChip(filters, chip))} data-testid="{testId}-chip-remove" />
+                </span>
             </li>
         {/each}
     </ul>

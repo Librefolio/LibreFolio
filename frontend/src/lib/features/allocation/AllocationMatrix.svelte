@@ -8,7 +8,7 @@
     does the same. A column that is a bucket the dimension lets the user take out (Unknown, Other) toggles that exclusion.
   - Tinted with the checked role, in proportion to the heaviest cell: a drawing, not a number. The shares are the backend's,
     percentages: shown whatever the privacy toggle says, and they move to their new value after a new answer (86 ANIM step 2).
-    The amount is in the tooltip and masked with it.
+    The amount is in the tooltip (a long press, a mouse rest or the keyboard) and masked with it.
   - What has no column (the cash in the geography, the securities in transit) is listed under the table with its reason, so the
     table and that line add up to the net worth.
   - Nothing is drawn in the type and asset dimensions (the answer has no matrix there: a type or an asset sits in one class only) and when no class is held.
@@ -18,6 +18,7 @@
 -->
 <script lang="ts">
     import {_} from '$lib/i18n';
+    import {Button, pressable} from '$lib/components/ui/button';
     import {formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
     import {formatPercent} from '$lib/utils/core/formatPercent';
     import {ensureCountriesLoaded, getCountryInfo} from '$lib/stores/reference/countryStore';
@@ -75,18 +76,21 @@
                         {#each model.columns as key (key)}
                             {@const label = columnLabel(key)}
                             {@const canExclude = excludable.has(key)}
-                            <th class="px-0.5 font-normal" scope="col" title={label.text}>
+                            <!-- A bucket's header is a button that names itself; the others keep the cell's native tooltip. -->
+                            <th class="px-0.5 font-normal" scope="col" title={canExclude ? undefined : label.text}>
                                 {#if canExclude}
-                                    <button
-                                        type="button"
-                                        class="w-full rounded px-1 py-0.5 hover:bg-lf-hover"
+                                    <Button
+                                        variant="ghost-strong"
+                                        inline
+                                        display="icon"
+                                        class="w-full"
+                                        label={label.text}
                                         onclick={() => onchange(setBucketExcluded(filters, key as ExcludableBucket, !filters.excludeBuckets.includes(key as ExcludableBucket)))}
-                                        aria-label={label.text}
                                         data-testid="{testId}-col-{key}"
                                         data-excluded={filters.excludeBuckets.includes(key as ExcludableBucket) ? 'true' : 'false'}
                                     >
-                                        {@render header(label)}
-                                    </button>
+                                        {#snippet leading()}{@render header(label)}{/snippet}
+                                    </Button>
                                 {:else}
                                     <span class="block px-1 py-0.5" data-testid="{testId}-col-{key}" aria-label={label.text}>{@render header(label)}</span>
                                 {/if}
@@ -98,23 +102,24 @@
                     {#each model.rows as assetClass, rowIndex (assetClass)}
                         <tr>
                             <th class="sticky left-0 bg-lf-card px-1 text-left font-medium text-lf-secondary" scope="row">
-                                <button type="button" class="flex items-center gap-1.5 whitespace-nowrap rounded px-1 py-0.5 hover:bg-lf-hover" onclick={() => onchange(focusClass(filters, assetClass))} title={classLabel(t, assetClass)} data-testid="{testId}-class-{assetClass}">
-                                    <img src={getAssetTypeIconUrl(assetClass)} alt="" class="h-4 w-4 shrink-0 object-contain" />
-                                    {classLabel(t, assetClass)}
-                                </button>
+                                <Button variant="ghost-strong" inline label={classLabel(t, assetClass)} onclick={() => onchange(focusClass(filters, assetClass))} data-testid="{testId}-class-{assetClass}">
+                                    {#snippet leading()}<img src={getAssetTypeIconUrl(assetClass)} alt="" class="h-4 w-4 shrink-0 object-contain" />{/snippet}
+                                </Button>
                             </th>
                             {#each model.cells[rowIndex] as cell (cell.key)}
                                 {@const cellName = columnLabel(cell.key).text}
+                                {@const cellLabel = cell.present
+                                    ? $_('allocation.matrix.cell', {values: {class: classLabel(t, cell.assetClass), bucket: cellName, share: share(cell.shareOfPortfolio)}})
+                                    : $_('allocation.matrix.cellEmpty', {values: {class: classLabel(t, cell.assetClass), bucket: cellName}})}
                                 <td class="p-0">
+                                    <!-- Hand-written (an exception of the button gate): the fill is the data, an inline style. -->
                                     <button
                                         type="button"
-                                        class="block w-full min-w-10 rounded px-1 py-1.5 text-center tabular-nums hover:brightness-95 {cell.present ? 'text-lf-primary' : 'text-lf-muted'} {cell.selected ? 'outline outline-2 -outline-offset-1 outline-lf-checked' : ''}"
+                                        class="lf-btn lf-btn-dense relative block w-full min-w-10 rounded px-1 py-1.5 text-center tabular-nums hover:brightness-95 {cell.present ? 'text-lf-primary' : 'text-lf-muted'} {cell.selected ? 'outline outline-2 -outline-offset-1 outline-lf-checked' : ''}"
                                         style={tint(cell.intensity)}
                                         onclick={() => onchange(focusClass(filters, cell.assetClass))}
-                                        aria-label={cell.present
-                                            ? $_('allocation.matrix.cell', {values: {class: classLabel(t, cell.assetClass), bucket: cellName, share: share(cell.shareOfPortfolio)}})
-                                            : $_('allocation.matrix.cellEmpty', {values: {class: classLabel(t, cell.assetClass), bucket: cellName}})}
-                                        title={cell.present ? formatCurrencyAmountPlain(cell.amount, view.currency, {sensitivity: 'personal'}) : undefined}
+                                        aria-label={cellLabel}
+                                        use:pressable={{label: cellLabel, help: cell.present ? formatCurrencyAmountPlain(cell.amount, view.currency, {sensitivity: 'personal'}) : undefined, wordVisible: () => true}}
                                         data-testid="{testId}-cell-{cell.assetClass}-{cell.key}"
                                         data-selected={cell.selected ? 'true' : 'false'}
                                         data-share={cell.shareOfPortfolio ?? ''}

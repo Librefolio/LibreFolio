@@ -22,6 +22,7 @@
 <script lang="ts">
     import {AreaChart, PieChart} from 'lucide-svelte';
     import {_} from '$lib/i18n';
+    import ViewModeToggle from '$lib/components/ui/ViewModeToggle.svelte';
     import {currentLanguage} from '$lib/stores/app/language';
     import AllocationPieChart from '$lib/components/charts/AllocationPieChart.svelte';
     import GeographyMap from '$lib/components/charts/GeographyMap.svelte';
@@ -79,7 +80,11 @@
         return Number.isFinite(amount) && amount < 0 ? amount : null;
     });
 
-    const toggle = 'px-2.5 py-1.5 transition-colors';
+    /** «Now» and «History», the icon toggle of the results (a narrow column only). */
+    const viewModes = $derived([
+        {value: 'now', icon: PieChart, label: $_('allocation.view.now'), testId: `${testId}-view-now`},
+        {value: 'history', icon: AreaChart, label: $_('allocation.view.history'), testId: `${testId}-view-history`},
+    ]);
 </script>
 
 {#snippet nowChart()}
@@ -123,29 +128,8 @@
         </div>
         <!-- Side by side, both views are on screen: no buttons to choose one (86 SPLIT). -->
         {#if !split}
-            <div class="flex shrink-0 overflow-hidden rounded-lg border border-lf-subtle text-xs font-medium" role="group" aria-label={$_('allocation.view.label')}>
-                <button
-                    type="button"
-                    class="{toggle} {mode === 'now' ? 'bg-lf-action text-lf-on-action' : 'bg-lf-card text-lf-muted hover:bg-lf-hover'}"
-                    aria-pressed={mode === 'now'}
-                    aria-label={$_('allocation.view.now')}
-                    title={$_('allocation.view.now')}
-                    onclick={() => onMode('now')}
-                    data-testid="{testId}-view-now"
-                >
-                    <PieChart size={14} aria-hidden="true" />
-                </button>
-                <button
-                    type="button"
-                    class="{toggle} {mode === 'history' ? 'bg-lf-action text-lf-on-action' : 'bg-lf-card text-lf-muted hover:bg-lf-hover'}"
-                    aria-pressed={mode === 'history'}
-                    aria-label={$_('allocation.view.history')}
-                    title={$_('allocation.view.history')}
-                    onclick={() => onMode('history')}
-                    data-testid="{testId}-view-history"
-                >
-                    <AreaChart size={14} aria-hidden="true" />
-                </button>
+            <div class="shrink-0">
+                <ViewModeToggle compact bind:mode={() => mode, (next) => onMode(next as 'now' | 'history')} options={viewModes} groupLabel={$_('allocation.view.label')} />
             </div>
         {/if}
     </div>
