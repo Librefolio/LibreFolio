@@ -12,6 +12,7 @@ import {zodiosApi} from '$lib/api';
 import type {UserSettings} from '$lib/types';
 import {getClientSessionGeneration, getClientSessionUserId, isClientSessionCurrent, registerClientSessionReset} from '$lib/stores/app/clientSession';
 import {globalSettings} from '$lib/stores/app/globalSettings';
+import {registerPortfolioMutationListener} from '$lib/stores/portfolio/portfolioMutation';
 import {FALLBACK_UI_PREFERENCE_DEFAULTS, ownUiPreference, withUiPreference, type UiPreferenceKey, type UiPreferenceValues} from '$lib/stores/app/uiPreferences';
 
 // Re-export type for backward compatibility
@@ -53,6 +54,18 @@ function createUserSettingsStore() {
     let uiWriteTail: Promise<void> | null = null;
     let uiWriteSeq = 0;
     const uiLatestWriteByKey = new Map<UiPreferenceKey, number>();
+    /** «Aggiorna» turns what is held old (rule E1): it stays on screen, and `current()` withholds it until it is read again. */
+    let outdated = false;
+    let outdatedSeq = 0;
+    /** What the server answered to a request that left at `asked`: an «Aggiorna» since then leaves it old. */
+    const answered = (asked: number) => {
+        if (asked === outdatedSeq) outdated = false;
+    };
+    registerPortfolioMutationListener('userSettings', (signal) => {
+        if (signal.kind !== 'refresh') return;
+        outdated = true;
+        outdatedSeq++;
+    });
 
     return {
         subscribe,
@@ -62,10 +75,12 @@ function createUserSettingsStore() {
          */
         async load(): Promise<boolean> {
             const sessionGeneration = getClientSessionGeneration();
+            const asked = outdatedSeq;
             try {
                 // Zodios returns UserSettingsRead directly
                 const settings = await zodiosApi.get_user_settings_endpoint_api_v1_settings_user_get();
                 if (!isClientSessionCurrent(sessionGeneration)) return false;
+                answered(asked);
                 set(settings);
 
                 // Cache in localStorage
@@ -76,6 +91,27 @@ function createUserSettingsStore() {
                 console.error('Failed to load user settings:', e);
                 // Use defaults if not authenticated or error
                 set(defaultSettings);
+                return false;
+            }
+        },
+
+        /**
+         * Read the settings again in background, as after a write that changes what they carry (the administrator's
+         * defaults). Unlike `load()`, a failed read leaves what is held; an interface-preference write still in the
+         * queue wins, its answer being newer.
+         */
+        async refresh(): Promise<boolean> {
+            const sessionGeneration = getClientSessionGeneration();
+            const asked = outdatedSeq;
+            try {
+                const settings = await zodiosApi.get_user_settings_endpoint_api_v1_settings_user_get();
+                if (!isClientSessionCurrent(sessionGeneration) || uiWriteTail) return false;
+                answered(asked);
+                set(settings);
+                persist(settings);
+                return true;
+            } catch (e) {
+                console.error('Failed to refresh user settings:', e);
                 return false;
             }
         },
@@ -126,10 +162,12 @@ function createUserSettingsStore() {
             });
             const write = async (): Promise<boolean> => {
                 if (!isClientSessionCurrent(sessionGeneration)) return false;
+                const asked = outdatedSeq;
                 try {
                     const response = await zodiosApi.update_user_settings_endpoint_api_v1_settings_user_put({ui_preferences: {[key]: value}});
                     if (!isClientSessionCurrent(sessionGeneration)) return false;
                     if (id === uiWriteSeq) {
+                        answered(asked);
                         set(response);
                         persist(response);
                     }
@@ -161,6 +199,7 @@ function createUserSettingsStore() {
          * Clear settings (on logout)
          */
         clear(): void {
+            outdated = false;
             set(null);
             if (browser) {
                 const key = storageKey();
@@ -171,6 +210,7 @@ function createUserSettingsStore() {
 
         /** Reset only in-memory state when the authenticated account changes. */
         reset(): void {
+            outdated = false;
             set(null);
         },
 
@@ -181,11 +221,18 @@ function createUserSettingsStore() {
             return get({subscribe});
         },
 
+        /** What the session holds from the server and «Aggiorna» has not turned old; else null: ask the server. */
+        current(): UserSettings | null {
+            const held = get({subscribe});
+            return held !== null && !isFallbackUserSettings(held) && !outdated ? held : null;
+        },
+
         /**
          * Set settings directly (used after login when we already have the data)
          * This updates both the store and localStorage
          */
         setDirect(settings: UserSettings): void {
+            outdated = false;
             set(settings);
             persist(settings);
         },
