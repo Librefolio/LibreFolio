@@ -1178,6 +1178,18 @@ def front_rebalancer_invest_only(verbose: bool = False, ui: bool = False, headed
     return _run_playwright("tools/rebalancer-invest-only.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
 
 
+def front_rebalancer_limits_banner(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """Run the portfolio Rebalancer's «No solution with these limits» banner end to end on real data (S8 of lot T1a, project 67) on the desktop project, the runner default."""
+    print_section("Frontend Rebalancer Limits Banner Tests")
+    if not _ensure_frontend_build():
+        return False
+    if not _ensure_db_populated():
+        return False
+    if not _ensure_test_users():
+        return False
+    return _run_playwright("tools/rebalancer-limits-banner.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
+
+
 def front_pac_phone_layout(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
     """Run the PAC allocator's phone-width checks: the Targets and Review steps fit a 375 px screen, no table and no page scrolls sideways (Y-9)."""
     print_section("Frontend PAC Allocator Phone Layout Tests")
@@ -1897,6 +1909,15 @@ def populate_registry(registry: dict) -> None:
         desc="The portfolio Rebalancer, «Invest only», end to end on real data (S6 of lot T1a, project 67): a disposable account holds two priced positions and a fifth of its wealth in cash in its own broker, one position above the target typed; the Tools hub opens the Rebalancer (tool code read from the catalogue by its interface), «copy from LibreFolio» brings the broker's cash and the positions with their quantities and stored prices, the targets are typed and «Calculate plan» runs the real engine; the request carries the strategy invest_only, the positions with their quantities and no cost basis, the default fidelity «Balanced»; the answer buys only (no sell row, no position reduced, the overweight one still above its target), and the screen prints it — per row of the allocation before, target and after as weights and values and the signed gap, the key figures, per order the amount and the fee, no order beyond the answer's — on sign and digits at the currency's minor unit",
         prereq="Populated DB + test users (registration enabled)",
         tests="tools/rebalancer-invest-only.spec.ts",
+    )
+    add_test(
+        cat,
+        "rebalancer-limits-banner",
+        front_rebalancer_limits_banner,
+        name="Rebalancer Limits Banner Real-Data Tests",
+        desc="The portfolio Rebalancer, «No solution with these limits», end to end on real data (S8 of lot T1a, project 67): a disposable account holds two priced positions and cash in its own broker, copied from LibreFolio; on the Targets step the broker's cash becomes a target entry of its own and every entry gets limits whose maxima sum below the wealth, under «Invest only»; the request carries the limits typed, per entry and side, as an amount or a share; the answer is a proven «no solution» (ready_infeasible) naming every limited entry; the banner says the limits are the cause, lists one line per limited entry of the request with its minimum and maximum exactly where the request has them, and its «go to» leads back to the Targets step; the same draft with the limits cleared has a plan and no such banner",
+        prereq="Populated DB + test users (registration enabled)",
+        tests="tools/rebalancer-limits-banner.spec.ts",
     )
     add_test(
         cat,
