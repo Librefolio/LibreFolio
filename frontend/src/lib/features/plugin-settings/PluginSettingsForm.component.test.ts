@@ -93,6 +93,16 @@ vi.mock('$lib/i18n', async (importOriginal) => {
 });
 vi.mock('$lib/utils/core/formatDateTime', () => ({formatDateTime: (value: string) => `⟨${value}⟩`}));
 vi.mock('$lib/stores/app/notify.svelte', () => ({notify: fake.notify}));
+// The currency list of the session store, as CurrencySearchSelect reads it: three entries, no request (87 FIX-1).
+vi.mock('$lib/stores/reference/currencyStore', async (original) => ({
+    ...(await original<typeof import('$lib/stores/reference/currencyStore')>()),
+    ensureCurrenciesLoaded: vi.fn().mockResolvedValue(undefined),
+    getAllCurrencies: () => [
+        {code: 'EUR', name: 'Euro fixture', symbol: '€', flag_emoji: '🇪🇺', country_codes: ['EU'], country_names: ['Fixture Europe']},
+        {code: 'JPY', name: 'Yen fixture', symbol: '¥', flag_emoji: '🇯🇵', country_codes: ['JP'], country_names: ['Fixture Japan']},
+        {code: 'USD', name: 'Dollar fixture', symbol: '$', flag_emoji: '🇺🇸', country_codes: ['US'], country_names: ['Fixture United States']},
+    ],
+}));
 
 import PluginSettingsForm from './PluginSettingsForm.svelte';
 import type {PluginSettingsEntry, SaveOutcome, SettingField} from './pluginSettingsApi';
@@ -416,6 +426,35 @@ describe('PluginSettingsForm — one control per field', () => {
 });
 
 // =====================================================================================================================
+describe('PluginSettingsForm — a select of currencies (87 FIX-1)', () => {
+    /** CoinGecko's «Preferred currency»: every option a currency code. */
+    const CURRENCY = field({
+        key: 'preferred_currency',
+        type: 'select',
+        label: 'Preferred currency',
+        options: [
+            {value: 'EUR', label: 'EUR', label_key: null},
+            {value: 'USD', label: 'USD', label_key: null},
+        ],
+        default: 'EUR',
+        value: 'EUR',
+        source: 'default',
+    });
+
+    it('is the searchable currency select, restricted to its options, and its choice is an edit like any other', async () => {
+        mount(entry([REGION, CURRENCY]));
+
+        expect(queryInSetting('region', 'plugin-setting-select-button'), 'any other select stays a plain one').not.toBeNull();
+        await fireEvent.click(inSetting('preferred_currency', 'plugin-setting-select-trigger'));
+        expect(inSetting('preferred_currency', 'plugin-setting-select-search'), 'a search field').toBeInTheDocument();
+        expect(within(setting('preferred_currency')).queryByTestId('search-select-option-JPY'), 'only the currencies the plugin offers').toBeNull();
+        await fireEvent.click(inSetting('preferred_currency', 'search-select-option-USD'));
+
+        expect(setting('preferred_currency')).toHaveAttribute('data-edit', 'value');
+        expect(saveButton()).toBeEnabled();
+    });
+});
+
 describe('PluginSettingsForm — a secret is write-only', () => {
     it('PSF-04: a secret not set: what is typed is sent once as secret_value, the input is empty after, and the event names the field only', async () => {
         const fresh = entry([SAVED_KEY], {configured: true});
