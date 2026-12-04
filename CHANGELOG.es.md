@@ -416,6 +416,10 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - AI Export: sin colas de redondeo en los rendimientos del resumen técnico («-8.000000000000007%» → «-8%»).
 - **AI Export: los lotes FIFO cuentan tu parte de un bróker compartido.** En un bróker que solo posees en parte, los lotes de la exportación de la cartera o de un activo cuentan ahora tu parte, como ya hacían las posiciones; antes contaban la cuenta entera. La exportación desde la página de un bróker sigue contando ese bróker entero, y la página de lotes no cambia.
 
+#### 📈 Gráficos
+
+- **El PPO usa medias exponenciales, como indica su definición**: las calculaba como medias simples, así que sus dos líneas y su histograma —en los gráficos y en la Exportación IA— muestran ahora otros valores.
+
 #### 🖥️ Interfaz y accesibilidad
 
 - Las listas de Divisas, Archivos y Activos ya no se vacían para mostrar un indicador de carga tras actualizar o editar: se quedan en pantalla mientras llegan los datos nuevos.

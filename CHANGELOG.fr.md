@@ -416,6 +416,10 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - AI Export : plus de traînes d'arrondi dans les rendements de l'aperçu technique (« -8.000000000000007% » → « -8% »).
 - **AI Export : les lots FIFO comptent votre part d'un courtier partagé.** Sur un courtier que vous ne possédez qu'en partie, les lots de l'export du portefeuille ou d'un actif comptent désormais votre part, comme le faisaient déjà les positions ; auparavant ils comptaient le compte entier. L'export depuis la page d'un courtier compte toujours ce courtier en entier, et la page des lots ne change pas.
 
+#### 📈 Graphiques
+
+- **Le PPO utilise des moyennes exponentielles, conformément à sa définition** : il les calculait comme des moyennes simples ; ses deux lignes et son histogramme — sur les graphiques et dans l'Export IA — affichent donc désormais d'autres valeurs.
+
 #### 🖥️ Interface et accessibilité
 
 - Les listes Devises, Fichiers et Actifs ne se vident plus pour afficher un indicateur de chargement après une actualisation ou une modification : elles restent à l'écran pendant l'arrivée des nouvelles données.

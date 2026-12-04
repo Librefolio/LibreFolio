@@ -416,6 +416,10 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - AI Export: niente code di arrotondamento nei rendimenti della panoramica tecnica («-8.000000000000007%» → «-8%»).
 - **AI Export: i lotti FIFO contano la tua quota di un broker condiviso.** Su un broker che possiedi solo in parte, i lotti dell'export del portafoglio o di un asset contano ora la tua quota, come già facevano le posizioni; prima contavano il conto intero. L'export dalla pagina di un broker conta ancora quel broker intero, e la pagina dei lotti non cambia.
 
+#### 📈 Grafici
+
+- **Il PPO usa medie esponenziali, come da definizione**: le calcolava come medie semplici, quindi le sue due linee e l'istogramma — nei grafici e in AI Export — mostrano ora valori diversi.
+
 #### 🖥️ Interfaccia e accessibilità
 
 - Le liste di Cambi, File e Asset non si svuotano più mostrando la rotellina dopo un aggiornamento o una modifica: restano a schermo mentre arrivano i dati nuovi.
