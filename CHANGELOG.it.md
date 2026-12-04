@@ -366,6 +366,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - La scheda **Profilo** di un asset non mostra più un profilo vecchio quando il profilo è stato scritto altrove — dalla lettura settimanale, dalla lettura dopo un salvataggio degli arricchitori, da una fusione o in un'altra scheda del browser: aprendo l'asset lo si rilegge, e una fusione aggiorna entrambi gli asset.
 - Il profilo di un asset tiene **un dato per giorno per fonte**: rileggerlo lo stesso giorno, o con la stessa data della fonte (**Riallinea** due volte, una sincronizzazione poco dopo), aggiorna il valore di quel giorno invece di aggiungere una versione, e il menu della **Classificazione** elenca ogni data «dati al» una volta sola.
 - Ogni campo valuta del profilo di un asset e dei plugin è il campo valuta con ricerca e bandiere — per codice, nome, simbolo o paese — invece di un elenco di tutte le valute, non filtrabile: in **Modifica i dati**, la valuta di **Dimensione del fondo** (e di ogni importo) e la **Valuta del fondo**; la **Valuta della capitalizzazione** (arricchitore), la **Valuta del prezzo** (fonte dei prezzi) e la **Valuta preferita** di CoinGecko nelle impostazioni del plugin, che offrono solo le valute supportate da CoinGecko, e la **Valuta del prezzo** di justETF.
+- **Modifica i dati** del profilo di un asset: **Domicilio** e **Paese dell'emittente** si scelgono con il campo paese con ricerca e bandiere — per nome o codice — invece che da un elenco di tutti i paesi, non filtrabile.
 
 #### 🔌 Fonti dei prezzi
 
@@ -437,6 +438,8 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Sul telefono, una pressione lunga sul titolo di una colonna che ha una spiegazione apre l'aiuto e non seleziona più il testo del titolo.
 - Su uno schermo largo l'elenco del selettore degli asset è più largo, così i nomi si leggono accanto al tipo e alla valuta.
 - Le icone dei broker non chiedono più al server i broker uno per uno: niente più righe «404» nella console del browser per broker di altri utenti o cancellati.
+- Sul telefono, una pressione lunga su una scheda, su un'opzione di un elenco o su una riga del selettore degli asset non seleziona più il testo né apre il menu del browser: mostra il nome del controllo, come su ogni bottone.
+- Un caricamento fallito di broker o asset non scrive più la richiesta intera nella console del browser.
 
 #### 🗂️ File e spazio di archiviazione
 

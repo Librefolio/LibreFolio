@@ -366,6 +366,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - An asset's **Profile** tab no longer shows an old profile after the profile was written elsewhere — by the weekly read, by the read after a save of the enrichers, by a merge or in another browser tab: opening the asset reads it again, and a merge refreshes both assets.
 - An asset's profile keeps **one datum per day for a source**: reading it again the same day, or with the same date of the source (**Realign** twice, a sync soon after), updates that day's value instead of adding a version, and the **Classification** menu lists each «data as of» date once.
 - Every currency field of an asset's profile and of the plugins is the searchable currency field, with the flags — by code, name, symbol or country — instead of a list of every currency that could not be filtered: in **Edit data**, the currency of **Fund size** (and of every amount) and **Fund currency**; CoinGecko's **Market capitalisation currency** (enricher), **Price currency** (price source) and **Preferred currency** in the plugin settings, which offer only the currencies CoinGecko supports, and justETF's **Price currency**.
+- **Edit data** of an asset's profile: **Domicile** and **Issuer's country** are chosen with the searchable country field, with the flags — by name or code — instead of a list of every country that could not be filtered.
 
 #### 🔌 Price sources
 
@@ -437,6 +438,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - On a phone, a long press on a column title that explains itself opens its help and no longer selects the title's text.
 - The asset picker's list is wider on a large screen, so the names stay readable beside their type and currency.
 - Broker icons no longer ask the server about brokers one by one: no more «404» lines in the browser console for other users' or deleted brokers.
+- On a phone, a long press on a tab, a list option or a row of the asset picker no longer selects its text or opens the browser's menu: it shows the control's name, as on every button.
+- A failed load of brokers or assets no longer writes the whole request to the browser console.
 
 #### 🗂️ Files and storage
 

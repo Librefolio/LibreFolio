@@ -366,6 +366,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - La pestaña **Perfil** de un activo ya no muestra un perfil antiguo cuando el perfil se ha escrito en otro lugar — por la lectura semanal, por la lectura tras guardar los enriquecedores, por una fusión o en otra pestaña del navegador: al abrir el activo se vuelve a leer, y una fusión actualiza ambos activos.
 - El perfil de un activo guarda **un dato por día y por fuente**: volver a leerlo el mismo día, o con la misma fecha de la fuente (**Realinear** dos veces, una sincronización poco después), actualiza el valor de ese día en lugar de añadir una versión, y el menú de la **Clasificación** lista cada fecha «datos al» una sola vez.
 - Cada campo de divisa del perfil de un activo y de los plugins es el campo de divisa con búsqueda y banderas — por código, nombre, símbolo o país — en lugar de una lista de todas las divisas que no se podía filtrar: en **Editar los datos**, la divisa de **Tamaño del fondo** (y de cada importe) y la **Divisa del fondo**; la **Moneda de la capitalización** (enriquecedor), la **Moneda del precio** (fuente de precios) y la **Moneda preferida** de CoinGecko en los ajustes del plugin, que solo ofrecen las divisas que CoinGecko admite, y la **Divisa del precio** de justETF.
+- **Editar los datos** del perfil de un activo: **Domicilio** y **País del emisor** se eligen con el campo de país con búsqueda y banderas — por nombre o código — en lugar de una lista de todos los países que no se podía filtrar.
 
 #### 🔌 Fuentes de precios
 
@@ -437,6 +438,8 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - En un teléfono, una pulsación larga en el título de una columna que tiene explicación abre su ayuda y ya no selecciona el texto del título.
 - En una pantalla grande, la lista del selector de activos es más ancha: los nombres se leen junto a su tipo y su divisa.
 - Los iconos de los brókeres ya no piden al servidor los brókeres uno por uno: no más líneas «404» en la consola del navegador para brókeres de otros usuarios o eliminados.
+- En un teléfono, una pulsación larga en una pestaña, una opción de lista o una fila del selector de activos ya no selecciona su texto ni abre el menú del navegador: muestra el nombre del control, como en cada botón.
+- Una carga fallida de brókeres o activos ya no escribe la solicitud entera en la consola del navegador.
 
 #### 🗂️ Archivos y almacenamiento
 
