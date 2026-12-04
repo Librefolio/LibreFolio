@@ -177,6 +177,7 @@ The set's card warns you about such a hole: if the bank still has that period, e
 - **Invested capital**: a negative position correction, or a demerger's old line, removes shares without lowering your invested capital.
 - **No going back in time**: a securities export older than the history LibreFolio holds for the broker is not imported; the set's card says so.
 - **A foreign price close to the euro**: for a security priced in another currency, quantity × price can look like a euro amount when the two currencies are close, and the trade is then split with a wrong fee. Check the fee of such trades against the trade confirmation.
+- **A withdrawal with its tax does not merge into a transfer**: a withdrawal that carries its linked **Tax** cannot become half of a transfer. In the bulk workspace, unlink the tax first, then merge: see [Linked charges in the workspace](../index.md#bulk-linked-charges).
 - **Earlier corrections**: if a new set covers the date of a `gap_fix` correction imported before, delete that correction after the import, as the card asks — or the cash counts twice.
 
 ## 🔗 Developer Reference

@@ -94,7 +94,7 @@ How well did your money work, whatever the size of your portfolio? The **Returns
 - **Favorable timing** (green): you tended to deposit before prices rose. **Unfavorable timing** (red): you tended to deposit at the peaks. Close to zero it reads **Neutral timing**, neither green nor red.
 - **TWRR judges the strategy, MWRR your personal result** — as for a fund manager and an investor.
 - **The four rows cover the whole period**.
-- **`—` means no value**: a return LibreFolio cannot compute for the period shows `—` instead of a number. TWRR and MWRR show `—` when your portfolio is worth zero or less at the end of the period, for example after you sold everything and withdrew the cash ([When No TWRR Is Shown](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/twrr.md#when-no-twrr), [MWRR](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/mwrr.md)). The timing effect needs both TWRR and MWRR: when one is missing it shows a grey `—`, with no timing label. The ROI is never `—`: without capital invested in the period it reads `0.00%`.
+- **`—` means no value**: a return LibreFolio cannot compute for the period shows `—` instead of a number. TWRR and MWRR show `—` when your portfolio is worth zero or less at the end of the period, for example after you sold everything and withdrew the cash; the TWRR also shows `—` when the period holds no deposit or withdrawal at all ([When No TWRR Is Shown](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/twrr.md#when-no-twrr), [MWRR](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/mwrr.md)). The timing effect needs both TWRR and MWRR: when one is missing it shows a grey `—`, with no timing label. The ROI is never `—`: without capital invested in the period it reads `0.00%`.
 
 ---
 
@@ -109,7 +109,7 @@ What is your portfolio worth at the end of the period, and what has it gained si
 **Metrics shown**
 
 - **Net Worth** — the big number: securities at market value, plus cash, plus anything in transit between your brokers → [NAV / Net Worth](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/nav.md)
-- **The line under it** — for example `-1,141 € (-1.95%)`: how much your Total P&L moved since yesterday, and that change as a percentage of yesterday's portfolio value (panel below)
+- **The line under it** — for example `-1,141 € (-1.95%)`: your Total P&L since the start, and in brackets the ROI, that is the Total P&L as a percentage of the capital you put in (panel below)
 - **Market Value** — what the assets you hold are worth at market prices → [NAV / Net Worth](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/nav.md)
 - **Purchase Cost** — what the positions you still hold cost you, each purchase at its own date's exchange rate → [Book Value](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/book-value.md)
 - **Cash** — the cash at your brokers; hover it to split the capital you deposited from the returns you made → [Cash pools](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital.md#three-pool-cash-model)

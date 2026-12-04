@@ -16,8 +16,8 @@ LibreFolio is a labor of love, built to empower individuals with financial data 
 This project was developed with the support of advanced AI coding assistants, utilizing a structured **Plan -> Dev -> Test -> Review** methodology.
 
 * **Methodology**: Every feature starts with a detailed written plan, followed by iterative development, rigorous testing, and review.
-* **Transparency**: The repository contains the complete history of these plans in the `LibreFolio_developer_journal` folder, serving as a testament to the development process and
-  a resource for other developers.
+* **Transparency**: The plans and their history are kept by the maintainer in a separate, local developer journal repository (`LibreFolio_developer_journal`). It is not part of
+  this public repository.
 
 ### 🌐 Documentation Translations
 

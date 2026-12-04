@@ -14,6 +14,12 @@ $$
 WR = \min_t \; r_t
 $$
 
+If the same minimum occurs on more than one date, the earliest date is reported.
+
+!!! note "No losing observation, no worst realization"
+
+    When every return in the window is a gain, the minimum is positive and is not a loss. The app then reports **no worst realization and no date**, and raises the warning *"No losing observation in the selected window."* The figure is only ever zero or negative, and it is never shown as a loss that did not happen.
+
 There is no confidence level to choose, no distribution to assume, no averaging. The figure is a return that happened, and it comes with **the date it happened on** — which is what separates it from every parameter on the surrounding pages. A date can be looked up. It anchors the number to an event the portfolio actually went through, rather than to a statistical construction.
 
 ---

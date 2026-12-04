@@ -171,6 +171,19 @@ The same change as a new email in the user's [Profile](../user/settings/profile.
 - 👑 On the initial administrator still waiting for its setup link, the new address also invalidates that link: the account still waits, and [`user setup-link`](#setup-link) gives it a new one. While `LIBREFOLIO_ADMIN_EMAIL` is set, each start of the server gives the waiting account that address again: change the variable as well, or the next start brings the old address back and invalidates the new link too.
 - ❌ Refused, with exit `1` and changing nothing: an address another account already has, in any capitals (`Email already registered`); an address that is another account's username, in any capitals (same error: an account created before version 1.3 may have an `@` in its username, [Usernames with an @](users.md#usernames-with-at), and if that name became someone's address, the sign-in, which reads an address first, would no longer find that account); an invalid address (`Not an email address`); an unknown username (`User '<username>' not found`). The account's own username is no obstacle: it can become its address.
 
+### 🗝️ Give a Managed Instance Back to Its Owner {: #reassign-owner }
+
+```bash
+pipenv run ./dev.py user reassign-owner <username>
+```
+
+For a `managed` instance whose owner address was confirmed by mistake, or that was taken over: the account `<username>` becomes the owner, with the address of `LIBREFOLIO_ADMIN_EMAIL`. It is the same treatment a restore gives the owner's account.
+
+- 👑 The account takes the address of `LIBREFOLIO_ADMIN_EMAIL`, becomes an active administrator and the only owner: any other account's owner mark is cleared.
+- 🔑 Its password stops working and its sessions end; every link of the account is cancelled, [reset links](#reset-link) included.
+- 📧 One password-reset link is emailed to that address: the owner opens it and chooses a password. The command never prints the link. If the email cannot go, the link is only in the warning *Password-reset link for the instance owner* that the command writes to its terminal; pass it to the owner, or print another with [`user reset-link`](#reset-link).
+- ❌ Refused, with exit `1` and changing nothing: an instance that is not `managed` (`This instance is not managed (LIBREFOLIO_PROFILE): the command is for managed instances only`); `LIBREFOLIO_ADMIN_EMAIL` not set (`LIBREFOLIO_ADMIN_EMAIL is not set: it holds the address the owner must have`); an unknown username (`User '<username>' not found`); another account that already has that address, or has it as its username (`Another account already has the address of LIBREFOLIO_ADMIN_EMAIL, or has it as its username: free it first with user set-email`): free it with [`user set-email`](#set-email) first.
+
 ### 👑 Grant or Remove Administrator Rights
 
 ```bash

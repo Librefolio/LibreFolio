@@ -60,7 +60,7 @@ vi.mock('$lib/utils/providerHelpers', () => ({
     isParametricProvider: vi.fn(() => false),
 }));
 vi.mock('$lib/stores/app/toastStore.svelte', () => ({toasts: {success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn()}}));
-vi.mock('$lib/stores/reference/assetStore', () => ({mergeAssets: vi.fn(), invalidateAfterMutation: vi.fn()}));
+vi.mock('$lib/stores/reference/assetStore', () => ({mergeAssets: vi.fn(), invalidateAfterMutation: vi.fn(), loadAssetCatalogue: vi.fn(async () => [])}));
 
 import {fireEvent, render, screen, setupI18n, waitFor} from '$test/component';
 import {zodiosApi} from '$lib/api';
@@ -103,7 +103,6 @@ beforeEach(async () => {
     calls = [];
     profileWindow.mounts.length = 0;
     stream.recognizeEnrichers.mockReset().mockImplementation((request: RecognizeRequest, options: {onEvent: (event: RecognizeEvent) => void}) => new Promise<RecognizeOutcome>((finish) => calls.push({request, onEvent: options.onEvent, finish})));
-    api('list_assets_api_v1_assets_query_get').mockResolvedValue([]);
     api('list_providers_api_v1_assets_provider_get').mockResolvedValue([]);
     api('list_currencies_api_v1_utilities_currencies_get').mockResolvedValue({items: [], language: 'en'});
     api('list_enrichers_api_v1_assets_enrichers_get').mockResolvedValue({enrichers: [], default_order: {}});

@@ -19,7 +19,7 @@
     import {ChevronLeft, ChevronRight} from 'lucide-svelte';
     import {_ as t} from '$lib/i18n';
     import {Button} from '$lib/components/ui/button';
-    import {zodiosApi} from '$lib/api';
+    import {loadAssetCatalogue} from '$lib/stores/reference/assetStore';
     import {expectReplaceNavigation} from '$lib/stores/app/navigationStore';
     import {browseNeighbours, defaultAssetBrowseOrder, getAssetListOrder} from './assetBrowse';
 
@@ -48,7 +48,7 @@
         failed = false;
         source = 'default';
         try {
-            const items = await zodiosApi.list_assets_api_v1_assets_query_get({queries: {}});
+            const items = await loadAssetCatalogue();
             if (mine !== decision) return;
             order = defaultAssetBrowseOrder(items, currentId);
         } catch {

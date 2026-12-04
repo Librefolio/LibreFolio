@@ -126,9 +126,12 @@ Two boundaries shape the design:
 | UI | `component_key="pac-allocator"`, version `2.0.0` | `component_key="portfolio-rebalancer"`, version `1.0.0` |
 | Documentation | `user/tools/pac-allocator/` | `user/tools/portfolio-rebalancer/` |
 
-Each service answers two operations, both declared `pure` and `deterministic` with no deduplication, 262 144 bytes of
-parameters and 512 KiB of result (the platform clamps the byte limits to its own, see
-[Tool plugins](../architecture/patterns/tool_plugins.en.md)):
+Each service answers two operations, both declared `pure` with no deduplication, 262 144 bytes of parameters and
+512 KiB of result (the platform clamps the byte limits to its own, see
+[Tool plugins](../architecture/patterns/tool_plugins.en.md)). `plan` is declared **not** `deterministic`: every request
+draws fresh seeds (see [Seeded runs](#seeded-runs)), and among plans that reach the same score, when the tie-breaks do
+not settle on one, the seed picks it; `preview` runs no search and stays `deterministic` (the developer's decision of
+04/12/2026, no seed in the user's hands):
 
 - **`plan`**: the optimization. Its limits come from `plan_policy(turns)`, below.
 - **`preview`**: the numbers the screen shows before the calculation (see [The preview](#preview)). It claims no engine
@@ -336,7 +339,8 @@ or a cash entry of the Broker has a weight or a minimum in it, and the source is
 (`buy_pool_currencies`).
 
 The view also lists the **objectives** in cascade order (`references._objective_codes`) and one canonical
-**tie-break** vector (`canonical_tie_breaks`), so that, among equal plans, the choice is unique.
+**tie-break** vector (`canonical_tie_breaks`), so that, among equal plans, the choice is unique when that tie-break
+closes; when it does not, the seed picks among them (see [Seeded runs](#seeded-runs)).
 
 ### 3️⃣ Compile {: #compile }
 

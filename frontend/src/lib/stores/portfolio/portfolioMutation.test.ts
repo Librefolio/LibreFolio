@@ -15,6 +15,8 @@ describe('portfolio mutation classification', () => {
         ['POST', '/api/v1/assets/events'],
         ['POST', '/api/v1/fx/currencies/sync'],
         ['DELETE', '/api/v1/fx/providers/routes'],
+        // An admin deleting an account: the brokers it was the last owner of go with their transactions.
+        ['DELETE', '/api/v1/users/5'],
     ])('invalidates after %s %s', (method, path) => {
         expect(isPortfolioAffectingMutation(method, path)).toBe(true);
     });
@@ -29,6 +31,15 @@ describe('portfolio mutation classification', () => {
         ['POST', '/api/v1/fx/currencies/convert'],
         ['POST', '/api/v1/auth/login'],
     ])('preserves cache after read-only %s %s', (method, path) => {
+        expect(isPortfolioAffectingMutation(method, path)).toBe(false);
+    });
+
+    // The other writes under /users: only the deletion of an account (a numeric id) takes portfolio data with it.
+    it.each([
+        ['DELETE', '/api/v1/users/account-links/3'],
+        ['PATCH', '/api/v1/users/5'],
+        ['POST', '/api/v1/users/5/sessions/revoke'],
+    ])('preserves cache after the user write %s %s', (method, path) => {
         expect(isPortfolioAffectingMutation(method, path)).toBe(false);
     });
 });

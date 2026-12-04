@@ -204,6 +204,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Allocation**: the filters panel no longer ends with the «Remembered for this page» note (the filters are still remembered), and the first load shows the loading wheel of the other Dashboard tabs.
 - **Allocation**: the dimensions carry an icon each (Type, Sector, Area, Asset), with the same names in the Allocation tab and on the Dashboard card; their names hide behind the icons only when they do not fit, and the phone uses the same buttons instead of a drop-down.
 - **Allocation tab**: when the results have room for both (a large screen, or a tablet held upright), «Now» and «History» are drawn side by side, without the buttons that chose between them.
+- **Dashboard, Allocation and broker page, buttons**: the view switches (growth chart, **Portfolio**/**Period**, table/map, «Now»/«History» and the others) are the standard button groups, the chosen one filled; in the legend of **Return of the positions** the lines switched on are filled. **Remove filters** reads as a link, the ✕ of a filter chip takes the chip's colour and «Retry» in the red notice is a button of that notice. Names and explanations also show on a long press and with the keyboard, the amount of a cell of the **Class × Area** matrix included.
 
 #### 📦 Assets: list, search and editing
 
@@ -262,6 +263,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The effective number of positions on the Risk tab is measured on the holdings with a price alone: cash and holdings without prices no longer inflate it, so it never exceeds the positions measured.
 - **Risk**: the «Risk-free rate» now sits beside «Compared with», in the block «Am I being paid for this risk?» on the Dashboard, on a broker's page and in the asset-set laboratory. On a single asset the block «Compared with a reference» is gone, with its table: the comparison stays on the Dashboard, on a broker's page and in the laboratory.
 - **Dashboard › Risk follows the broker filter**, like the other tabs: with a filter on, the risk is the one of the brokers it keeps, at your share, and the panel says it reads a subset. Before, it always covered every broker you own.
+- The Risk views remember what they have read: going back to the asset laboratory or to an asset's Risk tab asks the server less.
 
 #### 🎯 Portfolio rebalancer and PAC allocator
 
@@ -306,6 +308,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The chart's type and Abs/% switches, the axis scale and the line shape now name themselves in your language (rest the mouse or long-press them), like every other button.
 - Settings, sign-in, backups, e-mail, brokers, FX, files, the risk laboratory, AI Export, the asset pages, imports, transactions, the tables and the **Sync** window now use the standard buttons. A long press, a resting mouse or Tab shows each button's name; a save in progress shows a spinner and accepts one click, not two; a choice that is not available says why, also from the keyboard.
 - The categories of Settings are announced as tabs to screen readers, and the choices in filter menus as selectable options.
+- **Less waiting on the asset pages**: the asset list is read once and used again as you move between the assets, their pages and the exchange-rate pages, instead of being downloaded at every page. It is read again after your own changes, with «Reload», or when you reload the page in the browser; an asset someone else added or changed shows up then. «Edit» still reads the asset from the server.
+- **Transactions**: in the head of the **Type** column, **Open all charges** / **Close all charges** now has an icon of its own instead of the sort arrows beside it, and sits at the right edge of the head, after the filter.
 
 #### ⚙️ Settings, plugins and accounts
 
@@ -321,6 +325,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The Docker image is about 22 MB lighter**: the 30 default avatars are WebP in the image (2.6 MB instead of 24.7 MB), and so are the copies a new instance seeds into its data folder. Instances already started keep the avatars they have.
 - **The documentation site is much lighter**: its pages no longer carry the theme's indentation; the developer manual, English only, is no longer copied into Italian, French and Spanish (the old addresses lead to the English page, and the language selector says the manual is in English); each page no longer carries the whole menu, which it reads once per language from one file. The site's HTML goes from 387 MB to about 55 MB; the pages look and work the same, and the menu file is downloaded once per release.
 - The Docker image is lighter: the tools that build the guide, and two libraries no code used, are no longer in it.
+- **The manual matches the app again**: every user, administrator and financial-theory page was checked against the code of this release, and some 450 statements that no longer held (labels, defaults, limits, formulas) were corrected.
 
 ### 🐛 Fixed
 
@@ -405,6 +410,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - PAC allocator: on a busy server, a calculation that had finished could be shown as failed, «The calculation process stopped unexpectedly.». Its result is now read.
 - **Portfolio rebalancer: a plan proven optimal says so.** It reads «Proven optimal» and «Completed» instead of a false «time limit reached».
 - **Portfolio rebalancer and PAC: cash that no buy can reach no longer stops the plan.** The plan is published instead of stopping or saying the minimums exceed the base; that cash pays only its own conversion.
+- PAC allocator and Portfolio rebalancer: the proof section no longer promises the same plan for the same data. No plan beats the score of a «Proven optimal» plan, within the solver's small margin, but when several plans reach it, the one shown can change from one calculation to the next.
 
 #### 🤖 AI Export
 
@@ -415,6 +421,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - AI Export: the technical overview no longer lists as «unavailable» the indicators it does not report (Portfolio, Broker, Asset and FX), and the asset's own export gains its daily volatility.
 - AI Export: no rounding tails in the returns of the technical overview («-8.000000000000007%» → «-8%»).
 - **AI Export: the FIFO lots count your share of a shared broker.** On a broker you own only in part, the lots of a portfolio or asset export now count your share, as the positions already did; before, they counted the whole account. The export of a single broker page still counts that broker whole, and the lots page is unchanged.
+
+#### 📈 Charts
+
+- **PPO uses exponential averages, as it is defined**: it computed them as simple averages, so its two lines and its histogram — on the charts and in AI Export — now show different values.
 
 #### 🖥️ Interface and accessibility
 
@@ -441,6 +451,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - On a phone, a long press on a tab, a list option or a row of the asset picker no longer selects its text or opens the browser's menu: it shows the control's name, as on every button.
 - A failed load of brokers or assets no longer writes the whole request to the browser console.
 - A tooltip no longer flashes in the top-left corner before taking its place, and a pointer passing there no longer keeps it open.
+- The tooltip of the Sine Wave benchmark's amplitude said «peak-to-peak»; it now says what the value is: how far the wave rises above and falls below its centre line.
 
 #### 🗂️ Files and storage
 

@@ -14,7 +14,7 @@ Open the sharing panel with the share button on the broker's card, or with **Sha
 
 1. Click **+** (**Add User**) and find the person **by username**.
 2. Choose the **Role** and, for an Owner, the **Ownership %**. Then click **Add User**.
-3. Click **Save Configuration**. Nothing changes before you do: until then, **↺ Reset** puts the list back as it was.
+3. Click **Save Configuration**. Nothing changes before you do: until then, the **Undo changes** icon (a counter-clockwise arrow, shown once there is something to undo) puts the list back as it was.
 
 ??? note "✏️ Change or remove someone — and when a save is refused"
 

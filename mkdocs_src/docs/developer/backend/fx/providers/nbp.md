@@ -16,7 +16,7 @@
 
 The provider (`backend/app/services/fx_providers/nbp/plugin.py`) reads whole tables of average rates (`mid`):
 
-- **Table A** (`A_CURRENCIES`, 31) is daily; **table B** (`B_CURRENCIES`, 116) is weekly: developer decision D3 accepts
+- **Table A** (`A_CURRENCIES`, 32) is daily; **table B** (`B_CURRENCIES`, 116) is weekly: developer decision D3 accepts
   a weekly source with a note, as for SNB's monthly averages.
 - **Windows**: at most `WINDOW_DAYS` (93) days per request (the API answers 400 «Limit of 93 days has been exceeded»
   beyond), oldest first, `PAUSE_SECONDS` (0.3 s) between two requests of a table. **The two tables are read at once**.

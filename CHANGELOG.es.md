@@ -204,6 +204,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **Asignación**: el panel de filtros ya no termina con la nota «Recordado para esta página» (los filtros se siguen recordando), y en la primera carga aparece la rueda de carga de las demás pestañas del panel.
 - **Asignación**: cada dimensión tiene su icono (Tipo, Sector, Área, Activo), con los mismos nombres en la pestaña Asignación y en la tarjeta del panel; los nombres dejan solo los iconos únicamente cuando no caben, y el teléfono usa los mismos botones en lugar de un desplegable.
 - **Pestaña Asignación**: cuando los resultados tienen sitio para los dos (una pantalla grande o una tableta en vertical), «Ahora» y «Histórico» se muestran uno al lado del otro, sin los botones para elegir.
+- **Panel, Asignación y página del bróker, botones**: los selectores de vista (gráfico de crecimiento, **Cartera**/**Periodo**, tabla/mapa, «Ahora»/«Histórico» y los demás) son los grupos de botones estándar, con la opción elegida rellena; en la leyenda de **Rendimiento de las posiciones** las líneas activas aparecen rellenas. **Quitar filtros** se presenta como un enlace, la ✕ de una etiqueta de filtro toma su color y «Reintentar» en el aviso rojo es un botón de ese aviso. Los nombres y las explicaciones se muestran también con una pulsación larga y con el teclado, incluido el importe de una celda de la matriz **Clase × Área**.
 
 #### 📦 Activos: lista, búsqueda y edición
 
@@ -262,6 +263,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - El número efectivo de posiciones de la pestaña Riesgo se mide solo sobre las posiciones con precio: el efectivo y las posiciones sin precios ya no lo inflan, así que nunca supera las posiciones medidas.
 - **Riesgo**: la «Tasa libre de riesgo» ahora está junto a «Comparado con», en el bloque «¿Me están pagando por este riesgo?» del Panel, de la página de un bróker y del laboratorio. En un solo activo el bloque «Respecto a una referencia» desaparece, con su tabla: la comparación sigue en el Panel, en la página de un bróker y en el laboratorio.
 - **Panel › Riesgo sigue el filtro de brókeres**, como las demás pestañas: con un filtro activo, el riesgo es el de los brókeres que quedan, en tu parte, y el panel indica que lee una parte. Antes cubría siempre todos tus brókeres.
+- Las vistas de Riesgo recuerdan lo que han leído: volver al laboratorio de activos o a la pestaña Riesgo de un activo consulta menos al servidor.
 
 #### 🎯 Reequilibrador de cartera y Asignador PAC
 
@@ -306,6 +308,8 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Los selectores del tipo de gráfico y Abs/%, la escala de los ejes y la forma de la línea ahora dicen su nombre en tu idioma (ratón quieto o pulsación larga), como todos los demás botones.
 - Los ajustes, el acceso, las copias de seguridad, el correo, los brókeres, el FX, los archivos, el laboratorio de riesgo, la Exportación IA, las páginas de los activos, las importaciones, las transacciones, las tablas y la ventana **Sincronizar** usan ahora los botones estándar. Una pulsación larga, el ratón quieto o Tab muestran el nombre de cada botón; un guardado en curso muestra un indicador y acepta un solo clic, no dos; una opción no disponible dice por qué, también con el teclado.
 - Las categorías de Ajustes se anuncian como pestañas a los lectores de pantalla, y las opciones de los menús de filtro como opciones seleccionables.
+- **Menos esperas en las páginas de activos**: la lista de activos se lee una vez y se reutiliza al pasar entre los activos, sus páginas y las de tipos de cambio, en lugar de descargarse en cada página. Se vuelve a leer después de tus propios cambios, con «Recargar» o al recargar la página en el navegador; un activo añadido o cambiado por otra persona aparece entonces. «Editar» sigue leyendo el activo del servidor.
+- **Transacciones**: en la cabecera de la columna **Tipo**, **Abrir todos los gastos** / **Cerrar todos los gastos** tiene ahora un icono propio en lugar de las flechas de ordenación de al lado, y se sitúa en el borde derecho de la cabecera, después del filtro.
 
 #### ⚙️ Ajustes, plugins y cuentas
 
@@ -321,6 +325,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **La imagen Docker es unos 22 MB más ligera**: los 30 avatares predeterminados están en WebP en la imagen (2,6 MB en lugar de 24,7 MB), igual que las copias que una nueva instancia pone en su carpeta de datos. Las instancias ya iniciadas conservan sus avatares.
 - **El sitio de la documentación es mucho más ligero**: las páginas ya no llevan la sangría del tema; el manual para desarrolladores, solo en inglés, ya no se copia en italiano, francés y español (las direcciones antiguas llevan a la página en inglés, y el selector de idioma indica que el manual está en inglés); cada página ya no lleva el menú entero, que lee una vez por idioma de un solo archivo. El HTML del sitio pasa de 387 MB a unos 55 MB; las páginas se ven y funcionan como antes, y el archivo del menú se descarga una vez por versión.
 - La imagen Docker es más ligera: las herramientas que construyen la guía, y dos bibliotecas que ningún código usaba, ya no están.
+- **El manual vuelve a coincidir con la aplicación**: cada página para usuarios, administradores y de teoría financiera se ha verificado con el código de esta versión, y se han corregido unas 450 afirmaciones que ya no eran ciertas (etiquetas, valores predeterminados, límites, fórmulas).
 
 ### 🐛 Corregido
 
@@ -405,6 +410,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Asignador PAC: en un servidor con carga, un cálculo ya terminado podía aparecer como fallido, «El proceso de cálculo se detuvo inesperadamente.». Ahora su resultado se lee.
 - **Rebalanceador: un plan demostrado óptimo lo dice.** Muestra «Óptimo demostrado» y «Completado» en lugar de un falso «límite de tiempo alcanzado».
 - **Rebalanceador y PAC: la liquidez que ninguna compra puede alcanzar ya no detiene el plan.** El plan se publica en lugar de detenerse o de decir que los mínimos superan la base; esa liquidez paga solo su propia conversión.
+- Asignador PAC y Reequilibrador de cartera: la sección de la prueba ya no promete el mismo plan para los mismos datos. Ningún plan supera la puntuación de un plan «Óptimo demostrado», dentro del pequeño margen del solver, pero cuando varios planes la alcanzan, el que se muestra puede cambiar de un cálculo a otro.
 
 #### 🤖 Exportación IA
 
@@ -415,6 +421,10 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - AI Export: el resumen técnico ya no lista como «no disponibles» los indicadores que no informa (Cartera, Bróker, Activo y FX), y la exportación del activo gana su volatilidad diaria.
 - AI Export: sin colas de redondeo en los rendimientos del resumen técnico («-8.000000000000007%» → «-8%»).
 - **AI Export: los lotes FIFO cuentan tu parte de un bróker compartido.** En un bróker que solo posees en parte, los lotes de la exportación de la cartera o de un activo cuentan ahora tu parte, como ya hacían las posiciones; antes contaban la cuenta entera. La exportación desde la página de un bróker sigue contando ese bróker entero, y la página de lotes no cambia.
+
+#### 📈 Gráficos
+
+- **El PPO usa medias exponenciales, como indica su definición**: las calculaba como medias simples, así que sus dos líneas y su histograma —en los gráficos y en la Exportación IA— muestran ahora otros valores.
 
 #### 🖥️ Interfaz y accesibilidad
 
@@ -441,6 +451,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - En un teléfono, una pulsación larga en una pestaña, una opción de lista o una fila del selector de activos ya no selecciona su texto ni abre el menú del navegador: muestra el nombre del control, como en cada botón.
 - Una carga fallida de brókeres o activos ya no escribe la solicitud entera en la consola del navegador.
 - Un tooltip ya no parpadea en la esquina superior izquierda antes de colocarse en su sitio, y el puntero que pasa por ahí ya no lo mantiene abierto.
+- La información emergente de la amplitud del benchmark Onda Sinusoidal decía «pico a pico»; ahora dice qué es el valor: cuánto sube la onda por encima y baja por debajo de su línea central.
 
 #### 🗂️ Archivos y almacenamiento
 

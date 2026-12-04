@@ -76,14 +76,16 @@ vi.mock('$lib/stores/app/toastStore.svelte', () => ({
 vi.mock('$lib/stores/reference/assetStore', () => ({
     mergeAssets: vi.fn(),
     invalidateAfterMutation: vi.fn(),
+    loadAssetCatalogue: vi.fn(async () => []),
 }));
 
 import AssetModal from './AssetModal.svelte';
-import type {ComponentProps} from 'svelte';
+import {tick, type ComponentProps} from 'svelte';
 import {get} from 'svelte/store';
 import {zodiosApi} from '$lib/api';
 import {_} from '$lib/i18n';
 import {currentLanguage} from '$lib/stores/app/language';
+import {loadAssetCatalogue} from '$lib/stores/reference/assetStore';
 import {toasts} from '$lib/stores/app/toastStore.svelte';
 import {getAssetProviderAcceptedTypes, getAssetProviderName, getAssetProviderParamKeys, isParametricProvider} from '$lib/utils/providerHelpers';
 import {DEFAULT_INSTANCE_CONFIG, instanceConfig} from '$lib/features/instance/instanceConfig.svelte';
@@ -97,6 +99,7 @@ type OnSynced = NonNullable<ComponentProps<typeof AssetModal>['onsynced']>;
 const createFn = () => vi.mocked(zodiosApi.create_assets_bulk_api_v1_assets_post as never) as ReturnType<typeof vi.fn>;
 const patchFn = () => vi.mocked(zodiosApi.patch_assets_bulk_api_v1_assets_patch as never) as ReturnType<typeof vi.fn>;
 const listFn = () => vi.mocked(zodiosApi.list_assets_api_v1_assets_query_get as never) as ReturnType<typeof vi.fn>;
+const catalogueFn = () => vi.mocked(loadAssetCatalogue as never) as ReturnType<typeof vi.fn>;
 const removeProviderFn = () => vi.mocked(zodiosApi.remove_providers_bulk_api_v1_assets_provider_delete as never) as ReturnType<typeof vi.fn>;
 
 /** Fill an input via its bind:value path. */
@@ -115,7 +118,7 @@ beforeEach(async () => {
     await setupI18n();
     vi.clearAllMocks();
     // Default: no other assets → duplicate-name check finds nothing.
-    listFn().mockResolvedValue([] as never);
+    catalogueFn().mockResolvedValue([]);
     vi.mocked(zodiosApi.list_providers_api_v1_assets_provider_get).mockResolvedValue([]);
     vi.mocked(zodiosApi.list_currencies_api_v1_utilities_currencies_get).mockResolvedValue({items: [], language: 'en'});
     // A fake fetch for the embedded AssetSearchAutocomplete (never streamed here).
@@ -936,24 +939,30 @@ describe('AssetModal — more-info disclosure', () => {
 // =========================================================================
 describe('AssetModal — duplicate name detection', () => {
     it('surfaces a warning when another asset already has that name', async () => {
-        listFn().mockResolvedValue([{id: 1, display_name: 'Apple Inc.'}] as never);
+        catalogueFn().mockResolvedValue([{id: 1, display_name: 'Apple Inc.'}]);
         render(AssetModal, {open: true, oncreated: vi.fn()});
         await waitForForm();
 
         await fill('asset-modal-display-name', 'Apple Inc.');
         await waitFor(() => expect(screen.queryByTestId('asset-modal-duplicate-warning')).not.toBeNull());
         expect(screen.getByTestId('asset-modal-duplicate-warning')).toHaveAttribute('data-duplicate-name', 'Apple Inc.');
+        // The names come from the session's catalogue, never from a request of the modal's own.
+        expect(catalogueFn().mock.calls.at(-1)).toEqual([]);
+        expect(listFn()).not.toHaveBeenCalled();
     });
 
     it('does not warn when the name is unique', async () => {
-        listFn().mockResolvedValue([{id: 1, display_name: 'Something Else'}] as never);
+        catalogueFn().mockResolvedValue([{id: 1, display_name: 'Something Else'}]);
         render(AssetModal, {open: true, oncreated: vi.fn()});
         await waitForForm();
 
         await fill('asset-modal-display-name', 'Apple Inc.');
         // Give the debounce time to run, then assert the warning never appeared.
-        await waitFor(() => expect(listFn()).toHaveBeenCalled());
+        await waitFor(() => expect(catalogueFn()).toHaveBeenCalled());
+        await catalogueFn().mock.results.at(-1)?.value;
+        await tick();
         expect(screen.queryByTestId('asset-modal-duplicate-warning')).toBeNull();
+        expect(listFn()).not.toHaveBeenCalled();
     });
 });
 

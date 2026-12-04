@@ -46,7 +46,7 @@ rows — clears `portfolio_layer2` and `portfolio_blob` (see
 
 ### 🗂️ Caches registered today
 
-Most caches register at import time, but some (`yfinance_currency`) only when their plugin instance is created, so the list below is the full registry as of 2026-10-15
+Most caches register at import time, but some (`yfinance_currency`) only when their plugin instance is created, so the list below is the full registry as of 2026-12-04
 (grep `get_ttl_cache(` under `backend/app` to re-derive it):
 
 | Cache | maxsize | TTL | Owner |
@@ -59,8 +59,9 @@ Most caches register at import time, but some (`yfinance_currency`) only when th
 | `fx_provider_responses` | 200 | 5 min | `fx/sync.py` |
 | `fx_provider_currencies` | 32 | 24 h | `fx/catalog.py` — supported currencies per FX provider, for `GET /fx/providers`; a fallback after a failed fetch is kept 5 min |
 | `portfolio_blob` | 30 | 24 h | `financial_math/portfolio/engine.py` |
-| `portfolio_layer2` | 20 | 30 min | `portfolio_service` |
-| `portfolio_wac` | 200 | 1 h | `portfolio_service` |
+| `portfolio_layer2` | 20 | 30 min | `portfolio/report.py` |
+| `portfolio_wac` | 200 | 1 h | `portfolio/wac.py` |
+| `enricher_read` | 2000 | 1 h | `enrichers/refresh.py` |
 | `upload_metadata` | 500 | 1 h | `static_uploads` |
 | `justetf_overview` / `justetf_chart` | 500 | 1 h | justETF provider |
 | `justetf_etf_list` | 100 | 1 h | justETF provider |

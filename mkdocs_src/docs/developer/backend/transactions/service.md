@@ -627,7 +627,7 @@ loses the link: a link no split knows.
 
 Each of these rows loses its `related_transaction_id` and gets a new `updated_at`,
 so the caches fingerprinted on it — the portfolio engine's
-(`_compute_tx_fingerprint()`) and the WAC facade's (`compute_wac_iterative()`) —
+(`compute_tx_fingerprint()`) and the WAC facade's (`compute_wac_iterative()`) —
 compute again. No quantity or amount changes: the other broker's balances stay as
 they were.
 

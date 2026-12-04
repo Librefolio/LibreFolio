@@ -18,7 +18,7 @@ The numerator adds up how far each observation rose **above** the threshold; the
 
 ### 🎯 The Threshold {: #threshold }
 
-The threshold is not chosen per analysis. It is the reader's **risk-free rate**, the one fixed annual rate set under the period line of every risk page — 0% until it is set — and the same value the [Sortino ratio](sortino-ratio.md) and the semi-deviation use (see *The Risk-Free Rate* on the [Sharpe Ratio](sharpe-ratio.md) page). The engine receives it as the parameter `target_annual_return`, an **effective annual** rate $R_f$, and converts it into an effective per-period rate through the observed annualization factor $f$ of the series:
+The threshold is not chosen per analysis. It is the reader's **risk-free rate**, the one fixed annual rate set in the rate field of every risk page (under the period line on a single asset's Risk tab, beside the benchmark picker on the others) — 0% until it is set — and the same value the [Sortino ratio](sortino-ratio.md) and the semi-deviation use (see *The Risk-Free Rate* on the [Sharpe Ratio](sharpe-ratio.md) page). The engine receives it as the parameter `target_annual_return`, an **effective annual** rate $R_f$, and converts it into an effective per-period rate through the observed annualization factor $f$ of the series:
 
 $$
 \tau = (1 + R_f)^{1/f} - 1

@@ -206,6 +206,8 @@ CALENDAR_INPUT_CODES = RISK_CODES | {CALENDAR_CODE}
 # numbers but now reports a stored weekend or holiday repeat as carried (minor).
 EXPECTED_IMPLEMENTATION_VERSIONS = {
     **dict.fromkeys(LEGACY_CODES, "2.0.0"),
+    # PPO moved from simple to exponential averages: its values changed (major).
+    "PPO": "3.0.0",
     "RISK_DRAWDOWN": "1.2.0",
     "RISK_ROLLING_BETA": "1.1.0",
     "RISK_ROLLING_SHARPE": "1.1.0",

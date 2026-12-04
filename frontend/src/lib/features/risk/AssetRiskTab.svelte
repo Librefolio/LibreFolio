@@ -5,8 +5,9 @@
      * on one asset (`RiskLevelsPanel`, scope `asset`) — with two things the asset needs and a portfolio does not:
      *
      *  - **the money on your position (Q17 A1)**: when you own the asset, the amounts are on your position today, the
-     *    value the backend's portfolio report gives for it (grouped by asset, your share, the page's currency), read once
-     *    here and handed to the levels; one sentence says which value. Not owned, or the read failed: no amount at all;
+     *    value the backend's portfolio report gives for it (grouped by asset, your share, the page's currency), read
+     *    through the session's report cache and handed to the levels; one sentence says which value. Not owned, or the
+     *    read failed with nothing cached: no amount at all;
      *  - **prices from the plan (Q20 a)**: on a scheduled investment, a HOLD or a crowdfunding asset the «prices» are
      *    built from a plan, so volatility and VaR only say the plan is regular — a note says so above the levels.
      */
@@ -14,7 +15,7 @@
     import {_ as t} from '$lib/i18n';
     import RiskLevelsPanel from './levels/RiskLevelsPanel.svelte';
     import {formatCurrencyAmount} from './riskAnalysisHelpers';
-    import {loadAssetPositionValue, pricesFromPlan} from './assetRiskTabRules';
+    import {loadAssetPositionValue, peekAssetPositionValue, pricesFromPlan} from './assetRiskTabRules';
     import type {RiskSyncCompletion} from './riskPanelController.svelte';
 
     interface Props {
@@ -37,20 +38,26 @@
     let positionState = $state<'loading' | 'ready'>('loading');
     let planPrices = $derived(pricesFromPlan(assetType, parametricPrices));
 
+    /** The `refreshVersion` already answered: a later one is the reader's Refresh, which asks again. */
+    let answeredRefresh = untrack(() => refreshVersion);
+
     $effect(() => {
         const id = assetId;
         const currency = targetCurrency;
-        void refreshVersion;
+        const refresh = refreshVersion;
         let current = true;
         untrack(() => {
-            positionValue = null;
+            const asked = refresh !== answeredRefresh;
+            answeredRefresh = refresh;
+            // What the session already holds is shown at once, while it is asked again if stale (decision E1).
+            positionValue = peekAssetPositionValue(id, currency)?.value ?? null;
             positionState = 'loading';
-            loadAssetPositionValue(id, currency)
+            loadAssetPositionValue(id, currency, asked)
                 .then((value) => {
                     if (current) positionValue = value;
                 })
                 .catch(() => {
-                    // A failed read shows no amount — never a guess. The API client logs the failure (H-60).
+                    // An answer that cannot be read shows no amount — never a guess.
                     if (current) positionValue = null;
                 })
                 .finally(() => {

@@ -26,7 +26,7 @@ $$
 |-----------|-----------|
 | $\Delta\mathrm{UGL}$ | Change in unrealized gain/loss over the period: market value − open cost basis of the positions held at each boundary, securities in transit left out ([the period unrealized](index.md#two-unrealized-figures)) — for assets priced in another currency, including the exchange-rate effect on their historical cost |
 | Realized | Sum of (proceeds − historical cost of the units given up) for the SELLs in period and the outgoing ADJUSTMENTs not linked to a split, whose proceeds are zero; proceeds are converted at the transaction's date ([Portfolio Engine — §8](index.md#8-realized-gain-loss)) |
-| Income | DIVIDEND + INTEREST in period |
+| Income | DIVIDEND + INTEREST + REWARD in period. A REWARD is income received in units, with no cash: it is valued at `cost_basis_override` × quantity; a REWARD with no value is unknown income, not zero |
 | FeesTaxes | FEE + TAX in period |
 | Other | What closes the identity: the exchange result on cash held in another currency (FX on cash), the gain securities accrued outside the view before crossing its boundary (transfers at market value), plus a residual |
 
@@ -170,7 +170,7 @@ $$
 The position set includes **all activity** in the period:
 
 $$
-\mathcal{P} = \text{positions with BUY/SELL/ADJUSTMENT/TRANSFER activity or boundary quantity}
+\mathcal{P} = \text{positions with BUY/SELL/ADJUSTMENT/TRANSFER/REWARD activity or boundary quantity}
 $$
 
 A position's start and end values are the portfolio's own valuation of it at the end of $t_0$ and of $t_1$, the two states of $\Delta\mathrm{UGL}$ ([Portfolio Engine — §3](index.md#3-position-state)):
