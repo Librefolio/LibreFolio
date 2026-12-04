@@ -4366,6 +4366,299 @@ describe('TransactionBulkModal — 66 F7-c1: the charges grouped under their par
                 await formOnRow(feeId);
             });
 
+            // -------------------------------------------------------------------------------------------------------
+            // 66 FIX-1 (a) — «Apply and go». The Form's third button of the discard window of «Open»: it applies its
+            // row (`onPushDraft`), closes (`onClose`), THEN asks for the other row (`onOpenRow` / `onOpenTransaction`),
+            // as the real Form does (the open after a microtask: `await commit()`). The request arrives with the Form
+            // closed: the Bulk must still open the target, highlighting the row just applied as the one the user came
+            // from (`highlightTxId` = its id, `highlightKey` = `op-<tempId>` when it is new), and a saved target read
+            // from the store or the server is not dropped as «late» because the Form is closed.
+            // -------------------------------------------------------------------------------------------------------
+
+            describe('66 FIX-1: the open request after «Apply and go» (Form applied and closed)', () => {
+                /** The probe does what the Form's «Apply and go» does: push, close, then (a microtask later) the open. */
+                async function applyThenOpen(payload: Record<string, unknown>, open: {row: string} | {tx: number}): Promise<void> {
+                    const props = formProbe();
+                    const [onPushDraft, onClose, onOpenRow, onOpenTransaction] = [props.onPushDraft, props.onClose, props.onOpenRow, props.onOpenTransaction];
+                    expect(onOpenRow, 'TBM hands its Form onOpenRow').toBeTypeOf('function');
+                    expect(onOpenTransaction, 'TBM hands its Form onOpenTransaction').toBeTypeOf('function');
+                    (onPushDraft as (payload: Record<string, unknown>) => void)(payload);
+                    (onClose as () => void)();
+                    await Promise.resolve();
+                    if ('row' in open) (onOpenRow as (tempId: string) => void)(open.row);
+                    else (onOpenTransaction as (id: number) => void)(open.tx);
+                    flushSync();
+                    await settle();
+                }
+
+                it('a new BUY applied, then its new FEE: the Form opens on the FEE, the BUY in highlightKey, the BUY’s change in the table', async () => {
+                    await newBuyWithNewFee();
+                    const [buyId, feeId] = [tempIdOf(NEW_BUY), tempIdOf(NEW_FEE)];
+                    await editRow(gridRowDescribed(NEW_BUY));
+
+                    await applyThenOpen(buyPayload({description: NEW_BUY, cash: {code: 'EUR', amount: '-12.000000'}, _charges: handedDrafts()}), {row: feeId});
+
+                    await formOnRow(feeId);
+                    expect(formRow()).toMatchObject({type: 'FEE', description: NEW_FEE});
+                    expect(formProbe().highlightKey, '66 FIX-1: the row just applied, the one the user came from').toBe(`op-${buyId}`);
+                    expect(formProbe().highlightTxId ?? null, 'it has no id').toBeNull();
+                    expect(Number(newParentOf()?.row.cash?.amount), 'the BUY was applied before the FEE’s Form opened').toBe(-12);
+                    expect(chargeOfCell(gridRowDescribed(NEW_FEE)), 'the FEE still under its BUY').toBe(buyId);
+                });
+
+                it('a new FEE applied, then its new BUY: the Form opens on the BUY, the FEE in highlightKey', async () => {
+                    await newBuyWithNewFee();
+                    const [buyId, feeId] = [tempIdOf(NEW_BUY), tempIdOf(NEW_FEE)];
+                    await editRow(gridRowDescribed(NEW_FEE));
+
+                    await applyThenOpen(shown({cash: {code: 'EUR', amount: '-3.000000'}}), {row: buyId});
+
+                    await formOnRow(buyId);
+                    expect(formRow()?.type).toBe('BUY');
+                    expect(formProbe().highlightKey, '66 FIX-1: the row just applied, the one the user came from').toBe(`op-${feeId}`);
+                    const fee = handedDrafts().find((draft) => draft.key === `op-${feeId}`);
+                    expect(Number(fee?.cash?.amount), 'the FEE was applied before the BUY’s Form opened').toBe(3);
+                });
+
+                it('a SAVED charge under a new BUY applied, then the BUY: highlighted by its id (or its key)', async () => {
+                    await newBuyWithSavedFee();
+                    const buyId = tempIdOf(NEW_BUY);
+                    await editRow(gridRow(FREE.id));
+
+                    await applyThenOpen(shown({description: 'FIX1 free fee edited'}), {row: buyId});
+
+                    await formOnRow(buyId);
+                    expect(formProbe().highlightTxId === FREE.id || formProbe().highlightKey === `saved-${FREE.id}`, `66 FIX-1: the row just applied — highlightTxId ${String(formProbe().highlightTxId)}, highlightKey ${String(formProbe().highlightKey)}`).toBe(true);
+                });
+
+                it('a BUY created by «Add row», with a new FEE of the Bulk picked, applied, then that FEE: the new BUY in highlightKey', async () => {
+                    await openEditor();
+                    await addRow(chargePayload('FEE', NEW_FEE, {date: BUY.date}));
+                    const feeId = tempIdOf(NEW_FEE);
+                    await fireEvent.click(screen.getByTestId('tx-bulk-add-row'));
+                    await settle();
+                    await waitFor(() => expect(formProbe().open, '«Add row» opens the Form').toBe(true));
+                    const op: ChargeDraft = {...newDraft('FEE', '2', NEW_FEE), key: `op-${feeId}`};
+
+                    await applyThenOpen(buyPayload({description: NEW_BUY, _charges: [op]}), {row: feeId});
+
+                    await formOnRow(feeId);
+                    const buyId = tempIdOf(NEW_BUY);
+                    expect(chargeOfCell(gridRowDescribed(NEW_FEE)), 'premise: the FEE joined the new BUY').toBe(buyId);
+                    expect(formProbe().highlightKey, '66 FIX-1: the row just created, the one the user came from').toBe(`op-${buyId}`);
+                });
+
+                it('a saved BUY applied, then its saved FEE by id: the Form opens on the FEE, the BUY in highlightTxId', async () => {
+                    await openLoaded();
+                    await openBuyForm(2);
+
+                    await applyThenOpen(buyPayload({description: 'FIX1 buy edited', _charges: handedDrafts()}), {tx: FEE.id});
+
+                    await formOn(FEE.id);
+                    expect(formProbe().highlightTxId, '66 FIX-1: the row just applied, the one the user came from').toBe(BUY.id);
+                    expect(rowStatus(gridRow(BUY.id)), 'the BUY’s change is in the table').toBe('edited');
+                });
+
+                it('a new FEE under a saved BUY applied, then the BUY by id: the FEE in highlightKey', async () => {
+                    await openLoaded();
+                    await openBuyForm(2);
+                    await push(buyPayload({_charges: [...handedDrafts(), newDraft('FEE', '2', NEW_FEE)]}));
+                    const feeId = tempIdOf(NEW_FEE);
+                    await editRow(gridRowDescribed(NEW_FEE));
+
+                    await applyThenOpen(shown({cash: {code: 'EUR', amount: '-3.000000'}}), {tx: BUY.id});
+
+                    await formOn(BUY.id);
+                    expect(formProbe().highlightKey, '66 FIX-1: the row just applied, the one the user came from').toBe(`op-${feeId}`);
+                    expect(formProbe().highlightTxId ?? null).toBeNull();
+                });
+
+                it('a saved FEE applied, then its parent absent from the Bulk, held by the store: added and opened, not dropped', async () => {
+                    txStoreSetAll([BUY_S, FEE_S, DEP], []);
+                    answerReads([FEE_S]);
+                    mountEditor({action: 'edit', txIds: [FEE_S.id, DEP.id]});
+                    await waitFor(() => expect(rowsOf(FEE_S.id), 'premise: the FEE is on screen').toHaveLength(1));
+                    await openRowForm(FEE_S.id);
+
+                    await applyThenOpen(shown({description: 'FIX1 fee edited'}), {tx: BUY_S.id});
+
+                    await formOn(BUY_S.id);
+                    expect(formProbe().highlightTxId, '66 FIX-1: the row just applied, the one the user came from').toBe(FEE_S.id);
+                    expect(rowsOf(BUY_S.id), 'the BUY is a row of the Bulk').toHaveLength(1);
+                    expect(readById(BUY_S.id), 'the store had it: nothing read by id').toBe(false);
+                    expect(rowStatus(gridRow(FEE_S.id)), 'the FEE’s change is in the table').toBe('edited');
+                });
+
+                it('a saved FEE applied, then its parent the store does not hold: read from the server, added and opened, not dropped', async () => {
+                    txStoreSetAll([FEE_S, DEP], []);
+                    answerReads([FEE_S], 'hold');
+                    mountEditor({action: 'edit', txIds: [FEE_S.id, DEP.id]});
+                    await waitFor(() => expect(rowsOf(FEE_S.id)).toHaveLength(1));
+                    await openRowForm(FEE_S.id);
+
+                    await applyThenOpen(shown({description: 'FIX1 fee edited'}), {tx: BUY_S.id});
+                    await waitFor(() => expect(heldById.length, 'premise: the read by id is in flight').toBe(1));
+                    expect(formProbe().open, 'premise: the Form is closed while the read is in flight').toBe(false);
+                    heldById[0].resolve([BUY_S]);
+                    await settle();
+
+                    await formOn(BUY_S.id);
+                    expect(formProbe().highlightTxId, '66 FIX-1: the row just applied, the one the user came from').toBe(FEE_S.id);
+                    expect(txStoreGet(BUY_S.id)?.id, 'the row read is in the store').toBe(BUY_S.id);
+                    expect(rowsOf(BUY_S.id), 'the BUY is a row of the Bulk').toHaveLength(1);
+                });
+
+                it('guard: the read answers after the user opened another row’s Form: nothing happens', async () => {
+                    txStoreSetAll([FEE_S, DEP], []);
+                    answerReads([FEE_S], 'hold');
+                    mountEditor({action: 'edit', txIds: [FEE_S.id, DEP.id]});
+                    await waitFor(() => expect(rowsOf(FEE_S.id)).toHaveLength(1));
+                    await openRowForm(FEE_S.id);
+                    await applyThenOpen(shown({description: 'FIX1 fee edited'}), {tx: BUY_S.id});
+                    await waitFor(() => expect(heldById.length, 'premise: the read by id is in flight').toBe(1));
+                    await openRowForm(DEP.id);
+
+                    heldById[0].resolve([BUY_S]);
+                    await settle();
+
+                    expect(formRow()?.id, 'the Form stays on the DEPOSIT').toBe(DEP.id);
+                    expect(rowsOf(BUY_S.id), 'no row added').toHaveLength(0);
+                });
+            });
+
+            // -------------------------------------------------------------------------------------------------------
+            // 66 FIX-1 — the delete preview. The Form's role-break window («Delete…») tells the Bulk, through
+            // `onDeletePreview(tempIds)`, which Bulk rows its «Apply» will remove. Until «Apply» those rows only SHOW
+            // as going (status chip «delete», the row's deleted look): `ops` is untouched. The Bulk keeps only new rows
+            // («create») that are a charge of the row the Form edits or that row's owner, and only while the Form is
+            // open; an empty list or the Form's close clears the preview.
+            // -------------------------------------------------------------------------------------------------------
+
+            describe('66 FIX-1: the delete preview of the role-break window, shown before «Apply»', () => {
+                const UNRELATED = 'FIX1 unrelated deposit';
+
+                /** The Form's `onDeletePreview`, called as its role-break window calls it. */
+                async function previewDelete(tempIds: string[]): Promise<void> {
+                    const onDeletePreview = formProbe().onDeletePreview;
+                    expect(onDeletePreview, '66 FIX-1: TBM hands its nested Form no onDeletePreview').toBeTypeOf('function');
+                    (onDeletePreview as (tempIds: string[]) => void)(tempIds);
+                    flushSync();
+                    await settle();
+                }
+
+                /** The row looks new: its chip and its tint (the tint is the one hook DataTable publishes for the look). */
+                function expectNew(description: string, why: string): void {
+                    const row = gridRowDescribed(description);
+                    expect(rowStatus(row), `${why}: status`).toBe('new');
+                    expect(row.classList.contains('row-appended'), `${why}: the new row's tint`).toBe(true);
+                    expect(row.classList.contains('row-deleted'), `${why}: not the deleted look`).toBe(false);
+                }
+
+                /** The row looks going, as the Bulk's own deletions do. */
+                function expectGoing(description: string, why: string): void {
+                    const row = gridRowDescribed(description);
+                    expect(rowStatus(row), `${why}: status`).toBe('delete');
+                    expect(row.classList.contains('row-deleted'), `${why}: the deleted look`).toBe(true);
+                }
+
+                it('Form on a new FEE of a new BUY: the BUY named shows «delete» and is still in the table; the FEE unchanged', async () => {
+                    await newBuyWithNewFee();
+                    const [buyId, feeId] = [tempIdOf(NEW_BUY), tempIdOf(NEW_FEE)];
+                    await editRow(gridRowDescribed(NEW_FEE));
+                    expectNew(NEW_BUY, 'premise: the BUY');
+                    expectNew(NEW_FEE, 'premise: the FEE');
+
+                    await previewDelete([buyId]);
+
+                    expectGoing(NEW_BUY, '66 FIX-1: the BUY «Apply» will remove');
+                    expect(rowIdOf(gridRowDescribed(NEW_BUY)), 'the BUY is still a row of the table').toBe(buyId);
+                    expectNew(NEW_FEE, 'the FEE the Form edits');
+                    expect(chargeOfCell(gridRowDescribed(NEW_FEE)), 'the FEE still under its BUY').toBe(buyId);
+                    expect(formProbe().open, 'the Form stays open').toBe(true);
+                    expect(formProbe().editingTempId, 'on the FEE').toBe(feeId);
+                });
+
+                it('Form on a new BUY: its new FEE named shows «delete»; the BUY unchanged', async () => {
+                    await newBuyWithNewFee();
+                    const [buyId, feeId] = [tempIdOf(NEW_BUY), tempIdOf(NEW_FEE)];
+                    await editRow(gridRowDescribed(NEW_BUY));
+                    expectNew(NEW_FEE, 'premise: the FEE');
+
+                    await previewDelete([feeId]);
+
+                    expectGoing(NEW_FEE, '66 FIX-1: the charge «Apply» will remove');
+                    expect(chargeOfCell(gridRowDescribed(NEW_FEE)), 'the FEE still under its BUY').toBe(buyId);
+                    expectNew(NEW_BUY, 'the BUY the Form edits');
+                });
+
+                it('filter: a saved charge, an unrelated new row and an unknown id are ignored; the one new charge in the same list shows «delete»', async () => {
+                    await openEditor([DEP.id, FREE.id]);
+                    const original: NonNullable<ChargeDraft['original']> = {type: 'FEE', cash: {amount: '1.500000', code: 'EUR'}, description: FREE.description ?? ''};
+                    const picked: ChargeDraft = {key: `saved-${FREE.id}`, id: FREE.id, type: 'FEE', cash: original.cash, description: original.description, original, state: 'linked', linkNew: true};
+                    await addRow(buyPayload({description: NEW_BUY, _charges: [picked, newDraft('FEE', '2', NEW_FEE)]}));
+                    await addRow(depositPayload(UNRELATED));
+                    const [buyId, feeId, freeId, otherId] = [tempIdOf(NEW_BUY), tempIdOf(NEW_FEE), rowIdOf(gridRow(FREE.id)), tempIdOf(UNRELATED)];
+                    expect(chargeOfCell(gridRow(FREE.id)), 'premise: the saved FEE sits under the new BUY').toBe(buyId);
+                    expect(chargeOfCell(gridRowDescribed(NEW_FEE)), 'premise: the new FEE sits under the new BUY').toBe(buyId);
+                    expect(chargeOfCell(gridRowDescribed(UNRELATED)), 'premise: the DEPOSIT is a row of its own').toBeNull();
+                    const freeBefore = rowStatus(gridRow(FREE.id));
+                    expect(freeBefore, 'premise: the saved FEE has a status').not.toBeNull();
+                    expect(freeBefore, 'premise: the saved FEE is not going').not.toBe('delete');
+                    await editRow(gridRowDescribed(NEW_BUY));
+
+                    await previewDelete([freeId, otherId, 'fix1-no-such-row', feeId]);
+
+                    expectGoing(NEW_FEE, 'the new charge of the row the Form edits');
+                    expect(rowStatus(gridRow(FREE.id)), '66 FIX-1: a saved charge is no create: ignored').toBe(freeBefore);
+                    expect(gridRow(FREE.id).classList.contains('row-deleted'), 'nor its look').toBe(false);
+                    expectNew(UNRELATED, '66 FIX-1: a new row the Form does not own nor is owned by: ignored');
+                    expectNew(NEW_BUY, 'the BUY the Form edits');
+                });
+
+                it('an empty list after a non-empty one: the row is back to «new»', async () => {
+                    await newBuyWithNewFee();
+                    const buyId = tempIdOf(NEW_BUY);
+                    await editRow(gridRowDescribed(NEW_FEE));
+                    await previewDelete([buyId]);
+                    expectGoing(NEW_BUY, 'premise: the BUY is shown going');
+
+                    await previewDelete([]);
+
+                    expectNew(NEW_BUY, '66 FIX-1: the user answered otherwise');
+                });
+
+                it('the Form closed (Cancel): the row is back to «new», and nothing was removed from the table or the pending operations', async () => {
+                    await newBuyWithNewFee();
+                    const buyId = tempIdOf(NEW_BUY);
+                    await editRow(gridRowDescribed(NEW_FEE));
+                    await previewDelete([buyId]);
+                    expectGoing(NEW_BUY, 'premise: the BUY is shown going');
+
+                    await closeForm();
+
+                    expectNew(NEW_BUY, '66 FIX-1: a Form closed without «Apply» removes nothing');
+                    expectNew(NEW_FEE, 'the FEE');
+                    expect(chargeOfCell(gridRowDescribed(NEW_FEE)), 'the FEE still under its BUY').toBe(buyId);
+                    const body = await saveAll();
+                    onlyCreateOf(body, 'BUY');
+                    onlyCreateOf(body, 'FEE');
+                });
+
+                it('a preview that arrives with the Form closed changes nothing', async () => {
+                    await newBuyWithNewFee();
+                    const buyId = tempIdOf(NEW_BUY);
+                    await editRow(gridRowDescribed(NEW_FEE));
+                    await previewDelete([buyId]);
+                    expectGoing(NEW_BUY, 'premise: with the Form open the same call shows the BUY going');
+                    await closeForm();
+                    expectNew(NEW_BUY, 'premise: closed, the preview is cleared');
+
+                    await previewDelete([buyId]);
+
+                    expectNew(NEW_BUY, '66 FIX-1: no Form open, no preview');
+                });
+            });
+
             // --- «Unlink» + «Apply» (guards: `unlinkCharge` and `applyChargeDrafts` already do it) ---
 
             it('guard: _parent_unlink on a new charge that followed its new BUY: a row of its own with the broker, asset and date it showed, sent with no parent', async () => {

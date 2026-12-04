@@ -184,6 +184,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Relink events** groups the transactions by what is missing (an event found, none, several), with **Link all** and **Create all** per group, one selection bar with the numbers, the row's action always at hand, and a window to choose the event when there are several that day.
 - **Relink events**: «Create event» now creates the missing event and links the transaction to it in one step.
 - **Transaction types** are listed in a new order everywhere: Deposit and Withdrawal first, then Buy, Sell, Dividend, Interest, **Reward**, Fee, Tax and the others.
+- **Bulk editor**, a row's form: **Open** on a linked row, with changes not applied yet, now offers **Apply and go** beside **Discard**: the changes go to the table (nothing is saved until you save the editor), then the form shows the other row. If the form still has errors it stays open on them.
+- **Bulk editor**: after **Delete…** in the window of a link that cannot stay, the rows that will leave show at once in the table behind as deleted; they leave on **Apply**, and come back if you close the form without applying.
 
 #### 🪙 Rewards in kind (staking, airdrops)
 
