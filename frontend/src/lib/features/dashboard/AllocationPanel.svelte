@@ -58,6 +58,11 @@
     ] as const satisfies readonly [AllocationTab, DimensionFace][];
     const dimensionOptions = $derived(allocationTabs.map(([tab, face]) => ({value: tab, icon: face.icon, label: $_(face.labelKey), testId: `allocation-tab-${tab}`})));
 
+    const viewOptions = $derived([
+        {value: 'now', icon: PieChart, label: $_('dashboard.now'), testId: 'allocation-view-now'},
+        {value: 'history', icon: AreaChart, label: $_('dashboard.history'), testId: 'allocation-view-history'},
+    ]);
+
     const VIEW_STORAGE_KEY = untrack(() => viewStorageKey) ?? 'dashboard-allocation-view';
     const TAB_STORAGE_KEY = 'dashboard-allocation-tab';
 
@@ -172,21 +177,8 @@
                     </LinkBadge>
                 </div>
             {/if}
-            <div class="alloc-views flex shrink-0 rounded-lg overflow-hidden border border-lf-subtle text-xs font-medium">
-                <button
-                    class="px-2.5 py-1.5 transition-colors {allocationView === 'now' ? 'bg-lf-action text-lf-on-action' : 'bg-lf-card text-lf-muted hover:bg-lf-hover'}"
-                    onclick={() => selectView('now')}
-                    aria-pressed={allocationView === 'now'}
-                    data-testid="allocation-view-now"
-                    title={$_('dashboard.now')}><PieChart size={14} /></button
-                >
-                <button
-                    class="px-2.5 py-1.5 transition-colors border-l border-lf-subtle {allocationView === 'history' ? 'bg-lf-action text-lf-on-action' : 'bg-lf-card text-lf-muted hover:bg-lf-hover'}"
-                    onclick={() => selectView('history')}
-                    aria-pressed={allocationView === 'history'}
-                    data-testid="allocation-view-history"
-                    title={$_('dashboard.history')}><AreaChart size={14} /></button
-                >
+            <div class="alloc-views flex shrink-0">
+                <ViewModeToggle mode={allocationView} options={viewOptions} compact groupLabel={$_('allocation.view.label')} onchange={(view) => selectView(view as AllocationView)} />
             </div>
             <div class="alloc-docs"><DocsLink path="user/dashboard/charts/" label={$_('dashboard.docsHelp.allocation')} icon="book" size={16} testId="allocation-docs" /></div>
 
