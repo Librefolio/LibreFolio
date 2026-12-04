@@ -16,7 +16,7 @@ export const assetProviderCatalogue = createReferenceCatalogue('assetProviders',
 /** `GET /brokers/import/plugins`. */
 export const importPluginCatalogue = createReferenceCatalogue('importPlugins', () => zodiosApi.list_plugins_api_v1_brokers_import_plugins_get());
 
-/** `GET /fx/providers`, as «About» lists them; the route pickers keep their own graph (`currencyGraphStore`). */
+/** `GET /fx/providers`: «About» lists them and the route pickers build their graph from it (`currencyGraphStore`); `configured` is the signed-in user's. */
 export const fxProviderCatalogue = createReferenceCatalogue('fxProviders', () => zodiosApi.list_providers_api_v1_fx_providers_get());
 
 export function invalidatePluginCatalogues(): void {
