@@ -25,7 +25,8 @@ ToolPositiveInt = Annotated[int, Field(strict=True, gt=0)]
 #: A progress phase name, declared by the service on its operation (lot V1 of project 67); the client reads its text from
 #: the Tool's i18n keys, ``tools.<tool>.progress.<phase>``.
 ToolProgressPhase = Annotated[str, Field(strict=True, min_length=1, max_length=32, pattern=r"^[a-z][a-z0-9_]*$")]
-#: The most phases an operation declares, and the most progress messages one item hands to the browser.
+#: The most phases an operation declares. The progress messages of one item have their own cap,
+#: ``TOOL_PROGRESS_MESSAGE_CAP`` in the executor.
 TOOL_MAX_PROGRESS_PHASES = 16
 ToolFieldPath = Annotated[list[Annotated[str, Field(strict=True, max_length=64)] | Annotated[int, Field(strict=True, ge=0)]], Field(max_length=16)]
 ToolMemoryLimitMode = Literal["cgroup_v2_hard", "process_tree_observed", "unavailable"]
@@ -81,8 +82,8 @@ class ToolPlatformPolicy(ToolTransportModel):
     envelope_reserve_bytes: ToolPositiveInt = 65_536
     max_json_depth: Annotated[int, Field(strict=True, ge=1, le=64)] = 32
     queue_timeout_ms: ToolPositiveInt = 5_000
-    # The time ceilings hold the longest operation a shipped Tool declares: the Rebalancer's plan in three turns of three
-    # runs on one usable CPU (TURNI of project 67, specification §16.22). They are fixed numbers, the same on every machine;
+    # The time ceilings hold the longest operation a shipped Tool declares: the planner's plan, in either Tool, in three
+    # turns of three runs on one usable CPU (TURNI of project 67, specification §16.22). They are fixed numbers, the same on every machine;
     # each operation declares its own limits under them, and ``effective_operation`` takes the smaller.
     #   engine  = three runs of 30 s and the 5 s grace between turns         100 000 = 3 × 30 000 + 2 × 5 000
     #   soft    = engine + today's 14 s past it (44 000 − 30 000)          114 000 = 100 000 + 14 000

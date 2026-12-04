@@ -379,13 +379,9 @@
           "visited": "visitado"
         },
         "objectives": {
-          "active_order_rows": "Número de órdenes",
-          "explicit_cost": "Costes explícitos (comisiones, spread, margen)",
-          "fixed_l2": "Cercanía a los objetivos (distancia L2)",
           "incremental_cost": "Costes incrementales",
           "incremental_order_rows": "Órdenes adicionales",
           "route_priority": "Prioridad de brókeres y fuentes",
-          "shortfall": "Liquidez no invertida",
           "split_asset_count": "Activos repartidos entre brókeres",
           "turnover": "Rotación",
           "plan_score": "Puntuación",

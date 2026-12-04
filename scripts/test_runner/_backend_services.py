@@ -259,7 +259,7 @@ def services_pac_planner_service(verbose: bool = False, test_names: list = None)
 
 
 def services_pac_planner_preview(verbose: bool = False, test_names: list = None) -> bool:
-    """Test the scenario preview of both Tools: the total, today's items, the table «maximum acceptable cost», no SCIP."""
+    """Test the scenario preview of both Tools: the total, today's items, the λ of the fidelity levels, no table, no SCIP."""
     print_section("Services: PAC/Rebalancer Scenario Preview")
     cmd = _build_pytest_cmd(PAC_PLANNER_PREVIEW_TEST_PATH, test_names)
     return run_command(cmd, "PAC/Rebalancer scenario preview tests", verbose=verbose)
@@ -3201,7 +3201,7 @@ Note: No backend server required.
         "pac-planner-preview",
         services_pac_planner_preview,
         name="PAC/Rebalancer Scenario Preview",
-        desc="preview_pac_allocation and preview_rebalancing: the plan's total, today's items on F, the table «maximum acceptable cost» and the custom fidelity both ways, exact, without SCIP",
+        desc="preview_pac_allocation and preview_rebalancing: the plan's total (R or F), the Rebalancer's items today on F, the λ of the fidelity levels, exact, without SCIP; no table «maximum acceptable cost» (the page draws it)",
         isolation="pure",
     )
     add_test(

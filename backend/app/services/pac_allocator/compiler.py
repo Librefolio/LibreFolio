@@ -4,8 +4,7 @@ Builds one ``CompiledProgram`` per ``(scenario, view)`` pair: the SCIP
 ``Model``, every decision/activation/fee ``Variable`` (``CompiledVariables``),
 every hard constraint (``constraints.compile_hard_constraints``), and the
 ordered objective cascade (``objectives.build_objective_cascade``), ready for
-``solver.py``'s lexicographic re-optimization loop (Step3 Stage 3, not yet
-built). This module never calls ``model.optimize()`` itself — building and
+``solver.py``'s lexicographic re-optimization loop. This module never calls ``model.optimize()`` itself — building and
 solving are deliberately separate responsibilities.
 
 Scope: PAC ``proportional`` and the Rebalancer (B2 of project 67), ``primary``
@@ -89,8 +88,9 @@ __all__ = [
 
 class PolicyProgramScopeError(ValueError):
     """Raised when ``compile_policy_program`` is asked to build a model for a
-    ``(product, policy, purpose)`` combination this Stage 2 build does not
-    implement (only PAC ``proportional``/``primary`` is in scope).
+    ``(product, policy, purpose)`` combination this build does not implement
+    (in scope: PAC ``proportional`` and the Rebalancer, ``primary`` purpose
+    only).
     """
 
 
