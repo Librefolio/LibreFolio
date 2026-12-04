@@ -262,6 +262,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - El número efectivo de posiciones de la pestaña Riesgo se mide solo sobre las posiciones con precio: el efectivo y las posiciones sin precios ya no lo inflan, así que nunca supera las posiciones medidas.
 - **Riesgo**: la «Tasa libre de riesgo» ahora está junto a «Comparado con», en el bloque «¿Me están pagando por este riesgo?» del Panel, de la página de un bróker y del laboratorio. En un solo activo el bloque «Respecto a una referencia» desaparece, con su tabla: la comparación sigue en el Panel, en la página de un bróker y en el laboratorio.
 - **Panel › Riesgo sigue el filtro de brókeres**, como las demás pestañas: con un filtro activo, el riesgo es el de los brókeres que quedan, en tu parte, y el panel indica que lee una parte. Antes cubría siempre todos tus brókeres.
+- Las vistas de Riesgo recuerdan lo que han leído: volver al laboratorio de activos o a la pestaña Riesgo de un activo consulta menos al servidor.
 
 #### 🎯 Reequilibrador de cartera y Asignador PAC
 
