@@ -25,7 +25,7 @@
  *     page count as they were; the Type column's header button (`dt-header-action-typeIcon`, `data-state`) opens the
  *     parents of the page in view («open-all») or, when they are all open, closes them («close-all»); it shows only on
  *     the folded list (no sort, no type filter), not `compact`, with `chargesToggleAll` (default true), on a page with
- *     a parent.
+ *     a parent. TL-19b: its icon is not the sort's (unfold to open, fold to close) and it comes after the filter.
  *
  * Selection: rows by `tbody tr[data-row-id="tx-<id>"]`, the rest by data-testid / data-* attributes. No translated text.
  */
@@ -593,6 +593,29 @@ describe('TransactionsTable — TL-19 paging and the «open all / close all» bu
             expect(screen.getByTestId('dt-header-typeIcon').contains(action), 'in the Type column header').toBe(true);
             expect(action, 'named from the catalogue, not left as its key').not.toHaveAttribute('aria-label', 'transactions.table.openAllCharges');
             expect(action.getAttribute('aria-label') ?? '').not.toBe('');
+        });
+
+        it('TL-19b: its icon is not the sort arrows (unfold to open, fold to close), and it comes after the filter', async () => {
+            mountPaged();
+            await onPageOne();
+
+            const header = screen.getByTestId('dt-header-typeIcon');
+            const action = await screen.findByTestId(ACTION);
+            const iconOf = (el: Element): SVGElement | null => el.querySelector('svg');
+            // Control: the sort button of the same header draws the two-way arrows.
+            expect(iconOf(screen.getByTestId('dt-sort-typeIcon'))?.classList.contains('lucide-chevrons-up-down'), 'control: the sort arrows').toBe(true);
+
+            expect(iconOf(action)?.classList.contains('lucide-unfold-vertical'), 'open-all: unfold').toBe(true);
+            expect(iconOf(action)?.classList.contains('lucide-chevrons-up-down'), 'not the sort arrows').toBe(false);
+            const filter = screen.getByTestId('col-filter-trigger-typeIcon');
+            expect(filter.compareDocumentPosition(action) & Node.DOCUMENT_POSITION_FOLLOWING, 'after the filter').toBeTruthy();
+            expect([...header.querySelectorAll('button')].at(-1), 'the last control of the header').toBe(action);
+
+            await fireEvent.click(action);
+            await waitFor(() => expect(screen.getByTestId(ACTION)).toHaveAttribute('data-state', 'close-all'));
+            const closing = iconOf(screen.getByTestId(ACTION));
+            expect(closing?.classList.contains('lucide-fold-vertical'), 'close-all: fold').toBe(true);
+            expect(closing?.classList.contains('lucide-chevrons-down-up'), 'not the old arrows').toBe(false);
         });
 
         it('Open all opens the parents of the page in view, not those of another page', async () => {

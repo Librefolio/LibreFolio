@@ -3,7 +3,8 @@
  * DataTable — a column's header action (lot 66 TL-19). Component test (Vitest + jsdom).
  *
  * `ColumnDef.headerAction` (an object, or a function returning one or `null`) puts one standard `Button` (ghost, xs,
- * icon only) in the column's header, between the sort button and the filter button. It publishes
+ * icon only) in the column's header, after the sort button and the filter button, the last control of the header and
+ * pushed to its right edge (66 TL-19b). It publishes
  * `data-testid="dt-header-action-<columnId>"` and `data-state` (the action's `state`); its `label` is its name
  * (`aria-label`). It sits outside the sort button: a click runs `onClick` and never sorts. `null` draws nothing.
  *
@@ -85,9 +86,11 @@ describe('DataTable — headerAction', () => {
 
         expect(header.contains(action), 'in the column’s own header').toBe(true);
         expect(sort.contains(action), 'outside the sort button').toBe(false);
-        // Between the sort button and the filter button.
+        // After the sort button and after the filter button (66 TL-19b): the last control of the header.
         expect(sort.compareDocumentPosition(action) & Node.DOCUMENT_POSITION_FOLLOWING, 'after the sort button').toBeTruthy();
-        expect(action.compareDocumentPosition(filter) & Node.DOCUMENT_POSITION_FOLLOWING, 'before the filter button').toBeTruthy();
+        expect(filter.compareDocumentPosition(action) & Node.DOCUMENT_POSITION_FOLLOWING, 'after the filter button').toBeTruthy();
+        const buttons = [...header.querySelectorAll('button')];
+        expect(buttons.at(-1), 'no control of the header comes after it').toBe(action);
     });
 
     it('publishes another state as given', async () => {
