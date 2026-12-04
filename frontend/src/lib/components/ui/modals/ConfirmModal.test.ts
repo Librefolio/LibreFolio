@@ -8,11 +8,27 @@
  */
 import {get} from 'svelte/store';
 import {_, locale, waitLocale} from 'svelte-i18n';
-import {beforeAll, describe, expect, it, vi} from 'vitest';
+import {afterEach, beforeAll, describe, expect, it, vi} from 'vitest';
+import {createRawSnippet, tick} from 'svelte';
+import {Unlink} from 'lucide-svelte';
 import {cleanup, fireEvent, render, screen, setupI18n} from '$test/component';
 import ConfirmModal from './ConfirmModal.svelte';
 
 vi.mock('$app/environment', () => ({browser: true, dev: true, building: false, version: 'test'}));
+
+/** DLG-2: jsdom measures nothing, so the footer's layout is forced here; `null` leaves the real action (no report: row). */
+const fit = vi.hoisted(() => ({forced: null as 'row' | 'column' | null}));
+vi.mock('$lib/actions/buttonsFit', async (importOriginal) => {
+    const real = await importOriginal<typeof import('$lib/actions/buttonsFit')>();
+    return {
+        ...real,
+        buttonsFit: (node: HTMLElement, params: {onchange: (layout: 'row' | 'column') => void}) => {
+            if (!fit.forced) return real.buttonsFit(node, params);
+            params.onchange(fit.forced);
+            return {update: () => undefined, destroy: () => undefined};
+        },
+    };
+});
 
 beforeAll(async () => {
     await setupI18n();
@@ -155,5 +171,68 @@ describe('ConfirmModal — the optional third button (66 TL-15)', () => {
 
         render(ConfirmModal, {...base(), extraAction: {label: 'x', onclick: vi.fn(), testId: 'fix1-default'}} as never);
         expect(screen.getByTestId('fix1-default'), 'no tone is the deleting one, as before').toHaveAttribute('data-tone', 'danger');
+    });
+});
+
+describe('ConfirmModal — a block before the message, an icon on the confirm, the buttons in a column (66 DLG-2)', () => {
+    const base = () => ({open: true, title: 't', message: 'm', onConfirm: vi.fn(), onCancel: vi.fn()});
+    const footer = () => screen.getByTestId('confirm-modal-footer');
+    const order = () => [...footer().querySelectorAll<HTMLElement>('button')].map((b) => b.getAttribute('data-testid'));
+    const lead = createRawSnippet(() => ({render: () => '<div data-testid="dlg2-lead">lead</div>'}));
+
+    afterEach(() => {
+        fit.forced = null;
+        cleanup();
+    });
+
+    it('lead: drawn before the message', () => {
+        render(ConfirmModal, {...base(), lead} as never);
+        const block = screen.getByTestId('dlg2-lead');
+        const message = screen.getByTestId('confirm-modal-message');
+        expect(block.compareDocumentPosition(message) & Node.DOCUMENT_POSITION_FOLLOWING, 'the block comes first').toBeTruthy();
+    });
+
+    it('an empty message leaves no empty paragraph', () => {
+        render(ConfirmModal, {...base(), message: '', lead} as never);
+        expect(screen.queryByTestId('confirm-modal-message')).toBeNull();
+        expect(screen.getByTestId('dlg2-lead')).toBeInTheDocument();
+    });
+
+    it('confirmIcon: the icon on the confirm button; without it, none', () => {
+        render(ConfirmModal, {...base(), confirmIcon: Unlink} as never);
+        expect(screen.getByTestId('confirm-modal-confirm').querySelector('svg.lucide-unlink'), 'the Unlink icon').not.toBeNull();
+        cleanup();
+        render(ConfirmModal, base());
+        expect(screen.getByTestId('confirm-modal-confirm').querySelector('svg'), 'no icon by default').toBeNull();
+    });
+
+    it('three buttons that fit: data-layout row, the order of today (the third, then Cancel, then the confirm)', () => {
+        render(ConfirmModal, {...base(), warning: true, extraAction: {label: 'x', onclick: vi.fn(), testId: 'dlg2-extra'}} as never);
+        expect(footer()).toHaveAttribute('data-layout', 'row');
+        expect(order()).toEqual(['dlg2-extra', 'confirm-modal-cancel', 'confirm-modal-confirm']);
+    });
+
+    it('three buttons that do not fit: data-layout column, Cancel first, then the confirm (warning), then Delete… (danger) — in the DOM', async () => {
+        fit.forced = 'column';
+        render(ConfirmModal, {...base(), warning: true, extraAction: {label: 'x', onclick: vi.fn(), testId: 'dlg2-extra'}} as never);
+        await tick();
+        expect(footer()).toHaveAttribute('data-layout', 'column');
+        expect(order()).toEqual(['confirm-modal-cancel', 'confirm-modal-confirm', 'dlg2-extra']);
+    });
+
+    it('in a column, «Apply and go» (primary) comes before «Discard» (warning)', async () => {
+        fit.forced = 'column';
+        render(ConfirmModal, {...base(), warning: true, extraAction: {label: 'x', onclick: vi.fn(), testId: 'dlg2-go', tone: 'primary'}} as never);
+        await tick();
+        expect(order()).toEqual(['confirm-modal-cancel', 'dlg2-go', 'confirm-modal-confirm']);
+    });
+
+    // The focus kept across the reorder is proved in the E2E (tx-bulk-role-break, case c): jsdom keeps the focus on a moved
+    // node, a browser does not, so a case here would pass without the fix.
+
+    it('guard: two buttons and no extraAction — no layout, no action, the footer of today', () => {
+        render(ConfirmModal, base());
+        expect(footer()).not.toHaveAttribute('data-layout');
+        expect(order()).toEqual(['confirm-modal-cancel', 'confirm-modal-confirm']);
     });
 });

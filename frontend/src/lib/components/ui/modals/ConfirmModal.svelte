@@ -9,12 +9,19 @@
   - Uses ModalBase for consistent modal behavior
   - The standard buttons (85 BTN-2a): the ✕ is `CloseButton` (named «Close» in the user's language, D12); the confirm
     button publishes its tone in `data-tone` (`danger`, `warning`, `primary`), so a test reads the tone, never a class.
+  - 66 DLG-2: `lead`, a block drawn before the message (an empty `message` draws no paragraph); `confirmIcon`, an icon on
+    the confirm button. With `extraAction` (three buttons) the footer (`confirm-modal-footer`) follows `buttonsFit`: on
+    one row when the buttons fit, the third apart on the left (`data-layout="row"`); in a column when they do not, each
+    as wide as the window, «Cancel» first and the most destructive last, in the DOM too (`data-layout="column"`). Two
+    buttons: the footer of before, no layout.
 -->
 <script lang="ts">
     import type {Snippet} from 'svelte';
     import {t} from '$lib/i18n';
+    import {tick, type Component} from 'svelte';
     import {AlertTriangle, Check, XCircle} from 'lucide-svelte';
     import {fade} from 'svelte/transition';
+    import {buttonsFit, columnOrder, type ButtonsLayout, type ButtonTone} from '$lib/actions/buttonsFit';
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
     import Button from '$lib/components/ui/button/Button.svelte';
     import CloseButton from '$lib/components/ui/button/CloseButton.svelte';
@@ -68,6 +75,11 @@
         extraAction?: {label: string; onclick: () => void; testId: string; tone?: 'danger' | 'primary'};
         /** `data-*` attributes on the header beside `testId`: which variant of a confirmation is on screen (66 TL-15). */
         headerData?: Record<`data-${string}`, string | undefined>;
+        /** A block drawn before the message (66 DLG-2): what the confirmation is about, read first. */
+        lead?: Snippet;
+        /** An icon on the confirm button (66 DLG-2: `Unlink` on «Unlink»). */
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- lucide-svelte icons are legacy class components
+        confirmIcon?: Component<any> | (new (...args: any[]) => any);
     }
 
     let {
@@ -90,6 +102,8 @@
         details,
         extraAction,
         headerData = {},
+        lead,
+        confirmIcon,
     }: Props = $props();
 
     // Auto-show items if there's only 1 (no need for toggle)
@@ -100,6 +114,25 @@
     let hasResults = $derived(results.length > 0);
     /** The confirm button's tone: its look and, for the tests, `data-tone`. */
     let tone = $derived<'danger' | 'warning' | 'primary'>(danger ? 'danger' : warning ? 'warning' : 'primary');
+
+    // 66 DLG-2: the three-button footer, on one row or in a column (`buttonsFit`), the order in the DOM following it.
+    type FooterButton = {id: 'extra' | 'cancel' | 'confirm'; tone: ButtonTone};
+    let layout = $state<ButtonsLayout>('row');
+    let footerEl = $state<HTMLElement | null>(null);
+    let footerButtons = $derived.by<FooterButton[]>(() => {
+        const row: FooterButton[] = [
+            {id: 'extra', tone: extraAction?.tone === 'primary' ? 'primary' : 'danger'},
+            {id: 'cancel', tone: 'cancel'},
+            {id: 'confirm', tone},
+        ];
+        return layout === 'column' ? columnOrder(row) : row;
+    });
+    /** A button that had the focus keeps it when the footer changes its order. */
+    function onLayout(next: ButtonsLayout) {
+        const active = document.activeElement;
+        layout = next;
+        if (active instanceof HTMLElement && footerEl?.contains(active)) void tick().then(() => active.focus({preventScroll: true}));
+    }
 </script>
 
 <ModalBase maxWidth="max-w-md" onRequestClose={onCancel} {open} {zIndex}>
@@ -137,7 +170,12 @@
                 {/each}
             </ul>
         {:else}
-            <p class="message" data-testid="confirm-modal-message">{message}</p>
+            {#if lead}
+                {@render lead()}
+            {/if}
+            {#if message}
+                <p class="message" class:message-after-lead={lead} data-testid="confirm-modal-message">{message}</p>
+            {/if}
             {#if description}
                 <p class="description" class:italic={descriptionItalic}>{description}</p>
             {/if}
@@ -167,19 +205,31 @@
     </div>
 
     <!-- Footer -->
-    <div class="modal-footer">
-        {#if hasResults}
+    {#snippet confirmButton()}
+        <Button label={confirmText} icon={confirmIcon} variant={tone === 'danger' ? 'danger-solid' : tone === 'warning' ? 'warning' : 'primary'} onclick={onConfirm} data-testid="confirm-modal-confirm" data-tone={tone} />
+    {/snippet}
+    {#if hasResults}
+        <div class="modal-footer" data-testid="confirm-modal-footer">
             <Button label={$t('common.close')} variant="primary" onclick={onCancel} data-testid="confirm-modal-close" />
-        {:else}
-            {#if extraAction}
-                <span class="extra-action">
-                    <Button label={extraAction.label} variant={extraAction.tone === 'primary' ? 'primary' : 'danger-solid'} onclick={extraAction.onclick} data-testid={extraAction.testId} data-tone={extraAction.tone ?? 'danger'} />
-                </span>
-            {/if}
+        </div>
+    {:else if extraAction}
+        <div bind:this={footerEl} class="modal-footer" data-testid="confirm-modal-footer" data-layout={layout} use:buttonsFit={{onchange: onLayout, key: [extraAction.label, cancelText, confirmText].join('|')}}>
+            {#each footerButtons as button (button.id)}
+                {#if button.id === 'extra'}
+                    <Button label={extraAction.label} variant={extraAction.tone === 'primary' ? 'primary' : 'danger-solid'} class={layout === 'row' ? 'me-auto' : ''} onclick={extraAction.onclick} data-testid={extraAction.testId} data-tone={extraAction.tone ?? 'danger'} />
+                {:else if button.id === 'cancel'}
+                    <Button label={cancelText} variant="secondary" onclick={onCancel} data-testid="confirm-modal-cancel" />
+                {:else}
+                    {@render confirmButton()}
+                {/if}
+            {/each}
+        </div>
+    {:else}
+        <div class="modal-footer" data-testid="confirm-modal-footer">
             <Button label={cancelText} variant="secondary" onclick={onCancel} data-testid="confirm-modal-cancel" />
-            <Button label={confirmText} variant={tone === 'danger' ? 'danger-solid' : tone === 'warning' ? 'warning' : 'primary'} onclick={onConfirm} data-testid="confirm-modal-confirm" data-tone={tone} />
-        {/if}
-    </div>
+            {@render confirmButton()}
+        </div>
+    {/if}
 </ModalBase>
 
 <style>
@@ -211,6 +261,10 @@
         color: var(--lf-text-secondary);
         line-height: 1.6;
         margin: 0;
+    }
+
+    .message-after-lead {
+        margin-top: 0.75rem;
     }
 
     .description {
@@ -290,12 +344,16 @@
         border-top: 1px solid var(--lf-border-subtle);
     }
 
-    /* The third button stands apart, on the left: a different way out from the two that close the window. */
-    .extra-action {
-        display: contents;
+    /* 66 DLG-2: three buttons that do not fit on one row (`buttonsFit`) go in a column, each as wide as the window. On a
+       row the third stands apart on the left (`me-auto` on it): a different way out from the two that close the window. */
+    .modal-footer[data-layout='row'] {
+        flex-wrap: nowrap;
     }
 
-    .extra-action > :global(*) {
-        margin-inline-end: auto;
+    .modal-footer[data-layout='column'] {
+        flex-direction: column;
+        flex-wrap: nowrap;
+        align-items: stretch;
+        /* The gap stays the row's: the measure reads it, and a different one could flip the layout back. */
     }
 </style>
