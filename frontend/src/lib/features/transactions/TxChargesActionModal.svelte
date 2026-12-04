@@ -6,8 +6,12 @@
     in the page's list): a row «Linked to» names each one's parent by its `#id` → «Unlink».
   - mode='deleteParent' (V1): one or more parents whose charges are not all deleted → «Cancel · Keep the charges ·
     Delete all (N)»; the choice goes to the Bulk. The Bulk opens it too (66 F7-c2), with new charges (id 0) among them.
-  «Before» is a DataTable with one column per transaction (positional ids `c0…`, nothing tied to a transaction id is
-  stored) and a minimum width per column: on a phone the table pans sideways.
+  Link and deleteParent draw «The group» (lane 66, DLG-1): `TxGroupTree` lists from `txGroupRows`, 28rem wide with the ✕,
+  the same shape at every width. deleteParent: one tree per parent («this row» on a single parent, «selected» on each of
+  several; «already saved» on saved rows when `markSaved`, the Bulk). Link: the rows apart before, the group they make
+  after (with the charges the parent already has, `linked`), inside the green box.
+  Unlink keeps its «Before» DataTable until DLG-6: one column per transaction (positional ids `c0…`, nothing tied to a
+  transaction id is stored), a minimum width per column (on a phone the table pans sideways), 36rem wide.
   Every row is named by one reference (`txRowRef`, 66 F7-d): `#123` for a saved one; for a new one the caller's
   (`parentRefs`/`chargeRefs`: the Bulk passes its row labels), or «new».
 -->
@@ -16,6 +20,7 @@
     import {Link2, Trash2, Unlink} from 'lucide-svelte';
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
     import Button from '$lib/components/ui/button/Button.svelte';
+    import CloseButton from '$lib/components/ui/button/CloseButton.svelte';
     import DataTable from '$lib/components/table/DataTable.svelte';
     import BrokerBadge from '$lib/components/ui/display/BrokerBadge.svelte';
     import type {ColumnDef} from '$lib/components/table/types';
@@ -24,6 +29,8 @@
     import {formatTxQuantity, formatTxCash} from './txDisplayHelpers';
     import type {TXReadItem} from './types';
     import {txRowRef} from './chargeLinkRules';
+    import TxGroupTree from './links/TxGroupTree.svelte';
+    import {deleteBadges, groupTrees, linkTrees} from './links/txGroupRows';
 
     interface Props {
         open: boolean;
@@ -48,9 +55,15 @@
          *  label). Absent or empty at an index: `#id`, or «new» for a row not saved yet. */
         parentRefs?: (string | null)[];
         chargeRefs?: (string | null)[];
+        /** Link mode: the charges the parent already has, drawn in «After» before the ones being linked (DLG-1). Absent:
+         *  none (or they could not be read). Named like the others (`linkedRefs`). */
+        linked?: TXReadItem[];
+        linkedRefs?: (string | null)[];
+        /** Delete mode: «already saved» on every saved row — the Bulk, where new and saved rows mix. */
+        markSaved?: boolean;
     }
 
-    let {open, mode, parents, charges, loading = false, onConfirm, onChoose, counts, onCancel, zIndex = 50, parentRefs, chargeRefs}: Props = $props();
+    let {open, mode, parents, charges, loading = false, onConfirm, onChoose, counts, onCancel, zIndex = 50, parentRefs, chargeRefs, linked = [], linkedRefs, markSaved = false}: Props = $props();
 
     type Field = 'date' | 'type' | 'cash' | 'quantity' | 'broker' | 'parent';
     interface FieldRow {
@@ -81,6 +94,20 @@
         });
         return out;
     });
+
+    /** «The group» (DLG-1): every parent and charge with its reference. */
+    let parentSources = $derived(parents.map((p, pi) => ({tx: p, ref: refOf(p, parentRefs?.[pi])})));
+    let chargeSources = $derived(charges.map((c, ci) => ({tx: c, ref: refOf(c, chargeRefs?.[ci])})));
+    let deleteTrees = $derived(mode === 'deleteParent' ? deleteBadges(groupTrees(parentSources, chargeSources), {markSaved}) : []);
+    let linkGroup = $derived(
+        mode === 'link' && parentSources[0]
+            ? linkTrees(
+                  parentSources[0],
+                  linked.map((c, li) => ({tx: c, ref: refOf(c, linkedRefs?.[li])})),
+                  chargeSources,
+              )
+            : null,
+    );
 
     let brokers = $derived(getAccessibleBrokers() as BrokerLike[]);
     const brokerOf = (id: number): BrokerLike => (getBrokerInfo(id) as BrokerLike) ?? ({id, name: `#${id}`} as BrokerLike);
@@ -135,7 +162,7 @@
     });
 </script>
 
-<ModalBase {open} maxWidth="xl" onRequestClose={onCancel} testId="tx-charges-modal" {zIndex}>
+<ModalBase {open} maxWidth={mode === 'unlink' ? 'xl' : 'md'} onRequestClose={onCancel} testId="tx-charges-modal" {zIndex}>
     <div class="flex flex-col max-h-[80vh]" data-testid="tx-charges-modal-content" data-mode={mode}>
         <div class="p-6 pb-3 border-b border-lf-subtle shrink-0">
             <div class="flex items-center gap-2 text-lg font-semibold text-lf-primary">
@@ -146,7 +173,10 @@
                 {:else}
                     <Trash2 size={20} class="text-lf-danger" />
                 {/if}
-                <span>{title}</span>
+                <span class="flex-1 min-w-0">{title}</span>
+                {#if mode !== 'unlink'}
+                    <CloseButton onclick={onCancel} data-testid="tx-charges-modal-close" />
+                {/if}
             </div>
         </div>
 
@@ -161,28 +191,41 @@
                 </p>
             {/if}
 
-            <div class="text-xs font-semibold text-lf-muted uppercase tracking-wide">{$t('common.before') || 'Before'}</div>
-            <div class="border border-lf-subtle rounded-lg" data-testid="tx-charges-modal-table">
-                <DataTable
-                    data={fieldRows}
-                    {columns}
-                    getRowId={(r) => r.field}
-                    storageKey="txChargesModal"
-                    selectionMode="none"
-                    enableSelection={false}
-                    enableActions={false}
-                    enableSorting={false}
-                    enableColumnFilters={false}
-                    enableColumnResize={false}
-                    enablePagination={false}
-                    enableColumnVisibility={false}
-                    enableContextMenu={false}
-                />
-            </div>
+            {#if mode === 'deleteParent'}
+                <div class="text-xs font-semibold text-lf-muted uppercase tracking-wide">{$t('transactions.links.group') || 'The group'}</div>
+                <div class="space-y-3">
+                    {#each deleteTrees as tree, ti (ti)}
+                        <TxGroupTree rows={tree.rows} />
+                    {/each}
+                </div>
+            {:else if mode === 'link' && linkGroup}
+                <div class="text-xs font-semibold text-lf-muted uppercase tracking-wide">{$t('common.before') || 'Before'}</div>
+                <TxGroupTree rows={linkGroup.before.rows} part="before" flat />
+            {:else}
+                <div class="text-xs font-semibold text-lf-muted uppercase tracking-wide">{$t('common.before') || 'Before'}</div>
+                <div class="border border-lf-subtle rounded-lg" data-testid="tx-charges-modal-table">
+                    <DataTable
+                        data={fieldRows}
+                        {columns}
+                        getRowId={(r) => r.field}
+                        storageKey="txChargesModal"
+                        selectionMode="none"
+                        enableSelection={false}
+                        enableActions={false}
+                        enableSorting={false}
+                        enableColumnFilters={false}
+                        enableColumnResize={false}
+                        enablePagination={false}
+                        enableColumnVisibility={false}
+                        enableContextMenu={false}
+                    />
+                </div>
+            {/if}
 
-            {#if mode === 'link' && firstParent}
-                <div class="rounded-lg border border-lf-success-line bg-lf-success-soft p-3 text-sm text-lf-success-on-soft" data-testid="tx-charges-modal-target">
-                    {$t('transactions.chargesLink.target', {values: {type: typeLabel(firstParent.type), ref: firstParentRef, n: chargeCount}}) || `${typeLabel(firstParent.type)} ${firstParentRef} with ${chargeCount} linked charges`}
+            {#if mode === 'link' && linkGroup}
+                <div class="text-xs font-semibold text-lf-muted uppercase tracking-wide">{$t('common.after') || 'After'}</div>
+                <div class="rounded-lg border border-lf-success-line bg-lf-success-soft p-3 text-lf-success-on-soft" data-testid="tx-charges-modal-target">
+                    <TxGroupTree rows={linkGroup.after.rows} part="after" boxed />
                 </div>
                 <p class="text-xs text-lf-muted flex items-start gap-1.5">
                     <span>⚠️</span>

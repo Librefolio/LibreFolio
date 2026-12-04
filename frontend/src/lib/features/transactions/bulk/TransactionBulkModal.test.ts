@@ -3575,7 +3575,7 @@ describe('TransactionBulkModal — 66 F7-c1: the charges grouped under their par
             ).toContain(expected);
         });
 
-        it('two saved parents, each with one new charge, selected together: one panel, each new charge under its own parent', async () => {
+        it("two saved parents, each with one new charge, selected together: one panel, each new charge in its own parent's group", async () => {
             txStoreSetAll([PARENT_A, PARENT_B], []);
             mountEditor({action: 'edit', txIds: [PARENT_A.id, PARENT_B.id]});
             await waitFor(() => expect(rowsOf(PARENT_B.id)).toHaveLength(1));
@@ -3594,18 +3594,35 @@ describe('TransactionBulkModal — 66 F7-c1: the charges grouped under their par
 
             const content = await panel();
             expectCounts(content, 2, 4);
-            const table = within(content).getByTestId('tx-charges-modal-table');
-            const ths = [...table.querySelectorAll<HTMLElement>('thead th[data-testid^="dt-header-"]')].filter((th) => th.getAttribute('data-testid') !== 'dt-header-field');
-            expect(ths, 'two parents + two new charges').toHaveLength(4);
-            const column = (th: HTMLElement) => th.getAttribute('data-testid')!.slice('dt-header-'.length);
-            const typeCell = (th: HTMLElement) => (table.querySelector(`tbody tr[data-row-id="type"] td[data-column-id="${column(th)}"]`)?.textContent ?? '').trim();
-            expect(ths[0].textContent ?? '').toContain(`#${PARENT_A.id}`);
-            expect(typeCell(ths[1]), 'A’s new FEE under A').toBe(get(_)('transactions.types.FEE'));
-            expect(ths[2].textContent ?? '').toContain(`#${PARENT_B.id}`);
-            expect(typeCell(ths[3]), 'B’s new TAX under B').toBe(get(_)('transactions.types.TAX'));
+            expect(within(content).queryByTestId('tx-charges-modal-table'), 'DLG-1: «The group» is a list, no table').toBeNull();
+            // DLG-1: one tree per parent, each new charge right under its own parent.
+            const trees = within(content).getAllByTestId('tx-group-tree');
+            expect(trees, 'one tree per parent').toHaveLength(2);
+            const rowsOfTree = (tree: HTMLElement) => within(tree).getAllByTestId('tx-group-row');
+            const badges = (row: HTMLElement) => within(row).getAllByTestId('tx-group-badge');
+            const badgeOf = (row: HTMLElement, kind: string) => badges(row).find((b) => b.getAttribute('data-badge') === kind);
+            const typeOf = (row: HTMLElement) => (within(row).getByTestId('tx-group-type').textContent ?? '').trim();
+            for (const [tree, parent, type] of [
+                [trees[0], PARENT_A, 'FEE'],
+                [trees[1], PARENT_B, 'TAX'],
+            ] as const) {
+                const [head, charge, ...rest] = rowsOfTree(tree);
+                expect(rest, `${parent.description}: the parent and its one new charge`).toHaveLength(0);
+                expect(head).toHaveAttribute('data-tx-id', String(parent.id));
+                expect(head).toHaveAttribute('data-role', 'parent');
+                expect(head, 'several parents: each «selected»').toHaveAttribute('data-selected', 'true');
+                expect(head, 'saved, in the Bulk: «already saved»').toHaveAttribute('data-saved', 'true');
+                expect(badgeOf(head, 'ref')?.textContent ?? '').toContain(`#${parent.id}`);
+                expect(charge).toHaveAttribute('data-role', 'charge');
+                expect(charge, 'a new charge has no id').not.toHaveAttribute('data-tx-id');
+                expect(charge, 'a new row is not «already saved»').not.toHaveAttribute('data-saved');
+                expect(typeOf(charge), `${parent.description}: its own new ${type}`).toBe(get(_)(`transactions.types.${type}`));
+            }
             // Re-targeted in F7-d (§22.1, §23.1): a new row is named by its Bulk label, so the two new charges are told apart.
-            expect((ths[1].textContent ?? '').trim(), 'the two new charges are told apart').not.toBe((ths[3].textContent ?? '').trim());
-            for (const th of ths) expect(th.textContent ?? '', 'no TX #0').not.toContain('#0');
+            const refA = rowsOfTree(trees[0])[1].getAttribute('data-row-ref') ?? '';
+            const refB = rowsOfTree(trees[1])[1].getAttribute('data-row-ref') ?? '';
+            expect(refA, 'the two new charges are told apart').not.toBe(refB);
+            for (const row of within(content).getAllByTestId('tx-group-row')) expect(badgeOf(row, 'ref')?.textContent ?? '', 'no TX #0').not.toContain('#0');
         });
     });
 
@@ -5522,8 +5539,8 @@ describe('TransactionBulkModal — 66 F7-c1: the charges grouped under their par
                 expect(updates[0]).toMatchObject({parent_transaction_id: PARENT_B.id});
             });
 
-            // §22.1: a new row is named by its Bulk label, so two new charges are told apart in the panel's columns.
-            it('the panel names two new charges apart: their column headers differ, and none says #0', async () => {
+            // §22.1: a new row is named by its Bulk label, so two new charges are told apart in the panel's rows (DLG-1).
+            it('the panel names two new charges apart: their references differ, and none says #0', async () => {
                 mountEditor({action: 'create'});
                 await waitFor(() => expect(formProbe().open).toBe(true));
                 await push(buyPayload({description: 'F7d new buy'}));
@@ -5533,11 +5550,48 @@ describe('TransactionBulkModal — 66 F7-c1: the charges grouped under their par
 
                 const content = await openLinkPanel();
 
-                const table = within(content).getByTestId('tx-charges-modal-table');
-                const headers = [...table.querySelectorAll<HTMLElement>('thead th[data-testid^="dt-header-"]')].filter((th) => th.getAttribute('data-testid') !== 'dt-header-field').map((th) => (th.textContent ?? '').trim());
-                expect(headers, 'one column per row: the BUY and the two charges').toHaveLength(3);
-                expect(new Set(headers).size, `the three columns are told apart: ${JSON.stringify(headers)}`).toBe(3);
-                for (const header of headers) expect(header, 'no TX #0').not.toContain('#0');
+                expect(within(content).queryByTestId('tx-charges-modal-table'), 'DLG-1: no table').toBeNull();
+                const before = within(content)
+                    .getAllByTestId('tx-group-tree')
+                    .find((tree) => tree.getAttribute('data-part') === 'before')!;
+                const refs = within(before)
+                    .getAllByTestId('tx-group-row')
+                    .map((row) =>
+                        (
+                            within(row)
+                                .getAllByTestId('tx-group-badge')
+                                .find((b) => b.getAttribute('data-badge') === 'ref')?.textContent ?? ''
+                        ).trim(),
+                    );
+                expect(refs, 'one row each: the BUY and the two charges').toHaveLength(3);
+                expect(new Set(refs).size, `the three rows are told apart: ${JSON.stringify(refs)}`).toBe(3);
+                for (const ref of refs) expect(ref, 'no TX #0').not.toContain('#0');
+            });
+
+            // DLG-1: «After» is the group as it will be — the charges the parent already has in the Bulk, then the new ones.
+            it('a parent with a charge already linked: «After» shows it before the one being linked; «Before» only the rows chosen', async () => {
+                txStoreSetAll([PARENT_A, FEE_A], []);
+                answerReads([FEE_A]);
+                mountEditor({action: 'edit', txIds: [PARENT_A.id, FEE_A.id]});
+                await waitFor(() => expect(rowsOf(FEE_A.id)).toHaveLength(1));
+                await addRow(chargePayload('TAX', 'DLG1 new tax'));
+                for (const row of [gridRow(PARENT_A.id), gridRowDescribed('DLG1 new tax')]) await tickRow(row);
+
+                const content = await openLinkPanel();
+
+                const trees = within(content).getAllByTestId('tx-group-tree');
+                const part = (name: string) => trees.find((tree) => tree.getAttribute('data-part') === name)!;
+                const before = within(part('before')).getAllByTestId('tx-group-row');
+                expect(
+                    before.map((r) => r.getAttribute('data-tx-id')),
+                    '«Before»: the parent and the new TAX, no saved charge',
+                ).toEqual([String(PARENT_A.id), null]);
+                const after = within(part('after')).getAllByTestId('tx-group-row');
+                expect(after.map((r) => r.getAttribute('data-role'))).toEqual(['parent', 'charge', 'charge']);
+                expect(after[0]).toHaveAttribute('data-tx-id', String(PARENT_A.id));
+                expect(after[1], 'the charge it already has, first').toHaveAttribute('data-tx-id', String(FEE_A.id));
+                expect(after[2], 'then the one being linked').not.toHaveAttribute('data-tx-id');
+                for (const row of after) expect(row, 'link: no badge but the reference').not.toHaveAttribute('data-saved');
             });
         });
     });

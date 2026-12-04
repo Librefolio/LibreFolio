@@ -4670,8 +4670,9 @@
     });
     /** Why «Link» is off, naming the row by its reference (`bulkRowRef`). */
     let bulkLinkHint = $derived(bulkLinkState.kind === 'disabled' ? $t(`transactions.chargesLink.reason.${bulkLinkState.reason}`, {values: {type: $t(`transactions.types.${bulkLinkState.params.type}`) || bulkLinkState.params.type, ref: bulkRowRef(bulkLinkState.params.op)}}) : '');
-    /** The open panel of «Link»: the parent and the charges by `tempId`, and what the panel shows. */
-    let linkPanel = $state<{parentId: string; chargeIds: string[]; parent: TXReadItem; charges: TXReadItem[]; parentRef: string; chargeRefs: string[]} | null>(null);
+    /** The open panel of «Link»: the parent and the charges by `tempId`, and what the panel shows — with the charges
+     *  the parent already has in the Bulk (`linked`, DLG-1), drawn in «After» before the ones being linked. */
+    let linkPanel = $state<{parentId: string; chargeIds: string[]; parent: TXReadItem; charges: TXReadItem[]; parentRef: string; chargeRefs: string[]; linked: TXReadItem[]; linkedRefs: string[]} | null>(null);
 
     function openLinkPanel() {
         const state = bulkLinkState;
@@ -4683,7 +4684,14 @@
             charges: state.charges.map((c) => panelItem(c)),
             parentRef: bulkRowRef(state.parent),
             chargeRefs: state.charges.map((c) => bulkRowRef(c)),
+            ...linkedOf(state.parent, new Set(state.charges.map((c) => c.tempId))),
         };
+    }
+
+    /** DLG-1: the charges the parent already has in the Bulk, but the ones being linked, as the panel shows them. */
+    function linkedOf(parent: PendingOp, chosen: ReadonlySet<string>): {linked: TXReadItem[]; linkedRefs: string[]} {
+        const own = linkedChargesOf(parent, ops).filter((c) => !chosen.has(c.tempId));
+        return {linked: own.map((c) => panelItem(c)), linkedRefs: own.map((c) => bulkRowRef(c))};
     }
 
     /** The confirmation: the charges go under the parent (`linkInBulk`), its group opens, the selection empties. */
@@ -4988,7 +4996,8 @@
 />
 
 <!-- Plan B Step 9: PickerModal for adding existing DB transactions -->
-<!-- 66 F7-c2: the panel V1 inside the Bulk — what to do with the linked charges of the parents being deleted. -->
+<!-- 66 F7-c2: the panel V1 inside the Bulk — what to do with the linked charges of the parents being deleted. «already
+     saved» marks the saved rows (DLG-1): here new and saved rows mix. -->
 <TxChargesActionModal
     open={deletePanel != null}
     mode="deleteParent"
@@ -4997,6 +5006,7 @@
     parentRefs={deletePanel?.parentRefs}
     chargeRefs={deletePanel?.chargeRefs}
     counts={deletePanel?.plan.counts}
+    markSaved
     onChoose={chooseDelete}
     onCancel={cancelDelete}
     zIndex={70}
@@ -5010,6 +5020,8 @@
     charges={linkPanel?.charges ?? []}
     parentRefs={linkPanel ? [linkPanel.parentRef] : undefined}
     chargeRefs={linkPanel?.chargeRefs}
+    linked={linkPanel?.linked ?? []}
+    linkedRefs={linkPanel?.linkedRefs}
     onConfirm={confirmLinkPanel}
     onCancel={() => (linkPanel = null)}
     zIndex={70}
