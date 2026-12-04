@@ -28,7 +28,16 @@
     onConfirm={writer.chargesLink.confirm}
     onCancel={writer.chargesLink.cancel}
 />
-<TxChargesActionModal open={writer.chargesUnlink.open} mode="unlink" parents={[]} charges={writer.chargesUnlink.charges} loading={writer.chargesUnlink.unlinking} onConfirm={writer.chargesUnlink.confirm} onCancel={writer.chargesUnlink.cancel} />
+<TxChargesActionModal
+    open={writer.chargesUnlink.open}
+    mode="unlink"
+    parents={writer.chargesUnlink.parents}
+    siblings={writer.chargesUnlink.siblings}
+    charges={writer.chargesUnlink.charges}
+    loading={writer.chargesUnlink.unlinking}
+    onConfirm={writer.chargesUnlink.confirm}
+    onCancel={writer.chargesUnlink.cancel}
+/>
 <TxChargesActionModal
     open={writer.chargesDelete.panel != null}
     mode="deleteParent"

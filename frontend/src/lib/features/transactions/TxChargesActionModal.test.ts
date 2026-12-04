@@ -17,26 +17,26 @@
  *       onChoose?: (choice: 'keep' | 'all') => void;  // deleteParent mode
  *       onCancel: () => void;
  *       markSaved?: boolean;                          // deleteParent: «already saved» on saved rows (the Bulk)
+ *       siblings?: TXReadItem[];                      // unlink: every charge of `parents` (DLG-6)
  *       parentRefs?, chargeRefs?, linkedRefs?: (string | null)[];
  *   }
  *
- * data-testid: `tx-charges-modal` (the dialog), `tx-charges-modal-cancel`, `tx-charges-modal-close` (the ✕, link and
- * deleteParent), `tx-charges-modal-confirm` (link and unlink), `tx-charges-modal-keep` and `tx-charges-modal-all`
+ * data-testid: `tx-charges-modal` (the dialog), `tx-charges-modal-cancel`, `tx-charges-modal-close` (the ✕, every
+ * mode since DLG-6), `tx-charges-modal-confirm` (link and unlink), `tx-charges-modal-keep` and `tx-charges-modal-all`
  * (deleteParent only), `tx-charges-modal-target` (the outcome box).
  *
  * DLG-1: link and deleteParent draw «The group» — `tx-group-tree` lists (one per parent; `data-part="before|after"` in
  * link mode) of `tx-group-row` (`data-tx-id` saved or `data-row-ref` new, `data-role`, `data-current` / `data-saved` /
- * `data-selected` with their badge) — and no table (`tx-charges-modal-table` is gone in those two modes). Unlink keeps
- * its DataTable (`tx-charges-modal-table`) until DLG-6: one COLUMN per transaction, header `TX #<id>`, column ids
- * positional (`c0`, `c1`, …), a field row `parent`.
+ * `data-selected` with their badge). DLG-6: unlink too («Before», one tree per parent with all its charges), so no mode
+ * draws a table (`tx-charges-modal-table` is gone).
  *
  * On text. `$lib/i18n` is replaced by a translator that renders a key with its values (`key(name=value)`), as in
- * PromoteMergeModal.test.ts: no catalogue key is needed for this file, and the only text read is a NUMBER (the
- * `#<id>` of a column, the count N of «Delete all (N)»), or a key the translator renders, never a catalogue word.
+ * PromoteMergeModal.test.ts: no catalogue key is needed for this file, and the only text read is a NUMBER (the count N
+ * of «Delete all (N)»), or a key the translator renders, never a catalogue word.
  *
  * Storage. This jsdom exposes no `localStorage` (DataTable.test.ts, Y-27 block), so a spy on `Storage.prototype`
- * would never fire: the last block stubs a recording `localStorage` over a Map, and checks that no key and no value
- * written (or read) names a transaction id. Ids are in the 930000s so no width, count or index can collide with one.
+ * would never fire: the last block stubs a recording `localStorage` over a Map, and checks that no mode reads or
+ * writes anything (no table, no saved layout). Ids are in the 930000s.
  */
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {readable, writable} from 'svelte/store';
@@ -92,11 +92,9 @@ const SELL_FEE: TXReadItem = {...base, id: 930_202, type: 'FEE', quantity: '0', 
 const SELL_TAX: TXReadItem = {...base, id: 930_203, type: 'TAX', quantity: '0', cash: {code: 'EUR', amount: '-3.00'}, parent_transaction_id: SELL.id};
 const SELL_FEE2: TXReadItem = {...base, id: 930_204, type: 'FEE', quantity: '0', cash: {code: 'EUR', amount: '-0.50'}, parent_transaction_id: SELL.id};
 
-const ALL_IDS = [BUY, FEE, TAX, SELL, SELL_FEE, SELL_TAX, SELL_FEE2].map((r) => r.id);
-
 type Props = {
     open: boolean;
-    mode: 'link' | 'deleteParent';
+    mode: 'link' | 'unlink' | 'deleteParent';
     parents: TXReadItem[];
     charges: TXReadItem[];
     loading?: boolean;
@@ -109,6 +107,8 @@ type Props = {
     linked?: TXReadItem[];
     /** deleteParent: «already saved» on the saved rows (the Bulk). */
     markSaved?: boolean;
+    /** unlink: every charge of the parents (DLG-6). */
+    siblings?: TXReadItem[];
     parentRefs?: (string | null)[];
     chargeRefs?: (string | null)[];
 };
@@ -141,28 +141,6 @@ async function dialog(): Promise<HTMLElement> {
     const el = await screen.findByTestId('tx-charges-modal');
     expect(screen.queryAllByTestId('tx-charges-modal'), 'elements carrying data-testid="tx-charges-modal"').toHaveLength(1);
     return el;
-}
-
-/** The data-column headers of the modal's DataTable, in DOM order. */
-async function headers(): Promise<HTMLElement[]> {
-    const table = await screen.findByTestId('tx-charges-modal-table');
-    await waitFor(() => expect(table.querySelectorAll('thead th[data-testid^="dt-header-"]').length, 'the table draws its headers').toBeGreaterThan(0));
-    return Array.from(table.querySelectorAll<HTMLElement>('thead th[data-testid^="dt-header-"]'));
-}
-
-/** The transaction id a header names (`#<id>`), or null for a header that names none (the field-name column). */
-function idOf(th: HTMLElement): number | null {
-    const m = /#(\d+)\b/.exec(th.textContent ?? '');
-    return m ? Number(m[1]) : null;
-}
-
-/** The per-transaction columns: their ids in DOM order, and their DataTable column ids. */
-async function txColumns(): Promise<{ids: number[]; columnIds: string[]}> {
-    const ths = (await headers()).filter((th) => idOf(th) !== null);
-    return {
-        ids: ths.map((th) => idOf(th) as number),
-        columnIds: ths.map((th) => (th.getAttribute('data-testid') ?? '').slice('dt-header-'.length)),
-    };
 }
 
 /** Whether `text` holds `n` as a whole number (not a digit inside an id). */
@@ -503,32 +481,20 @@ describe('TxChargesActionModal — deleteParent with new charges (66 F7-c2)', ()
     });
 });
 
-// ─── unlink mode (66 TL-9) ───────────────────────────────────────────────────────────────────────────────────────
+// ─── unlink mode (66 TL-9, DLG-6) ────────────────────────────────────────────────────────────────────────────────
 
 /*
- * «Unlink the charges» from a table's selection bar: the panel gets the charges alone (`parents` is empty: a parent may
- * not be in the page's list, and it is not read from the server). One column per charge, and a field row `parent` — in
- * this mode only — naming each charge's own parent by its `#id`, taken from the charge itself.
- *
- * `mode: 'unlink'` is cast in `mountUnlink`: the component's union does not hold it until the mode exists.
+ * «Unlink the charges» from a table's selection bar. DLG-6: the flow reads the parents of the chosen charges and all
+ * their charges (`siblings`); «Before» is one tree per parent with every charge, «selected» on the chosen ones only.
+ * A failed read hands neither: the chosen charges alone, in a flat list, each «selected».
  */
-describe('TxChargesActionModal — unlink mode (66 TL-9)', () => {
+describe('TxChargesActionModal — unlink mode (66 TL-9, DLG-6)', () => {
     function mountUnlink(over: Partial<Props> = {}) {
-        return mount({mode: 'unlink' as never, parents: [], charges: [structuredClone(TAX), structuredClone(FEE)], ...over});
+        return mount({mode: 'unlink', parents: [structuredClone(BUY)], siblings: [structuredClone(FEE), structuredClone(TAX)], charges: [structuredClone(TAX)], ...over});
     }
 
-    /** The cell of field row `field` in the transaction column `columnId`, or null when the row is not drawn. */
-    function cell(field: string, columnId: string): HTMLElement | null {
-        return screen.getByTestId('tx-charges-modal-table').querySelector<HTMLElement>(`tbody tr[data-row-id="${field}"] td[data-column-id="${columnId}"]`);
-    }
-
-    /** The field rows drawn; ends with the five of every mode on screen (the barrier of an absence). */
-    async function fieldRows(): Promise<string[]> {
-        await headers();
-        const rows = Array.from(screen.getByTestId('tx-charges-modal-table').querySelectorAll<HTMLElement>('tbody tr[data-row-id]')).map((tr) => tr.getAttribute('data-row-id') ?? '');
-        expect(rows, 'premise: the five fields of every mode are drawn').toEqual(expect.arrayContaining(['date', 'type', 'cash', 'quantity', 'broker']));
-        return rows;
-    }
+    /** Whether a tree's rows are drawn at one level (no «↳»). */
+    const flatTree = (tree: HTMLElement) => Array.from(tree.querySelectorAll('[data-testid="tx-group-row"]')).every((r) => !r.hasAttribute('data-indent'));
 
     it('publishes data-mode="unlink"', async () => {
         mountUnlink();
@@ -536,63 +502,75 @@ describe('TxChargesActionModal — unlink mode (66 TL-9)', () => {
         expect(within(dlg).getByTestId('tx-charges-modal-content')).toHaveAttribute('data-mode', 'unlink');
     });
 
-    it('one column per charge and no other transaction, in order, each header naming #<id>; column ids positional', async () => {
+    it('one parent: «Before» is its tree with all its charges, «selected» on the chosen one only; no table', async () => {
         mountUnlink();
         await dialog();
-        const {ids, columnIds} = await txColumns();
-        expect(ids).toEqual([TAX.id, FEE.id]);
-        expect(columnIds).toEqual(['c0', 'c1']);
+        const all = await trees();
+        expect(all).toHaveLength(1);
+        expect(all[0]).toHaveAttribute('data-part', 'before');
+        expect(rowsOf(all[0])).toEqual([`${BUY.id}:parent`, `${FEE.id}:charge`, `${TAX.id}:charge`]);
+        expect([0, 1, 2].map((i) => badgesOf(all[0], i))).toEqual([[], [], ['selected']]);
+        expect(flatTree(all[0]), 'the charges sit under their parent').toBe(false);
+        expect(screen.queryByTestId('tx-charges-modal-table'), 'the table is gone').toBeNull();
     });
 
-    it('the row «parent» names each charge’s own parent by its #id, read from the charge (two parents, none listed)', async () => {
-        mountUnlink({charges: [structuredClone(SELL_TAX), structuredClone(FEE)]});
+    it('two parents: one tree each, in the order given, «selected» on the chosen charges of each', async () => {
+        mountUnlink({
+            parents: [structuredClone(SELL), structuredClone(BUY)],
+            siblings: [SELL_FEE, SELL_TAX, SELL_FEE2, FEE, TAX].map((r) => structuredClone(r)),
+            charges: [structuredClone(SELL_TAX), structuredClone(FEE)],
+        });
         await dialog();
-        expect(await fieldRows(), 'the field row «parent» is drawn in this mode').toContain('parent');
-        expect(cell('parent', 'c0')?.textContent ?? '', 'the SELL’s TAX').toMatch(new RegExp(`#${SELL.id}\\b`));
-        expect(cell('parent', 'c1')?.textContent ?? '', 'the BUY’s FEE').toMatch(new RegExp(`#${BUY.id}\\b`));
+        const all = await trees();
+        expect(all).toHaveLength(2);
+        expect(rowsOf(all[0])).toEqual([`${SELL.id}:parent`, `${SELL_FEE.id}:charge`, `${SELL_TAX.id}:charge`, `${SELL_FEE2.id}:charge`]);
+        expect(rowsOf(all[1])).toEqual([`${BUY.id}:parent`, `${FEE.id}:charge`, `${TAX.id}:charge`]);
+        expect([0, 1, 2, 3].map((i) => badgesOf(all[0], i))).toEqual([[], [], ['selected'], []]);
+        expect([0, 1, 2].map((i) => badgesOf(all[1], i))).toEqual([[], ['selected'], []]);
     });
 
-    it('the row «parent» is a row of its own: the other five fields keep their cells, so the charge’s date is still there', async () => {
+    it('the read failed (no parent, no sister): the chosen charges alone, flat, each «selected»', async () => {
+        mountUnlink({parents: [], siblings: [], charges: [structuredClone(TAX), structuredClone(SELL_FEE)]});
+        await dialog();
+        const all = await trees();
+        expect(all).toHaveLength(1);
+        expect(rowsOf(all[0])).toEqual([`${TAX.id}:charge`, `${SELL_FEE.id}:charge`]);
+        expect([0, 1].map((i) => badgesOf(all[0], i))).toEqual([['selected'], ['selected']]);
+        expect(flatTree(all[0]), 'no parent to sit under').toBe(true);
+    });
+
+    it('no lead paragraph of «Delete»: the parent read for the group is not a parent being deleted', async () => {
         mountUnlink();
-        await dialog();
-        const rows = await fieldRows();
-        expect(rows).toHaveLength(6);
-        expect((cell('date', 'c0')?.textContent ?? '').trim()).toBe(TAX.date);
-    });
-
-    it('link and deleteParent draw no table, so no row «parent» either (DLG-1)', async () => {
-        mount();
-        await dialog();
+        const dlg = await dialog();
         await trees();
-        expect(screen.queryByTestId('tx-charges-modal-table')).toBeNull();
-        cleanup();
-        mount({mode: 'deleteParent', parents: [structuredClone(BUY)], charges: [structuredClone(FEE), structuredClone(TAX)]});
-        await dialog();
-        await trees();
-        expect(screen.queryByTestId('tx-charges-modal-table')).toBeNull();
+        expect(dlg.textContent ?? '').not.toContain('transactions.chargesDelete.lead');
     });
 
-    it('the outcome names the count of the charges: 2', async () => {
+    it('the outcome names the count of the chosen charges, not of the group: 1 of 2', async () => {
         mountUnlink();
+        const dlg = await dialog();
+        const target = within(dlg).getByTestId('tx-charges-modal-target');
+        expect(holdsNumber(target.textContent, 1), `the target names 1, got: ${target.textContent}`).toBe(true);
+        expect(holdsNumber(target.textContent, 3), 'not the group’s three rows').toBe(false);
+    });
+
+    it('the outcome names the count of the chosen charges: 2', async () => {
+        mountUnlink({siblings: [structuredClone(FEE), structuredClone(TAX)], charges: [structuredClone(TAX), structuredClone(FEE)]});
         const dlg = await dialog();
         const target = within(dlg).getByTestId('tx-charges-modal-target');
         expect(holdsNumber(target.textContent, 2), `the target names 2, got: ${target.textContent}`).toBe(true);
     });
 
-    it('the outcome names the count of the charges: 1', async () => {
-        mountUnlink({charges: [structuredClone(TAX)]});
-        const dlg = await dialog();
-        const target = within(dlg).getByTestId('tx-charges-modal-target');
-        expect(holdsNumber(target.textContent, 1), `the target names 1, got: ${target.textContent}`).toBe(true);
-    });
-
-    it('has cancel and confirm, and no keep / all', async () => {
+    it('has cancel, confirm and the ✕, and no keep / all; the ✕ cancels', async () => {
         mountUnlink();
         const dlg = await dialog();
         expect(within(dlg).getByTestId('tx-charges-modal-cancel')).toBeVisible();
         expect(within(dlg).getByTestId('tx-charges-modal-confirm')).toBeVisible();
         expect(within(dlg).queryByTestId('tx-charges-modal-keep')).toBeNull();
         expect(within(dlg).queryByTestId('tx-charges-modal-all')).toBeNull();
+        await fireEvent.click(within(dlg).getByTestId('tx-charges-modal-close'));
+        expect(onCancel).toHaveBeenCalledTimes(1);
+        expect(onConfirm).not.toHaveBeenCalled();
     });
 
     it('confirm calls onConfirm once, and neither onChoose nor onCancel', async () => {
@@ -669,22 +647,6 @@ describe('TxChargesActionModal — nothing tied to a transaction id reaches loca
         vi.unstubAllGlobals();
     });
 
-    function expectNoTxId(): void {
-        // Presence barrier: DataTable reads its saved layout at mount, so the recorder must have seen the table's fixed
-        // storage key (`txChargesModal`). Without it, «nothing names an id» would also hold for a table never mounted.
-        expect(
-            reads.some((key) => key.includes('dataTable_txChargesModal_')),
-            `the table read its layout under the fixed storageKey; keys read: ${reads.join(', ')}`,
-        ).toBe(true);
-        for (const [key, value] of writes) {
-            for (const id of ALL_IDS) {
-                expect(key, `a written key names #${id}`).not.toContain(String(id));
-                expect(value, `the value written under ${key} names #${id}`).not.toContain(String(id));
-            }
-        }
-        for (const key of reads) for (const id of ALL_IDS) expect(key, `a read key names #${id}`).not.toContain(String(id));
-    }
-
     it('link mode: no table, so nothing read or written; the buttons clicked', async () => {
         expect(globalThis.localStorage, 'precondition: the recording storage is the one the component sees').toBe(stub);
         mount();
@@ -699,14 +661,18 @@ describe('TxChargesActionModal — nothing tied to a transaction id reaches loca
         ).toEqual([]);
     });
 
-    it('unlink mode: mount, click every header and the buttons', async () => {
+    it('unlink mode: no table, so nothing read or written; the buttons clicked (DLG-6)', async () => {
         expect(globalThis.localStorage, 'precondition: the recording storage is the one the component sees').toBe(stub);
-        mount({mode: 'unlink' as never, parents: [], charges: [structuredClone(TAX), structuredClone(SELL_TAX)]});
+        mount({mode: 'unlink', parents: [structuredClone(BUY), structuredClone(SELL)], siblings: [FEE, TAX, SELL_TAX].map((r) => structuredClone(r)), charges: [structuredClone(TAX), structuredClone(SELL_TAX)]});
         const dlg = await dialog();
-        for (const th of await headers()) await fireEvent.click(th);
+        await trees();
         await fireEvent.click(within(dlg).getByTestId('tx-charges-modal-confirm'));
         await fireEvent.click(within(dlg).getByTestId('tx-charges-modal-cancel'));
-        expectNoTxId();
+        expect(writes, 'nothing written').toEqual([]);
+        expect(
+            reads.filter((key) => key.includes('txChargesModal')),
+            'no table layout read',
+        ).toEqual([]);
     });
 
     it('deleteParent with several parents: no table, so nothing read or written; the buttons clicked', async () => {

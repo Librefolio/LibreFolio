@@ -971,7 +971,7 @@
     }}
 />
 <TxChargesActionModal open={chargesLink.open} mode="link" parents={chargesLink.parent ? [chargesLink.parent] : []} charges={chargesLink.charges} linked={chargesLink.linked} loading={chargesLink.linking} onConfirm={chargesLink.confirm} onCancel={chargesLink.cancel} />
-<TxChargesActionModal open={chargesUnlink.open} mode="unlink" parents={[]} charges={chargesUnlink.charges} loading={chargesUnlink.unlinking} onConfirm={chargesUnlink.confirm} onCancel={chargesUnlink.cancel} />
+<TxChargesActionModal open={chargesUnlink.open} mode="unlink" parents={chargesUnlink.parents} siblings={chargesUnlink.siblings} charges={chargesUnlink.charges} loading={chargesUnlink.unlinking} onConfirm={chargesUnlink.confirm} onCancel={chargesUnlink.cancel} />
 <TxChargesActionModal
     open={chargesDelete.panel != null}
     mode="deleteParent"
