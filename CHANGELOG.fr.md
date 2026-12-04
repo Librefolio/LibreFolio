@@ -308,6 +308,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Les paramètres, la connexion, les sauvegardes, l'e-mail, les courtiers, le FX, les fichiers, le laboratoire de risque, l'Export IA, les pages des actifs, les imports, les transactions, les tableaux et la fenêtre **Synchroniser** utilisent maintenant les boutons standard. Un appui long, la souris immobile ou Tab affichent le nom de chaque bouton ; un enregistrement en cours affiche un indicateur et n'accepte qu'un clic, pas deux ; un choix indisponible dit pourquoi, aussi au clavier.
 - Les catégories des Paramètres sont annoncées comme des onglets aux lecteurs d'écran, et les choix des menus de filtre comme des options sélectionnables.
 - **Moins d'attente sur les pages des actifs** : la liste des actifs est lue une fois et réutilisée quand vous passez d'un actif à l'autre, entre leurs pages et celles des taux de change, au lieu d'être téléchargée à chaque page. Elle est relue après vos propres modifications, avec « Recharger » ou en rechargeant la page dans le navigateur ; un actif ajouté ou modifié par quelqu'un d'autre apparaît alors. « Modifier » lit toujours l'actif sur le serveur.
+- **Transactions** : dans l'en-tête de la colonne **Type**, **Ouvrir tous les frais** / **Fermer tous les frais** a désormais sa propre icône à la place des flèches du tri voisines, et se place au bord droit de l'en-tête, après le filtre.
 
 #### ⚙️ Paramètres, plugins et comptes
 

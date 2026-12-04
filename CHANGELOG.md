@@ -308,6 +308,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Settings, sign-in, backups, e-mail, brokers, FX, files, the risk laboratory, AI Export, the asset pages, imports, transactions, the tables and the **Sync** window now use the standard buttons. A long press, a resting mouse or Tab shows each button's name; a save in progress shows a spinner and accepts one click, not two; a choice that is not available says why, also from the keyboard.
 - The categories of Settings are announced as tabs to screen readers, and the choices in filter menus as selectable options.
 - **Less waiting on the asset pages**: the asset list is read once and used again as you move between the assets, their pages and the exchange-rate pages, instead of being downloaded at every page. It is read again after your own changes, with «Reload», or when you reload the page in the browser; an asset someone else added or changed shows up then. «Edit» still reads the asset from the server.
+- **Transactions**: in the head of the **Type** column, **Open all charges** / **Close all charges** now has an icon of its own instead of the sort arrows beside it, and sits at the right edge of the head, after the filter.
 
 #### ⚙️ Settings, plugins and accounts
 

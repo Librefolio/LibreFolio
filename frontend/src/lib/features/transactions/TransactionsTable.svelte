@@ -25,7 +25,7 @@
     import {_ as t, locale} from '$lib/i18n';
     import {untrack, onMount} from 'svelte';
     import {goto} from '$app/navigation';
-    import {BookOpen, ChevronsDownUp, ChevronsUpDown, Eye, Pencil, Copy, Trash2, Unlink} from 'lucide-svelte';
+    import {BookOpen, Eye, FoldVertical, Pencil, Copy, Trash2, UnfoldVertical, Unlink} from 'lucide-svelte';
 
     import DataTable from '$lib/components/table/DataTable.svelte';
     import DataTablePagination from '$lib/components/table/DataTablePagination.svelte';
@@ -497,7 +497,8 @@
         chargesToggleAll && !compact && chargesFolded && pageParentIds.length > 0
             ? {
                   label: pageParentsAllOpen ? $t('transactions.table.closeAllCharges') : $t('transactions.table.openAllCharges'),
-                  icon: pageParentsAllOpen ? ChevronsDownUp : ChevronsUpDown,
+                  // 66 TL-19b: unfold / fold, never the sort's two-way arrows beside it.
+                  icon: pageParentsAllOpen ? FoldVertical : UnfoldVertical,
                   onClick: toggleAllCharges,
                   state: pageParentsAllOpen ? 'close-all' : 'open-all',
               }
