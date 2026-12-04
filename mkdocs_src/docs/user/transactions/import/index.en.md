@@ -141,7 +141,7 @@ Importers without a label are built on real exports from users and cover their c
     <img src="https://www.credit-agricole.it/favicon.ico" width="24" height="24" style="object-fit: contain; border-radius: 4px;" alt="favicon Crédit Agricole">
     <span class="card-title" style="margin: 0;">Crédit Agricole</span>
     </div>
-    <span class="card-desc">Account movements, CSV or XLSX, plus an optional securities export for history older than 2 years</span>
+    <span class="card-desc">Securities movements and account movements, each CSV or XLSX, uploaded together as one report set (the account export covers at most 2 years and must be covered by the securities export)</span>
     </a>
     <a href="danske-bank/" class="card-link" style="flex-direction: column; align-items: stretch; gap: 0.5rem;">
     <div style="display: flex; align-items: center; gap: 0.75rem;">

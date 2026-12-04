@@ -52,9 +52,9 @@ At the top right of the dashboard, you have several controls to customize your v
 - **Time range** — presets from **1W** to **All**, or a custom range via the date picker.
 - **Broker filter** — filters the metrics to one or more specific brokers, on every tab, Risk included.
 - **Target currency** — converts all assets and cash balances dynamically into a single selected currency for aggregate viewing. The list offers your default currency and the currencies of your configured FX pairs — both ends of each pair. A currency that a [chain route](../fx/add-pair.md) only passes through is not offered: syncing a chain stores only the rate of its own pair, so LibreFolio has no rates to convert into that currency. To make a currency available, give it a pair of its own: pick **Create forex…** at the bottom of the list, or tick **Also create intermediate pairs** when you add a pair through a chain route.
-- **AI Export** (:material-brain:) — opens a clipboard export. Choose **Data
-  Snapshot** for factual data only, or an **analysis task** that automatically
-  includes its instructions and response contract, then select the **detail
+- **AI Export** (:material-brain:) — opens a clipboard export. Choose **Export
+  Data** for the selected facts only, or **Request Analysis** for the facts plus
+  a focused question and response structure, then select the **detail
   level** (Compact, Standard, or Full). The backend snapshot follows the active
   broker filter, date range, and target currency; LibreFolio does not contact an
   AI service. See [Portfolio AI Export](../ai-export/portfolio.md) or the

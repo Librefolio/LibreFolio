@@ -92,7 +92,7 @@ answer listed 45 entries, and the plugin keeps the currencies only:
 - **UAH**, the base, is always added.
 
 An answer with no currency left raises `FXServiceError`. Right after a restart, while the first discovery is slow or
-fails, the catalogue lists `FALLBACK_CURRENCIES` (the same 40 plus UAH); the live list replaces it as soon as one
+fails, the catalogue lists `FALLBACK_CURRENCIES` (the same 41 plus UAH: the 40 of 2026-11-16 and the SDR `XDR`); the live list replaces it as soon as one
 arrives.
 
 ### 🚨 Errors

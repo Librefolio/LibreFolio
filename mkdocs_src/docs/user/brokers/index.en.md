@@ -65,13 +65,14 @@ At the top, the header shows the broker's name, its icon and, as a badge, your r
 - **AI Export**, which copies a ready-made prompt about this broker to your clipboard — see [Broker AI Export](../ai-export/broker.md);
 - **Refresh**, which recalculates the page on demand.
 
-Below it, five tabs:
+Below it, six tabs:
 
 1. **Overview** — how the account is doing (below).
 2. **Positions** — what you hold at this broker (below).
-3. **Risk** — the Dashboard's risk analysis, limited to this broker (see [Dashboard Risk Tab](../dashboard/index.md#risk-tab)).
-4. **Transactions** — the broker's ledger, manual entries, imports and uploaded reports (see [Broker Transactions](import.md)).
-5. **Info** — account details, trading options and sharing (see [Configuration & Info](info.md)).
+3. **Allocation** — how the broker's holdings are split (see the broker's Allocation tab, below).
+4. **Risk** — the Dashboard's risk analysis, limited to this broker (see [Dashboard Risk Tab](../dashboard/index.md#risk-tab)).
+5. **Transactions** — the broker's ledger, manual entries, imports and uploaded reports (see [Broker Transactions](import.md)).
+6. **Info** — account details, trading options and sharing (see [Configuration & Info](info.md)).
 
 ---
 

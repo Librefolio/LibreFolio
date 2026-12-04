@@ -322,6 +322,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **La imagen Docker es unos 22 MB más ligera**: los 30 avatares predeterminados están en WebP en la imagen (2,6 MB en lugar de 24,7 MB), igual que las copias que una nueva instancia pone en su carpeta de datos. Las instancias ya iniciadas conservan sus avatares.
 - **El sitio de la documentación es mucho más ligero**: las páginas ya no llevan la sangría del tema; el manual para desarrolladores, solo en inglés, ya no se copia en italiano, francés y español (las direcciones antiguas llevan a la página en inglés, y el selector de idioma indica que el manual está en inglés); cada página ya no lleva el menú entero, que lee una vez por idioma de un solo archivo. El HTML del sitio pasa de 387 MB a unos 55 MB; las páginas se ven y funcionan como antes, y el archivo del menú se descarga una vez por versión.
 - La imagen Docker es más ligera: las herramientas que construyen la guía, y dos bibliotecas que ningún código usaba, ya no están.
+- **El manual vuelve a coincidir con la aplicación**: cada página para usuarios, administradores y de teoría financiera se ha verificado con el código de esta versión, y se han corregido unas 450 afirmaciones que ya no eran ciertas (etiquetas, valores predeterminados, límites, fórmulas).
 
 ### 🐛 Corregido
 
@@ -442,6 +443,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - En un teléfono, una pulsación larga en una pestaña, una opción de lista o una fila del selector de activos ya no selecciona su texto ni abre el menú del navegador: muestra el nombre del control, como en cada botón.
 - Una carga fallida de brókeres o activos ya no escribe la solicitud entera en la consola del navegador.
 - Un tooltip ya no parpadea en la esquina superior izquierda antes de colocarse en su sitio, y el puntero que pasa por ahí ya no lo mantiene abierto.
+- La información emergente de la amplitud del benchmark Onda Sinusoidal decía «pico a pico»; ahora dice qué es el valor: cuánto sube la onda por encima y baja por debajo de su línea central.
 
 #### 🗂️ Archivos y almacenamiento
 

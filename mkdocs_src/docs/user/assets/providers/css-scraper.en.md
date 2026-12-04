@@ -32,15 +32,15 @@ The selector tells LibreFolio which element of the page holds the price.
 ### 2️⃣ Fill In the Provider Settings
 
 In **Provider Assignment**, choose **CSS Web Scraper** and paste the page address into **URL**. The
-settings appear under their technical names:
+settings appear under these labels:
 
 | Setting | Required | What to enter |
 |---|:---:|---|
-| `current_css_selector` | ✅ | The selector you copied, e.g. `.summary-value strong` |
-| `currency` | ✅ | The currency of the price, e.g. `EUR` |
-| `decimal_format` | — | `us` for `1,234.56` (the default) or `eu` for `1.234,56` |
-| `timeout` | — | Seconds to wait for the page (default `30`) |
-| `user_agent` | — | How LibreFolio introduces itself to the site (default `LibreFolio/1.0`) |
+| **Price CSS selector** | ✅ | The selector you copied, e.g. `.summary-value strong` |
+| **Currency** | ✅ | The currency of the price, e.g. `EUR` |
+| **Number format** | — | `us` for `1,234.56` (the default) or `eu` for `1.234,56` |
+| **Timeout (seconds)** | — | Seconds to wait for the page (default `30`) |
+| **User-Agent** | — | How LibreFolio introduces itself to the site (default `LibreFolio/1.0`) |
 
 ### 3️⃣ Test It
 
@@ -50,9 +50,9 @@ Click **Test Configuration**: **Current Price** must show the number you see on 
 !!! example "A BTP on Borsa Italiana"
 
     - **URL**: `https://www.borsaitaliana.it/borsa/obbligazioni/mot/btp/scheda/IT0005634800.html?lang=en`
-    - `current_css_selector`: `.summary-value strong`
-    - `currency`: `EUR`
-    - `decimal_format`: `us` — the English page shows `100.39`. The Italian page (`lang=it`)
+    - **Price CSS selector**: `.summary-value strong`
+    - **Currency**: `EUR`
+    - **Number format**: `us` — the English page shows `100.39`. The Italian page (`lang=it`)
       shows `100,39`, so there use `eu`.
 
     For instruments listed on Borsa Italiana, the [Borsa Italiana](borsa-italiana.md) provider
@@ -63,8 +63,8 @@ Click **Test Configuration**: **Current Price** must show the number you see on 
 | What you see | What to do |
 |---|---|
 | **Price element not found** | The page layout may have changed: copy the selector again. |
-| **Failed to parse price** | Check `decimal_format`. The element must hold just the number: spaces, €, $, £, ¥ and % are ignored, letters such as `EUR` are not. |
-| **HTTP error** or **Request failed** | Check the URL; raise `timeout` for a slow site. Error 403 means the site refuses automated visits. |
+| **Failed to parse price** | Check **Number format**. The element must hold just the number: spaces, €, $, £, ¥ and % are ignored, letters such as `EUR` are not. |
+| **HTTP error** or **Request failed** | Check the URL; raise **Timeout (seconds)** for a slow site. Error 403 means the site refuses automated visits. |
 | **Paused for too many requests until …** | The site refused because LibreFolio visited it too often: LibreFolio leaves it alone until then. Your other sites are not affected. |
 | A wrong number | The selector matches another element (LibreFolio uses the first match): make it more specific. |
 

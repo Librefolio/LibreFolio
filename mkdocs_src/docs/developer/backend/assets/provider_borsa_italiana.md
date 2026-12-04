@@ -75,7 +75,7 @@ The provider captures the internal code into `provider_params.codice_fondo` at a
 - **Listed instruments (ISIN path)**: uses `ottieni_scheda(isin, lingua)` — scrapes the instrument detail page in the configured language, routed by the stored `mic`/`platform`. If that raises `StrumentoNonRisolto` and `provider_params.url` is stored, the scheda is read straight from that page (`url_diretto`).
 - Extracts:
     - **Name**: from `<h1>` tag on the page, appended with language flag emoji (e.g., `"ENEL S.p.A. 🇬🇧"`).
-    - **Type**: mapped from instrument type field (e.g., `obbligazione` → BOND, `azione` → STOCK, `etf` → ETF). `etc/etn` also maps to ETF, so ETFs, ETCs and ETNs all arrive as plain `ETF` — the frontend provider-data comparison treats a stored ETF subtype (e.g. `ETF_STOCK`) as agreeing with it (`isFamilyOnlyProposal` in `frontend/src/lib/utils/assetTypes.ts`). Fund labels (`fondi comuni`, `fondo chiuso`, `closed-end fund`, …) → FUND; other `obbligazione…` / `bond…` labels fall back to BOND by prefix; unknown labels → no type.
+    - **Type**: mapped from instrument type field (e.g., `obbligazione` → BOND, `azione` → STOCK, `etf` → ETF). `etc/etn` maps to `ETF_COMMODITY` (an approximation for an ETN, which the label does not tell apart). Only the `etf` label arrives as plain `ETF` — the frontend provider-data comparison treats a stored ETF subtype (e.g. `ETF_STOCK`) as agreeing with it (`isFamilyOnlyProposal` in `frontend/src/lib/utils/assetTypes.ts`). Fund labels (`fondi comuni`, `fondo chiuso`, `closed-end fund`, …) → FUND; other `obbligazione…` / `bond…` labels fall back to BOND by prefix; unknown labels → no type.
     - **Currency**: from the chart API that prices the asset, not from the scheda; left unset when unknown — see [Currency](#currency).
     - **Ticker**: if available on the page (mainly for stocks).
 - No description, countries or sectors: they are the asset's profile, which the Borsa Italiana enricher reads from the
@@ -202,8 +202,8 @@ Transitive: `httpx`, `beautifulsoup4`, `lxml`.
 | Identifier | `provider_params` | Description |
 |---|---|---|
 | `IT0003128367` | — | ENEL S.p.A. (stock, MTA) |
-| `LU2178929613` | `{codice_fondo: "2FADB602822"}` | Eurizon Next 2.0 Alloc. Divers. 40 P (fund, NAV by code) |
-| `US912810TU25` | `{mic: "ETLX", platform: "TLX"}` | US T-Bond 4.375% Aug43 (EuroTLX bond, USD-denominated, issuer → USA) |
+
+The provider's `test_cases` property holds only the ENEL case. The fund (`codice_fondo`) and EuroTLX bond (`US912810TU25`, `{mic: "ETLX", platform: "TLX"}`, USD) scenarios are covered by mocked tests in `backend/test_scripts/test_services/test_borsa_italiana_funds.py`.
 
 Search test query: `"ENEL"` (listed) / `"EURIZON NEXT 2.0 DIVERSIFICATO 40 P"` (fund by report name).
 `resolve_url` test: `https://www.borsaitaliana.it/borsa/fondi/dettaglio/2FADB602822.html` → IT + EN fund search-items with ISIN `LU2178929613` + `codice_fondo`.

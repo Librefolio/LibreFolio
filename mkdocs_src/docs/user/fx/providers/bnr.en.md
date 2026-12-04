@@ -27,7 +27,7 @@ The **National Bank of Romania (BNR)** provider retrieves the daily reference ra
 ## 📝 Important Notes
 
 - **Quotes format**: lei per one unit of the foreign currency (e.g. 1 EUR = 5.3442 RON on 19 November 2026); the forint, the yen, the won, the rupiah and the króna are quoted per 100 units. LibreFolio normalizes the rate behind the scenes.
-- **Later starts**: AED, BRL, CNY, INR, KRW, MXN, NZD, RSD, UAH and ZAR start in March 2009; THB in 2017; HKD, IDR, ILS, ISK, MYR, PHP and SGD in September 2024.
+- **Later starts**: AED, BRL, CNY and others start in 2009; HKD, IDR, ILS and others in September 2024.
 - **Russian rouble**: the RUB rate is the one the National Bank of Romania publishes, not the Central Bank of Russia's.
 - **The IMF's special drawing right (XDR)**: served like a currency. It is the IMF's unit of account, a basket of USD, EUR, CNY, JPY and GBP.
 - **Not served**: gold (XAU).

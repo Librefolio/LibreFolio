@@ -30,7 +30,7 @@ where:
 
 ## 🏦 The Risk-Free Rate {: #risk-free-rate }
 
-Since release 1.4 the reader sets **one fixed annual rate**, in the field under the period line of every risk page. It is 0% until it is set. The value is kept in the browser, per account, and travels with each request: the backend stores nothing.
+Since release 1.4 the reader sets **one fixed annual rate**, in the rate field of every risk page: under the period line on a single asset's Risk tab, beside the benchmark picker on the others. It is 0% until it is set. The value is kept in the browser, per account, and travels with each request: the backend stores nothing.
 
 ### 🎯 One Threshold for Every Excess Measure {: #one-threshold }
 

@@ -156,10 +156,10 @@ component throws at mount if both are given. From `lib/components/ui/input/TagIn
 
 With `href`, `Button` renders an `<a>` with the same classes and the same `pressable` behaviour; `target` and `rel` pass
 through. From
-`routes/(app)/brokers/[id]/+page.svelte`:
+`lib/features/portfolio-view/PortfolioTransactionsBar.svelte` (the broker page passes it `transactionsUrl`):
 
 ```svelte
-<Button label={$_('brokers.viewInTransactions')} help={$_('brokers.viewInTransactionsHint')} icon={ArrowRightLeft} display="auto" hideWordBelow="sm" size="sm" href={transactionsPageUrl(period)} data-testid="broker-view-in-transactions" />
+<Button size="sm" display="auto" hideWordBelow="sm" icon={ArrowRightLeft} label={$_('brokers.viewInTransactions')} help={$_('brokers.viewInTransactionsHint')} href={transactionsUrl} data-testid={`${testIdPrefix}-view-in-transactions`} />
 ```
 
 The `<a>` branch carries only `aria-label`, `aria-disabled` (with `reason`, a reachable icon, or `busy`) and

@@ -312,8 +312,8 @@ An invitation is an `invite` [account token](security.md#account-tokens): 7 days
   compares it with the address of the new account: the developer rejected D-A16, the proposal to bind
   the two.
 - **Listed** by `list_pending_invites()`: the live ones (not consumed, not revoked, not expired),
-  oldest first. **Revoked** by `revoke_invite(invite_id)`, which returns `False` for anything that is
-  not a live invitation; it flushes and does not commit.
+  oldest first. **Revoked** by `account_links.revoke_link(session, link_id)`, which answers
+  `not_found` or `not_revocable` for anything that is not a live, revocable link; it flushes and does not commit.
 - **Spent** only by `register_user()`, as above.
 
 `POST /api/v1/auth/tokens/inspect` `{token, purpose}`, with `purpose` `invite`, `password_reset` or
@@ -399,7 +399,7 @@ or *links show the bare path until it is fixed*.
 | `POST /users/{user_id}/onboarding/reset` | optional `{flow}` | `reset_onboarding_progress()`: that flow, or every flow, back to `pending`, steps included, with `completed_at` and `skipped_at` cleared (backlog item 21-5) | `204`; `404`, as above; `422` for a flow that does not exist |
 | `GET /users/account-links` | — | `account_links.list_links()`: every [account token](security.md#account-tokens), of every purpose, newest first (lot UA3): `id`, `purpose`, `state` (`revoked`, `used`, `expired` or `open`, read in that order, as `inspect_token()` does: a retired link reads `revoked`), `revocable`, `user_id` and `username`, `email`, `grants_admin`, `created_by_user_id` and `created_by_username`, `created_at`, `expires_at`, `used_at` with `used_by_user_id` and `used_by_username` (the account that spent it: `consumed_by_user_id`, or the link's own account for a purpose other than `invite`), `revoked_at`. Never the token nor its hash | `200` |
 | `POST /users/invites` | `{grants_admin=false, email?}` | `create_invite()`; the link is shown once | `201` `{invite, token, path, url}`; `409` `REGISTRATION_DISABLED`; `409` `USER_LIMIT_REACHED` |
-| `DELETE /users/account-links/{link_id}` | — | `account_links.revoke_link()`: an open link of a purpose in `REVOCABLE_PURPOSES` (`invite`, `password_reset`, `email_verification`) stops working at once; an invitation frees its place. One conditional `UPDATE`: a link spent meanwhile is not revoked | `204`; `404` when no such link is open; `409` `LINK_NOT_REVOCABLE` for an open `admin_setup` link ([cancelled from its account](#setup-cancel)) or `email_change` link (the host's address drives it, and the next start issues it again) |
+| `DELETE /users/account-links/{link_id}` | — | `account_links.revoke_link()`: an open link of a purpose in `REVOCABLE_PURPOSES` (`invite`, `password_reset`, `email_verification`) stops working at once; an invitation frees its place. One conditional `UPDATE`: a link spent meanwhile is not revoked | `204`; `404` when no such link is open; `409` `LINK_NOT_REVOCABLE` for an open `admin_setup` link ([cancelled from its account](#setup-cancel)) or the owner's `email_change` link (the host's address drives it, and the next start issues it again); an `email_change` link asked from Profile (created by its own account) is revocable |
 | `POST /users/address-probe` | — | `issue_probe_nonce()`: a signed nonce for the [address probe](security.md#address-probe), valid 120 s and stored nowhere; a new one at every call | `200` `{nonce, expires_at}`; `503` `INSTANCE_KEY_UNAVAILABLE` when the [instance key](security.md#instance-key) cannot be used |
 | `GET /auth/address-probe?nonce=…` | — | Public, the same answer with or without a session: `verify_probe_nonce()`, whether this instance issued the nonce. Readable from any origin (`Access-Control-Allow-Origin: *`) | `200` `{match}`: `false` for anything not issued here or expired, never `422` |
 
@@ -408,7 +408,7 @@ or *links show the bare path until it is fixed*.
   path (`public_link()`), `null` when the variable is unset or invalid.
 - Each change writes a structured log event with the id of the account or of the invitation, and
   the administrator's (`admin_id`, or `created_by_user_id` for an invitation or a reset link):
-  *Invitation created*, *Invitation revoked by an administrator*, *Account updated by an
+  *Invitation created*, *Account link revoked by an administrator*, *Account updated by an
   administrator*, *Account deleted by an administrator*, *Password reset link created*, *Sessions
   ended by an administrator*, *Onboarding reset by an administrator*. None carries the token or its
   hash.

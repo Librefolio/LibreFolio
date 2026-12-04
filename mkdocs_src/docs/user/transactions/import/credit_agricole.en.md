@@ -86,7 +86,7 @@ LibreFolio looks for the same kind of operation, the same amount (to the cent) a
 
 The date of the transaction is always the **operation date** (the day the order was given or the coupon was booked), never the value date; the two can differ by days. The cash is the one of your account, so no automatic Deposit or Withdrawal is added.
 
-LibreFolio never guesses: when two rows could be the same operation and there is no way to tell, it leaves them out and says so.
+LibreFolio never guesses: when two rows could be the same operation and there is no way to tell, it leaves the securities row out and says so; the account row is real cash, so it is still imported on its own.
 
 ## 🚫 Rows that are left out
 
@@ -95,7 +95,7 @@ Left-out rows are listed in an amber warning with the rows in detail, so you can
 | Reason | What it means | What to do |
 |:-------|:--------------|:-----------|
 | No counterpart | A securities row with cash that has no matching row in the account list | Check that the account export covers that day; otherwise enter the operation by hand |
-| Ambiguous | Several rows could be the same operation | Enter the real movements by hand |
+| Ambiguous | Several rows could be the same operation (only the securities row is left out; the account row is imported as cash) | Enter the real movements by hand |
 | Not settled yet | The cash arrives after the last day of the account export | Nothing: the row comes with your next import |
 | Settled before the cash statement starts | No account file covers the day the cash moved | Download the account list for that period, or enter it by hand |
 | Replaced by a newer file | Another file for the same days has more rows | Nothing |

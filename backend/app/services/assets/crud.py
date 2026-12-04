@@ -842,7 +842,7 @@ class AssetCRUDService:
         ISIN were treated as two instruments). The target is *always* the asset the
         user wants to keep — this method never picks for them.
 
-        Exactly four tables reference ``assets.id``; each gets an explicit policy:
+        Exactly six tables reference ``assets.id``; each gets an explicit policy:
 
         - ``Transaction.asset_id`` — reassigned (nullable FK, no unique constraint).
         - ``PriceHistory.asset_id`` — reassigned; on a ``(asset_id, date)`` collision
@@ -857,6 +857,8 @@ class AssetCRUDService:
           ``ondelete=CASCADE``, so events surviving on the target are re-pointed at the
           target's assignment before the source one is deleted — otherwise the merge
           would silently destroy the events it had just migrated.
+        - ``AssetProfileUpdate.asset_id`` and ``AssetEnrichers.asset_id`` — ``ondelete=CASCADE``: they go with the
+          source (the profile paragraph below says what moves first).
 
         Identifiers are never lost: whatever does not stay primary is demoted into the
         target's ``identifier_other``.

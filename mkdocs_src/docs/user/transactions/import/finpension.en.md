@@ -27,7 +27,7 @@ To export your transactions from Finpension:
 ## 📝 Notes
 
 - Swiss pension platform.
-- Supports cash deposits, buys, sells, tax withholdings, and management fees.
+- Imports buys, sells, interest, dividends, cash deposits, withdrawals, and flat-rate administrative fees. Rows with any other category are skipped with an "unknown category" warning.
 - Denominated in CHF.
 
 ## 🔗 Developer Reference

@@ -16,7 +16,7 @@ The service keeps the orchestration (`get_lots_analysis()`), the database loader
 | `conversions.py` | `FxRateResolver`, and its `read_only_copy()`, one per matching method (see [Two Methods, One Load](#two-methods)); `convert_closure()` → `ConvertedClosure`, a closure's two legs each in its own currency at its own date, and `need_closure_rates()`, the two rates it reads (see [Closures: each leg at its own date](#closure-conversion)); the conversions each view needs: `collect_fx_needs()`, `collect_performance_fx_needs()`, `needs_market_series()`, `unconvertible_ids()` |
 | `economic_events.py` | The engine's income and FEE/TAX inputs (`build_income_economic_events()`, `build_cost_economic_events()`, `build_engine_transactions()`), their outputs (`extract_income_outputs()`, `extract_cost_outputs()`), `WithheldEconomics` / `withheld_economics()` and `map_economic_groups()` |
 | `histories.py` | The value, return, price, market price and performance histories (`build_value_history()`, `build_return_history()`, `build_price_history()`, `build_market_price_history()`, `build_performance_history()`) with their per-day snapshot helpers, `lot_history_end_date()`, `known_realized_pnl()`, `known_cumulative_proceeds()` |
-| `change_days.py` | The days the daily series can change on: `lot_change_days()`, over the dates `analysis_event_dates()` gathers, and `expand_to_days()`, which fills every day of the window from them (see [Change Days](#change-days)) |
+| `change_days.py` | The days the daily series can change on: `lot_change_days()`, over the dates `analysis_event_dates()` gathers, `history_steps()`, which turns a builder's rows on those days into steps, each held from its `date` to its `through`, and `DayRange` and `price_candidate_days()`, the candidate days they start from (see [Change Days](#change-days)) |
 | `summary.py` | A lot's figures, read by the lot summary and the histories: `residual_cost()`, the original cost of the quantity still open (also the AI Export's `lot_residual_cost_basis()`); `lot_value()`, a lot's total value and P&L by direction; `lot_summary_figures()` → `LotSummaryFigures`, the lot summary's computed figures from its converted inputs — `_build_lot_summaries()` gathers those inputs and maps the result |
 | `average_cost_lines.py` | `ALL_BROKERS`, and the broker and cumulative WAC history points (`build_broker_wac_history()`, `build_cumulative_wac_history()`, `average_cost_points()`) |
 
@@ -64,6 +64,7 @@ If `date_range` contains min/max sentinels, router resolves them before calling 
 | `selected_lot_ids` | `list[int] \| None` | No | Lot subset for lot-scoped analyses |
 | `requested_analyses` | `list[LotAnalysisType]` | Yes | Non-empty, duplicates rejected |
 | `matching_methods` | `list[LotMatchingMethod]` | No | `FIFO`, `LIFO`; default `["FIFO"]`. An unknown method, a repeated one or an empty list is a 422. Each method gets its block in `methods`, in the order asked |
+| `reward_allocation` | `RewardAllocation` | No | `OWN_LOT` (default) or `MERGED`: where a `REWARD`'s units go (see [Rewards in the Lots Analysis](#reward-allocation)) |
 
 ### 🧩 `LotAnalysisType`
 
@@ -94,7 +95,7 @@ top; everything read from a replay comes in `methods[<method>]`, one block per m
 | `asset_id` | Requested asset |
 | `target_currency` | Final response currency |
 | `quote_base_quantity` | Asset qbq, needed by frontend price/WAC axis |
-| `calculation_metadata` | Broker scope, selection (one for every method: the lots are the same, D12), requested/computed date bounds, `matching_methods`, generation date |
+| `calculation_metadata` | Broker scope, selection (one for every method: the lots are the same, D12), requested/computed date bounds, `matching_methods`, `reward_allocation`, generation date |
 | `range` | The days the histories cover |
 | `market_price_history`, `broker_wac_history`, `cumulative_wac_history` | The three replay-free analyses (`_REPLAY_FREE_ANALYSES`): the market price line and the average-cost lines, kept with `FAILED` |
 
@@ -136,6 +137,8 @@ async def get_lots_analysis_methods(
     selected_lot_ids: list[int] | None,
     requested_analyses: list[str | LotAnalysisType],
     matching_methods: Sequence[LotMatchingMethod] = (LotMatchingMethod.FIFO,),
+    reward_allocation: RewardAllocation = RewardAllocation.OWN_LOT,
+    apply_ownership_share: bool = False,
 ) -> LotsAnalysisMethodsResponse:
 ```
 
@@ -148,12 +151,12 @@ High-level flow — steps 1–3 are the load, 4–11 the derive:
 1. Load accessible brokers, asset transactions, split ratios, broker shorting flags, `price_history`, asset income and FEE / TAX transactions. A split whose stored ratio fails `is_valid_split_ratio()` stays in the ratio map, so its row is still split-linked and the WAC lines still treat it as a split, but the FIFO engine skips it: no lot is rescaled, `lot_events` has no `SPLIT` row for it, and the analysis reports no issue (lot MF-D4).
 2. Build one qbq-aware resolver series with `build_asset_price_series()`, from the `price_history` rows and the loaded transactions — before the engine, which reads it for reference prices (see [Unified Price Resolver](#unified-price-resolver)). Then read the transfer legs that cross the scope's edge with `read_transfers_at_scope_boundary()`: every later step reads the list it returns (see [Transfers Across the Scope's Edge](#scope-edge-transfers)).
 3. When a requested analysis reads income, fees or taxes, build the engine's economic inputs first — income and FEE / TAX events and the BUY / SELL amounts that weight the FEE / TAX split, each converted at its own date (`build_income_economic_events()`, `build_cost_economic_events()`, `build_engine_transactions()`). Then build `reference_price_lookup()` over the series (see [Reference Price](#reference-price)) and run `run_fifo_lot_engine(...)` once per method (`_replay()`), each replay with its own performance scope.
-4. Resolve selected lots, and the days valued at cost: `at_cost_until = last_day_without_observation(price_series, history_dates)` (see [Estimated-at-Cost Fallback](#estimated-at-cost-fallback)).
+4. Resolve selected lots, and the days valued at cost: `at_cost_until = last_day_without_observation(price_series, calendar)` (see [Estimated-at-Cost Fallback](#estimated-at-cost-fallback)).
 5. Collect needed FX pairs with `collect_fx_needs()` / `collect_performance_fx_needs()` for every replay on the one resolver, then batch-load them all in **one** `FxRateResolver.load()`.
 6. Extract the engine's **economic stage** outputs — income, FEE/TAX and net metrics — with `extract_income_outputs()` and `extract_cost_outputs()` (allocation itself happens inside the engine, not here).
 7. Convert the marks of the days the replays' analyses read into the two valuation maps, `market_prices` and `estimated_market_prices`, both from the same series, once, on the base resolver.
 8. When `BROKER_WAC_HISTORY` or `CUMULATIVE_WAC_HISTORY` is requested, compute the average-cost lines with one `compute_average_costs()` call (see [WAC Lines](#wac-lines)); their gaps — missing rates, unknown costs — are reported in step 11.
-9. Compute the change days once, with `lot_change_days()`: the days of `history_dates` on which a daily series can change. The seven daily builders run on those days only, and `expand_to_days()` fills every day of the window, `[display_from, actual_to]`, from the last change day on or before it (see [Change Days](#change-days)).
+9. Compute the change days once, with `lot_change_days()`: the days of `candidate_days` (`price_candidate_days()`: the days a price, a rate or an event can move) on which a daily series can change. The seven daily builders run on those days only, and `history_steps()` merges their rows into steps clipped to `[range_start, actual_to]`, each held from its `date` to its `through` (see [Change Days](#change-days)).
 10. Emit only requested DTO sections: the common ones once, each method's own in its block (`_method_analysis()`), through that method's read-only copy of the resolver.
 11. Once every builder of a method has run, report its gaps once: `_report_gaps()` adds to its `data_quality` the WAC lines' gaps and every conversion its copy could not make (see [FX Conversion](#fx-conversion)). The configured FX pairs it classifies them with are read at most once per request (`_ConfiguredFxPairs`).
 
@@ -359,7 +362,7 @@ Service converts:
 - dividend / interest and FEE / TAX amounts, and the BUY / SELL amounts that weight the FEE / TAX split (economic-stage inputs)
 - performance-history external flows
 
-**One window, not one need a day.** Before L1b the market series asked each currency one `need()` a day and `load()` handed `convert_bulk()` one conversion per need: a lot bought on 2 January 1900 meant about 44 000 needs and a 44 000-conversion call, to answer a window of a month. Now it is one window per currency, read in one `unit_rate_steps()` call per load — the cost follows the rows stored, not the days asked. What stays daily, by design: the conversion of each day's mark (the service's per-day loop over `history_dates`, `FxRateResolver.convert()` on each), the record of each day without a rate in `missing_pairs()`, and the scan of `lot_change_days()` over those marks (see [Change Days](#change-days)).
+**One window, not one need a day.** Before L1b the market series asked each currency one `need()` a day and `load()` handed `convert_bulk()` one conversion per need: a lot bought on 2 January 1900 meant about 44 000 needs and a 44 000-conversion call, to answer a window of a month. Now it is one window per currency, read in one `unit_rate_steps()` call per load — the cost follows the rows stored, not the days asked. What stays daily, by design: the conversion of each day's mark (the service's loop over the candidate days, `FxRateResolver.convert()` on each), the record of each day without a rate in `missing_pairs()`, and the scan of `lot_change_days()` over those marks (see [Change Days](#change-days)).
 
 **No native fallback.** A figure that needs a missing rate is never computed from the unconverted amount — it is `None`, or it has no point:
 
@@ -529,7 +532,7 @@ An `ADJUSTMENT` is never an observation (developer decision P2): a lot opened by
 
 ## 💸 Economic Stage — Income, FEE/TAX & Net Metrics
 
-Since FIFO v5 the **allocation** of asset-linked income (`DIVIDEND` / `INTEREST`) and asset-linked cost
+Since FIFO v5 the **allocation** of asset-linked income (`DIVIDEND` / `INTEREST` / `REWARD`) and asset-linked cost
 (`FEE` / `TAX`) happens **inside the engine's economic stage** (see
 [FIFO Lot Engine](fifo_lot_engine.md)), not in the service. The service only **extracts** the already-computed
 per-lot accumulators and audit groups, withholding what a missing rate leaves unknown, through the
@@ -546,6 +549,19 @@ functions of `financial_math/lots/economic_events.py`:
     is now **D-1** (`OpenQty_i(D-1)`) and **broker-scoped** to the paying broker, and FEE/TAX use a
     deterministic operation-matching ladder. The math lives in the engine; see the theory page
     [FIFO Lot Analysis](../../../financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis.md).
+
+### 🎁 Rewards in the Lots Analysis {: #reward-allocation }
+
+A `REWARD` (units received with no cash) opens a lot and is also income in kind: `is_in_kind_income()` selects it, and its
+value is `cost_basis_override × quantity` (`income_value()`). `reward_allocation` chooses how the analysis reads it:
+
+| Value | Lot | Income |
+|-------|-----|--------|
+| `OWN_LOT` (default) | The reward opens a lot of its own, at the value on receipt | Joins the income events as a dividend would: allocated to the lots held the day before. Only when there are none (an airdrop, a learning reward) does it go to the lot it opens itself, audit rule `REWARD_OWN_LOT`, never as orphan income |
+| `MERGED` | The units join, pro rata, the lots the broker held at the close of the day before, at no cost and with no date of their own (engine event kind `REWARD_MERGE`) | None booked; the WAC lines read every reward at cost `0` (`_rewards_at_no_cost()`) |
+
+The choice reaches the engine (`run_fifo_lot_engine(..., reward_allocation=...)`) and is echoed in
+`calculation_metadata.reward_allocation`.
 
 ### 📤 Extracted outputs
 
@@ -606,8 +622,8 @@ its own currency (see [Economic events and degraded pools](#degraded-economic-po
 A day with no observation on or before it — no `price_history` close (`_load_prices()` reads the window and the last quote before it) and no `BUY` or `SELL` with an amount among the loaded transactions — values an open LONG lot at its cost: the per-day rule of the Dashboard's `DailyStateBuilder._value_held_position()` (see [Price Resolver — No observation: valued at cost](price_resolver.md#valued-at-cost)). The resolver carries every observation forward, so such days only come before the asset's first one. The service finds them once, after the engine run:
 
 ```python
-history_dates = list(_date_range(computed_from, actual_to))
-at_cost_until = last_day_without_observation(price_series, history_dates)
+calendar = DayRange(computed_from, actual_to)
+at_cost_until = last_day_without_observation(price_series, calendar)
 ```
 
 `actual_to` is the requested `date_to` (today when it is not given), never later than `latest_range_end()` (tomorrow,
@@ -617,7 +633,7 @@ at_cost_until = last_day_without_observation(price_series, history_dates)
 `computed_from` is the first transaction's date, whatever its year (D-P4, L2: the 1 January 1900 floor of R13-SEC8 is gone,
 because the histories are steps and the prices and rates are read on the days that change something: a transaction of 1850
 or of year 1 costs its changes, not its days; the year-1 test holds the price series to 2 000 reads and the peak under
-150 MB). The response's `computed_date_from` carries it. From it start `history_dates`, the window `_load_prices()` reads
+150 MB). The response's `computed_date_from` carries it. From it starts `calendar`, the window `_load_prices()` reads
 and the rates of the market series (`collect_fx_needs()`). `display_from`, the first day the histories are cut from (see
 [Change Days](#change-days)), is the requested `date_from` (or `computed_from`); `requested_date_from` stays as requested,
 and the response's `range` starts on the later of `display_from` and `computed_from`. A transfer leg needs the value of its
@@ -711,7 +727,7 @@ Also note: `PERFORMANCE_HISTORY` and `MARKET_PRICE_HISTORY` ignore lot selection
 
 The report currency is the analysis `target_currency`, with `asset_leg=False`. Each acquisition is converted at its own date; quantities are the brokers' own, with no owner share applied.
 
-`average_cost_points(line, history_dates)` (`financial_math/lots/average_cost_lines.py`) emits `(date, wac, pool_qty)` for each date it is given — the change days (see [Change Days](#change-days)) — from the line's first movement on, reading `line.state_at(date)`: `wac` is `unit_cost_report` (per single unit, in the target currency), `pool_qty` the pool's quantity. **A date on which the pool lacks part of its cost has no point** — a missing conversion or an acquisition without cost basis — so the chart shows a gap rather than a wrong average. `expand_to_days()` then fills the displayed range: each day takes the point of the last change day on or before it, and has none when that change day has none. A line moves only on the date of one of its steps (`state_at()` reads the last step on or before the day), and every such date in `history_dates` is a change day.
+`average_cost_points(line, history_dates)` (`financial_math/lots/average_cost_lines.py`) emits `(date, wac, pool_qty)` for each date it is given — the change days (see [Change Days](#change-days)) — from the line's first movement on, reading `line.state_at(date)`: `wac` is `unit_cost_report` (per single unit, in the target currency), `pool_qty` the pool's quantity. **A date on which the pool lacks part of its cost has no point** — a missing conversion or an acquisition without cost basis — so the chart shows a gap rather than a wrong average. `history_steps()` then merges the points into steps over the displayed range: a point holds from its change day to the day before the next, and a change day without a point is a gap. A line moves only on the date of one of its steps (`state_at()` reads the last step on or before the day), and every such date in `history_dates` is a change day.
 
 `_report_gaps(data_quality, lines, conversion_gaps, target_currency, asset)` puts in the response what the lines could not compute, merged with every other conversion the analysis could not make (`conversion_gaps = fx_resolver.missing_pairs()`, see [FX Conversion](#fx-conversion)). It runs once, after every builder, through the same `build_data_quality_report()` (`financial_math/portfolio/data_quality.py`) as the Dashboard banner:
 
@@ -719,7 +735,7 @@ The report currency is the analysis `target_currency`, with `asset_leg=False`. E
 - **Acquisitions of unknown cost** (`unknown_cost_movement_ids` on any line): one `MISSING_COST_BASIS` issue for the analysed asset, built with `missing_cost_basis_assets=[(asset.id, asset.display_name)]` — the same issue as the portfolio banner;
 - `calculation_status` turns from `COMPLETE` to `DEGRADED` when a line misses a rate or a cost basis, **or** any other conversion of the analysis is missing: the gap is isolable.
 
-In the panel, the issues appear in `LotDataQualityBanner`: one block per code, without call-to-action buttons. The issues of a code that name a lot (a finite `message_params.lot_id`) share one line, the first one's message, and the visible lots are its chips. Each issue without a lot gets a line of its own, with its own params (J-53): each orphan income or cost pool, which the engine reports with one issue per pool (`financial_math/fifo/engine.py:899-913`, `:1015-1029`), with its own amount, currency and day; and each notice of `_report_gaps()`, so both `MISSING_FX_RATES` messages show: `dataQuality.missingFxRates` (the pairs with a provider, with their date range) and `dataQuality.missingFxRatesManual` (the manual pairs). The banner adds no total: an amount-degraded orphan pool is stated in its own currency (see [Economic events and degraded pools](#degraded-economic-pools)), and each pool has its own day. The banner itself is described in [Lots Analysis](../../frontend/components/features/lots-analysis.md).
+In the panel, the issues appear in `LotDataQualityBanner`: one block per code, without call-to-action buttons. The issues of a code that name a lot (a finite `message_params.lot_id`) share one line, the first one's message, and the visible lots are its chips. Each issue without a lot gets a line of its own, with its own params (J-53): each orphan income or cost pool, which the engine reports with one issue per pool (`financial_math/fifo/engine.py:1073`, `:1244`; a linked charge's at `:1418`), with its own amount, currency and day; and each notice of `_report_gaps()`, so both `MISSING_FX_RATES` messages show: `dataQuality.missingFxRates` (the pairs with a provider, with their date range) and `dataQuality.missingFxRatesManual` (the manual pairs). The banner adds no total: an amount-degraded orphan pool is stated in its own currency (see [Economic events and degraded pools](#degraded-economic-pools)), and each pool has its own day. The banner itself is described in [Lots Analysis](../../frontend/components/features/lots-analysis.md).
 
 ---
 
@@ -741,15 +757,15 @@ and in `financial_math/lots/`:
 - `build_performance_history()` — asset-wide ROI/TWRR from NAV + external cash flows. The NAV is read on a day with a mark, and on a day with no observation on or before it at cost, up to `at_cost_until` (J-33; see [Estimated-at-Cost Fallback](#estimated-at-cost-fallback)). Money in: a BUY's amount and an ADJUSTMENT-in's money. Money out: a LONG SELL closure's proceeds. Transfer legs crossing the broker scope count at market value: a pair the re-run over the accessible brokers holds whole, and a leg read at the scope's edge (see [Transfers Across the Scope's Edge](#scope-edge-transfers)). An ADJUSTMENT-out has no value (N78-1): a quantity correction, never a flow, whatever cost basis the row holds. A flow dated on a day without a NAV stays on its day, and counts on the first day after it with one (`returns.flows_by_snapshot_date()`, MF-E2b): the units it bought or sold are in that day's value, so the money joins them there. The units of an ADJUSTMENT-out leave the NAV with no flow to offset them, so ROI and TWRR read their whole value as a loss.
   **Short positions** (MF-E2): an open short is a debt, `−quantity × price`, and on a day at cost `−` its share of the opening sale's proceeds at the opening date's rate (`_signed_nav_on_date()`, `_proceeds_at_opening()`). The sale that opens it is money out, its proceeds at the opening date's rate (`collect_performance_fx_needs()` asks that rate); the purchase that closes it — a BUY, or an ADJUSTMENT-in at its cost basis — is money in, as any BUY. With a short in the scope the returns are read on the gross exposure: the TWRR divides each day's gain by `|long values| + |short values|` of the day before (`calculate_twrr_series(..., exposure_by_date=)`), the ROI the gain (NAV plus the net flows) by the capital committed, the long side's net deposit plus the proceeds of every short sale so far (`calculate_simple_roi_series(..., capital_by_date=)`, `_committed_capital_by_date()`). Selling 10 short at 100 and buying them back at 80 gains 200: ROI +20 % on the 1 000 committed, TWRR +22.2 % (+10 % on 1 000, then +11.1 % on the 900 still owed), higher because the exposure shrinks as the price falls — the return of a short rebalanced daily. Without a short in the scope the series are those of the long-only rule, unchanged.
 
-Important nuance: `date_from` only selects the emitted rows, through the expansion — `expand_to_days()` fills `[display_from, actual_to]` (see [Change Days](#change-days)). The engine still starts from the earliest in-scope asset transaction so FIFO state stays correct, and the change days still start from `computed_from`.
+Important nuance: `date_from` only selects the emitted rows, through `history_steps()`, which clips the steps to `[range_start, actual_to]` (see [Change Days](#change-days)). The engine still starts from the earliest in-scope asset transaction so FIFO state stays correct, and the change days still start from `computed_from`.
 
 ### 📆 Change Days {: #change-days }
 
-The seven daily builders — `build_value_history()`, `build_return_history()`, `build_price_history()`, `build_market_price_history()`, `build_broker_wac_history()`, `build_cumulative_wac_history()` and `build_performance_history()` — run only on the **change days**: the days of `history_dates` on which one of their series can change (lot L1a, `financial_math/lots/change_days.py`). `get_lots_analysis()` computes them once, after the two valuation maps and the average-cost lines, and hands them to every builder as its `history_dates`:
+The seven daily builders — `build_value_history()`, `build_return_history()`, `build_price_history()`, `build_market_price_history()`, `build_broker_wac_history()`, `build_cumulative_wac_history()` and `build_performance_history()` — run only on the **change days**: the days of `candidate_days` on which one of their series can change (lot L1a, `financial_math/lots/change_days.py`). `get_lots_analysis()` computes them once, after the two valuation maps and the average-cost lines, and hands them to every builder as its `history_dates`:
 
 ```python
 change_days = lot_change_days(
-    days=history_dates,
+    days=candidate_days,
     market_prices=market_prices,
     estimated_market_prices=estimated_market_prices,
     at_cost_until=at_cost_until,
@@ -787,9 +803,9 @@ Only days of `days` count: an event dated after `actual_to` (a late transfer leg
 
 The rows and the engine give overlapping dates today; both are kept, so that a date one of them derives on its own is never missed.
 
-Some series change on the day after an input, with no input of their own changing that day: the TWRR's first value is on the day after the first NAV snapshot (`calculate_twrr_series()` has no point on the first snapshot), and a closed lot's price line stops on the day after its last closure (`build_price_history()` emits up to the closure date). Without that day, the expansion would carry the row before it: no TWRR, or a price past the closure. A day that is a change day only as the day after another brings no day after of its own.
+Some series change on the day after an input, with no input of their own changing that day: the TWRR's first value is on the day after the first NAV snapshot (`calculate_twrr_series()` has no point on the first snapshot), and a closed lot's price line stops on the day after its last closure (`build_price_history()` emits up to the closure date). Without that day, the step would carry the row before it: no TWRR, or a price past the closure. A day that is a change day only as the day after another brings no day after of its own.
 
-**Expansion.** `expand_to_days(rows, *, key, change_days, window_from, window_to)` turns a builder's rows on the change days into the rows of every day of `[display_from, actual_to]`. Key by key, in the order the builder emitted them, each day takes the row of the last change day on or before it, re-dated with `model_copy(update={"date": day})` (a change day keeps its own row). A day before the first change day, or whose change day has no row for that key, gets none — as when every day was computed.
+**Steps.** `history_steps(rows, *, key, change_days, range_start, range_end)` turns a builder's rows on the change days into steps clipped to `[range_start, range_end]` (the service passes `range_start` and `actual_to`). Key by key, in the order of its first row, each row holds from its change day to the day before the next one, and a change day with no row of that key — after its first — is a gap: the key has no value there. Consecutive rows of a key with the same figures, down to each `Decimal`'s exponent, are one step: the first row with its `through` widened (`model_copy(update={"date": …, "through": …})`). A day of the window therefore holds the row of the last change day on or before it, as a day-by-day answer would give; a day before the key's first change day has none.
 
 | `key` | Builders |
 |-------|----------|
@@ -797,15 +813,15 @@ Some series change on the day after an input, with no input of their own changin
 | `row.broker_id` | Broker WAC history |
 | `None` (one line) | Market price history, cumulative WAC history, performance history |
 
-**Why the figures are the same, byte for byte.** Between two change days every input a builder reads for a day is the same `Decimal`, in the same representation, as on the last change day — the converted mark (its price and its rate together), the open fragments, the closures' running sums, the income, fee and tax prefixes, the withheld pools, the average-cost step, the at-cost flag — so a day computed there would repeat that change day's figures. The two series that accumulate from day to day do not move either: on such a day the TWRR multiplies by exactly `Decimal("1")` — `(x − x) / x` has exponent 0 — and the ROI adds a zero cash flow. The readers of `history_dates[-1]` (`_lot_value_basis()`, `lot_history_end_date()`) still see the last day, which is always a change day. The output contract is unchanged: one point per day of the window, the same JSON.
+**Why the figures are the same, byte for byte.** Between two change days every input a builder reads for a day is the same `Decimal`, in the same representation, as on the last change day — the converted mark (its price and its rate together), the open fragments, the closures' running sums, the income, fee and tax prefixes, the withheld pools, the average-cost step, the at-cost flag — so a day computed there would repeat that change day's figures. The two series that accumulate from day to day do not move either: on such a day the TWRR multiplies by exactly `Decimal("1")` — `(x − x) / x` has exponent 0 — and the ROI adds a zero cash flow. The readers of `history_dates[-1]` (`_lot_value_basis()`, `lot_history_end_date()`) still see the last day, which is always a change day. The output is steps, not one point per day: each point of a history holds from its `date` to its `through` (`LotsAnalysisResponse.range` bounds them), and every day of the window is covered by the point that holds it.
 
-Still read on every day of `history_dates`: the two valuation maps, for the histories that read the marks (`daily_series`, see [FX Conversion](#fx-conversion)) — a `resolve()` and a conversion a day — and the scan of `lot_change_days()` over them. No lot is valued there. The rates behind those conversions are no longer a request a day (L1b, [FX Conversion](#fx-conversion)): they are read as steps in one `unit_rate_steps()` call per load, so what stays daily is the in-memory conversion, the scan and the record of the days without a rate.
+Still read on every candidate day: the two valuation maps, for the histories that read the marks (`daily_series`, see [FX Conversion](#fx-conversion)) — a `resolve()` and a conversion a day — and the scan of `lot_change_days()` over them. No lot is valued there. The rates behind those conversions are no longer a request a day (L1b, [FX Conversion](#fx-conversion)): they are read as steps in one `unit_rate_steps()` call per load, so what stays daily is the in-memory conversion, the scan and the record of the days without a rate.
 
 **One rule with the engine.** The change days are the lots' application of the portfolio engine's rule, developer decision 28 «recompute whenever a term of the formula changes» (see [The Days the Engine Recomputes](../financial_math.md#recomputed-days)). Not the same function: the engine and the native cash share `native_cash.change_days()`, the one home of «the day a rate changes», which compares rates; the lots compare the converted marks themselves, in their exact representation, because their output must stay byte-identical.
 
 **Tests.** The first two cover the change days (L1a), the last two the rates read as steps (L1b, see [FX Conversion](#fx-conversion)).
 
-- `test_services/test_financial_math/test_lot_change_days.py` (`./dev.py test services financial-math`, pure): the contract of `lot_change_days()` and `expand_to_days()`, and `last_day_without_observation()` against a day-by-day walk, in at most 34 `resolve()` calls over 20 000 days.
+- `test_services/test_financial_math/test_lot_change_days.py` (`./dev.py test services financial-math`, pure): the contract of `lot_change_days()` and `history_steps()` (with `DayRange` and `price_candidate_days()`), and `last_day_without_observation()` against a day-by-day walk, in at most 34 `resolve()` calls over 20 000 days.
 - `test_services/test_financial/test_lots_change_days_parity.py` (`./dev.py test services roi-fifo-utils`): the service against itself with every day a change day (`lot_change_days` replaced by «every day»): the same JSON, `generated_at` aside, on 13 books × their windows × their scopes, 178 cases; and the two reds on the 1900 book — at most 400 calls of the two snapshot helpers, and one call of `lot_change_days()`.
 - `test_services/test_financial/test_lots_fx_steps_parity.py` (`./dev.py test services roi-fifo-utils`): the rates read as steps against a verbatim copy of the old resolver (one `convert_bulk()` unit per need) — the same JSON, `generated_at` aside, over the books of the change-days parity test and their windows and scopes, read in EUR, plus `fx-daily` read in HUF and the 1900 book read in USD; the resolver alone, asked the same needs as the old one over seeded rates, answers alike on every asked day and on the days around, digits and exponent included (`Decimal.as_tuple()`), and reports the same `missing_pairs()`; and the two reds on the 1900 book read in USD — at most 400 conversions handed to `convert_bulk()` and one or two `unit_rate_steps()` calls.
 - `test_services/test_lots_analysis_pure.py` (`./dev.py test services lots-analysis-pure`, pure): `TestFxRateResolverLoad` and `TestFxRateResolverNeedDays` stub `unit_rate_steps` where `conversions` reads it — the pending windows of each load, the days a window answers and the days around it that it does not, nothing asked for a blank code, the target or a reversed window — and `collect_fx_needs()` asks the market currencies as windows, not a `need()` a day.
