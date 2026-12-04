@@ -29,7 +29,7 @@
  * tx-form-asset(-trigger/-search) · search-select-option-<id> · tx-form-quantity · tx-form-cash-wrap ·
  * tx-form-optional-toggle · tx-form-description · tx-form-date-wrap · single-date-picker-root[data-open][data-invalid] ·
  * tx-form-save · tx-form-cancel · tx-form-charges · tx-form-charges-add-FEE · tx-form-charge-row[data-charge-key] ·
- * tx-form-unlink-saved · tx-form-role-break[data-case] · tx-form-role-break-item[data-row-ref] ·
+ * tx-form-unlink-saved · tx-form-role-break[data-case] · tx-group-row[data-affected][data-row-key] (66 DLG-4) ·
  * tx-form-role-break-delete · confirm-modal-{cancel,confirm}.
  * Rows are found by the description the test gave them. The verdict is the batch sent and the server, read back by id;
  * never the translated words.
@@ -232,7 +232,8 @@ async function roleWindow(page: Page, kind: 'charge' | 'parent', rowRef: string)
     await expect(header).toHaveAttribute('data-case', kind);
     await expect(page.getByTestId('tx-form-unlink-saved'), 'one window only: never also TL-12’s').toHaveCount(0);
     const dialog = page.getByRole('dialog').filter({has: header}).last();
-    await expect(dialog.locator(`[data-testid="tx-form-role-break-item"][data-row-ref="${rowRef}"]`), `the window names ${rowRef}`).toBeVisible();
+    // 66 DLG-4: «The group» draws the whole group; the other end of the link carries `data-affected` and its key.
+    await expect(dialog.locator(`[data-testid="tx-group-row"][data-affected="true"][data-row-key="${rowRef}"]`), `the window names ${rowRef}`).toBeVisible();
     await expect(dialog.getByTestId('confirm-modal-cancel')).toBeVisible();
     await expect(dialog.getByTestId('confirm-modal-confirm')).toBeVisible();
     return dialog;
