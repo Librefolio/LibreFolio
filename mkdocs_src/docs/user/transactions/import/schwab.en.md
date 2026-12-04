@@ -35,6 +35,10 @@ To export your transaction history from Charles Schwab:
 - Corporate actions (Stock Split, Reverse Split, Stock Merger, Name Change, Spin-Off, Journaled Shares, Conversion, Stock Div Dist) are imported as adjustments tagged `corporate-action`; a row with quantity 0 is skipped with a warning.
 - A non-zero **Fees & Comm** value is imported as a separate fee row.
 
+## ⚠️ Limits {: #limits }
+
+- **The commission counts twice.** The **Amount** of a buy or a sell already includes the **Fees & Comm** value, and that value is also imported as a separate **Fee** row. Until LibreFolio links the two, your cash ends up lower than Schwab's by the sum of those commissions. After the import, either delete the **Fee** rows, or take the commission out of each trade's amount and keep the fee, [linked to the trade](../form.md#linked-charges).
+
 ## 🔗 Developer Reference
 
 → [Charles Schwab Provider — Implementation Details](../../../developer/backend/brim/providers_list.md)
