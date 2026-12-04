@@ -478,7 +478,7 @@ describe('userSettings.updateUiPreference — optimistic write of one interface 
         settled: boolean;
     }
 
-    function deferred<T>(): Deferred<T> {
+    function deferred<T = UserSettings>(): Deferred<T> {
         const d = {settled: false} as Deferred<T>;
         d.promise = new Promise<T>((resolve, reject) => {
             d.resolve = (value) => {
