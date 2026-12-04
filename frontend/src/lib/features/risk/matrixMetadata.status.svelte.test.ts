@@ -10,18 +10,25 @@
  *
  * The API and the country store are stood in for: this file is about the factory's state, not the read's parsing (that
  * is `matrixMetadata.test.ts`).
+ *
+ * The reads last the session (PERF-3): a set already read is not asked again until «Aggiorna» or a write on the assets,
+ * a change of language reads the country names only, and another account never gets the previous one's answers.
  */
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {flushSync} from 'svelte';
 
 const readAssetsBulk = vi.hoisted(() => vi.fn());
 const queryProfile = vi.hoisted(() => vi.fn());
+const loadCountries = vi.hoisted(() => vi.fn(async (_language?: string) => undefined));
 
 vi.mock('$lib/api', () => ({zodiosApi: {read_assets_bulk_api_v1_assets_get: readAssetsBulk, query_profile_api_v1_assets_profile_query_post: queryProfile}}));
-vi.mock('$lib/stores/reference/countryStore', () => ({ensureCountriesLoaded: vi.fn(async () => undefined)}));
+vi.mock('$lib/stores/reference/countryStore', () => ({ensureCountriesLoaded: loadCountries}));
 
 import {effectRoot} from '$test/runes.svelte';
-import {createMatrixMetadata} from './matrixMetadata.svelte';
+import {clearProfileMemory} from '$lib/features/assets/profile/profileStore';
+import {transitionClientSession} from '$lib/stores/app/clientSession';
+import {notifyPortfolioMutation, requestPortfolioRefresh} from '$lib/stores/portfolio/portfolioMutation';
+import {createMatrixMetadata, resetMatrixMetadataCache} from './matrixMetadata.svelte';
 import {todayIso} from '$lib/utils/dateOnly';
 
 const ROWS = [{asset_id: 7, asset_type: 'ETF'}];
@@ -30,15 +37,31 @@ const PROFILE = {as_of: '2026-11-17T10:00:00Z', items: [{asset_id: 7, voices: {s
 const stops: (() => void)[] = [];
 
 function mount(assetIds: number[]) {
-    const inputs = $state({assetIds});
-    const {value, stop} = effectRoot(() => createMatrixMetadata(() => ({assetIds: inputs.assetIds, language: 'en'})));
+    const inputs = $state({assetIds, language: 'en'});
+    const {value, stop} = effectRoot(() => createMatrixMetadata(() => ({assetIds: inputs.assetIds, language: inputs.language})));
     stops.push(stop);
     flushSync();
     return {metadata: value, inputs};
 }
 
+/** Mount on a set and wait for its first answer. */
+async function mountReady(assetIds: number[]) {
+    const mounted = mount(assetIds);
+    await vi.waitFor(() => expect(mounted.metadata.types.size).toBeGreaterThan(0));
+    await vi.waitFor(() => expect(mounted.metadata.status).toBe('ready'));
+    return mounted;
+}
+
+const asked = () => ({rows: readAssetsBulk.mock.calls.length, profiles: queryProfile.mock.calls.length});
+
+/** The ids each profile request asked about. */
+const profileIds = () => queryProfile.mock.calls.map(([items]) => (items as Array<{asset_id: number}>).map((item) => item.asset_id));
+
 beforeEach(() => {
-    readAssetsBulk.mockReset();
+    resetMatrixMetadataCache();
+    clearProfileMemory();
+    loadCountries.mockClear();
+    readAssetsBulk.mockReset().mockResolvedValue(ROWS);
     queryProfile.mockReset().mockResolvedValue(PROFILE);
 });
 
@@ -110,5 +133,101 @@ describe('createMatrixMetadata — the state of the read', () => {
         answer([...ROWS, {asset_id: 8, asset_type: 'STOCK'}]);
         await vi.waitFor(() => expect(metadata.status).toBe('ready'));
         expect(metadata.types.get(8)).toBe('STOCK');
+    });
+});
+
+describe('createMatrixMetadata — the reads last the session (PERF-3)', () => {
+    it('asks nothing for a set already read, and has its answer at once', async () => {
+        await mountReady([7]);
+
+        const again = mount([7]);
+
+        expect(again.metadata.status).toBe('ready');
+        expect(again.metadata.types.get(7)).toBe('ETF');
+        await vi.waitFor(() => expect(loadCountries).toHaveBeenCalledTimes(2));
+        expect(asked()).toEqual({rows: 1, profiles: 1});
+    });
+
+    it('asks the profile only of the assets it has not read', async () => {
+        await mountReady([7]);
+
+        mount([7, 9]);
+        await vi.waitFor(() => expect(asked()).toEqual({rows: 2, profiles: 2}));
+
+        expect(profileIds()).toEqual([[7], [9]]);
+    });
+
+    it('reads the country names only when the language changes, and publishes new maps for the new names', async () => {
+        const {metadata, inputs} = await mountReady([7]);
+        const before = metadata.regions;
+
+        inputs.language = 'it';
+        flushSync();
+        await vi.waitFor(() => expect(metadata.regions).not.toBe(before));
+
+        expect(loadCountries.mock.calls.map(([language]) => language)).toEqual(['en', 'it']);
+        expect(asked()).toEqual({rows: 1, profiles: 1});
+    });
+
+    it.each([
+        {why: 'a write on the assets', signal: () => notifyPortfolioMutation('PATCH', '/api/v1/assets')},
+        {why: '«Aggiorna»', signal: () => requestPortfolioRefresh()},
+    ])('asks both again after $why, showing the answer it had meanwhile', async ({signal}) => {
+        await mountReady([7]);
+
+        signal();
+        readAssetsBulk.mockResolvedValue([{asset_id: 7, asset_type: 'STOCK'}]);
+        const again = mount([7]);
+
+        expect(again.metadata.status).toBe('ready');
+        expect(again.metadata.types.get(7)).toBe('ETF');
+        await vi.waitFor(() => expect(again.metadata.types.get(7)).toBe('STOCK'));
+        expect(asked()).toEqual({rows: 2, profiles: 2});
+    });
+
+    it('keeps its reads through the live-price poll: a price changes no type and no profile', async () => {
+        await mountReady([7]);
+
+        notifyPortfolioMutation('POST', '/api/v1/assets/prices/current');
+        mount([7]);
+        await vi.waitFor(() => expect(loadCountries).toHaveBeenCalledTimes(2));
+
+        expect(asked()).toEqual({rows: 1, profiles: 1});
+    });
+
+    it('keeps the answer on screen when the refresh of a set already read fails', async () => {
+        await mountReady([7]);
+
+        requestPortfolioRefresh();
+        readAssetsBulk.mockRejectedValue(new Error('invented: the refresh failed'));
+        const again = mount([7]);
+        await vi.waitFor(() => expect(readAssetsBulk).toHaveBeenCalledTimes(2));
+        await vi.waitFor(() => expect(queryProfile).toHaveBeenCalledTimes(2));
+
+        expect(again.metadata.status).toBe('ready');
+        expect(again.metadata.types.get(7)).toBe('ETF');
+    });
+
+    it('does not keep a failed read: the next matrix asks again', async () => {
+        readAssetsBulk.mockRejectedValueOnce(new Error('invented: the read failed'));
+        const first = mount([7]);
+        await vi.waitFor(() => expect(first.metadata.status).toBe('failed'));
+
+        await mountReady([7]);
+
+        expect(readAssetsBulk).toHaveBeenCalledTimes(2);
+    });
+
+    it('never answers another account from the previous one’s reads', async () => {
+        transitionClientSession(71);
+        await mountReady([7]);
+
+        transitionClientSession(72);
+        const other = mount([7]);
+
+        expect(other.metadata.status).toBe('loading');
+        expect(other.metadata.types.size).toBe(0);
+        await vi.waitFor(() => expect(other.metadata.status).toBe('ready'));
+        expect(asked()).toEqual({rows: 2, profiles: 2});
     });
 });

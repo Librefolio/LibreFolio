@@ -357,7 +357,7 @@ each one.
 1. On the **Assets** page, switch to the **table** view and tick the assets. They can sit in any of
    the three tables (yours, other users' and watched ones); the selection adds them up. The card
    view has no selection.
-2. In the selection bar that appears at the bottom of the screen (it stays there while rows are selected, also after a save), click **Edit**. The **Edit N assets**
+2. In the selection bar that appears at the bottom of the screen (it stays there while rows are selected, also after a save), click **Edit selected (N)** (on a narrow screen the button reads just **Edit**). The **Edit N assets**
    window opens on the **Fields** step.
 
 ### 🧩 Step 1: Fields {: #bulk-edit-fields }
@@ -365,10 +365,9 @@ each one.
 Every field starts on **Leave as is** and says what the selected assets hold now, with counts: the
 types as badges (*ETF ×3*, *Equity ETF ×1*…, the first three and **+N** when there are more than
 four), the units, **Active** and **Benchmark** as *Yes ×4* and *No ×1*, how many assets have an
-icon and how many different links. The fields are in three groups:
+icon and how many different links. The fields are in two zones:
 
-- **Other details**: **Icon** (click the circle to pick one) and **User URL**.
-- **Classification**: **Type**, the same menu as in [the asset form](#choosing-the-asset-type).
+- **Details and classification**: **Icon** (click the circle to pick one), **User URL** and **Type**, the same menu as in [the asset form](#choosing-the-asset-type).
 - **Price and status**: **Units per single price** (a whole number from 1), **Active** and
   **Benchmark**, the last two with three choices: **Leave as is**, **Yes**, **No**.
 

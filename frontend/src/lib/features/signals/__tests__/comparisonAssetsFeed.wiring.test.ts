@@ -57,19 +57,87 @@ function availableAssetsAttribute(code: string): string | null {
     return found ? balanced(code, found.index + found[0].length - 1) : null;
 }
 
-/** The `.map(…)` call that builds `variable` (`variable = … .map(…)`), or `null`. */
+/**
+ * The arguments, brackets included, of the first `.map(…)` of the method chain `expression` starts with, or `null`. The chain is a
+ * name or a parenthesised expression, then `.name` and `.name(…)` links across any line breaks. Each call's arguments are jumped
+ * over whole, so a `.map(` inside them is not taken; anything that is no link ends the chain, so neither is one that follows it.
+ */
+function chainMap(expression: string): string | null {
+    const primary = /^\s*(?:[A-Za-z_$][\w$]*|(?=\())/.exec(expression);
+    if (!primary) return null;
+    let index = primary[0].length;
+    if (expression[index] === '(') {
+        const group = balanced(expression, index);
+        if (group === null) return null;
+        index += group.length;
+    }
+    const link = /\s*\??\.\s*([A-Za-z_$][\w$]*)/y;
+    for (;;) {
+        link.lastIndex = index;
+        const step = link.exec(expression);
+        if (!step) return null;
+        index = link.lastIndex;
+        if (expression[index] !== '(') continue;
+        const call = balanced(expression, index);
+        if (call === null || step[1] === 'map') return call;
+        index += call.length;
+    }
+}
+
+/** The `.map(…)` call that builds `variable` (`variable = ….map(…)`), or `null`. */
 function mapBuilding(code: string, variable: string): string | null {
-    // The declaration (`variable = $state(…)`) is no build: the list is the assignment whose value is a `.map(` call.
-    for (const assignment of code.matchAll(new RegExp(`(?<![\\w$.])${variable}\\s*=\\s*`, 'g'))) {
-        const rest = code.slice(assignment.index + assignment[0].length);
-        const map = /^[^;{]{0,60}?\.map\(/.exec(rest);
-        if (map) return balanced(rest, map[0].length - 1);
+    // The declaration (`variable = $state(…)`) is no build: the list is the assignment whose value is a chain with a `.map(` call.
+    for (const assignment of code.matchAll(new RegExp(`(?<![\\w$.])${variable}\\s*=(?!=)`, 'g'))) {
+        const map = chainMap(code.slice(assignment.index + assignment[0].length));
+        if (map !== null) return map;
     }
     return null;
 }
 
 /** Whether `object` writes `key:` (or the shorthand `key,`) as a property. */
 const writesKey = (object: string, key: string): boolean => new RegExp(`(?<![\\w$.])${key}\\s*[:,}]`).test(object);
+
+describe('X5-F4b · the reader of a list’s builder', () => {
+    const KEYS = '(a) => ({id: a.id, currency: a.currency, is_benchmark: a.is_benchmark})';
+    const keysWritten = (builder: string | null): boolean[] => ['currency', 'is_benchmark'].map((key) => writesKey(builder ?? '', key));
+
+    it('follows the chain to its `.map(`, whatever the line breaks', () => {
+        const builder = mapBuilding(`list = rows\n    .filter((a) => a.active === true)\n\n    .map(${KEYS});`, 'list');
+        expect(builder).toBe(`(${KEYS})`);
+        expect(keysWritten(builder)).toEqual([true, true]);
+    });
+
+    it('starts from a parenthesised expression, and goes through properties and `?.`', () => {
+        expect(mapBuilding(`list = (await load({all: true}))\n    .data?.items.map(${KEYS});`, 'list')).toBe(`(${KEYS})`);
+    });
+
+    it('passes over a declaration to the later build', () => {
+        expect(mapBuilding(`list = $state([]);\nother();\nlist = rows.map(${KEYS});`, 'list')).toBe(`(${KEYS})`);
+    });
+
+    it.each([
+        ['after a semicolon', `list = rows.filter((a) => a.active);\nconst other = rows.map(${KEYS});`],
+        ['without a semicolon', `list = rows.filter((a) => a.active)\nother = rows.map(${KEYS})`],
+        ['after a bare name', `list = rows\nother.map(${KEYS});`],
+        ['in a comparison, which is no assignment', `if (list === rows.map(${KEYS})) done();`],
+    ])('takes no `.map(` of a following statement or of a non-assignment: %s', (_case, code) => {
+        expect(mapBuilding(code, 'list')).toBeNull();
+    });
+
+    it('takes no `.map(` nested in an earlier call’s arguments for the builder', () => {
+        const filtered = `list = rows.filter((a) => a.peers.map(${KEYS}).length > 0)`;
+        expect(mapBuilding(`${filtered};`, 'list')).toBeNull();
+        const builder = mapBuilding(`${filtered}\n    .map((a) => ({id: a.id}));`, 'list');
+        expect(builder).toBe('((a) => ({id: a.id}))');
+        expect(keysWritten(builder)).toEqual([false, false]);
+    });
+
+    it('still reports the keys the builder leaves out, even when an earlier link names them', () => {
+        const builder = mapBuilding('list = rows\n    .filter((a) => keep({currency: a.currency, is_benchmark: a.is_benchmark}))\n    .map((a) => ({id: a.id, display_name: a.display_name}));', 'list');
+        expect(builder).not.toBeNull();
+        expect(keysWritten(builder)).toEqual([false, false]);
+    });
+});
 
 describe('X5-F4b · the pages feed the comparison picker the currency and the benchmark flag', () => {
     for (const page of PAGES) {

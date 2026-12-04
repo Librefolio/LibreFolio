@@ -10,7 +10,7 @@ The algorithm lives in two modules:
 
 | Module | Purpose |
 |:-------|:--------|
-| `src/lib/utils/currencyGraph.ts` | Graph construction + DFS pathfinding |
+| `src/lib/utils/currency/currencyGraph.ts` | Graph construction + DFS pathfinding |
 | `src/lib/stores/currencyGraphStore.ts` | Session-level caching + public API |
 
 ## 🌐 The Currency Graph
@@ -277,7 +277,7 @@ depth rule and the worker below.
 
 ## 🎚️ How Deep the Route Picker Searches (decision Q6)
 
-The route picker does not search at a fixed depth. `findRoutePaths()` (`currencyGraph.ts`) finds the **first level**
+The route picker does not search at a fixed depth. `findRoutePaths()` (`currency/currencyGraph.ts`) finds the **first level**
 (chain length) that holds a chain, then searches **up to the next level with chains**:
 
 | Shortest chain | The picker offers |
@@ -300,7 +300,7 @@ The route picker does not search at a fixed depth. `findRoutePaths()` (`currency
 - **Why:** every extra step is one more conversion, with its rounding, and one more source that must publish on the
   same day. With BDI and BCB almost every pair has a route of 1–2 steps; the 4-step chains were 97% of the total.
 
-Measured on the synthetic wave-2 catalogue (`currencyGraph.scale.test.ts`, block «depth rule»): EUR→USD offers 329
+Measured on the synthetic wave-2 catalogue (`currency/currencyGraph.scale.test.ts`, block «depth rule»): EUR→USD offers 329
 chains (4 direct, 325 of 2 steps) instead of 201 625.
 
 ## 🧵 The Search Runs in a Web Worker
@@ -340,7 +340,7 @@ export async function getCurrencyGraph(): Promise<CurrencyGraph> {
 }
 ```
 
-**Why this works**: the currency list (`GET /utilities/currencies`, built from `pycountry`) and the FX providers with their base currencies do not change while the server runs. Each provider's `target_currencies` in `GET /fx/providers` come from a 24 h backend cache (`backend/app/services/fx/catalog.py`): when the provider's fetch fails or takes longer than 5 s, the backend answers with the last list that provider returned in this process (empty before its first success) and retries after 5 minutes. `currencyGraphStore.ts` has no invalidation API: it keeps the graph in module state until the page is reloaded — client-side navigation reuses it, a full reload fetches both endpoints again, and a failed request is not kept (the next use retries). Until that reload the graph keeps the lists it was built with, including an empty one served before a provider's first successful fetch.
+**Why this works**: the currency list (`GET /utilities/currencies`, built from `pycountry`) and the FX providers with their base currencies do not change while the server runs. Each provider's `target_currencies` in `GET /fx/providers` come from a 24 h backend cache (`backend/app/services/fx/catalog.py`): when the provider's fetch fails or takes longer than 5 s, the backend answers with the last list that provider returned in this process and retries after 5 minutes. Right after a restart there is no last list: the provider's own `fallback_currencies` answers instead (ECB has a built-in list; empty for a provider without one) and the retry comes after 30 seconds. A provider with no list at all is flagged `currencies_unavailable`, so the store does not cache the graph built from it. `currencyGraphStore.ts` has no invalidation API: it keeps the graph in module state until the page is reloaded — client-side navigation reuses it, a full reload fetches both endpoints again, and a failed request is not kept (the next use retries). Until that reload the graph keeps the lists it was built with, including a provisional built-in list served before a provider's first successful fetch.
 
 ## Route Sorting in the UI
 

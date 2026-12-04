@@ -204,6 +204,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - **Allocation** : le panneau des filtres ne se termine plus par la note « Mémorisé pour cette page » (les filtres restent mémorisés), et au premier chargement apparaît la roue de chargement des autres onglets du tableau de bord.
 - **Allocation** : chaque dimension a son icône (Type, Secteur, Zone, Actif), avec les mêmes noms dans l'onglet Allocation et sur la carte du tableau de bord ; les noms ne laissent place aux seules icônes que s'ils ne tiennent pas, et le téléphone utilise les mêmes boutons au lieu d'une liste déroulante.
 - **Onglet Allocation** : quand les résultats ont la place pour les deux (un grand écran, ou une tablette en portrait), « Maintenant » et « Historique » s'affichent côte à côte, sans les boutons pour choisir.
+- **Tableau de bord, Allocation et page du courtier, boutons** : les sélecteurs de vue (graphique de croissance, **Portefeuille**/**Période**, tableau/carte, « Maintenant »/« Historique » et les autres) sont les groupes de boutons standard, le choix actif étant rempli ; dans la légende de **Rendement des positions**, les courbes affichées sont remplies. **Retirer les filtres** se présente comme un lien, la ✕ d'une étiquette de filtre prend sa couleur et « Réessayer » dans l'avis rouge est un bouton de cet avis. Les noms et les explications apparaissent aussi par appui long et au clavier, y compris le montant d'une cellule de la matrice **Classe × Zone**.
 
 #### 📦 Actifs : liste, recherche et modification
 
@@ -262,6 +263,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Le nombre effectif de positions de l'onglet Risque se mesure sur les seules positions qui ont un prix : les liquidités et les positions sans prix ne le gonflent plus, il ne dépasse donc jamais les positions mesurées.
 - **Risque** : le « Taux sans risque » est maintenant à côté de « Comparé à », dans le bloc « Suis-je payé pour ce risque ? » du tableau de bord, de la page d'un courtier et du laboratoire. Sur un seul actif, le bloc « Par rapport à une référence » disparaît, avec son tableau : la comparaison reste dans le tableau de bord, la page d'un courtier et le laboratoire.
 - **Tableau de bord › Risque suit le filtre des courtiers**, comme les autres onglets : avec un filtre actif, le risque est celui des courtiers conservés, pour votre part, et le panneau indique qu'il lit une partie. Avant, il couvrait toujours tous vos courtiers.
+- Les vues Risque retiennent ce qu'elles ont lu : revenir au laboratoire d'actifs ou à l'onglet Risque d'un actif interroge moins le serveur.
 
 #### 🎯 Rééquilibreur de portefeuille et Allocateur PAC
 
@@ -306,6 +308,8 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Les sélecteurs du type de graphique et Abs/%, l'échelle des axes et la forme de la ligne indiquent désormais leur nom dans votre langue (souris immobile ou appui long), comme tous les autres boutons.
 - Les paramètres, la connexion, les sauvegardes, l'e-mail, les courtiers, le FX, les fichiers, le laboratoire de risque, l'Export IA, les pages des actifs, les imports, les transactions, les tableaux et la fenêtre **Synchroniser** utilisent maintenant les boutons standard. Un appui long, la souris immobile ou Tab affichent le nom de chaque bouton ; un enregistrement en cours affiche un indicateur et n'accepte qu'un clic, pas deux ; un choix indisponible dit pourquoi, aussi au clavier.
 - Les catégories des Paramètres sont annoncées comme des onglets aux lecteurs d'écran, et les choix des menus de filtre comme des options sélectionnables.
+- **Moins d'attente sur les pages des actifs** : la liste des actifs est lue une fois et réutilisée quand vous passez d'un actif à l'autre, entre leurs pages et celles des taux de change, au lieu d'être téléchargée à chaque page. Elle est relue après vos propres modifications, avec « Recharger » ou en rechargeant la page dans le navigateur ; un actif ajouté ou modifié par quelqu'un d'autre apparaît alors. « Modifier » lit toujours l'actif sur le serveur.
+- **Transactions** : dans l'en-tête de la colonne **Type**, **Ouvrir tous les frais** / **Fermer tous les frais** a désormais sa propre icône à la place des flèches du tri voisines, et se place au bord droit de l'en-tête, après le filtre.
 
 #### ⚙️ Paramètres, plugins et comptes
 
@@ -321,6 +325,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - **L'image Docker est plus légère d'environ 22 Mo** : les 30 avatars par défaut sont en WebP dans l'image (2,6 Mo au lieu de 24,7 Mo), tout comme les copies qu'une nouvelle instance place dans son dossier de données. Les instances déjà démarrées gardent leurs avatars.
 - **Le site de la documentation est bien plus léger** : les pages ne portent plus l'indentation du thème ; le manuel développeur, en anglais seulement, n'est plus copié en italien, en français et en espagnol (les anciennes adresses mènent à la page anglaise, et le sélecteur de langue indique que le manuel est en anglais) ; chaque page ne porte plus le menu entier, qu'elle lit une fois par langue dans un seul fichier. Le HTML du site passe de 387 Mo à environ 55 Mo ; les pages s'affichent et fonctionnent comme avant, et le fichier du menu se télécharge une fois par version.
 - L'image Docker est plus légère : les outils qui construisent le guide, et deux bibliothèques qu'aucun code n'utilisait, n'y sont plus.
+- **Le manuel correspond de nouveau à l'application** : chaque page pour les utilisateurs, les administrateurs et de théorie financière a été vérifiée sur le code de cette version, et quelque 450 affirmations qui n'étaient plus vraies (libellés, valeurs par défaut, limites, formules) ont été corrigées.
 
 ### 🐛 Corrections
 
@@ -405,6 +410,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Allocateur PAC : sur un serveur chargé, un calcul déjà terminé pouvait apparaître en échec, « Le processus de calcul s’est arrêté de manière inattendue. ». Son résultat est désormais lu.
 - **Rééquilibreur : un plan prouvé optimal le dit.** Il affiche « Optimum prouvé » et « Terminé » au lieu d'une fausse « limite de temps atteinte ».
 - **Rééquilibreur et PAC : les liquidités qu'aucun achat ne peut atteindre n'arrêtent plus le plan.** Le plan est publié au lieu de s'arrêter ou de dire que les minimums dépassent la base ; ces liquidités ne paient que leur propre conversion.
+- Allocateur PAC et Rééquilibreur de portefeuille : la section de la preuve ne promet plus le même plan pour les mêmes données. Aucun plan ne bat le score d’un plan «Optimum prouvé», dans la petite marge du solveur, mais quand plusieurs plans l’atteignent, celui affiché peut changer d’un calcul à l’autre.
 
 #### 🤖 Export IA
 
@@ -415,6 +421,10 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - AI Export : l'aperçu technique ne liste plus comme « non disponibles » les indicateurs qu'il ne rapporte pas (Portefeuille, Courtier, Actif et FX), et l'export de l'actif gagne sa volatilité quotidienne.
 - AI Export : plus de traînes d'arrondi dans les rendements de l'aperçu technique (« -8.000000000000007% » → « -8% »).
 - **AI Export : les lots FIFO comptent votre part d'un courtier partagé.** Sur un courtier que vous ne possédez qu'en partie, les lots de l'export du portefeuille ou d'un actif comptent désormais votre part, comme le faisaient déjà les positions ; auparavant ils comptaient le compte entier. L'export depuis la page d'un courtier compte toujours ce courtier en entier, et la page des lots ne change pas.
+
+#### 📈 Graphiques
+
+- **Le PPO utilise des moyennes exponentielles, conformément à sa définition** : il les calculait comme des moyennes simples ; ses deux lignes et son histogramme — sur les graphiques et dans l'Export IA — affichent donc désormais d'autres valeurs.
 
 #### 🖥️ Interface et accessibilité
 
@@ -441,6 +451,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Sur un téléphone, un appui long sur un onglet, une option de liste ou une ligne du sélecteur d'actifs ne sélectionne plus son texte et n'ouvre plus le menu du navigateur : il montre le nom du contrôle, comme sur chaque bouton.
 - Un chargement échoué des courtiers ou des actifs n'écrit plus la requête entière dans la console du navigateur.
 - Une infobulle ne clignote plus dans le coin supérieur gauche avant de prendre sa place, et le pointeur qui y passe ne la garde plus ouverte.
+- L'infobulle de l'amplitude du benchmark Onde Sinusoïdale disait « crête à crête » ; elle dit maintenant ce qu'est la valeur : de combien l'onde monte au-dessus et descend au-dessous de sa ligne centrale.
 
 #### 🗂️ Fichiers et stockage
 

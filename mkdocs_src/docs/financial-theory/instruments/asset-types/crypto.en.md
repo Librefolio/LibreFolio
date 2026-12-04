@@ -13,7 +13,7 @@
 | **Currency** | Typically quoted in USD, but tradeable against many fiat and crypto pairs |
 | **Dividends** | None for most; proof-of-stake tokens pay staking rewards in kind, recorded as [Rewards](../transaction-types/reward.md) |
 | **Volatility** | Significantly higher than traditional assets |
-| **Typical providers** | Yahoo Finance (e.g., `BTC-USD`), or prices entered by hand in the [Data Editor](../../../user/assets/detail/data-editor.md) |
+| **Typical providers** | [CoinGecko](../../../user/assets/providers/coingecko.md) (prices by CoinGecko id, needs the instance's API key), Yahoo Finance (e.g., `BTC-USD`), or prices entered by hand in the [Data Editor](../../../user/assets/detail/data-editor.md) |
 
 ---
 

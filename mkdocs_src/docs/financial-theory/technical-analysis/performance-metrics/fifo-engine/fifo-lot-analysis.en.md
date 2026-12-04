@@ -296,7 +296,7 @@ The data-quality warning `CURRENT_PRICE_ASSUMED_AT_COST` — *"No market price a
 
 ## 💸 Income Allocation Across Lots {: #income-allocation-across-lots }
 
-Dividends and interest linked to an asset are allocated **pro-rata across the LONG lots that are eligible as
+Dividends and interest linked to an asset (and the value of a REWARD, income in kind, allocated like a dividend) are allocated **pro-rata across the LONG lots that are eligible as
 of the day before the income date (D-1)**, and only across lots held **at the paying broker**.
 
 Exact allocation rule:

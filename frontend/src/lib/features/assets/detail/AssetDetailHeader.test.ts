@@ -2,11 +2,12 @@
 /**
  * AssetDetailHeader — the header of the asset detail page (project 71, block 1).
  *
- * The nav inside it (AssetBrowseNav) stays `pending` here: `$navigating` is null and no afterNavigate
- * callback runs, so it renders no buttons and fetches nothing. Nothing reads translated text: the
- * labels are only required non-empty and not a raw key.
+ * The nav inside it (AssetBrowseNav) renders no buttons here: `$navigating` is null, so on mount it
+ * follows the default order over the asset catalogue, which answers empty. The catalogue is cached
+ * for the session in `assetStore`: emptied before each case, so no case depends on an earlier one.
+ * Nothing reads translated text: the labels are only required non-empty and not a raw key.
  */
-import {afterEach, beforeAll, describe, expect, it, vi} from 'vitest';
+import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
 
 const mocks = await vi.hoisted(async () => {
     const {writable} = await import('svelte/store');
@@ -36,6 +37,7 @@ vi.mock('$lib/api', () => ({
 
 import {cleanup, render, screen, setupI18n} from '$test/component';
 import {guideAnchors} from '$lib/features/onboarding/guideAnchors.svelte';
+import {resetAssetStore} from '$lib/stores/reference/assetStore';
 import type {AssetDetail} from '$lib/types';
 import AssetDetailHeader from './AssetDetailHeader.svelte';
 
@@ -63,6 +65,11 @@ function mount(assetInfo: AssetDetail | null, extra: Record<string, unknown> = {
 
 beforeAll(async () => {
     await setupI18n();
+});
+
+beforeEach(() => {
+    resetAssetStore();
+    mocks.listAssets.mockClear();
 });
 
 afterEach(() => {

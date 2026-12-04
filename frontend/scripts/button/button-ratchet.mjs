@@ -88,6 +88,27 @@ export const EXCEPTIONS = [
         count: 2,
         reason: "the invisible hit areas over each segment and marker: transparent overlays kept in step with the canvas, driving the chart's own tooltip by double click, pointer and focus; a Button's name would collide with it (85 BTN-7)",
     },
+    {
+        file: 'lib/features/allocation/AllocationMatrix.svelte',
+        count: 1,
+        reason: 'the cell of the matrix: its fill is the data (an inline style), which Button does not pass; pressable gives it the behaviour (85 BTN-R)',
+    },
+    {
+        file: 'lib/features/dashboard/YieldOnCostCell.svelte',
+        count: 3,
+        reason: 'the Yield on Cost value, its dash and their ⓘ: they only explain, with no action (`Tooltip interactiveChild` + `describedBy`); a tap on a Button would explain nothing (85 BTN-R)',
+    },
+    {
+        file: 'lib/features/portfolio-view/BrokerFilterSelect.svelte',
+        count: 1,
+        reason: 'the trigger of the broker filter: «a filter is on» tints it (selected, link, focus), which no variant draws (gap G2, as FilterButton; 85 BTN-R)',
+    },
+    {
+        // TODO: should another control need the «paused» tone, add it to buttonClasses() and move this one to Button.
+        file: 'lib/features/portfolio-view/PortfolioToolbar.svelte',
+        count: 1,
+        reason: '«Refresh»: the tone of «paused for inactivity» (FB-28, F-4) is drawn by no variant; pressable gives it the behaviour (85 BTN-R)',
+    },
 ];
 
 /**

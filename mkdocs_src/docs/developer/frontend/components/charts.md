@@ -81,13 +81,15 @@ A resolution switch (daily ↔ weekly/monthly, chosen from the zoom) goes throug
 without animation, after hiding the tooltip.
 
 **Where GrowthChart's code lives.** The component keeps everything reactive; what it computes
-lives in three modules in the same folder, which hold no state and see the component only through
+lives in modules in the same folder, which hold no state and see the component only through
 their arguments:
 
 | File | Holds |
 |---|---|
 | `GrowthChart.svelte` | Props, state, the `$derived` inputs and the memo of each aggregation, zoom handling, the ECharts lifecycle (`renderChart`, `updateChartData`, `applyFullOption`) and the template. `buildChartUpdateSeries` and `buildFullSeries` are thin wrappers that pass the view on screen to the series module. |
-| `growthChartData.ts` | The inputs mapped to one value per day (`mapEurStackedData`, `mapPctValues`, `mapBrokerPnlSeries`, `mapCandlesByDate`, `alignFlowToDates`), the buckets (`buildBucketInfos` for the cascade of Abs, % and the P&L line, `buildLadderBuckets` for the ladder of Candles and Income), their reductions (`aggregateMetric`, `aggregateFlowMetric`, `aggregateCandleMetric` and their `ladder*` counterparts), one entry per resolution or rung (`buildResolutionData`, `buildLadderData`) and the zoom-window geometry (`buildZoomWindow`, `cascadeIndicesAt`, `ladderIndicesAt`). |
+| `growthChartData.ts` | The `AggregationInputs` type and `alignFlowToDates` (flows aligned to the days), the buckets (`buildBucketInfos` for the cascade of Abs, % and the P&L line, `buildLadderBuckets` for the ladder of Candles and Income), their reductions (`aggregateMetric`, `aggregateFlowMetric`, `aggregateCandleMetric` and their `ladder*` counterparts), one entry per resolution or rung (`buildResolutionData`, `buildLadderData`) and the zoom-window geometry (`buildZoomWindow`, `cascadeIndicesAt`, `ladderIndicesAt`). |
+| `growthStepInputs.ts` | `buildAggregationInputs`, which maps the raw sources to one value per day (the private `eurValuesOf`, `pctValuesOf`, `brokerSeriesOf`, `candlesOf`), and the witness-day helpers (`witnessDays`, `bucketEndDays`, `rungWitnessDays`). |
+| `growthChartRange.ts` | `clampGrowthLogicalRange`, which clamps the logical zoom range to the dates. |
 | `growthChartSeries.ts` | What each view draws: `buildGrowthUpdateSeries` (the `{name, data}` of the partial update) and `buildGrowthFullSeries` (every series with its type and style, for the full option), with `splitBySign`, `toCandlestickPoint` (the `'-'` gap), `findReferenceTotalPnl` and `PNL_REFERENCE_SERIES_NAME`. |
 | `growthChartTooltip.ts` | `buildGrowthTooltip`, the HTML ECharts shows on hover, built from a `GrowthTooltipView` the formatter assembles on every hover (entry on screen, mode, labels, translator, currency); amounts are masked under privacy. |
 
@@ -339,7 +341,7 @@ computable point it is `unavailable` (`undefined_metric`).
   forced off, `setPrimaryMode()` stops a running measure); the Measures panel itself stays on the page
   (its data are the rates).
 
-Tests: `frontend/e2e/fx/fx-detail-rolling-return.spec.ts`, `charts/__tests__/fxDetailCalendar.test.ts`
+Tests: `frontend/e2e/fx/fx-detail-rolling-return.spec.ts`, `lib/features/signals/__tests__/fxDetailCalendar.test.ts`
 and `fxDetailRollingReturn.wiring.test.ts`.
 
 #### Asset detail: where the chart state lives
@@ -369,7 +371,7 @@ A comparison card's **Sync** (`handleSyncAsset()` → `runSyncAsset()`) sends, i
 `POST /api/v1/assets/prices/sync` for the peer and `POST /api/v1/fx/currencies/sync` for
 `collectConfiguredComparisonFxSlugs()` — the configured pairs between the chart currency and the
 peer's currency or its events' currencies. Both use `buildComparisonSyncRange()`
-(`charts/loadComparisonData.ts`): the chart range, extended back by the window in
+(`lib/features/signals/loadComparisonData.ts`): the chart range, extended back by the window in
 `'calendar-return'` mode, then widened by `padSyncRange()` (7 days either side, the end capped at
 today). In `'price'` mode, comparison points the backend could not convert stay in their native
 currency (see [Price Query](../../backend/assets/architecture.md#data-flow-price-query));

@@ -56,6 +56,7 @@
     import {pageBusy} from '$lib/stores/app/pageBusy.svelte';
     import {getCurrencyGraph} from '$lib/stores/currencyGraphStore';
     import {getCurrencyInfo} from '$lib/stores/reference/currencyStore';
+    import {loadAssetCatalogue, markAssetCatalogueStale} from '$lib/stores/reference/assetStore';
     import {formatProviderText, formatSyncDetail} from '$lib/utils/providerHelpers';
     import {buildFxSyncToast} from '$lib/utils/sync/syncToastHelpers';
     import PageToolbar from '$lib/components/ui/toolbar/PageToolbar.svelte';
@@ -1051,12 +1052,11 @@
      */
     let assetListLoading = $state(true);
 
-    /** Load asset list for signal settings — lightweight, no chart data needed */
-    async function loadAssetList() {
+    /** Load asset list for signal settings — lightweight, no chart data needed. `comparisons`: ask their series too. */
+    async function loadAssetList({comparisons = true}: {comparisons?: boolean} = {}) {
         try {
-            const response = await zodiosApi.list_assets_api_v1_assets_query_get({queries: {}});
-            const items = response as any[];
-            availableAssetsList = items.map((a: any) => ({
+            const rows = await loadAssetCatalogue();
+            availableAssetsList = rows.map((a) => ({
                 id: a.id,
                 display_name: a.display_name,
                 icon_url: a.icon_url ?? null,
@@ -1065,7 +1065,7 @@
                 is_benchmark: a.is_benchmark === true,
             }));
             // The cards' comparisons with an asset need its currency (the key of its cached series): ask them now.
-            await fetchComparisonSeries();
+            if (comparisons) await fetchComparisonSeries();
         } catch {
             // Non-critical — asset dropdown will just be empty
         } finally {
@@ -1196,6 +1196,9 @@
             invalidateAllFxStores();
             rearmMaxPendingBeforeReload();
             pairs = pairs.map((p) => ({...p, data: [], loading: true}));
+            // The asset catalogue has no time limit: «Aggiorna» asks it again too.
+            markAssetCatalogueStale();
+            void loadAssetList({comparisons: false});
             await pageBusy.track('fx-refresh', () => fetchAllPairData());
         } finally {
             refreshing = false;

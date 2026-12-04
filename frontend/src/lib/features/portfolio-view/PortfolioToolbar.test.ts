@@ -7,10 +7,14 @@
  * paused. It is one and the same element (same test id), and a click does what Refresh does. The picker, the currency select, the broker filter and the AI Export menu are
  * replaced by no-op components: they have their own specs.
  *
- * Nothing translated is asserted: the label is checked as «not empty, not a raw key».
+ * No translated literal is asserted: the word is checked as «not empty», and the button's name and hint are compared
+ * with what their i18n keys resolve to.
  */
 import {beforeAll, describe, expect, it, vi} from 'vitest';
+import {flushSync} from 'svelte';
+import {get} from 'svelte/store';
 import {fireEvent, render, screen, setupI18n} from '$test/component';
+import {_} from '$lib/i18n';
 
 const mocks = vi.hoisted(() => ({noop: () => {}}));
 vi.mock('$lib/components/ui/date/DateRangePicker.svelte', () => ({default: mocks.noop}));
@@ -87,12 +91,28 @@ describe('PortfolioToolbar — Refresh while the updates are paused (F-4)', () =
 
     it('its tooltip says the updates are paused and what the click does; no raw key', async () => {
         const {rerender} = render(PortfolioToolbar, props('running') as never);
-        const plain = screen.getByTestId('sync-button').getAttribute('title');
+        const button = screen.getByTestId('sync-button');
+        const name = get(_)('dashboard.syncData');
+        const hint = get(_)('liveUpdates.resumeHint');
+        // Precondition: both keys resolve, so a raw key on the button cannot match its own «translation».
+        expect(name).not.toBe('dashboard.syncData');
+        expect(hint).not.toBe('liveUpdates.resumeHint');
+
+        // Running: the name is the word in view, and there is nothing to add to it.
+        expect(button.textContent?.trim()).toBe(name);
+        expect(button).toHaveAccessibleName(name);
+        expect(button).not.toHaveAttribute('aria-describedby');
+
         await rerender(props('paused-idle') as never);
-        const hint = screen.getByTestId('sync-button').getAttribute('title') ?? '';
-        expect(hint).not.toBe('');
-        expect(hint).not.toContain('liveUpdates.');
-        expect(hint, 'another tooltip than the plain one').not.toBe(plain);
+
+        expect(button).toHaveAccessibleName(name);
+        expect(button, 'the pause hint is the description').toHaveAccessibleDescription(hint);
+        // The tooltip, as Tab opens it: the hint alone, since the word is in view.
+        expect(document.querySelector('[role="tooltip"]'), 'precondition: no tooltip open').toBeNull();
+        await fireEvent.keyDown(document, {key: 'Tab'});
+        button.focus();
+        flushSync();
+        expect(document.querySelector('[role="tooltip"]')?.textContent?.trim()).toBe(hint);
     });
 
     it('goes back to the plain button when the prices resume', async () => {

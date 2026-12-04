@@ -70,7 +70,7 @@ A `DatasetSpec` declares:
 - supported detail levels.
 - direct-selection visibility (`public` or `internal`, default internal).
 
-The runtime registry contains 40 datasets. The public catalog exposes only:
+The runtime registry contains 42 datasets. The public catalog exposes only:
 
 | Domain    | General                          | Detailed                  |
 | --------- | -------------------------------- | ------------------------- |
@@ -332,8 +332,8 @@ travels in the payload's `warnings`
 ([The Drawdown Episode](../../backend/risk/architecture.md#drawdown-episode)).
 Positive prices, or a TWRR above −1, reach −1 only through float rounding.
 Version 1 failed the section instead. The compact renderer lists versions 1 and 2
-of the four drawdown components (these three and the snapshot below) and prints
-the `null` as `null` ([Snapshot Data Tables](#snapshot-data-tables)).
+of the broker and asset drawdown summaries and of the snapshot below, versions 1
+to 3 of `portfolio.drawdown_summary`, and prints the `null` as `null` ([Snapshot Data Tables](#snapshot-data-tables)).
 
 PAC Planning also uses `portfolio.asset_drawdown_snapshot`. It reuses the
 Portfolio's already-loaded observed native-price series and the canonical
@@ -875,9 +875,9 @@ and `total_residual_cost_basis` are `null`, and `asset_count` counts the rows.
 those of the analysis' issues that carry `fails_analysis`
 (`analysis_failure_codes()`, see
 [A Failed Reconstruction](../../backend/transactions/lots_analysis_service.md#failed-reconstruction)).
-The compact renderer prints the failed Asset by its prompt ref. For this the FIFO lots
-moved to v3 and the lot detail to v4; the summaries, already v3 in the same release,
-kept it.
+The compact renderer prints the failed Asset by its prompt ref. This arrived with the
+Broker FIFO components at v3 (the Portfolio ones have since moved on, to v4) and with
+the lot detail, now at v5 after later bumps.
 
 The price series renderer, `renderContinuousSeries()`, prints the eligible assets
 without a price series. In `portfolio.technical_prices` and `broker.technical_prices`

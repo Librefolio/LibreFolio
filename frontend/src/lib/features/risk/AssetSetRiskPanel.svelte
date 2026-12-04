@@ -73,7 +73,6 @@
 
     import {goto} from '$app/navigation';
     import {_ as t} from '$lib/i18n';
-    import {zodiosApi} from '$lib/api';
     import FxPairAddModal from '$lib/features/fx/FxPairAddModal.svelte';
     import BrokerIcon from '$lib/components/ui/display/BrokerIcon.svelte';
     import {DataQualityBanner} from '$lib/components/ui/feedback';
@@ -87,7 +86,8 @@
     import {assetStoreVersion, ensureAssetsLoaded, getAssetInfo} from '$lib/stores/reference/assetStore';
     import {brokerStoreVersion, ensureBrokersLoaded, getAccessibleBrokers} from '$lib/stores/reference/brokerStore';
     import {ensureFxRoutesLoaded, fxRoutesVersion, getConfiguredPairSlugs} from '$lib/stores/reference/fxRoutesStore';
-    import {invalidateRisk} from '$lib/features/risk/riskStore.svelte';
+    import {invalidateRisk, queryEligibility, RISK_DISCARD_ATTEMPTS} from '$lib/features/risk/riskStore.svelte';
+    import {getClientSessionGeneration, isClientSessionCurrent} from '$lib/stores/app/clientSession';
     import {mergeQualityIssues} from '$lib/features/risk/riskPanelController.svelte';
     import AssetSetCorrelationSection from './AssetSetCorrelationSection.svelte';
     import AssetSetComparisonLevels from './AssetSetComparisonLevels.svelte';
@@ -100,7 +100,7 @@
     import type {RiskBenchmarkState} from '$lib/features/risk/riskBenchmarkStore.svelte';
     import {getAssetTypeIconUrl} from '$lib/utils/assetTypes';
     import {applyBulkAction, labBenchmarkId, labL3Waits, MAX_SELECTED_ASSETS, readPersistedSelection, resolveInitialSelectionWithSource, writePersistedSelection, type BulkAction, type SelectionSource} from './assetSetSelection';
-    import {dayFormatter, describeEligibility, eligibilityBatches, EMPTY_VERDICTS, fitPeriodOffer, isSelectable, mergeEligibilityAnswers, type DayRange, type EligibilityView, type EligibilityVerdicts} from './eligibility';
+    import {dayFormatter, describeEligibility, EMPTY_VERDICTS, fitPeriodOffer, isSelectable, type DayRange, type EligibilityView, type EligibilityVerdicts} from './eligibility';
     import {addPairSides, buildSyncTargets, labQualityAction} from './syncTargets';
     import RiskPeriodLine from './levels/RiskPeriodLine.svelte';
     import RiskFreeRateField from './RiskFreeRateField.svelte';
@@ -304,16 +304,26 @@
         return () => clearTimeout(timer);
     });
 
-    /** One question to the engine for a set of ids, split in the batches it accepts. */
-    async function requestEligibility(ids: number[], period: {start: string; end: string}, currency: string): Promise<EligibilityVerdicts> {
-        const answers = await Promise.all(eligibilityBatches(ids).map((batch) => zodiosApi.asset_eligibility_api_v1_risk_eligibility_post({asset_ids: batch, date_range: {start: period.start, end: period.end || null}, target_currency: currency})));
-        return mergeEligibilityAnswers(answers);
+    /**
+     * One question to the engine for a set of ids, through the risk store: asked once per session while its answer is
+     * fresh (`queryEligibility`). The store answers `null` when `invalidateRisk()` discarded the question under way —
+     * «Reload All» on this tab, which changes no question here, so nobody else would ask again: it is asked again, a
+     * bounded number of times. `null` after a session change: that answer belongs to nobody on screen.
+     */
+    async function requestEligibility(ids: number[], period: {start: string; end: string}, currency: string): Promise<EligibilityVerdicts | null> {
+        const session = getClientSessionGeneration();
+        for (let attempt = 0; attempt < RISK_DISCARD_ATTEMPTS; attempt += 1) {
+            const answer = await queryEligibility(ids, period, currency);
+            if (!isClientSessionCurrent(session)) return null;
+            if (answer) return answer;
+        }
+        throw new Error('The eligibility answer kept being discarded');
     }
 
     async function loadEligibility(generation: number, question: string, ids: number[], period: {start: string; end: string}, currency: string): Promise<void> {
         try {
             const next = await requestEligibility(ids, period, currency);
-            if (generation !== eligibilityGeneration) return;
+            if (next === null || generation !== eligibilityGeneration) return;
             verdicts = next;
             eligibilityFailed = false;
         } catch (error) {
@@ -359,7 +369,7 @@
         const timer = setTimeout(async () => {
             try {
                 const next = await requestEligibility(ids, period, currency);
-                if (generation === selectionEligibilityGeneration) selectionVerdicts = next;
+                if (next !== null && generation === selectionEligibilityGeneration) selectionVerdicts = next;
             } catch (error) {
                 if (generation !== selectionEligibilityGeneration) return;
                 console.error('[Risk] Eligibility of the selection unavailable:', error);

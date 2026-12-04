@@ -204,6 +204,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Allocazione**: il pannello Filtri non finisce più con la nota «Ricordato per questa pagina» (i filtri restano ricordati), e al primo caricamento compare la rotellina delle altre schede della Dashboard.
 - **Allocazione**: ogni dimensione ha la sua icona (Tipo, Settore, Area, Asset), con gli stessi nomi nella scheda Allocazione e nella card della Dashboard; i nomi lasciano il posto alle sole icone solo quando non entrano, e al telefono ci sono gli stessi bottoni al posto della tendina.
 - **Scheda Allocazione**: quando i risultati hanno posto per tutti e due (uno schermo grande, o un tablet in verticale), «Ora» e «Storico» sono affiancati, senza i bottoni per scegliere.
+- **Dashboard, Allocazione e pagina broker, pulsanti**: i selettori di vista (grafico di crescita, **Portafoglio**/**Periodo**, tabella/mappa, «Ora»/«Storico» e gli altri) sono i gruppi di pulsanti standard, con la scelta piena; nella legenda di **Rendimento delle posizioni** le linee accese sono piene. **Rimuovi filtri** si presenta come un collegamento, la ✕ di un'etichetta di filtro prende il suo colore e «Riprova» nell'avviso rosso è un pulsante dell'avviso. Nomi e spiegazioni compaiono anche con la pressione lunga e da tastiera, compreso l'importo di una cella della matrice **Classe × Area**.
 
 #### 📦 Asset: elenco, ricerca e modifica
 
@@ -262,6 +263,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Il numero effettivo di posizioni della scheda Rischio si misura solo sulle posizioni con un prezzo: la liquidità e le posizioni senza prezzi non lo gonfiano più, così non supera mai le posizioni misurate.
 - **Rischio**: il «Tasso privo di rischio» ora sta accanto a «Confrontato con», nel blocco «Sto venendo pagato per questo rischio?» della Dashboard, della pagina di un broker e del laboratorio. Sul singolo asset il blocco «Rispetto a un riferimento» non c'è più, con la sua tabella: il confronto resta nella Dashboard, nella pagina di un broker e nel laboratorio.
 - **Dashboard › Rischio segue il filtro dei broker**, come le altre schede: con un filtro attivo il rischio è quello dei broker che restano, per la tua quota, e il pannello dice che legge una parte. Prima copriva sempre tutti i broker che possiedi.
+- Le viste di Rischio ricordano ciò che hanno letto: tornare al laboratorio degli asset o al tab Rischio di un asset chiede meno al server.
 
 #### 🎯 Ribilanciatore e Allocatore PAC
 
@@ -306,6 +308,8 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - I selettori del tipo di grafico e Abs/%, la scala degli assi e la forma della linea ora dicono il loro nome nella tua lingua (mouse fermo o pressione lunga), come tutti gli altri bottoni.
 - Impostazioni, accesso, backup, e-mail, broker, FX, file, laboratorio di rischio, AI Export, le pagine degli asset, gli import, le transazioni, le tabelle e la finestra **Sincronizza** usano ora i bottoni standard. Una pressione lunga, il mouse fermo o Tab mostrano il nome di ogni bottone; un salvataggio in corso mostra una rotellina e accetta un clic solo, non due; una scelta non disponibile dice perché, anche da tastiera.
 - Le categorie delle Impostazioni sono annunciate come schede ai lettori di schermo, e le scelte dei menu dei filtri come opzioni selezionabili.
+- **Meno attese nelle pagine degli asset**: l'elenco degli asset viene letto una volta e riusato passando tra gli asset, le loro pagine e quelle dei tassi di cambio, invece di essere scaricato a ogni pagina. Viene riletto dopo le tue modifiche, con «Ricarica» o ricaricando la pagina nel browser; un asset aggiunto o cambiato da qualcun altro compare allora. «Modifica» continua a leggere l'asset dal server.
+- **Transazioni**: nella testata della colonna **Tipo**, **Apri tutte le spese** / **Chiudi tutte le spese** ha ora un'icona sua al posto delle frecce dell'ordinamento accanto, e sta sul bordo destro della testata, dopo il filtro.
 
 #### ⚙️ Impostazioni, plugin e account
 
@@ -321,6 +325,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **L'immagine Docker è più leggera di circa 22 MB**: i 30 avatar predefiniti nell'immagine sono in WebP (2,6 MB invece di 24,7 MB), e lo sono anche le copie che una nuova istanza mette nella sua cartella dati. Le istanze già avviate tengono gli avatar che hanno.
 - **Il sito della documentazione è molto più leggero**: le pagine non portano più l'indentazione del tema; il manuale per sviluppatori, solo in inglese, non viene più copiato in italiano, francese e spagnolo (i vecchi indirizzi portano alla pagina inglese, e il selettore della lingua dice che il manuale è in inglese); ogni pagina non porta più il menu intero, che legge una volta per lingua da un solo file. L'HTML del sito passa da 387 MB a circa 55 MB; le pagine si vedono e funzionano come prima, e il file del menu si scarica una volta per release.
 - L'immagine Docker è più leggera: gli strumenti che costruiscono la guida, e due librerie che nessun codice usava, non ci sono più.
+- **Il manuale torna a dire quello che fa l'app**: ogni pagina per utenti, amministratori e di teoria finanziaria è stata verificata sul codice di questa release, e circa 450 affermazioni non più vere (etichette, valori predefiniti, limiti, formule) sono state corrette.
 
 ### 🐛 Corretto
 
@@ -405,6 +410,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Allocatore PAC: su un server sotto carico, un calcolo già finito poteva risultare fallito, «Il processo di calcolo si è fermato inaspettatamente.». Ora il suo risultato viene letto.
 - **Ribilanciatore: un piano dimostrato ottimo lo dice.** Mostra «Ottimo dimostrato» e «Completato» invece di un falso «limite di tempo raggiunto».
 - **Ribilanciatore e PAC: la cassa che nessun acquisto può raggiungere non ferma più il piano.** Il piano viene pubblicato invece di fermarsi o di dire che i minimi superano la base; quella cassa paga solo la propria conversione.
+- Allocatore PAC e Ribilanciatore: la sezione della prova non promette più lo stesso piano per gli stessi dati. Nessun piano batte il punteggio di un piano «Ottimo dimostrato», entro il piccolo margine del solver, ma quando più piani lo raggiungono, quello mostrato può cambiare da un calcolo all’altro.
 
 #### 🤖 AI Export
 
@@ -415,6 +421,10 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - AI Export: la panoramica tecnica non elenca più come «non disponibili» gli indicatori che non riporta (Portafoglio, Broker, Asset e FX), e l'esportazione dell'asset guadagna la sua volatilità giornaliera.
 - AI Export: niente code di arrotondamento nei rendimenti della panoramica tecnica («-8.000000000000007%» → «-8%»).
 - **AI Export: i lotti FIFO contano la tua quota di un broker condiviso.** Su un broker che possiedi solo in parte, i lotti dell'export del portafoglio o di un asset contano ora la tua quota, come già facevano le posizioni; prima contavano il conto intero. L'export dalla pagina di un broker conta ancora quel broker intero, e la pagina dei lotti non cambia.
+
+#### 📈 Grafici
+
+- **Il PPO usa medie esponenziali, come da definizione**: le calcolava come medie semplici, quindi le sue due linee e l'istogramma — nei grafici e in AI Export — mostrano ora valori diversi.
 
 #### 🖥️ Interfaccia e accessibilità
 
@@ -441,6 +451,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Sul telefono, una pressione lunga su una scheda, su un'opzione di un elenco o su una riga del selettore degli asset non seleziona più il testo né apre il menu del browser: mostra il nome del controllo, come su ogni bottone.
 - Un caricamento fallito di broker o asset non scrive più la richiesta intera nella console del browser.
 - Un suggerimento non lampeggia più nell'angolo in alto a sinistra prima di andare al suo posto, e il puntatore che passa di lì non lo tiene più aperto.
+- Il suggerimento dell'ampiezza del benchmark Onda Sinusoidale diceva «picco-picco»; ora dice che cos'è il valore: quanto l'onda sale sopra e scende sotto la sua linea centrale.
 
 #### 🗂️ File e spazio di archiviazione
 

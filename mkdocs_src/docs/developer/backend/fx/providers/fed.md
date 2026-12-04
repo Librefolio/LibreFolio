@@ -60,7 +60,7 @@ EUR 🇪🇺, GBP 🇬🇧, JPY 🇯🇵, CAD 🇨🇦, CHF 🇨🇭, AUD 🇦�
 | LKR 🇱🇰 | `DEXSLUS` | LKR per 1 USD | `(d, USD, LKR, v)` |
 | VES 🇻🇪 | `DEXVZUS` | VES per 1 USD, from 2021-10-04 (`first_day`) | `(d, USD, VES, v)` |
 
-!!! warning "Before 1.4 the sixteen `DEX..US` series came back inverted"
+!!! warning "Before 1.4 the nineteen `DEX..US` series came back inverted"
 
     Up to 1.3 the plugin read every series as «USD per 1 unit» and returned `(d, JPY, USD, 158.23)`: «1 JPY = 158.23 USD».
     Rates stored from FED for those currencies are wrong until the user syncs them again: a sync upserts on

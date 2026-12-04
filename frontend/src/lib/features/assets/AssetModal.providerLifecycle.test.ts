@@ -8,7 +8,8 @@
  * (`searchSelection`; null keeps the harness's own TICKER), never the callback.
  * Comparison/confirmation modals and the session coordinator remain real.
  * Everything asynchronous below is an explicitly planned API call, apart from
- * ready reference caches, the incidental duplicate-name listing, and the
+ * ready reference caches, the incidental duplicate-name read of the asset catalogue
+ * (`assetStore.loadAssetCatalogue`, never the list endpoint), and the
  * incidental read of the provider's plugin settings (workstream X, CP11b): the
  * panel reads them for every provider it shows, and is answered «no settings»,
  * so it offers no «Configure» and these cases stay about the probe.
@@ -145,6 +146,7 @@ const mocks = vi.hoisted(() => ({
     assets: {
         mergeAssets: vi.fn(),
         invalidateAfterMutation: vi.fn(),
+        loadAssetCatalogue: vi.fn(),
     },
     toasts: {success: vi.fn(), info: vi.fn(), warning: vi.fn(), error: vi.fn()},
     // X-R49: the sentence of a refused plan. Reset with the rest, then null (an error the module does not word).
@@ -483,9 +485,10 @@ function assertTraffic() {
     for (const call of plannedCalls) call.assertUnchanged();
     // Duplicate-name debounce is incidental, not a completion boundary. Its
     // arguments are still checked; neither its timing nor its count is a claim.
-    for (const args of mocks.api.list_assets_api_v1_assets_query_get.mock.calls) {
-        expect(args).toStrictEqual([{queries: {}}]);
+    for (const args of mocks.assets.loadAssetCatalogue.mock.calls) {
+        expect(args).toStrictEqual([]);
     }
+    expect(mocks.api.list_assets_api_v1_assets_query_get.mock.calls, 'the modal reads the catalogue through assetStore, never the list endpoint').toEqual([]);
     // The provider's plugin settings read is incidental too, and checked the same way.
     for (const args of mocks.api.get_plugin_settings_api_v1_settings_plugins_get.mock.calls) {
         expect(args).toStrictEqual(expectedSettingsRead(args));
@@ -785,8 +788,10 @@ beforeEach(() => {
     mocks.api.remove_providers_bulk_api_v1_assets_provider_delete.mockImplementation((...args: unknown[]) => consume(routes.remove, args));
     mocks.api.provider_change_impact_api_v1_assets_provider_impact_post.mockImplementation((...args: unknown[]) => consume(routes.impact, args));
     mocks.api.sync_prices_bulk_api_v1_assets_prices_sync_post.mockImplementation((...args: unknown[]) => consume(routes.sync, args));
-    mocks.api.list_assets_api_v1_assets_query_get.mockImplementation((...args: unknown[]) => {
-        checkArguments('incidental duplicate-name listing', args, [{queries: {}}]);
+    // Recorded before it throws: the product catches a failed catalogue read.
+    mocks.api.list_assets_api_v1_assets_query_get.mockImplementation((...args: unknown[]) => unexpected('GET /api/v1/assets/query', args));
+    mocks.assets.loadAssetCatalogue.mockImplementation((...args: unknown[]) => {
+        checkArguments('incidental duplicate-name listing', args, []);
         return Promise.resolve([]);
     });
     // The provider's plugin settings (workstream X, CP11b): read for every provider the panel shows, answered «no
@@ -1824,8 +1829,8 @@ describe('AssetModal search selection asks each identifier question once (R18)',
         const view = await renderReportCreate({display_name: REPORT_NAME, identifier_isin: withChooser ? REPORT_ISIN : PROVIDER_ISIN, currency: 'EUR'});
         // An existing asset already carries the provider's name: that raises the reuse prompt.
         // The incidental duplicate-name check reads the same listing; it stays incidental.
-        mocks.api.list_assets_api_v1_assets_query_get.mockImplementation((...args: unknown[]) => {
-            checkArguments('reuse-candidate listing', args, [{queries: {}}]);
+        mocks.assets.loadAssetCatalogue.mockImplementation((...args: unknown[]) => {
+            checkArguments('reuse-candidate listing', args, []);
             return Promise.resolve([{id: 7001, display_name: SELECTION_NAME}]);
         });
         const metadata = await selectProviderIsin({identifier_isin: PROVIDER_ISIN, display_name: PROVIDER_TITLE});

@@ -9,14 +9,14 @@ The basic workflow for making a schema change is:
 
 1. **Modify SQLAlchemy Models**: Make changes to your `db/models.py` files (e.g., add a new column, create a new table).
 
-2. **Generate a Migration Script**: Run the `dev.py` command to automatically generate a new migration script.
-   ```bash
-   ./dev.py db migrate "Your descriptive message"
-   ```
-   This command compares your SQLAlchemy models to the current state of the database and generates a Python script in `backend/alembic/versions/` that contains the necessary
-   `upgrade()` and `downgrade()` functions.
+2. **Edit the release's migration file**: a schema change goes into the single migration file of the release in
+   development (`backend/alembic/versions/006_release_1_4_0_schema.py` for 1.4), as one `_upgrade_<step>` /
+   `_downgrade_<step>` pair, never into a new revision (see [One Migration per Release](#one-migration-per-release)).
+   `./dev.py db migrate "Your descriptive message"` runs `alembic revision --autogenerate` and would create a new
+   revision file, so it is not the way to record a schema change of a release in development; at most use it to see
+   what Alembic detects, then move the steps into the release's file and delete the generated one.
 
-3. **Review the Migration Script**: **Always review the generated script.** Alembic is not perfect, especially with SQLite, and may require manual adjustments.
+3. **Review the Migration Script**: **Always review it.** Alembic is not perfect, especially with SQLite, and may require manual adjustments.
 
 4. **Apply the Migration**: Run the `upgrade` command to apply the changes to your database.
    ```bash
@@ -25,29 +25,36 @@ The basic workflow for making a schema change is:
 
 ## 📦 One Migration per Release {: #one-migration-per-release }
 
-Each release ships one migration: `004_release_1_2_0_schema` for 1.2, `005_release_1_3_0_schema` for 1.3 (the
-developer's decision, 19/10/2026). During a cycle a migration is written whenever the work needs one; before the
-release, the cycle's unreleased migrations are folded into one `00N_release_<version>_schema`, on the head of the
-previous release. The chain as it stands is in [Migrations](../database/index.md#migrations).
+Each release ships one migration: `004_release_1_2_0_schema` for 1.2, `005_release_1_3_0_schema` for 1.3,
+`006_release_1_4_0_schema` for 1.4 (the developer's decision, 19/10/2026, confirmed 24/10/2026). Between one release
+and the next there is exactly one migration file, `00N_release_<version>_schema`, on the head of the previous
+release: every schema change of the cycle edits that file, never a new revision, and there is no fold at the end.
+Workstreams working in parallel each edit it on their own branch, and their steps are merged into that one file
+(never `alembic merge`, never a second head). A file inside a released tag is frozen. The chain as it stands is in [Migrations](../database/index.md#migrations).
 
-1. **Only what no released tag holds.** A database stores the revision id in `alembic_version`, so an id that a
-   released tag holds stays in the chain for good. Check each file before folding it:
+1. **Edit the release's file, never add a revision.** A schema change of the cycle goes into the steps of
+   `00N_release_<x_y_z>_schema.py` (`006_release_1_4_0_schema.py` for 1.4), each step checking before it acts so that
+   a run stopped half way can run again. `db create-clean` is only for fresh or test databases, never a way to
+   record a change.
+2. **Parallel branches merge into the one file.** Each workstream edits the file on its own branch; when the branches
+   merge, their steps are merged into that one file. Never `alembic merge`, never a second head.
+3. **A file inside a released tag is frozen.** A database stores the revision id in `alembic_version`, so an id that a
+   released tag holds stays in the chain for good (`001`, `002`, `003`, `004` and `005` today). Check a file before
+   touching it:
 
     ```bash
     git cat-file -e <tag>:backend/alembic/versions/<file>   # succeeds when the tag holds the file
     ```
 
-2. **Freeze the schema, then delete the chain.** Once its files are gone the chain cannot run, so first freeze the
-   schema it builds on a new database. For 1.3: every row of `sqlite_master`, its SQL with whitespace collapsed, in
-   `backend/test_scripts/fixtures/migrations/schema_1_3_retired_chain_v4.json`, never regenerated.
-3. **Test the new file against it.** A new database taken to the new revision must be the frozen schema. For 1.3:
-   `./dev.py test db migration-005` (`backend/test_scripts/test_db/test_migration_005_release_1_3.py`), which also
-   carries the data scenarios of the retired tests.
-4. **Keep the id within 32 characters**, as for any revision: Alembic's `alembic_version.version_num` is
+4. **Test the upgrade from the previous release's head.** A database at the previous release's head, taken to the new
+   revision, must end with the schema the models describe, and its data must survive. For 1.3 the check is
+   `./dev.py test db migration-005` (`backend/test_scripts/test_db/test_migration_005_release_1_3.py`).
+5. **Keep the id within 32 characters**, as for any revision: Alembic's `alembic_version.version_num` is
    `VARCHAR(32)`. `005_release_1_3_0_schema` has 24.
 
-`005_release_1_3_0_schema` keeps the work of the retired revisions as steps, in their order, each checking before it
-acts, so that a run stopped half way can run again; its docstring maps each retired id to its step.
+1.3 folded its earlier chain into `005_release_1_3_0_schema`, which keeps the work of the retired revisions as steps
+in their order; its docstring maps each retired id to its step, and the schema the retired chain built is frozen in
+`backend/test_scripts/fixtures/migrations/schema_1_3_retired_chain_v4.json`.
 
 A database stamped with a retired id comes from an unreleased build. It is brought forward by hand, with the
 procedure the developer journal keeps, never by code in the app: the server does not start on it, and a backup at
@@ -151,4 +158,6 @@ def downgrade() -> None:
         batch_op.drop_constraint('check_quantity_positive', type_='check')
 ```
 
-The `dev.py db upgrade` command includes a post-flight check that will warn you if `CHECK` constraints are missing after a migration, guiding you to fix the issue.
+`./dev.py db upgrade` only runs `alembic upgrade head`. The check for missing `CHECK` constraints is a separate command,
+`./dev.py db check`, which runs `backend.alembic.check_constraints_hook` on the database; `./dev.py test db validate`
+exercises it too.

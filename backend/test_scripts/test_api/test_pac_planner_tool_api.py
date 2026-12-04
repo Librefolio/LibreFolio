@@ -356,7 +356,9 @@ async def test_pac_compute_answers_repeated_parameters_once_per_correlation(test
     answers = [results[first["correlation_id"]], results[second["correlation_id"]]]
     assert [answer["status"] for answer in answers] == ["success", "success"]
     assert (payload["success_count"], payload["failed_count"]) == (2, 0)
-    # deduplication="none": two executions, and a deterministic plan for both.
+    # deduplication="none": two executions. The same plan for both because the test server fixes the seeds
+    # (``test_server_helper.TEST_SERVER_PLANNER_SEEDS``); in production every request draws fresh ones, and «plan» is
+    # declared not deterministic.
     assert answers[0]["execution_id"] != answers[1]["execution_id"]
     assert answers[0]["result"] == answers[1]["result"]
     assert answers[0]["result"]["result_state"] == "ready_incumbent"

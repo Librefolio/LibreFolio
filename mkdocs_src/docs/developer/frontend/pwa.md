@@ -118,7 +118,7 @@ Excerpt of `frontend/static/manifest.json` (`description`, `start_url`, `scope` 
     "name": "LibreFolio",
     "short_name": "LibreFolio",
     "display": "standalone",
-    "theme_color": "#1a4031",
+    "theme_color": "#1b4334",
     "background_color": "#f5f4ef",
     "icons": [
         { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
@@ -138,9 +138,9 @@ One entry per purpose and size, each naming its own file: no file serves both `a
 | Surface | Colour | Set by |
 |---------|--------|--------|
 | Android splash screen | Beige `#f5f4ef`, with the app icon | Manifest `background_color` |
-| Title bar of the installed app | `#1a4031`; `#156534` in dark mode | Manifest `theme_color`, and the `<meta name="theme-color">` of `app.html`, which the anti-FOUC script rewrites in dark mode (`offline.html` does the same) |
+| Title bar of the installed app | `#1b4334`, in both themes | Manifest `theme_color`, and the `<meta name="theme-color">` of `app.html` and `offline.html` (their theme scripts set the same value in light and dark) |
 | iOS status bar | Translucent, over the page | `apple-mobile-web-app-status-bar-style: black-translucent`; `.safe-top` pads content below it |
-| In-app loading splash (`#app-splash`) | Beige `#f5f4ef`; `#0f172a` in dark mode | Inline in `app.html`: the logo on a white tile and a spinner, faded out and removed by `routes/+layout.svelte` once the translations are loaded |
+| In-app loading splash (`#app-splash`) | `#f3f5f3` in light mode, `#0d1110` in dark mode (`--lf-surface-page`, copied from `tokens.css`) | Inline in `app.html`: the logo on a white tile and a spinner, faded out and removed by `routes/+layout.svelte` once the translations are loaded |
 
 The iOS home-screen icon is `apple-touch-icon.png` (180×180), linked from `app.html`.
 

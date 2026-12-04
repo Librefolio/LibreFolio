@@ -2,13 +2,16 @@
 
 LibreFolio's Python hygiene rules are **enforced by gates**, not by convention documents: everything
 listed here lives in `[tool.ruff.lint]` in the repo-root `pyproject.toml` and runs on every
-`./dev.py lint` invocation. The audit lesson behind this setup (audit 08, P1-2): *"level zero" cleanups
+`./dev.py lint` invocation (except `./dev.py lint --dead-code`, which runs the dead-code scan instead of ruff). The audit lesson behind this setup (audit 08, P1-2): *"level zero" cleanups
 do not hold without a gate that fails the build when the level regresses.*
 
 ```bash
-./dev.py lint            # ruff check --fix (auto-fixes what is safe)
-./dev.py format          # black, line-length 300
-./dev.py lint --dead-code  # vulture dead-code scan (config in pyproject.toml)
+./dev.py lint            # ruff check backend/ (report only)
+./dev.py lint --fix      # ruff check --fix (auto-fixes what is safe; add --unsafe for unsafe fixes)
+./dev.py lint --statistics  # ruff error statistics
+./dev.py format          # black on backend/, line-length 300
+./dev.py lint --dead-code  # dead-code scan instead of ruff: vulture (backend/app, scripts, dev.py) + knip (frontend)
+                           # also: --all (low-signal findings), --scope {both,backend,frontend}, --exclude GLOB
 ```
 
 ## 🧱 The gate list
@@ -48,7 +51,7 @@ over-threshold function:
    decomposition:
 
    ```python
-   async def get_lots_analysis(  # noqa: C901 — TODO(P2-refactor): long orchestrator; extract per-analysis stage helpers
+   async def _derive(  # noqa: C901 — TODO(P2-refactor): long orchestrator; extract per-analysis stage helpers
    ```
 
 The transaction batch refactor demonstrates the preferred outcome:
@@ -57,10 +60,8 @@ The transaction batch refactor demonstrates the preferred outcome:
 orchestrator over `TransactionBatchContext` and ordered functions in the batch stage modules
 (`transaction_batch_stages.py`, `batch_edits.py`, `batch_creates.py`, `batch_costs.py`).
 
-As of 2026-09-11, the current tree carries **201** `# noqa: C901` sites and **24**
-`TODO(P2-refactor)` markers. Relative to the tracked pre-refactor tree,
-`execute_batch()` accounts for the one-site reduction in both totals
-(202 → 201 and 25 → 24). Recheck live counts instead of copying these numbers:
+As of 2026-12-04, the current tree carries **224** `# noqa: C901` sites and **17**
+`TODO(P2-refactor)` markers. Recheck live counts instead of copying these numbers:
 
 ```bash
 grep -rn "noqa: C901" backend/ scripts/ --include="*.py" | wc -l

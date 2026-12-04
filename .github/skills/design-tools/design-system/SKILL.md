@@ -1,6 +1,6 @@
 ---
 name: design-system
-description: "Use this skill whenever you create or change any frontend UI (a component, a page, a dialog, a form, a badge, a chart), choose a colour, or touch the light or dark theme. It is the LibreFolio design system: the two themes «Stone and Sage» (light) and «Slate and Sage» (dark), every colour role and when to use it (both themes' values in palette.md), the shared colour folder frontend/src/lib/theme/, and the rules (roles only, no dark:, WCAG contrast, focus, tooltips, gain and loss, categories and asset type badges, toasts and banners and how serious a problem is, the button variants and their roles, charts, how to get a new role). To convert legacy palette classes or touch the colour ratchet baseline, use theme-roles."
+description: "Use this skill whenever you create or change any frontend UI (a component, a page, a dialog, a form, a badge, a chart), choose a colour, or touch the light or dark theme. It is the LibreFolio design system: the two themes «Stone and Sage» (light) and «Slate and Sage» (dark), every colour role and when to use it (both themes' values in palette.md), the shared colour folder frontend/src/lib/theme/, and the rules (roles only, no dark:, WCAG contrast, focus, tooltips, gain and loss, categories and asset type badges, toasts and banners and how serious a problem is, the button variants and their roles, tables that scroll inside their card on a phone, charts, how to get a new role). To convert legacy palette classes or touch the colour ratchet baseline, use theme-roles."
 ---
 
 # LibreFolio design system: two themes, one palette, the rules
@@ -355,6 +355,24 @@ D-T24): static copies of it, and of a few roles, live outside `tokens.css` (see 
   only on a live button (`not-disabled:not-aria-disabled:hover:`). Never a grey of its own for an off button.
 - **The focus** is the page's `outline-lf-focus`, outside the button, inside it on a segment; on the sidebar the bar's
   `outline-lf-bar-focus`, inside (rule 8).
+
+### 14. Tables on a narrow screen: they scroll inside their card
+
+Developer decision, 04/12/2026: on a phone a table keeps its columns and **scrolls sideways inside its card**, now and
+for good. The tables are built for it.
+
+- **A column's minimum width is the width it keeps on a phone.** `ColumnDef.minWidth` of `DataTable` (or the minimum
+  width of a plain table's column) is the narrowest width at which the column still reads. On a narrow screen the table
+  keeps it, grows as wide as its columns need, and the card's table wrapper scrolls (`overflow-x: auto`). Choosing a
+  `minWidth` is choosing how wide the table gets on a phone.
+- **The card scrolls, never the page.** The page never scrolls sideways; every table lies inside the page; a table that
+  fits its card keeps fitting it; a wider one scrolls inside its own card. Examples: in the Rebalancer at 375 px the card
+  is 292 px wide, the orders 811 px and the ledger 630 px, and both scroll inside the card, as «Maximum acceptable cost»
+  and the allocation do.
+- **No phone layout of its own for a table.** Do not hide columns, wrap cells to fit or draw a second layout to avoid the
+  scroll. A table that a phone really cannot use is a design question for the developer, not a fix to make alone.
+- **What a test checks:** the page's sideways overflow is 0, every table lies inside the page, a wide table's wrapper
+  scrolls (`scrollWidth > clientWidth`): as `e2e/tools/rebalancer-phone-layout.spec.ts` does.
 
 ## Charts
 

@@ -391,8 +391,23 @@ comparison when you choose another level.
 Among plans with the same score, the calculation prefers the fewest operations
 (orders, cash movements, and currency exchanges), then the smallest sum of the
 **Priority** numbers of the orders and cash sources the plan uses, then a fixed
-order of Assets and Brokers. A search that ends by itself gives the same plan
-for the same data; one stopped by a time or node limit may give another.
+order of Assets and Brokers. With the same data, no plan beats the score of a
+plan marked **Proven optimal**, within the solver's small calculation margin.
+When several plans reach that score, these preferences do not always settle on
+one: the calculation then shows one of them, and another calculation may show
+another, since each one starts its searches from new random starting points.
+A search stopped by a time or node limit may also give a different plan.
+
+??? info "Why the best plan is not always unique"
+
+    In optimization theory, a plan is *optimal* when no other plan has a better
+    score. Nothing makes it the only one: several plans can reach exactly the
+    same best score, and each of them is optimal. What the calculation proves
+    is that the score cannot be beaten, within the solver's small calculation
+    margin; it does not prove that only one plan reaches it. Wikipedia's
+    [Mathematical optimization](https://en.wikipedia.org/wiki/Mathematical_optimization#Multi-modal_or_global_optimization)
+    page says the same in its section on multi-modal optimization: many good
+    solutions can share the same value.
 
 ### ✅ Review
 

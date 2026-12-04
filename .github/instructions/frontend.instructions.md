@@ -70,7 +70,7 @@ The frontend computes no financial quantity — cost, P&L, capital, NAV, returns
 | Store | File | Pattern | Role |
 |-------|------|---------|------|
 | `TimeSeriesStore<T>` | `.ts` | Generic class | Client-side time-series cache with `Map<string,T>`, gap-detection for delta-fetching, idempotent merge |
-| `fxStoreRegistry` | `.ts` | Registry | `pairKey → TimeSeriesStore<FxDataPoint>` map |
+| `fxStoreRegistry` | `.ts` (in `lib/features/fx/`, not `lib/stores/`) | Registry | `pairKey → TimeSeriesStore<FxDataPoint>` map |
 | `EditBuffer<T>` | `.ts` | Generic class | Bidirectional edit buffer (click ↔ CSV ↔ form), bulk save |
 | `chartSettingsStore` | `.svelte.ts` | Svelte 5 runes | 2-level: global + per-pair overrides. Session-lifetime only |
 | `themeStore` | `.ts` | Functions + localStorage | Dark/light/auto. Key: `librefolio-theme` |

@@ -2,8 +2,8 @@
     /**
      * DataTable — the content of one data-column header (`th.th-data`): the sort button (a standard `Button`, 85 BTN-3
      * D4; the `th` carries `aria-sort`), the header HTML with its help (`pressable`, 85 BTN-9: the one hand-written
-     * button left, the exception Q-BTN-3), the column's action (`headerAction`, 66 TL-19), the filter button with its
-     * popover, the resize handle.
+     * button left, the exception Q-BTN-3), the filter button with its popover, the column's action (`headerAction`, 66
+     * TL-19, at the header's right edge since TL-19b), the resize handle.
      *
      * Cut out of `DataTable.svelte` (release 1.3, Y2). The `th` and everything structural stay in the parent, and
      * so do the state, the effects and the handlers: they arrive as props under their parent names, so the markup
@@ -147,12 +147,6 @@
         </span>
     {/if}
 
-    <!-- The column's action (66 TL-19): outside the sort button, so a click never sorts. -->
-    {#if getHeaderAction(column)}
-        {@const action = getHeaderAction(column)!}
-        <Button variant="ghost" size="xs" display="icon" label={action.label} icon={action.icon} onclick={() => action.onClick()} data-testid={`dt-header-action-${column.id}`} data-state={action.state} />
-    {/if}
-
     <!-- Filter button -->
     {#if column.filterable !== false && enableColumnFilters}
         <!-- It opens a popover, so it is never a toggle: `aria-expanded` written whole (the `expanded` prop would add a ▾
@@ -179,6 +173,13 @@
                 {#if hasFilter}<span class="pointer-events-none absolute top-0 right-0 size-1.5 rounded-full bg-lf-info" aria-hidden="true"></span>{/if}
             {/snippet}
         </Button>
+    {/if}
+
+    <!-- The column's action (66 TL-19): outside the sort button, so a click never sorts. After the filter and pushed to
+         the header's right edge (66 TL-19b), so it is not read as part of the title and its sort arrows. -->
+    {#if getHeaderAction(column)}
+        {@const action = getHeaderAction(column)!}
+        <Button variant="ghost" size="xs" display="icon" class="ml-auto" label={action.label} icon={action.icon} onclick={() => action.onClick()} data-testid={`dt-header-action-${column.id}`} data-state={action.state} />
     {/if}
 
     <!-- Resize handle -->

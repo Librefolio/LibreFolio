@@ -130,12 +130,19 @@ rather than maintained by hand.
 
 ### How to ask for an exclusive, and what justifies one
 
-The whole backend currently has **one** exclusive unit. That number is the point of the section: it
-is small because an exclusive has to survive being written down.
+Every exclusive is a surface that exists once per instance, and each one has to survive being written
+down. The backend units that hold one today:
 
 | Unit | Why it cannot be scoped |
 |---|---|
 | `api auth` | rewrites `global_settings.registration_mode` — **one row shared by every user**, not a per-user row. A concurrent unit would register against whatever value this one left behind (`disabled` while it checks closed registration), and a test that verifies a registration mode on the lane's server necessarily owns the instance. |
+| `api backup-cleanup-settings`, `api storage-limit` | rewrite instance-wide `global_settings` rows (the backup cleanup limits, `storage_limit_mb`); a concurrent upload or backup would meet the value they hold. |
+| `api backup-secure` | starts real backups on the lane's server, which hold its one backup run lock; `api backup` beside it would meet `409 backup_busy`. |
+| `api plugin-settings`, `api cache-admin` | write the instance-wide mockprov plugin settings, or clear the process-wide cache registry, under other units' cache entries. |
+| `services fx-conversion`, `global-settings`, `fx-core`, `fx-sync-service` | assert on the whole `fx_rates` table, or truncate `global_settings` / `fx_rates` / `fx_conversion_routes` before every test. |
+| `services tools-lifecycle`, `tool-settings-lifecycle` | own native process groups and the executor's process-wide pool. |
+
+The same declaration exists in the frontend catalogue (`front-utility registration-mode`).
 
 The units that came with the registration modes show the other way out: `api registration` and `api users-admin`
 run every case that needs another mode, an accounts variable or a user limit in-process, on a private database, and
@@ -461,9 +468,8 @@ So the units of a category are grouped into one Playwright invocation and one vi
 | `front-utility` | 8 | 6 | 14 | 2 |
 | **total** | **62** | **76** | **138** | **18** |
 
-The `after` column is the shape without JS coverage. With `--coverage js` the Playwright side is run
-in batches of 8 specs (see below), so `front-transaction` costs 4 invocations instead of 1 and the
-total is 23 rather than 18.
+The invocation counts are the same with and without `--coverage js`: a category is one Playwright run
+per project selection either way (see below).
 
 !!! tip "Consolidation is now also what makes parallelism possible"
 
@@ -501,10 +507,11 @@ Both were real and both were fixed — a worker-scoped `mcr` fixture, and `fileC
 
 The last row is the one that settles it: with identical code, a group of 8 finishes and a group of 25
 does not. **The quantity that matters is not what any single test does, it is how long the process
-lives.** So the answer is a scheduling decision, not another hunt through monocart: with JS coverage
-on, a group is run in **batches of 8 specs** (`_JS_COVERAGE_CHUNK`). `front-transaction` goes from 25
-invocations to 4 rather than to 1 — about a minute and a half of extra `globalSetup` in total, against
-a run that previously never reached the end.
+lives.** So the answer was a scheduling decision, not another hunt through monocart: under JS coverage a
+group was run in **batches of 8 specs**. That batching has since been removed: the counter-based
+coverage sink and the light read stopped the heap growth (`front-utility all`, 47 specs and 463 tests,
+ran in one Playwright run with every worker under 2 GB), so a category is again one Playwright run,
+with or without JS coverage (see the comment in `scripts/test_runner/_consolidate.py`).
 
 The crash was also **falsifying the measurement**, which is the part worth remembering. A full
 `--coverage all --workers 4 all` run before the fix reported 91.38 % Python coverage; after it, doing
@@ -521,8 +528,8 @@ compare the numbers, never the colour.
     always look for the crash above it.
 
     Raising `--max-old-space-size` defers, it does not fix. If a run under JS coverage starts dying
-    again, lower `_JS_COVERAGE_CHUNK` before raising the heap: bounding the lifetime is the lever that
-    actually works.
+    again, bound the process lifetime before raising the heap: the batching of a category into smaller
+    Playwright runs is gone today, so it would have to come back.
 
 The general rule for anything in a consolidated fixture: **hold per-worker state deliberately, and
 release per-test state explicitly.** What used to be freed by process death now has to be freed on
@@ -683,15 +690,16 @@ difference, as before.
 `frontend/playwright.config.ts` declares two projects: `desktop` (Desktop Chrome, 1280×720) and
 `mobile` (the iPhone 14 Pro Max descriptor, run in Chromium). Outside `--ui` mode, `_run_playwright`
 passes `--project desktop` unless an action says otherwise, so most actions run on desktop only. An
-action that passes `project=""` gets no `--project` and runs on both: seven `front-utility` actions
-(`files-uploader`, `support-copy-and-go`, `header-scroll`, `document-title`, `connection-security`,
-`onboarding-tour`, `onboarding-guides`), `front-broker broker-create-feedback`,
-`front-portfolio privacy-masking`, and `front-transaction tx-import-report-set` and
-`tx-import-report-set-guide`. `front-ai-export` passes `project="desktop"` explicitly.
+action that passes `project=""` gets no `--project` and runs on both: ten `front-utility` actions
+(`files-uploader`, `support-copy-and-go`, `header-scroll`, `document-title`, `theme-roles`,
+`connection-security`, `docs-shared-nav`, `button-lab`, `onboarding-tour`, `onboarding-guides`),
+`front-asset` `asset-provider-not-configured` and `provider-attribution`,
+`front-broker broker-create-feedback`, `front-portfolio` `allocation-tab` and `privacy-masking`, and
+`front-transaction tx-import-report-set` and `tx-import-report-set-guide`. `front-ai-export` passes `project="desktop"` explicitly.
 
 So the inventory records the project selector alongside each Playwright unit (`ALL_PROJECTS` for an
 action that passes `project=""`), and consolidation runs one Playwright invocation per
-`(category, project)` group (in batches of 8 specs under JS coverage), without `--project` for the
+`(category, project)` group, without `--project` for the
 both-project group. Without it, folding those specs into the desktop group would have dropped their
 mobile run — and, since everything left would still have passed, nothing would have said so.
 
@@ -828,7 +836,7 @@ sequenceDiagram
 | `scripts/test_runner/_scheduler.py` | Turns inventory plus `--workers N` into an execution plan, balancing groups longest-processing-time first from persisted per-unit durations. |
 | `scripts/test_runner/_executor.py` | Runs the plan's groups as concurrent processes, hands each worker its exclusive resource lot, and combines the per-worker coverage databases afterwards. |
 | `scripts/test_runner/_server.py` | One test backend for the whole run (`SharedTestServer`), opened by `_cli.py` when the invocation needs a server (`api`, `e2e`, the `all*` suites, frontend runs with Playwright specs): `dev.py server --test --no-reload --no-scheduler`, plus `--coverage` under Python coverage, in its own process group, with its uvicorn workers sized to the client workers. `start()` refuses a port that another process holds, then builds before it spawns: `build_server_prerequisites()` runs `dev.py server --test --build-only` in the foreground, its output on the terminal, with the runner's environment but not the coverage wiring the server gets (the tooling is not measured). That rebuilds the frontend (debug) and the MkDocs site when they are missing or stale and refreshes the JS cache; a failed build starts no server. The backend spawned next finds those builds up to date, so `STARTUP_TIMEOUT` (300 s; `LIBREFOLIO_TEST_STARTUP_TIMEOUT` overrides it, in whole seconds) measures its start alone. Before this step the server made the builds inside that wait, about 130 s after a large merge, unseen: its output was discarded at the time. Its stdout and stderr (dev.py, uvicorn, the app's console log) go to one file for the whole run, not only the startup: `shared-backend.log`, in the run's log directory (`--log-dir`, `.testLog` by default), next to the per-unit logs. The file is emptied when the run's backend first starts and appended to when the backend restarts mid-run around `db create`, so it keeps every start's output; the next run archives it with the per-unit logs (`prepare_log_dir`, `00_archive/`). A file and not a pipe, so a server that writes a lot never blocks; when the output goes there, the spawn sets `PYTHONUNBUFFERED=1` for the whole exec chain, so dev.py's own lines come out in order among uvicorn's. When a start fails (the process exits during startup, or `STARTUP_TIMEOUT` passes), the runner prints, under its error line, the file's path and the last 30 lines written by that start, never an earlier start's, or `(no output)` when that start wrote nothing; it reads at most the file's last 64 KiB. With `--log-dir ""` there is no file and the output is discarded. It sets `LIBREFOLIO_TEST_SHARED_SERVER=1` so that pytest modules and Playwright attach to it instead of starting their own, and stops with SIGTERM and a grace period: 30 s under coverage, 10 s otherwise, the server's own shutdown budget (`LIBREFOLIO_SHUTDOWN_TIMEOUT_SECONDS`, 8 s by default) plus a margin, so that outside coverage a `Shared backend ignored SIGTERM` warning means the server broke that budget. It steps aside while `db create` rebuilds the database file (`database_file_owned_exclusively()`). `--no-shared-server` turns it off. |
-| `scripts/test_runner/_consolidate.py` | Groups a frontend category's units into one vitest invocation and one Playwright invocation per project selection (desktop only, or desktop and mobile; in batches of 8 specs under JS coverage), then reads the JSON reporters back into a per-spec verdict. |
+| `scripts/test_runner/_consolidate.py` | Groups a frontend category's units into one vitest invocation and one Playwright invocation per project selection (desktop only, or desktop and mobile), then reads the JSON reporters back into a per-spec verdict. |
 | `scripts/test_runner/_consolidate_backend.py` | The backend counterpart: when a whole category or suite runs, one pytest invocation per category instead of one per unit — `services`, `utils`, `schemas`, `api`, `e2e`, in that order, while `db` and `external` keep one per action — with the JUnit report read back into a per-file verdict, so the summary and `--resume` stay per unit. |
 | `scripts/test_runner/_common.py` | Shared helpers and run-wide state: `run_command` (launches one unit; for pytest it adds the coverage flags, swaps the accumulated coverage database in and out, and points the child at the test database), `_run_test_suite` (the serial loop of a suite, with the run-cache bookkeeping), `tee_output` (behind `--log-file` and the per-unit logs), and the registry helpers `make_category`, `add_test`, `run_category_setup` (runs a category's declared setup, once per invocation) and `ensure_category_setup` (before one action run on its own, runs that setup when the category's `setup_needed` gives a reason). |
 | `scripts/test_runner/_archive.py` | Archives test artefacts — the previous `--log-dir` logs, coverage databases before they are replaced or cleaned, the test-DB snapshot taken at the end of a run with a log directory — as `<target>/00_archive/<label>_<YYYYMMDD_HHMMSS>.tar.xz`, compressed with the standard library only (falling back to `.tar.bz2`, `.tar.gz`, then plain `.tar` when the interpreter lacks `lzma`). It also names the per-unit logs, `<category>__<unit>.log`. |

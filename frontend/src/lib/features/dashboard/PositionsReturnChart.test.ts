@@ -17,8 +17,9 @@
  *
  * ## What is NOT asserted
  *
- * Translated words (the only text compared is the `note` string this file passes in as a prop), pixel
- * geometry, class names. Everything is found by `data-testid` / `data-*` / `aria-pressed`.
+ * Translated literals (the text compared is the `note` string this file passes in as a prop, and the view
+ * toggle's name and hint resolved from their i18n keys), pixel geometry, class names. Everything is found
+ * by `data-testid` / `data-*` / `aria-pressed`.
  *
  * ## How the option is read
  *
@@ -111,7 +112,10 @@ vi.mock('$lib/api', () => ({
     ),
 }));
 
+import {flushSync} from 'svelte';
+import {get} from 'svelte/store';
 import {fireEvent, render, screen, setupI18n, waitFor, within} from '$test/component';
+import {_} from '$lib/i18n';
 import PositionsReturnChart from './PositionsReturnChart.svelte';
 import type {PositionLine, PositionsChartView} from './positionsSeries';
 
@@ -538,12 +542,32 @@ describe('PositionsReturnChart — the view toggle is on the chart and the note 
         expect(rolling.textContent?.trim()).toBe('');
         expect(absolute.textContent?.trim()).toBe('');
         expect(screen.getByTestId('positions-chart-view-percentage').textContent?.trim()).toBe('%');
-        for (const option of ['absolute', 'percentage', 'rolling']) {
+        const tooltip = () => document.querySelector<HTMLElement>('[role="tooltip"]');
+        for (const [option, labelKey] of [
+            ['absolute', 'dashboard.positionsChart.viewAbsolute'],
+            ['percentage', 'dashboard.positionsChart.viewPercentage'],
+            ['rolling', 'dashboard.positionsChart.viewRolling'],
+        ] as const) {
             const button = screen.getByTestId(`positions-chart-view-${option}`);
-            const name = button.getAttribute('aria-label') ?? '';
-            expect(name, `${option}: an accessible name`).not.toBe('');
-            expect(name).not.toContain('dashboard.');
-            expect(button.getAttribute('title') ?? '', `${option}: the label is in the tooltip`).toContain(name);
+            const hintKey = `${labelKey}Hint`;
+            const name = get(_)(labelKey);
+            const hint = get(_)(hintKey);
+            // Precondition: both keys resolve, so a raw key on the button cannot match its own «translation».
+            expect(name, `${option}: the label key resolves`).not.toBe(labelKey);
+            expect(hint, `${option}: the hint key resolves`).not.toBe(hintKey);
+            // The label is the name: `aria-label` on an icon, the word itself where the word is the whole label.
+            expect(button, `${option}: the label is the accessible name`).toHaveAccessibleName(name);
+            expect(button, `${option}: the view's hint is the description`).toHaveAccessibleDescription(hint);
+
+            // The tooltip, as Tab opens it: the label first when it is not the word in view, then the hint.
+            const labelInView = button.textContent?.trim() === name;
+            await waitFor(() => expect(tooltip(), 'no tooltip left from the previous button').toBeNull());
+            await fireEvent.keyDown(document, {key: 'Tab'});
+            button.focus();
+            flushSync();
+            expect(tooltip()?.textContent?.trim(), `${option}: the tooltip`).toBe(labelInView ? hint : `${name}\n${hint}`);
+            await fireEvent.keyDown(document, {key: 'Escape'});
+            button.blur();
         }
     });
 

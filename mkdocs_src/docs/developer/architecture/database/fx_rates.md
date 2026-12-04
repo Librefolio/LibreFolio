@@ -6,41 +6,46 @@ Currency exchange rates and routing configuration. The FX subsystem stores daily
 
 ```mermaid
 erDiagram
-    FX_RATE
-    FX_CURRENCY_PAIR_SOURCE
+    FX_RATES
+    FX_CONVERSION_ROUTES
 
-    FX_RATE {
+    FX_RATES {
+        int id
         date date
         string base
         string quote
         decimal rate
+        string source
+        datetime fetched_at
     }
-    
-    FX_CURRENCY_PAIR_SOURCE {
+
+    FX_CONVERSION_ROUTES {
+        int id
         string base
         string quote
-        string provider_code
         int priority
-        json provider_params
+        text chain_steps
+        datetime created_at
+        datetime updated_at
     }
 ```
 
 ## 📋 Tables
 
-### 💱 `FX_RATE`
+### 💱 `fx_rates`
 
-Stores daily exchange rates. Each row represents the rate for a currency pair on a specific date.
+Stores daily exchange rates (model `FxRate`). Each row represents the rate for a currency pair on a specific date.
 
-- 🔤 **Alphabetical ordering**: Enforces `base < quote` (alphabetical) to prevent duplicate storage. For example, EUR/USD is always stored as `base=EUR, quote=USD` regardless of the query direction. The system automatically inverts the rate when needed.
-- 🔒 **Uniqueness**: The composite key `(date, base, quote)` ensures no duplicate rates.
+- 🔤 **Alphabetical ordering**: A CHECK constraint (`ck_fx_rates_base_less_than_quote`) enforces `base < quote` (alphabetical) to prevent duplicate storage. For example, EUR/USD is always stored as `base=EUR, quote=USD` regardless of the query direction. The system automatically inverts the rate when needed.
+- 🔒 **Uniqueness**: The constraint `uq_fx_rates_date_base_quote` on `(date, base, quote)` ensures no duplicate rates; the index `idx_fx_rates_base_quote_date` serves lookups by pair and date.
+- 🏷️ **Provenance**: `source` (default `ECB`) records which provider supplied the rate, and `fetched_at` when it was fetched.
 
-### 🔌 `FX_CURRENCY_PAIR_SOURCE`
+### 🔌 `fx_conversion_routes`
 
-Configures which data provider to use for each currency pair. Supports multi-provider fallback via priority ordering.
+Configures how to obtain the rate for each currency pair (model `FxConversionRoute`). Supports fallback via priority ordering.
 
-- 🏛️ **`provider_code`**: References a registered FX provider (ECB, FED, BOE, SNB, etc.)
-- 🔢 **`priority`**: Lower number = higher priority. If priority-1 provider fails, the system tries priority-2.
-- ⚙️ **`provider_params`** (JSON): Provider-specific configuration if needed.
+- 🔢 **`priority`**: Lower number = higher priority (1 = primary, 2 = fallback, ...). Priority orders whole routes: if the priority-1 route fails, the system tries priority-2. It is unique per `(base, quote, priority)`, and `base < quote` is enforced here too.
+- 🔗 **`chain_steps`** (JSON text array): the steps of the route, each `{"from", "to", "provider"}`. A 1-step chain is a direct conversion; a multi-step chain goes through intermediate currencies. The provider (ECB, FED, BOE, SNB, `MANUAL`, ...) is set per step, so there is no route-level provider column.
 
 The provider system uses the [Registry Pattern](../patterns/registry_pattern.md) for extensibility.
 
@@ -52,7 +57,7 @@ For exotic currency pairs (e.g., RON/JPY), the system can construct multi-step c
 RON → EUR (via ECB) → JPY (via ECB)
 ```
 
-This is configured via [FX Configuration & Routing](../../backend/fx/configuration.md) and executed by the [FX Chain Algorithm](../../frontend/fx-chain-algorithm.md).
+This is configured via [FX Configuration & Routing](../../backend/fx/configuration.md); the frontend discovers candidate routes with the [FX Chain Algorithm](../../frontend/fx-chain-algorithm.md), while the backend computes and inverts the chain rate (`compute_chain_rate` in `services/fx/conversion.py`).
 
 ## 🔗 Related Documentation
 
