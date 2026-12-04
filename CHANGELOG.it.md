@@ -244,6 +244,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Le coppie di valute si scrivono allo stesso modo ovunque, con simboli e bandiere: `$ 🇺🇸 USD / EUR 🇪🇺 €` per una coppia, `$ 🇺🇸 USD → EUR 🇪🇺 €` per una conversione, nel suo verso.
 - La finestra delle route di una coppia di valute si apre più in fretta, e un gruppo grande di catene ne mostra le prime 200, con «Mostra altre (n nascoste)» per le restanti; la ricerca guarda sempre tutte. Con le nuove banche centrali una sola coppia può avere decine di migliaia di catene.
 - Nella finestra di una coppia di valute, un clic su un fornitore della legenda mostra o nasconde la sua descrizione; un doppio clic apre la sua guida.
+- Le pagine dei Tassi di Cambio ricordano le variazioni di periodo e i segnali delle card: tornare all'elenco o a una coppia chiede meno al server.
 
 #### 🧮 Analisi dei lotti
 
