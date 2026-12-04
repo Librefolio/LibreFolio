@@ -1,6 +1,6 @@
 """A plan's objectives «as the solver sees it» (row 6 of lot CR, project 67; specification §16.6–16.7).
 
-The Rebalancer's model keeps money continuous: a buy's cost, its fee and a conversion's credit are their exact amounts, each
+The model keeps money continuous (both Tools, the PAC since SLIP of project 67): a buy's cost, its fee and a conversion's credit are their exact amounts, each
 less the reserve the posting keeps back for its rounding (``posting_reserve``). The exact replay posts every amount rounded
 against the plan, and its objectives are the ones the result publishes. The two differ by a few cents by construction.
 
@@ -10,7 +10,6 @@ at its exact amount less its reserve instead of its posted amount, through the s
 (``facts.rebalancer_score_of``), in exact arithmetic. On the same plan it equals SCIP's value, so every rule of the cascade
 stays exact. Nothing here is published.
 
-The PAC keeps its rounded postings in the model, so its view is the replay's own objectives.
 """
 
 from __future__ import annotations
@@ -37,7 +36,7 @@ def solver_view_objectives(scenario: ExactPlannerScenario, view: ExactPolicyView
     """
     by_ref = {item.ref_id: item.value for item in evaluation.objectives}
     values = {ref.code: by_ref[ref.ref_id] for ref in view.objectives}
-    if scenario.product != "rebalancer" or evaluation.accounting is None:
+    if evaluation.accounting is None:
         return values
     index = build_scenario_index(scenario)
     reserves = posting_reserves(scenario)

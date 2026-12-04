@@ -86,18 +86,6 @@ class PlannerScenarioBasis(AllocationStrictModel):
     fixed_reference: ExactMoney
 
 
-class PacAssetPlanRow(AllocationStrictModel):
-    asset_id: PlannerId
-    target_weight: ExactNumber
-    target_value: ExactMoney
-    final_value: ExactMoney
-    residual: ExactMoney
-    final_weight: ExactNumberAvailability
-    buy_mid_value: ExactMoney
-    minimum: ExactMoney | None = Field(description="The Asset's minimum final value as an amount in the valuation currency, whichever form the request gave it; null when not set.")
-    maximum: ExactMoney | None = Field(description="The Asset's maximum final value as an amount in the valuation currency, whichever form the request gave it; null when not set.")
-
-
 class PacCashEntryRow(AllocationStrictModel):
     """A cash entry with a limit: the final spendable cash of one Broker in one currency, valued in the valuation currency, and its limits."""
 
@@ -159,7 +147,9 @@ class RebalancerUninvestedRow(AllocationStrictModel):
 
     Its two parts (TL-5 of project 67, the developer's answer of 24/11): ``untargeted_cash``, the cash with no target and the
     contributions not deposited — all of ``N`` before the plan, ``N`` less the money lost after it — and ``costs``, the money
-    the plan lost: zero before the plan, ``F − W`` after it. Together they are the row."""
+    the plan lost: zero before the plan, ``F − W`` after it. In the PAC ``costs`` is what the base lost, ``F − W`` less the
+    loss of the cash that reaches no buy (``trapped_loss``), which is outside the base (SLIP of project 67). Together they
+    are the row."""
 
     before_value: ExactMoney
     before_weight: ExactNumber
@@ -575,6 +565,9 @@ class PlannerAccountingSummary(AllocationStrictModel):
     rounding_delta: ExactMoney = Field(description="Raw posted-exact aggregate rounding delta.")
     rounding_bound: ExactMoney = Field(description="One minor unit per rounded posting, in the valuation currency: each posting rounds against the plan by less than its unit.")
     identity_delta: ExactMoney
+    trapped_loss: ExactMoney = Field(
+        description="What the cash that reaches no buy lost in the plan (its conversions' spread and rounding), in the valuation currency, between zero and trapped_funding. That cash is outside the base, so free cash does not pay it: shortfall = free_cash + physical_reserves + economic_losses + rounding_delta - trapped_loss."
+    )
 
 
 class PlannerCostTotals(AllocationStrictModel):

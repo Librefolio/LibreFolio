@@ -6,13 +6,14 @@ This section provides the technical deep-dive for each asset pricing provider in
 
 | Provider | Code | Features | `get_asset_url` | `params_schema` | Identifier Types | Test Level |
 |:---|:---|:---|:---:|:---:|:---|:---|
-| [**Yahoo Finance**](provider_yahoo_finance.md) | `yfinance` | History, Search, Metadata | ✅ | — | TICKER, ISIN | Beta |
-| [**JustETF**](provider_justetf.md) | `justetf` | History, Search, Metadata | ✅ | ✅ | ISIN | Beta |
-| [**Borsa Italiana**](provider_borsa_italiana.md) | `borsa_italiana` | History, Search, Metadata, URL resolution | ✅ | ✅ | ISIN | Beta |
+| [**Yahoo Finance**](provider_yahoo_finance.md) | `yfinance` | History, Search, Metadata, Current Value (bulk when the `yfinance` helper is available) | ✅ | — | TICKER, ISIN | Beta |
+| [**JustETF**](provider_justetf.md) | `justetf` | History, Search, Metadata, Current Value | ✅ | ✅ | ISIN | Beta |
+| [**Borsa Italiana**](provider_borsa_italiana.md) | `borsa_italiana` | History, Search, Metadata, Current Value, URL resolution | ✅ | ✅ | ISIN | Beta |
 | [**CSS Scraper**](provider_cssscraper.md) | `css_scraper` | Current Value | ✅ | ✅ | URL | Beta |
-| [**Scheduled Investment**](provider_scheduled_investment.md) | `scheduled_investment` | History (Calc), Events | — | ✅ | AUTO_GENERATED | Beta |
+| [**Scheduled Investment**](provider_scheduled_investment.md) | `scheduled_investment` | History (Calc), Current Value (Calc), Events | — | ✅ | AUTO_GENERATED | Beta |
 | [**CoinGecko**](provider_coingecko.md) | `coingecko` | History, Search, Metadata, Current Value (bulk) | ✅ | ✅ | COINGECKO_ID | Beta |
-| **Mock Provider** | `mockprov` | History, Search | — | — | TICKER, ISIN | Alpha |
+| **Mock Provider** | `mockprov` | History, Search, Metadata, Current Value (bulk) | — | — | TICKER, AUTO_GENERATED | Alpha |
+| **Mock Counted Provider** | `mockcount` | History, Current Value | — | — | TICKER, AUTO_GENERATED | Alpha |
 
 ### 🔑 Feature Key
 
@@ -35,6 +36,7 @@ This section provides the technical deep-dive for each asset pricing provider in
   (`coingecko:bitcoin`) to the asset's other identifiers, as its metadata does; the asset's ticker is the coin's
   symbol, from the metadata. Any other provider's `OTHER` row behaves as before: Borsa Italiana's fallback keeps the
   fund's bare code, and the server reads `OTHER` as `URL` (project 76).
+- **Mock Counted Provider** (`mockcount`) is test-only too: a fixed 100.00 USD price, counted at the call boundary, for the tests of the call limits; no search, no metadata, no bulk read.
 - **Mock Provider** (`mockprov`) is test-only: always registered, but served only when `LIBREFOLIO_TEST_MODE` is on; outside test mode its registry withholds it, and naming it reaches nothing ([Test-Only Plugins](../../architecture/patterns/plugin_settings.md#test-only)).
 
 ---
@@ -57,7 +59,7 @@ Specialized ETF provider — fetches data from [justetf.com](https://www.justetf
 
 - **Features**: History, Search, Metadata, Current Value (gettex live in EUR, daily `latestQuote` otherwise)
 - **Identifier types**: `ISIN`
-- **Key details**: Cached ETF list for instant search, Gettex WebSocket for real-time quotes, geographic/sector distributions, pre-warm at startup
+- **Key details**: Cached ETF list for instant search, Gettex WebSocket for real-time quotes, geographic/sector distributions, ETF list loaded lazily and cached for 1 hour
 - 📖 [Technical Details →](provider_justetf.md)
 - 📖 [User Guide →](../../../user/assets/providers/justetf.md)
 

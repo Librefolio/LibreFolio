@@ -9,13 +9,18 @@ Tests for FX sync endpoints:
   - Multi-provider scenarios
 """
 
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from datetime import date, timedelta
 from decimal import Decimal
 
 import httpx
 import pytest
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.app.config import get_settings
+from backend.app.db.session import get_async_engine
 from backend.app.schemas.common import Currency
 from backend.app.schemas.fx import (
     DateRangeModel,
@@ -100,6 +105,38 @@ def _route_json(base: str, quote: str, provider: str, priority: int = 1) -> dict
     }
 
 
+@asynccontextmanager
+async def fx_rates_restored(pairs: list[str], start: date, end: date) -> AsyncIterator[None]:
+    """Put back, at the end, the rates these pairs held from start to end, whatever the block synced over them.
+
+    A sync writes into `fx_rates`, one global table, and deleting the route afterwards does not take its rows away.
+    MOCKFX writes 1.2345 on every day it is asked about: syncing EUR-USD, EUR-GBP or EUR-JPY over the last days
+    overwrote the seed's rates for every unit that ran afterwards, and on 03/12/2026 it made the risk API's max-Sharpe
+    case infeasible in `api all` (journal 78, triage). Restoring does not depend on which pairs are free: MOCKFX's
+    base is EUR, and the seed has rates for EUR against every currency it lists.
+
+    Raw SQL on purpose: the seed's rates carry more decimals than the model's NUMERIC(24, 10), and a round trip through
+    the model would put them back rounded.
+    """
+    legs = [sorted(pair.split("-")) for pair in pairs]
+    pairs_sql = " OR ".join(f"(base = :base{index} AND quote = :quote{index})" for index in range(len(legs)))
+    scope_sql = f"({pairs_sql}) AND date >= :start AND date <= :end"
+    params = {"start": start.isoformat(), "end": end.isoformat()}
+    for index, (base, quote) in enumerate(legs):
+        params[f"base{index}"], params[f"quote{index}"] = base, quote
+    columns = "id, date, base, quote, rate, source, fetched_at"
+    async with AsyncSession(get_async_engine()) as session:
+        before = [dict(row) for row in (await session.execute(text(f"SELECT {columns} FROM fx_rates WHERE {scope_sql}"), params)).mappings()]
+    try:
+        yield
+    finally:
+        async with AsyncSession(get_async_engine()) as session:
+            await session.execute(text(f"DELETE FROM fx_rates WHERE {scope_sql}"), params)
+            if before:
+                await session.execute(text(f"INSERT INTO fx_rates ({columns}) VALUES (:id, :date, :base, :quote, :rate, :source, :fetched_at)"), before)
+            await session.commit()
+
+
 # ============================================================
 # Test 1: POST /fx/currencies/sync — Invalid date range
 # ============================================================
@@ -159,32 +196,33 @@ async def test_sync_auto_config(test_server):
         today = date.today()
         yesterday = today - timedelta(days=1)
 
-        sync_resp = await client.post(
-            f"{API_BASE}/fx/currencies/sync",
-            json={
-                "pairs": ["EUR-USD", "GBP-USD"],
-                "start": yesterday.isoformat(),
-                "end": yesterday.isoformat(),
-            },
-            timeout=TIMEOUT,
-        )
+        async with fx_rates_restored(["EUR-USD", "GBP-USD"], yesterday, yesterday):
+            sync_resp = await client.post(
+                f"{API_BASE}/fx/currencies/sync",
+                json={
+                    "pairs": ["EUR-USD", "GBP-USD"],
+                    "start": yesterday.isoformat(),
+                    "end": yesterday.isoformat(),
+                },
+                timeout=TIMEOUT,
+            )
 
-        assert sync_resp.status_code == 200, f"Auto-config sync failed: {sync_resp.status_code}"
+            assert sync_resp.status_code == 200, f"Auto-config sync failed: {sync_resp.status_code}"
 
-        sync_data = FXSyncBulkResponse(**sync_resp.json())
-        print_info(f"  Results: {len(sync_data.results)} pairs")
-        for pr in sync_data.results:
-            print_info(f"    {pr.pair}: status={pr.status}, pts_changed={pr.points_changed}")
-        print_success(f"✓ Auto-config sync: {sync_data.success_count}/{len(sync_data.results)} ok")
+            sync_data = FXSyncBulkResponse(**sync_resp.json())
+            print_info(f"  Results: {len(sync_data.results)} pairs")
+            for pr in sync_data.results:
+                print_info(f"    {pr.pair}: status={pr.status}, pts_changed={pr.points_changed}")
+            print_success(f"✓ Auto-config sync: {sync_data.success_count}/{len(sync_data.results)} ok")
 
-        # Cleanup: delete routes
-        await client.request(
-            "DELETE",
-            f"{API_BASE}/fx/providers/routes",
-            json=[{"base": "EUR", "quote": "USD"}, {"base": "GBP", "quote": "USD"}],
-            timeout=TIMEOUT,
-        )
-        print_info("  Cleanup: Routes deleted")
+            # Cleanup: delete routes
+            await client.request(
+                "DELETE",
+                f"{API_BASE}/fx/providers/routes",
+                json=[{"base": "EUR", "quote": "USD"}, {"base": "GBP", "quote": "USD"}],
+                timeout=TIMEOUT,
+            )
+            print_info("  Cleanup: Routes deleted")
 
 
 # ============================================================
@@ -270,56 +308,57 @@ async def test_convert_falls_back_to_the_last_rate_before_a_gap(test_server):
         window_end = date(2025, 1, 8)
         gap_day = date(2025, 1, 10)
 
-        sync_resp = await client.post(
-            f"{API_BASE}/fx/currencies/sync",
-            json={"pairs": ["EUR-GBP"], "start": window_start.isoformat(), "end": window_end.isoformat()},
-            timeout=TIMEOUT,
-        )
-        assert sync_resp.status_code == 200, f"Sync failed: {sync_resp.status_code}: {sync_resp.text}"
-        sync_data = FXSyncBulkResponse(**sync_resp.json())
-        assert len(sync_data.results) == 1
-        assert sync_data.results[0].status == SyncStatus.OK, f"Sync did not report ok: {sync_data.results[0]}"
-
-        async def convert_on(day: date):
-            payload = [
-                FXConversionRequest(
-                    from_amount=Currency(code="EUR", amount=Decimal("100")),
-                    **{"to": "GBP"},
-                    date_range=DateRangeModel(start=day, end=day),
-                )
-            ]
-            resp = await client.post(
-                f"{API_BASE}/fx/currencies/convert",
-                json=[c.model_dump(mode="json") for c in payload],
+        async with fx_rates_restored(["EUR-GBP"], window_start, gap_day):
+            sync_resp = await client.post(
+                f"{API_BASE}/fx/currencies/sync",
+                json={"pairs": ["EUR-GBP"], "start": window_start.isoformat(), "end": window_end.isoformat()},
                 timeout=TIMEOUT,
             )
-            assert resp.status_code == 200, f"Convert on {day} failed: {resp.status_code}: {resp.text}"
-            data = FXConvertResponse(**resp.json())
-            assert data.success_count == 1, f"Conversion on {day} did not succeed: {data.results[0]}"
-            assert data.results[0].to_amount is not None
-            return data.results[0].to_amount.amount
+            assert sync_resp.status_code == 200, f"Sync failed: {sync_resp.status_code}: {sync_resp.text}"
+            sync_data = FXSyncBulkResponse(**sync_resp.json())
+            assert len(sync_data.results) == 1
+            assert sync_data.results[0].status == SyncStatus.OK, f"Sync did not report ok: {sync_data.results[0]}"
 
-        # The assertion is a *relation*, not a number: the day inside the gap must
-        # resolve to the same figure as the last day that actually has an observation.
-        #
-        # It is deliberately not `100 * MOCKFX_FIXED_RATE`, tempting as that is with a
-        # fixed-rate provider. `FxRate` is a global table with no user_id: a neighbour
-        # syncing EUR-GBP through a different provider would move the absolute value and
-        # turn this red for a reason that has nothing to do with gap handling. The
-        # relation holds whoever filled the series.
-        gap_amount = await convert_on(gap_day)
-        last_known_amount = await convert_on(window_end)
-        assert gap_amount == last_known_amount, f"A date inside a gap must carry the previous observation forward: {gap_day} gave {gap_amount}, {window_end} gave {last_known_amount}"
+            async def convert_on(day: date):
+                payload = [
+                    FXConversionRequest(
+                        from_amount=Currency(code="EUR", amount=Decimal("100")),
+                        **{"to": "GBP"},
+                        date_range=DateRangeModel(start=day, end=day),
+                    )
+                ]
+                resp = await client.post(
+                    f"{API_BASE}/fx/currencies/convert",
+                    json=[c.model_dump(mode="json") for c in payload],
+                    timeout=TIMEOUT,
+                )
+                assert resp.status_code == 200, f"Convert on {day} failed: {resp.status_code}: {resp.text}"
+                data = FXConvertResponse(**resp.json())
+                assert data.success_count == 1, f"Conversion on {day} did not succeed: {data.results[0]}"
+                assert data.results[0].to_amount is not None
+                return data.results[0].to_amount.amount
 
-        print_success(f"✓ Gap resolved from the previous observation: {gap_amount}")
+            # The assertion is a *relation*, not a number: the day inside the gap must
+            # resolve to the same figure as the last day that actually has an observation.
+            #
+            # It is deliberately not `100 * MOCKFX_FIXED_RATE`, tempting as that is with a
+            # fixed-rate provider. `FxRate` is a global table with no user_id: a neighbour
+            # syncing EUR-GBP through a different provider would move the absolute value and
+            # turn this red for a reason that has nothing to do with gap handling. The
+            # relation holds whoever filled the series.
+            gap_amount = await convert_on(gap_day)
+            last_known_amount = await convert_on(window_end)
+            assert gap_amount == last_known_amount, f"A date inside a gap must carry the previous observation forward: {gap_day} gave {gap_amount}, {window_end} gave {last_known_amount}"
 
-        # Cleanup
-        await client.request(
-            "DELETE",
-            f"{API_BASE}/fx/providers/routes",
-            json=[{"base": "EUR", "quote": "GBP"}],
-            timeout=TIMEOUT,
-        )
+            print_success(f"✓ Gap resolved from the previous observation: {gap_amount}")
+
+            # Cleanup
+            await client.request(
+                "DELETE",
+                f"{API_BASE}/fx/providers/routes",
+                json=[{"base": "EUR", "quote": "GBP"}],
+                timeout=TIMEOUT,
+            )
 
 
 # ============================================================
@@ -342,49 +381,50 @@ async def test_convert_multi_day_process(test_server):
         end_date = date.today()
         start_date = end_date - timedelta(days=7)
 
-        await client.post(
-            f"{API_BASE}/fx/currencies/sync",
-            json={
-                "pairs": ["EUR-USD"],
-                "start": start_date.isoformat(),
-                "end": end_date.isoformat(),
-            },
-            timeout=TIMEOUT,
-        )
-        print_info("  FX rates synced for date range")
-
-        # Step 2: Request conversion with date range (multi-day)
-        conversions = [
-            FXConversionRequest(
-                from_amount=Currency(code="USD", amount=Decimal("100")),
-                **{"to": "EUR"},
-                date_range=DateRangeModel(start=start_date, end=end_date),
+        async with fx_rates_restored(["EUR-USD"], start_date, end_date):
+            await client.post(
+                f"{API_BASE}/fx/currencies/sync",
+                json={
+                    "pairs": ["EUR-USD"],
+                    "start": start_date.isoformat(),
+                    "end": end_date.isoformat(),
+                },
+                timeout=TIMEOUT,
             )
-        ]
+            print_info("  FX rates synced for date range")
 
-        convert_resp = await client.post(
-            f"{API_BASE}/fx/currencies/convert",
-            json=[c.model_dump(mode="json") for c in conversions],
-            timeout=TIMEOUT,
-        )
+            # Step 2: Request conversion with date range (multi-day)
+            conversions = [
+                FXConversionRequest(
+                    from_amount=Currency(code="USD", amount=Decimal("100")),
+                    **{"to": "EUR"},
+                    date_range=DateRangeModel(start=start_date, end=end_date),
+                )
+            ]
 
-        assert convert_resp.status_code == 200, f"Convert failed: {convert_resp.status_code}: {convert_resp.text}"
+            convert_resp = await client.post(
+                f"{API_BASE}/fx/currencies/convert",
+                json=[c.model_dump(mode="json") for c in conversions],
+                timeout=TIMEOUT,
+            )
 
-        convert_data = FXConvertResponse(**convert_resp.json())
-        assert convert_data.success_count >= 1
+            assert convert_resp.status_code == 200, f"Convert failed: {convert_resp.status_code}: {convert_resp.text}"
 
-        result = convert_data.results[0]
-        assert result.to_amount is not None
-        print_success(f"✓ Multi-day conversion successful: {result.to_amount}")
-        print_info(f"  Total conversions returned: {len(convert_data.results)}")
+            convert_data = FXConvertResponse(**convert_resp.json())
+            assert convert_data.success_count >= 1
 
-        # Cleanup
-        await client.request(
-            "DELETE",
-            f"{API_BASE}/fx/providers/routes",
-            json=[{"base": "EUR", "quote": "USD"}],
-            timeout=TIMEOUT,
-        )
+            result = convert_data.results[0]
+            assert result.to_amount is not None
+            print_success(f"✓ Multi-day conversion successful: {result.to_amount}")
+            print_info(f"  Total conversions returned: {len(convert_data.results)}")
+
+            # Cleanup
+            await client.request(
+                "DELETE",
+                f"{API_BASE}/fx/providers/routes",
+                json=[{"base": "EUR", "quote": "USD"}],
+                timeout=TIMEOUT,
+            )
 
 
 # ============================================================
@@ -412,23 +452,72 @@ async def test_convert_bulk_multi_day(test_server):
         today = date.today()
         start_date = today - timedelta(days=7)
 
-        sync_resp = await client.post(
-            f"{API_BASE}/fx/currencies/sync",
-            json={
-                "pairs": ["EUR-USD", "EUR-GBP"],
-                "start": start_date.isoformat(),
-                "end": today.isoformat(),
-            },
-            timeout=TIMEOUT,
-        )
-        assert sync_resp.status_code == 200, f"Sync failed: {sync_resp.text}"
-        sync_data = sync_resp.json()
-        # Check if sync actually produced data (ECB may not have rates for
-        # recent dates — weekends, holidays, future dates).
-        total_synced = sum(r.get("points_changed", 0) or 0 for r in sync_data.get("results", []))
-        if total_synced == 0:
-            print_info("  ⚠️  ECB returned no new rates for requested range — skipping convert assertions")
-            # Cleanup and return early (no data to convert against)
+        async with fx_rates_restored(["EUR-USD", "EUR-GBP"], start_date, today):
+            sync_resp = await client.post(
+                f"{API_BASE}/fx/currencies/sync",
+                json={
+                    "pairs": ["EUR-USD", "EUR-GBP"],
+                    "start": start_date.isoformat(),
+                    "end": today.isoformat(),
+                },
+                timeout=TIMEOUT,
+            )
+            assert sync_resp.status_code == 200, f"Sync failed: {sync_resp.text}"
+            sync_data = sync_resp.json()
+            # Check if sync actually produced data (ECB may not have rates for
+            # recent dates — weekends, holidays, future dates).
+            total_synced = sum(r.get("points_changed", 0) or 0 for r in sync_data.get("results", []))
+            if total_synced == 0:
+                print_info("  ⚠️  ECB returned no new rates for requested range — skipping convert assertions")
+                # Cleanup and return early (no data to convert against)
+                await client.request(
+                    "DELETE",
+                    f"{API_BASE}/fx/providers/routes",
+                    json=[
+                        {"base": "EUR", "quote": "USD"},
+                        {"base": "EUR", "quote": "GBP"},
+                    ],
+                    timeout=TIMEOUT,
+                )
+                return
+            print_info(f"  FX rates synced for bulk test ({total_synced} points)")
+
+            # Step 2: Request BULK conversions, each with multi-day range
+            conversions = [
+                FXConversionRequest(
+                    from_amount=Currency(code="USD", amount=Decimal("100")),
+                    **{"to": "EUR"},
+                    date_range=DateRangeModel(start=start_date, end=start_date + timedelta(days=2)),
+                ),
+                FXConversionRequest(
+                    from_amount=Currency(code="GBP", amount=Decimal("200")),
+                    **{"to": "EUR"},
+                    date_range=DateRangeModel(start=start_date, end=start_date + timedelta(days=2)),
+                ),
+            ]
+
+            convert_resp = await client.post(
+                f"{API_BASE}/fx/currencies/convert",
+                json=[c.model_dump(mode="json") for c in conversions],
+                timeout=TIMEOUT,
+            )
+
+            # 200 = at least partial success; 404 = all conversions failed (no rates
+            # in DB for those exact dates — can happen with live ECB data and
+            # weekends/holidays). Both are acceptable for a network-dependent test.
+            assert convert_resp.status_code in (200, 404), f"Bulk convert unexpected: {convert_resp.status_code} — {convert_resp.text}"
+
+            if convert_resp.status_code == 200:
+                convert_data = FXConvertResponse(**convert_resp.json())
+                assert convert_data.success_count >= 1, f"Expected at least 1 successful conversion, got {convert_data.success_count}"
+                print_success(f"✓ Bulk multi-day conversion successful: {convert_data.success_count} conversions")
+                print_info(f"  Results returned: {len(convert_data.results)}")
+                if convert_data.errors:
+                    print_info(f"  Some conversions failed (expected): {len(convert_data.errors)} errors")
+            else:
+                print_info("  ⚠️  All conversions returned 404 — no rates for requested dates (live ECB dependency)")
+
+            # Cleanup
             await client.request(
                 "DELETE",
                 f"{API_BASE}/fx/providers/routes",
@@ -438,54 +527,6 @@ async def test_convert_bulk_multi_day(test_server):
                 ],
                 timeout=TIMEOUT,
             )
-            return
-        print_info(f"  FX rates synced for bulk test ({total_synced} points)")
-
-        # Step 2: Request BULK conversions, each with multi-day range
-        conversions = [
-            FXConversionRequest(
-                from_amount=Currency(code="USD", amount=Decimal("100")),
-                **{"to": "EUR"},
-                date_range=DateRangeModel(start=start_date, end=start_date + timedelta(days=2)),
-            ),
-            FXConversionRequest(
-                from_amount=Currency(code="GBP", amount=Decimal("200")),
-                **{"to": "EUR"},
-                date_range=DateRangeModel(start=start_date, end=start_date + timedelta(days=2)),
-            ),
-        ]
-
-        convert_resp = await client.post(
-            f"{API_BASE}/fx/currencies/convert",
-            json=[c.model_dump(mode="json") for c in conversions],
-            timeout=TIMEOUT,
-        )
-
-        # 200 = at least partial success; 404 = all conversions failed (no rates
-        # in DB for those exact dates — can happen with live ECB data and
-        # weekends/holidays). Both are acceptable for a network-dependent test.
-        assert convert_resp.status_code in (200, 404), f"Bulk convert unexpected: {convert_resp.status_code} — {convert_resp.text}"
-
-        if convert_resp.status_code == 200:
-            convert_data = FXConvertResponse(**convert_resp.json())
-            assert convert_data.success_count >= 1, f"Expected at least 1 successful conversion, got {convert_data.success_count}"
-            print_success(f"✓ Bulk multi-day conversion successful: {convert_data.success_count} conversions")
-            print_info(f"  Results returned: {len(convert_data.results)}")
-            if convert_data.errors:
-                print_info(f"  Some conversions failed (expected): {len(convert_data.errors)} errors")
-        else:
-            print_info("  ⚠️  All conversions returned 404 — no rates for requested dates (live ECB dependency)")
-
-        # Cleanup
-        await client.request(
-            "DELETE",
-            f"{API_BASE}/fx/providers/routes",
-            json=[
-                {"base": "EUR", "quote": "USD"},
-                {"base": "EUR", "quote": "GBP"},
-            ],
-            timeout=TIMEOUT,
-        )
 
 
 # ============================================================
@@ -530,60 +571,61 @@ async def test_sync_multi_step_chain(test_server):
         create_data = FXCreateRoutesResponse(**create_resp.json())
         assert create_data.success_count == 1, create_data
 
-        try:
-            # Trigger the chain sync.
-            sync_resp = await client.post(
-                f"{API_BASE}/fx/currencies/sync",
-                json={
-                    "pairs": ["CHF-USD"],
-                    "start": start.isoformat(),
-                    "end": today.isoformat(),
-                },
-                timeout=60.0,
-            )
-            assert sync_resp.status_code == 200, sync_resp.text
-            sync_data = FXSyncBulkResponse(**sync_resp.json())
-            assert len(sync_data.results) == 1, sync_data
-            pair_result = sync_data.results[0]
-            assert pair_result.pair == "CHF-USD"
-            # The chain may produce 'ok' (all legs succeeded), 'partial'
-            # (some weekend gaps from one of the legs) or 'failed' (network /
-            # provider issues — accepted as live-test reality). We only
-            # assert that the chain branch was *exercised*: status is set
-            # and points_changed is a non-negative integer.
-            assert pair_result.status in {"ok", "partial", "failed", "skipped"}
-            assert pair_result.points_changed is None or pair_result.points_changed >= 0
-            print_success(f"Chain sync executed: status={pair_result.status}, " f"pts_changed={pair_result.points_changed}")
+        async with fx_rates_restored(["CHF-USD"], start, today):
+            try:
+                # Trigger the chain sync.
+                sync_resp = await client.post(
+                    f"{API_BASE}/fx/currencies/sync",
+                    json={
+                        "pairs": ["CHF-USD"],
+                        "start": start.isoformat(),
+                        "end": today.isoformat(),
+                    },
+                    timeout=60.0,
+                )
+                assert sync_resp.status_code == 200, sync_resp.text
+                sync_data = FXSyncBulkResponse(**sync_resp.json())
+                assert len(sync_data.results) == 1, sync_data
+                pair_result = sync_data.results[0]
+                assert pair_result.pair == "CHF-USD"
+                # The chain may produce 'ok' (all legs succeeded), 'partial'
+                # (some weekend gaps from one of the legs) or 'failed' (network /
+                # provider issues — accepted as live-test reality). We only
+                # assert that the chain branch was *exercised*: status is set
+                # and points_changed is a non-negative integer.
+                assert pair_result.status in {"ok", "partial", "failed", "skipped"}
+                assert pair_result.points_changed is None or pair_result.points_changed >= 0
+                print_success(f"Chain sync executed: status={pair_result.status}, " f"pts_changed={pair_result.points_changed}")
 
-            # If the chain produced any rows, exercise the conversion path
-            # too — this confirms the composite rate was actually stored.
-            if pair_result.status in {"ok", "partial"} and (pair_result.points_changed or 0) > 0:
-                convert_resp = await client.post(
-                    f"{API_BASE}/fx/currencies/convert",
-                    json=[
-                        FXConversionRequest(
-                            from_amount=Currency(code="CHF", amount=Decimal("100")),
-                            **{"to": "USD"},
-                            date_range=DateRangeModel(start=start, end=today),
-                        ).model_dump(mode="json")
-                    ],
+                # If the chain produced any rows, exercise the conversion path
+                # too — this confirms the composite rate was actually stored.
+                if pair_result.status in {"ok", "partial"} and (pair_result.points_changed or 0) > 0:
+                    convert_resp = await client.post(
+                        f"{API_BASE}/fx/currencies/convert",
+                        json=[
+                            FXConversionRequest(
+                                from_amount=Currency(code="CHF", amount=Decimal("100")),
+                                **{"to": "USD"},
+                                date_range=DateRangeModel(start=start, end=today),
+                            ).model_dump(mode="json")
+                        ],
+                        timeout=TIMEOUT,
+                    )
+                    assert convert_resp.status_code == 200, convert_resp.text
+                    conv_data = FXConvertResponse(**convert_resp.json())
+                    if conv_data.results:
+                        converted = conv_data.results[0].to_amount.amount
+                        # Sanity: 100 CHF → some positive USD amount.
+                        assert converted > 0, conv_data.results[0]
+                        print_success(f"Chain conversion: 100 CHF → {converted} USD")
+            finally:
+                # Cleanup the chained route regardless of outcome.
+                await client.request(
+                    "DELETE",
+                    f"{API_BASE}/fx/providers/routes",
+                    json=[{"base": "CHF", "quote": "USD"}],
                     timeout=TIMEOUT,
                 )
-                assert convert_resp.status_code == 200, convert_resp.text
-                conv_data = FXConvertResponse(**convert_resp.json())
-                if conv_data.results:
-                    converted = conv_data.results[0].to_amount.amount
-                    # Sanity: 100 CHF → some positive USD amount.
-                    assert converted > 0, conv_data.results[0]
-                    print_success(f"Chain conversion: 100 CHF → {converted} USD")
-        finally:
-            # Cleanup the chained route regardless of outcome.
-            await client.request(
-                "DELETE",
-                f"{API_BASE}/fx/providers/routes",
-                json=[{"base": "CHF", "quote": "USD"}],
-                timeout=TIMEOUT,
-            )
 
 
 # ============================================================
@@ -596,7 +638,7 @@ _MOCKFX_FAIL_MSG = MockFXFailProvider.FAIL_MESSAGE
 class TestFXFallbackWithMockProviders:
     """Test FX multi-route fallback using deterministic mock providers."""
 
-    # Use a unique pair unlikely to clash with real routes
+    # A seed pair: `_sync_pair` puts its rates back (fx_rates_restored)
     PAIR_BASE = "EUR"
     PAIR_QUOTE = "JPY"
     PAIR_SLUG = "EUR-JPY"
@@ -629,15 +671,16 @@ class TestFXFallbackWithMockProviders:
         """Sync the test pair and return the pair result dict."""
         today = date.today()
         start = today - timedelta(days=3)
-        resp = await client.post(
-            f"{API_BASE}/fx/currencies/sync",
-            json={
-                "pairs": [self.PAIR_SLUG],
-                "start": start.isoformat(),
-                "end": today.isoformat(),
-            },
-            timeout=TIMEOUT,
-        )
+        async with fx_rates_restored([self.PAIR_SLUG], start, today):
+            resp = await client.post(
+                f"{API_BASE}/fx/currencies/sync",
+                json={
+                    "pairs": [self.PAIR_SLUG],
+                    "start": start.isoformat(),
+                    "end": today.isoformat(),
+                },
+                timeout=TIMEOUT,
+            )
         assert resp.status_code == 200, f"Sync failed: {resp.text}"
         data = resp.json()
         results = data.get("results", [])

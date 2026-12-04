@@ -69,7 +69,7 @@
           "fundingCapAll": "tout",
           "fundingHelp": "Les achats chez ce courtier peuvent être payés avec ses propres liquidités et avec chaque source en vert ici. Au départ, tout est autorisé : cliquez sur une source pour l’exclure, cliquez à nouveau pour l’autoriser.",
           "modesHelp": "Un bloc pour chaque devise dans laquelle vous achetez chez ce courtier : un actif coté dans cette devise est acheté selon ses règles.",
-          "priorityHelp": "Elle ne compte qu’entre des plans qui se rapprochent autant de la cible : le plan utilise alors d’abord les sources au numéro le plus bas. 0 = préférée.",
+          "priorityHelp": "Elle ne compte qu’entre des plans qui ont le même score et le même nombre d’opérations : parmi eux, le numéro le plus bas l’emporte. 0 = préférée. Si la respecter dégrade le score, le plan ne change pas.",
           "addedFor": "Mode {currency} ajouté pour acheter {asset}, avec des valeurs de départ : vérifiez le type d’ordre, l’incrément et les frais, puis appliquez.",
           "notYetSupported": "Pas encore pris en charge : régime fiscal, moins-values, frais de vente.",
           "fixBeforeApplying": "Certains champs ne sont pas valides : corrigez ceux en rouge pour appliquer.",
@@ -96,7 +96,7 @@
           "copy": "Choisir un courtier existant",
           "feeZero": "aucun",
           "fundingOnly": "financement uniquement",
-          "fundingOnlyHint": "Aucun ordre : il finance d’autres courtiers via des routes. Modifiez-le à l’étape Liquidité.",
+          "fundingOnlyHint": "Aucun ordre : il finance d’autres courtiers via des routes. Modifiez-le à l’étape Liquidités.",
           "manualName": "Courtier manuel {count}",
           "noFunding": "aucun pour l’instant",
           "stepUnits": "{count, plural, one {{step} titre} other {{step} titres}}",
@@ -307,12 +307,12 @@
             "bounds_min_sum_exceeds_reference": "Les minimums totalisent {minimums} : plus que les liquidités que le plan peut investir, {reference}.",
             "bounds_unsatisfiable": "Aucun plan ne respecte les minimums et maximums fixés ici.",
             "solver_numerical_error": "Le solveur a rencontré une erreur numérique en affinant le plan : le meilleur plan trouvé jusqu'ici est affiché. Il est valide et exécutable ; seule son optimalité n'est pas prouvée.",
-            "cash_limit_exceeded_by_rounding": "The plan ends this cash entry beyond its limit by {exceeded_by}, because every amount is rounded to the cent. The planner could not hold the plan exactly inside a band this narrow."
+            "cash_limit_exceeded_by_rounding": "Le plan termine cette ligne de liquidités au-delà de sa limite de {exceeded_by}, car chaque montant est arrondi au centime. Le planificateur n’a pas pu tenir le plan exactement dans une marge aussi étroite."
           },
           "pac_allocator": {
             "initial_holding_forbidden": "Cet outil n’accepte pas de positions existantes.",
             "sell_forbidden": "Cet outil ne vend pas.",
-            "cash_weight_unsupported": "Un poids sur la trésorerie n’est pas pris en charge dans le PAC ; fixez seulement un minimum ou un maximum."
+            "cash_weight_unsupported": "Un poids sur les liquidités n’est pas pris en charge dans le PAC ; fixez seulement un minimum ou un maximum."
           },
           "portfolio_rebalancer": {
             "carried_loss_negative": "La perte reportée ne peut pas être négative.",
@@ -379,19 +379,15 @@
           "visited": "visitée"
         },
         "objectives": {
-          "active_order_rows": "Nombre d’ordres",
-          "explicit_cost": "Coûts explicites (frais, spread, marge)",
-          "fixed_l2": "Proximité des cibles (distance L2)",
           "incremental_cost": "Coûts incrémentaux",
           "incremental_order_rows": "Ordres supplémentaires",
           "route_priority": "Priorité des courtiers et des sources",
-          "shortfall": "Liquidités non investies",
           "split_asset_count": "Actifs répartis sur plusieurs courtiers",
           "turnover": "Rotation",
           "plan_score": "Score",
-          "target_distance": "Distance from the targets",
+          "target_distance": "Distance aux cibles",
           "wealth_loss": "Frais et commissions",
-          "operation_count": "Fewer operations"
+          "operation_count": "Moins d’opérations"
         },
         "origin": {
           "copied": "Copié",
@@ -469,15 +465,12 @@
             "buyMid": "Valeur achetée",
             "finalValue": "Valeur finale",
             "residual": "Écart à l’idéal",
-            "residualHint": "Valeur finale moins valeur idéale : positive si l’actif finit au-dessus de sa part, négative s’il finit en dessous.",
             "targetValue": "Valeur idéale",
-            "totals": "Totaux (comptabilité)",
             "bars": "Cible et après",
-            "buyMidHelp": "La valeur de ce que le plan achète de cet actif, au prix coté : sans frais ni marge de prix. Dans un PAC, qui part de zéro, elle est égale à la valeur à la fin du plan. Ce qui sort vraiment des liquidités figure dans le Plan opérationnel.",
             "targetShare": "Part cible",
             "finalShare": "Part finale",
             "targetShareHelp": "La part que vous avez choisie pour cet actif à l’étape Cibles.",
-            "finalShareHelp": "La part de l’actif dans la valeur de tous ces actifs à la fin du plan. Comparez-la à la part cible pour voir comment l’équilibre entre les actifs change.",
+            "finalShareHelp": "Sa valeur à la fin du plan, en part de la base des cibles : les actifs et les deux parts de ce qui n’est pas investi font ensemble 100 %.",
             "targetValueHelp": "Ce que vaudrait l’actif avec exactement sa part cible : part cible × base des cibles. Dans un PAC, qui part de zéro, la base est constituée des liquidités utilisables.",
             "finalValueHelp": "Ce que vaut l’actif à la fin du plan : les unités que le plan achète, au prix coté et, si nécessaire, au taux de l’étape Change. Dans un PAC, qui part de zéro, ce montant est égal à la valeur achetée."
           },
@@ -493,13 +486,12 @@
             "help": {
               "planAvailable": "Un plan qui respecte toutes les contraintes : les sections ci-dessous le détaillent.",
               "decimalVerified": "Le backend a revérifié le plan en arithmétique décimale exacte, indépendamment du solveur : chaque contrainte est respectée et les valeurs des objectifs sont exactes.",
-              "optimalProven": "Le solveur a prouvé qu’aucun meilleur plan n’existe, objectif par objectif dans l’ordre choisi dans Stratégie, et la vérification exacte du plan concorde avec ses chiffres. La preuve vaut dans la petite marge de calcul du solveur, qui grandit avec les montants.",
               "completed": "Le solveur a terminé sa recherche de lui-même, sans atteindre de limite.",
               "timeLimit": "Le solveur a atteint sa limite de temps avant de terminer la recherche.",
               "nodeLimit": "Le solveur a atteint sa limite de nœuds, le nombre de tentatives qu’il peut faire, avant de terminer la recherche.",
-              "margin": "The best possible plan should be at most {margin} better than this one: the solver's own bounds say so, and they are not a proof."
+              "margin": "Le meilleur plan possible devrait être au plus {margin} meilleur que celui-ci : ce sont les bornes du solveur qui le disent, et elles ne sont pas une preuve."
             },
-            "notProvenWithin": "Local optimum (within {margin})",
+            "notProvenWithin": "Optimum local (à {margin} près)",
             "noPlanNotProven": "Optimalité non prouvée"
           },
           "collapseAll": "Tout réduire",
@@ -572,9 +564,8 @@
           "header": {
             "basis": "Scénario {date} · Devise {currency} · brouillon rév. {revision} · Backend/API {version}",
             "calculateNew": "Calculer un nouveau plan",
-            "l2": "Distance L2 {value}",
+            "distanceHelp": "L’éloignement du plan de vos cibles à la fin, en argent : les écarts au carré de chaque actif sur la base des cibles, qui laisse de côté les liquidités qui ne peuvent atteindre aucun courtier où vous pouvez acheter. «La cible avant tout» la réduit au maximum, puis les frais et commissions.",
             "notes": "{count, plural, =0 {aucune note} one {# note} other {# notes}}",
-            "shortfall": "Non investi {value}",
             "title": "Plan calculé",
             "notesHelp": "Les messages que le calcul a laissés sur ce plan, avertissements ou informations. Quand il y en a, ils sont listés juste en dessous."
           },
@@ -584,14 +575,12 @@
             "fixedReference": "Base des cibles",
             "funding": "Liquidités choisies : {selected}, dont {reachable} atteignables par le plan et {trapped} non.",
             "orders": "Ordres",
-            "shortfall": "Non investi",
             "source": "Chaque chiffre vient de la comptabilité du backend ; l’interface n’additionne rien.",
             "title": "Chiffres clés",
             "help": {
               "fixedReference": "Le montant auquel s’appliquent les pourcentages cibles : ce que vous détenez déjà des actifs choisis, plus les liquidités que le plan peut atteindre.",
               "finalInvested": "La valeur des actifs choisis à la fin du plan.",
-              "shortfall": "La part de la base qui ne finit pas dans les Actifs : liquidités restées libres, frais et arrondis. En dessous, les liquidités devise par devise, chacune dans la sienne : au début et à la fin, versements compris.",
-              "explicitCost": "Frais des courtiers, spreads de change et marges de prix que vous avez définies, sur tout le plan.",
+              "explicitCost": "Ce que le plan vous coûte : frais, écarts de change, marges sur le prix, impôts et arrondis.",
               "orders": "Le nombre d’ordres que le plan vous demande de passer.",
               "selectedFunding": "Les liquidités que vous avez choisies pour le plan, existantes et nouvelles, aux taux de l’étape Change. Une partie qui ne peut atteindre aucun courtier où vous pouvez acheter est marquée non atteignable et reste hors de la base des cibles."
             },
@@ -602,7 +591,6 @@
               "trapped": "Non atteignables"
             },
             "assetsHeld": "dans {held, plural, one {# actif} other {# actifs}} sur {total}",
-            "allInvested": "Tout investi",
             "allReachable": "Toutes atteignables",
             "noCost": "Aucun coût",
             "selectedFunding": "Liquidités choisies",
@@ -680,11 +668,6 @@
             "midPriceHelp": "Le prix de l’actif utilisé par le calcul, avant la marge de prix.",
             "cashDebitHelp": "Ce que l’ordre prend aux liquidités du courtier : le prix plus la marge de prix définie à l’étape Routes, frais exclus.",
             "feeHelp": "Les frais du courtier pour cet ordre, d’après les frais définis à l’étape Courtiers.",
-            "kind": {
-              "cash": "Liquidités disponibles",
-              "transfer": "Transfert",
-              "deposit": "Versement"
-            },
             "conversionFor": "pour les ordres en {currency}",
             "fxEstimateHelp": "Saisissez le montant en {source} dans la conversion chez le courtier. Ce que vous recevez en {destination} dépend du taux à ce moment : le plan utilise le taux et le spread de l’étape Change.",
             "autoConversion": "Conversion automatique",
@@ -719,8 +702,8 @@
             "reasons": {
               "allocation": {
                 "exact_proof_not_established": "aucune preuve exacte n’a été établie",
-                "proof_not_confirmed": "no second search confirmed the proof",
-                "limits_leave_no_rounding_room": "the limits leave no room for rounding"
+                "proof_not_confirmed": "aucune deuxième recherche n’a confirmé la preuve",
+                "limits_leave_no_rounding_room": "les limites ne laissent aucune place aux arrondis"
               },
               "portfolio_rebalancer": {
                 "sell_irreducibility_unresolved": "il n’a pas été établi qu’aucune vente ne peut être supprimée"
@@ -744,14 +727,13 @@
             "solverWitness": "{objectives, plural, one {# objectif de la cascade clos} other {# objectifs de la cascade clos}} à l’optimum par le solveur",
             "solverInfeasibleWitness": "Le solveur a clos la première étape comme infaisable : aucun plan ne respecte toutes les contraintes strictes.",
             "help": {
-              "status": "Indique si le solveur a clos cette étape. « Terminée » : il a prouvé la meilleure valeur. « Non terminée » : il s’est arrêté à une limite. Après une étape arrêtée, les suivantes n’ont cherché que parmi les plans aussi bons que celui déjà trouvé : là, même un écart de 0 ne prouve rien.",
               "primal": "La valeur du meilleur plan trouvé par le solveur pour cette étape.",
               "dual": "La borne prouvée par le solveur pour cette étape : aucun des plans qu’il a cherchés ne peut faire mieux. À partir de la deuxième étape, il n’a cherché que parmi les plans aussi bons que celui choisi aux étapes précédentes.",
               "absoluteGap": "Écart entre les deux valeurs. Un écart de 0 ne prouve la meilleure valeur que si l’étape est terminée.",
               "relativeGap": "Le même écart, en fraction de la valeur."
             },
-            "notConfirmed": "One search ended on this plan, but no second search confirmed it: it is the best plan found, not a proven one.",
-            "limitsLeaveNoRoundingRoom": "The limits leave no room for rounding, so the plan was found counting the rounding in its favour. It respects the limits once any top-up shown is added, but it is not proven to be the best."
+            "notConfirmed": "Une recherche s’est terminée sur ce plan, mais aucune deuxième recherche ne l’a confirmé : c’est le meilleur plan trouvé, pas un plan prouvé.",
+            "limitsLeaveNoRoundingRoom": "Les limites ne laissent aucune place aux arrondis : le plan a donc été trouvé en comptant les arrondis en sa faveur. Il respecte les limites une fois ajouté le montant supplémentaire indiqué, s’il y en a un, mais il n’est pas prouvé qu’il soit le meilleur."
           },
           "reasons": {
             "allocation": {
@@ -759,7 +741,6 @@
             }
           },
           "sections": {
-            "allocation": "Allocation par actif",
             "exposures": "Expositions – idéal vs réel",
             "ledger": "Soldes par courtier et devise",
             "plan": "Plan opérationnel",
@@ -789,13 +770,13 @@
               "node": "Le solveur s’est arrêté à la limite de nœuds avec un plan valide. Il en existe peut-être un meilleur.",
               "stages": "Étapes : {finished} terminées · {unfinished} non terminées · aucun écart certifié.",
               "time": "Le solveur s’est arrêté à la limite de temps avec un plan valide. Il en existe peut-être un meilleur.",
-              "solverError": "The solver stopped on a numerical error with a valid plan. A better one may exist."
+              "solverError": "Le solveur s’est arrêté sur une erreur numérique avec un plan valide. Un meilleur plan peut exister."
             },
             "noIncumbent": {
               "body": "Le solveur n’a trouvé aucun plan avant la limite. Ce n’est pas une preuve qu’aucun plan n’existe.",
               "tips": "Pour réduire la recherche : moins d’actifs ou de routes, des plafonds plus serrés, des pas plus grands.",
               "title": "Aucun plan dans les limites",
-              "completedBody": "The search ended without a plan that can be carried out within these limits. This is not a proof that no plan exists."
+              "completedBody": "La recherche s’est terminée sans plan exécutable dans ces limites. Ce n’est pas la preuve qu’aucun plan n’existe."
             },
             "noOp": {
               "body": "Avec {amount}, aucun achat ne respecte les contraintes : le plan consiste à ne rien faire.",
@@ -833,6 +814,12 @@
             "hint": "Une couleur par phase, dans l’ordre où elles se déroulent, sur le total de l’élément ({total}). Les phases non mesurées, ou sous 1 ms, ne figurent pas.",
             "unattributed": "Non attribué",
             "unattributedHelp": "Temps compris dans le total qu’aucune phase ne mesure : chargement de l’outil, sa préparation, remise du résultat."
+          },
+          "allocation": {
+            "untargetedCashHelp": "Les liquidités de la base des cibles que le plan n’investit pas, versements non utilisés compris. Les liquidités qui ne peuvent atteindre aucun courtier où vous pouvez acheter ne sont pas ici.",
+            "costs": "Coûts de la base",
+            "costsHelp": "Ce que la base des cibles perd dans le plan : frais, spreads, marges et arrondis payés avec les liquidités que le plan investit. Ce que coûtent les liquidités qui n’atteignent aucun achat n’est pas ici. Avec les liquidités libres, cela forme ce qui n’est pas investi.",
+            "cashRowsNote": "Les lignes de liquidités montrent toutes les liquidités de chaque courtier et devise avec un minimum ou un maximum, y compris celles hors de la base des cibles : elles ne font pas partie des 100 %."
           }
         },
         "review": {
@@ -883,7 +870,7 @@
           "minimumNone": "aucun minimum",
           "minimumHelp": "Ne vaut que si le plan achète sur cette route : il achète alors au moins cette quantité. Vide = l’incrément du courtier suffit. Utile quand un petit achat ferait trop peser les frais. Pour obliger un achat, fixez un minimum sur la cible de l’actif.",
           "capHelp": "Le maximum que le plan peut acheter de cet actif chez ce courtier. Vide = aucune limite propre : le plan n’achète jamais plus que les liquidités qui peuvent atteindre ce courtier. Remplissez-le pour arrêter les achats ici au-delà d’une certaine taille.",
-          "priorityHelp": "Elle ne compte qu’entre des plans qui se rapprochent autant de la cible : parmi eux, on préfère acheter chez les courtiers au numéro le plus bas. Elle pèse plus que les frais : pour laisser le coût décider, laissez-les tous à 0. Tous à 0 = aucune préférence.",
+          "priorityHelp": "Elle ne compte qu’entre des plans qui ont le même score et le même nombre d’opérations : parmi eux, le numéro le plus bas l’emporte. 0 = préférée. Si la respecter dégrade le score, le plan ne change pas.",
           "marginHelp": "Chaque achat est compté au prix × (1 + marge), pour couvrir un prix qui monte avant l’ordre. Exemple : 0,5 % sur 100 → 100,50. La différence est une réserve pour la hausse : elle ne compte pas comme investie.",
           "capNone": "aucune limite",
           "modeMissing": "{broker} n’a pas encore de mode d’ordre en {currency}",
@@ -934,15 +921,9 @@
           "title": "Calcul arrêté"
         },
         "strategy": {
-          "cascade": "Comment elle choisit le plan, dans l’ordre",
-          "intro": "Parmi tous les plans d’achat qui respectent ce que vous avez réglé aux étapes précédentes, la stratégie choisit le meilleur.",
-          "none": "Le contrat du backend ne propose aucune stratégie : le plan ne peut pas être calculé.",
-          "cascadeRule": "Chaque critère ne départage que les plans encore à égalité sur ceux du dessus.",
-          "l2Help": "Distance aux cibles : pour chaque actif, l’écart entre sa valeur à la fin du plan et sa part cible de R, au carré, puis additionné sur tous les actifs. R est ce qui est déjà investi dans ces actifs plus les liquidités que vous pouvez utiliser. Le plan avec la somme la plus basse l’emporte ; le carré fait peser davantage les grands écarts. Valeurs au prix coté, sans frais ni marge.",
-          "priorityHelp": "Vous choisissez les numéros à l’étape Routes, pour les actifs que plusieurs courtiers peuvent acheter, et à l’étape Courtiers, pour les sources de liquidités : le plus bas l’emporte. Tous à 0 = aucune préférence.",
-          "tieBreakTitle": "Départage final",
-          "tieBreak": "S’il reste encore une égalité, un ordre fixe des actifs et des courtiers décide. Une recherche qui se termine d’elle-même donne toujours le même plan avec les mêmes données ; une recherche arrêtée par une limite de temps ou de nœuds peut donner un autre plan.",
-          "l2Formula": "Distance aux cibles :\n$D = \\min \\sum_i (V_i - p_i R)^2$\n• $V_i$ : valeur de l’actif à la fin du plan\n• $p_i$ : sa cible\n• $R$ : déjà investi plus liquidités utilisables\nLe plan à la somme la plus basse l’emporte : le carré fait peser davantage les grands écarts. Au prix coté, sans frais ni marge."
+          "table": {
+            "leadTotal": "Les chiffres valent pour la base des cibles : {total}."
+          }
         },
         "summary": {
           "assets": "Actifs",
@@ -1074,13 +1055,6 @@
         },
         "policyHelp": {
           "proportional": "Achète de sorte que l’argent investi se répartisse entre les actifs au plus près de vos cibles."
-        },
-        "objectiveHelp": {
-          "fixed_l2": "Chaque actif au plus près de sa part de l’argent.",
-          "shortfall": "Moins d’argent laissé non investi.",
-          "route_priority": "D’abord les courtiers et les sources de liquidités avec le numéro de priorité le plus bas.",
-          "explicit_cost": "Moins de dépenses en frais, spread de conversion et marge sur le prix.",
-          "active_order_rows": "Moins d’ordres à passer."
         },
         "policyScope": {
           "proportional": "Achats uniquement : ne vend rien."

@@ -45,21 +45,21 @@ A page reads 3 semantic flags instead of comparing `layoutMode` strings directly
 
 !!! note "The `oneColumn` threshold itself has no effect"
 
-    Once width drops below `stackFilters`, the tier is *always* `'oneColumn'` — there's no narrower tier below it, so the numeric value of the `oneColumn` threshold is never actually compared. It's kept as a reserved placeholder for a possible future sub-tier, conventionally set to `stackFilters − 40` on every page. The only threshold that actually decides the `stackFilters` ↔ `oneColumn` boundary is `stackFilters` itself.
+    Once width drops below `stackFilters`, the tier is *always* `'oneColumn'` — there's no narrower tier below it, so the numeric value of the `oneColumn` threshold is never actually compared. It's kept as a reserved placeholder for a possible future sub-tier; there is no fixed offset from `stackFilters` (today the gap ranges from 40 on FX detail to 120 on Dashboard). The only threshold that actually decides the `stackFilters` ↔ `oneColumn` boundary is `stackFilters` itself.
 
 ---
 
 ## 🔧 Thresholds — current values per page
 
-Each page passes its own `thresholds` object to `<PageToolbar>` — there's no shared default, every page is tuned independently against its own content:
+Each page passes its own `thresholds` object to `<PageToolbar>` — there's no shared default, every page is tuned independently against its own content. The exception in *where* they live: Dashboard and Broker Detail share one view, `PortfolioToolbar.svelte`, which passes `profile.toolbar.thresholds` from `portfolioScopeProfile()` (`lib/features/portfolio-view/portfolioScopeProfile.ts`) — edit those two rows there, not in a route:
 
 | Page | `oneRow` | `denseRow` | `stackFilters` | `oneColumn` | `labelHideActions` | `labelHideTabs` |
 |---|---|---|---|---|---|---|
-| Dashboard | 1000 | 810 | 430 | 390 | 210 | 370 |
-| Broker Detail | 1000 | 800 | 470 | 430 | 270 | 370 |
-| Assets (list) | 1340 | 850 | 440 | 400 | 250 | 370 |
-| Assets (detail) | 1215 | 780 | 400 | 360 | 230 | 370 |
-| FX (list) | 1120 | 930 | 440 | 400 | 260 | 370 |
+| Dashboard | 1000 | 990 | 510 | 390 | 210 | 610 |
+| Broker Detail | 1000 | 840 | 530 | 430 | 270 | 710 |
+| Assets (list) | 1340 | 1020 | 520 | 400 | 250 | 370 |
+| Assets (detail) | 1215 | 890 | 510 | 360 | 230 | 370 |
+| FX (list) | 1120 | 1030 | 560 | 400 | 260 | 370 |
 | FX (detail) | 870 | 650 | 400 | 360 | 230 | 370 |
 
 - **`labelHideActions`** / **`labelHideTabs`** — independent thresholds below which Action-button labels / Tab labels disappear entirely (see [Auto-shrink labels](#auto-shrink-labels-before-they-hide) below — hiding is always the *last* resort, not the first reaction to limited space).
@@ -72,7 +72,7 @@ Each page passes its own `thresholds` object to `<PageToolbar>` — there's no s
     ```js
     // Available page names: dashboard, brokerDetail, assetsList, assetDetail, fxList, fxDetail
     window.__lfLayouts.dashboard.thresholds
-    // { oneRow: 1000, denseRow: 810, stackFilters: 430, oneColumn: 390, ... }
+    // { oneRow: 1000, denseRow: 990, stackFilters: 510, oneColumn: 390, ... }
 
     // Change a threshold — recalculates immediately, no resize needed
     window.__lfLayouts.dashboard.thresholds.stackFilters = 480

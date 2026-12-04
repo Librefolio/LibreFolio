@@ -27,8 +27,9 @@ To export your transaction statement from Freetrade:
 ## 📝 Notes
 
 - UK-based broker.
-- Supports equity and ETF trades, dividends, cash deposits, and withdrawals.
+- Supports equity and ETF trades, dividends, interest on cash (`INTEREST_FROM_CASH`, imported as an Interest transaction), cash deposits, and withdrawals.
 - A **free share** (`FREESHARE_ORDER`) is imported as a **Reward** transaction: the share you received, with no cash, at
-  the `Price per Share in Account Currency` of the file. That value is both its purchase cost and your income. Before this
-  change it was a purchase that took cash from the account, cash that never left it.
+  the `Price per Share in Account Currency` of the file. That value is both its purchase cost and your income. If that
+  price is empty, the value is left to you: the row gets a blocking todo asking for the value of a single unit on the day
+  it was received, and it is not imported until you enter it.
 - Full multi-currency support for GBP, EUR, and USD assets.

@@ -107,9 +107,9 @@ Every call to CoinGecko spends one credit of the account. LibreFolio asks for th
 CoinGecko assets in one call**, so the cost depends little on how many you hold. With the default refresh of
 30 minutes, a month of prices costs about:
 
-| CoinGecko assets | 5 | 20 | 50 | the most the Demo plan holds |
-|---|---|---|---|---|
-| Credits a month | ~1 800 | ~2 700 | ~4 400 | ~150 coins |
+| CoinGecko assets | 5 | 20 | 50 |
+|---|---|---|---|
+| Credits a month | ~1 800 | ~2 700 | ~4 400 |
 
 To spend fewer, an administrator can set a longer **Price refresh** (60, 120 or 240 minutes) on the **CoinGecko**
 card under **Prices** in **Settings › Plugins**. CoinGecko's [Developer Dashboard](https://www.coingecko.com/en/developers/dashboard) shows

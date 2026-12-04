@@ -369,7 +369,8 @@ double.
 `pre_checkpoint_policy` is `"import"`: the rows before the opening balance are positions (transfers) and
 cash that belongs to the history, not cash to summarise, so a checkpoint absorbs nothing
 (`absorbed.count == 0`, `opening_cash == []`). On a first import `apply_history` sets H0 to the date of the
-oldest parsed transaction. The tag of the plugin (`history_tag`) is `credit_agricole`, the same as before
+oldest parsed transaction, but never later than the day after the opening checkpoint (the minimum of the two), so the
+opening checkpoint stays in the history even when the first row comes days after it. The tag of the plugin (`history_tag`) is `credit_agricole`, the same as before
 2.0.0, so H0 is computed on the rows already saved with it.
 
 The warnings of a parse are in **Italian** (the language of the export); the notices of a set

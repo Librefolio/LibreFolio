@@ -470,13 +470,15 @@ Result: `backup pending` changes nothing and exits with `0`, except when it cann
 | --- | --- |
 | `--cancel` | Drops the restore waiting, with its copy: [below](#backup-pending-unreadable) |
 | `--json` | The state as one JSON line, for scripts: [For Scripts](#backup-pending-json) |
-| `--recover CHOICE` | `previous` or `cancel`, with fixed exit codes: [For Scripts](#backup-pending-json) |
+| `--recover CHOICE` | `previous`, `cancel` or `owner`, with fixed exit codes: [For Scripts](#backup-pending-json) |
 
 When a start found a restore waiting without applying it, one more line says why, and the restore keeps waiting:
 
 - `⚠️ At the last start a backup was running: the next start applies it (backup_running)`: a backup was running at the start, for example a `backup create` from the command line.
 - `⚠️ It was confirmed for another data directory (<path>): this one does not apply it (other_data_directory)`: the server found its data directory under a different path than the one of the confirmation, for example a copy of the data directory. Drop it with `--cancel`, then run `backup restore` where the server runs.
 - `⚠️ At the last start another server process was serving the data directory: restart the whole server to apply it (server_running)`: a worker restarted while the others were serving (`--workers`), or another server on the same data directory. Restart the whole server.
+- `⚠️ The hosting provider blocked this instance: the restore waits until it is unblocked (instance_blocked)`: the instance is blocked by its hosting provider. The line also shows when the block is found by the command itself, not only at the last start.
+- On a managed instance, the owner's account of the restore has its own line: `✉️ The owner's account is set: a link to choose its password went to the owner's address`, `🔑 The owner's account kept its password and its open sessions (restore from the hosting panel)`, or, when it failed, `❌ The owner's account could not be set (<cause>)`: `backup pending --recover owner` tries again. With no account to take, `⚠️ No owner was assigned at the restore` says to name one with `./dev.py user reassign-owner <username>`.
 
 | Code | `<reason>` | What to do |
 | --- | --- | --- |
@@ -493,7 +495,7 @@ The state of the restore, `.restore/restore.json`, can become unreadable: owner 
 
 ```text
 ❌ The state of the restore cannot be read: <why>: a restore may have stopped half way. LibreFolio serves no data until you choose (restore_state_unreadable: <reason>)
-   The data of before is kept in .restore/previous/: sqlite, user_files
+   The data of before is kept in .restore/previous/: sqlite, custom-uploads, broker_reports, scenario_catalog
    Checked copies kept: 1 (none is removed while the state cannot be read)
 👉 Stop LibreFolio, then run ./dev.py backup pending --recover previous: it puts the data of before back.
 ```
@@ -521,8 +523,8 @@ A script, or a machine that reaches the server over `ssh`, reads the state with 
 | Key | Value |
 | --- | --- |
 | `state` | `none`, `pending`, `in_progress`, `committed`, `rolled_back` or `unreadable` |
-| `reason` | The rollback reason of a `rolled_back` state (`first_start_failed`, `swap_interrupted`, `swap_failed`, `stage_missing`), or `io`, `not_a_file`, `invalid` for an `unreadable` one; `null` otherwise |
-| `waiting` | Why a start did not apply a restore that waits: `backup_running`, `other_data_directory`, `server_running`, or `null` |
+| `reason` | The rollback reason of a `rolled_back` state (`first_start_failed`, `swap_interrupted`, `swap_failed`, `stage_missing`), `owner_assignment` for a `committed` state whose owner's account failed, or `io`, `not_a_file`, `invalid` for an `unreadable` one; `null` otherwise |
+| `waiting` | Why a start did not apply a restore that waits: `backup_running`, `other_data_directory`, `server_running`, `instance_blocked`, or `null` |
 | `backup_created_at` | When the backup of the restore was made, as `2026-10-23T03:00:12Z` (UTC); `null` with no state, or an unreadable one |
 | `safety_copy` | `{"present": true, "at": "<date>Z"}` when the data of before a swap is in `.restore/previous/`, otherwise `{"present": false, "at": null}` |
 | `choices` | The words `--recover` accepts now, in the table below |
@@ -534,7 +536,7 @@ After a `--recover`, the line describes the state **after** it and adds `recover
 | `none` | No restore confirmed, or the last one dropped | none |
 | `pending` | A restore waits for the next start | `cancel` |
 | `in_progress` | A start is applying it, or has applied it and has not completed yet | none |
-| `committed` | The last restore is completed | none |
+| `committed` | The last restore is completed | none, or `owner` when the assignment of the owner's account failed (`reason` is then `owner_assignment`) |
 | `rolled_back` | The last restore was undone, with its `reason` | none |
 | `unreadable` | The state cannot be read: [An Unreadable Restore State](#backup-pending-unreadable) | `previous` |
 
@@ -545,7 +547,7 @@ After a `--recover`, the line describes the state **after** it and adds `recover
 
 The line never holds a username, an email, a path or an identifier: who confirmed, the data directory and the checked copy are not in it. `safety_copy.at` is the moment the restore was applied, or, with an unreadable state, the last change of `.restore/previous/`.
 
-**The exit codes.** `--recover previous` puts the data of before back when the state cannot be read, with LibreFolio stopped; `--recover cancel` drops the restore waiting, with its checked copy. The same with or without `--json`:
+**The exit codes.** `--recover previous` puts the data of before back when the state cannot be read, with LibreFolio stopped; `--recover cancel` drops the restore waiting, with its checked copy; `--recover owner`, after a completed restore whose owner's account failed, clears the error and tries again at once when no server serves the data directory (otherwise at the next start), and exits with `5` if it fails again (`owner_assignment_failed`). The same with or without `--json`:
 
 | Exit | When | `error` in the line |
 | --- | --- | --- |

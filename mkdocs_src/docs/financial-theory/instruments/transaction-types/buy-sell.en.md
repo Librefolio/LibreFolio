@@ -28,17 +28,27 @@ When you buy an asset, a **lot** is created with:
 
 - **Date**: When the purchase occurred
 - **Quantity**: Number of shares/units bought
-- **Unit price**: Price per share at the time of purchase
-- **Fees**: Any transaction fees (commission, spread, etc.)
-- **Total cost**: `quantity × unit_price + fees`
+- **Unit price**: The price of the lot, the trade's amount divided by its quantity (fees are not included)
+
+A BUY stores only a **quantity** and an **amount**; the unit price is just a convenient way of typing the amount. The two follow one convention, the market quote's:
+
+$$
+\text{amount} = \frac{\text{quantity}}{\text{quote base quantity}} \times \text{unit price}
+$$
+
+A bond quoted per 100 is therefore not simply `quantity × unit_price`. The calculated value is rounded half-even to the scale of the column that keeps it (6 decimals for the amount, 12 for the price).
+
+**Fees** are not part of the buy or of the lot. A commission is a separate `FEE` transaction: you can link it to the trade, otherwise LibreFolio matches it (same-day trades, then previous-day trades, then holdings, else it stays orphan). The FIFO engine then allocates it to the lots as *allocated fees*, reported separately from the lot's price.
 
 ### 💰 Sell
 
 When you sell, LibreFolio matches the sale against existing lots using **FIFO** (First In, First Out) to determine:
 
 $$
-\text{Capital Gain} = (P_{sell} \times Q) - (P_{buy} \times Q) - \text{Fees}
+\text{Realized P\&L} = Q_{matched} \times (P_{sell} - P_{buy})
 $$
+
+Fees are **not** subtracted in this figure: they are allocated to the lots and reported separately. For a short position the sign is reversed, and when the buy and sell currencies differ the realized P&L is not computed (it is empty).
 
 <div id="fifo-matching"></div>
 

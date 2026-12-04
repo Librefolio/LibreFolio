@@ -1,7 +1,7 @@
 ---
 title: "Domain: CALCULATIONS"
 category: domain
-features: [F-056, F-057, F-058, F-107, F-110]
+features: [F-056, F-057, F-058, F-107, F-108, F-110]
 status: stable
 mkdocs: null
 ---
@@ -32,6 +32,7 @@ ledger ([[decisions/native-cash-daily-revaluation]]).
 | [[F-057]] | Currency Conversion (triangulation via FX graph) | backend | core — multi-hop cross-currency conversion | implemented |
 | [[F-058]] | ROI Calculations (TWRR + MWRR) | backend | core — portfolio return percentage computation | documented |
 | [[F-107]] | PAC allocator (a Tool: SCIP search, exact Decimal replay) | fullstack | plans purchases toward target weights; the frontend only builds the scenario and shows the result | documented |
+| [[F-108]] | Portfolio Rebalancer (a Tool on the same planner engine, with held positions) | fullstack | plans the buys that bring a held portfolio back towards its targets; buy-only in 1.4 | documented |
 | [[F-110]] | Risk engine (analytic plugins over prepared series; QuantLib and riskfolio-lib in spawned processes) | backend | computes every risk figure the Risk tabs and the Lab show | documented |
 
 ## Architecture at a glance
@@ -67,7 +68,9 @@ graph TD
 - [[decisions/native-cash-daily-revaluation]] — foreign cash revalued every day; its exchange result is a return, never capital (2026-10-12).
 - [[decisions/pac-scip-searches-exact-replay-certifies]] and [[decisions/pac-lexicographic-fixed-l2-objective]] — the
   PAC allocator ([[F-107]]) searches with SCIP, certifies every number by an exact replay, and optimises a
-  fixed-reference L2 before anything else; it keeps its own exact engine in `services/pac_allocator/`.
+  fixed-reference L2 before anything else; it keeps its own exact engine in `services/pac_allocator/`. *Since 1.4
+  (project 67) the objective is [[decisions/planner-one-score-objective]], shared with the Portfolio Rebalancer
+  ([[F-108]]); the lexicographic decision is superseded. 2026-12-04.*
 
 ## Known problems / limitations
 

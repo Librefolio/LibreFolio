@@ -27,7 +27,7 @@ import ProfileHarness from '../../__tests__/ProfileHarness.svelte';
 import {PlannerDraft} from '../draft.svelte';
 import {defaultPolicy} from '../policies';
 import {PlannerPreview, type PreviewReady} from '../preview.svelte';
-import {REBALANCER_PLANNER_PROFILE} from '../profile';
+import {PAC_PLANNER_PROFILE, REBALANCER_PLANNER_PROFILE} from '../profile';
 import {localProblems} from '../request';
 import RebalancerStrategyStep from './RebalancerStrategyStep.svelte';
 
@@ -326,5 +326,55 @@ describe('the Rebalancer Strategy step', () => {
         await tick();
         expect((screen.getByTestId('rebalancer-planner-fidelity-custom-input') as HTMLInputElement).value).toBe('60');
         expect(card().textContent).toMatch(/1[.,]?000/);
+    });
+});
+
+/** The PAC's ready preview: its total is R, the cash a route can bring to a purchase (SLIP-C of project 67). */
+function pacReady(total: string): PreviewReady {
+    return {...ready(), total: money(total), items: undefined};
+}
+
+function setupPac(numbers: PreviewReady | null) {
+    const draft = new PlannerDraft('EUR', defaultPolicy(PAC_PLANNER_PROFILE), PAC_PLANNER_PROFILE);
+    const preview = new PlannerPreview({call: vi.fn(), blocked: () => false});
+    preview.state = 'ready';
+    preview.numbers = numbers;
+    vi.spyOn(preview, 'setCustomEuros').mockImplementation(() => {});
+    render(ProfileHarness, {props: {profile: PAC_PLANNER_PROFILE, child: RebalancerStrategyStep, childProps: {draft, preview}}});
+    flushSync();
+    return {draft, preview};
+}
+
+describe("the PAC's Strategy step (SLIP-C of project 67: the developer's S1, «come il Ribilanciatore»)", () => {
+    it('its contract strategy, chosen; no «Invest and sell», a PAC has nothing to sell', () => {
+        const {draft} = setupPac(pacReady('5000'));
+        const cards = screen.getAllByTestId('pac-planner-strategy-card');
+        expect(cards.map((card) => [card.getAttribute('data-strategy'), card.getAttribute('data-selected')])).toEqual([['proportional', 'true']]);
+        expect(draft.data.policy).toBe('proportional');
+    });
+
+    it("the five fidelity choices, «Balanced» the default; a choice goes to the PAC's draft", async () => {
+        const {draft} = setupPac(pacReady('5000'));
+        expect(screen.getAllByTestId('pac-planner-fidelity-choice').map((card) => card.getAttribute('data-choice'))).toEqual(['cost_aware', 'balanced', 'faithful', 'target_first', 'custom']);
+        const faithful = screen.getAllByTestId('pac-planner-fidelity-choice').find((card) => card.getAttribute('data-choice') === 'faithful') as HTMLElement;
+        await fireEvent.click(within(faithful).getByTestId('pac-planner-fidelity-choice-radio'));
+        expect(draft.data.fidelity).toEqual({kind: 'level', level: 'faithful'});
+    });
+
+    it('the table «Maximum acceptable cost» on R, the total of its preview', () => {
+        setupPac(pacReady('5000'));
+        // Four rows: 1 %, 2.5 %, 5 %, 10 % of 5 000 €.
+        const misplaced = screen.getAllByTestId('pac-planner-fidelity-cell').filter((cell) => cell.getAttribute('data-level') === 'misplaced');
+        expect(misplaced.map((cell) => cell.getAttribute('data-row'))).toEqual(['0', '1', '2', '3']);
+        expect(screen.queryByTestId('pac-planner-fidelity-reason')).toBeNull();
+    });
+
+    it('R = 0: no table, and a line says why; the «Custom» field is off', async () => {
+        setupPac(pacReady('0'));
+        expect(screen.queryAllByTestId('pac-planner-fidelity-cell')).toEqual([]);
+        expect(screen.getByTestId('pac-planner-fidelity-reason').getAttribute('data-reason')).toBe('no_total');
+        const custom = screen.getAllByTestId('pac-planner-fidelity-choice').find((card) => card.getAttribute('data-choice') === 'custom') as HTMLElement;
+        await fireEvent.click(within(custom).getByTestId('pac-planner-fidelity-choice-radio'));
+        expect((screen.getByTestId('pac-planner-fidelity-custom-input') as HTMLInputElement).disabled).toBe(true);
     });
 });

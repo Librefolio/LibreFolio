@@ -42,6 +42,8 @@ frontend/
 │       │       └── toolbar/  # PageToolbar — shared responsive shell (see Toolbar & Responsive Layout)
 │       ├── features/     # One folder per domain: its components, state and logic
 │       │   ├── ai-export/       # AI Export menu, options, snapshot client and prompt templates
+│       │   ├── allocation/      # Allocation view: controller, filters, tiles, matrix and table
+│       │   ├── assets/          # Asset cards, forms, modals, merge and browse helpers
 │       │   ├── auth/            # LoginCard, RegisterCard, ForgotPasswordCard
 │       │   ├── backup/          # Instance backup (admins): Backup tab, job and download card
 │       │   ├── brokers/         # Broker cards, forms, import, sharing and the FIFO lots views (lots/) with their store
@@ -49,15 +51,21 @@ frontend/
 │       │   ├── dashboard/       # Dashboard panels and charts, view store and date-range controller
 │       │   ├── email/           # Email tab, address verification, password-reset and shared-link emails
 │       │   ├── files/           # Files table and grid, preview modal and file-set badges
+│       │   ├── fx/              # FX cards, table, pair and sync modals, fxStoreRegistry (rate series per pair), fxCardInversionStore
 │       │   ├── instance/        # Instance config, profile helpers (selfHostedConfirmed, managedConfirmed), notices and blocked-instance page
 │       │   ├── legal/           # Legal notice of the instance: LegalNotice (full) and LegalLinks (one line)
 │       │   ├── live-updates/    # Activity-aware polling of live prices and its "Updates paused" pill
 │       │   ├── onboarding/      # Welcome setup, intro tour and contextual guides
 │       │   ├── plugin-settings/ # Plugins tab, Configure dialog and form for plugin-declared settings
+│       │   ├── portfolio-view/  # Portfolio page: toolbar, banners, Overview, Positions, Allocation, Transactions and Risk tabs
+│       │   ├── price-refresh/   # Price refresh helpers (priceRefresh, onPricesCaughtUp)
 │       │   ├── risk/            # Risk panels, levels, stores and request logic
-│       │   ├── settings/        # Settings tab registry and tabs (Profile, Preferences, Global Settings, About, Users, Security)
+│       │   ├── security/        # CSP notice and image error fallback
+│       │   ├── settings/        # Settings tab registry and tabs (Profile, Preferences, Plugins, About, and for administrators Global Settings, Users, Backup, Email, Security)
+│       │   ├── signals/         # Signal Library: chart signals, backend renderer, signalCatalogStore (catalog per domain)
 │       │   ├── support/         # Donation popup, social share, support links and donationsVisible()
-│       │   ├── tools/           # Tools hub, tool host and registry, PAC allocator tool
+│       │   ├── tools/           # Tools hub, tool host and registry, PAC allocator and Portfolio Rebalancer tools, shared components/
+│       │   ├── transactions/    # Transactions table, forms, import, bulk, events, txStore, transactionTypeStore
 │       │   └── update-check/    # New-release check and its modals (update available, ask an admin)
 │       ├── i18n/         # Internationalization (EN, IT, FR, ES)
 │       ├── stores/       # Store Client System (State Management)
@@ -65,15 +73,11 @@ frontend/
 │       │   ├── core/         # EntityStore, EditBuffer, TimeSeriesStore
 │       │   ├── reference/    # brokerStore, assetStore, currencyStore, countryStore, sectorStore, fxRoutesStore
 │       │   ├── portfolio/    # portfolioStore (report cache), portfolioMutation
-│       │   ├── transactions/ # txStore, transactionTypeStore
-│       │   ├── fx/           # fxCardInversionStore
 │       │   ├── files/        # imagePreviewCache
 │       │   ├── assetPriceStoreRegistry.ts     # Registry: price series per asset and currency
-│       │   ├── fxStoreRegistry.ts             # Registry: rate series per FX pair
 │       │   ├── dateRangeStore.svelte.ts       # Date range shared by the pages
 │       │   ├── chartSettingsStore.svelte.ts   # Chart aesthetics and signal configs (localStorage)
-│       │   ├── currencyGraphStore.ts          # FX currency graph (session cache)
-│       │   └── signalCatalogStore.svelte.ts   # Signal catalog per domain (asset, FX)
+│       │   └── currencyGraphStore.ts          # FX currency graph (session cache)
 │       ├── types/        # TypeScript type definitions
 │       └── utils/        # Utilities (urlFilters, chartUtils, …)
 │           ├── files/        # imageCrop.ts, upload.ts
@@ -148,15 +152,16 @@ Frontend tasks are managed via `dev.py front`:
 
 | Command | Description |
 |---------|-------------|
-| `front dev` | Starts Vite at `localhost:5173`, proxies API calls to backend |
+| `front dev` | Starts the Vite dev server at `localhost:5173` |
 | `front build` | Production build with minification and tree-shaking |
 | `front build --debug` | Build with source maps (useful for debugging deployed code) |
+| `front format` | Formats the frontend with Prettier (`--check` only verifies, writes nothing) |
 | `front check` | Runs `svelte-check` for TypeScript and Svelte diagnostics |
 | `front preview` | Serves the production build locally for testing |
 
 !!! tip "Development workflow"
 
-    Run `./dev.py server` in one terminal and `./dev.py front dev` in another. The Vite dev server proxies `/api` calls to the backend automatically.
+    Run `./dev.py server` in one terminal and `./dev.py front dev` in another. The Vite config defines no proxy, so the dev server does not forward `/api` calls to the backend on its own.
 
 ## 🔗 Quick Links
 

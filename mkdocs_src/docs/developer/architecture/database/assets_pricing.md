@@ -40,6 +40,7 @@ erDiagram
         int asset_id FK
         string provider_code
         string identifier
+        enum identifier_type "TICKER, ISIN, URL, AUTO_GENERATED, COINGECKO_ID..."
         json provider_params
     }
 
@@ -83,7 +84,9 @@ Global definition of a financial instrument. `display_name` is unique; the ident
 
 A subtype says which base type the instrument contains: `ETF_BOND` is an ETF that holds bonds, `CROWDFUND_REAL_ESTATE` a crowdfunding loan backed by property. `ETF_MONETARY` (money-market funds) is the one subtype with no base-type counterpart. The plain `ETF` and `CROWDFUND` values stay valid, as the residual for mixed or unstated content.
 
-- 🗄️ **Stored as is.** The column keeps the exact value and nothing rolls up in the database; the backend aggregates by the stored value too (the allocation by type, `DailyStateBuilder._distribute_allocation()` in `financial_math/portfolio/daily_state.py`). Grouping a subtype with its family is a frontend concern: `ASSET_TYPE_FAMILY` / `assetTypeFamily()` in `frontend/src/lib/utils/assetTypes.ts` files every `ETF_*` value under `ETF` and `CROWDFUND_REAL_ESTATE` under `CROWDFUND`, for the asset-type select and for both allocation charts (see the [Allocation Panel](../../../user/dashboard/charts.md#allocation-panel)).
+- 🗄️ **Stored as is.** The column keeps the exact value and nothing rolls up in the database. The daily state's `by_type` bucket also keeps the stored value (`DailyStateBuilder._distribute_allocation()` in `financial_math/portfolio/daily_state.py`). Where a grouping exists, it is made at read time, in two different ways:
+    - **Family** (`ETF_*` under `ETF`, `CROWDFUND_*` under `CROWDFUND`, any other value its own): `asset_type_family()` in `backend/app/services/assets/type_rules.py`, used by the bulk asset edit to warn when a type change crosses families. The frontend keeps its own copy for display: `ASSET_TYPE_FAMILY` / `assetTypeFamily()` in `frontend/src/lib/utils/assetTypes.ts` files every `ETF_*` value under `ETF` and `CROWDFUND_REAL_ESTATE` under `CROWDFUND`, for the asset-type select and for both allocation charts (see the [Allocation Panel](../../../user/dashboard/charts.md#allocation-panel)).
+    - **Content** (`ETF_STOCK` under `STOCK`, `ETF_MONETARY` stays itself): `asset_type_content()` in the same file, used by the allocation view (`financial_math/portfolio/allocation_view.py`) to give each asset its class, so a subtype rolls up to the base type it holds, not to its family.
 - 🚫 **`INDEX`** is the one value with backend behaviour: transactions on an `INDEX` asset are refused (`batch_creates.py`). It does not imply `is_benchmark`.
 - ➕ **Adding a value** needs no migration: the column is a plain `VARCHAR(32)` with no `CHECK` constraint (databases created before 22/09/2026 still declare `VARCHAR(14)`, harmless on SQLite — see [Migrations](index.md#enum-column-length)). The frontend tables keyed on the enum must follow: `frontend/src/lib/utils/__tests__/assetTypeTables.test.ts` reads the enum from `backend/app/db/models.py` and fails when one of them misses the new value.
 
@@ -98,6 +101,7 @@ The prices (`open`, `high`, `low`, `close`, `adjusted_close`) are `RealDecimal(2
 Decouples the asset from its data source. This table configures which provider to use for fetching prices and metadata.
 
 - 📋 Example: "Use Yahoo Finance (`yfinance`) for Apple (`AAPL`)"
+- 🔑 **`identifier`** / **`identifier_type`**: how the provider names the asset, and what kind of value that is (`ProviderInputType`: `TICKER`, `ISIN`, `URL`, `AUTO_GENERATED`, `COINGECKO_ID`). `identifier` is NULL for `AUTO_GENERATED` providers.
 - ⚙️ **`provider_params`** (JSON): Provider-specific configuration (e.g., exchange suffix, custom identifier).
 
 The provider system uses the [Registry Pattern](../patterns/registry_pattern.md) for extensibility.

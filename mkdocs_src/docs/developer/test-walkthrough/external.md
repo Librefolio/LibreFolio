@@ -17,11 +17,20 @@ To ensure that external providers (like Yahoo Finance, ECB, etc.) are reachable 
 | `brim-danske-bank` | The Danske Bank report-set plugin: file roles, combining a set into one file, parsing it (local sample files, no network) |
 | `brim-credit-agricole` | Crédit Agricole report-set plugin: roles, rule M, pairing, balances and holes, combining, parsing (local sample files, no network) |
 | `brim-degiro` | The DEGIRO plugin: recognition, reading by position, types, FX pairs, numbers, messages, orders list (local sample files, no network) |
-| `all` | All of the above |
+| `enrichers` | The enricher plugins against their real source (justETF today): known identifiers read, an unknown one not found, a search; a 429 fails with its reason (network) |
+| `brim-traderepublic` | The Trade Republic plugin: recognition, both file shapes, rows left out, linked charges (local sample files, no network) |
+| `brim-fineco`, `brim-directa` | Linked charges of the Fineco and Directa plugins: each commission or tax tied to its trade (local sample files, no network) |
+| `brim-cointracking`, `brim-delta`, `brim-relai`, `brim-investimental`, `brim-ibkr`, `brim-parqet`, `brim-trading212` | Per-plugin suites: same-row fee and tax linked to their booking, free charges by rule, snapshot, reimport, version (local sample files, no network) |
+| `brim-revolut` | The Revolut plugin: linked charges, plus Revolut X (local sample files, no network) |
+| `brim-deblock` | The Deblock plugin: the monthly crypto transactions CSV export (local sample files, no network) |
+| `brim-scalable` | The Scalable Capital plugins (broker and overnight account): recognition, refusals, legs, notices, linked charges (local sample files, no network) |
+| `brim-xtb` | The XTB plugin: the History report workbook (`.xlsx` only) (local sample files, no network) |
+| `brim-row-skips`, `brim-operation-date`, `brim-economic-rows`, `brim-date-order`, `brim-rewards` | Rules shared across BRIM plugins: rows left out, operation date, rows with an economic effect, the generic CSV `date_order` field, rewards in kind (local sample files, no network) |
+| `all` | Every sub-command registered above, run in sequence |
 
 `--providers` and `--exclude-providers` (see [Provider Filtering](#provider-filtering)) filter
-`fx-providers`, `asset-providers` and `brim-providers`. `justetf-multicurrency`, `brim-danske-bank`,
-`brim-credit-agricole` and `brim-degiro` take no provider filter: `all` runs them in full whatever the filter says.
+`fx-providers`, `asset-providers` and `brim-providers`. Every other sub-command (`justetf-multicurrency`,
+`enrichers` and all the `brim-*` plugin suites) takes no provider filter: `all` runs them in full whatever the filter says.
 
 ## 🚀 Running
 

@@ -44,7 +44,10 @@ ACCEPTED_FILE = FIXTURE_DIR / "pac_reference_accepted_differences.json"
 # ``engine_timeout_ms=30_000``), as ``test_pac_planner_planner.py`` plans. A budget handed to SCIP, never an assertion.
 REFERENCE_BUDGET_SECONDS = 30.0
 
-OBJECTIVE_CODES = ("fixed_l2", "shortfall", "route_priority", "explicit_cost", "active_order_rows")
+# The common cascade (SLIP of project 67), «Balanced»: the PAC's five stages are retired, and the values were recorded again.
+OBJECTIVE_CODES = ("plan_score", "operation_count", "route_priority")
+# The seeds of the three runs (SLIP of project 67, S4): declared, so a recording and its replanning are the same three runs.
+REFERENCE_SEEDS = (1, 2, 3)
 ACCOUNTING_FIELDS = ("final_invested", "shortfall", "free_cash", "economic_losses", "rounding_delta")
 COST_FIELDS = ("buy_fees", "sell_fees", "fx_spread_loss", "execution_margin_cost", "broker_withheld_tax", "self_reserved_tax")
 REFERENCE_FIELDS = ("fixed_reference", "selected_funding", "reachable_funding", "trapped_funding")
@@ -341,7 +344,7 @@ CASES: dict[str, Callable[[], dict]] = {**{name: GRID_VARIANTS[name] for name in
 
 def plan_wire(request: dict, *, budget_seconds: float = REFERENCE_BUDGET_SECONDS) -> dict:
     """Plan ``request`` through the real ``plan_pac_allocation`` and return the dumped wire result, revalidated."""
-    result = plan_pac_allocation(PAC_PLAN_INPUT_ADAPTER.validate_python(request), solver_time_budget_seconds=budget_seconds)
+    result = plan_pac_allocation(PAC_PLAN_INPUT_ADAPTER.validate_python(request), solver_time_budget_seconds=budget_seconds, seeds=REFERENCE_SEEDS)
     PAC_PLAN_OUTPUT_ADAPTER.validate_python(result.model_dump(mode="python"))
     return PAC_PLAN_OUTPUT_ADAPTER.dump_python(result, mode="json", by_alias=True)
 

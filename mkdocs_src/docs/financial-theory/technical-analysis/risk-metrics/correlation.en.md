@@ -63,7 +63,7 @@ Correlation answers *how* the positions move together. It says nothing about **h
 
 ## 🧮 How Each Cell Is Computed {: #how-each-cell-is-computed }
 
-Every cell of the matrix comes back in one of three states, and every cell carries the observation count it was judged on.
+Every cell of the matrix comes back in one of three states, and every cell carries the observation count it was judged on, together with the calendar coverage figure (see below).
 
 | Cell status | When | What is published |
 |---|---|---|
@@ -71,9 +71,11 @@ Every cell of the matrix comes back in one of three states, and every cell carri
 | `insufficient` | The shared calendar holds fewer observations than the required minimum — every cell of the matrix is then in this state | No value — the count is published without a coefficient |
 | `undefined` | At least one of the two series has (numerically) zero variance | No value — a series that never moves has no direction to share |
 
-The minimum is applied to the **matrix as a whole**, not pair by pair. Because every series sits on the same shared calendar (see below), every pair is computed on exactly the same dates, so there is a single observation count for the whole matrix: it either clears the floor or it does not, and when it does not, every cell is reported as insufficient. A short history therefore never leaves some pairs computed and others blank — it shortens the calendar, and with it the sample, for every pair at once. The default floor is 20 observations, and it is an adjustable parameter of the analysis rather than a hard-coded rule.
+The minimum is applied to the **matrix as a whole**, not pair by pair. Because every series sits on the same shared calendar (see below), every pair is computed on exactly the same dates, so there is a single observation count for the whole matrix: it either clears the floor or it does not, and when it does not, every cell is reported as insufficient. A short history therefore never leaves some pairs computed and others blank — it shortens the calendar, and with it the sample, for every pair at once. The default floor is 20 observations, and it is an adjustable parameter of the analysis (`min_observations`) rather than a hard-coded rule.
 
-Each non-`ok` state that occurs at least once also raises a warning on the result — `insufficient_pair_history` and `flat_series` respectively — so a matrix that is wholly or partly unusable says so explicitly instead of leaving blank cells to be interpreted. Despite its name, `insufficient_pair_history` always concerns the whole matrix. A flat series, by contrast, blanks only its own row and column and leaves every other correlation untouched.
+Each non-`ok` state that occurs at least once also raises a warning on the result — `insufficient_pair_history` and `flat_series` respectively — so a matrix that is wholly or partly unusable says so explicitly instead of leaving blank cells to be interpreted. Despite its name, `insufficient_pair_history` always concerns the whole matrix.
+
+A third warning, `low_pair_coverage`, concerns the calendar itself rather than any cell. The analysis has a second adjustable parameter, `min_coverage` (default 0.6, i.e. 60%): when the shared calendar covers less of the requested period than this threshold, the warning is raised. This is exactly what a short history causes, since it shortens the calendar. The coverage is a single figure for the whole matrix, the calendar's observations over the requested period's, and every cell carries it; pairs are never judged on their own coverage, because they all share the same dates. The coverage threshold does not change a cell's status: the cells can still be `ok` while the warning tells you the window is much shorter than requested. A flat series, by contrast, blanks only its own row and column and leaves every other correlation untouched.
 
 !!! info "All series share one calendar"
 

@@ -118,7 +118,7 @@ resolves the values instead, and only for a plugin that declares fields:
    ([Secrets](#secrets)).
 3. The plugin reads `self.settings` inside `parse()`, never in `__init__`.
 
-**Only the parse delivers settings.** No shipped BRIM plugin declares a field yet, and the other places that
+**Only the parse delivers settings.** The generic CSV plugin declares one field (`date_order`), and the other places that
 create a plugin (the detection of the plugin, `api/v1/brokers/` for the preview and the report sets,
 `brim_report_sets.get_set_plugin`, `brim_gap_fix`) see the defaults and no secret: a value a plugin needs there
 must not depend on a setting. The details are in
@@ -357,7 +357,7 @@ under the branch of its settings:
 | `pluginSettings.<family>.<code>.option.<key>.<value>` | an option's `label_key` |
 | `pluginSettings.<family>.<code>.missing.<key>` | the field's `missing_key`: the field named in a sentence, with its article («la chiave API»), for the «to configure» window (project 76, N3a2); optional |
 
-`<family>` is `asset`, `fx` or `brim`, and `<code>` the code as the registry has it: the `provider_code` of
+`<family>` is `asset`, `fx`, `brim`, `enricher` or `group` (the families that have such a branch; `tool` has none yet, see below), and `<code>` the code as the registry has it: the `provider_code` of
 an asset provider (`justetf`, `borsa_italiana`), the FX code with its case (`pluginSettings.fx.ECB`).
 The `tool` family has no such branch yet ([A Field in a Tool Plugin](#tool-field)).
 justETF's field, for example:
@@ -415,7 +415,7 @@ What a family may declare (`FAMILY_RULES` in `fields.py`):
 |--------|:-------------:|:-------:|-----|
 | `asset` | ✅ | ✅ | Search and the probe of a configuration are made for a user |
 | `fx` | ❌ | ✅ | A sync serves every user: an FX provider receives the instance's values only |
-| `brim` | ✅ | ✅ | A parse runs for the user who imports: a personal value reaches it, and so does the instance's. Prepared: no shipped plugin declares a field yet |
+| `brim` | ✅ | ✅ | A parse runs for the user who imports: a personal value reaches it, and so does the instance's. The generic CSV declares the personal select `date_order` |
 | `tool` | ✅ | ❌ | A Tool is computed on behalf of the user who asks, so a personal value reaches it; it calls no external source, so there is nothing to keep secret. Prepared: no shipped Tool declares a field yet ([A Field in a Tool Plugin](#tool-field)) |
 | `enricher` | ❌ | ✅ | An enricher reads the profile every user of the instance shares, in the weekly job too: only the instance's values reach it, as for FX |
 | `group` | ❌ | ✅ | A [shared group](#groups), not a family of plugins: one value for the whole instance that several plugins read, such as one source's key |
@@ -967,7 +967,7 @@ name.
 ## 🧪 Test-Only Plugins {: #test-only }
 
 `test_only = True`, a class attribute (`False` by default), marks a plugin that exists for the tests.
-Today `mockprov`, `MOCKFX` and `MOCKFX_FAIL` are test-only. `MANUAL`, the sentinel of the
+Today `mockprov`, `mockcount`, `mockenrich`, `MOCKFX` and `MOCKFX_FAIL` are test-only. `MANUAL`, the sentinel of the
 hand-entered FX rates, is not: it stays hidden from the FX list by its code.
 
 - **Never listed.** In every mode, the plugin is left out of the provider lists
@@ -997,13 +997,13 @@ does not set the flag (every real provider, every plugin of the other families) 
 `./dev.py test services test-only-providers` covers the registries, the family runtimes and the
 validation of an assignment and of a probe, in both modes.
 
-**Asset, FX and Tool plugins (X-R44c, X5-4b).** The flag is for these three families. `BRIMProvider` inherits
+**Asset, FX, Tool and Enricher plugins (X-R44c, X5-4b).** The flag is for these four families. `BRIMProvider` inherits
 `PluginSettingsMixin` too, and with it the attribute, but a flagged BRIM plugin would still be served
 in production by methods of its registry that never ask `_withheld()`: BRIM's `auto_detect_plugin()`,
 `get_compatible_plugins()` and `list_plugin_info()`, like signal and risk `list_definitions()`. A guard in the same suite reads every
 `services/*/registry.py` in test mode, a new family too, and fails on such a plugin, naming registry,
 code, class and methods: make them ask `_withheld()`, then add the registry to `TEST_ONLY_FAMILIES`.
-The Tool registry is in `TEST_ONLY_FAMILIES` too: it serves only its snapshot, and `ToolPluginRegistry`
+The Tool and Enricher registries are in `TEST_ONLY_FAMILIES` too. The Tool registry serves only its snapshot, and `ToolPluginRegistry`
 builds that snapshot without the withheld classes (`_withheld()`, once, in the mode then set), so
 `get_snapshot()`, `get_definition()` and `get_plugin_instance()` never serve a `test_only` Tool outside
 test mode.
@@ -1078,11 +1078,11 @@ manual, [Plugin Settings](../../../user/settings/plugins.md); the code is in
   `Puzzle`, order 25, visible to everyone; `?tab=plugins` opens it: see
   [Tab registry](../../frontend/components/features/settings.md#tab-registry)). It reads the whole
   catalogue once, unfiltered, so a test-only plugin is never listed, and groups it under **Prices**
-  (`asset`), **Exchange rates** (`fx`), **Broker imports** (`brim`) then **Tools** (`tool`), leaving out
-  a family without entries, which is every one of them for `brim` and `tool` until a plugin declares a
-  field. Each title follows
-  its family's icon from `FAMILY_ICONS` (`ChartColumn`, `Coins`, `Briefcase`, `Wrench`: the first two are the
-  icons the families have on the documentation's home), so a new family adds one row there. Each plugin is a
+  (`asset`), **Exchange rates** (`fx`), **Broker imports** (`brim`), **Tools** (`tool`), **Asset profile**
+  (`enricher`) then **Shared settings** (`group`) (`FAMILY_ORDER`), leaving out a family without entries,
+  which is `tool` until a Tool declares a field. Each title follows
+  its family's icon from `FAMILY_ICONS` (`ChartColumn`, `Coins`, `ArrowRightLeft`, `Wrench`, `IdCard`,
+  `Share2`: the import sources take the Transactions icon of the sidebar), so a new family adds one row there. Each plugin is a
   `PluginSettingsForm`, saved on its own; an empty catalogue and a failed read have their own message.
   Its book icon (`DocsLink`) opens the user page.
 - **The form.** A control per type: a text or number input, a `SimpleSelect`, a checkbox, and a

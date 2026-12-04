@@ -5,9 +5,9 @@ exact arithmetic, and return the numbers the screen shows before the calculation
 
 * the total of the plan: ``F`` for the Rebalancer, the cash the PAC invests (its fixed reference);
 * the Rebalancer's target entries today, value and weight on ``F``;
-* the λ of the Rebalancer's three fidelity levels (``FIDELITY_LEVEL_WEIGHTS``, the normalizer's table). The page computes
-  the table «maximum acceptable cost» from them and ``F`` (R1-F (b) of project 67): no number here depends on the request's
-  target fidelity, so the page asks no preview when only the fidelity changes.
+* the λ of the three fidelity levels (``FIDELITY_LEVEL_WEIGHTS``, the normalizer's table), in both Tools since SLIP-C of
+  project 67. The page computes the table «maximum acceptable cost» from them and the total (R1-F (b) of project 67): no
+  number here depends on the request's target fidelity, so the page asks no preview when only the fidelity changes.
 
 The numbers come from the replay of the do-nothing plan (``evaluation.evaluator.evaluate_do_nothing``), the same exact
 reading the planner publishes in a scenario basis. **No optimizer**: this module never imports the compiler, the solver or
@@ -47,14 +47,15 @@ _ZERO = ExactRatio(0)
 
 
 def preview_pac_allocation(request: PacPlannerRequest, *, checkpoint: Checkpoint | None = None):
-    """The PAC's preview: the cash the plan invests, or the issues that keep it from being counted."""
+    """The PAC's preview: the cash the plan invests and the λ of the three fidelity levels, or the issues that keep it from
+    being counted."""
     check_budget(checkpoint)
     normalized = normalize_pac_plan(request)
     scenario = _counted(normalized)
     if scenario is None:
         return _failure(normalized.availability, request.snapshot.snapshot_id, list(normalized.issues))
     accounting = _do_nothing(scenario, checkpoint).accounting
-    return PacPreviewReadyResult(**_ready_fields(scenario, normalized), total=ratio_to_money(accounting.fixed_reference, scenario.valuation_currency))
+    return PacPreviewReadyResult(**_ready_fields(scenario, normalized), total=ratio_to_money(accounting.fixed_reference, scenario.valuation_currency), fidelity_level_weights=_level_weights())
 
 
 def preview_rebalancing(request: RebalancerPlannerRequest, *, checkpoint: Checkpoint | None = None):
@@ -67,8 +68,12 @@ def preview_rebalancing(request: RebalancerPlannerRequest, *, checkpoint: Checkp
         return _failure(normalized.availability, request.snapshot.snapshot_id, list(normalized.issues))
     evaluation = _do_nothing(scenario, checkpoint)
     wealth = plan_reference(scenario, evaluation.accounting)
-    levels = FidelityLevelWeights(**{level: ratio_to_exact_number(weight) for level, weight in FIDELITY_LEVEL_WEIGHTS.items()})
-    return RebalancerPreviewReadyResult(**_ready_fields(scenario, normalized), total=ratio_to_money(wealth, scenario.valuation_currency), items=_items(scenario, evaluation, request), fidelity_level_weights=levels)
+    return RebalancerPreviewReadyResult(**_ready_fields(scenario, normalized), total=ratio_to_money(wealth, scenario.valuation_currency), items=_items(scenario, evaluation, request), fidelity_level_weights=_level_weights())
+
+
+def _level_weights() -> FidelityLevelWeights:
+    """The λ of the three fidelity levels, as the plan's normalizer reads them: the same in both Tools."""
+    return FidelityLevelWeights(**{level: ratio_to_exact_number(weight) for level, weight in FIDELITY_LEVEL_WEIGHTS.items()})
 
 
 def _counted(normalized: PlannerV2NormalizationResult) -> ExactPlannerScenario | None:

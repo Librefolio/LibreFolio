@@ -22,6 +22,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 from backend.app.services.pac_allocator.evaluation.evaluator import build_exact_policy_view, evaluate_exact_candidate
+from backend.app.services.pac_allocator.evaluation.keys import fx_pair_key
 from backend.app.services.pac_allocator.evaluation.limits import LimitEntry, ResolvedBounds, ResolvedLimits, entries_with_limits, limited_entries, plan_reference, resolve_limit, resolve_scenario_limits
 from backend.app.services.pac_allocator.evaluation.scenario import ScenarioIndex, build_scenario_index, to_valuation
 from backend.app.services.pac_allocator.models import CandidateActionVector, CandidateDecision, ExactEvaluation, ExactPlannerScenario
@@ -119,18 +120,26 @@ def check_minimums_exceed_reference(scenario: ExactPlannerScenario, reference: E
 
     One problem naming every entry that counts in the sum, with that sum and ``reference`` (``sums``), or none. The base is
     ``fixed_reference`` (D7). Cash that reaches no
-    buy is outside it but sits in its cell (``trapped_cash_by_cell``), so for a cash cell only the part of the minimum above
-    its trapped cash counts, and a cell wholly covered by it is not named: a check before the calculation must never be
-    stricter than reality. Without ``trapped_by_cell`` nothing is deducted.
+    buy is outside it but sits in its cell (``trapped_cash_by_cell``), and can convert within its Broker: so for a cash cell
+    only the part of the minimum above the trapped cash of its Broker, in its currency or in one a conversion can bring into
+    it, counts, and a cell wholly covered by it is not named: a check before the calculation must never be stricter than
+    reality. Without ``trapped_by_cell`` nothing is deducted.
     """
     trapped = trapped_by_cell or {}
+    index = build_scenario_index(scenario)
+
+    def within_reach(broker_id: str, currency: str) -> ExactRatio:
+        # The trapped cash of the same Broker in that currency, or in one a conversion can bring into it (SLIP of project 67:
+        # the cash is the user's, and the limit too). One cash may be counted for two cells: lenient, never stricter.
+        return sum((value for (held_broker, held), value in trapped.items() if held_broker == broker_id and (held == currency or fx_pair_key(held, currency) in index.fx_rate_by_pair)), ExactRatio(0))
+
     counted = []
     for entry, minimum, _ in entries_with_limits(scenario):
         value = resolve_limit(minimum, reference)
         if value is None:
             continue
         if entry.kind == "cash":
-            value = max(ExactRatio(0), value - trapped.get((entry.broker_id, entry.currency), ExactRatio(0)))
+            value = max(ExactRatio(0), value - within_reach(entry.broker_id, entry.currency))
         if value > ExactRatio(0):
             counted.append((entry, value))
     total = sum((value for _, value in counted), ExactRatio(0))

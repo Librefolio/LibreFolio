@@ -6,12 +6,12 @@ Indicators count **sessions**, not calendar days: a session is a day on which th
 
 !!! info "Price fields matter"
 
-    Not every indicator can run on every series. **9 of the 22** are close-only
+    Not every indicator can run on every series. **10 of the 24** are close-only
     indicators and work on both Assets and FX rates (EMA, SMA, KAMA, MACD, RSI,
-    ROC, PPO, Stochastic RSI, Bollinger Bands). Indicators requiring high, low, or
+    ROC, PPO, Stochastic RSI, Bollinger Bands, Rolling Return). Indicators requiring high, low, or
     volume are Asset-only and report themselves as unavailable when those fields
-    do not exist. The **Risk** family is also Asset-only: rolling risk readings are
-    not produced for FX pairs.
+    do not exist. The **Risk** family is also Asset-only, except
+    Rolling Return, which is also produced for FX pairs.
 
 ---
 
@@ -78,7 +78,7 @@ Volume indicators combine price direction with trading activity.
 
 ## ⚠️ Risk
 
-Risk indicators turn the price series itself into a rolling risk read-out. They are **Asset-only** — FX pairs do not produce them.
+Risk indicators turn the price series itself into a rolling risk read-out. They are **Asset-only** — FX pairs do not produce them — except **Rolling Return**, which also runs on FX rate series.
 
 | Indicator | Main Question | Data | Details |
 |---|---|---|---|

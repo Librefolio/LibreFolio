@@ -3,8 +3,9 @@
 The planner calls an optional function, ``progress(phase, step=None, total=None)``, the shape of the Tool context's
 ``report_progress`` (V1), before each phase: ``validate``, ``model``, ``search``, ``verify``, ``report``, in that order.
 ``search`` carries ``step`` and ``total``: the named stage of the cascade it starts, over the named stages of the program
-(the PAC's five; the Rebalancer's score, or the «Target first» chain, then its two tie-breaks). The canonical tie-break
-vector, one stage per decision, is not counted: it would outgrow the platform's cap of messages per item.
+(the score, or the «Target first» chain, then the two tie-breaks: the same for both Tools since SLIP of project 67). The
+canonical tie-break vector, one stage per decision, is not counted: it would outgrow the platform's cap of messages per
+item.
 
 A message carries a phase name and at most two whole counts: never a datum of the scenario or of the result, never a
 percentage. Without the function nothing changes and nothing is spent: the calls are a ``None`` check.

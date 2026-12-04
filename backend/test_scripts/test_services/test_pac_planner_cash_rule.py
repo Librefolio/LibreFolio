@@ -828,7 +828,7 @@ def _short_case(product: str):
 
     if product == "pac":
         scenario = _pac_scenario(route_cap=R(1000), fixed_fee=R(5))
-        return scenario, planner._PAC, lambda view: {access.decision_id: 10 for access in view.decisions}
+        return scenario, planner._pac_product(None), lambda view: {access.decision_id: 10 for access in view.decisions}
     scenario = cases.scenario("t4-short", holdings={"asset:a": R(5000), "asset:b": R(4800)}, cash=R(200), weights={"asset:a": cases.HALF, "asset:b": cases.HALF}, prices={"asset:b": R(1999, 200)}, whole_units=frozenset({"asset:b"}))
     return scenario, planner._rebalancer_product(None), lambda _view: {cases.buy_decision("asset:b"): 30}
 

@@ -24,6 +24,10 @@ frontend/src/routes/
 │   └── +page.svelte          # Password-reset link page (public, /reset-password#token=…)
 ├── setup/
 │   └── +page.svelte          # Setup link page of the initial administrator (public, /setup#token=…)
+├── verify-email/
+│   └── +page.svelte          # Email-verification link page (public, /verify-email#token=…)
+├── confirm-email-change/
+│   └── +page.svelte          # New-email confirmation link page (public, /confirm-email-change#token=…)
 ├── (app)/                    # Authenticated routes
 │   ├── +layout.svelte        # App shell: auth check, bootstrap/onboarding gate, sidebar, header, guide host
 │   ├── +layout.ts            # ssr = false, prerender = false
@@ -37,8 +41,7 @@ frontend/src/routes/
 │   │       ├── +page.svelte  # Broker detail
 │   │       └── +page.ts      # Load function (brokerId)
 │   ├── transactions/
-│   │   ├── +page.svelte      # Transactions list and management
-│   │   └── filterState.ts    # URL ⇄ filter state
+│   │   └── +page.svelte      # Transactions list and management
 │   ├── assets/
 │   │   ├── +page.svelte      # Assets list and management
 │   │   └── [id]/
@@ -56,7 +59,8 @@ frontend/src/routes/
 │   ├── files/
 │   │   └── +page.svelte      # Files management (static + BRIM tabs)
 │   └── settings/
-│       └── +page.svelte      # Settings (4 tabs)
+│       └── [...path]/
+│           └── +page.svelte  # Settings (4 tabs + Administration group of 5)
 ```
 
 ## 📋 Pages
@@ -72,7 +76,7 @@ frontend/src/routes/
 - Redirect to dashboard after login
 - User preferences (language, theme) applied on login
 
-### 🔗 Account Link Pages (`/invite`, `/reset-password`, `/setup`)
+### 🔗 Account Link Pages (`/invite`, `/reset-password`, `/setup`, `/verify-email`, `/confirm-email-change`)
 
 - Public access, not prerendered: the SPA fallback serves them
 - The token of the link travels in the fragment (`#token=…`) and leaves the address bar on load
@@ -81,6 +85,8 @@ frontend/src/routes/
   **SetupCard**; a link that cannot be used shows **LinkStatusCard**
 - `/invite` and `/reset-password` end on the login page, with a success message; `/setup` signs the
   administrator in and goes to `/dashboard`
+- `/verify-email` opens **VerifyEmailCard** and `/confirm-email-change` opens **EmailChangeCard**
+  (both in `lib/features/email/`); the token is spent only by the click of its owner
 - Details: [Account Link Pages](../components/features/auth.md#link-pages)
 
 ### 👋 Welcome (`/welcome`)
@@ -98,8 +104,8 @@ frontend/src/routes/
     <img class="gallery-img" data-category="dashboard" data-name="main" alt="Dashboard" style="width: 100%; display: block;">
 </div>
 
-- Portfolio view in four tabs: Overview (`KpiSection`, `GrowthChart`, `AllocationPanel`),
-  Positions (`PositionsPanel`, with the FIFO `LotsAnalysisPanel`), Risk (`RiskLevelsPanel`) and
+- Portfolio view in five tabs: Overview (`KpiSection`, `GrowthChart`, `AllocationPanel`),
+  Positions (`PositionsPanel`, with the FIFO `LotsAnalysisPanel`), Allocation, Risk (`RiskLevelsPanel`) and
   Transactions (`TransactionsTable`)
 - Transactions tab writes as a broker's tab does (66 TL-13b): the route (`routes/(app)/dashboard/+page.svelte`) mounts
   `createTransactionsWriter({…, canWrite: () => true, lockReadOnlyRows: true})`, `PortfolioTransactionsBar`
@@ -190,7 +196,7 @@ frontend/src/routes/
 - Header with back button, icon and name; toolbar actions: edit (**BrokerModal**, owners and
   editors), share (opens the Info tab), refresh, and AI export
 - Tabs: Overview (KPIs, cash balances, growth chart, allocation), Positions (**Analyze Lots**, from
-  the ⋮ menu or the right-click menu, opens the FIFO lots panel, mirrored in `?asset=<id>`), Risk,
+  the ⋮ menu or the right-click menu, opens the FIFO lots panel, mirrored in `?asset=<id>`), Allocation, Risk,
   Transactions and Info
 - Transactions tab: the broker's transactions, its report files (*Uploaded Reports* →
   **BrokerImportFilesModal**), a link to the Transactions page, and — for owners and editors —
@@ -217,7 +223,7 @@ frontend/src/routes/
 </div>
 
 - Master ledger of all user transactions
-- Advanced filtering and pagination; filters are mirrored in the URL (`filterState.ts`)
+- Advanced filtering and pagination; filters are mirrored in the URL (`lib/features/transactions/filterState.ts`)
 - A row opens read-only in the Form modal; adding, editing, cloning, deleting and importing go
   through the bulk workspace (`TransactionBulkModal`). After every saved operation the page clears
   its selection ([Selection on the Transactions page](../state/transaction-draft.md#transactions-selection))
@@ -297,7 +303,8 @@ frontend/src/routes/
   `GET /api/v1/tools/catalog`, one card per tool with its compatibility label
 - `/tools/[tool_code]` mounts `ToolHost`, which resolves the tool's compiled renderer in
   `lib/features/tools/registry.ts` and mounts it; a tool without a compatible renderer is shown as
-  unavailable. Today the registry holds one tool, the PAC allocator
+  unavailable. Today the registry holds two tools, the PAC allocator (`/tools/pac_allocator`) and the
+  Portfolio rebalancer (`/tools/portfolio_rebalancer`)
 - Contract and frontend binding: [Tool plugins](../../architecture/patterns/tool_plugins.md#frontend-and-documentation)
 
 ### 📁 Files (`/files`)

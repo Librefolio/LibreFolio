@@ -49,7 +49,8 @@ the caller's content as `children`.
 | `maxWidth` | `string` | `'lg'` | A preset (`sm`…`6xl`, also as `max-w-*`, or `none`) or any CSS length. |
 | `allowOverflow` | `boolean` | `false` | Lets the content box overflow, for dropdowns inside compact modals. |
 | `noTransition` | `boolean` | `false` | Skips the fade (backdrop, 150 ms) and scale (content, 200 ms) transitions. |
-| `contentClass` | `string` | `''` | Extra classes on the content box. |
+| `contentClass` | `string` | `''` | Extra classes on the content box (layout only, never a colour). |
+| `tone` | `'default' \| 'danger'` | `'default'` | `'danger'` draws a 2 px danger border, for a modal about a destructive or irreversible change. |
 | `testId` | `string` | `''` | `data-testid` of the backdrop element. |
 
 ### ⚙️ Behaviour
@@ -60,7 +61,7 @@ the caller's content as `children`.
   only the topmost modal reacts.
 - **Focus**: on open the backdrop itself takes focus, so keyboard events reach the modal. Focus
   trapping and focus restoration are **opt-in** (`trapFocus`, `restoreFocus`), off by default
-  for the existing callers; `PlannerDialog` (PAC planner) and `SocialShareModal` turn both on.
+  for the existing callers. Several dialogs turn `trapFocus` on (for example `PlannerDialog`, `SocialShareModal`, `AccountDeletionDialog`, `InviteDialog`, `ResetLinkDialog`, `PluginSettingsModal`, `PluginNotConfiguredModal`); `PlannerDialog` and `SocialShareModal` also turn on `restoreFocus`.
   `ModalBase.test.ts` pins the two behaviours.
 - **Scroll lock**: the page is frozen at its scroll position (`position: fixed` plus a negative
   `top`) while any modal is open. A counter on `document.body.dataset.modalScrollLockCount`
@@ -109,6 +110,9 @@ the last two.
 | `zIndex` | `number` | `60` | Above a first-level modal. |
 | `results` | `{label, success, detail?, action?}[]` | `[]` | Results mode, see below. |
 | `testId` | `string` | `''` | Identifies which confirmation is on screen (on the header). |
+| `headerData` | `Record<data-*, string \| undefined>` | — | Extra `data-*` attributes on the header, beside `testId`: which variant of a confirmation is on screen. |
+| `details` | `Snippet` | — | Content under the message, always open: what the user must read before confirming (a list of changes). |
+| `extraAction` | `{label, onclick, testId, tone?}` | — | An optional third button, beside Cancel and the confirm. `tone` is `'danger'` (default) or `'primary'` when it is the way forward. |
 
 The buttons carry stable test ids: `confirm-modal-confirm`, `confirm-modal-cancel` and, in results
 mode, `confirm-modal-close`.
@@ -189,10 +193,15 @@ provider's values, manual edits included. A section's optional `existingIds` lis
 shown data already holds a stored row in the period. Before **Start**, `SyncModalBase` shows one
 warning per active section whose targets meet it (`data-testid="{testId}-overwrite-warning"`, with
 `data-section`, `data-existing` and `data-total`; the section title leads it only when several
-sections are active), and hides it once the run starts. The pages compute the ids from what they
-already show, with `hasStoredPointInRange()` (`utils/sync/syncHelpers.ts`): a point counts unless it
+sections are active), and hides it once the run starts. The FX ids are computed from what the page
+already shows, with `hasStoredPointInRange()` (`utils/sync/syncHelpers.ts`): a point counts unless it
 was filled backward from an earlier date (`extractDaysBack()`, `features/assets/assetPriceDerived.ts`, the one
-home of that rule). `AssetSyncModal` and `FxSyncModal` take them as `withDataInRange`, `PageSyncModal`
-as `assetsWithDataInRange` and `fxPairsWithDataInRange`. The Assets and FX pages pass them, and so
-do the detail pages for their own asset or pair and their pairs. A compared asset is not counted,
-and the transaction form, the PAC planner and the risk panels pass none, so they show no warning.
+home of that rule). For the asset targets
+the pages pass nothing: `AssetSyncModal` and `PageSyncModal` count the stored prices on the server
+(`loadStoredPriceCounts()`, `utils/sync/storedPriceCounts.ts`) when the dialog opens and build
+`existingIds` from the assets that hold some, plus the section's `manualCount`, the prices entered by
+hand: when it is above zero the warning adds a sentence about them and carries `data-manual`. A count
+that cannot be read leaves the dialog without a warning. For FX pairs the page passes the ids:
+`FxSyncModal` takes them as `withDataInRange`, `PageSyncModal` as `fxPairsWithDataInRange`. The FX
+pages and the detail pages pass them for their pairs. A compared asset is not counted, and the
+transaction form, the PAC planner and the risk panels pass none, so they show no warning.

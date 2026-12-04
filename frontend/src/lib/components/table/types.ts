@@ -162,8 +162,9 @@ export interface HtmlCell {
 /**
  * Editable select cell — renders the project's `SimpleSelect` inline (`DataTableCellContent.svelte`), never a native
  * `<select>`: a choice inside a table cell follows the selector rule (M5). For a selector with search or another shape,
- * use a `custom` cell with the project's component, as `TargetInputCell` does.
- * Used for identifier type, sector/country selection in distribution editors, etc.
+ * use a `custom` cell with the project's component, as `TargetInputCell` does. Never for a currency or a country:
+ * that is a `custom` cell with `CurrencySearchSelect` / `CountrySearchSelect` (`currencyField.gate.test.ts`).
+ * Used for the identifier type, a profile voice with fixed choices, a schedule's frequency, a DataEditor option column.
  */
 export interface EditableSelectCell {
     type: 'editable-select';
@@ -208,7 +209,8 @@ export interface EditableDateCell {
 
 /**
  * Editable amount cell (plan 68, E10a) — a decimal number and its currency, side by side. The number is typed as text
- * and handed over as decimal TEXT (`"55173000000"`, `"0.0000001"`), never a float, so an amount stays exact.
+ * and handed over as decimal TEXT (`"55173000000"`, `"0.0000001"`), never a float, so an amount stays exact. The
+ * currency is the app's `CurrencySearchSelect` (87 FIX-1), which loads the currencies itself.
  */
 export interface EditableAmountCell {
     type: 'editable-amount';
@@ -216,8 +218,6 @@ export interface EditableAmountCell {
     amount: string | null;
     /** Current currency code (null = none chosen) */
     currency: string | null;
-    /** The currencies offered */
-    currencies: Array<{value: string; label: string}>;
     /** Placeholder of the number when empty */
     placeholder?: string;
     /** Accessible names of the number and of the currency choice */

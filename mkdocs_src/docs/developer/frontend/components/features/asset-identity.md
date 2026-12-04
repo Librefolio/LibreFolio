@@ -263,14 +263,16 @@ the survivor; the endpoint never picks. With `dry_run` it returns the counts wit
 which is what `AssetMergeModal` shows before asking for confirmation. The whole thing runs in a
 **single transaction**.
 
-There are exactly four foreign keys to `assets.id`, all handled:
+Six tables hold a foreign key to `assets.id`, all handled:
 
 | Table | Constraint | Policy |
 |---|---|---|
 | `Transaction.asset_id` | nullable, no unique | Reassigned to the target |
 | `PriceHistory.asset_id` | `uq_price_history_asset_date` | Reassigned; on a same-day collision the **target's** row wins |
-| `AssetEvent.asset_id` | no unique (deliberately) | Reassigned, deduplicated by `(date, type, amount)`, and `Transaction.asset_event_id` is remapped onto the survivors |
+| `AssetEvent.asset_id` | no unique (deliberately) | Reassigned, deduplicated by `(date, type, value, currency)` (currency upper-cased), and `Transaction.asset_event_id` is remapped onto the survivors |
 | `AssetProviderAssignment.asset_id` | `uq_asset_provider_asset_id` | Moved only if the target has none; otherwise the source's is deleted |
+| `AssetProfileUpdate.asset_id` | `ondelete=CASCADE` | Each voice the source holds now with a value, and the target has no row of, moves whole to the target (`move_voices`); the rest of the source's profile goes with it by `CASCADE` |
+| `AssetEnrichers.asset_id` | `ondelete=CASCADE` | Not carried over: the source's enrichers are deleted with it by `CASCADE` |
 
 Identifiers are decided column by column: the value elected in the modal (`identifier_primaries`)
 or, by default, the target's own, with the source's filling a gap. Every losing value is demoted,

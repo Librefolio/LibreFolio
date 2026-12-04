@@ -1,6 +1,6 @@
 # ✏️ Datapoint Editor Components
 
-Inline editing and CSV import components for financial datapoints. Located in `lib/components/ui/data-editor/`.
+Inline editing, CSV import and export components for financial datapoints. Located in `lib/components/ui/data-editor/`.
 
 ```mermaid
 graph TD
@@ -18,6 +18,19 @@ graph TD
     style MB fill:#f3e5f5,color:#1b1b1b,stroke:#7b1fa2
     style SDP fill:#e3f2fd,color:#1b1b1b,stroke:#1565c0
 ```
+
+---
+
+## 📤 DataExportModal and ErasableNumberCell
+
+The folder also holds two smaller components:
+
+- `DataExportModal` — the small dialog of the editors' «Export» button: the user picks CSV or JSON and
+  the caller downloads the file (`onexport(format)`). A failed download keeps the dialog open with an
+  error. `AssetDataEditorSection` opens it for prices (`dataEditor.exportPrices`) and events
+  (`dataEditor.exportEvents`) with `downloadAssetBackup`; `FxDataEditorSection` uses it for rates
+  (`dataEditor.exportRates`) with `downloadFxRatesBackup`.
+- `ErasableNumberCell` — the number cell of `erasable` columns, described under DataEditor.
 
 ---
 
@@ -151,14 +164,16 @@ locale prefix):
 - `PriceDataImportModal` — header `date;currency;close`, optional `open;high;low;volume`.
   `currency` is a required column for the parser but is not sent: the save uses the asset's.
 - `EventDataImportModal` — header `date;currency;type;amount;notes`, with `currency` and `notes`
-  optional. `amount` also reads a `value` column (an alias), the name the events export
+  optional, and an optional `source` column (`MANUAL` or `PROVIDER`, as the events export writes it). `amount` also reads a `value` column (an alias), the name the events export
   (`GET /api/v1/backup/asset/{id}/events?format=csv`) gives it, so an exported events file imports
   back with its other columns ignored. Its `notes` column has a `parse`, `unescapeFormulaText`
   (exported from the modal's `<script module>`), which drops the one leading apostrophe the export
   puts in front of a note that starts, after any apostrophes, with `=`, `+`, `-`, `@`, a tab or a
   carriage return, so that such a note imports back exactly as it was (lot B-39,
-  [Output Escaping](../../../architecture/security.md#output-escaping)). Its `source` column is not read (every row becomes a manual
-  event). Its `type` column is a `matchKey`: two rows are duplicates only when they share the date
+  [Output Escaping](../../../architecture/security.md#output-escaping)). Its `source` column is read, but never stored on a row:
+  in `AssetDataEditorSection`, when the asset has a provider, a line whose `source` is `PROVIDER` is left
+  out and the user is told once (the provider writes that event at its next sync); otherwise the line is
+  added as a manual event. Its `type` column is a `matchKey`: two rows are duplicates only when they share the date
   and the type, so a dividend and a split of one day import together.
 
 ---

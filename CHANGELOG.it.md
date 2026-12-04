@@ -272,8 +272,12 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **L'editor del Broker nello scenario usa il pannello del profilo operativo**: commissioni di acquisto e di vendita con minimo, percentuale, massimo e parte fissa, valuta per valuta.
 - **Quando il solver si ferma per un errore numerico** dopo aver trovato un piano, il risultato ora lo dice in una nota: il piano è valido e si può eseguire, e può esisterne uno migliore.
 - Nella pagina Strumenti il titolo di uno strumento va a capo tra le parole, e il link alla documentazione resta accanto, come icona.
-- **Allocatore PAC, il risultato**: sotto «Non investito» una riga per valuta mostra la cassa all'inizio → alla fine; «Costi» ora si chiama «Costi e commissioni»; le esposizioni sono disposte come nel Ribilanciatore, tipi e settori affiancati, poi i paesi con prima le due mappe; «Piano operativo (N)» conta i passi numerati (versamenti, trasferimenti, cambi) oltre agli ordini.
+- **Allocatore PAC, il risultato**: «Costi» ora si chiama «Costi e commissioni»; le esposizioni sono disposte come nel Ribilanciatore, tipi e settori affiancati, poi i paesi con prima le due mappe; «Piano operativo (N)» conta i passi numerati (versamenti, trasferimenti, cambi) oltre agli ordini.
 - **Ribilanciatore del portafoglio**: la cassa si chiama «cassa» in tutti i suoi testi, e il **?** di **Costi e commissioni** (commissioni, spread dei cambi, margini sul prezzo, tasse e arrotondamenti) c'è anche nella prova, accanto alla sua parte del punteggio e nella tappa di «Prima il target».
+- **Il PAC funziona come il Ribilanciatore, sullo stesso motore.** Il passo **Strategia** è quello del Ribilanciatore: **Proporzionale**, e la fedeltà agli obiettivi (tre livelli, **Target prima di tutto**, **Personalizzata**) con la tabella del costo massimo che accetti.
+- **Il risultato del PAC si legge come quello del Ribilanciatore.** La tessera della cassa è **Rimasto in cassa**, tutta la cassa a fine piano, valuta per valuta; **Costi e commissioni** mostra quanto costa il piano; la testata e la **Prova** mostrano il punteggio, con gli spareggi sotto; la tabella di allocazione ha le righe di cassa, la **Cassa libera** e i costi della base, e le quote sommano al 100 %.
+- Nel risultato dei pianificatori la parte del punteggio che si chiamava «Distanza/F» ora è **Distanza in denaro**, e l'aiuto della priorità dice che decide solo fra piani con lo stesso punteggio; in italiano e in spagnolo la cassa ha un nome solo ovunque.
+- Nel passo **Strategia** del PAC, la tabella del costo massimo dice a quale importo si riferiscono le sue cifre: la base degli obiettivi, non più «il tuo totale».
 
 #### 🤖 AI Export
 
@@ -318,6 +322,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **L'immagine Docker è più leggera di circa 22 MB**: i 30 avatar predefiniti nell'immagine sono in WebP (2,6 MB invece di 24,7 MB), e lo sono anche le copie che una nuova istanza mette nella sua cartella dati. Le istanze già avviate tengono gli avatar che hanno.
 - **Il sito della documentazione è molto più leggero**: le pagine non portano più l'indentazione del tema; il manuale per sviluppatori, solo in inglese, non viene più copiato in italiano, francese e spagnolo (i vecchi indirizzi portano alla pagina inglese, e il selettore della lingua dice che il manuale è in inglese); ogni pagina non porta più il menu intero, che legge una volta per lingua da un solo file. L'HTML del sito passa da 387 MB a circa 55 MB; le pagine si vedono e funzionano come prima, e il file del menu si scarica una volta per release.
 - L'immagine Docker è più leggera: gli strumenti che costruiscono la guida, e due librerie che nessun codice usava, non ci sono più.
+- **Il manuale torna a dire quello che fa l'app**: ogni pagina per utenti, amministratori e di teoria finanziaria è stata verificata sul codice di questa release, e circa 450 affermazioni non più vere (etichette, valori predefiniti, limiti, formule) sono state corrette.
 
 ### 🐛 Corretto
 
@@ -362,6 +367,8 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 
 - La scheda **Profilo** di un asset non mostra più un profilo vecchio quando il profilo è stato scritto altrove — dalla lettura settimanale, dalla lettura dopo un salvataggio degli arricchitori, da una fusione o in un'altra scheda del browser: aprendo l'asset lo si rilegge, e una fusione aggiorna entrambi gli asset.
 - Il profilo di un asset tiene **un dato per giorno per fonte**: rileggerlo lo stesso giorno, o con la stessa data della fonte (**Riallinea** due volte, una sincronizzazione poco dopo), aggiorna il valore di quel giorno invece di aggiungere una versione, e il menu della **Classificazione** elenca ogni data «dati al» una volta sola.
+- Ogni campo valuta del profilo di un asset e dei plugin è il campo valuta con ricerca e bandiere — per codice, nome, simbolo o paese — invece di un elenco di tutte le valute, non filtrabile: in **Modifica i dati**, la valuta di **Dimensione del fondo** (e di ogni importo) e la **Valuta del fondo**; la **Valuta della capitalizzazione** (arricchitore), la **Valuta del prezzo** (fonte dei prezzi) e la **Valuta preferita** di CoinGecko nelle impostazioni del plugin, che offrono solo le valute supportate da CoinGecko, e la **Valuta del prezzo** di justETF.
+- **Modifica i dati** del profilo di un asset: **Domicilio** e **Paese dell'emittente** si scelgono con il campo paese con ricerca e bandiere — per nome o codice — invece che da un elenco di tutti i paesi, non filtrabile.
 
 #### 🔌 Fonti dei prezzi
 
@@ -399,6 +406,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Nel risultato del PAC le barre dell'esposizione disegnano ogni settore nel suo colore: i settori con uno spazio nel nome (Health Care, Real Estate, Consumer Discretionary…) erano disegnati nel grigio di «Non classificato».
 - Allocatore PAC: su un server sotto carico, un calcolo già finito poteva risultare fallito, «Il processo di calcolo si è fermato inaspettatamente.». Ora il suo risultato viene letto.
 - **Ribilanciatore: un piano dimostrato ottimo lo dice.** Mostra «Ottimo dimostrato» e «Completato» invece di un falso «limite di tempo raggiunto».
+- **Ribilanciatore e PAC: la cassa che nessun acquisto può raggiungere non ferma più il piano.** Il piano viene pubblicato invece di fermarsi o di dire che i minimi superano la base; quella cassa paga solo la propria conversione.
 
 #### 🤖 AI Export
 
@@ -429,6 +437,13 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - I lettori di schermo leggono una formula in un testo d'aiuto come parole, non come il suo sorgente LaTeX.
 - Un clic altrove in una finestra ora chiude un suggerimento fissato.
 - Le scelte di stile di un segnale del grafico (marcatori, tipo di linea, spessore) hanno ora il nome nella tua lingua, anche per i lettori di schermo, invece di codici inglesi come «arrow» o «width 2».
+- Sul telefono, una pressione lunga sul titolo di una colonna che ha una spiegazione apre l'aiuto e non seleziona più il testo del titolo.
+- Su uno schermo largo l'elenco del selettore degli asset è più largo, così i nomi si leggono accanto al tipo e alla valuta.
+- Le icone dei broker non chiedono più al server i broker uno per uno: niente più righe «404» nella console del browser per broker di altri utenti o cancellati.
+- Sul telefono, una pressione lunga su una scheda, su un'opzione di un elenco o su una riga del selettore degli asset non seleziona più il testo né apre il menu del browser: mostra il nome del controllo, come su ogni bottone.
+- Un caricamento fallito di broker o asset non scrive più la richiesta intera nella console del browser.
+- Un suggerimento non lampeggia più nell'angolo in alto a sinistra prima di andare al suo posto, e il puntatore che passa di lì non lo tiene più aperto.
+- Il suggerimento dell'ampiezza del benchmark Onda Sinusoidale diceva «picco-picco»; ora dice che cos'è il valore: quanto l'onda sale sopra e scende sotto la sua linea centrale.
 
 #### 🗂️ File e spazio di archiviazione
 
@@ -444,6 +459,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Impostazioni › Plugin: scrivere una chiave API o un token non fa più proporre al browser di salvare una password (i campi delle chiavi sono campi di testo mascherati, non campi password).
 - Scegliendo più preferenze in fretta (per esempio due forme della linea di fila) non resta più salvata una scelta precedente: le preferenze si salvano una alla volta, e vince l'ultima.
 - Le preferenze cambiate nello stesso momento da due schede o da due dispositivi, una il tema e l'altra la forma delle linee, restano tutte e due; prima l'ultimo salvataggio poteva cancellare l'altra. Il difetto c'era già nella 1.3.0.
+- **Impostazioni › Plugin** non salta più dopo il caricamento: la scheda di CoinGecko è disegnata intera fin dall'inizio, con la riga «Powered by CoinGecko» e il campo **Valuta preferita** su una riga, e risalendo l'intestazione non si nasconde più da sola.
 
 #### 🐳 Docker, backup e documentazione
 

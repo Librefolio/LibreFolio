@@ -50,7 +50,7 @@ import type {AssetInfo} from '$lib/stores/reference/assetStore';
 import {OVERFLOW_MARQUEE_SELECTOR} from '$lib/actions/scrollOnOverflow';
 import {getAssetTypeIconUrl} from '$lib/utils/assetTypes';
 import AssetPickerPanel from './AssetPickerPanel.svelte';
-import {applyFilters, assetSearchText, assetSelectOrder, dropdownPlacement, foldForSearch, pickerRows, toggleVisibleRows, visibleRowsAllChecked, type PickerAsset, type PickerSection, type PickerVerdict, type SelectionFilters} from './assetPicker';
+import {applyFilters, assetSearchText, assetSelectOrder, dropdownPlacement, foldForSearch, pickerRows, READABLE_PANEL_WIDTH, toggleVisibleRows, visibleRowsAllChecked, type PickerAsset, type PickerSection, type PickerVerdict, type SelectionFilters} from './assetPicker';
 import {filterOptions} from './optionFilter';
 
 /**
@@ -416,6 +416,70 @@ describe('dropdownPlacement', () => {
                 }
             }
         }
+    });
+
+    describe('with a readable width (testlist 03/12: a narrow trigger on a wide screen left the name four letters)', () => {
+        const READABLE = {...AUTO, readableWidth: READABLE_PANEL_WIDTH} as const;
+
+        it('pins the readable width at 32rem', () => {
+            expect(READABLE_PANEL_WIDTH).toBe(512);
+        });
+
+        it('opens a narrow trigger at the readable width on a desktop, a wide one at its own width', () => {
+            expect(dropdownPlacement(at(100, 40, 200), DESKTOP, READABLE).width).toBe(512);
+            expect(dropdownPlacement(at(100, 40, 600), DESKTOP, READABLE).width).toBe(600);
+        });
+
+        it('keeps a trigger at the readable width exactly that wide', () => {
+            expect(dropdownPlacement(at(100, 40, 512), DESKTOP, READABLE).width).toBe(512);
+        });
+
+        it('takes minWidth when it is the larger floor', () => {
+            expect(dropdownPlacement(at(100, 40, 200), DESKTOP, {position: 'auto', minWidth: 700, readableWidth: READABLE_PANEL_WIDTH}).width).toBe(700);
+        });
+
+        it('slides a widened panel back inside a 1280 viewport when its trigger sits near the right edge', () => {
+            // 1150 + 512 would cross 1280: pulled back to 1280 - 512 - 8.
+            const placement = dropdownPlacement(at(100, 1150, 120), DESKTOP, READABLE);
+            expect(placement).toMatchObject({width: 512, left: 760});
+            expect(placement.left).toBeGreaterThanOrEqual(8);
+            expect(placement.left + placement.width).toBeLessThanOrEqual(1272);
+        });
+
+        it('changes nothing on a phone: the same placement as without the option', () => {
+            const phone = {width: 375, height: 667};
+            expect(dropdownPlacement(at(100, 200, 120), phone, READABLE)).toMatchObject({width: 280, left: 87});
+            expect(dropdownPlacement(at(100, 200, 120), phone, READABLE)).toEqual(dropdownPlacement(at(100, 200, 120), phone, AUTO));
+        });
+
+        it('starts at 640 px of viewport: 639 is unchanged, 640 widened', () => {
+            const narrowDesk = {width: 639, height: 800};
+            const smBreakpoint = {width: 640, height: 800};
+            expect(dropdownPlacement(at(100, 40, 200), narrowDesk, READABLE)).toEqual(dropdownPlacement(at(100, 40, 200), narrowDesk, AUTO));
+            expect(dropdownPlacement(at(100, 40, 200), narrowDesk, READABLE).width).toBe(280);
+            expect(dropdownPlacement(at(100, 40, 200), smBreakpoint, READABLE).width).toBe(512);
+        });
+
+        it('is still clamped to the viewport less 16 px when the readable width does not fit', () => {
+            // 640 - 16 = 624: a 700 px floor cannot be met, the cap wins, and the panel starts 8 px in.
+            const placement = dropdownPlacement(at(100, 40, 200), {width: 640, height: 800}, {position: 'auto', minWidth: 280, readableWidth: 700});
+            expect(placement).toMatchObject({width: 624, left: 8});
+        });
+
+        it('keeps 8 px from both edges on any screen', () => {
+            for (const viewportWidth of [250, 320, 375, 639, 640, 768, 1280, 1920]) {
+                for (const left of [-50, 0, 8, 100, 300, 1000, 1800]) {
+                    for (const width of [100, 280, 400, 600]) {
+                        const placement = dropdownPlacement(at(100, left, width), {width: viewportWidth, height: 800}, READABLE);
+                        const where = `viewport ${viewportWidth}, trigger at ${left}, ${width} wide`;
+                        expect(placement.left, where).toBeGreaterThanOrEqual(8);
+                        expect(placement.left + placement.width, where).toBeLessThanOrEqual(viewportWidth - 8);
+                        if (viewportWidth >= 640) expect(placement.width, where).toBe(Math.min(Math.max(width, READABLE_PANEL_WIDTH), viewportWidth - 16));
+                        else expect(placement, where).toEqual(dropdownPlacement(at(100, left, width), {width: viewportWidth, height: 800}, AUTO));
+                    }
+                }
+            }
+        });
     });
 });
 

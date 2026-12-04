@@ -58,6 +58,7 @@ type ExactConstraintCode = Literal[
     "SELECTED_WITHIN_AVAILABLE",
     "FUNDING_WITHIN_SELECTED",
     "FUNDING_SOURCE_CONSERVATION",
+    "FUNDING_NO_OPPOSITE_LANES",
     "NO_SELF_TRANSFER",
     "ROUTE_DECLARED",
     "NO_DOUBLE_COUNT",
@@ -483,11 +484,12 @@ class ExactCashEntry:
 
 @dataclass(frozen=True, slots=True)
 class ExactTargetFidelity:
-    """How faithful to the target a Rebalancer plan is (specifica §6.3, D7 of the step-2 plan): one of two shapes.
+    """How faithful to the target a plan is, in both Tools (specifica §6.3, D7 of the step-2 plan; the PAC since SLIP of
+    project 67, with ``R`` in place of ``F``): one of two shapes.
 
     ``weighted``: one objective ``J = λ·D/F + (F − W)`` with ``distance_weight`` = ``λ`` > 0, the levels «cost-conscious»
     (¼), «balanced» (1), «faithful» (4) or a custom value. ``target_first``: a chain, the distance ``D`` first, then the money
-    lost ``F − W``; no ``λ``. The PAC has no fidelity: its objectives are its own cascade.
+    lost ``F − W``; no ``λ``.
     """
 
     kind: Literal["weighted", "target_first"]
@@ -600,8 +602,8 @@ def _validate_product_shape(scenario: ExactPlannerScenario) -> None:
         raise ValueError("invest-only scenarios cannot contain SELL context")
     if scenario.policy == "invest_and_sell" and scenario.sell_context is None:
         raise ValueError("invest-and-sell scenarios require SELL context")
-    if (scenario.product == "rebalancer") != (scenario.target_fidelity is not None):
-        raise ValueError("a Rebalancer scenario requires a target fidelity and a PAC scenario has none")
+    if scenario.target_fidelity is None and scenario.policy != "min_fragmentation":
+        raise ValueError(f"a {'Rebalancer' if scenario.product == 'rebalancer' else 'PAC'} scenario requires a target fidelity")
 
 
 @dataclass(frozen=True, slots=True)
@@ -626,7 +628,7 @@ class ExactPlannerScenario:
     sell_context: ExactSellContext | None
     transfer_lanes: tuple[ExactTransferLane, ...] = ()
     cash_entries: tuple[ExactCashEntry, ...] = ()
-    # B1 (project 67): the Rebalancer's target fidelity, required there; the PAC has none.
+    # B1 (project 67): the target fidelity, required in the Rebalancer; the PAC's request carries it since SLIP-A2.
     target_fidelity: ExactTargetFidelity | None = None
 
     def __post_init__(self) -> None:
@@ -1271,6 +1273,10 @@ class ExactAccountingEvaluation:
     rounding_adjustment: ExactRatio
     rounding_bound: ExactRatio
     identity_delta: ExactRatio
+    # SLIP of project 67 (the developer's decision (b), 02/12/2026): what the cash that reaches no buy lost in the plan, the
+    # spread and rounding of its conversions. That cash is outside the base and counted at its final value, so the base's
+    # free cash never pays its cost: ``shortfall = free + reserves + losses + rounding − trapped_loss``.
+    trapped_loss: ExactRatio
     # B1 (project 67), specifica §5-§6: the wealth the plan starts from and ends with, the money lost on the way, and what is
     # neither in an Asset nor in a cash cell with a target. ``F`` counts every selected cash, trapped or not.
     initial_wealth: ExactRatio
@@ -1288,15 +1294,20 @@ class ExactAccountingEvaluation:
             "physical_reserves",
             "rounding_bound",
             "initial_wealth",
+            "trapped_loss",
         ):
             _require_nonnegative(getattr(self, field), field)
+        # What the base lost (SLIP of project 67) is the plan's money lost less the share of the cash that reaches no buy: that
+        # cash cannot lose more than itself, nor more than the whole plan.
+        if self.trapped_loss > min(self.trapped_funding, self.wealth_loss):
+            raise ValueError("the loss of the cash that reaches no buy cannot exceed that cash or the plan's money lost")
         if self.trapped_funding != self.selected_funding - self.reachable_funding:
             raise ValueError("trapped funding must equal selected less reachable")
         if self.fixed_reference != self.current_invested + self.reachable_funding:
             raise ValueError("fixed reference must equal current invested plus reachable funding")
         if self.shortfall != self.fixed_reference - self.final_invested:
             raise ValueError("shortfall must equal fixed reference less final invested")
-        expected_delta = self.shortfall - (self.free_cash + self.physical_reserves + self.economic_losses + self.rounding_adjustment)
+        expected_delta = self.shortfall - (self.free_cash + self.physical_reserves + self.economic_losses + self.rounding_adjustment - self.trapped_loss)
         if self.identity_delta != expected_delta:
             raise ValueError("accounting identity_delta does not reconcile")
         if self.initial_wealth != self.current_invested + self.selected_funding:

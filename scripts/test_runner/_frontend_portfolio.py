@@ -582,6 +582,18 @@ def front_portfolio_risk_asset_detail(verbose: bool = False, ui: bool = False, h
     return _run_playwright("portfolio/risk-asset-detail.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
 
 
+def front_portfolio_asset_picker_readable(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """Run the asset picker readable-width E2E (85, testlist 03/12) on the desktop project; each test sets its own viewport."""
+    print_section("Frontend Asset Picker Readable Width Tests")
+    if not _ensure_frontend_build():
+        return False
+    if not _ensure_db_populated():
+        return False
+    if not _ensure_test_users():
+        return False
+    return _run_playwright("portfolio/asset-picker-readable.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
+
+
 def front_portfolio_all(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
     """Run all Portfolio frontend tests."""
     if _common.nothing_left_to_run("front-portfolio"):
@@ -837,6 +849,14 @@ def populate_registry(registry: dict) -> None:
         name="Risk Asset Detail Net",
         desc="Asset Detail's Risk tab: the two original nets (Overview preserved with Risk behind its own tab; typed scenarios, replay audit and the simulation view), plus the comparison picker's read-only section of the benchmarks the engine says cannot be measured over the page's period, with their reasons, and a stored benchmark that cannot be measured published as blocked with Compare disabled (D378)",
         tests="portfolio/risk-asset-detail.spec.ts",
+    )
+    add_test(
+        cat,
+        "asset-picker-readable",
+        front_portfolio_asset_picker_readable,
+        name="Asset Picker Readable Width Tests",
+        desc="The asset picker's names stay readable under a narrow trigger (85, testlist 03/12): on an owned ~40-character EUR ETF, the Dashboard Risk benchmark dropdown at 1440 and 1920 is at least 32rem wide and the row's name, beside its type badge and currency, is not cut; at 375 the dropdown stays inside the screen; the Risk lab's + panel at 1440 and the transaction form's asset field (a picker inside a modal) keep the same name whole; eligibility is stubbed to admit every asset, nothing is chosen or saved",
+        tests="portfolio/asset-picker-readable.spec.ts",
     )
     add_test(cat, "all", front_portfolio_all, test_names=False, name="All Portfolio Tests", desc="Run all Portfolio frontend tests")
     registry["front-portfolio"] = cat

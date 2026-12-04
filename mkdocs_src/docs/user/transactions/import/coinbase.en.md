@@ -30,13 +30,16 @@ To export your transaction statement from Coinbase:
 
 ## 📝 Notes
 
-- Supports buys, sells, conversions, sends, receives, staking rewards, and fee assessments.
+- Imports buys, sells, conversions (as a buy of the target asset) and rewards. **Send** and **Receive** rows are skipped:
+  they are transfers between wallets, not trades. A fee in the `Fees and/or Spread` column becomes a separate **Fee**
+  transaction next to its row.
 - **Staking income, rewards income and learning rewards** are imported as **Reward** transactions: the units you received,
   with no cash, at the value Coinbase gives them in the `Subtotal` column (the value of one unit is `Subtotal` ÷ quantity).
   That value is both their purchase cost and your income.
 - A file you imported before this change had these rows as **Adjustment** transactions. Importing it again marks each
   reward as a likely duplicate of the old row, and leaves it unselected: nothing is counted twice.
-- Supports major fiat base currencies (USD, EUR, GBP).
+- The currency of each row is the one in the `Price Currency` column (EUR if it is empty); the symbols €, $ and £ are
+  removed from the amounts.
 
 ## 🔗 Developer Reference
 

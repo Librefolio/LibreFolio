@@ -48,7 +48,7 @@ from backend.app.services.pac_allocator.evaluation.errors import ExactReplayReje
 from backend.app.services.pac_allocator.planner import SeededRunsFailedError, plan_pac_allocation, plan_rebalancing
 from backend.app.services.pac_allocator.preview import preview_pac_allocation, preview_rebalancing
 from backend.app.services.pac_allocator.solver import SolverStageError
-from backend.app.services.tool_plugins.pac_allocator.plugin import MESSAGE_SAFE_ERRORS, _log_engine_failure
+from backend.app.services.tool_plugins.pac_allocator.plugin import MESSAGE_SAFE_ERRORS, RUN_LIMIT_MS, _log_engine_failure
 from backend.test_scripts.test_db_config import verify_test_database
 from backend.test_scripts.test_server_helper import TEST_SERVER_PLANNER_SEEDS, _TestingServerManager, without_time_limits
 from backend.test_scripts.test_services import _reb_small_requests as reb
@@ -242,17 +242,15 @@ async def test_pac_compute_plans_a_buying_scenario_to_a_proven_optimum(test_serv
     assert order["cash_debit"]["currency"] == "EUR"
     assert Decimal(order["cash_debit"]["amount"]) == 50
     assert plan["catalogs"]["currencies"] == [{"currency": "EUR", "minor_unit": "0.01"}]
-    # The served engine window is the budget the worker handed SCIP: every stage
-    # publishes it as its `time_budget` setting.
-    solver_time_budget_seconds = engine_timeout_ms / 1000
+    # Each search's limit is the developer's 30 s inside the served window (TURNI; the PAC's three searches since SLIP of
+    # project 67): every stage publishes it as its `time_budget` setting.
+    solver_time_budget_seconds = min(RUN_LIMIT_MS, engine_timeout_ms) / 1000
     stages = plan["solver_evidence"]["stages"]
     assert [setting["value"] for stage in stages for setting in stage["settings"] if setting["name"] == "time_budget"] == [f"{solver_time_budget_seconds:g}"] * len(stages)
-    # The worker publishes exactly what the planner computes in process. That
-    # budget is part of what it publishes, so the in-process call claims the same
-    # window, as tool_plugins/pac_allocator/plugin.py does, instead of solver.py's
-    # fallback for a caller with no window to claim.
-    in_process = plan_pac_allocation(PAC_PLAN_INPUT_ADAPTER.validate_python(_buying_request()), solver_time_budget_seconds=solver_time_budget_seconds)
-    assert plan == PAC_PLAN_OUTPUT_ADAPTER.dump_python(in_process, mode="json", by_alias=True)
+    # The worker publishes exactly what the planner computes in process, with the server's three seeds, as for the
+    # Rebalancer; compared without the time limits: on fewer usable CPUs than runs, a later run has the time left.
+    in_process = plan_pac_allocation(PAC_PLAN_INPUT_ADAPTER.validate_python(_buying_request()), solver_time_budget_seconds=solver_time_budget_seconds, seeds=TEST_SERVER_PLANNER_SEEDS)
+    assert without_time_limits(plan) == without_time_limits(PAC_PLAN_OUTPUT_ADAPTER.dump_python(in_process, mode="json", by_alias=True))
 
 
 @pytest.mark.asyncio
@@ -285,9 +283,10 @@ async def test_pac_compute_plans_a_rounding_tie_within_its_cash(test_server):
     assert (order["broker_id"], order["instruction"]["kind"], Decimal(order["instruction"]["quantity"])) == ("broker-one", "whole_quantity", 2)
     assert (order["cash_debit"]["currency"], Decimal(order["cash_debit"]["amount"])) == ("EUR", Decimal("66.67"))
     assert plan["primary_solution"]["rounding_top_ups"] == []
-    # The worker publishes what the planner computes in process, in the same engine window.
-    in_process = plan_pac_allocation(PAC_PLAN_INPUT_ADAPTER.validate_python(_rounding_tie_request()), solver_time_budget_seconds=engine_timeout_ms / 1000)
-    assert plan == PAC_PLAN_OUTPUT_ADAPTER.dump_python(in_process, mode="json", by_alias=True)
+    # The worker publishes what the planner computes in process: the same search limit and the server's three seeds (SLIP of
+    # project 67), compared without the time limits.
+    in_process = plan_pac_allocation(PAC_PLAN_INPUT_ADAPTER.validate_python(_rounding_tie_request()), solver_time_budget_seconds=min(RUN_LIMIT_MS, engine_timeout_ms) / 1000, seeds=TEST_SERVER_PLANNER_SEEDS)
+    assert without_time_limits(plan) == without_time_limits(PAC_PLAN_OUTPUT_ADAPTER.dump_python(in_process, mode="json", by_alias=True))
 
 
 @pytest.mark.asyncio
@@ -594,14 +593,15 @@ async def _stream(client: httpx.AsyncClient, *items: dict) -> list[dict]:
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize(("tool_code", "parameters", "searches"), [pytest.param(TOOL_CODE, _buying_request, 5, id="pac"), pytest.param(REBALANCER_TOOL_CODE, reb.t4, 3, id="rebalancer-t4")])
+@pytest.mark.parametrize(("tool_code", "parameters", "searches"), [pytest.param(TOOL_CODE, _buying_request, 3, id="pac"), pytest.param(REBALANCER_TOOL_CODE, reb.t4, 3, id="rebalancer-t4")])
 async def test_compute_forwards_progress_to_the_context(test_server, tool_code, parameters, searches):
     """V2 test 8 (project 67): the plugin hands ``report_progress`` to the engine, and a served plan streams its phases in
     order — validate, model, search «n of m», verify, report — then the result of ``/compute`` for the same request.
 
     On a server with fewer usable CPUs than the Rebalancer's searches, «n of m» counts every turn's stages (TURNI 4d): the
     turns are read off the served plan's window, 30 s per turn and 5 s of grace between turns, never guessed from the
-    machine that runs the test. The PAC runs one turn."""
+    machine that runs the test. The PAC counts the same way since SLIP of project 67: three searches, the common cascade's
+    three named stages each."""
     async with _tool_user() as client:
         descriptor = await _served_descriptor(client, tool_code)
         plan_policy = next(policy for policy in descriptor["operations"] if policy["operation"] == "plan")

@@ -192,12 +192,15 @@ row that `get_current_user()` already loads on every request.
 
 `await user_service.end_sessions(session, user)` (`backend/app/services/accounts/user_service.py`) raises the version
 by one in SQL, in the caller's transaction, and does not commit: the caller commits it with the change that asks for
-it. Seven changes call it:
+it. These changes call it:
 
 | Change | Entry point | Sessions ended |
 |--------|-------------|----------------|
 | Password change | `POST /api/v1/auth/change-password` (`PasswordChangeModal`, Profile tab) | Every other session of the account: the same response sets a new cookie at the new version, so the device that made the change stays signed in |
-| Email change | `PUT /api/v1/auth/profile` with a new `email` and the right `current_password` (Profile tab) → `user_service.update_profile()`: see [Changing the Email](#email-change); `./dev.py user set-email` → the same function | From the Profile tab, every other session of the account, as for a password change: the same response sets a new cookie; from the command line, all of them |
+| Email change | An address that moves reaches `user_service.move_email()`, which calls it: with email links off, `PUT /api/v1/auth/profile` with a new `email` and the right `current_password` (Profile tab) → `user_service.update_profile()`, and `./dev.py user set-email` → the same function; with email links working, the confirmation link of the new address (`email_change.confirm_profile_change()`): see [Changing the Email](#email-change) | With the immediate change from the Profile tab, every other session of the account, as for a password change: the same response sets a new cookie; from the command line, all of them. With the link, all of them (the link is spent from the new address, not from a session) |
+| Owner's email change | A link of the instance owner's address change, spent by `POST /api/v1/email/email-change/confirm` → `instance_owner.confirm_email_change()` | All of them |
+| Owner assignment | `instance_owner.assign_owner_and_send_reset()`, after a restore or the preparer of a backup: the account gets the owner's address and an unusable password until the owner chooses one with the link | All of them |
+| User limit | `user_service.deactivate_for_limit()`: an account deactivated because the user limit was lowered | All of them |
 | Password reset | `./dev.py user reset` → `user_service.reset_password()`; a [reset link](access_control.md#reset-links) spent by `POST /api/v1/auth/password-reset` → `user_service.complete_password_reset()` | All of them |
 | Deactivation | `./dev.py user deactivate` → `user_service.set_user_active(…, False)`; `PATCH /api/v1/users/{user_id}` with `is_active: false` → `user_service.update_user_status()` | All of them: a later activation does not bring them back |
 | Demotion | `./dev.py user demote` → `user_service.set_user_admin(…, False)`; `PATCH /api/v1/users/{user_id}` with `is_superuser: false` → `user_service.update_user_status()` | All of them |
@@ -217,9 +220,10 @@ returned value on the object with `set_committed_value()`: two such requests rai
 - **The version alone does not mark the object changed**: it is set as committed, since the statement already wrote it
   in the transaction. After the caller's commit the object still holds it (the request's session keeps its objects,
   `expire_on_commit=False`), so the cookie that `change-password` re-issues carries the new version.
-- **The nine call sites** — six in `user_service`, the `change-password` route, `revoke_account_sessions()` in
-  `backend/app/api/v1/users.py` and `complete_admin_setup()` in `bootstrap_admin_service.py` — await it with their own
-  session. A call written in the old shape, `end_sessions(user)`, fails at once with a `TypeError`.
+- **The twelve call sites** — seven in `user_service` (`reset_password()`, `complete_password_reset()`,
+  `update_user_status()`, `deactivate_for_limit()`, `set_user_active()`, `set_user_admin()`, `move_email()`), the
+  `change-password` route, `revoke_account_sessions()` in `backend/app/api/v1/users.py`, `complete_admin_setup()` in
+  `bootstrap_admin_service.py` and two in `instance_owner.py` — await it with their own session. A call written in the old shape, `end_sessions(user)`, fails at once with a `TypeError`.
 
 Activation, promotion, logout and every refused operation leave the version alone: a new password that misses a
 [password rule](#password-rules), wherever it is chosen; a wrong current password, or a new password equal to it, on
@@ -321,15 +325,28 @@ the current password and ends the account's other sessions. No other route chang
   anything else, uniqueness included, so whoever lacks it cannot probe which addresses are registered. Only the
   [failed sign-in limit](#login-limit) comes before, and past it refuses with `429` without checking the password.
   bcrypt runs in a worker thread (`asyncio.to_thread(verify_password, …)`), as for the password change.
-- **The sessions.** `user_service.update_profile()` calls `end_sessions()`, revokes the account's live reset links
+- **Email links working: the address waits.** When `email_change.verification_mode()` is `"verified"` (email usable and
+  links ready), the route does not change the address after the password is right: `_ask_for_email_change()` answers
+  `email_change: "pending"`, with the account unchanged, no session ended and no new cookie. A link of 24 hours (token
+  purpose `email_change`, page `/confirm-email-change`) goes to the new address and a notice to the old one; the
+  address moves only when the link is spent (`email_change.confirm_profile_change()` → `user_service.move_email()`,
+  verified now, all sessions ended). A new `username` sent beside it is saved first. The pending change is read through
+  `email_change.pending()`, cancelled by `DELETE /api/v1/auth/profile/email-change` (`204` always) and sent again by
+  `POST /api/v1/auth/profile/email-change/resend` (no password). `POST /api/v1/auth/change-password` revokes a pending
+  change (`user_service.revoke_pending_email_change()`). With links off (`"immediate"`) the change applies at once, as
+  described below, and the answer says `email_change: "applied"`.
+- **The sessions (immediate change).** `user_service.update_profile()` reaches `end_sessions()` through `move_email()`, revokes the account's live reset links
   ([Session Revocation](#session-revocation)) and sets `users.email_verified_at` back to `NULL` (the new address is
   not verified, and no flow of release 1.3 verifies a changed one), in the commit of the new address. The route then
   sets a new session cookie through `_issue_session_cookie()`, as `change-password` does: the device that made the
   change carries on, and every other session gets `401` at its next request. A username-only change ends no session,
   nor does a refused one.
 - **The notice.** After a change of address, the route queues workstream E's `email_changed_work()` with the address
-  read before the change: a notice to that address, after the answer, showing nothing of the new one (decision N62)
-  ([An Email Address Changes](../backend/email.md#flow-email-changed)). It changes neither the answer nor the cookie;
+  read before the change: after the answer, two short emails, the old address first. The old one gets a notice that
+  shows nothing of the new address (decision N62), the new one a confirmation that it is now the account's address,
+  showing nothing of the old one
+  ([An Email Address Changes](../backend/email.md#flow-email-changed)). The same function runs when the link of a
+  pending change is spent (`POST /api/v1/email/email-change/confirm`). It changes neither the answer nor the cookie;
   with email off, nothing is sent.
 - **The log.** Neither the route nor `user_service.update_profile()` writes an address: *Profile updated* and *User
   profile updated* carry `user_id`, `username` and `email_changed`, true only when the address changed (lot A7c,
@@ -337,13 +354,15 @@ the current password and ends the account's other sessions. No other route chang
 
 | Answer | `detail` | When |
 |--------|----------|------|
+| `409` | `{"error_code": "ACCOUNT_PROTECTED", "message": …}` | An email change on the protected account (the paying administrator of a managed instance): refused before the password is asked or anything is validated, nothing is applied |
 | `400` | `{"error_code": "CURRENT_PASSWORD_REQUIRED", "message": …}` | An email change without `current_password`, left out or `null` |
 | `429` | `{"error_code": "TOO_MANY_ATTEMPTS", "message": …}`, with `Retry-After` | An email change with a `current_password`, while the account's username or the request's address is past the [failed sign-in limit](#login-limit): the password is not checked, nothing is written |
 | `400` | `{"error_code": "CURRENT_PASSWORD_INVALID", "message": …}` | A wrong `current_password`. Nothing is written, the failure counts toward the [failed sign-in limit](#login-limit) under the account's username, and the warning *Email change refused: wrong current password* goes to the log with `user_id` |
 | `400` | `{"error_code": "USERNAME_INVALID", "message": …}` | A new `username` holding `@` ([rule 1](#sign-in-identifier), lot A-21a): the name the account already has is not checked again. After the password when the email changes too. Nothing is written. The route answers the code of the service's refusal, never its wording ([Refusals with a code](#username-refusal-codes), lot A-47); a length outside 3–50 never gets here, the `422` below comes first |
 | `400` | *Email already registered* or *Username already taken*, plain strings as before, the service's code (`EMAIL_TAKEN`, `USERNAME_TAKEN`) left out | The password was right, or not needed, but the address belongs to another account, in any A–Z case, or is another account's username, in any A–Z case too ([rule 2](#sign-in-identifier), lot A-21a), or the name belongs to another account, compared exactly. Nothing is written |
 | `422` | Validation errors | An empty `current_password`, an invalid `email`, a `username` outside 3–50 characters |
-| `200` | — | The change is committed. After an email change, the answer sets the new `session` cookie, and the log has *Email changed, other sessions ended* (`user_id`) |
+| `429` / `409` / `502` | `EMAIL_RATE_LIMITED` (with `Retry-After`); `EMAIL_UNAVAILABLE` or `EMAIL_LINKS_UNAVAILABLE`; `EMAIL_DELIVERY_FAILED` | Only with email links working, when the link is asked: a sending limit, email turned off meanwhile, a server that refuses the message (nothing waits; a new `username` stays saved) |
+| `200` | — | With links working, an email change answers `email_change: "pending"` and writes nothing else. Otherwise the change is committed: after an email change, the answer sets the new `session` cookie, and the log has *Email changed, other sessions ended* (`user_id`) |
 
 Since lot A8a, a wrong current password here counts toward the [failed sign-in limit](#login-limit), under the
 account's username, as on the password change.

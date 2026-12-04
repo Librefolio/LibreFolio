@@ -12,11 +12,11 @@
     import ToolExecutionMetrics from '$lib/features/tools/components/ToolExecutionMetrics.svelte';
     import type {ToolBatchMetrics, ToolItemMetrics} from '$lib/features/tools/contracts';
     import {exactDisplay, formatExactMoneyPlain, formatObjectiveValue, formatPlannerPlainDecimal, type CurrencyDigits} from '../format';
-    import {isTieBreak, OBJECTIVE_HELP_FALLBACKS, OBJECTIVE_TIPS, objectiveNameKey} from '../policies';
+    import {isTieBreak, objectiveNameKey} from '../policies';
     import type {PlannerReadyResult, RebalancerSolution} from '../types';
     import {HINT, ICON_BUBBLE, TILE, TILE_LABEL} from '../ui';
     import BackendTimingBar from './BackendTimingBar.svelte';
-    import {fixedOrderNotApplied, proofStatusHelpKey, resultBadges} from './model';
+    import {fixedOrderNotApplied, moneyLostHelpKey, proofStatusHelpKey, resultBadges} from './model';
     import ResultBadgeTip from './ResultBadgeTip.svelte';
     import ResultCell, {type ResultCellContent} from './ResultCell.svelte';
     import {withHelpCues} from '../shared/columnHelp';
@@ -26,8 +26,6 @@
 
     /** Read once, while the component is created: the Tool's profile (F1 of project 67), the PAC's when none is set. */
     const profile = getPlannerProfile();
-
-    const PLANNER_KEY = 'tools.pacAllocator.planner';
 
     interface Props {
         result: PlannerReadyResult;
@@ -41,11 +39,8 @@
     const KEY = 'tools.pacAllocator.planner.result.proof';
     const STATUS_FALLBACKS = {finished: 'finished', unfinished: 'unfinished', infeasible: 'infeasible'} as const;
     const STATUS_VARIANTS = {finished: 'success', unfinished: 'warning', infeasible: 'error'} as const;
-    const STATUS_HELP_FALLBACKS = {
-        pac: 'Whether the solver closed this stage. Finished: it proved the best value. Unfinished: it stopped at a limit. After a stage that stopped, the later ones only searched among plans as good as the one already found, so a gap of 0 there proves nothing.',
-        rebalancer:
-            'Whether the solver closed this stage. Finished: it proved the best value. Unfinished: it stopped at the time limit, or, for a tie-break, its plan was set aside because it was no better, in exact arithmetic, on the objectives above. After a stage that stopped, the later ones only searched among plans as good as the one already found, so a gap of 0 there proves nothing.',
-    } as const;
+    const STATUS_HELP_FALLBACK =
+        'Whether the solver closed this stage. Finished: it proved the best value. Unfinished: it stopped at the time limit, or, for a tie-break, its plan was set aside because it was no better, in exact arithmetic, on the objectives above. After a stage that stopped, the later ones only searched among plans as good as the one already found, so a gap of 0 there proves nothing.';
     const HELP_FALLBACKS = {
         primal: 'The value of the best plan the solver found for this stage.',
         dual: 'The bound the solver proved for this stage: none of the plans it searched can do better. From the second stage on, it searched only among plans as good as the chosen one on the stages above.',
@@ -58,24 +53,23 @@
 
     const proof = $derived(result.proof);
     const solver = $derived(result.solver_evidence);
-    const badges = $derived(resultBadges(result, profile.text, digits));
+    const badges = $derived(resultBadges(result, digits));
     const outcomeBadges = $derived(badges.filter((badge) => badge.id === 'availability' || badge.id === 'validation'));
     const proofBadge = $derived(badges.find((badge) => badge.id === 'proof'));
     const stopBadge = $derived(badges.find((badge) => badge.id === 'stop'));
     const objectives = $derived('primary_solution' in result ? result.primary_solution.objectives : null);
-    /** The objective cards: the Rebalancer's objective (the score, or the distance and the money lost), its tie-breaks named
-     * below them (F4a of project 67, step 6); every stage of the PAC's cascade. */
-    const objectiveCards = $derived(objectives ? objectives.stages.filter((stage) => !isTieBreak(stage.objective_code, profile.text)) : []);
-    const tieBreaks = $derived(objectives ? objectives.stages.filter((stage) => isTieBreak(stage.objective_code, profile.text)) : []);
-    /** The Rebalancer's score and its parts (contract §6.6), on the score's card. */
-    const score = $derived(profile.text === 'rebalancer' && 'primary_solution' in result ? (result.primary_solution as unknown as RebalancerSolution).score : null);
+    /** The objective cards: the objective (the score, or the distance and the money lost), its tie-breaks named below them
+     * (F4a of project 67, step 6; the PAC's too since A2b, SLIP-D3). */
+    const objectiveCards = $derived(objectives ? objectives.stages.filter((stage) => !isTieBreak(stage.objective_code)) : []);
+    const tieBreaks = $derived(objectives ? objectives.stages.filter((stage) => isTieBreak(stage.objective_code)) : []);
+    /** The score and its parts (contract §6.6), on the score's card: the PAC's too since A2b (SLIP-D3b of project 67). */
+    const score = $derived('primary_solution' in result ? (result.primary_solution as unknown as RebalancerSolution).score : null);
     const scoreMoney = (value: Parameters<typeof formatExactMoneyPlain>[0]) => formatExactMoneyPlain(value, {digits});
-    /** The objectives the solver closed at the optimum: the witness, without the Rebalancer's tie-breaks. */
-    const closedObjectives = $derived(proof.kind === 'optimal_proven' ? proof.witness.objective_codes.filter((code) => !isTieBreak(code, profile.text)).length : 0);
+    /** The objectives the solver closed at the optimum: the witness, without the tie-breaks. */
+    const closedObjectives = $derived(proof.kind === 'optimal_proven' ? proof.witness.objective_codes.filter((code) => !isTieBreak(code)).length : 0);
     /** «The same data give the same plan» holds only when the fixed order was applied (SLIP-P of project 67). */
     const notApplied = $derived(fixedOrderNotApplied(result));
     const R = 'tools.portfolioRebalancer.planner.result';
-    const MONEY_LOST_HELP = `${R}.kpi.moneyLostHelp`;
     const stages = $derived(solver.stages);
     const engines = $derived([...new Set(stages.map((stage) => [stage.engine, stage.version].join(' ')))]);
     const scopes = $derived([...new Set(stages.map((stage) => stage.scope))]);
@@ -111,19 +105,10 @@
         return $t(`${KEY}.scopes.${scope}`, {default: scope === 'global' ? 'all plans' : 'only plans as good as the one found'});
     }
 
-    interface ObjectiveHelp {
-        help: string;
-        math: boolean;
-        spoken?: string;
-    }
-
-    /** The «?» of an objective card: the longer explanation of Strategy where there is one, otherwise its one-line help. */
-    function objectiveHelp(code: string): ObjectiveHelp {
-        // The Rebalancer's money lost: the same help as its tile, which says it holds taxes and rounding too (D-5, TL-5c).
-        if (profile.text === 'rebalancer' && code === 'wealth_loss') return {help: $t(MONEY_LOST_HELP), math: false};
-        const tip = OBJECTIVE_TIPS[code];
-        if (tip) return {help: $t(tip.key, {default: tip.fallback}), math: tip.math ?? false, spoken: tip.spoken ? $t(tip.spoken.key, {default: tip.spoken.fallback}) : undefined};
-        return {help: OBJECTIVE_HELP_FALLBACKS[code] ? $t(`${PLANNER_KEY}.objectiveHelp.${code}`, {default: OBJECTIVE_HELP_FALLBACKS[code]}) : '', math: false};
+    /** The «?» of an objective card. The money lost carries the help of its Tool's costs tile, which says it holds taxes and
+     * rounding too (D-5, TL-5c; SLIP-D3b of project 67); the score names its parts below its value. */
+    function objectiveHelp(code: string): string {
+        return code === 'wealth_loss' ? $t(moneyLostHelpKey(profile.text)) : '';
     }
 
     const stageColumns = $derived.by((): ColumnDef<Stage>[] =>
@@ -141,7 +126,7 @@
             {
                 id: 'status',
                 header: () => $t(`${KEY}.status`, {default: 'Status'}),
-                headerTooltip: () => $t(proofStatusHelpKey(profile.text), {default: STATUS_HELP_FALLBACKS[profile.text]}),
+                headerTooltip: () => $t(proofStatusHelpKey(), {default: STATUS_HELP_FALLBACK}),
                 type: 'text',
                 sortable: false,
                 filterable: false,
@@ -235,21 +220,21 @@
                         <div class="min-w-0 flex-1">
                             <div class="flex flex-wrap items-center gap-0.5 font-medium text-lf-primary">
                                 <span>{objectiveName(stage.objective_code)}</span>
-                                {#if tip.help}
-                                    <HelpTip label={objectiveName(stage.objective_code)} help={tip.help} math={tip.math} spoken={tip.spoken} testid={testId('objective-help', profile)} />
+                                {#if tip}
+                                    <HelpTip label={objectiveName(stage.objective_code)} help={tip} testid={testId('objective-help', profile)} />
                                 {/if}
                             </div>
                             <p class="mt-1 break-words text-lg font-semibold tabular-nums text-lf-primary" data-testid={testId('objective-value', profile)}>
                                 {formatObjectiveValue(stage.value, stage.unit, digits)}
                             </p>
                             {#if score && stage.objective_code === 'plan_score' && score.distance_weight && score.distance_per_wealth}
-                                <!-- The score's three parts: J = λ × distance/F + money lost (contract §6.6), each a published field. -->
+                                <!-- The score's three parts: J = λ × distance + money lost (contract §6.6), each a published field; in both Tools. -->
                                 <ul class="{HINT} mt-1 space-y-0.5 tabular-nums">
                                     <li data-part="distance_weight">{$t(`${R}.proof.lambda`, {default: 'λ {value}', values: {value: formatPlannerPlainDecimal(exactDisplay(score.distance_weight).text)}})}</li>
-                                    <li data-part="distance_per_wealth">{$t(`${R}.header.distance`, {default: 'Distance/F {value}', values: {value: scoreMoney(score.distance_per_wealth)}})}</li>
+                                    <li data-part="distance_per_wealth">{$t(`${R}.header.distance`, {default: 'Distance in money {value}', values: {value: scoreMoney(score.distance_per_wealth)}})}</li>
                                     <li data-part="wealth_loss" class="flex items-center gap-1">
                                         <span>{$t(`${R}.header.moneyLost`, {default: 'Costs and fees {value}', values: {value: scoreMoney(score.wealth_loss)}})}</span>
-                                        <HelpTip label={$t(`${R}.kpi.moneyLost`)} help={$t(MONEY_LOST_HELP)} />
+                                        <HelpTip label={$t(`${R}.kpi.moneyLost`)} help={$t(moneyLostHelpKey(profile.text))} />
                                     </li>
                                 </ul>
                             {/if}
@@ -257,30 +242,23 @@
                     </li>
                 {/each}
             </ol>
-            <!-- The Rebalancer's tie-breaks, named in the cascade's order, then the fixed order (B2, D4); the PAC's sentence. -->
-            <svelte:element this={profile.text === 'rebalancer' ? 'div' : 'p'} class={profile.text === 'rebalancer' ? `${HINT} space-y-1` : HINT} data-testid={testId('proof-tie-break', profile)}>
-                {#if profile.text === 'rebalancer'}
-                    <p><span class="font-medium">{$t(`${R}.proof.tieBreaks`, {default: 'Tie-breaks, among the plans as good on the objectives above'})}</span></p>
-                    <ol class="list-inside list-decimal">
-                        {#each tieBreaks as stage (stage.objective_code)}
-                            <li data-objective={stage.objective_code}>{objectiveName(stage.objective_code)}</li>
-                        {/each}
-                        <li data-objective="fixed_order">{$t(`${R}.proof.fixedOrder`, {default: 'a fixed order of Assets and Brokers'})}</li>
-                    </ol>
-                    <p data-fixed-order={notApplied ? 'not_applied' : 'applied'}>
-                        {#if notApplied}
-                            {$t(`${R}.proof.fixedOrderNotApplied`, {default: 'The fixed order could not be applied to this plan: an equally good plan may exist, and the same data may give a different one.'})}
-                        {:else}
-                            {$t(`${R}.proof.sameData`, {default: 'A search that ends by itself gives the same plan for the same data; one stopped by the time limit may give another.'})}
-                        {/if}
-                    </p>
-                {:else}
-                    <span class="font-medium">{$t(`${PLANNER_KEY}.strategy.tieBreakTitle`, {default: 'Final tie-break'})}</span> ·
-                    {$t(`${PLANNER_KEY}.strategy.tieBreak`, {
-                        default: 'If a tie is still left, a fixed order of Assets and Brokers decides. A search that ends by itself always gives the same plan for the same data; one stopped by a time or node limit may give a different plan.',
-                    })}
-                {/if}
-            </svelte:element>
+            <!-- The tie-breaks, named in the cascade's order, then the fixed order (B2, D4; the PAC's too since A2b, SLIP-D3). -->
+            <div class="{HINT} space-y-1" data-testid={testId('proof-tie-break', profile)}>
+                <p><span class="font-medium">{$t(`${R}.proof.tieBreaks`, {default: 'Tie-breaks, among the plans as good on the objectives above'})}</span></p>
+                <ol class="list-inside list-decimal">
+                    {#each tieBreaks as stage (stage.objective_code)}
+                        <li data-objective={stage.objective_code}>{objectiveName(stage.objective_code)}</li>
+                    {/each}
+                    <li data-objective="fixed_order">{$t(`${R}.proof.fixedOrder`, {default: 'a fixed order of Assets and Brokers'})}</li>
+                </ol>
+                <p data-fixed-order={notApplied ? 'not_applied' : 'applied'}>
+                    {#if notApplied}
+                        {$t(`${R}.proof.fixedOrderNotApplied`, {default: 'The fixed order could not be applied to this plan: an equally good plan may exist, and the same data may give a different one.'})}
+                    {:else}
+                        {$t(`${R}.proof.sameData`, {default: 'A search that ends by itself gives the same plan for the same data; one stopped by the time limit may give another.'})}
+                    {/if}
+                </p>
+            </div>
         </div>
     {/if}
 

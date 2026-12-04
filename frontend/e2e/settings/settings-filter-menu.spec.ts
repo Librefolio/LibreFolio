@@ -160,6 +160,40 @@ test.describe('the filter menu on a wide screen', () => {
         expect(scrolled.scrollTop, `the column does not scroll by itself: ${JSON.stringify(scrolled)}`).toBeGreaterThan(0);
     });
 
+    test('Plugins: a currency list that arrives late does not move the page, nor hide the header again', async ({page}) => {
+        // 87: a plugin's select of currencies (CoinGecko's «Preferred currency») is a `CurrencySearchSelect`, which loads
+        // its list after the page has settled. A field that grew when the list arrived, above the window, made the
+        // browser correct the scroll downward, and the header hid again after a scroll up. The list is held here and
+        // released once the header is back, so the moment it lands is the test's, not the machine's.
+        await login(page, TEST_USER);
+        let held = 0;
+        let release!: () => void;
+        const released = new Promise<void>((resolve) => (release = resolve));
+        await page.route(/\/api\/v1\/utilities\/currencies(\?|$)/, async (route) => {
+            held += 1;
+            await released;
+            await route.continue();
+        });
+        await openPlugins(page);
+        const coingecko = page.getByTestId('plugin-settings-form-coingecko');
+        const currencyField = coingecko.getByTestId('plugin-setting-select-trigger');
+        await expect(currencyField, "premise: CoinGecko's card asks for a currency with the searchable field").toBeAttached({timeout: 10_000});
+        await scrollDeep(page);
+        await scrollUpALittle(page);
+        expect(held, 'premise: the currency list was asked for after the page loaded, and held').toBeGreaterThan(0);
+        const fieldTop = await currencyField.evaluate((el) => el.getBoundingClientRect().top);
+        expect(fieldTop, 'premise: the currency field is above the window, where a change of height moves the page').toBeLessThan(0);
+
+        const before = await geometry(page, 'plugin-settings-tab');
+        const arrived = page.waitForResponse(/\/api\/v1\/utilities\/currencies(\?|$)/);
+        release();
+        await arrived;
+        await expect(coingecko.getByTestId('plugin-setting-select-placeholder'), 'the field shows the chosen currency once the list is in').toHaveCount(0);
+        await frames(page, 5);
+        const after = await geometry(page, 'plugin-settings-tab');
+        expect({scrollY: after.scrollY, header: after.headerState}, 'the list arrived: nothing above the window changed height').toEqual({scrollY: before.scrollY, header: 'visible'});
+    });
+
     test('Plugins: choosing a filter from the middle of the page brings the top of the list back under the header', async ({page}) => {
         await login(page, TEST_USER);
         await openPlugins(page);

@@ -1,0 +1,78 @@
+name: Download statistics
+
+# Reads the download counters of ghcr.io/librefolio/librefolio once a day and commits them, with the charts, to the
+# `stats` branch: an orphan branch that holds data only. Nothing else is written. See scripts/download_stats/.
+#
+# Scheduled runs do nothing until the repository variable DOWNLOAD_STATS is set to "true" (Settings → Secrets and
+# variables → Actions → Variables). A manual run («Run workflow») works without it, for a first try.
+
+on:
+  schedule:
+    - cron: '30 23 * * *'
+      timezone: 'Europe/Rome' # GitHub applies summer and winter time
+  workflow_dispatch:
+    inputs:
+      allow_mismatch:
+        description: 'Accept versions that do not add up to the total (after deleting old versions)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write # push to the `stats` branch
+
+concurrency:
+  group: download-stats
+  cancel-in-progress: false
+
+jobs:
+  read:
+    name: Read the GHCR counters
+    if: github.event_name == 'workflow_dispatch' || vars.DOWNLOAD_STATS == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout the scripts
+        uses: actions/checkout@v5
+
+      - name: Check the scripts offline
+        run: python3 scripts/download_stats/selftest.py
+
+      - name: Open the data branch (empty the first time)
+        run: |
+          set -euo pipefail
+          if git ls-remote --exit-code --heads origin stats > /dev/null; then
+            git fetch --no-tags --depth=1 origin stats
+            git worktree add -B stats ../stats-data FETCH_HEAD
+          else
+            status=$?
+            # 2 means «no such branch». Anything else is a failure to ask, and must not start the history over.
+            [ "$status" -eq 2 ] || exit "$status"
+            git worktree add --orphan -b stats ../stats-data
+          fi
+
+      # Fails without writing anything when a page cannot be read or the counters do not add up.
+      - name: Read GitHub and draw the charts
+        env:
+          GITHUB_TOKEN: ${{ github.token }} # star history only; the HTML pages are read anonymously
+          ALLOW_MISMATCH: ${{ inputs.allow_mismatch }}
+        run: |
+          set -euo pipefail
+          options=()
+          if [ "$ALLOW_MISMATCH" = "true" ]; then options+=(--allow-mismatch); fi
+          python3 scripts/download_stats/ghcr_stats.py --out ../stats-data "${options[@]}" | tee reading.txt
+          { echo '```'; cat reading.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Commit to the data branch
+        run: |
+          set -euo pipefail
+          cd ../stats-data
+          git add -- data svg README.md badge-downloads.json badge-downloads-30d.json
+          if git diff --cached --quiet; then
+            echo "Nothing changed."
+            exit 0
+          fi
+          day="$(tail -n 1 data/totals.csv | cut -d, -f1)"
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit --quiet -m "chore(stats): reading of $day"
+          # Never forced: a rejected push means somebody else wrote the branch, and the next run catches up.
+          git push origin HEAD:refs/heads/stats

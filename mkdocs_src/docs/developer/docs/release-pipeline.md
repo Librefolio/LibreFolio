@@ -8,7 +8,7 @@ This page describes the design, execution flow and automation logic of the Libre
 - deploys the documentation site to GitHub Pages, on a stable release or a manual run from `main`;
 - appends the Docker pull commands to the release notes, on releases.
 
-The workflow runs no test suite: apart from the builds themselves, its gates are the [release tag guard](#prereleases), the documentation checks and the gallery. The tests have their own manual workflow, `.github/workflows/manual-test-run.yml`. The job's permissions are `contents: write` (the `gh-pages` push and the release-notes edit) and `packages: write` (the GHCR push).
+The workflow runs no test suite: apart from the builds themselves, its gates are the [release tag guard](#prereleases), the documentation checks and the gallery. The tests have their own manual workflow, `.github/workflows/manual-test-run.yml`. The job's permissions are `contents: write` (the `gh-pages` push and the release-notes edit), `packages: write` (the GHCR push), and `id-token: write` with `attestations: write` (the signed build attestation of the images, see [Docker Images and Tags](#docker-images-and-tags)).
 
 ---
 
@@ -98,7 +98,8 @@ graph TD
 
     H1 --> I1["translate-diff --issues-only"]
     I1 --> I2["translate-validate --hide-localized"]
-    I2 --> I3["check-links"]
+    I2 --> I2C["dev only: CHANGELOG translations preview"]
+    I2C --> I3["check-links"]
     I3 --> I4["mkdocs build"]
     I4 --> I4C{{"[CHECK] Checkout"}}
     I4C --> I5["mkdocs gallery --workers 4"]
@@ -111,19 +112,23 @@ graph TD
     L -->|no| N
     M --> N["Generate requirements.txt"]
 
-    N --> O["QEMU, Buildx, GHCR login"]
+    N --> N2["Free runner disk space"]
+    N2 --> O["QEMU, Buildx, GHCR login"]
     O --> P["Docker metadata: full and light tags"]
     P --> Q1{"Light tags?"}
-    Q1 -->|yes| Q2["Build and push the light image, DOCS_VARIANT=light"]
+    Q1 -->|yes| Q2["Build and push the light image, amd64 + arm64, DOCS_VARIANT=light"]
     Q1 -->|none| Q3
-    Q2 --> Q3{"Full tags?"}
-    Q3 -->|yes| Q4["Build and push the full image"]
-    Q3 -->|none| S
-    Q4 --> S{"main, or a stable release?"}
+    Q2 --> Q2A["Attest the light image"]
+    Q2A --> Q3{"Full tags?"}
+    Q3 -->|yes| Q4["Build and push the full image, amd64 + arm64"]
+    Q3 -->|none| Q5
+    Q4 --> Q4A["Attest the full image"]
+    Q4A --> Q5["Check every pushed tag's manifest for amd64 and arm64"]
+    Q5 --> S{"main, or a stable release?"}
 
     S -->|yes| T["dev.py mkdocs deploy to gh-pages"]
     S -->|no| U[Skip deploy]
-    T & U --> V["Upload the playwright-screenshots artifact, 1 day"]
+    T & U --> V["Upload the playwright-screenshots artifact, 7 days"]
 
     V --> V1{"Gallery failed?"}
     V1 -->|yes| V2["Upload the playwright-gallery-report artifact, 3 days"]
@@ -135,7 +140,7 @@ graph TD
 
     classDef soft stroke-dasharray: 5 5
     classDef always stroke-width:3px
-    class I1,I2,I3,I4,I5,K soft
+    class I1,I2,I2C,I3,I4,I5,K soft
     class V,V2 always
 ```
 
@@ -165,15 +170,17 @@ Three caches are restored before anything is installed:
 
 | Cache | Path | Key, after the `<runner.os>-<RUNNER_IMAGE_OS>-` prefix |
 |-------|------|--------------------------------------------------------|
-| Pipenv virtualenv | `~/.local/share/virtualenvs` | `pipenv-` and the hash of `Pipfile.lock`; the restore key falls back to the newest `pipenv-` entry |
+| Pipenv virtualenv | `~/.local/share/virtualenvs` | `py<Python version>-pipenv-` and the hash of `Pipfile.lock`; the restore key falls back to the newest entry of the same Python version |
 | npm | `~/.npm` | `node-` and the hash of the `package-lock.json` files; the restore key falls back to the newest `node-` entry |
 | Playwright browsers | `~/.cache/ms-playwright` | `playwright-` and the `@playwright/test` version of `frontend/package.json`; exact match only |
 
 The Pipenv key, for example:
 
 ```yaml
-key: ${{ runner.os }}-${{ env.RUNNER_IMAGE_OS }}-pipenv-${{ hashFiles('**/Pipfile.lock') }}
+key: ${{ runner.os }}-${{ env.RUNNER_IMAGE_OS }}-py${{ steps.setup-python.outputs.python-version }}-pipenv-${{ hashFiles('**/Pipfile.lock') }}
 ```
+
+The Pipenv key also carries the exact Python version, because the virtualenv links to the runner's Python: a patch bump would break a restored one.
 
 Every key includes `RUNNER_IMAGE_OS` because `ubuntu-latest` changes Ubuntu release over time (24.04 → 26.04, see `actions/runner-images#14748`), while `runner.os` is `Linux` on both: keyed on it alone, a virtualenv or a browser build made on one image would be restored on the other. The step «Expose the runner image for cache keys» exports the runner's `ImageOS` variable (for example `ubuntu24`) as `RUNNER_IMAGE_OS` through `$GITHUB_ENV`, with `unknown` as fallback: `ImageOS` is an environment variable of the runner, not part of the expression `env` context.
 
@@ -199,6 +206,8 @@ The documentation steps run in this order:
 ```bash
 pipenv run ./dev.py mkdocs translate-diff --issues-only
 pipenv run ./dev.py mkdocs translate-validate --hide-localized
+# dev only: «CHANGELOG translations ready for the release (preview)», always soft
+pipenv run ./dev.py mkdocs translate-validate --file CHANGELOG.md --hide-localized   # with GITHUB_REF=refs/tags/v<newest chapter>
 pipenv run ./dev.py mkdocs check-links
 pipenv run ./dev.py mkdocs build                # mkdocs build --strict
 # «[CHECK] Checkout after the docs build» (warning only)
@@ -220,12 +229,13 @@ The ordering is pinned by `./dev.py test utils release-image-contract` (`backend
 
 #### Release gate and nightly tolerance {: #release-gate-and-nightly-tolerance }
 
-Six steps carry `continue-on-error: ${{ github.ref_name == 'dev' }}`:
+Six steps carry `continue-on-error: ${{ github.ref_name == 'dev' }}`, and a seventh, the CHANGELOG preview, carries `continue-on-error: true` and runs on `dev` only:
 
 | Step | Command (`pipenv run ./dev.py …`) |
 |------|-----------------------------------|
 | Check MkDocs translation structure consistency | `mkdocs translate-diff --issues-only` |
 | Validate broken MkDocs translation links | `mkdocs translate-validate --hide-localized` |
+| CHANGELOG translations ready for the release (preview), `dev` only | `mkdocs translate-validate --file CHANGELOG.md --hide-localized`, run as if the newest numbered chapter of `CHANGELOG.md` were tagged (`GITHUB_REF=refs/tags/v<version>`), to show on a nightly what would stop the release |
 | Validate cross-boundary links | `mkdocs check-links` |
 | Build MkDocs Documentation | `mkdocs build` |
 | Generate Screenshots with Playwright | `mkdocs gallery --workers 4` |
@@ -294,7 +304,7 @@ A set is therefore regenerated only when one of its outputs is missing, or when 
 
 ### 🐳 4. Docker Images and Tags {: #docker-images-and-tags }
 
-`pipenv requirements > requirements.txt` generates the requirements the `Dockerfile` installs. The job then sets up QEMU and Buildx, and logs in to GHCR with the workflow's `GITHUB_TOKEN`. Two `docker/metadata-action` steps compute the tags, and two `docker/build-push-action` steps build `ghcr.io/librefolio/librefolio` from the repository root and push it, sharing the GitHub Actions layer cache (`type=gha`, `mode=max`). The light variant is built and pushed first:
+`pipenv requirements > requirements.txt` generates the requirements the `Dockerfile` installs. The job then frees runner disk space (it removes the Android, .NET and GHC SDKs, which nothing here uses: after the gallery, a build from scratch of the two architectures could fill the disk), sets up QEMU and Buildx, and logs in to GHCR with the workflow's `GITHUB_TOKEN`. Two `docker/metadata-action` steps compute the tags, and two `docker/build-push-action` steps build `ghcr.io/librefolio/librefolio` from the repository root and push it, sharing the GitHub Actions layer cache (`type=gha`, `mode=max`). The light variant is built and pushed first:
 
 1. **Light variant** — the build with `DOCS_VARIANT=light`: the `Dockerfile`'s `docs-light` stage deletes the documentation images before they reach the final image.
 2. **Full variant** — the default `Dockerfile` build, with the documentation screenshots as WebP (the `docs-full` stage deletes the PNGs). Both variants carry the 30 default avatars as WebP too (the `avatars-webp` and `backend-src` stages: no PNG of `backend/staticResources/Avatars/` reaches the image).
@@ -303,7 +313,10 @@ The order serves the in-app update prompt, which checks the plain `X.Y.Z` tag, t
 
 Each build runs only when its own metadata step yields a tag: `if: steps.meta-light.outputs.tags != ''` for the light build, `if: steps.meta.outputs.tags != ''` for the full one. A push without a tag can only fail (buildx: `tag is needed when pushing to registry`), so a variant with nothing to publish is skipped instead.
 
-Neither build sets `platforms`, so each image is built for the runner's platform (linux/amd64).
+Both builds set `platforms: linux/amd64,linux/arm64`: the images are multi-arch, and arm64 is built under QEMU, so the builds are slower. Two more kinds of step follow the builds:
+
+- **Attestation.** «Attest the Light Image (build provenance)» and «Attest the Full Image (build provenance)» (`actions/attest-build-provenance`) sign a build attestation of each pushed image's digest, keyless through the run's OIDC token and Sigstore, and push it to the registry. It is attached to the digest, so it covers every tag of the variant. Each runs only when its build produced a digest. The users' side is in [Docker Advanced](../../admin/docker_advanced.md#verify-image).
+- **Manifest checks.** «Check the light image manifests (amd64 and arm64)» and «Check the image manifests (amd64 and arm64)» run `docker buildx imagetools inspect` on every pushed tag and fail the job if its manifest lacks `linux/amd64` or `linux/arm64`. Each runs only when its metadata step yielded tags.
 
 What the two variants contain, and which tag users should pick, is specified for users in [Installation → Image Variants](../../user/installation.md#image-variants-full-and-light). The tags the two metadata steps compute:
 
@@ -359,7 +372,7 @@ Two steps archive the gallery's output:
 
 | Artifact | Content | Kept | Uploaded |
 |----------|---------|------|----------|
-| `playwright-screenshots` | The gallery PNGs, `mkdocs_src/docs/gallery/**/*.png` (not the WebP copies, nor the gallery's Markdown pages) | 1 day | On every run that is not cancelled, a failed one included |
+| `playwright-screenshots` | The gallery PNGs, `mkdocs_src/docs/gallery/**/*.png` (not the WebP copies, nor the gallery's Markdown pages) | 7 days | On every run that is not cancelled, a failed one included |
 | `playwright-gallery-report` | `frontend/playwright-report/` (the HTML report) and `frontend/test-results/` | 3 days | Only when the gallery step failed, on `dev` too, where that failure is soft |
 
 Both steps run under `!cancelled()`, so a failed step earlier in the job does not skip them: the gallery fails a release, and a failed run is when the screenshots and the report are most useful. Both also set `if-no-files-found: ignore`. The report step adds `steps.gallery.outcome == 'failure'`, which also holds on `dev`, where `continue-on-error` keeps the job going. On CI, Playwright retries a failed test twice and records a trace and a video on the first retry, plus a screenshot on failure: the report carries them. No later run restores either artifact: they are for inspection.

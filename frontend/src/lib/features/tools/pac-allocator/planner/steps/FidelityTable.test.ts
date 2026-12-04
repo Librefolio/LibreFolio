@@ -32,7 +32,8 @@ import ProfileHarness from '../../__tests__/ProfileHarness.svelte';
 import type {DraftFidelity} from '../draft.svelte';
 import {formatExactMoneyCompact, formatExactMoneyPlain} from '../format';
 import {PlannerPreview, type PreviewReady} from '../preview.svelte';
-import {REBALANCER_PLANNER_PROFILE} from '../profile';
+import {PAC_PLANNER_PROFILE, REBALANCER_PLANNER_PROFILE} from '../profile';
+import en from '$lib/i18n/en.json';
 import FidelityTable from './FidelityTable.svelte';
 
 beforeAll(async () => {
@@ -190,5 +191,30 @@ describe('the table «Maximum acceptable cost»', () => {
         // Shown again: the choice is saved per user, and the next test must find the table whole.
         await fireEvent.click(screen.getByTestId('column-visibility-item-faithful'));
         expect(screen.getByTestId('dt-header-faithful')).toBeTruthy();
+    });
+});
+
+/**
+ * TL-7c of project 67: the PAC's total is R, the base of the targets, not the Rebalancer's total wealth; the line under
+ * the title names it so. One text per Tool where the figure differs; the rest of the table stays common.
+ */
+describe('the PAC’s total line (TL-7c)', () => {
+    const catalogue = en as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+    const lineOf = (profile: typeof PAC_PLANNER_PROFILE, testid: string) => {
+        render(ProfileHarness, {props: {profile, child: FidelityTable, childProps: {preview: previewWith('ready', ready()), fidelity: BALANCED, rememberedLambda: ''}}});
+        flushSync();
+        const text = screen.getByTestId(testid).textContent ?? '';
+        cleanup();
+        return text;
+    };
+
+    it('names the base of the targets in the PAC, the total in the Rebalancer', () => {
+        const total = formatExactMoneyPlain(money('20000'));
+        const pacLine = String(catalogue.tools.pacAllocator.planner.strategy?.table?.leadTotal ?? '');
+        // PREMISE: the two Tools have different texts, both with the amount.
+        expect(pacLine).toContain('{total}');
+        expect(pacLine).not.toBe(catalogue.tools.portfolioRebalancer.planner.strategy.table.leadTotal);
+        expect(lineOf(PAC_PLANNER_PROFILE, 'pac-planner-fidelity-total')).toBe(pacLine.replace('{total}', total));
+        expect(lineOf(REBALANCER_PLANNER_PROFILE, 'rebalancer-planner-fidelity-total')).toBe(catalogue.tools.portfolioRebalancer.planner.strategy.table.leadTotal.replace('{total}', total));
     });
 });

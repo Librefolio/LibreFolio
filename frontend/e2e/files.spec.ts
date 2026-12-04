@@ -685,10 +685,43 @@ test.describe('Files Page', () => {
                 await expect.poll(gesture, {timeout: 3_000}).toMatch(/pointerup|touchend|pointercancel|touchcancel/);
                 await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 600)));
                 expect(await uploaderHead(page).getAttribute('data-sort'), `a long press explains, it does not sort: ${await gesture()}`).toBe('none');
+                // 85 test list 2.6: on a phone the long press selected the title's words. Read once the gesture is over, so a
+                // native selection has landed; soft, so the sort checks below still report. The trail says whether the
+                // browser ran its long press at all (a `contextmenu`): without one, an empty selection proves nothing.
+                expect.soft(await page.evaluate(() => window.getSelection()?.toString() ?? ''), `a long press selects no text: ${await gesture()}`).toBe('');
 
                 // The positive control: a tap on the same title sorts.
                 await title.tap();
                 await expect(uploaderHead(page)).toHaveAttribute('data-sort', 'asc');
+            });
+
+            /**
+             * 85 test list 2.6: the title of a head with a help is a hand-written `button` (`pressable`), not the standard
+             * Button, so it missed the standard Button's `user-select: none` and a finger's long press selected its words
+             * (Android Chrome) instead of — sometimes as well as — opening the help. Whether headless Chromium runs its own
+             * long-press selection is not certain, so the rule itself is read: the title must not be selectable. The
+             * filename head of the same table is a standard Button (sortable, no help): the same reading there is the
+             * positive control, so a green cannot come from a property the browser does not report.
+             */
+            test('at 390 px the title of a head with a help cannot be selected by a finger', async ({page}) => {
+                await openStaticListView(page);
+                await listRow(page, 'static', ownedStaticFiles[0]);
+                const title = uploaderTitle(page);
+                const userSelect = (locator: Locator) =>
+                    locator.evaluate((el) => {
+                        const style = getComputedStyle(el);
+                        return {userSelect: style.getPropertyValue('user-select'), webkitUserSelect: style.getPropertyValue('-webkit-user-select')};
+                    });
+
+                // Precondition: this is the head's help branch, the hand-written title, not the standard Button.
+                expect(await title.evaluate((el) => el.tagName), 'the title is a button').toBe('BUTTON');
+                await expect(title, 'the title carries its help').toHaveAttribute('aria-describedby', /\S/);
+
+                const control = page.getByTestId('files-table-static').getByTestId('dt-sort-filename');
+                await expect(control).toBeVisible();
+                expect(await userSelect(control), 'control: a standard Button head is not selectable').toEqual({userSelect: 'none', webkitUserSelect: 'none'});
+
+                expect(await userSelect(title), 'a head with a help is not selectable either').toEqual({userSelect: 'none', webkitUserSelect: 'none'});
             });
         });
     });

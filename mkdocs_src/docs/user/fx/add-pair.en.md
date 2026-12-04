@@ -65,12 +65,11 @@ Click the pair's name in the message to open its page.
 ## 🛤️ Direct and chain routes
 
 A **direct route** uses one provider that publishes both currencies, such as the ECB for
-EUR 🇪🇺 / USD 🇺🇸. When no central bank publishes the pair, a **chain route** multiplies the rates of
-its steps. RON 🇷🇴 / USD 🇺🇸, for example, goes RON → EUR → USD, both steps from the ECB, which
-publishes EUR/RON and EUR/USD:
+EUR 🇪🇺 / USD 🇺🇸. When no provider publishes the pair, a **chain route** multiplies the rates of
+its steps. A pair X / Y, for example, can go X → EUR → Y, each step from a provider that publishes it:
 
 $$
-r_{\text{RON}\to\text{USD}} = r_{\text{RON}\to\text{EUR}} \times r_{\text{EUR}\to\text{USD}}
+r_{X\to Y} = r_{X\to\text{EUR}} \times r_{\text{EUR}\to Y}
 $$
 
 - A chain has a rate only on the days when **every step** has one.

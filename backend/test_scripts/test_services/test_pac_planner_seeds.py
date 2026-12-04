@@ -834,16 +834,16 @@ def test_without_a_test_configuration_each_request_draws_three_fresh_seeds_and_r
     assert {int(settings["randomization/randomseedshift"]) for settings in _settings(first)} <= set(heard[0])
 
 
-def test_the_pac_stays_one_run_with_scip_s_own_seed() -> None:
-    """The developer's rule is the Rebalancer's: the PAC plans once, and no seed is set or published, whatever the caller
-    passes; the Rebalancer takes the caller's seeds."""
+def test_the_pac_plans_three_runs_as_the_rebalancer() -> None:
+    """SLIP of project 67 (S4, SLIP-0 §6.5): T7, «the PAC stays one search», is retired. Both Tools take the caller's seeds,
+    three runs and the merge of ``proof.merge_seeded_runs``."""
     assert planner._seeds_for(cases.t4(), (1, 2, 3)) == (1, 2, 3)
     from backend.app.schemas.pac_allocator.results import PAC_PLAN_INPUT_ADAPTER  # noqa: PLC0415
     from backend.app.services.pac_allocator.normalize import normalize_pac_plan  # noqa: PLC0415
     from backend.test_scripts.test_services import _pac_reference_values as reference  # noqa: PLC0415
 
     scenario = normalize_pac_plan(PAC_PLAN_INPUT_ADAPTER.validate_python(reference.CASES["r-3x3"]())).normalized
-    assert planner._seeds_for(scenario, (1, 2, 3)) == ()
+    assert planner._seeds_for(scenario, (1, 2, 3)) == (1, 2, 3)
 
 
 # ---------------------------------------------------------------------------- through the Tool
