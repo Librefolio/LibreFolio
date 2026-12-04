@@ -205,6 +205,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Allocation**: the dimensions carry an icon each (Type, Sector, Area, Asset), with the same names in the Allocation tab and on the Dashboard card; their names hide behind the icons only when they do not fit, and the phone uses the same buttons instead of a drop-down.
 - **Allocation tab**: when the results have room for both (a large screen, or a tablet held upright), «Now» and «History» are drawn side by side, without the buttons that chose between them.
 - **Dashboard, Allocation and broker page, buttons**: the view switches (growth chart, **Portfolio**/**Period**, table/map, «Now»/«History» and the others) are the standard button groups, the chosen one filled; in the legend of **Return of the positions** the lines switched on are filled. **Remove filters** reads as a link, the ✕ of a filter chip takes the chip's colour and «Retry» in the red notice is a button of that notice. Names and explanations also show on a long press and with the keyboard, the amount of a cell of the **Class × Area** matrix included.
+- **Allocation tab**: an answer you have already had is shown at once, without asking the server again — going back to a dimension, a filter or «History» is immediate. After a change to your data, new prices included, or **Refresh**, the earlier figures show while the new ones arrive.
 
 #### 📦 Assets: list, search and editing
 
