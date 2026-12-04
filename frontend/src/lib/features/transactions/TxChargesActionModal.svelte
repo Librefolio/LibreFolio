@@ -2,16 +2,15 @@
   TxChargesActionModal.svelte — the rich confirmation of the linked charges (project 66, lot F6), sibling of
   TransactionActionModal (split and promote, which keep their hand-drawn tables).
   - mode='link' (Z): one parent and N charges chosen in the table's selection → «Link».
-  - mode='unlink' (66 TL-9): the linked charges chosen in the table's selection, with no parent column (a parent may not be
-    in the page's list): a row «Linked to» names each one's parent by its `#id` → «Unlink».
+  - mode='unlink' (66 TL-9): the linked charges chosen in the table's selection → «Unlink». DLG-6: «Before» draws one tree
+    per parent, with all its charges (`siblings`, read by the flow), «selected» on the ones being unlinked; a failed read
+    leaves only the chosen charges, in a flat list, each «selected».
   - mode='deleteParent' (V1): one or more parents whose charges are not all deleted → «Cancel · Keep the charges ·
     Delete all (N)»; the choice goes to the Bulk. The Bulk opens it too (66 F7-c2), with new charges (id 0) among them.
-  Link and deleteParent draw «The group» (lane 66, DLG-1): `TxGroupTree` lists from `txGroupRows`, 28rem wide with the ✕,
+  Every mode draws «The group» (lane 66, DLG-1, DLG-6): `TxGroupTree` lists from `txGroupRows`, 28rem wide with the ✕,
   the same shape at every width. deleteParent: one tree per parent («this row» on a single parent, «selected» on each of
   several; «already saved» on saved rows when `markSaved`, the Bulk). Link: the rows apart before, the group they make
   after (with the charges the parent already has, `linked`), inside the green box.
-  Unlink keeps its «Before» DataTable until DLG-6: one column per transaction (positional ids `c0…`, nothing tied to a
-  transaction id is stored), a minimum width per column (on a phone the table pans sideways), 36rem wide.
   Every row is named by one reference (`txRowRef`, 66 F7-d): `#123` for a saved one; for a new one the caller's
   (`parentRefs`/`chargeRefs`: the Bulk passes its row labels), or «new».
 -->
@@ -21,16 +20,10 @@
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
     import Button from '$lib/components/ui/button/Button.svelte';
     import CloseButton from '$lib/components/ui/button/CloseButton.svelte';
-    import DataTable from '$lib/components/table/DataTable.svelte';
-    import BrokerBadge from '$lib/components/ui/display/BrokerBadge.svelte';
-    import type {ColumnDef} from '$lib/components/table/types';
-    import {getBrokerInfo, getAccessibleBrokers} from '$lib/stores/reference/brokerStore';
-    import type {BrokerLike} from '$lib/utils/broker/brokerColors';
-    import {formatTxQuantity, formatTxCash} from './txDisplayHelpers';
     import type {TXReadItem} from './types';
     import {txRowRef} from './chargeLinkRules';
     import TxGroupTree from './links/TxGroupTree.svelte';
-    import {deleteBadges, groupTrees, linkTrees} from './links/txGroupRows';
+    import {deleteBadges, groupTrees, linkTrees, unlinkTrees} from './links/txGroupRows';
     import {buttonsFit, type ButtonsLayout} from '$lib/actions/buttonsFit';
 
     interface Props {
@@ -62,39 +55,14 @@
         linkedRefs?: (string | null)[];
         /** Delete mode: «already saved» on every saved row — the Bulk, where new and saved rows mix. */
         markSaved?: boolean;
+        /** Unlink mode: every charge of `parents`, the chosen ones included, read by the flow (DLG-6). Absent: none. */
+        siblings?: TXReadItem[];
     }
 
-    let {open, mode, parents, charges, loading = false, onConfirm, onChoose, counts, onCancel, zIndex = 50, parentRefs, chargeRefs, linked = [], linkedRefs, markSaved = false}: Props = $props();
-
-    type Field = 'date' | 'type' | 'cash' | 'quantity' | 'broker' | 'parent';
-    interface FieldRow {
-        field: Field;
-    }
-    const FIELDS: FieldRow[] = [{field: 'date'}, {field: 'type'}, {field: 'cash'}, {field: 'quantity'}, {field: 'broker'}];
-    let fieldRows = $derived<FieldRow[]>(mode === 'unlink' ? [...FIELDS, {field: 'parent'}] : FIELDS);
+    let {open, mode, parents, charges, loading = false, onConfirm, onChoose, counts, onCancel, zIndex = 50, parentRefs, chargeRefs, linked = [], linkedRefs, markSaved = false, siblings = []}: Props = $props();
 
     /** The one reference of a row (`txRowRef`): the caller's label for a new row, `#id` for a saved one. */
     const refOf = (tx: TXReadItem, given: string | null | undefined): string => (tx.id > 0 ? txRowRef(tx.id, null, $t) : given || txRowRef(null, null, $t));
-
-    /** Each parent followed by its charges; a charge of no listed parent (link mode) after them, in order. Grouped by
-     *  object, never by id: in the Bulk two new charges both have id 0 (66 F7-c2). Each with its reference. */
-    let columnsTx = $derived.by(() => {
-        const out: {tx: TXReadItem; ref: string}[] = [];
-        const placed = new Set<number>();
-        parents.forEach((p, pi) => {
-            out.push({tx: p, ref: refOf(p, parentRefs?.[pi])});
-            charges.forEach((c, ci) => {
-                if (c.parent_transaction_id === p.id && !placed.has(ci)) {
-                    out.push({tx: c, ref: refOf(c, chargeRefs?.[ci])});
-                    placed.add(ci);
-                }
-            });
-        });
-        charges.forEach((c, ci) => {
-            if (!placed.has(ci)) out.push({tx: c, ref: refOf(c, chargeRefs?.[ci])});
-        });
-        return out;
-    });
 
     /** «The group» (DLG-1): every parent and charge with its reference. */
     let parentSources = $derived(parents.map((p, pi) => ({tx: p, ref: refOf(p, parentRefs?.[pi])})));
@@ -109,47 +77,21 @@
               )
             : null,
     );
+    /** Unlink (DLG-6): one tree per parent with all its charges, the chosen ones «selected»; no parent, a flat list. */
+    let unlinkGroup = $derived(
+        mode === 'unlink'
+            ? unlinkTrees(
+                  parentSources,
+                  siblings.map((c) => ({tx: c, ref: refOf(c, null)})),
+                  chargeSources,
+              )
+            : [],
+    );
 
-    let brokers = $derived(getAccessibleBrokers() as BrokerLike[]);
-    const brokerOf = (id: number): BrokerLike => (getBrokerInfo(id) as BrokerLike) ?? ({id, name: `#${id}`} as BrokerLike);
     const typeLabel = (type: string): string => $t(`transactions.types.${type}`) || type;
 
-    function fieldLabel(field: Field): string {
-        if (field === 'date') return $t('common.date') || 'Date';
-        if (field === 'type') return $t('common.type') || 'Type';
-        if (field === 'cash') return $t('transactions.table.cash') || 'Amount';
-        if (field === 'quantity') return $t('transactions.table.quantity') || 'Qty';
-        if (field === 'parent') return $t('transactions.form.parent.title') || 'Linked to';
-        return $t('transactions.table.broker') || 'Broker';
-    }
-
-    let columns = $derived.by((): ColumnDef<FieldRow>[] => [
-        {id: 'field', header: '', type: 'text', width: 110, minWidth: 90, sortable: false, filterable: false, resizable: false, cell: (r) => fieldLabel(r.field)},
-        ...columnsTx.map(
-            ({tx, ref}, i): ColumnDef<FieldRow> => ({
-                id: `c${i}`,
-                // A transaction not saved yet (the Bulk's new rows, 66 F7-c2) has no #id: its label, or «new» (66 F7-d).
-                header: tx.id > 0 ? `TX ${ref}` : ref,
-                type: 'text',
-                width: 150,
-                minWidth: 130,
-                sortable: false,
-                filterable: false,
-                resizable: false,
-                cell: (r) => {
-                    if (r.field === 'date') return tx.date;
-                    if (r.field === 'type') return typeLabel(tx.type);
-                    if (r.field === 'cash') return formatTxCash(tx.cash);
-                    if (r.field === 'quantity') return formatTxQuantity(tx.quantity);
-                    if (r.field === 'parent') return txRowRef(tx.parent_transaction_id, null, $t);
-                    return {type: 'custom', component: BrokerBadge, props: {broker: brokerOf(tx.broker_id), brokers}};
-                },
-            }),
-        ),
-    ]);
-
-    let total = $derived(columnsTx.length);
-    let chargeCount = $derived(columnsTx.length - parents.length);
+    let total = $derived(parents.length + charges.length);
+    let chargeCount = $derived(charges.length);
     let keepCount = $derived(counts?.keep ?? chargeCount);
     let allCount = $derived(counts?.all ?? total);
     let firstParent = $derived(parents[0] ?? null);
@@ -166,7 +108,7 @@
     });
 </script>
 
-<ModalBase {open} maxWidth={mode === 'unlink' ? 'xl' : 'md'} onRequestClose={onCancel} testId="tx-charges-modal" {zIndex}>
+<ModalBase {open} maxWidth="md" onRequestClose={onCancel} testId="tx-charges-modal" {zIndex}>
     <div class="flex flex-col max-h-[80vh]" data-testid="tx-charges-modal-content" data-mode={mode}>
         <div class="p-6 pb-3 border-b border-lf-subtle shrink-0">
             <div class="flex items-center gap-2 text-lg font-semibold text-lf-primary">
@@ -178,9 +120,7 @@
                     <Trash2 size={20} class="text-lf-danger" />
                 {/if}
                 <span class="flex-1 min-w-0">{title}</span>
-                {#if mode !== 'unlink'}
-                    <CloseButton onclick={onCancel} data-testid="tx-charges-modal-close" />
-                {/if}
+                <CloseButton onclick={onCancel} data-testid="tx-charges-modal-close" />
             </div>
         </div>
 
@@ -189,7 +129,7 @@
                 <p class="text-sm text-lf-secondary">
                     {$t('transactions.chargesLink.subtitle', {values: {n: total, type: typeLabel(firstParent.type)}}) || `${total} separate rows → 1 ${typeLabel(firstParent.type)} with its charges`}
                 </p>
-            {:else if firstParent}
+            {:else if mode === 'deleteParent' && firstParent}
                 <p class="text-sm text-lf-secondary">
                     {$t('transactions.chargesDelete.lead', {values: {n: chargeCount}}) || `${chargeCount} linked charges`}
                 </p>
@@ -205,24 +145,12 @@
             {:else if mode === 'link' && linkGroup}
                 <div class="text-xs font-semibold text-lf-muted uppercase tracking-wide">{$t('common.before') || 'Before'}</div>
                 <TxGroupTree rows={linkGroup.before.rows} part="before" flat />
-            {:else}
+            {:else if mode === 'unlink'}
                 <div class="text-xs font-semibold text-lf-muted uppercase tracking-wide">{$t('common.before') || 'Before'}</div>
-                <div class="border border-lf-subtle rounded-lg" data-testid="tx-charges-modal-table">
-                    <DataTable
-                        data={fieldRows}
-                        {columns}
-                        getRowId={(r) => r.field}
-                        storageKey="txChargesModal"
-                        selectionMode="none"
-                        enableSelection={false}
-                        enableActions={false}
-                        enableSorting={false}
-                        enableColumnFilters={false}
-                        enableColumnResize={false}
-                        enablePagination={false}
-                        enableColumnVisibility={false}
-                        enableContextMenu={false}
-                    />
+                <div class="space-y-3">
+                    {#each unlinkGroup as tree, ti (ti)}
+                        <TxGroupTree rows={tree.rows} part="before" flat={tree.rows[0]?.role !== 'parent'} />
+                    {/each}
                 </div>
             {/if}
 
