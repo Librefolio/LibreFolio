@@ -1,42 +1,42 @@
-# 💶 ![](../../../static/icons/transactions/deposit.png){: width="32" style="vertical-align: middle;" } Depósitos y Retiros ![](../../../static/icons/transactions/withdrawal.png){: width="32" style="vertical-align: middle;" }
+# 💶 ![](../../../static/icons/transactions/deposit.png){: width="32" style="vertical-align: middle;" } Depósito y retiro ![](../../../static/icons/transactions/withdrawal.png){: width="32" style="vertical-align: middle;" }
 
 <div class="screenshot-container">
-    <img class="gallery-img" data-category="transactions" data-name="form-modal-deposit" alt="Formulario de transacción — DEPOSIT">
+    <img class="gallery-img" data-category="transactions" data-name="form-modal-deposit" alt="Formulario de transacción — Depósito">
 </div>
 
-Los **depósitos** y **retiros** rastrean el movimiento de efectivo entrante y saliente de una cuenta de bróker. No involucran ningún activo; solo cambia el saldo de efectivo.
+Los **depósitos** y los **retiros** registran los movimientos de efectivo dentro y fuera de una cuenta de bróker. No implican ningún activo — solo cambia el saldo de efectivo.
 
 ---
 
-## 🔑 Propiedades Clave
+## 🔑 Propiedades clave
 
 | Propiedad | Depósito | Retiro |
 |----------|---------|------------|
 | **Código** | `DEPOSIT` | `WITHDRAWAL` |
-| **Efecto en efectivo** | ⬆️ Aumenta el saldo | ⬇️ Disminuye el saldo |
-| **Efecto en activos** | — | — |
+| **Efecto sobre el efectivo** | ⬆️ Aumenta el saldo | ⬇️ Disminuye el saldo |
+| **Efecto sobre los activos** | — | — |
 | **Evento fiscal** | No | No |
 
 ---
 
-## 💡 Por qué son Importantes
+## 💡 Por qué son importantes
 
-Los depósitos y retiros no cambian el valor de mercado de la cartera, pero son fundamentales para la **medición del rendimiento**:
+Los depósitos y los retiros no cambian el valor de mercado de tu cartera, pero son fundamentales para la **medición del rendimiento**:
 
-- **Rentabilidad Ponderada por Dinero (MWR)**: tiene en cuenta el momento y el tamaño de los flujos de efectivo — se ve directamente afectada por los depósitos/retiros
-- **Rentabilidad Ponderada por el Tiempo (TWR)**: elimina el efecto de los flujos de efectivo para medir el rendimiento "puro" de la cartera
+- **Rentabilidad ponderada por el dinero (MWR)**: tiene en cuenta el momento y el tamaño de los flujos de efectivo — se ve directamente afectada por los depósitos y los retiros
+- **Rentabilidad ponderada por el tiempo (TWR)**: elimina el efecto de los flujos de efectivo para medir el rendimiento "puro" de la cartera
 
-Sin un seguimiento preciso de los depósitos/retiros, es imposible distinguir entre la rentabilidad *generada* por la cartera y la rentabilidad *causada* por añadir o retirar efectivo.
+Sin un seguimiento preciso de los depósitos y los retiros, es imposible distinguir entre los rendimientos *generados* por la cartera y los rendimientos *provocados* por añadir o retirar efectivo.
 
-Matiz para la importación desde el bróker: una exportación de solo valores puede omitir las patas de efectivo de la cuenta bancaria que financiaron las operaciones o recibieron los ingresos. En ese caso, un plugin puede generar automáticamente contrapartidas de efectivo para mantener neutro el efectivo del bróker importado: `DEPOSIT + BUY` para una compra al contado, o `SELL + WITHDRAWAL` para una venta/reembolso. Crédit Agricole usa este modelo solo para su **Lista de Movimientos del Depósito de Valores**: los cupones y las primas de vencimiento siguen siendo ingresos, pero reciben asientos `WITHDRAWAL` de compensación. Su **Lista de Movimientos de Cuenta** transporta efectivo bancario real y no crea esos asientos de compensación.
+Matiz sobre la importación desde el bróker: una exportación que solo incluye valores puede omitir los movimientos de efectivo de la cuenta bancaria que financiaron las operaciones o recibieron el producto de las ventas. En ese caso, un plugin puede generar automáticamente las contrapartidas en efectivo para mantener neutral el efectivo importado del bróker: `DEPOSIT + BUY` para una compra con efectivo, o `SELL + WITHDRAWAL` para una venta/reembolso. Crédit Agricole ya no funciona así: su plugin importa un conjunto de informes, la exportación de valores ("Lista Movimenti Deposito Titoli") y la exportación de la cuenta ("Lista Movimenti Conto"), cargadas juntas. Cada cupón, compra, reembolso y vencimiento se importa una vez y se empareja con el efectivo que declara la exportación de la cuenta, por lo que no se genera ningún `DEPOSIT` ni `WITHDRAWAL` de compensación para los movimientos emparejados. El saldo inicial de la exportación de la cuenta en Excel establece el efectivo de partida, y un período sin exportación de la cuenta se convierte en una corrección de efectivo propuesta.
 
 !!! tip "Más información"
 
-    Consulta **[📈 Rendimientos y Tasas de Crecimiento](../../fundamentals/returns.md)** para conocer las fórmulas y la metodología.
+    Consulta **[📈 Rentabilidad y tasas de crecimiento](../../fundamentals/returns.md)** para conocer las fórmulas y la metodología.
 
 ---
 
-## 🔗 Relacionado
+## 🔗 Temas relacionados
 
-- 📈 **[Rendimientos y Tasas de Crecimiento](../../fundamentals/returns.md)** — Cálculo de TWR vs MWR
-- 🛒 **[Compra y Venta](buy-sell.md)** — Transacciones que utilizan el efectivo depositado
+- 📈 **[Rentabilidad y tasas de crecimiento](../../fundamentals/returns.md)** — cálculo de TWR frente a MWR
+- 🛒 **[Compra y venta](buy-sell.md)** — Transacciones que utilizan efectivo depositado
