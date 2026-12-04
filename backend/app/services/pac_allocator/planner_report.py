@@ -12,9 +12,13 @@ The one place it does arithmetic is the exposure projection, and even there
 it only aggregates quantities the solve already decided (see
 ``build_exposure_rows``).
 
-Scope: the rows both Tools share, and the PAC's own. What only the Rebalancer
-publishes (the items on ``F``, the transfers, the plan accounts, the score) is
-projected by ``rebalancer_report``, which reuses the shared builders here.
+Scope: most rows of the common solution both Tools publish since SLIP of
+project 67 (``planner._solution_parts``): steps, ledger, top-ups, accounting,
+costs, plan accounts, objectives, and the PAC's own cash and exposure rows.
+The Asset rows and the uninvested row on ``F``, the transfers and the score,
+which came with the Rebalancer and are now the PAC's too, are projected by
+``rebalancer_report``, with the Rebalancer's own cash items and exposures; it
+reuses the shared builders here.
 """
 
 from __future__ import annotations
@@ -940,22 +944,29 @@ def build_stop_reason(result: SolverRunResult) -> str:
     the answer is ``node_limit``; anything else — the clock, or a budget spent
     before the stage could run — is ``time_limit``.
 
-    **This field is also the plan's reproducibility statement**, which is worth
-    stating because nothing in its name says so. SCIP's search is deterministic
-    here — ``randomseedshift``/``permutationseed``/``lpseed`` are all 0 and no
-    concurrent solve is enabled — so what varies between runs is *how much of
-    the lexicographic cascade completes*: each stage gets all of the remaining
+    **This field is also part of the plan's reproducibility statement**, which
+    is worth stating because nothing in its name says so. One run is
+    deterministic for its seed: ``randomization/randomseedshift`` is the run's
+    own seed, ``permutationseed``/``lpseed`` keep SCIP's default 0 and no
+    concurrent solve is enabled. But every request plans three runs on fresh
+    random seeds (``planner._seeds_for``; fixed only in the test
+    configuration) and publishes the one ``proof.merge_seeded_runs`` chooses,
+    so two requests differ by their seeds and by *how much of the
+    lexicographic cascade completes*: each stage gets all of the remaining
     budget (stage 1 keeps a reserve back for the stages after a limit, which
-    split what is left; see ``solver.py``), and the cascade is what makes the
-    answer unique. Therefore:
+    split what is left; see ``solver.py``). What makes the answer unique is
+    the canonical tie-break, when it closes. Therefore:
 
-    - ``completed`` — every stage finished, the total order was fully applied,
-      and the same input yields the same plan on any machine. Two exceptions,
-      both the Rebalancer's, both named in ``score.tie_breaks``: a tie-break
-      the exact comparison rejected (D4), and a fixed order SCIP could not
-      apply because its face came back empty (SLIP-P). No limit stopped the
-      search there, but the fixed order no longer decides alone between plans
-      as good as this one.
+    - ``completed`` — every stage finished. The same input yields the same
+      plan, whatever the seeds, only when the canonical tie-break is
+      ``closed`` in ``score.tie_breaks``. When it is ``rejected`` (the exact
+      comparison refused it, D4) or ``not_applied`` (its face came back
+      empty, SLIP-P), no limit stopped the search, but the fixed order no
+      longer decides alone between plans as good as this one, and two
+      requests may publish different plans. Measured on G5, the browser's
+      request (67, measurement (a), 04/12/2026): ten requests, ten plans,
+      with the same orders and the conversion and transfer amounts a few
+      cents apart.
     - ``time_limit`` / ``node_limit`` — a stage stopped on a limit, and *which*
       stage, and how far the later ones got, depends on machine speed. The plan
       is valid and replayed in exact arithmetic, but **it is not guaranteed to
