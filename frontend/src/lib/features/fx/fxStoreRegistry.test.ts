@@ -47,6 +47,7 @@ vi.mock('$lib/api/bulkBatches', async (importOriginal) => {
 });
 
 import {zodiosApi} from '$lib/api';
+import {MIN_START} from '$lib/api/bulkBatches';
 import {notifyPortfolioMutation, notifyPricesCaughtUp, requestPortfolioRefresh} from '$lib/stores/portfolio/portfolioMutation';
 import {firstDateOf, forgetAllFirstDates, forgetFirstDate} from '$lib/stores/firstSeriesDates';
 import * as registry from './fxStoreRegistry';
@@ -245,6 +246,179 @@ describe('ensureFxRangeLoaded', () => {
             ]);
 
             expect(mockConvert).toHaveBeenCalledOnce();
+        });
+    });
+
+    // =========================================================================
+    // PERF-4a: a card's signals, once answered over the rates the store holds, are kept for the session
+    // =========================================================================
+    describe('card signals kept for the session (PERF-4a)', () => {
+        const DAY = '2024-01-01';
+        const SLUGS = ['EUR-USD', 'GBP-USD'] as const;
+
+        afterEach(() => {
+            for (const slug of SLUGS) removeFxStore(slug);
+        });
+
+        const card = (slug: string, change: Partial<FxRatesAndSignalsBulkRequest> = {}): FxRatesAndSignalsBulkRequest => ({
+            slug,
+            start: DAY,
+            end: DAY,
+            displayedInverted: false,
+            signals: [{instance_id: `${slug}-ema`, signal_code: 'EMA', params: {period: 20}}],
+            ...change,
+        });
+
+        type Sent = Array<{from_amount: {code: string}; to: string; signals: Array<{instance_id: string}>}>;
+
+        /** A backend answering each call from its own body: for item i, the signal it asked, under request_index i. */
+        function answerFromBody(status: 'unavailable' | 'failed' = 'unavailable'): void {
+            mockConvert.mockImplementation((async (body: Sent) => ({
+                success_count: 0,
+                results: [],
+                signal_results: body.map((item, index) => ({request_index: index, signals: [{instance_id: item.signals[0].instance_id, signal_code: 'EMA', status}]})),
+            })) as any);
+        }
+
+        /** The instance ids asked by each call made, in call order. */
+        const asked = (): string[][] => mockConvert.mock.calls.map((call) => (call[0] as unknown as Sent).map((item) => item.signals[0].instance_id));
+
+        const signalIds = (result: FxRatesAndSignalsBulkResult, slug: string) => result.signalsBySlug.get(slug)?.map((signal) => signal.instance_id);
+
+        beforeEach(() => answerFromBody());
+
+        it('asks the same signals over the same rates once, and gives them back with the rates', async () => {
+            getFxStore('EUR-USD').merge([{date: DAY, rate: 1.2, backwardFillInfo: null}]);
+            const first = await loadFxRatesAndSignalsBulk([card('EUR-USD')]);
+            const second = await loadFxRatesAndSignalsBulk([card('EUR-USD')]);
+
+            expect(mockConvert).toHaveBeenCalledOnce();
+            expect(second.signalsBySlug.get('EUR-USD')).toEqual(first.signalsBySlug.get('EUR-USD'));
+            expect(second.dataBySlug.get('EUR-USD')?.map((point) => point.rate)).toEqual([1.2]);
+        });
+
+        it('sends only the cards it has no answer for, and gives every card its own signals', async () => {
+            await loadFxRatesAndSignalsBulk([card('EUR-USD')]);
+            const both = await loadFxRatesAndSignalsBulk([card('EUR-USD'), card('GBP-USD')]);
+
+            expect(asked()).toEqual([['EUR-USD-ema'], ['GBP-USD-ema']]);
+            expect(signalIds(both, 'EUR-USD')).toEqual(['EUR-USD-ema']);
+            expect(signalIds(both, 'GBP-USD')).toEqual(['GBP-USD-ema']);
+        });
+
+        it.each([
+            {question: 'other parameters', change: {signals: [{instance_id: 'EUR-USD-ema', signal_code: 'EMA', params: {period: 50}}]}},
+            {question: 'the pair shown inverted', change: {displayedInverted: true}},
+            {question: 'another range', change: {end: '2024-01-02'}},
+        ])('takes $question as another question', async ({change}) => {
+            await loadFxRatesAndSignalsBulk([card('EUR-USD')]);
+            await loadFxRatesAndSignalsBulk([card('EUR-USD', change)]);
+
+            expect(mockConvert).toHaveBeenCalledTimes(2);
+        });
+
+        it.each([
+            {signal: "the pair's range invalidated by its Refresh", send: () => getFxStore('EUR-USD').invalidateRange(DAY, DAY)},
+            {signal: 'a sync that wrote rates, from any page', send: () => notifyPortfolioMutation('POST', '/api/v1/fx/currencies/sync', {total_points_changed: 3})},
+            {signal: '«Aggiorna»', send: () => requestPortfolioRefresh()},
+            {signal: 'a price catch-up on the server', send: () => notifyPricesCaughtUp()},
+        ])('asks again after $signal', async ({send}) => {
+            await loadFxRatesAndSignalsBulk([card('EUR-USD')]);
+
+            send();
+            await loadFxRatesAndSignalsBulk([card('EUR-USD')]);
+
+            expect(mockConvert).toHaveBeenCalledTimes(2);
+        });
+
+        it('keeps them across a write that touches no rate: the live price poll', async () => {
+            await loadFxRatesAndSignalsBulk([card('EUR-USD')]);
+
+            notifyPortfolioMutation('POST', '/api/v1/assets/prices/current');
+            await loadFxRatesAndSignalsBulk([card('EUR-USD')]);
+
+            expect(mockConvert).toHaveBeenCalledOnce();
+        });
+
+        it('does not keep an answer asked before a rate write that landed after it', async () => {
+            let land: () => void = () => {};
+            mockConvert.mockImplementationOnce(
+                (() =>
+                    new Promise((resolve) => {
+                        land = () => resolve({success_count: 0, results: [], signal_results: [{request_index: 0, signals: [{instance_id: 'EUR-USD-ema', signal_code: 'EMA', status: 'unavailable'}]}]});
+                    })) as any,
+            );
+            const early = loadFxRatesAndSignalsBulk([card('EUR-USD')]);
+            // A sync from another page: it moves no store, only the bus says it.
+            notifyPortfolioMutation('POST', '/api/v1/fx/currencies/sync', {total_points_changed: 1});
+            land();
+            await early;
+
+            await loadFxRatesAndSignalsBulk([card('EUR-USD')]);
+
+            expect(mockConvert).toHaveBeenCalledTimes(2);
+        });
+
+        it('asks a failed signal again: its retry invalidates nothing', async () => {
+            answerFromBody('failed');
+            await loadFxRatesAndSignalsBulk([card('EUR-USD')]);
+            await loadFxRatesAndSignalsBulk([card('EUR-USD')]);
+
+            expect(mockConvert).toHaveBeenCalledTimes(2);
+        });
+
+        it('keeps nothing from a failed request', async () => {
+            mockConvert.mockRejectedValueOnce(new Error('boom'));
+            await expect(loadFxRatesAndSignalsBulk([card('EUR-USD')])).rejects.toThrow('boom');
+
+            await loadFxRatesAndSignalsBulk([card('EUR-USD')]);
+
+            expect(mockConvert).toHaveBeenCalledTimes(2);
+        });
+
+        // The server refuses with 404 a call in which nothing converts and nothing carries signals. With the signal
+        // cards answered from memory, a card with no rate can be left alone in the call: that is still «no rate».
+        it('takes a 404 on the cards left to send as no rates, and still gives the kept signals', async () => {
+            await loadFxRatesAndSignalsBulk([card('EUR-USD')]);
+            mockConvert.mockRejectedValueOnce({response: {status: 404}});
+
+            const result = await loadFxRatesAndSignalsBulk([card('EUR-USD'), card('GBP-USD', {signals: []})]);
+
+            expect(signalIds(result, 'EUR-USD')).toEqual(['EUR-USD-ema']);
+            expect(result.dataBySlug.get('GBP-USD')).toEqual([]);
+            expect(getFxStore('GBP-USD').getMissingIntervals(DAY, DAY)).toEqual([]);
+        });
+
+        it('still rejects a 404 that stopped the sending: the calls after it never left', async () => {
+            await loadFxRatesAndSignalsBulk([card('EUR-USD')]);
+            // Every other day held, over 2,002 days: 1,001 holes, one item each, past the 1,000 items of a call.
+            const days = Array.from({length: 2002}, (_, index) => new Date(Date.UTC(2018, 0, 1 + index)).toISOString().slice(0, 10));
+            getFxStore('GBP-USD').merge(days.filter((_, index) => index % 2 === 0).map((date) => ({date, rate: 1.1, backwardFillInfo: null})));
+            mockConvert.mockRejectedValueOnce({response: {status: 404}});
+
+            await expect(loadFxRatesAndSignalsBulk([card('EUR-USD'), card('GBP-USD', {start: days[0], end: days[2001], signals: []})])).rejects.toEqual({response: {status: 404}});
+
+            expect(mockConvert, 'premise: the second call was never sent').toHaveBeenCalledTimes(2);
+        });
+
+        it('still rejects another failure of the cards left to send', async () => {
+            await loadFxRatesAndSignalsBulk([card('EUR-USD')]);
+            mockConvert.mockRejectedValueOnce({response: {status: 500}});
+
+            await expect(loadFxRatesAndSignalsBulk([card('EUR-USD'), card('GBP-USD', {signals: []})])).rejects.toEqual({response: {status: 500}});
+        });
+
+        it('still rejects a 404 when nothing was answered from memory', async () => {
+            mockConvert.mockRejectedValueOnce({response: {status: 404}});
+
+            await expect(loadFxRatesAndSignalsBulk([card('GBP-USD', {signals: []})])).rejects.toEqual({response: {status: 404}});
+        });
+
+        it('always sends «All» asked from `min`: its answer is what says the first day', async () => {
+            await loadFxRatesAndSignalsBulk([card('EUR-USD', {start: MIN_START})]);
+            await loadFxRatesAndSignalsBulk([card('EUR-USD', {start: MIN_START})]);
+
+            expect(mockConvert).toHaveBeenCalledTimes(2);
         });
     });
 
@@ -595,20 +769,24 @@ describe('lookupFxRateSync', () => {
 describe('ensureFxRangeFromFirstDay (Y2-CMP)', () => {
     beforeEach(() => forgetAllFirstDates());
 
-    it('asks the sentinel `min`, files what came back, and remembers the pair\'s first day for the session', async () => {
+    it("asks the sentinel `min`, files what came back, and remembers the pair's first day for the session", async () => {
         mockConvert.mockResolvedValueOnce(apiResp('1999-01-04', '1999-01-05', '1999-01-06'));
 
         await ensureFxRangeFromFirstDay('EUR-USD', '1999-01-06');
 
         const requests = mockConvert.mock.calls[0][0] as unknown as Array<{date_range: {start: string; end: string}}>;
         expect(requests[0].date_range).toEqual({start: 'min', end: '1999-01-06'});
-        expect(getFxStore('EUR-USD').getRange('1999-01-04', '1999-01-06').data.map((point) => point.date)).toEqual(['1999-01-04', '1999-01-05', '1999-01-06']);
+        expect(
+            getFxStore('EUR-USD')
+                .getRange('1999-01-04', '1999-01-06')
+                .data.map((point) => point.date),
+        ).toEqual(['1999-01-04', '1999-01-05', '1999-01-06']);
         expect(firstDateOf('fx', 'EUR-USD')).toBe('1999-01-04');
         // the range is marked fetched: asking the store for it costs nothing
         expect(getFxStore('EUR-USD').getMissingIntervals('1999-01-04', '1999-01-06')).toEqual([]);
     });
 
-    it('knowing the first day, asks the store\'s own gaps from it and never the sentinel', async () => {
+    it("knowing the first day, asks the store's own gaps from it and never the sentinel", async () => {
         mockConvert.mockResolvedValueOnce(apiResp('1999-01-04', '1999-01-05'));
         await ensureFxRangeFromFirstDay('EUR-USD', '1999-01-05');
         mockConvert.mockClear();
