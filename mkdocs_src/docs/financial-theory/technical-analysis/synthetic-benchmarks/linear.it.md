@@ -1,40 +1,43 @@
-# 📈 Crescita Lineare
+# 📈 Crescita lineare
 
-Un benchmark di crescita lineare rappresenta l'**interesse semplice**: il valore aumenta di un importo assoluto fisso per ogni periodo.
+Un benchmark di crescita lineare rappresenta l'**interesse semplice** — il valore aumenta di un importo assoluto fisso a ogni periodo.
 
 ---
 
-## 💡 Significato Finanziario
+## 💡 Significato finanziario
 
-Questo simula lo scenario in cui **non reinvestite** i guadagni (dividendi, interessi, cedole): i pagamenti in contanti vengono ricevuti ma tenuti a parte, quindi solo il capitale originale genera rendimenti.
+Questo descrive lo scenario in cui **non reinvesti** i guadagni (dividendi, interessi, cedole): i pagamenti in denaro vengono ricevuti ma messi da parte, quindi solo il capitale originario genera rendimenti.
 
-Se invece **reinvestite** tali guadagni — manualmente o automaticamente attraverso strumenti ad accumulazione (ad esempio, ETF ad accumulazione, che reinvestono i dividendi internamente e beneficiano del [differimento fiscale](../../fundamentals/taxation.md#tax-deferral-advantage)) — dovreste aspettarvi una **[crescita composta](compound.md)**, dove i rendimenti generano ulteriori rendimenti.
+Se invece **reinvesti** quei guadagni — manualmente o automaticamente tramite strumenti ad accumulazione (ad es. ETF ad accumulazione, che reinvestono i dividendi internamente e beneficiano del [differimento fiscale](../../fundamentals/taxation.md#tax-deferral-advantage)) — dovresti aspettarti una **[crescita composta](compound.md)**, in cui i rendimenti generano ulteriori rendimenti.
 
-In pratica, la differenza tra crescita lineare e composta si amplia drasticamente su orizzonti temporali lunghi. Ecco perché il benchmark Lineare appare come una linea retta, mentre il benchmark Composto curva verso l'alto esponenzialmente.
+In pratica, la differenza tra crescita lineare e composta si amplia notevolmente su orizzonti lunghi. È per questo che il benchmark lineare appare come una linea retta, mentre quello composto curva verso l'alto in modo esponenziale.
 
 !!! abstract "Plusvalenze e minusvalenze"
 
-    Quando si vende un asset a un prezzo superiore a quello di acquisto, la differenza è una **plusvalenza**;
-    se inferiore, una **minusvalenza**. Ogni giurisdizione ha le proprie regole riguardanti le aliquote fiscali,
-    le soglie del periodo di detenzione, la durata del riporto delle perdite e i metodi di
-    computo (FIFO, LIFO, identificazione specifica). Per una panoramica teorica, vedere
-    [Panoramica su tassazione ed efficienza fiscale](../../fundamentals/taxation.md).
+    Quando si vende un asset al di sopra del suo prezzo di acquisto, la differenza è una **plusvalenza**;
+    al di sotto, una **minusvalenza**. Ogni giurisdizione ha le proprie regole riguardo alle aliquote fiscali,
+    alle soglie del periodo di detenzione, alla durata del riporto delle perdite e ai metodi di
+    abbinamento (FIFO, LIFO, identificazione specifica). Per una panoramica teorica, vedi
+    [Tassazione ed efficienza fiscale](../../fundamentals/taxation.md).
 
 ---
 
-## 🔢 Formula Matematica
+## 🔢 Formula matematica
 
 $$
-y(t) = y_0 \cdot (1 + r \cdot t)
+y(t) = y_0 \cdot (1 + o + r \cdot t)
 $$
 
 dove:
 
-- $y_0$ è il valore iniziale (primo punto dati del grafico),
-- $r$ è il tasso di crescita annuale (espresso come decimale, ad es. 0,07 per il 7%),
-- $t$ è il tempo in anni dall'inizio.
+- $y_0$ è il valore iniziale (il primo punto della serie base mostrata nel grafico),
+- $o$ è l'**Offset**, come decimale (ad es. 0.05 per 5%): uno spostamento verticale espresso come frazione di $y_0$,
+- $r$ è il tasso di crescita annuo (espresso come decimale, ad es. 0.07 per 7%),
+- $t$ è il tempo in anni dal primo punto, calcolato dividendo i giorni di calendario trascorsi per un valore fisso di 365 (Actual/365 Fixed); non viene applicata alcuna altra convenzione di conteggio dei giorni.
 
-Questo è equivalente alla formula dell'**interesse semplice** $A = P(1 + rt)$, dove $t$ è espresso in anni utilizzando la [Convenzione di Conteggio dei Giorni](../../fundamentals/day-count.md) applicabile.
+Con $o = 0$ questa è la formula dell'**interesse semplice** $A = P(1 + rt)$.
+
+Nella vista percentuale la linea viene tracciata come $(o + r \cdot t) \times 100$.
 
 ---
 
@@ -42,13 +45,13 @@ Questo è equivalente alla formula dell'**interesse semplice** $A = P(1 + rt)$, 
 
 | Parametro | Chiave | Predefinito | Descrizione |
 |---|---|---|---|
-| Tasso Annuale | `annualRate` | 2 | Tasso di crescita in percentuale annua. |
-| Offset | `offset` | 0 | Spostamento verticale come % del valore di base. |
+| Tasso annuo | `annualRate` | 2 | Tasso di crescita in percentuale all'anno. |
+| Offset | `offset` | 0 | Spostamento verticale in % del valore base. |
 
 ---
 
 ## 🔍 Interpretazione
 
-La linea è perfettamente dritta su una scala lineare. Qualsiasi punto in cui il prezzo effettivo è *sopra* la linea significa che l'asset ha superato l'obiettivo; qualsiasi punto *sotto* significa una sottoperformance. Poiché la crescita è additiva, la linea curva verso il basso su una scala logaritmica, rendendola facile da distinguere visivamente dalla crescita composta.
+La linea è perfettamente retta su scala lineare. Qualsiasi punto in cui il prezzo effettivo è *sopra* la linea indica che l'asset ha sovraperformato l'obiettivo; qualsiasi punto *sotto* indica una sottoperformance. Poiché la crescita è additiva, la linea curva verso il basso su scala logaritmica — rendendo facile distinguerla visivamente dalla crescita composta.
 
-:material-link: [Interesse Semplice su Wikipedia](https://en.wikipedia.org/wiki/Interest#Simple_interest){ target="_blank" }
+:material-link: [Interesse semplice su Wikipedia](https://en.wikipedia.org/wiki/Interest#Simple_interest){ target="_blank" }
