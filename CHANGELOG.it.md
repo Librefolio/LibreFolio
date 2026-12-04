@@ -306,6 +306,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - I selettori del tipo di grafico e Abs/%, la scala degli assi e la forma della linea ora dicono il loro nome nella tua lingua (mouse fermo o pressione lunga), come tutti gli altri bottoni.
 - Impostazioni, accesso, backup, e-mail, broker, FX, file, laboratorio di rischio, AI Export, le pagine degli asset, gli import, le transazioni, le tabelle e la finestra **Sincronizza** usano ora i bottoni standard. Una pressione lunga, il mouse fermo o Tab mostrano il nome di ogni bottone; un salvataggio in corso mostra una rotellina e accetta un clic solo, non due; una scelta non disponibile dice perché, anche da tastiera.
 - Le categorie delle Impostazioni sono annunciate come schede ai lettori di schermo, e le scelte dei menu dei filtri come opzioni selezionabili.
+- **Meno attese nelle pagine degli asset**: l'elenco degli asset viene letto una volta e riusato passando tra gli asset, le loro pagine e quelle dei tassi di cambio, invece di essere scaricato a ogni pagina. Viene riletto dopo le tue modifiche, con «Ricarica» o ricaricando la pagina nel browser; un asset aggiunto o cambiato da qualcun altro compare allora. «Modifica» continua a leggere l'asset dal server.
 
 #### ⚙️ Impostazioni, plugin e account
 
