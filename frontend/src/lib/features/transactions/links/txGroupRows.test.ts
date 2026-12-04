@@ -189,3 +189,44 @@ describe('66 DLG-5: savedLinksTree', () => {
         expect(new Set(rows.map((r) => r.key)).size).toBe(rows.length);
     });
 });
+
+// ---------------------------------------------------------------------------------------------------------------
+//  66 DLG-6 — «Unlink the charges» (panel 5): one tree per parent with ALL its charges (the ones read, `siblings`), the
+//  charges being unlinked «selected», none on the ones that stay. A chosen charge the read did not return still sits
+//  under its parent. With no parent (the read failed) the chosen charges alone, one list, each «selected».
+// ---------------------------------------------------------------------------------------------------------------
+
+describe('66 DLG-6: unlinkTrees', () => {
+    type Trees = (parents: readonly GroupRowSource[], siblings: readonly GroupRowSource[], chosen: readonly GroupRowSource[]) => ReturnType<typeof groupTrees>;
+    const unlinkTrees = (groupRows as unknown as {unlinkTrees?: Trees}).unlinkTrees;
+    const flags = (trees: ReturnType<typeof groupTrees>) => trees.map((tree) => tree.rows.map((r) => `${r.role}:${r.ref}${r.selected ? ' selected' : ''}${r.current ? ' current' : ''}${r.saved ? ' saved' : ''}`));
+    const SELL_TAX = src(tx(940_203, 'TAX', 940_201), '#940203');
+
+    it('one parent: all its charges, only the chosen one «selected»', () => {
+        expect(unlinkTrees, 'unlinkTrees does not exist').toBeTypeOf('function');
+        expect(flags(unlinkTrees!([BUY], [FEE, TAX], [TAX]))).toEqual([['parent:#940101', 'charge:#940102', 'charge:#940103 selected']]);
+    });
+
+    it('two parents: one tree each, the chosen charges «selected» under their own parent', () => {
+        expect(unlinkTrees, 'unlinkTrees does not exist').toBeTypeOf('function');
+        expect(flags(unlinkTrees!([BUY, SELL], [FEE, TAX, SELL_FEE, SELL_TAX], [SELL_TAX, FEE]))).toEqual([
+            ['parent:#940101', 'charge:#940102 selected', 'charge:#940103'],
+            ['parent:#940201', 'charge:#940202', 'charge:#940203 selected'],
+        ]);
+    });
+
+    it('a chosen charge the read did not return still sits under its parent, once', () => {
+        expect(unlinkTrees, 'unlinkTrees does not exist').toBeTypeOf('function');
+        expect(flags(unlinkTrees!([BUY], [FEE], [TAX, FEE]))).toEqual([['parent:#940101', 'charge:#940102 selected', 'charge:#940103 selected']]);
+    });
+
+    it('a parent missing from the read: its chosen charge alone, «selected», with none of its unchosen sisters', () => {
+        expect(unlinkTrees, 'unlinkTrees does not exist').toBeTypeOf('function');
+        expect(flags(unlinkTrees!([BUY], [FEE, TAX, SELL_FEE, SELL_TAX], [TAX, SELL_TAX]))).toEqual([['parent:#940101', 'charge:#940102', 'charge:#940103 selected'], ['charge:#940203 selected']]);
+    });
+
+    it('no parent (the read failed): the chosen charges alone, one list, each «selected»', () => {
+        expect(unlinkTrees, 'unlinkTrees does not exist').toBeTypeOf('function');
+        expect(flags(unlinkTrees!([], [], [TAX, SELL_FEE]))).toEqual([['charge:#940103 selected', 'charge:#940202 selected']]);
+    });
+});

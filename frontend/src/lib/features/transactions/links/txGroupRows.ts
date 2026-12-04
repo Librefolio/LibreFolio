@@ -9,6 +9,7 @@
  *   - `deleteBadges`: the badges of «Delete … ?».
  *   - `roleBreakTree`: «The link cannot stay» (DLG-4) — the group with the row the window is about and the other end.
  *   - `savedLinksTree`: «Unlink a saved transaction?» (DLG-5) — the same group, the other end named by the caller.
+ *   - `unlinkTrees`: «Unlink the charges» (DLG-6) — each parent with all its charges, the ones being unlinked «selected».
  */
 import type {TXReadItem} from '../types';
 
@@ -105,4 +106,17 @@ export function savedLinksTree(input: {parent?: (GroupRowSource & {affected?: bo
     };
     const head = input.parent ? [badge(input.parent, 'parent', 'parent', false)] : [];
     return [...head, badge(input.self, input.parent ? 'charge' : 'parent', 'self', true), ...input.others.map((c, i) => badge(c, 'charge', `o${i}`, false))];
+}
+
+/** «Unlink the charges» (DLG-6): one tree per parent with all its charges (`siblings`, as read), the charges being
+ *  unlinked (`chosen`) «selected» and the ones that stay with no badge. A chosen charge the read did not return sits
+ *  under its parent all the same (once). A sister whose parent the read did not return is not drawn: only the chosen
+ *  charges stand with no parent. With no parent (the read failed), the chosen charges alone, one list. */
+export function unlinkTrees(parents: readonly GroupRowSource[], siblings: readonly GroupRowSource[], chosen: readonly GroupRowSource[]): GroupTree[] {
+    const picked = new Set(chosen.map((c) => c.tx.id));
+    const known = new Set(parents.map((p) => p.tx.id));
+    const sisters = siblings.filter((c) => picked.has(c.tx.id) || known.has(c.tx.parent_transaction_id ?? 0));
+    const read = new Set(sisters.map((c) => c.tx.id));
+    const charges = parents.length > 0 ? [...sisters, ...chosen.filter((c) => !read.has(c.tx.id))] : chosen;
+    return groupTrees(parents, charges).map((tree) => ({rows: tree.rows.map((r) => ({...r, selected: r.role === 'charge' && picked.has(r.tx.id)}))}));
 }
