@@ -61,7 +61,8 @@
     import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
     import BrokerBadge from '$lib/components/ui/display/BrokerBadge.svelte';
     import {BrokerSearchSelect} from '$lib/components/ui/select';
-    import ImportPluginSelect, {getCachedPlugins, setCachedPlugins} from '$lib/components/ui/select/ImportPluginSelect.svelte';
+    import ImportPluginSelect from '$lib/components/ui/select/ImportPluginSelect.svelte';
+    import {importPluginCatalogue} from '$lib/stores/reference/pluginCatalogues';
     import BrokerIcon from '$lib/components/ui/display/BrokerIcon.svelte';
     import BrokerModal from '$lib/features/brokers/BrokerModal.svelte';
     import FileUploader from '$lib/components/ui/media/FileUploader.svelte';
@@ -3785,14 +3786,8 @@ ${arrow}<span>${label}</span>${badge}</span>`,
     }
 
     async function loadImportPlugins(): Promise<BrimPlugin[]> {
-        const cached = getCachedPlugins();
-        if (cached && cached.length > 0) {
-            importPlugins = cached;
-            return cached;
-        }
         try {
-            const plugins = ((await zodiosApi.list_plugins_api_v1_brokers_import_plugins_get()) as BrimPlugin[] | undefined) ?? [];
-            if (plugins.length > 0) setCachedPlugins(plugins);
+            const plugins = ((await importPluginCatalogue.load()) as BrimPlugin[] | undefined) ?? [];
             importPlugins = plugins;
             return plugins;
         } catch (e) {
@@ -4049,8 +4044,13 @@ ${arrow}<span>${label}</span>${badge}</span>`,
         return brokers.find((b) => b.id === brokerId)?.name ?? `Broker #${brokerId}`;
     }
 
+    /** The import plugins the session holds, none before they are read. */
+    function heldImportPlugins(): BrimPlugin[] {
+        return (importPluginCatalogue.peek() as BrimPlugin[] | undefined) ?? [];
+    }
+
     function getPluginName(pluginCode: string): string {
-        const plugin = getCachedPlugins()?.find((p: {code: string; name: string}) => p.code === pluginCode);
+        const plugin = heldImportPlugins().find((p) => p.code === pluginCode);
         return brimPluginName({code: pluginCode, name: plugin?.name}, $t);
     }
 
@@ -4217,7 +4217,7 @@ ${arrow}<span>${label}</span>${badge}</span>`,
             id: 'pluginName',
             header: () => 'Plugin',
             cell: (row) => {
-                const plugin = (getCachedPlugins() ?? []).find((p) => p.code === row.pluginUsed);
+                const plugin = heldImportPlugins().find((p) => p.code === row.pluginUsed);
                 const iconUrl = (plugin as {icon_url?: string | null} | undefined)?.icon_url;
                 const name = row.pluginName || row.pluginUsed;
                 const icon = iconUrl
