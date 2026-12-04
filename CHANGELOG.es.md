@@ -388,6 +388,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - FX: un par ya no puede sincronizarse dos veces a la vez. Mientras un par se sincroniza, sus botones **Sincronizar** están desactivados y lo indican, **Sinc. Todo** cuenta cada par que abarca, y el servidor rechaza una segunda solicitud para el mismo par (409) en lugar de iniciarla. La sincronización semanal deja a la tuya un par que estás sincronizando.
 - API: `POST /fx/currencies/sync` responde **409** `fx_sync_in_progress` (con los pares ocupados y cuándo empezó su sincronización) cuando un par de la solicitud ya se está sincronizando.
 - Un clic en la insignia de un proveedor o en una nota dentro de una ruta FX ahora añade la ruta, y un clic en el aviso o la insignia de un activo en los selectores ahora lo elige: el pequeño tooltip de esas partes se tragaba el clic.
+- Página FX: cuando tras «Añadir Par» no se pueden volver a leer los pares configurados, los que están en pantalla se quedan y un mensaje lo dice, en lugar de dar paso a un cuadro de error. Lo mismo vale para «Recargar Todo».
 
 #### 🧮 Análisis de lotes
 

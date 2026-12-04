@@ -388,6 +388,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - FX : une paire ne peut plus être synchronisée deux fois en même temps. Tant qu'une paire se synchronise, ses boutons **Synchroniser** sont désactivés et l'indiquent, **Sync. Tout** compte chaque paire qu'il couvre, et le serveur refuse une seconde demande pour la même paire (409) au lieu de la lancer. La synchronisation hebdomadaire laisse à la vôtre une paire que vous synchronisez.
 - API : `POST /fx/currencies/sync` répond **409** `fx_sync_in_progress` (avec les paires occupées et le début de leur synchronisation) lorsqu'une paire de la requête est déjà en cours de synchronisation.
 - Un clic sur le badge d'un fournisseur ou sur une note d'une route FX ajoute maintenant la route, et un clic sur l'avertissement ou le badge d'un actif dans les sélecteurs le choisit : la petite infobulle de ces parties absorbait le clic.
+- Page FX : quand les paires configurées ne peuvent pas être relues après « Ajouter Paire », celles à l'écran restent et un message le dit, au lieu de laisser la place à un encadré d'erreur. Il en va de même pour « Recharger Tout ».
 
 #### 🧮 Analyse des lots
 

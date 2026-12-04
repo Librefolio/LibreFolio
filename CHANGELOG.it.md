@@ -388,6 +388,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - FX: una coppia non può più essere sincronizzata due volte nello stesso momento. Finché una coppia si sincronizza, i suoi pulsanti **Sincronizza** sono disattivati e lo dicono, **Sinc. Tutto** conta ogni coppia che copre, e il server rifiuta una seconda richiesta per la stessa coppia (409) invece di avviarla. La sincronizzazione settimanale lascia alla tua una coppia che stai sincronizzando.
 - API: `POST /fx/currencies/sync` risponde **409** `fx_sync_in_progress` (con le coppie occupate e da quando è iniziata la loro sincronizzazione) quando una coppia della richiesta è già in sincronizzazione.
 - Un clic sul badge di un provider o su una nota dentro una route FX ora aggiunge la route, e un clic sull'avviso o sul badge di un asset nei selettori ora lo sceglie: il piccolo tooltip di quelle parti si mangiava il clic.
+- Pagina FX: quando dopo «Aggiungi Coppia» non si riesce a rileggere le coppie configurate, quelle a schermo restano e un messaggio lo dice, invece di lasciare il posto a un riquadro d'errore. Lo stesso vale per «Ricarica Tutto».
 
 #### 🧮 Analisi dei lotti
 
