@@ -244,6 +244,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Los pares de divisas se escriben igual en todas partes, con símbolos y banderas: `$ 🇺🇸 USD / EUR 🇪🇺 €` para un par, `$ 🇺🇸 USD → EUR 🇪🇺 €` para una conversión, en su sentido.
 - La ventana de rutas de un par de divisas se abre más rápido, y un grupo grande de cadenas muestra las primeras 200, con «Mostrar más (n ocultas)» para las demás; la búsqueda sigue mirando todas. Con los nuevos bancos centrales un solo par puede tener decenas de miles de cadenas.
 - En la ventana de un par de divisas, un clic en un proveedor de la leyenda muestra u oculta su descripción; un doble clic abre su guía.
+- Las páginas de Tipos de Cambio recuerdan las variaciones por periodo y las señales de las tarjetas: volver a la lista o a un par consulta menos al servidor.
 
 #### 🧮 Análisis de lotes
 

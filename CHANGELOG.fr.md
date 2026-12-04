@@ -244,6 +244,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Les paires de devises s'écrivent partout de la même façon, avec symboles et drapeaux : `$ 🇺🇸 USD / EUR 🇪🇺 €` pour une paire, `$ 🇺🇸 USD → EUR 🇪🇺 €` pour une conversion, dans son sens.
 - La fenêtre des routes d'une paire de devises s'ouvre plus vite, et un grand groupe de chaînes en montre les 200 premières, avec «Afficher plus (n masquées)» pour les autres ; la recherche parcourt toujours toutes les chaînes. Avec les nouvelles banques centrales, une seule paire peut avoir des dizaines de milliers de chaînes.
 - Dans la fenêtre d'une paire de devises, un clic sur un fournisseur de la légende affiche ou masque sa description ; un double clic ouvre son guide.
+- Les pages Taux de Change retiennent les variations par période et les signaux des cartes : revenir à la liste ou à une paire interroge moins le serveur.
 
 #### 🧮 Analyse des lots
 
