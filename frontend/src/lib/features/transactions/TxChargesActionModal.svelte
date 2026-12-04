@@ -31,6 +31,7 @@
     import {txRowRef} from './chargeLinkRules';
     import TxGroupTree from './links/TxGroupTree.svelte';
     import {deleteBadges, groupTrees, linkTrees} from './links/txGroupRows';
+    import {buttonsFit, type ButtonsLayout} from '$lib/actions/buttonsFit';
 
     interface Props {
         open: boolean;
@@ -153,6 +154,9 @@
     let allCount = $derived(counts?.all ?? total);
     let firstParent = $derived(parents[0] ?? null);
     let firstParentRef = $derived(firstParent ? refOf(firstParent, parentRefs?.[0]) : '');
+    /** DLG-2: the three buttons of «Delete … ?» on one row when they fit, in a column when they do not (`buttonsFit`).
+     *  Their order is already the column's (Cancel, Keep, Delete all), so only the look changes. */
+    let deleteLayout = $state<ButtonsLayout>('row');
 
     let title = $derived.by(() => {
         if (mode === 'link') return $t('transactions.chargesLink.title') || 'Link the charges';
@@ -265,10 +269,19 @@
                     />
                 </div>
             {:else}
-                <div class="flex flex-col gap-2 sm:flex-row sm:justify-end sm:gap-3">
-                    <Button label={$t('common.cancel')} class="w-full sm:w-auto" onclick={onCancel} data-testid="tx-charges-modal-cancel" />
-                    <Button label={$t('transactions.chargesDelete.keep') || 'Keep the charges'} class="w-full sm:w-auto" disabled={loading} onclick={() => onChoose?.('keep')} data-testid="tx-charges-modal-keep" />
-                    <Button label={$t('transactions.chargesDelete.all', {values: {n: allCount}}) || `Delete all (${allCount})`} variant="danger-solid" class="w-full sm:w-auto" disabled={loading} onclick={() => onChoose?.('all')} data-testid="tx-charges-modal-all" />
+                {@const keepLabel = $t('transactions.chargesDelete.keep') || 'Keep the charges'}
+                {@const allLabel = $t('transactions.chargesDelete.all', {values: {n: allCount}}) || `Delete all (${allCount})`}
+                {@const wide = deleteLayout === 'column' ? 'w-full' : ''}
+                <!-- The gap is the same in both layouts: the measure reads it, and a different one could flip the layout back. -->
+                <div
+                    class="flex gap-3 {deleteLayout === 'column' ? 'flex-col' : 'flex-row flex-nowrap justify-end'}"
+                    data-testid="tx-charges-modal-footer"
+                    data-layout={deleteLayout}
+                    use:buttonsFit={{onchange: (next) => (deleteLayout = next), key: [$t('common.cancel'), keepLabel, allLabel].join('|')}}
+                >
+                    <Button label={$t('common.cancel')} class={wide} onclick={onCancel} data-testid="tx-charges-modal-cancel" />
+                    <Button label={keepLabel} class={wide} disabled={loading} onclick={() => onChoose?.('keep')} data-testid="tx-charges-modal-keep" />
+                    <Button label={allLabel} variant="danger-solid" class={wide} disabled={loading} onclick={() => onChoose?.('all')} data-testid="tx-charges-modal-all" />
                 </div>
             {/if}
         </div>
