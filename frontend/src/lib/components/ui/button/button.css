@@ -3,8 +3,10 @@
  * every user of the recipe — Button.svelte, a button written as HTML, an <a> — gets them. Colours: roles only.
  */
 
-/* A long press shows the button's name: never the browser's callout (iOS) or a text selection over it. */
-.lf-btn {
+/* A long press shows the button's name: never the browser's callout (iOS) or a text selection over it. `data-lf-press`
+   is the same for any element that `use:pressable` drives without the recipe: a tab, an option, a picker's row. */
+.lf-btn,
+[data-lf-press] {
     -webkit-touch-callout: none;
     -webkit-user-select: none;
     user-select: none;

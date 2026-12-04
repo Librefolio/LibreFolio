@@ -1478,6 +1478,16 @@ def front_select(verbose: bool = False, ui: bool = False, headed: bool = False, 
     return _run_playwright("select-components.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
 
 
+def front_press_no_select(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """Run the press-no-select E2E tests: every use:pressable control is unselectable at 390 px."""
+    print_section("Frontend Press No-Select Tests")
+    if not _ensure_frontend_build():
+        return False
+    if not _ensure_test_users():
+        return False
+    return _run_playwright("press-no-select.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
+
+
 def front_image_crop(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
     """Run image crop & media components E2E tests."""
     print_section("Frontend Image Crop & Media Tests")
@@ -2089,6 +2099,15 @@ def populate_registry(registry: dict) -> None:
     )
     add_test(cat, "files-destructive", front_files_destructive, name="Files Destructive Tests", desc="Single + bulk file delete, confirm/cancel, delete failure, BRIM delete + empty state (disposable rows, self-restoring)", prereq="Login working", tests="files-destructive.spec.ts")
     add_test(cat, "select", front_select, name="Select Components Tests", desc="SimpleSelect, SearchSelect, keyboard nav", prereq="Login working", tests="select-components.spec.ts")
+    add_test(
+        cat,
+        "press-no-select",
+        front_press_no_select,
+        name="Press No-Select Tests",
+        desc="85 testlist 02/12 item 2.6, phone 390 px: the computed user-select and -webkit-user-select are none on a TabBar tab (Files), a SearchSelect option and a FxProviderSelect route row (FX add pair, stubbed providers), an AssetPickerPanel row (Dashboard Risk benchmark, an owned asset) and the AssetPickerModal tabs (new broker icon); a standard Button on each screen is the control. Nothing saved",
+        prereq="Login working",
+        tests="press-no-select.spec.ts",
+    )
     add_test(cat, "image-crop", front_image_crop, name="Image Crop & Media Tests", desc="ImageEditModal, AssetPicker, FileGrid, avatar", prereq="Login working", tests="image-crop.spec.ts")
     add_test(cat, "utilities", front_utilities, name="Utilities API E2E", desc="Currencies, countries, sectors API", prereq="Login working", tests="utilities.spec.ts")
     add_test(cat, "onboarding-tour", front_onboarding_tour, name="Onboarding Tour Tests", desc="Welcome handoff, semantic intro tour and contextual import guide on desktop/mobile", prereq="Test users created", tests="onboarding-tour.spec.ts")
