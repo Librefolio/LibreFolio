@@ -105,7 +105,7 @@ On those tabs, the proposal is a button inside the box that lists what was left 
 
 ### 🎭 Proxies {: #proxies }
 
-A proxy lets another asset's return series stand in for a holding without the history. It exists in one place only: the **Risk & Scenarios** tab of an asset's detail page, for that asset alone, where the reader can choose a proxy for it or exclude it instead. A proxied holding is replayed on its proxy's returns instead of being left out, and a proxy with no usable returns over the window is refused as an invalid choice, never quietly dropped. The replay on the three tabs above offers neither a proxy nor a manual exclusion.
+A proxy lets another asset's return series stand in for a holding without the history. The replay supports it, but no screen offers it yet: the backend accepts a proxy for a holding, or its exclusion, as parameters of the request, while every replay in the app sends neither. A proxied holding is replayed on its proxy's returns instead of being left out, and a proxy with no usable returns over the window is refused as an invalid choice, never quietly dropped. No replay in the app, on the three tabs above or on the **Risk & Scenarios** tab of an asset's detail page, offers a proxy or a manual exclusion.
 
 !!! warning "A proxy is a choice, not a fact"
 

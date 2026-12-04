@@ -58,10 +58,10 @@ $$
 Lot-affecting transaction types are:
 
 $$
-\{\text{BUY},\ \text{SELL},\ \text{ADJUSTMENT},\ \text{TRANSFER}\}
+\{\text{BUY},\ \text{SELL},\ \text{ADJUSTMENT},\ \text{TRANSFER},\ \text{REWARD}\}
 $$
 
-This includes in-kind successions, broker transfers, and adjustment-seeded positions. Old BUY/SELL-only discovery would miss those holdings.
+This includes in-kind successions, broker transfers, rewards received in kind, and adjustment-seeded positions. Old BUY/SELL-only discovery would miss those holdings.
 
 ## 🪟 Period View
 
