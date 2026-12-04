@@ -1,8 +1,10 @@
 /**
- * The Allocazione controller: filters remembered per page, one answer at a time, the previous answer kept.
+ * The Allocazione controller: filters remembered per page, one answer at a time, the previous answer kept. What the session
+ * cache adds to it has its own file (`allocationCache.test.ts`).
  */
-import {describe, expect, it, vi} from 'vitest';
+import {beforeEach, describe, expect, it, vi} from 'vitest';
 import type {PortfolioScope} from '$lib/features/portfolio-view/portfolioDataScope';
+import {resetAllocationCache} from './allocationCache';
 import {createAllocationController, type AllocationControllerDeps} from './allocationController.svelte';
 import {emptyFilters} from './allocationFilters';
 import {makeView} from './allocation.fixture';
@@ -29,6 +31,9 @@ function make(overrides: Partial<AllocationControllerDeps> = {}, stored = '') {
     };
     return {controller: createAllocationController('allocation-filters:dashboard', deps), deps, storage};
 }
+
+// The cache of the answers is module state: every test starts from an empty one.
+beforeEach(() => resetAllocationCache());
 
 describe('filters per page', () => {
     it('open on the whole portfolio when nothing is stored', () => {
@@ -90,8 +95,9 @@ describe('load', () => {
         const second = deferred<ReturnType<typeof makeView>>();
         const {controller} = make({fetch: vi.fn().mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise)});
 
+        // Two questions: the same one twice would join a single request.
         const a = controller.load(ask());
-        const b = controller.load(ask());
+        const b = controller.load(ask({dimension: 'asset'}));
         first.resolve(answer('OLD'));
         await a;
         expect(controller.loading).toBe(true);
@@ -108,10 +114,11 @@ describe('load', () => {
         expect(controller.failed).toBe(true);
         expect(controller.loading).toBe(false);
         expect(controller.response?.base, 'the screen does not blank').toBe('100');
-        const retry = controller.load(ask());
+        const retry = controller.load(ask({dimension: 'type'}));
         expect(controller.failed).toBe(false);
         await retry;
         expect(controller.response?.base).toBe('200');
+        expect(fetch, 'the failure stored nothing: the retry asked the backend').toHaveBeenCalledTimes(3);
     });
 
     it('drops everything after dispose', async () => {

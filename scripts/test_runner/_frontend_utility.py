@@ -468,6 +468,7 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/features/allocation/allocationFilters.test.ts",
             "src/lib/features/allocation/allocationQuery.test.ts",
             "src/lib/features/allocation/allocationController.test.ts",
+            "src/lib/features/allocation/allocationCache.test.ts",
             "src/lib/features/allocation/AllocationBaseTiles.test.ts",
             "src/lib/features/allocation/AllocationFilterPanel.test.ts",
             "src/lib/features/allocation/AllocationChips.test.ts",
