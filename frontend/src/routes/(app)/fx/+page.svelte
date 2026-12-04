@@ -61,6 +61,7 @@
     import {buildFxSyncToast} from '$lib/utils/sync/syncToastHelpers';
     import PageToolbar from '$lib/components/ui/toolbar/PageToolbar.svelte';
     import {gotoDateRange} from '$lib/utils/url/dateRangeUrl';
+    import {fetchFxRoutes, invalidateFxRoutes} from '$lib/stores/reference/fxRoutesStore';
     import {signalCatalogStore} from '$lib/features/signals/signalCatalogStore.svelte';
     import {guideAnchor, guideAnchors} from '$lib/features/onboarding/guideAnchors.svelte';
     import {onboardingGuide} from '$lib/features/onboarding/onboardingGuide.svelte';
@@ -353,7 +354,7 @@
         if (!opts?.soft) loading = true;
         error = null;
         try {
-            const response = await zodiosApi.list_routes_api_v1_fx_providers_routes_get();
+            const response = await fetchFxRoutes();
             if (!current()) return;
             const items = response?.items ?? [];
 
@@ -1199,7 +1200,9 @@
             // The asset catalogue has no time limit: «Aggiorna» asks it again too.
             markAssetCatalogueStale();
             void loadAssetList({comparisons: false});
-            await pageBusy.track('fx-refresh', () => fetchAllPairData());
+            // The configured routes neither: read again, the pairs are rebuilt and their rates asked.
+            invalidateFxRoutes();
+            await pageBusy.track('fx-refresh', () => loadPairSources(false, {soft: true}));
         } finally {
             refreshing = false;
         }
