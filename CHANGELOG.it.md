@@ -308,6 +308,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Impostazioni, accesso, backup, e-mail, broker, FX, file, laboratorio di rischio, AI Export, le pagine degli asset, gli import, le transazioni, le tabelle e la finestra **Sincronizza** usano ora i bottoni standard. Una pressione lunga, il mouse fermo o Tab mostrano il nome di ogni bottone; un salvataggio in corso mostra una rotellina e accetta un clic solo, non due; una scelta non disponibile dice perché, anche da tastiera.
 - Le categorie delle Impostazioni sono annunciate come schede ai lettori di schermo, e le scelte dei menu dei filtri come opzioni selezionabili.
 - **Meno attese nelle pagine degli asset**: l'elenco degli asset viene letto una volta e riusato passando tra gli asset, le loro pagine e quelle dei tassi di cambio, invece di essere scaricato a ogni pagina. Viene riletto dopo le tue modifiche, con «Ricarica» o ricaricando la pagina nel browser; un asset aggiunto o cambiato da qualcun altro compare allora. «Modifica» continua a leggere l'asset dal server.
+- **Transazioni**: nella testata della colonna **Tipo**, **Apri tutte le spese** / **Chiudi tutte le spese** ha ora un'icona sua al posto delle frecce dell'ordinamento accanto, e sta sul bordo destro della testata, dopo il filtro.
 
 #### ⚙️ Impostazioni, plugin e account
 
