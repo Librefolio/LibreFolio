@@ -12,6 +12,7 @@ The **Domain & Feature State** houses the heavy computational stores that implem
 | **`portfolioMutation`** | `$lib/stores/portfolio/portfolioMutation.ts` | The signal bus: tells the portfolio caches that a write changed what they show, that the user asked for a refresh, or that the server caught up on prices. |
 | **`lazyReportRetry`** | `$lib/features/portfolio-view/lazyReportRetry.svelte.ts` | When a page may ask again for a lazy section of the report — the P&L candles, the contribution — after a failure: 2, 4 and 8 s later, then not until the scope changes or the user's Refresh. One per section and per `PortfolioView`, from `createLazyReportRetry()`: see [Lazy sections after a failure](#lazy-report-retry). |
 | **`lotsAnalysisStore`** | `$lib/features/brokers/lots/lotsAnalysisStore.svelte.ts` | Session cache of `POST /api/v1/portfolio/lots/analysis` (the FIFO lots panel), under the same stale-while-revalidate rule. |
+| **`allocationCache`** | `$lib/features/allocation/allocationCache.ts` | Session cache of `POST /api/v1/portfolio/allocation` (the **Allocation** tab), under the same stale-while-revalidate rule. |
 | **`dashboardViewStore`** | `$lib/features/dashboard/dashboardViewStore.ts` | The Dashboard's target currency and broker filter, per user, in `sessionStorage`. |
 | **`riskStore`** | `$lib/features/risk/riskStore.svelte.ts` | Session cache of the risk catalogs, of `POST /api/v1/risk/query`, and of the `POST /api/v1/risk/eligibility` verdicts. |
 | **`txStore`** | `$lib/features/transactions/txStore.svelte.ts` | The master ledger of user transactions. Supports infinite scrolling, complex filtering, and bulk operations. |
@@ -40,6 +41,7 @@ graph TD
         Report["🧠 portfolioStore (invalidate)"]
         Risk["🛡️ riskStore (markRiskStale)"]
         Lots["📦 lotsAnalysisStore (own mark)"]
+        Allocation["🥧 allocationCache (own mark)"]
         PriceStores["🏭 asset price and FX registries (markStale on every store)"]
     end
 
@@ -58,6 +60,7 @@ graph TD
     Bus --> Report
     Bus --> Risk
     Bus --> Lots
+    Bus --> Allocation
     Bus -->|"kind: prices only"| PriceStores
     Bus -->|"kind: prices, after the dispatch"| Fetch
     Report -.->|"report + stale flag"| Peek
@@ -83,7 +86,7 @@ graph TD
 
 ### 📣 `portfolioMutation`: the signal bus
 
-The axios response interceptor (`frontend/src/lib/api/zodios-client.ts`) passes the method, the URL, and the response body of every **successful** response to `notifyPortfolioMutation()`. `isPortfolioAffectingMutation()` keeps the writes that change what a portfolio view shows, and the bus dispatches `{kind: 'mutation', method, path}` to every listener registered with `registerPortfolioMutationListener()`. The **Refresh** button goes through the same bus: `requestPortfolioRefresh()` dispatches `{kind: 'refresh'}`. So does the end of a price catch-up, with a signal of its own: `notifyPricesCaughtUp()` dispatches `{kind: 'prices'}`. The **Updating prices…** tracker (`frontend/src/lib/features/price-refresh/priceRefresh.ts`) sends it when a catch-up is over, if it saw one of the catch-up's jobs running and the catch-up brought something up to date (`last_refreshed`): see [Updating prices…](../components/features/live-ticker.md#price-refresh). The report, risk and lots caches mark their answers stale on any kind; the asset price and FX registries mark their stores stale on `prices` alone ([The other listeners](#the-other-listeners)); the Dashboard and the broker detail page (both `PortfolioView`), while on screen, also reload on `prices` ([How a page uses the cache](#how-a-page-uses-the-cache)).
+The axios response interceptor (`frontend/src/lib/api/zodios-client.ts`) passes the method, the URL, and the response body of every **successful** response to `notifyPortfolioMutation()`. `isPortfolioAffectingMutation()` keeps the writes that change what a portfolio view shows, and the bus dispatches `{kind: 'mutation', method, path}` to every listener registered with `registerPortfolioMutationListener()`. The **Refresh** button goes through the same bus: `requestPortfolioRefresh()` dispatches `{kind: 'refresh'}`. So does the end of a price catch-up, with a signal of its own: `notifyPricesCaughtUp()` dispatches `{kind: 'prices'}`. The **Updating prices…** tracker (`frontend/src/lib/features/price-refresh/priceRefresh.ts`) sends it when a catch-up is over, if it saw one of the catch-up's jobs running and the catch-up brought something up to date (`last_refreshed`): see [Updating prices…](../components/features/live-ticker.md#price-refresh). The report, risk, lots and allocation caches mark their answers stale on any kind; the asset price and FX registries mark their stores stale on `prices` alone ([The other listeners](#the-other-listeners)); the Dashboard and the broker detail page (both `PortfolioView`), while on screen, also reload on `prices` ([How a page uses the cache](#how-a-page-uses-the-cache)).
 The bus never spins the **Refresh** button: it waits only for the requests its page tracks in `pageBusy`, and a reload on `prices` tracks none ([Page busy](app-state.md#page-busy)).
 
 | Write (under `/api/v1`) | Counts as a change |
@@ -95,7 +98,9 @@ The bus never spins the **Refresh** button: it waits only for the requests its p
 | `POST /assets/prices/sync` | When a result has `points_changed > 0` or `events_changed > 0` |
 | `POST`/`DELETE` on the other `/assets/prices…` paths, `/prices/current` included | Always, except `/prices/query` and `/prices/period-changes` (reads) |
 | `POST`/`DELETE` on `/assets/events…` | Always, except `/events/query` |
-| `POST`/`DELETE` on `/assets/provider…` | Always, except `/provider/probe` |
+| `POST`/`DELETE` on `/assets/provider…` | Always, except `/provider/probe` and `/provider/impact` (dry runs) |
+| `POST /assets/profile/refresh` | When a result has a non-empty `written` |
+| `DELETE /assets/profile` | When `total_deleted > 0` |
 | `POST /fx/currencies/sync` | When `total_points_changed > 0`; without a total, when a result has `points_changed > 0` |
 | `POST`/`DELETE /fx/currencies/rate`, `POST`/`DELETE /fx/providers/routes` | Always |
 
@@ -107,8 +112,11 @@ Reads and failed requests count as nothing. An answer the rules cannot read (a s
 |:------|:---------------------------|:--------------------|
 | `riskStore.svelte.ts` | `markRiskStale()`: query and eligibility answers are marked stale and kept, a remembered failure is dropped, nothing in flight is discarded. The catalogs describe the engine, not the portfolio, and are left alone. | `invalidateRisk()`, the hard reset: forgets everything, catalogs included, and discards every answer in flight. |
 | `lotsAnalysisStore.svelte.ts` | Moves its own mark: every lots analysis is stale and kept, so `peekLotsAnalysis()` still returns it while `fetchLotsAnalysis()` asks again. | `resetLotsAnalysisCache()` |
+| `allocationCache.ts` | Moves its own mark: every allocation answer is stale and kept, so `peekAllocation()` still returns it while `fetchAllocation()` asks again. | `resetAllocationCache()` |
 
-Both follow the report's rules — one request per key, an answer stored under the mark it was asked in and never over a newer one — with two differences. `queryRisk()` and `fetchLotsAnalysis()` **reject** on failure, leaving the previous answer cached. And a lots key is the user plus the request with its object keys sorted and its `broker_ids`, `requested_analyses`, and `selected_lot_ids` lists sorted, so the same question in any order shares one entry. `getRiskQuerySnapshot()` is the risk counterpart of `peekReport()`: `{key, status, response, error, stale}`.
+All three follow the report's rules — one request per key, an answer stored under the mark it was asked in and never over a newer one — with these differences. `queryRisk()`, `fetchLotsAnalysis()` and `fetchAllocation()` **reject** on failure, leaving the previous answer cached. And a lots key is the user plus the request with its object keys sorted and its `broker_ids`, `requested_analyses`, and `selected_lot_ids` lists sorted, so the same question in any order shares one entry. `getRiskQuerySnapshot()` is the risk counterpart of `peekReport()`: `{key, status, response, error, stale}`.
+
+An allocation key is the user plus the tab's question (scope, dimension, filters, with or without the history). A question without the history is also answered by the entry with it, the fresher of the two; never the other way round. The **Allocation** tab marks the cache stale itself when the page's `refreshVersion` moves, and opening the tab again marks nothing.
 
 The two price registries listen on `prices` alone. `assetPriceStoreRegistry.ts` and `fxStoreRegistry.ts` register when they are imported, under their own names, and on `{kind: 'prices'}` call `markStale()` on every `TimeSeriesStore` they hold: the points stay readable, and the next read of a range asks the server again, once, so a price or FX page loaded after the catch-up shows the prices and rates it brought. A `mutation` or a `refresh` leaves them alone: the live-price poll writes today's candle, a mutation, every 30 s on an asset's page, and would otherwise turn every cached series stale each time. See [Registries & Caches](registries.md#how-it-works).
 

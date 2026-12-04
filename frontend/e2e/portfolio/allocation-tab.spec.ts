@@ -6,6 +6,11 @@
  * excluded, and `base + outside + excluded` is the net worth of the view's day. The frontend computes none of it, and neither does
  * this spec: it reads what the page sent and what the backend answered, and asserts the screen follows both.
  *
+ * A question the session already answered is not asked again (ALLOC-2, `allocationCache`): a step that comes back to one is asserted
+ * on the screen (the earlier answer's figures) and on the record (nothing sent since the step). The cache is the page's memory, so a
+ * document load (`navigateTo`) empties it. Those tests abort the Dashboard's live price poll (`holdOffLivePrices`), whose success
+ * would mark the answers stale in a test that outlasted its minute.
+ *
  * Read-only on the shared database: TEST_USER, nothing written but the browser's own localStorage — the filters the tab remembers
  * per page (`lf_<userId>_allocation-filters:dashboard`, `…:broker:<id>`) and the privacy flag (`librefolio-privacy`). Each test
  * starts from the first opening (its keys removed before the tab mounts) and removes what it wrote, so no other spec meets a
@@ -23,7 +28,7 @@
  *
  * The Class × dimension matrix (F4) is read the same way: the cells on screen are compared with the `matrix` of the answer the page
  * was given (`data-share`, the dot of an empty cell, `data-selected`, the set of columns), never with a value written here. Its
- * clicks are asserted on the next request body and on the remembered filters.
+ * clicks are asserted on the next request body (or, back to a question already answered, on the screen) and on the remembered filters.
  *
  * Settled states read: the tab root's `data-busy`, `T-tiles` and `T-results` visible, `T-results` `data-dimension` / `data-view`,
  * `T-results-matrix` `data-dimension`.
@@ -132,6 +137,27 @@ async function answeredAfter(calls: readonly Allocation[], since: number, accept
     return {body: found.body, answer: found.answer};
 }
 
+/**
+ * ALLOC-2: the step led to a question the session had already answered. Call it once the screen shows that answer: the tab is settled
+ * and has sent nothing since `since` (a request that had left would be on record, and the tab busy until its answer).
+ */
+async function expectNothingAsked(tab: Locator, calls: readonly Allocation[], since: number, where: string): Promise<void> {
+    await waitForSettled(tab, PAGE_TIMEOUT);
+    expect(
+        calls.slice(since).map((call) => call.body),
+        `${where}: the session holds that answer, yet the page asked again`,
+    ).toEqual([]);
+}
+
+/**
+ * The Dashboard follows the current prices: a minute after its report, and every minute after, it posts `/assets/prices/current`, a
+ * write, which marks the session's allocation answers stale. A test that expects an answer from the cache aborts that request in the
+ * browser, so its length never decides the verdict; nothing is written and no price provider is asked.
+ */
+async function holdOffLivePrices(page: Page): Promise<void> {
+    await page.route('**/api/v1/assets/prices/current*', (route) => route.abort());
+}
+
 /** The first opening: no class filter, no exclusion, no history, the sector dimension. */
 function isFirstOpening(body: AllocationBody): boolean {
     return body.dimension === 'sector' && FILTER_KEYS.every((key) => !(key in body));
@@ -149,6 +175,11 @@ function sameSet(actual: readonly string[] | undefined, expected: readonly strin
 function expectNavIdentity(answer: AllocationAnswer, where: string): void {
     const sum = parseFloat(answer.base) + parseFloat(answer.outside.amount) + parseFloat(answer.excluded.amount);
     expect(Math.abs(sum - parseFloat(answer.portfolio_total)), `${where}: base + outside + excluded (${sum}) is not the net worth (${answer.portfolio_total})`).toBeLessThanOrEqual(0.01);
+}
+
+/** The base tile draws `answer`: its bar carries the share the backend sent, as written (the amount beside it is animated). */
+async function expectBaseOf(page: Page, answer: AllocationAnswer, where: string): Promise<void> {
+    await expect(page.getByTestId(`${DASH}-tiles-base-bar`), `${where}: the base tile does not show that answer`).toHaveAttribute('data-share', String(answer.base_share_of_portfolio ?? ''));
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------
@@ -540,7 +571,8 @@ test.describe('«Allocazione» tab (lane 80, #89)', () => {
             await openFilters(page, DASH);
             await expect(page.getByTestId(`${DASH}-filters-class-${dropped}`)).toHaveAttribute('data-on', 'false');
 
-            // «Rimuovi filtri»: the first-opening body again, and the memory emptied.
+            // «Rimuovi filtri»: the first-opening body again, and the memory emptied. The reload emptied the session's answers, and
+            // this document opened on the filtered question: the whole portfolio is a new one for it.
             const sinceClear = calls.length;
             await page.getByTestId(`${DASH}-filters-clear`).click();
             await answeredAfter(calls, sinceClear, isFirstOpening, '«Rimuovi filtri» never asked the first-opening question again');
@@ -552,9 +584,10 @@ test.describe('«Allocazione» tab (lane 80, #89)', () => {
         }
     });
 
-    test('excluding a bucket the dimension has: the question carries it, the excluded box lists it, and switching it back restores the base', async ({page}) => {
+    test('excluding a bucket the dimension has: the question carries it, the excluded box lists it, and switching it back restores the base without asking again', async ({page}) => {
         test.setTimeout(150_000);
         const calls = recordAllocations(page);
+        await holdOffLivePrices(page);
         await login(page, TEST_USER);
         const keys = await userStorageKeys(page);
         requireOwned(await ownedBrokerIds(page));
@@ -566,6 +599,7 @@ test.describe('«Allocazione» tab (lane 80, #89)', () => {
             // A dimension with a bucket the user can exclude AND a slice for it: read from the answer, switching the dimension until one has it.
             let dimension: 'sector' | 'geography' | 'type' | null = null;
             let bucket = '';
+            let unfiltered: AllocationAnswer | null = null;
             for (const candidate of ['sector', 'geography', 'type'] as const) {
                 const since = calls.length;
                 if (candidate !== 'sector') await chooseDimension(page, DASH, candidate);
@@ -574,10 +608,11 @@ test.describe('«Allocazione» tab (lane 80, #89)', () => {
                 if (slice) {
                     dimension = candidate;
                     bucket = slice.key;
+                    unfiltered = answered.answer;
                     break;
                 }
             }
-            if (dimension === null) {
+            if (dimension === null || unfiltered === null) {
                 throw new Error('No dimension (sector, geography, type) has a slice in an excludable bucket (Unknown, Other): the exclusion needs one. Check backend/test_scripts/test_db/populate_mock_data.py (an asset with no sector or country profile).');
             }
             await expect(page.getByTestId(`${DASH}-results`)).toHaveAttribute('data-dimension', dimension);
@@ -608,26 +643,28 @@ test.describe('«Allocazione» tab (lane 80, #89)', () => {
             await expect(toggle).toHaveAttribute('aria-checked', 'false');
             if (await hasSideBoxes(page)) await expect(bucketRow).toBeVisible();
             await expect(tableRow(page, DASH, `excluded:bucket:${bucket}`)).toBeVisible();
+            await expect(tableRow(page, DASH, `slice:${bucket}`), 'the excluded bucket is still a slice of the table').toHaveCount(0);
             await expect.poll(async () => (await readStored(page, keys.dashboard))?.excludeBuckets ?? [], {message: 'the exclusion was not stored', timeout: PAGE_TIMEOUT}).toEqual([bucket]);
 
-            // Back in.
+            // Back in: the question of a moment ago, drawn from the answer the session holds.
             const sinceBack = calls.length;
             await toggle.click();
-            const back = await answeredAfter(calls, sinceBack, (body) => body.dimension === dimension && !('exclude_buckets' in body), `switching ${bucket} back never asked without exclude_buckets`);
-            expect(
-                back.answer.excluded.by_bucket.map((row) => row.key),
-                'the bucket is still excluded',
-            ).not.toContain(bucket);
-            await waitForSettled(tab, PAGE_TIMEOUT);
-            await expect(bucketRow).toHaveCount(0);
+            await expect(toggle).toHaveAttribute('aria-checked', 'true');
+            await expect(bucketRow, 'the bucket is still excluded').toHaveCount(0);
+            await expect(tableRow(page, DASH, `excluded:bucket:${bucket}`)).toHaveCount(0);
+            await expect(tableRow(page, DASH, `slice:${bucket}`), 'the bucket is not back among the slices').toBeVisible();
+            await expectBaseOf(page, unfiltered, `${bucket} back in`);
+            await expect.poll(async () => (await readStored(page, keys.dashboard))?.excludeBuckets, {message: 'the exclusion was not forgotten', timeout: PAGE_TIMEOUT}).toEqual([]);
+            await expectNothingAsked(tab, calls, sinceBack, `switching ${bucket} back`);
         } finally {
             await cleanUp(page, [keys.dashboard]);
         }
     });
 
-    test('each dimension asks again and the table follows; a slice opens its assets and closes them; History asks with include_history', async ({page}) => {
+    test('each dimension asks its question and the table follows; a slice opens its assets and closes them; History asks with include_history; a question already answered is not asked again', async ({page}) => {
         test.setTimeout(180_000);
         const calls = recordAllocations(page);
+        await holdOffLivePrices(page);
         await login(page, TEST_USER);
         const keys = await userStorageKeys(page);
         requireOwned(await ownedBrokerIds(page));
@@ -647,7 +684,7 @@ test.describe('«Allocazione» tab (lane 80, #89)', () => {
             await sliceRow.click();
             for (const asset of openable.assets) await expect(tableRow(page, DASH, `detail:${openable.key}:${asset.asset_id}`)).toHaveCount(0);
 
-            // Area (geography): asks again with the dimension, the map and its caption, the slices in the table.
+            // Area (geography): asks with the dimension, the map and its caption, the slices in the table.
             const sinceGeography = calls.length;
             await chooseDimension(page, DASH, 'geography');
             const geography = await answeredAfter(calls, sinceGeography, (body) => body.dimension === 'geography' && !('include_history' in body), 'choosing Area never asked with dimension geography');
@@ -675,13 +712,23 @@ test.describe('«Allocazione» tab (lane 80, #89)', () => {
             await expect(page.getByTestId(`${DASH}-results-history`)).toBeVisible();
             await waitForSettled(tab, PAGE_TIMEOUT);
 
-            // And back to «Now».
+            // And back to «Now»: its question was answered a moment ago.
             const sinceNow = calls.length;
             await page.getByTestId(`${DASH}-results-view-now`).click();
-            await answeredAfter(calls, sinceNow, (body) => body.dimension === 'asset' && !('include_history' in body), 'Now never asked without include_history');
             await expect(results).toHaveAttribute('data-view', 'now');
             await expect(page.getByTestId(`${DASH}-results-history`)).toBeHidden();
             await expect(page.getByTestId(`${DASH}-results-chart`)).toBeVisible();
+            for (const slice of asset.answer.slices) await expect(tableRow(page, DASH, `slice:${slice.key}`)).toBeVisible();
+            await expectNothingAsked(tab, calls, sinceNow, 'back to Now');
+
+            // So is a dimension already seen: Area again, drawn from its answer.
+            const sinceAgain = calls.length;
+            await chooseDimension(page, DASH, 'geography');
+            await expect(results).toHaveAttribute('data-dimension', 'geography');
+            await expect(page.getByTestId(`${DASH}-results-table`)).toHaveAttribute('data-dimension', 'geography');
+            for (const slice of geography.answer.slices) await expect(tableRow(page, DASH, `slice:${slice.key}`), `the geography slice ${slice.key} is not back in the table`).toBeVisible();
+            await expectBaseOf(page, geography.answer, 'Area again');
+            await expectNothingAsked(tab, calls, sinceAgain, 'Area again');
         } finally {
             await cleanUp(page, [keys.dashboard]);
         }
@@ -690,6 +737,7 @@ test.describe('«Allocazione» tab (lane 80, #89)', () => {
     test('a class kept in part asks for its type beside the other classes, is mixed and remembered, and one click on it turns all of it on', async ({page}) => {
         test.setTimeout(150_000);
         const calls = recordAllocations(page);
+        await holdOffLivePrices(page);
         await login(page, TEST_USER);
         const keys = await userStorageKeys(page);
         await forgetStored(page, [keys.dashboard]);
@@ -727,10 +775,14 @@ test.describe('«Allocazione» tab (lane 80, #89)', () => {
             await expect(page.getByTestId(`${DASH}-filters-classes-all`)).toHaveAttribute('aria-checked', 'mixed');
             await expect.poll(async () => (await readStored(page, keys.dashboard))?.types ?? [], {timeout: PAGE_TIMEOUT}).toEqual([type]);
 
+            // Everything again: the first-opening question, which the session has answered.
             const sinceAll = calls.length;
             await page.getByTestId(`${DASH}-filters-class-${assetClass}-switch`).click();
-            await answeredAfter(calls, sinceAll, isFirstOpening, 'the class switch from mixed never asked for everything');
             await expect(row).toHaveAttribute('data-state', 'on');
+            await expect(page.getByTestId(`${DASH}-filters-classes-all`)).toHaveAttribute('aria-checked', 'true');
+            await expect.poll(() => readStored(page, keys.dashboard), {message: 'the class switch from mixed did not turn everything on', timeout: PAGE_TIMEOUT}).toEqual({classes: null, types: [], excludeBuckets: [], excludeAssetIds: []});
+            await expectBaseOf(page, first.answer, 'everything again');
+            await expectNothingAsked(tab, calls, sinceAll, 'the class switch from mixed');
         } finally {
             await cleanUp(page, [keys.dashboard]);
         }
@@ -739,6 +791,7 @@ test.describe('«Allocazione» tab (lane 80, #89)', () => {
     test('from Type to Asset and Sector the pie keeps nothing of the rings; the switches of the filters share one width and one right edge', async ({page}) => {
         test.setTimeout(120_000);
         const calls = recordAllocations(page);
+        await holdOffLivePrices(page);
         await login(page, TEST_USER);
         const keys = await userStorageKeys(page);
         await forgetStored(page, [keys.dashboard]);
@@ -761,7 +814,8 @@ test.describe('«Allocazione» tab (lane 80, #89)', () => {
                     const option = host?.__lfChart.getOption();
                     return option ? {ids: option.series.map((series) => series.id ?? ''), legend: option.legend[0]?.show ?? false} : null;
                 });
-            const go = async (dimension: 'type' | 'asset' | 'sector') => {
+            /** A dimension not seen yet: asked, answered, drawn. */
+            const go = async (dimension: 'type' | 'asset') => {
                 const since = calls.length;
                 await chooseDimension(page, DASH, dimension);
                 await answeredAfter(calls, since, (body) => body.dimension === dimension, `choosing ${dimension} never asked for it`);
@@ -774,9 +828,13 @@ test.describe('«Allocazione» tab (lane 80, #89)', () => {
             await go('asset');
             await expect.poll(async () => ((await drawn())?.ids ?? ['none']).filter((id) => id.startsWith('alloc-')).length).toBe(0);
             await expect.poll(async () => (await drawn())?.ids.length).toBe(1);
-            await go('sector');
+            // Sector again: the opening's answer, from the session's cache.
+            const sinceSector = calls.length;
+            await chooseDimension(page, DASH, 'sector');
+            await expect(page.getByTestId(`${DASH}-results`)).toHaveAttribute('data-dimension', 'sector');
+            await expect.poll(async () => (await drawn())?.legend, {message: 'the legend the asset pie hides is back'}).toBe(true);
             await expect.poll(async () => (await drawn())?.ids.length).toBe(1);
-            expect((await drawn())?.legend, 'the legend the asset pie hides is back').toBe(true);
+            await expectNothingAsked(tab, calls, sinceSector, 'Sector again');
 
             const button = page.getByTestId(`${DASH}-filters-button`);
             if (await button.count()) await button.click();
@@ -897,6 +955,7 @@ test.describe('«Allocazione» tab (lane 80, #89)', () => {
     test('the Class × dimension matrix follows the answer, a click on a cell keeps its class alone and a second click gives every class back, it follows the dimension and is gone in Type and Asset', async ({page}) => {
         test.setTimeout(240_000);
         const calls = recordAllocations(page);
+        await holdOffLivePrices(page);
         await login(page, TEST_USER);
         const keys = await userStorageKeys(page);
         requireOwned(await ownedBrokerIds(page));
@@ -947,15 +1006,14 @@ test.describe('«Allocazione» tab (lane 80, #89)', () => {
             await expect(sample, 'the matrix moved with the filter: it counts the whole portfolio').toHaveAttribute('data-share', shareBefore ?? '');
             await expect.poll(async () => (await readStored(page, keys.dashboard))?.classes ?? null, {message: 'the class was not stored under the Dashboard key', timeout: PAGE_TIMEOUT}).toEqual([focused]);
 
-            // The same cell again: no class filter, every class framed.
+            // The same cell again: no class filter, every class framed. It is the opening's question: nothing is asked.
             const sinceBack = calls.length;
             await sample.click();
-            const back = await answeredAfter(calls, sinceBack, (body) => body.dimension === 'sector' && !('classes' in body), 'the second click on the same cell never asked without classes');
-            expect(back.body.exclude_buckets, 'the second click is no exclusion').toBeUndefined();
-            await waitForSettled(tab, PAGE_TIMEOUT);
-            await expectMatrixDrawn(page, back.answer, requireMatrix(back.answer, 'sector, every class back'), everyClass, 'every class back');
+            await expectBaseOf(page, first.answer, 'every class back');
+            await expectMatrixDrawn(page, first.answer, sectorMatrix, everyClass, 'every class back');
             await expect(page.getByTestId(matrixCellId(other, otherKey)), 'the other class is not framed again').toHaveAttribute('data-selected', 'true');
-            await expect.poll(async () => (await readStored(page, keys.dashboard))?.classes, {message: 'the class filter was not forgotten', timeout: PAGE_TIMEOUT}).toBeNull();
+            await expect.poll(async () => readStored(page, keys.dashboard), {message: 'the class filter was not forgotten, or the second click excluded something', timeout: PAGE_TIMEOUT}).toEqual({classes: null, types: [], excludeBuckets: [], excludeAssetIds: []});
+            await expectNothingAsked(tab, calls, sinceBack, 'the second click on the same cell');
 
             // 4 (as the dimensions come). A column that is an excludable bucket the matrix has: its header excludes it, the frame leaves its cells, a second click restores it.
             const tryExclusion = async (dimension: string, answer: AllocationAnswer, matrix: AllocationMatrixAnswer): Promise<boolean> => {
@@ -970,12 +1028,14 @@ test.describe('«Allocazione» tab (lane 80, #89)', () => {
                 await expect(header).toHaveAttribute('data-excluded', 'true');
                 await waitForSettled(tab, PAGE_TIMEOUT);
                 await expectMatrixDrawn(page, excluded.answer, requireMatrix(excluded.answer, `${dimension}, ${bucket} excluded`), {classes: null, excluded: [bucket]}, `${bucket} excluded`);
+                // A second click: the question of before the exclusion, whose answer the session holds.
                 const sinceRestore = calls.length;
                 await header.click();
-                await answeredAfter(calls, sinceRestore, (body) => body.dimension === dimension && !('exclude_buckets' in body), `a second click on the ${bucket} column never asked without exclude_buckets`);
                 await expect(header).toHaveAttribute('data-excluded', 'false');
-                await waitForSettled(tab, PAGE_TIMEOUT);
+                await expectBaseOf(page, answer, `${bucket} back in`);
                 await expectMatrixDrawn(page, answer, matrix, everyClass, `${bucket} back in`);
+                await expect.poll(async () => (await readStored(page, keys.dashboard))?.excludeBuckets, {message: `a second click on the ${bucket} column did not forget the exclusion`, timeout: PAGE_TIMEOUT}).toEqual([]);
+                await expectNothingAsked(tab, calls, sinceRestore, `a second click on the ${bucket} column`);
                 return true;
             };
             let exclusionDone = await tryExclusion('sector', first.answer, sectorMatrix);

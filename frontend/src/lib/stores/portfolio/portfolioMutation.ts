@@ -4,7 +4,8 @@
  *
  * The axios response interceptor (`zodios-client.ts`) notifies every successful response;
  * `isPortfolioAffectingMutation` keeps the writes that change what a portfolio view shows. A sync
- * is a write only when its answer says it wrote something (`points_changed`, `events_changed`), and
+ * is a write only when its answer says it wrote something (`points_changed`, `events_changed`), the
+ * asset profile's «Aggiorna» and «Dimentica» only when a voice was saved or a row deleted, and
  * an asset merge only when it was not a dry run: an answer that cannot be read counts as a write,
  * because a stale view nobody refreshes is worse than one request too many.
  *
@@ -62,11 +63,24 @@ function fxSyncWrote(data: unknown): boolean {
     return results.some((result) => changedCount(result.points_changed) > 0);
 }
 
+/** `POST /assets/profile/refresh` (`FAProfileRefreshResponse`): a write when some asset saved a voice. */
+function profileRefreshWrote(data: unknown): boolean {
+    const results = syncResults(data);
+    if (results === null) return true;
+    return results.some((result) => !Array.isArray(result.written) || result.written.length > 0);
+}
+
+/** `DELETE /assets/profile` (`FAProfileForgetResponse`): a write when some row was deleted. */
+function profileForgetWrote(data: unknown): boolean {
+    const total = asRecord(data)?.total_deleted;
+    return typeof total !== 'number' || total > 0;
+}
+
 /**
  * Whether a successful response changed what a portfolio view shows.
  *
  * @param data — the response body. Read only by the rules that depend on it (the two syncs, the
- *   merge); a missing or unreadable body counts as a write.
+ *   two profile writes, the merge); a missing or unreadable body counts as a write.
  */
 export function isPortfolioAffectingMutation(method: string | undefined, url: string | undefined, data?: unknown): boolean {
     if (!method || !url) return false;
@@ -115,9 +129,14 @@ export function isPortfolioAffectingMutation(method: string | undefined, url: st
         return normalizedMethod === 'POST';
     }
     if (path.startsWith('/api/v1/assets/provider')) {
-        if (path === '/api/v1/assets/provider/probe') return false;
+        // The probe and the impact of a change are dry runs: they write nothing.
+        if (path === '/api/v1/assets/provider/probe' || path === '/api/v1/assets/provider/impact') return false;
         return ['POST', 'DELETE'].includes(normalizedMethod);
     }
+
+    // The profile holds the countries and sectors the exposure views split by.
+    if (path === '/api/v1/assets/profile/refresh' && normalizedMethod === 'POST') return profileRefreshWrote(data);
+    if (path === '/api/v1/assets/profile' && normalizedMethod === 'DELETE') return profileForgetWrote(data);
 
     if (path === '/api/v1/fx/currencies/sync' && normalizedMethod === 'POST') return fxSyncWrote(data);
     if (path === '/api/v1/fx/currencies/rate' && ['POST', 'DELETE'].includes(normalizedMethod)) return true;
