@@ -177,8 +177,11 @@ says how much work it has: Start is on when the sync or the section has some. `A
 with every asset that has enrichers (`assetsWithEnrichers`, `profileEnrichers.ts`), its own 15-minute wait (a wait that
 ends first is «the server is still reading», never a failure), no progress drawn, and the run outlives a closed window.
 A Start that comes while the section still asks who has enrichers starts it when the answer arrives. With no asset
-that has enrichers the section draws nothing, as a `SyncSection` with no targets. The same section, for one asset and
-nothing else, is the window of «Riallinea» on the Profile tab (`ProfileRealignModal.svelte`): it reads at once.
+that has enrichers the section draws nothing, as a `SyncSection` with no targets. The same section, for one asset, is
+in the window of «Riallinea» on the Profile tab (`ProfileRealignModal.svelte`), which hands it the list of the asset's
+enrichers (`enrichers`, a snippet) and has the Timeout field (`SyncTimeoutField`, the field of `SyncModalBase`) and its
+own Start: opening it reads nothing from the enrichers, and Start waits `syncRequestTimeoutMs()` for the answer instead
+of the 15 minutes.
 
 **Which syncs read the enrichers too** (87 B7, the developer's rule): the syncs the user asks for on the Assets page —
 **Sync All**, the Sync of the selected rows (the window above), the Sync of a card or a row (`refreshIfEnriched`, with
