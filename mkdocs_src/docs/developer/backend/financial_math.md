@@ -783,8 +783,10 @@ flowchart LR
    «Netto incassato», one exact sum per currency of the amounts the user types, never across currencies.
    And the Rebalancer's table «Maximum acceptable cost»
    (`frontend/src/lib/features/tools/pac-allocator/planner/acceptableCost.ts`, R1-F (b) of project 67, developer
-   decision of 21/11/2026): the rows of misplaced money at 1 %, 2.5 %, 5 % and 10 % of the plan's total to two
-   significant digits, `2·λ·d²/F` per fidelity level, and the «Custom» `λ` from the euros the user types on the
+   decision of 21/11/2026): the rows of misplaced money at 1/5, 1/2, 1 and 2 times a reference, `base unit × 10^x`
+   nearest to 5 % of the plan's total, from 10 to 10 000 base units (the base unit is 100 times the currency's
+   smallest unit from the browser's CLDR data, never below 1; TL-9 of project 67, developer decision of 24/11/2026),
+   `2·λ·d²/F` per fidelity level, and the «Custom» `λ` from the euros the user types on the
    reference row, `x·F / (2·d²)` to six significant digits, on exact rationals (`BigInt`). The preview gives `F` and
    the levels' `λ` (`FIDELITY_LEVEL_WEIGHTS` of `pac_allocator/models.py`, which the plan reads too); the page combines
    them, so a level chosen or a figure typed changes the table at once, with no call. The plan reads `λ`, never the
