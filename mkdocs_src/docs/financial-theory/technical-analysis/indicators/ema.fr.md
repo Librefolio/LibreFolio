@@ -1,55 +1,58 @@
 # 📉 EMA — Moyenne Mobile Exponentielle
 
-L'EMA suit la **tendance** en lissant le bruit des prix d'une séance à l'autre, en accordant plus de poids aux observations récentes qu'aux plus anciennes.
+L'EMA suit la **tendance** en lissant le bruit des prix d'une séance à l'autre, en accordant davantage de poids aux observations récentes qu'aux plus anciennes.
 
 ---
 
-## 💡 Signification Financière
+## 💡 Signification financière
 
-Les traders superposent des EMA de différentes périodes sur un graphique de prix : lorsqu'une EMA à courte période croise *à la hausse* une EMA à longue période, cela signale un momentum haussier (un « golden cross ») ; le croisement inverse signale un ralentissement (« death cross »).
+Les traders superposent des EMA de différentes périodes sur un graphique de prix : lorsqu'une EMA de courte période croise *au-dessus* d'une EMA de longue période, cela signale un élan haussier (un « golden cross ») ; le croisement inverse signale un ralentissement (un « death cross »).
 
 ---
 
-## 🔢 Formule Mathématique
+## 🔢 Formule mathématique
 
-L'EMA est définie par la récurrence de premier ordre :
+L'EMA est définie par la récurrence du premier ordre :
 
 $$
 EMA_t = \alpha \cdot P_t + (1 - \alpha) \cdot EMA_{t-1}
 $$
 
-où $P_t$ est le prix de clôture au temps $t$ et $\alpha$ est le **coefficient de lissage**.
+où $P_t$ est le cours de clôture à l'instant $t$ et $\alpha$ est le **coefficient de lissage**.
 
 **Correspondance $N$ → $\alpha$.**
-Les traders spécifient une « période » $N$ (en séances). Le coefficient est calculé en faisant correspondre l' *âge moyen* des données entre une EMA et une Moyenne Mobile Simple (SMA) de la même fenêtre :
+Les traders spécifient une « période » $N$ (en séances). Le coefficient est dérivé en égalisant l'*âge moyen* des données d'une EMA avec celui d'une moyenne mobile simple (SMA) de même fenêtre :
 
 $$
 \text{Age}_{SMA} = \frac{N-1}{2}, \qquad
 \text{Age}_{EMA} = \frac{1-\alpha}{\alpha}
 $$
 
-En les égalisant :
+En les égalant :
 
 $$
 \alpha = \frac{2}{N+1}
 $$
 
-Par exemple, $N = 14 \implies \alpha = 2/15 \approx 0,133$.
+Par exemple, $N = 14 \implies \alpha = 2/15 \approx 0.133$.
+
+**Initialisation et préchauffage.**
+La récurrence a besoin d'une valeur de départ. LibreFolio calcule l'EMA avec pandas-ta-classic, qui délègue à TA-Lib. La série n'a **aucune valeur pour les $N-1$ premières séances** (les valeurs correspondantes sont renvoyées comme manquantes, jamais remplies), et l'EMA démarre à la séance $N$. Comme l'influence de cette valeur de départ ne s'estompe que progressivement, le backend demande un historique supplémentaire afin que l'EMA puisse se stabiliser : au moins $N$ points sont requis, et $6N$ points au total sont demandés (une tolérance de stabilisation de $10^{-6}$ sur la valeur normalisée). Avec des historiques très courts, les premières valeurs visibles peuvent donc encore dépendre de la valeur de départ.
 
 ---
 
 ## ⚙️ Paramètres
 
-| Paramètre | Clé | Valeur par défaut | Description |
+| Paramètre | Clé | Défaut | Description |
 |---|---|---|---|
-| Période ($N$) | `period` | 14 | Fenêtre d'observation en séances. Plus élevée → lissage accru, réactivité moindre. |
+| Période ($N$) | `period` | 14 | Fenêtre d'observation en séances. Plus élevée → lissage plus fort, réaction plus lente. |
 | Décalage | `offset` | 0 | Décalage vertical en % de la valeur de base. |
 
 ---
 
-## 🎛️ Équivalent en Traitement du Signal — Filtre Passe-Bas RII de Premier Ordre
+## 🎛️ Équivalent en traitement du signal — Filtre passe-bas IIR du premier ordre
 
-La récurrence $y[n] = \alpha\,x[n] + (1-\alpha)\,y[n-1]$ est précisément un **filtre passe-bas RII (Réponse Impulsionnelle Infinie) de premier ordre**. Sa fonction de transfert dans le domaine $z$ est :
+La récurrence $y[n] = \alpha\,x[n] + (1-\alpha)\,y[n-1]$ est précisément un **filtre passe-bas IIR (à réponse impulsionnelle infinie) du premier ordre**. Sa fonction de transfert dans le domaine $z$ est :
 
 $$
 H(z) = \frac{\alpha}{1 - (1-\alpha)\,z^{-1}}
@@ -61,12 +64,12 @@ $$
 \omega_c = \cos^{-1}\!\left(1 - \frac{\alpha^2}{2(1-\alpha)}\right)
 $$
 
-Lorsque $\alpha$ est petit ($N$ grand), la bande passante se rétrécit considérablement, atténuant tout sauf la composante DC (la tendance à long terme).
+Lorsque $\alpha$ est petit ($N$ grand), la bande passante se rétrécit considérablement, atténuant tout sauf la composante continue (la tendance de long terme).
 
 !!! tip "Position du pôle"
 
-    L'unique pôle se situe à $z = 1-\alpha$. Pour $N = 200$, $\alpha \approx 0,01$, donc
-    le pôle est à $z = 0,99$ — extrêmement proche du cercle unité, ce qui explique le
+    Le pôle unique se situe à $z = 1-\alpha$. Pour $N = 200$, $\alpha \approx 0.01$, donc
+    le pôle est à $z = 0.99$ — extrêmement proche du cercle unité, ce qui explique le
     lissage important et le retard de groupe élevé.
 
 :material-link: [EMA sur Wikipédia](https://en.wikipedia.org/wiki/Exponential_smoothing){ target="_blank" }
