@@ -11,6 +11,7 @@
     import {LINE_SHAPES} from '$lib/components/charts/lineShape';
     import type {GlobalSetting} from '$lib/types';
     import {globalSettings} from '$lib/stores/app/globalSettings';
+    import {userSettings} from '$lib/stores/app/settings';
     import {instanceConfig} from '$lib/features/instance/instanceConfig.svelte';
     import {REGISTRATION_KEY, REGISTRATION_VARIABLE, lockedByEnv, refreshRegistrationConfig, registrationModeOptions} from '$lib/features/settings/registrationMode';
     import LoadingSpinner from '$lib/components/ui/feedback/LoadingSpinner.svelte';
@@ -233,6 +234,8 @@
 
             // Sync globalSettings store
             syncGlobalSettingsStore();
+            // The administrator's defaults travel inside the user settings the pages read.
+            void userSettings.refresh();
             refreshInstanceConfig([key]);
 
             const label = getSettingLabel(key);
@@ -292,6 +295,7 @@
         if (savedLabels.length > 0 && !error) {
             // Sync globalSettings store
             syncGlobalSettingsStore();
+            void userSettings.refresh();
             refreshInstanceConfig(keysToSave);
 
             // A saved global setting is invisible: the control already showed the new value
