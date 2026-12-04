@@ -23,13 +23,9 @@ export function defaultPolicy(profile: PlannerProfile = PAC_PLANNER_PROFILE): st
 }
 
 export const OBJECTIVE_FALLBACKS: Readonly<Record<string, string>> = {
-    fixed_l2: 'Closeness to the targets (L2 distance)',
-    shortfall: 'Uninvested money',
     turnover: 'Turnover',
-    explicit_cost: 'Explicit costs (fees, spread, margin)',
     incremental_cost: 'Incremental costs',
     split_asset_count: 'Assets split across Brokers',
-    active_order_rows: 'Number of orders',
     incremental_order_rows: 'Additional orders',
     route_priority: 'Broker and source priority',
     plan_score: 'Score',

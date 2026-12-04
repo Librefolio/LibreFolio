@@ -379,13 +379,9 @@
           "visited": "visited"
         },
         "objectives": {
-          "active_order_rows": "Number of orders",
-          "explicit_cost": "Explicit costs (fees, spread, margin)",
-          "fixed_l2": "Closeness to the targets (L2 distance)",
           "incremental_cost": "Incremental costs",
           "incremental_order_rows": "Additional orders",
           "route_priority": "Broker and source priority",
-          "shortfall": "Uninvested money",
           "split_asset_count": "Assets split across Brokers",
           "turnover": "Turnover",
           "plan_score": "Score",

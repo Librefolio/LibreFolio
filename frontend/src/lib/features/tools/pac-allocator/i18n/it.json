@@ -379,13 +379,9 @@
           "visited": "visitato"
         },
         "objectives": {
-          "active_order_rows": "Numero di ordini",
-          "explicit_cost": "Costi espliciti (commissioni, spread, margine)",
-          "fixed_l2": "Vicinanza agli obiettivi (distanza L2)",
           "incremental_cost": "Costi incrementali",
           "incremental_order_rows": "Ordini aggiuntivi",
           "route_priority": "Priorità di Broker e fonti",
-          "shortfall": "Cassa non investita",
           "split_asset_count": "Asset divisi fra più Broker",
           "turnover": "Turnover",
           "plan_score": "Punteggio",
