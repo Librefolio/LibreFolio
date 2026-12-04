@@ -452,6 +452,12 @@ measures — take the look from `buttonClasses({…})` and the behaviour from `u
 without a positioned button it sizes itself on the nearest positioned ancestor — on a phone it can cover the whole
 dialog and swallow every tap. `ExplainLabel.svelte` is a correct example: `class="lf-btn lf-btn-dense relative …"`.
 
+A long press must never select the control's text or open the browser's callout. `.lf-btn` stops both
+(`user-select: none`, `-webkit-touch-callout: none`), and so does `use:pressable` on its own: while the action lives the
+element carries `data-lf-press`, which `button.css` treats like `.lf-btn`. So a tab, an option or a picker's row driven
+by `pressable` without the recipe (`TabBar`, `SearchSelect`, `FxProviderSelect`, `AssetPickerPanel`, `AssetPickerModal`)
+needs nothing more. It is an attribute, not a class, because Svelte rewrites a dynamic `class={…}` whole.
+
 `pressable` has a few options `Button` does not expose, for these hand-written controls: `wordVisible` (whether the
 word is in view; absent means never), `off` (off and reachable without a reason), `partTips` (a row whose parts carry
 their own hover tips), `explainOnly` and `onlongpress` (the explaining text of `ExplainLabel`), `guide` (a «Guide ↗»
