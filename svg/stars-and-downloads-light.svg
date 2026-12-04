@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="340" viewBox="0 0 760 340" role="img" aria-label="GitHub stars and image downloads, 05 Nov 2026 to 04 Dec 2026" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif">
+<title>GitHub stars and image downloads, 05 Nov 2026 to 04 Dec 2026</title>
+<text x="0.0" y="18.0" font-size="16" font-weight="600" text-anchor="start" fill="#1f2328">Stars and downloads</text>
+<text x="0.0" y="38.0" font-size="12" font-weight="400" text-anchor="start" fill="#59636e">Cumulative, 05 Nov 2026 – 04 Dec 2026. Each panel has its own scale.</text>
+<text x="0.0" y="62.0" font-size="12" font-weight="600" text-anchor="start" fill="#1f2328">GitHub stars</text>
+<line x1="40.0" y1="168.0" x2="708.0" y2="168.0" stroke="#8c959f" stroke-width="1"/>
+<text x="34.0" y="172.0" font-size="11" font-weight="400" text-anchor="end" fill="#59636e">0</text>
+<line x1="40.0" y1="120.0" x2="708.0" y2="120.0" stroke="#d8dee4" stroke-width="1"/>
+<text x="34.0" y="124.0" font-size="11" font-weight="400" text-anchor="end" fill="#59636e">20</text>
+<line x1="40.0" y1="72.0" x2="708.0" y2="72.0" stroke="#d8dee4" stroke-width="1"/>
+<text x="34.0" y="76.0" font-size="11" font-weight="400" text-anchor="end" fill="#59636e">40</text>
+<polygon points="40.0,168 40.0,93.6 63.0,91.2 86.1,91.2 109.1,91.2 132.1,91.2 155.2,91.2 178.2,91.2 201.2,91.2 224.3,91.2 247.3,88.8 270.3,88.8 293.4,88.8 316.4,88.8 339.4,88.8 362.5,88.8 385.5,88.8 408.6,88.8 431.6,88.8 454.6,88.8 477.7,88.8 500.7,88.8 523.7,88.8 546.8,88.8 569.8,88.8 592.8,88.8 615.9,88.8 638.9,88.8 661.9,88.8 685.0,86.4 708.0,86.4 708.0,168" fill="#6a4ce2" fill-opacity="0.1"/>
+<polyline points="40.0,93.6 63.0,91.2 86.1,91.2 109.1,91.2 132.1,91.2 155.2,91.2 178.2,91.2 201.2,91.2 224.3,91.2 247.3,88.8 270.3,88.8 293.4,88.8 316.4,88.8 339.4,88.8 362.5,88.8 385.5,88.8 408.6,88.8 431.6,88.8 454.6,88.8 477.7,88.8 500.7,88.8 523.7,88.8 546.8,88.8 569.8,88.8 592.8,88.8 615.9,88.8 638.9,88.8 661.9,88.8 685.0,86.4 708.0,86.4" fill="none" stroke="#6a4ce2" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="708.0" cy="86.4" r="4" fill="#6a4ce2"><title>GitHub stars: 34</title></circle>
+<text x="717.0" y="90.4" font-size="12" font-weight="600" text-anchor="start" fill="#1f2328">34</text>
+<text x="0.0" y="198.0" font-size="12" font-weight="600" text-anchor="start" fill="#1f2328">Image downloads</text>
+<line x1="40.0" y1="304.0" x2="708.0" y2="304.0" stroke="#8c959f" stroke-width="1"/>
+<text x="34.0" y="308.0" font-size="11" font-weight="400" text-anchor="end" fill="#59636e">0</text>
+<line x1="40.0" y1="272.0" x2="708.0" y2="272.0" stroke="#d8dee4" stroke-width="1"/>
+<text x="34.0" y="276.0" font-size="11" font-weight="400" text-anchor="end" fill="#59636e">2,000</text>
+<line x1="40.0" y1="240.0" x2="708.0" y2="240.0" stroke="#d8dee4" stroke-width="1"/>
+<text x="34.0" y="244.0" font-size="11" font-weight="400" text-anchor="end" fill="#59636e">4,000</text>
+<line x1="40.0" y1="208.0" x2="708.0" y2="208.0" stroke="#d8dee4" stroke-width="1"/>
+<text x="34.0" y="212.0" font-size="11" font-weight="400" text-anchor="end" fill="#59636e">6,000</text>
+<polygon points="40.0,304 40.0,277.7 63.0,276.8 86.1,275.9 109.1,274.9 132.1,274.0 155.2,272.5 178.2,271.2 201.2,270.3 224.3,269.3 247.3,268.6 270.3,267.5 293.4,266.5 316.4,265.4 339.4,264.2 362.5,263.0 385.5,261.2 408.6,259.4 431.6,257.9 454.6,256.2 477.7,254.7 500.7,251.8 523.7,250.1 546.8,248.4 569.8,246.7 592.8,244.8 615.9,243.1 638.9,241.3 661.9,239.2 685.0,237.5 708.0,236.6 708.0,304" fill="#257de0" fill-opacity="0.1"/>
+<polyline points="40.0,277.7 63.0,276.8 86.1,275.9 109.1,274.9 132.1,274.0 155.2,272.5 178.2,271.2 201.2,270.3 224.3,269.3 247.3,268.6 270.3,267.5 293.4,266.5 316.4,265.4 339.4,264.2 362.5,263.0 385.5,261.2 408.6,259.4 431.6,257.9 454.6,256.2 477.7,254.7 500.7,251.8 523.7,250.1 546.8,248.4 569.8,246.7 592.8,244.8 615.9,243.1 638.9,241.3 661.9,239.2 685.0,237.5 708.0,236.6" fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="708.0" cy="236.6" r="4" fill="#257de0"><title>Image downloads: 4,210</title></circle>
+<text x="717.0" y="240.6" font-size="12" font-weight="600" text-anchor="start" fill="#1f2328">4,210</text>
+<text x="708.0" y="328.0" font-size="11" font-weight="400" text-anchor="middle" fill="#59636e">04 Dec</text>
+<text x="615.9" y="328.0" font-size="11" font-weight="400" text-anchor="middle" fill="#59636e">30 Nov</text>
+<text x="523.7" y="328.0" font-size="11" font-weight="400" text-anchor="middle" fill="#59636e">26 Nov</text>
+<text x="431.6" y="328.0" font-size="11" font-weight="400" text-anchor="middle" fill="#59636e">22 Nov</text>
+<text x="339.4" y="328.0" font-size="11" font-weight="400" text-anchor="middle" fill="#59636e">18 Nov</text>
+<text x="247.3" y="328.0" font-size="11" font-weight="400" text-anchor="middle" fill="#59636e">14 Nov</text>
+<text x="155.2" y="328.0" font-size="11" font-weight="400" text-anchor="middle" fill="#59636e">10 Nov</text>
+<text x="63.0" y="328.0" font-size="11" font-weight="400" text-anchor="middle" fill="#59636e">06 Nov</text>
+</svg>

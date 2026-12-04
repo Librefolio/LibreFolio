@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="300" viewBox="0 0 760 300" role="img" aria-label="Container image downloads per day, 05 Nov 2026 to 04 Dec 2026" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif">
+<title>Container image downloads per day, 05 Nov 2026 to 04 Dec 2026</title>
+<text x="0.0" y="18.0" font-size="16" font-weight="600" text-anchor="start" fill="#1f2328">Downloads per day</text>
+<text x="0.0" y="38.0" font-size="12" font-weight="400" text-anchor="start" fill="#59636e">05 Nov 2026 – 04 Dec 2026. Vertical lines mark releases. The lighter last bar is the day still open.</text>
+<line x1="40.0" y1="272.0" x2="754.0" y2="272.0" stroke="#8c959f" stroke-width="1"/>
+<text x="34.0" y="276.0" font-size="11" font-weight="400" text-anchor="end" fill="#59636e">0</text>
+<line x1="40.0" y1="225.0" x2="754.0" y2="225.0" stroke="#d8dee4" stroke-width="1"/>
+<text x="34.0" y="229.0" font-size="11" font-weight="400" text-anchor="end" fill="#59636e">50</text>
+<line x1="40.0" y1="178.0" x2="754.0" y2="178.0" stroke="#d8dee4" stroke-width="1"/>
+<text x="34.0" y="182.0" font-size="11" font-weight="400" text-anchor="end" fill="#59636e">100</text>
+<line x1="40.0" y1="131.0" x2="754.0" y2="131.0" stroke="#d8dee4" stroke-width="1"/>
+<text x="34.0" y="135.0" font-size="11" font-weight="400" text-anchor="end" fill="#59636e">150</text>
+<line x1="40.0" y1="84.0" x2="754.0" y2="84.0" stroke="#d8dee4" stroke-width="1"/>
+<text x="34.0" y="88.0" font-size="11" font-weight="400" text-anchor="end" fill="#59636e">200</text>
+<line x1="159.0" y1="65.0" x2="159.0" y2="272.0" stroke="#8c959f" stroke-width="1"/>
+<text x="163.0" y="62.0" font-size="11" font-weight="400" text-anchor="start" fill="#1f2328">1.3.0</text>
+<path d="M41.0,272.0v-42.1q0,-4.0 4.0,-4.0h13.8q4.0,0 4.0,4.0v42.1z" fill="#257de0" fill-opacity="1"><title>05 Nov 2026: 49</title></path>
+<path d="M64.8,272.0v-53.3q0,-4.0 4.0,-4.0h13.8q4.0,0 4.0,4.0v53.3z" fill="#257de0" fill-opacity="1"><title>06 Nov 2026: 61</title></path>
+<path d="M88.6,272.0v-48.6q0,-4.0 4.0,-4.0h13.8q4.0,0 4.0,4.0v48.6z" fill="#257de0" fill-opacity="1"><title>07 Nov 2026: 56</title></path>
+<path d="M112.4,272.0v-50.5q0,-4.0 4.0,-4.0h13.8q4.0,0 4.0,4.0v50.5z" fill="#257de0" fill-opacity="1"><title>08 Nov 2026: 58</title></path>
+<path d="M136.2,272.0v-54.3q0,-4.0 4.0,-4.0h13.8q4.0,0 4.0,4.0v54.3z" fill="#257de0" fill-opacity="1"><title>09 Nov 2026: 62</title></path>
+<path d="M160.0,272.0v-80.6q0,-4.0 4.0,-4.0h13.8q4.0,0 4.0,4.0v80.6z" fill="#257de0" fill-opacity="1"><title>10 Nov 2026: 90</title></path>
+<path d="M183.8,272.0v-70.3q0,-4.0 4.0,-4.0h13.8q4.0,0 4.0,4.0v70.3z" fill="#257de0" fill-opacity="1"><title>11 Nov 2026: 79</title></path>
+<path d="M207.6,272.0v-51.5q0,-4.0 4.0,-4.0h13.8q4.0,0 4.0,4.0v51.5z" fill="#257de0" fill-opacity="1"><title>12 Nov 2026: 59</title></path>
+<path d="M231.4,272.0v-57.1q0,-4.0 4.0,-4.0h13.8q4.0,0 4.0,4.0v57.1z" fill="#257de0" fill-opacity="1"><title>13 Nov 2026: 65</title></path>
+<path d="M255.2,272.0v-36.4q0,-4.0 4.0,-4.0h13.8q4.0,0 4.0,4.0v36.4z" fill="#257de0" fill-opacity="1"><title>14 Nov 2026: 43</title></path>
+<path d="M279.0,272.0v-60.9q0,-4.0 4.0,-4.0h13.8q4.0,0 4.0,4.0v60.9z" fill="#257de0" fill-opacity="1"><title>15 Nov 2026: 69</title></path>
+<path d="M302.8,272.0v-55.2q0,-4.0 4.0,-4.0h13.8q4.0,0 4.0,4.0v55.2z" fill="#257de0" fill-opacity="1"><title>16 Nov 2026: 63</title></path>
+<path d="M326.6,272.0v-56.2q0,-4.0 4.0,-4.0h13.8q4.0,0 4.0,4.0v56.2z" fill="#257de0" fill-opacity="1"><title>17 Nov 2026: 64</title></path>
+<path d="M350.4,272.0v-66.5q0,-4.0 4.0,-4.0h13.8q4.0,0 4.0,4.0v66.5z" fill="#257de0" fill-opacity="1"><title>18 Nov 2026: 75</title></path>
+<path d="M374.2,272.0v-70.3q0,-4.0 4.0,-4.0h13.8q4.0,0 4.0,4.0v70.3z" fill="#257de0" fill-opacity="1"><title>19 Nov 2026: 79</title></path>
+<path d="M398.0,272.0v-97.5q0,-4.0 4.0,-4.0h13.8q4.0,0 4.0,4.0v97.5z" fill="#257de0" fill-opacity="1"><title>20 Nov 2026: 108</title></path>
+<path d="M421.8,272.0v-103.2q0,-4.0 4.0,-4.0h13.8q4.0,0 4.0,4.0v103.2z" fill="#257de0" fill-opacity="1"><title>21 Nov 2026: 114</title></path>
+<path d="M445.6,272.0v-87.2q0,-4.0 4.0,-4.0h13.8q4.0,0 4.0,4.0v87.2z" fill="#257de0" fill-opacity="1"><title>22 Nov 2026: 97</title></path>
+<path d="M469.4,272.0v-96.6q0,-4.0 4.0,-4.0h13.8q4.0,0 4.0,4.0v96.6z" fill="#257de0" fill-opacity="1"><title>23 Nov 2026: 107</title></path>
+<path d="M493.2,272.0v-82.5q0,-4.0 4.0,-4.0h13.8q4.0,0 4.0,4.0v82.5z" fill="#257de0" fill-opacity="1"><title>24 Nov 2026: 92</title></path>
+<path d="M517.0,272.0v-164.3q0,-4.0 4.0,-4.0h13.8q4.0,0 4.0,4.0v164.3z" fill="#257de0" fill-opacity="1"><title>25 Nov 2026: 179</title></path>
+<text x="527.9" y="98.7" font-size="11" font-weight="400" text-anchor="middle" fill="#1f2328">179</text>
+<path d="M540.8,272.0v-95.6q0,-4.0 4.0,-4.0h13.8q4.0,0 4.0,4.0v95.6z" fill="#257de0" fill-opacity="1"><title>26 Nov 2026: 106</title></path>
+<path d="M564.6,272.0v-98.5q0,-4.0 4.0,-4.0h13.8q4.0,0 4.0,4.0v98.5z" fill="#257de0" fill-opacity="1"><title>27 Nov 2026: 109</title></path>
+<path d="M588.4,272.0v-94.7q0,-4.0 4.0,-4.0h13.8q4.0,0 4.0,4.0v94.7z" fill="#257de0" fill-opacity="1"><title>28 Nov 2026: 105</title></path>
+<path d="M612.2,272.0v-106.0q0,-4.0 4.0,-4.0h13.8q4.0,0 4.0,4.0v106.0z" fill="#257de0" fill-opacity="1"><title>29 Nov 2026: 117</title></path>
+<path d="M636.0,272.0v-95.6q0,-4.0 4.0,-4.0h13.8q4.0,0 4.0,4.0v95.6z" fill="#257de0" fill-opacity="1"><title>30 Nov 2026: 106</title></path>
+<path d="M659.8,272.0v-105.0q0,-4.0 4.0,-4.0h13.8q4.0,0 4.0,4.0v105.0z" fill="#257de0" fill-opacity="1"><title>01 Dec 2026: 116</title></path>
+<path d="M683.6,272.0v-118.2q0,-4.0 4.0,-4.0h13.8q4.0,0 4.0,4.0v118.2z" fill="#257de0" fill-opacity="1"><title>02 Dec 2026: 130</title></path>
+<path d="M707.4,272.0v-94.7q0,-4.0 4.0,-4.0h13.8q4.0,0 4.0,4.0v94.7z" fill="#257de0" fill-opacity="1"><title>03 Dec 2026: 105</title></path>
+<text x="718.3" y="168.3" font-size="11" font-weight="400" text-anchor="middle" fill="#1f2328">105</text>
+<path d="M731.2,272.0v-47.7q0,-4.0 4.0,-4.0h13.8q4.0,0 4.0,4.0v47.7z" fill="#257de0" fill-opacity="0.45"><title>04 Dec 2026: 55 (day still open)</title></path>
+<text x="740.0" y="290.0" font-size="11" font-weight="400" text-anchor="middle" fill="#59636e">04 Dec</text>
+<text x="646.9" y="290.0" font-size="11" font-weight="400" text-anchor="middle" fill="#59636e">30 Nov</text>
+<text x="551.7" y="290.0" font-size="11" font-weight="400" text-anchor="middle" fill="#59636e">26 Nov</text>
+<text x="456.5" y="290.0" font-size="11" font-weight="400" text-anchor="middle" fill="#59636e">22 Nov</text>
+<text x="361.3" y="290.0" font-size="11" font-weight="400" text-anchor="middle" fill="#59636e">18 Nov</text>
+<text x="266.1" y="290.0" font-size="11" font-weight="400" text-anchor="middle" fill="#59636e">14 Nov</text>
+<text x="170.9" y="290.0" font-size="11" font-weight="400" text-anchor="middle" fill="#59636e">10 Nov</text>
+<text x="75.7" y="290.0" font-size="11" font-weight="400" text-anchor="middle" fill="#59636e">06 Nov</text>
+</svg>
