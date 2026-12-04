@@ -8,6 +8,7 @@
  *   - `linkTrees`: «Link the charges» — the rows apart before, the group they make after.
  *   - `deleteBadges`: the badges of «Delete … ?».
  *   - `roleBreakTree`: «The link cannot stay» (DLG-4) — the group with the row the window is about and the other end.
+ *   - `savedLinksTree`: «Unlink a saved transaction?» (DLG-5) — the same group, the other end named by the caller.
  */
 import type {TXReadItem} from '../types';
 
@@ -91,4 +92,17 @@ export function roleBreakTree(input: {case: 'charge' | 'parent'; parent?: GroupR
     }
     const head = input.parent ? [badge(row(input.parent, 'parent', 'parent'), false, true)] : [];
     return [...head, badge(row(input.self, 'charge', 'self'), true, false), ...input.others.map((c, i) => badge(row(c, 'charge', `o${i}`), false, false))];
+}
+
+/** «Unlink a saved transaction?» (DLG-5): the group a change of broker or asset is made in, in the order of window 1 —
+ *  the parent, when this row is a charge; this row (`current`); the other charges. What stays behind is not fixed by the
+ *  row's role, so the caller marks it (`affected` on a source): the saved charges under a new parent, the saved parent
+ *  of a new charge, the saved sisters. «already saved» on every row with an id. */
+export function savedLinksTree(input: {parent?: (GroupRowSource & {affected?: boolean}) | null; self: GroupRowSource; others: readonly (GroupRowSource & {affected?: boolean})[]}): GroupRow[] {
+    const badge = (source: GroupRowSource & {affected?: boolean}, role: GroupRow['role'], key: string, current: boolean): GroupRow => {
+        const {affected, ...plain} = source;
+        return {...row(plain, role, key), current, affected: affected === true, saved: source.tx.id > 0};
+    };
+    const head = input.parent ? [badge(input.parent, 'parent', 'parent', false)] : [];
+    return [...head, badge(input.self, input.parent ? 'charge' : 'parent', 'self', true), ...input.others.map((c, i) => badge(c, 'charge', `o${i}`, false))];
 }
