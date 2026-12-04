@@ -306,6 +306,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Les sélecteurs du type de graphique et Abs/%, l'échelle des axes et la forme de la ligne indiquent désormais leur nom dans votre langue (souris immobile ou appui long), comme tous les autres boutons.
 - Les paramètres, la connexion, les sauvegardes, l'e-mail, les courtiers, le FX, les fichiers, le laboratoire de risque, l'Export IA, les pages des actifs, les imports, les transactions, les tableaux et la fenêtre **Synchroniser** utilisent maintenant les boutons standard. Un appui long, la souris immobile ou Tab affichent le nom de chaque bouton ; un enregistrement en cours affiche un indicateur et n'accepte qu'un clic, pas deux ; un choix indisponible dit pourquoi, aussi au clavier.
 - Les catégories des Paramètres sont annoncées comme des onglets aux lecteurs d'écran, et les choix des menus de filtre comme des options sélectionnables.
+- **Moins d'attente sur les pages des actifs** : la liste des actifs est lue une fois et réutilisée quand vous passez d'un actif à l'autre, entre leurs pages et celles des taux de change, au lieu d'être téléchargée à chaque page. Elle est relue après vos propres modifications, avec « Recharger » ou en rechargeant la page dans le navigateur ; un actif ajouté ou modifié par quelqu'un d'autre apparaît alors. « Modifier » lit toujours l'actif sur le serveur.
 
 #### ⚙️ Paramètres, plugins et comptes
 
