@@ -372,6 +372,25 @@ export function linkedChargesOf(parent: PendingOp, ops: readonly PendingOp[]): P
 }
 
 /**
+ * 66 DLG-4: the Bulk's say on the group of a SAVED parent (coordinator's decision, 04/12/2026): the Bulk is a workspace
+ * and shows what will be saved. `parent` is the parent's own operation when the Bulk holds it; `charges` the operations
+ * linked to it now, in ops order — under it (`linkedChargesOf`), or linked to it while it is absent (`parentLinkId`), or a
+ * saved charge of it the Bulk holds untouched — never «del», never unlinked, never `exclude` (the row the form draws as
+ * «this row»); `held` every saved id the Bulk holds: for those the Bulk, not the server, decides. Pure.
+ */
+export function savedGroupInBulk(parentId: number, ops: readonly PendingOp[], get: StoreGet, exclude: string | null): {parent: PendingOp | null; charges: PendingOp[]; held: number[]} {
+    const parent = ops.find((op) => op.op === 'edit' && op.txId === parentId) ?? null;
+    const linked = (op: PendingOp): boolean => {
+        if (op === parent || op.tempId === exclude || op.parentUnlink || (op.op === 'edit' && op.markedDelete)) return false;
+        const owner = ownerOf(op, ops);
+        if (owner) return owner === parent && isUnderParent(op, ops);
+        if (op.parentLinkId !== undefined) return op.parentLinkId === parentId;
+        return savedParentId(op, get) === parentId;
+    };
+    return {parent, charges: ops.filter(linked), held: ops.flatMap((op) => (op.op === 'edit' ? [op.txId] : []))};
+}
+
+/**
  * 66 TL-14 (D-12): the saved charges each saved parent loses in this Bulk — the `edit` operations that send «unlink»
  * (`parentUnlink`), not «del», grouped by their SAVED parent id, in the order of the operations, with or without
  * `chargeOf`. A charge linked here to another parent is not lost while that link holds: «Link» drops the unlink. Which

@@ -76,6 +76,37 @@ export interface HandedGroupCharge {
     row: TXReadItem;
 }
 
+/** 66 DLG-4: what the Bulk says about the group of a SAVED parent (`savedGroupInBulk`): the parent as the Bulk holds it
+ *  (`null` when it does not), the charges linked to it there (this row aside), every saved id it holds. */
+export interface BulkSavedGroup {
+    parent: TXReadItem | null;
+    charges: HandedGroupCharge[];
+    held: readonly number[];
+}
+
+/** 66 DLG-4: the other charges of a saved parent as the windows draw them — the server's rows (`parent_ids`) joined with
+ *  the Bulk's say. A row the Bulk holds is the Bulk's: its version where it is still linked, gone where it is not («del»,
+ *  unlinked, moved). The server's other rows keep their order; what the Bulk links besides closes the list. */
+export function mergeSavedGroup(server: readonly TXReadItem[], bulk: BulkSavedGroup | null): HandedGroupCharge[] {
+    const fromServer = (row: TXReadItem): HandedGroupCharge => ({key: `saved-${row.id}`, ref: `#${row.id}`, id: row.id, row});
+    if (!bulk) return server.map(fromServer);
+    const held = new Set(bulk.held);
+    const placed = new Set<string>();
+    const out: HandedGroupCharge[] = [];
+    for (const row of server) {
+        if (!held.has(row.id)) {
+            out.push(fromServer(row));
+            continue;
+        }
+        const mine = bulk.charges.find((charge) => charge.id === row.id);
+        if (mine) {
+            out.push(mine);
+            placed.add(mine.key);
+        }
+    }
+    return [...out, ...bulk.charges.filter((charge) => !placed.has(charge.key))];
+}
+
 /** 66 DLG-3: a new parent with all its other charges; the count (TL-15) and the saved ones (TL-16) follow from them. */
 export function handedNewParent(parent: {key: string; ref: string; row: TXReadItem}, charges: HandedGroupCharge[]): HandedNewParent {
     const savedSiblings: HandedSibling[] = charges.flatMap((charge) => (charge.id === null ? [] : [{id: charge.id, type: charge.row.type, cash: charge.row.cash ? {code: charge.row.cash.code, amount: String(charge.row.cash.amount)} : null, description: charge.row.description ?? ''}]));
