@@ -4469,6 +4469,11 @@ test.describe('Asset Global risk laboratory', () => {
      * heatmap), saying the read failed. The type ordering stays available, because
      * its map never came from that read.
      *
+     * The profile reads last the session (PERF-3), asset by asset: only an asset
+     * never read can fail. So the opening is stored — the lowest ids of the list,
+     * with one higher id kept aside — and the kept id joins the selection while
+     * the read fails. A smaller selection of assets already read asks nothing.
+     *
      * And "by sector" is the ordering in use when it becomes unavailable. An
      * ordering that cannot order cannot stay in charge behind a row of unpressed
      * buttons: the matrix falls back to its initial ordering — similarity — presses
@@ -4477,13 +4482,23 @@ test.describe('Asset Global risk laboratory', () => {
      * user's choice applies again.
      */
     test("the matrix orders by type, sector and area from the assets' stored metadata, and keeps sector and area on screen, unavailable and saying the read failed, when the metadata read fails", async ({page}) => {
-        // Four selections, each read and drawn, and the "+" once or twice in one
-        // page: more than the default budget, no more than the neighbours' 45 s.
+        // Five selections, each drawn, and the "+" twice in one page: more than
+        // the default budget, no more than the neighbours' 45 s.
         test.setTimeout(45_000);
+        // The lowest ids of the list open the lab, one more than the matrix needs;
+        // the next one is kept aside, never read until it is added.
+        const response = await page.request.get('/api/v1/assets/query');
+        expect(response.ok(), 'the asset list must answer: the opening is chosen from it').toBe(true);
+        const listed = ((await response.json()) as Array<{id: number}>).map((item) => Number(item.id)).sort((left, right) => left - right);
+        if (listed.length < MINIMUM_SELECTION + 2) throw new Error(`This case needs ${MINIMUM_SELECTION + 2} assets and the list holds ${listed.length}. Check populate_mock_data.py.`);
+        const opening = listed.slice(0, MINIMUM_SELECTION + 1);
+        const kept = listed[MINIMUM_SELECTION + 1];
+        await storeLabOpening(page, opening, null);
         await installRiskMocks(page);
+        // Admitted whatever their prices: the ids are chosen, not the seed's verdicts.
+        await answerEligibility(page);
         const metadata = await plantAssetMetadata(page);
-        await openAssetGlobalRisk(page);
-        await ensureSelectionAtLeast(page, MINIMUM_SELECTION);
+        await openLabOn(page, opening);
 
         // Every chip is analysed — the stubbed engine admits them all — so these are
         // the ids the read asks about, in the rank order the planted groups follow.
@@ -4540,17 +4555,27 @@ test.describe('Asset Global risk laboratory', () => {
         await expect.poll(async () => groupedBy(await drawnAssetOrder(page), sectorOf), {message: 'by sector must draw each planted sector as one block — the map keyed by asset id, and the sector one, not the area one'}).toBe(true);
         expect(scopeKey(await drawnAssetOrder(page)), 'grouping is a view choice: it may move rows, never drop one').toBe(scopeKey(matrix));
 
-        // ── The read fails. Every read from here on is a 500; a smaller selection
-        // makes the lab ask again. The largest id of the matrix goes, so the matrix
-        // itself changes and its redraw is something to wait for.
-        const beforeFailure = metadata.reads.length;
+        // ── The read fails. Every read from here on is a 500. A smaller selection
+        // of assets already read asks nothing, and keeps its sectors.
+        const beforeSmaller = metadata.reads.length;
         metadata.failFromNow();
         const removed = Math.max(...matrix);
         const remaining = selection.filter((assetId) => assetId !== removed);
         await page.getByTestId(`risk-remove-asset-${removed}`).click();
         await expect(page.getByTestId(`risk-selected-asset-${removed}`)).toHaveCount(0);
-        await expect.poll(() => readAfter(beforeFailure, 'failed', remaining) !== undefined, {timeout: 15_000, message: 'a changed selection must be read again'}).toBe(true);
         await expect.poll(async () => scopeKey(await drawnAssetOrder(page)), {timeout: 20_000, message: 'the heatmap must redraw for the smaller selection'}).toBe(scopeKey(remaining.slice(0, MATRIX_LIMIT)));
+        await expect(ordering('sector'), 'assets already read must keep their sectors, with no read to fail').not.toHaveAttribute('aria-disabled', 'true', {timeout: 10_000});
+        expect(metadata.reads.slice(beforeSmaller), 'assets already read must not be read again').toEqual([]);
+
+        // ── An asset never read joins: its profile is asked, alone, and fails. It
+        // has the highest id, so it takes the rank of the one that left and the
+        // stub's similarity draws it where that one was drawn.
+        const withKept = [...remaining, kept];
+        expect(kept, 'premise: the asset kept aside has the highest id').toBeGreaterThan(removed);
+        const beforeFailure = metadata.reads.length;
+        await addThroughPicker(page, [kept]);
+        await expect.poll(() => readAfter(beforeFailure, 'failed', [kept]) !== undefined, {timeout: 15_000, message: 'the asset never read must be asked about'}).toBe(true);
+        await expect.poll(async () => scopeKey(await drawnAssetOrder(page)), {timeout: 20_000, message: 'the heatmap must redraw for the new selection'}).toBe(scopeKey(withKept.slice(0, MATRIX_LIMIT)));
 
         // The read failed: the five orderings stay (RN-20); sector and area are offered but unavailable, and say the
         // read failed — not that no sector exists. The type comes from the chips, not from the read, and stays.
@@ -4577,29 +4602,28 @@ test.describe('Asset Global risk laboratory', () => {
         await expect(page.getByTestId('tooltip-content')).toHaveCount(0);
 
         // 🔴 "By sector" was the ordering in use, and it is no longer offered. The
-        // matrix must not keep ordering by it behind a row of unpressed buttons.
+        // matrix must not keep ordering by it behind a row of unpressed buttons:
+        // it falls back to similarity, presses it and draws it — a pressed button
+        // over some other order would be the same defect, better hidden.
         await expectOnlyPressed('similarity', 'with "by sector" gone, the matrix falls back to similarity and presses it');
+        await expect.poll(() => drawnAssetOrder(page), {message: 'the fallback must draw the similarity order, the one phase 1 drew with the removed asset in this rank'}).toEqual(clustered.map((assetId) => (assetId === removed ? kept : assetId)));
 
-        // ── The same assets as phase 1, the read still failing: the fallback must
-        // draw the very order similarity drew for them at the start. A pressed
-        // button over some other order would be the same defect, better hidden.
-        const beforeReAdd = metadata.reads.length;
-        await addThroughPicker(page, [removed]);
-        await expect.poll(() => readAfter(beforeReAdd, 'failed', selection) !== undefined, {timeout: 15_000, message: 'the restored selection must be read again'}).toBe(true);
-        await expect.poll(async () => scopeKey(await drawnAssetOrder(page)), {timeout: 20_000, message: 'the heatmap must redraw for the restored selection'}).toBe(scopeKey(matrix));
-        await expect(ordering('sector')).toHaveAttribute('aria-disabled', 'true');
-        await expectOnlyPressed('similarity', 'the fallback holds while "by sector" stays unavailable');
-        await expect.poll(() => drawnAssetOrder(page), {message: 'the fallback must draw the similarity order phase 1 drew for these very assets'}).toEqual(clustered);
-
-        // ── The read answers again: "by sector" is back, and the user's choice with
-        // it. The fallback stood in for the choice; it did not take it away.
-        const beforeRecovery = metadata.reads.length;
+        // ── The read answers again. Back to the assets already read: "by sector"
+        // is back without a read, and the user's choice with it. The fallback stood
+        // in for the choice; it did not take it away.
         metadata.answerFromNow();
-        await page.getByTestId(`risk-remove-asset-${removed}`).click();
-        await expect(page.getByTestId(`risk-selected-asset-${removed}`)).toHaveCount(0);
-        await expect.poll(() => readAfter(beforeRecovery, 'planted', remaining) !== undefined, {timeout: 15_000, message: 'a changed selection must be read again'}).toBe(true);
+        const beforeReturn = metadata.reads.length;
+        await page.getByTestId(`risk-remove-asset-${kept}`).click();
+        await expect(page.getByTestId(`risk-selected-asset-${kept}`)).toHaveCount(0);
         await expect(ordering('sector')).not.toHaveAttribute('aria-disabled', 'true', {timeout: 10_000});
         await expectOnlyPressed('sector', 'once "by sector" is available again, the choice the user made applies again');
+        expect(metadata.reads.slice(beforeReturn), 'a selection already read must not be read again').toEqual([]);
+
+        // A failed read is not kept: the asset is asked again, and answers.
+        await addThroughPicker(page, [kept]);
+        await expect.poll(() => readAfter(beforeReturn, 'planted', [kept]) !== undefined, {timeout: 15_000, message: 'a read that failed must be asked again'}).toBe(true);
+        await expect(ordering('sector')).not.toHaveAttribute('aria-disabled', 'true', {timeout: 10_000});
+        await expectOnlyPressed('sector', 'the choice the user made applies to the larger selection too');
     });
 
     /**
