@@ -115,7 +115,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **Brokers:** a Broker where you hold positions but do not trade counts as «positions only», and «Add to the plan» lets the plan trade there too.
   - **Targets:** in percent of the whole portfolio, cash included. A Broker's cash in one currency can be a row of its own («Add a cash entry»); the rest has no row: the plan counts it, and the result shows it as «Cash with no target». The «Now» column shows each row's weight today.
   - **Strategy:** «Invest only» uses the cash to buy what is below target and sells nothing; «Invest and sell» is shown as coming soon.
-  - **Target fidelity:** «Cost-aware», «Balanced», «Faithful to the target», «Target first» or «Custom». It sets how much you accept to spend in fees to put money back on target, and the «Maximum acceptable cost» table shows that amount for each sum of money in the wrong place.
+  - **Target fidelity:** «Cost-aware», «Balanced», «Faithful to the target», «Target first» or «Custom». It sets how much you accept to spend in fees to put money back on target, and the «Maximum acceptable cost» table shows that amount for each sum of money in the wrong place: round sums on the scale of your total (with 47 000 €: 200, 500, 1 000 and 2 000 €).
   - **Result:**
     - the plan in the order to carry it out: deposits, transfers between Brokers and currency exchanges first, then the purchases at each Broker;
     - the «Allocation per entry» table: today, target and after the plan, with your limits;
