@@ -356,9 +356,9 @@ export interface ColumnDef<T> {
     headerHtml?: string | (() => string);
 
     /**
-     * One action in the column's header (66 TL-19): the standard `Button` (ghost, xs, icon only), between the sort button
-     * and the filter button, `data-testid="dt-header-action-<id>"`. A function is read at every render; `null` draws
-     * nothing.
+     * One action in the column's header (66 TL-19): the standard `Button` (ghost, xs, icon only), after the sort button
+     * and the filter button, at the header's right edge (`ml-auto`, 66 TL-19b), `data-testid="dt-header-action-<id>"`.
+     * Its icon must not look like the sort arrows. A function is read at every render; `null` draws nothing.
      */
     headerAction?: HeaderAction | (() => HeaderAction | null);
 
