@@ -204,6 +204,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Allocazione**: il pannello Filtri non finisce più con la nota «Ricordato per questa pagina» (i filtri restano ricordati), e al primo caricamento compare la rotellina delle altre schede della Dashboard.
 - **Allocazione**: ogni dimensione ha la sua icona (Tipo, Settore, Area, Asset), con gli stessi nomi nella scheda Allocazione e nella card della Dashboard; i nomi lasciano il posto alle sole icone solo quando non entrano, e al telefono ci sono gli stessi bottoni al posto della tendina.
 - **Scheda Allocazione**: quando i risultati hanno posto per tutti e due (uno schermo grande, o un tablet in verticale), «Ora» e «Storico» sono affiancati, senza i bottoni per scegliere.
+- **Dashboard, Allocazione e pagina broker, pulsanti**: i selettori di vista (grafico di crescita, **Portafoglio**/**Periodo**, tabella/mappa, «Ora»/«Storico» e gli altri) sono i gruppi di pulsanti standard, con la scelta piena; nella legenda di **Rendimento delle posizioni** le linee accese sono piene. **Rimuovi filtri** si presenta come un collegamento, la ✕ di un'etichetta di filtro prende il suo colore e «Riprova» nell'avviso rosso è un pulsante dell'avviso. Nomi e spiegazioni compaiono anche con la pressione lunga e da tastiera, compreso l'importo di una cella della matrice **Classe × Area**.
 
 #### 📦 Asset: elenco, ricerca e modifica
 
