@@ -142,6 +142,7 @@
         "undo": "Undo"
       },
       "openFailed": "The transaction could not be opened",
+      "applyAndOpen": "Apply and go",
       "candidatesFailed": "The transactions to link could not be loaded",
       "groupSyncHint": "While the rows of this group (the transaction and its linked charges) are all new, they share broker and asset: changing them here changes every row of the group.",
       "savedLinks": {

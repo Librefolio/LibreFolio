@@ -63,8 +63,9 @@
         testId?: string;
         /** Optional content under the message, always open: what the user must read before confirming (a list of changes). */
         details?: Snippet;
-        /** An optional third button, the look of the buttons that delete (66 TL-15): «Delete…» beside «Cancel» and the confirm. */
-        extraAction?: {label: string; onclick: () => void; testId: string};
+        /** An optional third button, the look of the buttons that delete (66 TL-15): «Delete…» beside «Cancel» and the confirm.
+         *  `tone: 'primary'` when it is the way forward instead (66 FIX-1: «Apply and go» beside «Discard»). */
+        extraAction?: {label: string; onclick: () => void; testId: string; tone?: 'danger' | 'primary'};
         /** `data-*` attributes on the header beside `testId`: which variant of a confirmation is on screen (66 TL-15). */
         headerData?: Record<`data-${string}`, string | undefined>;
     }
@@ -172,7 +173,7 @@
         {:else}
             {#if extraAction}
                 <span class="extra-action">
-                    <Button label={extraAction.label} variant="danger-solid" onclick={extraAction.onclick} data-testid={extraAction.testId} data-tone="danger" />
+                    <Button label={extraAction.label} variant={extraAction.tone === 'primary' ? 'primary' : 'danger-solid'} onclick={extraAction.onclick} data-testid={extraAction.testId} data-tone={extraAction.tone ?? 'danger'} />
                 </span>
             {/if}
             <Button label={cancelText} variant="secondary" onclick={onCancel} data-testid="confirm-modal-cancel" />

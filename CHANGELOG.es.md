@@ -184,6 +184,8 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **Reenlazar eventos** agrupa las transacciones según lo que falta (un evento encontrado, ninguno, varios), con **Vincular todas** y **Crear todos** por grupo, una sola barra de selección con los números, la acción de la fila siempre a mano y una ventana para elegir el evento cuando ese día hay varios.
 - **Reenlazar eventos**: «Crear evento» ahora crea el evento que falta y enlaza la transacción con él en un solo paso.
 - **Los tipos de transacción** tienen un orden nuevo en todas partes: depósito y retiro primero, luego compra, venta, dividendo, interés, **Recompensa**, comisión, impuesto y los demás.
+- **Editor masivo**, formulario de una fila: **Abrir** sobre una fila vinculada, con cambios aún sin aplicar, ahora ofrece **Aplicar e ir** junto a **Descartar**: los cambios pasan a la tabla (nada se guarda hasta que guardes el editor) y luego el formulario muestra la otra fila. Si el formulario aún tiene errores, se queda abierto en ellos.
+- **Editor masivo**: tras **Eliminar…** en la ventana de un vínculo que no puede quedarse, las filas que se irán aparecen enseguida eliminadas en la tabla de detrás; se van con **Aplicar** y vuelven si cierras el formulario sin aplicar.
 
 #### 🪙 Recompensas en especie (staking, airdrops)
 

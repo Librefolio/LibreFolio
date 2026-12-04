@@ -650,6 +650,10 @@ Defined on `BRIMProvider` — call these instead of re-implementing:
 | `self._open_text(file_path, newline=None)` | `parse` (and `can_parse` when you must read the header with `csv`) | Drop-in replacement for `open(...)`: an in-memory text stream decoded with `TEXT_ENCODINGS`; `newline=""` keeps line endings for `csv` |
 | `self._create_transaction(row_num, transactions, validation_issues, context, **tx_fields)` | `parse` | Builds a `TXCreateItem`, appends on success, or records structured `BRIMValidationIssue`s on `ValidationError`: each with the error's `code` and message, the `field` of a field's error (a packed business rule's sub-errors name none), and `params` by the batch's rule, shared in `backend/app/utils/pydantic_errors.py` (`error_params()`, `loc_to_field()`; [Per-type rules](../../backend/transactions/service.md#per-type-rules)): every error's plain context, a business rule's `{type}` as a field's `{max_length: 500}`, and `null` when the context is not plain data (a `value_error`) or there is none (W-B70). **Never** call `TXCreateItem(...)` directly. |
 
+A fee or a tax that belongs to a trade or a withdrawal of the same output goes through three more helpers
+(`_create_charge_of`, `_create_linked_charge`, `_link_existing_charge`): when to link, and when to leave the charge free,
+is in [Charges and their parent](../../backend/brim/architecture.md#linked-charges).
+
 ---
 
 ## 💻 Implementation Example
