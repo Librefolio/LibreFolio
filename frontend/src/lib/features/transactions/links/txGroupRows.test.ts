@@ -151,3 +151,41 @@ describe('66 DLG-4: roleBreakTree', () => {
         expect(new Set(rows.map((r) => r.key)).size).toBe(rows.length);
     });
 });
+
+// ---------------------------------------------------------------------------------------------------------------
+//  66 DLG-5 — the tree of «Unlink a saved transaction?» (window 2). The same order as window 1 (the parent, this row,
+//  the other charges; a parent row first when it is this row), but the other end is not fixed by the row's role: what
+//  cannot follow the change is named by the caller (`affected` on a source) — a saved charge under a new parent, the
+//  saved parent of a new charge, a saved sister.
+// ---------------------------------------------------------------------------------------------------------------
+
+describe('66 DLG-5: savedLinksTree', () => {
+    type Source = GroupRowSource & {affected?: boolean};
+    type Tree = (input: {parent?: Source | null; self: GroupRowSource; others: readonly Source[]}) => GroupRow[];
+    const savedLinksTree = (groupRows as unknown as {savedLinksTree?: Tree}).savedLinksTree;
+    const flagsOf = (rows: GroupRow[]) => rows.map((r) => `${r.role}:${r.ref}|${r.current ? 'current' : ''}|${r.saved ? 'saved' : ''}|${r.affected ? 'affected' : ''}|${r.rowKey ?? ''}`);
+    const SELF_FEE: GroupRowSource = {tx: tx(0, 'FEE'), ref: 'row 2'};
+    const NEW_TAX: GroupRowSource = {tx: tx(0, 'TAX'), ref: 'row 3', rowKey: 'op-t'};
+
+    it('this row is the parent: it comes first; the saved charge that stays behind is the other end, the new one follows', () => {
+        expect(savedLinksTree, 'savedLinksTree does not exist').toBeTypeOf('function');
+        expect(flagsOf(savedLinksTree!({self: {tx: tx(0, 'BUY'), ref: 'row 1'}, others: [{...FEE, affected: true}, NEW_TAX]}))).toEqual(['parent:row 1|current|||', 'charge:#940102||saved|affected|', 'charge:row 3||||op-t']);
+    });
+
+    it('a new charge under a saved parent: the parent is the other end, this row under it, then the sisters', () => {
+        expect(savedLinksTree, 'savedLinksTree does not exist').toBeTypeOf('function');
+        expect(flagsOf(savedLinksTree!({parent: {...BUY, affected: true}, self: SELF_FEE, others: [FEE]}))).toEqual(['parent:#940101||saved|affected|', 'charge:row 2|current|||', 'charge:#940102||saved||']);
+    });
+
+    it('a new charge under a new parent: only the saved sister is the other end', () => {
+        expect(savedLinksTree, 'savedLinksTree does not exist').toBeTypeOf('function');
+        const NEW_BUY: GroupRowSource = {tx: tx(0, 'BUY'), ref: 'row 1', rowKey: 'op-b'};
+        expect(flagsOf(savedLinksTree!({parent: NEW_BUY, self: SELF_FEE, others: [{...FEE, affected: true}, NEW_TAX]}))).toEqual(['parent:row 1||||op-b', 'charge:row 2|current|||', 'charge:#940102||saved|affected|', 'charge:row 3||||op-t']);
+    });
+
+    it('every row has its own key, even two new rows of one type', () => {
+        expect(savedLinksTree, 'savedLinksTree does not exist').toBeTypeOf('function');
+        const rows = savedLinksTree!({parent: BUY, self: SELF_FEE, others: [NEW_TAX, {...NEW_TAX, rowKey: 'new-1'}]});
+        expect(new Set(rows.map((r) => r.key)).size).toBe(rows.length);
+    });
+});
