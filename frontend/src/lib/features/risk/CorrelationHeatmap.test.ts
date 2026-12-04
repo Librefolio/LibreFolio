@@ -206,14 +206,18 @@ function injectRoles(roles: () => Readonly<Partial<Record<ChartRole, string>>>):
     setRoleReader((role, scope) => (isMatrixElement(scope) ? (roles()[role] ?? '') : ''));
 }
 
-type HeatmapComponent = typeof import('./CorrelationHeatmap.svelte').default;
-let CorrelationHeatmap: HeatmapComponent;
+// The component is loaded at collection, not inside a hook. Its import compiles the whole component tree (theme,
+// stores, the generated client through `assetTypes.ts`): about 10 s on the development machine, the whole budget a
+// hook is given, so the file went red with «Hook timed out» (journal 78 triage, trains 14b and 15). A missing
+// generated client is still reported, with its fix, before the import that would fail on it.
+if (!existsSync(GENERATED_TS)) {
+    throw new Error('src/lib/api/generated.ts is absent, so assetTypes.ts — and the matrix that imports it — cannot be loaded. Run `./dev.py api sync`.');
+}
+const {default: CorrelationHeatmap} = await import('./CorrelationHeatmap.svelte');
 let restoreCanvas: (() => void) | undefined;
 
 beforeAll(async () => {
-    expect(existsSync(GENERATED_TS), 'src/lib/api/generated.ts is absent, so assetTypes.ts — and the matrix that imports it — cannot be loaded. Run `./dev.py api sync`.').toBe(true);
     await setupI18n();
-    CorrelationHeatmap = (await import('./CorrelationHeatmap.svelte')).default;
     sectorsEndpoint.mockResolvedValue(SECTOR_LIST);
     // jsdom has no canvas: the matrix measures its axis labels with one and, without it, falls back to a
     // per-character estimate. `null` is what jsdom answers anyway — only without its "not implemented" log.
