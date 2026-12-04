@@ -15,6 +15,9 @@
  * Creation's POST adds a pair and asks no replace. The intermediate pairs a chain
  * asks for are not the edited pair's to replace (X-R79): an edit with legs to
  * create posts them first, alone and without replace, then the pair alone with it.
+ *
+ * The session's FX routes are cached (PERF-1), but not for the editor: each opening of it asks the server, because
+ * what it writes replaces the pair's whole configuration.
  */
 import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
 import type {ComponentProps} from 'svelte';
@@ -94,7 +97,7 @@ import FxPairAddModal from './FxPairAddModal.svelte';
 import {zodiosApi} from '$lib/api';
 import {findConversionPaths, getCachedFxProviders} from '$lib/stores/currencyGraphStore';
 import {getAllCurrencies, getCurrencyInfo} from '$lib/stores/reference/currencyStore';
-import {getConfiguredPairSlugs} from '$lib/stores/reference/fxRoutesStore';
+import {fxRoutesVersion, getConfiguredPairSlugs} from '$lib/stores/reference/fxRoutesStore';
 import {transitionClientSession} from '$lib/stores/app/clientSession';
 import {buildFxSyncToast} from '$lib/utils/sync/syncToastHelpers';
 import {notify} from '$lib/stores/app/notify.svelte';
@@ -1071,5 +1074,26 @@ describe('FxPairAddModal — a provider to configure in the routes (76 N3c)', ()
         await fireEvent.click(await screen.findByTestId('fx-route-chain-toggle-2'));
         await waitFor(() => expect(chainRow()).not.toBeNull());
         expect(chainRow(), 'the pair already uses FED: a route removed and put back stays on').toHaveAttribute('data-needs-setup', 'false');
+    });
+});
+
+// =========================================================================
+describe('FxPairAddModal — the editor reads the routes afresh (PERF-1)', () => {
+    it('although the session already holds them, each opening of the editor asks the server and shows what it answers', async () => {
+        // The real store behind the partial mock: primed with the routes as they were before another change.
+        const session = await vi.importActual<typeof import('$lib/stores/reference/fxRoutesStore')>('$lib/stores/reference/fxRoutesStore');
+        expect(session.fxRoutesVersion, 'precondition: the store the modal uses').toBe(fxRoutesVersion);
+        session.invalidateFxRoutes();
+        listRoutes.mockResolvedValue({items: [{base: 'EUR', quote: 'GBP', priority: 1, chain_steps: DIRECT, is_chain: false, providers_used: ['ECB']}]});
+        await session.ensureFxRoutesLoaded();
+        expect(listRoutes, 'precondition: the session holds the routes').toHaveBeenCalledTimes(1);
+
+        // The server now holds the chain instead; `editStored` returns only once the picker shows it.
+        const first = await editStored(CHAIN);
+        expect(listRoutes).toHaveBeenCalledTimes(2);
+        first.unmount();
+
+        await editStored(DIRECT);
+        expect(listRoutes).toHaveBeenCalledTimes(3);
     });
 });

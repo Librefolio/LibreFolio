@@ -15,6 +15,9 @@
  * so it offers no «Configure» and these cases stay about the probe.
  *
  * Deferred responses, then Svelte tick/flushSync, are the completion boundaries.
+ * The provider list lasts the session (PERF-1): a case plans it at most once, for
+ * the first section that mounts; a section mounted again takes it with no request.
+ * Its boundary is the session's own answer, awaited after the section's.
  * No network, clock waits, mirrored controller, detached callbacks or UI events
  * behind an active modal. Request oracles are independent of UI-bound fixtures;
  * captured argument REFERENCES are checked again after edits and at teardown.
@@ -78,6 +81,7 @@ import {formatDay} from '$lib/utils/core/formatAxisDate';
 import AssetModal from './AssetModal.svelte';
 import type AssetSearchAutocomplete from './AssetSearchAutocomplete.svelte';
 import {formatResumeTime, resumesToday} from './resolveProviderError';
+import {assetProviderCatalogue} from '$lib/stores/reference/pluginCatalogues';
 
 type ProbeRequest = z.infer<typeof schemas.FAProviderProbeRequest>;
 type ProbeResponse = z.infer<typeof schemas.FAProviderProbeResponse>;
@@ -559,8 +563,28 @@ function scheduledProvider(): ProviderInfo {
     };
 }
 
+/**
+ * The mounted provider section has taken the session's list. Its own wait on that answer was queued first, so waiting
+ * on the same answer and then on Svelte's update boundary comes after it. The premise keeps this from ever being the
+ * read itself: a case sends one list request, and a section mounted again sends none.
+ */
+async function sectionHasCatalog() {
+    expect(
+        recordedCalls.filter((call) => call.path === routes.catalog),
+        'premise: one provider list read in the case, sent by a section',
+    ).toHaveLength(1);
+    await assetProviderCatalogue.load();
+    await flushUi();
+}
+
 function expectCatalog(label: string) {
-    return plan(label, routes.catalog, [], providerCatalog());
+    const call = plan(label, routes.catalog, [], providerCatalog());
+    const answered = call.finish;
+    call.finish = async () => {
+        await answered();
+        await sectionHasCatalog();
+    };
+    return call;
 }
 
 function editFixture(overrides: Partial<EditData> = {}): EditData {
@@ -971,9 +995,10 @@ describe('AssetModal provider lifecycle', () => {
         expect(screen.getByTestId('asset-modal-provider-status')).toHaveAttribute('data-status', 'passed');
         expect(screen.queryByTestId('provider-test-config')).toBeNull();
         expect(screen.queryByTestId('provider-test-result')).toBeNull();
-        const remountedCatalog = expectCatalog('remounted child catalog');
+        // The child mounted again takes the session's list: a second read would be unplanned and fail the case.
         await setProviderExpanded(true);
-        await remountedCatalog.finish();
+        await sectionHasCatalog();
+        expect(screen.getByTestId('param-note')).toHaveValue('search note');
         expectStatus('passed');
         expectResults(['success', 'success'], '53.75');
         manual.assertUnchanged();
@@ -1128,10 +1153,11 @@ describe('AssetModal provider lifecycle', () => {
 
         // Explicit false also updates the external prop after a bindable close.
         await view.rerender({open: false});
-        const reopenedCatalog = expectCatalog('reopened child catalog');
+        // The reopened window's section takes the session's list: no second read.
         await view.rerender({open: true, editData: editFixture()});
         await flushUi();
-        await reopenedCatalog.finish();
+        await sectionHasCatalog();
+        expect(screen.getByTestId('param-note')).toHaveValue('owned note');
         expectReady();
         expectStatus('not_tested');
         expect(screen.getByTestId('asset-modal-form')).toHaveAttribute('data-dirty', 'false');
@@ -1808,13 +1834,11 @@ describe('AssetModal search selection asks each identifier question once (R18)',
 
         // Reopening re-renders the body once with the previous draft's provider state
         // (expanded, provider chosen) before the open effect resets it, so the section
-        // mounts for an instant and reads its catalog. That wasted read predates R18 and
-        // is real traffic: planned here so assertTraffic stays strict. If the transient
-        // mount is ever removed, this plan goes unconsumed and must be dropped with it.
-        const reopenCatalog = expectCatalog('reopen transient catalog');
+        // mounts for an instant. That transient mount predates R18; it takes the
+        // session's provider list (PERF-1) and sends nothing, which assertTraffic holds.
         await view.rerender({open: true});
         await flushUi();
-        await reopenCatalog.finish();
+        await sectionHasCatalog();
         expectReady();
         expect(screen.getByTestId('asset-modal-display-name')).toHaveValue(REPORT_NAME);
         // Clean draft: the reset folded the provider section away again and no provider is set.

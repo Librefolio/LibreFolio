@@ -10,16 +10,21 @@
  * It computes nothing: the window is the user's choice (F-2) or, until they choose, the largest preset that fits the period (as the
  * Assets list's «auto»); the values are the backend's percentage points, and a day without a value stays a gap.
  *
+ * Each asset's view is also kept for the session, as the series of the positions are (`createChartMemory`): a page that comes to a
+ * period and window already seen draws them at once, and asks again only what it never read or what went stale.
+ *
  * It is a Svelte store (`subscribe`), like `positionsSeriesController`, so that the broker's legacy-mode page follows it too.
  *
  * @module features/dashboard/positionsRolling
  */
 
-import {writable, type Readable} from 'svelte/store';
+import {get, writable, type Readable} from 'svelte/store';
 import {zodiosApi} from '$lib/api';
 import {calendarReturnRangeDays, calendarReturnWindowDays, DEFAULT_CALENDAR_RETURN_WINDOW, largestCalendarReturnPresetFor, type CalendarReturnPresetKey} from '$lib/components/charts/calendarReturnWindow';
 import {CALENDAR_RETURN_INSTANCE_ID, CALENDAR_RETURN_SIGNAL_CODE, extractCalendarReturnViewsByAsset, type CalendarReturnView} from '$lib/features/signals/calendarReturn';
+import {todayIso} from '$lib/utils/dateOnly';
 import type {PositionLine} from './positionsSeries';
+import {createChartMemory} from './positionsSeriesController';
 
 /** The period the rolling return is asked for: the page's own. */
 export interface RollingScope {
@@ -75,6 +80,11 @@ export function rollingScopeKey(scope: RollingScope): string {
     return [scope.start ?? '', scope.end ?? '', scope.version ?? 0, scope.windowDays ?? 'auto'].join('|');
 }
 
+const viewMemory = createChartMemory<CalendarReturnView>('rolling', 500);
+
+/** What the views of a question are kept under, asset by asset: the question without the page's own counter. */
+const memoryKey = (scope: RollingScope) => `${rollingScopeKey({...scope, version: undefined})}|${scope.end ? '' : todayIso()}`;
+
 /**
  * The line of a position in the Rolling view: its asset's rolling return, in percentage points. A day without a value is a gap, never a zero.
  * A view with a gap, or one the backend could not give, is marked incomplete in the legend.
@@ -111,45 +121,93 @@ export function createPositionsRollingController(fetcher: RollingFetcher = defau
     const patch = (change: Partial<PositionsRollingState>) => state.update((current) => ({...current, ...change}));
 
     let wanted: number[] = [];
-    // What the views on screen answer: their scope, and the assets they hold. A new scope forgets them.
-    let held: {scope: string; ids: Set<number>} | null = null;
+    // The views on screen answer `scope`: the assets they hold, and those among them shown from memory but stale (`due`).
+    let held: {scope: string; ids: Set<number>; due: Set<number>} | null = null;
+    let flying: {scope: string; ids: Set<number>} | null = null;
     let sequence = 0;
     let disposed = false;
+    const watchPage = viewMemory.pageWatch();
 
-    async function ask(scope: RollingScope, ids: number[]): Promise<void> {
-        if (!scope.ready || ids.length === 0 || disposed) return;
+    /** Puts these views on screen beside those of the same scope already there; another scope's leave. */
+    function show(scope: string, views: Map<number, CalendarReturnView>, due: number[]): void {
+        const same = held?.scope === scope ? held : null;
+        const stillDue = [...(same?.due ?? [])].filter((id) => !views.has(id));
+        held = {scope, ids: new Set([...(same?.ids ?? []), ...views.keys()]), due: new Set([...stillDue, ...due])};
+        state.update((current) => ({...current, views: new Map([...(same ? current.views : []), ...views])}));
+    }
+
+    /** @param behind — every asset asked is already drawn: no skeleton while it reads, no failure if it cannot. */
+    async function ask(scope: RollingScope, ids: number[], behind: boolean): Promise<void> {
         const mine = ++sequence;
         const key = rollingScopeKey(scope);
-        patch({loading: true, failed: false});
+        flying = {scope: key, ids: new Set(ids)};
+        const keptUnder = memoryKey(scope);
+        const file = viewMemory.sending();
+        patch({loading: !behind, failed: false});
         try {
             const answer = await fetcher(buildRollingQuery(ids, scope));
-            if (disposed || mine !== sequence) return;
             const fresh = extractCalendarReturnViewsByAsset(answer.items ?? [], ids);
-            const keep = held && held.scope === key ? held.ids : new Set<number>();
-            held = {scope: key, ids: new Set([...keep, ...ids])};
-            state.update((current) => ({...current, views: new Map([...(keep.size > 0 ? current.views : new Map()), ...fresh])}));
+            // Kept even if the page has moved on or left. A view the answer could not give is not: it is asked again.
+            for (const [id, view] of fresh) if (view.state !== 'error') file(`${keptUnder}|${id}`, view);
+            if (disposed || mine !== sequence) return;
+            show(key, fresh, []);
         } catch {
             if (disposed || mine !== sequence) return;
-            patch({failed: true});
+            if (!behind) patch({failed: true});
         } finally {
-            if (!disposed && mine === sequence) patch({loading: false});
+            if (!disposed && mine === sequence) {
+                flying = null;
+                patch({loading: false});
+            }
         }
     }
 
-    /** The assets the views on screen do not answer for this scope. */
-    function missing(scope: RollingScope): number[] {
-        if (!held || held.scope !== rollingScopeKey(scope)) return wanted;
-        return wanted.filter((id) => !held!.ids.has(id));
+    /** Draws what the session kept of the wanted assets, then asks for those it lacks or holds stale. */
+    function answerWanted(scope: RollingScope): void {
+        if (!scope.ready || wanted.length === 0 || disposed) return;
+        const key = rollingScopeKey(scope);
+        const recalled = new Map<number, CalendarReturnView>();
+        const stale: number[] = [];
+        for (const id of wanted) {
+            if (held?.scope === key && held.ids.has(id)) continue;
+            const kept = viewMemory.recall(`${memoryKey(scope)}|${id}`);
+            if (!kept) continue;
+            recalled.set(id, kept.value);
+            if (kept.stale) stale.push(id);
+        }
+        if (recalled.size > 0) show(key, recalled, stale);
+
+        const shown = held?.scope === key ? held : null;
+        const toRead = wanted.filter((id) => !shown?.ids.has(id) || shown.due.has(id));
+        if (toRead.length === 0) {
+            // A request still on its way for another scope must not land on this one.
+            if (flying && flying.scope !== key) {
+                sequence += 1;
+                flying = null;
+            }
+            const {loading, failed} = get(state);
+            if (!flying && (loading || failed)) patch({loading: false, failed: false});
+            return;
+        }
+        const onItsWay = flying?.scope === key ? flying.ids : null;
+        if (onItsWay && toRead.every((id) => onItsWay.has(id))) return;
+        void ask(
+            scope,
+            toRead,
+            toRead.every((id) => shown?.ids.has(id) ?? false),
+        );
     }
 
     return {
         subscribe: state.subscribe,
         request(assetIds, scope) {
             wanted = [...new Set(assetIds)];
-            void ask(scope, missing(scope));
+            watchPage(scope.version);
+            answerWanted(scope);
         },
         sync(scope) {
-            void ask(scope, missing(scope));
+            watchPage(scope.version);
+            answerWanted(scope);
         },
         dispose() {
             disposed = true;

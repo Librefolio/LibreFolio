@@ -3,6 +3,9 @@
     import {_} from '$lib/i18n';
     import {auth, currentUser} from '$lib/stores/app/auth';
     import {userSettings} from '$lib/stores/app/settings';
+    import {getClientSessionGeneration, isClientSessionCurrent} from '$lib/stores/app/clientSession';
+    import type {UserSettings} from '$lib/types';
+    import {invalidateUserDirectory} from '$lib/stores/reference/userDirectory';
     import {zodiosApi} from '$lib/api';
     import {isAxiosError} from 'axios';
     import {goto} from '$app/navigation';
@@ -60,7 +63,15 @@
     // Load avatar URL from settings on mount
     onMount(async () => {
         try {
-            const settings = await zodiosApi.get_user_settings_endpoint_api_v1_settings_user_get();
+            // The session's settings hold the avatar once the server has answered; else ask, and the session keeps the answer.
+            const held = userSettings.current();
+            const generation = getClientSessionGeneration();
+            const answer = held ?? (await zodiosApi.get_user_settings_endpoint_api_v1_settings_user_get());
+            if (!isClientSessionCurrent(generation)) return;
+            // An avatar saved while the question was out is newer than its answer: the session's one stays.
+            const newer = held === null ? userSettings.current() : null;
+            if (held === null && newer === null) userSettings.setDirect({...userSettings.get(), ...answer} as UserSettings);
+            const settings = newer ?? answer;
             // avatar_url comes from API - extract string if present
             const avatarValue = settings.avatar_url;
             originalAvatarUrl = typeof avatarValue === 'string' ? avatarValue : null;
@@ -281,6 +292,7 @@
             const payload = field === 'username' ? {username: editedUsername} : emailPayload();
 
             const answer = await zodiosApi.update_profile_api_v1_auth_profile_put(payload);
+            invalidateUserDirectory();
             await auth.checkAuth();
             // The address waits for its link: nothing was saved, and the row goes back to the address the account has (project 71)
             if (field === 'email' && answer?.email_change === 'pending') {
@@ -352,6 +364,7 @@
             try {
                 const payload = field === 'username' ? {username: editedUsername} : emailPayload();
                 const answer = await zodiosApi.update_profile_api_v1_auth_profile_put(payload);
+                invalidateUserDirectory();
                 if (field === 'email' && answer?.email_change === 'pending') {
                     waitingFor = editedEmail;
                     settleAsWaiting();
@@ -444,6 +457,7 @@
 
         try {
             await zodiosApi.update_user_settings_endpoint_api_v1_settings_user_put({avatar_url: editedAvatarUrl});
+            invalidateUserDirectory();
             await auth.checkAuth();
             originalAvatarUrl = editedAvatarUrl;
             // Update userSettings store so Sidebar and other components get the new avatar

@@ -10,6 +10,9 @@
  *   window);
  * - «Salva Tutto» done: the profile memory of the asset is forgotten, the window closes, the page is told (it reads the
  *   tab again); «Annulla» closes and tells nothing.
+ * - PERF-1: the enrichers' list is the session's, read once however often the editor opens and shared with
+ *   `loadProfileSources`; a failed read closes with the tab's message and is asked again at the next opening; an account
+ *   change while it is being read raises no error message and hands the window nothing of the previous account.
  *
  * How it is tested: the API a spy per method; the profile window stood in by a recorder of its props (its own test is
  * `ProfileEditModal.test.ts`).
@@ -51,6 +54,9 @@ vi.mock('$lib/stores/app/toastStore.svelte', () => ({toasts: {success: vi.fn(), 
 import {render, screen, setupI18n, waitFor} from '$test/component';
 import {zodiosApi} from '$lib/api';
 import {clearProfileMemory} from '$lib/features/assets/profile/profileStore';
+import {loadProfileSources} from '$lib/features/assets/profile/profileSources';
+import {transitionClientSession} from '$lib/stores/app/clientSession';
+import {toasts} from '$lib/stores/app/toastStore.svelte';
 import AssetProfileEditor from './AssetProfileEditor.svelte';
 
 const api = (name: string) => vi.mocked((zodiosApi as unknown as Record<string, ReturnType<typeof vi.fn>>)[name]);
@@ -61,9 +67,15 @@ const CATALOGUE = [{key: 'ter', shape: 'percentage', sign: 'non_negative', unit:
 const TODAY = {as_of: '2026-11-18T10:00:00Z', items: [{asset_id: 9, voices: {ter: [{date: '2026-11-18', through: '2026-11-18', value: '0.0022', source: 'justetf', update_id: 3, opened_on: '2026-11-08', source_date: null}]}, changes: null}]};
 const ENRICHERS = {enrichers: [{code: 'justetf', name: 'justETF'}], default_order: {}};
 
+/** The enrichers' list lasts the session (PERF-1): every case starts on an account of its own. */
+let accounts = 0;
+const nextAccount = () => transitionClientSession(`asset-profile-editor-${++accounts}`);
+const enrichersFn = () => api('list_enrichers_api_v1_assets_enrichers_get');
+
 beforeEach(async () => {
     await setupI18n();
     vi.clearAllMocks();
+    nextAccount();
     clearProfileMemory();
     profileWindow.mounts.length = 0;
     api('profile_catalogue_api_v1_assets_profile_catalogue_get').mockResolvedValue({voices: CATALOGUE});
@@ -110,5 +122,79 @@ describe('AssetProfileEditor', () => {
         lastWindow().oncancel();
         await new Promise((resolve) => setTimeout(resolve, 0));
         expect(onsaved).toHaveBeenCalledOnce();
+    });
+});
+
+describe('AssetProfileEditor — the enrichers’ list is the session’s (PERF-1)', () => {
+    const OPEN = {open: true, assetId: 9, assetName: 'Vanguard FTSE All-World'};
+    const mounted = async (before: number) => waitFor(() => expect(profileWindow.mounts.length).toBeGreaterThan(before));
+    /** Lets every continuation of an answered read run: a macrotask after it. */
+    const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+    function held() {
+        let resolve!: (value: unknown) => void;
+        let reject!: (reason: unknown) => void;
+        const promise = new Promise<unknown>((yes, no) => {
+            resolve = yes;
+            reject = no;
+        });
+        enrichersFn().mockReturnValueOnce(promise as never);
+        return {resolve, reject};
+    }
+
+    it('two editors one after the other read it once', async () => {
+        const first = render(AssetProfileEditor, {...OPEN});
+        await mounted(0);
+        first.unmount();
+
+        const before = profileWindow.mounts.length;
+        render(AssetProfileEditor, {...OPEN});
+        await mounted(before);
+
+        expect(lastWindow().sourceNames).toEqual({justetf: 'justETF'});
+        expect(enrichersFn()).toHaveBeenCalledTimes(1);
+    });
+
+    it('shares it with the profile’s sources: what «Ultime variazioni» read is not asked again', async () => {
+        await loadProfileSources();
+
+        render(AssetProfileEditor, {...OPEN});
+        await mounted(0);
+
+        expect(lastWindow().sourceNames).toEqual({justetf: 'justETF'});
+        expect(enrichersFn()).toHaveBeenCalledTimes(1);
+    });
+
+    it('a failed read closes with the tab’s message, once, and the next opening asks again', async () => {
+        enrichersFn().mockRejectedValueOnce(new Error('offline') as never);
+        const view = render(AssetProfileEditor, {...OPEN});
+        await waitFor(() => expect(toasts.error).toHaveBeenCalledTimes(1));
+        expect(profileWindow.mounts).toHaveLength(0);
+        view.unmount();
+
+        render(AssetProfileEditor, {...OPEN});
+        await mounted(0);
+
+        expect(lastWindow().sourceNames).toEqual({justetf: 'justETF'});
+        expect(enrichersFn()).toHaveBeenCalledTimes(2);
+        expect(toasts.error).toHaveBeenCalledTimes(1);
+    });
+
+    it.each(['answers', 'fails'] as const)('an account change while it is being read, which then %s: no error message, nothing of the previous account in a window', async (end) => {
+        const older = held();
+        render(AssetProfileEditor, {...OPEN});
+        await waitFor(() => expect(enrichersFn()).toHaveBeenCalledTimes(1));
+        await waitFor(() => expect(queryFn()).toHaveBeenCalledTimes(1));
+        await flush();
+        enrichersFn().mockResolvedValue({enrichers: [{code: 'justetf', name: 'second account'}], default_order: {}});
+
+        nextAccount();
+        if (end === 'answers') older.resolve({enrichers: [{code: 'justetf', name: 'first account'}], default_order: {}});
+        else older.reject(new Error('offline'));
+        await flush();
+        await flush();
+
+        expect(toasts.error).not.toHaveBeenCalled();
+        for (const window of profileWindow.mounts) expect(window.sourceNames).not.toEqual({justetf: 'first account'});
     });
 });

@@ -12,6 +12,8 @@
     import {onDestroy, onMount, untrack} from 'svelte';
     import {t} from '$lib/i18n';
     import {zodiosApi} from '$lib/api';
+    import {importPluginCatalogue} from '$lib/stores/reference/pluginCatalogues';
+    import {loadUserDirectory} from '$lib/stores/reference/userDirectory';
     import {toasts} from '$lib/stores/app/toastStore.svelte';
     import {notify} from '$lib/stores/app/notify.svelte';
     import {clientSessionUserId, getClientSessionGeneration, isClientSessionCurrent} from '$lib/stores/app/clientSession';
@@ -29,7 +31,6 @@
     import {initialAvatarDataUrl} from '$lib/utils/files/initialAvatar';
     import {writeTextToClipboard} from '$lib/utils/clipboard';
     import FileSetBadges from '$lib/features/files/FileSetBadges.svelte';
-    import {getCachedPlugins, setCachedPlugins} from '$lib/components/ui/select/ImportPluginSelect.svelte';
     import {fileSetBadges, setRequest, setsOfFiles, type FileSetBadgeContext, type ReportSetGroup, type SetPluginInfo, type SetPreviewState} from '$lib/features/transactions/import/importReportSets';
     import type {BrimPlugin, BrimSetPreview} from '$lib/types';
 
@@ -104,11 +105,7 @@
     async function loadSetPlugins() {
         const generation = getClientSessionGeneration();
         try {
-            let plugins = getCachedPlugins();
-            if (!plugins) {
-                plugins = ((await zodiosApi.list_plugins_api_v1_brokers_import_plugins_get()) as BrimPlugin[] | undefined) ?? [];
-                setCachedPlugins(plugins);
-            }
+            const plugins = ((await importPluginCatalogue.load()) as BrimPlugin[] | undefined) ?? [];
             if (!alive || !isClientSessionCurrent(generation)) return;
             setPlugins = plugins as unknown as SetPluginInfo[];
         } catch {
@@ -165,15 +162,38 @@
         alive = false;
     });
 
+    /** The uploaders of the files on screen. */
+    let uploaderIds = $derived([...new Set(files.map(getUploaderId).filter((id): id is number => id !== null))]);
+    const isUnnamed = (id: number) => id !== 0 && !userLookup.has(id);
+
+    // Files that arrive after the directory, from somebody it does not name: it is worth asking about them.
+    $effect(() => {
+        const ids = uploaderIds;
+        untrack(() => {
+            if (userLookupState === 'ready' && ids.some(isUnnamed)) void loadUsers();
+        });
+    });
+
+    function nameUploaders(response: Awaited<ReturnType<typeof loadUserDirectory>>) {
+        userLookup = new Map((response.items ?? []).map((user) => [user.id, {id: user.id, username: user.username, avatar_url: safeString(user.avatar_url)}]));
+    }
+
+    /** The session's user directory, asked once more when an uploader on screen is not in it. */
     async function loadUsers() {
         const generation = getClientSessionGeneration();
+        const current = () => alive && isClientSessionCurrent(generation);
         try {
-            const response = await zodiosApi.search_users_endpoint_api_v1_users_search_get({queries: {q: ''}});
-            if (!alive || !isClientSessionCurrent(generation)) return;
-            userLookup = new Map((response.items ?? []).map((user) => [user.id, {id: user.id, username: user.username, avatar_url: safeString(user.avatar_url)}]));
+            const held = await loadUserDirectory();
+            if (!current()) return;
+            nameUploaders(held);
+            if (uploaderIds.some(isUnnamed)) {
+                const response = await loadUserDirectory(uploaderIds);
+                if (!current()) return;
+                nameUploaders(response);
+            }
             userLookupState = 'ready';
         } catch (error) {
-            if (!alive || !isClientSessionCurrent(generation)) return;
+            if (!current()) return;
             userLookupState = 'error';
             notify({
                 name: 'files.uploaders.failed',

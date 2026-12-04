@@ -214,16 +214,17 @@ export async function refreshAssetProfile(assetId: number): Promise<ProfileRefre
 }
 
 /**
- * How long «Riallinea i profili» waits for its one answer. A source is read slowly, about one call a second, so many assets
- * take minutes. Never split into smaller calls: a source that refused for too many requests stops for the rest of its
- * own call only, and the next call would ask it again.
+ * How long «Riallinea i profili» waits for its one answer, when it is given no limit. A source is read slowly, about one
+ * call a second, so many assets take minutes. Never split into smaller calls: a source that refused for too many requests
+ * stops for the rest of its own call only, and the next call would ask it again.
  */
 export const PROFILE_BULK_REFRESH_TIMEOUT_MS = 15 * 60_000;
 
-/** «Riallinea i profili» (87, A5): as `refreshAssetProfile`, for many assets in one call, one result per asset asked. */
-export async function refreshAssetProfiles(assetIds: number[]): Promise<ProfileRefreshResult[]> {
+/** «Riallinea i profili» (87, A5): as `refreshAssetProfile`, for many assets in one call, one result per asset asked.
+ * `timeoutMs`: how long to wait for that answer, when the window that asks has a Timeout field (RA-1). */
+export async function refreshAssetProfiles(assetIds: number[], {timeoutMs = PROFILE_BULK_REFRESH_TIMEOUT_MS}: {timeoutMs?: number} = {}): Promise<ProfileRefreshResult[]> {
     try {
-        const response = await zodiosApi.refresh_profile_api_v1_assets_profile_refresh_post(assetIds, {timeout: PROFILE_BULK_REFRESH_TIMEOUT_MS});
+        const response = await zodiosApi.refresh_profile_api_v1_assets_profile_refresh_post(assetIds, {timeout: timeoutMs});
         const byId = new Map(response.results.map((item) => [item.asset_id, item]));
         return assetIds.map((id) => byId.get(id) ?? {asset_id: id, written: [], outcomes: [], error: 'missing', enrichers_read: 0});
     } finally {

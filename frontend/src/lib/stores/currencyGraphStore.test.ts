@@ -6,8 +6,14 @@
  * store used to keep that graph for the whole session: the add-pair modal found «no path» until the page was reloaded,
  * although ECB answered a minute later. The store now caches a graph only when every provider came with its currencies.
  *
- * Only the two network sources are mocked (`zodiosApi` and the currency reference store); the graph and the path search
- * are the real ones. The store keeps module state, so each test loads a fresh copy of it.
+ * PERF-1d (rule E1): `GET /fx/providers` is a reference catalogue. The store reads it through the session's
+ * `fxProviderCatalogue`, shared with «About»: asked once per session, asked again when the plugin settings are saved
+ * (`invalidatePluginCatalogues()`) or the account changes. B-4 stays: a list with a provider's `currencies_unavailable`
+ * is never reused by the graph, whoever read it.
+ *
+ * Only the two network sources are mocked (`zodiosApi` and the currency reference store); the graph, the path search,
+ * the catalogue and the client session are the real ones. The store and the catalogue keep module state, so each test
+ * loads a fresh copy of them.
  */
 import {beforeEach, describe, expect, it, vi} from 'vitest';
 
@@ -28,6 +34,16 @@ async function freshStore() {
     vi.resetModules();
     return import('./currencyGraphStore');
 }
+
+/** A fresh store with the catalogue and the client session it shares its modules with: the test plays the other reader. */
+async function freshRegistry() {
+    const store = await freshStore();
+    const {fxProviderCatalogue, invalidatePluginCatalogues} = await import('$lib/stores/reference/pluginCatalogues');
+    const {transitionClientSession} = await import('$lib/stores/app/clientSession');
+    return {store, about: fxProviderCatalogue, invalidatePluginCatalogues, transitionClientSession};
+}
+
+const ECB_DIRECT = [[{from: 'EUR', to: 'RON', provider: 'ECB'}]];
 
 beforeEach(() => {
     api.list_providers_api_v1_fx_providers_get.mockReset();
@@ -75,6 +91,94 @@ describe('getCurrencyGraph', () => {
     });
 });
 
+describe('the provider list is the session’s, shared with «About» (PERF-1d, rule E1)', () => {
+    it('the graph is built from the list «About» has read: one GET in all', async () => {
+        api.list_providers_api_v1_fx_providers_get.mockResolvedValue([ECB_OK]);
+        const {store, about} = await freshRegistry();
+
+        await about.load();
+        const paths = await store.findConversionPaths('EUR', 'RON');
+
+        expect(api.list_providers_api_v1_fx_providers_get).toHaveBeenCalledTimes(1);
+        expect(paths).toEqual(ECB_DIRECT);
+    });
+
+    it('«About» gets the list the graph has read: one GET in all', async () => {
+        api.list_providers_api_v1_fx_providers_get.mockResolvedValue([ECB_OK]);
+        const {store, about} = await freshRegistry();
+
+        await store.getCurrencyGraph();
+        const listed = await about.load();
+
+        expect(api.list_providers_api_v1_fx_providers_get).toHaveBeenCalledTimes(1);
+        expect(listed, 'the list as the server gave it').toEqual([ECB_OK]);
+    });
+
+    it('asked at the same moment, the graph and «About» share one GET', async () => {
+        api.list_providers_api_v1_fx_providers_get.mockResolvedValue([ECB_OK]);
+        const {store, about} = await freshRegistry();
+
+        await Promise.all([store.getCurrencyGraph(), about.load()]);
+
+        expect(api.list_providers_api_v1_fx_providers_get).toHaveBeenCalledTimes(1);
+    });
+
+    it('a slow list «About» read first is not reused: the very first search asks again and finds the route (B-4)', async () => {
+        api.list_providers_api_v1_fx_providers_get.mockResolvedValueOnce([ECB_SLOW]).mockResolvedValue([ECB_OK]);
+        const {store, about} = await freshRegistry();
+        expect(await about.load(), 'precondition: «About» holds the list without the currencies').toEqual([ECB_SLOW]);
+
+        const paths = await store.findConversionPaths('EUR', 'RON');
+
+        expect(paths).toEqual(ECB_DIRECT);
+        expect(api.list_providers_api_v1_fx_providers_get).toHaveBeenCalledTimes(2);
+        expect(store.getCachedFxProviders()[0].currencies_unavailable).toBe(false);
+        // The graph is complete now, so it is kept.
+        await store.findConversionPaths('EUR', 'USD');
+        expect(api.list_providers_api_v1_fx_providers_get).toHaveBeenCalledTimes(2);
+    });
+
+    it('the list the graph asked again, over a slow one, is the one «About» gets next', async () => {
+        api.list_providers_api_v1_fx_providers_get.mockResolvedValueOnce([ECB_SLOW]).mockResolvedValue([ECB_OK]);
+        const {store, about} = await freshRegistry();
+        await about.load();
+
+        await store.getCurrencyGraph();
+
+        await expect(about.load()).resolves.toEqual([ECB_OK]);
+        expect(api.list_providers_api_v1_fx_providers_get).toHaveBeenCalledTimes(2);
+    });
+
+    it('a list that stays slow is asked once more by each graph call, never reused and never in a loop (B-4)', async () => {
+        api.list_providers_api_v1_fx_providers_get.mockResolvedValue([ECB_SLOW]);
+        const {store, about} = await freshRegistry();
+        await about.load();
+
+        await store.getCurrencyGraph();
+        expect(api.list_providers_api_v1_fx_providers_get).toHaveBeenCalledTimes(2);
+        await store.getCurrencyGraph();
+        expect(api.list_providers_api_v1_fx_providers_get).toHaveBeenCalledTimes(3);
+    });
+
+    it.each(['«About»', 'a readiness refresh'])('after an account change, a graph not yet built reads the list again: never the answer %s got for the previous account', async (reader) => {
+        const listOf = (code: string) => [{...ECB_OK, code}];
+        api.list_providers_api_v1_fx_providers_get.mockResolvedValueOnce(listOf('FIRST')).mockResolvedValue(listOf('SECOND'));
+        const {store, about, transitionClientSession} = await freshRegistry();
+        // The first account of this fresh session; the second transition is the account change.
+        transitionClientSession('perf1d-first');
+        if (reader === '«About»') await about.load();
+        else await store.refreshFxProviderReadiness();
+        expect(api.list_providers_api_v1_fx_providers_get, 'precondition: the first account’s list was read').toHaveBeenCalledTimes(1);
+        transitionClientSession('perf1d-second');
+        expect(about.peek(), 'precondition: the account change reached the catalogue').toBeUndefined();
+
+        const paths = await store.findConversionPaths('EUR', 'RON');
+
+        expect(api.list_providers_api_v1_fx_providers_get).toHaveBeenCalledTimes(2);
+        expect(paths).toEqual([[{from: 'EUR', to: 'RON', provider: 'SECOND'}]]);
+    });
+});
+
 describe("the providers' readiness (76 N3c)", () => {
     const KEYFX_OFF = {code: 'KEYFX', name: 'Keyed FX', base_currency: 'EUR', base_currencies: ['EUR'], target_currencies: ['EUR', 'USD'], currencies_unavailable: false, configured: false, missing_settings: ['api_key'], missing_reason: 'missing_fields', invalid_variables: []};
     const KEYFX_ON = {...KEYFX_OFF, configured: true, missing_settings: [], missing_reason: null};
@@ -89,27 +193,56 @@ describe("the providers' readiness (76 N3c)", () => {
         expect(ecb.configured).toBe(true);
     });
 
-    it('N3c-S2: refreshFxProviderReadiness reads the list again and updates the readiness, without rebuilding the graph', async () => {
-        api.list_providers_api_v1_fx_providers_get.mockResolvedValueOnce([ECB_OK, KEYFX_OFF]).mockResolvedValueOnce([ECB_OK, KEYFX_ON]);
+    // N3c-S2 used to expect two GETs from two reads with no save in between. PERF-1d replaces that on purpose: the list
+    // is the session's (rule E1), and only a change of it (a save of the plugin settings) is a reason to ask again.
+    it('N3c-S2: with no save since, refreshFxProviderReadiness adds no GET: the session’s list answers', async () => {
+        api.list_providers_api_v1_fx_providers_get.mockResolvedValue([ECB_OK, KEYFX_OFF]);
         const store = await freshStore();
+        await store.getCurrencyGraph();
+
+        await store.refreshFxProviderReadiness();
+
+        expect(api.list_providers_api_v1_fx_providers_get).toHaveBeenCalledTimes(1);
+        expect(store.getCachedFxProviders().find((p) => p.code === 'KEYFX')?.configured).toBe(false);
+    });
+
+    it('N3c-S2: a readiness refresh before any graph reads the list for both: one GET in all', async () => {
+        api.list_providers_api_v1_fx_providers_get.mockResolvedValue([ECB_OK, KEYFX_OFF]);
+        const store = await freshStore();
+
+        await store.refreshFxProviderReadiness();
+        await store.getCurrencyGraph();
+
+        expect(api.list_providers_api_v1_fx_providers_get).toHaveBeenCalledTimes(1);
+    });
+
+    it('N3c-S2: once the plugin settings are saved, it reads the list again and updates the readiness, without rebuilding the graph', async () => {
+        api.list_providers_api_v1_fx_providers_get.mockResolvedValueOnce([ECB_OK, KEYFX_OFF]).mockResolvedValue([ECB_OK, KEYFX_ON]);
+        const {store, invalidatePluginCatalogues} = await freshRegistry();
         const graph = await store.getCurrencyGraph();
         const {get} = await import('svelte/store');
         const versionBefore = get(store.fxProvidersVersion);
+        // What `savePluginSettings` does.
+        invalidatePluginCatalogues();
 
         await store.refreshFxProviderReadiness();
 
         expect(api.list_providers_api_v1_fx_providers_get).toHaveBeenCalledTimes(2);
         expect(store.getCachedFxProviders().find((p) => p.code === 'KEYFX')?.configured).toBe(true);
-        expect(await store.getCurrencyGraph(), 'the same graph').toBe(graph);
         expect(get(store.fxProvidersVersion)).toBeGreaterThan(versionBefore);
+        expect(await store.getCurrencyGraph(), 'the same graph').toBe(graph);
+        expect(api.list_providers_api_v1_fx_providers_get).toHaveBeenCalledTimes(2);
     });
 
-    it('N3c-S3: a refresh that fails leaves the cached readiness as it was, and never throws', async () => {
+    it('N3c-S3: after a save, a refresh whose read fails leaves the cached readiness as it was, and never throws', async () => {
         api.list_providers_api_v1_fx_providers_get.mockResolvedValueOnce([ECB_OK, KEYFX_OFF]).mockRejectedValueOnce(new Error('down'));
-        const store = await freshStore();
+        const {store, invalidatePluginCatalogues} = await freshRegistry();
         await store.getCurrencyGraph();
+        invalidatePluginCatalogues();
 
         await expect(store.refreshFxProviderReadiness()).resolves.toBeUndefined();
+
+        expect(api.list_providers_api_v1_fx_providers_get, 'precondition: the read that fails went out').toHaveBeenCalledTimes(2);
         expect(store.getCachedFxProviders().find((p) => p.code === 'KEYFX')?.configured).toBe(false);
     });
 });

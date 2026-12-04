@@ -1,7 +1,8 @@
 /**
  * Currency Graph Store — Session-level cache for the FX currency graph.
  *
- * Builds the graph from GET /fx/providers + GET /utilities/currencies,
+ * Builds the graph from the FX provider catalogue (`GET /fx/providers`, read once
+ * per session and shared with «About») + GET /utilities/currencies,
  * then keeps it for the rest of the page session. The backend keeps each
  * provider's currency list for 24 h (and the last known one when the provider
  * fails), so the answers are stable for a session in practice, not by contract:
@@ -26,8 +27,8 @@
 import type MultiDirectedGraph from 'graphology';
 import {buildCurrencyGraph, type ChainStep, type EdgeAttributes, type ProviderInfo} from '$lib/utils/currency/currencyGraph';
 import {findRoutePathsOffThread} from '$lib/workers/currencyRoutesPool';
-import {zodiosApi} from '$lib/api';
 import {ensureCurrenciesLoaded, getAllCurrencies, isCurrenciesLoaded} from '$lib/stores/reference/currencyStore';
+import {fxProviderCatalogue} from '$lib/stores/reference/pluginCatalogues';
 /**
  * Reactive version counter — incremented when FX providers are cached.
  * Subscribe in Svelte components to trigger re-evaluation when providers load.
@@ -78,7 +79,7 @@ export async function getCurrencyGraph(): Promise<CurrencyGraph> {
             const currenciesReady = isCurrenciesLoaded() ? Promise.resolve() : ensureCurrenciesLoaded();
 
             // Fetch providers and currencies in parallel
-            const [providersResponse] = await Promise.all([zodiosApi.list_providers_api_v1_fx_providers_get(), currenciesReady]);
+            const [providersResponse] = await Promise.all([providerListForGraph(), currenciesReady]);
 
             // Map API response to ProviderInfo
             const providers: ProviderInfo[] = (providersResponse as any[]).map((p: any) => ({
@@ -117,6 +118,12 @@ export async function getCurrencyGraph(): Promise<CurrencyGraph> {
     return buildPromise;
 }
 
+/** The catalogue's provider list; one that came without a provider's currencies is never reused for a graph: it is asked again. */
+function providerListForGraph() {
+    const incomplete = fxProviderCatalogue.peek()?.some((provider) => provider.currencies_unavailable);
+    return incomplete ? fxProviderCatalogue.refresh() : fxProviderCatalogue.load();
+}
+
 /** The readiness fields of one provider of the list (plan 76, N1/N2b); a list without them reads as configured. */
 function readinessOf(p: any): Pick<ProviderInfo, 'configured' | 'missing_settings' | 'missing_reason' | 'invalid_variables'> {
     return {
@@ -128,14 +135,14 @@ function readinessOf(p: any): Pick<ProviderInfo, 'configured' | 'missing_setting
 }
 
 /**
- * Read the provider list again for the readiness only (plan 76, N3c: a save in «Configure» switches a provider on):
- * the cached providers' `configured` and its companions are updated in place of the old ones, and
- * `fxProvidersVersion` moves so the pickers redraw. The graph, built from the currencies, is not rebuilt. A failed read
- * leaves the cache as it was and never throws.
+ * Take the readiness from the provider catalogue (plan 76, N3c: a save in «Configure» switches a provider on), which
+ * asks the server again after a save of the plugin settings or «Aggiorna»: the cached providers' `configured` and its
+ * companions are updated in place of the old ones, and `fxProvidersVersion` moves so the pickers redraw. The graph,
+ * built from the currencies, is not rebuilt. A failed read leaves the cache as it was and never throws.
  */
 export async function refreshFxProviderReadiness(): Promise<void> {
     try {
-        const response = (await zodiosApi.list_providers_api_v1_fx_providers_get()) as any[];
+        const response = (await fxProviderCatalogue.load()) as any[];
         const fresh = new Map((Array.isArray(response) ? response : []).map((p: any) => [p.code, readinessOf(p)]));
         cachedFxProviders = cachedFxProviders.map((provider) => (fresh.has(provider.code) ? {...provider, ...fresh.get(provider.code)} : provider));
         fxProvidersVersion.update((v) => v + 1);
