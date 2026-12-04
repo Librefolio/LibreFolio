@@ -115,7 +115,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
   - **Brókeres:** un bróker donde tienes posiciones pero no operas cuenta como «solo posiciones», y «Añadir al plan» permite que el plan opere también allí.
   - **Objetivos:** en porcentaje de toda la cartera, efectivo incluido. El efectivo de un bróker en una divisa puede ser una fila propia («Añadir efectivo»); el resto no tiene fila: el plan lo cuenta, y el resultado lo muestra como «Liquidez sin objetivo». La columna «Ahora» muestra el peso actual de cada fila.
   - **Estrategia:** «Solo invertir» usa el efectivo para comprar lo que está por debajo del objetivo y no vende nada; «Invertir y vender» aparece como próximamente.
-  - **Fidelidad al objetivo:** «Atento a los costes», «Equilibrado», «Fiel al objetivo», «El objetivo ante todo» o «Personalizada». Fija cuánto aceptas gastar en comisiones para devolver el dinero al objetivo, y la tabla «Coste máximo aceptable» muestra esa cifra para cada suma mal colocada.
+  - **Fidelidad al objetivo:** «Atento a los costes», «Equilibrado», «Fiel al objetivo», «El objetivo ante todo» o «Personalizada». Fija cuánto aceptas gastar en comisiones para devolver el dinero al objetivo, y la tabla «Coste máximo aceptable» muestra esa cifra para cada suma mal colocada: sumas redondas, a la escala de tu total (con 47 000 €: 200, 500, 1 000 y 2 000 €).
   - **Resultado:**
     - el plan en el orden en que ejecutarlo: primero los depósitos, las transferencias entre brókeres y los cambios de divisa, después las compras en cada bróker;
     - la tabla «Asignación por partida»: hoy, objetivo y después del plan, con tus límites;
