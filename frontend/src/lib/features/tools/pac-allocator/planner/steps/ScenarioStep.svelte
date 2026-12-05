@@ -1,9 +1,9 @@
 <script lang="ts">
     import {t} from '$lib/i18n';
+    import ExplainLabel from '$lib/components/ui/feedback/ExplainLabel.svelte';
     import CurrencySearchSelect from '$lib/components/ui/select/CurrencySearchSelect.svelte';
     import type {PlannerDraft} from '../draft.svelte';
     import {LABEL} from '../ui';
-    import HelpTip from '../shared/HelpTip.svelte';
     import {getPlannerProfile, testId} from '../profile';
 
     /** Read once, while the component is created: the Tool's profile (F1 of project 67), the PAC's when none is set. */
@@ -32,8 +32,7 @@
     <div class="grid max-w-3xl gap-4 sm:grid-cols-2">
         <div class="space-y-1">
             <div class="flex items-center gap-1">
-                <span class={LABEL}>{currencyLabel} *</span>
-                <HelpTip label={currencyLabel} help={currencyHelp} testid={testId('scenario-currency-help', profile)} />
+                <span class={LABEL}><ExplainLabel text={currencyLabel} help={currencyHelp} testId={testId('scenario-currency-help', profile)} /> *</span>
             </div>
             <CurrencySearchSelect bind:value={draft.data.valuationCurrency} testId={testId('scenario-currency', profile)} compact />
         </div>
