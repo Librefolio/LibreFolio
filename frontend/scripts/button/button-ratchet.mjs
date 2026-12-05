@@ -88,6 +88,16 @@ export const EXCEPTIONS = [
         count: 2,
         reason: "the invisible hit areas over each segment and marker: transparent overlays kept in step with the canvas, driving the chart's own tooltip by double click, pointer and focus; a Button's name would collide with it (85 BTN-7)",
     },
+    {
+        file: 'lib/features/tools/pac-allocator/planner/steps/LiquidityStep.svelte',
+        count: 3,
+        reason: "the Cash step's three choice cards (icon, title, a line of explanation: the planner's CHOICE_CARD): no variant draws a card; pressable gives them the behaviour (67 BTN-1)",
+    },
+    {
+        file: 'lib/features/tools/pac-allocator/planner/shell/StepNav.svelte',
+        count: 1,
+        reason: 'a step of the planner\'s progress list: the current step\'s fill with aria-current="step", which no variant draws; pressable gives it the behaviour (67 BTN-1)',
+    },
 ];
 
 /**
