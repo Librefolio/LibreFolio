@@ -305,7 +305,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Labels explain themselves**: in settings, transactions, import, scheduled investments, sync results, brokers, signal charts, the asset window and the risk lab, the label itself opens its explanation (rest the mouse, click or tap) instead of a separate ⓘ icon; a long press opens the guide where there is one.
 - The chart's type and Abs/% switches, the axis scale and the line shape now name themselves in your language (rest the mouse or long-press them), like every other button.
 - Settings, sign-in, backups, e-mail, brokers, FX, files, the risk laboratory, AI Export, the asset pages, imports, transactions, the tables and the **Sync** window now use the standard buttons. A long press, a resting mouse or Tab shows each button's name; a save in progress shows a spinner and accepts one click, not two; a choice that is not available says why, also from the keyboard.
-- PAC allocator and Portfolio rebalancer: every button of the planner's steps and dialogs is now the app's standard button, and a title or label that explains itself opens its explanation on click or tap, in place of the ⓘ beside it.
+- PAC allocator and Portfolio rebalancer: every button of the planner — its steps, its dialogs and the result — and the Reload and Retry of the Tools pages is now the app's standard button, and a title or label that explains itself opens its explanation on click or tap, in place of the ⓘ beside it.
 - The categories of Settings are announced as tabs to screen readers, and the choices in filter menus as selectable options.
 
 #### ⚙️ Settings, plugins and accounts
