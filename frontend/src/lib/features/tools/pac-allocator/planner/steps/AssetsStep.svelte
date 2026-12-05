@@ -2,6 +2,8 @@
     import {onDestroy, onMount, untrack} from 'svelte';
     import {Briefcase, ExternalLink, LoaderCircle, Pencil, Plus, Trash2} from 'lucide-svelte';
     import {t} from '$lib/i18n';
+    import ExplainLabel from '$lib/components/ui/feedback/ExplainLabel.svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import {scrollOnOverflow} from '$lib/actions/scrollOnOverflow';
     import AssetIcon from '$lib/features/assets/AssetIcon.svelte';
     import OrderableList from '$lib/components/ui/OrderableList.svelte';
@@ -19,7 +21,7 @@
     import {EXPOSURE_DIMENSIONS, type DraftAsset, type DraftExposure, type ExposureDimension, type PlannerDraft, type RemovalImpact} from '../draft.svelte';
     import {formatPlannerDate, formatPlannerPercentUnits, formatPlannerPlainDecimal, formatPlannerPricePlain, plannerPlainDecimalCount} from '../format';
     import {DIMENSION_FALLBACKS} from '../labels';
-    import {BADGE, BUTTON_DANGER, BUTTON_LINK, BUTTON_SECONDARY, HINT, INPUT, NOTICE} from '../ui';
+    import {BADGE, HINT, INPUT, NOTICE} from '../ui';
     import AutoManualToggle from '../shared/AutoManualToggle.svelte';
     import CurrencyCode from '../shared/CurrencyCode.svelte';
     import HelpTip from '../shared/HelpTip.svelte';
@@ -180,12 +182,8 @@
             />
         </div>
         <div class="grid w-full grid-cols-2 gap-2 sm:contents">
-            <button type="button" class={BUTTON_SECONDARY} data-testid={testId('owned-assets-open', profile)} onclick={() => (owning = true)}>
-                <Briefcase class="h-4 w-4" aria-hidden="true" />{$t('tools.pacAllocator.planner.ownedAssets.open', {default: 'Your Assets'})}
-            </button>
-            <button type="button" class="{BUTTON_SECONDARY} sm:ml-auto" data-testid={testId('asset-add', profile)} onclick={() => (editing = {key: null})}>
-                <Plus class="h-4 w-4" aria-hidden="true" />{$t(`${KEY}.addManual`, {default: 'Manual Asset'})}
-            </button>
+            <Button label={$t('tools.pacAllocator.planner.ownedAssets.open', {default: 'Your Assets'})} icon={Briefcase} data-testid={testId('owned-assets-open', profile)} onclick={() => (owning = true)} />
+            <Button label={$t(`${KEY}.addManual`, {default: 'Manual Asset'})} icon={Plus} class="sm:ml-auto" data-testid={testId('asset-add', profile)} onclick={() => (editing = {key: null})} />
         </div>
     </div>
 
@@ -194,9 +192,9 @@
             <p>{$t(reader.error.key, {default: reader.error.fallback})}</p>
             <div class="flex shrink-0 gap-3">
                 {#if reader.canRetry}
-                    <button type="button" class={BUTTON_LINK} data-testid={testId('assets-read-retry', profile)} onclick={() => reader.retry(draft, accountGeneration)}>{$t('common.retry', {default: 'Retry'})}</button>
+                    <Button variant="link" label={$t('common.retry', {default: 'Retry'})} data-testid={testId('assets-read-retry', profile)} onclick={() => reader.retry(draft, accountGeneration)} />
                 {/if}
-                <button type="button" class={BUTTON_LINK} data-testid={testId('assets-price-error-dismiss', profile)} onclick={() => reader.dismiss()}>{$t('common.close', {default: 'Close'})}</button>
+                <Button variant="link" label={$t('common.close', {default: 'Close'})} data-testid={testId('assets-price-error-dismiss', profile)} onclick={() => reader.dismiss()} />
             </div>
         </div>
     {/if}
@@ -234,18 +232,23 @@
                         </div>
                         <div class="flex shrink-0 gap-2">
                             {#if asset.origin === 'manual'}
-                                <button type="button" class={BUTTON_SECONDARY} data-testid={testId('asset-edit', profile)} onclick={() => (editing = {key: asset.key})}>
-                                    <Pencil class="h-4 w-4" aria-hidden="true" />{$t('common.edit', {default: 'Edit'})}
-                                </button>
+                                <Button label={$t('common.edit', {default: 'Edit'})} icon={Pencil} data-testid={testId('asset-edit', profile)} onclick={() => (editing = {key: asset.key})} />
                             {/if}
-                            <button type="button" class={BUTTON_DANGER} data-testid={testId('asset-remove', profile)} onclick={() => askRemove(asset)}>
-                                <Trash2 class="h-4 w-4" aria-hidden="true" />{$t('common.remove', {default: 'Remove'})}
-                            </button>
+                            <Button variant="danger" label={$t('common.remove', {default: 'Remove'})} icon={Trash2} data-testid={testId('asset-remove', profile)} onclick={() => askRemove(asset)} />
                         </div>
                     </div>
 
                     <dl class="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-4 gap-y-2 text-sm">
-                        <dt class="text-lf-muted">{$t('tools.pacAllocator.planner.assetEditor.price', {default: 'Price'})}</dt>
+                        <dt class="text-lf-muted">
+                            <!-- R4 (67 BTN-1): the price's explanation on the row's own label. -->
+                            {#if asset.priceManual && asset.price}
+                                <ExplainLabel text={$t('tools.pacAllocator.planner.assetEditor.price', {default: 'Price'})} help={manualPriceHelp(asset)} testId={testId('asset-price-help', profile)} />
+                            {:else if asset.price && asset.priceStamp}
+                                <ExplainLabel text={$t('tools.pacAllocator.planner.assetEditor.price', {default: 'Price'})} help={priceHelp(asset)} testId={testId('asset-price-help', profile)} />
+                            {:else}
+                                {$t('tools.pacAllocator.planner.assetEditor.price', {default: 'Price'})}
+                            {/if}
+                        </dt>
                         <dd class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
                             {#if asset.priceManual && asset.price}
                                 <span class="flex flex-wrap items-center gap-2" data-testid={testId('asset-price-manual', profile)}>
@@ -254,7 +257,6 @@
                                     </span>
                                     <CurrencyCode code={asset.price.currency} />
                                     <span class={HINT}>{unitsText(asset.price)}</span>
-                                    <HelpTip label={$t('tools.pacAllocator.planner.assetEditor.price', {default: 'Price'})} help={manualPriceHelp(asset)} testid={testId('asset-price-help', profile)} />
                                 </span>
                             {:else if asset.price}
                                 <span class="flex flex-wrap items-center gap-2" data-testid={testId('asset-price', profile)}>
@@ -264,9 +266,6 @@
                                             values: {price: formatPlannerPricePlain(asset.price.amount, asset.price.currency), units: formatPlannerPlainDecimal(asset.price.quoteBaseQuantity), count: plannerPlainDecimalCount(asset.price.quoteBaseQuantity)},
                                         })}
                                     </span>
-                                    {#if asset.priceStamp}
-                                        <HelpTip label={$t('tools.pacAllocator.planner.assetEditor.price', {default: 'Price'})} help={priceHelp(asset)} testid={testId('asset-price-help', profile)} />
-                                    {/if}
                                 </span>
                             {:else if reading}
                                 <span class="flex items-center gap-2 {HINT}" role="status" data-testid={testId('asset-price-reading', profile)}>
@@ -276,9 +275,9 @@
                                 <span class="flex flex-wrap items-center gap-x-2 gap-y-1" data-testid={testId('asset-no-price', profile)}>
                                     <span class="text-lf-warning-on-soft">{$t(`${KEY}.priceNotStored`, {default: 'LibreFolio has no stored price for this Asset: add one on its page, or switch to «Manual» and type it. In «Auto» it is read again just before the calculation.'})}</span>
                                     {#if asset.sourceAssetId !== null}
-                                        <a class={BUTTON_LINK} href="/assets/{asset.sourceAssetId}" target="_blank" rel="noopener noreferrer" data-testid={testId('asset-open-page', profile)}>
-                                            {$t(`${KEY}.openAssetPage`, {default: 'Open the Asset page'})}<ExternalLink class="h-3.5 w-3.5" aria-hidden="true" />
-                                        </a>
+                                        <Button variant="link" label={$t(`${KEY}.openAssetPage`, {default: 'Open the Asset page'})} href="/assets/{asset.sourceAssetId}" target="_blank" rel="noopener noreferrer" data-testid={testId('asset-open-page', profile)}>
+                                            {#snippet children()}<span class="inline-flex items-center gap-1">{$t(`${KEY}.openAssetPage`, {default: 'Open the Asset page'})}<ExternalLink class="h-3.5 w-3.5" aria-hidden="true" /></span>{/snippet}
+                                        </Button>
                                     {/if}
                                 </span>
                             {:else}
@@ -292,9 +291,8 @@
                         </dd>
 
                         <dt class="flex items-center gap-0.5 text-lf-muted">
-                            {$t(`${KEY}.composition`, {default: 'Composition'})}
-                            <HelpTip
-                                label={$t(`${KEY}.composition`, {default: 'Composition'})}
+                            <ExplainLabel
+                                text={$t(`${KEY}.composition`, {default: 'Composition'})}
                                 help={$t(`${KEY}.compositionHelp`, {default: 'What the Asset holds, by sector and geography. It is used only by the result report, to show the portfolio before and after: it does not change the orders. A share that is not indicated counts as “Uncategorised”.'})}
                             />
                         </dt>
