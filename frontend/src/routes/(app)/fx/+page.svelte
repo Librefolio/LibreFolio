@@ -36,6 +36,7 @@
     import {buildFxCalendarQuery, estimateFxCalendarDays, fxCalendarRequest, type FxCalendarCardInput, type FxCalendarEntry} from '$lib/utils/reducedFxQuery';
     import {MIN_START, sendBulkBatches} from '$lib/api/bulkBatches';
     import {buildListAssetComparisonQuery, estimateListAssetDays, listAssetComparisonViews, type ListAssetEntry} from '$lib/features/signals/crossTypeCalendar';
+    import {askMissing, forgetCalendarConversions, forgetComparedAssetReturns, splitHeldComparedAssets, splitHeldConversions} from '$lib/features/signals/calendarReturnAnswers';
     import {firstDateOf, forgetFirstDate, isFirstDateKnown, rememberFirstDate, rememberNoSeries} from '$lib/stores/firstSeriesDates';
     import {onPricesCaughtUp} from '$lib/features/price-refresh/onPricesCaughtUp';
     import {comparisonTargetFromStore, ensureComparisonSeries} from '$lib/features/signals/comparisonSeries';
@@ -593,23 +594,28 @@
         calendarAssetsBySlug = next;
         if (cards.length === 0) return;
 
-        const entries = buildListAssetComparisonQuery(cards);
-        const settle = (byCard: Map<string, Map<number, CalendarReturnView>> | null) => {
+        // What the session already holds is drawn at once; only the rest is asked.
+        const split = splitHeldComparedAssets(buildListAssetComparisonQuery(cards));
+        const settle = (byCard: Map<string, Map<number, CalendarReturnView>>) => {
             if (sessionGeneration !== getClientSessionGeneration() || !isClientSessionCurrent(sessionGeneration)) return;
             const settled = new Map(calendarAssetsBySlug);
             for (const card of cards) {
                 if (calendarAssetRequestOfSlug.get(card.cardKey) !== requestId) continue;
                 const views = new Map(card.assetIds.map((assetId) => [assetId, emptyCalendarReturnView('error')]));
-                for (const [assetId, view] of byCard?.get(card.cardKey) ?? []) views.set(assetId, view);
+                for (const [assetId, view] of byCard.get(card.cardKey) ?? []) views.set(assetId, view);
                 settled.set(card.cardKey, views);
             }
             calendarAssetsBySlug = settled;
         };
+        if (split.missing.length === 0) {
+            settle(listAssetComparisonViews(split.held));
+            return;
+        }
         calendarAssetsLoading += 1;
         try {
             const today = todayIso();
             const rounds = new Map<number, ListAssetEntry[]>();
-            for (const entry of entries) rounds.set(entry.round, [...(rounds.get(entry.round) ?? []), entry]);
+            for (const entry of split.missing) rounds.set(entry.round, [...(rounds.get(entry.round) ?? []), entry]);
             const answers: Array<{entries: readonly ListAssetEntry[]; answer: unknown}> = [];
             for (const roundEntries of rounds.values()) {
                 const outcome = await sendBulkBatches(
@@ -620,10 +626,11 @@
                 if (outcome.failed) console.error('Failed to fetch the compared assets of the cards:', outcome.error);
                 answers.push(...outcome.answers.map(({batch, answer}) => ({entries: batch.items, answer})));
             }
-            settle(listAssetComparisonViews(answers));
+            if (pageAlive && isClientSessionCurrent(sessionGeneration)) split.keep(answers);
+            settle(listAssetComparisonViews([...split.held, ...answers]));
         } catch (requestError) {
             console.error('Failed to fetch the compared assets of the cards:', requestError);
-            settle(null);
+            settle(listAssetComparisonViews(split.held));
         } finally {
             calendarAssetsLoading -= 1;
         }
@@ -648,16 +655,27 @@
             const windowDays = calendarReturnWindowDays(effectiveCalendarReturnWindow(settings, rangeDays)) ?? 30;
             cards.push({slug, base: pair.config.base, quote: pair.config.quote, inverted: isCardInverted(slug), plotWidthPx: DEFAULT_COMPACT_PLOT_WIDTH_PX, start: isMaxPending ? MIN_START : dateStart, end: dateEnd, windowDays, pairTargets: pairTargetsOf(settings.signals)});
             calendarRequestOfSlug.set(slug, requestId);
+        }
+        // What the session already holds is drawn at once; only the rest is asked, a card and its compared pairs together.
+        const split = splitHeldConversions(
+            buildFxCalendarQuery(cards),
+            (entry) => entry.request,
+            (entry) => entry.group,
+        );
+        const asked = new Set(split.missing.map((entry) => entry.cardSlug));
+        const askedCards = cards.filter((card) => asked.has(card.slug));
+        for (const card of cards) {
             // While the new return loads, the old one stays on screen. A silent reload (a catch-up) keeps its state as well: the page does not say busy.
-            const previous = next.get(slug);
-            next.set(slug, {own: {...(previous?.own ?? emptyCalendarReturnView()), state: silent && previous ? previous.own.state : 'loading'}, targets: previous?.targets ?? new Map()});
+            const previous = next.get(card.slug);
+            const state = asked.has(card.slug) && !(silent && previous) ? 'loading' : (previous?.own.state ?? 'idle');
+            next.set(card.slug, {own: {...(previous?.own ?? emptyCalendarReturnView()), state}, targets: previous?.targets ?? new Map()});
         }
         calendarBySlug = next;
         if (cards.length === 0) return;
 
-        const settle = (views: ReturnType<typeof calendarViewsOf> | null) => {
+        const settle = (settling: readonly FxCalendarCardInput[], views: ReturnType<typeof calendarViewsOf> | null) => {
             const settled = new Map(calendarBySlug);
-            for (const card of cards) {
+            for (const card of settling) {
                 const previous = settled.get(card.slug);
                 if (!previous || calendarRequestOfSlug.get(card.slug) !== requestId) continue;
                 const own = views?.own.get(card.slug);
@@ -665,16 +683,22 @@
             }
             calendarBySlug = settled;
         };
+        settle(
+            cards.filter((card) => !asked.has(card.slug)),
+            calendarViewsOf(split.held.map(({entries, answer}) => ({batch: {items: entries}, answer}))),
+        );
+        if (askedCards.length === 0) return;
         const today = todayIso();
         try {
             const outcome = await sendBulkBatches(
-                buildFxCalendarQuery(cards),
+                split.missing,
                 (entry) => estimateFxCalendarDays(entry, today),
                 (batch) => zodiosApi.convert_currency_bulk_api_v1_fx_currencies_convert_post(batch.map((entry) => entry.request)),
                 {groupOf: (entry) => entry.group},
             );
             if (!current()) return;
-            settle(calendarViewsOf(outcome.answers));
+            split.keep(outcome.answers.map(({batch, answer}) => ({entries: batch.items, answer})));
+            settle(askedCards, calendarViewsOf(outcome.answers));
             if (outcome.failed) {
                 console.error('Failed to fetch the FX rolling returns:', outcome.error);
                 const refusal = bulkRefusalMessage(outcome.error, $_);
@@ -683,7 +707,7 @@
         } catch (requestError) {
             if (!current()) return;
             console.error('Failed to fetch the FX rolling returns:', requestError);
-            settle(null);
+            settle(askedCards, null);
         }
     }
 
@@ -738,8 +762,18 @@
         const pair = pairs.find((item) => item.config.slug === slug);
         if (!pair) return null;
         const entries = buildFxCalendarQuery([{slug, base: pair.config.base, quote: pair.config.quote, inverted: isCardInverted(slug), plotWidthPx: CALENDAR_PREVIEW_PLOT_WIDTH_PX, start: dateStart, end: dateEnd, windowDays, pairTargets: pairTargetsOf(configs)}]);
-        const answer = await zodiosApi.convert_currency_bulk_api_v1_fx_currencies_convert_post(entries.map((entry) => entry.request));
-        const views = calendarViewsOf([{batch: {items: entries}, answer}]);
+        const sessionGeneration = getClientSessionGeneration();
+        const split = splitHeldConversions(
+            entries,
+            (entry) => entry.request,
+            (entry) => entry.group,
+        );
+        const answers = await askMissing(
+            split,
+            (missing) => zodiosApi.convert_currency_bulk_api_v1_fx_currencies_convert_post(missing.map((entry) => entry.request)),
+            () => isClientSessionCurrent(sessionGeneration),
+        );
+        const views = calendarViewsOf(answers.map(({entries: items, answer}) => ({batch: {items}, answer})));
         const own = views.own.get(slug);
         if (!own || (own.state !== 'ready' && own.state !== 'partial')) return null;
         const assetViews = await previewAssetViews(configs, windowDays);
@@ -751,9 +785,14 @@
         const assetIds = comparisonTargetIds(configs, 0);
         if (assetIds.length === 0) return new Map();
         try {
-            const entries = buildListAssetComparisonQuery([{cardKey: 'preview', start: dateStart, end: dateEnd, windowDays, assetIds}]);
-            const response = await zodiosApi.query_prices_bulk_api_v1_assets_prices_query_post(entries.map((entry) => entry.item));
-            return listAssetComparisonViews([{entries, answer: response}]).get('preview') ?? new Map();
+            const sessionGeneration = getClientSessionGeneration();
+            const split = splitHeldComparedAssets(buildListAssetComparisonQuery([{cardKey: 'preview', start: dateStart, end: dateEnd, windowDays, assetIds}]));
+            const answers = await askMissing(
+                split,
+                (missing) => zodiosApi.query_prices_bulk_api_v1_assets_prices_query_post(missing.map((entry) => entry.item)),
+                () => isClientSessionCurrent(sessionGeneration),
+            );
+            return listAssetComparisonViews(answers).get('preview') ?? new Map();
         } catch (error) {
             console.error('Failed to fetch the compared assets of the preview:', error);
             return new Map();
@@ -1228,8 +1267,10 @@
             rearmMaxPendingBeforeReload();
             // The charts on screen stay while their rates are asked again (`loading` keeps the page busy).
             pairs = pairs.map((p) => ({...p, loading: true}));
-            // The asset catalogue has no time limit: «Aggiorna» asks it again too.
+            // The asset catalogue has no time limit: «Aggiorna» asks it again too, and the rolling returns the session holds with it.
             markAssetCatalogueStale();
+            forgetComparedAssetReturns();
+            forgetCalendarConversions();
             void loadAssetList({comparisons: false});
             // The configured routes neither: read again, the pairs are rebuilt and their rates asked.
             invalidateFxRoutes();
