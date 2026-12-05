@@ -474,9 +474,11 @@ Delete stops on a failed read because there the read decides the plan: which cha
 the panel must ask at all. For Link and Unlink it only completes the picture, and the commit never depends on it: Unlink
 still sends only the chosen charges.
 
-- **The latest gesture wins.** Link and Unlink bump a counter (`clickSeq`) on every click and every cancel, and a read
-  answers only the click that asked for it. Link also drops an answer when the selection has moved to another parent
-  meanwhile.
+- **The latest gesture wins.** All three flows bump a counter (`clickSeq`) on every click (Delete: every `start`) and
+  every cancel, and a read answers only the click that asked for it. A dropped read of Delete does not call
+  `onReadFailed` either. Link also drops an answer when the selection has moved to another parent meanwhile.
+- **One commit at a time.** While Link or Unlink saves, a second «confirm» sends nothing and «Cancel» does not close
+  the panel: the outcome of the commit in flight decides whether it closes.
 - **The trees of Unlink** (`unlinkTrees`). A chosen charge the read did not return still sits under its parent. A
   sibling whose parent the read did not return is not drawn: only the chosen charges may stand without a parent.
 - **Known limit: no waiting state.** Between the click and the panel nothing shows that a read is running: the
