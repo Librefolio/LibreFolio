@@ -37,6 +37,17 @@ import pacNoroad from './__fixtures__/pac-noroad-100.json';
 import pacTargetFirst from './__fixtures__/pac-target-first.json';
 import ProofPanel from './ProofPanel.svelte';
 
+/** A help's text, as a screen reader gets it: the description its `aria-describedby` points at (R3/R1: the help is
+ *  never the name, 67 BTN-1). */
+function descriptionOf(element: Element | null | undefined): string | null {
+    const ids = element?.getAttribute('aria-describedby');
+    if (!ids) return null;
+    return ids
+        .split(/\s+/)
+        .map((id) => document.getElementById(id)?.textContent ?? '')
+        .join(' ');
+}
+
 beforeAll(async () => {
     await setupI18n();
 });
@@ -116,13 +127,13 @@ describe('the Rebalancer proof (F4a step 6)', () => {
     it('the money lost carries the help of its tile, taxes and rounding included (D-5, TL-5c)', () => {
         // The help is compared with the catalogue's own entry, not with a sentence written here.
         const help = (en as Json).tools.portfolioRebalancer.planner.result.kpi.moneyLostHelp as string;
-        const labelOf = (scope: Element | null) => scope?.querySelector('button[aria-label]')?.getAttribute('aria-label') ?? null;
+        const labelOf = (scope: Element | null) => descriptionOf(scope?.querySelector('button[aria-describedby]'));
         mounted(structuredClone(browser.result) as Json);
         expect(labelOf(document.querySelector(`[data-testid="${P}-objective"] [data-part="wealth_loss"]`))).toContain(help);
         cleanup();
         mounted(structuredClone(targetFirst.result) as Json);
         const card = document.querySelector(`[data-testid="${P}-objective"][data-objective="wealth_loss"]`);
-        expect(card?.querySelector(`[data-testid="${P}-objective-help"]`)?.getAttribute('aria-label')).toContain(help);
+        expect(descriptionOf(card?.querySelector(`[data-testid="${P}-objective-help"]`))).toContain(help);
     });
 
     it('a plan not proven says its own reason', () => {
@@ -161,7 +172,7 @@ describe("the PAC proof names its tie-breaks, as the Rebalancer's (SLIP-D3)", ()
         expect(ids(`[data-testid="${P}-objective"]`)).toEqual(['plan_score']);
         expect(ids(`[data-testid="${P}-objective"] [data-part]`, 'data-part')).toEqual(['distance_weight', 'distance_per_wealth', 'wealth_loss']);
         // The money lost part carries the PAC's costs help, not the Rebalancer's (one text per Tool, SLIP-D3b).
-        const partHelp = document.querySelector(`[data-testid="${P}-objective"] [data-part="wealth_loss"] button[aria-label]`)?.getAttribute('aria-label') ?? '';
+        const partHelp = descriptionOf(document.querySelector(`[data-testid="${P}-objective"] [data-part="wealth_loss"] button[aria-describedby]`)) ?? '';
         expect(partHelp).toContain((en as Json).tools.pacAllocator.planner.result.kpi.help.explicitCost);
         expect(partHelp).not.toContain((en as Json).tools.portfolioRebalancer.planner.result.kpi.moneyLostHelp);
         expect(ids(`[data-testid="${P}-proof-tie-break"] [data-objective]`)).toEqual(['operation_count', 'route_priority', 'fixed_order']);
@@ -199,7 +210,7 @@ describe('the PAC proof: the money lost help (SLIP-D3b)', () => {
         ).toEqual(['target_distance', 'wealth_loss', 'operation_count', 'route_priority']);
         mounted(result, PAC_PLANNER_PROFILE);
         const card = document.querySelector('[data-testid="pac-planner-objective"][data-objective="wealth_loss"]');
-        expect(card?.querySelector('[data-testid="pac-planner-objective-help"]')?.getAttribute('aria-label')).toContain(help);
-        expect(card?.querySelector('[data-testid="pac-planner-objective-help"]')?.getAttribute('aria-label')).not.toContain(rebalancerHelp);
+        expect(descriptionOf(card?.querySelector('[data-testid="pac-planner-objective-help"]'))).toContain(help);
+        expect(descriptionOf(card?.querySelector('[data-testid="pac-planner-objective-help"]'))).not.toContain(rebalancerHelp);
     });
 });
