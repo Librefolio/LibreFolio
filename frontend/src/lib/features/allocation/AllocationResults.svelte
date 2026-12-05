@@ -10,14 +10,18 @@
     the tab then asks every question with the history. A narrow column keeps one chart and the buttons; the view chosen there
     (`mode`) comes back when the column narrows again.
 
-  The chart and the table follow the dimension of the ANSWER on screen (`view.dimension`), the selector the one asked: while the next
-  answer is on its way they differ for a moment, and the old slices are never drawn under the new name.
+  The chart, the history and the table follow the dimension of the ANSWER on screen (`view.dimension`), the selector the one asked:
+  while the next answer is on its way they differ for a moment, and the old slices are never drawn under the new name.
+
+  A request on its way never empties the screen (developer, 04/12): what the last answer drew stays, with no skeleton, and moves
+  to the new answer — the figures by their tweens, the pie and the history by ECharts' own update, as on the Dashboard; the map
+  repaints in place. Only a history nobody has answered yet says it is on its way (`-history-loading`).
 
   Everything is the backend's. Amounts are personal money (masked with the privacy toggle, percentages stay), the one in the middle
   of the pie included; the history chart masks its own.
 
   Test ids: `{testId}` (root: `data-dimension`, `data-view`, `data-layout` `split|single`), `-chart` (the pie or the map), `-center` (the base in the pie's
-  middle), `-no-shares`, `-negative-cash`, `-map-caption`, `-history` (the history chart), `-history-empty`, `-dimension` and `-view-now` / `-view-history`.
+  middle), `-no-shares`, `-negative-cash`, `-map-caption`, `-history` (the history chart), `-history-loading`, `-history-empty`, `-dimension` and `-view-now` / `-view-history`.
 -->
 <script lang="ts">
     import {AreaChart, PieChart} from 'lucide-svelte';
@@ -45,8 +49,6 @@
         onDimension: (next: AllocationDimension) => void;
         mode: 'now' | 'history';
         onMode: (next: 'now' | 'history') => void;
-        /** A request is on its way (the history is on its way). */
-        loading: boolean;
         /** The results column is wide enough for «Now» and «History» side by side (measured by the tab, `splitResults`). */
         split?: boolean;
         /** The user's choices, for the matrix (it frames what they keep and a click on it changes them). */
@@ -55,7 +57,7 @@
         testId: string;
     }
 
-    let {view, dimension, onDimension, mode, onMode, loading, split = false, filters, onFilters, testId}: Props = $props();
+    let {view, dimension, onDimension, mode, onMode, split = false, filters, onFilters, testId}: Props = $props();
 
     const PERSONAL = {sensitivity: 'personal', minFraction: 0, maxFraction: 0} as const;
 
@@ -69,7 +71,8 @@
     /** The pie's middle: 50 % in the asset pie (no legend), 40 % where the legend goes below. */
     const centerTop = $derived(view.dimension === 'asset' ? '50%' : '40%');
     const pieMode = $derived(view.dimension === 'geography' ? 'sector' : view.dimension);
-    const historyReady = $derived(view.history !== null && view.dimension === dimension);
+    // The history of the answer on screen, whichever dimension was just asked: like the pie, it stays until the new answer lands.
+    const historyReady = $derived(view.history !== null);
     const historyEmpty = $derived(historyReady && (view.history?.length ?? 0) === 0);
 
     /** The slices add up to zero or less: every share is `null` and the pie would draw equal slices of nothing (MF-C2). */
@@ -115,7 +118,8 @@
         {:else if !historyReady}
             <p class="py-12 text-center text-sm italic text-lf-muted" data-testid="{testId}-history-loading">{$_('allocation.history.loading')}</p>
         {:else}
-            <AllocationHistoryChart data={view.history ?? []} dimension={historyDimension} colorRanks={ranks} height="100%" {loading} />
+            <!-- No `loading`: a request on its way never covers the history on screen, which moves to the new one. -->
+            <AllocationHistoryChart data={view.history ?? []} dimension={historyDimension} colorRanks={ranks} height="100%" />
         {/if}
     </div>
 {/snippet}

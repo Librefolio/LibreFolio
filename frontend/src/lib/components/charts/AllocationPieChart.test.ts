@@ -1219,3 +1219,87 @@ describe('AllocationPieChart — a change of mode replaces the whole option', ()
         expect(chart.setOptionCalls.length).toBeGreaterThan(1);
     });
 });
+
+// =============================================================================
+// A new answer is animated to
+// =============================================================================
+
+/**
+ * Developer, 04/12: when a new answer arrives the charts animate to it; they never jump or redraw from scratch.
+ *
+ * The resize watcher rebuilds the pie in full with `animation: false`, and a browser's ResizeObserver reports once right
+ * after `observe()`, so that still rebuild follows every mount. ECharts keeps a setting until an option writes it again:
+ * a data-only update that says nothing about animation inherits "off", and the arcs jump to the new numbers.
+ */
+describe('AllocationPieChart — a new answer is animated to, after the resize watcher has rebuilt the pie without animation', () => {
+    const observers: Array<{target: Element; fire: () => void}> = [];
+
+    beforeEach(() => {
+        observers.length = 0;
+        // The harness's ResizeObserver never calls back (jsdom has no layout). For this block only, one that keeps its
+        // callback, so a case can fire it as a browser does.
+        vi.stubGlobal(
+            'ResizeObserver',
+            class {
+                constructor(private readonly callback: ResizeObserverCallback) {}
+                observe(target: Element) {
+                    observers.push({target, fire: () => this.callback([], this as unknown as ResizeObserver)});
+                }
+                unobserve() {}
+                disconnect() {}
+            },
+        );
+    });
+
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
+    /** What the chart holds for `key` after `calls`, merged as ECharts merges options: the last one written stays, and `notMerge` drops what came before. */
+    function heldSetting(calls: (typeof chartInstances)[number]['setOptionCalls'], key: string): unknown {
+        return calls.reduce<unknown>((held, {option, opts}) => {
+            if (key in option) return option[key];
+            return (opts as {notMerge?: boolean} | undefined)?.notMerge === true ? undefined : held;
+        }, undefined);
+    }
+
+    it.each([
+        {layout: 'one ring', data: SINGLETONS, seriesIds: [undefined]},
+        {layout: 'two rings', data: ETF_FAMILY, seriesIds: ['alloc-base', 'alloc-outer']},
+    ])('$layout: new numbers for the same slices are a data-only update that leaves animation on', async ({data, seriesIds}) => {
+        const drawn = await drawPie(data);
+        const [chart] = chartInstances;
+
+        const watching = observers.filter(({target}) => target === chart.getDom());
+        expect(watching, 'barrier: the pie watches its element with a ResizeObserver').toHaveLength(1);
+        const beforeResize = chart.setOptionCalls.length;
+        watching[0].fire();
+        // Precondition: the watcher rebuilt in full and left the instance with animation off.
+        expect(
+            chart.setOptionCalls.slice(beforeResize).some(({option}) => option.tooltip !== undefined),
+            'no full build followed the resize',
+        ).toBe(true);
+        expect(heldSetting(chart.setOptionCalls, 'animation'), 'the resize rebuild is a still one').toBe(false);
+
+        const answer = data.map(({name, value}) => slice(name, value + 1));
+        const before = chart.setOptionCalls.length;
+        await drawn.view.rerender({data: answer});
+        await waitFor(() => expect(chart.setOptionCalls.length, 'the pie did not draw the new answer').toBeGreaterThan(before));
+
+        // Still the data-only update on the same chart: no legend, no tooltip, nothing replaced.
+        const since = chart.setOptionCalls.slice(before);
+        expect(chartInstances, 'the answer made a new chart').toHaveLength(1);
+        expect(
+            since.filter(({option, opts}) => 'tooltip' in option || 'legend' in option || (opts as {notMerge?: boolean} | undefined)?.notMerge === true),
+            'a full rebuild instead of a data-only update',
+        ).toEqual([]);
+        const update = since[since.length - 1].option.series as Array<{id?: string; data: DrawnArc[]}>;
+        expect(update.map((entry) => entry.id)).toEqual(seriesIds);
+        expect(sumOf(update[0].data), 'the update carries the new numbers').toBeCloseTo(
+            answer.reduce((sum, entry) => sum + entry.value, 0),
+            9,
+        );
+
+        expect(heldSetting(chart.setOptionCalls, 'animation'), 'animation is still off: the arcs jump to the new answer').toBe(true);
+    });
+});
