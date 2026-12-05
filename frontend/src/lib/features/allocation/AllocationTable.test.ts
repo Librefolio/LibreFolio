@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 /**
  * AllocationTable — the slices as a table (Vitest + jsdom): a click opens a slice in place, what is excluded stays at the bottom
- * struck and with no share, and the amounts follow the privacy toggle in both directions.
+ * struck and with no share, and the amounts follow the privacy toggle in both directions. With the chart above it: `onPoint` says
+ * which bucket's row the mouse is on (a finger never hovers), and `reveal(bucket)` opens that row, flashes it (`data-highlighted`,
+ * `DataTable`'s) and scrolls to it (`scrollIntoView` is a stand-in: jsdom has no layout).
  */
 import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
 import {cleanup, fireEvent, render, screen, setupI18n, waitFor} from '$test/component';
@@ -220,5 +222,136 @@ describe('AllocationTable — after a new answer the figures move (86 ANIM step 
         const moving = read(IDS);
         for (const id of IDS) expect(moving[id], `${id} jumped to its new value`).not.toBe(after[id]);
         await waitFor(() => expect(read(IDS)).toEqual(after), {timeout: 3000});
+    });
+});
+
+/** A table with every kind of row: two slices, a bucket, an asset and a fixed reason left out. */
+const everyKind = () =>
+    view({
+        excluded: {amount: '4120.00', by_bucket: [{key: 'Unknown', amount: '4000.00'}], by_asset: [{asset_id: 2, amount: '100.00'}], unattributable: [{reason: 'in_transit', amount: '20.00'}]},
+    });
+
+describe('the mouse on a row says which bucket it is (onPoint)', () => {
+    /** The pointer over what a reader sees of a row: an element inside its name cell. */
+    const over = (id: string, pointerType = 'mouse') => fireEvent.pointerOver(row(id)!.querySelector('td[data-column-id="label"] span')!, {pointerType});
+
+    function mountPointed() {
+        const onPoint = vi.fn();
+        render(AllocationTable, {view: everyKind(), testId: 't', onPoint});
+        return onPoint;
+    }
+
+    it('a slice, an asset of an open slice (its slice) and a bucket left out', async () => {
+        const onPoint = mountPointed();
+        await over('slice:ITA');
+        expect(onPoint).toHaveBeenLastCalledWith('ITA');
+        await fireEvent.click(row('slice:USA')!);
+        await over('detail:USA:2');
+        expect(onPoint).toHaveBeenLastCalledWith('USA');
+        await over('excluded:bucket:Unknown');
+        expect(onPoint).toHaveBeenLastCalledWith('Unknown');
+    });
+
+    it.each([['excluded:asset:2'], ['excluded:fixed:in_transit']])('no bucket on %s, which is neither', async (id) => {
+        const onPoint = mountPointed();
+        await over('slice:ITA');
+        await over(id);
+        expect(onPoint).toHaveBeenLastCalledWith(null);
+    });
+
+    it('no bucket outside the rows, nor once the mouse has left the table', async () => {
+        const onPoint = mountPointed();
+        await over('slice:ITA');
+        await fireEvent.pointerOver(screen.getByTestId('t-hint'), {pointerType: 'mouse'});
+        expect(onPoint).toHaveBeenLastCalledWith(null);
+
+        await over('slice:USA');
+        expect(onPoint).toHaveBeenLastCalledWith('USA');
+        await fireEvent.pointerLeave(screen.getByTestId('t'), {pointerType: 'mouse'});
+        expect(onPoint).toHaveBeenLastCalledWith(null);
+    });
+
+    it('a finger or a pen never hovers: nothing is reported', async () => {
+        const onPoint = mountPointed();
+        await over('slice:ITA', 'touch');
+        await over('slice:USA', 'pen');
+        expect(onPoint).not.toHaveBeenCalled();
+        // Control: the same row under a mouse is reported, so the silence above is the pointer's kind.
+        await over('slice:ITA');
+        expect(onPoint.mock.calls).toEqual([['ITA']]);
+    });
+});
+
+describe('reveal: the chart asks for a bucket’s row', () => {
+    let scrolled: Element[] = [];
+    beforeEach(() => {
+        scrolled = [];
+        vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(function (this: Element) {
+            scrolled.push(this);
+        });
+    });
+    afterEach(() => vi.restoreAllMocks());
+
+    const flashed = () => [...document.querySelectorAll('tbody tr[data-highlighted="true"]')].map((tr) => tr.getAttribute('data-row-id'));
+    const mountRevealing = () => render(AllocationTable, {view: everyKind(), testId: 't'}).component;
+    /** The row is flashed, and it is the one scroll asked for. */
+    async function expectShown(id: string): Promise<void> {
+        await waitFor(() => expect(scrolled).toHaveLength(1));
+        expect(scrolled[0], `the scroll went to ${scrolled[0]?.getAttribute('data-row-id')}`).toBe(row(id));
+        expect(flashed()).toEqual([id]);
+    }
+
+    it('opens a closed slice on its assets, flashes its row and scrolls to it', async () => {
+        const table = mountRevealing();
+        expect(row('detail:ITA:3')).toBeNull();
+        expect(flashed()).toEqual([]);
+
+        await table.reveal('ITA');
+
+        expect(row('detail:ITA:3')).not.toBeNull();
+        await expectShown('slice:ITA');
+    });
+
+    it('finds the row when another slice above it is open, and leaves that one open', async () => {
+        const table = mountRevealing();
+        await fireEvent.click(row('slice:USA')!);
+
+        await table.reveal('ITA');
+
+        expect(row('detail:USA:1')).not.toBeNull();
+        expect(row('detail:ITA:3')).not.toBeNull();
+        await expectShown('slice:ITA');
+    });
+
+    it('leaves an open slice open', async () => {
+        const table = mountRevealing();
+        await fireEvent.click(row('slice:USA')!);
+
+        await table.reveal('USA');
+
+        expect(ids()).toContain('detail:USA:1');
+        await expectShown('slice:USA');
+    });
+
+    it('a bucket left out of the base has its struck row', async () => {
+        const table = mountRevealing();
+
+        await table.reveal('Unknown');
+
+        await expectShown('excluded:bucket:Unknown');
+    });
+
+    it('does nothing for a bucket with no row: an unknown one, or the id of an asset left out', async () => {
+        const table = mountRevealing();
+        const before = ids();
+
+        await table.reveal('FRA');
+        await table.reveal('2');
+        expect(ids()).toEqual(before);
+        expect(flashed()).toEqual([]);
+
+        // Control, and the barrier for «no scroll»: a reveal that has a row scrolls once, and it is the only scroll there was.
+        await table.reveal('Unknown');
+        await expectShown('excluded:bucket:Unknown');
     });
 });

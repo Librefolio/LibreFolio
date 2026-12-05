@@ -17,6 +17,9 @@
   to the new answer — the figures by their tweens, the pie and the history by ECharts' own update, as on the Dashboard; the map
   repaints in place. Only a history nobody has answered yet says it is on its way (`-history-loading`).
 
+  The chart «Now» and the table point at each other: two presses on a country or a slice (a double click, a double tap) open
+  its row, and with the mouse on a row its country or slice is drawn as under the mouse (the slice with its tooltip).
+
   Everything is the backend's. Amounts are personal money (masked with the privacy toggle, percentages stay), the one in the middle
   of the pie included; the history chart masks its own.
 
@@ -64,6 +67,18 @@
     const geo = $derived(geoData(view));
     const entries = $derived(pieEntries(view));
     const ranks = $derived(colorRanksOf(view));
+    let table: AllocationTable | undefined = $state();
+    /** The row under the mouse, with the dimension it was read in: its bucket means nothing under another one. */
+    let pointedRow = $state<{dimension: AllocationDimension; bucket: string} | null>(null);
+    const pointedBucket = $derived(pointedRow?.dimension === view.dimension ? pointedRow.bucket : null);
+    /** The pie's entry of that bucket: `entries` follows the order of the slices. */
+    const pointedEntry = $derived(entries[view.slices.findIndex((slice) => slice.key === pointedBucket)] ?? null);
+    /** The pie names an entry (an asset by its id, its row by the slice's bucket): open that slice's row. */
+    function revealEntry(pressed: {name: string; id?: number | null}): void {
+        const index = entries.findIndex((entry) => entry.name === pressed.name && (entry.id ?? null) === (pressed.id ?? null));
+        if (index >= 0) void table?.reveal(view.slices[index].key);
+    }
+
     /** The base's share of the portfolio under the map; it moves to a new value instead of jumping (ANIM). */
     const sharePercent = (value: number) => formatPercent(value, {digits: 0, signed: false});
     /** The history chart reads `geo` where the answer says `geography`. */
@@ -95,7 +110,7 @@
         <p class="py-8 text-center text-sm text-lf-muted" data-testid="{testId}-no-shares">{$_('dashboard.allocationNoShares')}</p>
     {:else if view.dimension === 'geography'}
         <div data-testid="{testId}-chart">
-            <GeographyMap data={geo.data} amounts={geo.amounts} currency={view.currency} height="320px" language={$currentLanguage} />
+            <GeographyMap data={geo.data} amounts={geo.amounts} currency={view.currency} height="320px" language={$currentLanguage} pointed={pointedBucket} onCountryDoubleClick={(iso3) => void table?.reveal(iso3)} />
             <p class="mt-1 text-center text-sm text-lf-secondary tabular-nums {COMPACT_MONEY}" data-testid="{testId}-map-caption">
                 {$_('allocation.map.captionBefore')}
                 <CurrencyAmount amount={parseFloat(view.base)} code={view.currency} options={PERSONAL} tweened />{#if view.base_share_of_portfolio != null}, <TweenedValue value={parseFloat(view.base_share_of_portfolio)} format={sharePercent} /> {$_('allocation.map.captionAfter')}{/if}
@@ -103,7 +118,7 @@
         </div>
     {:else}
         <div class="relative" data-testid="{testId}-chart">
-            <AllocationPieChart data={entries} mode={pieMode} colorRanks={ranks} legendPosition="bottom" currency={view.currency} height="320px" />
+            <AllocationPieChart data={entries} mode={pieMode} colorRanks={ranks} legendPosition="bottom" currency={view.currency} height="320px" pointed={pointedEntry} onSliceDoubleClick={revealEntry} />
             <div class="pointer-events-none absolute left-1/2 -translate-x-1/2 -translate-y-1/2 text-center text-lf-primary tabular-nums [&_.emoji-flag]:hidden [&:has(.currency-symbol)_.currency-code]:hidden" style="top: {centerTop}" data-testid="{testId}-center">
                 <div class="text-xs font-semibold"><CurrencyAmount amount={parseFloat(view.base)} code={view.currency} options={PERSONAL} tweened /></div>
             </div>
@@ -153,7 +168,7 @@
         <p class="text-center text-xs text-lf-muted" data-testid="{testId}-negative-cash">{$_('dashboard.allocationNegativeCash', {values: {amount: formatCurrencyAmountPlain(negativeCash, view.currency)}})}</p>
     {/if}
 
-    <AllocationTable {view} testId="{testId}-table" />
+    <AllocationTable bind:this={table} {view} testId="{testId}-table" onPoint={(bucket) => (pointedRow = bucket === null ? null : {dimension: view.dimension, bucket})} />
 
     <AllocationMatrix {view} {filters} onchange={onFilters} testId="{testId}-matrix" />
 </div>
