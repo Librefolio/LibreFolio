@@ -3,10 +3,11 @@
     import {afterNavigate} from '$app/navigation';
     import {AlertTriangle, ArrowRight, LoaderCircle, RefreshCw, Wrench} from 'lucide-svelte';
     import {t} from '$lib/i18n';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import DocsLink from '$lib/components/ui/DocsLink.svelte';
     import {notify} from '$lib/stores/app/notify.svelte';
     import {pageBusy} from '$lib/stores/app/pageBusy.svelte';
-    import {guideAnchor} from '$lib/features/onboarding/guideAnchors.svelte';
+    import {guideAnchor, guideAnchors} from '$lib/features/onboarding/guideAnchors.svelte';
     import {onboardingGuide} from '$lib/features/onboarding/onboardingGuide.svelte';
     import {fetchToolCatalog} from './client';
     import {getToolAccountState, observeToolAccount, type ToolAccountState, type ToolClientError, type ToolDescriptor, type VerifiedToolCatalog} from './contracts';
@@ -32,6 +33,11 @@
 
     const interfaceLoading = $derived(entries.some((entry) => entry.interfaceState === 'loading'));
     const busy = $derived(loading || interfaceLoading);
+    /** The refresh `Button`'s element: the guide's «tools.page.refresh» step points at it (a `Button` takes no action). */
+    let refreshButton = $state<HTMLElement | undefined>(undefined);
+    $effect(() => {
+        if (refreshButton) return guideAnchors.register('tools.page.refresh', refreshButton);
+    });
     const frontendUnavailable = $derived(entries.filter((entry) => entry.interfaceState === 'unavailable' || entry.interfaceState === 'error').length);
     const errorCopy = $derived(error ? toolErrorMessage(error) : null);
     const viewState = $derived(loading ? 'loading' : !account.authenticated ? 'anonymous' : error ? 'error' : !catalog ? 'idle' : catalog.unavailable.length || frontendUnavailable ? 'degraded' : entries.length ? 'ready' : 'empty');
@@ -153,19 +159,19 @@
                 <Wrench size={24} aria-hidden="true" class="shrink-0 text-lf-link" />
                 {$t('tools.title', {default: 'Tools'})}
             </h1>
-            <button
-                type="button"
-                onclick={() => void pageBusy.track('tools-refresh', () => loadCatalog(true))}
-                disabled={busy || pageBusy.busy || !account.authenticated}
+            <Button
+                bind:element={refreshButton}
+                label={$t('common.refresh')}
+                icon={RefreshCw}
+                display="auto"
+                hideWordBelow="sm"
+                busy={pageBusy.busy}
+                disabled={busy || !account.authenticated}
+                class="shrink-0"
                 data-busy={pageBusy.busy ? 'true' : 'false'}
-                class="inline-flex shrink-0 items-center gap-2 rounded-lg border border-lf-input bg-lf-card px-3 py-2 text-sm font-medium text-lf-secondary hover:bg-lf-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lf-focus disabled:cursor-not-allowed disabled:opacity-50"
-                aria-label={$t('common.refresh')}
                 data-testid="tools-hub-refresh"
-                use:guideAnchor={'tools.page.refresh'}
-            >
-                <RefreshCw size={16} aria-hidden="true" class={pageBusy.busy ? 'animate-spin' : ''} />
-                <span class="hidden sm:inline">{$t('common.refresh')}</span>
-            </button>
+                onclick={() => void pageBusy.track('tools-refresh', () => loadCatalog(true))}
+            />
         </div>
         <p class="text-sm text-lf-secondary">
             {$t('tools.subtitle', {default: 'Independent calculations. No portfolio changes are written.'})}
@@ -185,9 +191,7 @@
         <div class="space-y-3 rounded-xl border border-lf-danger-line bg-lf-danger-soft p-5 text-lf-danger-on-soft" role="alert" data-testid="tools-catalog-error" data-error-code={error.code}>
             <h2 class="font-semibold">{$t('common.error')}</h2>
             <p class="text-sm">{$t(errorCopy.key, {default: errorCopy.fallback})}</p>
-            <button type="button" onclick={() => void pageBusy.track('tools-retry', () => loadCatalog(true))} class="rounded-lg border border-current px-3 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2" data-testid="tools-catalog-retry">
-                {$t('common.retry')}
-            </button>
+            <Button variant="chip" tone="danger" label={$t('common.retry')} data-testid="tools-catalog-retry" onclick={() => void pageBusy.track('tools-retry', () => loadCatalog(true))} />
         </div>
     {:else if catalog}
         {#if catalog.unavailable.length > 0 || frontendUnavailable > 0}

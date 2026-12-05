@@ -10,7 +10,7 @@
     import {t} from '$lib/i18n';
     import ConfirmModal from '$lib/components/ui/modals/ConfirmModal.svelte';
     import type {ProfileSaveChange, ProfileSavePhase} from '../brokerProfileSave';
-    import {BUTTON_SECONDARY} from '../ui';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import {getPlannerProfile, testId} from '../profile';
 
     interface Props {
@@ -73,7 +73,7 @@
     {/if}
     {#if phase !== 'reading' && phase !== 'writing' && !asking}
         <div class="flex flex-wrap justify-end gap-2 pt-1">
-            <button type="button" class={BUTTON_SECONDARY} data-testid={testId('profile-save-close', profile)} onclick={oncancel}>{$t('common.close', {default: 'Close'})}</button>
+            <Button label={$t('common.close', {default: 'Close'})} data-testid={testId('profile-save-close', profile)} onclick={oncancel} />
         </div>
     {/if}
 </div>

@@ -1,6 +1,6 @@
 <script lang="ts">
     /**
-     * A Broker as a tile you press (P2): its icon above, its name below, lit while chosen. It replaces the tick box of the two Broker
+     * A Broker as a tile you tick (P2): its icon above, its name below, lit while chosen. It replaces the tick box of the two Broker
      * choosers of the planner. A Broker the user cannot read from is dimmed and cannot be pressed, and says why under its name.
      * `detail` is an optional small block under the name (the cash a copy would bring, the currencies seen): one line, scrolled by itself when it does not fit.
      */
@@ -39,7 +39,8 @@
     type="button"
     class="relative flex h-full w-full flex-col items-center gap-1.5 rounded-lg border p-3 text-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lf-focus
         {off ? 'cursor-not-allowed border-dashed border-lf-subtle text-lf-muted' : pressed ? 'border-lf-checked bg-lf-selected text-lf-primary' : 'border-lf-subtle text-lf-primary hover:border-lf-link'}"
-    aria-pressed={pressed}
+    role="checkbox"
+    aria-checked={pressed}
     disabled={off}
     data-testid="{testid}-check"
     data-pressed={pressed ? 'true' : 'false'}

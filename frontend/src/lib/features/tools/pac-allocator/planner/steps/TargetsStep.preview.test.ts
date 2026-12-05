@@ -47,13 +47,14 @@ function asPhone(): void {
 
 const TOTAL = {value: {kind: 'finite_decimal' as const, value: '12345.67'}, currency: 'EUR'};
 
-function scenario(profile: PlannerProfile) {
+/** `copyable`: the Asset comes from LibreFolio, so «Copy current distribution» is on (it reads LibreFolio's weights). */
+function scenario(profile: PlannerProfile, copyable = false) {
     const draft = new PlannerDraft('EUR', 'proportional', profile);
     const broker = draft.addManualBroker('Broker probe');
     const asset: DraftAsset = {
         key: 'asset:probe',
-        origin: 'manual',
-        sourceAssetId: null,
+        origin: copyable ? 'copied' : 'manual',
+        sourceAssetId: copyable ? 101 : null,
         name: 'ETF probe',
         ticker: 'PRB',
         assetClass: 'etf',
@@ -377,6 +378,13 @@ describe('the head (TL-3 of project 67, the testlist of 21/11): the limits note 
         {profile: REBALANCER_PLANNER_PROFILE, prefix: 'rebalancer-planner', base: REB, mountAs: REBALANCER_PLANNER_PROFILE},
     ] as const;
     const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+    /** A pointer event as `pressable` reads it: a MouseEvent of that name, with `pointerType` (as in Button.test.ts). */
+    function pointer(element: Element, type: string, pointerType: 'touch' | 'mouse'): void {
+        const event = new MouseEvent(type, {bubbles: type !== 'pointerenter' && type !== 'pointerleave', cancelable: true, clientX: 10, clientY: 10});
+        Object.defineProperty(event, 'pointerType', {value: pointerType});
+        element.dispatchEvent(event);
+        flushSync();
+    }
 
     it('the note comes before the table: a title and four lines, the percent line with each Tool’s own figure', () => {
         for (const tool of TOOLS) {
@@ -396,9 +404,9 @@ describe('the head (TL-3 of project 67, the testlist of 21/11): the limits note 
         }
     });
 
-    it('no «?» beside a button: the help is its description, and its tooltip once the pointer rests on it', async () => {
+    it('no «?» beside a button: the help is its description, and its tooltip once the pointer rests on it (85 BTN-1: standard buttons)', async () => {
         for (const tool of TOOLS) {
-            const {draft, brokerKey} = scenario(tool.profile);
+            const {draft, brokerKey} = scenario(tool.profile, true);
             mount(tool.mountAs, draft, previewWith('ready', ready(brokerKey)));
             expect(screen.queryByTestId(`${tool.prefix}-distribution-help`)).toBeNull();
             const help = {
@@ -407,17 +415,15 @@ describe('the head (TL-3 of project 67, the testlist of 21/11): the limits note 
             };
             for (const [id, [name, text]] of Object.entries(help)) {
                 const button = screen.getByTestId(id);
-                expect(button.getAttribute('aria-label')).toBe(name);
-                expect(document.getElementById(button.getAttribute('aria-describedby') ?? '')?.textContent).toBe(text);
-                // No «?» in the button's group any more.
-                expect(button.parentElement?.parentElement?.querySelector('button[aria-label^="' + name + ':"]')).toBeNull();
+                expect(button).toHaveAccessibleName(name);
+                expect(button).toHaveAccessibleDescription(text);
             }
             const copy = screen.getByTestId(`${tool.prefix}-distribution-open`);
-            await fireEvent.mouseEnter(copy.parentElement as HTMLElement);
+            pointer(copy, 'pointerenter', 'mouse');
             const tip = await screen.findByRole('tooltip', {}, {timeout: 2000});
-            expect(tip.textContent).toContain(help[`${tool.prefix}-distribution-open`][0]);
+            // The word is in view: the bubble is the explanation alone (R2, «one bubble»).
             expect(tip.textContent).toContain(help[`${tool.prefix}-distribution-open`][1]);
-            await fireEvent.mouseLeave(copy.parentElement as HTMLElement);
+            pointer(copy, 'pointerleave', 'mouse');
             cleanup();
         }
     });
@@ -426,7 +432,7 @@ describe('the head (TL-3 of project 67, the testlist of 21/11): the limits note 
         ['cash-entry-add', 'cash-entry-dialog'],
         ['distribution-open', 'distribution'],
     ])('a click on %s acts and pins no tooltip over its dialog', async (button, dialog) => {
-        const {draft, brokerKey} = scenario(REBALANCER_PLANNER_PROFILE);
+        const {draft, brokerKey} = scenario(REBALANCER_PLANNER_PROFILE, true);
         mount(REBALANCER_PLANNER_PROFILE, draft, previewWith('ready', ready(brokerKey)));
         await fireEvent.click(screen.getByTestId(`rebalancer-planner-${button}`));
         expect(screen.getByTestId(`rebalancer-planner-${dialog}`)).toBeTruthy();
@@ -438,14 +444,10 @@ describe('the head (TL-3 of project 67, the testlist of 21/11): the limits note 
         const {draft, brokerKey} = scenario(REBALANCER_PLANNER_PROFILE);
         mount(REBALANCER_PLANNER_PROFILE, draft, previewWith('ready', ready(brokerKey)));
         const button = screen.getByTestId('rebalancer-planner-cash-entry-add');
-        const wrapper = button.parentElement as HTMLElement;
-        await fireEvent.pointerOver(button, {pointerType: 'touch'});
-        await fireEvent.pointerDown(button, {pointerType: 'touch'});
-        await fireEvent.touchStart(button);
-        await fireEvent.touchEnd(button);
+        pointer(button, 'pointerdown', 'touch');
+        pointer(button, 'pointerup', 'touch');
         expect(screen.queryByRole('tooltip')).toBeNull();
-        // The browser's mouse events after a tap.
-        await fireEvent.mouseEnter(wrapper);
+        // The browser's click after a tap.
         await fireEvent.click(button);
         expect(screen.getByTestId('rebalancer-planner-cash-entry-dialog')).toBeTruthy();
         await wait(700);

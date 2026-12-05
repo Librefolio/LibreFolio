@@ -257,7 +257,7 @@ manual has a page for most of them (`mkdocs_src/docs/developer/frontend/componen
 | `Button`, `CloseButton`, `ButtonGroup` | every button, the ✕, a group of toggles («Buttons» above) | `ui/button/` |
 | `Tooltip` | a help on an icon or a wrapped element: rest, tap, keyboard; `label` names an icon trigger | `ui/feedback/` |
 | `ExplainLabel` | a text that explains itself (R1) | `ui/feedback/` |
-| `HelpTip` | the planner's information icon | `features/tools/pac-allocator/planner/shared/` |
+| `HelpTip` | the planner's ⓘ beside a field's `<label for>` (R3) or a sign without words (R4) | `features/tools/pac-allocator/planner/shared/` |
 | `InfoBanner` | an inline notice inside the content (not a toast) | `ui/feedback/` |
 | `DataQualityBanner` | data-quality issues (`DataQualityIssue`), grouped (dashboard) or flat (detail pages) | `ui/feedback/` |
 | `LoadingSpinner` | a loading state | `ui/feedback/` |

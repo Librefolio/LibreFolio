@@ -184,7 +184,7 @@
             "lambda": "λ {value}",
             "tieBreaks": "Spareggi, fra i piani altrettanto buoni sugli obiettivi sopra",
             "fixedOrder": "un ordine fisso di Asset e Broker",
-            "sameData": "Con gli stessi dati, nessun piano batte il punteggio di un piano «Ottimo dimostrato», entro il piccolo margine di calcolo del solver; quando più piani raggiungono quel punteggio, il calcolo ne mostra uno, che può cambiare da un calcolo all’altro.",
+            "sameData": "Con gli stessi dati, una ricerca che si chiude dimostra un piano ottimo; se più piani hanno lo stesso punteggio finale, ne mostra uno, che può cambiare da una ricerca all’altra.",
             "help": {
               "status": "Se il solver ha chiuso questo stadio. «Terminato»: ha dimostrato il valore migliore. «Non terminato»: si è fermato al limite di tempo oppure, per uno spareggio, il suo piano è stato scartato perché non era migliore, in aritmetica esatta, sugli obiettivi sopra. Dopo uno stadio che si è fermato, i successivi hanno cercato solo fra i piani buoni quanto quello già trovato, quindi lì anche un gap 0 non dimostra niente."
             },

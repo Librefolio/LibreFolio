@@ -4,15 +4,15 @@
 -->
 <script lang="ts">
     import {t} from '$lib/i18n';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import DataTable from '$lib/components/table/DataTable.svelte';
     import type {ColumnDef} from '$lib/components/table/types';
     import type {PlannerDraft} from '../draft.svelte';
     import {formatExactMoneyPlain, type CurrencyDigits} from '../format';
     import type {PlannerAccounting, PlannerLedgerRow} from '../types';
-    import {BUTTON_LINK, HINT} from '../ui';
+    import {HINT} from '../ui';
     import ResultCell, {type ResultCellContent} from './ResultCell.svelte';
     import {ledgerColumns, ledgerFieldList, ledgerFields, ledgerHelpKey, ledgerLabelKey, type LedgerField, type ResultNames} from './model';
-    import {withHelpCues} from '../shared/columnHelp';
     import TableColumns from '../shared/TableColumns.svelte';
     import {getPlannerProfile, storageKey, testId} from '../profile';
 
@@ -85,39 +85,35 @@
     const hidden = $derived(fields.length - speaking.size);
     const cell = (content: ResultCellContent) => ({type: 'custom' as const, component: ResultCell, props: {cell: content}});
 
-    const columns = $derived.by((): ColumnDef<PlannerLedgerRow>[] =>
-        withHelpCues<PlannerLedgerRow>([
-            {
-                id: 'pool',
-                header: () => $t(`${KEY}.item`, {default: 'Broker and currency'}),
-                type: 'custom',
+    const columns = $derived.by((): ColumnDef<PlannerLedgerRow>[] => [
+        {
+            id: 'pool',
+            header: () => $t(`${KEY}.item`, {default: 'Broker and currency'}),
+            type: 'custom',
+            sortable: false,
+            filterable: false,
+            pinned: 'left',
+            minWidth: 180,
+            cell: (row) => cell({type: 'broker', brokerId: row.broker_id, label: names.broker(row.broker_id), broker: draft.broker(row.broker_id) ?? null, currency: row.currency, testid: testId('ledger-row', profile)}),
+        },
+        ...fields.map(
+            (field): ColumnDef<PlannerLedgerRow> => ({
+                id: field,
+                hiddenByDefault: !showAll && !speaking.has(field),
+                header: () => $t(ledgerLabelKey(field), {default: FALLBACKS[field]}),
+                headerTooltip: () => $t(ledgerHelpKey(field, profile.text), {default: helpDefault(ledgerHelpKey(field, profile.text))}),
+                type: 'number',
                 sortable: false,
                 filterable: false,
-                pinned: 'left',
-                minWidth: 180,
-                cell: (row) => cell({type: 'broker', brokerId: row.broker_id, label: names.broker(row.broker_id), broker: draft.broker(row.broker_id) ?? null, currency: row.currency, testid: testId('ledger-row', profile)}),
-            },
-            ...fields.map(
-                (field): ColumnDef<PlannerLedgerRow> => ({
-                    id: field,
-                    hiddenByDefault: !showAll && !speaking.has(field),
-                    header: () => $t(ledgerLabelKey(field), {default: FALLBACKS[field]}),
-                    headerTooltip: () => $t(ledgerHelpKey(field, profile.text), {default: helpDefault(ledgerHelpKey(field, profile.text))}),
-                    type: 'number',
-                    sortable: false,
-                    filterable: false,
-                    align: 'right',
-                    minWidth: 150,
-                    cell: (row) =>
-                        cell(
-                            field === 'rounding_delta'
-                                ? {type: 'exactMoney', money: {value: row.rounding_delta, currency: row.currency}, digits, testid: testId(`ledger-${field}`, profile)}
-                                : {type: 'money', amount: row[field], currency: row.currency, digits, testid: testId(`ledger-${field}`, profile)},
-                        ),
-                }),
-            ),
-        ]),
-    );
+                align: 'right',
+                minWidth: 150,
+                cell: (row) =>
+                    cell(
+                        field === 'rounding_delta' ? {type: 'exactMoney', money: {value: row.rounding_delta, currency: row.currency}, digits, testid: testId(`ledger-${field}`, profile)} : {type: 'money', amount: row[field], currency: row.currency, digits, testid: testId(`ledger-${field}`, profile)},
+                    ),
+            }),
+        ),
+    ]);
 </script>
 
 <div class="space-y-3" data-testid={testId('ledger', profile)}>
@@ -142,9 +138,13 @@
     {#if hidden > 0}
         <p class="{HINT} flex flex-wrap items-center gap-2">
             {#if !showAll}<span>{$t(`${KEY}.zeroHint`, {default: 'Hidden: the columns at 0 in this plan, and the physical balance when it equals what is left available.'})}</span>{/if}
-            <button type="button" class={BUTTON_LINK} aria-expanded={showAll} data-testid={testId('ledger-zero-toggle', profile)} onclick={() => (showAll = !showAll)}>
-                {showAll ? $t(`${KEY}.hideZero`, {default: 'Show fewer columns'}) : $t(`${KEY}.showZero`, {default: 'Show {count, plural, one {# more column} other {# more columns}}', values: {count: hidden}})}
-            </button>
+            <Button
+                variant="link"
+                label={showAll ? $t(`${KEY}.hideZero`, {default: 'Show fewer columns'}) : $t(`${KEY}.showZero`, {default: 'Show {count, plural, one {# more column} other {# more columns}}', values: {count: hidden}})}
+                expanded={showAll}
+                data-testid={testId('ledger-zero-toggle', profile)}
+                onclick={() => (showAll = !showAll)}
+            />
         </p>
     {/if}
     <p class="text-sm" data-testid={testId('ledger-free-cash', profile)}>

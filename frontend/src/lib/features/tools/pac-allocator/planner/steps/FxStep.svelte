@@ -7,6 +7,8 @@
     import {onDestroy, onMount} from 'svelte';
     import {Download, ExternalLink, LoaderCircle, Plus} from 'lucide-svelte';
     import {t} from '$lib/i18n';
+    import ExplainLabel from '$lib/components/ui/feedback/ExplainLabel.svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import FxPairAddModal from '$lib/features/fx/FxPairAddModal.svelte';
     import FxSyncModal from '$lib/features/fx/FxSyncModal.svelte';
     import ExactDecimalInput from '$lib/components/ui/input/ExactDecimalInput.svelte';
@@ -22,7 +24,7 @@
     import {presentSourceIssues} from '../issues';
     import {listIssue} from '../labels';
     import {loadPairSetups, pairSetup, type PairSetup} from '../fxSetup';
-    import {BADGE, BUTTON_LINK, BUTTON_SECONDARY, CARD, HINT, INPUT, INPUT_ADORNMENT, LABEL_ROW, NOTICE} from '../ui';
+    import {BADGE, CARD, HINT, INPUT, INPUT_ADORNMENT, LABEL_ROW, NOTICE} from '../ui';
     import AutoManualToggle from '../shared/AutoManualToggle.svelte';
     import CurrencyCode from '../shared/CurrencyCode.svelte';
     import HelpTip from '../shared/HelpTip.svelte';
@@ -221,13 +223,12 @@
 
 <div class="space-y-4" data-testid={testId('fx', profile)} aria-busy={reader.busy} data-busy={reader.busy ? 'true' : 'false'}>
     <p class="flex flex-wrap items-center gap-1 text-sm text-lf-secondary">
-        {$t(`${KEY}.intro`, {default: 'The rates the calculation needs, one for each pair of currencies in play. «Auto» uses the rate stored in LibreFolio, «Manual» a rate of your own.'})}
-        <HelpTip
-            label={$t('tools.pacAllocator.planner.mode.auto', {default: 'Auto'})}
+        <ExplainLabel
+            text={$t(`${KEY}.intro`, {default: 'The rates the calculation needs, one for each pair of currencies in play. «Auto» uses the rate stored in LibreFolio, «Manual» a rate of your own.'})}
             help={$t(`${KEY}.autoHelp`, {
                 default: '«Auto» reads the latest rate LibreFolio already has, when this step opens and again just before the calculation: no provider is called. «Manual» uses your rate as typed and never reads it again. The calculation decides by itself whether and how much to convert.',
             })}
-            testid={testId('fx-auto-help', profile)}
+            testId={testId('fx-auto-help', profile)}
         />
     </p>
 
@@ -236,9 +237,9 @@
             <p>{$t(reader.error.key, {default: reader.error.fallback})}</p>
             <div class="flex shrink-0 gap-3">
                 {#if reader.canRetry}
-                    <button type="button" class={BUTTON_LINK} data-testid={testId('fx-read-retry', profile)} onclick={() => reader.retry(draft, accountGeneration)}>{$t('common.retry', {default: 'Retry'})}</button>
+                    <Button variant="link" label={$t('common.retry', {default: 'Retry'})} data-testid={testId('fx-read-retry', profile)} onclick={() => reader.retry(draft, accountGeneration)} />
                 {/if}
-                <button type="button" class={BUTTON_LINK} data-testid={testId('fx-read-dismiss', profile)} onclick={() => reader.dismiss()}>{$t('common.close', {default: 'Close'})}</button>
+                <Button variant="link" label={$t('common.close', {default: 'Close'})} data-testid={testId('fx-read-dismiss', profile)} onclick={() => reader.dismiss()} />
             </div>
         </div>
     {/if}
@@ -266,8 +267,7 @@
 
                     <p class="mt-1 flex flex-wrap items-center gap-1">
                         {#each uses(pair) as use (use)}
-                            <span class={use === 'valuation' ? BADGE.info : BADGE.neutral} data-testid={testId('fx-purpose', profile)} data-purpose={use}>{useText(use)}</span>
-                            <HelpTip label={useText(use)} help={useHelp(use)} testid={testId('fx-purpose-help', profile)} />
+                            <span class={use === 'valuation' ? BADGE.info : BADGE.neutral} data-testid={testId('fx-purpose', profile)} data-purpose={use}><ExplainLabel text={useText(use)} help={useHelp(use)} testId={testId('fx-purpose-help', profile)} /></span>
                         {/each}
                     </p>
 
@@ -303,23 +303,20 @@
                             {@const setup = setups ? pairSetup(setups, base, quote) : null}
                             <div class="space-y-2" data-testid={testId('fx-no-rate', profile)} data-setup={setup ?? 'loading'}>
                                 <p class="flex flex-wrap items-center gap-1 text-lf-warning-on-soft">
-                                    {setupText(setup)}
                                     {#if setup}
-                                        <HelpTip label={pairLabel(pair)} help={setupHelp(setup)} testid={testId('fx-no-rate-help', profile)} />
+                                        <ExplainLabel text={setupText(setup)} help={setupHelp(setup)} testId={testId('fx-no-rate-help', profile)} />
+                                    {:else}
+                                        {setupText(setup)}
                                     {/if}
                                 </p>
                                 {#if setup === 'absent'}
-                                    <button type="button" class={BUTTON_SECONDARY} data-testid={testId('fx-add-pair', profile)} onclick={() => openAdd(pair)}>
-                                        <Plus class="h-4 w-4" aria-hidden="true" />{$t(`${KEY}.addPair`, {default: 'Add the pair'})}
-                                    </button>
+                                    <Button label={$t(`${KEY}.addPair`, {default: 'Add the pair'})} icon={Plus} data-testid={testId('fx-add-pair', profile)} onclick={() => openAdd(pair)} />
                                 {:else if setup === 'provider'}
-                                    <button type="button" class={BUTTON_SECONDARY} data-testid={testId('fx-sync', profile)} onclick={() => openSync(pair)}>
-                                        <Download class="h-4 w-4" aria-hidden="true" />{$t(`${KEY}.syncRates`, {default: 'Download the rates'})}
-                                    </button>
+                                    <Button label={$t(`${KEY}.syncRates`, {default: 'Download the rates'})} icon={Download} data-testid={testId('fx-sync', profile)} onclick={() => openSync(pair)} />
                                 {:else if setup === 'manual'}
-                                    <a class={BUTTON_LINK} href="/fx/{createPairSlug(base, quote)}" target="_blank" rel="noopener noreferrer" data-testid={testId('fx-open-pair', profile)}>
-                                        {$t(`${KEY}.openPair`, {default: 'Open the pair'})}<ExternalLink class="h-3.5 w-3.5" aria-hidden="true" />
-                                    </a>
+                                    <Button variant="link" label={$t(`${KEY}.openPair`, {default: 'Open the pair'})} href="/fx/{createPairSlug(base, quote)}" target="_blank" rel="noopener noreferrer" data-testid={testId('fx-open-pair', profile)}>
+                                        {#snippet children()}<span class="inline-flex items-center gap-1">{$t(`${KEY}.openPair`, {default: 'Open the pair'})}<ExternalLink class="h-3.5 w-3.5" aria-hidden="true" /></span>{/snippet}
+                                    </Button>
                                 {/if}
                             </div>
                         {:else}

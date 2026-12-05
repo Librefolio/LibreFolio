@@ -19,6 +19,7 @@
 -->
 <script lang="ts">
     import {t} from '$lib/i18n';
+    import ExplainLabel from '$lib/components/ui/feedback/ExplainLabel.svelte';
     import {isPrivacyEnabled} from '$lib/stores/app/privacyStore.svelte';
     import {canonicalDecimal, canonicalInput, decimalSign} from '$lib/utils/core/exactDecimal';
     import type {DraftFidelity, PlannerDraft} from '../draft.svelte';
@@ -29,7 +30,6 @@
     import {fidelityName, rebalancerStrategyName, strategyName} from '../strategyText';
     import ChoiceCards from '$lib/features/brokers/profile/ChoiceCards.svelte';
     import CurrencyCode from '../shared/CurrencyCode.svelte';
-    import HelpTip from '../shared/HelpTip.svelte';
     import {INPUT, SECTION_TITLE} from '../ui';
     import FidelityTable from './FidelityTable.svelte';
     import {domId, getPlannerProfile, testId} from '../profile';
@@ -167,8 +167,7 @@
 
     <section class="space-y-3" aria-labelledby={domId('fidelity-title', profile)}>
         <div class="flex items-center gap-1">
-            <h3 id={domId('fidelity-title', profile)} class={SECTION_TITLE}>{$t(`${S}.fidelityTitle`)}</h3>
-            <HelpTip label={$t(`${S}.fidelityTitle`)} help={$t(`${S}.fidelityHelp`)} />
+            <h3 id={domId('fidelity-title', profile)} class={SECTION_TITLE}><ExplainLabel text={$t(`${S}.fidelityTitle`)} help={$t(`${S}.fidelityHelp`)} /></h3>
         </div>
         <p class="text-sm text-lf-secondary">{$t(`${S}.fidelityLead`)}</p>
         <ChoiceCards

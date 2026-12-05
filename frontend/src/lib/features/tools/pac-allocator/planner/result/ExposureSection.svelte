@@ -16,13 +16,14 @@
     import {untrack} from 'svelte';
     import {SvelteSet} from 'svelte/reactivity';
     import {t} from '$lib/i18n';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import {currentLanguage} from '$lib/stores/app/language';
     import {CategoryLabels} from '../categoryLabels.svelte';
     import {EXPOSURE_DIMENSIONS, type ExposureDimension} from '../draft.svelte';
     import {formatExactPercent} from '../format';
     import {DIMENSION_FALLBACKS} from '../labels';
     import type {PlannerExposureRow} from '../types';
-    import {BUTTON_LINK, HINT} from '../ui';
+    import {HINT} from '../ui';
     import ExposureBars from './ExposureBars.svelte';
     import ExposureMaps from './ExposureMaps.svelte';
     import {exposureTooltipText} from './exposureTooltip';
@@ -127,9 +128,7 @@
                 {:else if view.folded}
                     <p class="mt-1 flex flex-wrap items-center gap-2 text-sm text-lf-secondary">
                         {$t(`${PLANNER_KEY}.result.exposures.nothingDeclared`, {default: 'No classification declared · 100% uncategorised'})}
-                        <button type="button" class={BUTTON_LINK} data-testid={testId('exposures-show', profile)} onclick={() => expanded.add(view.dimension)}>
-                            {$t(`${PLANNER_KEY}.actions.show`, {default: 'Show'})}
-                        </button>
+                        <Button variant="link" label={$t(`${PLANNER_KEY}.actions.show`, {default: 'Show'})} data-testid={testId('exposures-show', profile)} onclick={() => expanded.add(view.dimension)} />
                     </p>
                 {:else}
                     <div class="mt-2">
