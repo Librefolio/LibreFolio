@@ -3,7 +3,7 @@
     import {t} from '$lib/i18n';
     import {STEP_FALLBACKS, stepKey, type ListedIssue} from '../labels';
     import type {PlannerStep} from '../types';
-    import {BUTTON_LINK} from '../ui';
+    import Button from '$lib/components/ui/button/Button.svelte';
     const PLANNER_KEY = 'tools.pacAllocator.planner';
 
     interface Props {
@@ -44,9 +44,7 @@
             </div>
             {#if ongoto && item.step}
                 {@const step = item.step}
-                <button type="button" class={BUTTON_LINK} data-testid="{testid}-goto" onclick={() => ongoto?.(step)}>
-                    {$t(`${PLANNER_KEY}.actions.goTo`, {default: 'Go to {step}', values: {step: $t(stepKey(step), {default: STEP_FALLBACKS[step]})}})}
-                </button>
+                <Button label={$t(`${PLANNER_KEY}.actions.goTo`, {default: 'Go to {step}', values: {step: $t(stepKey(step), {default: STEP_FALLBACKS[step]})}})} variant="link" data-testid="{testid}-goto" onclick={() => ongoto?.(step)} />
             {/if}
         </li>
     {/each}
