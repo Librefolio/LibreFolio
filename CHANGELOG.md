@@ -248,7 +248,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Currency pairs are written the same way everywhere, with symbols and flags: `$ 🇺🇸 USD / EUR 🇪🇺 €` for a pair, `$ 🇺🇸 USD → EUR 🇪🇺 €` for a conversion, in its direction.
 - The route window of a currency pair opens faster, and a large group of chain routes shows its first 200, with «Show more (n hidden)» for the others; the search still looks through all of them. With the new central banks a single pair can have tens of thousands of chains.
 - In the dialog of an FX pair, a click on a provider of the legend shows or hides its description; a double click opens its guide.
-- The FX Rates pages remember the period changes and the signals on the cards: going back to the list or to a pair asks the server less.
+- The FX Rates pages remember the period changes, and the signals and rolling returns on the cards: going back to the list or to a pair asks the server less.
 
 #### 🧮 Lots analysis
 
