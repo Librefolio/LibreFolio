@@ -347,7 +347,12 @@
             // With two rings every series has to be refreshed, not the first one: a
             // `[{data}]` here would update the base ring and leave the outer one on the
             // previous numbers — stale arcs, no error, no symptom.
+            //
+            // The animation settings go with every data update: the full build of the resize
+            // watcher turns animation off (its first call comes right after the mount), the
+            // instance keeps that, and the arcs would jump to the new answer.
             chartInstance.setOption({
+                ...CHART_ANIMATION_CONFIG,
                 series: rings
                     ? [
                           {id: 'alloc-base', data: baseRingData},

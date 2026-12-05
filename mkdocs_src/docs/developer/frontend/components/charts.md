@@ -886,8 +886,10 @@ opened after the change is born at the new density.
 Broker detail (`AllocationPanel`, type and sector tabs) and the sector distribution of the asset
 detail page. It uses **segment morph** animation:
 
-- Data-only updates send just the slices' `data`; ECharts matches slices by `name` and animates
-  the arcs.
+- Data-only updates send the slices' `data` and `CHART_ANIMATION_CONFIG`; ECharts matches slices
+  by `name` and animates the arcs. The animation settings must go with the data: the full build on
+  resize runs without animation, a `ResizeObserver` reports once right after it starts observing,
+  and the instance keeps that setting.
 - `mode="type"` groups asset types by family (`assetTypeFamily`, through `allocationHierarchy.ts`).
   As soon as one family on screen contains a subtype, the chart draws **two rings**
   (`buildAllocationRings`, `allocationRings.ts`): the inner ring holds one arc per family, the
