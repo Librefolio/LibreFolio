@@ -26,8 +26,9 @@
  * deletes the files and the broker afterwards. It checks that the files of one step-1
  * session reach the server with one shared `batch_id`.
  *
- * The "step 1 waits for the broker list" block (E1) holds the wizard's import-plugin request so
- * step 1 stays busy, checks Next stays disabled until that load lands, then moves on with zero files.
+ * The "step 1 waits for the broker list" block (E1) holds the import-plugin list, which /transactions
+ * reads as it mounts (once per session) and the wizard opened over it waits for, so step 1 stays busy;
+ * it checks Next stays disabled until that read lands, then moves on with zero files.
  *
  * Entry point: the transactions toolbar "Import" button (`tx-import-button`) sets
  * bulkIntent={action:'import'}, and the BulkModal auto-opens the wizard on that intent —
@@ -233,11 +234,13 @@ test.describe('Import Wizard — upload step', () => {
 test.describe('Import Wizard — step 1 waits for the broker list', () => {
     test('E1 keeps Next disabled while step 1 is still loading the broker list, then reaches step 2', async ({page}) => {
         await login(page, TEST_USER);
-        await goToTransactions(page);
+        // Out of the app before the route goes in: the next load is a new document, which holds no list yet, and no
+        // read of the dashboard's is still out for the route to catch.
+        await page.goto('about:blank');
 
-        // On /transactions the broker list and the transaction types are already in their stores,
-        // so the wizard's open load waits on the one list nothing has fetched yet: the import
-        // plugins. Holding that request holds the whole broker load open, for as long as we want.
+        // The import plugins are read once per session, and /transactions reads them as it mounts: the wizard opened
+        // over it waits for that same read. Holding it holds the page's first load and the wizard's broker load open,
+        // for as long as we want.
         const held: string[] = [];
         let release!: () => void;
         const gate = new Promise<void>((resolve) => {
@@ -248,16 +251,26 @@ test.describe('Import Wizard — step 1 waits for the broker list', () => {
             await gate;
             await route.fallback();
         });
+        // The other two lists of the wizard's broker load, awaited below so that the held one is what step 1 waits
+        // for. Armed before the page loads.
+        const otherLists = Promise.all(['/api/v1/brokers', '/api/v1/transactions/types'].map((path) => page.waitForResponse((response) => response.request().method() === 'GET' && new URL(response.url()).pathname === path, {timeout: 15_000})));
+        otherLists.catch(() => undefined);
 
         try {
+            // Not goToTransactions(): what it waits for is behind the very read held here.
+            await navigateTo(page, '/transactions');
+            const transactionsPage = page.getByTestId('transactions-page');
+            await expect.poll(() => held.length, {message: 'the page asks for the import plugins as it mounts', timeout: 10_000}).toBeGreaterThan(0);
+            await otherLists;
+            await expect(transactionsPage, 'the page’s own first load waits on the held read').toHaveAttribute('data-busy', 'true');
+
             await page.getByTestId('tx-import-button').click();
             await expect(page.getByTestId('import-wizard-stepper')).toBeVisible({timeout: 8_000});
             const step1 = page.getByTestId('import-wizard-step1');
             await expect(step1).toBeVisible({timeout: 5_000});
 
-            // Preconditions: the load is really held and step 1 says it is busy. Without both,
-            // the assertion that follows would prove nothing, so they fail loudly instead.
-            await expect.poll(() => held.length, {message: 'the wizard requests the import plugins when it opens', timeout: 10_000}).toBeGreaterThan(0);
+            // Precondition: step 1 says it is busy while the read is held. Without it the assertion that follows
+            // would prove nothing, so it fails loudly instead.
             await expect(step1, 'step 1 publishes data-busy while its broker load is held').toHaveAttribute('data-busy', 'true');
 
             const next = page.getByTestId('import-wizard-next');
@@ -267,6 +280,10 @@ test.describe('Import Wizard — step 1 waits for the broker list', () => {
             await expect(next).toBeEnabled({timeout: 10_000});
             // Only after the release: while the request is held, data-busy can never read "false".
             await waitForSettled(step1);
+            // The page's first load ends under the open wizard, and the table it then draws leaves the wizard where it is.
+            await waitForSettled(transactionsPage, 20_000);
+            await expect(page.getByTestId('tx-table'), 'the page drew its table').toBeVisible();
+            await expect(step1, 'the wizard is still open').toBeVisible();
             await next.click();
             const step2 = page.getByTestId('import-wizard-step2');
             await expect(step2).toBeVisible({timeout: 10_000});
