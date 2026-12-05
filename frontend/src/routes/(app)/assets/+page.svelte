@@ -90,6 +90,7 @@
     import {TargetSampleLoader, type TargetSampleRequest} from '$lib/features/assets/targetSampleLoader';
     import {MIN_START, sendBulkBatches} from '$lib/api/bulkBatches';
     import {buildFxPairComparisonQuery, buildListFxPairComparisonQuery, estimateListFxPairDays, fxPairComparisonViews, listFxPairComparisonViews} from '$lib/features/signals/crossTypeCalendar';
+    import {askMissing, forgetCalendarConversions, splitHeldComparedPairs} from '$lib/features/signals/calendarReturnAnswers';
     import {fxPairTargetsOf} from '$lib/features/assets/detail/assetDetailChartRequest';
     import {firstDateOf, forgetFirstDate, isFirstDateKnown, rememberFirstDate, rememberNoSeries} from '$lib/stores/firstSeriesDates';
     import {bulkRefusalMessage} from '$lib/api/bulkRefusal';
@@ -751,6 +752,8 @@
     function invalidateAssetPrices(assetId: number) {
         invalidateAssetPriceStore(assetId);
         reducedPrices.invalidateAsset(assetId);
+        // A refresh or a sync asks the rolling returns of the compared pairs again too.
+        forgetCalendarConversions();
         targetSampleLoader.reset();
         refreshRiskColumns();
     }
@@ -1064,28 +1067,37 @@
         calendarPairsByCard = next;
         if (cards.length === 0) return;
 
-        const entries = buildListFxPairComparisonQuery(cards);
-        const settle = (byCard: Map<string, Map<string, CalendarReturnView>> | null) => {
+        // What the session already holds is drawn at once; only the rest is asked.
+        const split = splitHeldComparedPairs(buildListFxPairComparisonQuery(cards), (entry) => entry.request);
+        const settle = (byCard: Map<string, Map<string, CalendarReturnView>>) => {
             if (sessionGeneration !== getClientSessionGeneration() || !isClientSessionCurrent(sessionGeneration)) return;
             const settled = new Map(calendarPairsByCard);
             for (const card of cards) {
                 const id = Number(card.cardKey);
                 if (calendarPairRequestOfCard.get(id) !== requestId) continue;
-                settled.set(id, byCard ? (byCard.get(card.cardKey) ?? new Map()) : new Map(card.pairTargets.map((pair) => [pair.configId, emptyCalendarReturnView('error')])));
+                settled.set(id, byCard.get(card.cardKey) ?? new Map());
             }
             calendarPairsByCard = settled;
         };
+        if (split.missing.length === 0) {
+            settle(listFxPairComparisonViews(split.held));
+            return;
+        }
         try {
             const outcome = await sendBulkBatches(
-                entries,
+                split.missing,
                 (entry) => estimateListFxPairDays(entry, todayIso()),
                 (batch) => zodiosApi.convert_currency_bulk_api_v1_fx_currencies_convert_post(batch.map((entry) => entry.request)),
             );
             if (outcome.failed) console.error('Failed to fetch the compared FX pairs of the cards:', outcome.error);
-            settle(listFxPairComparisonViews(outcome.answers.map(({batch, answer}) => ({entries: batch.items, answer}))));
+            const answers = outcome.answers.map(({batch, answer}) => ({entries: batch.items, answer}));
+            if (isClientSessionCurrent(sessionGeneration)) split.keep(answers);
+            settle(listFxPairComparisonViews([...split.held, ...answers]));
         } catch (requestError) {
             console.error('Failed to fetch the compared FX pairs of the cards:', requestError);
-            settle(null);
+            const byCard = listFxPairComparisonViews(split.held);
+            for (const {cardKey, configId} of split.missing.flatMap((entry) => entry.owners)) byCard.set(cardKey, (byCard.get(cardKey) ?? new Map()).set(configId, emptyCalendarReturnView('error')));
+            settle(byCard);
         }
     }
 
@@ -1896,8 +1908,13 @@
         let pairLines: RenderedSignal[] = [];
         if (pairEntries.length > 0) {
             try {
-                const pairAnswer = await zodiosApi.convert_currency_bulk_api_v1_fx_currencies_convert_post(pairEntries.map((entry) => entry.request));
-                pairLines = renderCalendarPairComparisons(configs, fxPairComparisonViews(pairAnswer, pairEntries));
+                const sessionGeneration = getClientSessionGeneration();
+                const answers = await askMissing(
+                    splitHeldComparedPairs(pairEntries, (entry) => entry.request),
+                    (missing) => zodiosApi.convert_currency_bulk_api_v1_fx_currencies_convert_post(missing.map((entry) => entry.request)),
+                    () => isClientSessionCurrent(sessionGeneration),
+                );
+                pairLines = renderCalendarPairComparisons(configs, new Map(answers.flatMap((part) => [...fxPairComparisonViews(part.answer, part.entries)])));
             } catch (pairError) {
                 console.error('Failed to fetch the compared FX pairs of the preview:', pairError);
             }
