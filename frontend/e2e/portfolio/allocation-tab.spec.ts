@@ -30,8 +30,12 @@
  * was given (`data-share`, the dot of an empty cell, `data-selected`, the set of columns), never with a value written here. Its
  * clicks are asserted on the next request body (or, back to a question already answered, on the screen) and on the remembered filters.
  *
+ * The chart «Now» and the table point at each other. Where a slice or a country is drawn is asked of the chart itself (`__lfChart`
+ * on its host), and it is pressed there with the device's own events, a double click under a mouse and two taps under a finger:
+ * what is asserted is the row (`data-highlighted`, its assets) and the tooltip the chart opens, found by the name the chart holds.
+ *
  * Settled states read: the tab root's `data-busy`, `T-tiles` and `T-results` visible, `T-results` `data-dimension` / `data-view`,
- * `T-results-matrix` `data-dimension`.
+ * `T-results-matrix` `data-dimension`, the chart host's `data-chart-ready`, a row's `data-highlighted`.
  */
 
 import type {Request} from '@playwright/test';
@@ -348,6 +352,153 @@ function cssString(value: string): string {
 /** A row of the results table by its `data-row-id` (`slice:<key>`, `detail:<key>:<assetId>`, `excluded:bucket:<key>`…). */
 function tableRow(page: Page, tabId: string, rowId: string): Locator {
     return page.getByTestId(`${tabId}-results-table`).locator(`tr[data-row-id=${cssString(rowId)}]`);
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------------
+// The chart «Now»: where a slice or a country is drawn, asked of the chart itself
+// ---------------------------------------------------------------------------------------------------------------------------------
+
+/** A point of a chart, in its own pixels: from the top left corner of its host. */
+type ChartPoint = {x: number; y: number};
+
+/** An arc of the one-ring pie: its slice's key, the name the chart holds for it (what its tooltip opens with), its middle and its length. */
+type PieArc = ChartPoint & {key: string; name: string; length: number};
+
+/** The host of the chart «Now», once it has drawn: the element that counts its renders and keeps its ECharts instance (`attachChartReady`). */
+async function drawnChart(page: Page): Promise<Locator> {
+    const host = page.getByTestId(`${DASH}-results-chart`).locator('[data-chart-ready]');
+    await expect(host).toHaveAttribute('data-chart-ready', 'true', {timeout: PAGE_TIMEOUT});
+    return host;
+}
+
+/** The arcs of the pie as ECharts laid them out (a one-shot read). */
+async function pieArcs(host: Locator): Promise<PieArc[]> {
+    return host.evaluate((node) => {
+        type Sector = {cx: number; cy: number; r0: number; r: number; startAngle: number; endAngle: number};
+        type Data = {count: () => number; getName: (index: number) => string; getRawDataItem: (index: number) => {rawName: string}; getItemLayout: (index: number) => Sector | undefined};
+        const chart = (node as unknown as {__lfChart: {getModel: () => {getSeriesByIndex: (index: number) => {getData: () => Data}}}}).__lfChart;
+        const data = chart.getModel().getSeriesByIndex(0).getData();
+        const arcs: Array<{key: string; name: string; x: number; y: number; length: number}> = [];
+        for (let index = 0; index < data.count(); index++) {
+            const sector = data.getItemLayout(index);
+            if (!sector) continue;
+            const middle = (sector.startAngle + sector.endAngle) / 2;
+            const radius = (sector.r0 + sector.r) / 2;
+            arcs.push({key: data.getRawDataItem(index).rawName, name: data.getName(index), x: sector.cx + Math.cos(middle) * radius, y: sector.cy + Math.sin(middle) * radius, length: Math.abs(sector.endAngle - sector.startAngle) * radius});
+        }
+        return arcs;
+    });
+}
+
+/** The longest arc among the slices `keys`: the surest one to press. */
+async function longestArc(host: Locator, keys: readonly string[]): Promise<PieArc> {
+    const [longest] = (await pieArcs(host)).filter((arc) => keys.includes(arc.key)).sort((left, right) => right.length - left.length);
+    if (!longest || longest.length < 8) throw new Error(`The pie draws no arc long enough to press among ${keys.join(', ')}. Check backend/test_scripts/test_db/populate_mock_data.py.`);
+    return longest;
+}
+
+/** The feature names of the world the map draws, by ISO A3 code: the product's own file. */
+async function worldNames(page: Page): Promise<Map<string, string>> {
+    const response = await page.request.get('/data/world.json');
+    expect(response.ok(), `GET /data/world.json → HTTP ${response.status()}`).toBe(true);
+    const world = (await response.json()) as {features: Array<{properties: {name?: string; ISO_A3?: string}}>};
+    return new Map(world.features.flatMap(({properties}) => (properties.ISO_A3 && properties.name ? [[properties.ISO_A3, properties.name] as const] : [])));
+}
+
+/**
+ * Among `countries`, the point of the map with the most of its own country around it, on the chart as drawn (a one-shot read).
+ * The bottom left corner is left alone: the colour scale lies over it.
+ */
+async function countryPoint(host: Locator, countries: ReadonlyArray<{key: string; name: string}>): Promise<ChartPoint & {key: string}> {
+    const found = await host.evaluate(
+        (node, candidates) => {
+            type Region = {getBoundingRect: () => {x: number; y: number; width: number; height: number}; contain: (coordinate: number[]) => boolean};
+            type Chart = {
+                getWidth: () => number;
+                getHeight: () => number;
+                convertToPixel: (finder: {seriesIndex: number}, value: number[]) => number[] | null;
+                convertFromPixel: (finder: {seriesIndex: number}, value: number[]) => number[] | null;
+                getModel: () => {getSeriesByIndex: (index: number) => {coordinateSystem: {getRegion: (name: string) => Region | undefined}}};
+            };
+            const chart = (node as unknown as {__lfChart: Chart}).__lfChart;
+            const finder = {seriesIndex: 0};
+            const geo = chart.getModel().getSeriesByIndex(0).coordinateSystem;
+            const around = [
+                [1, 0],
+                [-1, 0],
+                [0, 1],
+                [0, -1],
+                [0.7, 0.7],
+                [-0.7, 0.7],
+                [0.7, -0.7],
+                [-0.7, -0.7],
+            ];
+            const steps = 32;
+            let best: {key: string; x: number; y: number; room: number} | null = null;
+            for (const {key, name} of candidates) {
+                const region = geo.getRegion(name);
+                if (!region) continue;
+                const inside = (x: number, y: number): boolean => {
+                    const coordinate = chart.convertFromPixel(finder, [x, y]);
+                    return coordinate !== null && region.contain(coordinate);
+                };
+                const box = region.getBoundingRect();
+                for (let column = 1; column < steps; column++) {
+                    for (let line = 1; line < steps; line++) {
+                        const pixel = chart.convertToPixel(finder, [box.x + (box.width * column) / steps, box.y + (box.height * line) / steps]);
+                        if (!pixel) continue;
+                        const [x, y] = pixel;
+                        const onScale = x < 200 && y > chart.getHeight() - 45;
+                        if (onScale || x < 0 || y < 0 || x >= chart.getWidth() || y >= chart.getHeight() || !inside(x, y)) continue;
+                        let room = 0;
+                        while (room < 12 && around.every(([dx, dy]) => inside(x + dx * (room + 1), y + dy * (room + 1)))) room++;
+                        if (!best || room > best.room) best = {key, x, y, room};
+                    }
+                }
+            }
+            return best;
+        },
+        [...countries],
+    );
+    if (!found || found.room < 2) throw new Error(`The map draws no country large enough to press among ${countries.map(({key}) => key).join(', ')}. Check backend/test_scripts/test_db/populate_mock_data.py.`);
+    return found;
+}
+
+/** Two presses on a point of a chart, as the device makes them: two taps under a finger, a double click under a mouse. */
+async function pressTwice(page: Page, host: Locator, at: ChartPoint): Promise<void> {
+    await host.evaluate((element) => element.scrollIntoView({block: 'center', behavior: 'instant'}));
+    const box = await host.boundingBox();
+    if (!box) throw new Error('the chart has no box: it cannot be pressed');
+    const [x, y] = [box.x + at.x, box.y + at.y];
+    if (await matches(page, '(pointer: coarse)')) {
+        await page.touchscreen.tap(x, y);
+        await page.touchscreen.tap(x, y);
+    } else {
+        await page.mouse.dblclick(x, y);
+    }
+}
+
+/**
+ * Presses twice where `aim` says until `row` flashes. A chart still settling its layout may have moved under the press, so the
+ * point is asked again each time; pressing a second time on a row already shown changes nothing.
+ */
+async function pressTwiceUntilFlashed(page: Page, host: Locator, aim: () => Promise<ChartPoint>, row: Locator): Promise<void> {
+    await expect(async () => {
+        await pressTwice(page, host, await aim());
+        await expect(row).toHaveAttribute('data-highlighted', 'true', {timeout: 2_000});
+    }).toPass({timeout: PAGE_TIMEOUT});
+}
+
+/** Before the presses: the row is there, nothing flashes it and its slice is closed. */
+async function expectClosedRow(page: Page, row: Locator, slice: AllocationAnswer['slices'][number]): Promise<void> {
+    await expect(row).toHaveAttribute('data-highlighted', 'false');
+    for (const asset of slice.assets) await expect(tableRow(page, DASH, `detail:${slice.key}:${asset.asset_id}`)).toHaveCount(0);
+}
+
+/** After them: the slice is open on its assets and its row is on screen (that the table scrolls to it is pinned in `AllocationTable.test.ts`). */
+async function expectOpenedRow(page: Page, row: Locator, slice: AllocationAnswer['slices'][number]): Promise<void> {
+    for (const asset of slice.assets) await expect(tableRow(page, DASH, `detail:${slice.key}:${asset.asset_id}`), `the slice ${slice.key} does not show asset ${asset.asset_id} under it`).toBeVisible();
+    await expect(row).toBeInViewport();
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------
@@ -1293,5 +1444,111 @@ test.describe('«Allocazione» tab (lane 80, #89)', () => {
         }
         info.annotations.push({type: 'split', description: seen.join(' · ')});
         console.log(`[86 SPLIT] ${seen.join(' · ')}`);
+    });
+
+    test('two presses on a slice of the pie open its row on its assets and flash it', async ({page}) => {
+        test.setTimeout(150_000);
+        const calls = recordAllocations(page);
+        await holdOffLivePrices(page);
+        await login(page, TEST_USER);
+        const keys = await userStorageKeys(page);
+        await forgetStored(page, [keys.dashboard]);
+        try {
+            await openDashboardTab(page);
+            const sector = await answeredAfter(calls, 0, isFirstOpening, 'the tab never asked the first-opening question');
+            const openable = sector.answer.slices.filter((slice) => slice.key !== 'Liquidity' && slice.assets.length > 0);
+            if (openable.length === 0) throw new Error('The sector answer has no slice that lists assets. Check backend/test_scripts/test_db/populate_mock_data.py.');
+
+            const host = await drawnChart(page);
+            const {key} = await longestArc(
+                host,
+                openable.map((slice) => slice.key),
+            );
+            const slice = openable.find((candidate) => candidate.key === key)!;
+            const row = tableRow(page, DASH, `slice:${key}`);
+            await expectClosedRow(page, row, slice);
+
+            await pressTwiceUntilFlashed(page, host, () => longestArc(host, [key]), row);
+            await expectOpenedRow(page, row, slice);
+        } finally {
+            await cleanUp(page, [keys.dashboard]);
+        }
+    });
+
+    test('two presses on a country of the map open its row on its assets and flash it', async ({page}) => {
+        test.setTimeout(150_000);
+        const calls = recordAllocations(page);
+        await holdOffLivePrices(page);
+        await login(page, TEST_USER);
+        const keys = await userStorageKeys(page);
+        await forgetStored(page, [keys.dashboard]);
+        try {
+            const tab = await openDashboardTab(page);
+            const since = calls.length;
+            await chooseDimension(page, DASH, 'geography');
+            const geography = await answeredAfter(calls, since, (body) => body.dimension === 'geography', 'choosing Area never asked with dimension geography');
+            await expect(page.getByTestId(`${DASH}-results`)).toHaveAttribute('data-dimension', 'geography');
+            await waitForSettled(tab, PAGE_TIMEOUT);
+            const names = await worldNames(page);
+            const openable = geography.answer.slices.filter((slice) => slice.assets.length > 0 && names.has(slice.key));
+            if (openable.length === 0) throw new Error('The geography answer has no country that lists assets. Check backend/test_scripts/test_db/populate_mock_data.py.');
+            const countries = openable.map((slice) => ({key: slice.key, name: names.get(slice.key)!}));
+
+            const host = await drawnChart(page);
+            const {key} = await countryPoint(host, countries);
+            const slice = openable.find((candidate) => candidate.key === key)!;
+            const row = tableRow(page, DASH, `slice:${key}`);
+            await expectClosedRow(page, row, slice);
+
+            await pressTwiceUntilFlashed(
+                page,
+                host,
+                () =>
+                    countryPoint(
+                        host,
+                        countries.filter((country) => country.key === key),
+                    ),
+                row,
+            );
+            await expectOpenedRow(page, row, slice);
+        } finally {
+            await cleanUp(page, [keys.dashboard]);
+        }
+    });
+
+    test('with the mouse on a row the pie shows that slice’s tooltip, follows to the next row, and takes it away when the mouse leaves', async ({page, hasTouch}) => {
+        test.skip(hasTouch, 'a finger never hovers: this needs a pointer that does');
+        test.setTimeout(120_000);
+        const calls = recordAllocations(page);
+        await holdOffLivePrices(page);
+        await login(page, TEST_USER);
+        const keys = await userStorageKeys(page);
+        await forgetStored(page, [keys.dashboard]);
+        try {
+            await openDashboardTab(page);
+            const sector = await answeredAfter(calls, 0, isFirstOpening, 'the tab never asked the first-opening question');
+            const host = await drawnChart(page);
+            const arcs = await pieArcs(host);
+            // The tooltip is the only text of the chart that is in the page: it opens with the name the chart holds for the arc.
+            // `getByText` matches a part, whatever the case: the two names must not read inside one another.
+            const opening = (arc: PieArc) => `${arc.name}:`.toLowerCase();
+            const [one, ...rest] = sector.answer.slices.flatMap((slice) => arcs.filter((arc) => arc.key === slice.key));
+            const other = rest.find((arc) => one && !opening(arc).includes(opening(one)) && !opening(one).includes(opening(arc)));
+            if (!one || !other) throw new Error('The sector pie draws no two slices whose names can be told apart. Check backend/test_scripts/test_db/populate_mock_data.py.');
+            const tooltipOf = (arc: PieArc) => host.getByText(`${arc.name}:`);
+            await expect(tooltipOf(one), 'precondition: no tooltip before the mouse is on a row').toBeHidden();
+
+            await tableRow(page, DASH, `slice:${one.key}`).hover();
+            await expect(tooltipOf(one)).toBeVisible();
+
+            await tableRow(page, DASH, `slice:${other.key}`).hover();
+            await expect(tooltipOf(other)).toBeVisible();
+            await expect(tooltipOf(one)).toBeHidden();
+
+            await page.mouse.move(1, 1);
+            await expect(tooltipOf(other)).toBeHidden();
+        } finally {
+            await cleanUp(page, [keys.dashboard]);
+        }
     });
 });
