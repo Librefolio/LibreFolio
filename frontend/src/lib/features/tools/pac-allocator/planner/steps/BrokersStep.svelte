@@ -2,6 +2,8 @@
     import {onDestroy} from 'svelte';
     import {Pencil, PiggyBank, Plus, Trash2} from 'lucide-svelte';
     import {t} from '$lib/i18n';
+    import ExplainLabel from '$lib/components/ui/feedback/ExplainLabel.svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
     import BrokerIcon from '$lib/components/ui/display/BrokerIcon.svelte';
     import {CopyFlow} from '../copyFlow.svelte';
@@ -9,10 +11,9 @@
     import {SourceLoad} from '../sourceLoad.svelte';
     import type {DraftBroker, FundingSourceRef, PlannerDraft, RemovalImpact} from '../draft.svelte';
     import {fundingSourceHelp, modeFeeText, modeIncrementText, modeKindText} from '../modeText';
-    import {BADGE, BUTTON_DANGER, BUTTON_SECONDARY, CARD, HINT, ICON_BUBBLE, LABEL_ROW, NOTICE} from '../ui';
+    import {BADGE, CARD, HINT, ICON_BUBBLE, LABEL_ROW, NOTICE} from '../ui';
     import CopyFlowView from '../shared/CopyFlowView.svelte';
     import CurrencyCode from '../shared/CurrencyCode.svelte';
-    import HelpTip from '../shared/HelpTip.svelte';
     import OriginBadge from '../shared/OriginBadge.svelte';
     import PlannerBrokerIcon from '../shared/PlannerBrokerIcon.svelte';
     import RemovalConfirm from '../shared/RemovalConfirm.svelte';
@@ -90,12 +91,8 @@
 
 <div class="space-y-4" data-testid={testId('brokers', profile)}>
     <div class="flex flex-wrap gap-2">
-        <button type="button" class={BUTTON_SECONDARY} disabled={copyDisabled} data-testid={testId('broker-copy-open', profile)} onclick={() => (copyOpen = true)}>
-            {$t('tools.pacAllocator.planner.brokers.copy', {default: 'Choose existing Broker'})}
-        </button>
-        <button type="button" class={BUTTON_SECONDARY} data-testid={testId('broker-add', profile)} onclick={addManual}>
-            <Plus class="h-4 w-4" aria-hidden="true" />{$t('tools.pacAllocator.planner.brokers.addManual', {default: 'Manual Broker'})}
-        </button>
+        <Button label={$t('tools.pacAllocator.planner.brokers.copy', {default: 'Choose existing Broker'})} disabled={copyDisabled} data-testid={testId('broker-copy-open', profile)} onclick={() => (copyOpen = true)} />
+        <Button label={$t('tools.pacAllocator.planner.brokers.addManual', {default: 'Manual Broker'})} icon={Plus} data-testid={testId('broker-add', profile)} onclick={addManual} />
     </div>
     {#if copyDisabled}
         <p class={HINT}>{$t('tools.pacAllocator.planner.copy.needsCurrency', {default: 'Choose the valuation currency in the Scenario step to copy from the system.'})}</p>
@@ -114,12 +111,8 @@
                     {#if !broker.active}<span class={BADGE.warning} data-testid={testId('broker-inactive', profile)}>{$t('tools.pacAllocator.planner.scope.inactive', {default: 'Inactive'})}</span>{/if}
                 </div>
                 <div class="flex shrink-0 flex-wrap gap-2">
-                    <button type="button" class={BUTTON_SECONDARY} data-testid={testId('broker-edit', profile)} onclick={() => (editing = broker.key)}>
-                        <Pencil class="h-4 w-4" aria-hidden="true" />{$t('common.edit', {default: 'Edit'})}
-                    </button>
-                    <button type="button" class={BUTTON_DANGER} data-testid={testId('broker-remove', profile)} onclick={() => askRemove(broker)}>
-                        <Trash2 class="h-4 w-4" aria-hidden="true" />{$t('common.remove', {default: 'Remove'})}
-                    </button>
+                    <Button label={$t('common.edit', {default: 'Edit'})} icon={Pencil} data-testid={testId('broker-edit', profile)} onclick={() => (editing = broker.key)} />
+                    <Button variant="danger" label={$t('common.remove', {default: 'Remove'})} icon={Trash2} data-testid={testId('broker-remove', profile)} onclick={() => askRemove(broker)} />
                 </div>
             </div>
 
@@ -132,17 +125,15 @@
                             <p class="mb-2 text-sm font-semibold text-lf-primary"><CurrencyCode code={mode.currency} /></p>
                             <dl class="grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-3 gap-y-1.5 text-sm">
                                 <dt class="flex items-center gap-0.5 text-lf-muted">
-                                    {$t('tools.pacAllocator.planner.brokerEditor.kind', {default: 'Order type'})}
-                                    <HelpTip
-                                        label={$t('tools.pacAllocator.planner.brokerEditor.kind', {default: 'Order type'})}
+                                    <ExplainLabel
+                                        text={$t('tools.pacAllocator.planner.brokerEditor.kind', {default: 'Order type'})}
                                         help={$t('tools.pacAllocator.planner.brokers.orderKindHelp', {default: 'How you enter an order at this Broker: by number of units (you buy 3 units) or by amount (you invest 150). It sets the unit of the increment and of the limits on each order.'})}
                                     />
                                 </dt>
                                 <dd class="text-lf-primary" data-testid={testId('broker-mode-kind', profile)}>{modeKindText($t, mode.kind)}</dd>
                                 <dt class="flex items-center gap-0.5 text-lf-muted">
-                                    {$t('tools.pacAllocator.planner.brokerEditor.step', {default: 'Increment'})}
-                                    <HelpTip
-                                        label={$t('tools.pacAllocator.planner.brokerEditor.step', {default: 'Increment'})}
+                                    <ExplainLabel
+                                        text={$t('tools.pacAllocator.planner.brokerEditor.step', {default: 'Increment'})}
                                         help={$t('tools.pacAllocator.planner.brokers.incrementHelp', {
                                             default: 'Every proposed order is a multiple of this value. By number of units: a whole number, for example 1. By amount: the smallest amount you can enter, for example 0.01; this is how you buy fractions of a unit.',
                                         })}
@@ -150,9 +141,8 @@
                                 </dt>
                                 <dd class="tabular-nums text-lf-primary" data-testid={testId('broker-mode-step', profile)}>{modeIncrementText($t, mode)}</dd>
                                 <dt class="flex items-center gap-0.5 text-lf-muted">
-                                    {$t('tools.pacAllocator.planner.brokerEditor.fee', {default: 'Purchase fee'})}
-                                    <HelpTip
-                                        label={$t('tools.pacAllocator.planner.brokerEditor.fee', {default: 'Purchase fee'})}
+                                    <ExplainLabel
+                                        text={$t('tools.pacAllocator.planner.brokerEditor.fee', {default: 'Purchase fee'})}
                                         help={$t('tools.pacAllocator.planner.brokers.feeHelp', {
                                             default:
                                                 'What the Broker charges on each purchase: the percentage of the amount, kept between minimum and maximum, plus the fixed part. No purchase, no fee. It is paid from your liquidity and is not invested.\n\nExamples, in the currency of the purchase:\n• 0.19%, minimum 1.50, maximum 18: on 500 you pay 1.50, on 2,000 you pay 3.80, on 20,000 you pay 18.\n• Only a fixed part of 2.95: 2.95 on any purchase.\n• Fixed part 1 plus 0.10%: on 1,000 you pay 2.\n• Everything at 0: no fee.',
@@ -168,9 +158,8 @@
 
             <div class="space-y-1">
                 <p class={LABEL_ROW}>
-                    {$t('tools.pacAllocator.planner.brokers.conversionLabel', {default: 'Currency conversion'})}
-                    <HelpTip
-                        label={$t('tools.pacAllocator.planner.brokers.conversionLabel', {default: 'Currency conversion'})}
+                    <ExplainLabel
+                        text={$t('tools.pacAllocator.planner.brokers.conversionLabel', {default: 'Currency conversion'})}
                         help={$t('tools.pacAllocator.planner.brokers.conversionHelp', {
                             default:
                                 'When a purchase needs a currency you do not hold here, money is converted at the rate and spread of the FX step. If you convert yourself, the plan gives the conversion as a numbered step before the orders; if the Broker converts when you buy, the plan shows it next to its orders. The calculation is the same either way.',
@@ -187,9 +176,8 @@
             {#if profile.fundingRoutes}
                 <div class="space-y-1.5" data-testid={testId('broker-funding', profile)}>
                     <p class={LABEL_ROW}>
-                        {$t('tools.pacAllocator.planner.brokers.fundingLabel', {default: 'Usable cash'})}
-                        <HelpTip
-                            label={$t('tools.pacAllocator.planner.brokers.fundingLabel', {default: 'Usable cash'})}
+                        <ExplainLabel
+                            text={$t('tools.pacAllocator.planner.brokers.fundingLabel', {default: 'Usable cash'})}
                             help={$t('tools.pacAllocator.planner.brokers.fundingHelp', {
                                 default: 'The money the plan may use to buy on this Broker: its own cash, plus the contributions and the cash of other accounts you allow in Edit. Everything is allowed at first; in Edit, click a source to exclude it.',
                             })}
@@ -261,9 +249,7 @@
                 </div>
                 <div class="flex flex-wrap items-center gap-1">
                     <span class={BADGE.neutral}>{$t('tools.portfolioRebalancer.planner.brokers.positionsOnly')}</span>
-                    <button type="button" class={BUTTON_SECONDARY} disabled={copyDisabled || addingBroker !== null} data-testid={testId('broker-positions-only-add', profile)} onclick={() => addToPlan(item)}>
-                        <Plus class="h-4 w-4" aria-hidden="true" />{$t('tools.portfolioRebalancer.planner.brokers.addToPlan')}
-                    </button>
+                    <Button label={$t('tools.portfolioRebalancer.planner.brokers.addToPlan')} icon={Plus} disabled={copyDisabled || addingBroker !== null} data-testid={testId('broker-positions-only-add', profile)} onclick={() => addToPlan(item)} />
                 </div>
             </div>
             <p class={HINT}>{$t('tools.portfolioRebalancer.planner.brokers.positionsOnlyHint')}</p>
