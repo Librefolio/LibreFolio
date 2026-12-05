@@ -14,6 +14,7 @@
     import {getClientSessionGeneration, getClientSessionUserId, isClientSessionCurrent} from '$lib/stores/app/clientSession';
     import {onboarding} from '$lib/stores/app/onboarding.svelte';
     import {userSettings} from '$lib/stores/app/settings';
+    import {invalidateUserDirectory} from '$lib/stores/reference/userDirectory';
     import {safeScalar, safeString} from '$lib/types/common';
 
     let language = $state('en');
@@ -138,6 +139,8 @@
                       welcome_settings: welcomeSettings,
                   });
             if (!completed || !isClientSessionCurrent(generation) || getClientSessionUserId() !== userId) return;
+            // The welcome may change the avatar the user directory shows.
+            invalidateUserDirectory();
             const currentSettings = userSettings.get();
             if (updatedSettings) {
                 userSettings.setDirect(updatedSettings);

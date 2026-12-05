@@ -1,12 +1,13 @@
 <script lang="ts">
     import {untrack} from 'svelte';
     import {t} from '$lib/i18n';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import CurrencySearchSelect from '$lib/components/ui/select/CurrencySearchSelect.svelte';
     import ExactDecimalInput from '$lib/components/ui/input/ExactDecimalInput.svelte';
     import {canonicalInput, compareDecimal} from '$lib/utils/core/exactDecimal';
     import type {PlannerDraft} from '../draft.svelte';
     import {cldrCurrencyStep} from '../format';
-    import {BUTTON_PRIMARY, BUTTON_SECONDARY, HINT, INPUT, LABEL, NOTICE} from '../ui';
+    import {HINT, INPUT, LABEL, NOTICE} from '../ui';
     import PlannerDialog from '../shared/PlannerDialog.svelte';
     import {getPlannerProfile, testId} from '../profile';
 
@@ -72,7 +73,7 @@
     <p class={HINT}>{$t('tools.pacAllocator.planner.manualAccount.fundingOnly', {default: 'Nothing is bought from this account: in the Broker step you choose which Broker receives this money.'})}</p>
 
     {#snippet footer()}
-        <button type="button" class={BUTTON_SECONDARY} data-testid={testId('manual-account-cancel', profile)} onclick={onclose}>{$t('common.cancel', {default: 'Cancel'})}</button>
-        <button type="button" class={BUTTON_PRIMARY} data-testid={testId('manual-account-add', profile)} onclick={add}>{$t('tools.pacAllocator.planner.manualAccount.add', {default: 'Add source'})}</button>
+        <Button label={$t('common.cancel', {default: 'Cancel'})} data-testid={testId('manual-account-cancel', profile)} onclick={onclose} />
+        <Button variant="primary" label={$t('tools.pacAllocator.planner.manualAccount.add', {default: 'Add source'})} data-testid={testId('manual-account-add', profile)} onclick={add} />
     {/snippet}
 </PlannerDialog>

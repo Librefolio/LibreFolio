@@ -147,19 +147,37 @@
       "groupSyncHint": "Mientras las filas de este grupo (la transacción y sus gastos vinculados) son todas nuevas, comparten bróker y activo: cambiarlos aquí los cambia en cada fila del grupo.",
       "savedLinks": {
         "title": "¿Desenlazar {n, plural, one {una transacción guardada} other {# transacciones guardadas}}?",
-        "message": "{n, plural, one {Esta transacción ya está guardada y conserva su bróker y su activo, así que no puede seguir el cambio: si continúas, deja de estar vinculada a la que estás editando.} other {Estas transacciones ya están guardadas y conservan su bróker y su activo, así que no pueden seguir el cambio: si continúas, dejan de estar vinculadas a la que estás editando.}}",
-        "siblingMessage": "{n, plural, one {Esta transacción ya está guardada y conserva su bróker y su activo, así que no puede seguir el cambio: si continúas, sale del grupo, y la transacción principal y los gastos nuevos siguen el cambio.} other {Estas transacciones ya están guardadas y conservan su bróker y su activo, así que no pueden seguir el cambio: si continúas, salen del grupo, y la transacción principal y los gastos nuevos siguen el cambio.}}",
+        "keep": "Una transacción ya guardada conserva su bróker y su activo: no puede seguir el cambio.",
+        "after": {
+          "leave": "{rows} {n, plural, one {sale del grupo y se queda como está} other {salen del grupo y se quedan como están}}{hasOld, select, no {} other {, en {old}}}.",
+          "follow": "{rows} {hasNew, select, no {{n, plural, one {se queda sin activo} other {se quedan sin activo}}} other {{n, plural, one {pasa} other {pasan}} a {new}}}.",
+          "selfLeaves": "{row} {hasNew, select, no {se queda sin activo} other {pasa a {new}}}, como transacción independiente; {rows} {n, plural, one {se queda como está} other {se quedan como están}}."
+        },
         "wayOut": "Para mantenerlas juntas: cancela, clónalas con el nuevo activo o bróker y elimina los originales."
       },
       "roleBreak": {
         "title": "Este vínculo no puede quedarse",
-        "chargeMessage": "Solo una comisión o un impuesto puede vincularse a otra transacción. Como {type}, esta fila no puede seguir vinculada a:",
-        "parentMessage": "Una transacción de tipo {type} no puede tener gastos vinculados. Estas filas no pueden seguir vinculadas:",
-        "noAssetMessage": "Una transacción de tipo {type} no tiene activo. Con un activo, esta fila no puede seguir vinculada a:",
+        "chargeMessage": "Solo una comisión o un impuesto puede ser el gasto de otra transacción: como {type}, {row} no puede seguir vinculada.",
+        "parentMessage": "Una transacción de tipo {type} no puede tener gastos vinculados: los de {named, select, yes {la {ref}} other {esta fila}} no pueden seguir vinculados.",
+        "noAssetMessage": "Una transacción de tipo {type} no tiene activo: con un activo, {row} no puede seguir vinculada.",
         "unlink": "Desenlazar",
         "deleteOne": "{type, select, BUY {Eliminar la compra} SELL {Eliminar la venta} DIVIDEND {Eliminar el dividendo} INTEREST {Eliminar el interés} DEPOSIT {Eliminar el depósito} WITHDRAWAL {Eliminar el retiro} FEE {Eliminar la comisión} TAX {Eliminar el impuesto} other {Eliminar la transacción}}",
         "deleteOneRow": "{type, select, BUY {Eliminar la compra ({ref})} SELL {Eliminar la venta ({ref})} DIVIDEND {Eliminar el dividendo ({ref})} INTEREST {Eliminar el interés ({ref})} DEPOSIT {Eliminar el depósito ({ref})} WITHDRAWAL {Eliminar el retiro ({ref})} FEE {Eliminar la comisión ({ref})} TAX {Eliminar el impuesto ({ref})} other {Eliminar la transacción ({ref})}}",
-        "deleteMany": "Eliminar los gastos ({n})"
+        "deleteMany": "Eliminar los gastos ({n})",
+        "after": {
+          "chargeUnlink": "{parent} se queda, como fila independiente sin este gasto.",
+          "chargeUnlinkSaved": "{parent} se queda como está, sin este gasto.",
+          "chargeUnlinkSisters": "{row} sale del grupo; {parent} se queda con {n, plural, one {el otro gasto} other {los otros # gastos}}.",
+          "chargeDelete": "{parent} sale del editor: aún no estaba {ptype, select, DIVIDEND {guardado} INTEREST {guardado} DEPOSIT {guardado} WITHDRAWAL {guardado} TAX {guardado} FX_CONVERSION {guardado} ADJUSTMENT {guardado} other {guardada}}.",
+          "parentUnlink": "{n, plural, one {el gasto se queda, como fila independiente: conserva} other {los # gastos se quedan, como filas independientes: conservan}} bróker, activo y fecha.",
+          "parentDelete": "{n, plural, one {el gasto sale del editor: aún no estaba guardado} other {los # gastos salen del editor: aún no estaban guardados}}."
+        },
+        "why": {
+          "parentSaved": "{parent} ya está {ptype, select, DIVIDEND {guardado} INTEREST {guardado} DEPOSIT {guardado} WITHDRAWAL {guardado} TAX {guardado} FX_CONVERSION {guardado} ADJUSTMENT {guardado} other {guardada}}: desde aquí solo se puede desenlazar.",
+          "parentHasCharges": "{parent} tiene otros gastos: desde aquí solo se puede desenlazar.",
+          "chargeSaved": "{n, plural, one {Un gasto ya está guardado} other {# gastos ya están guardados}}: desde aquí solo se puede desenlazar.",
+          "chargePicked": "Un gasto es una fila del editor vinculada ahora: desde aquí solo se puede desenlazar."
+        }
       }
     },
     "bulk": {
@@ -524,7 +542,6 @@
       "actionShort": "Vincular",
       "title": "Vincular los gastos",
       "subtitle": "{n} filas separadas → 1 {type} con sus gastos",
-      "target": "{type} {ref} con {n, plural, one {# gasto vinculado} other {# gastos vinculados}}",
       "note": "Los gastos siguen siendo transacciones propias: solo cambia el vínculo.",
       "confirm": "Vincular",
       "failed": "No se pudieron vincular los gastos",
@@ -552,6 +569,17 @@
     "chargesUnlink": {
       "failed": "No se pudieron desenlazar los gastos",
       "target": "{n, plural, one {# gasto ya no enlazado: queda como transacción propia} other {# gastos ya no enlazados: cada uno queda como transacción propia}}"
+    },
+    "links": {
+      "group": "El grupo",
+      "thisRow": "esta fila",
+      "saved": "ya guardada",
+      "selected": "seleccionada",
+      "loadFailed": "No se pudieron leer los demás gastos de esta transacción.",
+      "change": "El cambio",
+      "none": "ninguno",
+      "selfName": "{named, select, yes {la {ref}} other {esta fila}}",
+      "rowName": "{type, select, BUY {la Compra} SELL {la Venta} DIVIDEND {el Dividendo} INTEREST {el Interés} DEPOSIT {el Depósito} WITHDRAWAL {el Retiro} FEE {la Comisión} TAX {el Impuesto} TRANSFER {la Transferencia de Activos} FX_CONVERSION {el Cambio de Divisas} ADJUSTMENT {el Ajuste} CASH_TRANSFER {la Transferencia de fondos} REWARD {la Recompensa} other {la transacción}}{form, select, saved { {ref}} new { ({ref})} other {}}"
     }
   }
 }

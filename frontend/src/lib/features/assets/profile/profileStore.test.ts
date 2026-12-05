@@ -15,6 +15,7 @@
  *   forgets the asset's reads too (the page reloads); any other error is thrown as it came;
  * - «Aggiorna» (E6c) sends `[asset_id]`, answers that asset's result and forgets its reads, whatever the server says;
  *   «Riallinea i profili» (87 A5) sends every id in one call, answers one result per id asked and forgets all their reads;
+ *   it waits 15 minutes for the answer, or the limit it is given (RA-1);
  * - `readAssetProfiles` asks the assets not remembered in one request and shares the per-asset memory (PERF-3);
  * - every read is forgotten on «Aggiorna» of a portfolio view and on a write on the assets, not on a price write, and
  *   the whole memory when the signed-in user changes (PERF-3).
@@ -33,7 +34,7 @@ vi.mock('$lib/api', () => ({zodiosApi: mocks.api}));
 
 import {transitionClientSession} from '$lib/stores/app/clientSession';
 import {notifyPortfolioMutation, requestPortfolioRefresh} from '$lib/stores/portfolio/portfolioMutation';
-import {clearProfileMemory, forgetProfileRows, invalidateAssetProfile, loadProfileCatalogue, profileVoice, readAssetProfile, readAssetProfiles, refreshAssetProfile, refreshAssetProfiles} from './profileStore';
+import {clearProfileMemory, forgetProfileRows, invalidateAssetProfile, loadProfileCatalogue, PROFILE_BULK_REFRESH_TIMEOUT_MS, profileVoice, readAssetProfile, readAssetProfiles, refreshAssetProfile, refreshAssetProfiles} from './profileStore';
 
 const catalogueCall = mocks.api.profile_catalogue_api_v1_assets_profile_catalogue_get;
 const queryCall = mocks.api.query_profile_api_v1_assets_profile_query_post;
@@ -216,6 +217,23 @@ describe('«Riallinea i profili» (87 A5)', () => {
         await readAssetProfile(7, RANGE);
         await readAssetProfile(8, RANGE);
         expect(queryCall, 'both assets are read again').toHaveBeenCalledTimes(4);
+    });
+
+    it('waits 15 minutes for the answer when no limit is given', async () => {
+        refreshCall.mockResolvedValue({results: []});
+
+        await refreshAssetProfiles([7]);
+
+        expect(refreshCall.mock.calls[0][1]).toEqual({timeout: PROFILE_BULK_REFRESH_TIMEOUT_MS});
+        expect(PROFILE_BULK_REFRESH_TIMEOUT_MS).toBe(15 * 60_000);
+    });
+
+    it('waits as long as the limit it is given (RA-1)', async () => {
+        refreshCall.mockResolvedValue({results: []});
+
+        await refreshAssetProfiles([7], {timeoutMs: 120_000});
+
+        expect(refreshCall).toHaveBeenCalledWith([7], {timeout: 120_000});
     });
 
     it('forgets the reads when the wait ends first too: the server goes on writing', async () => {

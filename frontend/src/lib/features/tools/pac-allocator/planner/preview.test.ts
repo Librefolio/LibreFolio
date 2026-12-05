@@ -336,8 +336,9 @@ describe('PlannerPreview', () => {
         await vi.advanceTimersByTimeAsync(PREVIEW_DELAY_MS);
         pending[1].resolve(levels('10000'));
         await vi.advanceTimersByTimeAsync(0);
-        // 60·10 000/(2·500²) = 1.2.
-        expect(draft.data.fidelity).toEqual({kind: 'custom', lambda: '1.2'});
+        // On 10 000 the reference is 100 (5 % is 500, nearer 100 than 1 000, TL-9): 60·10 000/(2·100²) = 30; on the old
+        // total, 20 000, it would have been 60·20 000/(2·1 000²) = 0.6.
+        expect(draft.data.fidelity).toEqual({kind: 'custom', lambda: '30'});
         expect(call).toHaveBeenCalledTimes(2);
         preview.dispose();
     });

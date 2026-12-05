@@ -1,67 +1,67 @@
-# 🔄 ![](../../../static/icons/transactions/transfer.png){: width="32" style="vertical-align: middle;" } Transfert d'actifs
+# 🔄 ![](../../../static/icons/transactions/transfer.png){: width="32" style="vertical-align: middle;" } Transfert d’actif
 
 <div class="screenshot-container">
- <img class="gallery-img" data-category="transactions" data-name="form-modal-transfer" alt="Formulaire de transaction — TRANSFERT">
+    <img class="gallery-img" data-category="transactions" data-name="form-modal-transfer" alt="Formulaire de transaction — TRANSFER">
 </div>
 
-Les **transferts d'actifs** déplacent des titres entre des comptes de courtage **sans vente**. La position quitte un courtier pour arriver chez un autre — aucun flux de trésorerie n'a lieu et, dans la plupart des juridictions, cela ne constitue pas un événement imposable.
+**Les transferts d’actif** déplacent des titres entre comptes de courtage **sans vente**. La position quitte un courtier et arrive chez un autre — aucune trésorerie ne change de mains, et dans la plupart des juridictions, il ne s’agit pas d’un événement imposable.
 
 ---
 
 ## 🔑 Propriétés clés
 
-| Propriété | De (source) | À (destination) |
+| Propriété | De (source) | Vers (destination) |
 |----------|---------------|-------------------|
 | **Code** | `TRANSFER` | `TRANSFER` |
 | **Effet sur la trésorerie** | — | — |
-| **Effet actif** | ⬇️ Diminue | ⬆️ Augmente |
+| **Effet sur l’actif** | ⬇️ Diminue | ⬆️ Augmente |
 | **Courtier** | Courtier source | Courtier de destination |
-| **Événement fiscal** | Varie selon la juridiction | Varie |
+| **Événement fiscal** | Variable selon la juridiction | Variable |
 
 ---
 
 ## 📊 Fonctionnement
 
-Un transfert d'actif enregistre **deux écritures** : un débit chez le courtier source et un crédit chez le courtier de destination. Les deux font référence au **même actif** avec des quantités opposées.
+Un transfert d’actif enregistre **deux écritures** : un débit chez le courtier source et un crédit chez le courtier de destination. Les deux référencent le **même actif** avec des quantités en miroir.
 
 Scénarios courants :
 
-- Déplacement d'actions d'un courtier à un autre
-- Héritage d'actifs
-- Contributions en nature vers un type de compte différent (ex. : ISA, 401k)
+- Déplacer des actions d’un courtier à un autre
+- Hériter d’actifs
+- Apports en nature à un autre type de compte (par ex., ISA, 401k)
 
-!!! info "Préservation du prix de revient"
+!!! info "Conservation du coût de base"
 
-    Lors du transfert d'actifs, le **prix de revient original** doit être préservé. Le transfert lui-même n'est pas un événement imposable dans la plupart des juridictions (bien que les règles varient). LibreFolio permet une **dérogation optionnelle au prix de revient** du côté du destinataire.
+    Lors d’un transfert d’actif, le **coût de base d’origine** doit être conservé. Le transfert lui-même n’est pas un événement imposable dans la plupart des juridictions (bien que les règles varient). Dans LibreFolio, le volet entrant (quantité > 0) doit porter un coût de base, et un transfert sans coût de base est refusé (`costBasisRequired`). Par défaut, il s’agit du coût automatique (le prix de revient unitaire du cédant), et vous pouvez le remplacer par une **surcharge manuelle du coût de base**. Le volet sortant n’en prend aucun.
 
-    Consultez **[📊 Prix de Revient Unitaire (PRU)](../../technical-analysis/performance-metrics/weighted-average-cost.md)** pour savoir comment le prix de revient automatique est calculé.
+    Voir **[📊 Prix de revient unitaire (PRU)](../../technical-analysis/performance-metrics/weighted-average-cost.md)** pour savoir comment le coût de base automatique est calculé.
 
 ---
 
-## 🔀 Relation avec les Ajustements
+## 🔀 Relation avec les ajustements
 
-Un Transfert est enregistré comme deux lignes `TRANSFER`, une par courtier, chacune liée à l'autre par `related_transaction_id`. Séparer la paire transforme les deux lignes en `ADJUSTMENT` indépendants, et promouvoir deux Ajustements les retransforme en Transfert :
+Un transfert est stocké sous forme de deux lignes `TRANSFER`, une par courtier, chacune liée à l’autre via `related_transaction_id`. La scission de la paire transforme les deux lignes en `ADJUSTMENT` indépendants, et la promotion de deux ajustements les retransforme en transfert :
 
 | Opération | Résultat |
 |-----------|--------|
-| **Séparer la paire** (délier) | Transfert → deux Ajustements indépendants |
-| **Promouvoir** (lier) | Deux Ajustements → Transfert |
+| **Scission** (dissocier) | Transfert → deux ajustements indépendants |
+| **Promotion** (lier) | Deux ajustements → Transfert |
 
-**Coût de base lors de la séparation et de la promotion** : lors de la séparation de la paire, l'Ajustement entrant conserve son coût de base et l'Ajustement sortant n'en a pas : il n'a pas de valeur, donc chez le courtier émetteur ses unités ne font que sortir de la quantité et leur coût compte comme une perte réalisée (voir [Ajustements sortants](adjustment.md#outgoing-adjustments)). Lors d'une promotion, tout coût de base enregistré sur l'Ajustement sortant est abandonné, puisque le côté émetteur d'un Transfert n'en porte pas.
+**Coût de base lors de la scission et de la promotion** : lors d’une scission, l’ajustement entrant conserve son coût de base, et l’ajustement sortant n’en a aucun : il n’a pas de valeur, donc chez le courtier émetteur, ses unités ne font que réduire la quantité et leur coût est comptabilisé comme une perte réalisée (voir [Ajustements sortants](adjustment.md#outgoing-adjustments)). Lors d’une promotion, tout coût de base stocké sur l’ajustement sortant est supprimé, car le côté émetteur d’un transfert n’en porte aucun.
 
-**Contraintes de promotion** : même actif, courtiers différents, quantités opposées, et aucune des deux lignes liée à un événement d'actif (une division, par exemple), puisqu'un transfert ne peut pas porter ce lien.
-
----
-
-## 👵 Succession et courtiers d'origine non suivis
-
-Un vrai `TRANSFER` nécessite deux courtiers dans LibreFolio : source et destination. Si le dossier source est en dehors de LibreFolio, la jambe entrante est mieux modélisée comme un `ADJUSTMENT` positif sans trésorerie avec un `cost_basis_override` par unité, plutôt que comme un transfert apparié. Les lignes de succession de Crédit Agricole (`GIRO ALTRO DOSSIER`, `VERS.TITOLI`) utilisent ce modèle : les titres hérités entrent en tant que capital en nature, aucun `DEPOSIT` de trésorerie n'est créé et la causale d'origine reste dans la description à des fins d'auditabilité.
+**Contraintes de promotion** : même actif, courtiers différents, quantités opposées, et aucune des deux lignes n’est liée à un événement d’actif (une division, par exemple), car un transfert ne peut pas porter ce lien.
 
 ---
 
-## 🔗 Liens connexes
+## 👵 Succession et courtiers sources non suivis
 
-- 📊 **[Prix de Revient Unitaire](../../technical-analysis/performance-metrics/weighted-average-cost.md)** — Comment le prix de revient est calculé lors des transferts
-- 🏦 **[Virement](cash-transfer.md)** — Virements bancaires (cash, pas d'actifs)
-- 💱 **[Conversion de devise](fx-conversion.md)** — Change de devises
+Un véritable `TRANSFER` nécessite deux courtiers dans LibreFolio : source et destination. Si le dossier source est en dehors de LibreFolio, il est préférable de modéliser le volet entrant comme un `ADJUSTMENT` positif sans mouvement de trésorerie, avec un `cost_basis_override` par unité, plutôt que comme un transfert apparié. Les lignes de succession Crédit Agricole (`GIRO ALTRO DOSSIER`, `VERS.TITOLI`) utilisent ce modèle : les titres hérités entrent en tant que capital en nature, aucun `DEPOSIT` de trésorerie n’est créé, et la causale d’origine reste dans la description à des fins d’auditabilité.
+
+---
+
+## 🔗 Voir aussi
+
+- 📊 **[Prix de revient unitaire (PRU)](../../technical-analysis/performance-metrics/weighted-average-cost.md)** — Comment le coût de base est calculé lors des transferts
+- 🏦 **[Virement](cash-transfer.md)** — Virements bancaires (liquidités, et non actifs)
+- 💱 **[Conversion FX](fx-conversion.md)** — Change de devises
 - 📊 **[Ajustement](adjustment.md)** — Corrections manuelles

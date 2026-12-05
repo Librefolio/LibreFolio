@@ -1,10 +1,11 @@
 <script lang="ts">
     import {ArrowDown} from 'lucide-svelte';
     import {t} from '$lib/i18n';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
     import {exactDisplay, formatExactMoneyPlain, formatPlannerDate, formatPlannerPlainDecimal, type CurrencyDigits} from '../format';
     import type {PlannerReadyResult, RebalancerSolution} from '../types';
-    import {BADGE, BUTTON_LINK, BUTTON_PRIMARY, BUTTON_SECONDARY, CARD, HINT} from '../ui';
+    import {BADGE, CARD, HINT} from '../ui';
     import {distanceHelpKey, moneyLostHelpKey, resultBadges, type BadgeTone} from './model';
     import ResultBadgeTip from './ResultBadgeTip.svelte';
     import {getPlannerProfile, domId, testId} from '../profile';
@@ -53,10 +54,10 @@
                 })}
             </p>
         </div>
-        <button type="button" class={BUTTON_LINK} data-testid={testId('goto-proof', profile)} onclick={ongotoproof}>
-            <span>{$t('tools.pacAllocator.planner.result.gotoProof', {default: 'Proof and timings'})}</span>
-            <ArrowDown size={16} aria-hidden="true" />
-        </button>
+        <Button variant="link" label={$t('tools.pacAllocator.planner.result.gotoProof', {default: 'Proof and timings'})} data-testid={testId('goto-proof', profile)} onclick={ongotoproof}>
+            <!-- The arrow after the word: Button draws an icon only before it. -->
+            {#snippet children()}<span class="inline-flex items-center gap-1">{$t('tools.pacAllocator.planner.result.gotoProof', {default: 'Proof and timings'})}<ArrowDown size={16} aria-hidden="true" /></span>{/snippet}
+        </Button>
     </div>
     <!-- R11.4: every badge opens its explanation on hover, tap or focus. -->
     <ul class="flex flex-wrap gap-2" data-testid={testId('outcome-badges', profile)}>
@@ -97,7 +98,7 @@
         </ul>
     {/if}
     <div class="flex flex-wrap items-center justify-between gap-2">
-        <button type="button" class={BUTTON_SECONDARY} data-testid={testId('edit', profile)} {disabled} onclick={onedit}>{$t(`${PLANNER_KEY}.actions.editConfiguration`, {default: 'Edit configuration'})}</button>
-        <button type="button" class={BUTTON_PRIMARY} data-testid={testId('recalculate', profile)} {disabled} onclick={oncalculate}>{$t(`${KEY}.calculateNew`, {default: 'Calculate new plan'})}</button>
+        <Button label={$t(`${PLANNER_KEY}.actions.editConfiguration`, {default: 'Edit configuration'})} data-testid={testId('edit', profile)} {disabled} onclick={onedit} />
+        <Button variant="primary" label={$t(`${KEY}.calculateNew`, {default: 'Calculate new plan'})} data-testid={testId('recalculate', profile)} {disabled} onclick={oncalculate} />
     </div>
 </section>

@@ -96,6 +96,7 @@
     import type {AiExportOptionsSelection} from '$lib/features/ai-export/aiExportOptions';
     import {aiExportCatalogLoader, emptyAiExportCompatibility, type AiExportCatalogCompatibilityResult} from '$lib/features/ai-export/catalog/compatibility';
     import {buildAiExportMenuLabels, getAiExportErrorMessage, getAiExportSuccessMessages} from '$lib/features/ai-export/ui';
+    import {fetchFxRoutes, invalidateFxRoutes} from '$lib/stores/reference/fxRoutesStore';
     import {signalCatalogStore} from '$lib/features/signals/signalCatalogStore.svelte';
     import {clientSessionUserId, getClientSessionGeneration, getClientSessionUserId, isClientSessionCurrent} from '$lib/stores/app/clientSession';
     import {guideAnchor, guideAnchors} from '$lib/features/onboarding/guideAnchors.svelte';
@@ -991,7 +992,7 @@
 
     async function loadProviders() {
         try {
-            const response = await zodiosApi.list_routes_api_v1_fx_providers_routes_get();
+            const response = await fetchFxRoutes();
             const items = response?.items ?? [];
 
             // Extract ALL unique configured pair slugs (for FxPair signal dropdown)
@@ -1303,10 +1304,12 @@
     // Actions
     // =========================================================================
 
-    /** The user's «Aggiorna»: the page's refresh, and the asset catalogue (it has no time limit) asked again. */
+    /** The user's «Aggiorna»: the page's refresh, and the asset catalogue and the configured routes (no time limit) asked again. */
     function handleUserRefresh() {
         markAssetCatalogueStale();
         void loadAssetList();
+        invalidateFxRoutes();
+        void loadProviders();
         return handleRefresh();
     }
 

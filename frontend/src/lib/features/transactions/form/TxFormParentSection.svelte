@@ -35,9 +35,12 @@
         onOpen: ((id: number) => void) | null;
         /** Unlink the charge; `null` hides «Unlink». */
         onUnlink: (() => void) | null;
+        /** 66 DLG-3: the read of the saved parent's other charges, and how many came; published only (`data-group-*`). */
+        groupState?: 'none' | 'loading' | 'ready' | 'error';
+        groupCount?: number;
     }
 
-    let {parentId, parent, loadState, unlinked, onOpen, onUnlink, handed = null, onOpenHanded = null, pending = null, onLink = null, onUndo = null}: Props = $props();
+    let {parentId, parent, loadState, unlinked, onOpen, onUnlink, handed = null, onOpenHanded = null, pending = null, onLink = null, onUndo = null, groupState = 'none', groupCount = 0}: Props = $props();
 
     const state = $derived(pending ? 'pending' : parentId === null && !handed ? 'empty' : unlinked ? 'unlinked' : handed ? 'ready' : loadState);
     const shownId = $derived(pending?.id ?? parentId);
@@ -45,7 +48,7 @@
     const open = $derived(handed ? (onOpenHanded ? () => onOpenHanded(handed.key) : null) : onOpen && parentId !== null ? () => onOpen(parentId) : null);
 </script>
 
-<section class="border border-lf-subtle rounded-lg px-4 py-3 text-sm text-lf-primary" data-testid="tx-form-parent" data-parent-id={shownId ?? ''} data-parent-key={handed?.key} data-state={state}>
+<section class="border border-lf-subtle rounded-lg px-4 py-3 text-sm text-lf-primary" data-testid="tx-form-parent" data-parent-id={shownId ?? ''} data-parent-key={handed?.key} data-state={state} data-group-state={groupState} data-group-count={groupCount}>
     <h3 class="text-xs font-semibold uppercase tracking-wide text-lf-muted">{$t('transactions.form.parent.title')}</h3>
     {#if pending}
         <div class="mt-2 flex flex-wrap items-center gap-2">

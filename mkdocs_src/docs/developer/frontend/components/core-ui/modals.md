@@ -113,9 +113,27 @@ the last two.
 | `headerData` | `Record<data-*, string \| undefined>` | — | Extra `data-*` attributes on the header, beside `testId`: which variant of a confirmation is on screen. |
 | `details` | `Snippet` | — | Content under the message, always open: what the user must read before confirming (a list of changes). |
 | `extraAction` | `{label, onclick, testId, tone?}` | — | An optional third button, beside Cancel and the confirm. `tone` is `'danger'` (default) or `'primary'` when it is the way forward. |
+| `lead` | `Snippet` | — | A block drawn **before** the message: what the confirmation is about, read first (the change of a linked row, for example). |
+| `confirmIcon` | lucide icon | — | An icon on the confirm button (`Unlink` on «Unlink»). |
 
 The buttons carry stable test ids: `confirm-modal-confirm`, `confirm-modal-cancel` and, in results
 mode, `confirm-modal-close`.
+
+The confirm button also publishes its tone, `data-tone` (`danger`, `warning` or `primary`).
+
+### 🔘 The footer with three buttons {: #confirmmodal-footer }
+
+With an `extraAction` the footer (`confirm-modal-footer`) is laid out by `buttonsFit`
+(`lib/actions/buttonsFit.ts`), and the rule is «fit or not», never a screen width: the buttons at their natural
+width, plus the gaps, against the room they have. The same three buttons can fit in English and not in French.
+
+- **They fit** (`data-layout="row"`): one row, the extra button apart on the left.
+- **They do not** (`data-layout="column"`): each button as wide as the dialog, «Cancel» first and the most
+  destructive last (`columnOrder`). The order changes in the DOM, not with CSS, so Tab follows what is seen, and a
+  focused button keeps the focus.
+- With two buttons the footer has no layout.
+
+The linked-charge windows are the first users: [Linked Charges, «The buttons»](../../../backend/transactions/linked_charges.md#window-buttons).
 
 ### 📊 Results mode
 
@@ -177,8 +195,11 @@ says how much work it has: Start is on when the sync or the section has some. `A
 with every asset that has enrichers (`assetsWithEnrichers`, `profileEnrichers.ts`), its own 15-minute wait (a wait that
 ends first is «the server is still reading», never a failure), no progress drawn, and the run outlives a closed window.
 A Start that comes while the section still asks who has enrichers starts it when the answer arrives. With no asset
-that has enrichers the section draws nothing, as a `SyncSection` with no targets. The same section, for one asset and
-nothing else, is the window of «Riallinea» on the Profile tab (`ProfileRealignModal.svelte`): it reads at once.
+that has enrichers the section draws nothing, as a `SyncSection` with no targets. The same section, for one asset, is
+in the window of «Riallinea» on the Profile tab (`ProfileRealignModal.svelte`), which hands it the list of the asset's
+enrichers (`enrichers`, a snippet) and has the Timeout field (`SyncTimeoutField`, the field of `SyncModalBase`) and its
+own Start: opening it reads nothing from the enrichers, and Start waits `syncRequestTimeoutMs()` for the answer instead
+of the 15 minutes.
 
 **Which syncs read the enrichers too** (87 B7, the developer's rule): the syncs the user asks for on the Assets page —
 **Sync All**, the Sync of the selected rows (the window above), the Sync of a card or a row (`refreshIfEnriched`, with

@@ -3162,6 +3162,9 @@ test.describe('Asset list — the risk columns (RN-23)', () => {
     const cell = (root: Locator, assetId: number, column: string) => root.locator(`tbody tr[data-row-id="${assetId}"] [data-testid="asset-risk-cell"][data-column="${column}"]`);
 
     test('each row asks about its own asset over the page’s period: the max drawdown shown, a blank with its reason', async ({page}) => {
+        // Slow by construction: two full page loads and three waves of risk questions (first opening, Refresh, new period)
+        // about every asset of the shared database, so the time grows with what the neighbouring tests have added.
+        test.slow();
         const apple = await assetIdByName(page, 'Apple Inc.');
         const btpPiu = await assetIdByName(page, 'BTP Più Sc Fb33 EUR');
         const {sent, refused} = recordListRiskRequests(page, new Set([apple, btpPiu]));

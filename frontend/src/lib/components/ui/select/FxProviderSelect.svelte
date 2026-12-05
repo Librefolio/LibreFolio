@@ -82,7 +82,7 @@
 
     let {baseCurrency = '', quoteCurrency = '', selectedRoutes = $bindable([]), onSelectionChange, language = 'en', disabled = false, configuredPairSlugs = [], savedProviderCodes = [], onneedssetup}: Props = $props();
 
-    // N3c: the readiness of the cached providers is read again when the picker mounts (a key saved elsewhere since)
+    // N3c: the readiness of the cached providers is taken again when the picker mounts (a key saved since)
     $effect(() => {
         untrack(() => void refreshFxProviderReadiness());
     });

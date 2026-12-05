@@ -1,8 +1,9 @@
 <script lang="ts">
     import {t} from '$lib/i18n';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import {formatExactMoneyPlain, formatPlannerMoneyPlain, formatPlannerPercent, type CurrencyDigits} from '../format';
     import type {PlannerReadyResult, PlannerRoundingTopUp, PlannerStep} from '../types';
-    import {BUTTON_LINK, BUTTON_SECONDARY, HINT, NOTICE} from '../ui';
+    import {HINT, NOTICE} from '../ui';
     import {fixedOrderNotApplied, NO_PLAN_COMPLETED, type LimitedEntry, type PlannerResolvedLimit, type ResultNames} from './model';
     import {getPlannerProfile, testId} from '../profile';
     import {isTieBreak} from '../policies';
@@ -54,7 +55,7 @@
             })}
         </p>
         <p>{$t(`${KEY}.noOp.empty`, {default: 'No order, no FX, no funding.'})}</p>
-        <button type="button" class={BUTTON_SECONDARY} data-testid={testId('state-edit', profile)} onclick={onedit}>{$t(`${PLANNER_KEY}.actions.editConfiguration`, {default: 'Edit configuration'})}</button>
+        <Button label={$t(`${PLANNER_KEY}.actions.editConfiguration`, {default: 'Edit configuration'})} data-testid={testId('state-edit', profile)} onclick={onedit} />
     </div>
 {:else if limited}
     <div class="{NOTICE.warning} space-y-2" role="status" data-testid={testId('state', profile)} data-state="limit" data-stop={result.stop_reason} data-scope={scope} data-cause={cause}>
@@ -76,7 +77,7 @@
             </p>
         {/if}
         <div class="flex flex-wrap items-center gap-3">
-            <button type="button" class={BUTTON_SECONDARY} data-testid={testId('state-edit', profile)} onclick={onedit}>{$t(`${PLANNER_KEY}.actions.editConfiguration`, {default: 'Edit configuration'})}</button>
+            <Button label={$t(`${PLANNER_KEY}.actions.editConfiguration`, {default: 'Edit configuration'})} data-testid={testId('state-edit', profile)} onclick={onedit} />
             <span class={HINT}>{$t(`${KEY}.limit.complete`, {default: 'The result below stays complete and can be consulted.'})}</span>
         </div>
     </div>
@@ -101,7 +102,7 @@
                                 <span data-side="maximum"> · {$t(`${KEY}.infeasible.limitMaximum`, {default: 'maximum {value}', values: {value: limitValue(entry.maximum)}})}</span>
                             {/if}
                         </span>
-                        <button type="button" class={BUTTON_LINK} data-testid={testId('state-limit-goto', profile)} onclick={() => ongoto('targets')}>{goToLabel('targets', 'Targets')}</button>
+                        <Button variant="link" label={goToLabel('targets', 'Targets')} data-testid={testId('state-limit-goto', profile)} onclick={() => ongoto('targets')} />
                     </li>
                 {/each}
             </ul>
@@ -113,13 +114,13 @@
                 <ul class="space-y-1" data-testid={testId('state-constraints', profile)}>
                     <li class="flex flex-wrap items-center justify-between gap-2" data-testid={testId('state-constraint', profile)} data-kind="reachable_funding">
                         <span>{$t(`${KEY}.infeasible.funding`, {default: 'Reachable cash: {amount}', values: {amount: formatExactMoneyPlain(result.scenario_basis.reachable_funding, {digits})}})}</span>
-                        <button type="button" class={BUTTON_LINK} data-testid={testId('state-goto', profile)} onclick={() => ongoto('liquidity')}>{goToLabel('liquidity', 'Cash')}</button>
+                        <Button variant="link" label={goToLabel('liquidity', 'Cash')} data-testid={testId('state-goto', profile)} onclick={() => ongoto('liquidity')} />
                     </li>
                 </ul>
             </div>
             <p class={HINT}>{$t(`${KEY}.infeasible.note`, {default: 'The interface does not choose which constraint to relax: it lists them. No partial plan is shown as valid.'})}</p>
         {/if}
-        <button type="button" class={BUTTON_SECONDARY} data-testid={testId('state-edit', profile)} onclick={onedit}>{$t(`${PLANNER_KEY}.actions.editConfiguration`, {default: 'Edit configuration'})}</button>
+        <Button label={$t(`${PLANNER_KEY}.actions.editConfiguration`, {default: 'Edit configuration'})} data-testid={testId('state-edit', profile)} onclick={onedit} />
     </div>
 {:else if result.result_state === 'ready_no_incumbent'}
     <div class="{NOTICE.warning} space-y-2" role="alert" data-testid={testId('state', profile)} data-state="no_incumbent" data-stop={result.stop_reason}>
@@ -131,7 +132,7 @@
             <p>{$t(`${KEY}.noIncumbent.body`, {default: 'The solver found no plan before the limit. This is not a proof that no plan exists.'})}</p>
             <p>{$t(`${KEY}.noIncumbent.tips`, {default: 'To reduce the search: fewer Assets or routes, tighter caps, larger steps.'})}</p>
         {/if}
-        <button type="button" class={BUTTON_SECONDARY} data-testid={testId('state-edit', profile)} onclick={onedit}>{$t(`${PLANNER_KEY}.actions.editConfiguration`, {default: 'Edit configuration'})}</button>
+        <Button label={$t(`${PLANNER_KEY}.actions.editConfiguration`, {default: 'Edit configuration'})} data-testid={testId('state-edit', profile)} onclick={onedit} />
     </div>
 {/if}
 

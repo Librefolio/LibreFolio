@@ -17,6 +17,14 @@
  * row without `can_delete` keeps both, as rows did before the field. Row actions
  * are reached as a user reaches them: the row's kebab (`row-actions-<id>`) opens
  * the menu, whose entries are `context-menu-action-<action id>`.
+ *
+ * The uploader directory lasts the session (PERF-1): a table mounted again (the
+ * Files tabs) shares it, a lookup still out included; an uploader the directory
+ * does not hold is worth one more read, never another; a failed lookup,
+ * «Aggiorna» and a deleted account ask again. The BRIM table's import-plugin
+ * list is the session's too, and a plugin settings write reads it again. The
+ * cases that count requests answer with `DIRECTORY`, which holds every uploader
+ * of the fixtures; each case still runs on an account entered afresh.
  */
 import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
 import {tick} from 'svelte';
@@ -24,17 +32,27 @@ import {cleanup, fireEvent, render, screen, setupI18n, waitFor, within} from '$t
 import type {BrimFile, FileData, UploadedFile} from '$lib/types';
 import type {FilterValue} from '$lib/components/table/types';
 import {clientSessionUserId, getClientSessionUserId, transitionClientSession} from '$lib/stores/app/clientSession';
+import {notifyPortfolioMutation, requestPortfolioRefresh} from '$lib/stores/portfolio/portfolioMutation';
+import {loadUserDirectory} from '$lib/stores/reference/userDirectory';
+import {savePluginSettings} from '$lib/features/plugin-settings/pluginSettingsApi';
 import FilesTable from './FilesTable.svelte';
 import {initialAvatarDataUrl, SYSTEM_AVATAR_SEED} from '$lib/utils/files/initialAvatar';
 import en from '$lib/i18n/en.json';
 
 const boundary = vi.hoisted(() => ({
     searchUsers: vi.fn(),
+    listPlugins: vi.fn(),
+    saveSettings: vi.fn(),
     notify: vi.fn(),
 }));
 
 vi.mock('$lib/api', () => ({
-    zodiosApi: {search_users_endpoint_api_v1_users_search_get: boundary.searchUsers},
+    zodiosApi: {
+        search_users_endpoint_api_v1_users_search_get: boundary.searchUsers,
+        list_plugins_api_v1_brokers_import_plugins_get: boundary.listPlugins,
+        update_plugin_settings_api_v1_settings_plugins_bulk_patch: boundary.saveSettings,
+    },
+    ApiError: class ApiError extends Error {},
     axiosInstance: {},
 }));
 vi.mock('$lib/stores/app/notify.svelte', () => ({notify: boundary.notify}));
@@ -50,6 +68,10 @@ const USERS = [
     {id: USER_IDS.atlas2, username: 'Review Atlas 2', avatar_url: null},
     {id: 9999, username: 'Review No Files', avatar_url: null},
 ];
+/** `USERS` plus the one `filesFor` leaves unknown: a directory that holds every uploader of the fixtures. */
+const DIRECTORY = {items: [...USERS, {id: USER_IDS.unknown, username: 'Review Late', avatar_url: null}]};
+/** The directory a replacement account gets: every uploader of the fixtures, `atlas2` renamed. */
+const REPLACEMENT = {items: DIRECTORY.items.map((user) => (user.id === USER_IDS.atlas2 ? {id: user.id, username: 'Review Replacement', avatar_url: null} : user))};
 
 function deferred<T>() {
     let resolve!: (value: T) => void;
@@ -148,6 +170,8 @@ beforeAll(async () => {
 });
 beforeEach(() => {
     boundary.searchUsers.mockReset().mockResolvedValue({items: USERS});
+    boundary.listPlugins.mockReset().mockResolvedValue([]);
+    boundary.saveSettings.mockReset().mockResolvedValue({});
     boundary.notify.mockReset();
     // Isolate the real table's hard-coded storageKey without clearing anyone
     // else's storage or importing the authentication/network tree.
@@ -341,7 +365,7 @@ describe('FilesTable absent and stale uploader identities', () => {
     });
 
     it('treats an empty successful lookup as ready, with numeric fallback identities still usable', async () => {
-        boundary.searchUsers.mockResolvedValueOnce({items: []});
+        boundary.searchUsers.mockResolvedValue({items: []});
         mount('static');
         const table = await settled('static');
         expect(uploaderCell(table, 'zephyr')).toHaveTextContent('#7');
@@ -352,6 +376,7 @@ describe('FilesTable absent and stale uploader identities', () => {
     });
 
     it('stays idle without an identity, then loads names when an account arrives', async () => {
+        boundary.searchUsers.mockResolvedValue(DIRECTORY);
         transitionClientSession(null);
         mount('static');
         const table = root('static');
@@ -369,6 +394,7 @@ describe('FilesTable absent and stale uploader identities', () => {
     });
 
     it('clears resolved names on account replacement and refetches for that identity only once', async () => {
+        boundary.searchUsers.mockResolvedValue(DIRECTORY);
         mount('static');
         const table = await settled('static');
         expect(uploaderCell(table, 'atlas2')).toHaveTextContent('Review Atlas 2');
@@ -387,7 +413,7 @@ describe('FilesTable absent and stale uploader identities', () => {
         await tick();
         expect(boundary.searchUsers).toHaveBeenCalledTimes(2);
 
-        replacement.resolve({items: [{id: 91, username: 'Review Replacement', avatar_url: null}]});
+        replacement.resolve(REPLACEMENT);
         await settled('static');
         expect(uploaderCell(table, 'atlas2')).toHaveTextContent('Review Replacement');
         expect(boundary.notify).not.toHaveBeenCalled();
@@ -403,7 +429,7 @@ describe('FilesTable absent and stale uploader identities', () => {
         transitionClientSession('review-replacement');
         await tick();
         expect(boundary.searchUsers).toHaveBeenCalledTimes(2);
-        replacement.resolve({items: [{id: 91, username: 'Review Replacement', avatar_url: null}]});
+        replacement.resolve(REPLACEMENT);
         await settled('static');
         expect(uploaderCell(table, 'atlas2')).toHaveTextContent('Review Replacement');
 
@@ -421,6 +447,7 @@ describe('FilesTable absent and stale uploader identities', () => {
     });
 
     it('clears resolved names on logout and settles idle without fetching', async () => {
+        boundary.searchUsers.mockResolvedValue(DIRECTORY);
         mount('static');
         const table = await settled('static');
         expect(uploaderCell(table, 'atlas2')).toHaveTextContent('Review Atlas 2');
@@ -470,6 +497,7 @@ describe('FilesTable absent and stale uploader identities', () => {
                 stop();
             };
         });
+        boundary.searchUsers.mockResolvedValue(DIRECTORY);
         const mounted = mount('static');
         await settled('static');
         expect(unsubscribe).not.toHaveBeenCalled();
@@ -484,36 +512,152 @@ describe('FilesTable absent and stale uploader identities', () => {
         expect(boundary.notify).not.toHaveBeenCalled();
     });
 
-    it.each(['resolve', 'reject'] as const)('ignores an unmounted lookup that later %ss beside a new table', async (outcome) => {
-        const oldRequest = deferred<{items: typeof USERS}>();
-        const readStaleUsername = vi.fn(() => 'Review Stale');
-        const staleUsers = [
-            {
-                id: 91,
-                get username() {
-                    return readStaleUsername();
-                },
-                avatar_url: null,
-            },
-        ];
-        boundary.searchUsers.mockReturnValueOnce(oldRequest.promise);
+    it.each(['resolve', 'reject'] as const)('a table mounted while an unmounted one’s lookup is out shares it, and alone answers for it when it %ss', async (outcome) => {
+        const request = deferred<{items: typeof USERS}>();
+        boundary.searchUsers.mockReturnValueOnce(request.promise);
         const old = mount('static');
         expect(root('static')).toHaveAttribute('data-users-state', 'loading');
         old.unmount();
-        boundary.searchUsers.mockResolvedValueOnce({items: [{id: 91, username: 'Review Current', avatar_url: null}]});
+        mount('static');
+        const table = root('static');
+        await tick();
+        expect(table).toHaveAttribute('data-users-state', 'loading');
+        expect(boundary.searchUsers, 'one lookup for the account, whoever mounted first').toHaveBeenCalledTimes(1);
+
+        if (outcome === 'resolve') {
+            request.resolve(DIRECTORY);
+            await settled('static');
+            expect(uploaderCell(table, 'atlas2')).toHaveTextContent('Review Atlas 2');
+            expect(boundary.notify).not.toHaveBeenCalled();
+        } else {
+            request.reject(new Error('shared-lookup-failed'));
+            await waitFor(() => expect(table).toHaveAttribute('data-users-state', 'error'));
+            expect(boundary.notify, 'the table on screen warns once; the one gone says nothing').toHaveBeenCalledExactlyOnceWith(expect.objectContaining({name: 'files.uploaders.failed', detail: {reason: 'shared-lookup-failed'}}));
+        }
+        expect(boundary.searchUsers).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe('FilesTable — the uploader directory lasts the session (PERF-1)', () => {
+    /** Mount the table, wait for it to settle, and take it down again: one visit of a Files tab. */
+    async function visit(type: TableType, files: FileData[] = filesFor(type)) {
+        render(FilesTable, {type, files, onDelete: vi.fn()});
+        await settled(type);
+        cleanup();
+    }
+
+    it('switching between the Files tabs asks nothing more, and the names are there', async () => {
+        boundary.searchUsers.mockResolvedValue(DIRECTORY);
+        await visit('static');
+
+        mount('brim');
+        const table = await settled('brim');
+
+        expect(uploaderCell(table, 'atlas2')).toHaveTextContent('Review Atlas 2');
+        await visit('static');
+        expect(boundary.searchUsers).toHaveBeenCalledTimes(1);
+        expect(boundary.notify).not.toHaveBeenCalled();
+    });
+
+    it('an uploader nobody knows is worth exactly one more read, never another', async () => {
+        // `USERS` holds no 8080, and the server keeps answering so.
         mount('static');
         const table = await settled('static');
-        expect(uploaderCell(table, 'atlas2')).toHaveTextContent('Review Current');
-        if (outcome === 'resolve') oldRequest.resolve({items: staleUsers});
-        else oldRequest.reject(new Error('unmounted-request'));
-        await oldRequest.promise.catch(() => undefined);
-        await tick();
-        // An unmounted component cannot repaint anyway: DOM absence alone
-        // would pass even if it consumed and normalized the stale response.
-        expect(readStaleUsername).not.toHaveBeenCalled();
-        expect(uploaderCell(table, 'atlas2')).toHaveTextContent('Review Current');
-        expect(uploaderCell(table, 'atlas2')).not.toHaveTextContent('Review Stale');
+        expect(uploaderCell(table, 'unknown')).toHaveTextContent('#8080');
+        expect(uploaderCell(table, 'atlas2')).toHaveTextContent('Review Atlas 2');
+        expect(boundary.searchUsers, 'the read, and one more for the unknown uploader').toHaveBeenCalledTimes(2);
+        cleanup();
+
+        await visit('brim');
+        await visit('static');
+
+        expect(boundary.searchUsers).toHaveBeenCalledTimes(2);
         expect(boundary.notify).not.toHaveBeenCalled();
+    });
+
+    it('a file of someone the held directory does not know reads it once more, and names them from then on', async () => {
+        boundary.searchUsers.mockResolvedValue(DIRECTORY);
+        await visit('static');
+        boundary.searchUsers.mockResolvedValue({items: [...DIRECTORY.items, {id: 5150, username: 'Review Newcomer', avatar_url: null}]});
+        const files: FileData[] = [...filesFor('static'), scopedFile('newcomer', 'common', true, 5150)];
+
+        render(FilesTable, {type: 'static', files, onDelete: vi.fn()});
+        const table = await settled('static');
+
+        expect(uploaderCell(table, 'newcomer')).toHaveTextContent('Review Newcomer');
+        expect(boundary.searchUsers).toHaveBeenCalledTimes(2);
+        cleanup();
+        await visit('static', files);
+        expect(boundary.searchUsers).toHaveBeenCalledTimes(2);
+    });
+
+    it.each(['fails', 'succeeds'] as const)('a table taken down with its lookup out, nobody else waiting: when it %s late, it says and asks nothing', async (end) => {
+        const request = deferred<{items: typeof USERS}>();
+        boundary.searchUsers.mockReturnValueOnce(request.promise);
+        const mounted = mount('static');
+        expect(root('static')).toHaveAttribute('data-users-state', 'loading');
+        // The session's own lookup, waited on after the table's wait: what it settles with, the table has met first.
+        const shared = loadUserDirectory();
+        mounted.unmount();
+
+        // `USERS` holds no 8080: a table still listening would ask once more for that uploader.
+        if (end === 'fails') request.reject(new Error('review-late-failure'));
+        else request.resolve({items: USERS});
+        await shared.then(
+            () => undefined,
+            () => undefined,
+        );
+        // A macrotask boundary: whatever the table had still to do on that answer has run.
+        await new Promise((resolve) => setTimeout(resolve, 0));
+
+        expect(boundary.searchUsers).toHaveBeenCalledTimes(1);
+        expect(boundary.notify).not.toHaveBeenCalled();
+    });
+
+    it('a failed lookup warns, keeps nothing, and the next table asks again', async () => {
+        boundary.searchUsers.mockRejectedValueOnce(new Error('review-lookup-failed')).mockResolvedValue(DIRECTORY);
+        mount('static');
+        await waitFor(() => expect(root('static')).toHaveAttribute('data-users-state', 'error'));
+        expect(boundary.notify).toHaveBeenCalledTimes(1);
+        cleanup();
+
+        mount('static');
+        const table = await settled('static');
+
+        expect(uploaderCell(table, 'atlas2')).toHaveTextContent('Review Atlas 2');
+        expect(boundary.searchUsers).toHaveBeenCalledTimes(2);
+        expect(boundary.notify).toHaveBeenCalledTimes(1);
+    });
+
+    it.each<[string, () => void]>([
+        ['«Aggiorna»', () => requestPortfolioRefresh()],
+        ['deleting an account', () => notifyPortfolioMutation('DELETE', '/api/v1/users/41')],
+    ])('after %s the next table reads the directory again and shows the new names', async (_label, signal) => {
+        boundary.searchUsers.mockResolvedValue(DIRECTORY);
+        await visit('static');
+        boundary.searchUsers.mockResolvedValue(REPLACEMENT);
+
+        signal();
+        mount('static');
+        const table = await settled('static');
+
+        expect(uploaderCell(table, 'atlas2')).toHaveTextContent('Review Replacement');
+        expect(boundary.searchUsers).toHaveBeenCalledTimes(2);
+    });
+
+    it('the BRIM table reads the import plugins again after a plugin settings write, and not before', async () => {
+        boundary.searchUsers.mockResolvedValue(DIRECTORY);
+        await visit('brim');
+        const held = boundary.listPlugins.mock.calls.length;
+
+        await savePluginSettings([{family: 'brim', plugin_code: 'review_plugin', field_key: 'api_key', scope: 'system', secret_value: 'test-value'}]);
+        mount('brim');
+        await settled('brim');
+
+        await waitFor(() => expect(boundary.listPlugins).toHaveBeenCalledTimes(held + 1));
+        cleanup();
+        await visit('brim');
+        expect(boundary.listPlugins).toHaveBeenCalledTimes(held + 1);
     });
 });
 

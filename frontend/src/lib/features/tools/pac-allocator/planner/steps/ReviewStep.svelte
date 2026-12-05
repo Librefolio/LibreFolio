@@ -1,7 +1,9 @@
 <script lang="ts">
-    import {ChevronDown, ChevronRight, Pencil} from 'lucide-svelte';
+    import {Pencil} from 'lucide-svelte';
     import {MediaQuery} from 'svelte/reactivity';
     import {t} from '$lib/i18n';
+    import ExplainLabel from '$lib/components/ui/feedback/ExplainLabel.svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import DataTable from '$lib/components/table/DataTable.svelte';
     import type {ColumnDef, EnumOption, RowAction} from '$lib/components/table/types';
     import type {PlannerDraft} from '../draft.svelte';
@@ -9,8 +11,7 @@
     import {factOriginState, sectionCounts, snapshotFacts, type FactKind, type FactOriginState, type SnapshotFact} from '../review';
     import {fidelityName, strategyName} from '../strategyText';
     import type {PlannerStep} from '../types';
-    import {BUTTON_PRIMARY, BUTTON_SECONDARY, HINT, NOTICE, SECTION_TITLE} from '../ui';
-    import HelpTip from '../shared/HelpTip.svelte';
+    import {HINT, NOTICE, SECTION_TITLE} from '../ui';
     import IssueList from '../shared/IssueList.svelte';
     import ReviewCell from '../shared/ReviewCell.svelte';
     import TableColumns from '../shared/TableColumns.svelte';
@@ -231,14 +232,15 @@
 
 <div class="space-y-4" data-testid={testId('review', profile)}>
     <div class="flex flex-wrap items-center gap-1">
-        <p class="text-sm text-lf-secondary">{$t(`${KEY}.lead`, {default: 'Last check before the calculation.'})}</p>
-        <HelpTip
-            label={$t(`${KEY}.lead`, {default: 'Last check before the calculation.'})}
-            help={$t(`${KEY}.help`, {
-                default: 'The calculation uses only the data listed here. Just before it, LibreFolio reads again the prices, rates and balances you took from LibreFolio without changing them; the ones you typed or changed stay as they are.',
-            })}
-            testid={testId('review-help', profile)}
-        />
+        <p class="text-sm text-lf-secondary">
+            <ExplainLabel
+                text={$t(`${KEY}.lead`, {default: 'Last check before the calculation.'})}
+                help={$t(`${KEY}.help`, {
+                    default: 'The calculation uses only the data listed here. Just before it, LibreFolio reads again the prices, rates and balances you took from LibreFolio without changing them; the ones you typed or changed stay as they are.',
+                })}
+                testId={testId('review-help', profile)}
+            />
+        </p>
         <TableColumns table={sectionsTable} testid={testId('review-sections-columns', profile)} />
     </div>
 
@@ -274,17 +276,17 @@
 
     {#if facts.length > 0}
         <section class="space-y-2">
-            <button
-                type="button"
-                class="flex items-center gap-1 rounded text-left {SECTION_TITLE} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lf-focus"
-                aria-expanded={factsOpen}
+            <Button
+                variant="ghost"
+                inline
+                label={$t(`${KEY}.factsToggle`, {default: 'Calculation data ({count})', values: {count: facts.length}})}
+                expanded={factsOpen}
                 aria-controls={domId('review-facts-body', profile)}
                 data-testid={testId('review-facts-toggle', profile)}
                 onclick={() => (factsOpen = !factsOpen)}
             >
-                {#if factsOpen}<ChevronDown size={16} aria-hidden="true" />{:else}<ChevronRight size={16} aria-hidden="true" />{/if}
-                {$t(`${KEY}.factsToggle`, {default: 'Calculation data ({count})', values: {count: facts.length}})}
-            </button>
+                {#snippet children()}<span class={SECTION_TITLE}>{$t(`${KEY}.factsToggle`, {default: 'Calculation data ({count})', values: {count: facts.length}})}</span>{/snippet}
+            </Button>
             <div id={domId('review-facts-body', profile)} hidden={!factsOpen}>
                 {#if factsOpen}
                     <div class="space-y-2" data-testid={testId('review-facts', profile)}>
@@ -319,11 +321,9 @@
     <div class="space-y-2">
         <div class="flex flex-wrap justify-center gap-3">
             {#if hasResult}
-                <button type="button" class={BUTTON_SECONDARY} data-testid={testId('show-result', profile)} onclick={onshowresult}>{$t(`${KEY}.showResult`, {default: 'See the last result'})}</button>
+                <Button label={$t(`${KEY}.showResult`, {default: 'See the last result'})} data-testid={testId('show-result', profile)} onclick={onshowresult} />
             {/if}
-            <button type="button" class={BUTTON_PRIMARY} disabled={busy || problems.length > 0} data-testid={testId('calculate', profile)} onclick={oncalculate}>
-                {$t(`${KEY}.calculate`, {default: 'Calculate plan'})}
-            </button>
+            <Button variant="primary" label={$t(`${KEY}.calculate`, {default: 'Calculate plan'})} disabled={busy || problems.length > 0} data-testid={testId('calculate', profile)} onclick={oncalculate} />
         </div>
         <p class="text-center {HINT}">{$t(`${KEY}.noOrdersHint`, {default: 'The calculation sends no order to the Brokers.'})}</p>
     </div>

@@ -147,19 +147,37 @@
       "groupSyncHint": "Tant que les lignes de ce groupe (la transaction et ses frais liés) sont toutes nouvelles, elles partagent courtier et actif : les changer ici les change sur chaque ligne du groupe.",
       "savedLinks": {
         "title": "Délier {n, plural, one {une transaction enregistrée} other {# transactions enregistrées}} ?",
-        "message": "{n, plural, one {Cette transaction est déjà enregistrée et garde son courtier et son actif : elle ne peut pas suivre la modification. Si vous continuez, elle n'est plus liée à celle que vous modifiez.} other {Ces transactions sont déjà enregistrées et gardent leur courtier et leur actif : elles ne peuvent pas suivre la modification. Si vous continuez, elles ne sont plus liées à celle que vous modifiez.}}",
-        "siblingMessage": "{n, plural, one {Cette transaction est déjà enregistrée et garde son courtier et son actif : elle ne peut pas suivre la modification. Si vous continuez, elle quitte le groupe, et la transaction parente et les nouveaux frais suivent la modification.} other {Ces transactions sont déjà enregistrées et gardent leur courtier et leur actif : elles ne peuvent pas suivre la modification. Si vous continuez, elles quittent le groupe, et la transaction parente et les nouveaux frais suivent la modification.}}",
+        "keep": "Une transaction déjà enregistrée garde son courtier et son actif : elle ne peut pas suivre la modification.",
+        "after": {
+          "leave": "{rows} {n, plural, one {{ptype, select, INTEREST {quittent le groupe et restent sans changement} FEE {quittent le groupe et restent sans changement} other {quitte le groupe et reste sans changement}}} other {quittent le groupe et restent sans changement}}{hasOld, select, no {} other {, sur {old}}}.",
+          "follow": "{rows} {hasNew, select, no {{n, plural, one {{ptype, select, INTEREST {restent sans actif} FEE {restent sans actif} other {reste sans actif}}} other {restent sans actif}}} other {{n, plural, one {{ptype, select, INTEREST {passent} FEE {passent} other {passe}}} other {passent}} à {new}}}.",
+          "selfLeaves": "{row} {hasNew, select, no {reste sans actif} other {passe à {new}}}, comme transaction à part ; {rows} {n, plural, one {{ptype, select, INTEREST {restent sans changement} FEE {restent sans changement} other {reste sans changement}}} other {restent sans changement}}."
+        },
         "wayOut": "Pour les garder ensemble : annulez, clonez-les avec le nouvel actif ou le nouveau courtier, puis supprimez les originaux."
       },
       "roleBreak": {
         "title": "Ce lien ne peut pas rester",
-        "chargeMessage": "Seuls des frais ou un impôt peuvent être liés à une autre transaction. En tant que {type}, cette ligne ne peut pas rester liée à :",
-        "parentMessage": "Une transaction de type {type} ne peut pas avoir de frais liés. Ces lignes ne peuvent pas rester liées :",
-        "noAssetMessage": "Une transaction de type {type} n'a pas d'actif. Avec un actif, cette ligne ne peut pas rester liée à :",
+        "chargeMessage": "Seuls des frais ou un impôt peuvent être les frais d'une autre transaction : en tant que {type}, {row} ne peut pas rester liée.",
+        "parentMessage": "Une transaction de type {type} ne peut pas avoir de frais liés : ceux de {named, select, yes {la {ref}} other {cette ligne}} ne peuvent pas rester liés.",
+        "noAssetMessage": "Une transaction de type {type} n'a pas d'actif : avec un actif, {row} ne peut pas rester liée.",
         "unlink": "Délier",
         "deleteOne": "{type, select, BUY {Supprimer l'achat} SELL {Supprimer la vente} DIVIDEND {Supprimer le dividende} INTEREST {Supprimer les intérêts} DEPOSIT {Supprimer le dépôt} WITHDRAWAL {Supprimer le retrait} FEE {Supprimer les frais} TAX {Supprimer l'impôt} other {Supprimer la transaction}}",
         "deleteOneRow": "{type, select, BUY {Supprimer l'achat ({ref})} SELL {Supprimer la vente ({ref})} DIVIDEND {Supprimer le dividende ({ref})} INTEREST {Supprimer les intérêts ({ref})} DEPOSIT {Supprimer le dépôt ({ref})} WITHDRAWAL {Supprimer le retrait ({ref})} FEE {Supprimer les frais ({ref})} TAX {Supprimer l'impôt ({ref})} other {Supprimer la transaction ({ref})}}",
-        "deleteMany": "Supprimer les frais ({n})"
+        "deleteMany": "Supprimer les frais ({n})",
+        "after": {
+          "chargeUnlink": "{parent} {ptype, select, INTEREST {restent} FEE {restent} other {reste}}, comme ligne à part sans ce frais.",
+          "chargeUnlinkSaved": "{parent} {ptype, select, INTEREST {ne changent pas} FEE {ne changent pas} other {ne change pas}}, sans ce frais.",
+          "chargeUnlinkSisters": "{row} sort du groupe ; {parent} {ptype, select, INTEREST {gardent} FEE {gardent} other {garde}} {n, plural, one {l'autre frais} other {les # autres frais}}.",
+          "chargeDelete": "{parent} {ptype, select, INTEREST {quittent l'éditeur : ils n'étaient pas encore enregistrés} FEE {quittent l'éditeur : ils n'étaient pas encore enregistrés} BUY {quitte l'éditeur : il n'était pas encore enregistré} DIVIDEND {quitte l'éditeur : il n'était pas encore enregistré} DEPOSIT {quitte l'éditeur : il n'était pas encore enregistré} WITHDRAWAL {quitte l'éditeur : il n'était pas encore enregistré} TAX {quitte l'éditeur : il n'était pas encore enregistré} TRANSFER {quitte l'éditeur : il n'était pas encore enregistré} FX_CONVERSION {quitte l'éditeur : il n'était pas encore enregistré} ADJUSTMENT {quitte l'éditeur : il n'était pas encore enregistré} CASH_TRANSFER {quitte l'éditeur : il n'était pas encore enregistré} other {quitte l'éditeur : elle n'était pas encore enregistrée}}.",
+          "parentUnlink": "{n, plural, one {le frais reste, comme ligne à part : il garde} other {les # frais restent, comme lignes à part : ils gardent}} courtier, actif et date.",
+          "parentDelete": "{n, plural, one {le frais quitte l'éditeur : il n'était pas encore enregistré} other {les # frais quittent l'éditeur : ils n'étaient pas encore enregistrés}}."
+        },
+        "why": {
+          "parentSaved": "{parent} {ptype, select, INTEREST {sont déjà enregistrés} FEE {sont déjà enregistrés} BUY {est déjà enregistré} DIVIDEND {est déjà enregistré} DEPOSIT {est déjà enregistré} WITHDRAWAL {est déjà enregistré} TAX {est déjà enregistré} TRANSFER {est déjà enregistré} FX_CONVERSION {est déjà enregistré} ADJUSTMENT {est déjà enregistré} CASH_TRANSFER {est déjà enregistré} other {est déjà enregistrée}} : d'ici, on peut seulement délier.",
+          "parentHasCharges": "{parent} {ptype, select, INTEREST {ont} FEE {ont} other {a}} d'autres frais : d'ici, on peut seulement délier.",
+          "chargeSaved": "{n, plural, one {Un frais est déjà enregistré} other {# frais sont déjà enregistrés}} : d'ici, on peut seulement délier.",
+          "chargePicked": "Un frais est une ligne de l'éditeur liée à l'instant : d'ici, on peut seulement délier."
+        }
       }
     },
     "bulk": {
@@ -524,7 +542,6 @@
       "actionShort": "Lier",
       "title": "Lier les frais",
       "subtitle": "{n} lignes séparées → 1 {type} avec ses frais",
-      "target": "{type} {ref} avec {n, plural, one {# frais lié} other {# frais liés}}",
       "note": "Les frais restent des transactions à part : seul le lien change.",
       "confirm": "Lier",
       "failed": "La liaison des frais a échoué",
@@ -552,6 +569,17 @@
     "chargesUnlink": {
       "failed": "La suppression du lien des frais a échoué",
       "target": "{n, plural, one {# frais qui n'est plus lié : il reste une transaction à part} other {# frais qui ne sont plus liés : chacun reste une transaction à part}}"
+    },
+    "links": {
+      "group": "Le groupe",
+      "thisRow": "cette ligne",
+      "saved": "déjà enregistrée",
+      "selected": "sélectionnée",
+      "loadFailed": "Les autres frais de cette transaction n'ont pas pu être lus.",
+      "change": "La modification",
+      "none": "aucun",
+      "selfName": "{named, select, yes {la {ref}} other {cette ligne}}",
+      "rowName": "{type, select, BUY {l'Achat} SELL {la Vente} DIVIDEND {le Dividende} INTEREST {les Intérêts} DEPOSIT {le Dépôt} WITHDRAWAL {le Retrait} FEE {les Frais} TAX {l'Impôt} TRANSFER {le Transfert d'Actif} FX_CONVERSION {le Change de Devises} ADJUSTMENT {l'Ajustement} CASH_TRANSFER {le Virement} REWARD {la Récompense} other {la transaction}}{form, select, saved { {ref}} new { ({ref})} other {}}"
     }
   }
 }

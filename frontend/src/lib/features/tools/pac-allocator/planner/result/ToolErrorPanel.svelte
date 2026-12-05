@@ -1,12 +1,13 @@
 <script lang="ts">
     import {CircleX, Copy} from 'lucide-svelte';
     import {t} from '$lib/i18n';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import {toasts} from '$lib/stores/app/toastStore.svelte';
     import {writeTextToClipboard} from '$lib/utils/clipboard';
     import {toolErrorMessage} from '$lib/features/tools/presentation';
     import {clientErrorRetryable, presentToolError} from '../issues';
     import type {RunOutcome} from '../run.svelte';
-    import {BUTTON_PRIMARY, BUTTON_SECONDARY, HINT, NOTICE} from '../ui';
+    import {HINT, NOTICE} from '../ui';
     import {getPlannerProfile, testId} from '../profile';
 
     /** Read once, while the component is created: the Tool's profile (F1 of project 67), the PAC's when none is set. */
@@ -69,19 +70,16 @@
     {/if}
     <div class="flex flex-wrap gap-2">
         {#if message.retryable}
-            <button type="button" class={BUTTON_PRIMARY} data-testid={testId('platform-retry', profile)} {disabled} onclick={onretry}>{$t(`${KEY}.retry`, {default: 'Retry'})}</button>
+            <Button variant="primary" label={$t(`${KEY}.retry`, {default: 'Retry'})} data-testid={testId('platform-retry', profile)} {disabled} onclick={onretry} />
         {/if}
-        <button type="button" class={BUTTON_SECONDARY} data-testid={testId('platform-edit', profile)} {disabled} onclick={onedit}>{$t(`${PLANNER_KEY}.actions.editConfiguration`, {default: 'Edit configuration'})}</button>
-        <button
-            type="button"
-            class={BUTTON_SECONDARY}
+        <Button label={$t(`${PLANNER_KEY}.actions.editConfiguration`, {default: 'Edit configuration'})} data-testid={testId('platform-edit', profile)} {disabled} onclick={onedit} />
+        <Button
+            label={$t(`${KEY}.copyRequest`, {default: 'Copy the request'})}
+            help={$t(`${KEY}.copyRequestHint`, {default: 'Copies the data sent for this calculation, amounts included, so you can attach it to a report. Nothing is kept on the server.'})}
+            icon={Copy}
             data-testid={testId('platform-copy-request', profile)}
-            title={$t(`${KEY}.copyRequestHint`, {default: 'Copies the data sent for this calculation, amounts included, so you can attach it to a report. Nothing is kept on the server.'})}
             onclick={copyRequest}
-        >
-            <Copy size={14} aria-hidden="true" />
-            {$t(`${KEY}.copyRequest`, {default: 'Copy the request'})}
-        </button>
+        />
     </div>
     <p class={HINT}>{$t(`${KEY}.draftIntact`, {default: 'The draft is intact.'})}</p>
 </div>

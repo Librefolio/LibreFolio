@@ -3,7 +3,8 @@
     import type {CopyConflict} from '../copies';
     import type {CopyRecord, CopyRef, PlannerDraft} from '../draft.svelte';
     import {formatPlannerMoneyPlain, formatPlannerTimestamp} from '../format';
-    import {BUTTON_PRIMARY, BUTTON_SECONDARY, HINT} from '../ui';
+    import {HINT} from '../ui';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import PlannerDialog from './PlannerDialog.svelte';
     import {getPlannerProfile, testId} from '../profile';
 
@@ -54,11 +55,7 @@
     <p class={HINT}>{$t('tools.pacAllocator.planner.conflict.rule', {default: 'Updating changes only the copied fact and its date. Your fields stay as they are.'})}</p>
 
     {#snippet footer()}
-        <button type="button" class={BUTTON_SECONDARY} data-testid={testId('conflict-keep', profile)} onclick={() => onresolve('keep')}>
-            {$t('tools.pacAllocator.planner.conflict.keep', {default: 'Keep previous copy'})}
-        </button>
-        <button type="button" class={BUTTON_PRIMARY} data-testid={testId('conflict-update', profile)} onclick={() => onresolve('update')}>
-            {$t('tools.pacAllocator.planner.conflict.update', {default: 'Update copied fact'})}
-        </button>
+        <Button label={$t('tools.pacAllocator.planner.conflict.keep', {default: 'Keep previous copy'})} data-testid={testId('conflict-keep', profile)} onclick={() => onresolve('keep')} />
+        <Button label={$t('tools.pacAllocator.planner.conflict.update', {default: 'Update copied fact'})} variant="primary" data-testid={testId('conflict-update', profile)} onclick={() => onresolve('update')} />
     {/snippet}
 </PlannerDialog>

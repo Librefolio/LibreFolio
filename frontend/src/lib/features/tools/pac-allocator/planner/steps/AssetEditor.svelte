@@ -2,6 +2,8 @@
     import {untrack} from 'svelte';
     import {Plus} from 'lucide-svelte';
     import {t} from '$lib/i18n';
+    import ExplainLabel from '$lib/components/ui/feedback/ExplainLabel.svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import DistributionEditor from '$lib/components/ui/input/DistributionEditor.svelte';
     import ExactDecimalInput from '$lib/components/ui/input/ExactDecimalInput.svelte';
     import AssetTypeSelect from '$lib/components/ui/select/AssetTypeSelect.svelte';
@@ -11,7 +13,7 @@
     import {canonicalInput, compareDecimal, fractionToPercent, percentToFraction, sumControlPercentages} from '$lib/utils/core/exactDecimal';
     import {nowTimestamp, type DraftAsset, type DraftExposure, type ExposureDimension, type PlannerDraft} from '../draft.svelte';
     import {DIMENSION_FALLBACKS} from '../labels';
-    import {BUTTON_LINK, BUTTON_PRIMARY, BUTTON_SECONDARY, INPUT, LABEL_ROW, NOTICE, SECTION_TITLE} from '../ui';
+    import {INPUT, LABEL_ROW, NOTICE, SECTION_TITLE} from '../ui';
     import HelpTip from '../shared/HelpTip.svelte';
     import PlannerDialog from '../shared/PlannerDialog.svelte';
     import {getPlannerProfile, testId} from '../profile';
@@ -170,8 +172,7 @@
 {#snippet typePicker()}
     <div data-testid={testId('asset-editor-class', profile)}>
         <div class={LABEL_ROW}>
-            <span>{$t('common.type', {default: 'Type'})} *</span>
-            <HelpTip label={$t('common.type', {default: 'Type'})} help={$t(`${KEY}.typeHelp`, {default: 'The kind of instrument, as on the Asset page. It is shown in the result and does not change the orders.'})} />
+            <span><ExplainLabel text={$t('common.type', {default: 'Type'})} help={$t(`${KEY}.typeHelp`, {default: 'The kind of instrument, as on the Asset page. It is shown in the result and does not change the orders.'})} /> *</span>
         </div>
         <AssetTypeSelect value={working.assetClass.trim().toUpperCase()} testId={testId('asset-editor-type', profile)} placeholder={pickCategory('asset_type')} onchange={setType} />
     </div>
@@ -219,21 +220,16 @@
                     <ExactDecimalInput id="{ids}-basis" bind:value={working.price.quoteBaseQuantity} step="1" className={INPUT} testid={testId('asset-editor-basis', profile)} />
                 </div>
             </div>
-            <button type="button" class={BUTTON_LINK} data-testid={testId('asset-editor-price-clear', profile)} onclick={() => (working.price = null)}>
-                {$t(`${KEY}.priceClear`, {default: 'No price: the calculation will ask for it'})}
-            </button>
+            <Button variant="link" label={$t(`${KEY}.priceClear`, {default: 'No price: the calculation will ask for it'})} data-testid={testId('asset-editor-price-clear', profile)} onclick={() => (working.price = null)} />
         {:else}
             <p class={NOTICE.warning} data-testid={testId('asset-editor-no-price', profile)}>{$t('tools.pacAllocator.planner.assets.priceMissing', {default: 'Price missing: it stays in the draft, the calculation will ask for it.'})}</p>
-            <button type="button" class={BUTTON_SECONDARY} data-testid={testId('asset-editor-price-add', profile)} onclick={addPrice}>
-                <Plus class="h-4 w-4" aria-hidden="true" />{$t(`${KEY}.priceAdd`, {default: 'Enter a price'})}
-            </button>
+            <Button label={$t(`${KEY}.priceAdd`, {default: 'Enter a price'})} icon={Plus} data-testid={testId('asset-editor-price-add', profile)} onclick={addPrice} />
         {/if}
     </section>
 
     <section class="space-y-3" aria-labelledby="{ids}-exposures" data-testid={testId('asset-editor-composition', profile)}>
         <h3 id="{ids}-exposures" class="flex items-center gap-1 {SECTION_TITLE}">
-            {$t('tools.pacAllocator.planner.assets.composition', {default: 'Composition'})}
-            <HelpTip label={$t('tools.pacAllocator.planner.assets.composition', {default: 'Composition'})} help={compositionHelp()} />
+            <ExplainLabel text={$t('tools.pacAllocator.planner.assets.composition', {default: 'Composition'})} help={compositionHelp()} />
         </h3>
         <div class="rounded-lg border border-lf-subtle p-3" data-testid={testId('exposure-block', profile)} data-dimension="sector">
             <DistributionEditor kind="sector" bind:value={sectorValue} onchange={(value) => writeDimension('sector', value)} zIndex={70} />
@@ -248,7 +244,7 @@
     {/if}
 
     {#snippet footer()}
-        <button type="button" class={BUTTON_SECONDARY} data-testid={testId('asset-editor-cancel', profile)} onclick={onclose}>{$t('common.cancel', {default: 'Cancel'})}</button>
-        <button type="button" class={BUTTON_PRIMARY} data-testid={testId('asset-editor-apply', profile)} onclick={apply}>{$t('tools.pacAllocator.planner.applyToDraft', {default: 'Apply to the draft'})}</button>
+        <Button label={$t('common.cancel', {default: 'Cancel'})} data-testid={testId('asset-editor-cancel', profile)} onclick={onclose} />
+        <Button variant="primary" label={$t('tools.pacAllocator.planner.applyToDraft', {default: 'Apply to the draft'})} data-testid={testId('asset-editor-apply', profile)} onclick={apply} />
     {/snippet}
 </PlannerDialog>

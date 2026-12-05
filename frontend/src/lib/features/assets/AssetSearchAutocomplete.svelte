@@ -27,6 +27,7 @@
     import {AlertTriangle, ExternalLink, Loader2, Search, SlidersHorizontal} from 'lucide-svelte';
     import {Button} from '$lib/components/ui/button';
     import AssetIcon from './AssetIcon.svelte';
+    import {assetProviderCatalogue} from '$lib/stores/reference/pluginCatalogues';
     import {ensureAssetProvidersCached, getAssetProviderIconUrl} from '$lib/utils/providerHelpers';
     import {getAssetTypeIconUrl} from '$lib/utils/assetTypes';
     import {isOutsideClick} from '$lib/utils/core/clickOutside';
@@ -224,7 +225,7 @@
     });
 
     async function readProviders(): Promise<ProviderInfo[]> {
-        const response = (await zodiosApi.list_providers_api_v1_assets_provider_get()) as any;
+        const response = (await assetProviderCatalogue.load()) as any;
         return (Array.isArray(response) ? response : []).filter((p: ProviderInfo) => p.code !== 'mockprov');
     }
 

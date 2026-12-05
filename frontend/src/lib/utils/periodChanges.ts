@@ -15,10 +15,15 @@
  * The backend answers at most 1,000 items per request (`MAX_BULK_ITEMS`): a longer list goes in batches, one after the
  * other, and its answers are merged into one (X-R64).
  *
+ * The Δ of a pair, once answered, is kept for the session (PERF-4a, `fxPeriodChangeAnswers`): the same pair, day and
+ * range start is not asked again while its rates are the same.
+ *
  * @module utils/periodChanges
  */
 import {zodiosApi} from '$lib/api';
 import {sendBulkBatches} from '$lib/api/bulkBatches';
+import {getFxStoreByPair} from '$lib/features/fx/fxStoreRegistry';
+import {canonicalCacheKey, fxAnswerGenerations, fxPeriodChangeAnswers} from '$lib/stores/signalResultCache';
 import {utcMs} from './dateOnly';
 import {assetRangeDelta, fxRangeDeltas, rangeStartFor, ratioToPercent, type RangeDelta} from './rangeChange';
 
@@ -123,6 +128,9 @@ export async function fetchAssetPeriodChanges(assetIds: readonly number[], asOf:
  * pair shown inverted. Keyed `BASE/QUOTE`; one call for every 1,000 pairs, none for an empty list. A failed call
  * rejects. With `rangeStart`, each pair also gets its Δ over the whole range, both ways (`rangeDeltasByPair`), as for
  * the assets.
+ *
+ * A pair already answered for that day and range start, over the same rates, is not sent (PERF-4a): the call carries
+ * only the others, and the result holds every pair in the order given. A failed call rejects and keeps nothing.
  */
 export async function fetchFxPeriodChanges(
     pairs: ReadonlyArray<{base: string; quote: string}>,
@@ -131,13 +139,26 @@ export async function fetchFxPeriodChanges(
 ): Promise<{periods: PeriodSpec[]; deltasByPair: Map<string, {direct: PeriodDeltas; inverse: PeriodDeltas}>; rangeDeltasByPair: Map<string, {direct: RangeDelta; inverse: RangeDelta}>}> {
     if (pairs.length === 0) return {periods: [], deltasByPair: new Map(), rangeDeltasByPair: new Map()};
     const start = rangeStart === null ? null : rangeStartFor(rangeStart, asOf);
-    const answers = await inBatches(pairs, (batch) =>
+    const wanted = pairs.map(({base, quote}) => {
+        const request = {base, quote, as_of: asOf, ...(start === null ? {} : {range_start: start})};
+        const key = canonicalCacheKey(request);
+        // The store is made if the page has not read the pair's rates yet: its generation must be there to compare.
+        const generations = fxAnswerGenerations(getFxStoreByPair(base, quote).generation);
+        return {name: `${base}/${quote}`, request, key, generations, kept: fxPeriodChangeAnswers.get(key, generations)};
+    });
+    const missing = wanted.filter((pair) => pair.kept === null);
+    const answers = await inBatches(missing, (batch) =>
         zodiosApi.post(
             '/api/v1/fx/currencies/period-changes',
-            batch.map(({base, quote}) => ({base, quote, as_of: asOf, ...(start === null ? {} : {range_start: start})})),
+            batch.map((pair) => pair.request),
         ),
     );
-    const items = answers.flatMap((response) => response.items ?? []);
+    const answered = new Map(answers.flatMap((response) => response.items ?? []).map((item) => [`${item.base}/${item.quote}`, item]));
+    for (const pair of missing) {
+        const item = answered.get(pair.name);
+        if (item) fxPeriodChangeAnswers.set(pair.key, pair.generations, item);
+    }
+    const items = wanted.flatMap((pair) => pair.kept ?? answered.get(pair.name) ?? []);
     return {
         periods: periodsOf(items),
         deltasByPair: new Map(items.map((item) => [`${item.base}/${item.quote}`, {direct: deltasOf(item.periods, (period) => period.change_ratio), inverse: deltasOf(item.periods, (period) => period.inverse_change_ratio)}])),

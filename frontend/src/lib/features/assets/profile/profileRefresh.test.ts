@@ -7,7 +7,7 @@
  * - E6c2 (PROF 19/11): no enricher read (`enrichers_read` 0: every one bound is off, not installed or not configured) →
  *   a warning that nothing was read, never «nothing changed».
  * 87 A5, «Riallinea i profili»: one call for many assets, one toast for all of them; a wait that ends before the answer is
- * «the server goes on», never «failed». 87 B5c: when an asset was read by another round, the toast counts no data (its
+ * «the server goes on», never «failed»; a request limit it is given goes to the call (RA-1). 87 B5c: when an asset was read by another round, the toast counts no data (its
  * own keys, `doneRead` and `partialRead`), and the event says how many assets (`read_elsewhere`).
  * 87 B5b: a read done by another round (served by the cache, or joined to a read in flight) is counted by none: the same
  * notice as after a save, and the event says `read_elsewhere`.
@@ -167,8 +167,17 @@ describe('refreshProfiles (87 A5)', () => {
 
         await expect(refreshProfiles([1, 2], translate)).resolves.toEqual({kind: 'done', results});
         expect(mocks.refreshAssetProfiles).toHaveBeenCalledTimes(1);
-        expect(mocks.refreshAssetProfiles).toHaveBeenCalledWith([1, 2]);
+        expect(mocks.refreshAssetProfiles.mock.calls[0][0]).toEqual([1, 2]);
+        expect(mocks.refreshAssetProfiles.mock.calls[0][1]?.timeoutMs, 'no limit of its own: the store keeps its 15 minutes').toBeUndefined();
         expect(events()).toEqual([{name: 'asset.profiles.refreshed', detail: {assets: 2, read: 2, written: 2, sources_failed: 0, failed: 0}, toast: {variant: 'success', message: 'assets.profile.bulk.done {"read":2,"written":2}'}}]);
+    });
+
+    it('hands the request limit it is given to the call (RA-1)', async () => {
+        mocks.refreshAssetProfiles.mockResolvedValue([asset(1)]);
+
+        await refreshProfiles([1], translate, {timeoutMs: 305_000});
+
+        expect(mocks.refreshAssetProfiles).toHaveBeenCalledWith([1], {timeoutMs: 305_000});
     });
 
     it('warns once for a source that failed on many assets, and for an asset not read', async () => {

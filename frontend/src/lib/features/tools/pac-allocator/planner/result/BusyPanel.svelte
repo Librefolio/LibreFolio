@@ -1,8 +1,9 @@
 <script lang="ts">
     import {LoaderCircle} from 'lucide-svelte';
     import {t} from '$lib/i18n';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import type {BuiltRequest} from '../request';
-    import {BUTTON_SECONDARY, CARD, HINT, SECTION_TITLE} from '../ui';
+    import {CARD, HINT, SECTION_TITLE} from '../ui';
     import {getPlannerProfile, domId, testId} from '../profile';
 
     /** Read once, while the component is created: the Tool's profile (F1 of project 67), the PAC's when none is set. */
@@ -127,7 +128,7 @@
         </p>
     {/if}
     <p class="mt-1 {HINT}">{$t('tools.pacAllocator.planner.busy.locked', {default: 'The configuration is locked while this request is active.'})}</p>
-    <button type="button" class="mt-4 {BUTTON_SECONDARY}" data-testid={testId('busy-stop', profile)} onclick={onstop}>{$t('tools.pacAllocator.planner.busy.stop', {default: 'Stop waiting'})}</button>
+    <Button label={$t('tools.pacAllocator.planner.busy.stop', {default: 'Stop waiting'})} class="mt-4" data-testid={testId('busy-stop', profile)} onclick={onstop} />
     <p class="mt-1 {HINT}">{$t('tools.pacAllocator.planner.busy.stopHint', {default: 'Stopping only stops the wait: the server may finish anyway, and that answer is discarded.'})}</p>
 </section>
 

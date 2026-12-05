@@ -89,7 +89,7 @@
     } from '$lib/stores/chartSettingsStore.svelte';
     import type {LineShape} from '$lib/components/charts/lineShape';
     import {ensureCurrenciesLoaded, getCurrencyInfo} from '$lib/stores/reference/currencyStore';
-    import {invalidateFxRoutes} from '$lib/stores/reference/fxRoutesStore';
+    import {fetchFxRoutes, invalidateFxRoutes} from '$lib/stores/reference/fxRoutesStore';
     import {loadAssetCatalogue, loadCatalogueAsset, markAssetCatalogueStale} from '$lib/stores/reference/assetStore';
     import {extractErrorMessage} from '$lib/utils/trySave';
     import {currentLanguage} from '$lib/stores/app/language';
@@ -111,6 +111,7 @@
     import {buildOverlaySignalInfoMap} from '$lib/components/charts/signalLabel';
     import {ensureSignalFxPairs, fxPairSlugsOf} from '$lib/features/signals/comparisonSeries';
     import {buildFxPairComparisonQuery, fxPairComparisonViews} from '$lib/features/signals/crossTypeCalendar';
+    import {askMissing, forgetCalendarConversions, splitHeldComparedPairs} from '$lib/features/signals/calendarReturnAnswers';
     import {
         applyComparisonAssetsData,
         buildComparisonSyncRange,
@@ -430,9 +431,9 @@
     $effect(() => onRealigned((id) => afterProfileRead([id])));
 
     /**
-     * «Riallinea» of the header on the «Profilo» tab (87 B4, B7): its window, with the «Arricchitori» section, reads at
-     * once. One run per asset, kept while the page lives: a read left going on one asset never blocks the next, and a
-     * click while it reads opens the window on it again.
+     * «Riallinea» of the header on the «Profilo» tab (87 B4, B7, RA-1): its window, with the «Arricchitori» section,
+     * reads on «Avvia». One run per asset, kept while the page lives: a read left going on one asset never blocks the next,
+     * and a click while it reads opens the window on it again.
      */
     const realignRuns = new Map<number, ProfileBulkRefresh>();
     function realignRunOf(assetId: number): ProfileBulkRefresh {
@@ -1435,14 +1436,17 @@
             calendarPairViews = new Map();
             return;
         }
+        // What the session already holds is drawn at once; only the rest is asked.
+        const split = splitHeldComparedPairs(entries, (entry) => entry.request);
+        const viewsOf = (answers: ReadonlyArray<{entries: readonly (typeof entries)[number][]; answer: unknown}>) => new Map(answers.flatMap((part) => [...fxPairComparisonViews(part.answer, part.entries)]));
         try {
-            const response = await zodiosApi.convert_currency_bulk_api_v1_fx_currencies_convert_post(entries.map((entry) => entry.request));
+            const answers = await askMissing(split, (missing) => zodiosApi.convert_currency_bulk_api_v1_fx_currencies_convert_post(missing.map((entry) => entry.request)), current);
             if (!current()) return;
-            calendarPairViews = fxPairComparisonViews(response, entries);
+            calendarPairViews = viewsOf(answers);
         } catch (e) {
             if (!current()) return;
             console.error('Failed to load the rolling return of the compared FX pairs:', e);
-            calendarPairViews = new Map(entries.map((entry) => [entry.configId, emptyCalendarReturnView('error')]));
+            calendarPairViews = new Map([...viewsOf(split.held), ...split.missing.map((entry) => [entry.configId, emptyCalendarReturnView('error')] as const)]);
         }
     }
 
@@ -1668,7 +1672,7 @@
         const current = () => pageAlive && data.assetId === requestedAssetId && isClientSessionCurrent(sessionGeneration);
         if (!current()) return;
         try {
-            const response = await zodiosApi.list_routes_api_v1_fx_providers_routes_get();
+            const response = await fetchFxRoutes();
             if (!current()) return;
             const items = response.items ?? [];
             const slugSet = new Set<string>();
@@ -1928,8 +1932,9 @@
         // B-8 (87 B4): Refresh reads the profile again too — the «Profilo» tab and its panels follow the key
         invalidateAssetProfile(requestedAssetId);
         profileRefreshKey += 1;
-        // N64: Refresh asks everything again — the signal answers too, the comparisons' calendar returns included.
+        // N64: Refresh asks everything again — the signal answers too, the comparisons' calendar returns included, and the compared pairs'.
         clearAssetPageAnswers();
+        forgetCalendarConversions();
         rearmMaxPendingBeforeReload();
         const requestedUrlStart = urlDateStart;
         const requestedUrlEnd = urlDateEnd;
@@ -1962,12 +1967,13 @@
     }
 
     /**
-     * The user's «Aggiorna». The catalogue has no time limit, so its rows are asked again too, in silence: a failed read
-     * keeps what the page shows.
+     * The user's «Aggiorna». The catalogue and the configured FX routes have no time limit, so they are asked again too, in
+     * silence: a failed read keeps what the page shows.
      */
     async function handleUserRefresh() {
         markAssetCatalogueStale();
-        await Promise.all([handleRefresh(), applyCatalogueRow().catch(() => false), loadAssetList()]);
+        invalidateFxRoutes();
+        await Promise.all([handleRefresh(), applyCatalogueRow().catch(() => false), loadAssetList(), loadFxPairSlugs()]);
     }
 
     async function reloadMetadata() {

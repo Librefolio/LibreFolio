@@ -1,63 +1,101 @@
 # 🧠 AI Export del portafoglio
 
-Esporta l'intero portafoglio, così come lo mostra la dashboard, per chiedere a un'AI informazioni sulla sua struttura, sulla sua
-performance, su un piano di investimento ricorrente o sulle tue minusvalenze fiscali. Le opzioni e come incollare sono nella
-[Panoramica di AI Export](index.md).
+Esporta l'intero portafoglio, così come lo mostra la Dashboard, per chiedere a un'AI informazioni sulla sua struttura, sulla sua performance, su un piano di investimento ricorrente, sulle tue minusvalenze fiscali o su come gestirne il rischio. Le opzioni e le modalità di incollaggio sono nella [panoramica di AI Export](index.md).
 
 ---
 
 ## 📍 Dove trovarlo
 
-Nella **Dashboard**, seleziona **AI Export** nella barra degli strumenti, accanto a **Aggiorna**. Si apre inizialmente su
-**Pianificazione PAC**.
+Nella **Dashboard**, seleziona **AI Export** nella barra degli strumenti, accanto a **Aggiorna**. Si apre inizialmente sul **Piano di investimento ricorrente**.
 
 L'esportazione segue la [Dashboard](../dashboard/index.md):
 
-- i broker che **possiedi** con una quota superiore allo 0%, ristretti dal filtro broker quando è attivo;
-  i broker condivisi con te come editor o visualizzatore sono esclusi;
-- la valuta della dashboard, con l'ultimo giorno del suo intervallo di date come data di esportazione.
+- i broker che **possiedi** con una quota superiore allo 0%, ristretti dal filtro broker quando è attivo; i broker condivisi con te come editor o visualizzatore sono esclusi. Con un filtro attivo, il prompt nomina comunque ogni broker che possiedi, inclusi quelli esclusi (vedi [Privacy](index.md#privacy));
+- **la tua quota** di ciascun broker, nelle posizioni, nella liquidità e nei lotti FIFO: su un broker di cui sei comproprietario al 50%, l'esportazione ne conta la metà. Il pannello [Analisi dei lotti FIFO](../dashboard/positions.md#fifo-lots-analysis) dell'app mostra invece gli importi complessivi del broker, quindi i suoi lotti e quelli dell'esportazione possono differire;
+- la valuta della Dashboard, con l'ultimo giorno del suo intervallo di date come data di esportazione.
 
-Il pulsante si attiva una volta che la dashboard ha caricato i tuoi broker, e resta disattivato se non ne possiedi nessuno
-con una quota superiore allo 0%.
+Il pulsante si attiva quando la Dashboard ha caricato i tuoi broker e resta disattivato se non ne possiedi nessuno con una quota superiore allo 0%.
 
 ---
 
-## 📤 Dati esportati
+## 📤 Esportazione dei dati
 
 | Scelta | Cosa ottieni |
 | :--- | :--- |
-| **Portafoglio e andamento** | Posizioni, liquidità, allocazioni, performance, flussi, reddito, costi registrati, un riepilogo FIFO economico, un contesto di mercato compatto per asset e drawdown |
-| **Storico Asset del portafoglio** | Prezzi dettagliati, rendimenti, indicatori, stati ed eventi per ogni asset che possiedi, con copertura |
+| **Panoramica e storico del portafoglio** | Posizioni, liquidità, allocazioni, performance, flussi, redditi, costi registrati, un riepilogo FIFO economico, un contesto di mercato compatto per asset e drawdown |
+| **Storico degli asset del portafoglio** | Prezzi dettagliati, rendimenti, indicatori, stati ed eventi per ciascun asset che possiedi, con copertura |
 
 ---
 
 ## 🎯 Analisi
 
+Ogni analisi in questa pagina risponde nella forma breve descritta nella [panoramica](index.md#short-answers): prima la risposta, in circa una pagina, poi alcune domande di approfondimento che vale la pena porre.
+
 | Analisi | Cosa fa l'AI |
 | :--- | :--- |
-| **Pianificazione PAC** | Pianifica investimenti ricorrenti condizionali a partire dai tuoi dati, chiedendo solo ciò che manca |
-| **Ribilanciamento portafoglio** | Confronta la tua allocazione con gli obiettivi che fornisci e delinea percorsi di ribilanciamento condizionali |
-| **Performance e cause di mercato** | Spiega il tuo risultato e ricerca driver di mercato con riferimenti temporali per ogni asset che possiedi: usa un'AI in grado di cercare sul web |
-| **Strategie per compensare minusvalenze** | Esplora come le minusvalenze fiscali disponibili o in scadenza potrebbero compensare le plusvalenze, usando i tuoi lotti FIFO |
+| **Piano di investimento ricorrente** | Pianifica investimenti ricorrenti a partire dai tuoi dati: dove il nuovo denaro è più utile, tutto in una volta o a tappe, e il piano che ne consegue |
+| **Ribilanciamento del portafoglio** | Misura quanto il tuo portafoglio dista dai target che indichi, se valga la pena muoversi ora, considerati i costi, e in che modo |
+| **Performance del portafoglio e fattori di mercato** | Spiega cosa ha determinato il tuo risultato nel periodo, con notizie datate che verifica sul web per i movimenti che contano: usa un'AI in grado di cercare sul web |
+| **Strategie di compensazione delle minusvalenze** | Mostra cosa rappresentano i tuoi lotti FIFO rispetto alle tue minusvalenze fiscali, chiede ciò che le serve, poi confronta le strade da seguire |
+| **Strategie di protezione** | Dice se proteggere il portafoglio abbia senso ora e, solo se ha senso, con quale protezione, su quale parte e in che misura |
+| **Regime di mercato e gestione del rischio** | Dice in quale fase si trova la parte più esposta del portafoglio e quale percorso di gestione del rischio abbia più senso ora |
 
 ??? note "📅 Piano di investimento ricorrente — cosa ti chiederà l'AI"
 
-    L'AI parte dai tuoi dati e chiede solo ciò che cambia il piano: quanto puoi investire e
-    con quale frequenza, il tuo obiettivo e orizzonte temporale, quanto calo puoi sopportare, e limiti pratici come
-    liquidità, broker, ordini minimi o asset da evitare. Non indovina mai queste risposte, può
-    abbozzare scenari condizionali nel frattempo, e confronta l'investire subito con l'investire
-    per fasi.
+    L'AI parte dai tuoi dati e da ciò che le comunichi, e le viene detto di non dedurre il tuo budget, obiettivo, orizzonte, target o tolleranza al rischio dalle tue cifre. Quando manca qualcosa, le viene chiesto di fornire comunque un piano di base costruito sulle ipotesi più caute, dichiarare ciò che ha assunto e porre fino a cinque domande che cambierebbero il piano: l'importo disponibile ora, il tuo obiettivo e il tuo orizzonte, la tua riserva di emergenza, la maggiore caduta che puoi sopportare e se le vendite sono consentite. Confronta l'investire subito con l'investire a tappe. Il numero di quote e gli ordini sono lasciati all'allocatore PAC di LibreFolio (vedi [sotto](#calculate-it-in-librefolio)).
 
-??? note "🧾 Strategie di compensazione delle minusvalenze — tieni a portata di mano i tuoi dati fiscali"
+??? note "🧾 Strategie di compensazione delle minusvalenze — chiede prima, poi confronta"
 
-    I lotti FIFO sono il calcolo economico di LibreFolio, non la tua posizione fiscale legale. Prima di confrontare
-    i percorsi, l'AI chiede la tua residenza fiscale e il regime fiscale, il tipo di conto e il tuo inventario
-    ufficiale delle minusvalenze fiscali (per esempio il *cassetto fiscale* italiano) con importi, categorie e
-    date di scadenza. Non suggerisce mai un'operazione solo per motivi fiscali.
+    Le tue minusvalenze fiscali provengono da te, mai dai dati: una minusvalenza realizzata in LibreFolio potrebbe essere già stata utilizzata, essere scaduta o non essere fiscalmente rilevante. All'AI viene detto di non dedurre il tuo Paese o regime fiscale dalla tua valuta, dai tuoi broker o dalla tua lingua.
+
+    - **Senza le tue minusvalenze**, la prima risposta è breve: cosa indicano i tuoi lotti, una mappa delle posizioni che contano (in plusvalenza, che potrebbero assorbire una minusvalenza; in minusvalenza) e fino a cinque domande: il tuo Paese di residenza fiscale e il tuo regime; ciascuna minusvalenza ancora utilizzabile, con il suo importo, la sua scadenza e il suo broker; cosa vuoi ottenere da esse; le posizioni che non devono essere vendute; le vendite già pianificate quest'anno.
+    - **Con esse**, cerca sul web le regole del tuo Paese che determinano la risposta, ciascuna con la sua fonte e data, e confronta le strade da seguire: lasciar scadere le minusvalenze, realizzare plusvalenze per utilizzarle o realizzare minusvalenze di proposito quando è il tuo obiettivo. Per ciascuna, dice cosa utilizza o crea, entro quale data, quanto costa e cosa cambia nel tuo portafoglio.
+
+    I lotti FIFO sono un calcolo economico di LibreFolio, non la tua posizione fiscale legale: l'AI indica una posizione come candidata, mai come deducibile, e ti dice di confermare le regole con il tuo broker o un consulente. Un risparmio fiscale è una ragione tra le altre, e lasciar scadere una minusvalenza può essere la scelta ragionevole.
+
+??? note "🛡️ Strategie di protezione — i fatti sul rischio che riporta"
+
+    L'AI risponde prima sì o no: proteggere il portafoglio ha senso ora? Lo giudica da quanto il portafoglio e ciascuna posizione sono scesi dai rispettivi massimi, dalla loro tendenza, da quanto del portafoglio è realmente esposto, dalla tua liquidità libera e dalla volatilità attuale del mercato più vicino alle tue posizioni esposte, che cerca sul web. Solo se la risposta è sì dice quale protezione, su quale parte, quanto ampia e a quale costo rispetto alla tua liquidità libera, soppesando mosse semplici (ridurre le posizioni, costruire un cuscinetto di liquidità, bande di ribilanciamento) prima di qualsiasi strumento di copertura e considerando, tra gli strumenti di copertura, solo quelli offerti dai tuoi broker.
+
+    L'esportazione contiene le misure di rischio proprie di LibreFolio:
+
+    - la **quota del rischio del portafoglio** di ciascuna posizione accanto al suo peso;
+    - la **perdita di un mese negativo** (livello di confidenza del 95%, orizzonte di 30 giorni);
+    - le **posizioni che si muovono insieme**: le coppie più correlate e quelle meno correlate.
+
+    Sono misurate sulle posizioni della data di esportazione, nei 12 mesi precedenti, qualunque periodo AI tu scelga. **Non sono i numeri della [scheda Rischio](../dashboard/risk.md)**: la scheda segue il periodo della Dashboard e misura il mese negativo sulla storia reale del portafoglio, mentre l'esportazione applica le posizioni attuali agli ultimi 12 mesi. Le posizioni senza una serie di prezzi utilizzabile sono escluse dalle misure, e i dati indicano quali.
+
+??? note "🧭 Regime di mercato e gestione del rischio — la fase e il percorso"
+
+    L'AI individua il gruppo di posizioni che porta la maggior parte del rischio del portafoglio e dice in quale fase si trova: compiacenza o euforia, tendenza rialzista sana, correzione iniziale, fase avanzata di vendite, rimbalzo o fase mista. Fornisce i due fatti che meglio supportano la fase e quello che la contraddice. Poi sceglie uno di quattro percorsi e i livelli che cambierebbero la risposta:
+
+    - **non fare nulla** (nessuna azione tattica, l'impostazione predefinita);
+    - **ribilanciare o impostare bande di peso**;
+    - **mantenere liquidità a tappe**, investendola in tranche a livelli fissati in anticipo;
+    - **coprire** il gruppo esposto (la scelta di quale copertura e in che misura spetta alle Strategie di protezione).
+
+    L'esportazione contiene le stesse misure di rischio delle Strategie di protezione e, per il portafoglio e ciascuna posizione, la **volatilità recente degli ultimi 60 giorni** accanto a quella su un periodo fino a un anno. I livelli di mercato come il VIX **non** sono forniti da LibreFolio: l'AI li cerca sul web, quindi usa un assistente in grado di cercare. In caso contrario, all'AI viene chiesto di dichiararlo nella prima riga e di considerare la fase provvisoria.
+
+    Questa analisi chiede all'AI suggerimenti finanziari: prima che sia preparata, LibreFolio mostra l'[avviso di accettazione](index.md#acceptance-notice).
+
+---
+
+## 🧮 Calcolalo in LibreFolio {: #calculate-it-in-librefolio }
+
+Alcune analisi includono una sezione dopo i dati, **Calcolalo in LibreFolio**, che indirizza l'AI, e quindi te, agli strumenti propri di LibreFolio. È scritta nella lingua della tua interfaccia, con le etichette che vedi nell'app.
+
+| Analisi | Rimanda a |
+| :--- | :--- |
+| **Piano di investimento ricorrente** | L'[allocatore PAC](../tools/pac-allocator/index.md), con i valori da inserire passo dopo passo. All'AI viene chiesto di non calcolare da sola quote e ordini |
+| **Ribilanciamento del portafoglio** | Il [ribilanciatore del portafoglio](../tools/portfolio-rebalancer/index.md), con i valori da inserire passo dopo passo e l'impostazione di fedeltà ai target adatta al piano |
+| **Regime di mercato e gestione del rischio** | In breve, il ribilanciatore del portafoglio, l'allocatore PAC e l'analisi delle Strategie di protezione: i loro nomi e dove trovarli. L'AI ti indirizza solo a quello richiesto dal suo percorso |
+
+Le altre analisi non contengono alcun rimando.
 
 ---
 
 ## 🔗 Correlati
 
-- 🧠 **[Panoramica di AI Export](index.md)** — opzioni, come incollare e privacy
+- 🧠 **[Panoramica di AI Export](index.md)** — opzioni, incollaggio e privacy
 - 📊 **[Dashboard](../dashboard/index.md)** — l'ambito che questa esportazione segue
+- 🛠️ **[Strumenti](../tools/index.md)** — l'allocatore PAC e il ribilanciatore del portafoglio

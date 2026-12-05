@@ -217,7 +217,7 @@ test.describe('Portfolio rebalancer — «Invest only» on real data (S6)', () =
             const row = dialog.locator(`[data-testid="${PREFIX}-liquidity-copy-broker"][data-broker-id="${brokerId}"]`);
             await expect(row, 'the account owns its broker: it may be copied').toHaveAttribute('data-selectable', 'true');
             await row.getByTestId(`${PREFIX}-liquidity-copy-check`).click();
-            await expect(row.getByTestId(`${PREFIX}-liquidity-copy-check`)).toHaveAttribute('aria-pressed', 'true');
+            await expect(row.getByTestId(`${PREFIX}-liquidity-copy-check`)).toHaveAttribute('aria-checked', 'true');
             await expect(row).toHaveAttribute('data-selected', 'true');
             await dialog.getByTestId(`${PREFIX}-liquidity-copy-apply`).click();
             await expect(dialog).toHaveCount(0, {timeout: UI_TIMEOUT_MS});

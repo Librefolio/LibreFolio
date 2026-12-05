@@ -326,7 +326,7 @@
 
 ## Problems
 
-| [[problems/planner-same-request-different-plans]] | **Project 67, measurement (a).** Three random seeds per request: small cases gave one plan in ten calls, the G5 browser request ten plans differing by cents on one conversion and one transfer (canonical tie-break `rejected`); the user texts wait for the developer | open | planner, scip, seeds, determinism |
+| [[problems/planner-same-request-different-plans]] | **Project 67, measurement (a).** Three random seeds per request: small cases gave one plan in ten calls, the G5 browser request ten plans differing by cents on one conversion and one transfer (canonical tie-break `rejected`). Accepted by the developer (04/12): the texts say a tie may show another plan, `plan` is not `deterministic` | accepted | planner, scip, seeds, determinism |
 | [[problems/derived-css-properties-resolve-where-declared]] | **Docs (07/11).** A custom property naming another is computed where declared: derived roles on `:root` kept light values under Material's dark scheme on `body`; the hook adds the scheme selector to the derived block. | resolved | docs, css, custom-properties, dark-mode |
 | [[problems/body-background-covers-negative-z-fixed-layer]] | **Theme (06–07/11).** Giving `html` a background stopped the body background from propagating to the canvas; the dark body background then covered the fixed `z-index: -10` login animation. One element owns the page background. | resolved | frontend, css, dark-mode |
 | [[problems/exact-key-tests-break-when-response-gains-a-field]] | **Waves 8–9.** Exact-key assertions on the restore report broke twice when other lots added fields (C8, C9); grep for them before adding a field; partial mocks keep real exports. | recurs | testing, api, parallel-work |

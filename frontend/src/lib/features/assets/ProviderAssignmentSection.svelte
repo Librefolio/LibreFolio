@@ -12,7 +12,7 @@
 <script lang="ts">
     import {onDestroy, untrack} from 'svelte';
     import {_ as t} from '$lib/i18n';
-    import {zodiosApi} from '$lib/api';
+    import {assetProviderCatalogue} from '$lib/stores/reference/pluginCatalogues';
     import {SimpleSelect} from '$lib/components/ui/select';
     import {CurrencySearchSelect} from '$lib/components/ui/select';
     import type {SelectOption} from '$lib/components/ui/select';
@@ -297,8 +297,8 @@
 
     async function loadProviders() {
         try {
-            const response = (await zodiosApi.list_providers_api_v1_assets_provider_get()) as any;
-            providers = Array.isArray(response) ? response : [];
+            const response = (await assetProviderCatalogue.load()) as any;
+            providers = Array.isArray(response) ? [...response] : [];
             providersLoaded = true;
         } catch (e: any) {
             console.error('Failed to load providers:', e);

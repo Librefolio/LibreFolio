@@ -1,94 +1,90 @@
-# 🏁 Liquidación al Vencimiento
+# 🏁 Liquidación al vencimiento
 
-Un evento de **liquidación al vencimiento** marca el final de un instrumento financiero a plazo fijo: el emisor devuelve el principal (valor nominal) al inversor y no se realizan más cálculos de precio.
+Un evento de **liquidación al vencimiento** marca el final de un instrumento financiero a plazo fijo — el emisor devuelve el principal (valor nominal) al inversor y no se realizan más cálculos de precio.
 
 ---
 
 ## 📖 Definición
 
-El vencimiento es la fecha en la que un instrumento de deuda (bono, letra, certificado de depósito, préstamo a plazo) llega a su fin contractual. En esta fecha:
+El vencimiento es la fecha en la que un instrumento de deuda (bono, pagaré, certificado de depósito, préstamo a plazo) alcanza su fin contractual. En esta fecha:
 
-1. El **principal** (valor nominal / valor par) se devuelve al inversor
-2. Se realiza cualquier **pago de interés final** (si corresponde)
-3. El instrumento **deja de existir**: no hay más valoraciones ni negociaciones
+1. Se devuelve el **principal** (valor nominal / valor a la par) al inversor
+2. Se realiza cualquier **pago final de intereses** (si corresponde)
+3. El instrumento **deja de existir** — no hay más fijación de precios ni negociación
 
-### Instruments con Fechas de Vencimiento
+### Instrumentos con fecha de vencimiento
 
-| Instrumento | Vencimiento Típico | Liquidación |
+| Instrumento | Vencimiento típico | Liquidación |
 |------------|-----------------|------------|
-| **Letras del Tesoro** | 4 semanas – 1 año | Valor par al vencimiento |
-| **Bonos del Estado** | 2 – 30 años | Valor par + cupón final |
-| **Bonos Corporativos** | 1 – 30 años | Valor par + cupón final |
-| **Certificados de Depósito** | 1 mes – 5 años | Principal + intereses devengados |
-| **Depósitos a Plazo** | 1 mes – 5 años | Principal + intereses |
+| **Letras del Tesoro** | 4 semanas – 1 año | Valor nominal al vencimiento |
+| **Bonos gubernamentales** | 2 – 30 años | Valor nominal + cupón final |
+| **Bonos corporativos** | 1 – 30 años | Valor nominal + cupón final |
+| **Certificados de depósito** | 1 mes – 5 años | Principal + intereses devengados |
+| **Depósitos a plazo** | 1 mes – 5 años | Principal + intereses |
 | **Préstamos P2P** | 1 – 5 años | Principal restante |
 
 ---
 
-## 📉 Impacto en el Precio de Mercado
+## 📉 Impacto en el precio de mercado
 
-A medida que un bono se acerca al vencimiento, su precio de mercado converge hacia el **valor nominal** (par), independientemente de si cotizaba con prima o con descuento:
+A medida que un bono se aproxima a su vencimiento, su precio de mercado converge hacia el **valor nominal** (par), independientemente de si cotizaba con prima o con descuento:
 
 $$
-\lim_{d \to \text{vencimiento}} P(d) = \text{Valor Nominal}
+\lim_{d \to \text{maturity}} P(d) = \text{Face Value}
 $$
 
 Este fenómeno se denomina **pull to par**:
 
-- **Bonos con prima** (precio > par): El precio disminuye gradualmente hacia el valor par
-- **Bonos con descuento** (precio < par): El precio aumenta gradualmente hacia el valor par
+- **Bonos con prima** (precio > par): el precio disminuye gradualmente hacia el par
+- **Bonos con descuento** (precio < par): el precio aumenta gradualmente hacia el par
 
-!!! example "Ejemplo: Vencimiento de Bono del Estado"
+!!! example "Ejemplo: vencimiento de un bono gubernamental"
 
-    Un bono del Estado a 10 años con valor nominal de 1.000 € y un cupón anual del 3%:
+    Un bono gubernamental a 10 años con valor nominal de €1,000 y cupón anual del 3 %:
 
-    - **En la emisión** (2015): Precio = 1.000 € (par)
-    - **A mitad de vida** (2020): Precio = 1.050 € (prima, porque las tasas de mercado bajaron)
-    - **Cerca del vencimiento** (2024): Precio = 1.005 € (convergiendo al par)
-    - **Al vencimiento** (2025-01-15): El inversor recibe:
-    - 1.000 € (devolución del valor nominal)
-    - 30 € (cupón anual final)
-    - Total: 1.030 €
+    - **En la emisión** (2015): precio = €1,000 (par)
+    - **A mitad de su vida** (2020): precio = €1,050 (con prima, porque las tasas de mercado bajaron)
+    - **Cerca del vencimiento** (2024): precio = €1,005 (convergiendo al par)
+    - **Al vencimiento** (2025-01-15): el inversor recibe:
+        - €1,000 (devolución del valor nominal)
+        - €30 (cupón anual final)
+        - Total: €1,030
 
-!!! example "Ejemplo: Bono Cupón Cero"
+!!! example "Ejemplo: bono cupón cero"
 
-    Un bono cupón cero con valor nominal de $1.000 adquirido por $850:
+    Un bono cupón cero con valor nominal de $1,000 comprado a $850:
 
-    - **En la compra**: Precio = $850 (descuento)
-    - **Al vencimiento**: El inversor recibe $1.000
-    - **Rendimiento implícito**: $150 ($1.000 − $850)
-    - Sin pagos de intereses intermedios; todo el retorno proviene de la liquidación al vencimiento
+    - **En la compra**: precio = $850 (descuento)
+    - **Al vencimiento**: el inversor recibe $1,000
+    - **Rentabilidad implícita**: $150 ($1,000 − $850)
+    - No hay pagos de intereses intermedios — toda la rentabilidad proviene de la liquidación al vencimiento
 
 ---
 
-## 📊 Después del Vencimiento
+## 📊 Después del vencimiento
 
-Una vez que se registra un evento de liquidación al vencimiento en LibreFolio:
+Una vez registrado un evento de liquidación al vencimiento en LibreFolio:
 
-- La **serie de precios** del activo finaliza en la fecha de vencimiento
+- La **serie de precios del activo termina** en la fecha de vencimiento
 - El importe de la liquidación representa el **punto de datos final**
-- El activo puede permanecer en el sistema para análisis históricos, pero no recibirá nuevos datos de precios
+- El activo puede permanecer en el sistema para análisis histórico, pero no recibirá nuevos datos de precios
 
-!!! note "Excepción: intereses de mora después del vencimiento"
+!!! note "Excepción: intereses de demora después del vencimiento"
 
-    Los activos valorados por el proveedor **Scheduled Investment** pueden configurarse con
-    **Intereses de mora**: después de que finaliza el último período programado, primero se aplica
-    un período de gracia configurable (en días), luego una tasa de penalización sigue acumulándose
-    más allá del vencimiento hasta la liquidación. En ese caso la serie de precios no se detiene en
-    el vencimiento — véase [proveedor Scheduled Investment](../../../user/assets/providers/scheduled-investment.md#late-interest).
+    Los activos valorados por el proveedor de **inversión programada** se pueden configurar con **intereses de demora**: una vez finalizado el último periodo programado, se aplica primero un periodo de gracia configurable (en días) y, después, se sigue devengando interés a una tasa de penalización más allá del vencimiento. En ese caso, la serie de precios no se detiene en el vencimiento. La serie termina solo si en la configuración de intereses de demora está activada la opción **generar intereses**: entonces el proveedor añade un `MATURITY_SETTLEMENT` en la última fecha de vencimiento tardío y la serie se detiene después de ella. Sin esa opción, el devengo nunca termina — consulte el [proveedor de inversión programada](../../../user/assets/providers/scheduled-investment.md#late-interest).
 
 ---
 
-## 🧮 Cómo gestiona LibreFolio la Liquidación al Vencimiento
+## 🧮 Cómo gestiona LibreFolio la liquidación al vencimiento
 
-En LibreFolio, se registra un evento `MATURITY_SETTLEMENT` con:
+En LibreFolio, un evento `MATURITY_SETTLEMENT` se registra con:
 
-- **Fecha**: La fecha de vencimiento
-- **Importe**: El valor nominal / importe del principal devuelto
-- **Divisa**: La moneda de la liquidación
-- **Notas**: Descripción opcional (ej., "Bono del Tesoro a 10 años vencido")
+- **Fecha**: la fecha de vencimiento
+- **Importe**: el importe devuelto ese día (normalmente el valor nominal / principal; consulte la nota sobre la inversión programada a continuación para saber cómo lo establece el proveedor)
+- **Moneda**: la moneda de la liquidación
+- **Notas**: descripción opcional (p. ej., "Bono del Tesoro a 10 años vencido")
 
-Para el proveedor **Scheduled Investment**, la fecha de vencimiento se configura en la configuración del proveedor. La fórmula de cálculo de precios reconoce que no ocurre más devengo después del vencimiento:
+Para el proveedor de **inversión programada** no existe una configuración independiente de la fecha de vencimiento: la fecha de vencimiento es la `end_date` del **último periodo programado**. El proveedor crea automáticamente un `MATURITY_SETTLEMENT` en esa fecha solo si el último periodo tiene activada la opción **generar intereses** y los **intereses de demora** están desactivados. Su importe es lo que queda después del cupón de ese día: el principal cuando el cupón final se paga ese día (el cupón es un evento `INTEREST` independiente), o el valor devengado de ese día cuando no se paga cupón. Con una liquidación establecida, no se produce más devengo después del vencimiento:
 
 $$
 \text{price}(d) = \begin{cases}
@@ -97,11 +93,13 @@ $$
 \end{cases}
 $$
 
+Sin esa liquidación (último periodo con la opción generar intereses desactivada, o intereses de demora activados sin su propia opción generar intereses), la fórmula no se aplica y no existe ningún evento de liquidación.
+
 ---
 
 ## 🔗 Relacionado
 
 - 📅 **[Resumen de eventos de activos](index.md)** — Todos los tipos de eventos
-- 📈 **[Intereses](interest.md)** — Pagos de cupones periódicos antes del vencimiento
-- 📆 **[Convenciones de Recuento de Días](../../fundamentals/day-count.md)** — Cómo se calcula el devengo entre fechas de cupón
-- 📊 **[Ajuste de Precio](price-adjustment.md)** — Cambios de valor no monetarios antes del vencimiento
+- 📈 **[Interés](interest.md)** — Pagos periódicos de cupones antes del vencimiento
+- 📆 **[Convenciones de recuento de días](../../fundamentals/day-count.md)** — Cómo se calcula el devengo entre fechas de cupón
+- 📊 **[Ajuste de precio](price-adjustment.md)** — Cambios de valor no monetarios antes del vencimiento

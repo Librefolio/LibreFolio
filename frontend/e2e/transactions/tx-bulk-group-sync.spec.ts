@@ -40,7 +40,7 @@
  * tx-form-quantity · tx-form-cash-wrap · tx-form-optional-toggle · tx-form-description · tx-form-charges[data-state] ·
  * tx-form-charges-add-FEE · tx-form-charge-row[data-charge-key][data-charge-id] · tx-form-charge-cash-<key>-amount ·
  * tx-form-charge-note-<key> · tx-form-charges-link-existing · tx-picker-modal · tx-picker-add ·
- * tx-form-unlink-saved · tx-form-unlink-saved-item[data-tx-id] · confirm-modal-{confirm,cancel}.
+ * tx-form-unlink-saved · tx-group-row[data-affected][data-tx-id] (66 DLG-5) · confirm-modal-{confirm,cancel}.
  * A saved Bulk row is found by the `#<id>` its ID cell shows; a new one by the description it carries (and, for a
  * copy, the status «new»). The grid shows no asset id: the verdict is the batch sent and the server, read back.
  *
@@ -755,9 +755,10 @@ async function answerUnlinkWindow(page: Page, ids: number[], button: 'confirm' |
     const window = page.getByTestId('tx-form-unlink-saved');
     await expect(window, '66 TL-12: no window before a saved transaction is unlinked').toBeVisible({timeout: 8_000});
     const dialog = page.getByRole('dialog').filter({has: window}).last();
-    const items = dialog.getByTestId('tx-form-unlink-saved-item');
+    // 66 DLG-5: the window draws «The group»; what stays behind is the rows with data-affected.
+    const items = dialog.locator('[data-testid="tx-group-row"][data-affected="true"]');
     await expect(items).toHaveCount(ids.length);
-    for (const id of ids) await expect(dialog.locator(`[data-testid="tx-form-unlink-saved-item"][data-tx-id="${id}"]`), `#${id} is named`).toBeVisible();
+    for (const id of ids) await expect(dialog.locator(`[data-testid="tx-group-row"][data-affected="true"][data-tx-id="${id}"]`), `#${id} is named`).toBeVisible();
     await dialog.getByTestId(`confirm-modal-${button}`).click();
     await expect(window).toBeHidden({timeout: 8_000});
 }
