@@ -11,8 +11,10 @@
     import {onDestroy, onMount, tick, untrack} from 'svelte';
     import {MediaQuery, SvelteSet} from 'svelte/reactivity';
     import {afterNavigate, beforeNavigate, goto} from '$app/navigation';
-    import {ArrowLeft, ArrowRight, ChevronDown, ChevronUp, CircleStop} from 'lucide-svelte';
+    import {ArrowLeft, ArrowRight, CircleStop} from 'lucide-svelte';
     import {t} from '$lib/i18n';
+    import ExplainLabel from '$lib/components/ui/feedback/ExplainLabel.svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import ConfirmModal from '$lib/components/ui/modals/ConfirmModal.svelte';
     import {userSettings} from '$lib/stores/app/settings';
     import {assertToolAccount, prepareToolRun} from '../../contracts';
@@ -29,8 +31,7 @@
     import type {PlannerStep} from './types';
     import {declaredPhases, domId, getPlannerProfile, testId} from './profile';
     import {PLANNER_OPERATION} from './defaults';
-    import {BUTTON_PRIMARY, BUTTON_SECONDARY, CARD, NOTICE, SECTION_TITLE} from './ui';
-    import HelpTip from './shared/HelpTip.svelte';
+    import {CARD, NOTICE, SECTION_TITLE} from './ui';
     import IssueList from './shared/IssueList.svelte';
     import StepNav from './shell/StepNav.svelte';
     import {provideStepTitleSlot} from './shell/stepTitle.svelte';
@@ -385,12 +386,8 @@
                 </h2>
                 <p class="mt-3 text-sm">{$t(`${PLANNER_KEY}.stopped.body`, {default: 'You stopped waiting. If the server finishes, its answer is discarded. The configuration is intact.'})}</p>
                 <div class="mt-4 flex flex-wrap gap-3">
-                    <button type="button" class={BUTTON_SECONDARY} data-testid={testId('stopped-edit', profile)} onclick={() => editStep('review')}>
-                        {$t(`${PLANNER_KEY}.actions.editConfiguration`, {default: 'Edit configuration'})}
-                    </button>
-                    <button type="button" class={BUTTON_PRIMARY} data-testid={testId('stopped-calculate', profile)} onclick={() => void calculate()}>
-                        {$t(`${PLANNER_KEY}.review.calculate`, {default: 'Calculate plan'})}
-                    </button>
+                    <Button label={$t(`${PLANNER_KEY}.actions.editConfiguration`, {default: 'Edit configuration'})} data-testid={testId('stopped-edit', profile)} onclick={() => editStep('review')} />
+                    <Button variant="primary" label={$t(`${PLANNER_KEY}.review.calculate`, {default: 'Calculate plan'})} data-testid={testId('stopped-calculate', profile)} onclick={() => void calculate()} />
                 </div>
             </section>
         {/if}
@@ -399,10 +396,7 @@
             <!-- R9.2: one column for the steps and, below them, the summary on request, at every width. -->
             <div class="space-y-2 {CARD} {desktop.current ? 'sticky top-4' : ''}">
                 <StepNav current={step} {steps} {visited} {problemSteps} variant={navVariant} onselect={go} />
-                <button type="button" class="inline-flex items-center gap-1 text-sm font-medium text-lf-secondary" aria-expanded={summaryOpen} aria-controls={SUMMARY_ID} data-testid={testId('summary-toggle', profile)} onclick={() => (summaryOpen = !summaryOpen)}>
-                    {$t(`${PLANNER_KEY}.summary.toggle`, {default: 'Summary'})}
-                    {#if summaryOpen}<ChevronUp class="h-4 w-4" aria-hidden="true" />{:else}<ChevronDown class="h-4 w-4" aria-hidden="true" />{/if}
-                </button>
+                <Button variant="ghost" size="sm" compact label={$t(`${PLANNER_KEY}.summary.toggle`, {default: 'Summary'})} expanded={summaryOpen} aria-controls={SUMMARY_ID} data-testid={testId('summary-toggle', profile)} onclick={() => (summaryOpen = !summaryOpen)} />
                 {#if summaryOpen}
                     <div id={SUMMARY_ID} class="border-t border-lf-subtle pt-3">
                         <SummaryPanel {draft} {step} {apiVersion} {uiVersion} />
@@ -411,22 +405,21 @@
             </div>
 
             <section class="min-w-0 {CARD}" aria-labelledby={STEP_TITLE_ID} data-testid={testId('step', profile)} data-step={step}>
-                <!-- R11.1: the Route step says what it is for in its own title, on one line, with the «?» beside it. A step's own
+                <!-- R11.1: the Route step says what it is for in its own title, on one line, the intro itself opening its explanation (R1, 67 BTN-1). A step's own
                      piece goes on the right of the row (TL-3 of project 67: the Targets step's columns button). -->
                 <div class="mb-4 flex items-center gap-0.5">
                     <h2 id={STEP_TITLE_ID} tabindex="-1" class="{SECTION_TITLE} focus:outline-none">
-                        {$t(stepKey(step), {default: STEP_FALLBACKS[step]})}{#if step === 'routing'}<span data-testid={testId('routing-intro', profile)}>{' '}– {$t(`${PLANNER_KEY}.routing.intro`, {default: 'What each Broker can buy'})}</span>{/if}
+                        {$t(stepKey(step), {default: STEP_FALLBACKS[step]})}{#if step === 'routing'}<span data-testid={testId('routing-intro', profile)}
+                                >{' '}– <ExplainLabel
+                                    text={$t(`${PLANNER_KEY}.routing.intro`, {default: 'What each Broker can buy'})}
+                                    help={$t(`${PLANNER_KEY}.routing.introHelp`, {
+                                        default:
+                                            'For each Broker, click an Asset to allow or exclude it: in green, the plan may propose buying it there. The limits are measured like the orders of that Broker, in units or as an amount. Empty fields restrict nothing: fill them only when you need a constraint.',
+                                    })}
+                                    testId={testId('routing-help', profile)}
+                                /></span
+                            >{/if}
                     </h2>
-                    {#if step === 'routing'}
-                        <HelpTip
-                            label={$t(`${PLANNER_KEY}.routing.intro`, {default: 'What each Broker can buy'})}
-                            help={$t(`${PLANNER_KEY}.routing.introHelp`, {
-                                default:
-                                    'For each Broker, click an Asset to allow or exclude it: in green, the plan may propose buying it there. The limits are measured like the orders of that Broker, in units or as an amount. Empty fields restrict nothing: fill them only when you need a constraint.',
-                            })}
-                            testid={testId('routing-help', profile)}
-                        />
-                    {/if}
                     {#if titleSlot.action}
                         <div class="ml-auto flex shrink-0 items-center" data-testid={testId('step-title-action', profile)}>{@render titleSlot.action()}</div>
                     {/if}
@@ -468,18 +461,15 @@
 
                 <div class="sticky bottom-0 z-10 -mx-4 mt-6 flex items-center justify-between gap-3 border-t border-lf-subtle bg-lf-card/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur" data-testid={testId('footer', profile)}>
                     {#if index > 0}
-                        <button type="button" class={BUTTON_SECONDARY} data-testid={testId('back', profile)} onclick={back}>
-                            <ArrowLeft class="h-4 w-4" aria-hidden="true" />
-                            <span class={tablet.current ? '' : 'sr-only'}>{$t('common.back', {default: 'Back'})}</span>
-                        </button>
+                        <Button label={$t('common.back', {default: 'Back'})} icon={ArrowLeft} display="auto" hideWord={!tablet.current} data-testid={testId('back', profile)} onclick={back} />
                     {:else}
                         <span></span>
                     {/if}
                     {#if step !== 'review'}
-                        <button type="button" class={BUTTON_PRIMARY} data-testid={testId('continue', profile)} onclick={next}>
-                            {$t('common.continue', {default: 'Continue'})}
-                            <ArrowRight class="h-4 w-4" aria-hidden="true" />
-                        </button>
+                        <Button variant="primary" label={$t('common.continue', {default: 'Continue'})} data-testid={testId('continue', profile)} onclick={next}>
+                            <!-- The arrow after the word: Button draws an icon only before it. -->
+                            {#snippet children()}<span class="inline-flex items-center gap-2">{$t('common.continue', {default: 'Continue'})}<ArrowRight class="h-4 w-4" aria-hidden="true" /></span>{/snippet}
+                        </Button>
                     {/if}
                 </div>
             </section>

@@ -1,6 +1,8 @@
 <script lang="ts">
     import {onDestroy, onMount} from 'svelte';
     import {t} from '$lib/i18n';
+    import ExplainLabel from '$lib/components/ui/feedback/ExplainLabel.svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import DataTable from '$lib/components/table/DataTable.svelte';
     import type {ColumnDef, FooterCells} from '$lib/components/table/types';
     import {escapeHtml} from '$lib/utils/core/escapeHtml';
@@ -10,14 +12,12 @@
     import {formatPlannerDate, formatPlannerPercentUnits} from '../format';
     import {loadCopyScope, selectableIds, type ScopeBroker} from '../scope';
     import {SourceLoad} from '../sourceLoad.svelte';
-    import {BUTTON_PRIMARY, BUTTON_SECONDARY, BUTTON_WARNING, LABEL_ROW, NOTICE, TABLE, TH} from '../ui';
+    import {LABEL_ROW, NOTICE, TABLE, TH} from '../ui';
     import AssetNameCell from '../shared/AssetNameCell.svelte';
-    import HelpTip from '../shared/HelpTip.svelte';
     import IssueList from '../shared/IssueList.svelte';
     import OwnerBrokerPicker from '../shared/OwnerBrokerPicker.svelte';
     import PlannerDialog from '../shared/PlannerDialog.svelte';
     import TableColumns from '../shared/TableColumns.svelte';
-    import {withHelpCues} from '../shared/columnHelp';
     import {listIssue} from '../labels';
     import {presentSourceIssues} from '../issues';
     import {getPlannerProfile, storageKey, testId} from '../profile';
@@ -82,61 +82,59 @@
         return parts.join(' ');
     }
 
-    const columns = $derived.by((): ColumnDef<DistributionRow>[] =>
-        withHelpCues<DistributionRow>([
-            {
-                id: 'asset',
-                header: () => $t('tools.pacAllocator.planner.routing.asset', {default: 'Asset'}),
-                type: 'text',
-                filterable: false,
-                width: 280,
-                minWidth: 180,
-                getValue: (row) => row.label,
-                cell: (row) => {
-                    const asset = draft.asset(row.assetKey);
-                    return {type: 'custom', component: AssetNameCell, props: {label: row.label, iconUrl: asset?.iconUrl ?? null, assetType: asset?.assetClass.toUpperCase() ?? null}};
-                },
+    const columns = $derived.by((): ColumnDef<DistributionRow>[] => [
+        {
+            id: 'asset',
+            header: () => $t('tools.pacAllocator.planner.routing.asset', {default: 'Asset'}),
+            type: 'text',
+            filterable: false,
+            width: 280,
+            minWidth: 180,
+            getValue: (row) => row.label,
+            cell: (row) => {
+                const asset = draft.asset(row.assetKey);
+                return {type: 'custom', component: AssetNameCell, props: {label: row.label, iconUrl: asset?.iconUrl ?? null, assetType: asset?.assetClass.toUpperCase() ?? null}};
             },
-            {
-                id: 'bar',
-                header: '',
-                type: 'custom',
-                sortable: false,
-                filterable: false,
-                width: 160,
-                minWidth: 80,
-                cell: (row) =>
-                    row.weightPercent === null
-                        ? ''
-                        : {
-                              type: 'html',
-                              html: `<div data-testid="${testid}-bar" data-asset-key="${escapeHtml(row.assetKey)}" aria-hidden="true" class="${TRACK}"><div class="${FILL}" style="width: ${Math.min(100, (percentNumber(row.weightPercent) / maxWeight) * 100)}%"></div></div>`,
-                          },
-            },
-            {
-                id: 'weight',
-                header: () => $t('tools.pacAllocator.planner.distribution.weight', {default: 'Weight'}),
-                headerTooltip: weightHelp,
-                type: 'number',
-                filterable: false,
-                align: 'right',
-                width: 120,
-                minWidth: 100,
-                getValue: (row) => (row.weightPercent === null ? -1 : Number(row.weightPercent)),
-                cell: (row) => (row.weightPercent === null ? '—' : formatPlannerPercentUnits(row.weightPercent)),
-            },
-            {
-                id: 'valuation',
-                header: () => $t('tools.pacAllocator.planner.distribution.valuation', {default: 'Valuation'}),
-                type: 'text',
-                filterable: false,
-                width: 260,
-                minWidth: 160,
-                getValue: (row) => valuation(row),
-                cell: (row) => valuation(row),
-            },
-        ]),
-    );
+        },
+        {
+            id: 'bar',
+            header: '',
+            type: 'custom',
+            sortable: false,
+            filterable: false,
+            width: 160,
+            minWidth: 80,
+            cell: (row) =>
+                row.weightPercent === null
+                    ? ''
+                    : {
+                          type: 'html',
+                          html: `<div data-testid="${testid}-bar" data-asset-key="${escapeHtml(row.assetKey)}" aria-hidden="true" class="${TRACK}"><div class="${FILL}" style="width: ${Math.min(100, (percentNumber(row.weightPercent) / maxWeight) * 100)}%"></div></div>`,
+                      },
+        },
+        {
+            id: 'weight',
+            header: () => $t('tools.pacAllocator.planner.distribution.weight', {default: 'Weight'}),
+            headerTooltip: weightHelp,
+            type: 'number',
+            filterable: false,
+            align: 'right',
+            width: 120,
+            minWidth: 100,
+            getValue: (row) => (row.weightPercent === null ? -1 : Number(row.weightPercent)),
+            cell: (row) => (row.weightPercent === null ? '—' : formatPlannerPercentUnits(row.weightPercent)),
+        },
+        {
+            id: 'valuation',
+            header: () => $t('tools.pacAllocator.planner.distribution.valuation', {default: 'Valuation'}),
+            type: 'text',
+            filterable: false,
+            width: 260,
+            minWidth: 160,
+            getValue: (row) => valuation(row),
+            cell: (row) => valuation(row),
+        },
+    ]);
 
     async function read(): Promise<void> {
         if (selected.length === 0) {
@@ -199,12 +197,13 @@
 <PlannerDialog open title={$t('tools.pacAllocator.planner.distribution.title', {default: 'Copy current distribution'})} {testid} {onclose} maxWidth="3xl">
     <div class="space-y-3" data-testid="{testid}-body" data-state={load.status} data-status={proposal?.status ?? ''} aria-busy={reading}>
         <p class="flex items-start gap-0.5 text-sm text-lf-secondary" data-testid="{testid}-subtitle">
-            <span>{$t('tools.pacAllocator.planner.distribution.subtitle', {default: 'How much each of these Assets weighs today in the ticked Brokers, counting only these Assets: together they make 100%. Cash and the other Assets you hold do not count.'})}</span>
-            <HelpTip
-                label={$t('tools.pacAllocator.planner.distribution.title', {default: 'Copy current distribution'})}
-                help={$t('tools.pacAllocator.planner.distribution.rule', {default: 'Weights only, no portfolio value. A base to edit, not advice. A target you changed is not overwritten without confirmation.'})}
-                testid="{testid}-rule"
-            />
+            <span
+                ><ExplainLabel
+                    text={$t('tools.pacAllocator.planner.distribution.subtitle', {default: 'How much each of these Assets weighs today in the ticked Brokers, counting only these Assets: together they make 100%. Cash and the other Assets you hold do not count.'})}
+                    help={$t('tools.pacAllocator.planner.distribution.rule', {default: 'Weights only, no portfolio value. A base to edit, not advice. A target you changed is not overwritten without confirmation.'})}
+                    testId="{testid}-rule"
+                /></span
+            >
         </p>
         {#if scopeFailed}
             <div class={NOTICE.danger} role="alert" data-testid="{testid}-scope-error">{$t('tools.pacAllocator.planner.copy.scopeError', {default: 'The Broker list could not be loaded. Nothing was copied.'})}</div>
@@ -214,8 +213,7 @@
             {#if scope !== null}
                 <div>
                     <p class={LABEL_ROW}>
-                        {$t('tools.pacAllocator.planner.distribution.brokers', {default: 'Brokers (OWNER only)'})}
-                        <HelpTip label={$t('tools.pacAllocator.planner.distribution.brokers', {default: 'Brokers (OWNER only)'})} help={$t('tools.pacAllocator.planner.distribution.source', {default: 'Source: the portfolio engine, the same calculation the Dashboard uses.'})} />
+                        <ExplainLabel text={$t('tools.pacAllocator.planner.distribution.brokers', {default: 'Brokers (OWNER only)'})} help={$t('tools.pacAllocator.planner.distribution.source', {default: 'Source: the portfolio engine, the same calculation the Dashboard uses.'})} />
                     </p>
                     <OwnerBrokerPicker {scope} bind:selected testid="{testid}-scope" disabled={load.status === 'loading'} onchange={() => void read()} />
                 </div>
@@ -256,10 +254,8 @@
     </div>
 
     {#snippet footer()}
-        <button type="button" class={BUTTON_SECONDARY} data-testid="{testid}-cancel" onclick={onclose}>{$t('common.cancel', {default: 'Cancel'})}</button>
-        <button type="button" class={BUTTON_PRIMARY} disabled={load.status !== 'ready' || proposal?.status !== 'complete'} data-testid="{testid}-apply" onclick={use}>
-            {$t('tools.pacAllocator.planner.distribution.apply', {default: 'Use as target'})}
-        </button>
+        <Button label={$t('common.cancel', {default: 'Cancel'})} data-testid="{testid}-cancel" onclick={onclose} />
+        <Button variant="primary" label={$t('tools.pacAllocator.planner.distribution.apply', {default: 'Use as target'})} disabled={load.status !== 'ready' || proposal?.status !== 'complete'} data-testid="{testid}-apply" onclick={use} />
     {/snippet}
 </PlannerDialog>
 
@@ -293,7 +289,7 @@
     </div>
 
     {#snippet footer()}
-        <button type="button" class={BUTTON_SECONDARY} data-testid="{testid}-confirm-cancel" onclick={() => (confirming = false)}>{$t('common.cancel', {default: 'Cancel'})}</button>
-        <button type="button" class={BUTTON_WARNING} data-testid="{testid}-confirm-apply" onclick={confirmUse}>{$t('tools.pacAllocator.planner.distribution.confirmApply', {default: 'Replace'})}</button>
+        <Button label={$t('common.cancel', {default: 'Cancel'})} data-testid="{testid}-confirm-cancel" onclick={() => (confirming = false)} />
+        <Button variant="warning" label={$t('tools.pacAllocator.planner.distribution.confirmApply', {default: 'Replace'})} data-testid="{testid}-confirm-apply" onclick={confirmUse} />
     {/snippet}
 </PlannerDialog>

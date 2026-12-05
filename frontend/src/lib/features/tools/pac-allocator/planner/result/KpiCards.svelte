@@ -1,5 +1,5 @@
 <!--
-  R10.6: the key figures of the plan as tiles, each with its «?» and, under the value, the parts it
+  R10.6: the key figures of the plan as tiles, each label explaining itself (R1) and, under the value, the parts it
   is made of as badges; beside them the «Calcolo» box: how long the optimizer worked and how far it
   got. Every amount is the backend's accounting and a part that is exactly 0 is left out. Without a
   plan (infeasible, nothing found within the limits) only the box is shown.
@@ -17,8 +17,8 @@
 -->
 <script lang="ts">
     import {t} from '$lib/i18n';
+    import ExplainLabel from '$lib/components/ui/feedback/ExplainLabel.svelte';
     import type {ToolItemMetrics} from '$lib/features/tools/contracts';
-    import HelpTip from '../shared/HelpTip.svelte';
     import {formatExactMoneyPlain, formatExactPercent, formatExactPoints, type CurrencyDigits} from '../format';
     import type {PlannerExactMoney, PlannerReadyResult, PlannerSolution, RebalancerSolution} from '../types';
     import {BADGE, CARD, HINT, SECTION_TITLE} from '../ui';
@@ -227,8 +227,7 @@
 <section class={CARD} aria-label={solution ? text('title', 'Key figures') : computeTitle} data-testid={testId('kpi', profile)}>
     {#if solution}
         <div class="mb-3 flex items-center gap-1">
-            <h3 class={SECTION_TITLE}>{text('title', 'Key figures')}</h3>
-            <HelpTip label={text('title', 'Key figures')} help={text('source', 'Every figure comes from the backend accounting; the interface adds nothing up.')} testid={testId('kpi-source', profile)} />
+            <h3 class={SECTION_TITLE}><ExplainLabel text={text('title', 'Key figures')} help={text('source', 'Every figure comes from the backend accounting; the interface adds nothing up.')} testId={testId('kpi-source', profile)} /></h3>
         </div>
     {/if}
     <div class={solution ? 'grid gap-3 lg:grid-cols-[minmax(0,1fr)_16rem]' : ''}>
@@ -237,8 +236,7 @@
                 {#each tiles as tile (tile.kpi)}
                     <div class="rounded-lg border border-lf-subtle p-3" data-testid={testId('kpi-item', profile)} data-kpi={tile.kpi} data-trapped={tile.kpi === 'selected_funding' ? (trapped ? 'true' : 'false') : undefined}>
                         <dt class="{HINT} flex items-center gap-1">
-                            <span>{tile.label}</span>
-                            <HelpTip label={tile.label} help={tile.help} testid={testId('kpi-help', profile)} />
+                            <span><ExplainLabel text={tile.label} help={tile.help} testId={testId('kpi-help', profile)} /></span>
                         </dt>
                         <dd class="mt-1 text-lg font-semibold tabular-nums text-lf-primary" data-testid={testId('kpi-value', profile)}>{tile.value}</dd>
                         {#if tile.chips.length > 0}
@@ -276,18 +274,20 @@
         {/if}
         <div class="rounded-lg bg-lf-panel p-3" data-testid={testId('kpi-compute', profile)}>
             <div class="flex items-center gap-1">
-                <svelte:element this={solution ? 'h4' : 'h3'} class={SECTION_TITLE}>{computeTitle}</svelte:element>
-                <HelpTip label={computeTitle} help={text('compute.help', 'How long the optimizer worked on this plan and how far it got within the time it was given. The details are in «Proof and solver».')} testid={testId('kpi-compute-help', profile)} />
+                <svelte:element this={solution ? 'h4' : 'h3'} class={SECTION_TITLE}
+                    ><ExplainLabel text={computeTitle} help={text('compute.help', 'How long the optimizer worked on this plan and how far it got within the time it was given. The details are in «Proof and solver».')} testId={testId('kpi-compute-help', profile)} /></svelte:element
+                >
             </div>
             <dl class="mt-2 space-y-2 text-sm">
                 <div data-testid={testId('kpi-compute-row', profile)} data-row="time">
                     <dt class="{HINT} flex items-center gap-1">
-                        <span>{text('compute.time', 'Calculation time')}</span>
-                        <HelpTip
-                            label={text('compute.time', 'Calculation time')}
-                            help={text('compute.timeHelp', 'The time the backend spent computing the plan. The total also counts the wait in the queue, the start of the worker and the checks on input and output.')}
-                            testid={testId('kpi-compute-row-help', profile)}
-                        />
+                        <span
+                            ><ExplainLabel
+                                text={text('compute.time', 'Calculation time')}
+                                help={text('compute.timeHelp', 'The time the backend spent computing the plan. The total also counts the wait in the queue, the start of the worker and the checks on input and output.')}
+                                testId={testId('kpi-compute-row-help', profile)}
+                            /></span
+                        >
                     </dt>
                     <dd class="font-semibold tabular-nums text-lf-primary">
                         {duration(metrics.compute_ms)}
@@ -299,12 +299,13 @@
                 {#if budget !== null}
                     <div data-testid={testId('kpi-compute-row', profile)} data-row="budget">
                         <dt class="{HINT} flex items-center gap-1">
-                            <span>{text('compute.budget', 'Time allowed')}</span>
-                            <HelpTip
-                                label={text('compute.budget', 'Time allowed')}
-                                help={text('compute.budgetHelp', 'The longest the optimizer may search for each objective. When it runs out before the plan is proven, the best plan found so far is kept and marked «Local optimum».')}
-                                testid={testId('kpi-compute-row-help', profile)}
-                            />
+                            <span
+                                ><ExplainLabel
+                                    text={text('compute.budget', 'Time allowed')}
+                                    help={text('compute.budgetHelp', 'The longest the optimizer may search for each objective. When it runs out before the plan is proven, the best plan found so far is kept and marked «Local optimum».')}
+                                    testId={testId('kpi-compute-row-help', profile)}
+                                /></span
+                            >
                         </dt>
                         <dd class="font-semibold tabular-nums text-lf-primary">{settingNumber(budget, formats.budget)}</dd>
                     </div>
@@ -312,12 +313,13 @@
                 {#if !infeasible}
                     <div data-testid={testId('kpi-compute-row', profile)} data-row="objectives">
                         <dt class="{HINT} flex items-center gap-1">
-                            <span>{text('compute.objectives', 'Objectives closed')}</span>
-                            <HelpTip
-                                label={text('compute.objectives', 'Objectives closed')}
-                                help={text('compute.objectivesHelp', 'The objectives are optimized one after the other. An objective is closed when the optimizer proved that nothing better exists for it; the others stopped at a limit.')}
-                                testid={testId('kpi-compute-row-help', profile)}
-                            />
+                            <span
+                                ><ExplainLabel
+                                    text={text('compute.objectives', 'Objectives closed')}
+                                    help={text('compute.objectivesHelp', 'The objectives are optimized one after the other. An objective is closed when the optimizer proved that nothing better exists for it; the others stopped at a limit.')}
+                                    testId={testId('kpi-compute-row-help', profile)}
+                                /></span
+                            >
                         </dt>
                         <dd class="font-semibold tabular-nums text-lf-primary" data-closed={closed} data-total={objectiveStages.length}>
                             {$t(`${KEY}.compute.objectivesValue`, {default: '{closed} of {total}', values: {closed, total: objectiveStages.length}})}

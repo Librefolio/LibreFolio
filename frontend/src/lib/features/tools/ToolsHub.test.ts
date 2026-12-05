@@ -6,16 +6,17 @@ import type {VerifiedToolCatalog} from './contracts';
 import type {LoadedToolRenderer, ToolRendererBinding, ToolRendererResolution} from './registry';
 import ToolsHub from './ToolsHub.svelte';
 
-const {fetchCatalogMock, resolveRendererMock, afterNavigateMock, guideAnchorMock, startGuideMock} = vi.hoisted(() => ({
+const {fetchCatalogMock, resolveRendererMock, afterNavigateMock, guideAnchorMock, registerAnchorMock, startGuideMock} = vi.hoisted(() => ({
     startGuideMock: vi.fn(),
     fetchCatalogMock: vi.fn(),
     resolveRendererMock: vi.fn(),
     afterNavigateMock: vi.fn(),
     guideAnchorMock: vi.fn(),
+    registerAnchorMock: vi.fn(() => () => {}),
 }));
 
 vi.mock('$app/navigation', () => ({afterNavigate: afterNavigateMock}));
-vi.mock('$lib/features/onboarding/guideAnchors.svelte', () => ({guideAnchor: guideAnchorMock}));
+vi.mock('$lib/features/onboarding/guideAnchors.svelte', () => ({guideAnchor: guideAnchorMock, guideAnchors: {register: registerAnchorMock}}));
 vi.mock('$lib/features/onboarding/onboardingGuide.svelte', () => ({onboardingGuide: {maybeStartContextual: startGuideMock}}));
 vi.mock('./client', () => ({fetchToolCatalog: fetchCatalogMock}));
 vi.mock('./registry', () => ({resolveToolRenderer: resolveRendererMock}));
@@ -80,6 +81,7 @@ beforeEach(() => {
     resolveRendererMock.mockReset();
     afterNavigateMock.mockReset();
     guideAnchorMock.mockReset();
+    registerAnchorMock.mockClear();
     startGuideMock.mockReset();
     fetchCatalogMock.mockResolvedValue(catalog);
 });
@@ -97,7 +99,8 @@ describe('ToolsHub', () => {
         render(ToolsHub);
 
         await screen.findByTestId('tool-card-pac_allocator');
-        expect(guideAnchorMock).toHaveBeenCalledWith(screen.getByTestId('tools-hub-refresh'), 'tools.page.refresh');
+        // The refresh is a `Button` (67 BTN-1): its element registers itself, a `Button` takes no action.
+        expect(registerAnchorMock).toHaveBeenCalledWith('tools.page.refresh', screen.getByTestId('tools-hub-refresh'));
         await waitFor(() => expect(startGuideMock).toHaveBeenCalledWith('tools_page_guide'));
     });
 
@@ -166,6 +169,8 @@ describe('ToolsHub', () => {
 
         render(ToolsHub);
         await waitFor(() => expect(screen.getByTestId('tools-hub')).toHaveAttribute('data-state', 'ready'));
+        // A busy `Button` stops its clicks (67 BTN-1): the first load's busy token must be released first.
+        await waitFor(() => expect(screen.getByTestId('tools-hub-refresh')).toHaveAttribute('data-busy', 'false'));
 
         await fireEvent.click(screen.getByTestId('tools-hub-refresh'));
         await waitFor(() => expect(fetchCatalogMock).toHaveBeenCalledTimes(2));

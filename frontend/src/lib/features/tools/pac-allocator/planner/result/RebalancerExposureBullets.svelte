@@ -14,6 +14,7 @@
     import {CHART_INIT_THEME} from '$lib/components/charts/chartFont';
     import {chartInitOptions} from '$lib/components/charts/chartPixelRatio';
     import {t} from '$lib/i18n';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import {attachChartReady} from '$lib/utils/chartReady';
     import {createResizeWatcher} from '$lib/utils/core/resizeWatcher';
     import {CHART_SET_OPTION_OPTS} from '$lib/components/charts/echartsAnimationConfig';
@@ -23,7 +24,7 @@
     import {chartNeutrals} from '$lib/theme/chartTheme';
     import {chartRoles} from '$lib/theme/roleColors';
     import {isDarkTheme, onChartColorsChange, onThemeClassChange} from '$lib/theme/themeMode';
-    import {BUTTON_LINK} from '../ui';
+
     import {actualColours, idealColour} from './exposureBarColours';
     import {chartPercent, compareExact, UNCATEGORISED_CATEGORY_ID, type WeightRow} from './model';
     import {bulletTooltipHtml, bulletTooltipText, type BulletRow} from './rebalancerExposureTooltip';
@@ -182,7 +183,12 @@
 
 <div bind:this={container} class="w-full" style:height="{height}px" data-testid={testId('exposures-bullets', profile)} data-dimension={dimension} aria-hidden="true"></div>
 {#if hidden > 0}
-    <button type="button" class="{BUTTON_LINK} mt-1" aria-expanded={showAll} data-testid={testId('exposures-show-all', profile)} onclick={() => (showAll = !showAll)}>
-        {showAll ? $t(`${KEY}.showFewer`, {default: 'Show fewer'}) : $t(`${KEY}.showAll`, {default: 'Show all ({count})', values: {count: ordered.categories.length}})}
-    </button>
+    <Button
+        variant="link"
+        label={showAll ? $t(`${KEY}.showFewer`, {default: 'Show fewer'}) : $t(`${KEY}.showAll`, {default: 'Show all ({count})', values: {count: ordered.categories.length}})}
+        expanded={showAll}
+        class="mt-1"
+        data-testid={testId('exposures-show-all', profile)}
+        onclick={() => (showAll = !showAll)}
+    />
 {/if}

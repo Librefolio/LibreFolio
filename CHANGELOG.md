@@ -313,6 +313,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Labels explain themselves**: in settings, transactions, import, scheduled investments, sync results, brokers, signal charts, the asset window and the risk lab, the label itself opens its explanation (rest the mouse, click or tap) instead of a separate ⓘ icon; a long press opens the guide where there is one.
 - The chart's type and Abs/% switches, the axis scale and the line shape now name themselves in your language (rest the mouse or long-press them), like every other button.
 - Settings, sign-in, backups, e-mail, brokers, FX, files, the risk laboratory, AI Export, the asset pages, imports, transactions, the tables and the **Sync** window now use the standard buttons. A long press, a resting mouse or Tab shows each button's name; a save in progress shows a spinner and accepts one click, not two; a choice that is not available says why, also from the keyboard.
+- PAC allocator and Portfolio rebalancer: every button of the planner — its steps, its dialogs and the result — and the Reload and Retry of the Tools pages is now the app's standard button, and a title or label that explains itself opens its explanation on click or tap, in place of the ⓘ beside it.
 - The categories of Settings are announced as tabs to screen readers, and the choices in filter menus as selectable options.
 - **Less waiting on the asset pages**: the asset list is read once and used again as you move between the assets, their pages and the exchange-rate pages, instead of being downloaded at every page. It is read again after your own changes, with «Reload», or when you reload the page in the browser; an asset someone else added or changed shows up then. «Edit» still reads the asset from the server.
 - **Transactions**: in the head of the **Type** column, **Open all charges** / **Close all charges** now has an icon of its own instead of the sort arrows beside it, and sits at the right edge of the head, after the filter.
@@ -420,7 +421,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - PAC allocator: on a busy server, a calculation that had finished could be shown as failed, «The calculation process stopped unexpectedly.». Its result is now read.
 - **Portfolio rebalancer: a plan proven optimal says so.** It reads «Proven optimal» and «Completed» instead of a false «time limit reached».
 - **Portfolio rebalancer and PAC: cash that no buy can reach no longer stops the plan.** The plan is published instead of stopping or saying the minimums exceed the base; that cash pays only its own conversion.
-- PAC allocator and Portfolio rebalancer: the proof section no longer promises the same plan for the same data. No plan beats the score of a «Proven optimal» plan, within the solver's small margin, but when several plans reach it, the one shown can change from one calculation to the next.
+- PAC allocator and Portfolio rebalancer: the proof section no longer promises the same plan for the same data. A search that closes proves an optimal plan; if several plans have the same final score, it shows one of them, which can change from one search to the next.
 
 #### 🤖 AI Export
 

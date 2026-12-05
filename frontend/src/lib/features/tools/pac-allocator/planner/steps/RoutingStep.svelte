@@ -12,6 +12,8 @@
 <script lang="ts">
     import {CheckCheck, Plus, Square} from 'lucide-svelte';
     import {t} from '$lib/i18n';
+    import ExplainLabel from '$lib/components/ui/feedback/ExplainLabel.svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import {scrollOnOverflow} from '$lib/actions/scrollOnOverflow';
     import AssetIcon from '$lib/features/assets/AssetIcon.svelte';
     import ExactDecimalInput from '$lib/components/ui/input/ExactDecimalInput.svelte';
@@ -21,7 +23,7 @@
     import type {DraftAsset, DraftMode, DraftRoute, PlannerDraft} from '../draft.svelte';
     import {cldrCurrencyStep} from '../format';
     import {modeFeeText, modeIncrementText, modeKindText, modeUnitText} from '../modeText';
-    import {BUTTON_LINK, BUTTON_PILL, BUTTON_SECONDARY, CARD, HINT, INPUT, INPUT_ADORNMENT, LABEL_ROW, NOTICE, TOGGLE_CARD, TOGGLE_OFF, TOGGLE_ON} from '../ui';
+    import {CARD, HINT, INPUT, INPUT_ADORNMENT, LABEL_ROW, NOTICE, TOGGLE_CARD, TOGGLE_OFF, TOGGLE_ON} from '../ui';
     import CurrencyCode from '../shared/CurrencyCode.svelte';
     import HelpTip from '../shared/HelpTip.svelte';
     import PlannerBrokerIcon from '../shared/PlannerBrokerIcon.svelte';
@@ -128,12 +130,8 @@
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2" data-testid={testId('routing-bulk', profile)}>
-                    <button type="button" class={BUTTON_PILL} disabled={allowed === routes.length} data-testid={testId('routing-all', profile)} onclick={() => setAll(routes, true)}>
-                        <CheckCheck size={13} aria-hidden="true" />{$t('tools.pacAllocator.planner.routing.allowAll', {default: 'Allow all'})}
-                    </button>
-                    <button type="button" class={BUTTON_PILL} disabled={allowed === 0} data-testid={testId('routing-none', profile)} onclick={() => setAll(routes, false)}>
-                        <Square size={13} aria-hidden="true" />{$t('tools.pacAllocator.planner.routing.excludeAll', {default: 'Exclude all'})}
-                    </button>
+                    <Button size="sm" compact label={$t('tools.pacAllocator.planner.routing.allowAll', {default: 'Allow all'})} icon={CheckCheck} disabled={allowed === routes.length} data-testid={testId('routing-all', profile)} onclick={() => setAll(routes, true)} />
+                    <Button size="sm" compact label={$t('tools.pacAllocator.planner.routing.excludeAll', {default: 'Exclude all'})} icon={Square} disabled={allowed === 0} data-testid={testId('routing-none', profile)} onclick={() => setAll(routes, false)} />
                     <span class="ml-auto {HINT}" data-testid={testId('routing-count', profile)} data-allowed={allowed} data-total={routes.length}>
                         {$t('tools.pacAllocator.planner.routing.allowedCount', {default: '{allowed} of {total} allowed', values: {allowed, total: routes.length}})}
                     </span>
@@ -145,7 +143,14 @@
                         {@const mode = draft.modeFor(route.assetKey, route.brokerKey)}
                         {@const missing = missingCurrency(asset, mode)}
                         <li class="{TOGGLE_CARD} {route.enabled ? TOGGLE_ON : TOGGLE_OFF}" data-testid={testId('route', profile)} data-asset-key={route.assetKey} data-broker-key={route.brokerKey} data-enabled={route.enabled ? 'true' : 'false'} data-ready={mode ? 'true' : 'false'}>
-                            <button type="button" class="flex w-full cursor-pointer items-center gap-2 p-2 text-left" aria-pressed={route.enabled} data-testid={testId('route-enabled', profile)} onclick={() => (route.enabled = !route.enabled)}>
+                            <button
+                                type="button"
+                                role="switch"
+                                class="flex w-full cursor-pointer items-center gap-2 p-2 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-lf-focus"
+                                aria-checked={route.enabled}
+                                data-testid={testId('route-enabled', profile)}
+                                onclick={() => (route.enabled = !route.enabled)}
+                            >
                                 <AssetIcon iconUrl={asset?.iconUrl} assetType={asset?.assetClass.toUpperCase()} altText="" size="sm" />
                                 <span class="min-w-0 flex-1">
                                     <span class="block min-w-0 font-medium text-lf-primary" data-testid={testId('route-title', profile)}>
@@ -160,24 +165,26 @@
                                 {#if missing !== ''}
                                     <div class="mx-2 mb-2 space-y-2 rounded-md border border-lf-warning-line bg-lf-warning-soft p-2.5 text-sm text-lf-warning-on-soft sm:ml-10" data-testid={testId('route-mode-missing', profile)} data-currency={missing}>
                                         <div class="flex flex-wrap items-center gap-x-1">
-                                            <span>{$t('tools.pacAllocator.planner.route.modeMissing', {default: '{broker} has no order mode in {currency} yet', values: {broker: broker.name || '—', currency: missing}})}</span>
-                                            <HelpTip
-                                                label={$t('tools.pacAllocator.planner.route.modeMissing', {default: '{broker} has no order mode in {currency} yet', values: {broker: broker.name || '—', currency: missing}})}
-                                                help={$t('tools.pacAllocator.planner.route.modeMissingHelp', {
-                                                    default:
-                                                        'The order mode says how {broker} takes an order in {currency}: by units or by amount, with which increment and which fees. The plan needs it to size the purchase of this Asset, which is priced in {currency}. It is not the conversion: if you pay with another currency, the plan adds the conversion as you set it on the Broker. Add the mode, or exclude the Asset on this Broker.',
-                                                    values: {broker: broker.name || '—', currency: missing},
-                                                })}
-                                                testid={testId('route-mode-missing-help', profile)}
-                                            />
+                                            <span
+                                                ><ExplainLabel
+                                                    text={$t('tools.pacAllocator.planner.route.modeMissing', {default: '{broker} has no order mode in {currency} yet', values: {broker: broker.name || '—', currency: missing}})}
+                                                    help={$t('tools.pacAllocator.planner.route.modeMissingHelp', {
+                                                        default:
+                                                            'The order mode says how {broker} takes an order in {currency}: by units or by amount, with which increment and which fees. The plan needs it to size the purchase of this Asset, which is priced in {currency}. It is not the conversion: if you pay with another currency, the plan adds the conversion as you set it on the Broker. Add the mode, or exclude the Asset on this Broker.',
+                                                        values: {broker: broker.name || '—', currency: missing},
+                                                    })}
+                                                    testId={testId('route-mode-missing-help', profile)}
+                                                /></span
+                                            >
                                         </div>
                                         <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
-                                            <button type="button" class={BUTTON_SECONDARY} data-testid={testId('route-add-mode', profile)} onclick={() => (editing = {brokerKey: broker.key, currency: missing, asset: title(asset)})}>
-                                                <Plus class="h-4 w-4" aria-hidden="true" />{$t('tools.pacAllocator.planner.route.addMode', {default: 'Add {currency} mode', values: {currency: missing}})}
-                                            </button>
-                                            <button type="button" class={BUTTON_LINK} data-testid={testId('route-exclude', profile)} onclick={() => (route.enabled = false)}>
-                                                {$t('tools.pacAllocator.planner.route.excludeHere', {default: 'Exclude on {broker}', values: {broker: broker.name || '—'}})}
-                                            </button>
+                                            <Button
+                                                label={$t('tools.pacAllocator.planner.route.addMode', {default: 'Add {currency} mode', values: {currency: missing}})}
+                                                icon={Plus}
+                                                data-testid={testId('route-add-mode', profile)}
+                                                onclick={() => (editing = {brokerKey: broker.key, currency: missing, asset: title(asset)})}
+                                            />
+                                            <Button variant="link" label={$t('tools.pacAllocator.planner.route.excludeHere', {default: 'Exclude on {broker}', values: {broker: broker.name || '—'}})} data-testid={testId('route-exclude', profile)} onclick={() => (route.enabled = false)} />
                                         </div>
                                     </div>
                                 {/if}
