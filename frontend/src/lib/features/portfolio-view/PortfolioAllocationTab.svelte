@@ -187,7 +187,6 @@
                     onDimension={(next) => controller.setDimension(next)}
                     mode={controller.mode}
                     onMode={(next) => controller.setMode(next)}
-                    loading={controller.loading}
                     {split}
                     filters={controller.filters}
                     onFilters={(next) => controller.setFilters(next)}

@@ -9,14 +9,21 @@
  * - a question the session already answered is not asked again, even by a tab opened again; after a write it is shown at once
  *   and asked once (ALLOC-2);
  * - `data-busy` follows the request; a failure keeps the last answer and offers a retry;
+ * - a request on its way never covers the history on screen (ALLOC-2b, with the real results);
  * - the filter panel is mounted once: a column on a wide screen, behind the «Filters» button on a narrow one.
  */
 import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
 import {cleanup, fireEvent, render, screen, setupI18n, waitFor, within} from '$test/component';
 
-const mocks = vi.hoisted(() => ({fetch: vi.fn(), results: vi.fn()}));
+const mocks = vi.hoisted(() => ({fetch: vi.fn(), results: vi.fn(), pie: vi.fn(), map: vi.fn(), history: vi.fn(), table: vi.fn(), matrix: vi.fn()}));
 // The chart, the map and the table have their own specs; here they would need a canvas.
 vi.mock('$lib/features/allocation/AllocationResults.svelte', () => ({default: mocks.results}));
+// What the results draw: stubbed for the one block that puts the real results back.
+vi.mock('$lib/components/charts/AllocationPieChart.svelte', () => ({default: mocks.pie}));
+vi.mock('$lib/components/charts/GeographyMap.svelte', () => ({default: mocks.map}));
+vi.mock('$lib/features/dashboard/AllocationHistoryChart.svelte', () => ({default: mocks.history}));
+vi.mock('$lib/features/allocation/AllocationTable.svelte', () => ({default: mocks.table}));
+vi.mock('$lib/features/allocation/AllocationMatrix.svelte', () => ({default: mocks.matrix}));
 vi.mock('$lib/api', async (importOriginal) => ({...(await importOriginal<typeof import('$lib/api')>()), zodiosApi: {get_portfolio_allocation_api_v1_portfolio_allocation_post: mocks.fetch}}));
 
 import PortfolioAllocationTab from './PortfolioAllocationTab.svelte';
@@ -507,5 +514,58 @@ describe('the answers of the session (ALLOC-2)', () => {
         await loaded();
         await waitFor(() => expect(read()).toEqual(after), {timeout: 3000});
         expect(mocks.fetch).toHaveBeenCalledTimes(2);
+    });
+});
+
+/**
+ * ALLOC-2b (developer, 04/12/2026): a request on its way never empties the screen: what the last answer drew stays, with no
+ * skeleton, and moves to the new answer. Here the results are the real ones, down to what the history chart is given; the
+ * chart itself, the pie, the map, the table and the matrix are stubs.
+ */
+describe('a request on its way never covers the history on screen (ALLOC-2b)', () => {
+    type Body = {dimension: 'sector' | 'geography'; include_history?: boolean};
+    type Chart = {data: {components: {name: string}[]}[]; dimension: string; loading?: boolean};
+    /** The answer to `body`: when it asked for the history, one step holding `name`. */
+    const answerTo = (body: Body, name: string) => makeView({dimension: body.dimension, history: body.include_history ? [{date: '2026-01-01', through: '2026-06-30', base: '100.00', components: [{name, value: '100.00', amount: '100.00', emoji: null, id: null}]}] : null});
+    /** The props of the (mocked) history chart, read live. */
+    const chart = () => mocks.history.mock.calls.at(-1)?.[1] as Chart;
+    const drawn = () => chart().data.flatMap((step) => step.components.map((component) => component.name));
+
+    beforeEach(async () => {
+        for (const mock of [mocks.pie, mocks.map, mocks.history, mocks.table, mocks.matrix]) mock.mockReset();
+        const real = await vi.importActual<{default: (...args: unknown[]) => unknown}>('$lib/features/allocation/AllocationResults.svelte');
+        mocks.results.mockImplementation(real.default);
+    });
+
+    it.each([
+        {when: 'the page asks again (a bump of `refreshVersion`)', next: 'sector', trigger: (rerender: (next: ReturnType<typeof props>) => Promise<void>) => rerender(props({refreshVersion: 1}))},
+        {when: 'another dimension is chosen', next: 'geo', trigger: () => fireEvent.click(screen.getByTestId('alloc-results-dimension-geography'))},
+    ])('when $when: the same chart keeps the last history, with no skeleton, then gets the new one', async ({next, trigger}) => {
+        mocks.fetch.mockImplementation(async (body: Body) => answerTo(body, 'Held'));
+        const {rerender} = render(PortfolioAllocationTab, props());
+        await loaded();
+        await fireEvent.click(screen.getByTestId('alloc-results-view-history'));
+        await waitFor(() => expect(mocks.history).toHaveBeenCalled());
+        await loaded();
+        expect(drawn(), 'precondition: the history is on screen').toEqual(['Held']);
+        const asked = mocks.fetch.mock.calls.length;
+        const mounted = mocks.history.mock.calls.length;
+
+        let land!: () => void;
+        mocks.fetch.mockImplementationOnce((body: Body) => new Promise((resolve) => (land = () => resolve(answerTo(body, 'Later')))));
+        await trigger(rerender);
+        await waitFor(() => expect(mocks.fetch).toHaveBeenCalledTimes(asked + 1));
+        expect(screen.getByTestId('alloc'), 'precondition: the new answer is on its way').toHaveAttribute('data-busy', 'true');
+
+        expect(screen.queryByTestId('alloc-results-history-loading'), 'the history is not taken off the screen').toBeNull();
+        expect(chart().loading ?? false, 'no skeleton over the chart').toBe(false);
+        expect(drawn()).toEqual(['Held']);
+        expect(mocks.history, 'not mounted again').toHaveBeenCalledTimes(mounted);
+
+        land();
+        await loaded();
+        expect(drawn()).toEqual(['Later']);
+        expect(chart().dimension).toBe(next);
+        expect(mocks.history, 'the same chart gets the new answer').toHaveBeenCalledTimes(mounted);
     });
 });

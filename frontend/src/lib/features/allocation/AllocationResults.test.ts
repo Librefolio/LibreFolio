@@ -2,7 +2,7 @@
 /**
  * AllocationResults — the chart and the toggles over the table (Vitest + jsdom, the charts and the table stubbed: they need a canvas
  * and have their own specs): which chart each dimension draws, what it is given, the base in the pie's middle (masked, both ways),
- * and the History view's three states.
+ * and the History view's three states, the last answer's history staying while another dimension is on its way.
  */
 import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
 import {cleanup, fireEvent, render, screen, setupI18n, waitFor} from '$test/component';
@@ -37,15 +37,26 @@ afterEach(() => {
 
 const lastProps = (mock: ReturnType<typeof vi.fn>) => mock.mock.calls.at(-1)?.[1] as Record<string, unknown>;
 
-function mount(overrides: {view?: Partial<AllocationResponse>; dimension?: AllocationDimension; mode?: 'now' | 'history'; loading?: boolean; split?: boolean} = {}) {
+function mount(overrides: {view?: Partial<AllocationResponse>; dimension?: AllocationDimension; mode?: 'now' | 'history'; split?: boolean} = {}) {
     const dimension = overrides.dimension ?? overrides.view?.dimension ?? 'sector';
     const onDimension = vi.fn();
     const onMode = vi.fn();
     const onFilters = vi.fn();
-    const props = (view: Partial<AllocationResponse> | undefined) => ({view: makeView({dimension, ...view}), dimension, onDimension, mode: overrides.mode ?? 'now', onMode, loading: overrides.loading ?? false, split: overrides.split ?? false, filters: emptyFilters(), onFilters, testId: 'r'});
+    /** `view` is the answer on screen (by default of the dimension the mount asked), `asked` the dimension the selector asks. */
+    const props = (view: Partial<AllocationResponse> | undefined, asked: AllocationDimension = dimension) => ({
+        view: makeView({dimension, ...view}),
+        dimension: asked,
+        onDimension,
+        mode: overrides.mode ?? 'now',
+        onMode,
+        split: overrides.split ?? false,
+        filters: emptyFilters(),
+        onFilters,
+        testId: 'r',
+    });
     // Under the context the page sets once it holds a report: the base and its share are tweened (ANIM 1b) and start at their value.
     const {rerender} = render(AllocationResults, {props: props(overrides.view), context: new Map([[TWEEN_HYDRATION_CONTEXT, () => true]])});
-    return {onDimension, onMode, update: (view: Partial<AllocationResponse>) => rerender(props(view))};
+    return {onDimension, onMode, update: (view: Partial<AllocationResponse>, asked?: AllocationDimension) => rerender(props(view, asked))};
 }
 
 describe('Area', () => {
@@ -190,10 +201,22 @@ describe('History', () => {
         expect(screen.getByTestId('r-history')).toBeInTheDocument();
     });
 
-    it('does not take the history of another dimension for this one', () => {
-        mount({mode: 'history', dimension: 'type', view: {dimension: 'sector', history: [step]}});
-        expect(screen.getByTestId('r-history-loading')).toBeInTheDocument();
-        expect(mocks.history).not.toHaveBeenCalled();
+    it('keeps the answer’s history, under its dimension, while another one is on its way, then moves the same chart to the new answer', async () => {
+        const later = {...step, components: [{...step.components[0], name: 'STOCK'}]};
+        const {update} = mount({mode: 'history', dimension: 'sector', view: {history: [step]}});
+        expect(mocks.history).toHaveBeenCalledTimes(1);
+
+        // «Type» is chosen: the selector asks it, the answer on screen is still the sector one.
+        await update({history: [step]}, 'type');
+        expect(screen.queryByTestId('r-history-loading')).toBeNull();
+        expect(screen.getByTestId('r')).toHaveAttribute('data-dimension', 'sector');
+        expect(lastProps(mocks.history)).toMatchObject({data: [step], dimension: 'sector'});
+        expect(mocks.history, 'not mounted again').toHaveBeenCalledTimes(1);
+
+        await update({dimension: 'type', history: [later]}, 'type');
+        expect(screen.getByTestId('r')).toHaveAttribute('data-dimension', 'type');
+        expect(lastProps(mocks.history)).toMatchObject({data: [later], dimension: 'type'});
+        expect(mocks.history, 'the same chart gets the new answer').toHaveBeenCalledTimes(1);
     });
 });
 
