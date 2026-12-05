@@ -111,6 +111,7 @@
     import {buildOverlaySignalInfoMap} from '$lib/components/charts/signalLabel';
     import {ensureSignalFxPairs, fxPairSlugsOf} from '$lib/features/signals/comparisonSeries';
     import {buildFxPairComparisonQuery, fxPairComparisonViews} from '$lib/features/signals/crossTypeCalendar';
+    import {askMissing, forgetCalendarConversions, splitHeldComparedPairs} from '$lib/features/signals/calendarReturnAnswers';
     import {
         applyComparisonAssetsData,
         buildComparisonSyncRange,
@@ -1435,14 +1436,17 @@
             calendarPairViews = new Map();
             return;
         }
+        // What the session already holds is drawn at once; only the rest is asked.
+        const split = splitHeldComparedPairs(entries, (entry) => entry.request);
+        const viewsOf = (answers: ReadonlyArray<{entries: readonly (typeof entries)[number][]; answer: unknown}>) => new Map(answers.flatMap((part) => [...fxPairComparisonViews(part.answer, part.entries)]));
         try {
-            const response = await zodiosApi.convert_currency_bulk_api_v1_fx_currencies_convert_post(entries.map((entry) => entry.request));
+            const answers = await askMissing(split, (missing) => zodiosApi.convert_currency_bulk_api_v1_fx_currencies_convert_post(missing.map((entry) => entry.request)), current);
             if (!current()) return;
-            calendarPairViews = fxPairComparisonViews(response, entries);
+            calendarPairViews = viewsOf(answers);
         } catch (e) {
             if (!current()) return;
             console.error('Failed to load the rolling return of the compared FX pairs:', e);
-            calendarPairViews = new Map(entries.map((entry) => [entry.configId, emptyCalendarReturnView('error')]));
+            calendarPairViews = new Map([...viewsOf(split.held), ...split.missing.map((entry) => [entry.configId, emptyCalendarReturnView('error')] as const)]);
         }
     }
 
@@ -1928,8 +1932,9 @@
         // B-8 (87 B4): Refresh reads the profile again too — the «Profilo» tab and its panels follow the key
         invalidateAssetProfile(requestedAssetId);
         profileRefreshKey += 1;
-        // N64: Refresh asks everything again — the signal answers too, the comparisons' calendar returns included.
+        // N64: Refresh asks everything again — the signal answers too, the comparisons' calendar returns included, and the compared pairs'.
         clearAssetPageAnswers();
+        forgetCalendarConversions();
         rearmMaxPendingBeforeReload();
         const requestedUrlStart = urlDateStart;
         const requestedUrlEnd = urlDateEnd;
