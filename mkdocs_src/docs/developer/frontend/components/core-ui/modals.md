@@ -113,9 +113,27 @@ the last two.
 | `headerData` | `Record<data-*, string \| undefined>` | — | Extra `data-*` attributes on the header, beside `testId`: which variant of a confirmation is on screen. |
 | `details` | `Snippet` | — | Content under the message, always open: what the user must read before confirming (a list of changes). |
 | `extraAction` | `{label, onclick, testId, tone?}` | — | An optional third button, beside Cancel and the confirm. `tone` is `'danger'` (default) or `'primary'` when it is the way forward. |
+| `lead` | `Snippet` | — | A block drawn **before** the message: what the confirmation is about, read first (the change of a linked row, for example). |
+| `confirmIcon` | lucide icon | — | An icon on the confirm button (`Unlink` on «Unlink»). |
 
 The buttons carry stable test ids: `confirm-modal-confirm`, `confirm-modal-cancel` and, in results
 mode, `confirm-modal-close`.
+
+The confirm button also publishes its tone, `data-tone` (`danger`, `warning` or `primary`).
+
+### 🔘 The footer with three buttons {: #confirmmodal-footer }
+
+With an `extraAction` the footer (`confirm-modal-footer`) is laid out by `buttonsFit`
+(`lib/actions/buttonsFit.ts`), and the rule is «fit or not», never a screen width: the buttons at their natural
+width, plus the gaps, against the room they have. The same three buttons can fit in English and not in French.
+
+- **They fit** (`data-layout="row"`): one row, the extra button apart on the left.
+- **They do not** (`data-layout="column"`): each button as wide as the dialog, «Cancel» first and the most
+  destructive last (`columnOrder`). The order changes in the DOM, not with CSS, so Tab follows what is seen, and a
+  focused button keeps the focus.
+- With two buttons the footer has no layout.
+
+The linked-charge windows are the first users: [Linked Charges, «The buttons»](../../../backend/transactions/linked_charges.md#window-buttons).
 
 ### 📊 Results mode
 

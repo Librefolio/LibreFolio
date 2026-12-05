@@ -15,7 +15,8 @@
  *     later click or a selection moved to another parent while the read is in flight drops its answer.
  *   - `confirm()`: saves the links in one commit (`linkCommit`). Committed → the panel closes, `tx.charges.linked` is
  *     sent (the parent's badge shows the outcome: no toast) and `onLinked` runs (the page empties its selection and
- *     reloads). Refused → a toast with the reasons, the panel stays open.
+ *     reloads). Refused → a toast with the reasons, the panel stays open. While it saves, a second `confirm()` does
+ *     nothing and `cancel()` does not close (FIX-2, as `chargesUnlinkFlow`).
  *   - `cancel()`: the panel closes, nothing is saved.
  */
 import {fromStore} from 'svelte/store';
@@ -122,7 +123,7 @@ export function createChargesLinkFlow({selection, onLinked, issueContext}: Charg
     };
 
     async function confirm(): Promise<void> {
-        if (state.kind !== 'ok') return;
+        if (state.kind !== 'ok' || linking) return;
         const {parent, charges} = state;
         const failed = t('transactions.chargesLink.failed', 'Linking the charges failed');
         linking = true;
@@ -162,6 +163,7 @@ export function createChargesLinkFlow({selection, onLinked, issueContext}: Charg
         action,
         confirm,
         cancel: () => {
+            if (linking) return;
             clickSeq++;
             panelOpen = false;
         },

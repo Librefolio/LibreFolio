@@ -3,7 +3,7 @@
   width (it never pans sideways). Each row has two zones:
     - the data: «↳» for a charge under its parent, the type's logo, the type's name, the amount (signed, masked as a
       personal figure under privacy) at the right;
-    - the badges: the reference (`#1042`, «row 2»), then «this row», «already saved», «selected» when they hold.
+    - the badges: the reference (`#1042`, «row 2»), then «this row», «selected», «already saved» when they hold.
   The rows come from `txGroupRows` (order, roles, badges). `flat` draws every row at one level (the rows apart of «Link»,
   before); `boxed` drops the frame, for a tree inside a coloured box (the «after» of «Link»), whose text colour it takes.
   Selectors: `tx-group-tree` (`data-part`), `tx-group-row` (`data-tx-id` saved or `data-row-ref` new, `data-row-key` when

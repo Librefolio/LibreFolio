@@ -127,7 +127,8 @@ export function deleteIntent(selectedIds: number[], plan: DeletePlanEntry[], cho
 /**
  * How a text names a row (66 F7-d): `#123` for a saved one; for a new one its label in the Bulk (`transactions.bulk.rowRef`,
  * «row 3» — no `#`, which in the Bulk's banners already means a row), or «new» without one. The one helper of the
- * disabled reasons of «Link», the panel's title and its column headers.
+ * disabled reasons of «Link», the panel's title, the reference badge of each row of «The group» (`TxGroupTree`, DLG-1)
+ * and the row names the Bulk and the form use in the windows of a link.
  */
 export function txRowRef(id: number | null | undefined, label: string | null | undefined, translate: (key: string, options?: {values: Record<string, string | number>}) => string): string {
     if (id != null && id > 0) return `#${id}`;
