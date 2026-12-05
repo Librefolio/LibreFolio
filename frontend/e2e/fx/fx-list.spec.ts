@@ -12,7 +12,7 @@ import {IntlMessageFormat} from 'intl-messageformat';
 import {expect, test, type Locator, type Page, type Request} from '../fixtures/playwright';
 import {login} from '../fixtures/auth-helpers';
 import {TEST_USER} from '../fixtures/test-users';
-import {waitForSettled} from '../fixtures/app-events';
+import {eventSeq, waitForEvent, waitForSettled} from '../fixtures/app-events';
 import {daysAgoIso, todayIso} from '../fixtures/dates';
 import {t as catalogueText} from '../fixtures/i18n-data';
 import {maximisePageSize} from '../fixtures/paging';
@@ -1180,15 +1180,14 @@ function catalogueSentence(lang: string, key: string, values: Record<string, num
  * split — a single pair, or the last level. The list then says so in an error toast: the catalogue's
  * `common.bulkRefusal.tooManyDays`, with the budget the refusal carries and no count (the convert's may be a bound) —
  * whether the whole list was loading (`fetchAllPairSeries`) or one pair (`fetchPairSeries`, the row's own refresh).
- * Any other failure stays as it was: logged, the cards falling back to what is cached, and no toast.
+ * Any other failure is no refusal: it is logged, the cards keep the rates they have, and a load nobody asked for says
+ * nothing; after a reload the user asked for («Reload All», a sync, a card's reload) the page says that the rates could
+ * not be reloaded (`fx.rates.reload-failed`, an error toast), without the refusal's budget sentence.
  *
  * Observed through the network: the refusals and the plain failure are the stubs'. The list is loaded over about two
  * months ending on a known day in the past, as in X-R53; a fresh page holds no rate, so every pair is asked, the seeded
  * EUR/USD among them — read, never written. The sentence is the catalogue's, formatted for the page's language: never a
  * translation written here.
- *
- * Red today: `loadFxRatesAndSignalsBulk` throws the refusal on, and both catches of the page only log it. The guard is
- * red with them: its first step is the refused load's toast, the proof that the page's error toasts are observed at all.
  */
 test.describe('FX list — a bulk rate request refused as too large says so (X-R58)', () => {
     // A ceiling, never a delay: each test loads the list's waves — pairs, rates refused or not, period changes — and the
@@ -1274,7 +1273,7 @@ test.describe('FX list — a bulk rate request refused as too large says so (X-R
         }
     });
 
-    test('a plain 500 on the same request shows no error toast: any other failure stays as it was', async ({page}) => {
+    test('a plain 500 on «Reload All» is no refusal: one error toast says the rates were not reloaded, without the budget sentence', async ({page}) => {
         const range = {start: daysAgoIso(70), end: daysAgoIso(10)};
         const failures: string[] = [];
         let answer: 'refusal' | 'server error' = 'refusal';
@@ -1298,8 +1297,7 @@ test.describe('FX list — a bulk rate request refused as too large says so (X-R
             const fxPage = page.getByTestId('fx-page');
             const errorToasts = page.getByTestId('toast-error');
 
-            // Presence first: the refused load's toast proves that the page's error toasts are observed here, so the absence
-            // at the end is the page's doing, not a slot nobody reads. Dismissed, it leaves none.
+            // The refused load's toast first, then dismissed: whatever error toast is on screen afterwards is the reload's.
             await expect(errorToasts, 'the refused load must say so in an error toast — the list only logged it').toHaveCount(1, {timeout: 10_000});
             await errorToasts.getByTestId('toast-dismiss').click();
             await expect(errorToasts, 'the toast is dismissed: no error toast is left').toHaveCount(0);
@@ -1308,14 +1306,21 @@ test.describe('FX list — a bulk rate request refused as too large says so (X-R
             answer = 'server error';
             const refreshAll = page.getByTestId('fx-refresh-all-button');
             await expect(refreshAll).toBeEnabled();
+            const since = await eventSeq(page);
             await refreshAll.click();
             await expect.poll(() => serverErrors, {message: 'the refresh never asked the rates again', timeout: 10_000}).toBeGreaterThan(0);
-            // The refresh is over: whatever the page does with the failure, it has done — an error toast lasts 15 s.
+            // Read as soon as the page has said it: an error toast lasts 15 s.
+            await waitForEvent(page, 'fx.rates.reload-failed', {since});
+            await expect(errorToasts, 'the failed reload is said, in one error toast').toHaveCount(1);
+            const refusal = catalogueSentence(await pageLanguage(page), BULK_TOO_MANY_DAYS_KEY, {max: REFUSED_DAYS.max_item_days});
+            await expect(errorToasts, 'a plain 500 is no refusal: the toast does not carry the refusal’s budget sentence').not.toContainText(refusal);
+
             await expect(refreshAll, 'the refresh is over').toHaveAttribute('data-busy', 'false', {timeout: 20_000});
             await waitForSettled(fxPage, 20_000);
             expect(failures, 'the refusal and the failure reached the page').toEqual([]);
-
-            await expect(errorToasts, 'a plain 500 is no refusal: the page logs it and shows no toast, as before X-R58').toHaveCount(0);
+            // Counted in the event ring, which does not expire as a toast does: the whole reload said it once.
+            const said = await page.evaluate((after) => ((window as unknown as {__lf?: {events?: Array<{seq: number; name: string}>}}).__lf?.events ?? []).filter((event) => event.seq > after && event.name === 'fx.rates.reload-failed').length, since);
+            expect(said, 'one «Reload All», said once').toBe(1);
         } finally {
             await page.unrouteAll({behavior: 'ignoreErrors'}).catch(() => undefined);
         }
