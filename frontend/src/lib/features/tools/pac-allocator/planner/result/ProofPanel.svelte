@@ -1,7 +1,7 @@
 <!--
   How the plan was proven (R9.8). Outcome, proof and stop are three tiles with the badges of the
   header and their explanations; the exact values of the objectives are cards in cascade order,
-  with the «?» of Strategy (R11.10); the solver stages in floating point stay on `DataTable`. The
+  each name explaining itself with the help of Strategy (R11.10, R1); the solver stages in floating point stay on `DataTable`. The
   final tie-break is described, not coded.
 -->
 <script lang="ts">
@@ -19,8 +19,7 @@
     import {fixedOrderNotApplied, moneyLostHelpKey, proofStatusHelpKey, resultBadges} from './model';
     import ResultBadgeTip from './ResultBadgeTip.svelte';
     import ResultCell, {type ResultCellContent} from './ResultCell.svelte';
-    import {withHelpCues} from '../shared/columnHelp';
-    import HelpTip from '../shared/HelpTip.svelte';
+    import ExplainLabel from '$lib/components/ui/feedback/ExplainLabel.svelte';
     import TableColumns from '../shared/TableColumns.svelte';
     import {getPlannerProfile, storageKey, testId} from '../profile';
 
@@ -105,53 +104,51 @@
         return $t(`${KEY}.scopes.${scope}`, {default: scope === 'global' ? 'all plans' : 'only plans as good as the one found'});
     }
 
-    /** The «?» of an objective card. The money lost carries the help of its Tool's costs tile, which says it holds taxes and
+    /** The help of an objective card's name. The money lost carries the help of its Tool's costs tile, which says it holds taxes and
      * rounding too (D-5, TL-5c; SLIP-D3b of project 67); the score names its parts below its value. */
     function objectiveHelp(code: string): string {
         return code === 'wealth_loss' ? $t(moneyLostHelpKey(profile.text)) : '';
     }
 
-    const stageColumns = $derived.by((): ColumnDef<Stage>[] =>
-        withHelpCues<Stage>([
-            {
-                id: 'objective',
-                header: () => $t(`${KEY}.objective`, {default: 'Objective'}),
-                type: 'custom',
-                sortable: false,
-                filterable: false,
-                pinned: 'left',
-                minWidth: phone.current ? 110 : 200,
-                cell: (stage) => cell({type: 'label', text: objectiveName(stage.objective_code), sequence: stage.ordinal, testid: testId('solver-stage', profile), attrs: {'data-objective': stage.objective_code, 'data-status': stage.status}}),
-            },
-            {
-                id: 'status',
-                header: () => $t(`${KEY}.status`, {default: 'Status'}),
-                headerTooltip: () => $t(proofStatusHelpKey(), {default: STATUS_HELP_FALLBACK}),
-                type: 'text',
-                sortable: false,
-                filterable: false,
-                minWidth: phone.current ? 80 : undefined,
-                cell: (stage) => ({type: 'badge', text: $t(`${KEY}.statuses.${stage.status}`, {default: STATUS_FALLBACKS[stage.status]}), variant: STATUS_VARIANTS[stage.status]}),
-            },
-            ...(scopes.length > 1
-                ? [
-                      {
-                          id: 'scope',
-                          header: () => $t(`${KEY}.scope`, {default: 'Scope'}),
-                          type: 'text',
-                          sortable: false,
-                          filterable: false,
-                          hiddenByDefault: phone.current,
-                          cell: (stage: Stage) => scopeText(stage.scope),
-                      } satisfies ColumnDef<Stage>,
-                  ]
-                : []),
-            numberColumn('primal', $t(`${KEY}.primal`, {default: 'Primal'}), (stage) => ({type: 'solver', value: stage.primal, unit: stage.unit, digits}), help('primal'), true),
-            numberColumn('dual', $t(`${KEY}.dual`, {default: 'Dual'}), (stage) => ({type: 'solver', value: stage.dual, unit: stage.unit, digits}), help('dual'), true),
-            numberColumn('absoluteGap', $t(`${KEY}.absoluteGap`, {default: 'Abs. gap'}), (stage) => ({type: 'solver', value: stage.absolute_gap, unit: stage.unit, digits}), help('absoluteGap'), true),
-            numberColumn('relativeGap', $t(`${KEY}.relativeGap`, {default: 'Rel. gap'}), (stage) => formatPlannerPlainDecimal(stage.relative_gap), help('relativeGap')),
-        ]),
-    );
+    const stageColumns = $derived.by((): ColumnDef<Stage>[] => [
+        {
+            id: 'objective',
+            header: () => $t(`${KEY}.objective`, {default: 'Objective'}),
+            type: 'custom',
+            sortable: false,
+            filterable: false,
+            pinned: 'left',
+            minWidth: phone.current ? 110 : 200,
+            cell: (stage) => cell({type: 'label', text: objectiveName(stage.objective_code), sequence: stage.ordinal, testid: testId('solver-stage', profile), attrs: {'data-objective': stage.objective_code, 'data-status': stage.status}}),
+        },
+        {
+            id: 'status',
+            header: () => $t(`${KEY}.status`, {default: 'Status'}),
+            headerTooltip: () => $t(proofStatusHelpKey(), {default: STATUS_HELP_FALLBACK}),
+            type: 'text',
+            sortable: false,
+            filterable: false,
+            minWidth: phone.current ? 80 : undefined,
+            cell: (stage) => ({type: 'badge', text: $t(`${KEY}.statuses.${stage.status}`, {default: STATUS_FALLBACKS[stage.status]}), variant: STATUS_VARIANTS[stage.status]}),
+        },
+        ...(scopes.length > 1
+            ? [
+                  {
+                      id: 'scope',
+                      header: () => $t(`${KEY}.scope`, {default: 'Scope'}),
+                      type: 'text',
+                      sortable: false,
+                      filterable: false,
+                      hiddenByDefault: phone.current,
+                      cell: (stage: Stage) => scopeText(stage.scope),
+                  } satisfies ColumnDef<Stage>,
+              ]
+            : []),
+        numberColumn('primal', $t(`${KEY}.primal`, {default: 'Primal'}), (stage) => ({type: 'solver', value: stage.primal, unit: stage.unit, digits}), help('primal'), true),
+        numberColumn('dual', $t(`${KEY}.dual`, {default: 'Dual'}), (stage) => ({type: 'solver', value: stage.dual, unit: stage.unit, digits}), help('dual'), true),
+        numberColumn('absoluteGap', $t(`${KEY}.absoluteGap`, {default: 'Abs. gap'}), (stage) => ({type: 'solver', value: stage.absolute_gap, unit: stage.unit, digits}), help('absoluteGap'), true),
+        numberColumn('relativeGap', $t(`${KEY}.relativeGap`, {default: 'Rel. gap'}), (stage) => formatPlannerPlainDecimal(stage.relative_gap), help('relativeGap')),
+    ]);
 
     const TABLE_PROPS = {
         enableSorting: false,
@@ -211,7 +208,7 @@
     {#if objectives}
         <div class="space-y-2 border-t border-lf-subtle pt-3" data-testid={testId('objectives', profile)}>
             <p class="font-medium text-lf-primary">{$t(`${KEY}.exactObjectives`, {default: 'Exact objective values (backend, Decimal)'})}</p>
-            <!-- R11.10: one card per objective, in cascade order, with the «?» of Strategy. -->
+            <!-- R11.10: one card per objective, in cascade order, its name explaining itself with the help of Strategy. -->
             <ol class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {#each objectiveCards as stage (stage.objective_code)}
                     {@const tip = objectiveHelp(stage.objective_code)}
@@ -219,9 +216,10 @@
                         <span class="{ICON_BUBBLE} text-xs font-semibold" aria-hidden="true">{stage.ordinal}</span>
                         <div class="min-w-0 flex-1">
                             <div class="flex flex-wrap items-center gap-0.5 font-medium text-lf-primary">
-                                <span>{objectiveName(stage.objective_code)}</span>
                                 {#if tip}
-                                    <HelpTip label={objectiveName(stage.objective_code)} help={tip} testid={testId('objective-help', profile)} />
+                                    <ExplainLabel text={objectiveName(stage.objective_code)} help={tip} testId={testId('objective-help', profile)} />
+                                {:else}
+                                    <span>{objectiveName(stage.objective_code)}</span>
                                 {/if}
                             </div>
                             <p class="mt-1 break-words text-lg font-semibold tabular-nums text-lf-primary" data-testid={testId('objective-value', profile)}>
@@ -233,8 +231,7 @@
                                     <li data-part="distance_weight">{$t(`${R}.proof.lambda`, {default: 'λ {value}', values: {value: formatPlannerPlainDecimal(exactDisplay(score.distance_weight).text)}})}</li>
                                     <li data-part="distance_per_wealth">{$t(`${R}.header.distance`, {default: 'Distance in money {value}', values: {value: scoreMoney(score.distance_per_wealth)}})}</li>
                                     <li data-part="wealth_loss" class="flex items-center gap-1">
-                                        <span>{$t(`${R}.header.moneyLost`, {default: 'Costs and fees {value}', values: {value: scoreMoney(score.wealth_loss)}})}</span>
-                                        <HelpTip label={$t(`${R}.kpi.moneyLost`)} help={$t(moneyLostHelpKey(profile.text))} />
+                                        <ExplainLabel text={$t(`${R}.header.moneyLost`, {default: 'Costs and fees {value}', values: {value: scoreMoney(score.wealth_loss)}})} help={$t(moneyLostHelpKey(profile.text))} />
                                     </li>
                                 </ul>
                             {/if}
@@ -256,7 +253,7 @@
                         {$t(`${R}.proof.fixedOrderNotApplied`, {default: 'The fixed order could not be applied to this plan: an equally good plan may exist, and the same data may give a different one.'})}
                     {:else}
                         {$t(`${R}.proof.sameData`, {
-                            default: "With the same data, no plan beats the score of a «Proven optimal» plan, within the solver's small calculation margin; when several plans reach that score, the calculation shows one of them, which can change from one calculation to the next.",
+                            default: 'With the same data, a search that closes proves an optimal plan; if several plans have the same final score, it shows one of them, which can change from one search to the next.',
                         })}
                     {/if}
                 </p>

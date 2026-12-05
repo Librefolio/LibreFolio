@@ -1,6 +1,8 @@
 <script lang="ts">
-    import {ChevronDown, ChevronUp, Circle, CircleAlert, CircleCheck, CircleDot} from 'lucide-svelte';
+    import {Circle, CircleAlert, CircleCheck, CircleDot} from 'lucide-svelte';
     import {t} from '$lib/i18n';
+    import Button from '$lib/components/ui/button/Button.svelte';
+    import {pressable} from '$lib/components/ui/button/pressable.svelte';
     import {STEP_FALLBACKS, stepKey} from '../labels';
     import type {PlannerStep} from '../types';
     import {getPlannerProfile, domId, testId} from '../profile';
@@ -67,9 +69,12 @@
         {#each steps as step, position (step)}
             {@const value = stepState(step)}
             <li>
+                <!-- 85 BTN-1: the current step's fill and aria-current="step" are drawn by no variant (EXCEPTIONS of
+                     button-ratchet.mjs); `pressable` gives the row the standard behaviour. -->
                 <button
                     type="button"
-                    class="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lf-focus disabled:cursor-not-allowed disabled:opacity-60 {value === 'current'
+                    use:pressable={{label: label(step), wordVisible: () => true}}
+                    class="lf-btn relative flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lf-focus disabled:cursor-not-allowed disabled:opacity-60 {value === 'current'
                         ? 'bg-lf-selected font-semibold text-lf-primary'
                         : 'text-lf-secondary hover:bg-lf-hover'}"
                     aria-current={value === 'current' ? 'step' : undefined}
@@ -95,10 +100,7 @@
             <p class="text-sm font-medium" data-testid={testId('nav-position', profile)}>
                 {$t('tools.pacAllocator.planner.nav.position', {default: '{index}/{total} {step}', values: {index: index + 1, total: steps.length, step: label(current)}})}
             </p>
-            <button type="button" class="inline-flex items-center gap-1 rounded-lg border border-lf-input px-2 py-1 text-sm" aria-expanded={open} aria-controls={domId('nav-list', profile)} {disabled} data-testid={testId('nav-toggle', profile)} onclick={() => (open = !open)}>
-                {$t('tools.pacAllocator.planner.nav.steps', {default: 'Steps'})}
-                {#if open}<ChevronUp class="h-4 w-4" aria-hidden="true" />{:else}<ChevronDown class="h-4 w-4" aria-hidden="true" />{/if}
-            </button>
+            <Button label={$t('tools.pacAllocator.planner.nav.steps', {default: 'Steps'})} size="sm" compact expanded={open} aria-controls={domId('nav-list', profile)} {disabled} data-testid={testId('nav-toggle', profile)} onclick={() => (open = !open)} />
         </div>
         <div class="mt-2 h-1.5 w-full rounded bg-lf-neutral" aria-hidden="true">
             <div class="h-1.5 rounded bg-lf-checked motion-safe:transition-[width]" style:width={progress}></div>

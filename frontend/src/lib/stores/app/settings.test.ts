@@ -21,6 +21,12 @@
  * gone from it — not in its defaults, not after a load — and `registration_mode`, read by nobody through this store,
  * arrives as the plain string the server sent, like the other string settings. `GET /settings/global` is answered one
  * call at a time (`mockResolvedValueOnce`); the client fails again right after.
+ *
+ * `userSettings.current()` (PERF-1) is what a tab may show without asking: the settings held, when the server gave them
+ * and they have not aged; else `null`. «Aggiorna» ages them, keeping the value for whoever reads `get()` or subscribes,
+ * and asking nothing by itself; a portfolio mutation and a price catch-up do not. A successful `load()` or `refresh()`,
+ * `setDirect()` and the answer of the latest interface-preference write make them current again. Its describe answers
+ * each request itself, one call at a time.
  */
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {get, type Readable} from 'svelte/store';
@@ -44,9 +50,10 @@ vi.mock('$lib/api', () => {
 });
 
 import {zodiosApi} from '$lib/api';
-import {defaultDisplayCurrency, userSettings, type UserSettings} from '$lib/stores/app/settings';
+import {defaultDisplayCurrency, isFallbackUserSettings, userSettings, type UserSettings} from '$lib/stores/app/settings';
 import {globalSettings} from '$lib/stores/app/globalSettings';
 import {transitionClientSession} from '$lib/stores/app/clientSession';
+import {notifyPortfolioMutation, notifyPricesCaughtUp, requestPortfolioRefresh} from '$lib/stores/portfolio/portfolioMutation';
 
 /** User settings naming this Default Currency, everything else at what a new account gets. */
 function settingsWith(base_currency: string): UserSettings {
@@ -116,6 +123,265 @@ describe('defaultDisplayCurrency — the Default Currency of the user first, the
         } finally {
             unsubscribe();
         }
+    });
+});
+
+describe('userSettings.current() — what the session holds from the server and has not aged (PERF-1)', () => {
+    const read = () => vi.mocked(zodiosApi.get_user_settings_endpoint_api_v1_settings_user_get);
+    const write = () => vi.mocked(zodiosApi.update_user_settings_endpoint_api_v1_settings_user_put);
+    /** The generated answer type is wider than what a case needs to say. */
+    const answer = (value: UserSettings) => value as never;
+
+    /** `current()` of the store; while `settings.ts` has none, every case fails on a message naming it. */
+    function current(): UserSettings | null {
+        const store = userSettings as unknown as {current?: () => UserSettings | null};
+        expect(typeof store.current, 'userSettings.current() exists').toBe('function');
+        return store.current!();
+    }
+
+    /** The writes a case left out when it ended: answered in `afterEach`, or the store's queue would hold every later write. */
+    const unanswered: (() => void)[] = [];
+    function deferred() {
+        let resolve!: (value: UserSettings) => void;
+        const promise = new Promise<UserSettings>((yes) => {
+            resolve = yes;
+        });
+        unanswered.push(() => resolve(settingsWith('USD')));
+        return {promise, resolve};
+    }
+
+    /** Settings held and current, then «Aggiorna». The control: the value stays. */
+    function heldThenAged(): UserSettings {
+        const held = settingsWith('USD');
+        userSettings.setDirect(held);
+        requestPortfolioRefresh();
+        expect(userSettings.get(), 'control: the value stays').toBe(held);
+        return held;
+    }
+
+    beforeEach(() => {
+        resetStores();
+        read().mockReset();
+        write().mockReset();
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+    });
+
+    afterEach(async () => {
+        for (const release of unanswered.splice(0)) release();
+        // A macrotask boundary: every write answered above has left the queue.
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        resetStores();
+        read().mockReset();
+        write().mockReset();
+        vi.restoreAllMocks();
+    });
+
+    it('is null while nothing is held', () => {
+        expect(current()).toBeNull();
+    });
+
+    it('is what setDirect() gave', () => {
+        const held = settingsWith('USD');
+
+        userSettings.setDirect(held);
+
+        expect(current()).toBe(held);
+    });
+
+    it('is the answer of a load() that succeeded', async () => {
+        const served = settingsWith('CHF');
+        read().mockResolvedValueOnce(answer(served));
+
+        await expect(userSettings.load()).resolves.toBe(true);
+
+        expect(current()).toBe(served);
+    });
+
+    it('is null after a load() that failed, though get() holds the built-in fallback', async () => {
+        read().mockRejectedValueOnce(new Error('offline'));
+
+        await expect(userSettings.load()).resolves.toBe(false);
+
+        expect(isFallbackUserSettings(userSettings.get()), 'control: the fallback is what get() holds').toBe(true);
+        expect(current()).toBeNull();
+    });
+
+    it.each<[string, () => void]>([
+        ['reset()', () => userSettings.reset()],
+        ['clear()', () => userSettings.clear()],
+        ['an account change', () => transitionClientSession('settings-current-other')],
+    ])('is null after %s', (_label, empty) => {
+        transitionClientSession('settings-current-owner');
+        userSettings.setDirect(settingsWith('USD'));
+        expect(current(), 'control: held').not.toBeNull();
+
+        empty();
+
+        expect(current()).toBeNull();
+    });
+
+    it('«Aggiorna» ages what is held: current() is null, get() and the subscribers keep the value, and nothing is asked', async () => {
+        const held = settingsWith('USD');
+        userSettings.setDirect(held);
+        const seen: (UserSettings | null)[] = [];
+        const unsubscribe = userSettings.subscribe((value) => seen.push(value));
+        try {
+            requestPortfolioRefresh();
+            await new Promise((resolve) => setTimeout(resolve, 0));
+
+            expect(current()).toBeNull();
+            expect(userSettings.get()).toBe(held);
+            expect(
+                seen.filter((value) => value !== held),
+                'no subscriber was handed anything else',
+            ).toEqual([]);
+            expect(read()).not.toHaveBeenCalled();
+            expect(write()).not.toHaveBeenCalled();
+        } finally {
+            unsubscribe();
+        }
+    });
+
+    it.each<[string, () => void]>([
+        ['a transaction commit', () => notifyPortfolioMutation('POST', '/api/v1/transactions/commit')],
+        ['a broker write', () => notifyPortfolioMutation('POST', '/api/v1/brokers')],
+        ['a price catch-up', () => notifyPricesCaughtUp()],
+    ])('%s does not age it', (_label, signal) => {
+        const held = settingsWith('USD');
+        userSettings.setDirect(held);
+
+        signal();
+
+        expect(current()).toBe(held);
+    });
+
+    it('aged, a load() that succeeds makes the answer current', async () => {
+        heldThenAged();
+        const served = settingsWith('CHF');
+        read().mockResolvedValueOnce(answer(served));
+
+        await userSettings.load();
+
+        expect(current()).toBe(served);
+    });
+
+    it('aged, a refresh() that succeeds makes the answer current', async () => {
+        heldThenAged();
+        const served = settingsWith('CHF');
+        read().mockResolvedValueOnce(answer(served));
+
+        await expect(userSettings.refresh()).resolves.toBe(true);
+
+        expect(current()).toBe(served);
+    });
+
+    it('aged, setDirect() makes what it gives current', () => {
+        heldThenAged();
+        const given = settingsWith('CHF');
+
+        userSettings.setDirect(given);
+
+        expect(current()).toBe(given);
+    });
+
+    it('aged, a load() that fails leaves nothing current', async () => {
+        heldThenAged();
+        read().mockRejectedValueOnce(new Error('offline'));
+
+        await userSettings.load();
+
+        expect(current()).toBeNull();
+    });
+
+    it('aged, a refresh() that fails keeps the old value, still not current', async () => {
+        const held = heldThenAged();
+        read().mockRejectedValueOnce(new Error('offline'));
+
+        await expect(userSettings.refresh()).resolves.toBe(false);
+
+        expect(userSettings.get()).toBe(held);
+        expect(current()).toBeNull();
+    });
+
+    it('aged, an interface-preference write is not current while it is out; its answer is', async () => {
+        heldThenAged();
+        const reply = deferred();
+        write().mockReturnValueOnce(reply.promise as never);
+        const written = userSettings.updateUiPreference('theme', 'dark');
+
+        expect(userSettings.get()?.ui_preferences, 'control: applied at once').toMatchObject({theme: 'dark'});
+        expect(current(), 'the value applied at once is the old record with one choice on it').toBeNull();
+        const served = {...settingsWith('CHF'), ui_preferences: {theme: 'dark' as const}};
+        reply.resolve(served);
+        await expect(written).resolves.toBe(true);
+
+        expect(current()).toBe(served);
+    });
+
+    it('aged, the answer of a write another one superseded does not make it current; the latest answer does', async () => {
+        heldThenAged();
+        const first = deferred();
+        const second = deferred();
+        write()
+            .mockReturnValueOnce(first.promise as never)
+            .mockReturnValueOnce(second.promise as never);
+        const older = userSettings.updateUiPreference('theme', 'dark');
+        const newer = userSettings.updateUiPreference('theme', 'light');
+
+        first.resolve({...settingsWith('USD'), ui_preferences: {theme: 'dark'}});
+        await older;
+        expect(current()).toBeNull();
+        const served = {...settingsWith('CHF'), ui_preferences: {theme: 'light' as const}};
+        second.resolve(served);
+        await newer;
+
+        expect(current()).toBe(served);
+    });
+
+    it.each(['load', 'refresh'] as const)('a %s() that left before «Aggiorna» and is answered after it stores the value, not current', async (method) => {
+        userSettings.setDirect(settingsWith('USD'));
+        const reply = deferred();
+        read().mockReturnValueOnce(reply.promise as never);
+        const asked = userSettings[method]();
+        expect(read(), 'control: the read is out').toHaveBeenCalledTimes(1);
+
+        requestPortfolioRefresh();
+        const served = settingsWith('CHF');
+        reply.resolve(served);
+        await expect(asked).resolves.toBe(true);
+
+        expect(userSettings.get()).toBe(served);
+        expect(current(), 'an answer to a question asked before «Aggiorna»').toBeNull();
+        // One asked after it is current.
+        const again = settingsWith('EUR');
+        read().mockResolvedValueOnce(answer(again));
+        await userSettings[method]();
+        expect(current()).toBe(again);
+    });
+
+    it('the latest interface-preference write that left before «Aggiorna» and is answered after it stores the value, not current', async () => {
+        userSettings.setDirect(settingsWith('USD'));
+        const reply = deferred();
+        write().mockReturnValueOnce(reply.promise as never);
+        const written = userSettings.updateUiPreference('theme', 'dark');
+        expect(write(), 'control: the write is out').toHaveBeenCalledTimes(1);
+
+        requestPortfolioRefresh();
+        const served = {...settingsWith('CHF'), ui_preferences: {theme: 'dark' as const}};
+        reply.resolve(served);
+        await expect(written).resolves.toBe(true);
+
+        expect(userSettings.get()).toBe(served);
+        expect(current(), 'an answer to a write sent before «Aggiorna»').toBeNull();
+    });
+
+    it('aged, a refused interface-preference write leaves nothing current', async () => {
+        heldThenAged();
+        write().mockRejectedValueOnce(new Error('refused'));
+
+        await expect(userSettings.updateUiPreference('theme', 'dark')).resolves.toBe(false);
+
+        expect(current()).toBeNull();
     });
 });
 
@@ -212,7 +478,7 @@ describe('userSettings.updateUiPreference — optimistic write of one interface 
         settled: boolean;
     }
 
-    function deferred<T>(): Deferred<T> {
+    function deferred<T = UserSettings>(): Deferred<T> {
         const d = {settled: false} as Deferred<T>;
         d.promise = new Promise<T>((resolve, reject) => {
             d.resolve = (value) => {
@@ -250,8 +516,8 @@ describe('userSettings.updateUiPreference — optimistic write of one interface 
 
     it('sends one PUT at a time, in call order: the second leaves only after the first settles (queue)', async () => {
         userSettings.setDirect(withOwn({}));
-        const first = deferred<UserSettings>();
-        const second = deferred<UserSettings>();
+        const first = deferred();
+        const second = deferred();
         answerPutsWith(first, second);
         const pending: Promise<boolean>[] = [];
         try {
@@ -278,8 +544,8 @@ describe('userSettings.updateUiPreference — optimistic write of one interface 
 
     it('keeps the newest choice of a key when the older answer arrives last', async () => {
         userSettings.setDirect(withOwn({}));
-        const first = deferred<UserSettings>();
-        const second = deferred<UserSettings>();
+        const first = deferred();
+        const second = deferred();
         answerPutsWith(first, second);
         const pending: Promise<boolean>[] = [];
         try {
@@ -300,8 +566,8 @@ describe('userSettings.updateUiPreference — optimistic write of one interface 
 
     it('discards the answer of a write superseded by a write of another key', async () => {
         userSettings.setDirect(withOwn({}));
-        const first = deferred<UserSettings>();
-        const second = deferred<UserSettings>();
+        const first = deferred();
+        const second = deferred();
         answerPutsWith(first, second);
         const pending: Promise<boolean>[] = [];
         try {
@@ -325,8 +591,8 @@ describe('userSettings.updateUiPreference — optimistic write of one interface 
 
     it('keeps both keys written together when the answers arrive in reverse order', async () => {
         userSettings.setDirect(withOwn({}));
-        const first = deferred<UserSettings>();
-        const second = deferred<UserSettings>();
+        const first = deferred();
+        const second = deferred();
         answerPutsWith(first, second);
         const pending: Promise<boolean>[] = [];
         try {
@@ -348,8 +614,8 @@ describe('userSettings.updateUiPreference — optimistic write of one interface 
 
     it('does not undo a newer choice of the same key when the superseded write fails', async () => {
         userSettings.setDirect(withOwn({}));
-        const first = deferred<UserSettings>();
-        const second = deferred<UserSettings>();
+        const first = deferred();
+        const second = deferred();
         answerPutsWith(first, second);
         const pending: Promise<boolean>[] = [];
         const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -374,8 +640,8 @@ describe('userSettings.updateUiPreference — optimistic write of one interface 
 
     it('does not undo a newer choice of the same key when the superseded write fails after the newer answer', async () => {
         userSettings.setDirect(withOwn({}));
-        const first = deferred<UserSettings>();
-        const second = deferred<UserSettings>();
+        const first = deferred();
+        const second = deferred();
         answerPutsWith(first, second);
         const pending: Promise<boolean>[] = [];
         const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -399,8 +665,8 @@ describe('userSettings.updateUiPreference — optimistic write of one interface 
 
     it('still puts back the previous value of a failed write when no later call wrote that key (guard, green today)', async () => {
         userSettings.setDirect(withOwn({theme: 'light'}));
-        const first = deferred<UserSettings>();
-        const second = deferred<UserSettings>();
+        const first = deferred();
+        const second = deferred();
         answerPutsWith(first, second);
         const pending: Promise<boolean>[] = [];
         const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -428,8 +694,8 @@ describe('userSettings.updateUiPreference — optimistic write of one interface 
         const run = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
         transitionClientSession(`settings-test-before-${run}`);
         userSettings.setDirect(withOwn({}));
-        const first = deferred<UserSettings>();
-        const second = deferred<UserSettings>();
+        const first = deferred();
+        const second = deferred();
         answerPutsWith(first, second);
         const pending: Promise<boolean>[] = [];
         try {

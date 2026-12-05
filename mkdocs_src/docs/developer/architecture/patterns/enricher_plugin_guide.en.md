@@ -483,8 +483,9 @@ source's colour (`profileHistory.ts`, `ProfileHistoryChart.svelte`); under it, t
 voice (`changes: {"key": k}`), without the voice column.
 
 «Realign» («Riallinea», in the page's toolbar on the Profile tab, 87 B4, B7) shows when the asset has bindings: it
-opens `ProfileRealignModal.svelte`, whose «Enrichers» section calls `POST /assets/profile/refresh` for that asset at
-once, never the prices; its hint says the latest `read_at` of the enrichers still bound (`assetLastRead`). Every outcome
+opens `ProfileRealignModal.svelte`: the asset's enrichers, a Timeout field (only the browser's wait,
+`syncRequestTimeoutMs`), Cancel and Start; on Start its «Enrichers» section calls `POST /assets/profile/refresh` for
+that asset, never the prices; its hint says the latest `read_at` of the enrichers still bound (`assetLastRead`). Every outcome
 is a toast and an event (`asset.profiles.refreshed` from the section, `asset.profile.refreshed` from `refreshProfile`:
 the read after a save, a card's Sync), because what a refresh writes is often invisible; with nothing read the notice
 says so, never «nothing changed». Which syncs read the enrichers with the prices:

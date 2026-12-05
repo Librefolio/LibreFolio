@@ -2,6 +2,7 @@
     import {tick, untrack} from 'svelte';
     import {SvelteSet} from 'svelte/reactivity';
     import {t} from '$lib/i18n';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import IssueList from '../shared/IssueList.svelte';
     import type {PlannerDraft} from '../draft.svelte';
     import {catalogCurrencyDigits} from '../format';
@@ -9,7 +10,7 @@
     import {listIssue} from '../labels';
     import type {RunOutcome} from '../run.svelte';
     import type {PlannerOrderRow, PlannerStep} from '../types';
-    import {BUTTON_LINK, CARD, SECTION_TITLE} from '../ui';
+    import {CARD, SECTION_TITLE} from '../ui';
     import RebalancerAllocationTable from './RebalancerAllocationTable.svelte';
     import ExposureSection from './ExposureSection.svelte';
     import FailurePanel from './FailurePanel.svelte';
@@ -131,9 +132,7 @@
 
         {#if sections.length > 1}
             <div class="flex justify-end">
-                <button type="button" class={BUTTON_LINK} data-testid={testId('result-toggle-all', profile)} onclick={toggleAll}>
-                    {allOpen ? $t(`${KEY}.collapseAll`, {default: 'Collapse all'}) : $t(`${KEY}.expandAll`, {default: 'Expand all'})}
-                </button>
+                <Button variant="link" label={allOpen ? $t(`${KEY}.collapseAll`, {default: 'Collapse all'}) : $t(`${KEY}.expandAll`, {default: 'Expand all'})} data-testid={testId('result-toggle-all', profile)} onclick={toggleAll} />
             </div>
         {/if}
 

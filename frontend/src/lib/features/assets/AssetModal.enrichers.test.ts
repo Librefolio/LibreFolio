@@ -74,6 +74,7 @@ vi.mock('$lib/stores/reference/assetStore', () => ({mergeAssets: vi.fn(), invali
 
 import {fireEvent, render, screen, setupI18n, waitFor} from '$test/component';
 import {zodiosApi} from '$lib/api';
+import {transitionClientSession} from '$lib/stores/app/clientSession';
 import AssetModal from './AssetModal.svelte';
 import type {RecognizeEvent, RecognizeOutcome, RecognizeRequest} from './enrichers/recognizeStream';
 
@@ -100,9 +101,14 @@ async function answer(call: Call, events: RecognizeEvent[], outcome: RecognizeOu
     await new Promise((resolve) => setTimeout(resolve, 0));
 }
 
+/** The enrichers' list lasts the session (PERF-1): every case starts on an account of its own, so on its own catalogue. */
+let accounts = 0;
+const nextAccount = () => transitionClientSession(`asset-modal-enrichers-${++accounts}`);
+
 beforeEach(async () => {
     await setupI18n();
     vi.clearAllMocks();
+    nextAccount();
     calls = [];
     windowStandIn.mounts.length = 0;
     searchStandIn.mounts.length = 0;
@@ -435,5 +441,25 @@ describe('in edit mode', () => {
         await waitFor(() => expect(button()).toHaveAttribute('data-count', '0'));
         await new Promise((resolve) => setTimeout(resolve, 0));
         expect(windowStandIn.mounts.length, 'opened without it, no enrichers window').toBe(mounted);
+    });
+});
+
+describe('the enrichers’ catalogue is the session’s (PERF-1)', () => {
+    it('two asset windows, one after the other, read it once', async () => {
+        catalogue('justetf');
+        const read = () => zodiosApi.list_enrichers_api_v1_assets_enrichers_get;
+        const first = render(AssetModal, {open: true, editMode: false, prefillData: {...SWDA, identifier_isin: ISIN}, oncreated: vi.fn()});
+        await waitFor(() => expect(calls).toHaveLength(1));
+        await waitFor(() => expect(read(), 'precondition: the first window read the catalogue').toHaveBeenCalledTimes(1));
+        first.unmount();
+
+        render(AssetModal, {open: true, editMode: false, prefillData: {...SWDA, identifier_isin: ISIN}, oncreated: vi.fn()});
+        // The second window asks «Riconosci» too, and its enrichers' window gets the same catalogue.
+        await waitFor(() => expect(calls).toHaveLength(2));
+        await fireEvent.click(button());
+        await waitFor(() => expect(windowStandIn.mounts.length).toBeGreaterThan(0));
+        await waitFor(() => expect((lastWindow().catalogue as Array<{code: string}>).map((entry) => entry.code)).toEqual(['justetf']));
+
+        expect(read()).toHaveBeenCalledTimes(1);
     });
 });

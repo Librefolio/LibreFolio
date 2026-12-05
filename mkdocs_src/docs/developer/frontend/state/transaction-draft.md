@@ -660,8 +660,10 @@ Form (66 TL-2, «Link an existing charge…», candidates from `bulkChargeCandid
 **Naming a row: `txRowRef`.** One helper in `chargeLinkRules.ts` names a row in the texts of the charges:
 `#123` for a saved row, `row N` (`transactions.bulk.rowRef`, no `#`, which in the workspace's banners already means a
 row) for a new one with a label, «new» without one. It builds the disabled reasons of «Link» on the page and in the
-workspace (`bulkRowRef`, from `visualRowLabels`, which do not depend on the grid's filters), and the panel's title,
-target line and column headers (`parentRefs` / `chargeRefs`, which the workspace passes for both of its panels).
+workspace (`bulkRowRef`, from `visualRowLabels`, which do not depend on the grid's filters), the panel's title and the
+reference badge of each row of its group trees (`parentRefs` / `chargeRefs`, which the workspace passes for both of its
+panels, and `linkedRefs` for «Link»), and the names the workspace hands the Form for its windows (`_rowRef`,
+`ChargeDraft.ref`, [Linked Charges](../../backend/transactions/linked_charges.md#group-data)).
 
 ---
 

@@ -7,6 +7,7 @@
  */
 import {isAxiosError} from 'axios';
 import {ApiError, zodiosApi} from '$lib/api';
+import {invalidatePluginCatalogues} from '$lib/stores/reference/pluginCatalogues';
 
 /** The plugin families, and `group`: a shared settings group, the values several plugins read (project 76). */
 export type SettingsFamily = 'asset' | 'fx' | 'brim' | 'tool' | 'enricher' | 'group';
@@ -329,5 +330,8 @@ export async function savePluginSettings(items: PluginSettingWriteItem[]): Promi
         const results = record(record(body).detail).results;
         if (status === 422 && Array.isArray(results)) return {kind: 'refused', results: results.map(resultOf)};
         return {kind: 'failed'};
+    } finally {
+        // Whatever the end: a plugin list read from now on says again who is configured.
+        invalidatePluginCatalogues();
     }
 }

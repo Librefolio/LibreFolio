@@ -368,10 +368,13 @@ $$
 can, then, among those plans, $C$.
 
 The table **Maximum acceptable cost** turns the fidelity into money. Each row
-is an amount of money in the wrong place $d$: $1\%$, $2.5\%$, $5\%$ (the
-**reference** row), and $10\%$ of the base of the targets, rounded to two
-significant digits. Each column is a fidelity level, and its cell is the most
-the plan may spend to put that money back where the targets want it:
+is an amount of money in the wrong place $d$. The **reference** row is a round
+figure, a power of ten: the one nearest to $5\%$ of the base of the targets,
+from $10$ to $10\,000$ in euros or dollars (in a currency without cents, such as
+the yen, from $1\,000$ to $1\,000\,000$). The other rows are a fifth, half and
+twice the reference: with a base of $47\,000$ €, they are $200$, $500$,
+$1\,000$ and $2\,000$ €. Each column is a fidelity level, and its cell is the
+most the plan may spend to put that money back where the targets want it:
 
 $$
 \frac{2\,\lambda\,d^2}{R}
@@ -391,20 +394,19 @@ comparison when you choose another level.
 Among plans with the same score, the calculation prefers the fewest operations
 (orders, cash movements, and currency exchanges), then the smallest sum of the
 **Priority** numbers of the orders and cash sources the plan uses, then a fixed
-order of Assets and Brokers. With the same data, no plan beats the score of a
-plan marked **Proven optimal**, within the solver's small calculation margin.
-When several plans reach that score, these preferences do not always settle on
-one: the calculation then shows one of them, and another calculation may show
-another, since each one starts its searches from new random starting points.
-A search stopped by a time or node limit may also give a different plan.
+order of Assets and Brokers. With the same data, a search that closes proves an
+optimal plan; if several plans have the same final score, it shows one of them,
+which can change from one search to the next, since each search starts from new
+random starting points. A search stopped by a time or node limit may also give
+a different plan.
 
 ??? info "Why the best plan is not always unique"
 
     In optimization theory, a plan is *optimal* when no other plan has a better
     score. Nothing makes it the only one: several plans can reach exactly the
     same best score, and each of them is optimal. What the calculation proves
-    is that the score cannot be beaten, within the solver's small calculation
-    margin; it does not prove that only one plan reaches it. Wikipedia's
+    is that the score cannot be beaten; it does not prove that only one plan
+    reaches it. Wikipedia's
     [Mathematical optimization](https://en.wikipedia.org/wiki/Mathematical_optimization#Multi-modal_or_global_optimization)
     page says the same in its section on multi-modal optimization: many good
     solutions can share the same value.

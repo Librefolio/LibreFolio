@@ -109,6 +109,16 @@ export const EXCEPTIONS = [
         count: 1,
         reason: '«Refresh»: the tone of «paused for inactivity» (FB-28, F-4) is drawn by no variant; pressable gives it the behaviour (85 BTN-R)',
     },
+    {
+        file: 'lib/features/tools/pac-allocator/planner/steps/LiquidityStep.svelte',
+        count: 3,
+        reason: "the Cash step's three choice cards (icon, title, a line of explanation: the planner's CHOICE_CARD): no variant draws a card; pressable gives them the behaviour (67 BTN-1)",
+    },
+    {
+        file: 'lib/features/tools/pac-allocator/planner/shell/StepNav.svelte',
+        count: 1,
+        reason: 'a step of the planner\'s progress list: the current step\'s fill with aria-current="step", which no variant draws; pressable gives it the behaviour (67 BTN-1)',
+    },
 ];
 
 /**

@@ -7,7 +7,8 @@
  *   - `start(rows)`: without a parent among them, the Bulk opens at once on the delete. Otherwise the parents' charges
  *     are read (`parent_ids`) and added to the store, so the Bulk resolves them even when the list does not show them
  *     (filters, dates); a parent whose charges are not all selected opens the panel V1 and waits for the choice. A failed
- *     read calls `onReadFailed` and opens nothing.
+ *     read calls `onReadFailed` and opens nothing. A later `start` or a `cancel` wins over a read still in flight: its
+ *     answer, or its failure, is dropped (FIX-2, `clickSeq` as in the link and unlink flows).
  *   - `choose(choice)`: the panel closes and the Bulk opens on `deleteIntent` — with `chargeIds`, the charges chosen with
  *     their parent, so «Restore» on the parent in the Bulk takes them back.
  *   - `cancel()`: the panel closes, nothing opens.
@@ -42,8 +43,11 @@ export interface ChargesDeleteFlow {
 
 export function createChargesDeleteFlow({openBulk, onReadFailed}: ChargesDeleteFlowDeps): ChargesDeleteFlow {
     let panel = $state<ChargesDeletePanel | null>(null);
+    /** Bumped by every start and every cancel: a read answers only the start that asked for it. */
+    let clickSeq = 0;
 
     async function start(rows: TXReadItem[]): Promise<void> {
+        const seq = ++clickSeq;
         const ids = rows.map((r) => r.id);
         const parents = rows.filter((r) => (r.charges_count ?? 0) > 0);
         if (parents.length === 0) {
@@ -54,9 +58,11 @@ export function createChargesDeleteFlow({openBulk, onReadFailed}: ChargesDeleteF
         try {
             charges = ((await zodiosApi.query_transactions_api_v1_transactions_get({queries: {parent_ids: parents.map((p) => p.id)}} as never)) ?? []) as TXReadItem[];
         } catch {
-            onReadFailed();
+            if (seq === clickSeq) onReadFailed();
             return;
         }
+        // A later start or a cancel: the answer is not this start's.
+        if (seq !== clickSeq) return;
         const byParent = new Map<number, TXReadItem[]>();
         for (const c of charges) {
             const parentId = c.parent_transaction_id ?? 0;
@@ -82,6 +88,7 @@ export function createChargesDeleteFlow({openBulk, onReadFailed}: ChargesDeleteF
     }
 
     function cancel(): void {
+        clickSeq++;
         panel = null;
     }
 

@@ -3,42 +3,26 @@
  *
  * The duration is a voice of the asset's profile, so its source is an enricher (`borsa_italiana`), the user's own
  * value (`user`) or the copy of the old classification (`legacy`) — never a price provider: the asset-provider cache of
- * `providerHelpers` does not know them. An enricher is named as it declares itself (`GET /assets/enrichers`, read
- * once); `user` and `legacy` take the Profile's own words; any other code stands as it is.
+ * `providerHelpers` does not know them. An enricher is named as it declares itself (`GET /assets/enrichers`, the
+ * session's catalogue); `user` and `legacy` take the Profile's own words; any other code stands as it is.
  */
-import {writable} from 'svelte/store';
+import {enricherCatalogue} from '$lib/stores/reference/pluginCatalogues';
 
-import {zodiosApi} from '$lib/api';
+/** Moves when the enrichers' names are in, or turn old: a component that names a source reads it to redraw. */
+export const enricherNamesVersion = enricherCatalogue.version;
 
-let enricherNames: Map<string, string> | null = null;
-let pending: Promise<void> | null = null;
-
-/** Bumped once the enrichers' names are in: a component that names a source reads it to redraw. */
-export const enricherNamesVersion = writable(0);
-
-/** Read the enrichers' names once (deduplicated); a failed read leaves the codes standing in. */
+/** Have the enrichers' names (the session's catalogue); a failed read leaves the codes standing in, and is asked again. */
 export async function ensureEnricherNames(): Promise<void> {
-    if (enricherNames) return;
-    if (pending) return pending;
-    pending = (async () => {
-        const loaded = new Map<string, string>();
-        try {
-            const catalogue = await zodiosApi.list_enrichers_api_v1_assets_enrichers_get();
-            for (const enricher of catalogue.enrichers) loaded.set(enricher.code, enricher.name);
-        } catch {
-            // The API client already logs the failure (H-60); the source then shows its code.
-        } finally {
-            enricherNames = loaded;
-            pending = null;
-            enricherNamesVersion.update((version) => version + 1);
-        }
-    })();
-    return pending;
+    try {
+        await enricherCatalogue.load();
+    } catch {
+        // The API client already logs the failure (H-60); the source then shows its code.
+    }
 }
 
 /** The source's name: the Profile's words for `user` and `legacy`, an enricher's declared name, else the code. */
 export function durationSourceName(code: string, translate: (key: string) => string): string {
     if (code === 'user') return translate('assets.profile.edit.sourceUser');
     if (code === 'legacy') return translate('assets.profile.edit.sourceLegacy');
-    return enricherNames?.get(code) ?? code;
+    return enricherCatalogue.peek()?.enrichers.find((enricher) => enricher.code === code)?.name ?? code;
 }

@@ -12,7 +12,10 @@
  *   - `action`: `unlink-charges`. It takes the rows `isUnlinkable` says (a saved parent, a broker the user edits:
  *     `canEditBroker`), whatever the rest of the selection; with none it is hidden; it is never off (no `blocked`). The
  *     predicate's own cases are `chargeLinkRules.test.ts`'s.
- *   - `action.onClick(rows)`: the unlinkable ones of `rows` are fixed, and the panel opens on them.
+ *   - `action.onClick(rows)`: the unlinkable ones of `rows` are fixed, and the panel opens on them. DLG-6: before it opens,
+ *     the parents of those charges (`ids`) and all their charges (`parent_ids`) are read, for «The group»: `parents` and
+ *     `siblings`. A failed read opens the panel all the same, with none of them (the chosen charges alone); a later
+ *     click wins over an earlier one still reading.
  *   - `confirm()`: one commit (`unlinkCommit`); committed → closed, `tx.charges.unlinked` notified with no toast, then
  *     `onUnlinked` once; refused → `toasts.error` with the reasons (named through `issueContext`, or the broker/asset
  *     stores), still open. While it saves, a second `confirm()` sends nothing and `cancel()` does not close.
@@ -41,7 +44,10 @@ import type {TXReadItem} from './types';
 const {EDITABLE_BROKER, READ_ONLY_BROKER} = vi.hoisted(() => ({EDITABLE_BROKER: 78, READ_ONLY_BROKER: 79}));
 
 vi.mock('$lib/api', () => ({
-    zodiosApi: {get_transaction_types_api_v1_transactions_types_get: vi.fn(async () => ({transaction_types: [], event_types: []}))},
+    zodiosApi: {
+        get_transaction_types_api_v1_transactions_types_get: vi.fn(async () => ({transaction_types: [], event_types: []})),
+        query_transactions_api_v1_transactions_get: vi.fn(),
+    },
     ApiError: class ApiError extends Error {},
     axiosInstance: {},
 }));
@@ -72,6 +78,8 @@ vi.mock('$lib/stores/reference/assetStore', async (importOriginal) => ({
 interface UnlinkFlow {
     readonly open: boolean;
     readonly charges: TXReadItem[];
+    readonly parents?: TXReadItem[];
+    readonly siblings?: TXReadItem[];
     readonly unlinking: boolean;
     readonly action: BulkAction<TXReadItem>;
     confirm(): Promise<void>;
@@ -125,7 +133,16 @@ const FREE_FEE = tx(950_004, 'FEE');
 const READ_ONLY_FEE = tx(950_005, 'FEE', {broker_id: READ_ONLY_BROKER, parent_transaction_id: 950_099});
 const DEPOSIT = tx(950_006, 'DEPOSIT', {asset_id: null});
 
+const SELL = tx(950_011, 'SELL', {charges_count: 1});
+const SELL_FEE = tx(950_012, 'FEE', {parent_transaction_id: SELL.id});
+/** What the server holds, for the reads of DLG-6 (`ids`, `parent_ids`). */
+const SERVER = [BUY, FEE, TAX, SELL, SELL_FEE];
+
 const commitMock = () => vi.mocked(commitTransactions);
+const queryMock = () => vi.mocked(zodiosApi.query_transactions_api_v1_transactions_get);
+type Queries = {ids?: number[]; parent_ids?: number[]};
+/** The server's answer to one read, by its filter. */
+const serverAnswer = (queries: Queries): TXReadItem[] => (queries.ids ? SERVER.filter((r) => queries.ids!.includes(r.id)) : queries.parent_ids ? SERVER.filter((r) => queries.parent_ids!.includes(r.parent_transaction_id ?? 0)) : []);
 const typesRequest = () => vi.mocked(zodiosApi.get_transaction_types_api_v1_transactions_types_get);
 const COMMITTED: CommitResult = {committed: true, issues: [], results: [], rawResponse: {}};
 const REFUSED: CommitResult = {committed: false, issues: [{error: 'unlink refused', code: 'chargeOtherBroker', ref_id: TAX.id}], rawResponse: {}};
@@ -151,18 +168,19 @@ function bar(flow: UnlinkFlow, selected: TXReadItem[]) {
     return item.state === 'hidden' ? {state: item.state} : {state: item.state, count: item.count, rows: ids(item.rows)};
 }
 
-/** Click the bar's button for this selection, as the bar does: on the rows the action takes. */
-function clickBar(flow: UnlinkFlow, selected: TXReadItem[]): void {
+/** Click the bar's button for this selection, as the bar does: on the rows the action takes; ends when the click's reads
+ *  (DLG-6) have landed. */
+async function clickBar(flow: UnlinkFlow, selected: TXReadItem[]): Promise<void> {
     const item = resolveSelectionAction(flow.action, selected);
     if (item.state !== 'on') throw new Error(`premise: the bar offers «Unlink» for ${ids(selected).join(', ')}, it is ${item.state}`);
-    void item.action.onClick(item.rows);
+    await item.action.onClick(item.rows);
     flushSync();
 }
 
 /** A flow with its panel open on this selection. */
 async function opened(selected: TXReadItem[] = [BUY, TAX], issueContext?: () => ResolverContext) {
     const made = await mount(issueContext);
-    clickBar(made.flow, selected);
+    await clickBar(made.flow, selected);
     expect(made.flow.open, 'premise: the panel is open').toBe(true);
     return made;
 }
@@ -186,6 +204,8 @@ beforeAll(async () => {
 
 beforeEach(() => {
     commitMock().mockReset();
+    queryMock().mockReset();
+    queryMock().mockImplementation((async (arg: {queries: Queries}) => serverAnswer(arg.queries)) as never);
     vi.mocked(notify).mockClear();
     for (const toast of Object.values(toasts)) if (vi.isMockFunction(toast)) toast.mockClear();
     vi.mocked(getAllBrokers).mockClear();
@@ -264,7 +284,7 @@ describe('createChargesUnlinkFlow — the panel', () => {
         const {flow} = await mount();
         expect(flow.open).toBe(false);
 
-        clickBar(flow, [BUY, TAX, FREE_FEE]);
+        await clickBar(flow, [BUY, TAX, FREE_FEE]);
         expect(flow.open).toBe(true);
         expect(ids(flow.charges)).toEqual([TAX.id]);
 
@@ -282,7 +302,7 @@ describe('createChargesUnlinkFlow — the panel', () => {
         const charges = recordReads(() => ids(flow.charges).join(','));
         onTestFinished(() => charges.stop());
 
-        clickBar(flow, [BUY, TAX]);
+        await clickBar(flow, [BUY, TAX]);
         flow.cancel();
         flushSync();
 
@@ -293,7 +313,7 @@ describe('createChargesUnlinkFlow — the panel', () => {
     it('onClick on the whole selection takes the unlinkable ones itself', async () => {
         const {flow} = await mount();
 
-        void flow.action.onClick([BUY, READ_ONLY_FEE, FEE, FREE_FEE, TAX]);
+        await flow.action.onClick([BUY, READ_ONLY_FEE, FEE, FREE_FEE, TAX]);
         flushSync();
 
         expect(flow.open).toBe(true);
@@ -305,7 +325,7 @@ describe('createChargesUnlinkFlow — the panel', () => {
         const {flow} = await mount();
         const selected = [BUY, TAX];
 
-        void flow.action.onClick(selected);
+        await flow.action.onClick(selected);
         flushSync();
         // The page's selection moves on: the very array handed to the click now holds another charge.
         selected.splice(0, selected.length, FEE);
@@ -322,7 +342,7 @@ describe('createChargesUnlinkFlow — the panel', () => {
         flow.cancel();
         flushSync();
 
-        clickBar(flow, [BUY, FEE]);
+        await clickBar(flow, [BUY, FEE]);
 
         expect(flow.open).toBe(true);
         expect(ids(flow.charges)).toEqual([FEE.id]);
@@ -484,7 +504,7 @@ describe('createChargesUnlinkFlow — the type rules are never asked for', () =>
             const {flow} = await mount();
             expect(bar(flow, [BUY, FEE, TAX])).toEqual({state: 'on', count: 2, rows: [FEE.id, TAX.id]});
 
-            clickBar(flow, [BUY, FEE, TAX]);
+            await clickBar(flow, [BUY, FEE, TAX]);
             await flow.confirm();
             flushSync();
 
@@ -495,4 +515,105 @@ describe('createChargesUnlinkFlow — the type rules are never asked for', () =>
             expect(typesRequest()).not.toHaveBeenCalled();
         });
     }
+});
+
+// ---------------------------------------------------------------------------
+// 66 DLG-6: the group, read before the panel opens
+// ---------------------------------------------------------------------------
+
+describe('66 DLG-6: the parents and all their charges are read before the panel opens', () => {
+    /** Every read held until `land`; the reads are recorded in order. */
+    function heldReads() {
+        const held: Array<{queries: Queries; resolve: (rows: TXReadItem[]) => void; reject: (e: unknown) => void}> = [];
+        queryMock().mockImplementation(((arg: {queries: Queries}) => new Promise<TXReadItem[]>((resolve, reject) => held.push({queries: arg.queries, resolve, reject}))) as never);
+        return held;
+    }
+    const settle = async () => {
+        for (let i = 0; i < 5; i++) await Promise.resolve();
+        flushSync();
+    };
+
+    it('one charge: its parent (ids) and the parent’s charges (parent_ids) are read, and only then the panel opens on them', async () => {
+        const {flow} = await mount();
+        const held = heldReads();
+        const click = flow.action.onClick([TAX]);
+        await settle();
+        expect(flow.open, 'not open while the group is read').toBe(false);
+        expect(held.map((r) => r.queries)).toEqual(expect.arrayContaining([{ids: [BUY.id]}, {parent_ids: [BUY.id]}]));
+        expect(held).toHaveLength(2);
+        for (const read of held) read.resolve(serverAnswer(read.queries));
+        await click;
+        flushSync();
+        expect(flow.open).toBe(true);
+        expect(ids(flow.charges)).toEqual([TAX.id]);
+        expect(ids(flow.parents ?? [])).toEqual([BUY.id]);
+        expect(ids(flow.siblings ?? [])).toEqual([FEE.id, TAX.id]);
+    });
+
+    it('charges of two parents: each parent read once, in the order of the charges', async () => {
+        const {flow} = await mount();
+        await clickBar(flow, [SELL_FEE, TAX, FEE]);
+        const reads = queryMock().mock.calls.map((call) => (call[0] as {queries: Queries}).queries);
+        expect(reads).toEqual(expect.arrayContaining([{ids: [SELL.id, BUY.id]}, {parent_ids: [SELL.id, BUY.id]}]));
+        expect(reads).toHaveLength(2);
+        expect(ids(flow.parents ?? [])).toEqual([SELL.id, BUY.id]);
+        expect(ids(flow.siblings ?? []).sort()).toEqual([FEE.id, TAX.id, SELL_FEE.id].sort());
+    });
+
+    for (const failing of ['ids', 'parent_ids'] as const) {
+        it(`the ${failing} read fails: the panel opens all the same, on the chosen charges alone (no parent, no sister)`, async () => {
+            const {flow} = await mount();
+            queryMock().mockImplementation((async (arg: {queries: Queries}) => {
+                if (arg.queries[failing]) throw new Error('read refused');
+                return serverAnswer(arg.queries);
+            }) as never);
+            await clickBar(flow, [TAX]);
+            expect(flow.open).toBe(true);
+            expect(ids(flow.charges)).toEqual([TAX.id]);
+            expect(flow.parents ?? []).toEqual([]);
+            expect(flow.siblings ?? []).toEqual([]);
+        });
+    }
+
+    it('a second click while the first still reads: the panel opens once, on the second click’s rows; the first answer is dropped', async () => {
+        const {flow} = await mount();
+        const held = heldReads();
+        const first = flow.action.onClick([TAX]);
+        await settle();
+        const second = flow.action.onClick([SELL_FEE]);
+        await settle();
+        expect(held).toHaveLength(4);
+        // The second click's answers land first, then the first click's.
+        for (const read of held.slice(2)) read.resolve(serverAnswer(read.queries));
+        await second;
+        flushSync();
+        expect(ids(flow.charges)).toEqual([SELL_FEE.id]);
+        for (const read of held.slice(0, 2)) read.resolve(serverAnswer(read.queries));
+        await first;
+        flushSync();
+        expect(flow.open).toBe(true);
+        expect(ids(flow.charges), 'the late answer changes nothing').toEqual([SELL_FEE.id]);
+        expect(ids(flow.parents ?? [])).toEqual([SELL.id]);
+        expect(ids(flow.siblings ?? [])).toEqual([SELL_FEE.id]);
+    });
+
+    it('a cancel while the click still reads: the panel never opens', async () => {
+        const {flow} = await mount();
+        const held = heldReads();
+        const click = flow.action.onClick([TAX]);
+        await settle();
+        flow.cancel();
+        for (const read of held) read.resolve(serverAnswer(read.queries));
+        await click;
+        flushSync();
+        expect(flow.open).toBe(false);
+    });
+
+    it('the commit still unlinks only the chosen charges, never their sisters', async () => {
+        commitMock().mockResolvedValue(COMMITTED);
+        const {flow} = await opened([TAX]);
+        expect(ids(flow.siblings ?? []), 'premise: the sister was read').toContain(FEE.id);
+        await flow.confirm();
+        expect(commitMock().mock.calls[0][0]).toEqual({updates: [{id: TAX.id, parent_transaction_id: 0}]});
+    });
 });

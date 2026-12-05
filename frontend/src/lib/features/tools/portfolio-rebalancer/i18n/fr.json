@@ -184,7 +184,7 @@
             "lambda": "λ {value}",
             "tieBreaks": "Départages, parmi les plans aussi bons sur les objectifs ci-dessus",
             "fixedOrder": "un ordre fixe des actifs et des courtiers",
-            "sameData": "Avec les mêmes données, aucun plan ne bat le score d’un plan «Optimum prouvé», dans la petite marge de calcul du solveur ; quand plusieurs plans atteignent ce score, le calcul en montre un, qui peut changer d’un calcul à l’autre.",
+            "sameData": "Avec les mêmes données, une recherche qui se clôt prouve un plan optimal ; si plusieurs plans ont le même score final, elle en montre un, qui peut changer d’une recherche à l’autre.",
             "help": {
               "status": "Indique si le solveur a clos cette étape. « Terminée » : il a prouvé la meilleure valeur. « Non terminée » : il s’est arrêté à la limite de temps ou, pour un départage, son plan a été écarté parce qu’il n’était pas meilleur, en arithmétique exacte, sur les objectifs ci-dessus. Après une étape arrêtée, les suivantes n’ont cherché que parmi les plans aussi bons que celui déjà trouvé : là, même un écart de 0 ne prouve rien."
             },

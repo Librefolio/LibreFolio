@@ -4123,3 +4123,10 @@ Graph not updated: this worktree's `graphify-out/` holds only its five tracked f
 `manifest.json`, `.graphify_labels.json` and its `.sig`), no `graph.json` and no `.graphify_python`; the semantic pass is
 queued for the checkout that holds the graph.
 Also updated: [[decisions/pac-scip-searches-exact-replay-certifies]] (the three seeded searches).
+
+## [2026-12-05] file | Same request, different plans: accepted; F-108 without the open point
+The problem page said the user texts promising the same plan, and the `deterministic=True` flag on `plan`, waited for the
+developer. His answers of 04/12/2026 (project 67, D-7 and D-7b) changed the texts, which say a tie may show another
+plan, and the flag, `plan` is `deterministic=False`. The problem goes `open` → `accepted` with that solution and its commits;
+F-108 moves the point from «Still open» to its own section; the index row follows.
+Updated: [[problems/planner-same-request-different-plans]], [[features/F-108]].

@@ -19,6 +19,7 @@ import type {TimeSeriesPoint} from '../../stores/core/TimeSeriesStore';
 import {TimeSeriesStore} from '../../stores/core/TimeSeriesStore';
 import {registerPortfolioMutationListener} from '../../stores/portfolio/portfolioMutation';
 import {firstDateOf, rememberFirstDate} from '../../stores/firstSeriesDates';
+import {canonicalCacheKey, fxAnswerGenerations, fxCardSignalAnswers} from '../../stores/signalResultCache';
 import type {ChainStep} from '$lib/utils/currency/currencyGraph';
 import {zodiosApi} from '$lib/api';
 import {BULK_SIGNAL_MARGIN_DAYS, MIN_START, bulkRangeDays, sendBulkBatches} from '$lib/api/bulkBatches';
@@ -406,6 +407,10 @@ export interface FxRatesAndSignalsBulkResult {
  * Load every FX pair requiring rates and/or signals through one bulk POST, split into batches when the pairs would
  * pass the backend's caps (lot Z-27, `lib/api/bulkBatches.ts`); what answered is applied once every batch settled.
  * Rates stay in canonical stores; signal results preserve each card's displayed orientation.
+ *
+ * Signals already answered for the very same request, over rates the store still holds, come back without being asked
+ * (PERF-4a, `fxCardSignalAnswers`). Only a whole answer is kept, and never one with a failed signal: «retry» asks it
+ * again without invalidating anything. A request from `min` is always sent: its answer says the pair's first day.
  */
 export async function loadFxRatesAndSignalsBulk(requests: FxRatesAndSignalsBulkRequest[]): Promise<FxRatesAndSignalsBulkResult> {
     type RequestEntry = {
@@ -436,23 +441,37 @@ export async function loadFxRatesAndSignalsBulk(requests: FxRatesAndSignalsBulkR
     const signalsBySlug = new Map<string, Array<z.output<typeof schemas.SignalResult>>>();
     const firstDaysAsked = new Map<string, string>();
 
-    if (entries.length > 0) {
-        const toConvertRequest = (entry: RequestEntry) => {
-            const {base, quote} = parsePairSlug(entry.slug);
-            const from = entry.displayedInverted ? quote : base;
-            const to = entry.displayedInverted ? base : quote;
-            return {
-                from_amount: {code: from, amount: '1'},
-                to,
-                date_range: {start: entry.start, end: entry.end},
-                signals: entry.signals,
-            };
+    const toConvertRequest = (entry: RequestEntry) => {
+        const {base, quote} = parsePairSlug(entry.slug);
+        const from = entry.displayedInverted ? quote : base;
+        const to = entry.displayedInverted ? base : quote;
+        return {
+            from_amount: {code: from, amount: '1'},
+            to,
+            date_range: {start: entry.start, end: entry.end},
+            signals: entry.signals,
         };
+    };
 
+    /** Where the signals of each entry that may be kept are filed, read before anything is sent. */
+    const filings = new Map<RequestEntry, {key: string; generations: number[]}>();
+    const toSend = entries.filter((entry) => {
+        if (entry.signals.length === 0 || entry.start === MIN_START) return true;
+        const store = getFxStore(entry.slug);
+        const filing = {key: canonicalCacheKey(toConvertRequest(entry)), generations: fxAnswerGenerations(store.generation)};
+        filings.set(entry, filing);
+        if (store.getMissingIntervals(entry.start, entry.end).length > 0) return true;
+        const kept = fxCardSignalAnswers.get(filing.key, filing.generations);
+        if (kept === null) return true;
+        signalsBySlug.set(entry.slug, kept);
+        return false;
+    });
+
+    if (toSend.length > 0) {
         // An entry with signals builds its daily items and its signal items, warm-up included.
         const today = todayIso();
         const outcome = await sendBulkBatches(
-            entries,
+            toSend,
             (entry) => {
                 const days = bulkRangeDays(entry.start, entry.end, today);
                 return entry.signals.length > 0 ? 2 * days + BULK_SIGNAL_MARGIN_DAYS : days;
@@ -478,7 +497,7 @@ export async function loadFxRatesAndSignalsBulk(requests: FxRatesAndSignalsBulkR
             if (points.length > 0) getFxStore(slug).merge(points);
         }
         // Asked from `min`: nothing exists before the first rate that came, and the session keeps its day
-        for (const entry of entries) {
+        for (const entry of toSend) {
             if (entry.start !== MIN_START) continue;
             const days = (pointsBySlug.get(entry.slug) ?? []).map((point) => point.date);
             if (days.length === 0) continue;
@@ -488,12 +507,14 @@ export async function loadFxRatesAndSignalsBulk(requests: FxRatesAndSignalsBulkR
         }
 
         // A request_index is local to the request that carried it: it points into that batch's entries.
+        const answered = new Map<RequestEntry, Array<z.output<typeof schemas.SignalResult>>>();
         for (const {batch, answer} of outcome.answers) {
             for (const group of (answer as any)?.signal_results ?? []) {
                 const entry = batch.items[group.request_index];
                 if (!entry) continue;
                 const parsedSignals = Array.isArray(group.signals) ? group.signals.map((signal: unknown) => schemas.SignalResult.parse(signal)) : [];
                 signalsBySlug.set(entry.slug, parsedSignals);
+                answered.set(entry, parsedSignals);
             }
         }
 
@@ -511,7 +532,18 @@ export async function loadFxRatesAndSignalsBulk(requests: FxRatesAndSignalsBulkR
                     if (entry.start !== MIN_START) getFxStore(entry.slug).markFetched(entry.start, entry.end);
                 }
             }
-            throw error;
+            // The server answers 404 when nothing in a call converts and nothing in it carries signals. With signals
+            // answered from memory the cards left to send can be such a call on their own: they have no rate, as in a
+            // call that held the others, and the kept signals are still given. Only when that call was the whole
+            // sending: a refused batch stops it, and what comes after never left.
+            const wholeSending = outcome.failedBatch?.items.length === toSend.length;
+            const noRatesLeft = error?.response?.status === 404 && wholeSending && toSend.length < entries.length && toSend.every((entry) => entry.signals.length === 0);
+            if (!noRatesLeft) throw error;
+        }
+
+        for (const [entry, signals] of answered) {
+            const filing = filings.get(entry);
+            if (filing && !signals.some((signal) => signal.status === 'failed')) fxCardSignalAnswers.set(filing.key, filing.generations, signals);
         }
     }
 

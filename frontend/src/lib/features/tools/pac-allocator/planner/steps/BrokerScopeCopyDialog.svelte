@@ -1,6 +1,7 @@
 <script lang="ts">
     import {onDestroy, onMount} from 'svelte';
     import {t} from '$lib/i18n';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import {applyBrokerCopy, applyLiquidityCopy, domainBrokerKey, domainCashKey, newCopyRecord, type CopyOutcome} from '../copies';
     import {compareDecimal} from '$lib/utils/core/exactDecimal';
     import type {PlannerDraft} from '../draft.svelte';
@@ -8,7 +9,7 @@
     import {loadCopyScope, selectableIds, type ScopeBroker} from '../scope';
     import type {PlannerSource, SourceCash} from '../source';
     import {SourceLoad} from '../sourceLoad.svelte';
-    import {BUTTON_PRIMARY, BUTTON_SECONDARY, HINT, NOTICE} from '../ui';
+    import {HINT, NOTICE} from '../ui';
     import BrokerTile from '../shared/BrokerTile.svelte';
     import CurrencyCode from '../shared/CurrencyCode.svelte';
     import PlannerDialog from '../shared/PlannerDialog.svelte';
@@ -199,11 +200,15 @@
     </div>
 
     {#snippet footer()}
-        <button type="button" class={BUTTON_SECONDARY} data-testid="{testid}-cancel" onclick={onclose}>{$t('common.cancel', {default: 'Cancel'})}</button>
-        <button type="button" class={BUTTON_PRIMARY} disabled={load.status !== 'ready' || selected.length === 0} data-testid="{testid}-apply" onclick={copy}>
-            {kind === 'liquidity'
+        <Button label={$t('common.cancel', {default: 'Cancel'})} data-testid="{testid}-cancel" onclick={onclose} />
+        <Button
+            variant="primary"
+            label={kind === 'liquidity'
                 ? $t('tools.pacAllocator.planner.liquidityCopy.apply', {default: '{count, plural, one {Copy # row} other {Copy # rows}}', values: {count: rowCount}})
                 : $t('tools.pacAllocator.planner.brokerCopy.apply', {default: '{count, plural, one {Copy # Broker} other {Copy # Brokers}}', values: {count: rowCount}})}
-        </button>
+            disabled={load.status !== 'ready' || selected.length === 0}
+            data-testid="{testid}-apply"
+            onclick={copy}
+        />
     {/snippet}
 </PlannerDialog>

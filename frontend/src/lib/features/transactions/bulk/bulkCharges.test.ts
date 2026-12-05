@@ -3337,3 +3337,42 @@ describe('TL-14 lostCharges — the saved charges a saved parent loses in the Bu
         expect(ops).toEqual(frozen);
     });
 });
+
+// ---------------------------------------------------------------------------
+// 66 DLG-4 — the Bulk's say on the group of a SAVED parent (coordinator's decision, 04/12/2026): the group the form reads
+// from the server joined with the Bulk, which is a workspace and shows what will be saved. `savedGroupInBulk` gives the
+// parent's own operation (if the Bulk holds it), the operations linked to it now (in ops order: not «del», not unlinked,
+// the form's own row aside), and every saved id the Bulk holds — for those the Bulk wins over the server.
+// ---------------------------------------------------------------------------
+
+describe('66 DLG-4: savedGroupInBulk', () => {
+    type Group = {parent: PendingOp | null; charges: PendingOp[]; held: number[]};
+    const savedGroupInBulk = (bulkChargesModule as unknown as {savedGroupInBulk?: (parentId: number, ops: readonly PendingOp[], get: (id: number) => TXReadItem | undefined, exclude: string | null) => Group}).savedGroupInBulk;
+    const feeFields = (): DraftFields => ({...fieldsOf(FEE_A), description: 'new fee'});
+    const taxFields = (): DraftFields => ({...fieldsOf(TAX_A), description: 'new tax'});
+    const ids = (group: Group) => ({parent: group.parent?.tempId ?? null, charges: group.charges.map((op) => op.tempId), held: [...group.held].sort()});
+
+    it('a parent the Bulk does not hold: its saved charge «del» goes, a new charge linked to it comes, the form’s row stays out', () => {
+        expect(savedGroupInBulk, 'savedGroupInBulk does not exist').toBeTypeOf('function');
+        const ops = [editOp(FEE_A, {markedDelete: true}), createOp('n-tax', taxFields(), {parentLinkId: 501}), createOp('self', feeFields(), {parentLinkId: 501}), editOp(FEE_B)];
+        expect(ids(savedGroupInBulk!(501, ops, get, 'self'))).toEqual({parent: null, charges: ['n-tax'], held: [502, 512]});
+    });
+
+    it('a saved charge held and untouched stays in its saved parent’s group; one unlinked here leaves it', () => {
+        expect(savedGroupInBulk, 'savedGroupInBulk does not exist').toBeTypeOf('function');
+        expect(ids(savedGroupInBulk!(501, [editOp(TAX_A)], get, null))).toEqual({parent: null, charges: ['t-503'], held: [503]});
+        expect(ids(savedGroupInBulk!(501, [editOp(TAX_A, {parentUnlink: true})], get, null))).toEqual({parent: null, charges: [], held: [503]});
+    });
+
+    it('a parent the Bulk holds: its operation, and the charges under it (saved and new)', () => {
+        expect(savedGroupInBulk, 'savedGroupInBulk does not exist').toBeTypeOf('function');
+        const ops = adoptCharges([editOp(BUY_A), editOp(FEE_A), createOp('n-fee', feeFields(), {chargeOf: 't-501'})], get);
+        expect(ids(savedGroupInBulk!(501, ops, get, null))).toEqual({parent: 't-501', charges: ['t-502', 'n-fee'], held: [501, 502]});
+    });
+
+    it('a saved charge of this parent linked here under another parent is no longer in its group', () => {
+        expect(savedGroupInBulk, 'savedGroupInBulk does not exist').toBeTypeOf('function');
+        const ops = [editOp(BUY_B), editOp(FEE_A, {chargeOf: 't-511'})];
+        expect(ids(savedGroupInBulk!(501, ops, get, null))).toEqual({parent: null, charges: [], held: [502, 511]});
+    });
+});

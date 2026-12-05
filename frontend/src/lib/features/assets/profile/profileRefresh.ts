@@ -101,11 +101,12 @@ function bulkToast(read: number, written: number, sourcesFailed: number, failed:
     return {variant: 'success' as const, message: uncounted ? translate('assets.profile.bulk.doneRead', {read}) : translate('assets.profile.bulk.done', {read, written})};
 }
 
-/** «Riallinea i profili»: read the enrichers of those assets in one call; tell the user how it went. */
-export async function refreshProfiles(assetIds: number[], translate: Translate): Promise<ProfilesRefresh> {
+/** «Riallinea i profili»: read the enrichers of those assets in one call; tell the user how it went. `timeoutMs`: the
+ * wait for the answer, else the store's own. */
+export async function refreshProfiles(assetIds: number[], translate: Translate, options: {timeoutMs?: number} = {}): Promise<ProfilesRefresh> {
     let results: ProfileRefreshResult[];
     try {
-        results = await refreshAssetProfiles(assetIds);
+        results = await refreshAssetProfiles(assetIds, options);
     } catch (error) {
         const running = stillRunning(error);
         notify({

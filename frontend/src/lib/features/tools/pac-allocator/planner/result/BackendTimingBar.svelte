@@ -5,15 +5,15 @@
   beyond the leaves is «not attributed». A phase the backend did not observe (`null`) is left out,
   never drawn as 0. Durations only: no amount is shown here.
   R11.9: pointing at a segment highlights its legend entry, and the other way round (pointer
-  events, so a press on a touch screen does it too; focus inside an entry, its «?», counts as well).
+  events, so a press on a touch screen does it too; focus inside an entry, its explaining label, counts as well).
   The legend already says everything in text: the highlight only links the two. The bar and its
   linked legend are the shared `LinkedStackedBar`, which the Files page's space bar uses too.
 -->
 <script lang="ts">
     import {ChartBarStacked} from 'lucide-svelte';
     import {t} from '$lib/i18n';
+    import ExplainLabel from '$lib/components/ui/feedback/ExplainLabel.svelte';
     import type {ToolItemMetrics} from '$lib/features/tools/contracts';
-    import HelpTip from '../shared/HelpTip.svelte';
     import {HINT} from '../ui';
     import {uiLocale} from '$lib/stores/app/uiLocale';
     import LinkedStackedBar from '$lib/components/ui/display/LinkedStackedBar.svelte';
@@ -130,8 +130,9 @@
         >
             {#snippet row(segment)}
                 <span class="flex min-w-0 flex-1 items-center gap-1 text-lf-secondary">
-                    <span class="min-w-0 break-words">{segment.label}</span>
-                    {#if segment.help}<HelpTip label={segment.label} help={segment.help} testid={testId('timing-help', profile)} />{/if}
+                    <span class="min-w-0 break-words"
+                        >{#if segment.help}<ExplainLabel text={segment.label} help={segment.help} testId={testId('timing-help', profile)} />{:else}{segment.label}{/if}</span
+                    >
                 </span>
                 <span class="shrink-0 tabular-nums text-lf-primary">{duration(segment.ms)} · {formats.share.format(segment.share)}</span>
             {/snippet}
