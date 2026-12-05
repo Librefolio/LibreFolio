@@ -13,7 +13,7 @@
     table and that line add up to the net worth.
   - Wider than its card, the table scrolls sideways and the class column stays: one solid strip, the cells passing under it.
     The table has no spacing between cells (each cell's padding makes it), so the strip has no gap; scrolled, it draws a line on
-    its edge.
+    its edge. The scroller keeps the strip's width as its scroll padding, so a cell reached with the keyboard is not left under it.
   - Nothing is drawn in the type and asset dimensions (the answer has no matrix there: a type or an asset sits in one class only) and when no class is held.
 
   Test ids: `{testId}` (root), `-scroller` (`data-scrolled`), `-class-{CLASS}` (the class's name), `-col-{bucket}` (a column header),
@@ -70,6 +70,8 @@
         node.addEventListener('scroll', read, {passive: true});
         return {destroy: () => node.removeEventListener('scroll', read)};
     }
+    /** The class column's width, which follows its names: what a focused cell has to clear (`scroll-padding-left`). */
+    let classColumnWidth = $state(0);
     /** The class column's cells: opaque, and above the data cells, which are positioned too (their finger target). */
     const classColumn = $derived(`sticky left-0 z-1 border-r bg-lf-card py-0.5 pl-2 pr-1.5 text-left font-medium ${scrolled ? 'border-lf-subtle' : 'border-transparent'}`);
 
@@ -82,11 +84,11 @@
         <h3 class="text-sm font-semibold text-lf-primary">{$_('allocation.matrix.title', {values: {dimension: $_(`allocation.dimension.${view.dimension}`)}})}</h3>
         <p class="mt-0.5 text-xs text-lf-muted">{$_('allocation.matrix.hint')}</p>
 
-        <div class="mt-3 overflow-x-auto py-0.5" use:watchSideScroll data-testid="{testId}-scroller" data-scrolled={scrolled ? 'true' : 'false'}>
+        <div class="mt-3 overflow-x-auto py-0.5" style:scroll-padding-left="{classColumnWidth}px" use:watchSideScroll data-testid="{testId}-scroller" data-scrolled={scrolled ? 'true' : 'false'}>
             <table class="w-full border-separate border-spacing-0 text-xs">
                 <thead>
                     <tr>
-                        <th class="{classColumn} text-lf-muted" scope="col">{$_('allocation.matrix.classHeader')}</th>
+                        <th class="{classColumn} text-lf-muted" scope="col" bind:offsetWidth={classColumnWidth}>{$_('allocation.matrix.classHeader')}</th>
                         {#each model.columns as key (key)}
                             {@const label = columnLabel(key)}
                             {@const canExclude = excludable.has(key)}
