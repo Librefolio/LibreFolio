@@ -186,6 +186,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - **Les types de transaction** suivent un nouvel ordre partout : dépôt et retrait d'abord, puis achat, vente, dividende, intérêt, **Récompense**, frais, impôt et les autres.
 - **Éditeur en masse**, formulaire d'une ligne : **Ouvrir** sur une ligne liée, avec des modifications pas encore appliquées, propose maintenant **Appliquer et y aller** à côté de **Abandonner** : les modifications vont dans le tableau (rien n'est enregistré tant que vous n'enregistrez pas l'éditeur), puis le formulaire affiche l'autre ligne. Si le formulaire a encore des erreurs, il reste ouvert dessus.
 - **Éditeur en masse** : après **Supprimer…** dans la fenêtre d'un lien qui ne peut pas rester, les lignes qui vont partir apparaissent tout de suite supprimées dans le tableau derrière ; elles partent avec **Appliquer**, et reviennent si vous fermez le formulaire sans appliquer.
+- **Retour sur les Transactions sans attente** : en revenant sur la page, la liste est là aussitôt, au lieu d'être téléchargée à chaque visite. Elle est relue après vos modifications ou après « Actualiser » sur le Tableau de bord ou sur les pages des courtiers : la liste que vous aviez reste à l'écran, et ses lignes redeviennent utilisables quand la nouvelle est arrivée. « Actualiser depuis le serveur » la relit toujours. Une modification faite par quelqu'un d'autre apparaît alors, ou quand vous rechargez la page dans le navigateur.
 
 #### 🪙 Récompenses en nature (staking, airdrops)
 
