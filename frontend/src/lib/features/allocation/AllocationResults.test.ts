@@ -2,10 +2,12 @@
 /**
  * AllocationResults — the chart and the toggles over the table (Vitest + jsdom, the charts and the table stubbed: they need a canvas
  * and have their own specs): which chart each dimension draws, what it is given, the base in the pie's middle (masked, both ways),
- * and the History view's three states, the last answer's history staying while another dimension is on its way.
+ * the History view's three states, the last answer's history staying while another dimension is on its way, and the wiring between
+ * the chart and the table: the row the table points at reaches the map or the pie, a double press on either reveals the row.
  */
 import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
 import {cleanup, fireEvent, render, screen, setupI18n, waitFor} from '$test/component';
+import {flushSync} from 'svelte';
 import {TWEEN_HYDRATION_CONTEXT} from '$lib/components/ui/TweenedValue.svelte';
 
 const mocks = vi.hoisted(() => ({pie: vi.fn(), map: vi.fn(), history: vi.fn(), table: vi.fn(), matrix: vi.fn()}));
@@ -329,5 +331,105 @@ describe('the moving figures keep their width (ANIM)', () => {
     ] as const)('%s: %s has tabular digits', (dimension, id) => {
         mount({dimension});
         expect(screen.getByTestId(id)).toHaveClass('tabular-nums');
+    });
+});
+
+/** The chart «Now» and the table point at each other: the table's bucket to the chart, the chart's double press to the table. */
+describe('the chart and the table point at each other', () => {
+    const slice = (key: string, assetId: number | null) => ({key, asset_id: assetId, amount: '100.00', share_of_selection: '50.00', share_of_portfolio: '10.00', assets: []});
+    /** The asset dimension: a slice is keyed by the asset's id, the pie names it by the asset's name. */
+    const ASSETS = {slices: [slice('Liquidity', null), slice('1', 1)]};
+
+    /** The table points at `bucket` (`null`: at nothing). */
+    function point(bucket: string | null): void {
+        (lastProps(mocks.table).onPoint as (bucket: string | null) => void)(bucket);
+        flushSync();
+    }
+
+    /** The table stub answers `reveal`, as `bind:this` hands the component its exports. */
+    function revealingTable() {
+        const reveal = vi.fn(async () => {});
+        mocks.table.mockImplementation(() => ({reveal}));
+        return reveal;
+    }
+
+    const press = (pressed: {name: string; id: number | null}) => (lastProps(mocks.pie).onSliceDoubleClick as (slice: {name: string; id: number | null}) => void)(pressed);
+
+    it('Area: the bucket the table points at reaches the map, until the table points nowhere', () => {
+        mount({dimension: 'geography'});
+        const map = lastProps(mocks.map);
+        expect(map.pointed).toBeNull();
+
+        point('USA');
+        expect(map.pointed).toBe('USA');
+        point(null);
+        expect(map.pointed).toBeNull();
+    });
+
+    it('the pie is pointed at the entry of that bucket; a bucket with no slice points at none', () => {
+        mount({dimension: 'sector'});
+        const pie = lastProps(mocks.pie);
+        expect(pie.pointed).toBeNull();
+
+        point('Unknown');
+        expect(pie.pointed).toMatchObject({name: 'Unknown', id: null});
+        point('USA');
+        expect(pie.pointed).toMatchObject({name: 'USA', id: null});
+        point('Left out of the base');
+        expect(pie.pointed).toBeNull();
+    });
+
+    it('Asset: the bucket is the asset’s id, the entry the pie is pointed at is the asset', () => {
+        mount({dimension: 'asset', view: ASSETS});
+
+        point('1');
+
+        expect(lastProps(mocks.pie).pointed).toMatchObject({name: 'World ETF', id: 1});
+    });
+
+    it('a pointed bucket survives a new answer of its dimension, not a change of dimension', async () => {
+        const {update} = mount({dimension: 'sector'});
+        point('USA');
+
+        await update({base: '40000.00'});
+        expect(lastProps(mocks.pie).pointed).toMatchObject({name: 'USA'});
+
+        await update({dimension: 'type'}, 'type');
+        const pie = lastProps(mocks.pie);
+        expect(
+            (pie.data as Array<{name: string}>).map((entry) => entry.name),
+            'control: the new dimension has a slice of the same key',
+        ).toContain('USA');
+        expect(pie.pointed).toBeNull();
+    });
+
+    it('Area: two presses on a country reveal its row', () => {
+        const reveal = revealingTable();
+        mount({dimension: 'geography'});
+
+        (lastProps(mocks.map).onCountryDoubleClick as (iso3: string) => void)('USA');
+
+        expect(reveal.mock.calls).toEqual([['USA']]);
+    });
+
+    it('two presses on a slice of the pie reveal its row; an entry the pie does not hold reveals nothing', () => {
+        const reveal = revealingTable();
+        mount({dimension: 'sector'});
+
+        press({name: 'Not a slice', id: null});
+        expect(reveal).not.toHaveBeenCalled();
+        press({name: 'Unknown', id: null});
+
+        expect(reveal.mock.calls).toEqual([['Unknown']]);
+    });
+
+    it('Asset: the pie names an asset, the row revealed is keyed by its id; the cash by its own key', () => {
+        const reveal = revealingTable();
+        mount({dimension: 'asset', view: ASSETS});
+
+        press({name: 'World ETF', id: 1});
+        press({name: 'Liquidity', id: null});
+
+        expect(reveal.mock.calls).toEqual([['1'], ['Liquidity']]);
     });
 });
