@@ -3,9 +3,36 @@
  * AllocationMatrix — Class × dimension of the whole portfolio (Vitest + jsdom): the grid the backend gave, the cells the filters keep
  * framed, a click that keeps one class, a column that is a bucket to take out, and the percentages that stay under privacy.
  */
-import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
+import {afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
 import {cleanup, fireEvent, render, screen, setupI18n, waitFor} from '$test/component';
 import {tick} from 'svelte';
+
+/**
+ * The harness's `ResizeObserver` never calls back. This one calls back only when a test says an element changed size. It is in
+ * place before any import: Svelte keeps the first observer it builds for the whole file.
+ */
+const resizes = vi.hoisted(() => {
+    const observers: {targets: Set<Element>; notify: (target: Element) => void}[] = [];
+    vi.stubGlobal(
+        'ResizeObserver',
+        class {
+            private targets = new Set<Element>();
+            constructor(callback: ResizeObserverCallback) {
+                observers.push({targets: this.targets, notify: (target) => callback([{target} as ResizeObserverEntry], this as unknown as ResizeObserver)});
+            }
+            observe(target: Element) {
+                this.targets.add(target);
+            }
+            unobserve(target: Element) {
+                this.targets.delete(target);
+            }
+            disconnect() {
+                this.targets.clear();
+            }
+        },
+    );
+    return {changed: (target: Element) => observers.filter((observer) => observer.targets.has(target)).forEach((observer) => observer.notify(target))};
+});
 
 vi.mock('$lib/stores/reference/countryStore', () => ({
     ensureCountriesLoaded: async () => {},
@@ -27,6 +54,7 @@ import type {AllocationResponse} from './allocationQuery';
 beforeAll(async () => {
     await setupI18n();
 });
+afterAll(() => vi.unstubAllGlobals());
 beforeEach(() => setPrivacyEnabled(false));
 afterEach(() => {
     cleanup();
@@ -151,6 +179,39 @@ describe('scrolled sideways', () => {
         const second = screen.getByTestId('m-scroller');
         expect(second, 'precondition: a new element').not.toBe(first);
         await waitFor(() => expect(second).toHaveAttribute('data-scrolled', 'false'));
+    });
+});
+
+/** The class column's header: the head cell that holds no bucket. */
+const isClassHeader = (element: Element) => element.matches('thead th') && element.querySelector('[data-testid^="m-col-"]') === null;
+
+describe('a cell reached with the keyboard', () => {
+    it('is not left under the class column: the scroller’s scroll padding is that column’s width, and follows it', async () => {
+        // jsdom has no layout: every element's width is made up here, the class header's apart from the others.
+        const original = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetWidth');
+        let classWidth = 96;
+        Object.defineProperty(HTMLElement.prototype, 'offsetWidth', {
+            configurable: true,
+            get(this: HTMLElement) {
+                return isClassHeader(this) ? classWidth : 40;
+            },
+        });
+        try {
+            mount();
+            const scroller = screen.getByTestId('m-scroller');
+            const padding = () => scroller.style.getPropertyValue('scroll-padding-left');
+            await waitFor(() => expect(padding()).toBe('96px'));
+
+            const headers = Array.from(scroller.querySelectorAll('thead th')).filter(isClassHeader);
+            expect(headers, 'precondition: one class header').toHaveLength(1);
+            classWidth = 132;
+            resizes.changed(headers[0]);
+            await waitFor(() => expect(padding()).toBe('132px'));
+        } finally {
+            cleanup();
+            if (original) Object.defineProperty(HTMLElement.prototype, 'offsetWidth', original);
+            else Reflect.deleteProperty(HTMLElement.prototype, 'offsetWidth');
+        }
     });
 });
 
