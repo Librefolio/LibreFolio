@@ -926,6 +926,33 @@ mount, as the click does. Its History view, `AllocationHistoryChart`, groups typ
 families but draws one area per family, without shades (it passes `shade: (base) => base`); the tooltip lists each family's members,
 the generic one as `dashboard.allocationGeneric`.
 
+## World Map and Pointing (GeographyMap, AllocationPieChart)
+
+`lib/components/charts/worldMap.ts` fetches `static/data/world.json` (about 1 MB) and registers it
+with ECharts once per visit: `loadWorldMap()` shares one request among the maps that ask, resolves to
+the ISO A3 ↔ feature-name maps, and forgets a failure so that the next map asks again.
+`registeredWorldMap()` answers at once for a map mounted later. `GeographyMap` uses it;
+the planner's `ExposureMaps` still has a loader of its own.
+
+`GeographyMap` and `AllocationPieChart` can be linked with a table, through optional props that
+change nothing when absent:
+
+| Prop | `GeographyMap` | `AllocationPieChart` |
+|------|----------------|----------------------|
+| `pointed` | an ISO A3 code | an entry's `name` and, in `asset` mode, its `id` |
+| Effect | the country is highlighted, as under the mouse | the arc is highlighted and its tooltip shown |
+| Double click or double tap | `onCountryDoubleClick(iso3)` | `onSliceDoubleClick({name, id})` |
+
+- Pointing dispatches ECharts actions only (`highlight`, `downplay`, `showTip`, `hideTip`): it never
+  calls `setOption`, so nothing is redrawn or animated again. A redraw puts the highlight back.
+- A double press is two ECharts `click`s on the same thing within `DOUBLE_PRESS_MS`
+  (`doublePress.ts`): ECharts sends a `click` for a mouse and for a finger alike.
+- On the two-ring type pie a family's inner arc that no entry names stands for the family's heaviest
+  entry, and the empty space of the outer ring (a filler) is not a slice. `pointed` matches an arc's
+  name without case: the rings file a family under its upper-case key (the cash: `LIQUIDITY`).
+- On the **Allocation** tab, `AllocationTable` reports the bucket of the row under the mouse
+  (`onPoint`, mouse only) and opens, scrolls to and flashes a bucket's row (`reveal(bucket)`).
+
 ## Numeric Values (TweenedValue)
 
 The `TweenedValue.svelte` component interpolates between numbers:
