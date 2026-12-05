@@ -1,13 +1,14 @@
 <script lang="ts">
     import {CircleHelp, CircleMinus, CircleX} from 'lucide-svelte';
     import {t} from '$lib/i18n';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import IssueList from '../shared/IssueList.svelte';
     import type {PlannerDraft} from '../draft.svelte';
     import {presentIssues} from '../issues';
     import {listIssue} from '../labels';
     import type {RequestIdMap} from '../request';
     import type {PlannerFailureResult, PlannerStep} from '../types';
-    import {BUTTON_LINK, BUTTON_SECONDARY, CARD, HINT} from '../ui';
+    import {CARD, HINT} from '../ui';
     import {getPlannerProfile, domId, testId} from '../profile';
 
     /** Read once, while the component is created: the Tool's profile (F1 of project 67), the PAC's when none is set. */
@@ -51,9 +52,8 @@
     <IssueList {items} {ongoto} {showCodes} testid={testId('failure-issues', profile)} />
     <p class={HINT}>{$t(`${KEY}.notes.${result.result_state}`, {default: NOTES[result.result_state]})}</p>
     <div class="flex flex-wrap items-center gap-3">
-        <button type="button" class={BUTTON_SECONDARY} data-testid={testId('failure-edit', profile)} onclick={onedit}>{$t(`${PLANNER_KEY}.actions.editConfiguration`, {default: 'Edit configuration'})}</button>
-        <button type="button" class={BUTTON_LINK} aria-pressed={showCodes} data-testid={testId('failure-details', profile)} onclick={() => (showCodes = !showCodes)}>
-            {showCodes ? $t(`${KEY}.hideDetails`, {default: 'Hide details'}) : $t(`${KEY}.showDetails`, {default: 'Details'})}
-        </button>
+        <Button label={$t(`${PLANNER_KEY}.actions.editConfiguration`, {default: 'Edit configuration'})} data-testid={testId('failure-edit', profile)} onclick={onedit} />
+        <!-- The codes open inside the list above: a disclosure (67 BTN-1), no more a pressed toggle. -->
+        <Button variant="link" label={showCodes ? $t(`${KEY}.hideDetails`, {default: 'Hide details'}) : $t(`${KEY}.showDetails`, {default: 'Details'})} expanded={showCodes} data-testid={testId('failure-details', profile)} onclick={() => (showCodes = !showCodes)} />
     </div>
 </section>
