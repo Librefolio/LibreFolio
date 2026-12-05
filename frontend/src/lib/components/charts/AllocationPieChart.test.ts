@@ -52,6 +52,13 @@
  * none until the list arrives, then a full rebuild. A Designer Lab edit (contract C4,
  * `notifyChartColorsChange`) rebuilds the whole option too, never the data-only update.
  *
+ * ## What a caller points at and presses (`pointed`, `onSliceDoubleClick`)
+ *
+ * The recorder keeps the handlers and every `dispatchAction`: a press is the `click` ECharts sends, with the arc's own data
+ * item, and a pointed slice is the actions the pie asks of ECharts, naming the arc by series and data index as read from the
+ * option it drew. Props are changed one by one there (`liveProps`): the harness's `rerender` replaces them all at once,
+ * which redraws the pie whatever changed.
+ *
  * ## What is not asserted
  *
  * No translated word: labels and the generic caption are resolved from the shipped catalogue,
@@ -86,11 +93,20 @@ const {chartInstances, echartsModule} = vi.hoisted(() => {
         opts: unknown;
     }
 
+    /** What the pie asked of the instance, in order: an option, or an action. */
+    interface Asked {
+        kind: 'setOption' | 'dispatch';
+        payload: Record<string, unknown>;
+    }
+
     interface FakeChart {
         setOptionCalls: SetOptionCall[];
+        asked: Asked[];
+        handlers: Map<string, Array<(params: unknown) => void>>;
         setOption: (option: Record<string, unknown>, opts?: unknown) => void;
+        dispatchAction: (action: Record<string, unknown>) => void;
         getDom: () => unknown;
-        on: (event: string, handler: () => void) => void;
+        on: (event: string, handler: (params: unknown) => void) => void;
         off: (event: string, handler: () => void) => void;
         resize: () => void;
         isDisposed: () => boolean;
@@ -103,11 +119,19 @@ const {chartInstances, echartsModule} = vi.hoisted(() => {
         let disposed = false;
         const chart: FakeChart = {
             setOptionCalls: [],
+            asked: [],
+            handlers: new Map(),
             setOption(option, opts) {
                 chart.setOptionCalls.push({option, opts});
+                chart.asked.push({kind: 'setOption', payload: option});
+            },
+            dispatchAction(action) {
+                chart.asked.push({kind: 'dispatch', payload: action});
             },
             getDom: () => dom,
-            on: () => {},
+            on: (event, handler) => {
+                chart.handlers.set(event, [...(chart.handlers.get(event) ?? []), handler]);
+            },
             off: () => {},
             resize: () => {},
             isDisposed: () => disposed,
@@ -144,10 +168,11 @@ vi.mock('$lib/api', () => ({
 }));
 
 import {flushSync, tick, type ComponentProps} from 'svelte';
+import {SvelteMap} from 'svelte/reactivity';
 import {get} from 'svelte/store';
 import {locale, waitLocale} from 'svelte-i18n';
 
-import {render, setupI18n, waitFor} from '$test/component';
+import {cleanup, render, setupI18n, waitFor} from '$test/component';
 import {_} from '$lib/i18n';
 import {currentLanguage} from '$lib/stores/app/language';
 import {getSectorEmoji, sectorEmojiVersion} from '$lib/stores/reference/sectorStore';
@@ -1301,5 +1326,238 @@ describe('AllocationPieChart — a new answer is animated to, after the resize w
         );
 
         expect(heldSetting(chart.setOptionCalls, 'animation'), 'animation is still off: the arcs jump to the new answer').toBe(true);
+    });
+});
+
+// =============================================================================
+// What a caller points at, and what a double press reports
+// =============================================================================
+
+type SliceIdentity = {name: string; id?: number | null};
+type InteractiveSlice = Slice & {id?: number | null};
+interface InteractiveProps {
+    data: InteractiveSlice[];
+    mode: 'type' | 'sector' | 'asset';
+    pointed?: SliceIdentity | null;
+    onSliceDoubleClick?: (pressed: SliceIdentity) => void;
+}
+
+/** Lets every pending promise and effect run: a macrotask boundary, after which the pie has nothing left queued. */
+async function settlePie(): Promise<void> {
+    for (let turn = 0; turn < 3; turn++) await new Promise((resolve) => setTimeout(resolve, 0));
+}
+
+/** Props a test changes one at a time: each is read through its own signal. */
+function liveProps(initial: InteractiveProps) {
+    const values = new SvelteMap<string, unknown>(Object.entries({pointed: null, ...initial}));
+    const props = {
+        legendPosition: 'bottom' as const,
+        currency: 'EUR',
+        get data() {
+            return values.get('data') as InteractiveSlice[];
+        },
+        get mode() {
+            return values.get('mode') as InteractiveProps['mode'];
+        },
+        get pointed() {
+            return values.get('pointed') as SliceIdentity | null;
+        },
+        get onSliceDoubleClick() {
+            return values.get('onSliceDoubleClick') as InteractiveProps['onSliceDoubleClick'];
+        },
+    };
+    return {
+        props,
+        async set(name: keyof InteractiveProps, value: unknown): Promise<void> {
+            values.set(name, value);
+            await settlePie();
+        },
+    };
+}
+
+/** A pie that has drawn, with props the test can change. */
+async function mountLivePie(initial: InteractiveProps) {
+    const live = liveProps(initial);
+    render(AllocationPieChart, {props: live.props});
+    await waitFor(() => expect(chartInstances[0]?.setOptionCalls.length ?? 0).toBeGreaterThan(0), {timeout: 5_000});
+    await settlePie();
+    const [chart] = chartInstances;
+    const actions = () => chart.asked.filter((entry) => entry.kind === 'dispatch').map((entry) => entry.payload);
+    return {
+        chart,
+        set: live.set,
+        actions,
+        /** The actions one change of `pointed` asks of ECharts. */
+        async pointing(pointed: SliceIdentity | null): Promise<Array<Record<string, unknown>>> {
+            const before = actions().length;
+            await live.set('pointed', pointed);
+            return actions().slice(before);
+        },
+        /** The actions asked after the last option handed to ECharts. */
+        sinceLastDraw: () => chart.asked.slice(chart.asked.map((entry) => entry.kind).lastIndexOf('setOption') + 1).map((entry) => entry.payload),
+    };
+}
+
+/** Where an arc sits in what is on screen now: the one arc of series `seriesIndex` that `is` picks. */
+function placeOf(seriesIndex: number, is: (arc: DrawnArc & {assetId?: number | null}) => boolean): {seriesIndex: number; dataIndex: number} {
+    const arcs = latestSeriesData()[seriesIndex] as Array<DrawnArc & {assetId?: number | null}>;
+    const found = arcs.flatMap((arc, dataIndex) => (is(arc) ? [dataIndex] : []));
+    expect(found, `arcs of series ${seriesIndex} the test means`).toHaveLength(1);
+    return {seriesIndex, dataIndex: found[0]};
+}
+
+const named = (rawName: string) => (arc: DrawnArc) => arc.rawName === rawName && arc.ringRole !== 'filler';
+const shown = (place: {seriesIndex: number; dataIndex: number}) => [
+    {type: 'highlight', ...place},
+    {type: 'showTip', ...place},
+];
+const putBack = (place: {seriesIndex: number; dataIndex: number}) => ({type: 'downplay', ...place});
+
+/** One press as ECharts reports it: a `click` with the arc's own data item. */
+function pressArc(seriesIndex: number, is: (arc: DrawnArc & {assetId?: number | null}) => boolean): void {
+    const place = placeOf(seriesIndex, is);
+    const handlers = chartInstances[0].handlers.get('click') ?? [];
+    expect(handlers, 'the pie listens to clicks').toHaveLength(1);
+    handlers[0]({componentType: 'series', seriesType: 'pie', seriesIndex, dataIndex: place.dataIndex, data: latestSeriesData()[seriesIndex][place.dataIndex]});
+}
+
+/** What two presses on one arc of a fresh pie report. */
+async function doublePressed(props: Omit<InteractiveProps, 'onSliceDoubleClick'>, seriesIndex: number, is: (arc: DrawnArc & {assetId?: number | null}) => boolean): Promise<unknown[][]> {
+    const onSliceDoubleClick = vi.fn();
+    await mountLivePie({...props, onSliceDoubleClick});
+    pressArc(seriesIndex, is);
+    expect(onSliceDoubleClick, 'a single press is no double click').not.toHaveBeenCalled();
+    pressArc(seriesIndex, is);
+    return onSliceDoubleClick.mock.calls;
+}
+
+const SECTORS: InteractiveSlice[] = [slice('Technology', 50), slice('Energy', 20), slice('Financials', 30)];
+/** Two assets of the same name, told apart by their ids only, and the cash, which has none. */
+const TWINS: InteractiveSlice[] = [
+    {...slice('Twin', 50), id: 11},
+    {...slice('Twin', 30), id: 12},
+    {...slice(CASH_BUCKET, 20), id: null},
+];
+
+describe('AllocationPieChart — the slice the caller points at', () => {
+    it('is highlighted with its tooltip; the one before it is put back; pointing nowhere hides the tooltip; the pie is not redrawn', async () => {
+        const pie = await mountLivePie({data: SECTORS, mode: 'sector'});
+        expect(pie.actions(), 'a pie nobody points at is asked nothing').toEqual([]);
+        const drawn = pie.chart.setOptionCalls.length;
+        const energy = placeOf(0, named('Energy'));
+        const technology = placeOf(0, named('Technology'));
+
+        expect(await pie.pointing({name: 'Energy', id: null})).toEqual(shown(energy));
+        expect(await pie.pointing({name: 'Technology', id: null})).toEqual([putBack(energy), ...shown(technology)]);
+        expect(await pie.pointing(null)).toEqual([putBack(technology), {type: 'hideTip'}]);
+        expect(pie.chart.setOptionCalls.length, 'pointing handed ECharts a new option').toBe(drawn);
+    });
+
+    it('a name the pie does not draw puts the one before back and shows nothing', async () => {
+        const pie = await mountLivePie({data: SECTORS, mode: 'sector', pointed: {name: 'Energy'}});
+
+        expect(await pie.pointing({name: 'Utilities'})).toEqual([putBack(placeOf(0, named('Energy'))), {type: 'hideTip'}]);
+    });
+
+    it('on the asset pie is found by its id, not by its name; the cash, with no id, by its name', async () => {
+        const pie = await mountLivePie({data: TWINS, mode: 'asset'});
+        const second = placeOf(0, (arc) => arc.assetId === 12);
+        const cash = placeOf(0, named(CASH_BUCKET));
+
+        expect(await pie.pointing({name: 'Twin', id: 12})).toEqual(shown(second));
+        expect(await pie.pointing({name: CASH_BUCKET, id: null})).toEqual([putBack(second), ...shown(cash)]);
+    });
+
+    it('on the two rings a member is shown on the outer ring, a family that is not split on its inner arc, never on the invisible filler', async () => {
+        const pie = await mountLivePie({data: ETF_FAMILY, mode: 'type'});
+        expect(latestSeriesData(), 'barrier: two rings').toHaveLength(2);
+        const subtype = placeOf(1, named('ETF_STOCK'));
+        const generic = placeOf(1, named('ETF'));
+        const bond = placeOf(0, named('BOND'));
+
+        expect(await pie.pointing({name: 'ETF_STOCK'})).toEqual(shown(subtype));
+        expect(await pie.pointing({name: 'ETF'}), 'the generic member, not the family that holds it').toEqual([putBack(subtype), ...shown(generic)]);
+        expect(await pie.pointing({name: 'BOND'})).toEqual([putBack(generic), ...shown(bond)]);
+    });
+
+    it('on the single ring of the type pie the cash is shown by its name as sent', async () => {
+        const pie = await mountLivePie({data: [slice('BOND', 60), slice(CASH_BUCKET, 40)], mode: 'type'});
+        expect(latestSeriesData(), 'barrier: one ring').toHaveLength(1);
+
+        expect(await pie.pointing({name: CASH_BUCKET, id: null})).toEqual(shown(placeOf(0, named(CASH_BUCKET))));
+    });
+
+    it('on the two rings the cash is shown too, whose arc the pie files under its family key', async () => {
+        const pie = await mountLivePie({data: ETF_FAMILY, mode: 'type'});
+        const cash = placeOf(0, (arc) => arc.primaryKey === K.assetTypeFamily(CASH_BUCKET));
+
+        expect(await pie.pointing({name: CASH_BUCKET, id: null})).toEqual(shown(cash));
+    });
+
+    it('is shown on the first drawing, and again after new data has moved it', async () => {
+        const pie = await mountLivePie({data: SECTORS, mode: 'sector', pointed: {name: 'Energy'}});
+        const first = placeOf(0, named('Energy'));
+        expect(pie.sinceLastDraw()).toEqual(expect.arrayContaining(shown(first)));
+        const drawn = pie.chart.setOptionCalls.length;
+
+        await pie.set('data', [slice('Technology', 10), slice('Energy', 80), slice('Financials', 10)]);
+        expect(pie.chart.setOptionCalls.length, 'barrier: the new data was drawn').toBeGreaterThan(drawn);
+
+        const moved = placeOf(0, named('Energy'));
+        expect(moved, 'control: the new data moves the slice').not.toEqual(first);
+        expect(pie.sinceLastDraw()).toEqual([putBack(first), ...shown(moved)]);
+    });
+});
+
+describe('AllocationPieChart — two presses on a slice', () => {
+    it('report the entry of the sector pressed; two presses on two sectors report nothing', async () => {
+        expect(await doublePressed({data: SECTORS, mode: 'sector'}, 0, named('Energy'))).toEqual([[{name: 'Energy', id: null}]]);
+        cleanup();
+        chartInstances.length = 0;
+
+        const onSliceDoubleClick = vi.fn();
+        await mountLivePie({data: SECTORS, mode: 'sector', onSliceDoubleClick});
+        pressArc(0, named('Energy'));
+        pressArc(0, named('Technology'));
+        expect(onSliceDoubleClick).not.toHaveBeenCalled();
+    });
+
+    it('report an asset by its id', async () => {
+        expect(await doublePressed({data: TWINS, mode: 'asset'}, 0, (arc) => arc.assetId === 12)).toEqual([[{name: 'Twin', id: 12}]]);
+    });
+
+    it('on an outer arc of the type pie report that member', async () => {
+        expect(await doublePressed({data: ETF_FAMILY, mode: 'type'}, 1, named('ETF_STOCK'))).toEqual([[{name: 'ETF_STOCK', id: null}]]);
+    });
+
+    it('on a family arc that no entry names report the family’s heaviest entry, wherever it is listed', async () => {
+        const data = [slice('ETF_STOCK', 10), slice('BOND', 55), slice('ETF_MONETARY', 35)];
+
+        expect(await doublePressed({data, mode: 'type'}, 0, named('ETF'))).toEqual([[{name: 'ETF_MONETARY', id: null}]]);
+    });
+
+    it('on a family arc that an entry names report that entry, even beside a heavier member', async () => {
+        const data = [slice('CROWDFUND', 10), slice('BOND', 50), slice('CROWDFUND_REAL_ESTATE', 40)];
+
+        expect(await doublePressed({data, mode: 'type'}, 0, named('CROWDFUND'))).toEqual([[{name: 'CROWDFUND', id: null}]]);
+    });
+
+    it('on the cash arc of the two rings report the cash entry as it was sent', async () => {
+        expect(await doublePressed({data: ETF_FAMILY, mode: 'type'}, 0, (arc) => arc.primaryKey === K.assetTypeFamily(CASH_BUCKET))).toEqual([[{name: CASH_BUCKET, id: null}]]);
+    });
+
+    it('on the invisible filler of the outer ring report nothing: it is empty space, not a slice', async () => {
+        const onSliceDoubleClick = vi.fn();
+        await mountLivePie({data: ETF_FAMILY, mode: 'type', onSliceDoubleClick});
+        const filler = (arc: DrawnArc) => arc.ringRole === 'filler' && arc.rawName === 'BOND';
+
+        pressArc(1, filler);
+        pressArc(1, filler);
+        expect(onSliceDoubleClick).not.toHaveBeenCalled();
+
+        // Control: the same family's own arc answers two presses, so the silence above is the filler's.
+        pressArc(0, named('BOND'));
+        pressArc(0, named('BOND'));
+        expect(onSliceDoubleClick.mock.calls).toEqual([[{name: 'BOND', id: null}]]);
     });
 });
