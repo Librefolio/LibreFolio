@@ -450,23 +450,129 @@ def test_cash_with_no_road_pays_its_own_conversion(name, spread, contribution, o
     _assert_noroad_accounts(wire)
 
 
+def _cents(amount: Fraction) -> Fraction:
+    """An exact amount rounded to the cent, half to even: the figure REB's form writes in euros."""
+    return round(amount, 2)
+
+
 @pytest.mark.parametrize(
-    ("name", "contribution", "orders"),
+    ("name", "contribution", "orders", "free", "costs"),
     [
-        pytest.param("slip-noroad-max", "1000", [("route:16", "1"), ("route:18", "1"), ("route:40", "7")], id="max-1000"),
-        pytest.param("slip-noroad-min", "1000", [("route:16", "1"), ("route:18", "1"), ("route:40", "7")], id="min-1000"),
-        pytest.param("slip-noroad-max", "3000", [("route:16", "4"), ("route:18", "2"), ("route:40", "24")], id="max-3000"),
+        pytest.param("slip-noroad-max", "1000", [("route:16", "1"), ("route:18", "1"), ("route:40", "7")], "24.43", "4.79", id="max-1000"),
+        pytest.param("slip-noroad-min", "1000", [("route:16", "1"), ("route:18", "1"), ("route:40", "7")], "4.36", "4.95", id="min-1000"),
+        pytest.param("slip-noroad-max", "3000", [("route:16", "4"), ("route:18", "2"), ("route:40", "24")], "25.87", "10.32", id="max-3000"),
     ],
 )
-def test_a_large_contribution_buys_as_before_and_pays_only_its_own_costs(name, contribution, orders):
+def test_a_large_contribution_buys_as_before_and_pays_only_its_own_costs(name, contribution, orders, free, costs):
     """With a contribution large enough to split among the Assets the plan does not change (the quantities of today, REB's
-    table), and both pay: the base its own conversion on broker 1, the cash with no road its own on broker 2."""
+    table), and both pay: the base its own conversion on broker 1, the cash with no road its own on broker 2. The free cash
+    and the base's «costs» are REB's figures in euros (the form of 02/12, «fatto quando» 2), to the cent."""
     wire = _plan(_noroad(name, contribution=contribution, spread=_SPREAD))
     assert (wire["result_state"], wire["proof"]["kind"]) == ("ready_incumbent", "optimal_proven")
     assert _orders(wire) == orders
     loss = _eur(wire["primary_solution"]["accounting"]["trapped_loss"])
     assert loss == _noroad_loss(wire, _NOROAD_RATE[name]) > 0
-    assert _eur(wire["primary_solution"]["uninvested_row"]["costs"]["final_value"]) > 0
+    assert _cents(_eur(wire["primary_solution"]["accounting"]["free_cash"])) == Fraction(free)
+    assert _cents(_eur(wire["primary_solution"]["uninvested_row"]["costs"]["final_value"])) == Fraction(costs)
+    _assert_noroad_accounts(wire)
+
+
+_BANK = "manual-broker:6"
+_BANK_ROUTE = "funding:manual-broker:6/funding:99"
+
+
+def _minimum_at_bank(currency: str) -> dict:
+    """``slip-noroad-min`` with a contribution of 100 € to broker 1 and its minimum of 40 € moved to the bank's cell in
+    ``currency``: the bank buys nothing, so the cash with no road must travel its route there (REB's probe of 02/12,
+    ``min40-at-bank-*``)."""
+    payload = _noroad("slip-noroad-min", contribution="100", spread=_SPREAD)
+    for item in payload["target_weights"]:
+        if item.get("kind") == "cash":
+            item["broker_id"], item["currency"] = _BANK, currency
+    return payload
+
+
+@pytest.mark.parametrize(
+    ("currency", "conversions", "moved"),
+    [
+        pytest.param("USD", [(_BANK, Fraction("40.22"))], Fraction("40.22"), id="bank-dollars"),
+        pytest.param("EUR", [], Fraction(40), id="bank-euros"),
+    ],
+)
+def test_cash_with_no_road_travels_its_route_and_pays_only_its_own_conversion(currency, conversions, moved):
+    """The minimum sits on the bank, which buys nothing: broker 2's cash travels its route to the bank and, for dollars,
+    converts there. The cash with no road pays that conversion alone (``trapped_loss`` is the bank's conversion, the base's
+    «costs» are zero); in euros it converts nothing and loses nothing. The contribution buys as before and keeps its 47.60 €
+    (REB's form of 02/12, «fatto quando» 4)."""
+    wire = _plan(_minimum_at_bank(currency))
+    assert (wire["result_state"], wire["proof"]["kind"]) == ("ready_incumbent", "optimal_proven")
+    assert _orders(wire) == [("route:40", "1")]
+    assert _funding(wire) == {"funding:broker:1/funding:14": Fraction("52.4"), _BANK_ROUTE: moved}
+    assert [(broker_id, debit) for broker_id, debit, _credit in _conversions(wire)] == conversions
+    accounting = wire["primary_solution"]["accounting"]
+    rate = _NOROAD_RATE["slip-noroad-min"]
+    lost_at_bank = sum((debit - credit / rate for broker_id, debit, credit in _conversions(wire) if broker_id == _BANK), Fraction(0))
+    assert _eur(accounting["trapped_loss"]) == lost_at_bank
+    assert (lost_at_bank > 0) == (currency == "USD")
+    assert _eur(accounting["free_cash"]) == Fraction("47.6")
+    assert _eur(wire["primary_solution"]["uninvested_row"]["costs"]["final_value"]) == 0
+    _assert_noroad_accounts(wire)
+
+
+def _capped_route(contribution: str | None) -> dict:
+    """``slip-noroad-min`` whose cash reaches the buying Broker on a route with a 500 € cap, in place of its route to the
+    bank: a cell with a road for a part only, 500 € of its 2 000 € (REB's probe of 02/12, ``capped500-min40-*``). The route
+    keeps the draft's own provenance."""
+    payload = _request("slip-noroad-min")
+    payload["funding_routes"] = [
+        {
+            "funding_route_id": "funding:broker:1/funding:77",
+            "source": {"kind": "existing_cash", "cash_id": "cash:broker:2:EUR"},
+            "broker_id": "broker:1",
+            "currency": "EUR",
+            "transfer_cap": {"amount": "500", "currency": "EUR"},
+            "provenance_id": "manual:funding:12",
+        }
+    ]
+    if contribution is not None:
+        payload["contributions"] = [{"contribution_id": "contribution:4", "label": "PAC", "amount": {"amount": contribution, "currency": "EUR"}, "provenance_id": "manual:contribution:4"}]
+        route = {"funding_route_id": "funding:broker:1/funding:14", "source": {"kind": "contribution", "contribution_id": "contribution:4"}, "broker_id": "broker:1", "currency": "EUR", "provenance_id": "manual:funding:14"}
+        payload["funding_routes"] = [route, *payload["funding_routes"]]
+    return payload
+
+
+@pytest.mark.parametrize(
+    ("contribution", "orders", "funding", "trapped_pays", "free", "costs"),
+    [
+        pytest.param(None, [("route:16", "1"), ("route:40", "4")], {"funding:broker:1/funding:77": Fraction("469.14")}, False, "30.67", "2.40", id="cap-only"),
+        pytest.param(
+            "100",
+            [("route:16", "1"), ("route:40", "6")],
+            {"funding:broker:1/funding:14": Fraction("73.94"), "funding:broker:1/funding:77": Fraction(500)},
+            True,
+            "26.07",
+            "2.20",
+            id="cap-and-100",
+        ),
+    ],
+)
+def test_a_capped_route_leaves_the_rest_of_the_cell_with_no_road_last_to_lose(contribution, orders, funding, trapped_pays, free, costs):
+    """Broker 2's 2 000 € have a road for 500 € only, so 1 500 € are trapped. The rule of a mixed cell
+    (``evaluation/economics.py``, ``trapped_loss = max(0, trapped − V)``): the part with no road is the last to lose. While
+    the route has room (no contribution, 469.14 € of 500) broker 2's conversion for the minimum is paid by the base, and
+    the cash with no road loses nothing; once the cap is full (a contribution of 100 €), the same conversion comes out of
+    the trapped part, which pays it alone. Figures to the cent are REB's (form of 02/12, «fatto quando» 4)."""
+    wire = _plan(_capped_route(contribution))
+    assert (wire["result_state"], wire["proof"]["kind"]) == ("ready_incumbent", "optimal_proven")
+    assert _orders(wire) == orders
+    assert _funding(wire) == funding
+    assert [(broker_id, debit) for broker_id, debit, _credit in _conversions(wire)] == [("broker:1", Fraction("259.54")), ("broker:2", Fraction("40.22"))]
+    accounting = wire["primary_solution"]["accounting"]
+    assert _eur(accounting["trapped_funding"]) == 1500
+    loss = _eur(accounting["trapped_loss"])
+    assert loss == (_noroad_loss(wire, _NOROAD_RATE["slip-noroad-min"]) if trapped_pays else 0)
+    assert _cents(_eur(accounting["free_cash"])) == Fraction(free)
+    assert _cents(_eur(wire["primary_solution"]["uninvested_row"]["costs"]["final_value"])) == Fraction(costs)
     _assert_noroad_accounts(wire)
 
 
