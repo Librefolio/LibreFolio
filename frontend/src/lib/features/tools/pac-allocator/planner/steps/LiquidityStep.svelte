@@ -8,7 +8,9 @@
     import {canonicalInput, compareDecimal, decimalSign} from '$lib/utils/core/exactDecimal';
     import {selectionExceedsAvailable, type DraftCash, type PlannerDraft, type RemovalImpact} from '../draft.svelte';
     import {cldrCurrencyStep, formatPlannerMoneyPlain, formatPlannerPercent} from '../format';
-    import {BUTTON_DANGER, BUTTON_SECONDARY, CHOICE_CARD, HINT, ICON_BUBBLE, INPUT, LABEL, NOTICE, TITLE_INPUT} from '../ui';
+    import {CHOICE_CARD, HINT, ICON_BUBBLE, INPUT, LABEL, NOTICE, TITLE_INPUT} from '../ui';
+    import Button from '$lib/components/ui/button/Button.svelte';
+    import {pressable} from '$lib/components/ui/button/pressable.svelte';
     import CopyFlowView from '../shared/CopyFlowView.svelte';
     import CurrencyCode from '../shared/CurrencyCode.svelte';
     import OriginBadge from '../shared/OriginBadge.svelte';
@@ -94,7 +96,8 @@
     <div class="space-y-2">
         <p class="text-sm text-lf-secondary">{$t('tools.pacAllocator.planner.liquidity.intro', {default: 'Where does the money to invest come from? You can combine several sources.'})}</p>
         <div class="grid gap-2 sm:grid-cols-3">
-            <button type="button" class={CHOICE_CARD} disabled={copyDisabled} data-testid={testId('liquidity-copy-open', profile)} onclick={() => (copyOpen = true)}>
+            <!-- 85 BTN-1: a card no variant draws (EXCEPTIONS of button-ratchet.mjs); `pressable` gives it the standard behaviour. -->
+            <button type="button" class={CHOICE_CARD} disabled={copyDisabled} use:pressable={{label: $t('tools.pacAllocator.planner.liquidity.copy', {default: 'From your Brokers'}), wordVisible: () => true}} data-testid={testId('liquidity-copy-open', profile)} onclick={() => (copyOpen = true)}>
                 <span class="flex w-full items-center gap-2 font-medium text-lf-primary">
                     <span class={ICON_BUBBLE}><Briefcase class="h-4 w-4" aria-hidden="true" /></span>
                     <span class="flex-1">{$t('tools.pacAllocator.planner.liquidity.copy', {default: 'From your Brokers'})}</span>
@@ -102,7 +105,7 @@
                 </span>
                 <span class={HINT}>{$t('tools.pacAllocator.planner.liquidity.copyHint', {default: 'Cash already on the Brokers registered in LibreFolio. You choose how much to use.'})}</span>
             </button>
-            <button type="button" class={CHOICE_CARD} data-testid={testId('contribution-add', profile)} onclick={addContribution}>
+            <button type="button" class={CHOICE_CARD} use:pressable={{label: $t('tools.pacAllocator.planner.liquidity.addContribution', {default: 'New contribution'}), wordVisible: () => true}} data-testid={testId('contribution-add', profile)} onclick={addContribution}>
                 <span class="flex w-full items-center gap-2 font-medium text-lf-primary">
                     <span class={ICON_BUBBLE}><PiggyBank class="h-4 w-4" aria-hidden="true" /></span>
                     <span class="flex-1">{$t('tools.pacAllocator.planner.liquidity.addContribution', {default: 'New contribution'})}</span>
@@ -110,7 +113,7 @@
                 </span>
                 <span class={HINT}>{$t('tools.pacAllocator.planner.liquidity.contributionHint', {default: 'New money you add, for example the PAC instalment. In the Broker step you choose which Broker receives it.'})}</span>
             </button>
-            <button type="button" class={CHOICE_CARD} data-testid={testId('manual-account-open', profile)} onclick={() => (manualOpen = true)}>
+            <button type="button" class={CHOICE_CARD} use:pressable={{label: $t('tools.pacAllocator.planner.liquidity.addManual', {default: 'External account'}), wordVisible: () => true}} data-testid={testId('manual-account-open', profile)} onclick={() => (manualOpen = true)}>
                 <span class="flex w-full items-center gap-2 font-medium text-lf-primary">
                     <span class={ICON_BUBBLE}><Landmark class="h-4 w-4" aria-hidden="true" /></span>
                     <span class="flex-1">{$t('tools.pacAllocator.planner.liquidity.addManual', {default: 'External account'})}</span>
@@ -178,9 +181,13 @@
                                 <div class="min-w-0 flex-1">
                                     <ExactDecimalInput id="{ids}-{cash.key}-selected" bind:value={cash.selected} step={cldrCurrencyStep(cash.currency)} className={INPUT} externalInvalid={exceeds} ariaDescribedby="{ids}-{cash.key}-hint" testid={testId('cash-selected', profile)} />
                                 </div>
-                                <button type="button" class={BUTTON_SECONDARY} disabled={allAvailable(cash) === null} title={$t('tools.pacAllocator.planner.cash.useAllHint', {default: 'Use the whole available amount'})} data-testid={testId('cash-use-all', profile)} onclick={() => useAll(cash)}>
-                                    {$t('tools.pacAllocator.planner.cash.useAll', {default: 'All'})}
-                                </button>
+                                <Button
+                                    label={$t('tools.pacAllocator.planner.cash.useAll', {default: 'All'})}
+                                    help={$t('tools.pacAllocator.planner.cash.useAllHint', {default: 'Use the whole available amount'})}
+                                    disabled={allAvailable(cash) === null}
+                                    data-testid={testId('cash-use-all', profile)}
+                                    onclick={() => useAll(cash)}
+                                />
                             </div>
                             <p id="{ids}-{cash.key}-hint" class={HINT}>
                                 {#if cash.origin === 'copied'}
@@ -196,9 +203,7 @@
                         {#if broker?.fundingOnly}
                             <p class={HINT}>{$t('tools.pacAllocator.planner.cash.fundingOnly', {default: 'Nothing is bought from this account: in the Broker step you choose which Broker receives this money.'})}</p>
                         {/if}
-                        <button type="button" class={BUTTON_DANGER} data-testid={testId('cash-remove', profile)} onclick={() => askRemoveCash(cash)}>
-                            <Trash2 class="h-4 w-4" aria-hidden="true" />{$t('common.remove', {default: 'Remove'})}
-                        </button>
+                        <Button label={$t('common.remove', {default: 'Remove'})} icon={Trash2} variant="danger" data-testid={testId('cash-remove', profile)} onclick={() => askRemoveCash(cash)} />
                     </section>
                 {:else}
                     {@const item = entry.contribution}
@@ -231,9 +236,7 @@
                             </div>
                         </div>
                         <p class={HINT}>{$t('tools.pacAllocator.planner.contribution.destination', {default: 'In the Broker step you choose which Broker receives this contribution.'})}</p>
-                        <button type="button" class={BUTTON_DANGER} data-testid={testId('contribution-remove', profile)} onclick={() => askRemoveContribution(item.key, item.label.trim() || item.currency)}>
-                            <Trash2 class="h-4 w-4" aria-hidden="true" />{$t('common.remove', {default: 'Remove'})}
-                        </button>
+                        <Button label={$t('common.remove', {default: 'Remove'})} icon={Trash2} variant="danger" data-testid={testId('contribution-remove', profile)} onclick={() => askRemoveContribution(item.key, item.label.trim() || item.currency)} />
                     </section>
                 {/if}
             {/snippet}
