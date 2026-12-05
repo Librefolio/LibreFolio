@@ -106,6 +106,12 @@ The bus never spins the **Refresh** button: it waits only for the requests its p
 
 Reads and failed requests count as nothing. An answer the rules cannot read (a sync without `results`, a merge without `dry_run`) counts as a write: a stale view nobody refreshes is worse than one request too many. `POST /assets/prices/current` is a write because it persists today's candle, so the live-price poll of the asset page marks every portfolio view stale. `isPortfolioAffectingMutation()` is the source of truth: a new endpoint that changes portfolio figures belongs there.
 
+!!! note "Known limit: a question can be born stale"
+
+    The Assets page starts its live-price poll as soon as it mounts, when its period ends today (`startActivePolling()` runs the first poll with no delay), and so does an asset's page when the asset has a price provider. A question the page sends before that first answer lands is asked under the older mark: its answer is stored already stale, and the same question is sent again the next time it is asked.
+
+    In the asset laboratory this concerns the two eligibility questions, one about the catalogue and one about the selection: on a return to the laboratory, from the list tab or from another page, between zero and two eligibility requests leave, depending on which questions had left before the last answer of a poll, and the laboratory waits for them (`queryEligibility()` hands out no stale verdict). The limit is accepted: the poll does write today's candle, so the rule stays. With a period that ends in the past neither page polls, and this mark does not happen.
+
 ### 👂 The other listeners
 
 | Store | On any signal: a mutation, a refresh, a price catch-up | On a session change |
