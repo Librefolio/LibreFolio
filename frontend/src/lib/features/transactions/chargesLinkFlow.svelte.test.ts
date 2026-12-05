@@ -19,6 +19,7 @@
  *     some (`charges_count > 0`), before the panel opens; a failed read opens it all the same, with `linked` empty.
  *   - `confirm()`: one commit (`linkCommit`); committed → closed, `tx.charges.linked` notified, `onLinked` once;
  *     refused → `toasts.error` with the reasons (named through `issueContext`, or the broker/asset stores), still open.
+ *     While it saves, a second `confirm()` sends nothing and `cancel()` does not close (FIX-2).
  *
  * The network is stubbed at its edges: GET /transactions/types (`zodiosApi`) and the commit (`commitTransactions`).
  * The type store caches its answer at module level and never drops it, so the answer is a deferred promise: the type
@@ -370,6 +371,45 @@ describe('createChargesLinkFlow — confirm', () => {
         await pending;
         flushSync();
         expect(flow.linking).toBe(false);
+    });
+
+    it('while saving, a second confirm sends nothing (FIX-2)', async () => {
+        let land!: (r: CommitResult) => void;
+        commitMock().mockImplementation(() => new Promise<CommitResult>((resolve) => (land = resolve)));
+        const {flow, onLinked} = await opened();
+
+        const first = flow.confirm();
+        flushSync();
+        const second = flow.confirm();
+        flushSync();
+        expect(commitMock(), 'one commit in flight').toHaveBeenCalledTimes(1);
+
+        land(COMMITTED);
+        await Promise.all([first, second]);
+        flushSync();
+        expect(commitMock()).toHaveBeenCalledTimes(1);
+        expect(notify).toHaveBeenCalledTimes(1);
+        expect(onLinked).toHaveBeenCalledTimes(1);
+    });
+
+    it('while saving, cancel does not close; once the save is refused it does (FIX-2)', async () => {
+        let land!: (r: CommitResult) => void;
+        commitMock().mockImplementation(() => new Promise<CommitResult>((resolve) => (land = resolve)));
+        const {flow} = await opened();
+
+        const pending = flow.confirm();
+        flushSync();
+        flow.cancel();
+        flushSync();
+        expect(flow.open, 'cancel does not close while saving').toBe(true);
+
+        land(REFUSED);
+        await pending;
+        flushSync();
+        expect(flow.open, 'refused: still open').toBe(true);
+        flow.cancel();
+        flushSync();
+        expect(flow.open, 'nothing in flight: cancel closes').toBe(false);
     });
 
     it('refused: a toast with the reasons, onLinked not called, nothing notified, the panel stays open, linking back to false', async () => {
