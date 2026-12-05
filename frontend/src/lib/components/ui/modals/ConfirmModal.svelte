@@ -135,6 +135,11 @@
     }
 </script>
 
+<!-- The confirm button, one markup for the footers that confirm. Top level on purpose: a snippet written inside <ModalBase> is one of its props. -->
+{#snippet confirmButton()}
+    <Button label={confirmText} icon={confirmIcon} variant={tone === 'danger' ? 'danger-solid' : tone === 'warning' ? 'warning' : 'primary'} onclick={onConfirm} data-testid="confirm-modal-confirm" data-tone={tone} />
+{/snippet}
+
 <ModalBase maxWidth="max-w-md" onRequestClose={onCancel} {open} {zIndex}>
     <!-- Header -->
     <div class="modal-header" data-testid={testId || undefined} {...headerData}>
@@ -205,9 +210,6 @@
     </div>
 
     <!-- Footer -->
-    {#snippet confirmButton()}
-        <Button label={confirmText} icon={confirmIcon} variant={tone === 'danger' ? 'danger-solid' : tone === 'warning' ? 'warning' : 'primary'} onclick={onConfirm} data-testid="confirm-modal-confirm" data-tone={tone} />
-    {/snippet}
     {#if hasResults}
         <div class="modal-footer" data-testid="confirm-modal-footer">
             <Button label={$t('common.close')} variant="primary" onclick={onCancel} data-testid="confirm-modal-close" />
