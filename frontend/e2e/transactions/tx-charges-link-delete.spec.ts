@@ -331,8 +331,14 @@ test.describe('Transactions table — link charges and delete a parent with char
         const treeBefore = modal.locator('[data-testid="tx-group-tree"][data-part="before"]');
         const treeAfter = modal.locator('[data-testid="tx-group-tree"][data-part="after"]');
         await expect(treeBefore).toBeVisible({timeout: 5_000});
-        expect(await treeIds(treeBefore)).toEqual([s.buyId, s.feeId, s.taxId]);
-        expect(await treeIds(treeAfter), '«After»: the BUY, then the charges being linked').toEqual([s.buyId, s.feeId, s.taxId]);
+        // The charges come in the selection's order, which is the table's (same date: no order by id is promised).
+        const beforeIds = await treeIds(treeBefore);
+        expect(beforeIds[0], '«Before»: the BUY first').toBe(s.buyId);
+        expect(sorted(beforeIds.slice(1)), '«Before»: then the two charges chosen').toEqual(sorted([s.feeId, s.taxId]));
+        const afterIds = await treeIds(treeAfter);
+        expect(afterIds[0], '«After»: the BUY first').toBe(s.buyId);
+        expect(sorted(afterIds.slice(1)), '«After»: then the charges being linked').toEqual(sorted([s.feeId, s.taxId]));
+        expect(afterIds.slice(1), '«After» keeps the order of «Before»').toEqual(beforeIds.slice(1));
         await expect(modal.getByTestId('tx-charges-modal-cancel')).toBeVisible();
 
         const confirm = modal.getByTestId('tx-charges-modal-confirm');
