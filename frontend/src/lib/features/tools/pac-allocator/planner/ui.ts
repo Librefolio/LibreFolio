@@ -25,9 +25,10 @@ export const TILE = 'rounded-lg border border-lf-subtle bg-lf-panel p-3';
 /** The small title of a `TILE`. */
 export const TILE_LABEL = 'text-xs font-medium uppercase tracking-wide text-lf-muted';
 
-/** A card-sized button that starts an action: icon, title, one-line explanation. */
+/** A card-sized button that starts an action: icon, title, one-line explanation. No variant of the standard button draws a
+ *  card: the element keeps this look, `lf-btn relative` and `use:pressable` give it the standard behaviour (85 BTN-1). */
 export const CHOICE_CARD =
-    'flex h-full w-full flex-col items-start gap-1.5 rounded-xl border border-lf-subtle bg-lf-card p-3 text-left text-sm transition-colors hover:border-lf-link hover:bg-lf-selected/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lf-focus disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-lf-subtle disabled:hover:bg-lf-card';
+    'lf-btn relative flex h-full w-full flex-col items-start gap-1.5 rounded-xl border border-lf-subtle bg-lf-card p-3 text-left text-sm transition-colors hover:border-lf-link hover:bg-lf-selected/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lf-focus disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-lf-subtle disabled:hover:bg-lf-card';
 
 /** Round tinted holder for a lucide icon, sized like a small `BrokerIcon`. */
 export const ICON_BUBBLE = 'flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-lf-selected text-lf-link';
