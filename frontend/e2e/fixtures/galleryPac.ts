@@ -305,9 +305,9 @@ async function copyFromBroker(page: Page, kind: 'liquidity' | 'broker', brokerId
         const cashRows = row.getByTestId(`${testid}-cash`).locator(`:scope > [data-currency="${currency}"]`);
         await expect(cashRows, `Broker ${brokerId} holds no ${currency} cash: check populate_mock_data.py`).not.toHaveCount(0);
     }
-    // A Broker is a tile pressed to choose it (P2), not a tick box.
+    // A Broker is a tile ticked to choose it (P2): a checkbox role on the tile, so its state is aria-checked (67 BTN-1).
     await row.getByTestId(`${testid}-check`).click();
-    await expect(row.getByTestId(`${testid}-check`)).toHaveAttribute('aria-pressed', 'true');
+    await expect(row.getByTestId(`${testid}-check`)).toHaveAttribute('aria-checked', 'true');
     await expect(row).toHaveAttribute('data-selected', 'true');
     await dialog.getByTestId(`${testid}-apply`).click();
     await expect(dialog).toHaveCount(0);
