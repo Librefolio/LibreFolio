@@ -1811,6 +1811,12 @@ fb7bTest.describe('FB-7b FX list: All starts at the first stored rate', () => {
     // FB-7c (the coordinator's triage, 18/11): a pair new to the session must not send every pair back to `min`. Between the
     // two visits a second pair appears, as a neighbouring spec's pair does on the shared database: the known pair is not
     // asked from min again, the newcomer is. Deterministic: the newcomer is created here, not hoped for from a neighbour.
+    //
+    // The configured routes are read once per session (rule E1), so a pair somebody else created shows only after
+    // «Aggiorna», «Reload All» or a browser reload. The way away is therefore the Brokers page, whose «Aggiorna» turns the
+    // routes old and keeps the first days the session knows; «Reload All» and a reload would forget the very memory under
+    // test. Only a price catch-up (`{kind: 'prices'}`) would forget it behind the test's back: the test server runs no
+    // scheduler, so none is expected, and one the server announces is named in the red it may cause.
     fb7bTest('FB-7c a pair new to the session is asked from min, and the known pair is not asked from min again', async ({page, ownedFxQuotes}) => {
         const known = quoteFor('knownPair');
         const newcomer = quoteFor('newcomer');
@@ -1819,15 +1825,30 @@ fb7bTest.describe('FB-7b FX list: All starts at the first stored rate', () => {
         page.on('request', (request) => {
             for (const quote of [known, newcomer]) asks.push(...pairAsksFor(request, quote, page.url()).map((ask) => ({...ask, quote})));
         });
+        const catchUps = new Set<string>();
+        page.on('response', (response) => {
+            const state = response.headers()['x-librefolio-price-refresh'];
+            if (state) catchUps.add(state);
+        });
+        // The app's own reads of the configured routes (`page.request`, which seeds the pairs, is not seen here).
+        let routeReads = 0;
+        page.on('request', (request) => {
+            if (request.method() === 'GET' && new URL(request.url()).pathname === FB7B_FX_ROUTES_PATH) routeReads += 1;
+        });
         await openListOnAll(page);
         await ownCard(page, known);
         await expectFromOnOrBefore(page, FIRST_RATE_DAY, 'first visit: «All» starts on the oldest first rate');
 
-        // Away, in-app; the newcomer appears meanwhile.
-        await page.getByTestId('nav-assets').click();
-        await expect(page).toHaveURL(/\/assets(?:[?#]|$)/, {timeout: 15_000});
+        // Away, in-app; the newcomer appears meanwhile, and the Brokers page's «Aggiorna» turns the session's routes old.
+        await page.getByTestId('nav-brokers').click();
+        await expect(page).toHaveURL(/\/brokers(?:[?#]|$)/, {timeout: 15_000});
         await expect(page.getByTestId('fx-page'), 'the list really unmounted').toHaveCount(0);
         await seedOldRatePair(page, ownedFxQuotes, newcomer);
+        const brokersRefresh = page.getByTestId('brokers-refresh');
+        await expect(brokersRefresh, 'the Brokers page is idle: a busy button takes no click').toHaveAttribute('data-busy', 'false', {timeout: 20_000});
+        const readsBeforeRefresh = routeReads;
+        await brokersRefresh.click();
+        await expect(brokersRefresh, '«Aggiorna» is over').toHaveAttribute('data-busy', 'false', {timeout: 20_000});
 
         // Back, in-app.
         const mark = asks.length;
@@ -1837,6 +1858,7 @@ fb7bTest.describe('FB-7b FX list: All starts at the first stored rate', () => {
         await expect(list).toBeVisible({timeout: 15_000});
         await waitForSettled(list, 30_000);
         await ownCard(page, known);
+        await expect.poll(() => routeReads, {message: 'precondition: after «Aggiorna» the session read the configured routes again', timeout: 10_000}).toBeGreaterThan(readsBeforeRefresh);
         await ownCard(page, newcomer);
         await expectFromOnOrBefore(page, FIRST_RATE_DAY, 'second visit: «All» still starts on the oldest first rate');
 
@@ -1845,9 +1867,10 @@ fb7bTest.describe('FB-7b FX list: All starts at the first stored rate', () => {
             onList.filter((ask) => ask.quote === newcomer && ask.start === 'min'),
             'precondition: the pair new to the session is asked from min',
         ).not.toEqual([]);
+        const announced = catchUps.size > 0 ? ` — the server announced a price catch-up during this test (${[...catchUps].join(', ')}): one that updates something forgets every first day, and would explain this red` : '';
         expect(
             onList.filter((ask) => ask.quote === known && ask.start === 'min'),
-            'the known pair is not asked from min again because another pair is new',
+            `the known pair is not asked from min again because another pair is new${announced}`,
         ).toEqual([]);
         expect(
             onList.flatMap((ask) => ask.requestStarts).filter((start) => start === PLACEHOLDER_START),
