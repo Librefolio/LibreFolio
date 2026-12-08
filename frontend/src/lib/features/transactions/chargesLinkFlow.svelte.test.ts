@@ -15,8 +15,11 @@
  *   - The type rules: the flow calls `ensureTypesLoaded` itself once two rows are selected (the broker's tab never loads them). Before they land
  *     every row has no charge role and the action is hidden; once they land the same selection is ok.
  *   - `open`: false until `action.onClick()`; `cancel()` closes it.
+ *   - `linked` (DLG-1): the parent's charges already saved, read at the click (`parent_ids`) only when the parent has
+ *     some (`charges_count > 0`), before the panel opens; a failed read opens it all the same, with `linked` empty.
  *   - `confirm()`: one commit (`linkCommit`); committed → closed, `tx.charges.linked` notified, `onLinked` once;
  *     refused → `toasts.error` with the reasons (named through `issueContext`, or the broker/asset stores), still open.
+ *     While it saves, a second `confirm()` sends nothing and `cancel()` does not close (FIX-2).
  *
  * The network is stubbed at its edges: GET /transactions/types (`zodiosApi`) and the commit (`commitTransactions`).
  * The type store caches its answer at module level and never drops it, so the answer is a deferred promise: the type
@@ -39,7 +42,7 @@ import type {TXReadItem} from './types';
 import {createChargesLinkFlow, type ChargesLinkFlow} from './chargesLinkFlow.svelte';
 
 vi.mock('$lib/api', () => ({
-    zodiosApi: {get_transaction_types_api_v1_transactions_types_get: vi.fn()},
+    zodiosApi: {get_transaction_types_api_v1_transactions_types_get: vi.fn(), query_transactions_api_v1_transactions_get: vi.fn()},
     ApiError: class ApiError extends Error {},
     axiosInstance: {},
 }));
@@ -246,6 +249,87 @@ describe('createChargesLinkFlow — the panel', () => {
     });
 });
 
+describe('createChargesLinkFlow — the charges already linked (DLG-1)', () => {
+    beforeAll(typesLoaded);
+
+    type ReadArgs = {queries?: {parent_ids?: number[]}} | undefined;
+    const readMock = () => vi.mocked(zodiosApi.query_transactions_api_v1_transactions_get);
+    const PARENT = tx(940_011, 'BUY', {charges_count: 2});
+    const NEW_FEE = tx(940_012, 'FEE');
+    const SAVED_FEE = tx(940_013, 'FEE', {parent_transaction_id: PARENT.id});
+    const SAVED_TAX = tx(940_014, 'TAX', {parent_transaction_id: PARENT.id});
+    const OTHER = tx(940_015, 'FEE', {parent_transaction_id: 940_099});
+
+    beforeEach(() => {
+        readMock().mockReset();
+    });
+
+    it('a parent with charges: they are read by parent_ids once, before the panel opens, and published as linked', async () => {
+        let answer!: (rows: TXReadItem[]) => void;
+        readMock().mockImplementation((() => new Promise((resolve) => (answer = resolve))) as never);
+        const {flow} = mount([PARENT, NEW_FEE]);
+
+        const clicked = flow.action.onClick([PARENT, NEW_FEE]);
+        flushSync();
+        expect(flow.open, 'closed while the read is in flight').toBe(false);
+        expect(readMock()).toHaveBeenCalledTimes(1);
+        expect((readMock().mock.calls[0][0] as ReadArgs)?.queries?.parent_ids).toEqual([PARENT.id]);
+
+        answer([SAVED_FEE, OTHER, SAVED_TAX]);
+        await clicked;
+        flushSync();
+        expect(flow.open).toBe(true);
+        expect(
+            flow.linked.map((c) => c.id),
+            "the parent's own charges, in the order read",
+        ).toEqual([SAVED_FEE.id, SAVED_TAX.id]);
+    });
+
+    it('a parent with no charges: no read, the panel opens at once, linked is empty', () => {
+        const {flow} = mount([BUY, FEE]);
+        void flow.action.onClick([BUY, FEE]);
+        flushSync();
+        expect(readMock()).not.toHaveBeenCalled();
+        expect(flow.open).toBe(true);
+        expect(flow.linked).toEqual([]);
+    });
+
+    it('a failed read: the panel opens all the same, with linked empty', async () => {
+        readMock().mockRejectedValue(new Error('network down'));
+        const {flow} = mount([PARENT, NEW_FEE]);
+        await flow.action.onClick([PARENT, NEW_FEE]);
+        flushSync();
+        expect(flow.open).toBe(true);
+        expect(flow.linked).toEqual([]);
+    });
+
+    it('cancelled while the read is in flight: the late answer opens nothing', async () => {
+        let answer!: (rows: TXReadItem[]) => void;
+        readMock().mockImplementation((() => new Promise((resolve) => (answer = resolve))) as never);
+        const {flow} = mount([PARENT, NEW_FEE]);
+        const clicked = flow.action.onClick([PARENT, NEW_FEE]);
+        flow.cancel();
+        answer([SAVED_FEE]);
+        await clicked;
+        flushSync();
+        expect(flow.open).toBe(false);
+    });
+    it('the selection moves to another parent while the read is in flight: the late answer opens nothing', async () => {
+        let answer!: (rows: TXReadItem[]) => void;
+        readMock().mockImplementation((() => new Promise((resolve) => (answer = resolve))) as never);
+        const {flow, page} = mount([PARENT, NEW_FEE]);
+        const clicked = flow.action.onClick([PARENT, NEW_FEE]);
+        page.rows = [BUY, FEE];
+        flushSync();
+        expect(flow.state.kind, 'premise: the new selection can be linked too').toBe('ok');
+        answer([SAVED_FEE, SAVED_TAX]);
+        await clicked;
+        flushSync();
+        expect(flow.open, "no panel on BUY with PARENT's charges").toBe(false);
+        expect(flow.linked).toEqual([]);
+    });
+});
+
 describe('createChargesLinkFlow — confirm', () => {
     beforeAll(typesLoaded);
 
@@ -287,6 +371,45 @@ describe('createChargesLinkFlow — confirm', () => {
         await pending;
         flushSync();
         expect(flow.linking).toBe(false);
+    });
+
+    it('while saving, a second confirm sends nothing (FIX-2)', async () => {
+        let land!: (r: CommitResult) => void;
+        commitMock().mockImplementation(() => new Promise<CommitResult>((resolve) => (land = resolve)));
+        const {flow, onLinked} = await opened();
+
+        const first = flow.confirm();
+        flushSync();
+        const second = flow.confirm();
+        flushSync();
+        expect(commitMock(), 'one commit in flight').toHaveBeenCalledTimes(1);
+
+        land(COMMITTED);
+        await Promise.all([first, second]);
+        flushSync();
+        expect(commitMock()).toHaveBeenCalledTimes(1);
+        expect(notify).toHaveBeenCalledTimes(1);
+        expect(onLinked).toHaveBeenCalledTimes(1);
+    });
+
+    it('while saving, cancel does not close; once the save is refused it does (FIX-2)', async () => {
+        let land!: (r: CommitResult) => void;
+        commitMock().mockImplementation(() => new Promise<CommitResult>((resolve) => (land = resolve)));
+        const {flow} = await opened();
+
+        const pending = flow.confirm();
+        flushSync();
+        flow.cancel();
+        flushSync();
+        expect(flow.open, 'cancel does not close while saving').toBe(true);
+
+        land(REFUSED);
+        await pending;
+        flushSync();
+        expect(flow.open, 'refused: still open').toBe(true);
+        flow.cancel();
+        flushSync();
+        expect(flow.open, 'nothing in flight: cancel closes').toBe(false);
     });
 
     it('refused: a toast with the reasons, onLinked not called, nothing notified, the panel stays open, linking back to false', async () => {

@@ -926,3 +926,17 @@ def test_a_lone_impossible_with_two_failed_runs_is_a_failure_they_may_retry(monk
     assert alone.result_state == "ready_infeasible", "PREMISE: the request is proven impossible by one run"
     frame = _through_the_tool(request)
     assert (frame["status"], frame["error"]["code"], frame["error"]["retryable"]) == ("error", "execution_failed", True)
+
+
+# ---------------------------------------------------------------------------- what the catalogue declares
+
+
+def test_the_plan_is_declared_not_deterministic_the_preview_is() -> None:
+    """Every plan draws fresh seeds, and among plans that reach the same score, when the tie-breaks do not settle on one,
+    the seed picks it, so the same parameters may publish another plan (the developer's decision of 04/12/2026, question 5 of project 67): «plan» declares
+    ``deterministic=False`` on every row of usable CPUs. «preview» runs no search and draws no seed: it stays ``True``."""
+    rows = (pac_plugin._OPERATION_POLICIES, *(operations for _, operations in pac_plugin._PLANNER_OPERATIONS_BY_CPUS))
+    for operations in rows:
+        by_name = {policy.operation: policy for policy in operations}
+        assert by_name["plan"].deterministic is False
+        assert by_name["preview"].deterministic is True

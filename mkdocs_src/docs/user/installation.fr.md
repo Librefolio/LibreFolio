@@ -1,10 +1,10 @@
 # 🐳 Installation avec Docker (Utilisateur)
 
-Ce guide installe LibreFolio avec l'image Docker officielle pré-construite : la méthode la plus simple et recommandée pour l'exécuter chez vous.
+Ce guide explique comment installer LibreFolio avec l'image Docker officielle préconstruite : la façon la plus simple et recommandée de l'exécuter à la maison.
 
-Vous avez seulement besoin de Docker : pas de Python, Node.js ni Pipenv, et rien à compiler.
+Vous n'avez besoin que de Docker : pas de Python, Node.js ni Pipenv, et rien à compiler.
 
-🍓 L'image officielle est publiée pour `amd64` et `arm64` : elle s'exécute donc nativement, sans émulation, sur un Raspberry Pi 4/5 (OS 64 bits) et sur les Mac Apple Silicon (l'ARM 32 bits n'est pas publié).
+🍓 L'image officielle est publiée pour `amd64` et `arm64` : elle s'exécute donc nativement, sans émulation, sur un Raspberry Pi 4/5 (OS 64 bits) et sur les Mac Apple Silicon (les images ARM 32 bits ne sont pas publiées).
 
 ---
 
@@ -14,22 +14,22 @@ Installez **Docker**, qui inclut Docker Compose, sur l'ordinateur qui exécutera
 
 === "Linux"
 
-    Suivez le guide officiel de Docker pour votre distribution : [Installer Docker Engine](https://docs.docker.com/engine/install/). Sur Debian et Ubuntu, le guide ajoute d'abord le dépôt de paquets Docker, puis installe :
+    Suivez le guide officiel de Docker pour votre distribution : [Install Docker Engine](https://docs.docker.com/engine/install/). Sur Debian et Ubuntu, le guide ajoute d'abord le dépôt de paquets Docker, puis installe :
 
     ```bash
     sudo apt-get update
     sudo apt-get install docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
     ```
 
-    !!! warning "Autorisations du groupe Docker (Linux)"
+    !!! warning "Permissions du groupe Docker (Linux)"
 
-        Sur Linux, votre utilisateur système doit appartenir au groupe `docker` pour exécuter des commandes sans `sudo` :
+        Sous Linux, votre utilisateur système doit appartenir au groupe `docker` pour exécuter des commandes sans `sudo` :
 
         ```bash
         sudo usermod -aG docker $USER
         ```
 
-        Ensuite, **déconnectez-vous puis reconnectez-vous** (ou exécutez `newgrp docker`) pour appliquer les changements à votre session de terminal actuelle.
+        Puis **déconnectez-vous et reconnectez-vous** (ou exécutez `newgrp docker`) pour appliquer les modifications à votre session de terminal actuelle.
 
 === "macOS"
 
@@ -51,17 +51,17 @@ Installez **Docker**, qui inclut Docker Compose, sur l'ordinateur qui exécutera
 
 ---
 
-## 🚀 Installation pas à pas
+## 🚀 Installation étape par étape
 
 ### 📁 1. Créer un dossier de projet
 
-Ouvrez un terminal, rendez-vous dans le dossier où vous souhaitez conserver LibreFolio (par exemple votre dossier Documents), puis créez un dossier `librefolio` et entrez dedans :
+Ouvrez un terminal, rendez-vous dans le dossier où vous souhaitez conserver LibreFolio (par exemple votre dossier Documents), puis créez un dossier `librefolio` et entrez-y :
 
 ```bash
-# 🏠 Allez dans le dossier principal où vous voulez placer le projet (par ex. Documents)
+# 🏠 Go to the main folder where you want to place the project (e.g. Documents)
 cd /path/to/your/folder
 
-# 📁 Créez et entrez dans le dossier LibreFolio
+# 📁 Create and enter the LibreFolio folder
 mkdir librefolio
 cd librefolio
 ```
@@ -73,20 +73,20 @@ LibreFolio a besoin de deux fichiers : `docker-compose.yml`, qui décrit le cont
 === "wget"
 
     ```bash
-    # 📥 Téléchargez le fichier docker-compose.yml officiel
+    # 📥 Download the official docker-compose.yml file
     wget https://raw.githubusercontent.com/Librefolio/LibreFolio/main/docker-compose.prod.yml -O docker-compose.yml
 
-    # 🔑 Téléchargez le fichier .env.example et enregistrez-le sous .env
+    # 🔑 Download the .env.example file and save it as .env
     wget https://raw.githubusercontent.com/Librefolio/LibreFolio/main/.env.example -O .env
     ```
 
 === "curl"
 
     ```bash
-    # 📥 Téléchargez le fichier docker-compose.yml officiel
+    # 📥 Download the official docker-compose.yml file
     curl -L https://raw.githubusercontent.com/Librefolio/LibreFolio/main/docker-compose.prod.yml -o docker-compose.yml
 
-    # 🔑 Téléchargez le fichier .env.example et enregistrez-le sous .env
+    # 🔑 Download the .env.example file and save it as .env
     curl -L https://raw.githubusercontent.com/Librefolio/LibreFolio/main/.env.example -o .env
     ```
 
@@ -94,7 +94,7 @@ La stack exécute l'image officielle depuis le GitHub Container Registry (GHCR) 
 
 ??? example "✍️ Vous préférez écrire `docker-compose.yml` à la main ?"
 
-    Créez un fichier nommé `docker-compose.yml` et collez ce contenu, le même service que le fichier officiel :
+    Créez un fichier nommé `docker-compose.yml` et collez ce contenu, le même service que dans le fichier officiel :
 
     ```yaml
     services:
@@ -129,26 +129,26 @@ Démarrez LibreFolio en arrière-plan :
 docker compose up -d
 ```
 
-Docker télécharge l'image officielle depuis GHCR et démarre LibreFolio. Le tag `latest` est la [variante light](#image-variants-full-and-light) de l'image, la valeur par défaut recommandée.
+Docker télécharge l'image officielle depuis GHCR et démarre LibreFolio. Le tag `latest` correspond à la [variante légère](#image-variants-full-and-light) de l'image, le choix par défaut recommandé.
 
 ### 🌐 4. Accéder à LibreFolio
 
 Ouvrez votre navigateur à l'adresse **`http://localhost:6040`**.
 
-Lors de votre première visite, LibreFolio affiche la page de connexion : cliquez sur **Inscrivez-vous ici** pour créer votre compte. Le premier compte devient automatiquement **administrateur** ; pour laisser entrer d'autres personnes, envoyez-leur un [lien d'invitation](../admin/users.md#invitations).
+Lors de votre première visite, LibreFolio affiche la page de connexion : cliquez sur **S'inscrire ici** pour créer votre compte. Le premier compte devient automatiquement **administrateur** ; pour permettre à d'autres personnes d'accéder, envoyez-leur un [lien d'invitation](../admin/users.md#invitations).
 
-??? tip "🖥️ Surveiller l'état et les logs (facultatif)"
+??? tip "🖥️ Surveiller l'état et les journaux (facultatif)"
 
-    Depuis le terminal, `docker compose logs -f` suit les logs de LibreFolio (`Ctrl+C` arrête le suivi). Pour une vue graphique de vos conteneurs et de leurs logs en temps réel, essayez **[Portainer](https://github.com/portainer/portainer)**, un outil de gestion Docker léger et largement utilisé.
+    Depuis le terminal, `docker compose logs -f` suit les journaux de LibreFolio (`Ctrl+C` arrête le suivi). Pour une vue graphique de vos conteneurs et de leurs journaux en temps réel, essayez **[Portainer](https://github.com/portainer/portainer)**, un outil de gestion Docker léger et largement utilisé.
 
 ### 📶 5. Accès réseau local et distant
 
 Une fois démarré, LibreFolio est accessible :
 
-- 💻 depuis l'**ordinateur hôte**, à `http://localhost:6040` ;
-- 📱 depuis **d'autres appareils sur le même réseau local** (smartphones, tablettes, autres PC), à l'adresse IP locale de l'ordinateur hôte, par exemple `http://192.168.1.100:6040`.
+- 💻 depuis l'**ordinateur hôte**, à l'adresse `http://localhost:6040` ;
+- 📱 depuis **d'autres appareils du même réseau local** (smartphones, tablettes, autres PC), à l'adresse IP locale de l'ordinateur hôte, par exemple `http://192.168.1.100:6040`.
 
-??? note "🛡️ Pare-feu — uniquement si d'autres appareils ne peuvent pas se connecter"
+??? note "🛡️ Pare-feu — uniquement si les autres appareils ne peuvent pas se connecter"
 
     Ouvrez le port `6040` dans le pare-feu de l'ordinateur hôte :
 
@@ -165,34 +165,34 @@ Une fois démarré, LibreFolio est accessible :
         sudo firewall-cmd --reload
         ```
 
-🌍 **En dehors de chez vous**, utilisez la solution que vous préférez, comme un proxy inverse avec un certificat SSL. Pour la configuration la plus simple et la plus sûre, sans ouvrir de ports sur votre routeur, **nous recommandons Tailscale** : voir [Exposition avec Tailscale](../admin/service_exposure.md).
+🌍 **Loin de chez vous**, utilisez la solution que vous préférez, comme un reverse proxy avec un certificat SSL. Pour la configuration la plus simple et la plus sûre, sans aucun port ouvert sur votre routeur, **nous recommandons Tailscale** : voir [Exposition avec Tailscale](../admin/service_exposure.md).
 
 ---
 
-## 🏷️ Variantes d'image : Full et Light {: #image-variants-full-and-light }
+## 🏷️ Variantes de l'image : complète et légère {: #image-variants-full-and-light }
 
-L'image officielle existe en deux variantes. Les deux contiennent l'application complète et toutes les pages de texte de la documentation, dans les quatre langues ; elles ne diffèrent que par les captures d'écran de la documentation :
+L'image officielle existe en deux variantes. Toutes deux contiennent l'application entière et toutes les pages textuelles de la documentation, dans les quatre langues ; elles ne diffèrent que par les captures d'écran de la documentation :
 
-- 🪶 **Light** (la valeur par défaut recommandée) : **sans les captures d'écran de la documentation**, qui se chargent à la demande depuis le site de documentation en ligne. Environ 450 Mo à télécharger.
-- 🗂️ **Full** : inclut également les captures d'écran de la documentation (bureau et mobile, dans les quatre langues, en thèmes clair et sombre), de sorte que la documentation intégrée fonctionne entièrement hors ligne. Un téléchargement plus important.
+- 🪶 **Légère** (la valeur par défaut recommandée) : **sans les captures d'écran de la documentation**, qui se chargent à la demande depuis le site de documentation en ligne. Environ 450 Mo à télécharger.
+- 🗂️ **Complète** : inclut également les captures d'écran de la documentation (bureau et mobile, dans les quatre langues, en thèmes clair et sombre), afin que la documentation intégrée fonctionne entièrement hors ligne. Un téléchargement plus volumineux.
 
 Chaque version est publiée avec ces tags :
 
-| Tag | Variante | Utilisez-le pour |
+| Tag | Variante | À utiliser pour |
 |-----|---------|-----------|
-| `latest` | 🪶 Light | Suivre la dernière version (le tag utilisé par le `docker-compose.yml` ci-dessus) |
-| `X.Y.Z` (par ex. `1.1.0`) | 🗂️ Full | Épingler une version, avec la documentation entièrement hors ligne |
-| `X.Y.Z-light` (par ex. `1.1.0-light`) | 🪶 Light | Épingler une version et rester sur la variante light |
+| `latest` | 🪶 Légère | Suivre la version la plus récente (le tag utilisé par le `docker-compose.yml` ci-dessus) |
+| `X.Y.Z` (par ex. `1.1.0`) | 🗂️ Complète | Épingler une version, avec la documentation entièrement hors ligne |
+| `X.Y.Z-light` (par ex. `1.1.0-light`) | 🪶 Légère | Épingler une version et rester sur la variante légère |
 
-- Les tags de version n'ont pas de `v` : `1.1.0`, pas `v1.1.0` comme sur la page des versions GitHub.
-- Il n'y a pas de tag `latest-light` : `latest` est déjà la variante light.
-- La variante full n'existe que sous un numéro de version. L'utiliser signifie épingler une version, et une image épinglée ne passe pas automatiquement à des versions plus récentes (voir [Mise à jour de LibreFolio](#updating)).
+- Les tags de version n'ont pas de `v` : `1.1.0`, pas `v1.1.0` comme sur la page des versions publiées sur GitHub.
+- Il n'existe pas de tag `latest-light` : `latest` est déjà la variante légère.
+- La variante complète n'existe que sous un numéro de version. L'utiliser signifie épingler une version, et une image épinglée ne passe pas d'elle-même aux versions plus récentes (voir [Mise à jour de LibreFolio](#updating)).
 
-!!! warning "La variante light nécessite Internet pour les captures d'écran de la documentation"
+!!! warning "La variante légère nécessite Internet pour les captures d'écran de la documentation"
 
-    Avec la variante light (tag `latest` ou tout tag `-light`), la visualisation des captures d'écran dans la documentation intégrée (menu Aide) nécessite une **connexion Internet**, car elles sont récupérées depuis le site de documentation en ligne. Tout le reste — l'application complète et tout le texte de la documentation — est servi depuis l'image elle-même.
+    Avec la variante légère (`latest` ou tout tag `-light`), consulter les captures d'écran dans la documentation intégrée (menu Aide) nécessite une **connexion Internet**, car elles sont récupérées depuis le site de documentation en ligne. Tout le reste — l'application entière et tout le texte de la documentation — est servi depuis l'image elle-même.
 
-??? example "🗂️ Passer à la variante full"
+??? example "🗂️ Passer à la variante complète"
 
     Ajoutez cette ligne à votre fichier `.env`, avec la version souhaitée :
 
@@ -200,58 +200,58 @@ Chaque version est publiée avec ces tags :
     LIBREFOLIO_IMAGE=ghcr.io/librefolio/librefolio:1.1.0
     ```
 
-    Ensuite, exécutez `docker compose up -d` : Docker télécharge cette image et redémarre LibreFolio avec cette image. Si votre `docker-compose.yml` a une ligne `image:` fixe, sans `LIBREFOLIO_IMAGE`, mettez le tag sur cette ligne à la place.
+    Exécutez ensuite `docker compose up -d` : Docker télécharge cette image et redémarre LibreFolio dessus. Si votre `docker-compose.yml` a une ligne `image:` fixe, sans `LIBREFOLIO_IMAGE`, mettez plutôt le tag sur cette ligne.
 
 ---
 
 ## ⚙️ Options de configuration
 
-Tous les paramètres de LibreFolio, tels que le port et la clé de sécurité de session, se trouvent dans le fichier `.env` sous forme de variables d'environnement.
+Tous les paramètres de LibreFolio, comme le port et la clé de sécurité de session, se trouvent dans le fichier `.env` sous forme de variables d'environnement.
 
-Pour chaque option et la façon dont sa valeur est résolue, consultez le [Guide de configuration dans le manuel d'administration](../admin/configuration.md).
+Pour chaque option et la manière dont sa valeur est déterminée, voir le [Guide de configuration du manuel d'administration](../admin/configuration.md).
 
 ---
 
 ## 💾 Sauvegarde des données {#data-backup}
 
-Toutes vos données (la base de données SQLite, les fichiers téléversés, les rapports de courtier et les logs) se trouvent dans le dossier `./LibreFolio-data` à côté de `docker-compose.yml`. Sauvegardez ce dossier, en arrêtant d'abord le conteneur pour une copie cohérente.
+Toutes vos données (la base de données SQLite, les fichiers téléversés, les rapports de courtier et les journaux) se trouvent dans le dossier `./LibreFolio-data` à côté de `docker-compose.yml`. Sauvegardez ce dossier, en arrêtant d'abord le conteneur pour obtenir une copie cohérente.
 
-Pour savoir quoi sauvegarder et comment, consultez la [section Sauvegarde du manuel d'administration](../admin/filesystem.md#backup).
+Pour savoir quoi sauvegarder et comment, voir la [section Sauvegarde du manuel d'administration](../admin/filesystem.md#backup).
 
 ---
 
 ## 🔄 Mise à jour de LibreFolio {#updating}
 
-Les migrations de base de données s'exécutent automatiquement au démarrage du conteneur et sont conçues pour conserver les données existantes, tandis que certaines fonctionnalités, comme la simulation de risque **Que se passe-t-il si… ?**, peuvent encore changer entre les versions ([ce qu'elle ne fait pas encore](../financial-theory/technical-analysis/risk-metrics/simulation-modes.md#why-beta)). Effectuez une [sauvegarde](#data-backup) avant de mettre à jour : c'est votre moyen de revenir en arrière en cas de problème.
+Les migrations de base de données s'exécutent automatiquement au démarrage du conteneur et sont conçues pour conserver les données existantes, tandis que ce qu'une fonctionnalité calcule, comme la simulation de risque **Et si… ?**, peut changer entre les versions : les changements apportés par chaque version sont listés après la mise à jour (voir ci-dessous), et la page de la simulation décrit [combien d'historique elle lit](../financial-theory/technical-analysis/risk-metrics/simulation-modes.md#why-beta). Faites une [sauvegarde](#data-backup) avant de mettre à jour : c'est votre moyen de revenir en arrière si quelque chose se passe mal.
 
-- Avec le tag `latest`, vous obtenez toujours la dernière version, avec tous les changements qu'elle apporte.
-- Pour ne mettre à jour que lorsque vous le décidez, épinglez une version au lieu de `latest` : `ghcr.io/librefolio/librefolio:1.1.0` (variante full) ou `ghcr.io/librefolio/librefolio:1.1.0-light` (variante light). Voir [Variantes d'image](#image-variants-full-and-light).
-- Après la mise à jour, chaque utilisateur voit une fois ce qui a changé depuis la version qu'il a utilisée en dernier : voir [Nouveautés après une mise à jour](settings/about.md#whats-new).
+- Avec le tag `latest`, vous obtenez toujours la version la plus récente, avec tous les changements qu'elle apporte.
+- Pour ne mettre à jour que lorsque vous le décidez, épinglez une version au lieu de `latest` : `ghcr.io/librefolio/librefolio:1.1.0` (variante complète) ou `ghcr.io/librefolio/librefolio:1.1.0-light` (variante légère). Voir [Variantes de l'image](#image-variants-full-and-light).
+- Après la mise à jour, chaque utilisateur voit une seule fois ce qui a changé depuis la dernière version qu'il a utilisée : voir [Nouveautés après une mise à jour](settings/about.md#whats-new).
 
 ### 🛠️ 1. Mise à jour manuelle {: #manual-update }
 
 Pour mettre à jour LibreFolio vers l'image la plus récente :
 
 ```bash
-# 🛑 Arrêtez le conteneur en cours d'exécution
+# 🛑 Stop the running container
 docker compose down
 
-# 📥 Téléchargez la version la plus récente de l'image depuis le registre
+# 📥 Download the newest version of the image from the registry
 docker compose pull
 
-# 🚀 Redémarrez LibreFolio avec la nouvelle image
+# 🚀 Restart LibreFolio using the new image
 docker compose up -d
 ```
 
 Les migrations de base de données s'exécutent d'elles-mêmes au démarrage du conteneur.
 
-??? warning "🧯 LibreFolio ne redémarre pas après une mise à jour"
+??? warning "🧯 LibreFolio ne revient pas après une mise à jour"
 
-    Si une migration de base de données échoue, LibreFolio s'arrête et son log (`docker compose logs librefolio`) affiche `Failed to apply database migrations` avec l'erreur ; Docker continue alors de redémarrer le conteneur. Arrêtez-le avec `docker compose down`, restaurez votre [sauvegarde](#data-backup) de `LibreFolio-data`, et épinglez la version que vous utilisiez jusqu'à ce que le problème soit résolu.
+    Si une migration de base de données échoue, LibreFolio s'arrête et son journal (`docker compose logs librefolio`) affiche `Failed to apply database migrations` avec l'erreur ; Docker continue alors de redémarrer le conteneur. Arrêtez-le avec `docker compose down`, restaurez votre [sauvegarde](#data-backup) de `LibreFolio-data`, et épinglez la version que vous utilisiez jusqu'à ce que le problème soit résolu.
 
 ### 🤖 2. Mise à jour automatique (Watchtower)
 
-**Watchtower** met à jour les conteneurs dès qu'une nouvelle image est publiée. Nous recommandons son fork actif et mis à jour, [nicholas-fedor/watchtower](https://github.com/nicholas-fedor/watchtower). Par défaut, il surveille **tous** les conteneurs en cours d'exécution sur le système : cette commande le limite à LibreFolio et vérifie une fois par semaine, le dimanche à 04:00 :
+**Watchtower** met à jour les conteneurs dès qu'une nouvelle image est publiée. Nous recommandons son fork actif et à jour, [nicholas-fedor/watchtower](https://github.com/nicholas-fedor/watchtower). Par défaut, il surveille **tous** les conteneurs en cours d'exécution sur le système. Cette commande le limite à LibreFolio et vérifie une fois par semaine, le dimanche à 04:00 :
 
 ```bash
 docker run -d \
@@ -264,13 +264,13 @@ docker run -d \
   librefolio
 ```
 
-- `--schedule` prend une expression cron avec six champs, les secondes en premier ; réglez `TZ` sur votre fuseau horaire.
+- `--schedule` prend une expression cron à six champs, les secondes en premier ; réglez `TZ` sur votre fuseau horaire.
 - `--cleanup` supprime les anciennes images pour économiser de l'espace.
-- Pour toutes les autres options, consultez le [dépôt du projet](https://github.com/nicholas-fedor/watchtower).
+- Pour toutes les autres options, voir le [dépôt du projet](https://github.com/nicholas-fedor/watchtower).
 
 ### 🔌 3. Autres alternatives de gestion
 
 Pour plus de contrôle sur les notifications et sur le moment de la mise à jour :
 
-- **[WUD (What's Up Docker)](https://github.com/getwud/wud)** : un outil homelab avec une **interface web** pratique et des notifications via Telegram, Discord, Gotify et plus encore. Il peut vous alerter des nouvelles versions sans les mettre à jour, vous laissant le choix du moment.
-- **[Diun (Docker Image Update Notifier)](https://github.com/crazy-max/diun)** : un notificateur léger qui n'a pas besoin d'un accès en écriture au socket Docker. Il surveille les registres d'images en lecture seule et vous informe lorsqu'une nouvelle version de LibreFolio est publiée.
+- **[WUD (What's Up Docker)](https://github.com/getwud/wud)** : un outil pour homelab avec une **interface web** pratique et des notifications via Telegram, Discord, Gotify et plus encore. Il peut vous signaler la parution de nouvelles versions sans effectuer la mise à jour, vous laissant le choix du moment.
+- **[Diun (Docker Image Update Notifier)](https://github.com/crazy-max/diun)** : un notificateur léger qui n'a pas besoin d'un accès en écriture au socket Docker. Il surveille les registres d'images en lecture seule et vous prévient lorsqu'une nouvelle version de LibreFolio est publiée.

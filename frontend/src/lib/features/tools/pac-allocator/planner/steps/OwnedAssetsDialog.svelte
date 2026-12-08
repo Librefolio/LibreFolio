@@ -7,6 +7,8 @@
     import {onDestroy, onMount} from 'svelte';
     import {CheckCheck, Square} from 'lucide-svelte';
     import {t} from '$lib/i18n';
+    import ExplainLabel from '$lib/components/ui/feedback/ExplainLabel.svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import AssetIcon from '$lib/features/assets/AssetIcon.svelte';
     import BrokerIcon from '$lib/components/ui/display/BrokerIcon.svelte';
     import SimpleSelect from '$lib/components/ui/select/SimpleSelect.svelte';
@@ -17,8 +19,7 @@
     import {compareDecimal} from '$lib/utils/core/exactDecimal';
     import {formatPlannerPercent} from '../format';
     import {SourceLoad} from '../sourceLoad.svelte';
-    import {BADGE, BUTTON_PILL, BUTTON_PRIMARY, BUTTON_SECONDARY, HINT, LABEL_ROW, NOTICE} from '../ui';
-    import HelpTip from '../shared/HelpTip.svelte';
+    import {BADGE, HINT, LABEL_ROW, NOTICE} from '../ui';
     import PlannerDialog from '../shared/PlannerDialog.svelte';
     import {getPlannerProfile, testId} from '../profile';
 
@@ -160,9 +161,8 @@
         {:else if load.data}
             <div>
                 <p class={LABEL_ROW}>
-                    {$t('tools.pacAllocator.planner.ownedAssets.brokers', {default: 'Broker'})}
-                    <HelpTip
-                        label={$t('tools.pacAllocator.planner.ownedAssets.brokers', {default: 'Broker'})}
+                    <ExplainLabel
+                        text={$t('tools.pacAllocator.planner.ownedAssets.brokers', {default: 'Broker'})}
                         help={$t('tools.pacAllocator.planner.ownedAssets.brokersHelp', {default: 'The list shows the Assets with an open position today in the chosen Broker, or in all your Brokers. It starts on the Broker of the plan when the plan has exactly one.'})}
                     />
                 </p>
@@ -191,12 +191,8 @@
             {/if}
 
             <div class="flex flex-wrap items-center gap-2" data-testid="{testid}-bulk">
-                <button type="button" class={BUTTON_PILL} disabled={pickable.length === 0} data-testid="{testid}-all" onclick={selectAll}>
-                    <CheckCheck size={13} aria-hidden="true" />{$t('tools.pacAllocator.planner.ownedAssets.selectAll', {default: 'Select all'})}
-                </button>
-                <button type="button" class={BUTTON_PILL} disabled={pickable.length === 0} data-testid="{testid}-none" onclick={selectNone}>
-                    <Square size={13} aria-hidden="true" />{$t('tools.pacAllocator.planner.ownedAssets.selectNone', {default: 'Deselect all'})}
-                </button>
+                <Button size="sm" compact label={$t('tools.pacAllocator.planner.ownedAssets.selectAll', {default: 'Select all'})} icon={CheckCheck} disabled={pickable.length === 0} data-testid="{testid}-all" onclick={selectAll} />
+                <Button size="sm" compact label={$t('tools.pacAllocator.planner.ownedAssets.selectNone', {default: 'Deselect all'})} icon={Square} disabled={pickable.length === 0} data-testid="{testid}-none" onclick={selectNone} />
                 <span class="ml-auto {HINT}" data-testid="{testid}-count" data-selected={picked.length} data-total={pickable.length}>
                     {$t('tools.pacAllocator.planner.ownedAssets.count', {default: '{selected} of {total} selected', values: {selected: picked.length, total: pickable.length}})}
                 </span>
@@ -246,9 +242,7 @@
     </div>
 
     {#snippet footer()}
-        <button type="button" class={BUTTON_SECONDARY} data-testid="{testid}-cancel" onclick={onclose}>{$t('common.cancel', {default: 'Cancel'})}</button>
-        <button type="button" class={BUTTON_PRIMARY} disabled={load.status !== 'ready' || picked.length === 0} data-testid="{testid}-apply" onclick={add}>
-            {$t('tools.pacAllocator.planner.ownedAssets.apply', {default: '{count, plural, one {Add # Asset} other {Add # Assets}}', values: {count: picked.length}})}
-        </button>
+        <Button label={$t('common.cancel', {default: 'Cancel'})} data-testid="{testid}-cancel" onclick={onclose} />
+        <Button variant="primary" label={$t('tools.pacAllocator.planner.ownedAssets.apply', {default: '{count, plural, one {Add # Asset} other {Add # Assets}}', values: {count: picked.length}})} disabled={load.status !== 'ready' || picked.length === 0} data-testid="{testid}-apply" onclick={add} />
     {/snippet}
 </PlannerDialog>

@@ -8,7 +8,8 @@
     import {presentSourceIssues, sourceEntityLabel} from '../issues';
     import {listIssue} from '../labels';
     import type {PlannerSource} from '../source';
-    import {BADGE, BUTTON_LINK, NOTICE} from '../ui';
+    import {BADGE, NOTICE} from '../ui';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import IssueList from './IssueList.svelte';
 
     interface Props {
@@ -105,7 +106,7 @@
                     </p>
                 {/if}
             </div>
-            <button type="button" class={BUTTON_LINK} data-testid="{testid}-dismiss" onclick={ondismiss}>{$t('common.close', {default: 'Close'})}</button>
+            <Button label={$t('common.close', {default: 'Close'})} variant="link" data-testid="{testid}-dismiss" onclick={ondismiss} />
         </div>
         {#if issues.length > 0}
             <div class="mt-2">

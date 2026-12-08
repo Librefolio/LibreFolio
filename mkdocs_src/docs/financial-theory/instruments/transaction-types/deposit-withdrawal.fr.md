@@ -1,42 +1,42 @@
-# 💶 ![](../../../static/icons/transactions/deposit.png){: width="32" style="vertical-align: middle;" } Dépôts et Retraits ![](../../../static/icons/transactions/withdrawal.png){: width="32" style="vertical-align: middle;" }
+# 💶 ![](../../../static/icons/transactions/deposit.png){: width="32" style="vertical-align: middle;" } Dépôt & Retrait ![](../../../static/icons/transactions/withdrawal.png){: width="32" style="vertical-align: middle;" }
 
 <div class="screenshot-container">
- <img class="gallery-img" data-category="transactions" data-name="form-modal-deposit" alt="Formulaire de Transaction — DÉPÔT">
+    <img class="gallery-img" data-category="transactions" data-name="form-modal-deposit" alt="Formulaire de transaction — DEPOSIT">
 </div>
 
-Les **dépôts** et les **retraits** suivent le mouvement des liquidités entrant et sortant d'un compte de courtier. Ils n'impliquent aucun actif — seul le solde de trésorerie change.
+Les **dépôts** et les **retraits** retracent les mouvements de trésorerie en entrée et en sortie d'un compte courtier. Ils n'impliquent aucun actif — seul le solde de trésorerie change.
 
 ---
 
-## 🔑 Propriétés Clés
+## 🔑 Propriétés clés
 
 | Propriété | Dépôt | Retrait |
 |----------|---------|------------|
 | **Code** | `DEPOSIT` | `WITHDRAWAL` |
 | **Effet sur la trésorerie** | ⬆️ Augmente le solde | ⬇️ Diminue le solde |
-| **Effet sur l'actif** | — | — |
+| **Effet sur les actifs** | — | — |
 | **Événement fiscal** | Non | Non |
 
 ---
 
-## 💡 Pourquoi c'est important
+## 💡 Pourquoi ils sont essentiels
 
-Les dépôts et les retraits ne modifient pas la valeur marchande de votre portefeuille, mais ils sont critiques pour la **mesure de la performance** :
+Les dépôts et les retraits ne modifient pas la valeur de marché de votre portefeuille, mais ils sont essentiels pour la **mesure de la performance** :
 
-- **Money-Weighted Return (MWR)** : prend en compte le moment et la taille des flux de trésorerie — est directement affecté par les dépôts/retraits
-- **Time-Weighted Return (TWR)** : élimine l'effet des flux de trésorerie pour mesurer la performance "pure" du portefeuille
+- **Rendement pondéré par les flux (MWR)** : tient compte du moment et de l'ampleur des flux de trésorerie — directement affecté par les dépôts/retraits
+- **Rendement pondéré par le temps (TWR)** : élimine l'effet des flux de trésorerie afin de mesurer la performance « pure » du portefeuille
 
-Sans un suivi précis des dépôts et retraits, il est impossible de distinguer les rendements *générés* par le portefeuille des rendements *causés* par l'ajout ou le retrait de liquidités.
+Sans un suivi précis des dépôts/retraits, il est impossible de distinguer les rendements *générés* par le portefeuille des rendements *causés* par l'ajout ou le retrait de trésorerie.
 
-Nuance pour l'importation depuis un courtier : un export limité aux titres peut omettre les jambes de trésorerie du compte bancaire qui ont financé les opérations ou reçu les produits. Dans ce cas, un plugin peut générer automatiquement des contreparties de trésorerie pour garder la trésorerie du courtier importé neutre : `DEPOSIT + BUY` pour un achat au comptant, ou `SELL + WITHDRAWAL` pour une vente/un rachat. Crédit Agricole n'utilise ce modèle que pour sa **Liste des Mouvements du Dépôt Titres** : les coupons et les primes d'échéance restent des revenus, mais reçoivent des écritures `WITHDRAWAL` d'équilibrage. Sa **Liste des Mouvements de Compte** transporte la trésorerie bancaire réelle et ne crée pas ces écritures d'équilibrage.
+Nuance liée à l'importation depuis un courtier : un export limité aux titres peut omettre les jambes de trésorerie du compte bancaire qui ont financé les opérations ou encaissé le produit des ventes. Dans ce cas, un plugin peut générer automatiquement les contreparties de trésorerie afin de maintenir la trésorerie courtier importée neutre : `DEPOSIT + BUY` pour un achat au comptant, ou `SELL + WITHDRAWAL` pour une vente/rachat. Crédit Agricole ne fonctionne plus de cette manière : son plugin importe un lot de rapports téléversés ensemble : l'export des titres (« Lista Movimenti Deposito Titoli ») et l'export du compte espèces (« Lista Movimenti Conto »). Chaque coupon, achat, rachat et échéance est importé une seule fois, associé à la trésorerie indiquée par l'export du compte espèces, de sorte qu'aucun `DEPOSIT` ni `WITHDRAWAL` d'équilibrage n'est généré pour les jambes appariées. Le solde d'ouverture de l'export Excel du compte espèces initialise la trésorerie, et une période sans export du compte espèces devient une correction de trésorerie proposée.
 
-!!! tip "Learn more"
+!!! tip "En savoir plus"
 
-    Consultez **[📈 Rendements et Taux de Croissance](../../fundamentals/returns.md)** pour les formules et la méthodologie.
+    Consultez **[📈 Rendements & taux de croissance](../../fundamentals/returns.md)** pour les formules et la méthodologie.
 
 ---
 
-## 🔗 Liens connexes
+## 🔗 Voir aussi
 
-- 📈 **[Rendements et Taux de Croissance](../../fundamentals/returns.md)** — Calcul TWR vs MWR
-- 🛒 **[Achat et Vente](buy-sell.md)** — Transactions qui utilisent la trésorerie déposée
+- 📈 **[Rendements & taux de croissance](../../fundamentals/returns.md)** — calcul TWR vs MWR
+- 🛒 **[Achat & vente](buy-sell.md)** — transactions qui utilisent la trésorerie déposée

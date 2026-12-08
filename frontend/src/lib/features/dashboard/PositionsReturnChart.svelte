@@ -39,6 +39,7 @@
     import {axisLabelMeasure, buildResponsiveXAxisPolicy, timeAxisGridRight} from '$lib/components/charts/responsiveXAxis';
     import {formatAxisCurrency} from '$lib/features/brokers/lots/lotComparisonChartHelpers';
     import {_} from '$lib/i18n';
+    import {Button, ButtonGroup} from '$lib/components/ui/button';
     import {isPrivacyEnabled} from '$lib/stores/app/privacyStore.svelte';
     import {uiLocale} from '$lib/stores/app/uiLocale';
     import {chartNeutrals} from '$lib/theme/chartTheme';
@@ -140,8 +141,11 @@
         return line.closedOn ? $_('dashboard.positionsChart.closedOn', {values: {date: formatDay(line.closedOn)}}) : undefined;
     }
 
-    function legendTitle(line: PositionLine): string | undefined {
-        return closedText(line) ?? (line.kind === 'portfolio' ? note : undefined);
+    /** What a legend entry explains beside its name: when it closed or what the portfolio line is, and that values are missing. */
+    function legendHelp(line: PositionLine): string | undefined {
+        const about = closedText(line) ?? (line.kind === 'portfolio' ? note : undefined);
+        const incomplete = line.complete ? undefined : $_('dashboard.positionsChart.incomplete');
+        return [about, incomplete].filter(Boolean).join(' · ') || undefined;
     }
 
     // =========================================================================
@@ -234,7 +238,10 @@
 
     /** The shape of the lines (FB-3): the user's choice, with steps only when every drawn line is the Dashboard's steps. */
     function drawnShape() {
-        return effectiveLineShape(getGlobalLineShape(), drawn.every((line) => line.stepped));
+        return effectiveLineShape(
+            getGlobalLineShape(),
+            drawn.every((line) => line.stepped),
+        );
     }
 
     function buildSeries(closedMarkerFill: string, referenceColor: string): echarts.SeriesOption[] {
@@ -395,28 +402,37 @@
         <div class="flex flex-wrap gap-1.5" role="group" aria-label={$_('dashboard.positionsChart.title')}>
             {#each lines as line (line.id)}
                 {@const visible = !hiddenIds.has(line.id)}
-                <button
-                    type="button"
-                    class="inline-flex max-w-full items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs focus-visible:outline-2 focus-visible:outline-lf-focus {visible ? 'border-lf-input bg-lf-card text-lf-primary' : 'border-lf-subtle bg-lf-panel text-lf-muted'}"
-                    aria-pressed={visible}
-                    title={legendTitle(line)}
+                {@const dash = dashOf.get(line.id)}
+                <Button
+                    size="xs"
+                    pill
+                    class="max-w-full"
+                    pressed={visible}
+                    label={labelOf(line)}
+                    help={legendHelp(line)}
+                    onclick={() => ontoggle?.(line.id)}
                     data-testid="positions-chart-legend-{line.id}"
                     data-kind={line.kind}
                     data-closed={line.closedOn ? 'true' : 'false'}
-                    data-dash={typeof dashOf.get(line.id) === 'object' ? 'dash-dot' : (dashOf.get(line.id) ?? 'solid')}
-                    onclick={() => ontoggle?.(line.id)}
+                    data-dash={typeof dash === 'object' ? 'dash-dot' : (dash ?? 'solid')}
                 >
-                    <span class="inline-block h-2.5 w-2.5 shrink-0 rounded-full {visible ? '' : 'opacity-40'}" style="background-color: {colorOf(line.id)}" data-testid="positions-chart-swatch-{line.id}"></span>
-                    <span use:scrollOnOverflow class="{overflowScrollTextClass} max-w-56 {line.kind === 'portfolio' ? 'font-semibold' : ''}" data-testid="positions-chart-legend-name-{line.id}">{labelOf(line)}</span>
-                    {#if line.closedOn}
-                        <Flag size={12} class="shrink-0" aria-hidden="true" />
-                    {/if}
-                    {#if !line.complete}
-                        <span class="inline-flex shrink-0 text-lf-warning" title={$_('dashboard.positionsChart.incomplete')} data-testid="positions-chart-incomplete-{line.id}">
-                            <TriangleAlert size={12} aria-hidden="true" />
-                        </span>
-                    {/if}
-                </button>
+                    <!-- The line's own colour is data: a swatch before the name, ringed so it stands out on the pressed fill. -->
+                    {#snippet leading()}
+                        <span class="inline-block h-2.5 w-2.5 rounded-full ring-1 ring-lf-card {visible ? '' : 'opacity-40'}" style="background-color: {colorOf(line.id)}" data-testid="positions-chart-swatch-{line.id}"></span>
+                    {/snippet}
+                    <span class="flex items-center gap-1.5">
+                        <span use:scrollOnOverflow class="{overflowScrollTextClass} max-w-56 {line.kind === 'portfolio' ? 'font-semibold' : ''}" data-testid="positions-chart-legend-name-{line.id}">{labelOf(line)}</span>
+                        {#if line.closedOn}
+                            <Flag size={12} class="shrink-0" aria-hidden="true" />
+                        {/if}
+                        {#if !line.complete}
+                            <!-- On its own disc of the card: the warning keeps its contrast on the pressed fill. -->
+                            <span class="inline-flex shrink-0 rounded-full bg-lf-card p-px text-lf-warning" data-testid="positions-chart-incomplete-{line.id}">
+                                <TriangleAlert size={12} aria-hidden="true" />
+                            </span>
+                        {/if}
+                    </span>
+                </Button>
             {/each}
         </div>
     {/if}
@@ -429,27 +445,25 @@
 
     <!-- The plot, with the view toggle on it (Abs / %), top right as the Growth chart's toggles are (FB-12) -->
     <div class="relative" data-testid="positions-chart-plot">
-        <div class="absolute right-1 top-1 z-10 inline-flex overflow-hidden rounded-md border border-lf-input shadow-sm shadow-lf-shadow-card" role="group" aria-label={$_('dashboard.positionsChart.title')}>
-            {#each VIEWS as option (option)}
-                <button
-                    type="button"
-                    class="inline-flex items-center justify-center px-2.5 py-1 text-xs font-medium focus-visible:outline-2 focus-visible:outline-lf-focus {view === option ? 'bg-lf-checked text-lf-on-checked' : 'bg-lf-card text-lf-secondary hover:bg-lf-panel'}"
-                    aria-pressed={view === option}
-                    aria-label={$_(VIEW_LABEL_KEYS[option])}
-                    title="{$_(VIEW_LABEL_KEYS[option])} — {VIEW_HINT_KEYS[option]}"
-                    data-testid="positions-chart-view-{option}"
-                    onclick={() => onviewchange?.(option)}
-                >
-                    <!-- The icons of the Assets list's view toggle (F-3): the label is the tooltip and the accessible name. -->
-                    {#if option === 'absolute'}
-                        <ChartLine size={14} aria-hidden="true" data-testid="positions-chart-view-{option}-icon" />
-                    {:else if option === 'rolling'}
-                        <CalendarSync size={14} aria-hidden="true" data-testid="positions-chart-view-{option}-icon" />
+        <div class="absolute right-1 top-1 z-10 rounded-lg shadow-sm shadow-lf-shadow-card">
+            <ButtonGroup label={$_('dashboard.positionsChart.title')}>
+                <!-- The icons of the Assets list's view toggle (F-3): each button names itself and explains its view. -->
+                {#each VIEWS as option (option)}
+                    {#if option === 'percentage'}
+                        <Button label={$_(VIEW_LABEL_KEYS[option])} shortLabel="%" help={VIEW_HINT_KEYS[option]} size="sm" compact pressed={view === option} onclick={() => onviewchange?.(option)} data-testid="positions-chart-view-{option}" />
                     {:else}
-                        <span aria-hidden="true">%</span>
+                        <Button label={$_(VIEW_LABEL_KEYS[option])} help={VIEW_HINT_KEYS[option]} display="icon" size="sm" compact pressed={view === option} onclick={() => onviewchange?.(option)} data-testid="positions-chart-view-{option}">
+                            {#snippet leading()}
+                                {#if option === 'absolute'}
+                                    <ChartLine size={14} data-testid="positions-chart-view-{option}-icon" />
+                                {:else}
+                                    <CalendarSync size={14} data-testid="positions-chart-view-{option}-icon" />
+                                {/if}
+                            {/snippet}
+                        </Button>
                     {/if}
-                </button>
-            {/each}
+                {/each}
+            </ButtonGroup>
         </div>
 
         {#if chartState === 'loading'}

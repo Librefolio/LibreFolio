@@ -186,6 +186,8 @@ describe('ToolHost', () => {
 
         render(ToolHost, {toolCode: 'pac_allocator'});
         await waitFor(() => expect(screen.getByTestId('tool-host')).toHaveAttribute('data-state', 'ready'));
+        // A busy `Button` stops its clicks (67 BTN-1): the first load's busy token must be released first.
+        await waitFor(() => expect(screen.getByTestId('tool-host-refresh')).toHaveAttribute('data-busy', 'false'));
 
         await fireEvent.click(screen.getByTestId('tool-host-refresh'));
         expect(screen.getByTestId('tool-host-reload-confirm')).toBeInTheDocument();

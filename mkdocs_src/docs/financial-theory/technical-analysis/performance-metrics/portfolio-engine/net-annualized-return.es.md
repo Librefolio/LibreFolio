@@ -58,10 +58,10 @@ $$
 Los tipos de transacción que afectan a lotes son:
 
 $$
-\{\text{BUY},\ \text{SELL},\ \text{ADJUSTMENT},\ \text{TRANSFER}\}
+\{\text{BUY},\ \text{SELL},\ \text{ADJUSTMENT},\ \text{TRANSFER},\ \text{REWARD}\}
 $$
 
-Esto incluye sucesiones en especie, traspasos entre brókeres y posiciones creadas mediante ajustes. La antigua detección basada únicamente en BUY/SELL omitiría esas posiciones.
+Esto incluye sucesiones en especie, traspasos entre brókeres, recompensas recibidas en especie y posiciones creadas mediante ajustes. La antigua detección basada únicamente en BUY/SELL omitiría esas posiciones.
 
 ## 🪟 Vista por periodo
 

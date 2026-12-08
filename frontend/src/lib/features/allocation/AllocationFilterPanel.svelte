@@ -24,6 +24,7 @@
     import {untrack} from 'svelte';
     import {ChevronRight} from 'lucide-svelte';
     import {_} from '$lib/i18n';
+    import {Button} from '$lib/components/ui/button';
     import FoldPanel from '$lib/components/ui/display/FoldPanel.svelte';
     import Switch from '$lib/components/ui/input/Switch.svelte';
     import CurrencyAmount from '$lib/components/ui/display/CurrencyAmount.svelte';
@@ -225,7 +226,7 @@
 
     {#if hasFilters(filters)}
         <div class="px-1 text-xs" data-testid="{testId}-footer">
-            <button type="button" class="text-lf-link underline hover:no-underline" onclick={() => onchange(emptyFilters())} data-testid="{testId}-clear">{$_('allocation.filters.clear')}</button>
+            <Button variant="link" size="sm" dense label={$_('allocation.filters.clear')} onclick={() => onchange(emptyFilters())} data-testid="{testId}-clear" />
         </div>
     {/if}
 </div>

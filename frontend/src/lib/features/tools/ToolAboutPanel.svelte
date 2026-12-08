@@ -2,6 +2,7 @@
     import {onMount, untrack} from 'svelte';
     import {AlertTriangle, ChevronDown, LoaderCircle, RefreshCw, Wrench} from 'lucide-svelte';
     import {t} from '$lib/i18n';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import DocsLink from '$lib/components/ui/DocsLink.svelte';
     import {notify} from '$lib/stores/app/notify.svelte';
     import {fetchToolCatalog, fetchToolDiagnostics} from './client';
@@ -241,17 +242,7 @@
                 <Wrench size={18} aria-hidden="true" class="shrink-0 text-lf-link" />
                 {$t('tools.title', {default: 'Tools'})}
             </h4>
-            <button
-                type="button"
-                onclick={() => refreshCatalog(true)}
-                disabled={!active || !account.authenticated || catalogPending}
-                class="inline-flex shrink-0 items-center gap-2 rounded-lg border border-lf-input px-3 py-2 text-sm text-lf-secondary hover:bg-lf-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lf-focus disabled:cursor-not-allowed disabled:opacity-50"
-                aria-label={$t('common.refresh')}
-                data-testid="tool-about-refresh"
-            >
-                <RefreshCw size={15} aria-hidden="true" />
-                <span class="hidden sm:inline">{$t('common.refresh')}</span>
-            </button>
+            <Button label={$t('common.refresh')} icon={RefreshCw} display="auto" hideWordBelow="sm" busy={catalogPending} disabled={!active || !account.authenticated} class="shrink-0" data-testid="tool-about-refresh" onclick={() => refreshCatalog(true)} />
         </div>
         <p class="text-xs text-lf-muted">
             {$t('tools.about.readOnly', {default: 'Read-only catalogue and diagnostics. No calculations, probes or repairs are run.'})}
@@ -273,7 +264,7 @@
         {:else if catalogError && catalogErrorCopy}
             <div class="space-y-2 rounded-lg border border-lf-danger-line bg-lf-danger-soft p-3 text-sm text-lf-danger-on-soft" role="alert" data-testid="tool-about-catalog-error" data-error-code={catalogError.code}>
                 <p>{$t(catalogErrorCopy.key, {default: catalogErrorCopy.fallback})}</p>
-                <button type="button" onclick={() => refreshCatalog(true)} class="rounded border border-current px-3 py-1.5 focus-visible:outline-2 focus-visible:outline-offset-2" data-testid="tool-about-catalog-retry">{$t('common.retry')}</button>
+                <Button variant="chip" tone="danger" label={$t('common.retry')} data-testid="tool-about-catalog-retry" onclick={() => refreshCatalog(true)} />
             </div>
         {:else if catalog}
             {#if catalog.unavailable.length > 0 || incompatibleCount > 0}

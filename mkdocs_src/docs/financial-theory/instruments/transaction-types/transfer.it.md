@@ -1,67 +1,67 @@
-# 🔄 ![](../../../static/icons/transactions/transfer.png){: width="32" style="vertical-align: middle;" } Trasferimento di Asset
+# 🔄 ![](../../../static/icons/transactions/transfer.png){: width="32" style="vertical-align: middle;" } Trasferimento asset
 
 <div class="screenshot-container">
-    <img class="gallery-img" data-category="transactions" data-name="form-modal-transfer" alt="Modulo della transazione — TRANSFER">
+    <img class="gallery-img" data-category="transactions" data-name="form-modal-transfer" alt="Modulo transazione — TRANSFER">
 </div>
 
-I **trasferimenti di asset** spostano i titoli tra conti di broker **senza una vendita**. La posizione lascia un broker e arriva a un altro: non c'è scambio di contanti e, nella maggior parte delle giurisdizioni, questo non costituisce un evento imponibile.
+I **trasferimenti asset** spostano titoli tra conti broker **senza una vendita**. La posizione esce da un broker e arriva a un altro — nessun movimento di liquidità, e nella maggior parte delle giurisdizioni non si tratta di un evento imponibile.
 
 ---
 
-## 🔑 Proprietà Chiave
+## 🔑 Proprietà principali
 
 | Proprietà | Da (origine) | A (destinazione) |
 |----------|---------------|-------------------|
 | **Codice** | `TRANSFER` | `TRANSFER` |
-| **Effetto cassa** | — | — |
-| **Effetto asset** | ⬇️ Diminuisce | ⬆️ Aumenta |
+| **Effetto sulla liquidità** | — | — |
+| **Effetto sull'asset** | ⬇️ Diminuisce | ⬆️ Aumenta |
 | **Broker** | Broker di origine | Broker di destinazione |
 | **Evento fiscale** | Varia in base alla giurisdizione | Varia |
 
 ---
 
-## 📊 Come Funziona
+## 📊 Come funziona
 
-Un trasferimento di asset registra **due voci**: un addebito presso il broker di origine e un accredito presso il broker di destinazione. Entrambe fanno riferimento allo **stesso asset** con quantità speculari.
+Un trasferimento asset registra **due voci**: un addebito presso il broker di origine e un accredito presso il broker di destinazione. Entrambe fanno riferimento allo **stesso asset** con quantità speculari.
 
 Scenari comuni:
 
-- Spostamento di azioni da un broker a un altro
-- Ricezione di asset in eredità
-- Versamenti in natura in un conto di tipo diverso (es. ISA, 401k)
+- Spostare azioni da un broker a un altro
+- Ereditare asset
+- Conferimenti in natura verso un tipo di conto diverso (ad es. ISA, 401k)
 
-!!! info "Preservazione del Costo di Acquisizione"
+!!! info "Preservazione del costo di carico"
 
-    Durante il trasferimento di asset, il **costo di acquisizione originale** deve essere preservato. Il trasferimento stesso non è un evento imponibile nella maggior parte delle giurisdizioni (sebbene le norme varino). LibreFolio consente un **override del costo di acquisizione** opzionale sul lato ricevente.
+    Quando si trasferiscono asset, il **costo di carico originale** dovrebbe essere preservato. Il trasferimento in sé non è un evento imponibile nella maggior parte delle giurisdizioni (sebbene le regole varino). In LibreFolio la gamba ricevente (quantità > 0) deve riportare un costo di carico, e un Trasferimento privo di esso viene rifiutato (`costBasisRequired`). Per impostazione predefinita è il costo automatico (il prezzo medio di carico del cedente), e puoi sostituirlo con un **override manuale del costo di carico**. La gamba cedente non ne riporta alcuno.
 
-    Consulta **[📊 Prezzo Medio di Carico (PMC)](../../technical-analysis/performance-metrics/weighted-average-cost.md)** per scoprire come viene calcolato automaticamente il costo di acquisizione.
+    Vedi **[📊 Prezzo Medio di Carico (PMC)](../../technical-analysis/performance-metrics/weighted-average-cost.md)** per come viene calcolato il costo di carico automatico.
 
 ---
 
 ## 🔀 Relazione con le Rettifiche
 
-Un Trasferimento è salvato come due righe `TRANSFER`, una per broker, ciascuna collegata all'altra tramite `related_transaction_id`. Scollegare la coppia trasforma le due righe in `ADJUSTMENT` indipendenti, e promuovere due Rettifiche le trasforma di nuovo in un Trasferimento:
+Un Trasferimento è memorizzato come due righe `TRANSFER`, una per broker, ciascuna collegata all'altra tramite `related_transaction_id`. Lo split della coppia trasforma le due righe in `ADJUSTMENT` indipendenti, mentre la promozione di due Rettifiche le riconverte in un Trasferimento:
 
 | Operazione | Risultato |
-|-----------|--------|
-| **Scollega coppia** | Trasferimento → due Rettifiche indipendenti |
-| **Promuovi** (collega) | Due Rettifiche → Trasferimento |
+|-----------|-------------|
+| **Split** (scollega) | Trasferimento → due Rettifiche indipendenti |
+| **Promozione** (collega) | Due Rettifiche → Trasferimento |
 
-**Costo di carico in caso di scollegamento e promozione**: quando scolleghi la coppia, la Rettifica in entrata mantiene il suo costo di carico e quella in uscita non ne ha: non ha valore, quindi sul broker di partenza le sue unità escono solo dalla quantità e il loro costo conta come perdita realizzata (vedi [Rettifiche in uscita](adjustment.md#outgoing-adjustments)). Quando promuovi, l'eventuale costo di carico memorizzato sulla Rettifica in uscita viene scartato, perché il lato di partenza di un Trasferimento non ne porta.
+**Costo di carico in caso di split e promozione**: in caso di split, la Rettifica in entrata mantiene il proprio costo di carico, mentre quella in uscita non ne ha alcuno: non ha valore, quindi presso il broker cedente le sue unità diminuiscono solo la quantità e il loro costo viene conteggiato come perdita realizzata (vedi [Rettifiche in uscita](adjustment.md#outgoing-adjustments)). In caso di promozione, qualsiasi costo di carico memorizzato sulla Rettifica in uscita viene scartato, poiché il lato cedente di un Trasferimento non ne riporta alcuno.
 
-**Vincoli di promozione**: stesso asset, broker diversi, quantità opposte, e nessuna delle due righe collegata a un evento dell'asset (per esempio uno split), perché un trasferimento non può portare quel collegamento.
+**Vincoli della promozione**: stesso asset, broker diversi, quantità opposte, e nessuna delle due righe deve essere collegata a un evento dell'asset (ad esempio uno split), poiché un trasferimento non può riportare tale collegamento.
 
 ---
 
-## 👵 Successione e Broker di Origine Non Tracciati
+## 👵 Successioni e broker di origine non tracciati
 
-Un vero `TRANSFER` richiede due broker in LibreFolio: origine e destinazione. Se il dossier di origine è esterno a LibreFolio, la gamba in entrata è modellata meglio come un `ADJUSTMENT` positivo senza cassa con un `cost_basis_override` per unità, invece di un trasferimento accoppiato. Le righe di successione di Crédit Agricole (`GIRO ALTRO DOSSIER`, `VERS.TITOLI`) utilizzano questo modello: i titoli ereditati entrano come capitale in natura, non viene creato alcun `DEPOSIT` di cassa e la causale di origine rimane nella descrizione a fini di verificabilità.
+Un vero `TRANSFER` richiede due broker in LibreFolio: origine e destinazione. Se il dossier di origine è esterno a LibreFolio, è meglio modellare la gamba in entrata come una `ADJUSTMENT` positiva senza movimenti di cassa, con un `cost_basis_override` per unità, anziché come trasferimento accoppiato. Le righe di successione di Crédit Agricole (`GIRO ALTRO DOSSIER`, `VERS.TITOLI`) seguono questo schema: i titoli ereditati entrano come capitale in natura, non viene creato alcun `DEPOSIT` in contanti, e la causale di origine resta nella descrizione a fini di verificabilità.
 
 ---
 
 ## 🔗 Correlati
 
-- 📊 **[Costo Medio Ponderato](../../technical-analysis/performance-metrics/weighted-average-cost.md)** — Come viene calcolato il costo di acquisizione sui trasferimenti
+- 📊 **[Prezzo Medio di Carico (PMC)](../../technical-analysis/performance-metrics/weighted-average-cost.md)** — Come viene calcolato il costo di carico sui trasferimenti
 - 🏦 **[Giroconto](cash-transfer.md)** — Bonifici bancari (liquidità, non asset)
-- 💱 **[Conversione di valuta](fx-conversion.md)** — Cambio valuta
+- 💱 **[Conversione FX](fx-conversion.md)** — Cambio valuta
 - 📊 **[Rettifica](adjustment.md)** — Correzioni manuali

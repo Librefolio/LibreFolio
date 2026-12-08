@@ -21,7 +21,6 @@
     import {HINT} from '../ui';
     import ResultCell, {type ResultCellContent} from './ResultCell.svelte';
     import {allocationRows, isUninvestedPart, UNINVESTED_PARTS, weightScale, type AllocationRow, type ResultNames} from './model';
-    import {withHelpCues} from '../shared/columnHelp';
     import TableColumns from '../shared/TableColumns.svelte';
     import {getPlannerProfile, storageKey, testId} from '../profile';
 
@@ -95,121 +94,119 @@
         return {id, header, headerTooltip: help, type: 'number', sortable: false, filterable: false, align: 'right', minWidth, hiddenByDefault, cell: content};
     }
 
-    const columns = $derived.by((): ColumnDef<AllocationRow>[] =>
-        withHelpCues<AllocationRow>([
-            {
-                id: 'item',
-                header: () => $t('tools.portfolioRebalancer.planner.targets.entry'),
-                type: 'custom',
-                sortable: false,
-                filterable: false,
-                pinned: 'left',
-                // Wider than the PAC's on a large screen: a cash entry shows its Broker and its currency side by side. On a phone
-                // a long name scrolls in its cell (MarqueeName), as everywhere in the planner.
-                minWidth: phone.current ? 150 : 260,
-                cell: (entry) => cell(item(entry)),
+    const columns = $derived.by((): ColumnDef<AllocationRow>[] => [
+        {
+            id: 'item',
+            header: () => $t('tools.portfolioRebalancer.planner.targets.entry'),
+            type: 'custom',
+            sortable: false,
+            filterable: false,
+            pinned: 'left',
+            // Wider than the PAC's on a large screen: a cash entry shows its Broker and its currency side by side. On a phone
+            // a long name scrolls in its cell (MarqueeName), as everywhere in the planner.
+            minWidth: phone.current ? 150 : 260,
+            cell: (entry) => cell(item(entry)),
+        },
+        // «Today» in the PAC: every Asset at 0 by construction (SLIP-0 §5.2); left out until the developer answers (SLIP-D3c).
+        ...(pac
+            ? []
+            : [
+                  numberColumn(
+                      'beforeShare',
+                      () => $t(`${R}.beforeShare`),
+                      () => $t(`${R}.beforeShareHelp`),
+                      (entry) => weight(entry, 'before_weight'),
+                      90,
+                  ),
+              ]),
+        numberColumn(
+            'target',
+            () => $t(`${A}.targetShare`, {default: 'Target share'}),
+            () => help('targetShare'),
+            (entry) => (isUninvestedPart(entry) ? EMPTY : weight(entry, 'target_weight')),
+            90,
+        ),
+        numberColumn(
+            'final',
+            () => $t(`${A}.finalShare`, {default: 'Final share'}),
+            () => help('finalShare'),
+            (entry) => weight(entry, 'final_weight'),
+            90,
+        ),
+        {
+            id: 'bars',
+            header: '',
+            displayName: () => $t(`${A}.bars`, {default: 'Target and after'}),
+            type: 'custom',
+            sortable: false,
+            filterable: false,
+            minWidth: 120,
+            // No bars where a row has no share: the uninvested parts, and the PAC's cash rows.
+            cell: (entry) => {
+                const {target_weight: target, final_weight: final} = fields(entry);
+                return isUninvestedPart(entry) || !target || !final ? EMPTY : cell({type: 'bars', target, final, scale});
             },
-            // «Today» in the PAC: every Asset at 0 by construction (SLIP-0 §5.2); left out until the developer answers (SLIP-D3c).
-            ...(pac
-                ? []
-                : [
-                      numberColumn(
-                          'beforeShare',
-                          () => $t(`${R}.beforeShare`),
-                          () => $t(`${R}.beforeShareHelp`),
-                          (entry) => weight(entry, 'before_weight'),
-                          90,
-                      ),
-                  ]),
-            numberColumn(
-                'target',
-                () => $t(`${A}.targetShare`, {default: 'Target share'}),
-                () => help('targetShare'),
-                (entry) => (isUninvestedPart(entry) ? EMPTY : weight(entry, 'target_weight')),
-                90,
-            ),
-            numberColumn(
-                'final',
-                () => $t(`${A}.finalShare`, {default: 'Final share'}),
-                () => help('finalShare'),
-                (entry) => weight(entry, 'final_weight'),
-                90,
-            ),
-            {
-                id: 'bars',
-                header: '',
-                displayName: () => $t(`${A}.bars`, {default: 'Target and after'}),
-                type: 'custom',
-                sortable: false,
-                filterable: false,
-                minWidth: 120,
-                // No bars where a row has no share: the uninvested parts, and the PAC's cash rows.
-                cell: (entry) => {
-                    const {target_weight: target, final_weight: final} = fields(entry);
-                    return isUninvestedPart(entry) || !target || !final ? EMPTY : cell({type: 'bars', target, final, scale});
-                },
-            },
-            ...(pac
-                ? []
-                : [
-                      numberColumn(
-                          'beforeValue',
-                          () => $t(`${R}.beforeValue`),
-                          () => $t(`${R}.beforeValueHelp`),
-                          (entry) => money(entry, 'before_value'),
-                          150,
-                      ),
-                  ]),
-            numberColumn(
-                'targetValue',
-                () => $t(`${A}.targetValue`, {default: 'Ideal value'}),
-                () => help('targetValue'),
-                (entry) => (isUninvestedPart(entry) ? EMPTY : money(entry, 'target_value')),
-                150,
-            ),
-            numberColumn(
-                'finalValue',
-                () => $t(`${A}.finalValue`, {default: 'Final value'}),
-                () => help('finalValue'),
-                (entry) => money(entry, 'final_value'),
-                150,
-            ),
-            numberColumn(
-                'residual',
-                () => $t(`${A}.residual`, {default: 'Gap from ideal'}),
-                () => $t(`${R}.residualHelp`),
-                (entry) => (isUninvestedPart(entry) ? EMPTY : money(entry, 'residual', true)),
-                150,
-            ),
-            numberColumn(
-                'bought',
-                () => $t(`${A}.buyMid`, {default: 'Value bought'}),
-                () => $t(`${R}.boughtHelp`),
-                (entry) => (entry.kind === 'asset' ? money(entry, 'buy_mid_value') : EMPTY),
-                150,
-                // R11.5: in a PAC it repeats «Value at the end of the plan»; it comes back from the column menu.
-                pac,
-            ),
-            ...(limited
-                ? [
-                      numberColumn(
-                          'minimum',
-                          () => $t(`${R}.minimum`),
-                          () => $t(`${R}.minimumHelp`),
-                          (entry) => (isUninvestedPart(entry) ? EMPTY : money(entry, 'minimum')),
-                          130,
-                      ),
-                      numberColumn(
-                          'maximum',
-                          () => $t(`${R}.maximum`),
-                          () => $t(`${R}.maximumHelp`),
-                          (entry) => (isUninvestedPart(entry) ? EMPTY : money(entry, 'maximum')),
-                          130,
-                      ),
-                  ]
-                : []),
-        ]),
-    );
+        },
+        ...(pac
+            ? []
+            : [
+                  numberColumn(
+                      'beforeValue',
+                      () => $t(`${R}.beforeValue`),
+                      () => $t(`${R}.beforeValueHelp`),
+                      (entry) => money(entry, 'before_value'),
+                      150,
+                  ),
+              ]),
+        numberColumn(
+            'targetValue',
+            () => $t(`${A}.targetValue`, {default: 'Ideal value'}),
+            () => help('targetValue'),
+            (entry) => (isUninvestedPart(entry) ? EMPTY : money(entry, 'target_value')),
+            150,
+        ),
+        numberColumn(
+            'finalValue',
+            () => $t(`${A}.finalValue`, {default: 'Final value'}),
+            () => help('finalValue'),
+            (entry) => money(entry, 'final_value'),
+            150,
+        ),
+        numberColumn(
+            'residual',
+            () => $t(`${A}.residual`, {default: 'Gap from ideal'}),
+            () => $t(`${R}.residualHelp`),
+            (entry) => (isUninvestedPart(entry) ? EMPTY : money(entry, 'residual', true)),
+            150,
+        ),
+        numberColumn(
+            'bought',
+            () => $t(`${A}.buyMid`, {default: 'Value bought'}),
+            () => $t(`${R}.boughtHelp`),
+            (entry) => (entry.kind === 'asset' ? money(entry, 'buy_mid_value') : EMPTY),
+            150,
+            // R11.5: in a PAC it repeats «Value at the end of the plan»; it comes back from the column menu.
+            pac,
+        ),
+        ...(limited
+            ? [
+                  numberColumn(
+                      'minimum',
+                      () => $t(`${R}.minimum`),
+                      () => $t(`${R}.minimumHelp`),
+                      (entry) => (isUninvestedPart(entry) ? EMPTY : money(entry, 'minimum')),
+                      130,
+                  ),
+                  numberColumn(
+                      'maximum',
+                      () => $t(`${R}.maximum`),
+                      () => $t(`${R}.maximumHelp`),
+                      (entry) => (isUninvestedPart(entry) ? EMPTY : money(entry, 'maximum')),
+                      130,
+                  ),
+              ]
+            : []),
+    ]);
 </script>
 
 <div class="space-y-2" data-testid={testId('allocation-table', profile)}>

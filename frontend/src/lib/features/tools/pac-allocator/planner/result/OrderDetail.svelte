@@ -1,10 +1,11 @@
 <script lang="ts">
     import {t} from '$lib/i18n';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import OriginBadge from '../shared/OriginBadge.svelte';
     import PlannerDialog from '../shared/PlannerDialog.svelte';
     import {formatExactFxRate, formatExactMoneyPlain, formatExactPricePlain, formatPlannerMoneyPlain, formatPlannerTimestamp, type CurrencyDigits} from '../format';
     import type {PlannerConversion, PlannerOrderRow} from '../types';
-    import {BUTTON_LINK, BUTTON_SECONDARY} from '../ui';
+
     import {conversionsFor, type PlannerProvenanceRow, type PlanLookup, type ResultNames} from './model';
     import {economicQuantityText, instructionStepText, instructionText, priceText, ratePercentText, routeCapText, routeMinimumText} from './text';
     import {getPlannerProfile, testId} from '../profile';
@@ -130,9 +131,13 @@
         </dl>
 
         <div class="space-y-2 border-t border-lf-subtle pt-3">
-            <button type="button" class={BUTTON_LINK} aria-expanded={showProvenance} data-testid={testId('order-detail-provenance-toggle', profile)} onclick={() => (showProvenance = !showProvenance)}>
-                {showProvenance ? $t(`${KEY}.hideProvenance`, {default: 'Hide provenance'}) : $t(`${KEY}.showProvenance`, {default: 'Show provenance ({count})', values: {count: provenance.length}})}
-            </button>
+            <Button
+                variant="link"
+                label={showProvenance ? $t(`${KEY}.hideProvenance`, {default: 'Hide provenance'}) : $t(`${KEY}.showProvenance`, {default: 'Show provenance ({count})', values: {count: provenance.length}})}
+                expanded={showProvenance}
+                data-testid={testId('order-detail-provenance-toggle', profile)}
+                onclick={() => (showProvenance = !showProvenance)}
+            />
             {#if showProvenance}
                 <ul class="space-y-1" data-testid={testId('order-detail-provenance', profile)}>
                     {#each provenance as row (row.provenance_id)}
@@ -146,6 +151,6 @@
         </div>
     {/if}
     {#snippet footer()}
-        <button type="button" class={BUTTON_SECONDARY} data-testid={testId('order-detail-done', profile)} onclick={onclose}>{$t('common.close', {default: 'Close'})}</button>
+        <Button label={$t('common.close', {default: 'Close'})} data-testid={testId('order-detail-done', profile)} onclick={onclose} />
     {/snippet}
 </PlannerDialog>

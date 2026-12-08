@@ -57,7 +57,7 @@ $$
 r_{\mathrm{ann}}=(1+r_{\mathrm{net}})^{365/d}-1
 $$
 
-La finestra parte dalla prima transazione che influisce sul lotto: BUY, SELL, ADJUSTMENT o TRANSFER. I valori relativi a periodi inferiori a 30 giorni vengono soppressi. Le definizioni complete sono in [Rendimento netto annualizzato](net-annualized-return.md).
+La finestra parte dalla prima transazione che influisce sul lotto: BUY, SELL, ADJUSTMENT, TRANSFER o REWARD. I valori relativi a periodi inferiori a 30 giorni vengono soppressi. Le definizioni complete sono in [Rendimento netto annualizzato](net-annualized-return.md).
 
 ## ⚠️ Il difetto: diluizione dei flussi di cassa
 

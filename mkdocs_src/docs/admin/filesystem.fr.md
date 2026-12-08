@@ -1,11 +1,11 @@
 # 📂 Structure du système de fichiers
 
-Tout ce que LibreFolio conserve se trouve dans un seul **répertoire de données** : base de données, fichiers téléversés, rapports de courtiers, journaux et clé d'instance.
-Le connaître est tout ce qu'il vous faut pour les sauvegardes et la maintenance.
+Tout ce que LibreFolio stocke réside dans un seul **répertoire de données** : base de données, fichiers téléversés, rapports de courtier, journaux et clé d'instance.
+Le connaître suffit pour les sauvegardes et la maintenance.
 
-**Où il se trouve.** Dans la suite de la page, `<data>` désigne ce dossier :
+**Où se trouve-t-il.** Dans la suite de la page, `<data>` désigne ce dossier :
 
-| Installation | `<data>` sur l'hôte | `<data>` à l'intérieur du conteneur |
+| Installation | `<data>` sur l'hôte | `<data>` dans le conteneur |
 | --- | --- | --- |
 | Hôte (Pipenv) | `backend/data/prod/` dans le dossier du projet, ou le chemin indiqué dans `LIBREFOLIO_DATA_DIR` | — |
 | Docker Compose | `LibreFolio-data/` à côté de `docker-compose.yml` | `/app/backend/data/prod-docker` |
@@ -26,11 +26,13 @@ backend/data/
 │   │   └── ❌ failed/                # Reports that could not be read
 │   ├── 📝 logs/                      # Application log files
 │   ├── 💾 backups/                   # Backups kept by LibreFolio, one folder each
+│   ├── ♻️ .restore/                  # Created by a restore check, not part of any backup
 │   ├── 🎭 scenario_catalog/          # Optional: your own stress scenarios
 │   ├── 🗄️ cache/                     # Safe to delete: PDF preview fonts, fetched again
 │   ├── 🔐 secrets/                   # Created when LibreFolio first needs the key
 │   │   └── 🔑 instance.key           # The instance key: back it up, never change it
-│   └── 📋 scheduler_state.json       # Scheduled syncs: last run, pending retry
+│   ├── 📋 scheduler_state.json       # Scheduled syncs: last run, pending retry
+│   └── 🎫 panel_tickets.sqlite3      # Only with a hosting panel: tickets already used
 │
 └── 🧪 test/                          # Test data (completely isolated)
     ├── 🗃️ sqlite/app.db
@@ -42,14 +44,16 @@ backend/data/
 | Dossier | Ce qu'il contient | Qui l'écrit ou le lit |
 | --- | --- | --- |
 | 🗃️ `sqlite/` | `app.db` : utilisateurs, courtiers, transactions, actifs, prix, taux de change, paramètres | Le serveur |
-| 🖼️ `custom-uploads/` | Les fichiers téléversés dans l'application (comme ceux de la page **Fichiers**) et les avatars par défaut | L'application |
-| 📊 `broker_reports/` | Les rapports de courtiers téléversés, un dossier `broker_<id>/` par courtier | L'importation |
+| 🖼️ `custom-uploads/` | Fichiers téléversés dans l'application (comme ceux de la page **Fichiers**) et avatars par défaut | L'application |
+| 📊 `broker_reports/` | Les rapports de courtier téléversés, triés par statut puis par courtier | L'import |
 | 📝 `logs/` | `librefolio.log` et ses archives hebdomadaires | Le serveur écrit, vous lisez |
-| 💾 `backups/` | Les sauvegardes conservées sur le serveur, un dossier chacune | Sauvegarde et restauration |
+| 💾 `backups/` | Les sauvegardes conservées sur le serveur, un dossier par sauvegarde | Sauvegarde et restauration |
 | 🎭 `scenario_catalog/` | Vos propres scénarios de stress, si vous en avez ajouté | Vous |
-| 🗄️ `cache/` | Des copies qui peuvent être téléchargées à nouveau (`pdf-fonts/`) | L'aperçu PDF |
+| 🗄️ `cache/` | Copies pouvant être téléchargées à nouveau (`pdf-fonts/`) | L'aperçu PDF |
 | 🔐 `secrets/` | `instance.key`, la clé d'instance | LibreFolio, la première fois qu'il a besoin de la clé |
+| ♻️ `.restore/` | Les archives téléversées pour une restauration et leurs copies ouvertes, la restauration en attente du prochain démarrage | Restauration |
 | 📋 `scheduler_state.json` | Dernière exécution et nouvelle tentative en attente des synchronisations planifiées | Les synchronisations planifiées |
+| 🎫 `panel_tickets.sqlite3` | Le registre des tickets qu'un panneau d'hébergement a déjà acceptés (petit fichier SQLite, `0600`) | Le serveur, à la première utilisation d'un ticket de panneau |
 
 ---
 
@@ -57,19 +61,19 @@ backend/data/
 
 ### 🗃️ `sqlite/`
 
-- 📎 `app.db-wal` et `app.db-shm` : fichiers de travail de SQLite (mode WAL), présents pendant que le serveur tourne. Ne copiez jamais `app.db` seul tant que le serveur est démarré.
+- 📎 `app.db-wal` et `app.db-shm` : fichiers de travail de SQLite (mode WAL), présents pendant que le serveur tourne. Ne copiez jamais `app.db` seul lorsque le serveur est démarré.
 - 🔒 `app.db.post-migration.lock` : fichier vide utilisé au démarrage, laissez-le en place.
-- 🗑️ `app.db.pre-<fix>-<UTC time>.bak` : copie conservée après l'échec d'un [correctif post-migration](cli_tools.md#post-migration-fixes). Supprimez-la dès que vous n'en avez plus besoin.
+- 🗑️ `app.db.pre-<fix>-<UTC time>.bak` : copie conservée après l'échec d'une [correction post-migration](cli_tools.md#post-migration-fixes). Supprimez-la dès que vous n'en avez plus besoin.
 
 ### 🖼️ `custom-uploads/`
 
-Chaque fichier porte un nom aléatoire et un fichier `.json` à côté le décrit : conservez les paires ensemble.
+Chaque fichier a un nom aléatoire et un `.json` à côté qui le décrit : gardez les paires ensemble.
 
 ### 📊 `broker_reports/`
 
-Dans `broker_<id>/`, un rapport passe de `uploaded/` à `parsed/` ou `failed/` : l'original se trouve toujours dans l'un des trois.
+Un rapport passe de `uploaded/` à `parsed/` ou `failed/` : l'original se trouve toujours dans l'un des trois. À l'intérieur de chacun d'eux se trouve un dossier `broker_<id>/` par courtier, contenant le rapport sous la forme `<uuid>.<ext>` avec un `<uuid>.json` à côté.
 
-- **📥 `uploaded/`** — en attente d'être lu
+- **📥 `uploaded/`** — en attente de lecture
 - **✅ `parsed/`** — lu avec succès
 - **❌ `failed/`** — n'a pas pu être lu, conservé pour que vous puissiez vérifier pourquoi
 
@@ -78,7 +82,7 @@ Dans `broker_<id>/`, un rapport passe de `uploaded/` à `parsed/` ou `failed/` :
 - 📄 `librefolio.log` : un enregistrement JSON par ligne ; le serveur affiche aussi le journal dans la console.
 - 🗓️ Chaque lundi (UTC), le fichier est archivé et compressé (`.gz`) ; les 52 dernières archives, soit un an, sont conservées.
 
-**Quantité à écrire.** Dans le **`.env`** de LibreFolio (par défaut `INFO`) :
+**Quelle quantité écrire.** Dans le fichier **`.env`** de LibreFolio (valeur par défaut `INFO`) :
 
 ```env
 LOG_LEVEL=INFO
@@ -86,23 +90,23 @@ LOG_LEVEL=INFO
 
 ??? info "📶 Niveaux de journalisation — ce que chacun enregistre"
 
-    Chaque niveau enregistre aussi tous les niveaux plus graves.
+    Chaque niveau enregistre également tous les niveaux plus graves.
 
-    | Niveau | Ce qu'il enregistre |
+    | Niveau | Ce qu'il capture |
     |-------|-----------------|
     | 🔬 `TRACE` | Données granulaires à haute fréquence : taux de change individuels analysés, points de prix par actif |
-    | 🐛 `DEBUG` | Détails internes du fonctionnement : fournisseur utilisé, résultats intermédiaires, décisions algorithmiques |
-    | ℹ️ `INFO` *(par défaut)* | Opérations utilisateur importantes : synchronisation terminée, importation, connexion, ressource créée/supprimée |
-    | ⚠️ `WARNING` | Anomalies récupérables : repli activé, données facultatives manquantes, mode dégradé |
-    | ❌ `ERROR` | Erreurs gérées : opérations échouées, corruption de données, fournisseur inaccessible |
+    | 🐛 `DEBUG` | Détails internes opérationnels : quel fournisseur a été utilisé, résultats intermédiaires, décisions algorithmiques |
+    | ℹ️ `INFO` *(par défaut)* | Opérations utilisateur significatives : synchronisation terminée, import, connexion, ressource créée/supprimée |
+    | ⚠️ `WARNING` | Anomalies récupérables : fallback activé, données optionnelles manquantes, mode dégradé |
+    | ❌ `ERROR` | Erreurs gérées : opérations échouées, corruption de données, fournisseur injoignable |
     | 💀 `CRITICAL` | Erreurs fatales qui arrêtent le processus |
 
     - **Production** : `LOG_LEVEL=INFO` — signal propre, sans bruit
     - **Dépannage** : `LOG_LEVEL=DEBUG` — voyez ce que le système décide
-    - **Débogage approfondi des taux de change et des prix** : `LOG_LEVEL=TRACE` — voyez chaque point de données individuel
+    - **Débogage approfondi FX/prix** : `LOG_LEVEL=TRACE` — voyez chaque point de données individuel
 
-**Lire le journal.** Chaque ligne est un objet JSON : le message dans `event`, le niveau dans `level`, l'heure (UTC) dans `timestamp`, la trace d'appel dans `exception`.
-Une ligne écrite pendant une requête porte son `request_id` ; lorsque quelque chose échoue, le même identifiant parvient au navigateur : en-tête `X-Request-Id` de la réponse, corps de l'erreur serveur, ligne `[API]` dans la console du navigateur (outils de développement, **Console**).
+**Lire le journal.** Chaque ligne est un objet JSON : message dans `event`, niveau dans `level`, heure (UTC) dans `timestamp`, trace d'exception dans `exception`.
+Une ligne écrite pendant une requête porte son `request_id` ; quand quelque chose échoue, le même identifiant parvient au navigateur : en-tête `X-Request-Id` de la réponse, corps de l'erreur du serveur, ligne `[API]` dans la console du navigateur (outils de développement, **Console**).
 
 1. **Demandez l'identifiant** à l'utilisateur qui signale l'erreur.
 2. **Dans le dossier `<data>/logs/`**, lisez ses lignes avec [jq](https://jqlang.org/) :
@@ -115,23 +119,31 @@ Une ligne écrite pendant une requête porte son `request_id` ; lorsque quelque 
     jq -rR 'fromjson? | select(.level == "ERROR" or .level == "CRITICAL") | "\(.timestamp) \(.request_id // "-") \(.event)", (.exception // empty)' librefolio.log
     ```
 
-    Une ligne de requête échouée indique la méthode et le chemin, jamais la chaîne de requête, les en-têtes ou le corps.
+    Une ligne de requête échouée nomme la méthode et le chemin, jamais la chaîne de requête, les en-têtes ou le corps.
 
 - `fromjson?` ignore les lignes qui ne sont pas du JSON, comme celles des bibliothèques utilisées par LibreFolio.
 - Semaine archivée : `gzip -dc librefolio.log.2026-10-12.gz | jq -cR …`.
 
+### ♻️ `.restore/`
+
+Créé la première fois qu'une archive est vérifiée pour une restauration, avec les droits `0700`. Il contient les archives téléversées, leurs copies ouvertes et la restauration confirmée pour le prochain démarrage. Il ne fait jamais partie d'une [sauvegarde](backup_restore.md) : n'y touchez pas.
+
+### 🎫 `panel_tickets.sqlite3`
+
+Présent uniquement lorsqu'un panneau d'hébergement ouvre votre instance. Il n'est pas inclus dans une [sauvegarde](backup_restore.md) et une restauration n'y touche pas ; il peut être omis d'une copie manuelle.
+
 ### 🗄️ `cache/`
 
-`pdf-fonts/` : les polices chinoises, japonaises et coréennes que l'aperçu PDF télécharge à la première utilisation lorsque le PDF en a besoin, voir [La Content-Security-Policy](configuration_security.md#csp).
-Le supprimer ne fait rien perdre ; il ne fait pas partie d'une [sauvegarde](backup_restore.md).
+`pdf-fonts/` : les polices chinoises, japonaises et coréennes que l'aperçu PDF télécharge à la première utilisation lorsque le PDF les utilise, voir [La Content-Security-Policy](configuration_security.md#csp).
+La suppression de ce dossier ne fait perdre aucune donnée ; il ne fait pas partie d'une [sauvegarde](backup_restore.md).
 
 ### 🔐 `secrets/`
 
-- 🔑 `instance.key` est la [clé d'instance](configuration_secrets.md#instance-key), à partir de laquelle LibreFolio dérive ses clés de chiffrement. Si elle est absente, LibreFolio y voit une première utilisation : il crée une nouvelle clé et ce qui a été chiffré avec l'ancienne ne peut plus être lu.
+- 🔑 `instance.key` est la [clé d'instance](configuration_secrets.md#instance-key), à partir de laquelle LibreFolio dérive ses clés de chiffrement. Si elle est absente, LibreFolio la traite comme une première utilisation : il crée une nouvelle clé et ce qui a été chiffré avec l'ancienne ne peut plus être lu.
 - 🔒 Dossier en `0700`, fichier en `0600`, appartenant à l'utilisateur qui exécute LibreFolio. Sinon, le [journal de démarrage](configuration_security.md#startup-checks) contient un avertissement, ou une erreur si LibreFolio lui-même ne peut pas les ouvrir.
-- ⛔ Ne modifiez, ne remplacez ni ne supprimez jamais le fichier `instance.key` en cours d'utilisation. S'il est endommagé, ou si LibreFolio a déjà remplacé une clé perdue par une nouvelle : arrêtez LibreFolio et remettez votre copie en place avant que quiconque ne saisisse à nouveau un secret de plugin, voir [La clé d'instance](configuration_secrets.md#instance-key).
-- ♻️ Lorsque vous restaurez le répertoire de données, remettez `secrets/` avec lui avant de démarrer LibreFolio. Ne démarrez jamais LibreFolio sur des données restaurées sans leur `secrets/`.
-- ⚙️ Lorsque la clé se trouve dans `LIBREFOLIO_INSTANCE_KEY` ou `LIBREFOLIO_INSTANCE_KEY_FILE`, LibreFolio n'utilise pas ce dossier.
+- ⛔ Ne modifiez, ne remplacez ni ne supprimez jamais le fichier `instance.key` en cours d'utilisation. Si elle est endommagée, ou si LibreFolio a déjà remplacé une clé perdue par une nouvelle : arrêtez LibreFolio et remettez votre copie en place avant que quiconque ne saisisse à nouveau un secret de plugin, voir [La clé d'instance](configuration_secrets.md#instance-key).
+- ♻️ Quand vous restaurez le répertoire de données, remettez `secrets/` avec lui avant de démarrer LibreFolio. Ne démarrez jamais LibreFolio sur des données restaurées sans leur `secrets/`.
+- ⚙️ Avec la clé dans `LIBREFOLIO_INSTANCE_KEY` ou `LIBREFOLIO_INSTANCE_KEY_FILE`, LibreFolio n'utilise pas ce dossier.
 
 🔗 Pour les développeurs : [Le répertoire de données sur le disque](../developer/architecture/database/index.md#data-directory) — chaque fichier, son format et le code qui l'écrit, `scenario_catalog/` inclus.
 
@@ -139,7 +151,7 @@ Le supprimer ne fait rien perdre ; il ne fait pas partie d'une [sauvegarde](back
 
 ## 🌍 Variables d'environnement
 
-**Hôte, dans le `.env` de LibreFolio**. Un chemin relatif part du dossier du projet :
+**Hôte, dans le fichier `.env` de LibreFolio**. Un chemin relatif part du dossier du projet :
 
 ```env
 LIBREFOLIO_DATA_DIR=/path/to/data        # production data directory
@@ -158,16 +170,16 @@ Les autres variables et le fichier `.env` : [Configuration](configuration.md).
 
 ## 💾 Sauvegarde {: #backup }
 
-La méthode recommandée est une archive de sauvegarde, réalisée pendant que LibreFolio continue de fonctionner : [Sauvegarder, restaurer et déplacer votre instance](backup_restore.md).
+La méthode recommandée est une archive de sauvegarde, réalisée pendant que LibreFolio continue de fonctionner : [Sauvegarde, restauration et déplacement de votre instance](backup_restore.md).
 
-- **En ligne de commande**, `./dev.py backup create` : un zip de la base de données, des fichiers téléversés, des rapports de courtiers et des scénarios de stress, par défaut dans son propre dossier à l'intérieur de `<data>/backups/`. Voir [Sauvegarder l'instance](cli_backup.md#backup) et, pour la commande dans le conteneur, [Sauvegarder avec Docker](cli_backup.md#backup-docker).
+- **En ligne de commande**, `./dev.py backup create` : un zip de la base de données, des fichiers téléversés, des rapports de courtier et des scénarios de stress, par défaut dans un dossier qui lui est propre dans `<data>/backups/`. Voir [Sauvegarder l'instance](cli_backup.md#backup) et, pour la commande dans le conteneur, [Sauvegarder avec Docker](cli_backup.md#backup-docker).
 - L'archive **exclut `secrets/`**, que vous sauvegardez séparément ([Ce qu'il faut sauvegarder](#what-to-back-up)), sauf si vous la rendez [sécurisée](backup_restore.md#secure) avec `--encrypt` : une archive sécurisée contient la clé d'instance générée par LibreFolio.
-- L'alternative est de copier le répertoire de données à la main, comme ci-dessous.
+- L'alternative consiste à copier le répertoire de données à la main, comme ci-dessous.
 
 ### 📦 Sauvegarde simple
 
 1. **Arrêtez le serveur**, pour la cohérence de la base de données.
-2. **Depuis le dossier du projet**, copiez l'intégralité du répertoire de données :
+2. **Depuis le dossier du projet**, copiez tout le répertoire de données :
 
     ```bash
     # Stop the server first (to ensure database consistency)
@@ -176,9 +188,9 @@ La méthode recommandée est une archive de sauvegarde, réalisée pendant que L
 
     Résultat : une copie complète et datée de `<data>`.
 
-Cette copie, comme celle avec Docker ci-dessous, inclut aussi `backups/`, avec toutes les sauvegardes que LibreFolio y conserve ([Sauvegardes conservées sur le serveur](backup_restore.md#kept-backups)) : supprimez d'abord celles dont vous n'avez plus besoin, configurez le [nettoyage automatique](backup_restore.md#backup-cleanup), ou omettez le dossier.
+Cette copie, comme celle de Docker ci-dessous, inclut aussi `backups/`, avec toutes les sauvegardes que LibreFolio y conserve ([Sauvegardes conservées sur le serveur](backup_restore.md#kept-backups)) : supprimez d'abord celles dont vous n'avez plus besoin, configurez le [nettoyage automatique](backup_restore.md#backup-cleanup), ou excluez le dossier.
 
-### 🐳 Sauvegarde avec Docker
+### 🐳 Sauvegarde Docker
 
 Le répertoire de données est le dossier `LibreFolio-data/` sur l'hôte : aucune commande de copie Docker.
 
@@ -190,11 +202,11 @@ Le répertoire de données est le dossier `LibreFolio-data/` sur l'hôte : aucun
     docker compose start librefolio
     ```
 
-    Résultat : une copie cohérente ; le serveur n'est arrêté que le temps de la copie.
+    Résultat : une copie cohérente ; le serveur ne reste arrêté que pendant la durée de la copie.
 
 ??? tip "🔄 Sauvegarder la base de données sans arrêter le serveur"
 
-    La sauvegarde en ligne de SQLite crée une copie cohérente pendant que le serveur tourne. Elle nécessite l'outil `sqlite3` :
+    La sauvegarde en ligne de SQLite réalise une copie cohérente pendant que le serveur tourne. Elle nécessite l'outil `sqlite3` :
 
     ```bash
     sqlite3 backend/data/prod/sqlite/app.db ".backup '/path/to/backup/app.db'"
@@ -207,15 +219,15 @@ Le répertoire de données est le dossier `LibreFolio-data/` sur l'hôte : aucun
 Au minimum, sauvegardez :
 
 1. **`sqlite/app.db`** — Toutes vos données (utilisateurs, transactions, paramètres, taux de change)
-2. **`custom-uploads/`** — Les fichiers téléversés par les utilisateurs (avatars, documents)
-3. **`broker_reports/`** — Les rapports de courtiers d'origine, au cas où vous auriez besoin de les importer à nouveau
+2. **`custom-uploads/`** — Fichiers téléversés par l'utilisateur (avatars, documents)
+3. **`broker_reports/`** — Les rapports de courtier originaux, au cas où vous auriez besoin de les importer à nouveau
 4. **`scenario_catalog/`** — Vos propres scénarios de stress, si vous en avez ajouté
 5. **`secrets/`** — La clé d'instance, si LibreFolio l'a créée
 
-!!! warning "🔑 Conservez `secrets/` avec les données, et gardez-le confidentiel"
+!!! warning "🔑 Conservez `secrets/` avec les données, et gardez-le privé"
 
-    Sauvegardez `secrets/` avec la base de données, et gardez les copies aussi confidentielles que la base de données. Ne modifiez ni ne supprimez jamais la clé d'instance en cours d'utilisation : ce qui a été chiffré avec elle ne pourrait plus être lu. Lors d'une restauration, remettez `secrets/` avec les données avant de démarrer LibreFolio.
+    Sauvegardez `secrets/` avec la base de données et gardez les copies aussi privées que la base de données. Ne modifiez ni ne supprimez jamais la clé d'instance en cours d'utilisation : ce qui est chiffré avec elle ne peut plus être lu. Lors d'une restauration, remettez `secrets/` avec les données avant de démarrer LibreFolio.
 
-    Seul l'utilisateur qui exécute LibreFolio peut ouvrir `secrets/`. Il en va de même pour `backups/`, créé lors de la première sauvegarde, et `.restore/`, créé la première fois qu'une archive est vérifiée en vue d'une restauration : LibreFolio crée ces deux dossiers en `0700`, et les archives de `backups/` en `0600`. Si `cp` signale `Permission denied` dans l'un d'eux, par exemple avec Docker lorsque votre utilisateur hôte n'est pas celui du conteneur, copiez en tant que root en conservant les permissions : `sudo cp -a`. La suppression d'une ancienne archive de `backups/` échoue de la même manière : utilisez `sudo rm`.
+    Seul l'utilisateur qui exécute LibreFolio peut ouvrir `secrets/`. Il en va de même pour `backups/`, créé à la première sauvegarde, et `.restore/`, créé la première fois qu'une archive est vérifiée pour une restauration : LibreFolio crée les deux avec les droits `0700`, et les archives dans `backups/` avec les droits `0600`. Si `cp` signale `Permission denied` dans l'un d'eux, par exemple avec Docker lorsque votre utilisateur hôte n'est pas celui du conteneur, copiez en tant que root et conservez les permissions : `sudo cp -a`. La suppression d'une ancienne archive de `backups/` échoue de la même manière : utilisez `sudo rm`.
 
 Si l'espace de stockage est limité, conservez au moins `sqlite/app.db`, qui contient toutes les données structurées, et le petit dossier `secrets/` : les fichiers et les rapports peuvent être téléversés à nouveau si vous les avez encore.

@@ -18,9 +18,9 @@
  *   M7  a new parent, at least one linked charge saved                                       → Cancel · Unlink
  *
  * The window is the ConfirmModal with testId `tx-form-role-break` (on its header, so the dialog is the closest
- * `[role="dialog"]`) and `data-case` = `charge` | `parent` there; one `tx-form-role-break-item` per row at the other end,
- * `data-tx-id` for a saved row, `data-row-ref` for a new one. ASSUMED here: `data-row-ref` holds the row's key — the
- * `_newParent.key` (`op-<tempId>`) or the draft's key (`op-<tempId>`, `new-<n>`). «Delete…» is `tx-form-role-break-delete`
+ * `[role="dialog"]`) and `data-case` = `charge` | `parent` there. DLG-4: the window draws «The group» (`tx-group-row`), and
+ * the rows at the other end carry `data-affected` (they replace `tx-form-role-break-item`): `data-tx-id` for a saved row,
+ * `data-row-key` for a new one — the `_newParent.key` (`op-<tempId>`) or the draft's key (`op-<tempId>`, `new-<n>`). «Delete…» is `tx-form-role-break-delete`
  * with `data-tone="danger"`.
  *
  * Payloads (Apply): Cancel → as before. Unlink → the new type; a charge sends `_parent_unlink: true` (handed parent) or
@@ -42,6 +42,7 @@ import {zodiosApi} from '$lib/api';
 import {schemas} from '$lib/api/generated';
 import {ensureTypesLoaded, getTransactionTypeIconUrl} from '$lib/features/transactions/transactionTypeStore';
 import {guideAnchors} from '$lib/features/onboarding/guideAnchors.svelte';
+import {formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
 import {mergeAssets, resetAssetStore} from '$lib/stores/reference/assetStore';
 import {mergeBrokers, resetBrokerStore} from '$lib/stores/reference/brokerStore';
 
@@ -247,6 +248,12 @@ function today(): string {
 
 type Expected = {case: 'charge' | 'parent'; txIds?: number[]; rowRefs?: string[]; canDelete: boolean};
 
+/** 66 DLG-4: the rows of «The group» at the other end of the link (`data-affected`), in the window's order. */
+const affectedRows = (dialog: HTMLElement) =>
+    within(dialog)
+        .queryAllByTestId('tx-group-row')
+        .filter((row) => row.getAttribute('data-affected') === 'true');
+
 /** The window is up — alone, never with TL-12's — names the rows at the other end, and offers the expected buttons. */
 async function windowShows(expected: Expected): Promise<HTMLElement> {
     await waitFor(() => expect(roleWindow(), `66 TL-15: the window tx-form-role-break does not open — ${today()}`).not.toBeNull());
@@ -255,13 +262,13 @@ async function windowShows(expected: Expected): Promise<HTMLElement> {
     expect(header).toHaveAttribute('data-case', expected.case);
     const dialog = header.closest<HTMLElement>('[role="dialog"]');
     expect(dialog, 'the window is a dialog').not.toBeNull();
-    const items = within(dialog!).queryAllByTestId('tx-form-role-break-item');
+    const items = affectedRows(dialog!);
     expect(
         items.filter((item) => item.hasAttribute('data-tx-id')).map((item) => item.getAttribute('data-tx-id')),
         'the saved rows it names',
     ).toEqual((expected.txIds ?? []).map(String));
     expect(
-        items.filter((item) => item.hasAttribute('data-row-ref')).map((item) => item.getAttribute('data-row-ref')),
+        items.filter((item) => !item.hasAttribute('data-tx-id')).map((item) => item.getAttribute('data-row-key')),
         'the new rows it names (their key)',
     ).toEqual(expected.rowRefs ?? []);
     expect(items, 'one item per row, each named once').toHaveLength((expected.txIds?.length ?? 0) + (expected.rowRefs?.length ?? 0));
@@ -311,6 +318,36 @@ function catalogue(key: string, values: Record<string, unknown>): string {
     expect(text, `premise: the catalogue has transactions.form.roleBreak.${key}`).not.toBe(`transactions.form.roleBreak.${key}`);
     return text;
 }
+
+/** 66 DLG-4: a text of `transactions.links.*`, read from the catalogue by key. */
+function links(key: string, values: Record<string, unknown> = {}): string {
+    const text = get(_)(`transactions.links.${key}`, {values: values as never});
+    expect(text, `premise: the catalogue has transactions.links.${key}`).not.toBe(`transactions.links.${key}`);
+    return text;
+}
+const capFirst = (text: string) => text.charAt(0).toLocaleUpperCase() + text.slice(1);
+
+/** 66 DLG-4: «The group» of the window, one line per row: role, its handle (`#id` saved, the key new, `self` for this
+ *  row), then the badges it carries. */
+function groupOf(dialog: HTMLElement): string[] {
+    return within(dialog)
+        .getAllByTestId('tx-group-row')
+        .map((row) => {
+            const handle = row.getAttribute('data-tx-id') ? `#${row.getAttribute('data-tx-id')}` : (row.getAttribute('data-row-key') ?? 'self');
+            const flags = ['current', 'saved', 'affected'].filter((flag) => row.getAttribute(`data-${flag}`) === 'true');
+            return [row.getAttribute('data-role'), handle, ...flags].join(' ');
+        });
+}
+
+/** 66 DLG-4: «After», one entry per button in order: the button's name, then what it does. */
+function afterOf(dialog: HTMLElement): Array<[string, string]> {
+    return within(dialog)
+        .getAllByTestId(/^tx-link-after-/)
+        .map((line) => [line.getAttribute('data-testid')!.replace('tx-link-after-', ''), (line.textContent ?? '').replace(/\s+/g, ' ').trim()]);
+}
+
+/** 66 DLG-4: the small line saying why «Delete…» is missing; `null` when there is none. */
+const whyOf = (dialog: HTMLElement) => within(dialog).queryByTestId('tx-link-why')?.textContent?.trim() ?? null;
 
 // ---------------------------------------------------------------------------------------------------------------
 //  The rows the cases start from
@@ -874,7 +911,10 @@ describe('TransactionFormModal — the window before a change of type ends a lin
         it('picked alone, → TAX: the window names it, with no «Delete»; Unlink sends it in state unlink', async () => {
             const {onPushDraft} = await buyWithPickedBulkRow();
             await chooseType('TAX');
-            await windowShows({case: 'parent', rowRefs: ['op-n-free'], canDelete: false});
+            const dialog = await windowShows({case: 'parent', rowRefs: ['op-n-free'], canDelete: false});
+            // 66 DLG-4, shape «M6 picked»: Unlink only, and the line says why.
+            expect(afterOf(dialog).map(([action]) => action)).toEqual(['unlink']);
+            expect(whyOf(dialog)).toBe(catalogue('why.chargePicked', {}));
             await answerWindow('unlink');
 
             const payload = await applied(onPushDraft);
@@ -938,8 +978,9 @@ describe('TransactionFormModal — the window before a change of type ends a lin
     describe('the texts, in the four languages', () => {
         const KEYS: Array<[string, Record<string, unknown>]> = [
             ['title', {}],
-            ['chargeMessage', {type: 'DEPOSIT'}],
-            ['parentMessage', {type: 'TAX'}],
+            ['chargeMessage', {type: 'Deposit', row: 'row 2'}],
+            ['parentMessage', {type: 'Tax', named: 'no', ref: ''}],
+            ['noAssetMessage', {type: 'Deposit', row: 'row 2'}],
             ['unlink', {}],
             ['deleteOne', {type: 'BUY'}],
             ['deleteOneRow', {type: 'BUY', ref: 'row 1'}],
@@ -983,7 +1024,7 @@ describe('TransactionFormModal — the window before a change of type ends a lin
     //  cannot follow. RED FIRST (verified here: today nothing asks, the asset is taken; that the Bulk then flags the charge is the brief's claim, not exercised).
     //
     //  Planned: the TL-15 window (`tx-form-role-break`) opens, its header publishing the reason as data
-    //  (`data-reason="no-asset"`; `data-case` is not pinned here), naming the DEPOSIT by its key (`data-row-ref`), with the
+    //  (`data-reason="no-asset"`; `data-case` is not pinned here), naming the DEPOSIT by its key (`data-row-key`), with the
     //  same choices: Cancel (the asset as before, nothing sent) · Unlink (`_parent_unlink`, the asset applies) · «Delete»
     //  (`tx-form-role-break-delete`) only when this FEE is the deposit's only charge (`otherCharges === 0`;
     //  `_parent_unlink` + `_parent_delete`, the asset applies).
@@ -1023,9 +1064,9 @@ describe('TransactionFormModal — the window before a change of type ends a lin
             const header = roleWindow()!;
             expect(header, 'the reason, published as data').toHaveAttribute('data-reason', 'no-asset');
             const dialog = header.closest<HTMLElement>('[role="dialog"]')!;
-            const items = within(dialog).queryAllByTestId('tx-form-role-break-item');
+            const items = affectedRows(dialog);
             expect(
-                items.map((item) => item.getAttribute('data-row-ref')),
+                items.map((item) => item.getAttribute('data-row-key')),
                 'the DEPOSIT, named by its key',
             ).toEqual([DEP_KEY]);
             expect((items[0].textContent ?? '').trim(), 'an item says which row it is').not.toBe('');
@@ -1246,6 +1287,267 @@ describe('TransactionFormModal — the window before a change of type ends a lin
             await mounted.rerender({open: true, openKey: 1, items: [{...txRow(), _charges: [opDraft('n-fee')]}]} as never);
             await showsType('BUY');
             await previews(onDeletePreview, []);
+        });
+    });
+
+    // -----------------------------------------------------------------------------------------------------------
+    //  66 DLG-4 — what the window draws, shape by shape (the plan's table): «The change» (`tx-link-change`), the
+    //  sentence, «The group» (this row `current` with its type of before, the other end `affected`, «already saved» on
+    //  every row with an id), «After» one line per button (`tx-link-after-<action>`: the button's name, then what it
+    //  does), and why «Delete…» is missing (`tx-link-why`). Texts are read from the catalogue by key.
+    // -----------------------------------------------------------------------------------------------------------
+
+    describe('66 DLG-4: the window’s shapes', () => {
+        const UNLINK = () => catalogue('unlink', {});
+        const BUY_ROW1 = () => links('rowName', {type: 'BUY', form: 'new', ref: 'row 1'});
+        const SAVED_BUY10 = () => links('rowName', {type: 'BUY', form: 'saved', ref: '#10'});
+        const SELF = () => links('selfName', {named: 'no', ref: ''});
+        const dialogOf = () => roleWindow()!.closest<HTMLElement>('[role="dialog"]')!;
+        const sister = (over: Row = {}) => ({key: 'op-tl15-tax', ref: 'row 3', id: null, row: txRow({id: 0, type: 'TAX', quantity: '0', cash: {code: 'EUR', amount: '-1.5'}, parent_transaction_id: null, ...over})});
+
+        /** The saved BUY #10 read by id; its other charges (`parent_ids`) as `group` answers. */
+        function savedBuyWithGroup(group: () => Promise<Row[]>) {
+            queryApi().mockImplementation((async (arg: {queries: {ids?: number[]; parent_ids?: number[]}}) => {
+                if (arg.queries.parent_ids) return group();
+                if (arg.queries.ids) return [savedBuy(10)];
+                return [];
+            }) as never);
+        }
+
+        it('C3a, its only charge: the change FEE → DEPOSIT, the BUY and this row, two «After» lines, no why', async () => {
+            await feeUnderNewBuy(0);
+            await chooseType('DEPOSIT');
+            const dialog = await windowShows({case: 'charge', rowRefs: ['op-tl15-buy'], canDelete: true});
+            const change = within(dialog).getByTestId('tx-link-change');
+            expect(change).toHaveAttribute('data-kind', 'type');
+            expect(change).toHaveAttribute('data-from', 'FEE');
+            expect(change).toHaveAttribute('data-to', 'DEPOSIT');
+            expect(within(dialog).queryByTestId('tx-link-change-ref'), 'a row with no name has no badge').toBeNull();
+            expect(within(dialog).getByTestId('confirm-modal-message')).toHaveTextContent(catalogue('chargeMessage', {type: get(_)('transactions.types.DEPOSIT'), row: SELF()}));
+            expect(groupOf(dialog)).toEqual(['parent op-tl15-buy affected', 'charge self current']);
+            const self = within(dialog).getAllByTestId('tx-group-row')[1];
+            expect(within(self).getByTestId('tx-group-type-icon'), 'this row with its type of before').toHaveAttribute('src', getTransactionTypeIconUrl('FEE'));
+            expect(self.querySelector('[data-badge="ref"]')).toHaveTextContent(get(_)('transactions.bulk.stateNew'));
+            expect(afterOf(dialog)).toEqual([
+                ['unlink', `${UNLINK()}: ${catalogue('after.chargeUnlink', {parent: BUY_ROW1(), ptype: 'BUY'})}`],
+                ['delete', `${catalogue('deleteOne', {type: 'BUY'})}: ${catalogue('after.chargeDelete', {parent: BUY_ROW1(), ptype: 'BUY'})}`],
+            ]);
+            expect(whyOf(dialog)).toBeNull();
+            expect(within(dialog).getByTestId('confirm-modal-confirm').querySelector('svg'), '«Unlink» has its icon').not.toBeNull();
+        });
+
+        it('C3a with the row’s name (`_rowRef`): the badge beside «The change», and the sentence says «the row 2»', async () => {
+            bulkNewRow(newFee({_rowRef: 'row 2', _newParent: handedParent(0)}));
+            await formSettled();
+            await waitFor(() => expect(parentBox()).toHaveAttribute('data-state', 'ready'));
+            await chooseType('DEPOSIT');
+            const dialog = await windowShows({case: 'charge', rowRefs: ['op-tl15-buy'], canDelete: true});
+            expect(within(dialog).getByTestId('tx-link-change-ref')).toHaveTextContent('row 2');
+            expect(within(dialog).getByTestId('confirm-modal-message')).toHaveTextContent(catalogue('chargeMessage', {type: get(_)('transactions.types.DEPOSIT'), row: links('selfName', {named: 'yes', ref: 'row 2'})}));
+        });
+
+        it('C3b, the BUY has another charge: the sister under this row, Unlink only, and why', async () => {
+            bulkNewRow(newFee({_newParent: {...handedParent(1), charges: [sister()]}}));
+            await formSettled();
+            await waitFor(() => expect(parentBox()).toHaveAttribute('data-state', 'ready'));
+            await chooseType('DEPOSIT');
+            const dialog = await windowShows({case: 'charge', rowRefs: ['op-tl15-buy'], canDelete: false});
+            expect(groupOf(dialog)).toEqual(['parent op-tl15-buy affected', 'charge self current', 'charge op-tl15-tax']);
+            expect(afterOf(dialog)).toEqual([['unlink', `${UNLINK()}: ${catalogue('after.chargeUnlinkSisters', {parent: BUY_ROW1(), ptype: 'BUY', row: SELF(), n: 1})}`]]);
+            expect(whyOf(dialog)).toBe(capFirst(catalogue('why.parentHasCharges', {parent: BUY_ROW1(), ptype: 'BUY'})));
+        });
+
+        it('C4, a saved BUY with no other charge: «already saved», «stays as it is», why: already saved', async () => {
+            savedBuyWithGroup(async () => []);
+            bulkNewRow(newFee({parent_transaction_id: 10}));
+            await formSettled();
+            await waitFor(() => expect(parentBox()).toHaveAttribute('data-group-state', 'ready'));
+            await chooseType('DEPOSIT');
+            const dialog = await windowShows({case: 'charge', txIds: [10], canDelete: false});
+            expect(groupOf(dialog)).toEqual(['parent #10 saved affected', 'charge self current']);
+            expect(afterOf(dialog)).toEqual([['unlink', `${UNLINK()}: ${catalogue('after.chargeUnlinkSaved', {parent: SAVED_BUY10(), ptype: 'BUY'})}`]]);
+            expect(whyOf(dialog)).toBe(capFirst(catalogue('why.parentSaved', {parent: SAVED_BUY10(), ptype: 'BUY'})));
+            expect(within(dialog).queryByTestId('tx-link-load-failed')).toBeNull();
+        });
+
+        it('C4, the saved BUY has another charge (read from the server): the sister, saved, and «keeps the other charge»', async () => {
+            savedBuyWithGroup(async () => [txRow({id: 11, type: 'TAX', quantity: '0', cash: {code: 'EUR', amount: '-1'}, parent_transaction_id: 10})]);
+            bulkNewRow(newFee({parent_transaction_id: 10}));
+            await formSettled();
+            await waitFor(() => expect(parentBox()).toHaveAttribute('data-group-count', '1'));
+            await chooseType('DEPOSIT');
+            const dialog = await windowShows({case: 'charge', txIds: [10], canDelete: false});
+            expect(groupOf(dialog)).toEqual(['parent #10 saved affected', 'charge self current', 'charge #11 saved']);
+            expect(afterOf(dialog)).toEqual([['unlink', `${UNLINK()}: ${catalogue('after.chargeUnlinkSisters', {parent: SAVED_BUY10(), ptype: 'BUY', row: SELF(), n: 1})}`]]);
+            expect(whyOf(dialog)).toBe(capFirst(catalogue('why.parentSaved', {parent: SAVED_BUY10(), ptype: 'BUY'})));
+        });
+
+        it('C4, the read of the other charges failed: the window says so, and draws what it knows', async () => {
+            savedBuyWithGroup(async () => {
+                throw new Error('invented failure');
+            });
+            bulkNewRow(newFee({parent_transaction_id: 10}));
+            await formSettled();
+            await waitFor(() => expect(parentBox()).toHaveAttribute('data-group-state', 'error'));
+            await chooseType('DEPOSIT');
+            const dialog = await windowShows({case: 'charge', txIds: [10], canDelete: false});
+            expect(within(dialog).getByTestId('tx-link-load-failed')).toHaveTextContent(links('loadFailed'));
+            expect(groupOf(dialog)).toEqual(['parent #10 saved affected', 'charge self current']);
+            expect(afterOf(dialog)).toEqual([['unlink', `${UNLINK()}: ${catalogue('after.chargeUnlinkSaved', {parent: SAVED_BUY10(), ptype: 'BUY'})}`]]);
+        });
+
+        it('C4 inside the Bulk: the server’s group joined with the Bulk’s say — #11 «del» there goes, #12 stays, a new TAX comes', async () => {
+            savedBuyWithGroup(async () => [11, 12].map((id) => txRow({id, type: id === 11 ? 'FEE' : 'TAX', quantity: '0', cash: {code: 'EUR', amount: '-1'}, parent_transaction_id: 10})));
+            const bulkSavedGroup = vi.fn(() => ({parent: null, charges: [{...sister(), key: 'op-b-tax', ref: 'row 5'}], held: [11]}));
+            bulkNewRow(newFee({parent_transaction_id: 10}), {bulkSavedGroup});
+            await formSettled();
+            await waitFor(() => expect(parentBox()).toHaveAttribute('data-group-count', '2'));
+            await chooseType('DEPOSIT');
+            const dialog = await windowShows({case: 'charge', txIds: [10], canDelete: false});
+            expect(bulkSavedGroup).toHaveBeenCalledWith(10);
+            expect(groupOf(dialog)).toEqual(['parent #10 saved affected', 'charge self current', 'charge #12 saved', 'charge op-b-tax']);
+            expect(afterOf(dialog)).toEqual([['unlink', `${UNLINK()}: ${catalogue('after.chargeUnlinkSisters', {parent: SAVED_BUY10(), ptype: 'BUY', row: SELF(), n: 2})}`]]);
+        });
+
+        it('C4, the saved parent was never read: a row with no type, named «the transaction #10», still «already saved»', async () => {
+            queryApi().mockImplementation((async (arg: {queries: {ids?: number[]; parent_ids?: number[]}}) => {
+                if (arg.queries.ids) throw new Error('invented failure');
+                return [];
+            }) as never);
+            bulkNewRow(newFee({parent_transaction_id: 10}));
+            await formSettled();
+            await waitFor(() => expect(parentBox()).toHaveAttribute('data-state', 'error'));
+            await chooseType('DEPOSIT');
+            const dialog = await windowShows({case: 'charge', txIds: [10], canDelete: false});
+            const parentRow = within(dialog).getAllByTestId('tx-group-row')[0];
+            expect(within(parentRow).queryByTestId('tx-group-type-icon'), 'no logo for an unknown type').toBeNull();
+            const parent = links('rowName', {type: 'other', form: 'saved', ref: '#10'});
+            expect(whyOf(dialog)).toBe(capFirst(catalogue('why.parentSaved', {parent, ptype: 'other'})));
+        });
+
+        it('C4 picked: the picked BUY #10 is the other end, saved; why: already saved', async () => {
+            await feeWithPickedBuy();
+            await chooseType('DEPOSIT');
+            const dialog = await windowShows({case: 'charge', txIds: [10], canDelete: false});
+            expect(groupOf(dialog)).toEqual(['parent #10 saved affected', 'charge self current']);
+            expect(whyOf(dialog)).toBe(capFirst(catalogue('why.parentSaved', {parent: SAVED_BUY10(), ptype: 'BUY'})));
+        });
+
+        it('M6, every charge new: this row first, its charges the other end, signed as the ledger; two «After» lines', async () => {
+            await buyWith([opDraft('n-fee')]);
+            const typedHere = await addFeeHere('3');
+            await chooseType('TAX');
+            const dialog = await windowShows({case: 'parent', rowRefs: ['op-n-fee', typedHere], canDelete: true});
+            expect(groupOf(dialog)).toEqual(['parent self current', 'charge op-n-fee affected', `charge ${typedHere} affected`]);
+            const [self, bulkFee] = within(dialog).getAllByTestId('tx-group-row');
+            expect(within(self).getByTestId('tx-group-type-icon'), 'this row with its type of before').toHaveAttribute('src', getTransactionTypeIconUrl('BUY'));
+            expect(within(bulkFee).getByTestId('tx-group-amount'), 'a draft’s magnitude, signed by its type').toHaveTextContent(formatCurrencyAmountPlain(-2, 'EUR', {showSign: true, sensitivity: 'personal'}));
+            expect(within(dialog).getByTestId('confirm-modal-message')).toHaveTextContent(catalogue('parentMessage', {type: get(_)('transactions.types.TAX'), named: 'no', ref: ''}));
+            expect(afterOf(dialog)).toEqual([
+                ['unlink', `${UNLINK()}: ${catalogue('after.parentUnlink', {n: 2})}`],
+                ['delete', `${catalogue('deleteMany', {n: 2})}: ${catalogue('after.parentDelete', {n: 2})}`],
+            ]);
+            expect(whyOf(dialog)).toBeNull();
+        });
+
+        it('M7, a saved charge among them: «already saved» on it, Unlink only, why: one charge already saved', async () => {
+            await buyWith([savedDraft(21), opDraft('n-fee')]);
+            await chooseType('TAX');
+            const dialog = await windowShows({case: 'parent', txIds: [21], rowRefs: ['op-n-fee'], canDelete: false});
+            expect(groupOf(dialog)).toEqual(['parent self current', 'charge #21 saved affected', 'charge op-n-fee affected']);
+            expect(afterOf(dialog)).toEqual([['unlink', `${UNLINK()}: ${catalogue('after.parentUnlink', {n: 2})}`]]);
+            expect(whyOf(dialog)).toBe(catalogue('why.chargeSaved', {n: 1}));
+        });
+
+        it('Asset, its only charge: the change is the asset (none → the new one), the DEPOSIT and this row, two «After» lines', async () => {
+            const deposit = {key: 'op-tl16-dep', ref: 'row 2', row: txRow({id: -1, type: 'DEPOSIT', asset_id: null, quantity: '0', cash: {code: 'EUR', amount: '500'}}), otherCharges: 0, charges: []};
+            bulkNewRow(newFee({asset_id: null, _newParent: deposit}));
+            await formSettled();
+            await waitFor(() => expect(parentBox()).toHaveAttribute('data-state', 'ready'));
+            await choose(assetTrigger, ASSET.id);
+            await waitFor(() => expect(roleWindow()).not.toBeNull());
+            const dialog = dialogOf();
+            const change = within(dialog).getByTestId('tx-link-change');
+            expect(change).toHaveAttribute('data-kind', 'field');
+            expect(change).toHaveAttribute('data-field', 'asset_id');
+            expect(change.hasAttribute('data-from'), 'no asset before').toBe(false);
+            expect(change).toHaveAttribute('data-to', ASSET.display_name);
+            const depositName = links('rowName', {type: 'DEPOSIT', form: 'new', ref: 'row 2'});
+            expect(within(dialog).getByTestId('confirm-modal-message')).toHaveTextContent(catalogue('noAssetMessage', {type: get(_)('transactions.types.DEPOSIT'), row: SELF()}));
+            expect(groupOf(dialog)).toEqual(['parent op-tl16-dep affected', 'charge self current']);
+            expect(afterOf(dialog)).toEqual([
+                ['unlink', `${UNLINK()}: ${catalogue('after.chargeUnlink', {parent: depositName, ptype: 'DEPOSIT'})}`],
+                ['delete', `${catalogue('deleteOne', {type: 'DEPOSIT'})}: ${catalogue('after.chargeDelete', {parent: depositName, ptype: 'DEPOSIT'})}`],
+            ]);
+        });
+
+        it('Asset, the DEPOSIT has another charge: the sister, Unlink only, why: other charges', async () => {
+            const deposit = {key: 'op-tl16-dep', ref: 'row 2', row: txRow({id: -1, type: 'DEPOSIT', asset_id: null, quantity: '0', cash: {code: 'EUR', amount: '500'}}), otherCharges: 1, charges: [sister({asset_id: null})]};
+            bulkNewRow(newFee({asset_id: null, _newParent: deposit}));
+            await formSettled();
+            await waitFor(() => expect(parentBox()).toHaveAttribute('data-state', 'ready'));
+            await choose(assetTrigger, ASSET.id);
+            await waitFor(() => expect(roleWindow()).not.toBeNull());
+            const dialog = dialogOf();
+            const depositName = links('rowName', {type: 'DEPOSIT', form: 'new', ref: 'row 2'});
+            expect(groupOf(dialog)).toEqual(['parent op-tl16-dep affected', 'charge self current', 'charge op-tl15-tax']);
+            expect(afterOf(dialog)).toEqual([['unlink', `${UNLINK()}: ${catalogue('after.chargeUnlinkSisters', {parent: depositName, ptype: 'DEPOSIT', row: SELF(), n: 1})}`]]);
+            expect(whyOf(dialog)).toBe(capFirst(catalogue('why.parentHasCharges', {parent: depositName, ptype: 'DEPOSIT'})));
+        });
+
+        it('the texts: every new key formats in en, it, fr and es with no brace or key left; it, fr and es are not English', async () => {
+            const roleBreakKeys: Array<[string, Record<string, unknown>]> = [
+                ['chargeMessage', {type: 'Deposit', row: 'row 2'}],
+                ['parentMessage', {type: 'Tax', named: 'yes', ref: 'row 1'}],
+                ['parentMessage', {type: 'Tax', named: 'no', ref: ''}],
+                ['noAssetMessage', {type: 'Deposit', row: 'row 2'}],
+                ...['chargeUnlink', 'chargeUnlinkSaved', 'chargeUnlinkSisters', 'chargeDelete', 'parentUnlink', 'parentDelete'].flatMap((key) =>
+                    ['BUY', 'SELL', 'INTEREST', 'FEE', 'DEPOSIT', 'ADJUSTMENT', 'other'].flatMap((ptype) => [1, 3].map((n) => [`after.${key}`, {parent: 'P', row: 'R', ptype, n}] as [string, Record<string, unknown>])),
+                ),
+                ...['parentSaved', 'parentHasCharges', 'chargeSaved', 'chargePicked'].flatMap((key) => ['BUY', 'SELL', 'INTEREST', 'FEE', 'DEPOSIT', 'other'].flatMap((ptype) => [1, 3].map((n) => [`why.${key}`, {parent: 'P', ptype, n}] as [string, Record<string, unknown>]))),
+            ];
+            const linkKeys: Array<[string, Record<string, unknown>]> = [
+                ['change', {}],
+                ['none', {}],
+                ['selfName', {named: 'yes', ref: 'row 2'}],
+                ['selfName', {named: 'no', ref: ''}],
+                ...['BUY', 'SELL', 'DIVIDEND', 'INTEREST', 'DEPOSIT', 'WITHDRAWAL', 'FEE', 'TAX', 'TRANSFER', 'FX_CONVERSION', 'ADJUSTMENT', 'CASH_TRANSFER', 'REWARD', 'other'].flatMap((type) =>
+                    ['saved', 'new', 'none'].map((form) => ['rowName', {type, form, ref: form === 'saved' ? '#1040' : 'row 1'}] as [string, Record<string, unknown>]),
+                ),
+            ];
+            const english = new Map<string, string>();
+            try {
+                for (const lang of ['en', 'it', 'fr', 'es']) {
+                    locale.set(lang);
+                    await waitLocale(lang);
+                    for (const [scope, keys] of [
+                        ['form.roleBreak', roleBreakKeys],
+                        ['links', linkKeys],
+                    ] as const) {
+                        for (const [key, values] of keys) {
+                            const id = `transactions.${scope}.${key}`;
+                            const text = get(_)(id, {values: values as never});
+                            const label = `${lang}: ${id} ${JSON.stringify(values)}`;
+                            expect.soft(text, label).not.toBe(id);
+                            expect.soft(text, `${label}: a brace is left`).not.toMatch(/[{}]/);
+                            expect.soft(text, `${label}: no double space`).not.toMatch(/ {2}/);
+                            const sample = `${id} ${JSON.stringify(values)}`;
+                            if (lang === 'en') english.set(sample, text);
+                            else if (!/^(P|R|row|#)/.test(text) || key !== 'rowName') expect.soft(text, `${label} is not the English text`).not.toBe(english.get(sample));
+                            // The participle agrees with the parent's name: «other» names «the transaction», feminine in
+                            // it, fr and es, like SELL; DEPOSIT is masculine in all three.
+                            if (lang !== 'en' && (key === 'why.parentSaved' || key === 'after.chargeDelete') && values.ptype === 'other') {
+                                const as = (ptype: string) => get(_)(id, {values: {...values, ptype} as never});
+                                expect.soft(text, `${label}: «other» agrees as a feminine name`).toBe(as('SELL'));
+                                expect.soft(text, `${label}: and not as a masculine one`).not.toBe(as('DEPOSIT'));
+                            }
+                        }
+                    }
+                }
+            } finally {
+                locale.set('en');
+                await waitLocale('en');
+            }
         });
     });
 });

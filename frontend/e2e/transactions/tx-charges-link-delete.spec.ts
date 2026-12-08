@@ -3,8 +3,10 @@
  * Contract: `66-F6-contract.md` §1–§5 (decisions U, Z, V1; Bulk choice A).
  *
  *   - «Link» in the selection bar (`toolbar-action-link-charges`): one parent (BUY) + its unlinked FEE and TAX →
- *     the panel `tx-charges-modal` (one column per transaction) → «Link» commits `updates[{id, parent_transaction_id}]`;
- *     the BUY then carries the badge `tx-charges-badge-<id>` and the charges fold under it.
+ *     the panel `tx-charges-modal` («The group» as a list, DLG-1: `tx-group-tree[data-part]` › `tx-group-row[data-tx-id]`)
+ *     → «Link» commits `updates[{id, parent_transaction_id}]`; the BUY then carries the badge `tx-charges-badge-<id>` and
+ *     the charges fold under it. A BUY that already has charges: they are read at the click and «After» shows them with
+ *     the new one; on a phone (375 px) the panel does not scroll sideways.
  *   - «Link» is off, with the code `data-disabled-reason="otherBroker"`, when the FEE sits on another broker the user
  *     owns; it is not there at all when the selection holds no charge (two parents). Off, it stays reachable (66 F7):
  *     `aria-disabled`, its reason in the shared Tooltip; on a phone (375 × 812, touch) the bar keeps one row inside the
@@ -216,13 +218,26 @@ async function deleteFromRow(page: Page, id: number): Promise<void> {
     await action.click();
 }
 
-/** The panel V1 for the BUY: its table names the BUY and its two charges, and it offers the two ways out. */
+/** The `data-tx-id` of the rows of one tree of «The group» (DLG-1), in their order. */
+async function treeIds(tree: Locator): Promise<number[]> {
+    return (await tree.getByTestId('tx-group-row').evaluateAll((rows) => rows.map((row) => row.getAttribute('data-tx-id')))).map(Number);
+}
+
+/** The panel V1 for the BUY: «The group» holds the BUY («this row») and its two charges under it, and it offers the two
+ *  ways out. */
 async function expectDeletePanel(page: Page, s: Seeded, all = 3): Promise<Locator> {
     const modal = page.getByTestId('tx-charges-modal');
     await expect(modal, 'the panel «delete a parent with charges» did not open').toBeVisible({timeout: 8_000});
-    const table = modal.getByTestId('tx-charges-modal-table');
-    await expect(table).toBeVisible({timeout: 5_000});
-    for (const id of [s.buyId, s.feeId, s.taxId]) await expect(table).toContainText(`#${id}`);
+    const tree = modal.getByTestId('tx-group-tree');
+    await expect(tree, 'one parent: one tree').toHaveCount(1, {timeout: 5_000});
+    const head = tree.locator(`[data-testid="tx-group-row"][data-tx-id="${s.buyId}"]`);
+    await expect(head).toHaveAttribute('data-role', 'parent');
+    await expect(head, 'the BUY is «this row»').toHaveAttribute('data-current', 'true');
+    // Every row is saved on the page: «already saved» would say nothing, so it is not shown.
+    await expect(tree.locator('[data-testid="tx-group-row"][data-saved]')).toHaveCount(0);
+    const ids = await treeIds(tree);
+    expect(ids[0], 'the BUY heads its group').toBe(s.buyId);
+    expect(sorted(ids.slice(1)), 'its two charges under it').toEqual(sorted([s.feeId, s.taxId]));
     await expect(modal.getByTestId('tx-charges-modal-keep')).toBeVisible();
     // «Delete all (N)»: N counts what the choice deletes (the BUY and its two charges, plus any other selected row).
     // A number, never the label.
@@ -312,9 +327,18 @@ test.describe('Transactions table — link charges and delete a parent with char
 
         const modal = page.getByTestId('tx-charges-modal');
         await expect(modal).toBeVisible({timeout: 8_000});
-        const table = modal.getByTestId('tx-charges-modal-table');
-        await expect(table).toBeVisible({timeout: 5_000});
-        for (const id of [s.buyId, s.feeId, s.taxId]) await expect(table).toContainText(`#${id}`);
+        // DLG-1: «Before» the rows apart, «After» the group they make (the BUY has no charge yet).
+        const treeBefore = modal.locator('[data-testid="tx-group-tree"][data-part="before"]');
+        const treeAfter = modal.locator('[data-testid="tx-group-tree"][data-part="after"]');
+        await expect(treeBefore).toBeVisible({timeout: 5_000});
+        // The charges come in the selection's order, which is the table's (same date: no order by id is promised).
+        const beforeIds = await treeIds(treeBefore);
+        expect(beforeIds[0], '«Before»: the BUY first').toBe(s.buyId);
+        expect(sorted(beforeIds.slice(1)), '«Before»: then the two charges chosen').toEqual(sorted([s.feeId, s.taxId]));
+        const afterIds = await treeIds(treeAfter);
+        expect(afterIds[0], '«After»: the BUY first').toBe(s.buyId);
+        expect(sorted(afterIds.slice(1)), '«After»: then the charges being linked').toEqual(sorted([s.feeId, s.taxId]));
+        expect(afterIds.slice(1), '«After» keeps the order of «Before»').toEqual(beforeIds.slice(1));
         await expect(modal.getByTestId('tx-charges-modal-cancel')).toBeVisible();
 
         const confirm = modal.getByTestId('tx-charges-modal-confirm');
@@ -615,6 +639,55 @@ test.describe('Transactions table — link charges and delete a parent with char
         test.use({viewport: {width: 375, height: 812}, isMobile: true, hasTouch: true});
         // Infrastructure, not data: both projects of playwright.config.ts run Chromium, so this never skips there.
         test.skip(({browserName}) => browserName !== 'chromium', 'isMobile and the touch screen are Chromium emulation here');
+
+        // DLG-1: a BUY with two charges already, and a third chosen with it. The page reads the two at the click, «After»
+        // shows the group as it will be, and the list fits the phone: nothing in the panel scrolls sideways.
+        test('Link on a phone: «After» adds the charges the BUY already has, and the panel does not scroll sideways', async ({page, request}) => {
+            const s = await seedBuyWithCharges(page, request, owned, committedIds, 'chgl8', true);
+            const [extraFee] = await commitCreates(page, [{broker_id: s.broker.id, asset_id: s.assetId, type: 'FEE', date: daysAgoIso(5), quantity: '0', cash: {code: 'USD', amount: '-1'}, description: `Fee extra ${s.buyId}`}], 'add a free FEE beside the BUY');
+            committedIds.push(extraFee);
+
+            await openTable(page);
+            await expect(txRow(page, s.buyId)).toBeVisible({timeout: 8_000});
+            await expect(txRow(page, extraFee)).toBeVisible({timeout: 8_000});
+            await ensureChecked(page, s.buyId);
+            await ensureChecked(page, extraFee);
+            const bar = await expectSelection(page, 2);
+            const link = bar.getByTestId('toolbar-action-link-charges');
+            await expect(link).toBeVisible({timeout: 5_000});
+            await expect(link).not.toHaveAttribute('aria-disabled', 'true');
+            // The read of the BUY's charges, matched as tx-clone-charges matches it (the id itself is checked by «After»).
+            const read = page.waitForRequest((req) => req.method() === 'GET' && new URL(req.url()).pathname === '/api/v1/transactions' && new URL(req.url()).searchParams.has('parent_ids'), {timeout: 8_000});
+            await link.click();
+            await read;
+
+            const modal = page.getByTestId('tx-charges-modal');
+            await expect(modal).toBeVisible({timeout: 8_000});
+            const before = modal.locator('[data-testid="tx-group-tree"][data-part="before"]');
+            const after = modal.locator('[data-testid="tx-group-tree"][data-part="after"]');
+            await expect(before).toBeVisible({timeout: 5_000});
+            expect(await treeIds(before), '«Before»: only the rows chosen').toEqual([s.buyId, extraFee]);
+            const ids = await treeIds(after);
+            expect(ids[0], '«After»: the BUY heads the group').toBe(s.buyId);
+            expect(sorted(ids.slice(1, 3)), 'then the charges it already has').toEqual(sorted([s.feeId, s.taxId]));
+            expect(ids.slice(3), 'then the one being linked').toEqual([extraFee]);
+
+            // 375 px: the panel inside the screen, and no box in it that scrolls sideways (cut text is not scrolling).
+            const fit = await modal.getByTestId('tx-charges-modal-content').evaluate((content) => {
+                const box = content.getBoundingClientRect();
+                const wide = [content, ...content.querySelectorAll<HTMLElement>('*')].filter((el) => el.scrollWidth > el.clientWidth + 1 && ['auto', 'scroll'].includes(getComputedStyle(el).overflowX)).map((el) => el.getAttribute('data-testid') ?? el.tagName);
+                return {left: box.left, right: box.right, innerWidth: window.innerWidth, pageWidth: document.documentElement.scrollWidth, wide};
+            });
+            const dump = JSON.stringify(fit);
+            expect(fit.innerWidth, `premise: a 375 px screen: ${dump}`).toBe(375);
+            expect(fit.left, `the panel starts left of the screen: ${dump}`).toBeGreaterThanOrEqual(0);
+            expect(fit.right, `the panel ends right of the screen: ${dump}`).toBeLessThanOrEqual(fit.innerWidth);
+            expect(fit.wide, `something in the panel scrolls sideways: ${dump}`).toEqual([]);
+            expect(fit.pageWidth, `the page scrolls sideways: ${dump}`).toBeLessThanOrEqual(fit.innerWidth);
+
+            await modal.getByTestId('tx-charges-modal-cancel').click();
+            await expect(modal).toBeHidden({timeout: 5_000});
+        });
 
         test('Link off on a phone: the bar fits on one row in the screen, and a tap on «Link» opens its reason without running it', async ({page, request}, testInfo) => {
             const s = await seedBuyWithCharges(page, request, owned, committedIds, 'chgl7', false);

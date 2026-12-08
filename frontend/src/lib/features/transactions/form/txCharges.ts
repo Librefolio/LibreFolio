@@ -37,6 +37,10 @@ export interface ChargeDraft {
     original: {type: ChargeType; cash: ChargeCash | null; description: string} | null;
     /** A saved charge the picker added to this parent's section (it belongs to no parent yet, lot F4): the batch links it. */
     linkNew?: boolean;
+    /** 66 DLG-3: the name of the Bulk's row behind an `op-<tempId>` key («row 3»), for the windows that draw the group. A
+     *  name, not a value: it is no part of `chargesKey` and the batch never reads it. Absent elsewhere: a row typed in the
+     *  form (`new-<n>`) is «new» in the group. */
+    ref?: string;
     /**
      * `linked`: in the section. A saved charge the user took out of it is kept with its state, so the batch and the Bulk
      * (F7) still see it: `unlink` (it stays, as a row of its own, with the changes the user typed) or `delete`. A new row
@@ -51,12 +55,62 @@ export type ChargeState = 'linked' | 'unlink' | 'delete';
 export interface HandedNewParent {
     key: string;
     ref: string;
+    /** Signed as the ledger, as the Bulk's panels show it. */
     row: TXReadItem;
+    /** 66 DLG-3: every OTHER charge of that parent still linked (not unlinked, not «del»), this row aside, in the Bulk's
+     *  order. The two fields below follow from it (`handedNewParent`): one source. */
+    charges?: HandedGroupCharge[];
     /** 66 TL-15: how many OTHER charges of that parent stay linked (not unlinked, not «del»): «Delete» needs 0. */
     otherCharges?: number;
     /** 66 TL-16: the SAVED charges still linked under that parent, this row aside. They keep their broker and asset, so a
      *  change of either on this row asks first (the window of TL-12) and «Unlink» sends their ids (`_sibling_unlink`). */
     savedSiblings?: HandedSibling[];
+}
+
+/** 66 DLG-3: one charge of a new parent's group, as the Bulk hands it: the Bulk's row (`op-<tempId>`), its name, its saved
+ *  id (`null` for a new row) and its values, signed as the ledger (a draft of the section holds magnitudes). */
+export interface HandedGroupCharge {
+    key: string;
+    ref: string;
+    id: number | null;
+    row: TXReadItem;
+}
+
+/** 66 DLG-4: what the Bulk says about the group of a SAVED parent (`savedGroupInBulk`): the parent as the Bulk holds it
+ *  (`null` when it does not), the charges linked to it there (this row aside), every saved id it holds. */
+export interface BulkSavedGroup {
+    parent: TXReadItem | null;
+    charges: HandedGroupCharge[];
+    held: readonly number[];
+}
+
+/** 66 DLG-4: the other charges of a saved parent as the windows draw them — the server's rows (`parent_ids`) joined with
+ *  the Bulk's say. A row the Bulk holds is the Bulk's: its version where it is still linked, gone where it is not («del»,
+ *  unlinked, moved). The server's other rows keep their order; what the Bulk links besides closes the list. */
+export function mergeSavedGroup(server: readonly TXReadItem[], bulk: BulkSavedGroup | null): HandedGroupCharge[] {
+    const fromServer = (row: TXReadItem): HandedGroupCharge => ({key: `saved-${row.id}`, ref: `#${row.id}`, id: row.id, row});
+    if (!bulk) return server.map(fromServer);
+    const held = new Set(bulk.held);
+    const placed = new Set<string>();
+    const out: HandedGroupCharge[] = [];
+    for (const row of server) {
+        if (!held.has(row.id)) {
+            out.push(fromServer(row));
+            continue;
+        }
+        const mine = bulk.charges.find((charge) => charge.id === row.id);
+        if (mine) {
+            out.push(mine);
+            placed.add(mine.key);
+        }
+    }
+    return [...out, ...bulk.charges.filter((charge) => !placed.has(charge.key))];
+}
+
+/** 66 DLG-3: a new parent with all its other charges; the count (TL-15) and the saved ones (TL-16) follow from them. */
+export function handedNewParent(parent: {key: string; ref: string; row: TXReadItem}, charges: HandedGroupCharge[]): HandedNewParent {
+    const savedSiblings: HandedSibling[] = charges.flatMap((charge) => (charge.id === null ? [] : [{id: charge.id, type: charge.row.type, cash: charge.row.cash ? {code: charge.row.cash.code, amount: String(charge.row.cash.amount)} : null, description: charge.row.description ?? ''}]));
+    return {...parent, charges, otherCharges: charges.length, savedSiblings};
 }
 
 /** A saved charge linked under a new parent of the Bulk, as the window names it (66 TL-16). */
@@ -112,8 +166,8 @@ export function chargeFromPicked(row: TXReadItem): ChargeDraft | null {
     const [draft] = chargesFromRows([row]);
     if (!draft) return null;
     // 66 TL-2: a new row of the Bulk (`_bulkKey` = `op-<tempId>`): the Bulk links that very row, never a copy of it.
-    const bulkKey = (row as TXReadItem & {_bulkKey?: string})._bulkKey;
-    if (bulkKey) return {key: bulkKey, id: null, type: draft.type, cash: draft.cash, description: draft.description, original: null, state: 'linked'};
+    const {_bulkKey: bulkKey, _rowRef: ref} = row as TXReadItem & {_bulkKey?: string; _rowRef?: string};
+    if (bulkKey) return {key: bulkKey, id: null, type: draft.type, cash: draft.cash, description: draft.description, original: null, state: 'linked', ...(ref ? {ref} : {})};
     return {...draft, linkNew: true};
 }
 

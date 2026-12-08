@@ -139,6 +139,7 @@ Más adelante, unas guías breves se inician la primera vez que llegas a un luga
 | **Brókers** | Página de brókers, formulario Añadir bróker y detalles del bróker |
 | **FX** | Página de FX, formulario Añadir par y detalles del par |
 | **Activos** | Página de activos, formulario Añadir activo y detalles del activo |
+| **Herramientas** | Página de herramientas: resumen y actualización |
 
 - Señalan controles reales y nunca hacen clic, suben archivos, editan ni guardan por ti.
 - Un marco pulsante marca el área de la que habla un paso; un pequeño cursor marca un botón que puedes probar. Al hacer clic en él, realiza su función normal y avanza la guía.

@@ -67,6 +67,7 @@
     import {buildGrowthFullSeries, buildGrowthUpdateSeries, INCOME_BAR_SHARE, PNL_REFERENCE_SERIES_NAME, type GrowthMode, type GrowthSeriesContext, type GrowthSeriesData, type PnlSubmode} from './growthChartSeries';
     import {buildGrowthTooltip, type GrowthTooltipView} from './growthChartTooltip';
     import DocsLink from '$lib/components/ui/DocsLink.svelte';
+    import {Button, ButtonGroup} from '$lib/components/ui/button';
 
     // =========================================================================
     // Props
@@ -461,6 +462,9 @@
     let containerWidthPx = $state(0);
     const CONTROLS_COMPACT_BELOW_PX = 640;
     const controlsCompact = $derived.by(() => containerWidthPx > 0 && containerWidthPx < CONTROLS_COMPACT_BELOW_PX);
+    /** A phone: the chart-type buttons turn square and the candle-width ladder takes the smallest size, or one covers the other. */
+    const LADDER_TIGHT_BELOW_PX = 360;
+    const ladderTight = $derived(containerWidthPx > 0 && containerWidthPx < LADDER_TIGHT_BELOW_PX);
     const CHART_FULL_UPDATE_OPTS = {...CHART_SET_OPTION_OPTS, replaceMerge: [...CHART_SET_OPTION_OPTS.replaceMerge, 'xAxis']};
 
     // =========================================================================
@@ -1425,24 +1429,11 @@
         <h2 class="text-sm font-semibold text-lf-secondary">{$_('dashboard.growth')}</h2>
 
         <!-- Abs / % / P&L segmented toggle -->
-        <div class="ml-auto flex rounded-lg overflow-hidden border border-lf-subtle text-xs font-medium">
-            <button class="px-3 py-1 transition-colors {viewMode === 'eur' ? 'bg-lf-checked text-lf-on-checked' : 'bg-lf-card text-lf-muted hover:bg-lf-hover'}" onclick={() => selectMode('eur')} aria-pressed={viewMode === 'eur'} data-testid="growth-toggle-eur">
-                {$_('dashboard.abs')}
-            </button>
-            <button
-                class="px-3 py-1 transition-colors border-l border-lf-subtle {viewMode === 'pct' ? 'bg-lf-checked text-lf-on-checked' : 'bg-lf-card text-lf-muted hover:bg-lf-hover'} {!hasPctData ? 'opacity-50 cursor-not-allowed' : ''}"
-                onclick={() => hasPctData && selectMode('pct')}
-                disabled={!hasPctData}
-                title={!hasPctData ? $_('common.noData') : ''}
-                aria-pressed={viewMode === 'pct'}
-                data-testid="growth-toggle-pct"
-            >
-                {$_('dashboard.pct')}
-            </button>
-            <button class="px-3 py-1 transition-colors border-l border-lf-subtle {viewMode === 'pnl' ? 'bg-lf-checked text-lf-on-checked' : 'bg-lf-card text-lf-muted hover:bg-lf-hover'}" onclick={() => selectMode('pnl')} aria-pressed={viewMode === 'pnl'} data-testid="growth-toggle-pnl">
-                {$_('dashboard.pnl')}
-            </button>
-        </div>
+        <ButtonGroup label={$_('chart.viewGroup')} class="ml-auto">
+            <Button label={$_('dashboard.abs')} size="sm" compact pressed={viewMode === 'eur'} onclick={() => selectMode('eur')} data-testid="growth-toggle-eur" />
+            <Button label={$_('dashboard.pct')} size="sm" compact pressed={viewMode === 'pct'} reason={hasPctData ? undefined : $_('common.noData')} reasonCode="no-pct-data" onclick={() => hasPctData && selectMode('pct')} data-testid="growth-toggle-pct" />
+            <Button label={$_('dashboard.pnl')} size="sm" compact pressed={viewMode === 'pnl'} onclick={() => selectMode('pnl')} data-testid="growth-toggle-pnl" />
+        </ButtonGroup>
         <DocsLink path="user/dashboard/charts/" label={$_('dashboard.docsHelp.growth')} icon="book" size={16} testId="growth-chart-docs" />
     </div>
 
@@ -1457,47 +1448,27 @@
              a new placement or silently displacing the badge. -->
         <div class="absolute z-10 flex flex-wrap items-center gap-1.5" style="left: {plotLeftPx}px; top: {plotTopPx}px; transform: translateY(-50%)">
             {#if viewMode === 'pnl'}
-                <!-- Icon + label. Below `sm` the label folds away and only the icon
-                     remains (developer review), but the label text is NOT lost: it stays
-                     reachable as `title`/`aria-label` on the button in BOTH states, so the
-                     control remains usable with a screen reader exactly where it is
-                     hardest to use. `data-testid` is deliberately identical across
-                     breakpoints — a testid that changes with viewport would make every
-                     E2E selector viewport-dependent. -->
-                <div class="flex rounded-lg border border-lf-subtle/70 overflow-hidden shadow-sm opacity-75 hover:opacity-100 transition-opacity text-xs font-medium">
-                    <button
-                        class="{controlsCompact ? 'px-2' : 'px-3'} py-1 transition-colors inline-flex items-center gap-1.5 {pnlSubmode === 'line' ? 'bg-lf-checked text-lf-on-checked' : 'bg-lf-card/90 text-lf-muted hover:bg-lf-hover'}"
-                        onclick={() => selectSubmode('line')}
-                        title={$_('dashboard.pnlSubmodeLine')}
-                        aria-label={$_('dashboard.pnlSubmodeLine')}
-                        aria-pressed={pnlSubmode === 'line'}
-                        data-testid="growth-pnl-submode-line"
-                    >
-                        <ChartLine size={14} aria-hidden="true" />
-                        <span class={controlsCompact ? 'hidden' : 'inline'}>{$_('dashboard.pnlSubmodeLine')}</span>
-                    </button>
-                    <button
-                        class="{controlsCompact ? 'px-2' : 'px-3'} py-1 transition-colors inline-flex items-center gap-1.5 border-l border-lf-subtle/70 {pnlSubmode === 'candles' ? 'bg-lf-checked text-lf-on-checked' : 'bg-lf-card/90 text-lf-muted hover:bg-lf-hover'}"
-                        onclick={() => selectSubmode('candles')}
-                        title={$_('dashboard.pnlSubmodeCandles')}
-                        aria-label={$_('dashboard.pnlSubmodeCandles')}
-                        aria-pressed={pnlSubmode === 'candles'}
-                        data-testid="growth-pnl-submode-candles"
-                    >
-                        <ChartCandlestick size={14} aria-hidden="true" />
-                        <span class={controlsCompact ? 'hidden' : 'inline'}>{$_('dashboard.pnlSubmodeCandles')}</span>
-                    </button>
-                    <button
-                        class="{controlsCompact ? 'px-2' : 'px-3'} py-1 transition-colors inline-flex items-center gap-1.5 border-l border-lf-subtle/70 {pnlSubmode === 'income' ? 'bg-lf-checked text-lf-on-checked' : 'bg-lf-card/90 text-lf-muted hover:bg-lf-hover'}"
-                        onclick={() => selectSubmode('income')}
-                        title={$_('dashboard.pnlSubmodeIncome')}
-                        aria-label={$_('dashboard.pnlSubmodeIncome')}
-                        aria-pressed={pnlSubmode === 'income'}
-                        data-testid="growth-pnl-submode-income"
-                    >
-                        <Coins size={14} aria-hidden="true" />
-                        <span class={controlsCompact ? 'hidden' : 'inline'}>{$_('dashboard.pnlSubmodeIncome')}</span>
-                    </button>
+                <!-- Icon + label. While the chart is narrow (`controlsCompact`, measured on its box) the label folds
+                     away and only the icon remains (developer review): the button then names itself (long press, rest,
+                     Tab). On a phone (`ladderTight`) they are square icon buttons, so the group leaves room to the
+                     ladder. `data-testid` is deliberately identical in every state — a testid that changes with the
+                     width would make every E2E selector viewport-dependent. -->
+                <div class="rounded-lg shadow-sm opacity-75 hover:opacity-100 transition-opacity">
+                    <ButtonGroup label={$_('chart.typeGroup')}>
+                        <Button label={$_('dashboard.pnlSubmodeLine')} icon={ChartLine} display={ladderTight ? 'icon' : 'auto'} hideWord={controlsCompact} size="sm" compact pressed={pnlSubmode === 'line'} onclick={() => selectSubmode('line')} data-testid="growth-pnl-submode-line" />
+                        <Button
+                            label={$_('dashboard.pnlSubmodeCandles')}
+                            icon={ChartCandlestick}
+                            display={ladderTight ? 'icon' : 'auto'}
+                            hideWord={controlsCompact}
+                            size="sm"
+                            compact
+                            pressed={pnlSubmode === 'candles'}
+                            onclick={() => selectSubmode('candles')}
+                            data-testid="growth-pnl-submode-candles"
+                        />
+                        <Button label={$_('dashboard.pnlSubmodeIncome')} icon={Coins} display={ladderTight ? 'icon' : 'auto'} hideWord={controlsCompact} size="sm" compact pressed={pnlSubmode === 'income'} onclick={() => selectSubmode('income')} data-testid="growth-pnl-submode-income" />
+                    </ButtonGroup>
                 </div>
             {/if}
             <div class="pointer-events-none">
@@ -1520,19 +1491,16 @@
                  settled vocabulary. The Line submode has no selector: a line has no body
                  whose width could change. -->
             <div class="absolute right-0 z-10 flex items-center gap-1.5" style="top: {plotTopPx}px; transform: translateY(-50%)">
-                <div class="flex rounded-lg border border-lf-subtle/70 overflow-hidden shadow-sm opacity-75 hover:opacity-100 transition-opacity text-xs font-medium" data-testid="growth-candle-width">
-                    <!-- One button per drawable rung. A rung that the current geometry
-                         cannot render is REMOVED, not disabled: a disabled control still
-                         claims the chart could show that width, which is the same lie the
-                         old silent aggregation told. -->
-                    {#each availableCandleWidths as width (width)}
-                        <button
-                            class="{controlsCompact ? 'px-2' : 'px-2.5'} py-1 transition-colors border-l border-lf-subtle/70 first:border-l-0 {candleWidth === width ? 'bg-lf-checked text-lf-on-checked' : 'bg-lf-card/90 text-lf-muted hover:bg-lf-hover'}"
-                            onclick={() => selectCandleWidth(width)}
-                            aria-pressed={candleWidth === width}
-                            data-testid="growth-candle-width-{width.toLowerCase()}">{candleWidthLabel(width)}</button
-                        >
-                    {/each}
+                <div class="rounded-lg shadow-sm opacity-75 hover:opacity-100 transition-opacity">
+                    <ButtonGroup label={$_('dashboard.barPeriod')} data-testid="growth-candle-width">
+                        <!-- One button per drawable rung. A rung that the current geometry
+                             cannot render is REMOVED, not disabled: a disabled control still
+                             claims the chart could show that width, which is the same lie the
+                             old silent aggregation told. -->
+                        {#each availableCandleWidths as width (width)}
+                            <Button label={candleWidthLabel(width)} size={ladderTight ? 'xs' : 'sm'} compact pressed={candleWidth === width} onclick={() => selectCandleWidth(width)} data-testid="growth-candle-width-{width.toLowerCase()}" />
+                        {/each}
+                    </ButtonGroup>
                 </div>
             </div>
         {/if}
