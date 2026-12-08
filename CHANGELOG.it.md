@@ -209,7 +209,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Scheda Allocazione**: una risposta già avuta compare subito, senza richiederla al server — tornare a una dimensione, a un filtro o allo «Storico» è immediato. Dopo una modifica ai tuoi dati, nuovi prezzi compresi, o dopo **Aggiorna**, le cifre di prima restano a vista mentre arrivano le nuove.
 - **Scheda Allocazione**: mentre arrivano le cifre nuove il grafico storico resta a vista — non diventa più un riquadro grigio, e scegliendo un'altra dimensione resta quello di prima finché non arriva il nuovo — poi si muove fino a loro. Anche le torte, qui e nella card della Dashboard, ora scorrono fino ai nuovi valori invece di saltare.
 - **Scheda Allocazione, grafico e tabella**: doppio clic (o doppio tocco) su un paese della mappa o su una fetta della torta per trovare la sua riga nella tabella — si apre sui suoi asset e lampeggia. Col mouse su una riga, il suo paese si evidenzia sulla mappa, o la sua fetta nella torta con i suoi dettagli.
-- **Mappa del mondo** di Dashboard, scheda Allocazione e pagina asset: i suoi dati (circa 1 MB) ora si caricano una volta per visita, non a ogni comparsa della mappa.
+- **Mappa del mondo** di Dashboard, scheda Allocazione, pagina asset e risultati di PAC e Ribilanciatore: i suoi dati (circa 1 MB) ora si caricano una volta per visita, non a ogni comparsa della mappa.
 - Matrice **Classe × Area** e **Classe × Settore**: scorrendo di lato, la colonna delle classi ora resta intera — le celle le passano sotto invece di spuntare dagli spazi — con una linea sottile sul bordo mentre si scorre.
 
 #### 📦 Asset: elenco, ricerca e modifica
