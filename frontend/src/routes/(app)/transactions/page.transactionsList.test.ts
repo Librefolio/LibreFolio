@@ -11,6 +11,8 @@
  * rows held: a transaction is asked by id, and its view offers no edit. The transaction store, which the editors read
  * outside the inert wrapper, then holds no row of that list, nor what another table had left: only a row just read by
  * id, with its partner. The fresh answer fills it. A page left before the answer lands writes nothing into it.
+ * While the list stays old with no request on the way, a standing warning (`tx-list-stale-notice`) says so above the
+ * table, outside the inert wrapper.
  *
  * How it is tested: the real page, table, stores, list cache and portfolio bus. A return is the page unmounted and
  * mounted again. The API client is a fake server behind `zodiosApi`, whose answers a case can hold or fail. The modals
@@ -147,7 +149,8 @@ vi.mock('$lib/features/transactions/TransactionActionModal.svelte', () => ({defa
 vi.mock('$lib/features/transactions/TxChargesActionModal.svelte', () => ({default: () => undefined}));
 
 import {page} from '$app/stores';
-import type {Writable} from 'svelte/store';
+import {get, type Writable} from 'svelte/store';
+import {_} from 'svelte-i18n';
 import {transitionClientSession} from '$lib/stores/app/clientSession';
 import {notifyPortfolioMutation, notifyPricesCaughtUp, requestPortfolioRefresh} from '$lib/stores/portfolio/portfolioMutation';
 import {txStoreCanEdit, txStoreGet, txStoreGetAll, txStoreSetAll} from '$lib/features/transactions/txStore.svelte';
@@ -345,6 +348,41 @@ async function returnToOldList() {
     await eventually(() => expect(listCalls(), 'the list is asked again').toBe(1));
     return view;
 }
+
+/** A first visit, a write elsewhere, and a return whose refresh in background fails. */
+async function failedReturn() {
+    const held = await writtenSinceTheVisit();
+    const view = await returnToOldList();
+    held.fail();
+    await idle();
+    await turns();
+    return view;
+}
+
+/** The catalogue's sentence for a list that could not be refreshed; a missing key would answer the key itself. */
+function staleSentence(): string {
+    const sentence = get(_)('transactions.reloadFailed');
+    expect(sentence, 'precondition: the catalogue holds the sentence').not.toBe('transactions.reloadFailed');
+    return sentence;
+}
+
+const NOTICE = 'tx-list-stale-notice';
+const WARNING = '[data-testid="info-banner-warning"]';
+
+/** The standing warning: above the table, outside the wrapper that is inert, with nothing to dismiss it. */
+function expectNotice() {
+    const notice = screen.getByTestId(NOTICE);
+    const wrapper = screen.getByTestId('tx-list');
+    expect(notice).toBeVisible();
+    expect(notice.matches(WARNING) ? notice : notice.querySelector(WARNING), 'a warning banner').not.toBeNull();
+    expect(notice).toHaveTextContent(staleSentence());
+    expect(notice.querySelector('[data-testid="info-banner-dismiss"]')).toBeNull();
+    expect(wrapper).not.toContainElement(notice);
+    expect(notice.compareDocumentPosition(wrapper) & Node.DOCUMENT_POSITION_FOLLOWING, 'the table comes after it').toBeTruthy();
+    for (let element: HTMLElement | null = notice; element; element = element.parentElement) expect(isInert(element), 'the warning is not inert').toBe(false);
+}
+
+const expectNoNotice = (when?: string) => expect(screen.queryByTestId(NOTICE), when).toBeNull();
 
 const form = () => boundary.modals.form as ModalProps;
 const SAVES = [
@@ -748,15 +786,6 @@ describe('a return after a write', () => {
 });
 
 describe('a refresh in background that fails', () => {
-    async function failedReturn() {
-        const held = await writtenSinceTheVisit();
-        const view = await returnToOldList();
-        held.fail();
-        await idle();
-        await turns();
-        return view;
-    }
-
     it('keeps the old rows, still inert, and says so once', async () => {
         await failedReturn();
 
@@ -766,7 +795,7 @@ describe('a refresh in background that fails', () => {
         expect(screen.queryByTestId('tx-error')).toBeNull();
         expect(screen.queryByTestId('tx-loading')).toBeNull();
         expect(reloadFailures()).toHaveLength(1);
-        expect(reloadFailures()[0].toast).toMatchObject({variant: 'error', message: expect.any(String)});
+        expect(reloadFailures()[0].toast).toMatchObject({variant: 'error', message: staleSentence()});
         expect(boundary.invalidate).not.toHaveBeenCalled();
     });
 
@@ -812,6 +841,195 @@ describe('a refresh in background that fails', () => {
     });
 });
 
+describe('the standing warning of a list that stays old', () => {
+    it('is shown after a failed refresh in background, above the table and not inert', async () => {
+        await failedReturn();
+
+        expectRows(BEFORE);
+        expectOld();
+        expectNotice();
+    });
+
+    it('stays when the toast has had all the time to go', async () => {
+        const held = await writtenSinceTheVisit();
+        await returnToOldList();
+        vi.useFakeTimers();
+        try {
+            held.fail();
+            await vi.advanceTimersByTimeAsync(100);
+            expectNotice();
+
+            await vi.advanceTimersByTimeAsync(10 * 60_000);
+
+            expectNotice();
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    it('stays while the user opens things, and through a signal', async () => {
+        await failedReturn();
+        expectNotice();
+
+        await fireEvent.click(screen.getByTestId('tx-add-button'));
+        await eventually(() => expect((boundary.modals.bulk as ModalProps).open).toBe(true));
+        expectNotice();
+
+        visitUrl('?highlight=101');
+        await eventually(() => expect(form().open).toBe(true));
+        await turns();
+        expectNotice();
+
+        commitSignal();
+        await turns();
+        expectNotice();
+    });
+
+    it('comes back when the refresh of a later visit fails too', async () => {
+        const view = await failedReturn();
+        expectNotice();
+        view.unmount();
+        await turns();
+        forgetCalls();
+        const held = holdList();
+
+        await returnToOldList();
+        expectNoNotice('while the new refresh is in flight');
+        held.fail();
+        await idle();
+
+        expectNotice();
+    });
+
+    it('goes while «Aggiorna» runs, and stays gone after a good answer', async () => {
+        await failedReturn();
+        expectNotice();
+        forgetCalls();
+        const held = holdList();
+
+        await fireEvent.click(refreshButton());
+
+        await eventually(() => expect(listCalls()).toBe(1));
+        expect(screen.getByTestId('tx-loading')).toBeInTheDocument();
+        expectNoNotice('while «Aggiorna» runs');
+        held.answer();
+        await eventually(() => expectRows(AFTER));
+        await idle();
+        expectUsable();
+        expectNoNotice();
+    });
+
+    it.each(SAVES)('goes while the reload after a save in $what runs, and stays gone when it succeeds', async ({save}) => {
+        await failedReturn();
+        expectNotice();
+        forgetCalls();
+        const held = holdList();
+
+        commitSignal();
+        save();
+
+        await eventually(() => expect(listCalls()).toBe(1));
+        await turns();
+        expectRows(BEFORE);
+        expectNoNotice('while the reload runs');
+        held.answer();
+        await eventually(() => expectRows(AFTER));
+        await idle();
+        expectUsable();
+        expectNoNotice();
+    });
+
+    it.each([
+        {what: '«Aggiorna»', ask: async () => void (await fireEvent.click(refreshButton()))},
+        {what: 'the reload after a save', ask: async () => SAVES[0].save()},
+    ])('gives way to the error box when $what fails on the old list', async ({ask}) => {
+        await failedReturn();
+        expectNotice();
+        forgetCalls();
+        const held = holdList();
+        await ask();
+        await eventually(() => expect(listCalls()).toBe(1));
+
+        held.fail();
+
+        await eventually(() => expect(screen.getByTestId('tx-error')).toBeInTheDocument());
+        await idle();
+        expectNoNotice();
+    });
+
+    it('is not shown on a first load, running or done', async () => {
+        const held = holdList();
+        openPage();
+        await eventually(() => expect(listCalls()).toBe(1));
+        expect(screen.getByTestId('tx-loading')).toBeInTheDocument();
+        expectNoNotice('while loading');
+
+        held.answer();
+        await eventually(() => expectRows(BEFORE));
+        await idle();
+
+        expectNoNotice();
+    });
+
+    it('is not shown on a current return, nor after a signal on the open page', async () => {
+        await visitAndLeave();
+
+        await openWith(BEFORE);
+        expectUsable();
+        expectNoNotice();
+        commitSignal();
+        requestPortfolioRefresh();
+        await turns();
+
+        expectNoNotice('the open page was not refreshed, and nothing failed');
+    });
+
+    it('is not shown while the refresh in background runs, nor after it succeeds', async () => {
+        const held = await writtenSinceTheVisit();
+
+        await returnToOldList();
+        await turns();
+        expectOld();
+        expectNoNotice('while the refresh runs');
+
+        held.answer();
+        await eventually(() => expectRows(AFTER));
+        await idle();
+        expectNoNotice();
+    });
+
+    it.each([
+        {
+            what: 'a first load',
+            reach: async () => {
+                const held = holdList();
+                openPage();
+                await eventually(() => expect(listCalls()).toBe(1));
+                return held;
+            },
+        },
+        {
+            what: '«Aggiorna» on a current list',
+            reach: async () => {
+                await openWith(BEFORE);
+                forgetCalls();
+                const held = holdList();
+                await fireEvent.click(refreshButton());
+                await eventually(() => expect(listCalls()).toBe(1));
+                return held;
+            },
+        },
+    ])('is not shown when $what fails: that is the error box', async ({reach}) => {
+        const held = await reach();
+
+        held.fail();
+
+        await eventually(() => expect(screen.getByTestId('tx-error')).toBeInTheDocument());
+        await idle();
+        expectNoNotice();
+    });
+});
+
 describe('the latest reload wins', () => {
     /** A refresh in background is in flight when a save reloads the page; the case ends the two in its own order. */
     async function twoReloads() {
@@ -843,6 +1061,20 @@ describe('the latest reload wins', () => {
         forgetCalls();
         await openWith(AFTER_NEWER);
         expectNothingAsked();
+    });
+
+    it('an older request failing while the newer one runs raises no standing warning', async () => {
+        const {older, newer} = await twoReloads();
+
+        older.fail();
+        await turns(8);
+
+        expect(screen.getByTestId('tx-list')).toBeInTheDocument();
+        expectNoNotice('a request is still on the way');
+        newer.answer();
+        await eventually(() => expectRows(AFTER_NEWER));
+        await idle();
+        expectNoNotice();
     });
 
     it('an older request failing later changes nothing', async () => {
