@@ -9,27 +9,8 @@
     import * as echarts from 'echarts';
     import {CHART_INIT_THEME} from '$lib/components/charts/chartFont';
     import {chartInitOptions} from '$lib/components/charts/chartPixelRatio';
-    import {buildGeoNameMaps} from '$lib/components/charts/geographyMapHelpers';
-
-    /** The world map, fetched and registered once, then shared by every planner result. */
-    let worldMap: Promise<Record<string, string>> | null = null;
-
-    function loadWorldMap(): Promise<Record<string, string>> {
-        worldMap ??= fetch('/data/world.json')
-            .then((response) => {
-                if (!response.ok) throw new Error(`world map: HTTP ${response.status}`);
-                return response.json();
-            })
-            .then((geoJson) => {
-                echarts.registerMap('world', geoJson);
-                return buildGeoNameMaps(geoJson).iso3ToGeoName;
-            })
-            .catch((error: unknown) => {
-                worldMap = null;
-                throw error;
-            });
-        return worldMap;
-    }
+    // The world map is fetched and registered once per visit, shared with the portfolio map (`GeographyMap`).
+    import {loadWorldMap, registeredWorldMap, WORLD_MAP_NAME} from '$lib/components/charts/worldMap';
 </script>
 
 <script lang="ts">
@@ -72,7 +53,8 @@
     /** The colours of the portfolio map (`GeographyMap`), so one weight reads the same on both pages. */
     const SCALE = GEO_CHOROPLETH_SCALE;
 
-    let geoNames = $state<Record<string, string> | null>(null);
+    /** Mounted after another map, it finds the world registered and draws without waiting. */
+    let geoNames = $state<Record<string, string> | null>(registeredWorldMap()?.iso3ToGeoName ?? null);
     let failed = $state(false);
     let dark = $state(false);
     /** Bumped by the Designer Lab's colour edits (C4): the options are rebuilt and their roles read again. */
@@ -114,14 +96,15 @@
         const chartColors = onChartColorsChange(() => {
             colorsVersion += 1;
         });
-        loadWorldMap()
-            .then((names) => {
-                geoNames = names;
-            })
-            .catch((error: unknown) => {
-                console.error('PAC planner: world map not available', error);
-                failed = true;
-            });
+        if (!geoNames)
+            loadWorldMap()
+                .then((maps) => {
+                    geoNames = maps.iso3ToGeoName;
+                })
+                .catch((error: unknown) => {
+                    console.error('PAC planner: world map not available', error);
+                    failed = true;
+                });
         return () => {
             renderGeneration += 1;
             observer.disconnect();
@@ -168,7 +151,7 @@
                 {
                     id: SERIES_ID,
                     type: 'map',
-                    map: 'world',
+                    map: WORLD_MAP_NAME,
                     roam: true,
                     scaleLimit: {min: 1, max: 5},
                     selectedMode: false,
