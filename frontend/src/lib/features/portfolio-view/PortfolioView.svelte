@@ -340,6 +340,8 @@
         pageAlive = false;
         scopeReload.dispose();
         data.dispose();
+        // A transactions answer landing after the page left fills no other page's store (PERF-5c).
+        txCtl.dispose();
     });
 
     /** The Transazioni tab's rows: kept here, not in the tab, so leaving the tab and coming back asks nothing again. */
