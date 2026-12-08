@@ -40,6 +40,7 @@
     import type {BulkAction} from '$lib/components/table/types';
     import ColumnVisibilityToggle from '$lib/components/table/ColumnVisibilityToggle.svelte';
     import ConfirmModal from '$lib/components/ui/modals/ConfirmModal.svelte';
+    import InfoBanner from '$lib/components/ui/feedback/InfoBanner.svelte';
     import DocsLink from '$lib/components/ui/DocsLink.svelte';
     import {canEditBroker, canEditPaired} from '$lib/stores/reference/brokerStore';
     import {toasts} from '$lib/stores/app/toastStore.svelte';
@@ -949,6 +950,12 @@
             <p class="text-lf-danger-on-soft text-sm">{error}</p>
         </div>
     {:else}
+        <!-- PERF-5: an old list that nothing on the way will replace (its refresh failed) says so for as long as it stays. -->
+        {#if listStale && !refreshing}
+            <div data-testid="tx-list-stale-notice">
+                <InfoBanner variant="warning" message={$_('transactions.reloadFailed')} />
+            </div>
+        {/if}
         <!-- PERF-5: a list known old is seen and not acted on until the fresh one is applied. -->
         <div data-testid="tx-list" data-stale={listStale ? 'true' : 'false'} inert={listStale}>
             <TransactionsTable
