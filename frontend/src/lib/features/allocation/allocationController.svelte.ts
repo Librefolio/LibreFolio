@@ -2,9 +2,12 @@
  * The controller of the «Allocazione» tab (lane 80, F2): asks `POST /portfolio/allocation`, keeps the last answer, and
  * remembers the user's filters per page.
  *
- * - **One answer at a time.** Each `load` takes a sequence number; an answer that comes back after a newer ask is dropped,
- *   so a quick run of clicks never leaves the screen on an old question. The previous answer stays on screen while the next
- *   one is on its way (and after a failure, with `failed` set): the tab never blanks.
+ * - **One answer at a time.** Each `load` takes a sequence number; an answer that comes back after a newer ask is dropped
+ *   from the screen, so a quick run of clicks never leaves it on an old question. The previous answer stays on screen while
+ *   the next one is on its way (and after a failure, with `failed` set): the tab never blanks.
+ * - **An answer is asked once** (`allocationCache`, ALLOC-2): a question already answered is shown at once and not asked
+ *   again; after a portfolio write or «Aggiorna» its answer is shown at once and asked again. The cache outlives the
+ *   controller: the tab opened again asks nothing it holds.
  * - **Filters per page.** The Dashboard and every broker keep their own (`allocation-filters:dashboard`,
  *   `allocation-filters:broker:<id>`, a user-scoped key). What was stored is read once, defensively (`parseFilters`); a
  *   change is written at once. First opening: the whole portfolio.
@@ -16,6 +19,7 @@
  * @module features/allocation/allocationController
  */
 import {zodiosApi} from '$lib/api';
+import {fetchAllocation, peekAllocation} from './allocationCache';
 import {getUserStorage, setUserStorage} from '$lib/utils/storage';
 import {emptyFilters, parseFilters, serializeFilters, type AllocationFilters} from './allocationFilters';
 import {buildAllocationQuery, DEFAULT_ALLOCATION_DIMENSION, normalizeAllocation, type AllocationAsk, type AllocationDimension, type AllocationQuery, type AllocationResponse, type RawAllocationResponse} from './allocationQuery';
@@ -74,16 +78,26 @@ export class AllocationController {
         this.mode = next;
     }
 
-    /** Asks the backend. Resolves when this ask is answered, failed or dropped; never rejects. */
+    /**
+     * Shows what the cache holds for this ask, and asks the backend unless that answer is fresh. Resolves when this ask is
+     * answered, failed or dropped; never rejects.
+     */
     async load(ask: AllocationAsk): Promise<void> {
         if (this.#disposed) return;
         const sequence = ++this.#sequence;
-        this.loading = true;
         this.failed = false;
+        const held = peekAllocation(ask);
+        if (held) this.response = held.response;
+        if (held && !held.stale) {
+            // An older ask may still be on its way: it no longer owns the screen, nor the busy flag.
+            this.loading = false;
+            return;
+        }
+        this.loading = true;
         try {
-            const answer = await this.#deps.fetch(buildAllocationQuery(ask));
+            const answer = await fetchAllocation(ask, async () => normalizeAllocation(await this.#deps.fetch(buildAllocationQuery(ask))));
             if (this.#disposed || sequence !== this.#sequence) return;
-            this.response = normalizeAllocation(answer);
+            if (answer) this.response = answer;
         } catch {
             if (this.#disposed || sequence !== this.#sequence) return;
             this.failed = true;

@@ -608,3 +608,164 @@ describe('TransactionFormModal — a charge under a new parent of the Bulk (66 T
         expect(screen.queryByTestId('tx-form-parent-open')).toBeNull();
     });
 });
+
+// ---------------------------------------------------------------------------------------------------------------
+//  66 DLG-3 — the group of a saved parent. In the Bulk's form of a NEW row (the only form whose windows draw the group,
+//  DLG-4 and DLG-5), the other charges of its saved parent are read with `parent_ids`: at opening for the parent it
+//  arrives with, when picked for the one picked here (that case is in TransactionFormModal.link.test.ts, beside the
+//  picker). Nothing draws them yet: the parent box publishes the read's state
+//  (`data-group-state`: none, loading, ready, error) and how many charges came (`data-group-count`). The parent's own
+//  read (`ids`) is a separate one: either may fail alone.
+// ---------------------------------------------------------------------------------------------------------------
+
+const parentIdsCalls = () => queryApi().mock.calls.filter((c) => (c[0] as {queries: {parent_ids?: number[]}}).queries.parent_ids);
+/** A saved DEPOSIT (no asset): a parent a new FEE with no asset may have or pick. */
+const SAVED_DEP = (id = 10) => txRow({id, type: 'DEPOSIT', asset_id: null, quantity: '0', cash: {code: 'EUR', amount: '100'}, charges_count: 2});
+/** A new FEE of the Bulk under the saved parent `parentId` (`null`: none). */
+const newFeeUnder = (parentId: number | null, over: Record<string, unknown> = {}) => txRow({id: 0, type: 'FEE', asset_id: null, quantity: '0', cash: {code: 'EUR', amount: '-2'}, description: 'new fee', parent_transaction_id: parentId, ...over});
+
+async function groupIs(state: 'none' | 'loading' | 'ready' | 'error', count?: number) {
+    await waitFor(() => expect(parentBox(), `66 DLG-3: the group is not ${state}`).toHaveAttribute('data-group-state', state));
+    if (count !== undefined) expect(parentBox()).toHaveAttribute('data-group-count', String(count));
+}
+
+describe('TransactionFormModal — the other charges of a saved parent (66 DLG-3)', () => {
+    beforeAll(async () => {
+        vi.mocked(zodiosApi.get_transaction_types_api_v1_transactions_types_get).mockResolvedValue(TYPES_WITH_CHARGE_ROLES);
+        await setupI18n();
+        await ensureTypesLoaded();
+    });
+
+    beforeEach(() => {
+        queryApi().mockReset();
+        queryApi().mockImplementation(async () => []);
+        guideAnchors.clear();
+    });
+
+    afterEach(() => {
+        cleanup();
+        guideAnchors.clear();
+    });
+
+    it('a new FEE under a saved parent: the parent and its charges read at opening; only that parent’s charges kept', async () => {
+        answer(
+            () => [SAVED_DEP()],
+            () => [chargeRow(11, 'FEE', '2'), chargeRow(12, 'TAX', '5'), chargeRow(99, 'FEE', '1', 77)],
+        );
+        bulkNewRow(newFeeUnder(10));
+
+        await groupIs('ready', 2);
+        expect(parentIdsCalls(), 'one read of the group').toHaveLength(1);
+        expect((parentIdsCalls()[0][0] as {queries: {parent_ids: number[]}}).queries.parent_ids).toEqual([10]);
+        await waitFor(() => expect(parentBox()).toHaveAttribute('data-state', 'ready'));
+        expect(idsCalls(), 'the parent read as before').toHaveLength(1);
+    });
+
+    it('the group read fails: the group says so, the parent is shown as before', async () => {
+        answer(
+            () => [SAVED_DEP()],
+            () => {
+                throw new Error('injected');
+            },
+        );
+        bulkNewRow(newFeeUnder(10));
+
+        await groupIs('error');
+        await waitFor(() => expect(parentBox()).toHaveAttribute('data-state', 'ready'));
+        expect(screen.getByTestId('tx-form-parent-summary')).toHaveTextContent('#10');
+    });
+
+    it('the parent read fails: its charges still arrive', async () => {
+        answer(
+            () => {
+                throw new Error('injected');
+            },
+            () => [chargeRow(11, 'FEE', '2')],
+        );
+        bulkNewRow(newFeeUnder(10));
+
+        await groupIs('ready', 1);
+        await waitFor(() => expect(parentBox()).toHaveAttribute('data-state', 'error'));
+    });
+
+    it('loading until the answer; a late failure for the previous opening is dropped', async () => {
+        const late = deferred<unknown[]>();
+        answer(
+            (ids) => [SAVED_DEP(ids[0])],
+            (ids) => (ids[0] === 10 ? late.promise : [chargeRow(21, 'FEE', '1', 20)]),
+        );
+        const {rerender} = bulkNewRow(newFeeUnder(10), {openKey: 0});
+        await groupIs('loading');
+
+        await rerender({open: true, openKey: 1, items: [newFeeUnder(20)]});
+        await groupIs('ready', 1);
+
+        late.reject(new Error('late'));
+        for (let i = 0; i < 5; i++) await tick();
+        expect(parentBox()).toHaveAttribute('data-group-state', 'ready');
+        expect(parentBox()).toHaveAttribute('data-group-count', '1');
+    });
+
+    it('a late answer for the previous opening is dropped, even a good one', async () => {
+        const late = deferred<unknown[]>();
+        answer(
+            (ids) => [SAVED_DEP(ids[0])],
+            (ids) => (ids[0] === 10 ? late.promise : [chargeRow(21, 'FEE', '1', 20)]),
+        );
+        const {rerender} = bulkNewRow(newFeeUnder(10), {openKey: 0});
+        await groupIs('loading');
+
+        await rerender({open: true, openKey: 1, items: [newFeeUnder(20)]});
+        await groupIs('ready', 1);
+
+        late.resolve([chargeRow(11, 'FEE', '2'), chargeRow(12, 'TAX', '5')]);
+        for (let i = 0; i < 5; i++) await tick();
+        expect(parentBox()).toHaveAttribute('data-group-count', '1');
+    });
+
+    it('opened again on the same parent after a failed read: read again', async () => {
+        let fail = true;
+        answer(
+            () => [SAVED_DEP()],
+            () => {
+                if (fail) throw new Error('injected');
+                return [chargeRow(11, 'FEE', '2')];
+            },
+        );
+        const {rerender} = bulkNewRow(newFeeUnder(10), {openKey: 0});
+        await groupIs('error');
+
+        fail = false;
+        await rerender({open: true, openKey: 1, items: [newFeeUnder(10)]});
+        await groupIs('ready', 1);
+        expect(parentIdsCalls()).toHaveLength(2);
+    });
+
+    it('no read where no window draws the group: a charge viewed, a new parent handed by the Bulk', async () => {
+        answer(
+            () => [PARENT_10()],
+            () => [chargeRow(11, 'FEE', '2')],
+        );
+        mount({mode: 'view', items: [FEE_ROW()]});
+        await waitFor(() => expect(parentBox()).toHaveAttribute('data-state', 'ready'));
+        expect(parentBox()).toHaveAttribute('data-group-state', 'none');
+        cleanup();
+
+        bulkNewRow(newFee());
+        await showsNewParent();
+        expect(parentIdsCalls(), 'never read').toHaveLength(0);
+    });
+
+    it('the row’s name the Bulk hands (`_rowRef`) makes nothing dirty and never reaches the payload', async () => {
+        const first = bulkNewRow(newFeeUnder(10, {_rowRef: 'row 7'}));
+        await groupIs('ready', 0);
+        await fireEvent.click(screen.getByTestId('tx-form-cancel'));
+        expect(screen.queryByTestId('confirm-modal-confirm'), 'closing asks nothing').toBeNull();
+        expect(first.onClose).toHaveBeenCalledTimes(1);
+        cleanup();
+
+        const second = bulkNewRow(newFeeUnder(10, {_rowRef: 'row 7'}));
+        await groupIs('ready', 0);
+        expect(await applyAndRead(second.onPushDraft)).not.toHaveProperty('_rowRef');
+    });
+});

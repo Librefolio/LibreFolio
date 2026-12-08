@@ -8,15 +8,14 @@
 <script lang="ts">
     import {MediaQuery} from 'svelte/reactivity';
     import {t} from '$lib/i18n';
+    import ExplainLabel from '$lib/components/ui/feedback/ExplainLabel.svelte';
     import DataTable from '$lib/components/table/DataTable.svelte';
     import type {ColumnDef} from '$lib/components/table/types';
     import {compareDecimal, fractionToPercent} from '$lib/utils/core/exactDecimal';
     import type {DraftPosition, PlannerDraft} from '../draft.svelte';
     import {formatPlannerPercentUnits, formatPlannerQuantity} from '../format';
-    import HelpTip from '../shared/HelpTip.svelte';
     import PositionBrokerCell from '../shared/PositionBrokerCell.svelte';
     import PositionQuantityCell from '../shared/PositionQuantityCell.svelte';
-    import {withHelpCues} from '../shared/columnHelp';
     import {getPlannerProfile, storageKey, testId} from '../profile';
 
     /** Read once, while the component is created: the Tool's profile. */
@@ -40,55 +39,52 @@
         return formatPlannerPercentUnits(fractionToPercent(position.ownershipShare));
     }
 
-    const columns = $derived.by((): ColumnDef<DraftPosition>[] =>
-        withHelpCues<DraftPosition>([
-            {
-                id: 'broker',
-                header: () => $t(`${KEY}.broker`),
-                type: 'custom',
-                sortable: false,
-                filterable: false,
-                minWidth: phone.current ? 90 : 160,
-                getValue: (position) => position.brokerName,
-                cell: (position) => {
-                    const share = shareText(position);
-                    return {type: 'custom', component: PositionBrokerCell, props: {name: position.brokerName, positionKey: position.key, role: position.accessRole, share, shareTitle: share === null ? '' : $t(`${KEY}.share`, {values: {share}})}};
-                },
+    const columns = $derived.by((): ColumnDef<DraftPosition>[] => [
+        {
+            id: 'broker',
+            header: () => $t(`${KEY}.broker`),
+            type: 'custom',
+            sortable: false,
+            filterable: false,
+            minWidth: phone.current ? 90 : 160,
+            getValue: (position) => position.brokerName,
+            cell: (position) => {
+                const share = shareText(position);
+                return {type: 'custom', component: PositionBrokerCell, props: {name: position.brokerName, positionKey: position.key, role: position.accessRole, share, shareTitle: share === null ? '' : $t(`${KEY}.share`, {values: {share}})}};
             },
-            {
-                id: 'quantity',
-                header: () => $t(`${KEY}.quantity`),
-                headerTooltip: () => $t(`${KEY}.quantityHelp`),
-                type: 'custom',
-                sortable: false,
-                filterable: false,
-                align: 'right',
-                width: 220,
-                minWidth: phone.current ? 150 : 200,
-                cell: (position) => ({type: 'custom', component: PositionQuantityCell, props: {draft, positionKey: position.key, assetLabel}}),
-            },
-            {
-                id: 'custody',
-                header: () => $t(`${KEY}.custody`),
-                headerTooltip: () => $t(`${KEY}.custodyHelp`),
-                type: 'text',
-                sortable: false,
-                filterable: false,
-                align: 'right',
-                minWidth: 120,
-                hiddenByDefault: phone.current,
-                getValue: (position) => formatPlannerQuantity(position.custody),
-                cell: (position) => formatPlannerQuantity(position.custody),
-            },
-        ]),
-    );
+        },
+        {
+            id: 'quantity',
+            header: () => $t(`${KEY}.quantity`),
+            headerTooltip: () => $t(`${KEY}.quantityHelp`),
+            type: 'custom',
+            sortable: false,
+            filterable: false,
+            align: 'right',
+            width: 220,
+            minWidth: phone.current ? 150 : 200,
+            cell: (position) => ({type: 'custom', component: PositionQuantityCell, props: {draft, positionKey: position.key, assetLabel}}),
+        },
+        {
+            id: 'custody',
+            header: () => $t(`${KEY}.custody`),
+            headerTooltip: () => $t(`${KEY}.custodyHelp`),
+            type: 'text',
+            sortable: false,
+            filterable: false,
+            align: 'right',
+            minWidth: 120,
+            hiddenByDefault: phone.current,
+            getValue: (position) => formatPlannerQuantity(position.custody),
+            cell: (position) => formatPlannerQuantity(position.custody),
+        },
+    ]);
 </script>
 
 {#if positions.length > 0}
     <div class="space-y-2 border-t border-lf-subtle pt-3" data-testid={testId('positions', profile)} data-asset-key={assetKey}>
         <div class="flex items-center gap-0.5">
-            <h4 class="text-sm font-semibold text-lf-primary">{$t(`${KEY}.title`)}</h4>
-            <HelpTip label={$t(`${KEY}.title`)} help={$t(`${KEY}.help`)} />
+            <h4 class="text-sm font-semibold text-lf-primary"><ExplainLabel text={$t(`${KEY}.title`)} help={$t(`${KEY}.help`)} /></h4>
         </div>
         <DataTable
             data={positions}

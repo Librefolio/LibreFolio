@@ -11,6 +11,8 @@
     import {tick, untrack} from 'svelte';
     import {PiggyBank, Save} from 'lucide-svelte';
     import {t} from '$lib/i18n';
+    import ExplainLabel from '$lib/components/ui/feedback/ExplainLabel.svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import ExactDecimalInput from '$lib/components/ui/input/ExactDecimalInput.svelte';
     import BrokerOperatingProfileBox from '$lib/features/brokers/profile/BrokerOperatingProfileBox.svelte';
     import {DEFAULT_CONVERSION_MODE, fromDraft, profileProblems, type OrderKind, type ProfileDraft, type ProfileGroup} from '$lib/features/brokers/profile/brokerOperatingProfile';
@@ -20,7 +22,7 @@
     import {brokerModesModified, defaultMode, type DraftBroker, type DraftFunding, type FundingSourceRef, type PlannerDraft} from '../draft.svelte';
     import {cldrCurrencyStep, formatPlannerMoneyPlain} from '../format';
     import {fundingSourceHelp} from '../modeText';
-    import {BADGE, BUTTON_LINK, BUTTON_PRIMARY, BUTTON_SECONDARY, HINT, ICON_BUBBLE, INPUT, INPUT_SUFFIX, LABEL_ROW, SECTION_TITLE, TITLE_INPUT, TOGGLE_CARD, TOGGLE_OFF, TOGGLE_ON} from '../ui';
+    import {BADGE, HINT, ICON_BUBBLE, INPUT, INPUT_SUFFIX, LABEL_ROW, SECTION_TITLE, TITLE_INPUT, TOGGLE_CARD, TOGGLE_OFF, TOGGLE_ON} from '../ui';
     import CurrencyCode from '../shared/CurrencyCode.svelte';
     import HelpTip from '../shared/HelpTip.svelte';
     import PlannerBrokerIcon from '../shared/PlannerBrokerIcon.svelte';
@@ -166,7 +168,7 @@
     }
 
     /** «Save to the broker»: the confirmation modal gives the focus back to it when it closes without writing (R1-C). */
-    let saveButton = $state<HTMLButtonElement | undefined>(undefined);
+    let saveButton = $state<HTMLElement | undefined>(undefined);
 
     function closeProfileSave(): void {
         if (savePhase === 'writing') return;
@@ -225,19 +227,18 @@
                 </div>
             {/if}
             {#if working.origin === 'copied'}
-                <button type="button" class="{BUTTON_LINK} sm:ml-auto" data-testid={testId('broker-editor-restore', profile)} onclick={restoreProposed}>
-                    {$t('tools.pacAllocator.planner.brokerEditor.restore', {default: 'Restore the copied values'})}
-                </button>
+                <Button variant="link" label={$t('tools.pacAllocator.planner.brokerEditor.restore', {default: 'Restore the copied values'})} class="sm:ml-auto" data-testid={testId('broker-editor-restore', profile)} onclick={restoreProposed} />
             {/if}
         </div>
 
         <section class="space-y-3" aria-labelledby="{ids}-modes" data-testid={testId('broker-editor-modes', profile)} data-origin={modesOrigin}>
             <div class="flex items-center gap-0.5">
-                <h3 id="{ids}-modes" class={SECTION_TITLE}>{$t('tools.pacAllocator.planner.brokerEditor.modes', {default: 'How you buy, currency by currency'})}</h3>
-                <HelpTip
-                    label={$t('tools.pacAllocator.planner.brokerEditor.modes', {default: 'How you buy, currency by currency'})}
-                    help={$t('tools.pacAllocator.planner.brokerEditor.modesHelp', {default: 'One block for each currency you buy in at this Broker: an Asset priced in that currency is bought with its rules. Drag the blocks into the order you prefer.'})}
-                />
+                <h3 id="{ids}-modes" class={SECTION_TITLE}>
+                    <ExplainLabel
+                        text={$t('tools.pacAllocator.planner.brokerEditor.modes', {default: 'How you buy, currency by currency'})}
+                        help={$t('tools.pacAllocator.planner.brokerEditor.modesHelp', {default: 'One block for each currency you buy in at this Broker: an Asset priced in that currency is bought with its rules. Drag the blocks into the order you prefer.'})}
+                    />
+                </h3>
             </div>
             {#if addedKey}
                 <p class="rounded-md border border-lf-warning-line bg-lf-warning-soft px-2.5 py-1.5 text-xs text-lf-warning-on-soft" data-testid={testId('mode-added-for', profile)}>
@@ -258,19 +259,19 @@
         {#if profile.fundingRoutes}
             <section class="space-y-3" aria-labelledby="{ids}-funding" data-testid={testId('broker-editor-funding', profile)}>
                 <div class="flex items-center gap-0.5">
-                    <h3 id="{ids}-funding" class={SECTION_TITLE}>{$t('tools.pacAllocator.planner.brokerEditor.funding', {default: 'Cash {name} may use', values: {name: working.name || '—'}})}</h3>
-                    <HelpTip
-                        label={$t('tools.pacAllocator.planner.brokerEditor.funding', {default: 'Cash {name} may use', values: {name: working.name || '—'}})}
-                        help={$t('tools.pacAllocator.planner.brokerEditor.fundingHelp', {default: 'Purchases on this Broker can be paid with its own cash and with every source in green here. Everything starts allowed: click a source to exclude it, click again to allow it.'})}
-                    />
+                    <h3 id="{ids}-funding" class={SECTION_TITLE}>
+                        <ExplainLabel
+                            text={$t('tools.pacAllocator.planner.brokerEditor.funding', {default: 'Cash {name} may use', values: {name: working.name || '—'}})}
+                            help={$t('tools.pacAllocator.planner.brokerEditor.fundingHelp', {default: 'Purchases on this Broker can be paid with its own cash and with every source in green here. Everything starts allowed: click a source to exclude it, click again to allow it.'})}
+                        />
+                    </h3>
                 </div>
                 <ul class="space-y-2">
                     {#each localCash as cash (cash.key)}
                         <li class="flex flex-wrap items-center gap-2 p-2 {TOGGLE_CARD} {TOGGLE_ON}" data-testid={testId('funding-local', profile)} data-currency={cash.currency}>
                             <PlannerBrokerIcon broker={working} size={20} />
-                            <span class="font-medium text-lf-primary">{working.name || '—'}</span>
+                            <span class="font-medium text-lf-primary"><ExplainLabel text={working.name || '—'} help={fundingSourceHelp($t, 'local', working.name, cash.currency)} /></span>
                             <CurrencyCode code={cash.currency} />
-                            <HelpTip label={working.name || '—'} help={fundingSourceHelp($t, 'local', working.name, cash.currency)} />
                         </li>
                     {/each}
                     {#each candidates as source (sourceKey(source))}
@@ -278,7 +279,14 @@
                         {@const info = sourceOf(source)}
                         {@const enabled = funding?.enabled === true}
                         <li class="{TOGGLE_CARD} {enabled ? TOGGLE_ON : TOGGLE_OFF}" data-testid={testId('funding', profile)} data-source={sourceKey(source)} data-enabled={enabled ? 'true' : 'false'}>
-                            <button type="button" class="flex w-full cursor-pointer flex-wrap items-center gap-2 p-2 text-left" aria-pressed={enabled} data-testid={testId('funding-toggle', profile)} onclick={() => toggleFunding(source, !enabled)}>
+                            <button
+                                type="button"
+                                role="switch"
+                                class="flex w-full cursor-pointer flex-wrap items-center gap-2 p-2 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-lf-focus"
+                                aria-checked={enabled}
+                                data-testid={testId('funding-toggle', profile)}
+                                onclick={() => toggleFunding(source, !enabled)}
+                            >
                                 {#if source.kind === 'contribution'}
                                     <span class={ICON_BUBBLE} style="width: 20px; height: 20px;"><PiggyBank size={12} aria-hidden="true" /></span>
                                 {:else}
@@ -350,16 +358,17 @@
 
     {#snippet footer()}
         {#if savable}
-            <button
-                bind:this={saveButton}
-                type="button"
-                class="{BUTTON_SECONDARY} sm:mr-auto"
+            <Button
+                bind:element={saveButton}
+                label={$t('tools.pacAllocator.planner.brokerEditor.profileSave.button')}
+                icon={Save}
+                class="sm:mr-auto"
                 disabled={!saveHasChanges || problems.length > 0 || savePhase === 'reading' || savePhase === 'confirm' || savePhase === 'writing'}
                 data-testid={testId('broker-editor-profile-save', profile)}
-                onclick={startProfileSave}><Save class="h-4 w-4" aria-hidden="true" />{$t('tools.pacAllocator.planner.brokerEditor.profileSave.button')}</button
-            >
+                onclick={startProfileSave}
+            />
         {/if}
-        <button type="button" class={BUTTON_SECONDARY} data-testid={testId('broker-editor-cancel', profile)} onclick={onclose}>{$t('common.cancel', {default: 'Cancel'})}</button>
-        <button type="button" class={BUTTON_PRIMARY} disabled={!working || problems.length > 0} data-testid={testId('broker-editor-apply', profile)} onclick={apply}>{$t('tools.pacAllocator.planner.applyToDraft', {default: 'Apply to the draft'})}</button>
+        <Button label={$t('common.cancel', {default: 'Cancel'})} data-testid={testId('broker-editor-cancel', profile)} onclick={onclose} />
+        <Button variant="primary" label={$t('tools.pacAllocator.planner.applyToDraft', {default: 'Apply to the draft'})} disabled={!working || problems.length > 0} data-testid={testId('broker-editor-apply', profile)} onclick={apply} />
     {/snippet}
 </PlannerDialog>

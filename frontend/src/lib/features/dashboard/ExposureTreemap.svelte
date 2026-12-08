@@ -19,6 +19,7 @@
     import {assetMenuItems, runAssetAction} from './assetActions';
     import {_} from '$lib/i18n';
     import ContextMenu from '$lib/components/ui/ContextMenu.svelte';
+    import {Button} from '$lib/components/ui/button';
     import {buildTooltipTheme, buildTooltipRow, buildTooltipHeader, buildTooltipDivider, scheduleFirstRenderStabilityFix} from '$lib/components/charts/echartsTooltipHelpers';
     import {formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
     import {getAssetTypeIconUrl} from '$lib/utils/assetTypes';
@@ -732,7 +733,7 @@
             onClose={() => (contextMenu = null)}
         />
     {/if}
-    <button type="button" class="absolute top-1 right-1 p-1 rounded bg-lf-card/80 border border-lf-subtle text-lf-muted hover:text-lf-secondary hover:bg-lf-card transition-colors" onclick={resetView} title={$_('dashboard.resetZoom')} data-testid="exposure-treemap-reset-zoom">
-        <RotateCcw size={12} />
-    </button>
+    <div class="absolute top-1 right-1">
+        <Button size="xs" display="icon" icon={RotateCcw} label={$_('dashboard.resetZoom')} onclick={resetView} data-testid="exposure-treemap-reset-zoom" />
+    </div>
 </div>

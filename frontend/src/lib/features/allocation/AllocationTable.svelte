@@ -12,11 +12,15 @@
   scroll when they do not fit. A row of an asset (an asset of a slice, an asset of the Asset dimension, an excluded asset) has
   the row menu with «View Asset».
 
+  The chart above and the table point at each other: with the mouse on a row, `onPoint` says which bucket it is (a slice, an
+  asset of a slice, a bucket left out; `null` for any other row and once the mouse leaves; a finger never hovers), and
+  `reveal(bucket)` opens a bucket's row, scrolls to it and flashes it.
+
   Test ids: `{testId}` (root, with `data-dimension`) and `{testId}-hint`; the rows are `DataTable`'s `tr[data-row-id]`, whose id says what
   they are: `slice:<bucket>`, `detail:<bucket>:<asset id>`, `excluded:bucket:<bucket>`, `excluded:asset:<id>`, `excluded:fixed:<reason>`.
 -->
 <script lang="ts">
-    import {onMount} from 'svelte';
+    import {onMount, tick} from 'svelte';
     import {_} from '$lib/i18n';
     import ColumnVisibilityToggle from '$lib/components/table/ColumnVisibilityToggle.svelte';
     import {attachOverflowMarqueeToDescendants} from '$lib/actions/scrollOnOverflow';
@@ -38,15 +42,32 @@
     interface Props {
         view: AllocationResponse;
         testId: string;
+        /** The bucket whose row the mouse is on; `null` when it is on none. */
+        onPoint?: (bucket: string | null) => void;
     }
 
-    let {view, testId}: Props = $props();
+    let {view, testId, onPoint}: Props = $props();
 
     let expanded = $state<ReadonlySet<string>>(new Set());
     let tableRef: DataTable<AllocationRow> | undefined = $state(undefined);
     let wrapper: HTMLDivElement | undefined = $state(undefined);
     // The names are drawn as HTML cells: the marquee attaches to them as they come and go.
     onMount(() => (wrapper ? attachOverflowMarqueeToDescendants(wrapper) : undefined));
+    // The rows are `DataTable`'s: the mouse is followed from here, on the element around them.
+    onMount(() => {
+        const element = wrapper;
+        if (!element) return;
+        const over = (event: PointerEvent) => {
+            if (event.pointerType === 'mouse') onPoint?.(bucketUnder(event.target));
+        };
+        const leave = () => onPoint?.(null);
+        element.addEventListener('pointerover', over);
+        element.addEventListener('pointerleave', leave);
+        return () => {
+            element.removeEventListener('pointerover', over);
+            element.removeEventListener('pointerleave', leave);
+        };
+    });
 
     // The country and sector names arrive from the stores: ask for them, and read their version so the labels are drawn again.
     $effect(() => {
@@ -65,6 +86,29 @@
         if (next.has(row.key)) next.delete(row.key);
         else next.add(row.key);
         expanded = next;
+    }
+
+    /** The bucket of the row an element sits in: a slice, an asset of a slice, or a bucket left out of the base. */
+    function bucketUnder(target: EventTarget | null): string | null {
+        const id = target instanceof Element ? target.closest('tr[data-row-id]')?.getAttribute('data-row-id') : null;
+        const row = id ? rows.find((candidate) => candidate.id === id) : undefined;
+        if (!row || (row.kind === 'excluded' && row.excluded !== 'bucket')) return null;
+        return row.key;
+    }
+
+    /**
+     * Shows a bucket's row, as the chart asks for it: a closed slice opens on its assets (it is never closed), and the table
+     * scrolls to the row and flashes it. A bucket left out of the base has its struck row; a bucket with no row, nothing.
+     */
+    export async function reveal(bucket: string): Promise<void> {
+        const row = rows.find((candidate) => candidate.key === bucket && (candidate.kind === 'slice' || candidate.excluded === 'bucket'));
+        if (!row) return;
+        if (row.expandable && !row.expanded) {
+            toggle(row);
+            // The table finds the row among those drawn: wait for the new ones.
+            await tick();
+        }
+        tableRef?.navigateToRowId(row.id);
     }
 
     const percent = (value: string | null | undefined) => (value == null ? '—' : formatPercent(parseFloat(value), {digits: 1, signed: false}));

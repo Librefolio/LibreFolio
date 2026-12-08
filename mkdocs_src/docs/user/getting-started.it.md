@@ -199,6 +199,7 @@ Successivamente, brevi guide si avviano la prima volta che raggiungi un punto in
 | **Broker** | Pagina Broker, modulo Aggiungi broker e dettagli del broker |
 | **FX** | Pagina FX, modulo Aggiungi coppia e dettagli della coppia |
 | **Asset** | Pagina Asset, modulo Aggiungi asset e dettagli dell'asset |
+| **Strumenti** | Pagina Strumenti: panoramica e aggiornamento |
 
 - Indicano controlli reali e non fanno mai clic, non caricano, non modificano e non salvano al posto tuo.
 - Una cornice pulsante contrassegna l'area di cui parla un passaggio; un piccolo cursore contrassegna un pulsante che puoi provare.

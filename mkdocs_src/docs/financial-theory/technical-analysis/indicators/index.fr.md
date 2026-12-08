@@ -1,17 +1,17 @@
 # 📉 Indicateurs techniques
 
-LibreFolio expose **22 indicateurs techniques calculés côté backend**, regroupés selon la propriété de marché qu'ils mesurent. Les mêmes contrats mathématiques alimentent les graphiques d'actifs, les graphiques FX compatibles, les annotations et les consommateurs analytiques tels que l'export IA.
+LibreFolio expose **24 indicateurs techniques calculés côté backend**, regroupés selon la propriété de marché qu'ils mesurent. Les mêmes contrats mathématiques alimentent les graphiques d'actifs, les graphiques FX compatibles, les annotations et les consommateurs analytiques tels que l'export IA.
 
-Les indicateurs comptent des **séances**, et non des jours calendaires : une séance est un jour où la série dispose d'une cotation propre — un prix pour un actif, un taux publié pour une paire FX. Un jour que la série remplit avec la dernière valeur connue — un week-end, un jour férié de marché, tout jour sans cotation — n'est pas une séance, et un prix stocké daté d'un week-end ou d'un jour férié de marché qui ne fait que répéter la clôture précédente ne l'est pas non plus (un [report stocké](../risk-metrics/data-quality.md#stored-carries)). Les périodes, la période d'initialisation et l'historique minimum sont tous comptés en séances, de sorte que l'indicateur SMA 200 calcule la moyenne des 200 dernières séances, soit environ 290 jours calendaires. Le graphique conserve ses dates calendaires : un indicateur n'a de valeurs que sur les séances, et sa ligne relie les jours de fermeture intermédiaires. La famille Risque compte ses fenêtres autrement. La Volatilité glissante, le Ratio de Sharpe glissant et le Bêta glissant comptent des **observations de rendement** de la série de rendements préparée pour l'actif : un rendement par séance, mesuré par rapport à la séance précédente — pour le Bêta glissant, pour chaque date du [calendrier commun](../risk-metrics/data-quality.md#alignment-what-missing-data-actually-costs) aux deux actifs — de sorte qu'une fenêtre de $w$ exploite $w$ rendements calculés à partir de $w + 1$ prix. Le **Rendement glissant** compte en **jours calendaires** : il compare chaque date avec la clôture retenue exactement $N$ jours calendaires plus tôt ([Rendement glissant](../../fundamentals/returns.md#rolling-return-calendar)), le même calcul que le [mode Rendement glissant](../../../user/assets/detail/chart.md#primary-modes) du graphique.
+Les indicateurs comptent des **séances**, et non des jours calendaires : une séance est un jour où la série possède une cotation qui lui est propre — un prix pour un actif, un taux publié pour une paire FX. Un jour que la série comble avec la dernière valeur connue — un week-end, un jour férié de marché, tout jour sans cotation — n'est pas une séance, et ne l'est pas non plus un prix stocké daté d'un week-end ou d'un jour férié de marché qui ne fait que répéter la clôture précédente (un [report stocké](../risk-metrics/data-quality.md#stored-carries)). Les périodes, la phase de chauffe et l'historique minimum se comptent tous en séances ; ainsi, une SMA 200 fait la moyenne des 200 dernières séances, soit environ 290 jours calendaires. Le graphique conserve ses dates calendaires : un indicateur n'a de valeurs que sur les séances, et sa courbe relie les jours de fermeture intermédiaires. La famille Risque compte ses fenêtres autrement. La Volatilité glissante, le Ratio de Sharpe glissant, la Semi-déviation glissante, les Gains / Pertes glissants et le Bêta glissant comptent des **observations de rendement** de la série de rendements préparée de l'actif : un rendement par séance, mesuré depuis la séance précédente — pour le Bêta glissant, par date du [calendrier commun](../risk-metrics/data-quality.md#alignment-what-missing-data-actually-costs) des deux actifs — de sorte qu'une fenêtre de $w$ utilise $w$ rendements issus de $w + 1$ prix. Le **Rendement glissant** compte des **jours calendaires** : il compare chaque date à la clôture résolue exactement $N$ jours calendaires plus tôt ([Rendement glissant](../../fundamentals/returns.md#rolling-return-calendar)), le même calcul que le [mode Rendement glissant](../../../user/assets/detail/chart.md#primary-modes) du graphique.
 
 !!! info "Les champs de prix ont leur importance"
 
-    Les indicateurs ne peuvent pas tous s'exécuter sur toutes les séries. **9 des 22** sont des
-    indicateurs en clôture seule et fonctionnent à la fois sur les actifs et les taux FX (EMA, SMA,
-    KAMA, MACD, RSI, ROC, PPO, RSI stochastique, Bandes de Bollinger). Les indicateurs nécessitant
-    le haut, le bas ou le volume sont réservés aux actifs et se déclarent indisponibles
-    lorsque ces champs n'existent pas. La famille **Risque** est également réservée aux actifs : les
-    mesures de risque glissantes ne sont pas produites pour les paires FX.
+    Tous les indicateurs ne peuvent pas fonctionner sur toutes les séries. **10 des 24** sont des
+    indicateurs à clôture seule et fonctionnent aussi bien sur les actifs que sur les taux FX (EMA, SMA, KAMA, MACD, RSI,
+    ROC, PPO, RSI stochastique, Bandes de Bollinger, Rendement glissant). Les indicateurs nécessitant le haut, le bas ou le
+    volume sont réservés aux actifs et se signalent comme indisponibles lorsque ces champs
+    n'existent pas. La famille **Risque** est également réservée aux actifs, à l'exception
+    du Rendement glissant, qui est aussi produit pour les paires FX.
 
 ---
 
@@ -37,12 +37,12 @@ Les indicateurs de momentum mesurent la vitesse, la pression directionnelle et l
 
 | Indicateur | Question principale | Données | Détails |
 |---|---|---|---|
-| **RSI** | Les acheteurs ou les vendeurs dominent-ils ? | Clôture | [📖](rsi.md) |
-| **MACD** | Le momentum de la tendance s'accélère-t-il ? | Clôture | [📖](macd.md) |
+| **RSI** | Qui domine, acheteurs ou vendeurs ? | Clôture | [📖](rsi.md) |
+| **MACD** | Le momentum de tendance accélère-t-il ? | Clôture | [📖](macd.md) |
 | **ROC** | À quelle vitesse le prix a-t-il changé ? | Clôture | [📖](roc.md) |
 | **RSI stochastique** | Où se situe le RSI dans sa plage récente ? | Clôture | [📖](stochastic-rsi.md) |
-| **PPO** | Quel est le momentum de la moyenne mobile en pourcentage ? | Clôture | [📖](ppo.md) |
-| **CCI** | À quelle distance le prix se situe-t-il de sa moyenne statistique récente ? | Haut, Bas, Clôture | [📖](cci.md) |
+| **PPO** | Quel est le momentum de moyenne mobile en pourcentage ? | Clôture | [📖](ppo.md) |
+| **CCI** | À quelle distance le prix se trouve-t-il de sa moyenne statistique récente ? | Haut, Bas, Clôture | [📖](cci.md) |
 
 ➡️ [Vue d'ensemble du groupe Momentum](momentum.md)
 
@@ -50,13 +50,13 @@ Les indicateurs de momentum mesurent la vitesse, la pression directionnelle et l
 
 ## 🌊 Volatilité
 
-Les indicateurs de volatilité mesurent l'amplitude, la dispersion et la largeur des canaux plutôt que la direction.
+Les indicateurs de volatilité mesurent l'amplitude, la dispersion et la largeur du canal plutôt que la direction.
 
 | Indicateur | Question principale | Données | Détails |
 |---|---|---|---|
 | **Bandes de Bollinger** | Quelle est la largeur de l'enveloppe statistique du prix ? | Clôture | [📖](bollinger-bands.md) |
-| **ATR** | Quelle est l'ampleur de la plage vraie typique ? | Haut, Bas, Clôture | [📖](atr.md) |
-| **NATR** | Quelle est l'ampleur de la volatilité par rapport au prix ? | Haut, Bas, Clôture | [📖](natr.md) |
+| **ATR** | Quelle est l'amplitude réelle typique ? | Haut, Bas, Clôture | [📖](atr.md) |
+| **NATR** | Quelle est l'ampleur de la volatilité relativement au prix ? | Haut, Bas, Clôture | [📖](natr.md) |
 | **Canaux de Donchian** | Quels sont le plus haut et le plus bas de la période ? | Haut, Bas | [📖](donchian-channels.md) |
 
 ➡️ [Vue d'ensemble du groupe Volatilité](volatility.md)
@@ -65,12 +65,12 @@ Les indicateurs de volatilité mesurent l'amplitude, la dispersion et la largeur
 
 ## 📊 Volume
 
-Les indicateurs de volume combinent la direction du prix avec l'activité de trading.
+Les indicateurs de volume combinent la direction du prix avec l'activité de négociation.
 
 | Indicateur | Question principale | Données | Détails |
 |---|---|---|---|
-| **OBV** | Le volume signé s'accumule-t-il ou se distribue-t-il ? | Clôture, Volume | [📖](obv.md) |
-| **MFI** | Le flux monétaire est-il une pression d'achat ou de vente ? | Haut, Bas, Clôture, Volume | [📖](mfi.md) |
+| **OBV** | Le volume signé est-il en accumulation ou en distribution ? | Clôture, Volume | [📖](obv.md) |
+| **MFI** | Le flux monétaire traduit-il une pression acheteuse ou vendeuse ? | Haut, Bas, Clôture, Volume | [📖](mfi.md) |
 
 ➡️ [Vue d'ensemble du groupe Volume](volume.md)
 
@@ -78,14 +78,16 @@ Les indicateurs de volume combinent la direction du prix avec l'activité de tra
 
 ## ⚠️ Risque
 
-Les indicateurs de risque transforment la série de prix elle-même en une lecture de risque glissante. Ils sont **réservés aux actifs** — les paires FX ne les produisent pas.
+Les indicateurs de risque transforment la série de prix elle-même en une lecture glissante du risque. Ils sont **réservés aux actifs** — les paires FX ne les produisent pas — à l'exception du **Rendement glissant**, qui s'exécute aussi sur les séries de taux FX.
 
 | Indicateur | Question principale | Données | Détails |
 |---|---|---|---|
-| **Repli sous le sommet** | À quelle distance le prix se situe-t-il sous le sommet courant ? | Clôture | [📖](../risk-metrics/current-drawdown.md) |
-| **Rendement glissant** | De combien le prix a-t-il évolué sur les $N$ derniers jours calendaires ? | Clôture | [📖](../../fundamentals/returns.md#rolling-return) |
+| **Repli sous le sommet** | À quelle distance le prix se trouve-t-il sous le sommet courant ? | Clôture | [📖](../risk-metrics/current-drawdown.md) |
+| **Rendement glissant** | De combien le prix a-t-il varié sur les $N$ derniers jours calendaires ? | Clôture | [📖](../../fundamentals/returns.md#rolling-return) |
 | **Volatilité glissante** | Quelle est la dispersion des rendements récents ? | Clôture | [📖](../risk-metrics/volatility.md) |
 | **Ratio de Sharpe glissant** | Le rendement excédentaire rémunère-t-il son risque ? | Clôture | [📖](../risk-metrics/sharpe-ratio.md) |
+| **Semi-déviation glissante** | Quelle est l'ampleur des baisses récentes sous un objectif ? | Clôture | [📖](../risk-metrics/sortino-ratio.md#downside-deviation) |
+| **Gains / Pertes glissants (Omega)** | Les gains récents ont-ils dépassé les pertes récentes ? | Clôture | [📖](../risk-metrics/omega-ratio.md#rolling-signal) |
 | **Bêta glissant** | Quelle est la sensibilité de l'actif à un actif de comparaison ? | Clôture + actif de comparaison | [📖](../risk-metrics/beta-active-return.md) |
 
 ➡️ [Vue d'ensemble des métriques de risque](../risk-metrics/index.md)

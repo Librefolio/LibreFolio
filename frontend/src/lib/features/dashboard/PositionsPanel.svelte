@@ -29,6 +29,7 @@
     import {_} from '$lib/i18n';
     import {Table2, Grid2x2, Globe, Briefcase, ArrowUpRight} from 'lucide-svelte';
     import ViewModeToggle from '$lib/components/ui/ViewModeToggle.svelte';
+    import {Button, ButtonGroup} from '$lib/components/ui/button';
     import type {PositionsGrouping} from '$lib/features/portfolio-view/portfolioDataScope';
     import {getUserStorage, getUserStorageKey, setUserStorage} from '$lib/utils/storage';
     import {onDestroy, untrack} from 'svelte';
@@ -175,6 +176,12 @@
         if (v === 'contribution') return 'performance';
         return v === 'performance' ? 'performance' : 'holdings';
     }
+
+    /** The Table / Map icons of the header. */
+    const visualOptions = $derived([
+        {value: 'table', icon: Table2, label: $_('dashboard.viewTable'), testId: 'positions-toggle-table'},
+        {value: 'map', icon: Grid2x2, label: $_('dashboard.viewMap'), testId: 'positions-toggle-map'},
+    ]);
 
     let semanticMode = $state<SemanticMode>(normalizeSemanticMode(loadPref(STORAGE_KEY_SEMANTIC, 'holdings')));
     let visualMode = $state<VisualMode>(loadPref(STORAGE_KEY_VISUAL, 'table'));
@@ -408,19 +415,10 @@
         </h2>
         <div class="order-3 flex w-full items-center gap-2 sm:order-2 sm:ml-auto sm:w-auto" data-testid="positions-selectors">
             <!-- Semantic toggle: Holdings / Performance -->
-            <div class="flex rounded-lg border border-lf-subtle text-xs overflow-hidden" data-testid="positions-semantic-toggle">
-                <button class="px-2.5 py-1 transition-colors {semanticMode === 'holdings' ? 'bg-lf-checked text-lf-on-checked' : 'text-lf-muted hover:bg-lf-hover'}" onclick={() => (semanticMode = 'holdings')} aria-pressed={semanticMode === 'holdings'} data-testid="positions-toggle-holdings">
-                    {$_('dashboard.holdingsTab') || 'Holdings'}
-                </button>
-                <button
-                    class="px-2.5 py-1 transition-colors {semanticMode === 'performance' ? 'bg-lf-checked text-lf-on-checked' : 'text-lf-muted hover:bg-lf-hover'}"
-                    onclick={() => (semanticMode = 'performance')}
-                    aria-pressed={semanticMode === 'performance'}
-                    data-testid="positions-toggle-performance"
-                >
-                    {$_('dashboard.performanceTab') || 'Performance'}
-                </button>
-            </div>
+            <ButtonGroup label={$_('dashboard.positionsMode')} data-testid="positions-semantic-toggle">
+                <Button label={$_('dashboard.holdingsTab')} size="sm" compact pressed={semanticMode === 'holdings'} onclick={() => (semanticMode = 'holdings')} data-testid="positions-toggle-holdings" />
+                <Button label={$_('dashboard.performanceTab')} size="sm" compact pressed={semanticMode === 'performance'} onclick={() => (semanticMode = 'performance')} data-testid="positions-toggle-performance" />
+            </ButtonGroup>
 
             <!-- Grouping toggle: Global / Broker (project 74), with two brokers or more -->
             {#if groupingAvailable}
@@ -439,20 +437,7 @@
             {/if}
 
             <!-- Visual toggle: Table / Map -->
-            <div class="flex rounded-lg border border-lf-subtle text-xs overflow-hidden" data-testid="positions-visual-toggle">
-                <button
-                    class="px-2 py-1 transition-colors {visualMode === 'table' ? 'bg-lf-neutral text-lf-secondary' : 'text-lf-muted hover:bg-lf-hover'}"
-                    onclick={() => (visualMode = 'table')}
-                    aria-pressed={visualMode === 'table'}
-                    title={$_('dashboard.viewTable')}
-                    data-testid="positions-toggle-table"
-                >
-                    <Table2 size={14} />
-                </button>
-                <button class="px-2 py-1 transition-colors {visualMode === 'map' ? 'bg-lf-neutral text-lf-secondary' : 'text-lf-muted hover:bg-lf-hover'}" onclick={() => (visualMode = 'map')} aria-pressed={visualMode === 'map'} title={$_('dashboard.viewMap')} data-testid="positions-toggle-map">
-                    <Grid2x2 size={14} />
-                </button>
-            </div>
+            <ViewModeToggle mode={visualMode} options={visualOptions} compact testId="positions-visual-toggle" onchange={(mode) => (visualMode = mode === 'map' ? 'map' : 'table')} />
         </div>
         <div class="order-2 ml-auto flex items-center gap-2 sm:order-3 sm:ml-0" data-testid="positions-header-links">
             {#if visualMode === 'table' && activeTableRef}

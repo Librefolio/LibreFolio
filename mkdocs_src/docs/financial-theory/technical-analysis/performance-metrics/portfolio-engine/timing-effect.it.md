@@ -1,90 +1,89 @@
-# ⏱️ Effetto Timing
+# ⏱️ Effetto timing
 
-## 💡 Cos'è?
+## 💡 Che cos'è?
 
-L'**Effetto Timing** misura quanto il momento e l'importo dei versamenti e dei prelievi hanno inciso sul rendimento personale dell'investitore rispetto al rendimento della strategia sottostante, neutralizzando l’effetto dei flussi di cassa esterni.
+L'**effetto timing** misura quanto la tempistica e l'entità dei tuoi depositi e prelievi (flussi di cassa) hanno inciso sul tuo rendimento personale come investitore rispetto al rendimento della strategia sottostante, neutralizzando l'effetto dei flussi di cassa esterni.
 
-Viene calcolato come differenza tra il rendimento cumulativo ponderato per il denaro (MWRR) e il rendimento cumulativo ponderato per il tempo (TWRR):
+Viene calcolato come la differenza tra il rendimento cumulato ponderato per il denaro e il rendimento cumulato ponderato per il tempo:
 
 $$
-\text{Effetto Timing} = \text{MWRR}_{\text{cumulativo}} - \text{TWRR}_{\text{cumulativo}}
+\text{Effetto timing} = \text{MWRR}_{\text{cumulato}} - \text{TWRR}_{\text{cumulato}}
 $$
 
-Si esprime in **punti percentuali (pp)**.
+È espresso in **punti percentuali (pp)**.
 
 ---
 
-## 🧮 Come interpretare l'Effetto Timing
+## 🧮 Come interpretare l'effetto timing
 
-Confrontando il [MWRR Cumulativo](mwrr.md#cumulative-mwrr) (che risente del timing dei flussi) con il [TWRR Cumulativo](twrr.md) (che neutralizza l'impatto dei flussi), l'Effetto Timing evidenzia la differenza tra rendimento personale dell’investitore e rendimento della strategia, attribuibile al timing e alla dimensione dei flussi di cassa:
+Confrontando il [MWRR cumulato](mwrr.md#cumulative-mwrr) (che include la tempistica dei flussi di cassa) con il [TWRR cumulato](twrr.md) (che neutralizza la tempistica dei flussi di cassa), l'effetto timing evidenzia la differenza tra il rendimento personale dell'investitore e il rendimento della strategia, attribuibile alla tempistica e all'entità dei flussi di cassa:
 
-- **Effetto Timing Positivo ($> 0$ pp):** I flussi di cassa sono avvenuti in momenti favorevoli (ad esempio, acquistando asset a sconto durante un ribasso del mercato). Il tuo rendimento personale (MWRR) è superiore a quello della strategia pura (TWRR).
-- **Effetto Timing Negativo ($< 0$ pp):** I flussi di cassa sono avvenuti in momenti sfavorevoli (ad esempio, depositando ingenti somme ai massimi di mercato, subito prima di una correzione). Il tuo rendimento personale (MWRR) è inferiore a quello della strategia pura (TWRR).
-- **Effetto Timing vicino allo Zero ($\approx 0$ pp):** I flussi di cassa hanno avuto un impatto minimo sulla performance (ad esempio, in caso di versamenti molto piccoli o se il mercato è rimasto piatto durante le transazioni).
+- **Effetto timing positivo ($> 0$ pp):** I tuoi flussi di cassa si sono verificati in momenti favorevoli (ad es., acquisto di asset a sconto durante un calo di mercato). Il tuo rendimento personale (MWRR) è superiore al rendimento puro della strategia (TWRR).
+- **Effetto timing negativo ($< 0$ pp):** I tuoi flussi di cassa si sono verificati in momenti sfavorevoli (ad es., deposito di ingenti somme sul picco del mercato subito prima di una correzione). Il tuo rendimento personale (MWRR) è inferiore al rendimento puro della strategia (TWRR).
+- **Effetto timing quasi nullo ($\approx 0$ pp):** I tuoi flussi di cassa hanno avuto un impatto scarso o nullo sulla performance (ad es., se hai effettuato depositi molto piccoli o se il mercato è rimasto piatto durante le tue transazioni).
 
-Entrambi i lati usano lo stesso flusso NAV del motore di portafoglio e lo stesso modello di flussi della baseline di capitale. Le rettifiche di capitale in natura influenzano quindi coerentemente entrambi i confini, MWRR e TWRR.
-
----
-
-## 🔢 Esempi Numerici
-
-### 📈 Esempio 1: Effetto Timing Positivo (Flussi Favorevoli)
-* **TWRR Cumulativo (Rendimento Strategia):** $+20\%$
-* **MWRR Cumulativo (Rendimento Investitore):** $+28\%$
-
-$$
-\text{Effetto Timing} = 28\% - 20\% = +8\text{ pp}
-$$
-
-* **Interpretazione:** La strategia degli asset sottostanti ha generato un rendimento del $+20\%$. Tuttavia, poiché hai aggiunto una quota significativa di capitale al portafoglio prima che il mercato salisse, il tuo rendimento personale ponderato per il denaro è salito al $+28\%$. Il timing e la dimensione dei tuoi versamenti hanno contribuito positivamente per **$+8$ punti percentuali** di rendimento aggiuntivo.
-
-### 📉 Esempio 2: Effetto Timing Negativo (Flussi Sfavorevoli)
-* **TWRR Cumulativo (Rendimento Strategia):** $+20\%$
-* **MWRR Cumulativo (Rendimento Investitore):** $+12\%$
-
-$$
-\text{Effetto Timing} = 12\% - 20\% = -8\text{ pp}
-$$
-
-* **Interpretazione:** La strategia ha generato un rendimento del $+20\%$. Tuttavia, hai versato una parte significativa di capitale vicino ai massimi di mercato, poco prima di una discesa. Questo ha fatto sì che una quota maggiore del tuo denaro fosse esposta alla fase di calo, riducendo il tuo rendimento personale al $+12\%$. Il timing dei flussi ha ridotto il tuo rendimento di **$-8$ punti percentuali**.
+Entrambi i lati utilizzano lo stesso flusso NAV del motore di portafoglio e lo stesso modello dei flussi con capitale di riferimento. Le rettifiche di capitale in natura influenzano quindi in modo coerente sia i valori limite del MWRR sia quelli del TWRR.
 
 ---
 
-## ⚖️ Cosa Cattura e Cosa Non Cattura
+## 🔢 Esempi numerici
 
-### 🎯 Cosa Cattura
-- **Impatto del timing dei versamenti/prelievi:** Se hai aggiunto liquidità durante i minimi di mercato (acquistando a sconto) o i massimi (acquistando a caro prezzo).
-- **Impatto della dimensione dei flussi:** I flussi di cassa più grandi hanno un peso maggiore nel calcolo del MWRR, e l'Effetto Timing riflette questa dinamica.
-- **L'"Investor Gap":** la distanza tra il rendimento della strategia e il rendimento effettivamente ottenuto dall’investitore, dovuta al timing e alla dimensione dei flussi.
+### 📈 Esempio 1: Effetto timing positivo (afflussi favorevoli)
+* **TWRR cumulato (performance della strategia):** $+20\%$
+* **MWRR cumulato (performance dell'investitore):** $+28\%$
 
-### 🚫 Cosa Non Cattura
-- **Profitto monetario assoluto:** Un Effetto Timing positivo di $+5$ pp può esistere anche se il portafoglio è in perdita (ad esempio, se il TWRR è al $-20\%$ e il MWRR al $-15\%$). Per valutare il guadagno in valuta, consulta il [P&L del Periodo](period-pnl.md).
-- **Rischio e volatilità:** Non fornisce indicazioni sul profilo di rischio o sulla volatilità degli asset.
-- **Impatto disaggregato di imposte e costi:** l'Effetto Timing non scompone imposte e costi; eventuali costi e imposte possono essere mostrati separatamente nel P&L del periodo.
-- **Qualità intrinseca della strategia:** Un Effetto Timing elevato può verificarsi anche su un asset scadente se lo si acquista subito prima di un rimbalzo temporaneo. Controlla sempre il [TWRR](twrr.md) per giudicare la bontà degli asset.
+$$
+\text{Effetto timing} = 28\% - 20\% = +8\text{ pp}
+$$
 
----
+* **Interpretazione:** La strategia sull'asset sottostante ha generato un rendimento di $+20\%$. Tuttavia, poiché hai aggiunto una quantità significativa di capitale al portafoglio prima che il mercato salisse, il tuo rendimento personale ponderato per il denaro è aumentato a $+28\%$. La tempistica e l'entità dei tuoi afflussi hanno contribuito per **$+8$ punti percentuali** di performance aggiuntiva.
 
-## 🖥️ Uso nella Dashboard
-LibreFolio mostra l'Effetto Timing all'interno della scheda **Rendimenti** della dashboard. Questa scheda riassume i principali indicatori delle performance del tuo portafoglio:
+### 📉 Esempio 2: Effetto timing negativo (afflussi sfavorevoli)
+* **TWRR cumulato (performance della strategia):** $+20\%$
+* **MWRR cumulato (performance dell'investitore):** $+12\%$
 
-- **Effetto Timing:** Differenza tra MWRR cumulativo e TWRR cumulativo, che mostra l'impatto del timing e della dimensione dei flussi.
-- **ROI Semplice:** rendimento percentuale intuitivo del periodo. È utile per leggere rapidamente il risultato, ma non considera il timing dei flussi con la stessa precisione del MWRR.
-- **TWRR Cumulativo:** Il rendimento della strategia sottostante, neutralizzando i flussi di cassa.
-- **MWRR Cumulativo:** Il rendimento del capitale reale, considerando i flussi di cassa.
-- **MWRR Annualizzato:** La velocità annua composta con cui è cresciuto il tuo capitale.
+$$
+\text{Effetto timing} = 12\% - 20\% = -8\text{ pp}
+$$
 
-!!! note "Tooltip Sintetico"
-
-    Differenza tra MWRR cumulativo e TWRR cumulativo. Mostra quanto il timing e l'importo dei flussi hanno inciso sul rendimento complessivo.
-
+* **Interpretazione:** La strategia sull'asset sottostante ha generato un rendimento di $+20\%$. Tuttavia, hai aggiunto capitale significativo vicino al picco del mercato subito prima di un calo. Ciò ha concentrato una quota maggiore del tuo denaro durante un periodo di scarsa performance, facendo scendere il tuo rendimento personale ponderato per il denaro a $+12\%$. La tua tempistica ha ridotto il rendimento di **8** punti percentuali.
 
 ---
 
-## 🔗 Relazione con le altre Metriche
+## ⚖️ Cosa rileva e cosa non rileva
 
-- **[ROI Semplice](roi.md):** Misura il guadagno o la perdita percentuale in rapporto al capitale investito.
-- **[TWRR](twrr.md):** Misura il rendimento della strategia o degli asset neutralizzando il timing dei flussi.
-- **[MWRR](mwrr.md):** Misura il rendimento del capitale considerando importi e timing dei flussi.
-- **[P&L del Periodo](period-pnl.md):** Misura il profitto o la perdita in termini monetari assoluti generati nel periodo.
-- **[Panoramica delle Metriche di Performance](../index.md):** Tutte le metriche di performance a colpo d'occhio.
+### 🎯 Cosa rileva
+- **Impatto della tempistica di depositi/prelievi:** Se hai aggiunto liquidità durante i minimi di mercato (acquistando a prezzi bassi) o i picchi (acquistando a prezzi alti).
+- **Impatto dell'entità dei flussi:** I flussi di cassa più consistenti hanno un peso maggiore e un impatto maggiore sul MWRR, che l'effetto timing riflette.
+- **Il "gap dell'investitore":** la distanza tra il rendimento della strategia e il rendimento effettivamente ottenuto dall'investitore, dovuta alla tempistica e all'entità dei flussi di cassa.
+
+### 🚫 Cosa non rileva
+- **Profitto monetario assoluto:** Un effetto timing positivo di $+5$ pp può esistere anche se il portafoglio è in perdita netta (ad es., il TWRR è $-20\%$ e il MWRR è $-15\%$). Usa il [P&L periodo](period-pnl.md) per valutare i guadagni monetari.
+- **Rischio e volatilità:** Non indica il profilo di rischio o la volatilità degli asset.
+- **Impatto disaggregato di imposte e costi:** l'effetto timing non scompone imposte e costi; eventuali costi e imposte possono essere mostrati separatamente nel P&L periodo.
+- **Qualità intrinseca degli asset:** Un effetto timing elevato può verificarsi su un asset scarso se acquisti subito prima di un rimbalzo temporaneo. Controlla sempre il [TWRR](twrr.md) per giudicare la qualità dell'asset.
+
+---
+
+## 🖥️ Integrazione nell'interfaccia e utilizzo della dashboard
+LibreFolio mostra l'effetto timing nella scheda **Rendimenti** della dashboard. Questa scheda aggrega gli indicatori chiave della performance del tuo investimento:
+
+- **Effetto timing:** Differenza tra MWRR cumulato e TWRR cumulato, che mostra come i tuoi flussi di cassa hanno influito sui tuoi rendimenti.
+- **ROI semplice:** rendimento percentuale intuitivo per il periodo. È utile per un controllo rapido della performance, ma non tiene conto della tempistica dei flussi di cassa con la stessa precisione del MWRR.
+- **TWRR cumulato:** Rendimento della strategia sottostante, che neutralizza gli impatti dei flussi di cassa.
+- **MWRR cumulato:** Rendimento del tuo capitale effettivo, che tiene conto dei flussi di cassa.
+- **MWRR annualizzato:** Il tasso di crescita composto annualizzato del tuo denaro.
+
+!!! note "Suggerimento per il tooltip"
+
+    Se positivo, i depositi e i prelievi sono avvenuti in momenti favorevoli e hanno migliorato il tuo rendimento rispetto alla strategia pura. Se negativo, sono avvenuti in momenti sfavorevoli.
+
+---
+
+## 🔗 Metriche di performance correlate
+
+- **[ROI semplice](roi.md):** Misura il guadagno o la perdita percentuale assoluta rispetto al capitale investito.
+- **[TWRR](twrr.md):** Misura il rendimento della strategia o degli asset sottostanti, ignorando la tempistica dei flussi di cassa dell'investitore.
+- **[MWRR](mwrr.md):** Misura il rendimento del capitale dell'investitore, considerando sia la performance degli asset sia la tempistica dei flussi di cassa.
+- **[P&L periodo](period-pnl.md):** Misura il profitto o la perdita assoluti in valuta fiat generati dal portafoglio nell'intervallo di tempo selezionato.
+- **[Panoramica delle metriche di performance](../index.md):** Tutte le metriche di performance a colpo d'occhio.

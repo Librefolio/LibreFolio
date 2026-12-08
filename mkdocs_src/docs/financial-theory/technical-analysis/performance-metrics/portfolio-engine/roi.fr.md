@@ -57,7 +57,7 @@ $$
 r_{\mathrm{ann}}=(1+r_{\mathrm{net}})^{365/d}-1
 $$
 
-La fenêtre commence à la première transaction affectant un lot : BUY, SELL, ADJUSTMENT ou TRANSFER. Les valeurs sur une période inférieure à 30 jours sont supprimées. Les définitions complètes figurent dans [Rendement annualisé net](net-annualized-return.md).
+La fenêtre commence à la première transaction affectant un lot : BUY, SELL, ADJUSTMENT, TRANSFER ou REWARD. Les valeurs sur une période inférieure à 30 jours sont supprimées. Les définitions complètes figurent dans [Rendement annualisé net](net-annualized-return.md).
 
 ## ⚠️ Le défaut : la dilution due aux flux de trésorerie
 

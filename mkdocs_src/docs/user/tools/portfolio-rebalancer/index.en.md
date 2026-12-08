@@ -221,10 +221,10 @@ $$
 
 The table **Maximum acceptable cost** turns the fidelity into money, as in the
 PAC, but on $F$: the line above it reads *The figures hold for your total of*
-followed by $F$. Each row is an amount of money in the wrong place $d$, at
-$1\%$, $2.5\%$, $5\%$ (the **reference** row), and $10\%$ of $F$, rounded to
-two significant digits; each cell is the most the plan may spend to put that
-money back where the targets want it:
+followed by $F$. Each row is an amount of money in the wrong place $d$: the
+**reference** row is the round figure nearest to $5\%$ of $F$, chosen as in the
+PAC, and the other rows are a fifth, half and twice it. Each cell is the most
+the plan may spend to put that money back where the targets want it:
 
 $$
 \frac{2\,\lambda\,d^2}{F}

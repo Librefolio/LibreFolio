@@ -123,7 +123,10 @@ def plan_policy(turns: int, *, run_limit_ms: int = RUN_LIMIT_MS, grace_ms: int =
     return ToolOperationPolicy(
         operation="plan",
         pure=True,
-        deterministic=True,
+        # Fresh seeds at every request (``seed_runs.fresh_seeds``): among plans that reach the same score, when the
+        # tie-breaks do not settle on one, the seed picks it, so the same parameters may publish another plan (the
+        # developer's decision of 04/12/2026).
+        deterministic=False,
         deduplication="none",
         max_parameter_bytes=262_144,
         max_result_bytes=_PLAN_RESULT_BYTES,
@@ -215,7 +218,10 @@ class PacAllocatorTool(ToolPlugin):
         ToolService(
             tool_code="portfolio_rebalancer",
             name="Portfolio rebalancer",
-            description="Bring an already invested portfolio towards its targets: it buys and, if you allow it, sells, estimating fees and taxes. It places no orders.",
+            # TODO(1.5, C2): the description says only what 1.4 does, buying. When sales and taxes arrive, put them back here
+            # and in the four ``i18n/*.json`` (the earlier text: «it buys and, if you allow it, sells, estimating fees and
+            # taxes»).
+            description="Bring an already invested portfolio towards its targets by buying with your cash and contributions, estimating fees. It places no orders.",
             name_i18n_key="tools.portfolioRebalancer.name",
             description_i18n_key="tools.portfolioRebalancer.description",
             category="allocation",

@@ -11,7 +11,8 @@
  *     Otherwise the charges are read (`query_transactions_api_v1_transactions_get` with `parent_ids`, as the page does
  *     today) and added to the store; a plan (`deletePlan`) with parents whose charges are not all selected sets `panel`
  *     and waits for the choice; an empty plan opens the Bulk at once. A failed read calls `onReadFailed` and opens
- *     nothing.
+ *     nothing. A later `start` or a `cancel()` wins over a read still in flight: its answer opens nothing, its failure
+ *     calls nothing (FIX-2).
  *   - `counts`: the page's numbers, from the same intent the Bulk receives (`deleteIntent`): keep = the charges kept,
  *     all = every row «Delete all» deletes.
  *   - `choose(choice)`: the panel closes, `openBulk({action: 'delete', ...deleteIntent(ids, plan, choice)})`, which
@@ -158,6 +159,70 @@ describe('createChargesDeleteFlow — start', () => {
         expect(onReadFailed).toHaveBeenCalledTimes(1);
         expect(openBulk).not.toHaveBeenCalled();
         expect(flow.panel ?? null).toBeNull();
+    });
+});
+
+describe('createChargesDeleteFlow — a later start or a cancel wins over a read in flight (FIX-2)', () => {
+    /** The next read waits until the case lets it answer, with these rows or with an error. */
+    function heldRead() {
+        let answer!: (rows: TXReadItem[]) => void;
+        let fail!: (e: Error) => void;
+        readMock().mockImplementationOnce((() => new Promise<TXReadItem[]>((resolve, reject) => ((answer = resolve), (fail = reject)))) as never);
+        return {answer: (rows: TXReadItem[]) => answer(rows), fail: (e: Error) => fail(e)};
+    }
+
+    it('a start without parents after a start still reading: the Bulk opens on the second, the late answer opens nothing', async () => {
+        const held = heldRead();
+        const {flow, openBulk} = makeFlow();
+
+        const first = flow.start([BUY]);
+        await flow.start([DEP]);
+        held.answer([FEE, TAX]);
+        await first;
+
+        const intent = onlyIntent(openBulk);
+        expect(intent.txIds, 'the second start').toEqual([DEP.id]);
+        expect(flow.panel ?? null, 'the late answer opens no panel').toBeNull();
+    });
+
+    it('a second start with a parent answers first: its panel stays, the first answer, late, does not replace it', async () => {
+        const held = heldRead();
+        answerRead([FEE, TAX]);
+        const {flow, openBulk} = makeFlow();
+
+        const first = flow.start([BUY]);
+        await flow.start([BUY, DEP]);
+        expect(flow.panel?.ids, 'premise: the second panel').toEqual([BUY.id, DEP.id]);
+        held.answer([FEE, TAX]);
+        await first;
+
+        expect(flow.panel?.ids, 'still the second panel').toEqual([BUY.id, DEP.id]);
+        expect(openBulk).not.toHaveBeenCalled();
+    });
+
+    it('a read that fails after a later start: onReadFailed is not called for it', async () => {
+        const held = heldRead();
+        const {flow, onReadFailed} = makeFlow();
+
+        const first = flow.start([BUY]);
+        await flow.start([DEP]);
+        held.fail(new Error('network down'));
+        await first;
+
+        expect(onReadFailed).not.toHaveBeenCalled();
+    });
+
+    it('a cancel while the read is in flight: the late answer opens nothing', async () => {
+        const held = heldRead();
+        const {flow, openBulk} = makeFlow();
+
+        const first = flow.start([BUY, DEP]);
+        flow.cancel();
+        held.answer([FEE, TAX]);
+        await first;
+
+        expect(flow.panel ?? null).toBeNull();
+        expect(openBulk).not.toHaveBeenCalled();
     });
 });
 

@@ -13,11 +13,15 @@
 
   Filters are remembered per page (`allocation-filters:dashboard`, `allocation-filters:broker:<id>`).
 
+  An answer is asked once (`allocationCache`, ALLOC-2): a question already answered, even by an earlier opening of the tab,
+  is drawn from the cache. A portfolio write or «Aggiorna» marks the answers stale; a move of `refreshVersion` does too.
+
   Side by side (86 SPLIT, developer 02/12/2026): the results column measures its own width; from `SPLIT_MIN_WIDTH` (672 px)
   «Now» and «History» are drawn next to each other (`splitResults`), so every question then asks with the history. One
   measure decides both, the layout and the question. The column exists once the first answer is on screen: on a wide screen
   the first question goes without the history (the pie is drawn at once) and the same question follows with it. Narrowing the
-  column below the threshold in «Now» asks again without the history.
+  column below the threshold in «Now» goes back to the question without the history, which the cache serves from the
+  answer with it.
 
   Published state: `data-busy` (`true|false`) and `aria-busy` on the root, which carries `testId`.
 -->
@@ -25,10 +29,12 @@
     import {onDestroy, untrack} from 'svelte';
     import {Filter, RefreshCw} from 'lucide-svelte';
     import {_} from '$lib/i18n';
+    import {Button} from '$lib/components/ui/button';
     import {pageBusy} from '$lib/stores/app/pageBusy.svelte';
     import FilterButton from '$lib/components/ui/select/FilterButton.svelte';
     import SelectPopover from '$lib/components/ui/select/SelectPopover.svelte';
     import {createAllocationController} from '$lib/features/allocation/allocationController.svelte';
+    import {invalidateAllocationCache} from '$lib/features/allocation/allocationCache';
     import {allocationAskKey, type AllocationAsk, type AllocationDimension} from '$lib/features/allocation/allocationQuery';
     import {splitResults} from '$lib/features/allocation/allocationView';
     import {filterChips, filtersStorageKey} from '$lib/features/allocation/allocationFilters';
@@ -47,7 +53,7 @@
         page: {kind: 'portfolio'} | {kind: 'broker'; brokerId: number};
         /** The report's scope, or `null` while the page cannot ask yet (the owned brokers are not known). */
         scope: PortfolioScope | null;
-        /** Bumped by «Aggiorna» and by a price catch-up: the tab asks again. */
+        /** Bumped by «Aggiorna» and when the page changed its data: the tab asks again. */
         refreshVersion: number;
         /** The `pageBusy` key of this tab's request (the page's Refresh button waits for it). */
         busyKey: string;
@@ -78,10 +84,16 @@
 
     let lastKey = '';
     let lastAsk: AllocationAsk | null = null;
+    /** The version at the mount: opening the tab again makes nothing stale. */
+    let seenVersion = untrack(() => refreshVersion);
 
     $effect(() => {
         const current = scope;
         const version = refreshVersion;
+        if (version !== seenVersion) {
+            seenVersion = version;
+            invalidateAllocationCache();
+        }
         const ask: AllocationAsk | null = current ? {scope: current, dimension: controller.dimension, filters: controller.filters, includeHistory: controller.mode === 'history' || split} : null;
         if (!ask) return;
         const key = `${allocationAskKey(ask)}|v${version}`;
@@ -124,7 +136,7 @@
         {#if controller.failed}
             <div class="rounded-xl border border-lf-subtle bg-lf-card p-6 text-center" data-testid="{testId}-failed">
                 <p class="text-sm text-lf-danger">{$_('allocation.failed')}</p>
-                <button type="button" class="mt-3 rounded-lg border border-lf-subtle px-3 py-1.5 text-sm text-lf-secondary hover:bg-lf-hover" onclick={retry} data-testid="{testId}-retry">{$_('allocation.retry')}</button>
+                <Button class="mt-3" compact label={$_('allocation.retry')} onclick={retry} data-testid="{testId}-retry" />
             </div>
         {:else}
             <!-- First load: the wheel of the other tabs (Risk, Transactions), and the sentence under it (developer, 02/12). A reload
@@ -140,7 +152,7 @@
         {#if controller.failed}
             <div class="flex items-center justify-between gap-3 rounded-lg border border-lf-danger-line bg-lf-danger-soft px-3 py-2 text-sm text-lf-danger-on-soft" role="alert" data-testid="{testId}-failed">
                 <span>{$_('allocation.failed')}</span>
-                <button type="button" class="underline hover:no-underline" onclick={retry} data-testid="{testId}-retry">{$_('allocation.retry')}</button>
+                <Button variant="chip" tone="danger" size="sm" compact label={$_('allocation.retry')} onclick={retry} data-testid="{testId}-retry" />
             </div>
         {/if}
 
@@ -175,7 +187,6 @@
                     onDimension={(next) => controller.setDimension(next)}
                     mode={controller.mode}
                     onMode={(next) => controller.setMode(next)}
-                    loading={controller.loading}
                     {split}
                     filters={controller.filters}
                     onFilters={(next) => controller.setFilters(next)}

@@ -6,22 +6,33 @@
  * - nothing is asked before the page can (`scope` null), and the same scope asks once;
  * - the body is the report's scope plus the tab's choices; a broker's page counts the broker whole;
  * - a filter is a new question, remembered under the page's own key; a bump of `refreshVersion` asks again;
+ * - a question the session already answered is not asked again, even by a tab opened again; after a write it is shown at once
+ *   and asked once (ALLOC-2);
  * - `data-busy` follows the request; a failure keeps the last answer and offers a retry;
+ * - a request on its way never covers the history on screen (ALLOC-2b, with the real results);
  * - the filter panel is mounted once: a column on a wide screen, behind the «Filters» button on a narrow one.
  */
 import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
 import {cleanup, fireEvent, render, screen, setupI18n, waitFor, within} from '$test/component';
 
-const mocks = vi.hoisted(() => ({fetch: vi.fn(), results: vi.fn()}));
+const mocks = vi.hoisted(() => ({fetch: vi.fn(), results: vi.fn(), pie: vi.fn(), map: vi.fn(), history: vi.fn(), table: vi.fn(), matrix: vi.fn()}));
 // The chart, the map and the table have their own specs; here they would need a canvas.
 vi.mock('$lib/features/allocation/AllocationResults.svelte', () => ({default: mocks.results}));
+// What the results draw: stubbed for the one block that puts the real results back.
+vi.mock('$lib/components/charts/AllocationPieChart.svelte', () => ({default: mocks.pie}));
+vi.mock('$lib/components/charts/GeographyMap.svelte', () => ({default: mocks.map}));
+vi.mock('$lib/features/dashboard/AllocationHistoryChart.svelte', () => ({default: mocks.history}));
+vi.mock('$lib/features/allocation/AllocationTable.svelte', () => ({default: mocks.table}));
+vi.mock('$lib/features/allocation/AllocationMatrix.svelte', () => ({default: mocks.matrix}));
 vi.mock('$lib/api', async (importOriginal) => ({...(await importOriginal<typeof import('$lib/api')>()), zodiosApi: {get_portfolio_allocation_api_v1_portfolio_allocation_post: mocks.fetch}}));
 
 import PortfolioAllocationTab from './PortfolioAllocationTab.svelte';
 import AllocationBaseTiles from '$lib/features/allocation/AllocationBaseTiles.svelte';
 import {TWEEN_HYDRATION_CONTEXT} from '$lib/components/ui/TweenedValue.svelte';
 import {makeView} from '$lib/features/allocation/allocation.fixture';
+import {resetAllocationCache} from '$lib/features/allocation/allocationCache';
 import {DEFAULT_ALLOCATION_DIMENSION} from '$lib/features/allocation/allocationQuery';
+import {notifyPortfolioMutation} from '$lib/stores/portfolio/portfolioMutation';
 import type {PortfolioScope} from './portfolioDataScope';
 
 beforeAll(async () => {
@@ -59,6 +70,8 @@ function memoryStorage(): Storage {
 }
 
 beforeEach(() => {
+    // The cache of the answers is module state: every test starts from an empty one.
+    resetAllocationCache();
     vi.stubGlobal('localStorage', memoryStorage());
     mocks.fetch.mockReset();
     mocks.results.mockReset();
@@ -72,6 +85,16 @@ afterEach(() => {
 
 const calls = () => mocks.fetch.mock.calls.map((call) => call[0] as Record<string, unknown>);
 const loaded = () => waitFor(() => expect(screen.getByTestId('alloc')).toHaveAttribute('data-busy', 'false'));
+
+/** The figures of the base tile, as text. */
+const read = () => ['tiles-base-amount', 'tiles-base-share'].map((id) => (screen.getByTestId(`alloc-${id}`).textContent ?? '').replace(/\s+/g, ' ').trim());
+/** The text of the tiles for `view` at rest: a hydrated mount of the tiles alone. Call it with the tab not mounted. */
+function atRest(view: ReturnType<typeof makeView>): string[] {
+    render(AllocationBaseTiles, {props: {view, testId: 'alloc-tiles'}, context: new Map([[TWEEN_HYDRATION_CONTEXT, () => true]])});
+    const text = read();
+    cleanup();
+    return text;
+}
 
 describe('asking', () => {
     it('asks nothing while the page cannot, and says it is loading', async () => {
@@ -158,19 +181,34 @@ describe('filters', () => {
         await loaded();
         probe.unmount();
         mocks.fetch.mockClear();
+        // A later visit of the app: the filters are stored, the answers of this session are not.
+        resetAllocationCache();
 
         render(PortfolioAllocationTab, props());
         await waitFor(() => expect(mocks.fetch).toHaveBeenCalledTimes(1));
         expect(calls()[0]).toMatchObject({exclude_asset_ids: [2]});
     });
 
-    it('«Remove filters» goes back to the whole portfolio', async () => {
-        render(PortfolioAllocationTab, props());
+    it('«Remove filters» goes back to the whole portfolio, whose answer the session holds', async () => {
+        const part = makeView({base: '50000.00', base_share_of_portfolio: '62.50'});
+        const whole = atRest(makeView());
+        const filtered = atRest(part);
+        const {rerender} = render(PortfolioAllocationTab, props());
         await loaded();
+        mocks.fetch.mockImplementationOnce(async () => part);
         await fireEvent.click(screen.getByTestId('alloc-filters-class-BOND-switch'));
-        await waitFor(() => expect(screen.getByTestId('alloc-filters-clear')).toBeInTheDocument());
+        await waitFor(() => expect(read()).toEqual(filtered));
+        await loaded();
+
         await fireEvent.click(screen.getByTestId('alloc-filters-clear'));
-        await waitFor(() => expect(calls().at(-1)).not.toHaveProperty('classes'));
+        await waitFor(() => expect(read()).toEqual(whole));
+        expect(screen.queryByTestId('alloc-filters-clear'), 'no choice left to remove').toBeNull();
+        await loaded();
+        expect(mocks.fetch, 'asked at the opening: not asked again').toHaveBeenCalledTimes(2);
+        // Once the answers are stale, what the tab asks is the whole portfolio.
+        await rerender(props({refreshVersion: 1}));
+        await waitFor(() => expect(mocks.fetch).toHaveBeenCalledTimes(3));
+        expect(calls()[2]).not.toHaveProperty('classes');
     });
 });
 
@@ -250,8 +288,8 @@ describe('the results', () => {
         expect(calls()[1]).not.toHaveProperty('include_history');
     });
 
-    it('«History» asks the same question with the history, and «Now» goes back to asking without it', async () => {
-        render(PortfolioAllocationTab, props());
+    it('«History» asks the same question with the history; «Now» goes back to the question without it, already answered', async () => {
+        const {rerender} = render(PortfolioAllocationTab, props());
         await loaded();
         await waitFor(() => expect(mocks.results).toHaveBeenCalled());
         resultsProps().onMode('history');
@@ -259,7 +297,13 @@ describe('the results', () => {
         expect(calls()[1]).toMatchObject({dimension: 'sector', include_history: true});
         await loaded();
         resultsProps().onMode('now');
+        await waitFor(() => expect(resultsProps().mode).toBe('now'));
+        await loaded();
+        expect(mocks.fetch, 'the session holds that answer').toHaveBeenCalledTimes(2);
+        // Once the answers are stale, what «Now» asks is the question without the history.
+        await rerender(props({refreshVersion: 1}));
         await waitFor(() => expect(mocks.fetch).toHaveBeenCalledTimes(3));
+        expect(calls()[2]).toMatchObject({dimension: 'sector'});
         expect(calls()[2]).not.toHaveProperty('include_history');
     });
 });
@@ -307,6 +351,19 @@ describe('the results side by side (86 SPLIT)', () => {
         expect(calls()[2]).toMatchObject({dimension: 'geography', include_history: true});
     });
 
+    it('a wide column opened again asks nothing: both its questions, without and with the history, are already answered', async () => {
+        columnWidth(785);
+        const first = render(PortfolioAllocationTab, props());
+        await waitFor(() => expect(mocks.fetch).toHaveBeenCalledTimes(2));
+        await loaded();
+        first.unmount();
+
+        render(PortfolioAllocationTab, props());
+        await waitFor(() => expect(screen.getByTestId('alloc-results-column')).toHaveAttribute('data-split', 'true'));
+        await loaded();
+        expect(mocks.fetch).toHaveBeenCalledTimes(2);
+    });
+
     it('a narrow column asks once, without the history, as before', async () => {
         columnWidth(671);
         render(PortfolioAllocationTab, props());
@@ -350,15 +407,6 @@ describe('PortfolioAllocationTab — the dimension it opens on (86, C1)', () => 
  * mount of the same answer; the tab is mounted without any context, and its first frame with tiles must read it.
  */
 describe('the figures of the first answer (ANIM)', () => {
-    const read = () => ['tiles-base-amount', 'tiles-base-share'].map((id) => (screen.getByTestId(`alloc-${id}`).textContent ?? '').replace(/\s+/g, ' ').trim());
-    /** The text of the tiles for `view` at rest: a hydrated mount of the tiles alone. */
-    function atRest(view: ReturnType<typeof makeView>): string[] {
-        render(AllocationBaseTiles, {props: {view, testId: 'alloc-tiles'}, context: new Map([[TWEEN_HYDRATION_CONTEXT, () => true]])});
-        const text = read();
-        cleanup();
-        return text;
-    }
-
     beforeEach(() => {
         // `viewport(true)` answers yes to every query, «reduce motion» too, and then nothing would move: ask for motion.
         const wide = window.matchMedia;
@@ -389,5 +437,135 @@ describe('the figures of the first answer (ANIM)', () => {
 
         expect(read(), 'the later answer jumped').not.toEqual(after);
         await waitFor(() => expect(read()).toEqual(after), {timeout: 3000});
+    });
+});
+
+/**
+ * ALLOC-2: the answers outlive the tab (`allocationCache`, whose rules have their own file). Here what the page sees: a tab
+ * opened again, a move of `refreshVersion`, a write made while the tab was closed.
+ */
+describe('the answers of the session (ALLOC-2)', () => {
+    const resultsProps = () => mocks.results.mock.calls.at(-1)?.[1] as {onDimension: (next: string) => void};
+    const later = () => makeView({base: '50000.00', base_share_of_portfolio: '62.50'});
+
+    it('opened again, the tab asks nothing and has its figures on screen', async () => {
+        const figures = atRest(later());
+        mocks.fetch.mockImplementationOnce(async () => later());
+        const first = render(PortfolioAllocationTab, props());
+        await loaded();
+        first.unmount();
+
+        // Were it asked again, the backend would now answer other figures.
+        render(PortfolioAllocationTab, props());
+        await waitFor(() => expect(screen.getByTestId('alloc-tiles')).toBeInTheDocument());
+        expect(screen.getByTestId('alloc')).toHaveAttribute('data-busy', 'false');
+        expect(read()).toEqual(figures);
+        expect(mocks.fetch).toHaveBeenCalledTimes(1);
+    });
+
+    it('a version that moved while the tab was closed marks nothing by itself: opening it is not a bump', async () => {
+        const first = render(PortfolioAllocationTab, props({refreshVersion: 1}));
+        await loaded();
+        first.unmount();
+
+        render(PortfolioAllocationTab, props({refreshVersion: 2}));
+        await waitFor(() => expect(screen.getByTestId('alloc-tiles')).toBeInTheDocument());
+        await loaded();
+        expect(mocks.fetch).toHaveBeenCalledTimes(1);
+    });
+
+    it('a bump of `refreshVersion` asks the question on screen once, and the others when they are next shown', async () => {
+        const {rerender} = render(PortfolioAllocationTab, props());
+        await loaded();
+        await waitFor(() => expect(mocks.results).toHaveBeenCalled());
+        resultsProps().onDimension('geography');
+        await waitFor(() => expect(mocks.fetch).toHaveBeenCalledTimes(2));
+        await loaded();
+
+        await rerender(props({refreshVersion: 1}));
+        await waitFor(() => expect(mocks.fetch).toHaveBeenCalledTimes(3));
+        await loaded();
+        expect(mocks.fetch, 'one request for one bump').toHaveBeenCalledTimes(3);
+        expect(calls()[2]).toMatchObject({dimension: 'geography'});
+
+        resultsProps().onDimension('sector');
+        await waitFor(() => expect(mocks.fetch).toHaveBeenCalledTimes(4));
+        expect(calls()[3]).toMatchObject({dimension: 'sector'});
+    });
+
+    it('opened again after a write, shows the earlier figures at once and asks once for the new ones', async () => {
+        const before = atRest(makeView());
+        const after = atRest(later());
+        const first = render(PortfolioAllocationTab, props());
+        await loaded();
+        first.unmount();
+
+        notifyPortfolioMutation('POST', '/api/v1/transactions/commit');
+        let answer!: (value: ReturnType<typeof makeView>) => void;
+        mocks.fetch.mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)));
+        render(PortfolioAllocationTab, props());
+        await waitFor(() => expect(mocks.fetch).toHaveBeenCalledTimes(2));
+        await waitFor(() => expect(screen.getByTestId('alloc-tiles')).toBeInTheDocument());
+        expect(screen.getByTestId('alloc'), 'the new answer is on its way').toHaveAttribute('data-busy', 'true');
+        expect(screen.queryByTestId('alloc-loading-spinner'), 'never the first-load wheel').toBeNull();
+        expect(read()).toEqual(before);
+
+        answer(later());
+        await loaded();
+        await waitFor(() => expect(read()).toEqual(after), {timeout: 3000});
+        expect(mocks.fetch).toHaveBeenCalledTimes(2);
+    });
+});
+
+/**
+ * ALLOC-2b (developer, 04/12/2026): a request on its way never empties the screen: what the last answer drew stays, with no
+ * skeleton, and moves to the new answer. Here the results are the real ones, down to what the history chart is given; the
+ * chart itself, the pie, the map, the table and the matrix are stubs.
+ */
+describe('a request on its way never covers the history on screen (ALLOC-2b)', () => {
+    type Body = {dimension: 'sector' | 'geography'; include_history?: boolean};
+    type Chart = {data: {components: {name: string}[]}[]; dimension: string; loading?: boolean};
+    /** The answer to `body`: when it asked for the history, one step holding `name`. */
+    const answerTo = (body: Body, name: string) => makeView({dimension: body.dimension, history: body.include_history ? [{date: '2026-01-01', through: '2026-06-30', base: '100.00', components: [{name, value: '100.00', amount: '100.00', emoji: null, id: null}]}] : null});
+    /** The props of the (mocked) history chart, read live. */
+    const chart = () => mocks.history.mock.calls.at(-1)?.[1] as Chart;
+    const drawn = () => chart().data.flatMap((step) => step.components.map((component) => component.name));
+
+    beforeEach(async () => {
+        for (const mock of [mocks.pie, mocks.map, mocks.history, mocks.table, mocks.matrix]) mock.mockReset();
+        const real = await vi.importActual<{default: (...args: unknown[]) => unknown}>('$lib/features/allocation/AllocationResults.svelte');
+        mocks.results.mockImplementation(real.default);
+    });
+
+    it.each([
+        {when: 'the page asks again (a bump of `refreshVersion`)', next: 'sector', trigger: (rerender: (next: ReturnType<typeof props>) => Promise<void>) => rerender(props({refreshVersion: 1}))},
+        {when: 'another dimension is chosen', next: 'geo', trigger: () => fireEvent.click(screen.getByTestId('alloc-results-dimension-geography'))},
+    ])('when $when: the same chart keeps the last history, with no skeleton, then gets the new one', async ({next, trigger}) => {
+        mocks.fetch.mockImplementation(async (body: Body) => answerTo(body, 'Held'));
+        const {rerender} = render(PortfolioAllocationTab, props());
+        await loaded();
+        await fireEvent.click(screen.getByTestId('alloc-results-view-history'));
+        await waitFor(() => expect(mocks.history).toHaveBeenCalled());
+        await loaded();
+        expect(drawn(), 'precondition: the history is on screen').toEqual(['Held']);
+        const asked = mocks.fetch.mock.calls.length;
+        const mounted = mocks.history.mock.calls.length;
+
+        let land!: () => void;
+        mocks.fetch.mockImplementationOnce((body: Body) => new Promise((resolve) => (land = () => resolve(answerTo(body, 'Later')))));
+        await trigger(rerender);
+        await waitFor(() => expect(mocks.fetch).toHaveBeenCalledTimes(asked + 1));
+        expect(screen.getByTestId('alloc'), 'precondition: the new answer is on its way').toHaveAttribute('data-busy', 'true');
+
+        expect(screen.queryByTestId('alloc-results-history-loading'), 'the history is not taken off the screen').toBeNull();
+        expect(chart().loading ?? false, 'no skeleton over the chart').toBe(false);
+        expect(drawn()).toEqual(['Held']);
+        expect(mocks.history, 'not mounted again').toHaveBeenCalledTimes(mounted);
+
+        land();
+        await loaded();
+        expect(drawn()).toEqual(['Later']);
+        expect(chart().dimension).toBe(next);
+        expect(mocks.history, 'the same chart gets the new answer').toHaveBeenCalledTimes(mounted);
     });
 });

@@ -3575,7 +3575,7 @@ describe('TransactionBulkModal — 66 F7-c1: the charges grouped under their par
             ).toContain(expected);
         });
 
-        it('two saved parents, each with one new charge, selected together: one panel, each new charge under its own parent', async () => {
+        it("two saved parents, each with one new charge, selected together: one panel, each new charge in its own parent's group", async () => {
             txStoreSetAll([PARENT_A, PARENT_B], []);
             mountEditor({action: 'edit', txIds: [PARENT_A.id, PARENT_B.id]});
             await waitFor(() => expect(rowsOf(PARENT_B.id)).toHaveLength(1));
@@ -3594,18 +3594,35 @@ describe('TransactionBulkModal — 66 F7-c1: the charges grouped under their par
 
             const content = await panel();
             expectCounts(content, 2, 4);
-            const table = within(content).getByTestId('tx-charges-modal-table');
-            const ths = [...table.querySelectorAll<HTMLElement>('thead th[data-testid^="dt-header-"]')].filter((th) => th.getAttribute('data-testid') !== 'dt-header-field');
-            expect(ths, 'two parents + two new charges').toHaveLength(4);
-            const column = (th: HTMLElement) => th.getAttribute('data-testid')!.slice('dt-header-'.length);
-            const typeCell = (th: HTMLElement) => (table.querySelector(`tbody tr[data-row-id="type"] td[data-column-id="${column(th)}"]`)?.textContent ?? '').trim();
-            expect(ths[0].textContent ?? '').toContain(`#${PARENT_A.id}`);
-            expect(typeCell(ths[1]), 'A’s new FEE under A').toBe(get(_)('transactions.types.FEE'));
-            expect(ths[2].textContent ?? '').toContain(`#${PARENT_B.id}`);
-            expect(typeCell(ths[3]), 'B’s new TAX under B').toBe(get(_)('transactions.types.TAX'));
+            expect(within(content).queryByTestId('tx-charges-modal-table'), 'DLG-1: «The group» is a list, no table').toBeNull();
+            // DLG-1: one tree per parent, each new charge right under its own parent.
+            const trees = within(content).getAllByTestId('tx-group-tree');
+            expect(trees, 'one tree per parent').toHaveLength(2);
+            const rowsOfTree = (tree: HTMLElement) => within(tree).getAllByTestId('tx-group-row');
+            const badges = (row: HTMLElement) => within(row).getAllByTestId('tx-group-badge');
+            const badgeOf = (row: HTMLElement, kind: string) => badges(row).find((b) => b.getAttribute('data-badge') === kind);
+            const typeOf = (row: HTMLElement) => (within(row).getByTestId('tx-group-type').textContent ?? '').trim();
+            for (const [tree, parent, type] of [
+                [trees[0], PARENT_A, 'FEE'],
+                [trees[1], PARENT_B, 'TAX'],
+            ] as const) {
+                const [head, charge, ...rest] = rowsOfTree(tree);
+                expect(rest, `${parent.description}: the parent and its one new charge`).toHaveLength(0);
+                expect(head).toHaveAttribute('data-tx-id', String(parent.id));
+                expect(head).toHaveAttribute('data-role', 'parent');
+                expect(head, 'several parents: each «selected»').toHaveAttribute('data-selected', 'true');
+                expect(head, 'saved, in the Bulk: «already saved»').toHaveAttribute('data-saved', 'true');
+                expect(badgeOf(head, 'ref')?.textContent ?? '').toContain(`#${parent.id}`);
+                expect(charge).toHaveAttribute('data-role', 'charge');
+                expect(charge, 'a new charge has no id').not.toHaveAttribute('data-tx-id');
+                expect(charge, 'a new row is not «already saved»').not.toHaveAttribute('data-saved');
+                expect(typeOf(charge), `${parent.description}: its own new ${type}`).toBe(get(_)(`transactions.types.${type}`));
+            }
             // Re-targeted in F7-d (§22.1, §23.1): a new row is named by its Bulk label, so the two new charges are told apart.
-            expect((ths[1].textContent ?? '').trim(), 'the two new charges are told apart').not.toBe((ths[3].textContent ?? '').trim());
-            for (const th of ths) expect(th.textContent ?? '', 'no TX #0').not.toContain('#0');
+            const refA = rowsOfTree(trees[0])[1].getAttribute('data-row-ref') ?? '';
+            const refB = rowsOfTree(trees[1])[1].getAttribute('data-row-ref') ?? '';
+            expect(refA, 'the two new charges are told apart').not.toBe(refB);
+            for (const row of within(content).getAllByTestId('tx-group-row')) expect(badgeOf(row, 'ref')?.textContent ?? '', 'no TX #0').not.toContain('#0');
         });
     });
 
@@ -4890,6 +4907,119 @@ describe('TransactionBulkModal — 66 F7-c1: the charges grouped under their par
                 });
             });
 
+            // 66 DLG-3 — the group's data: every other charge of a new parent, one by one, and the rows' names. Nothing is
+            // drawn with them yet (DLG-4, DLG-5 draw the group); the probe reads what the Bulk hands its Form.
+            describe('66 DLG-3: _newParent.charges and the rows’ names', () => {
+                type HandedCharge = {key: string; ref: string; id: number | null; row: TXReadItem};
+                const chargesHanded = (): HandedCharge[] | undefined => (newParentOf() as unknown as {charges?: HandedCharge[]} | null)?.charges;
+                const rowRefHanded = (): unknown => (formRow() as unknown as {_rowRef?: unknown} | undefined)?._rowRef;
+                /** A row's name as the grid gives it: its label, which a charge under its parent keeps in its title (it shows «↳»). */
+                function nameOf(row: HTMLElement): string {
+                    const cell = row.querySelector('[data-testid="tx-bulk-row-label"]');
+                    const label = (cell?.getAttribute('title') ?? cell?.textContent ?? '').trim();
+                    expect(label, 'premise: the row has a label').not.toBe('');
+                    return get(_)('transactions.bulk.rowRef', {values: {n: label}});
+                }
+
+                it('a new FEE beside a new TAX: the TAX handed by key, name, no id, and its row signed', async () => {
+                    await newBuyWithFeeAndTax();
+                    const tax = gridRowDescribed(NEW_TAX);
+                    await editRow(gridRowDescribed(NEW_FEE));
+                    const handed = chargesHanded();
+                    expect(handed, '66 DLG-3: _newParent carries no charges').toBeDefined();
+                    expect(handed!.map((c) => [c.key, c.ref, c.id])).toEqual([[`op-${tempIdOf(NEW_TAX)}`, nameOf(tax), null]]);
+                    expect(handed![0].row.type).toBe('TAX');
+                    expect(String(handed![0].row.cash?.amount), 'signed as the ledger').toMatch(/^-/);
+                    expect(otherChargesHanded(), 'the count follows the charges').toBe(1);
+                });
+
+                it('a saved sister linked here is handed with its id; the count and the saved siblings follow', async () => {
+                    await openEditor([DEP.id, FREE.id]);
+                    await addRow(buyPayload({description: NEW_BUY, _charges: [pickedFree(), newDraft('FEE', '2', NEW_FEE)]}));
+                    await editRow(gridRowDescribed(NEW_FEE));
+                    const handed = chargesHanded();
+                    expect(handed, '66 DLG-3: _newParent carries no charges').toBeDefined();
+                    expect(handed!.map((c) => [c.key, c.id, c.ref])).toEqual([[`op-${rowIdOf(gridRow(FREE.id))}`, FREE.id, `#${FREE.id}`]]);
+                    expect(otherChargesHanded()).toBe(1);
+                    expect((newParentOf() as unknown as {savedSiblings?: {id: number}[]}).savedSiblings?.map((s) => s.id)).toEqual([FREE.id]);
+                });
+
+                it('a sister unlinked is not handed', async () => {
+                    await newBuyWithFeeAndTax();
+                    await editRow(gridRowDescribed(NEW_BUY));
+                    await push(buyPayload({description: NEW_BUY, _charges: handedDrafts().map((draft): ChargeDraft => (draft.description === NEW_TAX ? {...draft, state: 'unlink'} : draft))}));
+                    await editRow(gridRowDescribed(NEW_FEE));
+                    expect(chargesHanded(), '66 DLG-3: _newParent carries no charges').toEqual([]);
+                });
+
+                it('a saved sister «del» is not handed', async () => {
+                    await openEditor([DEP.id, FREE.id]);
+                    await addRow(buyPayload({description: NEW_BUY, _charges: [pickedFree(), newDraft('TAX', '1', NEW_TAX)]}));
+                    await editRow(gridRowDescribed(NEW_BUY));
+                    await push(buyPayload({description: NEW_BUY, _charges: handedDrafts().map((draft): ChargeDraft => (draft.id === FREE.id ? {...draft, state: 'delete'} : draft))}));
+                    await editRow(gridRowDescribed(NEW_TAX));
+                    expect(chargesHanded()).toEqual([]);
+                });
+
+                it('the Form’s row is named (`_rowRef`): a new row by its label, a saved one by its id', async () => {
+                    await newBuyWithNewFee();
+                    const fee = gridRowDescribed(NEW_FEE);
+                    await editRow(fee);
+                    expect(rowRefHanded(), '66 DLG-3: the Form’s row has no _rowRef').toBe(nameOf(fee));
+                    await push(shown());
+                    await editRow(gridRow(DEP.id));
+                    expect(rowRefHanded()).toBe(`#${DEP.id}`);
+                });
+
+                it('the parent’s drafts that are rows of the Bulk carry their name; a saved one keyed by its id has none', async () => {
+                    await openEditor([DEP.id, FREE.id]);
+                    await addRow(buyPayload({description: NEW_BUY, _charges: [pickedFree(), newDraft('FEE', '2', NEW_FEE)]}));
+                    const fee = gridRowDescribed(NEW_FEE);
+                    await editRow(gridRowDescribed(NEW_BUY));
+                    const drafts = handedDrafts();
+                    const newOne = drafts.find((draft) => draft.key.startsWith('op-'));
+                    expect(newOne, 'premise: the new FEE is handed as a row of the Bulk').toBeDefined();
+                    expect((newOne as ChargeDraft & {ref?: string}).ref, '66 DLG-3: the draft of a Bulk row has no name').toBe(nameOf(fee));
+                    const savedOne = drafts.find((draft) => draft.id === FREE.id);
+                    expect(savedOne).not.toHaveProperty('ref');
+
+                    // A name, never a value: handed back as they are, «Save all» never sends the row's name (the batch's own
+                    // `ref` of a create is another thing, its key inside the batch) nor `_rowRef`.
+                    const name = nameOf(fee);
+                    await push(buyPayload({description: NEW_BUY, _charges: drafts}));
+                    const body = JSON.stringify(await saveAll());
+                    expect(body).not.toContain(JSON.stringify(name));
+                    expect(body).not.toMatch(/_rowRef/);
+                });
+
+                it('a new FEE under a SAVED parent: its Form is the one that reads the group (create, charge edits, the parent’s id)', async () => {
+                    await openEditor([DEP.id, BUY_L.id]);
+                    await addRow(chargePayload('FEE', NEW_FEE, {date: BUY.date, _parent_link: BUY_L.id}));
+                    await editRow(gridRowDescribed(NEW_FEE));
+                    expect({mode: formProbe().mode, allowChargeEdits: formProbe().allowChargeEdits, parent: formRow()?.parent_transaction_id}).toEqual({mode: 'create', allowChargeEdits: true, parent: BUY_L.id});
+                    expect(newParentOf(), 'a saved parent is never handed as a new one').toBeNull();
+                });
+
+                // 66 DLG-4 (coordinator's decision, 04/12/2026): the group of a SAVED parent, inside the Bulk, is what will
+                // be saved. The Bulk hands its say (`bulkSavedGroup`): the parent as it holds it, the charges linked to it
+                // here (the Form's own row aside), the saved ids it holds; the Form joins it with the server's read.
+                it('66 DLG-4: a new FEE and a new TAX under a SAVED parent: the FEE’s Form gets the parent, the TAX (signed, named), the ids held', async () => {
+                    await openEditor([DEP.id, BUY_L.id]);
+                    await addRow(chargePayload('FEE', NEW_FEE, {date: BUY.date, _parent_link: BUY_L.id}));
+                    await addRow(chargePayload('TAX', NEW_TAX, {date: BUY.date, _parent_link: BUY_L.id}));
+                    const tax = gridRowDescribed(NEW_TAX);
+                    await editRow(gridRowDescribed(NEW_FEE));
+                    const say = formProbe().bulkSavedGroup as ((parentId: number) => {parent: TXReadItem | null; charges: HandedCharge[]; held: readonly number[]} | null) | undefined;
+                    expect(say, '66 DLG-4: the Bulk hands no bulkSavedGroup').toBeTypeOf('function');
+                    const group = say!(BUY_L.id)!;
+                    expect(group.parent?.id, 'the parent as the Bulk holds it').toBe(BUY_L.id);
+                    expect(group.charges.map((c) => [c.key, c.ref, c.id])).toEqual([[`op-${tempIdOf(NEW_TAX)}`, nameOf(tax), null]]);
+                    expect(String(group.charges[0].row.cash?.amount), 'signed as the ledger').toMatch(/^-/);
+                    expect([...group.held].sort()).toEqual([DEP.id, BUY_L.id].sort());
+                    expect(say!(DEP.id)!.charges, 'another parent has none of them').toEqual([]);
+                });
+            });
+
             describe('66 TL-15: _parent_delete from a charge’s Form — unlinked first, then its new parent leaves', () => {
                 it('the FEE turned into a DEPOSIT with «Delete the buy»: the BUY leaves the Bulk, the row being changed stays, free', async () => {
                     await newBuyWithNewFee();
@@ -5522,8 +5652,8 @@ describe('TransactionBulkModal — 66 F7-c1: the charges grouped under their par
                 expect(updates[0]).toMatchObject({parent_transaction_id: PARENT_B.id});
             });
 
-            // §22.1: a new row is named by its Bulk label, so two new charges are told apart in the panel's columns.
-            it('the panel names two new charges apart: their column headers differ, and none says #0', async () => {
+            // §22.1: a new row is named by its Bulk label, so two new charges are told apart in the panel's rows (DLG-1).
+            it('the panel names two new charges apart: their references differ, and none says #0', async () => {
                 mountEditor({action: 'create'});
                 await waitFor(() => expect(formProbe().open).toBe(true));
                 await push(buyPayload({description: 'F7d new buy'}));
@@ -5533,11 +5663,48 @@ describe('TransactionBulkModal — 66 F7-c1: the charges grouped under their par
 
                 const content = await openLinkPanel();
 
-                const table = within(content).getByTestId('tx-charges-modal-table');
-                const headers = [...table.querySelectorAll<HTMLElement>('thead th[data-testid^="dt-header-"]')].filter((th) => th.getAttribute('data-testid') !== 'dt-header-field').map((th) => (th.textContent ?? '').trim());
-                expect(headers, 'one column per row: the BUY and the two charges').toHaveLength(3);
-                expect(new Set(headers).size, `the three columns are told apart: ${JSON.stringify(headers)}`).toBe(3);
-                for (const header of headers) expect(header, 'no TX #0').not.toContain('#0');
+                expect(within(content).queryByTestId('tx-charges-modal-table'), 'DLG-1: no table').toBeNull();
+                const before = within(content)
+                    .getAllByTestId('tx-group-tree')
+                    .find((tree) => tree.getAttribute('data-part') === 'before')!;
+                const refs = within(before)
+                    .getAllByTestId('tx-group-row')
+                    .map((row) =>
+                        (
+                            within(row)
+                                .getAllByTestId('tx-group-badge')
+                                .find((b) => b.getAttribute('data-badge') === 'ref')?.textContent ?? ''
+                        ).trim(),
+                    );
+                expect(refs, 'one row each: the BUY and the two charges').toHaveLength(3);
+                expect(new Set(refs).size, `the three rows are told apart: ${JSON.stringify(refs)}`).toBe(3);
+                for (const ref of refs) expect(ref, 'no TX #0').not.toContain('#0');
+            });
+
+            // DLG-1: «After» is the group as it will be — the charges the parent already has in the Bulk, then the new ones.
+            it('a parent with a charge already linked: «After» shows it before the one being linked; «Before» only the rows chosen', async () => {
+                txStoreSetAll([PARENT_A, FEE_A], []);
+                answerReads([FEE_A]);
+                mountEditor({action: 'edit', txIds: [PARENT_A.id, FEE_A.id]});
+                await waitFor(() => expect(rowsOf(FEE_A.id)).toHaveLength(1));
+                await addRow(chargePayload('TAX', 'DLG1 new tax'));
+                for (const row of [gridRow(PARENT_A.id), gridRowDescribed('DLG1 new tax')]) await tickRow(row);
+
+                const content = await openLinkPanel();
+
+                const trees = within(content).getAllByTestId('tx-group-tree');
+                const part = (name: string) => trees.find((tree) => tree.getAttribute('data-part') === name)!;
+                const before = within(part('before')).getAllByTestId('tx-group-row');
+                expect(
+                    before.map((r) => r.getAttribute('data-tx-id')),
+                    '«Before»: the parent and the new TAX, no saved charge',
+                ).toEqual([String(PARENT_A.id), null]);
+                const after = within(part('after')).getAllByTestId('tx-group-row');
+                expect(after.map((r) => r.getAttribute('data-role'))).toEqual(['parent', 'charge', 'charge']);
+                expect(after[0]).toHaveAttribute('data-tx-id', String(PARENT_A.id));
+                expect(after[1], 'the charge it already has, first').toHaveAttribute('data-tx-id', String(FEE_A.id));
+                expect(after[2], 'then the one being linked').not.toHaveAttribute('data-tx-id');
+                for (const row of after) expect(row, 'link: no badge but the reference').not.toHaveAttribute('data-saved');
             });
         });
     });

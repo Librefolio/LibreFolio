@@ -1,21 +1,7 @@
-/** Shared Tailwind class sets of the planner UI: one place, so the review changes one file. */
+/** Shared Tailwind class sets of the planner UI: one place, so the review changes one file. Buttons are the standard
+ *  `Button` (67 BTN-1): the only button look left here is `HELP_BUTTON`, the ⓘ of `HelpTip`. */
 
 import {STATUS_TONES} from '$lib/theme/toneClasses';
-
-export const BUTTON_PRIMARY =
-    'inline-flex items-center justify-center gap-2 rounded-lg bg-lf-action px-4 py-2 text-sm font-semibold text-lf-on-action hover:bg-lf-action-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lf-focus disabled:cursor-not-allowed disabled:opacity-50';
-
-export const BUTTON_SECONDARY =
-    'inline-flex items-center justify-center gap-2 rounded-lg border border-lf-input bg-lf-card px-3 py-2 text-sm font-medium text-lf-secondary hover:bg-lf-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lf-focus disabled:cursor-not-allowed disabled:opacity-50';
-
-export const BUTTON_DANGER =
-    'inline-flex items-center justify-center gap-2 rounded-lg border border-lf-danger-line bg-lf-card px-3 py-2 text-sm font-medium text-lf-danger hover:bg-lf-danger-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lf-danger disabled:cursor-not-allowed disabled:opacity-50';
-
-/** Confirms a replacement the user must notice (amber, like the shared ConfirmModal warning). */
-export const BUTTON_WARNING =
-    'inline-flex items-center justify-center gap-2 rounded-lg bg-lf-warning px-4 py-2 text-sm font-semibold text-lf-on-status hover:bg-lf-warning-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lf-warning disabled:cursor-not-allowed disabled:opacity-50';
-
-export const BUTTON_LINK = 'inline-flex items-center gap-1 rounded text-sm font-medium text-lf-link hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lf-focus';
 
 export const CARD = 'rounded-xl border border-lf-subtle bg-lf-card p-4';
 
@@ -25,9 +11,10 @@ export const TILE = 'rounded-lg border border-lf-subtle bg-lf-panel p-3';
 /** The small title of a `TILE`. */
 export const TILE_LABEL = 'text-xs font-medium uppercase tracking-wide text-lf-muted';
 
-/** A card-sized button that starts an action: icon, title, one-line explanation. */
+/** A card-sized button that starts an action: icon, title, one-line explanation. No variant of the standard button draws a
+ *  card: the element keeps this look, `lf-btn relative` and `use:pressable` give it the standard behaviour (85 BTN-1). */
 export const CHOICE_CARD =
-    'flex h-full w-full flex-col items-start gap-1.5 rounded-xl border border-lf-subtle bg-lf-card p-3 text-left text-sm transition-colors hover:border-lf-link hover:bg-lf-selected/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lf-focus disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-lf-subtle disabled:hover:bg-lf-card';
+    'lf-btn relative flex h-full w-full flex-col items-start gap-1.5 rounded-xl border border-lf-subtle bg-lf-card p-3 text-left text-sm transition-colors hover:border-lf-link hover:bg-lf-selected/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lf-focus disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-lf-subtle disabled:hover:bg-lf-card';
 
 /** Round tinted holder for a lucide icon, sized like a small `BrokerIcon`. */
 export const ICON_BUBBLE = 'flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-lf-selected text-lf-link';
@@ -53,12 +40,6 @@ export const INPUT_SUFFIX = 'w-20 shrink-0 text-xs text-lf-muted';
 
 /** A unit inside the right edge of an input (`%`, `units`): the input keeps its full width and reserves the room with `pr-*`. */
 export const INPUT_ADORNMENT = 'pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs text-lf-muted';
-
-/** A light Remove inside a row or a card header. */
-export const BUTTON_DANGER_SMALL = 'inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-lf-danger hover:bg-lf-danger-soft focus-visible:outline-2 focus-visible:outline-lf-danger';
-
-/** A bulk action over a list («All», «None»): the same pill as the Risk panel. */
-export const BUTTON_PILL = 'inline-flex items-center gap-1.5 rounded-lg border border-lf-subtle px-2.5 py-1 text-xs font-medium text-lf-secondary hover:bg-lf-hover disabled:opacity-40';
 
 export const HINT = 'text-xs text-lf-muted';
 

@@ -58,10 +58,10 @@ $$
 Les types de transactions affectant les lots sont :
 
 $$
-\{\text{BUY},\ \text{SELL},\ \text{ADJUSTMENT},\ \text{TRANSFER}\}
+\{\text{BUY},\ \text{SELL},\ \text{ADJUSTMENT},\ \text{TRANSFER},\ \text{REWARD}\}
 $$
 
-Cela inclut les successions en nature, les transferts entre courtiers et les positions initialisées par ajustement. L'ancienne détection limitée aux BUY/SELL manquerait ces positions.
+Cela inclut les successions en nature, les transferts entre courtiers, les récompenses reçues en nature et les positions initialisées par ajustement. L'ancienne détection limitée aux BUY/SELL manquerait ces positions.
 
 ## 🪟 Vue de la période
 

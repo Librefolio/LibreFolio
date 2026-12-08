@@ -12,18 +12,18 @@
     import type {PlannerPreview} from '../preview.svelte';
     import {chartPercent, exactSign} from '../result/model';
     import {formatLimitSum, limitSum, type LimitSum} from '../limitSums';
-    import {BUTTON_SECONDARY, HINT, NOTICE} from '../ui';
+    import {HINT, NOTICE} from '../ui';
     import AssetNameCell from '../shared/AssetNameCell.svelte';
     import CashEntryIcon from '../shared/CashEntryIcon.svelte';
     import CashEntryNameCell from '../shared/CashEntryNameCell.svelte';
     import PlannerDialog from '../shared/PlannerDialog.svelte';
     import HelpTip from '../shared/HelpTip.svelte';
-    import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
+    import ExplainLabel from '$lib/components/ui/feedback/ExplainLabel.svelte';
     import TargetInputCell from '../shared/TargetInputCell.svelte';
     import LimitInputCell from '../shared/LimitInputCell.svelte';
     import LimitProblems from '../shared/LimitProblems.svelte';
     import TableColumns from '../shared/TableColumns.svelte';
-    import {withHelpCues} from '../shared/columnHelp';
     import DistributionDialog from './DistributionDialog.svelte';
     import {STATUS_TONES} from '$lib/theme/toneClasses';
     import {domId, getPlannerProfile, storageKey, testId} from '../profile';
@@ -250,38 +250,10 @@
     // 100%» opens from the row's menu on a long press (`enableContextMenu`, as on the Review step, P3), «Balance all» stays in the toolbar.
     const phone = new MediaQuery('max-width: 768px');
 
-    // -- The head's buttons (TL-3 of project 67, the developer's testlist of 21/11) --------------------------------------
-    // Their explanation is the button's own tooltip, after the pointer rests on it, and its description for a screen
-    // reader: no «?» beside them. When the head is too narrow they are icons only, and the tooltip carries the name too.
-    /** The last pointer over the head's buttons was a finger: a tap acts at once, so no tooltip opens over the dialog. */
-    let touchPointer = false;
-    function notePointer(event: PointerEvent): void {
-        touchPointer = event.pointerType === 'touch';
-    }
-    /**
-     * Whether a button's tooltip may open now: never for a finger; and not for a focus the button got back without the
-     * keyboard (a dialog closed with the mouse gives it back), unless the pointer rests on it.
-     */
-    function tipAllowed(trigger: HTMLElement): boolean {
-        if (touchPointer) return false;
-        const focused = trigger.contains(document.activeElement);
-        return !focused || trigger.matches(':hover') || trigger.querySelector(':focus-visible') !== null;
-    }
-    /**
-     * A button's word: hidden below this width of the head, where the three words do not fit one line. Measured on 24/11
-     * (TL-3), the row with every word on one line, both Tools: EN 520 px, ES 556, IT 583, FR 600; 41 px more with the rows
-     * ticked (FR 640 = 40rem). 42rem leaves a margin for the fonts of other systems.
-     */
-    const WORD = '@max-[42rem]:hidden';
-    /** The button's word is out of view (the head's compact form): only then the name alone says something. */
-    function wordHidden(trigger: HTMLElement): boolean {
-        const word = trigger.querySelector('[data-word]');
-        return !word || word.getClientRects().length === 0;
-    }
-    /** The tooltip of a button with an explanation: its name, then what it does. */
-    function tipHtml(name: string, help: string): string {
-        return `<strong>${escapeHtml(name)}</strong><br>${escapeHtml(help)}`;
-    }
+    // -- The head's buttons (TL-3 of project 67; standard buttons since 85 BTN-1) -----------------------------------------
+    // Each is a `Button`: a tap acts, a resting mouse, a long press and Tab show its explanation (`help`), with the name
+    // first when the word is out of view. The word hides below a head of 42rem, where the three words do not fit one
+    // line (measured on 24/11, TL-3, both Tools: EN 520 px, ES 556, IT 583, FR 600; 41 px more with the rows ticked).
     const copyName = $derived($t(`${KEY}.copyDistribution`, {default: 'Copy current distribution'}));
     const copyHelp = $derived(
         $t(`${KEY}.copyHelp`, {
@@ -292,8 +264,16 @@
     const addCashName = $derived($t(`${R}.addCash`));
     const addCashHelp = $derived(profile.text === 'rebalancer' ? $t(`${R}.addCashHelp`) : $t(`${KEY}.addCashHelp`));
     const balanceAllName = $derived($t(`${KEY}.balanceAll`, {default: 'Balance all'}));
-    const COPY_HELP_ID = domId('distribution-open-help', profile);
-    const ADD_CASH_HELP_ID = domId('cash-entry-add-help', profile);
+    const totalName = $derived($t(`${KEY}.total`, {default: 'Total'}));
+    const totalHelp = $derived(
+        profile.text === 'rebalancer'
+            ? $t('tools.portfolioRebalancer.planner.targets.totalHelp')
+            : $t(`${KEY}.totalHelp`, {
+                  default:
+                      'The targets split among the Assets the cash the plan can invest, contributions included: to calculate, they must add up to exactly 100%. «Balance all» rescales every target keeping their ratios (equal parts if they are all 0). Tick some rows to rescale only those, with «Balance the selected rows to 100%». «Balance to 100%» on a row gives that Asset what is missing, or takes away the excess.',
+              }),
+    );
+    const TOTAL_HELP_ID = testId('targets-total-help', profile);
     /** The percent line of the limits note: one name per Tool for the figure (TL-3), with it once the preview has it. */
     const limitsPercent = $derived.by(() => {
         const base = profile.text === 'rebalancer' ? R : KEY;
@@ -346,81 +326,79 @@
         return '<span class="text-lf-muted" aria-hidden="true">—</span>';
     }
 
-    const columns = $derived.by((): ColumnDef<TableRow>[] =>
-        withHelpCues<TableRow>([
-            {
-                id: 'asset',
-                // «Voce» in both Tools (G6): the PAC's targets list cash rows too since step 14.
-                header: () => $t('tools.portfolioRebalancer.planner.targets.entry'),
-                type: 'text',
-                sortable: false,
-                filterable: false,
-                minWidth: phone.current ? 80 : 160,
-                getValue: (row) => rowLabel(row),
-                cell: (row) => nameCell(row),
-            },
-            {
-                id: 'bar',
-                header: () => $t(`${KEY}.shape`, {default: 'Distribution'}),
-                type: 'custom',
-                sortable: false,
-                filterable: false,
-                width: 200,
-                minWidth: 100,
-                hiddenByDefault: phone.current,
-                cell: (row) => ({type: 'html', html: barHtml(row)}),
-            },
-            // «Now» right after the bars and before the target: today's weight next to the target's (TL-2).
-            ...(showNow
-                ? [
-                      {
-                          id: 'now',
-                          header: () => $t('tools.portfolioRebalancer.planner.targets.now'),
-                          headerTooltip: () => $t('tools.portfolioRebalancer.planner.targets.nowHelp'),
-                          type: 'custom' as const,
-                          sortable: false,
-                          filterable: false,
-                          align: 'right' as const,
-                          width: 80,
-                          minWidth: 64,
-                          hiddenByDefault: phone.current,
-                          cell: (row: TableRow) => ({type: 'html' as const, html: nowHtml(row)}),
-                      },
-                  ]
-                : []),
-            {
-                id: 'target',
-                header: () => $t(`${KEY}.target`, {default: 'Target %'}),
-                headerTooltip: () => (profile.text === 'rebalancer' ? $t('tools.portfolioRebalancer.planner.targets.wire') : $t(`${KEY}.wire`, {default: 'The share of the cash the plan can invest that goes to this Asset, in percent. Decimals are allowed.'})),
-                type: 'custom',
-                sortable: false,
-                filterable: false,
-                align: 'right',
-                width: phone.current ? 96 : 140,
-                minWidth: phone.current ? 84 : 128,
-                cell: (row) => (targetable(row) ? {type: 'custom', component: TargetInputCell, props: {draft, assetKey: row.key, label: rowLabel(row)}} : {type: 'html', html: noTargetHtml()}),
-            },
-            {
-                // F2 of project 67 (M1, M17): minimum and maximum of the final value; the total a percentage refers to is named, not computed.
-                id: 'limits',
-                header: () => $t(`${KEY}.limits`, {default: 'Limits'}),
-                headerTooltip: () =>
-                    profile.text === 'rebalancer'
-                        ? $t('tools.portfolioRebalancer.planner.targets.limitsHelp')
-                        : $t(`${KEY}.limitsHelp`, {
-                              default: "Minimum and maximum of this Asset's value at the end of the plan. Write an amount in the valuation currency (500) or a percentage of the plan's total (35%): the total is the cash the plan can invest. Empty field = no limit.",
-                          }),
-                type: 'custom',
-                sortable: false,
-                filterable: false,
-                align: 'right',
-                width: phone.current ? 96 : 184,
-                minWidth: phone.current ? 92 : 176,
-                // TL-4: an Asset's minimum alone above the base of the last preview is red at once; a cash entry's trapped cash counts too.
-                cell: (row) => ({type: 'custom', component: LimitInputCell, props: {draft, assetKey: row.key, label: rowLabel(row), total: row.kind === 'asset' ? () => numbers?.total ?? null : undefined}}),
-            },
-        ]),
-    );
+    const columns = $derived.by((): ColumnDef<TableRow>[] => [
+        {
+            id: 'asset',
+            // «Voce» in both Tools (G6): the PAC's targets list cash rows too since step 14.
+            header: () => $t('tools.portfolioRebalancer.planner.targets.entry'),
+            type: 'text',
+            sortable: false,
+            filterable: false,
+            minWidth: phone.current ? 80 : 160,
+            getValue: (row) => rowLabel(row),
+            cell: (row) => nameCell(row),
+        },
+        {
+            id: 'bar',
+            header: () => $t(`${KEY}.shape`, {default: 'Distribution'}),
+            type: 'custom',
+            sortable: false,
+            filterable: false,
+            width: 200,
+            minWidth: 100,
+            hiddenByDefault: phone.current,
+            cell: (row) => ({type: 'html', html: barHtml(row)}),
+        },
+        // «Now» right after the bars and before the target: today's weight next to the target's (TL-2).
+        ...(showNow
+            ? [
+                  {
+                      id: 'now',
+                      header: () => $t('tools.portfolioRebalancer.planner.targets.now'),
+                      headerTooltip: () => $t('tools.portfolioRebalancer.planner.targets.nowHelp'),
+                      type: 'custom' as const,
+                      sortable: false,
+                      filterable: false,
+                      align: 'right' as const,
+                      width: 80,
+                      minWidth: 64,
+                      hiddenByDefault: phone.current,
+                      cell: (row: TableRow) => ({type: 'html' as const, html: nowHtml(row)}),
+                  },
+              ]
+            : []),
+        {
+            id: 'target',
+            header: () => $t(`${KEY}.target`, {default: 'Target %'}),
+            headerTooltip: () => (profile.text === 'rebalancer' ? $t('tools.portfolioRebalancer.planner.targets.wire') : $t(`${KEY}.wire`, {default: 'The share of the cash the plan can invest that goes to this Asset, in percent. Decimals are allowed.'})),
+            type: 'custom',
+            sortable: false,
+            filterable: false,
+            align: 'right',
+            width: phone.current ? 96 : 140,
+            minWidth: phone.current ? 84 : 128,
+            cell: (row) => (targetable(row) ? {type: 'custom', component: TargetInputCell, props: {draft, assetKey: row.key, label: rowLabel(row)}} : {type: 'html', html: noTargetHtml()}),
+        },
+        {
+            // F2 of project 67 (M1, M17): minimum and maximum of the final value; the total a percentage refers to is named, not computed.
+            id: 'limits',
+            header: () => $t(`${KEY}.limits`, {default: 'Limits'}),
+            headerTooltip: () =>
+                profile.text === 'rebalancer'
+                    ? $t('tools.portfolioRebalancer.planner.targets.limitsHelp')
+                    : $t(`${KEY}.limitsHelp`, {
+                          default: "Minimum and maximum of this Asset's value at the end of the plan. Write an amount in the valuation currency (500) or a percentage of the plan's total (35%): the total is the cash the plan can invest. Empty field = no limit.",
+                      }),
+            type: 'custom',
+            sortable: false,
+            filterable: false,
+            align: 'right',
+            width: phone.current ? 96 : 184,
+            minWidth: phone.current ? 92 : 176,
+            // TL-4: an Asset's minimum alone above the base of the last preview is red at once; a cash entry's trapped cash counts too.
+            cell: (row) => ({type: 'custom', component: LimitInputCell, props: {draft, assetKey: row.key, label: rowLabel(row), total: row.kind === 'asset' ? () => numbers?.total ?? null : undefined}}),
+        },
+    ]);
 
     const rowActions = $derived.by((): RowAction<TableRow>[] => [
         {
@@ -465,63 +443,14 @@
                     {$t(`${KEY}.intro`, {default: 'How to split among the Assets the cash the plan can invest, in percent.'})}
                 {/if}
             </p>
-            <div class="ml-auto flex flex-wrap items-center justify-end gap-1.5" onpointerover={notePointer} onpointerdown={notePointer} data-testid={testId('targets-buttons', profile)}>
+            <div class="ml-auto flex flex-wrap items-center justify-end gap-1.5" data-testid={testId('targets-buttons', profile)}>
                 {@render bar()}
                 {#if draft.data.assets.length > 0}
-                    <Tooltip text={balanceAllName} interactiveChild openOnFocus showIf={(trigger) => wordHidden(trigger) && tipAllowed(trigger)}>
-                        <button
-                            type="button"
-                            class={BUTTON_SECONDARY}
-                            disabled={!canBalanceAll}
-                            aria-label={balanceAllName}
-                            data-testid={testId('targets-balance-all', profile)}
-                            onclick={(event) => {
-                                // The click acts; it does not pin the tooltip.
-                                event.stopPropagation();
-                                applyBalance(editable.map((_, index) => index));
-                            }}
-                        >
-                            <Scale class="h-4 w-4" aria-hidden="true" />
-                            <span class={WORD} data-word>{balanceAllName}</span>
-                        </button>
-                    </Tooltip>
+                    <Button label={balanceAllName} icon={Scale} display="auto" hideWordBelow="@2xl" disabled={!canBalanceAll} data-testid={testId('targets-balance-all', profile)} onclick={() => applyBalance(editable.map((_, index) => index))} />
                 {/if}
-                <Tooltip html={tipHtml(copyName, copyHelp)} maxWidth="320px" interactiveChild openOnFocus showIf={tipAllowed}>
-                    <button
-                        type="button"
-                        class={BUTTON_SECONDARY}
-                        disabled={copyDisabled}
-                        aria-label={copyName}
-                        aria-describedby={COPY_HELP_ID}
-                        data-testid={testId('distribution-open', profile)}
-                        onclick={(event) => {
-                            event.stopPropagation();
-                            copying = true;
-                        }}
-                    >
-                        <PieChart class="h-4 w-4" aria-hidden="true" />
-                        <span class={WORD} data-word>{copyName}</span>
-                    </button>
-                </Tooltip>
-                <span id={COPY_HELP_ID} hidden>{copyHelp}</span>
+                <Button label={copyName} help={copyHelp} icon={PieChart} display="auto" hideWordBelow="@2xl" disabled={copyDisabled} data-testid={testId('distribution-open', profile)} onclick={() => (copying = true)} />
                 {#if profile.cashEntries !== 'none'}
-                    <Tooltip html={tipHtml(addCashName, addCashHelp)} maxWidth="320px" interactiveChild openOnFocus showIf={tipAllowed}>
-                        <button
-                            type="button"
-                            class={BUTTON_SECONDARY}
-                            aria-label={addCashName}
-                            aria-describedby={ADD_CASH_HELP_ID}
-                            data-testid={testId('cash-entry-add', profile)}
-                            onclick={(event) => {
-                                event.stopPropagation();
-                                addingCash = true;
-                            }}
-                        >
-                            <Plus class="h-4 w-4" aria-hidden="true" />
-                            <span class={WORD} data-word>{addCashName}</span>
-                        </button>
-                    </Tooltip>
-                    <span id={ADD_CASH_HELP_ID} hidden>{addCashHelp}</span>
+                    <Button label={addCashName} help={addCashHelp} icon={Plus} display="auto" hideWordBelow="@2xl" data-testid={testId('cash-entry-add', profile)} onclick={() => (addingCash = true)} />
                 {/if}
                 {#if !titleSlot && draft.data.assets.length > 0}
                     {@render columnsButton()}
@@ -590,23 +519,17 @@
 
         <div class="flex flex-wrap items-center justify-end gap-1.5 pt-1 text-xs font-medium" data-testid={testId('targets-control', profile)} data-balanced={totalState === 'balanced' ? 'true' : 'false'} data-state={totalState}>
             <!-- TL-4: the label and the figure moved to the table's summary row; the state and its help stay here. -->
+            <!-- 85 BTN-1, rule R4 (elenco-info 15): the label «Total» lives in the table's summary row (TL-4), so the state
+                 beside the help is what it explains: the state itself opens it. With no state yet, the sign stays. -->
             {#if totalState === 'balanced'}
-                <span class="text-lf-success" aria-hidden="true">✅</span>
+                <ExplainLabel text="✅" name={totalName} help={totalHelp} class="text-lf-success" testId={TOTAL_HELP_ID} />
             {:else if totalState === 'excess' && excess !== null}
-                <span class="text-lf-danger">⚠ {$t(`${KEY}.excess`, {default: '+{value} in excess', values: {value: formatPlannerPercentUnits(excess)}})}</span>
+                <ExplainLabel text="⚠ {$t(`${KEY}.excess`, {default: '+{value} in excess', values: {value: formatPlannerPercentUnits(excess)}})}" help={totalHelp} class="text-lf-danger" testId={TOTAL_HELP_ID} />
             {:else if totalState === 'missing' && remaining !== null}
-                <span class="text-lf-warning">⚠ {$t(`${KEY}.remaining`, {default: '{value} missing', values: {value: formatPlannerPercentUnits(remaining)}})}</span>
+                <ExplainLabel text="⚠ {$t(`${KEY}.remaining`, {default: '{value} missing', values: {value: formatPlannerPercentUnits(remaining)}})}" help={totalHelp} class="text-lf-warning" testId={TOTAL_HELP_ID} />
+            {:else}
+                <HelpTip label={totalName} help={totalHelp} testid={TOTAL_HELP_ID} />
             {/if}
-            <HelpTip
-                label={$t(`${KEY}.total`, {default: 'Total'})}
-                help={profile.text === 'rebalancer'
-                    ? $t('tools.portfolioRebalancer.planner.targets.totalHelp')
-                    : $t(`${KEY}.totalHelp`, {
-                          default:
-                              'The targets split among the Assets the cash the plan can invest, contributions included: to calculate, they must add up to exactly 100%. «Balance all» rescales every target keeping their ratios (equal parts if they are all 0). Tick some rows to rescale only those, with «Balance the selected rows to 100%». «Balance to 100%» on a row gives that Asset what is missing, or takes away the excess.',
-                      })}
-                testid={testId('targets-total-help', profile)}
-            />
         </div>
 
         <LimitProblems {draft} previewProblems={numbers?.limit_problems ?? []} total={numbers?.total ?? null} />
@@ -625,10 +548,18 @@
                 {#each draft.cashEntryChoices as choice (choice.brokerKey + choice.currency)}
                     {@const broker = draft.broker(choice.brokerKey)}
                     <li>
-                        <button type="button" class="{BUTTON_SECONDARY} w-full justify-start" data-testid={testId('cash-entry-choice', profile)} data-broker-key={choice.brokerKey} data-currency={choice.currency} onclick={() => addCash(choice.brokerKey, choice.currency)}>
-                            <CashEntryIcon {broker} currency={choice.currency} size={24} />
-                            <span class="min-w-0 truncate">{$t(`${R}.cashEntry`, {values: {broker: broker?.name || '—', currency: choice.currency}})}</span>
-                        </button>
+                        <Button
+                            label={$t(`${R}.cashEntry`, {values: {broker: broker?.name || '—', currency: choice.currency}})}
+                            spread
+                            truncate
+                            class="w-full"
+                            data-testid={testId('cash-entry-choice', profile)}
+                            data-broker-key={choice.brokerKey}
+                            data-currency={choice.currency}
+                            onclick={() => addCash(choice.brokerKey, choice.currency)}
+                        >
+                            {#snippet leading()}<CashEntryIcon {broker} currency={choice.currency} size={24} />{/snippet}
+                        </Button>
                     </li>
                 {/each}
             </ul>

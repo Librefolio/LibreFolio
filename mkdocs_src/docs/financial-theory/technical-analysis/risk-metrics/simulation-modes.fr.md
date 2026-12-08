@@ -1,48 +1,55 @@
 # 🎲 Modes de simulation
 
-La simulation projette un portefeuille vers l'avant en générant un grand nombre de futurs possibles et en lisant la distribution de leur point d'arrivée. C'est le seul endroit de cette section où **rien dans le résultat ne s'est produit** : chaque trajectoire est fabriquée, et la façon dont elle est fabriquée décide de ce que les résultats peuvent contenir et de ce qu'ils ne peuvent pas.
+La simulation projette un portefeuille vers l'avant en générant un grand nombre de futurs possibles et en lisant la distribution de leurs points d'arrivée. C'est le seul endroit de cette section où **rien dans la sortie ne s'est produit** : chaque trajectoire est fabriquée, et la façon dont elle est fabriquée décide de ce que les résultats peuvent contenir et de ce qu'ils ne peuvent pas.
 
-Il y a cinq façons de les fabriquer. Le résultat nomme celle des cinq qu'il a utilisée, avec ses paramètres, dans un court bloc — *Ce que cette simulation a supposé* — mais pas ce que ces paramètres impliquent. Cette page le dit.
+Il existe cinq façons de les fabriquer. Le résultat nomme celle qu'il a utilisée, avec ses paramètres, dans un court bloc — *Ce que cette simulation a supposé* — mais pas ce que ces paramètres impliquent. Cette page l'énonce.
 
 ---
 
 ## 🧭 Les cinq modes {: #the-five-modes }
 
-Sur l'onglet **Risque** du Tableau de bord et de la page d'un courtier, la simulation est le troisième outil de **Et si… ?**, après le rejeu historique et le choc hypothétique. Elle propose cinq modes, chacun avec son hypothèse écrite sous son nom :
+Sur l'onglet **Risque** du tableau de bord et de la page d'un courtier, la simulation est le troisième outil de **Et si… ?**, après le rejeu historique et le choc hypothétique. Elle propose cinq modes, chacun avec son hypothèse inscrite sous son nom :
 
 | Mode | Comment les trajectoires sont fabriquées | Hypothèse ajoutée à l'historique |
 |---|---|---|
-| **Historique remélangé** — *Recommandé*, le mode par défaut | [Bootstrap par blocs conjoints](#block-bootstrap) | Aucune : vos propres rendements, réordonnés en blocs |
-| **Marché calme** | Bootstrap par blocs conjoints avec un [régime](#prescribed-regimes) | Amplitude réduite de 30 % sur tout l'horizon |
-| **Crise prolongée** | Bootstrap par blocs conjoints avec un régime | Amplitudes ×2,5 et un niveau baissant de 20 % par an, pendant 14 mois |
-| **Choc et reprise** | Bootstrap par blocs conjoints avec un régime | Une baisse de 35 % sur les deux premiers mois, puis l'historique tel quel |
+| **Historique remélangé** — *Recommandé*, par défaut | [Bootstrap par blocs joints](#block-bootstrap) | Aucune : vos propres rendements, réordonnés en blocs |
+| **Marché calme** | Bootstrap par blocs joints avec un [régime](#prescribed-regimes) | Amplitude des variations réduite de 30 % sur tout l'horizon |
+| **Crise prolongée** | Bootstrap par blocs joints avec un régime | Variations ×2,5 et un niveau baissant de 20 % par an, pendant 14 mois |
+| **Choc et reprise** | Bootstrap par blocs joints avec un régime | Une chute de 35 % sur les deux premiers mois, puis l'historique tel qu'il était |
 | **Courbe normale (MBG)** — *Avancé* | [Mouvement brownien géométrique](#the-process) | Rendements gaussiens avec une dérive, une volatilité et une corrélation constantes |
 
-Les quatre premiers tirent des rendements réels de la fenêtre analysée et ne diffèrent que par le régime qu'ils déclarent par-dessus ; le dernier tire d'un modèle ajusté à cette fenêtre. Un régime ne peut pas être combiné avec la courbe normale, et la liste ne propose pas une telle paire.
+Les quatre premiers tirent des rendements réels de la [fenêtre propre](#why-beta) de la simulation et ne diffèrent que par le régime qu'ils déclarent par-dessus ; le dernier tire d'un modèle ajusté à cette fenêtre. Un régime ne peut pas être combiné avec la courbe normale, et la liste n'offre pas une telle paire.
 
-À côté du mode, l'étape demande un **Horizon (jours)** — 365 par défaut, au plus 3 650 ; saisissez un nombre de jours, ou des années, mois et jours (`2a3m5j` : 2 ans, 3 mois et 5 jours), où une année compte 365 jours et un mois 30, donc `2a3m5j` fait 825 jours ; le champ affiche les jours qui en résultent — et un nombre de **Trajectoires de simulation** — 8 192 par défaut, de 256 à 100 000 — et, pour la courbe normale uniquement, une **Stratégie d'échantillonnage**. Une **Graine aléatoire** fixe les tirages — le quasi-Monte Carlo n'en a pas besoin — de sorte que les mêmes entrées donnent toujours le même résultat. **Simuler** l'exécute. La réponse donne le **Rendement moyen terminal**, la **Probabilité de perte** — la part des trajectoires qui se terminent en dessous de leur point de départ — et l'intervalle du 5e au 95e centile le dernier jour, au-dessus d'un cône qui dessine les 5e, 50e et 95e centiles jour par jour.
+À côté du mode, l'étape demande un **Horizon (jours)** — 365 par défaut, au plus 3 650 ; saisissez un nombre de jours, ou d'années, de mois et de jours (`2y3m5d` : 2 ans, 3 mois et 5 jours), où une année compte 365 jours et un mois 30, si bien que `2y3m5d` fait 825 jours ; le champ affiche le nombre de jours obtenu — et un nombre de **Trajectoires de simulation** — 8 192 par défaut, de 256 à 100 000, exécutées comme demandé sauf si la requête dépasse les [budgets de taille](#limits), auquel cas le compte tombe à la plus grande puissance de deux qui convient — et, pour la courbe normale uniquement, une **Stratégie d'échantillonnage**. Une **Graine aléatoire** fixe les tirages — le quasi-Monte Carlo n'en a pas besoin — afin que les mêmes entrées donnent toujours le même résultat. **Simuler** l'exécute. La réponse donne le **Rendement moyen terminal**, la **Probabilité de perte** — la part de trajectoires qui se terminent sous leur point de départ — et l'intervalle du 5e au 95e percentile le dernier jour, au-dessus d'un cône qui trace les 5e, 50e et 95e percentiles jour après jour.
 
-L'onglet **Risque & Scénarios** de la page de détail d'un actif exécute toujours la courbe normale seule, avec un échantillonnage Monte Carlo ou quasi-Monte Carlo.
+L'onglet **Risque & Scénarios** de la page de détail d'un actif affiche le même panneau que le tableau de bord, pour cet actif unique : son étape **Et si… ?** propose les mêmes cinq modes, avec *Historique remélangé* par défaut. La **Stratégie d'échantillonnage** y apparaît, comme sur le tableau de bord, uniquement pour la courbe normale.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
-    <img class="gallery-img" data-category="risk" data-name="whatif-simulation" alt="La boîte Et si… ? Simulation du Tableau de bord : l'avertissement sur le modèle, les cinq modes avec Historique remélangé recommandé, l'horizon, les trajectoires et la graine, et après Simuler les chiffres terminaux, le cône et Ce que cette simulation a supposé" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+    <img class="gallery-img" data-category="risk" data-name="whatif-simulation" alt="La boîte Et si… ? Simulation du tableau de bord : l'avertissement sur le modèle, les cinq modes avec Historique remélangé recommandé, horizon, trajectoires et graine, et après Simuler les chiffres terminaux, le cône et Ce que cette simulation a supposé" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
 </div>
 
 ---
 
-## 🧪 Ce que la simulation ne fait pas encore {: #why-beta }
+## 🧪 Quelle quantité d'historique la simulation lit {: #why-beta }
 
-Ce que la simulation ne fait pas encore, c'est lire assez d'historique pour un horizon long : son résultat dépend fortement de la quantité d'historique demandée par rapport à l'horizon, et une fenêtre courte avec un horizon long peut produire des chiffres invraisemblables. En haut de l'étape de simulation, un avertissement reste définitivement, car un modèle reste un modèle : *C'est le seul barreau qui est un modèle plutôt qu'une mesure. Lisez-le comme une plage de possibilités, non comme une prévision.*
+La simulation ne lit pas la période choisie sur la page. Comme le [rejeu historique](historical-replay.md), elle prépare sa propre fenêtre : par défaut tout l'historique que partagent les positions, depuis le lendemain du plus tardif des premiers prix parmi elles — le premier jour où chaque position a un prix derrière elle — jusqu'à aujourd'hui. Changer la période de la page laisse cette fenêtre inchangée. L'étape dispose de son propre choix, **Jours tirés de** : *Tout l'historique commun* (par défaut) ou *Une période au choix*, avec un sélecteur de date. Une période choisie restreint la fenêtre à cette période à l'intérieur de l'historique commun ; un début antérieur à l'historique commun est ramené à celui-ci, avec un avertissement, et une période qui se termine avant le début de l'historique commun ou commence après sa fin est refusée. Les positions qui prennent part sont toujours décidées sur tout l'historique disponible, et le cône commence toujours là où l'historique disponible se termine, non là où la période choisie se termine. Son début n'est pas non plus avancé plus tôt que ne le permet le budget de prix d'une préparation, 1 000 000 de jours de prix sur toutes les positions : environ 27 ans de jours calendaires à 100 positions, davantage avec moins de positions.
 
-Ce défaut est le rapport entre l'horizon $H$, compté en pas, et les $n$ observations de la fenêtre. Une trajectoire rééchantillonnée de $H$ pas réutilise chaque observation $H/n$ fois en moyenne : à partir d'un quart d'historique, un horizon d'un an correspond à ce quart, remélangé et répété environ quatre fois, et quoi que ce quart ait fait — un rally, une période calme, une baisse — devient l'année. La courbe normale n'y échappe pas, car sa dérive et sa volatilité sont celles de la fenêtre, reportées telles quelles quelle que soit la longueur de l'horizon. Demander plus d'historique ne guérit pas toujours non plus : une position avec un historique court raccourcit la fenêtre partagée pour toutes (voir [Qualité des données](data-quality.md#alignment-what-missing-data-actually-costs)). Aucun garde-fou sur ce rapport n'est encore appliqué. L'[incertitude de la dérive](#the-drift-is-an-estimate), affichée à côté de chaque résultat, est ce rapport à l'œuvre.
+La part de cette fenêtre utilisée par chaque mode dépend de ce qu'il transporte vers le calcul :
+
+- **Les modes à historique remélangé** — le bootstrap et ses régimes — transportent l'historique lui-même et conservent ses observations **les plus récentes** qui conviennent : au plus 5 000, et au plus 250 000 divisé par le nombre de positions. La première borne gouverne jusqu'à 50 positions ; la seconde au-delà, jusqu'à 2 500 observations, environ dix ans de jours de bourse, à 100 positions. Un historique plus long n'est jamais refusé : ses observations les plus anciennes sont écartées.
+- **La courbe normale** ne transporte que ses estimations — dérive, volatilité, corrélation — et les ajuste sur toute la fenêtre.
+
+Sur l'étape **Et si… ?**, le résultat énonce l'historique sur lequel il repose : *Estimé sur … d'historique, de … à … (… observations), quelle que soit la période choisie ci-dessus.* Lorsque des observations plus anciennes ont été écartées, il ajoute : *Un historique commun plus long existe : ce sont ses … observations les plus récentes, autant que le calcul peut en porter.* Lorsqu'une période a été choisie, le résultat ajoute *(période choisie)*. Le cône commence là où cet historique se termine. En haut de l'étape de simulation, un avertissement demeure définitivement, car un modèle reste un modèle : *C'est le seul échelon qui soit un modèle plutôt qu'une mesure. Lisez-le comme une plage de possibilités, non comme une prévision.*
+
+Ce qui reste à l'œuvre est le rapport entre l'horizon $H$, compté en pas, et les $n$ observations que lit la simulation. Une trajectoire rééchantillonnée de $H$ pas réutilise chaque observation $H/n$ fois en moyenne : à partir d'un quart d'historique, un horizon d'un an est ce quart, remélangé et répété environ quatre fois, et quoi que le quart ait fait — un rallye, une accalmie, une glissade — devient l'année. La courbe normale n'y échappe pas, car sa dérive et sa volatilité sont celles de la fenêtre, reportées inchangées quelle que soit la longueur de l'horizon. L'historique partagé est court quand une position l'est : une position cotée récemment le raccourcirait pour toutes (voir [Qualité des données](data-quality.md#alignment-what-missing-data-actually-costs)). Ainsi une position dont l'historique propre — depuis son premier prix, ou depuis son premier taux de change vers la devise de la page lorsque celui-ci est plus tardif — est plus court que l'horizon reste hors de la simulation : son poids est compté comme de la liquidité ne rapportant rien, et le résultat la nomme, avec son historique et l'horizon ; un horizon plus court la ramène. Lorsque aucune position n'atteint l'horizon, toutes prennent part, et l'historique partagé ne croît qu'avec le temps. Lorsque cet historique, compté en jours calendaires jusqu'à aujourd'hui, est plus court que l'horizon, une ligne ambre le signale — *La simulation projette … jours à partir de … jours d'historique : la bande n'est pas plus large que cet historique.* — sans refuser la simulation et sans marquer le résultat comme partiel. L'[incertitude de la dérive](#the-drift-is-an-estimate), affichée à côté de chaque résultat, est ce rapport à l'œuvre.
 
 ---
 
-## 🔁 Historique remélangé : le bootstrap par blocs conjoints {: #block-bootstrap }
+## 🔁 Historique remélangé : le bootstrap par blocs joints {: #block-bootstrap }
 
-Le mode par défaut n'estime rien. Il prend les rendements simples des positions sur la fenêtre analysée, alignés sur un calendrier partagé — une ligne par date d'observation, une colonne par position — les transforme en rendements logarithmiques $x_{s,i} = \ln(1 + r_{s,i})$, et construit chaque futur à partir de **blocs** de lignes consécutives de cette matrice.
+Le mode par défaut n'estime rien. Il prend les rendements simples des positions sur les observations les plus récentes de la [fenêtre propre](#why-beta) de la simulation qui conviennent, alignées sur un calendrier partagé — une ligne par date d'observation, une colonne par position — les convertit en rendements logarithmiques $x_{s,i} = \ln(1 + r_{s,i})$, et construit chaque futur à partir de **blocs** de lignes consécutives de cette matrice.
 
-Avec $n$ observations dans la fenêtre et des blocs de $b$ observations, une trajectoire de $H$ pas est assemblée à partir de $\lceil H/b \rceil$ blocs. Chaque bloc commence à une ligne tirée uniformément au hasard parmi les $n$ et prend les $b$ lignes à partir de là, en bouclant de la dernière ligne à la première ; les blocs sont mis bout à bout et coupés à $H$ pas. La position $i$ croît le long de la trajectoire par la somme composée de ses rendements logarithmiques tirés, et le portefeuille est la composition d'aujourd'hui conservée sans rééquilibrage, sa part de liquidités $c$ ne rapportant rien :
+Avec $n$ observations dans la fenêtre et des blocs de $b$ observations, une trajectoire de $H$ pas est assemblée à partir de $\lceil H/b \rceil$ blocs. Chaque bloc commence à une ligne tirée uniformément au hasard parmi les $n$ et prend les $b$ lignes à partir de là, en rebouclant de la dernière ligne vers la première ; les blocs sont posés bout à bout et coupés à $H$ pas. La position $i$ croît le long de la trajectoire par la somme composée de ses rendements logarithmiques tirés, et le portefeuille est la composition d'aujourd'hui détenue sans rééquilibrage, sa part de liquidité $c$ ne rapportant rien :
 
 $$
 G_i(s) = \exp\Big(\sum_{u=1}^{s} x_{u,i}\Big), \qquad R(s) = c + \sum_i w_i \, G_i(s) - 1
@@ -50,31 +57,31 @@ $$
 
 où $w_i$ sont les poids d'aujourd'hui et $R(s)$ est le rendement du portefeuille après $s$ pas. Trois propriétés découlent de la construction :
 
-- **Des lignes entières sont tirées.** Le rendement d'une position à une date voyage avec le rendement de chaque autre position à la même date, si bien que leur co-mouvement est porté par construction : aucune covariance n'est estimée, inversée ou vérifiée, et aucune ne peut échouer.
-- **Les rendements consécutifs restent ensemble à l'intérieur d'un bloc.** La dépendance à courte portée — une semaine turbulente, une série de jours calmes — survit dans chaque bloc, et n'est rompue qu'aux jointures.
-- **Sans régime, chaque pas s'est produit.** Les queues sont celles de la fenêtre elle-même, pas celles d'une courbe en cloche : un pas isolé ne peut pas bouger plus que le plus grand mouvement enregistré par la fenêtre, et une trajectoire ne contient rien que la fenêtre ne contenait pas.
+- **Des lignes entières sont tirées.** Le rendement d'une date de chaque position voyage avec le rendement de la même date de toutes les autres positions, si bien que leur co-mouvement est porté par construction : aucune covariance n'est estimée, inversée ou vérifiée, et aucune ne peut échouer.
+- **Les rendements consécutifs restent ensemble dans un bloc.** La dépendance à courte portée — une semaine turbulente, une série de jours calmes — survit à l'intérieur de chaque bloc, et n'est rompue qu'aux jonctions.
+- **Sans régime, chaque pas a eu lieu.** Les queues sont celles de la fenêtre, non celles d'une courbe en cloche : un pas unique ne peut pas aller plus loin que le plus grand mouvement enregistré par la fenêtre, et une trajectoire ne contient rien que la fenêtre n'ait contenu.
 
 ### 📏 Jours calendaires et pas {: #calendar-days-and-steps }
 
-L'horizon est exprimé en jours calendaires, mais l'historique est une séquence d'observations : une série cotée en jours de bourse en contient environ 252 par an, pas 365. Un horizon de $D$ jours calendaires est donc converti à la fréquence observée $f$ de la fenêtre, le nombre d'observations qu'elle contient par an (voir [Annualisation observée](observed-annualization.md)) :
+L'horizon est exprimé en jours calendaires, mais l'historique est une séquence d'observations : une série cotée en jours de bourse en compte environ 252 par an, non 365. Un horizon de $D$ jours calendaires est donc converti selon la fréquence observée $f$ de la fenêtre, le nombre d'observations qu'elle contient par an (voir [Annualisation observée](observed-annualization.md)) :
 
 $$
 H = \max\Big(1,\ \operatorname{round}\Big(\frac{D \, f}{365}\Big)\Big)
 $$
 
-Les $H$ pas sont simulés puis relus à raison d'un point par jour calendaire : le jour $d$ montre le pas $\lfloor d \, H / D \rfloor$, si bien qu'un jour tombant entre deux pas répète le précédent — pas de cotation, pas de mouvement.
+Les $H$ pas sont simulés puis relus un point par jour calendaire : le jour $d$ affiche le pas $\lfloor d \, H / D \rfloor$, si bien qu'un jour qui tombe entre deux pas répète le précédent — pas de bourse, pas de mouvement.
 
 ### 🧱 La longueur de bloc {: #block-length }
 
-Sauf si une longueur de bloc est demandée, elle suit la règle empirique du bootstrap à blocs mobiles, proportionnelle à la racine cubique de l'échantillon :
+Sauf si une longueur de bloc est demandée, elle suit la règle empirique des blocs mobiles, proportionnelle à la racine cubique de l'échantillon :
 
 $$
 b = \min\big(n,\ \max(2,\ \operatorname{round}(n^{1/3}))\big)
 $$
 
-Cela donne 6 observations pour un an de jours de bourse, et 9 pour trois ans : assez long pour porter le regroupement de volatilité sur quelques jours consécutifs, assez court pour laisser de nombreux blocs distincts à tirer. Le résultat rapporte la longueur utilisée, reconvertie en jours calendaires, sous *Longueur de bloc*.
+Cela donne 6 observations pour une année de jours de bourse, et 9 pour trois ans : assez long pour porter le regroupement de volatilité sur quelques jours consécutifs, assez court pour laisser de nombreux blocs distincts où puiser. Le résultat rapporte la longueur utilisée, reconvertie en jours calendaires, sous *Longueur de bloc*.
 
-L'analyse accepte aussi une longueur demandée, `block_length_days`, de 1 à 5 000 jours calendaires, convertie en observations à la même fréquence $f$. L'étape **Et si… ?** ne l'offre pas et utilise toujours la règle ci-dessus, donc seule une requête envoyée directement à l'analyse peut la définir — et seule une telle requête peut rencontrer le refus décrit dans [Limites](#limits).
+L'analyse accepte aussi une longueur demandée, `block_length_days`, de 1 à 5 000 jours calendaires, convertie en observations à la même fréquence $f$. L'étape **Et si… ?** ne l'offre pas et utilise toujours la règle ci-dessus, si bien que seule une requête envoyée directement à l'analyse peut la fixer — et seule une telle requête peut rencontrer le refus décrit sous [Limites](#limits).
 
 ---
 
@@ -86,7 +93,7 @@ $$
 \tilde{x}_{s,i} = \bar{x}_i + k_s \, (x_{s,i} - \bar{x}_i) + \delta_s
 $$
 
-où $\bar{x}_i$ est le rendement logarithmique moyen de la position $i$ sur la fenêtre, $k_s$ met à l'échelle les amplitudes autour de cette moyenne et $\delta_s$ décale leur niveau. En dehors de la durée, $k_s = 1$ et $\delta_s = 0$ : l'historique est tiré tel quel.
+où $\bar{x}_i$ est le rendement logarithmique moyen de la position $i$ sur la fenêtre, $k_s$ met à l'échelle les variations autour de celui-ci et $\delta_s$ décale leur niveau. En dehors de la durée, $k_s = 1$ et $\delta_s = 0$ : l'historique est tiré tel qu'il était.
 
 | Mode | Durée | $k_s$ | $\delta_s$, par pas |
 |---|---|---|---|
@@ -94,15 +101,15 @@ où $\bar{x}_i$ est le rendement logarithmique moyen de la position $i$ sur la f
 | Crise prolongée | les 426 premiers jours calendaires (14 mois) | $2.5$ | $\ln(0.8)/f$ |
 | Choc et reprise | les 61 premiers jours calendaires (2 mois) | $1$ | $\ln(0.65)/m$ |
 
-avec $f$ la fréquence observée de la fenêtre et $m$ le nombre de pas couverts par le choc. Sur un an de pas, le décalage de crise se compose en un facteur de $0.8$ — un niveau inférieur de 20 % chaque année à ce que l'historique seul donnerait — en plus d'amplitudes deux fois et demie plus larges. Le choc se compose en $0.65$, une baisse de 35 % en plus de l'historique, sur sa durée, et toujours intégralement : sur un horizon plus court que deux mois, toute la baisse tombe dans l'horizon. Les durées sont converties en pas de la même manière que l'horizon.
+avec $f$ la fréquence observée de la fenêtre et $m$ le nombre de pas que couvre le choc. Sur une année de pas, le décalage de crise se compose en un facteur de $0.8$ — un niveau inférieur de 20 % chaque année à ce que donnerait l'historique seul — en plus de variations deux fois et demie plus larges. Le choc se compose en $0.65$, une chute de 35 % en plus de l'historique, sur sa durée, et toujours en totalité : sur un horizon plus court que deux mois, toute la chute tombe dans l'horizon. Les durées sont converties en pas de la même manière que l'horizon.
 
-Un régime est **déclaré, jamais estimé** : ces nombres sont l'hypothèse, écrite, pas quelque chose de mesuré à partir de vos données. Chaque pas applique le même $k_s$ et le même $\delta_s$ à chaque position, ce qui laisse les corrélations entre elles celles de l'historique.
+Un régime est **déclaré, jamais estimé** : ces chiffres sont l'hypothèse, écrite, et non quelque chose de mesuré sur vos données. Chaque pas applique le même $k_s$ et le même $\delta_s$ à chaque position, ce qui laisse les corrélations entre elles celles de l'historique.
 
-Lorsque l'horizon est plus court que la durée d'un régime, le régime ne couvre que l'horizon, et le résultat le dit — pour une crise sur un horizon d'un an : *Déclaré sur 426 jours, appliqué sur 365 : le cône répond à la question plus courte.*
+Lorsque l'horizon est plus court que la durée d'un régime, le régime ne couvre que l'horizon, et le résultat le précise — pour une crise sur un horizon d'un an : *Déclarée sur 426 jours, appliquée sur 365 : le cône répond à la question plus courte.*
 
 ---
 
-## 📈 La courbe normale : mouvement brownien géométrique {: #the-process }
+## 📈 La courbe normale : le mouvement brownien géométrique {: #the-process }
 
 Dans le mode *Courbe normale (MBG)*, chaque trajectoire provient d'un **mouvement brownien géométrique**. Pour un actif unique, la valeur $S_t$ évolue selon
 
@@ -110,7 +117,7 @@ $$
 dS_t = \mu S_t \, dt + \sigma S_t \, dW_t
 $$
 
-où $\mu$ est la dérive, $\sigma$ la volatilité et $W_t$ un mouvement brownien, par lequel le hasard entre. Chaque actif simulé part de 1,0, donc sa trajectoire est un facteur de croissance plutôt qu'un prix, et il est avancé jour après jour jusqu'à atteindre l'horizon.
+où $\mu$ est la dérive, $\sigma$ la volatilité et $W_t$ un mouvement brownien, par lequel le hasard entre. Chaque actif simulé part de 1,0, si bien que sa trajectoire est un facteur de croissance plutôt qu'un prix, et il est avancé un jour à la fois jusqu'à atteindre l'horizon.
 
 Les actifs ne sont pas simulés séparément puis additionnés. Ils sont assemblés en un processus unique dont les chocs sont liés par **une seule matrice de corrélation**, de sorte qu'un mouvement d'un actif arrive accompagné des mouvements qu'implique son co-mouvement mesuré.
 
@@ -122,69 +129,69 @@ $$
 
 Deux propriétés de ce modèle font l'essentiel du travail, et toutes deux sont des restrictions :
 
-- **$\mu$ et $\sigma$ sont des constantes.** Chacune prend une valeur et la garde pour tout l'horizon, et il en va de même pour chaque entrée de la matrice de corrélation. Rien dans la simulation ne modifie sa propre volatilité, ni ses propres corrélations, en cours d'exécution.
-- **Le hasard n'entre que par $W_t$**, donc sur tout intervalle le rendement logarithmique est distribué normalement. La forme des rendements simulés est fixée avant que la première trajectoire ne soit tirée, et cette forme est la courbe en cloche.
+- **$\mu$ et $\sigma$ sont des constantes.** Chacun prend une valeur et la conserve pour tout l'horizon, et il en va de même pour chaque entrée de la matrice de corrélation. Rien dans la simulation ne change sa propre volatilité, ni ses propres corrélations, en cours d'exécution.
+- **Le hasard n'entre que par $W_t$**, si bien que sur tout intervalle le rendement logarithmique est distribué normalement. La forme des rendements simulés est fixée avant que la première trajectoire ne soit tirée, et cette forme est la courbe en cloche.
 
-La seconde propriété est celle à emporter dans tout ce qui suit : la distribution normale est **plus mince dans les queues** que les rendements que les marchés produisent réellement, et les queues sont ce pour quoi on lit une simulation de risque.
+La seconde propriété est celle à retenir pour tout ce qui suit : la distribution normale est **plus mince dans les queues** que les rendements que les marchés produisent réellement, et ce sont les queues que l'on cherche à lire dans une simulation de risque.
 
 ---
 
 ## 🎲 Deux façons de tirer le même modèle {: #sampling-strategies }
 
-La **Stratégie d'échantillonnage** offerte avec la courbe normale — et uniquement avec elle — se choisit entre **Monte-Carlo** et **Quasi-Monte-Carlo**. C'est un choix sur la façon dont les nombres aléatoires sont produits, et sur rien d'autre. Le bootstrap n'a pas un tel choix : il tire toujours les débuts de ses blocs à partir d'un générateur pseudo-aléatoire amorcé.
+La **Stratégie d'échantillonnage** offerte avec la courbe normale — et seulement avec elle — se choisit entre **Monte Carlo** et **quasi-Monte Carlo**. C'est un choix portant sur la façon dont les nombres aléatoires sont produits, et sur rien d'autre. Le bootstrap n'a pas un tel choix : il tire toujours les débuts de ses blocs d'un générateur pseudo-aléatoire amorcé.
 
 !!! warning "Deux entrées ne sont pas deux modèles"
 
-    Un menu à deux entrées invite à lire qu'il y a deux modèles disponibles, et que l'un d'eux pourrait mieux convenir à un portefeuille que l'autre. Il n'y en a pas deux. Les deux entrées pilotent le même mouvement brownien géométrique, avec la même dérive, la même volatilité et la même matrice de corrélation, et toutes deux tirent des nombres **gaussiens** pour ce faire.
+    Un menu à deux éléments invite à lire qu'il y a deux modèles disponibles, et que l'un d'eux pourrait mieux convenir à un portefeuille que l'autre. Il n'y en a pas deux. Les deux entrées pilotent le même mouvement brownien géométrique, avec la même dérive, la même volatilité et la même matrice de corrélation, et toutes deux tirent des nombres **gaussiens** pour ce faire.
 
-    Le quasi-Monte Carlo achète la **convergence**, pas le réalisme. Sa suite à faible discrépance couvre l'espace d'échantillonnage plus uniformément que des tirages pseudo-aléatoires, de sorte que l'estimation se stabilise avec moins de trajectoires. Il ne simule pas un marché différent, et il ne répare aucune des hypothèses de cette page.
+    Le quasi-Monte Carlo achète la **convergence**, non le réalisme. Sa séquence à faible discrépance couvre l'espace d'échantillonnage plus uniformément que les tirages pseudo-aléatoires, si bien que l'estimation se stabilise avec moins de trajectoires. Il ne simule pas un marché différent et ne répare aucune des hypothèses de cette page.
 
-Ce qui diffère, c'est ce dont chacune a besoin pour être reproductible, et ce que chacune exige du nombre de trajectoires :
+Ce qui diffère, c'est ce dont chacun a besoin pour être reproductible, et ce que chacun exige du nombre de trajectoires :
 
 | | Monte Carlo | Quasi-Monte Carlo |
 |---|---|---|
-| Source des nombres | générateur pseudo-aléatoire | une suite de Sobol à faible discrépance |
-| Reproduite par | une graine aléatoire | un index de départ dans la suite |
-| Nombre de trajectoires | aucune autre exigence | doit être une **puissance de deux** |
+| Nombres tirés de | un générateur pseudo-aléatoire | une séquence de Sobol à faible discrépance |
+| Reproduits par | une graine aléatoire | un indice de départ dans la séquence |
+| Nombre de trajectoires | aucune exigence supplémentaire | doit être une **puissance de deux** |
 | Limite supplémentaire | — | positions × jours d'horizon au plus 21 201 — voir [Limites](#limits) |
 
-Les deux sont entièrement reproductibles : la même graine, ou le même index de départ, régénère les mêmes trajectoires. Ni l'une ni l'autre n'accepte le paramètre de l'autre — une graine et un index de départ Sobol sont mutuellement exclusifs. Le Tableau de bord n'affiche pas d'index de départ : il entre toujours dans la suite à 0. L'onglet **Risque & Scénarios** de la page d'un actif permet de le définir.
+Les deux sont pleinement reproductibles : la même graine, ou le même indice de départ, régénère les mêmes trajectoires. Ni l'un ni l'autre n'accepte le paramètre de l'autre — une graine et un indice de départ de Sobol sont mutuellement exclusifs. L'interface n'offre pas d'indice de départ : l'étape de simulation entre toujours dans la séquence à 0, aussi bien sur le tableau de bord que sur la page d'un actif. Seule l'API en accepte un autre.
 
 ---
 
 ## 📐 D'où viennent les paramètres {: #parameters }
 
-Dans la courbe normale, le modèle est fourni par la mesure plutôt que par le choix. Les rendements de la fenêtre analysée sont convertis en rendements logarithmiques, et à partir de ceux-ci :
+Dans la courbe normale, le modèle est fourni par la mesure plutôt que par le choix. Les rendements de la [fenêtre entière](#why-beta) de la simulation sont convertis en rendements logarithmiques, et à partir de ceux-ci :
 
-- la **covariance** est la covariance d'échantillon, symétrisée et mise à l'échelle en termes annuels. Chaque observation de la fenêtre porte le même poids — un rendement du premier jour compte exactement autant qu'un rendement du dernier ;
-- les **volatilités** sont les racines carrées de sa diagonale, et la **matrice de corrélation** est ce qui reste une fois cette échelle divisée ;
-- la mise à l'échelle en termes annuels utilise le facteur de durée observée mesuré décrit dans [Annualisation observée](observed-annualization.md), pas une convention fixe.
+- la **covariance** est la covariance d'échantillon, symétrisée et mise à l'échelle annuelle. Chaque observation de la fenêtre porte le même poids — un rendement du premier jour compte exactement autant qu'un rendement du dernier ;
+- les **volatilités** sont les racines carrées de sa diagonale, et la **matrice de corrélation** est ce qui reste une fois cette échelle retirée ;
+- la mise à l'échelle annuelle utilise le facteur de durée observée mesuré, décrit dans [Annualisation observée](observed-annualization.md), non une convention fixe.
 
-La dérive est le seul paramètre qui n'est pas simplement la moyenne mesurée :
+La dérive est le seul paramètre qui ne soit pas simplement la moyenne mesurée :
 
 $$
 \mu = \bar{r}_{\log} \cdot f + \frac{\sigma^{2}}{2}
 $$
 
-avec $\bar{r}_{\log}$ le rendement logarithmique moyen par observation, $f$ le facteur d'annualisation et $\sigma^{2}$ la variance annuelle. Le terme de demi-variance est la correction de convexité d'Itô. Le paramètre de dérive du processus est un taux de croissance *simple* attendu, tandis que ce qui a été mesuré est un rendement *logarithmique* moyen, et les deux diffèrent exactement de la moitié de la variance ; l'ajouter rend la croissance logarithmique attendue des trajectoires simulées égale au rendement logarithmique moyen de la fenêtre. Sans cela, les trajectoires croîtraient plus lentement que les données dont elles proviennent.
+avec $\bar{r}_{\log}$ le rendement logarithmique moyen par observation, $f$ le facteur d'annualisation et $\sigma^{2}$ la variance annuelle. Le terme de demi-variance est la correction de convexité d'Itô. Le paramètre de dérive du processus est un taux de croissance *simple* espéré, tandis que ce qui a été mesuré est un rendement *logarithmique* moyen, et les deux diffèrent d'exactement la moitié de la variance ; le rajouter est ce qui rend la croissance logarithmique espérée des trajectoires simulées égale au rendement logarithmique moyen de la fenêtre. Sans lui, les trajectoires croîtraient plus lentement que les données dont elles proviennent.
 
-Les liquidités sont traitées différemment des positions, dans tous les modes. Elles entrent dans la trajectoire du portefeuille à leur poids et y restent : la poche de liquidités **rapporte exactement zéro** sur tout l'horizon et n'apporte aucune variation propre.
+La liquidité est portée différemment des positions, dans chaque mode. Elle entre dans la trajectoire du portefeuille à son poids et y reste : le compartiment de liquidité **rapporte exactement zéro** sur tout l'horizon et ne contribue à aucune variation propre.
 
 ---
 
 ## 🧮 La dérive est une estimation {: #the-drift-is-an-estimate }
 
-Quel que soit le mode, le centre du cône repose sur la croissance moyenne de la fenêtre — le bootstrap tire chaque ligne avec la même probabilité, la courbe normale fixe sa dérive à partir de la même moyenne — et cette moyenne est une estimation d'échantillon, avec son propre écart-type. Le cône ne contient pas cette erreur : il est la dispersion des trajectoires *étant donné* la dérive. Ainsi, à côté du résultat, une ligne indique de combien cette erreur seule déplace la médiane.
+Quel que soit le mode, le centre du cône repose sur la croissance moyenne de la fenêtre — le bootstrap tire chaque ligne avec la même probabilité, la courbe normale fixe sa dérive à partir de la même moyenne — et cette moyenne est une estimation d'échantillon, avec sa propre erreur type. Le cône ne contient pas cette erreur : il est la dispersion des trajectoires *étant donné* la dérive. Aussi, à côté du résultat, une ligne énonce de combien cette erreur seule déplace la médiane.
 
-Avec $\hat{\sigma}$ l'écart-type du rendement logarithmique du portefeuille par observation sur les $n$ observations de la fenêtre — liquidités comptées à leur poids, ne rapportant rien — et $H$ l'horizon en pas, le facteur à 95 % est
+Avec $\hat{\sigma}$ l'écart-type du rendement logarithmique du portefeuille par observation sur les $n$ observations que lit la simulation — liquidité comptée à son poids, ne rapportant rien — et $H$ l'horizon en pas, le facteur à 95 % est
 
 $$
 \varphi = \exp\left(z_{0.975} \, \frac{H \, \hat{\sigma}}{\sqrt{n}}\right), \qquad z_{0.975} \approx 1.96
 $$
 
-et la médiane $M$ du dernier jour reçoit l'intervalle $\big[(1 + M)/\varphi - 1,\ (1 + M)\,\varphi - 1\big]$ : *La dérive provient de … observations : cela seul place cette médiane entre … et ….* Lorsque $\varphi$ dépasse la dispersion du cône lui-même, $(1 + P_{95})/(1 + P_{5})$, la ligne devient un avertissement ambre : l'incertitude sur la dérive seule est alors plus large que la bande tracée par la simulation.
+et la médiane $M$ du dernier jour reçoit l'intervalle $\big[(1 + M)/\varphi - 1,\ (1 + M)\,\varphi - 1\big]$ : *La dérive provient de … observations : cela seul situe cette médiane entre … et ….* Lorsque $\varphi$ dépasse la dispersion du cône lui-même, $(1 + P_{95})/(1 + P_{5})$, la ligne devient un avertissement ambre : l'incertitude sur la dérive seule est alors plus large que la bande tracée par la simulation.
 
-L'exposant croît avec $H$ et ne diminue qu'avec $\sqrt{n}$ : doubler l'horizon le double, tandis que le diviser par deux exige quatre fois plus d'historique. C'est le [rapport derrière cette limite](#why-beta), écrit sous forme de nombre.
+L'exposant croît avec $H$ et ne décroît qu'avec $\sqrt{n}$ : doubler l'horizon le double, tandis que réduire l'exposant de moitié exige quatre fois plus d'historique. C'est le [rapport entre horizon et historique](#why-beta), écrit sous forme de nombre.
 
 ---
 
@@ -194,62 +201,61 @@ Une simulation est refusée, plutôt que mal exécutée, dans les cas ci-dessous
 
 | Refus | Quand | À l'écran | Que changer |
 |---|---|---|---|
-| Historique trop court | Moins de 30 observations dans la fenêtre | *Historique insuffisant pour ce calcul.* | Une plage de dates plus longue |
-| Bloc plus long que l'historique | Une longueur de bloc demandée couvre plus d'observations que la fenêtre n'en contient | *Paramètres de calcul invalides.* | Un bloc plus court, ou une fenêtre plus longue |
+| Historique trop court | Moins de 30 observations dans la fenêtre de la simulation | *Historique insuffisant pour ce calcul.* | Aucun paramètre : l'historique partagé croît avec le temps, ou un courtier sans la position cotée récemment peut être simulé depuis sa propre page |
+| Bloc plus long que l'historique | Une longueur de bloc demandée couvre plus d'observations que n'en lit la simulation | *Paramètres de calcul invalides.* | Un bloc plus court |
 | Nombre de trajectoires | Quasi-Monte Carlo avec un nombre de trajectoires qui n'est pas une puissance de deux | *Paramètres de calcul invalides.* | Une puissance de deux : 4 096, 8 192, 16 384… |
-| Budgets de trajectoires | Tout mode, lorsque trajectoires × (jours d'horizon + 1) dépasse 20 000 000, ou trajectoires × jours d'horizon × positions dépasse 200 000 000 | *Cette simulation est trop grande pour être exécutée. Utilisez moins de trajectoires de simulation ou un horizon plus court.* | Moins de trajectoires, ou un horizon plus court |
+| Trop grande même à 1 024 trajectoires | Tout mode, lorsqu'une requête au-dessus des budgets dépasserait encore à 1 024 trajectoires — en pratique 1 024 × jours d'horizon × positions supérieur à 200 000 000 | *Cette simulation est trop grande pour être exécutée, même après avoir abaissé les trajectoires de simulation à 1 024. Utilisez un horizon plus court.* | Un horizon plus court (une requête de moins de 1 024 trajectoires qui convient comme demandé s'exécute comme demandé) |
 | Séquence trop grande | Courbe normale avec quasi-Monte Carlo, lorsque positions × jours d'horizon dépasse 21 201 | *Cette simulation quasi-Monte Carlo est trop grande pour être exécutée. Raccourcissez l'horizon ou choisissez l'échantillonnage Monte Carlo.* | Un horizon plus court, ou l'échantillonnage Monte Carlo |
-| Historique trop long | Historique remélangé ou un régime, lorsque la fenêtre contient plus de 5 000 observations, ou observations de la fenêtre × positions dépasse 250 000 | *Cette simulation est trop grande pour être exécutée : la période contient trop d'historique. Choisissez une période plus courte.* | Une plage de dates plus courte |
-| Trop de positions | Tout mode, lorsque plus de 100 positions participent | *Une simulation peut inclure au plus 100 positions, et ce portefeuille en a plus. Simulez plutôt un courtier avec moins de positions.* | Aucun paramètre : un courtier avec moins de positions, simulé depuis sa propre page |
+| Trop de positions | Tout mode, lorsque plus de 100 positions prennent part | *Une simulation peut inclure au plus 100 positions, et ce portefeuille en a davantage. Simulez plutôt un courtier avec moins de positions.* | Aucun paramètre : un courtier avec moins de positions, simulé depuis sa propre page |
 
-Chaque limite de taille répond `resource_limit` — trop grand pour être exécuté, ce qui n'est ni un échec ni un défaut des paramètres. Ses détails nomment la limite atteinte, la valeur atteinte et le plafond, et un `remedy` nomme ce qui ramène la requête à portée. Le remède choisit la phrase à l'écran, donc chacune dit quoi changer ; un refus de taille qui ne nomme aucun remède, ou pour lequel la bannière n'a pas de phrase, est affiché avec le message général *Ce calcul est trop grand pour être exécuté.* Le refus de longueur de bloc est plutôt un refus d'un paramètre, et son code le dit — paramètres invalides plutôt qu'historique insuffisant. Il indique la longueur demandée, les observations qu'elle couvre et les observations que la fenêtre contient : le remède est un bloc plus court, car plus d'historique n'est souvent pas disponible. Le refus de Sobol indique le nombre de dimensions de séquence nécessaires — une par position et par jour de l'horizon — et la limite. À l'horizon par défaut de 365 jours, la limite admet 58 positions ; à l'horizon le plus long, 3 650 jours, elle tombe entre cinq et six : cinq positions nécessitent 18 250 dimensions, six en nécessitent 21 900. Le nombre de trajectoires n'y joue aucun rôle, et l'échantillonnage Monte Carlo n'a pas une telle limite.
+Chaque limite de taille répond `resource_limit` — trop grande pour être exécutée, ce qui n'est ni un échec ni un défaut des paramètres. Ses détails nomment la limite atteinte, la valeur atteinte et le plafond, et un `remedy` nomme ce qui ramène la requête à portée. Le remède choisit la phrase à l'écran, si bien que chacune dit quoi changer ; un refus de taille qui ne nomme aucun remède, ou un remède pour lequel la bannière n'a pas de phrase, est affiché avec la phrase générale *Ce calcul est trop grand pour être exécuté.* Le refus de longueur de bloc est plutôt un refus d'un paramètre, et son code l'indique — paramètres invalides plutôt qu'historique insuffisant. Il énonce la longueur demandée, les observations qu'elle couvre et les observations que lit la simulation : le remède est un bloc plus court, puisque davantage d'historique n'est pas disponible. Le refus de Sobol énonce le nombre de dimensions de séquence dont il a besoin — une par position et par jour de l'horizon — et la limite. À l'horizon par défaut de 365 jours, la limite admet 58 positions ; à l'horizon le plus long, 3 650 jours, elle tombe entre cinq et six : cinq positions nécessitent 18 250 dimensions, six en nécessitent 21 900. Le nombre de trajectoires n'y joue aucun rôle, et l'échantillonnage Monte Carlo n'a pas une telle limite.
 
-Les limites de taille mordent plus tôt qu'elles n'en ont l'air. Aux 8 192 trajectoires par défaut, tout horizon au-delà de 2 440 jours dépasse le premier budget de trajectoires — à 2 441 jours, 8 192 × 2 442 = 20 004 864. Aux 365 jours et 8 192 trajectoires par défaut, une portée de 67 positions ou plus dépasse le second : 8 192 × 365 × 67 = 200 335 360. Le budget d'historique se resserre à mesure que la portée grandit : la fenêtre peut contenir au plus 5 000 observations — près de vingt ans de jours de bourse — et au plus 250 000 divisé par le nombre de positions, donc la première borne gouverne jusqu'à 50 positions et la seconde au-delà, jusqu'à 2 500 observations, environ dix ans, à 100. Au-delà de 100 positions, aucun paramètre n'aide : la portée est refusée avant que quoi que ce soit ne soit rééchantillonné ou estimé, quels que soient les paramètres, et il ne reste qu'à simuler un courtier unique avec moins de positions. Dans chaque décompte, les positions sont celles que la simulation lit, donc une position [exclue](data-quality.md#exclusions) ne compte dans aucun d'eux. Une requête au-delà de plusieurs limites les rencontre une à la fois : chaque refus en nomme une, et le suivant apparaît une fois celle-ci corrigée.
+Deux budgets de trajectoires bornent chaque simulation : trajectoires × (jours d'horizon + 1) au plus 20 000 000, et trajectoires × jours d'horizon × positions au plus 200 000 000. Une requête dans les deux s'exécute comme demandé. Au-dessus, la simulation n'est pas refusée : le nombre de trajectoires tombe à la plus grande puissance de deux qui convient, jamais sous 1 024, et sur l'étape **Et si… ?** le résultat le précise — *… trajectoires au lieu de … : autant que le calcul en admet pour ce portefeuille et cet horizon.* Aux 365 jours et 8 192 trajectoires par défaut, 66 positions exécutent 8 192 trajectoires et 67 en exécutent 4 096 : 8 192 × 365 × 67 = 200 335 360. Aux 8 192 trajectoires par défaut, tout horizon au-delà de 2 440 jours dépasse le premier budget — à l'horizon le plus long, 3 650 jours, 8 192 × 3 651 = 29 908 992 — et tombe à 4 096 trajectoires, 14 954 496 — ou moins lorsque le second budget s'applique aussi : à 3 650 jours, 4 096 trajectoires conviennent jusqu'à 13 positions (4 096 × 3 650 × 13 = 194 355 200). Ce n'est que lorsque même 1 024 trajectoires ne conviennent pas que la simulation est refusée, et comme 1 024 trajectoires restent dans le premier budget à chaque horizon offert, cela n'arrive que par le second : avec 100 positions, 1 024 trajectoires conviennent jusqu'à 1 953 jours (1 024 × 1 953 × 100 = 199 987 200), et un horizon plus long est refusé. Au-delà de 100 positions, aucun paramètre n'aide : la portée est refusée avant que quoi que ce soit ne soit rééchantillonné ou estimé, quels que soient les paramètres, et il ne reste qu'à simuler un courtier unique avec moins de positions. Dans chaque compte, les positions sont celles que lit la simulation, si bien qu'une position [exclue](data-quality.md#exclusions) n'entre dans aucun d'eux. Une requête au-delà de plusieurs limites les rencontre une à la fois : chaque refus en nomme une, et la suivante apparaît une fois celle-ci levée.
 
 ---
 
 ## 💡 Interprétation {: #interpretation }
 
-Lisez le résultat comme ce qu'implique le mode, jamais comme ce qui est censé se produire :
+Lisez la sortie comme ce que le mode implique, jamais comme ce à quoi l'on s'attend :
 
-- **Rien dedans n'est une preuve.** Une trajectoire rééchantillonnée réarrange ce que la fenêtre contenait ; une trajectoire de modèle est une conséquence de la dérive, de la volatilité et des corrélations fournies. Ni l'une ni l'autre ne porte d'information que la fenêtre ne contenait pas déjà, et un régime n'ajoute que l'hypothèse qu'il déclare.
-- **Plus de trajectoires réduit l'erreur d'échantillonnage, pas l'erreur de modèle.** Augmenter le nombre de trajectoires fait converger le résultat — vers la réponse que *ce mode* donne. Aucun nombre de trajectoires n'ajoute un krach que la fenêtre ne contenait pas, n'épaissit une queue gaussienne ou ne fait bouger une corrélation fixe.
-- **Le centre de la distribution est une extrapolation.** C'est la croissance moyenne de la fenêtre reportée telle quelle — décalée, sous une crise ou un choc, du montant que le régime déclare. Une fenêtre qui a monté produit des futurs qui montent, tant que l'horizon dure, et la précision avec laquelle cette moyenne est connue est l'[incertitude de la dérive](#the-drift-is-an-estimate).
-- **La dispersion est aussi large que la fenêtre l'était, et pas plus** — sauf le facteur qu'un régime déclare. Une période d'estimation calme fournit des amplitudes calmes et un co-mouvement confortable, et la simulation produit alors un futur calme en toute bonne foi.
+- **Rien en elle ne constitue une preuve.** Une trajectoire rééchantillonnée réarrange ce que la fenêtre contenait ; une trajectoire de modèle est une conséquence de la dérive, de la volatilité et des corrélations injectées. Ni l'une ni l'autre ne transporte d'information que la fenêtre ne détenait pas déjà, et un régime n'ajoute que l'hypothèse qu'il déclare.
+- **Plus de trajectoires réduisent l'erreur d'échantillonnage, non l'erreur de modèle.** Augmenter le nombre de trajectoires fait converger le résultat — vers la réponse que donne *ce mode*. Aucun nombre de trajectoires n'ajoute un krach que la fenêtre ne contenait, n'épaissit une queue gaussienne ni ne fait bouger une corrélation fixe.
+- **Le centre de la distribution est une extrapolation.** C'est la croissance moyenne de la fenêtre reportée inchangée — décalée, sous une crise ou un choc, du montant que déclare le régime. Une fenêtre qui a monté produit des futurs qui montent, aussi longtemps que dure l'horizon, et la précision avec laquelle cette moyenne est connue est l'[incertitude de la dérive](#the-drift-is-an-estimate).
+- **La dispersion est aussi large que la fenêtre l'était, et pas plus** — hormis le facteur que déclare un régime. Une période d'estimation calme fournit des variations calmes et un co-mouvement confortable, et la simulation produit alors un futur calme en toute bonne foi.
 
-Les chiffres qui lisent ce qui s'est réellement produit — [Valeur à risque](value-at-risk.md), [Pire réalisation](worst-realization.md), [Perte maximale](max-drawdown.md) — sont au moins bornés par un historique qui a eu lieu. Une simulation n'est bornée que par ses propres hypothèses. La courbe normale peut montrer une perte pire que tout ce qui est enregistré, dont la forme est celle du modèle plutôt que du marché ; une longue trajectoire rééchantillonnée peut enfiler des blocs défavorables en une baisse que le marché n'a jamais livrée d'un seul tenant.
+Les chiffres qui lisent ce qui s'est réellement produit — [Valeur à risque](value-at-risk.md), [Pire réalisation](worst-realization.md), [Perte maximale](max-drawdown.md) — sont au moins bornés par un historique advenu. Une simulation n'est bornée que par ses propres hypothèses. La courbe normale peut montrer une perte pire que tout ce qui est consigné, dont la forme est celle du modèle plutôt que celle du marché ; une longue trajectoire rééchantillonnée peut enchaîner de mauvais blocs en une chute que le marché n'a jamais livrée d'un seul tenant.
 
 ---
 
 ## ⚠️ Limitations {: #limitations }
 
-!!! warning "La fenêtre est la seule source"
+!!! warning "La fenêtre est l'unique source"
 
-    Chaque mode lit une seule fenêtre : le bootstrap réutilise ses lignes, la courbe normale ajuste ses moyennes, et les deux pondèrent chaque observation également, sans poids supplémentaire sur les plus récentes. Une fenêtre sans krach n'en contient aucun à tirer, et une fenêtre qui a monté est projetée en hausse, quelle que soit la longueur de l'horizon. La fenêtre sur laquelle chaque résultat a été calculé est publiée avec lui — voir [Qualité des données](data-quality.md).
+    Chaque mode lit une seule fenêtre — la [sienne](#why-beta), tout l'historique que partagent les positions ou la période choisie à l'intérieur de celui-ci, non la période de la page : le bootstrap réutilise ses lignes les plus récentes qui conviennent, la courbe normale ajuste ses moyennes, et tous deux pèsent chaque observation à égalité, sans poids supplémentaire sur les plus récentes. Une fenêtre sans krach n'en détient aucun à tirer, et une fenêtre qui a monté est projetée vers le haut, quelle que soit la longueur de l'horizon. La fenêtre sur laquelle chaque résultat a été calculé est publiée avec lui, ses dates et son nombre d'observations énoncés à côté du cône sur l'étape **Et si… ?** — voir [Qualité des données](data-quality.md).
 
 !!! warning "La courbe normale sous-estime les queues"
 
-    Les rendements réels des marchés produisent des mouvements extrêmes plus souvent, et plus grands, qu'une distribution normale ne le permet. Le mode *Courbe normale (MBG)*, construit sur des incréments gaussiens, rapporte donc les issues rares comme plus rares et plus modérées qu'elles ne l'ont été historiquement, et il le fait avec le plus d'assurance à l'extrémité de la distribution — la partie qu'une simulation de risque existe pour décrire. [Valeur à risque](value-at-risk.md) couvre la même défaillance sous sa forme paramétrique. Le bootstrap conserve les queues propres à la fenêtre : ni plus minces, ni plus épaisses.
+    Les rendements réels des marchés produisent des mouvements extrêmes plus souvent, et plus grands, qu'une distribution normale ne l'autorise. Le mode *Courbe normale (MBG)*, bâti sur des incréments gaussiens, rapporte donc les issues rares comme plus rares et plus douces qu'elles ne l'ont été historiquement, et il le fait avec le plus d'assurance à l'extrémité lointaine de la distribution — la partie qu'une simulation de risque existe pour décrire. [Valeur à risque](value-at-risk.md) couvre la même défaillance dans sa forme paramétrique. Le bootstrap conserve les queues propres à la fenêtre : ni plus minces, ni plus épaisses.
 
-!!! warning "La volatilité ne se regroupe que jusqu'à un bloc"
+!!! warning "La volatilité ne se regroupe que sur un bloc"
 
-    Dans la courbe normale, la volatilité est un nombre unique pour tout l'horizon, donc un mauvais jour ne rend pas le jour suivant plus susceptible d'être mauvais. Le bootstrap conserve le regroupement de la fenêtre à l'intérieur de chaque bloc, long de quelques jours, et le perd aux jointures : une période turbulente rééchantillonnée dure à peu près aussi longtemps qu'un bloc, pas aussi longtemps que celle dont elle provient, sauf si une *Crise prolongée* en déclare une. Les marchés réels se comportent autrement : les périodes turbulentes arrivent par séries, et les crises persistent. Une pire séquence simulée n'est pas le même objet qu'une crise historique et ne doit pas être comparée à une telle crise.
+    Dans la courbe normale, la volatilité est un nombre unique pour tout l'horizon, si bien qu'un mauvais jour ne rend pas le jour suivant plus probable d'être mauvais. Le bootstrap conserve le regroupement de la fenêtre à l'intérieur de chaque bloc, long de quelques jours, et le perd aux jonctions : une période turbulente rééchantillonnée dure à peu près aussi longtemps qu'un bloc, non aussi longtemps que celle dont elle provient, à moins qu'une *Crise prolongée* n'en déclare une. Les marchés réels se comportent autrement : les périodes turbulentes arrivent par séries, et les crises persistent. Une pire séquence simulée n'est pas le même objet qu'une crise historique et ne devrait pas être comparée à l'une d'elles.
 
-!!! warning "Les corrélations ne se brisent jamais"
+!!! warning "Les corrélations ne se rompent jamais"
 
-    La courbe normale applique une seule matrice de corrélation à chaque futur ; le bootstrap porte le co-mouvement propre à la fenêtre, et les régimes le laissent inchangé par construction. Ni l'un ni l'autre ne peut produire, sauf si la fenêtre le contient, l'événement qui endommage le plus un portefeuille diversifié : des corrélations montant vers un exactement quand les marchés chutent, laissant des positions qui se compensaient auparavant tomber ensemble. [Corrélation](correlation.md) couvre la version mesurée, et combien elle dépend de la fenêtre dont elle a été tirée.
+    La courbe normale applique une seule matrice de corrélation à chaque futur ; le bootstrap transporte le co-mouvement propre à la fenêtre, et les régimes le laissent inchangé par construction. Ni l'un ni l'autre ne peut produire, à moins que la fenêtre ne le contienne, l'événement qui endommage le plus un portefeuille diversifié : des corrélations tendant vers 1 exactement au moment où les marchés chutent, laissant des positions qui se compensaient auparavant chuter ensemble. [Corrélation](correlation.md) couvre la version mesurée, et combien elle dépend de la fenêtre dont elle est tirée.
 
-!!! warning "Les liquidités restent immobiles, et rien d'autre ne se produit"
+!!! warning "La liquidité reste immobile, et rien d'autre ne survient"
 
-    La part de liquidités du portefeuille ne croît ni ne varie sur l'horizon, quoi qu'elle puisse rapporter en réalité, et la composition est conservée sans rééquilibrage. Les coûts, les flux de trésorerie et l'inflation sont aussi laissés de côté : le résultat les liste sous *Exclus du cône*. Plus l'horizon est long, plus ces simplifications comptent.
+    La portion de liquidité du portefeuille ne croît ni ne varie sur l'horizon, quoi qu'elle puisse rapporter en réalité, et la composition est détenue sans rééquilibrage. Les coûts, les flux de trésorerie et l'inflation sont aussi laissés de côté : le résultat les liste sous *Exclus du cône*. Plus l'horizon est long, plus ces simplifications comptent.
 
 ---
 
 ## 🔗 Voir aussi {: #related }
 
 - 📊 **[Volatilité](volatility.md)** — la mesure de dispersion que la courbe normale prend comme l'un de ses deux paramètres
-- 🔗 **[Corrélation](correlation.md)** — la structure de co-mouvement que la simulation maintient fixe sur chaque trajectoire
-- 📅 **[Annualisation observée](observed-annualization.md)** — la fréquence mesurée qui transforme les jours calendaires en pas, et les statistiques de la fenêtre en statistiques annuelles
+- 🔗 **[Corrélation](correlation.md)** — la structure de co-mouvement que la simulation maintient fixe à travers chaque trajectoire
+- 📅 **[Annualisation observée](observed-annualization.md)** — la fréquence mesurée qui convertit les jours calendaires en pas, et les statistiques de la fenêtre en statistiques annuelles
 - 📉 **[Valeur à risque](value-at-risk.md)** — la même question de queue, répondue à partir de rendements observés plutôt que générés
 - ⏮️ **[Rejeu historique](historical-replay.md)** — un épisode réel appliqué au portefeuille actuel, où rien n'est généré
 - 🧪 **[Qualité des données](data-quality.md)** — la fenêtre et le nombre d'observations à partir desquels les paramètres ont été estimés

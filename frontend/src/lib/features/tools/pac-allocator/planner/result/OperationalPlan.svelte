@@ -16,14 +16,13 @@
     import type {PlannerDraft} from '../draft.svelte';
     import {formatExactFxRate, formatExactMoneyPlain, formatPlannerMoneyPlain, type CurrencyDigits} from '../format';
     import CurrencyCode from '../shared/CurrencyCode.svelte';
-    import HelpTip from '../shared/HelpTip.svelte';
+    import ExplainLabel from '$lib/components/ui/feedback/ExplainLabel.svelte';
     import PlannerBrokerIcon from '../shared/PlannerBrokerIcon.svelte';
     import type {PlannerConversion, PlannerFundingAction, PlannerOrderRow, PlannerSolution} from '../types';
     import {BADGE, HINT, NOTICE, STEP_NUMBER} from '../ui';
     import ResultCell, {type ResultCellContent} from './ResultCell.svelte';
     import AutomaticConversionNote from './AutomaticConversionNote.svelte';
     import {automaticConversions, conversionsFor, ordersByBroker, planSteps, planTransfers, type PlanLookup, type PlanSource, type PlanStep, type ResultNames} from './model';
-    import {withHelpCues} from '../shared/columnHelp';
     import TableColumns from '../shared/TableColumns.svelte';
     import {AMOUNT_MARKER, splitAtAmount} from '../shared/amountSentence';
     import {getPlannerProfile, storageKey, testId} from '../profile';
@@ -91,63 +90,61 @@
         return $t(`${KEY}.fundingDetail`, {default: '{reason} · priority {priority}', values: {reason, priority: String(route.priority)}});
     }
 
-    const orderColumns = $derived.by((): ColumnDef<PlannerOrderRow>[] =>
-        withHelpCues<PlannerOrderRow>([
-            {
-                id: 'asset',
-                header: () => $t('tools.pacAllocator.planner.result.assets.asset', {default: 'Asset'}),
-                type: 'custom',
-                sortable: false,
-                filterable: false,
-                pinned: 'left',
-                minWidth: 180,
-                cell: (order) => cell({type: 'asset', assetId: order.asset_id, label: assetLabel(order.asset_id), asset: draft.asset(order.asset_id) ?? null, sequence: order.sequence, orderId: order.order_id, testid: testId('plan-order', profile)}),
-            },
-            {
-                id: 'instruction',
-                header: () => $t(`${KEY}.instruction`, {default: 'Instruction'}),
-                headerTooltip: () => $t(`${KEY}.instructionHelp`, {default: 'What to enter in the order at the Broker.'}),
-                type: 'custom',
-                sortable: false,
-                filterable: false,
-                minWidth: 160,
-                cell: (order) => cell({type: 'instruction', order, digits, autoConversion: paidByAutomaticConversion(order)}),
-            },
-            {
-                id: 'midPrice',
-                header: () => $t(`${KEY}.midPrice`, {default: 'Price'}),
-                headerTooltip: () => $t(`${KEY}.midPriceHelp`, {default: 'The Asset price used by the calculation, before the price margin.'}),
-                type: 'number',
-                sortable: false,
-                filterable: false,
-                align: 'right',
-                minWidth: 130,
-                cell: (order) => cell({type: 'price', price: order.mid_price, digits}),
-            },
-            {
-                id: 'cashDebit',
-                header: () => $t(`${KEY}.cashDebit`, {default: 'Order amount'}),
-                headerTooltip: () => $t(`${KEY}.cashDebitHelp`, {default: 'What the order takes from the Broker cash: the price plus the price margin set in the Routing step, fees excluded.'}),
-                type: 'number',
-                sortable: false,
-                filterable: false,
-                align: 'right',
-                minWidth: 150,
-                cell: (order) => cell({type: 'money', amount: order.cash_debit.amount, currency: order.cash_debit.currency, digits}),
-            },
-            {
-                id: 'fee',
-                header: () => $t(`${KEY}.fee`, {default: 'Fee'}),
-                headerTooltip: () => $t(`${KEY}.feeHelp`, {default: 'The Broker fee for this order, from the fees set in the Brokers step.'}),
-                type: 'number',
-                sortable: false,
-                filterable: false,
-                align: 'right',
-                minWidth: 130,
-                cell: (order) => cell({type: 'money', amount: order.fee.amount, currency: order.fee.currency, digits}),
-            },
-        ]),
-    );
+    const orderColumns = $derived.by((): ColumnDef<PlannerOrderRow>[] => [
+        {
+            id: 'asset',
+            header: () => $t('tools.pacAllocator.planner.result.assets.asset', {default: 'Asset'}),
+            type: 'custom',
+            sortable: false,
+            filterable: false,
+            pinned: 'left',
+            minWidth: 180,
+            cell: (order) => cell({type: 'asset', assetId: order.asset_id, label: assetLabel(order.asset_id), asset: draft.asset(order.asset_id) ?? null, sequence: order.sequence, orderId: order.order_id, testid: testId('plan-order', profile)}),
+        },
+        {
+            id: 'instruction',
+            header: () => $t(`${KEY}.instruction`, {default: 'Instruction'}),
+            headerTooltip: () => $t(`${KEY}.instructionHelp`, {default: 'What to enter in the order at the Broker.'}),
+            type: 'custom',
+            sortable: false,
+            filterable: false,
+            minWidth: 160,
+            cell: (order) => cell({type: 'instruction', order, digits, autoConversion: paidByAutomaticConversion(order)}),
+        },
+        {
+            id: 'midPrice',
+            header: () => $t(`${KEY}.midPrice`, {default: 'Price'}),
+            headerTooltip: () => $t(`${KEY}.midPriceHelp`, {default: 'The Asset price used by the calculation, before the price margin.'}),
+            type: 'number',
+            sortable: false,
+            filterable: false,
+            align: 'right',
+            minWidth: 130,
+            cell: (order) => cell({type: 'price', price: order.mid_price, digits}),
+        },
+        {
+            id: 'cashDebit',
+            header: () => $t(`${KEY}.cashDebit`, {default: 'Order amount'}),
+            headerTooltip: () => $t(`${KEY}.cashDebitHelp`, {default: 'What the order takes from the Broker cash: the price plus the price margin set in the Routing step, fees excluded.'}),
+            type: 'number',
+            sortable: false,
+            filterable: false,
+            align: 'right',
+            minWidth: 150,
+            cell: (order) => cell({type: 'money', amount: order.cash_debit.amount, currency: order.cash_debit.currency, digits}),
+        },
+        {
+            id: 'fee',
+            header: () => $t(`${KEY}.fee`, {default: 'Fee'}),
+            headerTooltip: () => $t(`${KEY}.feeHelp`, {default: 'The Broker fee for this order, from the fees set in the Brokers step.'}),
+            type: 'number',
+            sortable: false,
+            filterable: false,
+            align: 'right',
+            minWidth: 130,
+            cell: (order) => cell({type: 'money', amount: order.fee.amount, currency: order.fee.currency, digits}),
+        },
+    ]);
 
     const orderActions = $derived.by((): RowAction<PlannerOrderRow>[] => [{id: 'detail', icon: Eye, label: () => $t(`${KEY}.detail`, {default: 'Detail'}), onClick: (order) => onorder(order), testid: testId('plan-order-detail', profile)}]);
 </script>
@@ -179,7 +176,17 @@
     <div class="{NOTICE.info} space-y-1" data-testid={testId('plan-auto-conversion', profile)} data-conversion={action.conversion_id}>
         <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
             <div class="flex min-w-0 flex-wrap items-center gap-2">
-                <span class={BADGE.info}>{$t(`${KEY}.autoConversion`, {default: 'Automatic conversion'})}</span>
+                <!-- The badge carries the help of the estimate (R4, 67 BTN-1): the amounts are numbers, the badge names the row. -->
+                <span class={BADGE.info}>
+                    <ExplainLabel
+                        text={$t(`${KEY}.autoConversion`, {default: 'Automatic conversion'})}
+                        help={$t(`${KEY}.autoConversionHelp`, {
+                            default: 'You do nothing: the Broker converts when you place the orders in {destination}. It takes about this much from your {source} cash; the exact amount depends on its rate at that moment, while the plan uses the rate and spread of the FX step.',
+                            values: {source: action.source_debit.currency, destination: action.destination_credit.currency},
+                        })}
+                        testId={testId('plan-auto-conversion-help', profile)}
+                    />
+                </span>
                 {#if withBroker}<ResultCell cell={brokerCell(action.broker_id, null)} />{/if}
                 {@render pair(action)}
             </div>
@@ -193,14 +200,6 @@
                         },
                     })}
                 </span>
-                <HelpTip
-                    label={$t(`${KEY}.autoConversion`, {default: 'Automatic conversion'})}
-                    help={$t(`${KEY}.autoConversionHelp`, {
-                        default: 'You do nothing: the Broker converts when you place the orders in {destination}. It takes about this much from your {source} cash; the exact amount depends on its rate at that moment, while the plan uses the rate and spread of the FX step.',
-                        values: {source: action.source_debit.currency, destination: action.destination_credit.currency},
-                    })}
-                    testid={testId('plan-auto-conversion-help', profile)}
-                />
             </span>
         </div>
         {@render rates(action)}
@@ -246,7 +245,17 @@
                         <div class="min-w-0 flex-1 space-y-1" data-conversion={action.conversion_id}>
                             <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
                                 <div class="flex min-w-0 flex-wrap items-center gap-2">
-                                    <span class={BADGE.info}>{$t(`${KEY}.fx`, {default: 'Currency exchange'})}</span>
+                                    <!-- The badge carries the help of the estimate (R4, 67 BTN-1), as for the automatic conversion. -->
+                                    <span class={BADGE.info}>
+                                        <ExplainLabel
+                                            text={$t(`${KEY}.fx`, {default: 'Currency exchange'})}
+                                            help={$t(`${KEY}.fxEstimateHelp`, {
+                                                default: 'Enter the {source} amount in the conversion at the Broker. What you receive in {destination} depends on the rate at that moment: the plan uses the rate and spread of the FX step.',
+                                                values: {source: action.source_debit.currency, destination: action.destination_credit.currency},
+                                            })}
+                                            testId={testId('plan-fx-estimate-help', profile)}
+                                        />
+                                    </span>
                                     <ResultCell cell={brokerCell(action.broker_id, null)} />
                                     {@render pair(action)}
                                 </div>
@@ -260,14 +269,6 @@
                                             },
                                         })}
                                     </span>
-                                    <HelpTip
-                                        label={$t(`${KEY}.fx`, {default: 'Currency exchange'})}
-                                        help={$t(`${KEY}.fxEstimateHelp`, {
-                                            default: 'Enter the {source} amount in the conversion at the Broker. What you receive in {destination} depends on the rate at that moment: the plan uses the rate and spread of the FX step.',
-                                            values: {source: action.source_debit.currency, destination: action.destination_credit.currency},
-                                        })}
-                                        testid={testId('plan-fx-estimate-help', profile)}
-                                    />
                                 </span>
                             </div>
                             <p class="{HINT} first-letter:uppercase">{$t(`${KEY}.conversionFor`, {default: 'for the orders in {currency}', values: {currency: action.destination_credit.currency}})}</p>

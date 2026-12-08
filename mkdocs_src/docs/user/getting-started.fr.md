@@ -199,6 +199,7 @@ Plus tard, de courts guides démarrent la première fois que vous arrivez à un 
 | **Courtiers** | Page Courtiers, formulaire Ajouter un courtier et détails du courtier |
 | **FX** | Page FX, formulaire Ajouter une paire FX et détails de la paire FX |
 | **Actifs** | Page Actifs, formulaire Ajouter un actif et détails de l'actif |
+| **Outils** | Page Outils : aperçu et actualisation |
 
 - Ils pointent vers de vrais contrôles et ne cliquent jamais, ne téléversent jamais, ne modifient jamais et n'enregistrent jamais à votre place.
 - Un cadre pulsant marque la zone dont parle une étape ; un petit curseur marque un bouton que vous pouvez essayer.
