@@ -1,4 +1,4 @@
-# 🔄 ![](../../../static/icons/transactions/transfer.png){: width="32" style="vertical-align: middle;" } Trasferimento asset
+# ![](../../../static/icons/transactions/transfer.png){: width="32" style="vertical-align: middle;" } Trasferimento asset
 
 <div class="screenshot-container">
     <img class="gallery-img" data-category="transactions" data-name="form-modal-transfer" alt="Modulo transazione — TRANSFER">

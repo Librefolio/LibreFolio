@@ -1606,3 +1606,95 @@
 .premium-landing .deep-dive > p {
     font-size: clamp(0.9rem, 3.5vw, 1.05rem) !important;
 }
+
+/* ── «Stay updated» box: download statistics strip (javascripts/home-stats.js) ──
+   Hidden until its numbers are read; the box's own greens, in both schemes. */
+.lf-dl-stats {
+    --lf-dl-accent: #047857;
+    --lf-dl-bar: #10b981;
+    display: grid;
+    grid-template-columns: auto auto 1fr;
+    align-items: end;
+    gap: 0.5rem 1.75rem;
+    margin-top: 1.1rem;
+    padding-top: 1rem;
+    border-top: 1px solid rgba(16, 185, 129, 0.18);
+    animation: lf-dl-in 0.35s ease-out both;
+}
+[data-md-color-scheme="slate"] .lf-dl-stats {
+    --lf-dl-accent: #34d399;
+    --lf-dl-bar: #34d399;
+    border-top-color: rgba(16, 185, 129, 0.28);
+}
+.lf-dl-stats[hidden] {
+    display: none;
+}
+.lf-dl-stats__value {
+    display: block;
+    font-size: 1.6rem;
+    font-weight: 700;
+    line-height: 1.1;
+    color: var(--lf-dl-accent);
+    font-variant-numeric: tabular-nums;
+}
+.lf-dl-stats__label {
+    display: block;
+    font-size: 0.72rem;
+    color: var(--md-default-fg-color--light);
+}
+.lf-dl-stats__chart {
+    justify-self: end;
+    width: 100%;
+    max-width: 200px;
+}
+.lf-dl-stats__chart svg {
+    display: block;
+    width: 100%;
+    height: 40px;
+    overflow: visible;
+}
+.lf-dl-stats__chart rect {
+    fill: var(--lf-dl-bar);
+    transform: scaleY(0);
+    transform-box: fill-box;
+    transform-origin: bottom;
+    transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.lf-dl-stats.is-drawn .lf-dl-stats__chart rect {
+    transform: scaleY(1);
+}
+.lf-dl-stats__as-of {
+    grid-column: 1 / -1;
+    margin: 0;
+    font-size: 0.68rem;
+    color: var(--md-default-fg-color--lighter);
+}
+.lf-dl-stats__as-of a {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+@keyframes lf-dl-in {
+    from {
+        opacity: 0;
+        transform: translateY(4px);
+    }
+}
+@media (max-width: 30em) {
+    .lf-dl-stats {
+        grid-template-columns: 1fr 1fr;
+    }
+    .lf-dl-stats__chart {
+        grid-column: 1 / -1;
+        max-width: none;
+        justify-self: stretch;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .lf-dl-stats {
+        animation: none;
+    }
+    .lf-dl-stats__chart rect {
+        transition: none;
+    }
+}

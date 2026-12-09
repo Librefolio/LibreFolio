@@ -206,13 +206,14 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - **Allocation** : le panneau des filtres ne se termine plus par la note « Mémorisé pour cette page » (les filtres restent mémorisés), et au premier chargement apparaît la roue de chargement des autres onglets du tableau de bord.
 - **Allocation** : chaque dimension a son icône (Type, Secteur, Zone, Actif), avec les mêmes noms dans l'onglet Allocation et sur la carte du tableau de bord ; les noms ne laissent place aux seules icônes que s'ils ne tiennent pas, et le téléphone utilise les mêmes boutons au lieu d'une liste déroulante.
 - **Onglet Allocation** : quand les résultats ont la place pour les deux (un grand écran, ou une tablette en portrait), « Maintenant » et « Historique » s'affichent côte à côte, sans les boutons pour choisir.
-- **Tableau de bord, Allocation et page du courtier, boutons** : les sélecteurs de vue (graphique de croissance, **Portefeuille**/**Période**, tableau/carte, « Maintenant »/« Historique » et les autres) sont les groupes de boutons standard, le choix actif étant rempli ; dans la légende de **Rendement des positions**, les courbes affichées sont remplies. **Retirer les filtres** se présente comme un lien, la ✕ d'une étiquette de filtre prend sa couleur et « Réessayer » dans l'avis rouge est un bouton de cet avis. Les noms et les explications apparaissent aussi par appui long et au clavier, y compris le montant d'une cellule de la matrice **Classe × Zone**.
+- **Tableau de bord, Allocation et page du courtier, boutons** : les sélecteurs de vue (graphique de croissance, **Portefeuille**/**Période**, tableau/carte, « Maintenant »/« Historique » et les autres) sont les groupes de boutons standard, le choix actif étant rempli. **Retirer les filtres** se présente comme un lien, la ✕ d'une étiquette de filtre prend sa couleur et « Réessayer » dans l'avis rouge est un bouton de cet avis. Les noms et les explications apparaissent aussi par appui long et au clavier, y compris le montant d'une cellule de la matrice **Classe × Zone**.
 - **Tableau de bord et page du courtier, graphique des positions** : les courbes déjà tracées sont retenues. Cocher à nouveau les mêmes positions en revenant sur la page, ou revenir à une période, une devise ou une fenêtre glissante déjà vues, les trace aussitôt et interroge moins le serveur ; après un rafraîchissement elles restent à l'écran pendant qu'elles sont relues.
 - **Onglet Allocation** : une réponse déjà obtenue s'affiche aussitôt, sans la redemander au serveur — revenir à une dimension, à un filtre ou à l'«Historique» est immédiat. Après une modification de vos données, nouveaux prix compris, ou **Actualiser**, les chiffres précédents restent affichés pendant que les nouveaux arrivent.
 - **Onglet Allocation** : pendant que les nouveaux chiffres arrivent, le graphique historique reste affiché — il ne devient plus un cadre gris, et après le choix d'une autre dimension le précédent reste jusqu'à l'arrivée du nouveau — puis il glisse vers eux. Les camemberts, ici et sur la carte du tableau de bord, glissent eux aussi vers leurs nouvelles valeurs au lieu de sauter.
 - **Onglet Allocation, graphique et tableau** : double-cliquez (ou touchez deux fois) un pays de la carte ou une part du camembert pour trouver sa ligne dans le tableau — elle s'ouvre sur ses actifs et clignote. Avec la souris sur une ligne, son pays est mis en évidence sur la carte, ou sa part dans le camembert avec ses détails.
-- **Carte du monde** du tableau de bord, de l'onglet Allocation et de la page d'un actif : ses données (environ 1 Mo) sont désormais chargées une fois par visite, et non à chaque apparition de la carte.
+- **Carte du monde** du tableau de bord, de l'onglet Allocation, de la page d'un actif et des résultats du PAC et du Rééquilibreur : ses données (environ 1 Mo) sont désormais chargées une fois par visite, et non à chaque apparition de la carte.
 - Matrice **Classe × Zone** et **Classe × Secteur** : en faisant défiler de côté, la colonne des classes reste désormais entière — les cellules passent dessous au lieu d'apparaître dans les interstices — avec un filet sur son bord pendant le défilement.
+- **Tableau de bord et page d'un courtier, prix en direct** : une page laissée ouverte ne marque plus ses chiffres comme anciens chaque minute tant que les prix suivis restent les mêmes (un week-end, un marché fermé). En revenant sur l'onglet **Allocation**, ou sur les analyses de risque et de lots, vous les voyez aussitôt sans redemander au serveur. Vos modifications, **Actualiser** et le rattrapage des prix les marquent toujours comme anciennes ; les prix en direct ne le font que lorsqu'un prix, ou sa date, change vraiment.
 
 #### 📦 Actifs : liste, recherche et modification
 
@@ -290,6 +291,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - **Le résultat du PAC se lit comme celui du rééquilibreur.** La carte des liquidités est **Resté en liquidités**, toutes les liquidités à la fin du plan, devise par devise ; **Frais et commissions** montre ce que coûte le plan ; l'en-tête et la **Preuve** montrent le score, avec les départages en dessous ; le tableau d'allocation a les lignes de liquidités, les **Liquidités libres** et les coûts de la base, et ses parts font 100 %.
 - Dans le résultat des planificateurs, la part du score appelée «Distance/F» est maintenant **Distance en argent**, et l'aide de la priorité dit qu'elle ne départage que des plans de même score ; en italien et en espagnol, les liquidités ont un seul nom partout.
 - Dans l'étape **Stratégie** du PAC, le tableau du coût maximal dit à quel montant se rapportent ses chiffres : la base des cibles, et non plus « votre total ».
+- **Copier la répartition actuelle**, quand le bouton est désactivé, dit maintenant pourquoi dans son info-bulle : choisissez d'abord la devise de valorisation, ou copiez d'abord des actifs depuis LibreFolio.
 
 #### 🤖 Export IA
 
@@ -334,11 +336,13 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 
 #### 🐳 Docker, sauvegardes et documentation
 
+- **Les frais liés ont leur propre guide** : ce qu'ils sont et pourquoi les lier, le formulaire, la liste et l'espace de travail, et ce qui se passe quand une modification romprait un lien.
 - Le guide admin ouvre désormais le chapitre sur la sauvegarde par un démarrage rapide pour la faire depuis l'application, avec des captures : la ligne de commande n'est plus la première chose que l'on voit.
 - **L'image Docker est plus légère d'environ 22 Mo** : les 30 avatars par défaut sont en WebP dans l'image (2,6 Mo au lieu de 24,7 Mo), tout comme les copies qu'une nouvelle instance place dans son dossier de données. Les instances déjà démarrées gardent leurs avatars.
 - **Le site de la documentation est bien plus léger** : les pages ne portent plus l'indentation du thème ; le manuel développeur, en anglais seulement, n'est plus copié en italien, en français et en espagnol (les anciennes adresses mènent à la page anglaise, et le sélecteur de langue indique que le manuel est en anglais) ; chaque page ne porte plus le menu entier, qu'elle lit une fois par langue dans un seul fichier. Le HTML du site passe de 387 Mo à environ 55 Mo ; les pages s'affichent et fonctionnent comme avant, et le fichier du menu se télécharge une fois par version.
 - L'image Docker est plus légère : les outils qui construisent le guide, et deux bibliothèques qu'aucun code n'utilisait, n'y sont plus.
 - **Le manuel correspond de nouveau à l'application** : chaque page pour les utilisateurs, les administrateurs et de théorie financière a été vérifiée sur le code de cette version, et quelque 450 affirmations qui n'étaient plus vraies (libellés, valeurs par défaut, limites, formules) ont été corrigées.
+- **L'accueil de la documentation affiche les téléchargements** : l'encadré *Rester informé ?* lit les téléchargements de l'image Docker (total, 30 derniers jours, un petit graphique quotidien) et les compteurs Watch et Star quand GitHub répond ; sans réponse, l'encadré reste comme avant, sans chiffres.
 
 ### 🐛 Corrections
 
@@ -423,9 +427,9 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 
 - Dans le résultat du PAC, les barres d'exposition dessinent chaque secteur dans sa couleur : les secteurs dont le nom contient une espace (Health Care, Real Estate, Consumer Discretionary…) étaient dessinés dans le gris de « Non classé ».
 - Allocateur PAC : sur un serveur chargé, un calcul déjà terminé pouvait apparaître en échec, « Le processus de calcul s’est arrêté de manière inattendue. ». Son résultat est désormais lu.
-- **Rééquilibreur : un plan prouvé optimal le dit.** Il affiche « Optimum prouvé » et « Terminé » au lieu d'une fausse « limite de temps atteinte ».
+- **Rééquilibreur de portefeuille et Allocateur PAC : un plan prouvé optimal le dit.** Il affiche « Optimum prouvé » et « Terminé » au lieu d'une fausse « limite de temps atteinte », même quand la vérification exacte a écarté un départage.
 - **Rééquilibreur et PAC : les liquidités qu'aucun achat ne peut atteindre n'arrêtent plus le plan.** Le plan est publié au lieu de s'arrêter ou de dire que les minimums dépassent la base ; ces liquidités ne paient que leur propre conversion.
-- Allocateur PAC et Rééquilibreur de portefeuille : la section de la preuve ne promet plus le même plan pour les mêmes données. Une recherche qui se clôt prouve un plan optimal ; si plusieurs plans ont le même score final, elle en montre un, qui peut changer d’une recherche à l’autre.
+- Allocateur PAC et Rééquilibreur de portefeuille : la section de la preuve ne promet plus le même plan pour les mêmes données : elle dit qu’aucun plan ne bat le score d’un plan «Optimum prouvé», dans la petite marge de calcul du solveur.
 
 #### 🤖 Export IA
 
@@ -489,6 +493,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - La commande de sauvegarde lit `--password-file` et `--instance-key-file` en une seule ouverture : un fichier échangé après la vérification ne peut plus être lu à sa place.
 - Sur une instance bloquée par son hébergeur, l'administrateur voit aussi les «Sauvegardes déjà conservées» et peut les télécharger, pas seulement en faire une nouvelle.
 - Site de la documentation : les versions dans les autres langues de chaque page (`hreflang`) pointent vers la bonne page dans le site ; avant, elles perdaient le dossier du site.
+- **Guide utilisateur : les drapeaux des pays s'affichent aussi comme des drapeaux sous Windows** (ils affichaient deux lettres), dessinés par la même police de drapeaux auto-hébergée que l'application ; le guide ne charge plus la police d'emoji depuis Google Fonts.
 
 ### ⚠️ Changements incompatibles
 

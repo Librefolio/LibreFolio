@@ -184,7 +184,7 @@
             "lambda": "λ {value}",
             "tieBreaks": "Desempates, entre los planes igual de buenos en los objetivos de arriba",
             "fixedOrder": "un orden fijo de activos y brókeres",
-            "sameData": "Con los mismos datos, una búsqueda que se cierra demuestra un plan óptimo; si varios planes tienen la misma puntuación final, muestra uno de ellos, que puede cambiar de una búsqueda a otra.",
+            "sameData": "Con los mismos datos, ningún plan supera la puntuación de un plan «Óptimo demostrado», dentro del pequeño margen de cálculo del solver.",
             "help": {
               "status": "Si el solver cerró esta etapa. «Terminada»: demostró el mejor valor. «Sin terminar»: se detuvo en el límite de tiempo o, en un desempate, su plan se descartó porque no era mejor, en aritmética exacta, en los objetivos de arriba. Después de una etapa que se detuvo, las siguientes solo buscaron entre los planes tan buenos como el ya encontrado, así que allí incluso una brecha de 0 no demuestra nada."
             },

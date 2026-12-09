@@ -586,6 +586,15 @@ def utils_docs_theme_tokens(verbose: bool = False, test_names: list = None) -> b
     return run_command(cmd, "Docs theme tokens tests", verbose=verbose)
 
 
+def utils_docs_flags_font(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the MkDocs hook that publishes the app's 'LF Flags' face and its Noto flags subset to the docs site."""
+    print_section("Utils: Docs Flags Font")
+    print_info("Testing: mkdocs_src/hooks/lf_flags_font.py (transform, on_pre_build) on frontend/static/lf-flags.css, and the site's font stacks")
+    print_info("Tests: the font address made relative, the font copied byte for byte, a missing face or font and a non-WOFF2 font stop the build, a second build rewrites nothing, mkdocs.yml/.gitignore wiring, no emoji font or Google Fonts in the site's CSS")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_utilities/test_docs_flags_font.py", test_names)
+    return run_command(cmd, "Docs flags font tests", verbose=verbose)
+
+
 def utils_docs_search_split(verbose: bool = False, test_names: list = None) -> bool:
     """Test the MkDocs hook that splits the search index by language after the build (DOC-2)."""
     print_section("Utils: Docs Search Language Split")
@@ -1212,6 +1221,16 @@ Tests for utility modules and helper functions:
         name="Docs Theme Tokens",
         desc="The lf_theme_tokens MkDocs hook publishes the app's colour roles to the docs site: the dark block keyed on Material's dark scheme, and the derived roles (--lf-link and the others that name another role) declared under that scheme too, so they follow it instead of keeping the light values computed on :root; the dark block still follows them; a token file whose derived block moved stops the build",
         # Reads frontend/src/lib/theme/tokens.css and transforms it in memory. No DB, no server, no network, no writes.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "docs-flags-font",
+        utils_docs_flags_font,
+        name="Docs Flags Font",
+        desc="The lf_flags_font MkDocs hook publishes the app's 'LF Flags' face (frontend/static/lf-flags.css) and its own copy of the Noto flags subset into the docs: the font address becomes relative (../fonts/…) with a banner first and nothing else changed, a face holding it zero or two times is refused; the font is copied byte for byte; a missing face, a missing font (the message names ./dev.py cache js) or a font that is not WOFF2 stops the build; a second build rewrites nothing (mkdocs serve does not loop); mkdocs.yml lists the hook and the face, .gitignore ignores both outputs; extra.css and the language selector name no emoji font and no Google Fonts, Material's stacks start with 'LF Flags'",
+        # Hook path constants monkeypatched into tmp_path; reads the app face, mkdocs.yml, extra.css, the selector JS and
+        # git check-ignore. No DB, no server, no network, no writes outside tmp_path.
         isolation="pure",
     )
     add_test(

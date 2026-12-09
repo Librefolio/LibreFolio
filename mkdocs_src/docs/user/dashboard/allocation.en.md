@@ -112,6 +112,8 @@ Under the chart, one row per slice, largest first:
 
 Click a row to open the assets that make it up, each with its amount and its share of the slice; click again to close it.
 
+**Find a slice in the table.** Double-click (or double-tap) a country on the map, or a slice of the donut, and the table opens its row. Going the other way, resting the mouse on a row draws its country or slice as if the mouse were over it.
+
 - **Columns.** Drag the edge of a heading to make a column wider or narrower; the eye button above the table hides columns and changes their order. Your layout is remembered, the same on the Dashboard and on every broker's page.
 - **Long names** scroll by themselves when they do not fit.
 - **An asset's row** — an asset under a slice, an asset of the **Asset** dimension, an asset you excluded — has a menu (**⋮**, or right-click): **View Asset** opens its page.

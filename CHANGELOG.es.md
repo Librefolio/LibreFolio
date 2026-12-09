@@ -206,13 +206,14 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **Asignación**: el panel de filtros ya no termina con la nota «Recordado para esta página» (los filtros se siguen recordando), y en la primera carga aparece la rueda de carga de las demás pestañas del panel.
 - **Asignación**: cada dimensión tiene su icono (Tipo, Sector, Área, Activo), con los mismos nombres en la pestaña Asignación y en la tarjeta del panel; los nombres dejan solo los iconos únicamente cuando no caben, y el teléfono usa los mismos botones en lugar de un desplegable.
 - **Pestaña Asignación**: cuando los resultados tienen sitio para los dos (una pantalla grande o una tableta en vertical), «Ahora» y «Histórico» se muestran uno al lado del otro, sin los botones para elegir.
-- **Panel, Asignación y página del bróker, botones**: los selectores de vista (gráfico de crecimiento, **Cartera**/**Periodo**, tabla/mapa, «Ahora»/«Histórico» y los demás) son los grupos de botones estándar, con la opción elegida rellena; en la leyenda de **Rendimiento de las posiciones** las líneas activas aparecen rellenas. **Quitar filtros** se presenta como un enlace, la ✕ de una etiqueta de filtro toma su color y «Reintentar» en el aviso rojo es un botón de ese aviso. Los nombres y las explicaciones se muestran también con una pulsación larga y con el teclado, incluido el importe de una celda de la matriz **Clase × Área**.
+- **Panel, Asignación y página del bróker, botones**: los selectores de vista (gráfico de crecimiento, **Cartera**/**Periodo**, tabla/mapa, «Ahora»/«Histórico» y los demás) son los grupos de botones estándar, con la opción elegida rellena. **Quitar filtros** se presenta como un enlace, la ✕ de una etiqueta de filtro toma su color y «Reintentar» en el aviso rojo es un botón de ese aviso. Los nombres y las explicaciones se muestran también con una pulsación larga y con el teclado, incluido el importe de una celda de la matriz **Clase × Área**.
 - **Panel y página del bróker, gráfico de las posiciones**: las líneas ya dibujadas se recuerdan. Marcar de nuevo las mismas posiciones al volver a la página, o volver a un periodo, una divisa o una ventana móvil ya vistos, las dibuja al instante y consulta menos al servidor; tras una actualización siguen en pantalla mientras se leen de nuevo.
 - **Pestaña Asignación**: una respuesta ya obtenida aparece al instante, sin volver a pedirla al servidor — volver a una dimensión, a un filtro o al «Histórico» es inmediato. Después de un cambio en tus datos, precios nuevos incluidos, o de **Actualizar**, las cifras anteriores siguen a la vista mientras llegan las nuevas.
 - **Pestaña Asignación**: mientras llegan las cifras nuevas el gráfico histórico sigue a la vista — ya no se convierte en un recuadro gris, y al elegir otra dimensión el anterior permanece hasta que llega el nuevo — y después avanza hasta ellas. Los gráficos circulares, aquí y en la tarjeta del Panel, también se deslizan ahora hasta sus nuevos valores en lugar de saltar.
 - **Pestaña Asignación, gráfico y tabla**: doble clic (o doble toque) en un país del mapa o en una porción del gráfico circular para encontrar su fila en la tabla — se abre con sus activos y parpadea. Con el ratón sobre una fila, su país se resalta en el mapa, o su porción en el gráfico circular con sus detalles.
-- **Mapa del mundo** del Panel, la pestaña Asignación y la página de un activo: sus datos (cerca de 1 MB) ahora se cargan una vez por visita, no cada vez que aparece el mapa.
+- **Mapa del mundo** del Panel, la pestaña Asignación, la página de un activo y los resultados del PAC y del Rebalanceador: sus datos (cerca de 1 MB) ahora se cargan una vez por visita, no cada vez que aparece el mapa.
 - Matriz **Clase × Área** y **Clase × Sector**: al desplazarla hacia un lado, la columna de las clases ahora permanece entera — las celdas pasan por debajo en lugar de asomar por los huecos — con una línea fina en su borde mientras se desplaza.
+- **Panel y página de un bróker, precios en directo**: una página dejada abierta ya no marca sus cifras como antiguas cada minuto mientras los precios que sigue siguen iguales (un fin de semana, un mercado cerrado). Al volver a la pestaña **Asignación**, o a los análisis de riesgo y de lotes, las ves enseguida sin volver a pedirlas al servidor. Tus cambios, **Actualizar** y la puesta al día de los precios las siguen marcando como antiguas; los precios en directo solo lo hacen cuando un precio, o su fecha, cambia de verdad.
 
 #### 📦 Activos: lista, búsqueda y edición
 
@@ -290,6 +291,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **El resultado del PAC se lee como el del rebalanceador.** La tarjeta de liquidez es **Queda en liquidez**, toda la liquidez al final del plan, divisa por divisa; **Costes y comisiones** muestra cuánto cuesta el plan; la cabecera y la **Prueba** muestran la puntuación, con los desempates debajo; la tabla de asignación tiene las filas de liquidez, la **Liquidez libre** y los costes de la base, y sus partes suman el 100 %.
 - En el resultado de los planificadores, la parte de la puntuación llamada «Distancia/F» es ahora **Distancia en dinero**, y la ayuda de la prioridad dice que solo decide entre planes con la misma puntuación; en italiano y en español la liquidez tiene un solo nombre en todas partes.
 - En el paso **Estrategia** del PAC, la tabla del coste máximo dice a qué importe se refieren sus cifras: la base de los objetivos, ya no «tu total».
+- **Copiar la distribución actual**, cuando está desactivado, ahora dice por qué en su descripción emergente: elige primero la divisa de valoración, o copia primero activos desde LibreFolio.
 
 #### 🤖 Exportación IA
 
@@ -334,11 +336,13 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 
 #### 🐳 Docker, copias de seguridad y documentación
 
+- **Los gastos enlazados tienen su propia guía**: qué son y por qué enlazarlos, el formulario, la lista y el espacio de trabajo, y qué ocurre cuando un cambio rompería un vínculo.
 - La guía de administración abre ahora el capítulo de copias de seguridad con una guía rápida para hacerla desde la aplicación, con capturas: la línea de comandos ya no es lo primero que se ve.
 - **La imagen Docker es unos 22 MB más ligera**: los 30 avatares predeterminados están en WebP en la imagen (2,6 MB en lugar de 24,7 MB), igual que las copias que una nueva instancia pone en su carpeta de datos. Las instancias ya iniciadas conservan sus avatares.
 - **El sitio de la documentación es mucho más ligero**: las páginas ya no llevan la sangría del tema; el manual para desarrolladores, solo en inglés, ya no se copia en italiano, francés y español (las direcciones antiguas llevan a la página en inglés, y el selector de idioma indica que el manual está en inglés); cada página ya no lleva el menú entero, que lee una vez por idioma de un solo archivo. El HTML del sitio pasa de 387 MB a unos 55 MB; las páginas se ven y funcionan como antes, y el archivo del menú se descarga una vez por versión.
 - La imagen Docker es más ligera: las herramientas que construyen la guía, y dos bibliotecas que ningún código usaba, ya no están.
 - **El manual vuelve a coincidir con la aplicación**: cada página para usuarios, administradores y de teoría financiera se ha verificado con el código de esta versión, y se han corregido unas 450 afirmaciones que ya no eran ciertas (etiquetas, valores predeterminados, límites, fórmulas).
+- **La portada de la documentación muestra las descargas**: el recuadro *¿Mantenerte actualizado?* lee las descargas de la imagen Docker (total, últimos 30 días, un pequeño gráfico diario) y los contadores Watch y Star cuando GitHub responde; sin respuesta, el recuadro queda como antes, sin cifras.
 
 ### 🐛 Corregido
 
@@ -423,9 +427,9 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 
 - En el resultado del PAC, las barras de exposición dibujan cada sector con su color: los sectores con un espacio en el nombre (Health Care, Real Estate, Consumer Discretionary…) se dibujaban en el gris de «Sin clasificar».
 - Asignador PAC: en un servidor con carga, un cálculo ya terminado podía aparecer como fallido, «El proceso de cálculo se detuvo inesperadamente.». Ahora su resultado se lee.
-- **Rebalanceador: un plan demostrado óptimo lo dice.** Muestra «Óptimo demostrado» y «Completado» en lugar de un falso «límite de tiempo alcanzado».
+- **Reequilibrador de cartera y Asignador PAC: un plan demostrado óptimo lo dice.** Muestra «Óptimo demostrado» y «Completado» en lugar de un falso «límite de tiempo alcanzado», también cuando la comprobación exacta ha descartado un desempate.
 - **Rebalanceador y PAC: la liquidez que ninguna compra puede alcanzar ya no detiene el plan.** El plan se publica en lugar de detenerse o de decir que los mínimos superan la base; esa liquidez paga solo su propia conversión.
-- Asignador PAC y Reequilibrador de cartera: la sección de la prueba ya no promete el mismo plan para los mismos datos. Una búsqueda que se cierra demuestra un plan óptimo; si varios planes tienen la misma puntuación final, muestra uno de ellos, que puede cambiar de una búsqueda a otra.
+- Asignador PAC y Reequilibrador de cartera: la sección de la prueba ya no promete el mismo plan para los mismos datos: dice que ningún plan supera la puntuación de un plan «Óptimo demostrado», dentro del pequeño margen de cálculo del solver.
 
 #### 🤖 Exportación IA
 
@@ -489,6 +493,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - El comando de copia de seguridad lee `--password-file` y `--instance-key-file` con una sola apertura: un archivo cambiado después de la comprobación ya no puede leerse en su lugar.
 - En una instancia bloqueada por su proveedor de alojamiento, el administrador también ve las «Copias de seguridad ya guardadas» y puede descargarlas, no solo hacer una nueva.
 - Sitio de la documentación: las versiones en otros idiomas de cada página (`hreflang`) apuntan a la página correcta dentro del sitio; antes perdían la carpeta del sitio.
+- **Guía de usuario: las banderas de los países se ven como banderas también en Windows** (mostraban dos letras), dibujadas con la misma fuente de banderas autoalojada que la aplicación; la guía ya no carga la fuente de emoji desde Google Fonts.
 
 ### ⚠️ Cambios incompatibles
 
