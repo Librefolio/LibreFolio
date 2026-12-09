@@ -66,7 +66,9 @@
       "noSearchResults": "Nessun percorso corrisponde alla ricerca",
       "addRoute": "Aggiungi percorso di conversione",
       "hideRoutes": "Nascondi percorsi disponibili",
-      "showMore": "Mostra altre ({count} nascoste)"
+      "showMore": "Mostra altre ({count} nascoste)",
+      "oneStep": "1 passo",
+      "via": "tramite {currencies} ({providers})"
     },
     "deletePair": "Elimina coppia",
     "deletePairTitle": "Elimina Coppia FX",

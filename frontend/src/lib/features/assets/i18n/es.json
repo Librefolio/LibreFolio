@@ -114,7 +114,9 @@
       "confirmMessage": "{stored, plural, one {# precio guardado} other {# precios guardados}} en este intervalo {stored, plural, one {se reemplazará} other {se reemplazarán}} con los valores del proveedor.",
       "confirmManual": "{manual, plural, one {# se introdujo a mano y se reemplazará} other {# se introdujeron a mano y se reemplazarán}} también.",
       "confirmAction": "Sincronizar",
-      "overwriteManual": "{manual, plural, one {# se introdujo a mano} other {# se introdujeron a mano}}."
+      "overwriteManual": "{manual, plural, one {# se introdujo a mano} other {# se introdujeron a mano}}.",
+      "failedReason": "Error en la sincronización: {error}",
+      "fxFailed": "Error en la sincronización FX: {error}"
     },
     "delete": {
       "confirmQuestion": "¿Eliminar \"{name}\"?",
@@ -127,7 +129,8 @@
       "bulkConfirmMessage": "¿Eliminar {n, plural, one {# activo} other {# activos}}? Las asignaciones de proveedores, el historial de precios y los eventos (dividendos, desdoblamientos…) se eliminarán.",
       "resultDeleted": "eliminado",
       "resultHasTransactions": "tiene transacciones existentes",
-      "itemsLabel": "{count, plural, one {# activo} other {# activos}}"
+      "itemsLabel": "{count, plural, one {# activo} other {# activos}}",
+      "bulkFailed": "Error al eliminar: {error}"
     },
     "merge": {
       "title": "Fusionar activos",
@@ -322,7 +325,11 @@
       "interestTypeTooltip": "Determina cómo se calcula el interés. Simple: solo sobre el valor inicial. Compuesto: los intereses se acumulan también sobre los intereses.",
       "dayCountTooltip": "Convención para contar días en el período de interés. ACT/365 y ACT/360 son las más comunes. Afecta el cálculo del interés diario.",
       "mergeNotConsecutive": "Solo se pueden unir periodos consecutivos: elige filas contiguas.",
-      "splitTooShort": "Un periodo solo se divide si dura al menos 2 días"
+      "splitTooShort": "Un periodo solo se divide si dura al menos 2 días",
+      "late": "Mora",
+      "graceSummary": "(+{days} d de gracia → ∞)",
+      "gracePeriodTitle": "Interés de mora — Periodo de gracia",
+      "graceTotalDays": "Días totales:"
     },
     "probe": {
       "history": "Historial",
@@ -330,7 +337,17 @@
       "totalTime": "Total",
       "copyErrorDetail": "Copiar el detalle del error",
       "points": "{count, plural, one {{n} punto} other {{n} puntos}}",
-      "scopeNote": "La prueba solo lee los últimos días: un activo nuevo recibe todo su historial de precios al crearse."
+      "scopeNote": "La prueba solo lee los últimos días: un activo nuevo recibe todo su historial de precios al crearse.",
+      "summary": {
+        "notSupported": "No compatible",
+        "timeout": "Tiempo de conexión agotado",
+        "selectorNotFound": "Selector no encontrado",
+        "elementNotFound": "Elemento no encontrado",
+        "httpError": "Error HTTP",
+        "connectionFailed": "Error de conexión",
+        "parseError": "Error al leer los datos",
+        "missingParams": "Faltan parámetros"
+      }
     },
     "identifiers": {
       "askProvider": "Consultar Proveedor",
@@ -413,7 +430,9 @@
       "deleteConfirmMessage": "¿Eliminar {n} entradas de esta distribución?",
       "weightPercent": "Peso (%)",
       "balance": "Equilibrar",
-      "askNoSource": "Todavía no hay ninguna fuente que consultar para este activo"
+      "askNoSource": "Todavía no hay ninguna fuente que consultar para este activo",
+      "weightRange": "El peso debe estar entre 0 y 100",
+      "weightsTotal": "Los pesos deben sumar 100 (total actual: {total})"
     },
     "showInactive": "Inactivos",
     "edit": {
@@ -518,7 +537,23 @@
     "docsHelp": {
       "list": "Todos los activos que sigue LibreFolio, con la fuente de sus precios, su último precio y su variación. Abre uno para ver su gráfico, eventos y datos."
     },
-    "chartView": "Vista del gráfico"
+    "chartView": "Vista del gráfico",
+    "csvHelp": {
+      "price": {
+        "title": "Formato CSV de precios",
+        "intro": "Cada fila es un precio diario. Columnas obligatorias:",
+        "extended": "Formato ampliado con columnas opcionales:",
+        "currency": "Moneda: código ISO 4217 (p. ej. USD, EUR)",
+        "skipOptional": "Una columna opcional puede quedar vacía:"
+      },
+      "event": {
+        "title": "Formato CSV de eventos",
+        "intro": "Cada fila es un evento del activo. Columnas obligatorias:",
+        "types": "Tipo:",
+        "amount": "Importe: un número (p. ej. dividendo por acción, ratio de split)",
+        "optional": "Moneda y notas son opcionales y pueden quedar vacías:"
+      }
+    }
   },
   "events": {
     "deleteSuccess": "{n, plural, one {# evento eliminado} other {# eventos eliminados}}",

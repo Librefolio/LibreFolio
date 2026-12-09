@@ -98,7 +98,7 @@
     }
 
     async function copyErrorToClipboard(text: string) {
-        await writeExportToClipboard(text, toasts, $t('common.copiedToClipboard'));
+        await writeExportToClipboard(text, toasts, $t('common.copiedToClipboard'), (count) => $t('common.clipboardSizeK', {values: {count}}));
     }
 
     function handleTouchStart(text: string) {

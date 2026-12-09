@@ -360,7 +360,7 @@
             const limited = probeRateLimitMessage(probe.error, $t);
             if (limited !== null) return [{success: false, operation: 'probe', status: 'error', label: $t('common.error'), detail: limited, summary: limited, execution_time_ms: 0}];
             const detail = extractErrorMessage(probe.error, $t('common.errorOccurred'));
-            return [{success: false, operation: 'probe', status: 'error', label: $t('common.error'), detail, summary: summarizeProbeError(detail), execution_time_ms: 0}];
+            return [{success: false, operation: 'probe', status: 'error', label: $t('common.error'), detail, summary: summarizeProbeError(detail, $t), execution_time_ms: 0}];
         }
         const response = probe.response;
         if (!response) return [];
@@ -386,7 +386,7 @@
                 status: cp.success ? 'success' : isSoftProbeFailure(safeString(cp.error) ?? undefined, safeString(cp.error_code)) ? 'warning' : 'error',
                 label: $t('common.currentPrice'),
                 detail,
-                summary: cp.success ? detail : summarizeProbeError(cpError ?? undefined),
+                summary: cp.success ? detail : summarizeProbeError(cpError ?? undefined, $t),
                 execution_time_ms: cp.execution_time_ms,
                 priceValue: cp.success && cpValue !== null ? Number(cpValue) : undefined,
                 priceCurrency: cp.success ? cpCurrency : undefined,
@@ -407,7 +407,7 @@
                 status: h.success ? 'success' : isSoftProbeFailure(safeString(h.error) ?? undefined, safeString(h.error_code)) ? 'warning' : 'error',
                 label: $t('assets.probe.history'),
                 detail,
-                summary: h.success ? detail : summarizeProbeError(hError ?? undefined),
+                summary: h.success ? detail : summarizeProbeError(hError ?? undefined, $t),
                 execution_time_ms: h.execution_time_ms,
                 samplePrices: h.success && h.sample_prices ? h.sample_prices.filter((point): point is {date: string; close: string} => point !== null && !Array.isArray(point)).map((point) => ({date: point.date, close: Number(point.close)})) : undefined,
             });

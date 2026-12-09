@@ -595,9 +595,9 @@ describe('PageSyncModal — the shared result row', () => {
         // Visible: the first line only. Copied: all of them — in both sections,
         // and on a `partial`, which is a status the FX row used to leave mute.
         await fireEvent.dblClick(fxError);
-        expect(copied).toHaveBeenLastCalledWith('pair first; pair second', expect.anything(), expect.anything());
+        expect(copied).toHaveBeenLastCalledWith('pair first; pair second', expect.anything(), expect.anything(), expect.any(Function));
         await fireEvent.dblClick(assetError);
-        expect(copied).toHaveBeenLastCalledWith('asset first; asset second', expect.anything(), expect.anything());
+        expect(copied).toHaveBeenLastCalledWith('asset first; asset second', expect.anything(), expect.anything(), expect.any(Function));
         expect(copied).toHaveBeenCalledTimes(2);
     });
 });

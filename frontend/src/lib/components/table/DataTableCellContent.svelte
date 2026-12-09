@@ -195,7 +195,7 @@
             <Switch
                 size="sm"
                 semantics="pressed"
-                label="Toggle"
+                label={cellContent.ariaLabel ?? $t('table.toggle')}
                 checked={cellContent.value}
                 disabled={cellContent.disabled}
                 onchange={(next) => {

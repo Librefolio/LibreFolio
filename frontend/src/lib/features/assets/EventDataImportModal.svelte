@@ -77,17 +77,17 @@
     {/snippet}
 
     {#snippet helpContent()}
-        <p class="font-semibold">Event CSV Format</p>
-        <p>Each row represents an asset event. <code>type</code> and <code>amount</code> are required.</p>
+        <p class="font-semibold">{$t('assets.csvHelp.event.title')}</p>
+        <p>{$t('assets.csvHelp.event.intro')} <code>type</code>, <code>amount</code></p>
         <pre class="bg-lf-card/50 rounded p-2 text-xs font-mono">date;currency;type;amount;notes
 2024-03-15;USD;DIVIDEND;1.25;Q1 payout
 2024-06-01;;SPLIT;2;2:1 split
 2024-09-15;USD;DIVIDEND;1.30;</pre>
         <ul class="list-disc list-inside space-y-1 text-xs">
-            <li>Date: YYYY-MM-DD format</li>
-            <li>Type: DIVIDEND, INTEREST, SPLIT, PRICE_ADJUSTMENT, MATURITY_SETTLEMENT</li>
-            <li>Amount: numeric value (e.g., dividend per share, split ratio)</li>
-            <li>Currency and notes are optional — use <code>;;</code> to skip</li>
+            <li>{$t('csvImport.helpDateFormat')}</li>
+            <li>{$t('assets.csvHelp.event.types')} <code>DIVIDEND</code>, <code>INTEREST</code>, <code>SPLIT</code>, <code>PRICE_ADJUSTMENT</code>, <code>MATURITY_SETTLEMENT</code></li>
+            <li>{$t('assets.csvHelp.event.amount')}</li>
+            <li>{$t('assets.csvHelp.event.optional')} <code>;;</code></li>
         </ul>
     {/snippet}
 </DataImportModal>
