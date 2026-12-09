@@ -229,8 +229,10 @@ mkdocs_src/
   (`./dev.py mkdocs translate`, skill `devpy-mkdocs`), run once, at the end of the release, when the developer asks.
   Never stamp them: the debt is real.
 - **Small, punctual changes** (a sentence removed or reworded, a link, a page split by moving existing text): translate
-  them at once, in the same lot, with a light agent (Sonnet or Haiku) that edits the three translations directly, then
-  `./dev.py mkdocs translate-stamp --file <page>.en.md` if the page was in sync before (developer, 10/12/2026).
+  them at once, in the same lot, with a light agent (Sonnet or Haiku) that edits the three translations directly (same
+  headings and anchors, tabs indented 4 spaces, an empty line after each admonition), then
+  `./dev.py mkdocs translate-stamp --file <page>.en.md` if the page was in sync before, and
+  `./dev.py mkdocs translate-validate` on the pages touched (developer, 10/12/2026).
 - After a pipeline run: `./dev.py mkdocs translate-diff --issues-only` and fix what it reports.
 
 ### Tone — three registers
