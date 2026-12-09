@@ -154,7 +154,10 @@
     "guide": "Guide",
     "aboutLabel": "À propos de {label}",
     "note": "Remarque",
-    "warning": "Avertissement"
+    "warning": "Avertissement",
+    "switchOn": "OUI",
+    "switchOff": "NON",
+    "clipboardSizeK": "({count}K caractères)"
   },
   "csvImport": {
     "title": "Importer des données CSV",
@@ -408,7 +411,8 @@
     "pageN": "Page {page}",
     "currentPage": "Page actuelle",
     "selectAllOnPage": "Tout sélectionner sur cette page",
-    "selectRow": "Sélectionner la ligne"
+    "selectRow": "Sélectionner la ligne",
+    "toggle": "Activer ou désactiver"
   },
   "date": {
     "today": "Aujourd'hui",

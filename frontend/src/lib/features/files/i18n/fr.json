@@ -106,7 +106,9 @@
     "aspectFree": "Libre",
     "editorNotReady": "L'image est encore en préparation : un instant",
     "previewMode": "Mode d'aperçu",
-    "zoom": "Zoom"
+    "zoom": "Zoom",
+    "blockedType": "Le type de fichier « {ext} » n’est pas autorisé (exécutable ou script)",
+    "tooLarge": "Le fichier « {name} » est trop volumineux. Maximum : {max} Mo"
   },
   "files": {
     "deleteFailed": "Échec de la suppression du fichier"

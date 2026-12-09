@@ -232,7 +232,7 @@
     <div class="px-6 py-4 space-y-5 flex-1 min-h-0 overflow-y-auto" data-testid="scheduler-config-body">
         <!-- Server UTC time + Timezone selector -->
         <div class="flex items-center gap-3 text-xs text-lf-muted">
-            <span>🕐 Server UTC: <strong>{serverNowUtc || '—'}</strong></span>
+            <span>🕐 {$_('settings.global.scheduler.serverUtc')} <strong>{serverNowUtc || '—'}</strong></span>
         </div>
 
         <!-- Timezone selector -->

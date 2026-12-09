@@ -114,7 +114,9 @@
       "confirmMessage": "{stored, plural, one {# stored price} other {# stored prices}} in this range will be replaced with the provider's values.",
       "confirmManual": "{manual, plural, one {# was entered by hand} other {# were entered by hand}} and will be replaced too.",
       "confirmAction": "Sync",
-      "overwriteManual": "{manual, plural, one {# of them was entered by hand} other {# of them were entered by hand}}."
+      "overwriteManual": "{manual, plural, one {# of them was entered by hand} other {# of them were entered by hand}}.",
+      "failedReason": "Sync failed: {error}",
+      "fxFailed": "FX sync failed: {error}"
     },
     "delete": {
       "confirmQuestion": "Delete \"{name}\"?",
@@ -127,7 +129,8 @@
       "bulkConfirmMessage": "Delete {n, plural, one {# asset} other {# assets}}? Provider assignments, price history and events (dividends, splits…) will be removed.",
       "resultDeleted": "deleted",
       "resultHasTransactions": "has existing transactions",
-      "itemsLabel": "{count, plural, one {# asset} other {# assets}}"
+      "itemsLabel": "{count, plural, one {# asset} other {# assets}}",
+      "bulkFailed": "Delete failed: {error}"
     },
     "merge": {
       "title": "Merge assets",
@@ -322,7 +325,11 @@
       "interestTypeTooltip": "Determines how interest is calculated. Simple: interest on initial value only. Compound: interest accrues on accumulated interest too.",
       "dayCountTooltip": "Convention for counting days in the interest period. ACT/365 and ACT/360 are the most common. Affects how daily interest is calculated.",
       "mergeNotConsecutive": "Only consecutive periods can be merged: choose rows next to each other.",
-      "splitTooShort": "A period can be split only if it lasts at least 2 days"
+      "splitTooShort": "A period can be split only if it lasts at least 2 days",
+      "late": "Late",
+      "graceSummary": "(+{days}d grace → ∞)",
+      "gracePeriodTitle": "Late Interest — Grace Period",
+      "graceTotalDays": "Total days:"
     },
     "probe": {
       "history": "History",
@@ -330,7 +337,17 @@
       "totalTime": "Total",
       "copyErrorDetail": "Copy error detail",
       "points": "{count, plural, one {{n} point} other {{n} points}}",
-      "scopeNote": "The test reads only the last few days: a new asset gets its whole price history when it is created."
+      "scopeNote": "The test reads only the last few days: a new asset gets its whole price history when it is created.",
+      "summary": {
+        "notSupported": "Not supported",
+        "timeout": "Connection timeout",
+        "selectorNotFound": "Selector not found",
+        "elementNotFound": "Element not found",
+        "httpError": "HTTP error",
+        "connectionFailed": "Connection failed",
+        "parseError": "Parse error",
+        "missingParams": "Missing parameters"
+      }
     },
     "identifiers": {
       "askProvider": "Ask Provider",
@@ -413,7 +430,9 @@
       "deleteConfirmMessage": "Delete {n} entries from this distribution?",
       "weightPercent": "Weight %",
       "balance": "Balance",
-      "askNoSource": "No source can be asked for this asset yet"
+      "askNoSource": "No source can be asked for this asset yet",
+      "weightRange": "Weight must be between 0 and 100",
+      "weightsTotal": "Weights must total 100 (current total: {total})"
     },
     "showInactive": "Inactive",
     "edit": {
@@ -518,7 +537,23 @@
     "docsHelp": {
       "list": "Every asset LibreFolio follows, with the source of its prices, its latest price and its change. Open one for its chart, events and data."
     },
-    "chartView": "Chart view"
+    "chartView": "Chart view",
+    "csvHelp": {
+      "price": {
+        "title": "Price CSV format",
+        "intro": "Each row is one daily price. Required columns:",
+        "extended": "Extended format with optional columns:",
+        "currency": "Currency: ISO 4217 code (e.g. USD, EUR)",
+        "skipOptional": "An optional column can be left empty:"
+      },
+      "event": {
+        "title": "Event CSV format",
+        "intro": "Each row is one asset event. Required columns:",
+        "types": "Type:",
+        "amount": "Amount: a number (e.g. dividend per share, split ratio)",
+        "optional": "Currency and notes are optional and can be left empty:"
+      }
+    }
   },
   "events": {
     "deleteSuccess": "{n, plural, one {# event deleted} other {# events deleted}}",

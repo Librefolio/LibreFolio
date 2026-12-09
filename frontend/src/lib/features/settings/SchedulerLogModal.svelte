@@ -312,7 +312,7 @@
 
     /** Copy text to clipboard and show a toast */
     async function copyErrorToClipboard(text: string) {
-        await writeExportToClipboard(text, toasts, $_('common.copiedToClipboard'));
+        await writeExportToClipboard(text, toasts, $_('common.copiedToClipboard'), (count) => $_('common.clipboardSizeK', {values: {count}}));
     }
 
     /** Long-press timer for mobile copy */
