@@ -249,7 +249,7 @@ Les importateurs sans étiquette sont construits sur de vrais exports d'utilisat
 
 !!! tip "Lettres accentuées, signe € et points-virgules"
 
-    Les fichiers écrits par les banques ou réenregistrés avec Excel sous Windows sont lus correctement : lettres accentuées, signe € et colonnes séparées par des points-virgules inclus (LibreFolio comprend les encodages UTF-8, Windows-1252 et Latin-1). Toutefois, téléversez vos fichiers tels que vous les avez téléchargés chaque fois que vous le pouvez : certaines pages de courtiers, comme [Danske Bank](danske-bank.md), demandent exactement cela.
+    Les fichiers écrits par les banques ou réenregistrés avec Excel sous Windows sont lus correctement : lettres accentuées, signe € et colonnes séparées par des points-virgules inclus (LibreFolio comprend les encodages UTF-8, Windows-1252 et Latin-1). Toutefois, téléversez vos fichiers tels que vous les avez téléchargés chaque fois que vous le pouvez : certaines pages de courtiers, comme [Danske Bank](danske-bank/index.md), demandent exactement cela.
 
 ---
 

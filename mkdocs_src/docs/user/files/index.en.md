@@ -98,7 +98,7 @@ Right-click a report for **Preview**, **Download** or **Delete**, or tick severa
 
 ### 🧩 Report sets {: #report-sets }
 
-Some banks split one account across several exports: [Danske Bank](../transactions/import/danske-bank.md), for example, needs a securities export and a cash statement. The exports of such a bank that you upload **together** form a **report set**, and LibreFolio imports them as one, through a **combined file** it builds from them. The **Report set** column tells you where each file stands (the same column appears in a broker's **Uploaded Reports**):
+Some banks split one account across several exports: [Danske Bank](../transactions/import/danske-bank/index.md), for example, needs a securities export and a cash statement. The exports of such a bank that you upload **together** form a **report set**, and LibreFolio imports them as one, through a **combined file** it builds from them. The **Report set** column tells you where each file stands (the same column appears in a broker's **Uploaded Reports**):
 
 | Badge | Meaning |
 |:--|:--|

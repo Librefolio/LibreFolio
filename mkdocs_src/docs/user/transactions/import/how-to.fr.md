@@ -44,7 +44,7 @@ Quatre étapes sont toujours présentes ; les autres n’apparaissent que lorsqu
 Faites glisser vos relevés dans l’assistant, ou cliquez pour les choisir (CSV ou XLSX), et attribuez chacun à son courtier — ou tous à la fois avec **Attribuer un courtier aux téléversements**. Un courtier manquant peut être créé depuis la même liste (**Créer nouveau**).
 
 - Chaque relevé que vous téléversez est conservé : pour en réutiliser un, sautez cette étape avec **Suivant : Sélectionner les fichiers**.
-- Lorsqu’un compte arrive en plusieurs exports (par ex. [Danske Bank](danske-bank.md)), téléversez-les ensemble : s’il en manque un, l’assistant reste ici et le nomme.
+- Lorsqu’un compte arrive en plusieurs exports (par ex. [Danske Bank](danske-bank/index.md)), téléversez-les ensemble : s’il en manque un, l’assistant reste ici et le nomme.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
     <img class="gallery-img" data-category="brokers" data-name="import-wizard-step1" alt="Étape 1 de l’assistant : Téléverser" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
@@ -78,7 +78,7 @@ L’importateur de chaque fichier est détecté automatiquement : modifiez-le da
     <img class="gallery-img" data-category="brokers" data-name="import-wizard-step2" alt="Étape 2 de l’assistant : Configuration de l’analyseur" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
 </div>
 
-Chaque **lot de rapports** forme une seule carte, cochée en bloc. **Lire comme**, dans son en-tête, modifie la façon dont le lot est lu, et le menu **⋮** de chaque fichier peut le retirer du lot (**Lire seul avec ‹plugin›**, **Retirer du lot**) — [détails](danske-bank.md#how-the-set-is-read).
+Chaque **lot de rapports** forme une seule carte, cochée en bloc. **Lire comme**, dans son en-tête, modifie la façon dont le lot est lu, et le menu **⋮** de chaque fichier peut le retirer du lot (**Lire seul avec ‹plugin›**, **Retirer du lot**) — [détails](danske-bank/index.md#how-the-set-is-read).
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
     <img class="gallery-img" data-category="brokers" data-name="import-report-set-read-as" alt="Carte de lot de rapports dans Sélectionner les fichiers, avec la liste Lire comme ouverte : Danske Bank (détecté) et Lire les fichiers un par un" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
@@ -133,7 +133,7 @@ Selon ce que **Analyser** trouve, jusqu’à trois étapes peuvent précéder **
 
 ??? warning "🔧 Corrections — lorsque l’importateur a consigné des lignes qu’il n’a pas pu comprendre entièrement"
 
-    L’importateur a consigné des lignes qu’il n’a pas pu comprendre entièrement — aujourd’hui, des lignes issues de relevés de [Crédit Agricole](credit_agricole.md) et de [Danske Bank](danske-bank.md).
+    L’importateur a consigné des lignes qu’il n’a pas pu comprendre entièrement — aujourd’hui, des lignes issues de relevés de [Crédit Agricole](credit_agricole.md) et de [Danske Bank](danske-bank/index.md).
 
     <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
         <img class="gallery-img" data-category="brokers" data-name="import-wizard-fix-step" alt="Assistant d’importation — étape Corrections avec des lignes signalées">
@@ -216,7 +216,7 @@ Les lignes datées avant la date d’ouverture du courtier ne peuvent pas être 
 
 ??? info "⚖️ Aligner sur la banque — après Vérification, uniquement pour un lot de rapports tel que Danske Bank"
 
-    Pour un lot de rapports tel que [Danske Bank](danske-bank.md#first-import-align-with-the-bank), LibreFolio compare ce qu’il contiendra avec les soldes et positions de la banque. Des cartes affichent chaque point — **Point de départ**, **Après l’écart**, **Contrôle de fin de période** — au-dessus des corrections proposées, toutes cochées. Décochez celles que vous ne voulez pas et cliquez sur **Continuer** ; si la comparaison a échoué, continuez sans elles.
+    Pour un lot de rapports tel que [Danske Bank](danske-bank/align-with-the-bank.md), LibreFolio compare ce qu’il contiendra avec les soldes et positions de la banque. Des cartes affichent chaque point — **Point de départ**, **Après l’écart**, **Contrôle de fin de période** — au-dessus des corrections proposées, toutes cochées. Décochez celles que vous ne voulez pas et cliquez sur **Continuer** ; si la comparaison a échoué, continuez sans elles.
 
     <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
         <img class="gallery-img" data-category="brokers" data-name="import-wizard-gapfix-step" alt="Aligner sur la banque : les cartes Point de départ, Après l’écart et Contrôle de fin de période au-dessus des corrections proposées étiquetées gap_fix" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
@@ -229,7 +229,7 @@ Les dates de transaction peuvent remonter jusqu’à l’an 1 et aller jusqu’�
 
 Une ligne qui apporte des unités — un **Ajustement** qui ajoute des unités, ou le côté récepteur d’un **Transfert d’actif** — conserve le coût inscrit dans le relevé, même 0, en **Manuel**. Si le relevé n’en donne aucun, elle démarre en **Auto** (💡 dans la colonne **Remplacement du coût de base**) : **Enregistrer tout** l’enregistre au [coût moyen](../form.md#cost-basis) des unités déjà détenues, sauf si vous la passez en **Manuel**. S’il n’y a rien à moyenner, la ligne est refusée : choisissez **Manuel** et saisissez son coût, 0 pour un don.
 
-Les lignes dont le coût manquant est signalé par l’importateur font exception : une position ajoutée par **Aligner sur la banque**, une nouvelle ligne d’une [scission](danske-bank.md#demergers) de Danske Bank, une ligne `ADJUSTMENT` d’un fichier [CSV générique](generic-csv.md) qui ajoute des unités sans coût. Elles sont listées en rouge, et leur formulaire s’ouvre en **Manuel** avec le coût vide : saisissez-le à la main, même s’il vaut 0 — choisir **Auto** ne les retire pas de la liste.
+Les lignes dont le coût manquant est signalé par l’importateur font exception : une position ajoutée par **Aligner sur la banque**, une nouvelle ligne d’une [scission](danske-bank/index.md#demergers) de Danske Bank, une ligne `ADJUSTMENT` d’un fichier [CSV générique](generic-csv.md) qui ajoute des unités sans coût. Elles sont listées en rouge, et leur formulaire s’ouvre en **Manuel** avec le coût vide : saisissez-le à la main, même s’il vaut 0 — choisir **Auto** ne les retire pas de la liste.
 
 À l’arrivée des lignes, ainsi qu’après **⚡ Valider maintenant** ou un **Enregistrer tout** refusé, la grille passe à la page de la première ligne dont le [coût **Auto** a été refusé](../form.md#cost-basis), et la met en évidence : la plus ancienne par la date, car la corriger peut permettre aux lignes ultérieures du même actif chez ce courtier de passer. La vérification automatique qui s’exécute pendant que vous modifiez ne le fait pas.
 

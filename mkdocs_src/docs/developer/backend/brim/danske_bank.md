@@ -13,7 +13,7 @@ batch, `/sets/preview` and `/sets/combine`, the history start (H0), `/gap-fix` �
 [BRIM Plugin Guide → Multi-report plugins](../../architecture/patterns/brim_plugin_guide.md#report-sets),
 the wizard side in
 [Import Wizard → Report sets](../../frontend/components/features/import-wizard.md#report-sets).
-The user's view is [Danske Bank](../../../user/transactions/import/danske-bank.md): the plugin's
+The user's view is [Danske Bank](../../../user/transactions/import/danske-bank/index.md): the plugin's
 `docs_url` points there, and so do the set card's *How to export it* links.
 
 ```mermaid
@@ -512,7 +512,7 @@ set*) is generic:
 
 ## 🔗 Related
 
-- [Danske Bank — user guide](../../../user/transactions/import/danske-bank.md)
+- [Danske Bank — user guide](../../../user/transactions/import/danske-bank/index.md)
 - [BRIM Architecture → Report sets](architecture.md#report-sets)
 - [BRIM Plugin Guide → Multi-report plugins (report sets)](../../architecture/patterns/brim_plugin_guide.md#report-sets)
 - [Import Wizard → Report sets](../../frontend/components/features/import-wizard.md#report-sets)

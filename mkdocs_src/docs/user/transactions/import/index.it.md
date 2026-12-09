@@ -249,7 +249,7 @@ Gli importatori senza etichetta sono costruiti su export veri di utenti e ne cop
 
 !!! tip "Lettere accentate, il simbolo € e i punti e virgola"
 
-    I file scritti dalle banche o risalvati con Excel su Windows vengono letti correttamente, comprese le lettere accentate, il simbolo € e le colonne separate da punti e virgola (LibreFolio comprende le codifiche UTF-8, Windows-1252 e Latin-1). Tuttavia, carica i tuoi file così come li hai scaricati quando puoi: alcune pagine broker, come [Danske Bank](danske-bank.md), lo richiedono espressamente.
+    I file scritti dalle banche o risalvati con Excel su Windows vengono letti correttamente, comprese le lettere accentate, il simbolo € e le colonne separate da punti e virgola (LibreFolio comprende le codifiche UTF-8, Windows-1252 e Latin-1). Tuttavia, carica i tuoi file così come li hai scaricati quando puoi: alcune pagine broker, come [Danske Bank](danske-bank/index.md), lo richiedono espressamente.
 
 ---
 

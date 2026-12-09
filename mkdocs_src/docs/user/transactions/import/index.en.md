@@ -262,7 +262,7 @@ Importers without a label are built on real exports from users and cover their c
     Files written by banks or re-saved with Excel on Windows are read correctly: accented letters,
     the € sign and columns separated by semicolons included (LibreFolio understands the UTF-8,
     Windows-1252 and Latin-1 encodings). Still, upload your files as downloaded whenever you can:
-    some broker pages, such as [Danske Bank](danske-bank.md), ask for exactly that.
+    some broker pages, such as [Danske Bank](danske-bank/index.md), ask for exactly that.
 
 ---
 
