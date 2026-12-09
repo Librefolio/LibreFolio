@@ -61,14 +61,14 @@ the work with the page's own controls, and the guide follows.
 6. Cover it: unit tests for catalog or controller changes, and an E2E that walks every step on
    desktop and mobile with a disposable account. Update the E2E specs that list the flows by hand.
 7. Update the user flow table and, when a rule changes, the developer docs
-   (`mkdocs_src/docs/developer/frontend/onboarding.md`, *Adding or changing a guide*).
+   (`mkdocs_src/docs/developer/frontend/onboarding/add-a-guide.md`, *Adding or changing a guide*).
 
 ## 📚 Where to find the technical details
 
 This skill is intentionally **high-level and durable**. For the current contract, read:
 
-- **Developer docs** — start from `mkdocs_src/docs/developer/frontend/onboarding.md` (the
-  fifteen flows, architecture, layout gate, anchors and stalls, browser-stored positions and
+- **Developer docs** — start from `mkdocs_src/docs/developer/frontend/onboarding/index.md` (the
+  sixteen flows, architecture, layout gate, anchors and stalls, browser-stored positions and
   replays, backend endpoints, accounts older than 1.2.0, and the add-a-guide checklist). For the
   Import guide specifics: `…/components/features/import-wizard.md#import-guide-wiring` and
   `#guide-anchor-stall`; for the Settings replay UI: `…/components/features/settings.md`.

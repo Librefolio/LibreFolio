@@ -60,4 +60,4 @@ requested page. The developer's review of the same day, point 17: «il redirect 
 | Gate test | `frontend/src/routes/(app)/layout.gate.test.ts` |
 | `$app/stores` mock | `frontend/src/__mocks__/$app/stores.ts` |
 | Vitest alias | `frontend/vitest.config.ts` |
-| Developer doc | `mkdocs_src/docs/developer/frontend/onboarding.md` |
+| Developer doc | `mkdocs_src/docs/developer/frontend/onboarding/index.md` |
