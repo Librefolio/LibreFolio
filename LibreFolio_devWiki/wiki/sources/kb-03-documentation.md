@@ -39,4 +39,4 @@ Comprehensive guide to LibreFolio's MkDocs documentation system covering: direct
 | Translation pipeline | `mkdocs_src/aphra-pipeline/translate_docs.py` |
 | Validation script | `mkdocs_src/aphra-pipeline/validate_translations.py` |
 | Gallery loader JS | `mkdocs_src/docs/javascripts/gallery-img-loader.js` |
-| Developer docs | `mkdocs_src/docs/developer/docs/translation-pipeline.md` |
+| Developer docs | `mkdocs_src/docs/developer/docs/translation-pipeline/index.md` |
