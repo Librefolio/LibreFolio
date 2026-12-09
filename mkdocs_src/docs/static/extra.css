@@ -1,15 +1,16 @@
 /* LibreFolio Documentation Theme */
 
 /*
- * Flags: the app's 'LF Flags' face (frontend/static/lf-flags.css, published as stylesheets/lf-flags.css by
- * hooks/lf_flags_font.py together with the site's own copy of the Noto flags subset) leads Material's two font stacks.
- * Its unicode-range holds the regional indicators only, so it draws flags and nothing else: every other character keeps
- * Material's fonts and the system's emoji. Windows needs it: Segoe UI Emoji has no flags and prints the two letters.
- * The rest of each stack is Material's own (mkdocs-material 9.8). Never name an emoji font here.
+ * Flags and emoji: the app's 'LF Flags' and 'LF Emoji' faces (frontend/static/lf-flags.css, published as
+ * stylesheets/lf-flags.css by hooks/lf_flags_font.py together with the site's own copies of the two fonts) lead
+ * Material's two font stacks. Their unicode-ranges hold the flags and the emoji only, never a digit, '#', '*' or an
+ * arrow: every other character keeps Material's fonts. Windows needs both: Segoe UI Emoji has no flags (it prints the
+ * two letters) and draws the other emoji differently from the app. The rest of each stack is Material's own
+ * (mkdocs-material 9.8). Never name an emoji font here.
  */
 body {
-    --md-text-font-family: 'LF Flags', var(--md-text-font, _), -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif;
-    --md-code-font-family: 'LF Flags', var(--md-code-font, _), SFMono-Regular, Consolas, Menlo, monospace;
+    --md-text-font-family: 'LF Flags', 'LF Emoji', var(--md-text-font, _), -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif;
+    --md-code-font-family: 'LF Flags', 'LF Emoji', var(--md-code-font, _), SFMono-Regular, Consolas, Menlo, monospace;
 }
 
 /* A flag inside an element that sets its own font stack */
