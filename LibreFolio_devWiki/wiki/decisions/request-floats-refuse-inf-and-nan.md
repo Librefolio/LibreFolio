@@ -78,6 +78,6 @@ Options 2 and the fix of option 3's field (the coordinator, 17/10):
 | The signal floats, already `FiniteFloat` | `backend/app/schemas/signals.py` |
 | The service's own check (`validate_value`) | `backend/app/services/plugin_settings/fields.py` |
 | The guard | `backend/test_scripts/test_services/test_request_float_inputs.py` |
-| «Numbers in Requests» | `mkdocs_src/docs/developer/architecture/security.md` |
+| «Numbers in Requests» | `mkdocs_src/docs/developer/architecture/security/requests-and-errors.md` |
 | A's 422 without the input | `backend/app/api/validation_errors.py` |
 | Lot H-32: inventory, measurements, decisions | `LibreFolio_developer_journal/Release_2/Phase_1/01_platform/plan-phase01Platform.prompt.md` |
