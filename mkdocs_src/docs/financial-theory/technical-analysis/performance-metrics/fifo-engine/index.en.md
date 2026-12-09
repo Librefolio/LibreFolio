@@ -119,7 +119,7 @@ A transfer between brokers is modeled as a **custody change**, never as a dispos
 
 The lot's identity, opening date, and original cost never change because of a transfer — only *where* it is currently held. No profit or loss is ever realized by a transfer.
 
-This custody history — which broker (or in transit) held a lot's open quantity, and how much, at every point in time — is exactly what powers the **Lot Life & Custody** timeline in the [FIFO Lots Analysis panel](../../../../user/dashboard/positions.md#fifo-lots-analysis): each bar segment is colored by the custody broker holding it, and its thickness reflects the quantity held during that segment.
+This custody history — which broker (or in transit) held a lot's open quantity, and how much, at every point in time — is exactly what powers the **Lot Life & Custody** timeline in the [FIFO Lots Analysis panel](../../../../user/dashboard/positions/lots.md): each bar segment is colored by the custody broker holding it, and its thickness reflects the quantity held during that segment.
 
 ---
 
@@ -129,7 +129,7 @@ If the transaction history contains something the engine cannot fully resolve �
 
 The overall result carries one of three statuses: **complete**, **degraded** or **failed**. Issues that are isolable to a lot or a pool (for example income or costs with no lot to go to, a missing reference price or exchange rate) leave the result **degraded**: charts and tables still render normally for every lot that was **not** affected.
 
-Quantitative issues instead make the whole reconstruction unreliable, so the result is **failed**: a transfer whose paired leg is missing, a closing transaction (a sale or an outgoing adjustment) with no open lot to consume, or a transfer or adjustment that would need a short position. On a failed result no lot figure is shown: the service withholds every lot and answers only the analyses that do not depend on the replay. You may see this reflected as a data-quality banner in the [FIFO Lots Analysis panel](../../../../user/dashboard/positions.md#fifo-lots-analysis).
+Quantitative issues instead make the whole reconstruction unreliable, so the result is **failed**: a transfer whose paired leg is missing, a closing transaction (a sale or an outgoing adjustment) with no open lot to consume, or a transfer or adjustment that would need a short position. On a failed result no lot figure is shown: the service withholds every lot and answers only the analyses that do not depend on the replay. You may see this reflected as a data-quality banner in the [FIFO Lots Analysis panel](../../../../user/dashboard/positions/lots.md).
 
 ---
 

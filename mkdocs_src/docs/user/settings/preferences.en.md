@@ -140,13 +140,13 @@ never gives away the order of magnitude. It covers:
 
 - **Dashboard**, **Brokers** and the **risk panels** — their amounts: the KPI cards, Cash Balances,
   the Allocation tooltips, the broker cards and the broker detail page.
-- **[Positions](../dashboard/positions.md)** and
-  **[FIFO Lots Analysis](../dashboard/positions.md#fifo-lots-analysis)** — every amount except the
+- **[Positions](../dashboard/positions/index.md)** and
+  **[FIFO Lots Analysis](../dashboard/positions/lots.md)** — every amount except the
   prices per unit, in the tables, the Lot Detail modal and the charts, and the quantities you hold
   (the Holdings **Qty** column, the lot quantities). A partly closed lot shows its open share, for
   example `••• (60%)`.
 - **Transactions** — the cash amount of every transaction.
-- **[PAC allocator](../tools/pac-allocator/index.md#reading-the-result)** — every amount and
+- **[PAC allocator](../tools/pac-allocator/result.md)** — every amount and
   quantity of the result, and the purchase limits of a route.
 
 ### 👀 What stays visible

@@ -203,7 +203,7 @@ Le YOC apparaît dans le tableau **Positions** partagé, utilisé à la fois par
 - un tiret indisponible a une icône d'information dont l'infobulle explique le motif spécifique et la provenance disponible ;
 - les choix d'affichage/masquage sont partagés entre les vues Tableau de bord et courtier et persistent d'une session à l'autre.
 
-Chaque ligne reste spécifique au courtier. Dans le périmètre multi-courtiers du Tableau de bord, deux lignes pour le même actif peuvent donc afficher des valeurs différentes. Voir [Positions et analyse](../../../../user/dashboard/positions.md) pour le guide du tableau destiné à l'utilisateur.
+Chaque ligne reste spécifique au courtier. Dans le périmètre multi-courtiers du Tableau de bord, deux lignes pour le même actif peuvent donc afficher des valeurs différentes. Voir [Positions et analyse](../../../../user/dashboard/positions/index.md) pour le guide du tableau destiné à l'utilisateur.
 
 ---
 
@@ -222,6 +222,6 @@ Chaque ligne reste spécifique au courtier. Dans le périmètre multi-courtiers 
 ## 🔗 Voir aussi
 
 - 📊 [Prix de revient unitaire (PRU)](../weighted-average-cost.md) — dénominateur du prix d'achat moyen
-- 🖥️ [Positions du Tableau de bord](../../../../user/dashboard/positions.md) — états des colonnes, formatage et préférence partagée
+- 🖥️ [Positions du Tableau de bord](../../../../user/dashboard/positions/index.md) — états des colonnes, formatage et préférence partagée
 - 💰 [Transactions de dividendes et d'intérêts](../../../instruments/transaction-types/dividend-interest.md) — écritures éligibles du registre personnel
 - ⚙️ [Moteur de portefeuille](index.md) — état des positions et couche de métriques
