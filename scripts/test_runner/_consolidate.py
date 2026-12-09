@@ -31,7 +31,7 @@ detailed as it was.
 
 Consolidation makes specs share a database, which is only safe once every spec
 cleans up what it commits. That rule — and the `db-cleanup.ts` helper that
-implements it for E2E — is documented in `runner_architecture.md`. It is a real
+implements it for E2E — is documented in `runner_architecture/consolidation.md`. It is a real
 precondition: `tx-clone` committing a clone of the `delete-safe` ETH pair broke
 `tx-delete` the first time these two shared an invocation.
 """
