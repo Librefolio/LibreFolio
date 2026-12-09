@@ -13,7 +13,7 @@ Le tableau de bord est le **centre de commande de votre portefeuille** — un é
 L'interface du tableau de bord est organisée en cinq onglets principaux, vous permettant de passer entre différents niveaux de détail :
 
 1. **Vue d'ensemble** (par défaut) : indicateurs clés, soldes de trésorerie et graphiques visuels de votre portefeuille.
-2. **[Positions et analyse](positions.md)** : positions ouvertes, poids et analyse détaillée des lots fiscaux (FIFO).
+2. **[Positions et analyse](positions/index.md)** : positions ouvertes, poids et analyse détaillée des lots fiscaux (FIFO).
 3. **[Allocation](allocation.md)** : où vous êtes exposé, en ne regardant qu'une partie de votre portefeuille : filtres par classe, actif et catégorie d'exposition, un graphique ou une carte, un tableau et une matrice classe par dimension.
 4. **[Risque](#risk-tab)** : le panneau **Risque du portefeuille**, qui répond à quatre questions sur le risque de votre portefeuille.
 5. **Transactions** : les opérations de la plage de dates et du périmètre de courtiers sélectionnés, sous forme de liste paginée qui fonctionne comme l'onglet Transactions d'un courtier : **Rapports importés**, **Voir dans les transactions**, les colonnes, **Importer** et **Ajouter une transaction** au-dessus, les actions de ligne et la barre de sélection, et le crayon dans la visionneuse d'une transaction (double-cliquez sur une ligne ; sur téléphone, appuyez longuement dessus puis choisissez **Voir**). Avec un seul courtier dans le filtre, **Importer** et **Ajouter une transaction** démarrent sur celui-ci ; avec plusieurs, vous choisissez le courtier dans le formulaire. **Rapports importés** affiche une section par courtier du filtre. Un transfert d'actif associé à un courtier auquel vous n'avez qu'un accès en lecture n'a pas de case à cocher. Voir [Transactions](../transactions/index.md) pour le guide complet.
@@ -70,7 +70,7 @@ La page d'un courtier est ce même tableau de bord sur un seul courtier, avec l'
 
 ## 🔄 Revenir et actualiser {: #coming-back-and-refreshing }
 
-Revenez au tableau de bord — depuis la barre latérale, ou avec le bouton retour **←** d'une page d'actif — et il affiche aussitôt ce qu'il affichait quand vous l'avez quitté : les cartes KPI, les graphiques, l'onglet Positions avec sa vue Période et le panneau [Analyse des lots FIFO](positions.md#fifo-lots-analysis), et l'onglet Risque. Il n'y a aucun espace réservé de chargement, et les chiffres KPI apparaissent directement à leur valeur au lieu de compter à partir de zéro. Si vous avez modifié la plage temporelle sur une autre page entre-temps, le tableau de bord s'ouvre sur cette plage à la place.
+Revenez au tableau de bord — depuis la barre latérale, ou avec le bouton retour **←** d'une page d'actif — et il affiche aussitôt ce qu'il affichait quand vous l'avez quitté : les cartes KPI, les graphiques, l'onglet Positions avec sa vue Période et le panneau [Analyse des lots FIFO](positions/lots.md), et l'onglet Risque. Il n'y a aucun espace réservé de chargement, et les chiffres KPI apparaissent directement à leur valeur au lieu de compter à partir de zéro. Si vous avez modifié la plage temporelle sur une autre page entre-temps, le tableau de bord s'ouvre sur cette plage à la place.
 
 - **Si rien n'a changé entre-temps**, c'est tout : LibreFolio ne recalcule rien.
 - **Si quelque chose a changé** — par exemple une transaction ; des prix, des taux ou des événements saisis à la main ou apportés par une synchronisation ; un actif modifié ou fusionné ; un changement sur l'un de vos courtiers ou sur votre accès à celui-ci ; ou le prix live qu'une page d'actif vérifie pendant qu'elle est ouverte — les anciens chiffres restent à l'écran pendant que LibreFolio recalcule en arrière-plan, puis les nombres passent aux nouvelles valeurs. Une synchronisation de prix ou de taux qui n'a rien apporté de nouveau n'est pas un changement.
@@ -119,7 +119,7 @@ Les paires à taux manuels uniquement (sans fournisseur) reçoivent un avertisse
 
 - 💰 **[Cartes KPI](kpi-cards.md)** — La valeur nette, le P&L période et les rendements expliqués
 - 📊 **[Graphiques](charts.md)** — Le graphique de croissance et le panneau d'allocation expliqués
-- 🔍 **[Positions et analyse](positions.md)** — Positions ouvertes, vues tableau vs carte, et analyse détaillée des lots fiscaux FIFO.
+- 🔍 **[Positions et analyse](positions/index.md)** — Positions ouvertes, vues tableau vs carte, et analyse détaillée des lots fiscaux FIFO.
 - 🥧 **[Allocation](allocation.md)** — Filtrez votre portefeuille et voyez où cette partie est exposée, par secteur, zone, type ou actif.
 
 ## 🔗 Théorie associée

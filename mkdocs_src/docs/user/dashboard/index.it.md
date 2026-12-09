@@ -13,7 +13,7 @@ La Dashboard è il **centro di comando del tuo portafoglio** — una singola sch
 L'interfaccia della Dashboard è organizzata in cinque schede principali, che ti permettono di passare da un livello di dettaglio all'altro:
 
 1. **Panoramica** (predefinita): metriche chiave, saldi di cassa e grafici visivi del tuo portafoglio.
-2. **[Posizioni e analisi](positions.md)**: posizioni aperte, pesi e analisi dettagliata dei lotti fiscali (FIFO).
+2. **[Posizioni e analisi](positions/index.md)**: posizioni aperte, pesi e analisi dettagliata dei lotti fiscali (FIFO).
 3. **[Allocazione](allocation.md)**: dove sei esposto, guardando solo una parte del tuo portafoglio: filtri per classe, asset e bucket, un grafico o una mappa, una tabella e una matrice classe-per-dimensione.
 4. **[Rischio](#risk-tab)**: il pannello **Rischio di portafoglio**, che risponde a quattro domande sul rischio del tuo portafoglio.
 5. **Transazioni**: le operazioni nell'intervallo di date selezionato e nell'ambito broker scelto, come elenco paginato che funziona come la scheda Transazioni di un broker: **Report caricati**, **Vedi nelle transazioni**, le colonne, **Importa** e **Aggiungi transazione** sopra l'elenco, le azioni di riga e la barra di selezione, e la matita nel visualizzatore di una transazione (fai doppio clic su una riga; su un telefono, tieni premuto e scegli **Visualizza**). Con un solo broker nel filtro, **Importa** e **Aggiungi transazione** partono da quello; con più broker, scegli il broker nel modulo. **Report caricati** mostra una sezione per ogni broker del filtro. Un trasferimento abbinato a un broker che puoi solo visualizzare non ha casella di controllo. Vedi [Transazioni](../transactions/index.md) per la guida completa.
@@ -76,7 +76,7 @@ La pagina di un broker è questa stessa Dashboard su un solo broker, con la sche
 
 ## 🔄 Tornare e aggiornare {: #coming-back-and-refreshing }
 
-Torna alla Dashboard — dalla barra laterale, o con il pulsante **←** indietro di una pagina asset — e mostra subito ciò che mostrava quando l'hai lasciata: le schede KPI, i grafici, la scheda Posizioni con la sua vista Periodo e il pannello [Analisi dei lotti FIFO](positions.md#fifo-lots-analysis), e la scheda Rischio. Non ci sono segnaposto di caricamento, e le cifre dei KPI compaiono al loro valore invece di contare da zero. Se nel frattempo hai cambiato l'intervallo temporale su un'altra pagina, la Dashboard si apre su quell'intervallo.
+Torna alla Dashboard — dalla barra laterale, o con il pulsante **←** indietro di una pagina asset — e mostra subito ciò che mostrava quando l'hai lasciata: le schede KPI, i grafici, la scheda Posizioni con la sua vista Periodo e il pannello [Analisi dei lotti FIFO](positions/lots.md), e la scheda Rischio. Non ci sono segnaposto di caricamento, e le cifre dei KPI compaiono al loro valore invece di contare da zero. Se nel frattempo hai cambiato l'intervallo temporale su un'altra pagina, la Dashboard si apre su quell'intervallo.
 
 - **Se nel frattempo non è cambiato nulla**, è tutto: LibreFolio non ricalcola niente.
 - **Se qualcosa è cambiato** — per esempio una transazione; prezzi, tassi o eventi inseriti a mano o arrivati con una sincronizzazione; un asset modificato o unito; una modifica a uno dei tuoi broker o al tuo accesso a esso; oppure il prezzo live che una pagina asset verifica mentre è aperta — le vecchie cifre restano sullo schermo mentre LibreFolio ricalcola in background, poi i numeri passano ai nuovi valori. Una sincronizzazione di prezzi o tassi che non ha portato nulla di nuovo non è un cambiamento.
@@ -125,7 +125,7 @@ Le coppie con soli tassi manuali (senza provider) ricevono un avviso proprio: il
 
 - 💰 **[Schede KPI](kpi-cards.md)** — Patrimonio netto, P&L periodo e rendimenti spiegati
 - 📊 **[Grafici](charts.md)** — Grafico di crescita e Pannello Allocazione spiegati
-- 🔍 **[Posizioni e analisi](positions.md)** — Posizioni aperte, viste tabella vs. mappa e analisi dettagliata dei lotti fiscali FIFO.
+- 🔍 **[Posizioni e analisi](positions/index.md)** — Posizioni aperte, viste tabella vs. mappa e analisi dettagliata dei lotti fiscali FIFO.
 - 🥧 **[Allocazione](allocation.md)** — Filtra il tuo portafoglio e vedi dove è esposta quella parte, per settore, area, tipo o asset.
 
 ## 🔗 Teoria correlata

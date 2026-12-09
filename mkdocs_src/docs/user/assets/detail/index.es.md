@@ -73,7 +73,7 @@ En qué se diferencia del panel:
 - En un teléfono, ← y ‹ n/N › comparten la fila superior, el nombre ocupa la siguiente y las insignias van después.
 - **Rango de fechas** y **Convertir a**: el periodo y la divisa del [gráfico](chart.md).
 - **Exportación IA**: copia los datos del activo para un asistente de IA ([Exportación IA del activo](../../ai-export/asset.md)).
-- **Editar** (✏️): abre el formulario del activo ([Crear y editar](../create-edit.md)).
+- **Editar** (✏️): abre el formulario del activo ([Crear y editar](../create-edit/index.md)).
 - **Sincronizar** (🔄): descarga los últimos precios, junto con los de los activos comparados y los tipos de cambio que necesita el gráfico; se muestra como **Recalcular** para una inversión programada. No está disponible para un activo sin proveedor ni para uno archivado.
 - **Recargar** (↻): recarga los datos de la página desde lo que LibreFolio tiene almacenado.
 
@@ -87,5 +87,5 @@ En qué se diferencia del panel:
 
 ## 🔗 Relacionados
 
-- ➕ **[Crear y editar](../create-edit.md)** — Crear y configurar activos
+- ➕ **[Crear y editar](../create-edit/index.md)** — Crear y configurar activos
 - 📋 **[Resumen de activos](../index.md)** — Volver a la página de la lista de activos

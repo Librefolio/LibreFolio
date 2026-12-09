@@ -23,7 +23,7 @@ Yahoo Finance couvre les actions, ETF, fonds, indices et cryptomonnaies des bour
 
 En dehors des États-Unis, ajoutez le suffixe de la bourse au ticker : `.DE` pour Xetra, `.MI` pour Milan, `.AS` pour Amsterdam.
 
-De nombreuses lignes londoniennes (suffixe `.L`) sont cotées en pence, que Yahoo indique avec la devise `GBp`. LibreFolio enregistre la devise comme `GBP` et les prix tels que Yahoo les fournit, en pence ; un tel actif doit donc avoir **Unités par prix unitaire** à 100, sinon sa valeur ressort 100 fois trop élevée. Lorsque Yahoo indique `GBp`, choisir la ligne dans **Recherche en ligne** définit la valeur à 100, avec une note sous le champ, et **Demander au fournisseur** propose cette valeur si le champ indique une autre valeur ([Vérifier les données du fournisseur](../create-edit.md#provider-data-comparison)).
+De nombreuses lignes londoniennes (suffixe `.L`) sont cotées en pence, que Yahoo indique avec la devise `GBp`. LibreFolio enregistre la devise comme `GBP` et les prix tels que Yahoo les fournit, en pence ; un tel actif doit donc avoir **Unités par prix unitaire** à 100, sinon sa valeur ressort 100 fois trop élevée. Lorsque Yahoo indique `GBp`, choisir la ligne dans **Recherche en ligne** définit la valeur à 100, avec une note sous le champ, et **Demander au fournisseur** propose cette valeur si le champ indique une autre valeur ([Vérifier les données du fournisseur](../create-edit/provider.md#provider-data-comparison)).
 
 ## ⚠️ Limites
 

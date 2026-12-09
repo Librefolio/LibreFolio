@@ -15,7 +15,7 @@ LibreFolio puts a linked charge where it belongs, whatever the charge's date:
 - linked to a **Buy** or a **Sell**, on the lots that trade opened or closed;
 - linked to a **Dividend** or an **Interest**, on the lots that earned it.
 
-You see it in the lot's **Fees**, **Taxes** and **Net P&L** ([Positions](../../dashboard/positions.md)). On a
+You see it in the lot's **Fees**, **Taxes** and **Net P&L** ([Positions](../../dashboard/positions/index.md)). On a
 **Deposit** or a **Withdrawal**, which have no asset, the link keeps the charge with its transaction and adds it to
 the form's total ([Read the total](form.md#total)).
 

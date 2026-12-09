@@ -16,7 +16,7 @@ Above the list you find **Uploaded Reports**, **View in Transactions** and the c
 2. Pick the **Type** and fill in the required fields — see [Transaction Form](../transactions/form.md).
 3. Click **Apply** to place the row in the workspace, then **Save All** to write it.
 
-Nothing is saved before **Save All**: until then you can add more rows, change them or cancel (see [The bulk workspace](../transactions/index.md#bulk-workspace)).
+Nothing is saved before **Save All**: until then you can add more rows, change them or cancel (see [The bulk workspace](../transactions/bulk-workspace.md)).
 
 ---
 

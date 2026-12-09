@@ -109,7 +109,7 @@ Tornando su un broker che hai già aperto, vedi subito i suoi ultimi dati, aggio
 
 ## 🔍 Scheda Posizioni
 
-La scheda **Posizioni** elenca ciò che detieni presso questo broker, nello stesso pannello delle [Posizioni della Dashboard](../dashboard/positions.md):
+La scheda **Posizioni** elenca ciò che detieni presso questo broker, nello stesso pannello delle [Posizioni della Dashboard](../dashboard/positions/index.md):
 
 <div class="lf-screenshot-carousel" data-carousel="carousel-broker-positions" data-carousel-interval="6000" data-show-titles="true" style="margin: 1.5rem 0 2.5rem 0;">
   <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="brokers" data-name="positions-holdings-table" data-title="📋 Portafoglio (Tabella)" alt="Vista tabella del portafoglio del broker">
@@ -120,7 +120,7 @@ La scheda **Posizioni** elenca ciò che detieni presso questo broker, nello stes
 
 - **Portafoglio** mostra le tue posizioni (quantità, valore, peso); **Periodo** mostra i guadagni e le perdite di ogni posizione nelle date selezionate. Entrambi sono disponibili come **Tabella** o **Mappa**.
 - La colonna **YOC** riporta il [Rendimento sul costo](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/yield-on-cost.md) di ogni posizione presso questo broker.
-- **Analizza lotti** apre il pannello [Analisi lotti FIFO](../dashboard/positions.md#fifo-lots-analysis) sotto l'elenco: lo trovi nel menu **⋮** di una riga, oppure facendo clic con il tasto destro sull'asset nella tabella o nella mappa (su un telefono, tieni premuta la sua riga nella tabella).
+- **Analizza lotti** apre il pannello [Analisi lotti FIFO](../dashboard/positions/lots.md) sotto l'elenco: lo trovi nel menu **⋮** di una riga, oppure facendo clic con il tasto destro sull'asset nella tabella o nella mappa (su un telefono, tieni premuta la sua riga nella tabella).
 
 ---
 

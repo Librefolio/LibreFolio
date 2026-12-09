@@ -139,13 +139,13 @@ non rivela mai l'ordine di grandezza. Copre:
 
 - **Dashboard**, **Broker** e i **pannelli di rischio** — i loro importi: le schede KPI, i Saldi di cassa,
   i tooltip dell'allocazione, le schede dei broker e la pagina di dettaglio del broker.
-- **[Posizioni](../dashboard/positions.md)** e
-  **[Analisi dei lotti FIFO](../dashboard/positions.md#fifo-lots-analysis)** — ogni importo tranne i
+- **[Posizioni](../dashboard/positions/index.md)** e
+  **[Analisi dei lotti FIFO](../dashboard/positions/lots.md)** — ogni importo tranne i
   prezzi per unità, nelle tabelle, nella modale di dettaglio del lotto e nei grafici, e le quantità possedute
   (la colonna **Qty** di Posizioni, le quantità dei lotti). Un lotto parzialmente chiuso mostra la sua quota aperta, per
   esempio `••• (60%)`.
 - **Transazioni** — l'importo in contanti di ogni transazione.
-- **[Allocatore PAC](../tools/pac-allocator/index.md#reading-the-result)** — ogni importo e
+- **[Allocatore PAC](../tools/pac-allocator/result.md)** — ogni importo e
   quantità del risultato, e i limiti di acquisto di una route.
 
 ### 👀 Cosa resta visibile

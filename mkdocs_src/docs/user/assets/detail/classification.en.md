@@ -42,5 +42,5 @@ Classification data is part of the asset's profile, and can be set in two ways:
 ## 🔗 Related
 
 - 👤 **[Profile](profile.md)** — The whole Profile tab: enrichers, Refresh, latest changes and history
-- ➕ **[Create & Edit](../create-edit.md#set-sector-and-country-distributions)** — Set the description, sectors and countries by hand
+- ➕ **[Create & Edit](../create-edit/profile-data.md)** — Set the description, sectors and countries by hand
 

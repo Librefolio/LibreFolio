@@ -73,7 +73,7 @@ Cosa cambia rispetto alla dashboard:
 - Su un telefono, ← e ‹ n/N › condividono la riga superiore, il nome occupa quella successiva e i badge seguono.
 - **Intervallo di date** e **Converti in** — il periodo e la valuta del [grafico](chart.md).
 - **AI Export** — copia i dati dell'asset per un assistente AI ([AI Export dell'asset](../../ai-export/asset.md)).
-- **Modifica** (✏️) — apre il modulo dell'asset ([Crea e modifica](../create-edit.md)).
+- **Modifica** (✏️) — apre il modulo dell'asset ([Crea e modifica](../create-edit/index.md)).
 - **Sincronizza** (🔄) — scarica gli ultimi prezzi, insieme a quelli degli asset confrontati e ai tassi di cambio necessari al grafico; per un investimento programmato mostra **Ricalcola**. Non è disponibile per un asset senza provider o archiviato.
 - **Ricarica** (↻) — ricarica i dati della pagina da ciò che LibreFolio ha memorizzato.
 
@@ -87,5 +87,5 @@ Cosa cambia rispetto alla dashboard:
 
 ## 🔗 Correlati
 
-- ➕ **[Crea e modifica](../create-edit.md)** — Creare e configurare gli asset
+- ➕ **[Crea e modifica](../create-edit/index.md)** — Creare e configurare gli asset
 - 📋 **[Panoramica degli asset](../index.md)** — Torna alla pagina dell'elenco degli asset

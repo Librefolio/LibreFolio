@@ -36,7 +36,7 @@ Quanto denaro hanno prodotto i tuoi investimenti nel periodo selezionato? La sch
 **Come leggerla**
 
 - **Il verde è un guadagno, il rosso una perdita** — e un deposito o un prelievo non rientrano in nessuna delle due categorie.
-- **Le quattro righe spiegano il numero grande.** Ciò che non riescono a vedere finisce nella [Vista del periodo](positions.md#performance): quello che i tassi di cambio hanno fatto alla liquidità che detieni in un'altra valuta appare lì come **Effetto cambio sulla liquidità**, una riga per ogni broker la cui liquidità è stata mossa dai cambi. Quando consideri solo alcuni dei tuoi broker, i titoli trasferiti da o verso un broker fuori dalla tua selezione contano al loro valore di mercato del giorno: il guadagno che hanno prodotto presso l'altro broker appare come **Trasferimenti a valore di mercato**, una riga per ogni broker coinvolto ([come funziona](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl.md#transfers-at-market-value)). Il resto — per esempio asset che si spostano tra due dei tuoi broker il primo o l'ultimo giorno — è l'**Altro / residuo di riconciliazione**.
+- **Le quattro righe spiegano il numero grande.** Ciò che non riescono a vedere finisce nella [Vista del periodo](positions/period.md): quello che i tassi di cambio hanno fatto alla liquidità che detieni in un'altra valuta appare lì come **Effetto cambio sulla liquidità**, una riga per ogni broker la cui liquidità è stata mossa dai cambi. Quando consideri solo alcuni dei tuoi broker, i titoli trasferiti da o verso un broker fuori dalla tua selezione contano al loro valore di mercato del giorno: il guadagno che hanno prodotto presso l'altro broker appare come **Trasferimenti a valore di mercato**, una riga per ogni broker coinvolto ([come funziona](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl.md#transfers-at-market-value)). Il resto — per esempio asset che si spostano tra due dei tuoi broker il primo o l'ultimo giorno — è l'**Altro / residuo di riconciliazione**.
 - **La barra più lunga** è la riga che ha influito di più sul tuo risultato.
 
 ??? info "📏 La riga sotto il numero grande — come si calcola"
@@ -132,7 +132,7 @@ Quel capitale è ogni deposito meno ogni prelievo, più il valore di acquisto de
 
 ## 🔗 Correlati
 
-- 🔍 **[Posizioni e analisi](positions.md)** — gli stessi risultati, posizione per posizione
+- 🔍 **[Posizioni e analisi](positions/index.md)** — gli stessi risultati, posizione per posizione
 - 📊 **[Grafici](charts.md)** — la vista **P&L** del grafico Growth segue il tuo P&L totale nel tempo
 - 📐 **[Panoramica delle metriche di performance](../../financial-theory/technical-analysis/performance-metrics/index.md)** — ogni metrica di queste schede, con la sua formula
 - 🛠️ **[Dettagli tecnici](../../developer/frontend/pages/index.md#dashboard)** — per gli sviluppatori: da dove provengono le cifre delle schede

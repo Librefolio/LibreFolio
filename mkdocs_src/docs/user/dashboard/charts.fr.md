@@ -206,13 +206,13 @@ Quels actifs individuels pèsent le plus ? **Actif** décompose le portefeuille 
 
 - **Maintenant** — un camembert avec le poids de chaque actif au dernier jour de la plage sélectionnée. Chaque part affiche l'icône de son actif — la sienne, ou celle de son type quand il n'en a pas ou qu'elle ne peut pas être chargée ; la trésorerie affiche celle des Liquidités. Il n'y a pas de légende : survolez une part pour lire le type d'actif, sous forme de badge, puis le nom, le pourcentage et le montant.
 - **Historique** — l'évolution de la distribution par actif au fil du temps. **Les positions clôturées sont incluses**, un actif que vous avez vendu apparaît donc encore les jours où vous le déteniez.
-- **Les couleurs** suivent le poids d'aujourd'hui : l'actif le plus lourd reçoit la première couleur, puis les autres par ordre de poids, puis les actifs clôturés, le plus récemment clôturé en premier. Le camembert, l'historique et les lignes du [Rendement des positions](positions.md#return-of-the-positions) utilisent la même couleur pour le même actif.
+- **Les couleurs** suivent le poids d'aujourd'hui : l'actif le plus lourd reçoit la première couleur, puis les autres par ordre de poids, puis les actifs clôturés, le plus récemment clôturé en premier. Le camembert, l'historique et les lignes du [Rendement des positions](positions/return-chart.md) utilisent la même couleur pour le même actif.
 
 ### 🍩 Deux anneaux par type {: #allocation-type-rings }
 
 Dès que vous détenez un actif doté d'un sous-type, comme un **ETF actions** ou un **Crowdfunding immobilier**, le diagramme en anneau **Maintenant** de **Type** dessine deux anneaux :
 
-- **Anneau intérieur** — une part par famille, avec son icône quand la place le permet : tous vos ETF (l'**ETF** générique et tous ses sous-types) ensemble, **Crowdfund** avec **Crowdfunding immobilier**, et tous les autres types, y compris **Liquidités**, chacun de son côté. Ce sont les familles que le [menu Type](../assets/create-edit.md#choosing-the-asset-type) de l'actif regroupe.
+- **Anneau intérieur** — une part par famille, avec son icône quand la place le permet : tous vos ETF (l'**ETF** générique et tous ses sous-types) ensemble, **Crowdfund** avec **Crowdfunding immobilier**, et tous les autres types, y compris **Liquidités**, chacun de son côté. Ce sont les familles que le [menu Type](../assets/create-edit/index.md#choosing-the-asset-type) de l'actif regroupe.
 - **Anneau extérieur** — plus fin et détaché, il décompose chaque famille comportant un sous-type en ses membres, dans des nuances de la couleur de la famille, avec un libellé là où il y a de la place. Le membre générique s'appelle *ETF générique* ou *Crowdfund générique*.
 - **Survolez** une part pour obtenir son pourcentage et son montant ; sur l'anneau extérieur, une dernière ligne commençant par **↳** donne le pourcentage de toute la famille.
 - **La légende** ne liste que les familles : cliquer sur l'une d'elles masque ses parts sur les deux anneaux.

@@ -72,13 +72,13 @@ Nella vista tabella ogni pannello è una tabella con le proprie pagine; ridimens
 
 Ogni scheda ha i propri pulsanti; nella tabella, il **⋮** alla fine di una riga, oppure un clic con il tasto destro (su un telefono, una pressione prolungata sulla riga), apre le stesse azioni:
 
-- **Modifica** — nella tabella, apre l'editor dell'asset direttamente lì, con tutto ciò che mostra **Modifica** nella pagina di dettaglio, senza uscire dall'elenco ([Crea e modifica](create-edit.md)).
+- **Modifica** — nella tabella, apre l'editor dell'asset direttamente lì, con tutto ciò che mostra **Modifica** nella pagina di dettaglio, senza uscire dall'elenco ([Crea e modifica](create-edit/index.md)).
 - **Sincronizza** — scarica i prezzi dell'asset per il periodo selezionato e, quando l'asset ha [arricchitori](detail/profile.md#refresh-all), legge anche quelli. Richiede un provider e nella tabella è bloccato anche per un asset archiviato.
 - **Ricarica** — ricarica i suoi prezzi da ciò che LibreFolio ha memorizzato.
-- **Unisci con…** — incorpora un duplicato in un altro asset, che conserva tutto ([Crea e modifica](create-edit.md)).
+- **Unisci con…** — incorpora un duplicato in un altro asset, che conserva tutto ([Crea e modifica](create-edit/index.md)).
 - **Elimina** — rimuove un asset che nessuna transazione utilizza, insieme al suo provider, ai prezzi e agli eventi (dividendi, split…).
 
-Nella tabella, seleziona più righe per eseguire **Modifica** ([più asset contemporaneamente](create-edit.md#bulk-edit)), **Sincronizza**, **Ricarica** o **Elimina** insieme, nella barra in fondo allo schermo. Ogni azione mostra su quanti asset interviene: **Sincronizza** considera solo gli asset con un provider e non compare quando nessuno ne ha uno; **Ricarica** ricarica solo i prezzi degli asset selezionati.
+Nella tabella, seleziona più righe per eseguire **Modifica** ([più asset contemporaneamente](create-edit/bulk-edit.md)), **Sincronizza**, **Ricarica** o **Elimina** insieme, nella barra in fondo allo schermo. Ogni azione mostra su quanti asset interviene: **Sincronizza** considera solo gli asset con un provider e non compare quando nessuno ne ha uno; **Ricarica** ricarica solo i prezzi degli asset selezionati.
 
 ??? warning "🗑️ Quando un asset non può essere eliminato"
 
@@ -88,7 +88,7 @@ Nella tabella, seleziona più righe per eseguire **Modifica** ([più asset conte
 
 ## 🧭 Funzionalità
 
-### ➕ [Crea e modifica](create-edit.md)
+### ➕ [Crea e modifica](create-edit/index.md)
 
 Crea un asset, collegalo a un provider di prezzi e mantieni corretti i suoi dettagli.
 

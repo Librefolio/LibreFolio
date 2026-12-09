@@ -85,4 +85,4 @@ suggestions stay off for it, and say why. Unlink its charges, or mark them for d
 
 - 📎 **[Linked charges](index.md)** — what can be linked to what
 - 📋 **[In the list and the workspace](list.md)** — unlink and delete from the selection bar
-- 🧰 **[The bulk workspace](../index.md#bulk-workspace)** — drafts, checks and **Save All**
+- 🧰 **[The bulk workspace](../bulk-workspace.md)** — drafts, checks and **Save All**

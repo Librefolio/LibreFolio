@@ -1,7 +1,7 @@
 # 📋 Linked Charges in the List and the Workspace
 
 The [Transactions list](../index.md), a broker's **Transactions** tab and the
-[bulk workspace](../index.md#bulk-workspace) show the charges under their transaction, and link, unlink and delete
+[bulk workspace](../bulk-workspace.md) show the charges under their transaction, and link, unlink and delete
 them from the selection bar. The gestures are the same; what changes is when they are saved:
 
 | Gesture | Transactions list, broker's **Transactions** tab | Bulk workspace |
