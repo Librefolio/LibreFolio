@@ -211,6 +211,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - **Onglet Allocation, graphique et tableau** : double-cliquez (ou touchez deux fois) un pays de la carte ou une part du camembert pour trouver sa ligne dans le tableau — elle s'ouvre sur ses actifs et clignote. Avec la souris sur une ligne, son pays est mis en évidence sur la carte, ou sa part dans le camembert avec ses détails.
 - **Carte du monde** du tableau de bord, de l'onglet Allocation, de la page d'un actif et des résultats du PAC et du Rééquilibreur : ses données (environ 1 Mo) sont désormais chargées une fois par visite, et non à chaque apparition de la carte.
 - Matrice **Classe × Zone** et **Classe × Secteur** : en faisant défiler de côté, la colonne des classes reste désormais entière — les cellules passent dessous au lieu d'apparaître dans les interstices — avec un filet sur son bord pendant le défilement.
+- **Tableau de bord et page d'un courtier, prix en direct** : une page laissée ouverte ne marque plus ses chiffres comme anciens chaque minute tant que les prix suivis restent les mêmes (un week-end, un marché fermé). En revenant sur l'onglet **Allocation**, ou sur les analyses de risque et de lots, vous les voyez aussitôt sans redemander au serveur. Vos modifications, **Actualiser** et le rattrapage des prix les marquent toujours comme anciennes ; les prix en direct ne le font que lorsqu'un prix, ou sa date, change vraiment.
 
 #### 📦 Actifs : liste, recherche et modification
 

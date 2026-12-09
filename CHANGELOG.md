@@ -211,6 +211,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Allocation tab, chart and table**: double-click (or double-tap) a country on the map or a slice of the pie to find its row in the table — it opens on its assets and flashes. With the mouse on a row, its country is highlighted on the map, or its slice in the pie with its details.
 - **World map** of the Dashboard, the Allocation tab, the asset page and the PAC and Rebalancer results: its data (about 1 MB) is now loaded once per visit, not every time the map appears.
 - **Class × Area** and **Class × Sector** matrix: scrolled sideways, the column of the classes now stays whole — the cells pass under it instead of showing through the gaps — with a thin line on its edge while you scroll.
+- **Dashboard and broker page, live prices**: a page left open no longer marks its figures old every minute while the prices it follows stay the same (a weekend, a closed market). Coming back to the **Allocation** tab, or to the risk and lots analyses, shows them at once without asking the server again. Your own changes, **Refresh** and a price catch-up still mark them old; the live prices do so only when a price, or its date, really changes.
 
 #### 📦 Assets: list, search and editing
 
