@@ -23,9 +23,9 @@
 
 | Code | Title | Layer | Status | mkdocs |
 |------|-------|-------|--------|--------|
-| [[F-001]] | User Authentication & Sessions | fullstack | `implemented` | [`dev/arch/access_control.md`](developer/architecture/access_control.md) |
+| [[F-001]] | User Authentication & Sessions | fullstack | `implemented` | [`dev/arch/access_control.md`](developer/architecture/access_control/index.md) |
 | [[F-002]] | User Management (Users tab and CLI for administrators; self-service account deletion) | fullstack | `documented` | `admin/users.en.md` |
-| [[F-003]] | Multi-User Role System (admin/user; last-active-admin guard) | fullstack | `implemented` | [`dev/arch/access_control.md`](developer/architecture/access_control.md) |
+| [[F-003]] | Multi-User Role System (admin/user; last-active-admin guard) | fullstack | `implemented` | [`dev/arch/access_control.md`](developer/architecture/access_control/index.md) |
 | [[F-102]] | Connection Security Indicator (+ login without account enumeration) | fullstack | `documented` | `user/connection-security.en.md` |
 
 ---
@@ -165,7 +165,7 @@
 | Code | Title | Layer | Status | mkdocs |
 |------|-------|-------|--------|--------|
 | [[F-059]] | Provider Registry Pattern (auto-discovery via decorator) | backend | `implemented` | [`dev/arch/patterns/registry_pattern.md`](developer/architecture/patterns/registry_pattern.md) |
-| [[F-060]] | Thread Isolation for Providers | backend | `implemented` | [`dev/arch/overview.md`](developer/architecture/overview.md) |
+| [[F-060]] | Thread Isolation for Providers | backend | `implemented` | [`dev/arch/overview.md`](developer/architecture/overview/index.md) |
 | [[F-061]] | 5-layer Provider Cache | backend | `implemented` | — |
 | [[F-062]] | Docker Single-Image Deploy | infra | `documented` | `admin/docker_advanced.en.md` |
 | [[F-063]] | dev.py CLI (single entry point) | infra | `documented` | `admin/cli_tools.en.md` |

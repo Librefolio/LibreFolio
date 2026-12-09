@@ -3,7 +3,7 @@ title: "Domain: EMAIL"
 category: domain
 features: []
 status: implemented
-mkdocs: "developer/backend/email.md"
+mkdocs: "developer/backend/email/index.md"
 related: [domains/auth, decisions/link-tokens-in-the-url-fragment, problems/generated-client-widens-nullable-scalar, problems/openapi-zod-discriminator-type-erasure, problems/mutation-restore-keeps-old-mtime-skips-frontend-rebuild]
 ---
 
@@ -328,7 +328,7 @@ those pages: expected.
 
 | Role | Path |
 |------|------|
-| Primary mkdocs (developer) | `mkdocs_src/docs/developer/backend/email.md` |
+| Primary mkdocs (developer) | `mkdocs_src/docs/developer/backend/email/index.md` |
 | Administrator's guide | `mkdocs_src/docs/admin/email.en.md` |
 | Contract rule 4 (texts the client generator does not escape) | `mkdocs_src/docs/developer/api/overview.md` |
 | Configuration accessors, `EmailConfigError` | `backend/app/config/email.py` |
