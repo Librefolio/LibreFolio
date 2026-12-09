@@ -188,13 +188,15 @@ Casi particolari:
 
 ### 🔤 Nomi utente con una @ {: #usernames-with-at }
 
-Dalla versione 1.3 un nuovo nome utente non può contenere `@`: all'accesso, LibreFolio interpreta qualsiasi cosa con una `@` come indirizzo email. La registrazione, un cambio di nome utente nel Profilo e `user create` sulla [riga di comando](cli_tools.md) lo rifiutano; un `LIBREFOLIO_ADMIN_USERNAME` con una `@` blocca il server all'avvio («L'amministratore iniziale» in [Variabili d'ambiente](configuration_accounts.md#initial-admin)). Spazi, lettere accentate e segni come `.`, `_`, `-` o `+` vanno bene.
+Un nuovo nome utente non può contenere `@`: all'accesso, LibreFolio interpreta qualsiasi cosa con una `@` come indirizzo email. La registrazione, un cambio di nome utente nel Profilo e `user create` sulla [riga di comando](cli_tools.md) lo rifiutano; un `LIBREFOLIO_ADMIN_USERNAME` con una `@` blocca il server all'avvio («L'amministratore iniziale» in [Variabili d'ambiente](configuration_accounts.md#initial-admin)). Spazi, lettere accentate e segni come `.`, `_`, `-` o `+` vanno bene.
 
-Un account creato prima della versione 1.3 può averne uno, per esempio `anna@example.com`:
+??? info "Dati da una versione precedente"
 
-- 🏷️ il nome utente resta com'è: nulla lo rinomina. L'utente può cambiarlo nel proprio [Profilo](../user/settings/profile.md), con un nome senza `@`;
-- 🔑 l'account accede con il proprio indirizzo email. Il nome utente funziona all'accesso solo finché nessun account lo ha come indirizzo email: un indirizzo digitato indica l'account che lo possiede;
-- 📧 nessun altro account può prendere quel nome utente come indirizzo email, con qualsiasi combinazione di maiuscole: la registrazione, il Profilo, `user create` e `user set-email` lo rifiutano con *Email già registrata*. L'account stesso può prenderlo come proprio indirizzo.
+    Un account creato da una versione precedente può avere una `@` nel nome utente, per esempio `anna@example.com`:
+
+    - 🏷️ il nome utente resta com'è: nulla lo rinomina. L'utente può cambiarlo nel proprio [Profilo](../user/settings/profile.md), con un nome senza `@`;
+    - 🔑 l'account accede con il proprio indirizzo email. Il nome utente funziona all'accesso solo finché nessun account lo ha come indirizzo email: un indirizzo digitato indica l'account che lo possiede;
+    - 📧 nessun altro account può prendere quel nome utente come indirizzo email, con qualsiasi combinazione di maiuscole: la registrazione, il Profilo, `user create` e `user set-email` lo rifiutano con *Email già registrata*. L'account stesso può prenderlo come proprio indirizzo.
 
 ---
 
@@ -300,7 +302,7 @@ Qualunque sia il risultato, tranne per un indirizzo che non è tale, puoi copiar
 
 ## 📧 Invia via email {: #send-by-email }
 
-Condizione: email **Pronta** e `LIBREFOLIO_PUBLIC_URL` impostato su un indirizzo che LibreFolio può usare ([Email con un link](email_flows.md#public-url)). Allora entrambe le finestre di dialogo dei link hanno **Invia via email** sotto il link. Senza email il pulsante non c'è: copia il link come prima.
+Condizione: email **Pronta** e `LIBREFOLIO_PUBLIC_URL` impostato su un indirizzo che LibreFolio può usare ([Email con un link](email_flows.md#public-url)). Allora entrambe le finestre di dialogo dei link hanno **Invia via email** sotto il link. Senza email il pulsante non c'è: copia il link.
 
 | | Invito | Link di reimpostazione password |
 |---|---|---|

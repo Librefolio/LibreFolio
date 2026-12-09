@@ -189,7 +189,7 @@ Il comando stampa il percorso dell'archivio e il suo `SHA-256:`.
 
 ### 🗃️ Backup conservati sul server {: #kept-backups }
 
-Un backup creato dall'app o dalla riga di comando non viene più eliminato dopo un'ora: resta sul server finché non lo elimini tu, o finché non lo rimuove la [pulizia automatica](#backup-cleanup). Ognuno ha una cartella propria in `backups/` della directory dei dati: momento di creazione (UTC), origine (`ui` app, `cli` riga di comando) e un codice breve che distingue due backup dello stesso secondo. L'archivio all'interno mantiene il suo nome abituale, `.zip`, `.lfbk` o `.tar`:
+Un backup creato dall'app o dalla riga di comando resta sul server finché non lo elimini tu, o finché non lo rimuove la [pulizia automatica](#backup-cleanup). Ognuno ha una cartella propria in `backups/` della directory dei dati: momento di creazione (UTC), origine (`ui` app, `cli` riga di comando) e un codice breve che distingue due backup dello stesso secondo. L'archivio all'interno mantiene il suo nome abituale, `.zip`, `.lfbk` o `.tar`:
 
 ```text
 backups/librefolio-backup-20261015-121500-ui-1a2b3c4d/librefolio-backup-20261015-121500.zip
@@ -202,14 +202,16 @@ backups/librefolio-backup-20261015-121500-ui-1a2b3c4d/librefolio-backup-20261015
 - 📅 data e ora di creazione, e origine: app o riga di comando;
 - 🔐 tipo: semplice, con password ([protetto](#secure)) o [sigillato](backup_sealed.md#sealed);
 - 📏 dimensione e SHA-256: fai clic per copiare l'intero checksum e confrontarlo con quello del file scaricato;
-- 📦 **Una volta ripristinato**: lo spazio occupato dai suoi contenuti una volta ripristinati, non compressi, cioè quello che occuperà un ripristino; passa il puntatore sopra per vederne le parti: il database, i file caricati, i report del broker e gli altri file. Un backup creato prima che LibreFolio registrasse questo dato mostra «—»;
+- 📦 **Una volta ripristinato**: lo spazio occupato dai suoi contenuti una volta ripristinati, non compressi, cioè quello che occuperà un ripristino; passa il puntatore sopra per vederne le parti: il database, i file caricati, i report del broker e gli altri file. Un backup senza questo dato mostra «—»;
 - ⬇️ **Scarica** e 🗑️ **Elimina**, che rimuove subito il backup dal server.
 
 !!! warning "💽 Scaricalo e conservalo altrove"
 
     Un backup che resta sullo stesso disco dei tuoi dati non è un vero backup: quando il disco si perde, i dati e i suoi backup se ne vanno insieme. Scarica l'archivio e conservalo su un altro disco, un NAS o fuori sede ([Tenere le copie fuori dal server](#keep-copies)).
 
-L'elenco mostra solo i backup creati da questa versione di LibreFolio. I file sciolti `librefolio-backup-*.zip` delle versioni precedenti in `backups/` non sono elencati e LibreFolio non li rimuove mai: eliminali tu quando non ti servono più.
+??? info "Dati da una versione precedente"
+
+    I file sciolti `librefolio-backup-*.zip` in `backups/`, lasciati da una versione precedente, non sono nell'elenco e LibreFolio non li rimuove mai: eliminali tu quando non ti servono più.
 
 ### 🧹 Pulizia automatica {: #backup-cleanup }
 

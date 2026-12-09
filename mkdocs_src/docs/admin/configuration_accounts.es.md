@@ -29,8 +29,7 @@ variables más, para instalaciones hechas con un script y Docker Compose, crean 
 | `LIBREFOLIO_LOGIN_LIMIT` | `on` | El límite de inicios de sesión fallidos: `on` u `off`, sin distinguir mayúsculas y minúsculas, incluidos los espacios alrededor del valor. `off` solo para una instancia de pruebas. Cualquier otro valor, incluidos `true`, `1` y `yes`, detiene el servidor al iniciar. Consulta [Inicios de sesión fallidos](#login-limit). |
 
 - **`LIBREFOLIO_REGISTRATION`** — en la aplicación: **Registro**, en la Configuración global. No definida: en una instancia
-  nueva es **Por invitación**, salvo que un administrador lo haya cambiado; una instancia actualizada desde una versión
-  anterior conserva el modo que tenía. Definida: este valor prevalece, y el ajuste global no se puede cambiar desde la aplicación.
+  nueva es **Por invitación**, salvo que un administrador lo haya cambiado. Definida: este valor prevalece, y el ajuste global no se puede cambiar desde la aplicación.
   Las mayúsculas y minúsculas y los espacios alrededor del valor no importan. Sea cual sea el valor, la primera cuenta de una instancia nueva se puede
   crear desde la página de inicio de sesión, con **Regístrate aquí**, y se convierte en el administrador
   ([Quién puede registrarse](settings.md)); con `LIBREFOLIO_ADMIN_EMAIL`, LibreFolio crea ese administrador

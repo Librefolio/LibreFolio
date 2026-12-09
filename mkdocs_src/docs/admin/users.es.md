@@ -188,13 +188,15 @@ Casos especiales:
 
 ### 🔤 Nombres de usuario con @ {: #usernames-with-at }
 
-Desde la versión 1.3, un nombre de usuario nuevo no puede contener `@`: al iniciar sesión, LibreFolio interpreta cualquier cosa con un `@` como una dirección de correo electrónico. El registro, un cambio de nombre de usuario en el Perfil y `user create` en la [línea de comandos](cli_tools.md) lo rechazan; un `LIBREFOLIO_ADMIN_USERNAME` con un `@` detiene el servidor al arrancar («El administrador inicial» en [Variables de entorno](configuration_accounts.md#initial-admin)). Los espacios, las letras acentuadas y los signos como `.`, `_`, `-` o `+` están permitidos.
+Un nombre de usuario nuevo no puede contener `@`: al iniciar sesión, LibreFolio interpreta cualquier cosa con un `@` como una dirección de correo electrónico. El registro, un cambio de nombre de usuario en el Perfil y `user create` en la [línea de comandos](cli_tools.md) lo rechazan; un `LIBREFOLIO_ADMIN_USERNAME` con un `@` detiene el servidor al arrancar («El administrador inicial» en [Variables de entorno](configuration_accounts.md#initial-admin)). Los espacios, las letras acentuadas y los signos como `.`, `_`, `-` o `+` están permitidos.
 
-Una cuenta creada antes de la versión 1.3 puede tener un nombre de usuario con @, por ejemplo `anna@example.com`:
+??? info "Datos de una versión anterior"
 
-- 🏷️ el nombre de usuario se queda como está: nada lo renombra. El usuario puede cambiarlo en su propio [Perfil](../user/settings/profile.md), por un nombre sin `@`;
-- 🔑 la cuenta inicia sesión con su propia dirección de correo electrónico. El nombre de usuario funciona al iniciar sesión solo mientras ninguna cuenta lo tenga como dirección de correo electrónico: una dirección escrita identifica a la cuenta que la posee;
-- 📧 ninguna otra cuenta puede tomar ese nombre de usuario como su dirección de correo electrónico, con cualquier combinación de mayúsculas y minúsculas: el registro, el Perfil, `user create` y `user set-email` lo rechazan con *El correo electrónico ya está registrado*. La propia cuenta sí puede tomarlo como su dirección.
+    Una cuenta creada por una versión anterior puede tener un nombre de usuario con @, por ejemplo `anna@example.com`:
+
+    - 🏷️ el nombre de usuario se queda como está: nada lo renombra. El usuario puede cambiarlo en su propio [Perfil](../user/settings/profile.md), por un nombre sin `@`;
+    - 🔑 la cuenta inicia sesión con su propia dirección de correo electrónico. El nombre de usuario funciona al iniciar sesión solo mientras ninguna cuenta lo tenga como dirección de correo electrónico: una dirección escrita identifica a la cuenta que la posee;
+    - 📧 ninguna otra cuenta puede tomar ese nombre de usuario como su dirección de correo electrónico, con cualquier combinación de mayúsculas y minúsculas: el registro, el Perfil, `user create` y `user set-email` lo rechazan con *El correo electrónico ya está registrado*. La propia cuenta sí puede tomarlo como su dirección.
 
 ---
 
@@ -300,7 +302,7 @@ Sea cual sea el resultado, excepto si la dirección no es válida, puedes copiar
 
 ## 📧 Enviar por correo electrónico {: #send-by-email }
 
-Condición: correo electrónico **Listo** y `LIBREFOLIO_PUBLIC_URL` establecida en una dirección que LibreFolio pueda usar ([Correos con un enlace](email_flows.md#public-url)). Entonces ambos diálogos de enlace tienen **Enviar por correo electrónico** debajo del enlace. Sin correo electrónico, el botón no aparece: copia el enlace como antes.
+Condición: correo electrónico **Listo** y `LIBREFOLIO_PUBLIC_URL` establecida en una dirección que LibreFolio pueda usar ([Correos con un enlace](email_flows.md#public-url)). Entonces ambos diálogos de enlace tienen **Enviar por correo electrónico** debajo del enlace. Sin correo electrónico, el botón no aparece: copia el enlace.
 
 | | Invitación | Enlace para restablecer contraseña |
 |---|---|---|

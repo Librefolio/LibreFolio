@@ -188,8 +188,7 @@ Reinicia LibreFolio. Con Docker Compose, ejecuta `docker compose up -d`.
 El campo **Dirección del servidor** de los diálogos de invitación y de restablecimiento de contraseña de la pestaña
 [Usuarios](users.md#server-address) no pide datos a la dirección: la política lo impediría. Carga una imagen
 diminuta y transparente desde la dirección que escribiste, `/api/v1/auth/address-probe.png`, que la política permite, y
-lee su tamaño: un tamaño dice que **esta** instancia responde ahí, otro dice que responde otra cosa. Los mensajes
-dicen lo mismo que antes.
+lee su tamaño: un tamaño dice que **esta** instancia responde ahí, otro dice que responde otra cosa.
 
 ### 🖼️ Protección de marcos {: #frame-protection }
 
@@ -291,7 +290,7 @@ Ctrl+C).
 
 | Variable | Predeterminado | Qué hace |
 | --- | --- | --- |
-| `LIBREFOLIO_SHUTDOWN_TIMEOUT_SECONDS` | `8` | El presupuesto de apagado, en segundos: un número entero de `2` a `600`, o `0` para indicar que no hay límite, como antes de la versión 1.3. Un valor que no se puede usar no detiene el servidor, a diferencia de las [opciones principales](configuration.md#main-options): el registro dice `Shutdown budget setting cannot be used: the default applies`, y el presupuesto se queda en 8 segundos. |
+| `LIBREFOLIO_SHUTDOWN_TIMEOUT_SECONDS` | `8` | El presupuesto de apagado, en segundos: un número entero de `2` a `600`, o `0` para indicar que no hay límite. Un valor que no se puede usar no detiene el servidor, a diferencia de las [opciones principales](configuration.md#main-options): el registro dice `Shutdown budget setting cannot be used: the default applies`, y el presupuesto se queda en 8 segundos. |
 | `UVICORN_TIMEOUT_GRACEFUL_SHUTDOWN` | 3/8 del presupuesto | Cuántos segundos espera uvicorn, el servidor web, a las peticiones en curso: `3` con el presupuesto predeterminado. La imagen de Docker y `./dev.py server` lo calculan a partir del presupuesto. Un valor propio prevalece: mantenlo por debajo del presupuesto, que sigue contando para la detención completa. |
 
 El presupuesto se gasta en este orden:
