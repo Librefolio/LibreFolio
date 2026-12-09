@@ -47,8 +47,6 @@ A file you upload is:
 - **personal** when you upload it from this page;
 - **shared** when you upload it from an image picker (your profile picture, in **Profile** or on the Welcome page; a broker icon; an asset icon), because the other users see the picture where you use it.
 
-Files uploaded with an older version of LibreFolio are shared if they are images, personal otherwise.
-
 You can change the visibility of the files you uploaded; an administrator, of any file:
 
 - in the list, right-click the file (on a phone, press and hold it): a personal file offers **Share with everyone**, a shared one **Make personal**;
@@ -60,6 +58,10 @@ The **Visibility** filter, in the column header, keeps only the shared or only t
 
 An image picker's **Existing** tab lists the shared images and your own personal ones, even for an administrator. Picking one of your personal images there makes it shared, and a notice tells you so: the other users can then see it where you used it.
 
+??? info "Data from an earlier version"
+
+    A file uploaded with an earlier version of LibreFolio is shared if it is an image, personal otherwise.
+
 ---
 
 ## 📊 Broker Reports {: #broker-reports }
@@ -68,13 +70,17 @@ An image picker's **Existing** tab lists the shared images and your own personal
     <img class="gallery-img" data-category="files" data-name="brim-tab" alt="Broker Reports Tab" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
 </div>
 
-These are the statements exported by your brokers, waiting to be imported or already imported. You see the reports of every broker you can access, as Owner, Editor or Viewer. The reports an older version of LibreFolio stored without a broker appear only here: to the administrators, and to the person who uploaded them when LibreFolio recorded who did.
+These are the statements exported by your brokers, waiting to be imported or already imported. You see the reports of every broker you can access, as Owner, Editor or Viewer.
 
 The **Status** column tells you where each file stands:
 
 - **Uploaded** — stored, not analysed yet;
 - **Parsed** — the Import Wizard read it successfully;
 - **Failed** — the analysis failed; the file stays here so you can check it or report it.
+
+??? info "Data from an earlier version"
+
+    A report an earlier version of LibreFolio stored without a broker appears only here: to the administrators, and to the person who uploaded it when LibreFolio recorded who did.
 
 ### 📤 Upload a broker report
 

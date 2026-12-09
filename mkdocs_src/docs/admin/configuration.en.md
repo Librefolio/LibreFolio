@@ -131,7 +131,7 @@ In the main options and in the risk settings below, a value of the wrong type or
 - **`LIBREFOLIO_SMTP_*` variables**: all explained in [Email](email.md#variables).
 - **`LIBREFOLIO_SIGNUP_EMAILS_PER_ADDRESS`**: one single count for the registrations, **Send the link again** and **Forgot Password?**. Past the limit, a new account is created and waits, and its email is held.
 
-Older `.env` files may still contain `PORTFOLIO_BASE_CURRENCY`: LibreFolio ignores it and new users start from the **Default Currency** in [Global Settings](settings.md).
+A `PORTFOLIO_BASE_CURRENCY` line in the `.env` file is ignored: new users start from the **Default Currency** in [Global Settings](settings.md).
 
 ??? info "🔒 HTTPS and reverse proxies — the session cookie"
 

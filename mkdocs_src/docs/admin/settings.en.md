@@ -100,12 +100,15 @@ New users start from the three defaults: the [Welcome setup](../user/getting-sta
 | 🔒 **Closed** | Nobody, not even with an invitation link. The login page shows no **Register here**. |
 
 - 👑 The first account of a new instance can always be created, whatever the mode: see the warning below.
-- 🆕 A new instance starts **By invitation**. An instance upgraded from an earlier version keeps the mode it had: one that was **Open**, the earlier default, stays **Open** until you change it (**Reset to Default** proposes **By invitation**). Once everyone has an account, choose **By invitation** or **Closed**.
+- 🆕 A new instance starts **By invitation**.
 - ✉️ An invitation link works once, for 7 days, and can make the new account an administrator. With **Open**, nobody needs one, but a link still gives its role.
 - 💻 Whatever the mode, the [command line](cli_tools.md) can create accounts with `user create`.
 - 📏 With a user limit, nobody can sign up without an invitation once the instance is full: [When the Instance Is Full](configuration_accounts.md#user-limit).
 - 🔒 **In the `.env` file**, `LIBREFOLIO_REGISTRATION` fixes the mode: the field shows it in both places, cannot be changed and says *Set on the server by LIBREFOLIO_REGISTRATION: change it there*. **Reset All to Defaults** leaves it alone. See [Accounts and Sign-ups](configuration_accounts.md#accounts).
-- ⬆️ This setting replaces the **Enable Registration** switch of earlier versions; the upgrade keeps your choice: a switch that was on becomes **Open**, one that was off **Closed**.
+
+??? info "Data from an earlier version"
+
+    An instance upgraded from an earlier version keeps the mode it had, and its **Enable Registration** switch becomes **Open** when it was on, **Closed** when it was off. An **Open** instance stays so until you change it (**Reset to Default** proposes **By invitation**): once everyone has an account, choose **By invitation** or **Closed**.
 
 !!! warning "🆕 A new instance: create your account first"
 
@@ -201,7 +204,7 @@ Click the row (or **Details…**): the **Scheduler Execution Log** opens.
 
 When a price or rate provider (Yahoo Finance, the European Central Bank…) answers «too many requests» (HTTP 429), LibreFolio pauses it: until the pause ends, no request reaches it, neither from the [market data scheduler](settings.md#market-data-scheduler) nor from a user. A pause holds for every user and every job of the server.
 
-The pauses are on by default. `LIBREFOLIO_PROVIDER_COOLDOWN_BASE_SECONDS=0` turns them off, as before release 1.3.
+The pauses are on by default. `LIBREFOLIO_PROVIDER_COOLDOWN_BASE_SECONDS=0` turns them off.
 
 **Where:** **in the `.env` file** (or in the container's environment). These are the defaults:
 

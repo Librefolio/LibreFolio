@@ -44,11 +44,6 @@ and **Ask Provider** proposes it if the field says otherwise
 
 - **ISIN** also works as **Identifier Type**, but only when Yahoo can match it to a ticker: prefer
   the ticker.
-- **Data saved before this behaviour stay as they were.** If you have a Yahoo asset whose closes were
-  saved earlier, they still carry the dividend adjustment of the day they were read, and the dividends
-  of a pence line are still in pence. Nothing rewrites them on its own: run the **full Sync** of the asset
-  again (the dialog warns before it overwrites) and the history is read afresh. This does not change the
-  split behaviour below.
 - **Known limitation: splits.** After a stock split Yahoo rewrites the past closes (and dividends) to the
   new number of shares. For Apple's 4:1 split of 31 August 2020, the close of 28 August 2020 is given as
   124.81 instead of the 499 it really was. So the value of a position on the days before a split can come
@@ -56,6 +51,13 @@ and **Ask Provider** proposes it if the field says otherwise
   the day of the split. A correction is planned after 1.3.
 - Yahoo may throttle frequent requests: LibreFolio then pauses it for a while and keeps showing the
   last saved prices. Some tickers have missing days.
+
+??? info "Data from an earlier version"
+
+    Closes of a Yahoo asset saved by an earlier version carry the dividend adjustment of the day they were read,
+    and the dividends of a pence line are in pence. Nothing rewrites them on its own: run the **full Sync** of the
+    asset again (the dialog warns before it overwrites) and the history is read afresh. This does not change the
+    split behaviour above.
 
 ## 🔗 Related
 

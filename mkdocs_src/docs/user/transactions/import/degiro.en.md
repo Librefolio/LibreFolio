@@ -37,7 +37,7 @@ LibreFolio imports DEGIRO's **Account Statement**: the CSV that records every mo
 
 Amounts are imported as DEGIRO reports them, each in the currency of its own row.
 
-**Charges linked to their operation.** Each cost of an order (its fees and taxes, which share the order's `Order Id`) is [linked](../form.md#linked-charges) to the buy or sell of that order, never to the order's currency conversion. A dividend tax is linked to the dividend of the same day and product; when that day has several, to the one booked at the same time. An order filled in several parts, a tax with no single dividend, the exchange connection fees and interest charged to you stay a **Fee** or a **Tax** of their own. A file you imported before is still recognised as already imported, and its saved rows stay without a link: you can link them from the [selection bar](../index.md#linked-charges) of the Transactions page, where a disabled **Link** says why a pair cannot be linked.
+**Charges linked to their operation.** Each cost of an order (its fees and taxes, which share the order's `Order Id`) is [linked](../form.md#linked-charges) to the buy or sell of that order, never to the order's currency conversion. A dividend tax is linked to the dividend of the same day and product; when that day has several, to the one booked at the same time. An order filled in several parts, a tax with no single dividend, the exchange connection fees and interest charged to you stay a **Fee** or a **Tax** of their own. Importing a file again finds its saved rows as already imported, and adds no link to them: you can link them from the [selection bar](../index.md#linked-charges) of the Transactions page, where a disabled **Link** says why a pair cannot be linked.
 
 ### 💱 Currency Conversions
 

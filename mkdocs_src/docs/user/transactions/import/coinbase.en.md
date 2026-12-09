@@ -36,10 +36,13 @@ To export your transaction statement from Coinbase:
 - **Staking income, rewards income and learning rewards** are imported as **Reward** transactions: the units you received,
   with no cash, at the value Coinbase gives them in the `Subtotal` column (the value of one unit is `Subtotal` ÷ quantity).
   That value is both their purchase cost and your income.
-- A file you imported before this change had these rows as **Adjustment** transactions. Importing it again marks each
-  reward as a likely duplicate of the old row, and leaves it unselected: nothing is counted twice.
 - The currency of each row is the one in the `Price Currency` column (EUR if it is empty); the symbols €, $ and £ are
   removed from the amounts.
+
+??? info "Data from an earlier version"
+
+    Rewards imported by an earlier version are **Adjustment** transactions. Importing their file again marks each
+    reward as a likely duplicate of that row, and leaves it unselected: nothing is counted twice.
 
 ## ⚠️ Limits {: #limits }
 

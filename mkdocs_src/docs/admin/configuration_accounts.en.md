@@ -29,8 +29,7 @@ more variables, for installs made with a script and Docker Compose, create the
 | `LIBREFOLIO_LOGIN_LIMIT` | `on` | The limit on failed sign-ins: `on` or `off`, in any case, spaces around the value included. `off` for a test instance only. Any other value, `true`, `1` and `yes` included, stops the server at startup. See [Failed Sign-ins](#login-limit). |
 
 - **`LIBREFOLIO_REGISTRATION`** — in the app: **Registration**, in the Global Settings. Not set: on a new
-  instance it is **By invitation**, unless an administrator changed it; an instance upgraded from an earlier
-  version keeps the mode it had. Set: this value wins, and the global setting cannot be changed from the app.
+  instance it is **By invitation**, unless an administrator changed it. Set: this value wins, and the global setting cannot be changed from the app.
   Case and spaces around the value do not matter. Whatever the value, the first account of a new instance can be
   created from the login page, with **Register here**, and becomes the administrator
   ([Who Can Sign Up](settings.md)); with `LIBREFOLIO_ADMIN_EMAIL`, LibreFolio creates that administrator

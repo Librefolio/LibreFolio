@@ -53,8 +53,8 @@ them into its own transaction, with the value written in the file:
 
 - **The fee and the tax of a row** are [linked](../form.md#linked-charges) to the transaction of that row: a buy, a
   sell, an interest, a dividend, a deposit or a withdrawal. A row that is only a fee or a tax, and the stamp duty
-  (*TAX_OPTIMIZATION*), stay a **Fee** or a **Tax** of their own. A file you imported before is still recognised as
-  already imported, and its saved rows stay without a link: you can link them from the
+  (*TAX_OPTIMIZATION*), stay a **Fee** or a **Tax** of their own. Importing a file again finds its saved rows as
+  already imported, and adds no link to them: you can link them from the
   [selection bar](../index.md#linked-charges) of the Transactions page, where a disabled **Link** says why a pair
   cannot be linked.
 - **The date** of each transaction is the day in the file's `date` column, the day of the operation.
