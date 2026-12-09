@@ -992,7 +992,7 @@
             "empty": "Empty field: no limit."
           },
           "limitsChecking": "Checking the limits…",
-          "copyNeedsCopiedAsset": "First copy a distribution from LibreFolio"
+          "copyNeedsCopiedAsset": "First copy Assets from LibreFolio"
         },
         "toolErrors": {
           "cleanup_failed": "The calculation finished, but the platform could not clean up after it.",
