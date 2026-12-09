@@ -26,6 +26,8 @@ export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'ghost-strong' |
 export type ButtonSize = 'xs' | 'sm' | 'md' | 'lg';
 /** A state's colour: with `ghost` the button in that colour, with `chip` the chip of a banner, with `pressed` the fill. */
 export type ButtonTone = 'success' | 'warning' | 'danger' | 'info';
+/** What `tone` takes: a state, or `ai`, the AI accent of a pressed segment (the AI panel's choices; a segment only). */
+export type ButtonToneOption = ButtonTone | 'ai';
 /** What a button stands on (`tint`): a state's fill, or a fill of another colour whose text it inherits (`current`, C15). */
 export type ButtonTint = ButtonTone | 'current';
 /** `text`: the word; `icon-text`: icon and word; `icon`: the icon alone; `auto`: the word hides below a threshold. */
@@ -43,8 +45,12 @@ export interface ButtonClassOptions {
     shape?: 'default' | 'icon';
     /** A toggle (`aria-pressed`): `true` draws the selected control, `false` the idle one, whatever the variant. */
     pressed?: boolean;
-    /** A state's colour (C4 + C5): `ghost` in that colour, the `chip` of a banner (mandatory there), the `pressed` fill. */
-    tone?: ButtonTone;
+    /**
+     * A state's colour (C4 + C5): `ghost` in that colour, the `chip` of a banner (mandatory there), the `pressed` fill.
+     * `ai` (BTN-COL of project 67): a pressed segment on the card in the AI accent, the AI panel's choices; anywhere but
+     * a segment it throws.
+     */
+    tone?: ButtonToneOption;
     /** A button standing on a fill of that state (the ✕ of a toast or a banner): the fill's text, the hover a step down. */
     tint?: ButtonTint;
     /**
@@ -56,6 +62,13 @@ export interface ButtonClassOptions {
     segment?: boolean;
     /** The segment stands joined to its neighbours in a `ButtonGroup`: no radius, on the card, the target grows in height only. */
     joined?: boolean;
+    /**
+     * A toggle drawn by its edge (BTN-COL of project 67, the developer, 09/12/2026): the legend of a chart, each button
+     * one of its lines with the line's colour as its swatch (a filter with a swatch elsewhere stays a plain toggle). On, the card with the field's edge and the primary
+     * text; off, the panel with the subtle edge and the muted text. No fill of its own, so the data's colour stays the
+     * one colour. Only for a `pressed` toggle (elsewhere it changes nothing); with `segment` or `tone` it throws.
+     */
+    outline?: boolean;
     /** One step less vertical padding (C16): `sm` → `py-1`, `md` → `py-1.5`; `xs`, `lg` and icons unchanged. */
     compact?: boolean;
     /** Fully rounded (C3): a pill. */
@@ -131,6 +144,10 @@ const SEGMENT_ON = 'bg-lf-checked text-lf-on-checked';
 const SEGMENT_OFF = 'bg-lf-panel text-lf-secondary not-disabled:not-aria-disabled:hover:bg-lf-neutral';
 const SEGMENT_JOINED_OFF = 'bg-lf-card text-lf-muted not-disabled:not-aria-disabled:hover:bg-lf-hover';
 
+/** An outline toggle (BTN-COL): the legend's own look before BTN-R, the hover a step on the panel when off. */
+const OUTLINE_ON = 'border border-lf-input bg-lf-card text-lf-primary';
+const OUTLINE_OFF = 'border border-lf-subtle bg-lf-panel text-lf-muted not-disabled:not-aria-disabled:hover:bg-lf-neutral not-disabled:not-aria-disabled:hover:text-lf-secondary';
+
 /** Padding, gap and text size; the radius is apart (`pill`, `segment`). */
 /** `compact` (C16): the same sizes one step lower — `text-xs py-1`, `text-sm py-1.5`, frequent in the app. */
 const COMPACT_SIZES: Record<ButtonSize, string> = {
@@ -193,11 +210,14 @@ function isLink(variant: ButtonVariant): boolean {
     return variant === 'link' || variant === 'bar-link';
 }
 
-function colours({variant = 'secondary', pressed, tone, tint, segment, joined}: ButtonClassOptions): string {
+function colours({variant = 'secondary', pressed, tone, tint, segment, joined, outline}: ButtonClassOptions): string {
     if (tint) return BUTTON_TONES.tint[tint];
+    if (outline && (segment || tone)) throw new Error('buttonClasses: an outline toggle has no segment and no tone');
     if (segment && !pressed) return joined ? SEGMENT_JOINED_OFF : SEGMENT_OFF;
     if (segment) return tone ? BUTTON_TONES.segmentPressed[tone] : SEGMENT_ON;
+    if (tone === 'ai') throw new Error("buttonClasses: tone 'ai' is only for a segment");
     if (pressed !== undefined) {
+        if (outline) return pressed ? OUTLINE_ON : OUTLINE_OFF;
         if (!pressed) return PRESSED_OFF;
         return tone ? BUTTON_TONES.pressed[tone] : PRESSED_ON;
     }
