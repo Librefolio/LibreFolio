@@ -209,7 +209,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Allocation tab**: an answer you have already had is shown at once, without asking the server again — going back to a dimension, a filter or «History» is immediate. After a change to your data, new prices included, or **Refresh**, the earlier figures show while the new ones arrive.
 - **Allocation tab**: while new figures are on their way the history chart stays on screen — it no longer turns into a grey placeholder, and after choosing another dimension the previous one stays until the new one arrives — then moves to them. The pie charts, here and on the Dashboard card, now glide to new figures too instead of jumping.
 - **Allocation tab, chart and table**: double-click (or double-tap) a country on the map or a slice of the pie to find its row in the table — it opens on its assets and flashes. With the mouse on a row, its country is highlighted on the map, or its slice in the pie with its details.
-- **World map** of the Dashboard, the Allocation tab and the asset page: its data (about 1 MB) is now loaded once per visit, not every time the map appears.
+- **World map** of the Dashboard, the Allocation tab, the asset page and the PAC and Rebalancer results: its data (about 1 MB) is now loaded once per visit, not every time the map appears.
 - **Class × Area** and **Class × Sector** matrix: scrolled sideways, the column of the classes now stays whole — the cells pass under it instead of showing through the gaps — with a thin line on its edge while you scroll.
 
 #### 📦 Assets: list, search and editing
