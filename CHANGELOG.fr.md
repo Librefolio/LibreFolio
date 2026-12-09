@@ -337,7 +337,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - **Le site de la documentation est bien plus léger** : les pages ne portent plus l'indentation du thème ; le manuel développeur, en anglais seulement, n'est plus copié en italien, en français et en espagnol (les anciennes adresses mènent à la page anglaise, et le sélecteur de langue indique que le manuel est en anglais) ; chaque page ne porte plus le menu entier, qu'elle lit une fois par langue dans un seul fichier. Le HTML du site passe de 387 Mo à environ 55 Mo ; les pages s'affichent et fonctionnent comme avant, et le fichier du menu se télécharge une fois par version.
 - L'image Docker est plus légère : les outils qui construisent le guide, et deux bibliothèques qu'aucun code n'utilisait, n'y sont plus.
 - **Le manuel correspond de nouveau à l'application** : chaque page pour les utilisateurs, les administrateurs et de théorie financière a été vérifiée sur le code de cette version, et quelque 450 affirmations qui n'étaient plus vraies (libellés, valeurs par défaut, limites, formules) ont été corrigées.
-- **L'accueil de la documentation affiche les téléchargements** : l'encadré *Restez informé* lit les téléchargements de l'image Docker (total, 30 derniers jours, un petit graphique quotidien) et les compteurs Watch et Star quand GitHub répond ; sans réponse, l'encadré reste comme avant, sans chiffres.
+- **L'accueil de la documentation affiche les téléchargements** : l'encadré *Rester informé ?* lit les téléchargements de l'image Docker (total, 30 derniers jours, un petit graphique quotidien) et les compteurs Watch et Star quand GitHub répond ; sans réponse, l'encadré reste comme avant, sans chiffres.
 
 ### 🐛 Corrections
 
