@@ -341,6 +341,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - La imagen Docker es más ligera: las herramientas que construyen la guía, y dos bibliotecas que ningún código usaba, ya no están.
 - **El manual vuelve a coincidir con la aplicación**: cada página para usuarios, administradores y de teoría financiera se ha verificado con el código de esta versión, y se han corregido unas 450 afirmaciones que ya no eran ciertas (etiquetas, valores predeterminados, límites, fórmulas).
 - **La portada de la documentación muestra las descargas**: el recuadro *¿Mantenerte actualizado?* lee las descargas de la imagen Docker (total, últimos 30 días, un pequeño gráfico diario) y los contadores Watch y Star cuando GitHub responde; sin respuesta, el recuadro queda como antes, sin cifras.
+- **Páginas de la guía más cortas**: las páginas de usuario más largas (posiciones, creación de activos, PAC allocator, revinculación, área de trabajo masiva, Danske Bank, Crédit Agricole) se dividen en subpáginas, sin cambiar de dirección; el manual para desarrolladores se reescribe en páginas cortas, cada una comprobada con el código.
 
 ### 🐛 Corregido
 
