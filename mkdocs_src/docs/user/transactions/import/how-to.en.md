@@ -51,7 +51,7 @@ from the same list (**Create new**).
 - Every report you upload is kept: to reuse one, skip this step with **Next: Select Files**.
 - To take files out of the list before uploading them, tick them: the bar above the table shows **Remove** with the
   number of files it takes.
-- When one account comes in several exports (e.g. [Danske Bank](danske-bank.md)), upload them
+- When one account comes in several exports (e.g. [Danske Bank](danske-bank/index.md)), upload them
   together: if one is missing, the wizard stays here and names it.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
@@ -104,7 +104,7 @@ and for a CSV you built yourself choose **[Generic CSV](generic-csv.md)**.
 
 **Report sets** are one card, ticked as a whole. **Read as**, in its header, changes how the set is
 read, and each file's **⋮** menu can take it out of the set (**Read alone with ‹plugin›**,
-**Remove from the set**) — [details](danske-bank.md#how-the-set-is-read).
+**Remove from the set**) — [details](danske-bank/index.md#how-the-set-is-read).
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
     <img class="gallery-img" data-category="brokers" data-name="import-report-set-read-as" alt="Report set card in Select Files with the Read as list open: Danske Bank (detected) and Read the files one by one" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
@@ -173,7 +173,7 @@ Open the one the wizard shows you:
 ??? warning "🔧 Corrections — when the importer recorded rows it could not fully understand"
 
     The importer recorded rows it could not fully understand — today, rows from
-    [Crédit Agricole](credit_agricole.md) and [Danske Bank](danske-bank.md) reports.
+    [Crédit Agricole](credit_agricole.md) and [Danske Bank](danske-bank/index.md) reports.
 
     <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
         <img class="gallery-img" data-category="brokers" data-name="import-wizard-fix-step" alt="Import wizard — Corrections step with flagged rows">
@@ -285,7 +285,7 @@ again.
 
 ??? info "⚖️ Align with the bank — after Review, only for a report set such as Danske Bank"
 
-    For a report set such as [Danske Bank](danske-bank.md#first-import-align-with-the-bank), LibreFolio
+    For a report set such as [Danske Bank](danske-bank/align-with-the-bank.md), LibreFolio
     compares what it will hold with the bank's balances and positions. Cards show each point —
     **Starting point**, **After the gap**, **End-of-period check** — above the proposed corrections,
     all ticked. Untick those you do not want and click **Continue**; if the comparison failed, continue
@@ -312,7 +312,7 @@ at the [average cost](../form.md#cost-basis) of the units already held, unless y
 cost, 0 for a gift.
 
 Rows whose missing cost the importer flags are the exception: a position added by
-**Align with the bank**, a new line of a Danske Bank [demerger](danske-bank.md#demergers), an
+**Align with the bank**, a new line of a Danske Bank [demerger](danske-bank/index.md#demergers), an
 `ADJUSTMENT` row of a [Generic CSV](generic-csv.md) file that adds units without a cost. They are listed in red,
 and their form opens in **Manual** with the cost empty: type it by hand, even if it is 0 — choosing
 **Auto** does not take them off the list.
