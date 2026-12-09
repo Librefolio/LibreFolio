@@ -341,6 +341,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Docker image is lighter: the tools that build the guide, and two libraries no code used, are no longer in it.
 - **The manual matches the app again**: every user, administrator and financial-theory page was checked against the code of this release, and some 450 statements that no longer held (labels, defaults, limits, formulas) were corrected.
 - **The documentation home shows the download numbers**: the *Stay updated?* box reads the Docker image downloads (total, last 30 days, a small daily chart) and the Watch and Star counts when GitHub answers; without an answer the box stays as before, with no numbers.
+- **Shorter guide pages**: the longest user pages (positions, asset creation, PAC allocator, relinking, the bulk workspace, Danske Bank, Crédit Agricole) are split into sub-pages, without changing their addresses; the developer manual is rewritten in short pages, each one checked against the code.
 
 ### 🐛 Fixed
 
