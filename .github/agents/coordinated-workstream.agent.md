@@ -170,7 +170,7 @@ same laptop.
   `flock /tmp/librefolio-heavy.lock`; docs builds, pure pytest and Vitest do not. The gallery still needs a slot from
   the coordinator, with a cut-off time. If a wait passes one hour, tell the coordinator.
 - **Light checks wait for the load.** `front check`, single test files, linters and docs
-  builds run only while the 1-minute load (`sysctl -n vm.loadavg`) is below 50.
+  builds run only while the 1-minute load (`cut -d' ' -f1 /proc/loadavg`) is below 50.
 - **A timeout under load is not yet a verdict.** Use `test-triage` and re-run alone at
   normal load before calling a red product or flaky.
 - Keep scripts and logs in your session folder, not `/tmp`: a reboot wipes `/tmp`.

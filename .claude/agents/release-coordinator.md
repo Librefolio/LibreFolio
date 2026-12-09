@@ -274,7 +274,7 @@ at load 78 failed five green tests with 30 s `ReadTimeout`s that passed alone.
   - a child still takes the lock for an E2E it needs to develop or debug, and for mockup photos.
 - **Light checks wait for the load.** `front check`, single unit files, Vitest of a few
   files, ruff/black/Prettier, docs builds: only while the 1-minute load
-  (`sysctl -n vm.loadavg`) is below 50, so that they never starve a running slot.
+  (`cut -d' ' -f1 /proc/loadavg`) is below 50, so that they never starve a running slot.
 - **A slot idle for more than 30 minutes goes to the other coordinator** for that time.
 - **Machine-wide pauses** (a gallery block, a release image build) stop every lane;
   announce start and end to the children.
