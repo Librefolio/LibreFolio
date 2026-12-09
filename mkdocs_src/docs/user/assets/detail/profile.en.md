@@ -79,7 +79,7 @@ flowchart LR
 
 ### 🧩 Choose the enrichers {: #choose-enrichers }
 
-In the asset form ([Create & Edit](../create-edit.md)), the **Enrichers** button sits beside **Ask Provider**, with the
+In the asset form ([Create & Edit](../create-edit/index.md)), the **Enrichers** button sits beside **Ask Provider**, with the
 number of enrichers chosen. It opens the **Asset enrichers** window:
 
 - **Enrichers chosen** — the list, in its order. Drag a row to move it (arrows on a phone); **#1** is the first to be
@@ -261,7 +261,7 @@ An asset with no enrichers has no such box: see [No enricher configured](#no-enr
   the title counts the rows, and how many are new, from the source, from the file or left empty; each kind has its own
   row colour.
 - The sectors and the countries each have their own editor, in a panel that stays closed until one of them changes:
-  click its title to open it. See **Set the description, sectors and countries** in [Create & Edit](../create-edit.md).
+  click its title to open it. See **Set the description, sectors and countries** in [Create & Edit](../create-edit/index.md).
 - The coin's items (such as its categories) are offered only on a crypto asset; one that already has a value stays.
 - **Ask** (on a row) and **Ask all** ask the asset's enrichers without saving: an empty item is filled *from the
   source*, a different one goes to **Compare with the sources**, where you choose which value to take. A value taken
@@ -330,6 +330,6 @@ To write a new value, close the window and use **Edit data**.
 ## 🔗 Related
 
 - 🗂️ **[Classification](classification.md)** — The sector and geographic distribution in detail
-- ➕ **[Create & Edit](../create-edit.md)** — The asset form, where the enrichers are chosen
+- ➕ **[Create & Edit](../create-edit/index.md)** — The asset form, where the enrichers are chosen
 - 🔌 **[Providers](../providers/index.md)** — justETF, Yahoo Finance, Borsa Italiana, CoinGecko and the other sources
 - 🕐 **[Market Data Scheduler](../../../admin/settings.md#market-data-scheduler)** — For administrators: the day and time of the weekly read

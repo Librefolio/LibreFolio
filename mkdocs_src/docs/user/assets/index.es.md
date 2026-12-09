@@ -72,13 +72,13 @@ En la vista de tabla, cada panel es una tabla con sus propias páginas; cambiar 
 
 Cada tarjeta tiene sus propios botones; en la tabla, el **⋮** al final de una fila, o un clic con el botón derecho (en un teléfono, mantener pulsada la fila), abre las mismas acciones:
 
-- **Editar** — en la tabla, abre el editor del activo ahí mismo, con todo lo que muestra **Editar** en la página de detalle, sin salir de la lista ([Crear y editar](create-edit.md)).
+- **Editar** — en la tabla, abre el editor del activo ahí mismo, con todo lo que muestra **Editar** en la página de detalle, sin salir de la lista ([Crear y editar](create-edit/index.md)).
 - **Sincronizar** — descarga los precios del activo para el periodo seleccionado y, cuando el activo tiene [enriquecedores](detail/profile.md#refresh-all), también los lee. Necesita un proveedor, y la tabla además lo bloquea para un activo archivado.
 - **Recargar** — vuelve a cargar sus precios a partir de lo que LibreFolio tiene almacenado.
-- **Combinar con…** — fusiona un duplicado en otro activo, que conserva todo ([Crear y editar](create-edit.md)).
+- **Combinar con…** — fusiona un duplicado en otro activo, que conserva todo ([Crear y editar](create-edit/index.md)).
 - **Eliminar** — borra un activo que ninguna transacción usa, junto con su proveedor, sus precios y sus eventos (dividendos, desdoblamientos…).
 
-En la tabla, marca varias filas para **Editar** ([varias a la vez](create-edit.md#bulk-edit)), **Sincronizar**, **Recargar** o **Eliminar** en conjunto, en la barra de la parte inferior de la pantalla. Cada acción muestra sobre cuántos activos actúa: **Sincronizar** toma solo los activos con proveedor y no aparece cuando ninguno lo tiene; **Recargar** vuelve a cargar únicamente los precios de los activos seleccionados.
+En la tabla, marca varias filas para **Editar** ([varias a la vez](create-edit/bulk-edit.md)), **Sincronizar**, **Recargar** o **Eliminar** en conjunto, en la barra de la parte inferior de la pantalla. Cada acción muestra sobre cuántos activos actúa: **Sincronizar** toma solo los activos con proveedor y no aparece cuando ninguno lo tiene; **Recargar** vuelve a cargar únicamente los precios de los activos seleccionados.
 
 ??? warning "🗑️ Cuando un activo no se puede eliminar"
 
@@ -88,7 +88,7 @@ En la tabla, marca varias filas para **Editar** ([varias a la vez](create-edit.m
 
 ## 🧭 Funciones
 
-### ➕ [Crear y editar](create-edit.md)
+### ➕ [Crear y editar](create-edit/index.md)
 
 Crea un activo, conéctalo a un proveedor de precios y mantén sus datos correctos.
 

@@ -74,7 +74,7 @@ Un enregistrement est refusé, avec un message qui nomme l’événement en caus
 
     `date`, `type` et `amount` sont obligatoires. `type` vaut l’une des valeurs `DIVIDEND`, `INTEREST`, `SPLIT`, `PRICE_ADJUSTMENT` et `MATURITY_SETTLEMENT` : toute autre valeur est refusée lors de l’enregistrement.
 
-    `value` est accepté à la place de `amount`, de sorte qu’un fichier d’événements exporté par LibreFolio (la sauvegarde proposée lorsque vous [changez la devise d’un actif](../create-edit.md#editing-an-asset)) se réimporte, ses autres colonnes étant ignorées. Attention à deux limites :
+    `value` est accepté à la place de `amount`, de sorte qu’un fichier d’événements exporté par LibreFolio (la sauvegarde proposée lorsque vous [changez la devise d’un actif](../create-edit/edit.md)) se réimporte, ses autres colonnes étant ignorées. Attention à deux limites :
 
     - **Un événement par date et par type** : les lignes qui ont à la fois la même date et le même type sont toutes écartées comme doublons ; un dividende et une division le même jour s’importent ensemble.
     - **Lignes marquées `PROVIDER`** : lorsque l’actif a un fournisseur, elles sont écartées et l’éditeur vous indique combien ; synchronisez l’actif pour les charger. Lorsque l’actif n’a pas de fournisseur, elles sont ajoutées comme vos propres événements.

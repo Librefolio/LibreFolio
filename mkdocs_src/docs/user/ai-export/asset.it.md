@@ -15,7 +15,7 @@ L'esportazione riguarda l'asset aperto nella pagina, nella valuta mostrata dalla
 dell'intervallo di date della pagina come data di esportazione. La tua posizione considera i broker di cui possiedi una
 quota superiore allo 0%, ciascuno per la **tua quota**, sia nelle posizioni sia nei lotti FIFO; i broker che sono
 soltanto condivisi con te vengono esclusi. Il
-pannello [Analisi dei lotti FIFO](../dashboard/positions.md#fifo-lots-analysis) dell'app mostra invece gli importi
+pannello [Analisi dei lotti FIFO](../dashboard/positions/lots.md) dell'app mostra invece gli importi
 complessivi di ciascun broker, quindi i suoi lotti e quelli dell'esportazione possono differire su un broker di cui sei comproprietario.
 
 Se non possiedi alcun broker, le esportazioni che leggono la tua posizione si interrompono con un messaggio che lo indica;

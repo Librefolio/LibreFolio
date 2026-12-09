@@ -140,13 +140,13 @@ nunca revela el orden de magnitud. Afecta a:
 
 - **Panel**, **Brókers** y los **paneles de riesgo** — sus importes: las tarjetas de KPI, los Saldos de efectivo,
   la información emergente de Asignación, las tarjetas de bróker y la página de detalles del bróker.
-- **[Posiciones](../dashboard/positions.md)** y
-  **[Análisis de lotes FIFO](../dashboard/positions.md#fifo-lots-analysis)** — todos los importes excepto los
+- **[Posiciones](../dashboard/positions/index.md)** y
+  **[Análisis de lotes FIFO](../dashboard/positions/lots.md)** — todos los importes excepto los
   precios por unidad, en las tablas, el modal de Detalle del lote y los gráficos, y las cantidades que posees
   (la columna **Cantidad** de Posiciones, las cantidades de los lotes). Un lote parcialmente cerrado muestra su parte abierta, por
   ejemplo `••• (60%)`.
 - **Transacciones** — el importe en efectivo de cada transacción.
-- **[Asignador PAC](../tools/pac-allocator/index.md#reading-the-result)** — todos los importes y
+- **[Asignador PAC](../tools/pac-allocator/result.md)** — todos los importes y
   cantidades del resultado, y los límites de compra de una ruta.
 
 ### 👀 Qué permanece visible

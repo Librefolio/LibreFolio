@@ -139,13 +139,13 @@ ne trahit jamais l'ordre de grandeur. Cela couvre :
 
 - **Tableau de bord**, **Courtiers** et les **panneaux de risque** — leurs montants : les cartes KPI, les Soldes de trésorerie,
   les infobulles d'allocation, les cartes de courtiers et la page de détail d'un courtier.
-- **[Positions](../dashboard/positions.md)** et
-  **[Analyse des lots FIFO](../dashboard/positions.md#fifo-lots-analysis)** — tous les montants sauf les
+- **[Positions](../dashboard/positions/index.md)** et
+  **[Analyse des lots FIFO](../dashboard/positions/lots.md)** — tous les montants sauf les
   prix unitaires, dans les tableaux, la modale de détail du lot et les graphiques, ainsi que les quantités que vous détenez
   (la colonne **Qty** de la table Positions, les quantités des lots). Un lot partiellement clôturé affiche sa part ouverte, par
   exemple `••• (60%)`.
 - **Transactions** — le montant monétaire de chaque transaction.
-- **[Allocateur PAC](../tools/pac-allocator/index.md#reading-the-result)** — tous les montants et
+- **[Allocateur PAC](../tools/pac-allocator/result.md)** — tous les montants et
   quantités du résultat, ainsi que les limites d'achat d'une route.
 
 ### 👀 Ce qui reste visible

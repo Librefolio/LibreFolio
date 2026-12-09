@@ -203,7 +203,7 @@ YOC appears in the shared **Holdings** table used by both the Dashboard Position
 - an unavailable dash has an info icon whose tooltip explains the specific reason and available provenance;
 - show/hide choices are shared between Dashboard and broker views and persist across sessions.
 
-Each row remains broker-specific. In the Dashboard's multi-broker scope, two rows for the same asset can therefore show different values. See [Positions & Analysis](../../../../user/dashboard/positions.md) for the user-facing table guide.
+Each row remains broker-specific. In the Dashboard's multi-broker scope, two rows for the same asset can therefore show different values. See [Positions & Analysis](../../../../user/dashboard/positions/index.md) for the user-facing table guide.
 
 ---
 
@@ -222,6 +222,6 @@ Each row remains broker-specific. In the Dashboard's multi-broker scope, two row
 ## 🔗 Related
 
 - 📊 [Weighted Average Cost](../weighted-average-cost.md) — average-purchase-price denominator
-- 🖥️ [Dashboard Positions](../../../../user/dashboard/positions.md) — column states, formatting, and shared preference
+- 🖥️ [Dashboard Positions](../../../../user/dashboard/positions/index.md) — column states, formatting, and shared preference
 - 💰 [Dividend & Interest Transactions](../../../instruments/transaction-types/dividend-interest.md) — qualifying personal ledger entries
 - ⚙️ [Portfolio Engine](index.md) — position state and metric layer

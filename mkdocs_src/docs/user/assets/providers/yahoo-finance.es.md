@@ -38,7 +38,7 @@ LibreFolio guarda la divisa como `GBP` y los precios tal como los da Yahoo, en p
 activo de este tipo debe tener **Unidades por precio unitario** establecido en 100, o su valor resultará 100 veces demasiado alto. Cuando
 Yahoo informa `GBp`, al seleccionar la línea en **Buscar en línea** se establece 100, con una nota bajo el campo,
 y **Preguntar al proveedor** propone ese valor si el campo indica otra cosa
-([Comprobar los datos del proveedor](../create-edit.md#provider-data-comparison)).
+([Comprobar los datos del proveedor](../create-edit/provider.md#provider-data-comparison)).
 
 ## ⚠️ Límites
 

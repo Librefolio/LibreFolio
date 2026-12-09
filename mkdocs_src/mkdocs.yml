@@ -101,6 +101,11 @@ plugins:
             "🧠 AI Export": "🧠 AI Export"
             "🧰 Tools": "🧰 Strumenti"
             PAC allocator: Allocatore PAC
+            Scenario, Cash, Brokers and Assets: Scenario, liquidità, broker e asset
+            Routing and Targets: Route e obiettivi
+            FX: FX
+            Strategy and Calculation: Strategia e calcolo
+            Reading the Result: Leggere il risultato
             Portfolio rebalancer: Ribilanciatore
             "🏦 Brokers": "🏦 Broker"
             Broker Sharing: Condivisione Broker
@@ -120,6 +125,10 @@ plugins:
             Chart Settings: Impostazioni Grafico
             "📈 Assets": "📈 Asset"
             "Create & Edit": "Crea & Modifica"
+            Price Provider: Provider di prezzi
+            Edit an Asset: Modificare un asset
+            Description, Sectors and Countries: Descrizione, settori e paesi
+            Edit Several Assets: Modificare più asset
             "🔌 Providers": "🔌 Provider"
             Yahoo Finance: Yahoo Finance
             justETF: justETF
@@ -194,6 +203,8 @@ plugins:
             "💸 Transactions": "💸 Transazioni"
             Transaction Form: Modulo Transazione
             "📎 Linked Charges": "📎 Spese collegate"
+            Bulk Workspace: Workspace bulk
+            Relink Events: Ricollegare gli eventi
             In the Form: Nel modulo
             In the List and Workspace: Nella lista e nel workspace
             When a Change Breaks a Link: Quando una modifica rompe il legame
@@ -217,6 +228,11 @@ plugins:
             Generic CSV: CSV Generico
             "📊 Dashboard": "📊 Dashboard"
             Positions & Analysis: Posizioni & Analisi
+            Holdings: Posizioni detenute
+            Return of the Positions: Rendimento delle posizioni
+            Period: Periodo
+            Lots Analysis: Analisi lotti
+            Lots Analysis Blocks: Blocchi dell'analisi lotti
             Allocation: Allocazione
             Risk: Rischio
             "⚙️ Settings": "⚙️ Impostazioni"
@@ -417,6 +433,11 @@ plugins:
             "🧠 AI Export": "🧠 Export IA"
             "🧰 Tools": "🧰 Outils"
             PAC allocator: Allocateur PAC
+            Scenario, Cash, Brokers and Assets: Scénario, liquidités, courtiers et actifs
+            Routing and Targets: Routes et cibles
+            FX: Change
+            Strategy and Calculation: Stratégie et calcul
+            Reading the Result: Lire le résultat
             Portfolio rebalancer: Rééquilibreur de portefeuille
             "🏦 Brokers": "🏦 Courtiers"
             Broker Sharing: Partage de Courtier
@@ -436,6 +457,10 @@ plugins:
             Chart Settings: Paramètres du Graphique
             "📈 Assets": "📈 Actifs"
             "Create & Edit": "Créer & Modifier"
+            Price Provider: Fournisseur de prix
+            Edit an Asset: Modifier un actif
+            Description, Sectors and Countries: Description, secteurs et pays
+            Edit Several Assets: Modifier plusieurs actifs
             "🔌 Providers": "🔌 Fournisseurs"
             Yahoo Finance: Yahoo Finance
             justETF: justETF
@@ -509,6 +534,8 @@ plugins:
             "💸 Transactions": "💸 Transactions"
             Transaction Form: Formulaire de Transaction
             "📎 Linked Charges": "📎 Frais liés"
+            Bulk Workspace: Espace de travail groupé
+            Relink Events: Relier les événements
             In the Form: Dans le formulaire
             In the List and Workspace: Dans la liste et l'espace de travail
             When a Change Breaks a Link: Quand une modification rompt le lien
@@ -532,6 +559,11 @@ plugins:
             Generic CSV: CSV Générique
             "📊 Dashboard": "📊 Tableau de Bord"
             Positions & Analysis: Positions & Analyse
+            Holdings: Détentions
+            Return of the Positions: Rendement des positions
+            Period: Période
+            Lots Analysis: Analyse des lots
+            Lots Analysis Blocks: Blocs de l'analyse des lots
             Allocation: Allocation
             Risk: Risque
             "⚙️ Settings": "⚙️ Paramètres"
@@ -733,6 +765,11 @@ plugins:
             "🧠 AI Export": "🧠 Exportación IA"
             "🧰 Tools": "🧰 Herramientas"
             PAC allocator: Asignador PAC
+            Scenario, Cash, Brokers and Assets: Escenario, liquidez, brókeres y activos
+            Routing and Targets: Rutas y objetivos
+            FX: Cambio
+            Strategy and Calculation: Estrategia y cálculo
+            Reading the Result: Leer el resultado
             Portfolio rebalancer: Reequilibrador de cartera
             "🏦 Brokers": "🏦 Brókeres"
             Broker Sharing: Compartir Broker
@@ -752,6 +789,10 @@ plugins:
             Chart Settings: Ajustes del Gráfico
             "📈 Assets": "📈 Activos"
             "Create & Edit": "Crear & Editar"
+            Price Provider: Proveedor de precios
+            Edit an Asset: Editar un activo
+            Description, Sectors and Countries: Descripción, sectores y países
+            Edit Several Assets: Editar varios activos
             "🔌 Providers": "🔌 Proveedores"
             Yahoo Finance: Yahoo Finance
             justETF: justETF
@@ -825,6 +866,8 @@ plugins:
             "💸 Transactions": "💸 Transacciones"
             Transaction Form: Formulario de Transacción
             "📎 Linked Charges": "📎 Gastos enlazados"
+            Bulk Workspace: Espacio de trabajo masivo
+            Relink Events: Revincular eventos
             In the Form: En el formulario
             In the List and Workspace: En la lista y el espacio de trabajo
             When a Change Breaks a Link: Cuando un cambio rompe el vínculo
@@ -848,6 +891,11 @@ plugins:
             Generic CSV: CSV Genérico
             "📊 Dashboard": "📊 Panel"
             Positions & Analysis: Posiciones y Análisis
+            Holdings: Posiciones en cartera
+            Return of the Positions: Rentabilidad de las posiciones
+            Period: Periodo
+            Lots Analysis: Análisis de lotes
+            Lots Analysis Blocks: Bloques del análisis de lotes
             Allocation: Asignación
             Risk: Riesgo
             "⚙️ Settings": "⚙️ Configuración"
@@ -1068,7 +1116,13 @@ nav:
           - Overview: user/dashboard/index.md
           - KPI Cards: user/dashboard/kpi-cards.md
           - Charts: user/dashboard/charts.md
-          - Positions & Analysis: user/dashboard/positions.md
+          - Positions & Analysis:
+              - Overview: user/dashboard/positions/index.md
+              - Holdings: user/dashboard/positions/holdings.md
+              - Return of the Positions: user/dashboard/positions/return-chart.md
+              - Period: user/dashboard/positions/period.md
+              - Lots Analysis: user/dashboard/positions/lots.md
+              - Lots Analysis Blocks: user/dashboard/positions/lot-blocks.md
           - Allocation: user/dashboard/allocation.md
           - Risk: user/dashboard/risk.md
       - 🏦 Brokers:
@@ -1084,6 +1138,8 @@ nav:
               - In the Form: user/transactions/linked-charges/form.md
               - In the List and Workspace: user/transactions/linked-charges/list.md
               - When a Change Breaks a Link: user/transactions/linked-charges/changes.md
+          - Bulk Workspace: user/transactions/bulk-workspace.md
+          - Relink Events: user/transactions/relink-events.md
           - 📥 Import from Broker:
               - Overview: user/transactions/import/index.md
               - How to Import: user/transactions/import/how-to.md
@@ -1126,11 +1182,22 @@ nav:
                   - Generic CSV: user/transactions/import/generic-csv.md
       - 🧰 Tools:
           - Overview: user/tools/index.md
-          - PAC allocator: user/tools/pac-allocator/index.md
+          - PAC allocator:
+              - Overview: user/tools/pac-allocator/index.md
+              - Scenario, Cash, Brokers and Assets: user/tools/pac-allocator/scenario.md
+              - Routing and Targets: user/tools/pac-allocator/routing-targets.md
+              - FX: user/tools/pac-allocator/fx.md
+              - Strategy and Calculation: user/tools/pac-allocator/strategy.md
+              - Reading the Result: user/tools/pac-allocator/result.md
           - Portfolio rebalancer: user/tools/portfolio-rebalancer/index.md
       - 📈 Assets:
           - Overview: user/assets/index.md
-          - Create & Edit: user/assets/create-edit.md
+          - Create & Edit:
+              - Overview: user/assets/create-edit/index.md
+              - Price Provider: user/assets/create-edit/provider.md
+              - Edit an Asset: user/assets/create-edit/edit.md
+              - Description, Sectors and Countries: user/assets/create-edit/profile-data.md
+              - Edit Several Assets: user/assets/create-edit/bulk-edit.md
           - Correlation: user/assets/correlation.md
           - 🔎 Asset Detail:
               - Overview: user/assets/detail/index.md

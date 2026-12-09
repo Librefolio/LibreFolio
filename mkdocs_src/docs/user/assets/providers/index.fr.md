@@ -3,7 +3,7 @@
 Un fournisseur maintient à jour les prix d’un actif pour vous : le prix du jour, son historique et, pour certains,
 des détails comme le type ou le secteur. Chaque actif a au plus un fournisseur : sélectionnez un
 résultat de **Rechercher en ligne** pour le connecter, ou configurez-le vous-même dans l’**Affectation du fournisseur** — voir
-[Créer et modifier](../create-edit.md).
+[Créer et modifier](../create-edit/index.md).
 
 <div class="grid cards" style="margin-top: 1.5rem; margin-bottom: 2rem;">
     <a href="yahoo-finance/" class="card-link" style="flex-direction: column; align-items: stretch; gap: 0.5rem;">

@@ -109,7 +109,7 @@ Al volver a un bróker que ya abriste, se muestran sus últimas cifras de inmedi
 
 ## 🔍 Pestaña Posiciones
 
-La pestaña **Posiciones** enumera lo que tienes en este bróker, en el mismo panel que las [Posiciones del Panel](../dashboard/positions.md):
+La pestaña **Posiciones** enumera lo que tienes en este bróker, en el mismo panel que las [Posiciones del Panel](../dashboard/positions/index.md):
 
 <div class="lf-screenshot-carousel" data-carousel="carousel-broker-positions" data-carousel-interval="6000" data-show-titles="true" style="margin: 1.5rem 0 2.5rem 0;">
   <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="brokers" data-name="positions-holdings-table" data-title="📋 Cartera (Tabla)" alt="Vista de tabla de la cartera del bróker">
@@ -120,7 +120,7 @@ La pestaña **Posiciones** enumera lo que tienes en este bróker, en el mismo pa
 
 - **Cartera** muestra tus posiciones (cantidad, valor, peso); **Periodo** muestra las ganancias y pérdidas de cada posición durante las fechas seleccionadas. Ambas vistas se presentan como **Tabla** o **Mapa**.
 - La columna **YOC** es el [Rendimiento sobre coste](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/yield-on-cost.md) de cada posición en este bróker.
-- **Analizar lotes** abre el panel de [Análisis de lotes FIFO](../dashboard/positions.md#fifo-lots-analysis) debajo de la lista: encuéntralo en el menú **⋮** de una fila, o haz clic con el botón derecho en el activo de la tabla o del mapa (en un teléfono, mantén pulsada su fila en la tabla).
+- **Analizar lotes** abre el panel de [Análisis de lotes FIFO](../dashboard/positions/lots.md) debajo de la lista: encuéntralo en el menú **⋮** de una fila, o haz clic con el botón derecho en el activo de la tabla o del mapa (en un teléfono, mantén pulsada su fila en la tabla).
 
 ---
 

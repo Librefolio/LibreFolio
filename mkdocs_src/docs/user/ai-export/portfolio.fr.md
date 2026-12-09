@@ -11,7 +11,7 @@ Dans le **Tableau de bord**, sélectionnez **Export IA** dans la barre d'outils,
 L'export suit le [tableau de bord](../dashboard/index.md) :
 
 - les courtiers que vous **possédez** avec une part supérieure à 0 %, restreints par le filtre de courtiers lorsqu'il est actif ; les courtiers partagés avec vous en tant qu'éditeur ou lecteur sont exclus. Lorsqu'un filtre est actif, le prompt nomme tout de même tous les courtiers que vous possédez, y compris ceux qui sont exclus (voir [Confidentialité](index.md#privacy)) ;
-- **votre part** de chaque courtier, dans les positions, les liquidités et les lots FIFO : pour un courtier que vous codétenez à 50 %, l'export en compte la moitié. Le panneau [Analyse des lots FIFO](../dashboard/positions.md#fifo-lots-analysis) de l'application affiche quant à lui les montants complets du courtier ; ses lots et ceux de l'export peuvent donc différer ;
+- **votre part** de chaque courtier, dans les positions, les liquidités et les lots FIFO : pour un courtier que vous codétenez à 50 %, l'export en compte la moitié. Le panneau [Analyse des lots FIFO](../dashboard/positions/lots.md) de l'application affiche quant à lui les montants complets du courtier ; ses lots et ceux de l'export peuvent donc différer ;
 - la devise du tableau de bord, la date d'export correspondant au dernier jour de sa plage de dates.
 
 Le bouton s'active une fois que le tableau de bord a chargé vos courtiers, et reste désactivé si vous n'en possédez aucun avec une part supérieure à 0 %.

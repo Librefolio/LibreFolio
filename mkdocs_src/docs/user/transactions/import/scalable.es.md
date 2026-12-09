@@ -96,7 +96,7 @@ El dinero que mueves entre la cuenta de valores y la cuenta remunerada aparece e
 
 1. la cuenta de la que sale el dinero registra un **Retiro**;
 2. la cuenta a la que llega registra un **Depósito**, el mismo día y por el mismo importe;
-3. fusionas los dos en una sola **Transferencia de fondos**: tras la importación, mientras las [nuevas filas](../index.md#bulk-workspace) esperan a **Guardar todo**, LibreFolio te sugiere los pares, y pregunta antes de guardar si no los has revisado.
+3. fusionas los dos en una sola **Transferencia de fondos**: tras la importación, mientras las [nuevas filas](../bulk-workspace.md) esperan a **Guardar todo**, LibreFolio te sugiere los pares, y pregunta antes de guardar si no los has revisado.
 
 ??? info "🔍 Cómo se encuentran los pares, y cómo corregirlos"
 

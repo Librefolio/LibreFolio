@@ -206,13 +206,13 @@ Which single assets weigh most? **Asset** splits the portfolio asset by asset in
 
 - **Now** — a pie with the weight of every asset on the last day of the selected range. Each slice shows its asset's icon — its own, or its type's when it has none or it cannot be loaded; the cash shows the Liquidity one. There is no legend: hover a slice to read the asset type, as a badge, then the name, the share and the amount.
 - **History** — how the distribution by asset changed over time. **Closed positions are included**, so an asset you sold still shows in the days you held it.
-- **Colours** follow the weight today: the heaviest asset gets the first colour, then the others by weight, then the closed assets, the most recently closed first. The pie, the history and the lines of [Return of the positions](positions.md#return-of-the-positions) use the same colour for the same asset.
+- **Colours** follow the weight today: the heaviest asset gets the first colour, then the others by weight, then the closed assets, the most recently closed first. The pie, the history and the lines of [Return of the positions](positions/return-chart.md) use the same colour for the same asset.
 
 ### 🍩 Two rings by type {: #allocation-type-rings }
 
 As soon as you hold an asset with a subtype, such as an **Equity ETF** or **Real estate crowdfunding**, the **Now** donut of **Type** draws two rings:
 
-- **Inner ring** — one slice per family, with its icon where it fits: all your ETFs (generic **ETF** and every subtype) together, **Crowdfund** with **Real estate crowdfunding**, and every other type, **Liquidity** included, on its own. These are the families the asset [Type menu](../assets/create-edit.md#choosing-the-asset-type) groups together.
+- **Inner ring** — one slice per family, with its icon where it fits: all your ETFs (generic **ETF** and every subtype) together, **Crowdfund** with **Real estate crowdfunding**, and every other type, **Liquidity** included, on its own. These are the families the asset [Type menu](../assets/create-edit/index.md#choosing-the-asset-type) groups together.
 - **Outer ring** — thinner and set apart, it splits each family that holds a subtype into its members, in shades of the family's colour, captioned where there is room. The generic member reads *Generic ETF* or *Generic Crowdfund*.
 - **Hover** a slice for its share and amount; on the outer ring, a last line starting with **↳** gives the whole family's share.
 - **The legend** lists families only: clicking one hides its slices on both rings.
