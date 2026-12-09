@@ -99,7 +99,7 @@ after **Register**:
 
 After registering, you are back on the login page. Log in with your username (or email) and your
 password. Type your username exactly as you chose it, capitals included. If your username contains
-an `@`, which accounts created before version 1.3 may have, log in with your email address instead.
+an `@`, log in with your email address instead.
 If LibreFolio asked you to confirm your email address, open the link it emailed you
 first: see [If LibreFolio Asks You to Confirm Your Email](#verify-email).
 
