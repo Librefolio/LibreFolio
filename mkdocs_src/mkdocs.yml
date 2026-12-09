@@ -1041,6 +1041,8 @@ extra_javascript:
   - javascripts/bmc-widget.js
   # Long code in a table cell wraps
   - javascripts/table-code-wrap.js
+  # Home page «Stay updated» box: download statistics and GitHub counts, read live
+  - javascripts/home-stats.js
 
 nav:
   - Home: index.md
