@@ -55,7 +55,7 @@ part. Only the hourly budget of the instance bounds them.
 
 The per-address limits — `ADDRESS_BUDGET` and the limit on failed sign-ins that «send the link again» consults — count
 a request by `rate_limit_address(request)` of `backend/app/services/platform/client_address.py`, through its key
-`client_rate_key()`. The details are in [The Client's Address](../../architecture/security.md#client-address).
+`client_rate_key()`. The details are in [The Client's Address](../../architecture/security/deployment.md#client-address).
 
 - **The key**: an IPv4 address as it is, an IPv4-mapped IPv6 address as its IPv4 form, an IPv6 client by its /64,
   which one subscriber usually holds whole. `client_rate_key()` is the one rule for every per-client limit.
@@ -88,7 +88,7 @@ set only where every request crosses that proxy.
 
 `backend/app/utils/runtime/rate_window.py` is the one primitive for every limit that counts events in a moving window:
 the hourly email budget, the per-address and per-mailbox limits above, and the
-[limit on failed sign-ins](../../architecture/security.md#login-limit). A new limit of this kind uses it instead of a
+[limit on failed sign-ins](../../architecture/security/passwords.md#login-limit). A new limit of this kind uses it instead of a
 counter of its own.
 
 | Member | Contract |

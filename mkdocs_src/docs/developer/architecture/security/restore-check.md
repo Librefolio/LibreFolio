@@ -255,7 +255,7 @@ limit.
   `backup_max_upload_mb()`, `0` when that is `0`.
 - It then raises what the upload limit raises (`BackupConfigError`, `ProfileDefaultError`): it fails closed through the
   upload limit's own entry.
-- It has no entry of its own in `ENVIRONMENT_PROFILE_DEFAULTS` ([Settings](../settings.md)): a multiple, it follows a
+- It has no entry of its own in `ENVIRONMENT_PROFILE_DEFAULTS` ([Settings](../settings/index.md)): a multiple, it follows a
   provider's own upload limit.
 
 **Why 8.** SQLite databases deflate about 4:1 (measured: the test database 4.1×, a 52 MB synthetic price history

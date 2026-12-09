@@ -1,6 +1,6 @@
 # 🔑 Password-Reset Links {: #reset-links }
 
-A reset link is a `password_reset` [account token](../security.md#account-tokens): 30 minutes, single use, link
+A reset link is a `password_reset` [account token](../security/account-tokens.md#account-tokens): 30 minutes, single use, link
 `/reset-password#token=…`, bound to its account (`user_id`). Unlike `./dev.py user reset`, the administrator does not
 choose the new password: whoever spends the link does.
 
@@ -31,7 +31,7 @@ It first revokes the account's live reset links, so only the newest one works. I
 
 `POST /api/v1/auth/password-reset` `{token, new_password}` is public.
 
-1. `new_password` must meet the [password rules](../security.md#password-rules), checked before the token is read: a
+1. `new_password` must meet the [password rules](../security/passwords.md#password-rules), checked before the token is read: a
    weak one is `400` `PASSWORD_TOO_WEAK`, and the link is neither spent nor inspected, so a valid link stays valid.
 2. `complete_password_reset()` consumes the token and hashes the new password with bcrypt in a worker thread.
 3. In one commit, it ends every session of the account, revokes its other live reset links and retires its setup
@@ -45,7 +45,7 @@ A link that is not valid (used, expired, revoked, unknown or of another purpose)
 ## 🚫 Revoked
 
 A change of the account's password or address revokes its live reset links, whoever issued them, in the commit of the
-change ([Session Revocation](../security.md#session-revocation)):
+change ([Session Revocation](../security/sessions.md#session-revocation)):
 
 - a password change;
 - an email change (the same address in another A–Z case is none);
@@ -56,6 +56,6 @@ change ([Session Revocation](../security.md#session-revocation)):
 ## 🔗 Related
 
 - The web pages of the links, `/invite` and `/reset-password`:
-  [Authentication Components](../../frontend/components/features/auth.md#link-pages).
+  [Authentication Components](../../frontend/components/features/auth/link-pages.md#link-pages).
 - Tests: `./dev.py test api registration` (`backend/test_scripts/test_api/test_registration_api.py`) covers the
   password reset and its password rules.

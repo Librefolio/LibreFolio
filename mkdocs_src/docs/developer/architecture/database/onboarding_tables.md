@@ -63,7 +63,7 @@ Table `user_onboarding_step_progress`: the per-step progress of the step-managed
 
 - `transaction_bulk_guide`: the `transaction.bulk.*` steps;
 - `import_guide`: the `import.*` steps, one per import wizard step, plus `import.bulk`
-  ([The contextual import guide](../../frontend/components/features/import-wizard.md#import-guide-wiring)).
+  ([The contextual import guide](../../frontend/components/features/import-wizard/onboarding-guide.md#import-guide-wiring)).
 
 The same columns as the flow table plus `step_id` (`VARCHAR(100)`), with `UNIQUE (user_id, flow, step_id)`
 (`uq_user_onboarding_step_progress_user_flow_step`), the same `status` and `version` checks and the same cascading

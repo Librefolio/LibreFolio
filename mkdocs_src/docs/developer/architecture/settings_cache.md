@@ -126,7 +126,7 @@ reaches only the worker that served the request. A restart empties every worker'
   lock: destructive actions for unlocked admins only.
 
 The status endpoint itself answers any authenticated user. See
-[Settings components](../frontend/components/features/settings.md).
+[Settings components](../frontend/components/features/settings/index.md).
 
 ## 🧪 Tests
 

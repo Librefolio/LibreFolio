@@ -129,7 +129,7 @@ account read again ([Decided under the write lock](admin_api.md#decided-under-th
   the traceback.
 - **Blocked instance**: the own deletion and its preview are on `ALLOWED_WHEN_BLOCKED`
   (`backend/app/api/v1/instance_block.py`). The administrator's preview and deletion are not: `423` for a signed-in
-  caller, `401` for anyone else ([Instance Block](../security.md#instance-block)).
+  caller, `401` for anyone else ([Instance Block](../security/instance-block.md#instance-block)).
 
 ---
 

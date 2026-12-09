@@ -133,7 +133,7 @@ account that never confirmed one).
 An emailed link whose email does not go loses its address and stays as a hold
 ([Emailing a Link](verification-links.md#verification-email)). Both last 24 hours, the default lifetime of the
 `email_verification` purpose, and the link is `/verify-email#token=…`
-([Single-use Account Tokens](../../architecture/security.md#account-tokens)).
+([Single-use Account Tokens](../../architecture/security/account-tokens.md#account-tokens)).
 
 ---
 

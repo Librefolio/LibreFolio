@@ -2,7 +2,7 @@
 
 The frontend of [email verification](verification.md): the page of a verification link, `/verify-email`, and the
 sign-in's notice for an account that waits, with the hooks in the accounts components. The page shares its token
-handling with the other link pages ([Account Link Pages](../../frontend/components/features/auth.md#link-pages)).
+handling with the other link pages ([Account Link Pages](../../frontend/components/features/auth/link-pages.md#link-pages)).
 
 ---
 
@@ -50,7 +50,7 @@ handling with the other link pages ([Account Link Pages](../../frontend/componen
 ## 🔓 The `/verify-email` Page
 
 1. **On mount** the page takes the token out of the address bar, with `takeLinkToken()` and `replaceAddress()`
-   ([Account Link Pages](../../frontend/components/features/auth.md#link-pages)), keeps it in memory and shows
+   ([Account Link Pages](../../frontend/components/features/auth/link-pages.md#link-pages)), keeps it in memory and shows
    `ready`.
 2. **In `ready`** it shows `email.verification.page.ready`, the button **Confirm my email address**
    (`email.verification.page.confirm`, the words of the email's button) and, under it,
@@ -72,7 +72,7 @@ nothing ([`POST /email/verification/confirm`](api.md#api-verification-confirm)).
 - **A refused link**: its status, after the click.
 - **A blocked instance**: `blocked`, without **Retry**. The block stopped the request before the route, so the link is
   untouched and works again once the instance is unblocked. The anonymous 401 reaches the page because the interceptor
-  does not redirect a 401 on a link page ([A 401 on a Link Page](../../frontend/components/features/auth.md#link-page-401)).
+  does not redirect a 401 on a link page ([A 401 on a Link Page](../../frontend/components/features/auth/link-pages.md#link-page-401)).
 - **Any other failure**: `error`, with **Retry**, which is `confirm()` again, on the token the page kept.
 - **A link pasted into a tab already on the page** changes only the fragment: a `hashchange` listener reads it and
   brings the page back to `ready`, waiting for a click too. A fragment without a token changes nothing.

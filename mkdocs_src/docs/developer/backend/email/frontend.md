@@ -15,7 +15,7 @@ are in [Verification Frontend](verification-frontend.md).
 | `sendLinkApi.ts`, `SendLinkByEmail.svelte` | «Send by email» ([below](#send-by-email)) |
 | `forgotPasswordApi.ts`, `forgotCooldown.ts`, `ForgotPasswordEmailForm.svelte` | The «forgot password» form ([below](#forgot-form)) |
 | `verificationApi.ts`, `VerifyEmailCard.svelte`, `VerificationNotice.svelte` | Email verification ([Verification Frontend](verification-frontend.md)) |
-| `emailChangeApi.ts`, `EmailChangeCard.svelte` | The page of an email change link, `/confirm-email-change` ([The Email Link Pages](../../frontend/components/features/auth.md#link-pages-email)) |
+| `emailChangeApi.ts`, `EmailChangeCard.svelte` | The page of an email change link, `/confirm-email-change` ([The Email Link Pages](../../frontend/components/features/auth/link-pages.md#link-pages-email)) |
 
 ---
 
@@ -79,7 +79,7 @@ The emails' own texts stay in the backend catalogue ([The Catalogue](messages.md
 
 ### 🗂️ The Registry Entry
 
-`SETTINGS_TABS`, the [tab registry](../../frontend/components/features/settings.md#tab-registry) of the Settings page,
+`SETTINGS_TABS`, the [tab registry](../../frontend/components/features/settings/tab-registry.md#tab-registry) of the Settings page,
 registers the tab:
 
 ```ts
@@ -117,8 +117,8 @@ The [Email Tab](#email-tab) reads and writes through four modules.
 - **Otherwise** it runs `checkAddress()` and maps its verdict: `match` to `match`, `mismatch` to `otherInstance`,
   `unverifiable` to `unreachable`. That helper (`settings/users/addressProbe.ts`) is imported as it is, never copied;
   its nonce, its CORS simple request and its 8-second timeout are in
-  [LinkShare](../../frontend/components/features/settings.md#linkshare) and
-  [Address Probe](../../architecture/security.md#address-probe).
+  [LinkShare](../../frontend/components/features/settings/account-links.md#linkshare) and
+  [Address Probe](../../architecture/security/address-probe.md#address-probe).
 - **`emailText.ts`** maps every code to a whole i18n key and every state to whole classes of the theme roles
   (`*-lf-*`), as string literals that the i18n audit and the colour gates can see: `STATE_LABEL_KEYS`,
   `STATE_BADGE_CLASSES`, `NOTICE_CLASSES`, `OUTCOME_CLASSES`.
@@ -141,12 +141,12 @@ administrator ([`POST /email/links`](api.md#api-links)), and the «forgot passwo
 ([`POST /email/password-reset`](api.md#api-password-reset)). The accounts components host them:
 
 - **«Send by email»**: `{id: 'send-by-email', component: SendLinkByEmail, visible: () => sendByEmailVisible()}` in
-  `LINK_SHARE_ACTIONS` ([Link-Share Actions Registry](../../frontend/components/features/settings.md#link-share-actions)):
+  `LINK_SHARE_ACTIONS` ([Link-Share Actions Registry](../../frontend/components/features/settings/account-links.md#link-share-actions)):
   both share dialogs draw it under the link while `email.links` is true. `SendLinkByEmail` imports only a type from the
   registry, so the two modules form no cycle.
 - **The «forgot password» form**: `ForgotPasswordCard` calls `instanceConfig.load()` on mount and, while `email.links`
   of `GET /system/instance` is true, shows `ForgotPasswordEmailForm` in place of its warning
-  (`forgot-email-unavailable`) ([ForgotPasswordCard](../../frontend/components/features/auth.md#forgotpasswordcard)).
+  (`forgot-email-unavailable`) ([ForgotPasswordCard](../../frontend/components/features/auth/sign-in-cards.md#forgotpasswordcard)).
 - **Below the form**: on a self-hosted instance the box of server commands stays, in a panel closed by default; on a
   managed one `forgot-ask-admin` takes its place.
 - **A failed read**: when the request fails before any answer (`instanceConfig.failed`, never `loaded`), `email.links`

@@ -13,15 +13,15 @@ FastAPI). Two kinds of route are the exception:
 |-------|------------------|
 | `POST /auth/login` | Sign-in itself, under the [failed sign-in limit](passwords.md#login-limit) |
 | `POST /auth/logout` | Clears the session cookie |
-| `POST /auth/register` | A new account, under the [password rules](passwords.md#password-rules), the [registration mode](../access_control.md#registration-modes) and the [user limit](../access_control.md#user-limit) |
+| `POST /auth/register` | A new account, under the [password rules](passwords.md#password-rules), the [registration mode](../access_control/registration.md#registration-modes) and the [user limit](../access_control/registration.md#user-limit) |
 | `POST /auth/tokens/inspect` | The status of an invitation, password-reset or setup link, for whoever holds its token: see [Links in use](account-token-links.md#account-token-links) |
 | `POST /auth/password-reset` | Spends a password-reset link: a new password, under the [password rules](passwords.md#password-rules), and every session of the account ended |
-| `POST /auth/setup` | Spends the setup link of the [initial administrator](../access_control.md#initial-admin): its password, under the [password rules](passwords.md#password-rules), the account activated and signed in |
+| `POST /auth/setup` | Spends the setup link of the [initial administrator](../access_control/initial_admin.md#initial-admin): its password, under the [password rules](passwords.md#password-rules), the account activated and signed in |
 | `GET /auth/address-probe` | Whether this instance issued a nonce: `{match}` and nothing else, readable from any origin; see [Address Probe](address-probe.md#address-probe) |
 | `GET /auth/address-probe.png` | The same bit as the width of a PNG, 1×1 or 2×1; see [Address Probe](address-probe.md#address-probe) |
 | `GET /system/health` | Liveness: the server answers |
 | `GET /system/info` | The app version only without a valid session (`SystemInfoPublicResponse`), everything with one (`SystemInfoResponse`): see [System Information and Readiness](#system-info-and-readiness) |
-| `GET /system/instance` | The instance configuration the login page needs: see [Public instance configuration](../settings.md#public-instance-configuration), and [The First-Account Flag](#first-account-open) |
+| `GET /system/instance` | The instance configuration the login page needs: see [Public instance configuration](../settings/public_instance.md#public-instance-configuration), and [The First-Account Flag](#first-account-open) |
 | `GET /system/ready` | Readiness for health checks and orchestrators: see [System Information and Readiness](#system-info-and-readiness) |
 | `GET /utilities/*` | Reference data (countries, currencies, sectors), no user data |
 | `GET /ai-export/catalog` | The static AI Export catalogue, no user data |
@@ -36,7 +36,7 @@ table is empty, an inactive account counted (`first_account_open(session)` in
 `backend/app/services/accounts/registration_service.py`).
 
 The login page needs it. The first account of an empty instance can be created in any
-[registration mode](../access_control.md#registration-modes) and becomes the administrator. So the page offers
+[registration mode](../access_control/registration.md#registration-modes) and becomes the administrator. So the page offers
 **Register here** while the flag is true, even on an instance that registers by invitation, the default of a new
 install.
 
@@ -48,14 +48,14 @@ Publishing the flag is accepted, for three reasons:
   administrator manual asks to register before exposing the instance ([Global Settings](../../../admin/settings.md),
   section «Who Can Sign Up»).
 - **An instance with an initial administrator never shows it.** With `LIBREFOLIO_ADMIN_EMAIL`
-  ([The Initial Administrator](../access_control.md#initial-admin)), the `admin-bootstrap` startup step creates the
+  ([The Initial Administrator](../access_control/initial_admin.md#initial-admin)), the `admin-bootstrap` startup step creates the
   administrator, inactive, before the first request. The instance is never empty while it serves, so the flag is false
   from the start. Without the variable, a managed instance starts empty, like any other.
 
 ## 📢 The Open-Registration Warning {: #open-registration-warning }
 
 The web app warns an administrator who reaches an instance whose
-[registration mode](../access_control.md#registration-modes) is `open` through a host that is not local: anyone who
+[registration mode](../access_control/registration.md#registration-modes) is `open` through a host that is not local: anyone who
 finds the instance can create an account. The warning is advice, nothing more.
 
 - **It blocks nothing.** The registration rule stays the server's (`register_user()`). The warning is an
@@ -73,8 +73,8 @@ finds the instance can create an account. The warning is advice, nothing more.
 
 The «Security» tab of Settings › Administration lists the same warning among its findings, from the same
 `openRegistrationNoticeFor()`, whether or not the notice was closed
-([SecurityTab](../../frontend/components/features/settings.md#securitytab)). The watcher:
-[Open-Registration Warning](../../frontend/components/features/auth.md#open-registration-notice); administrator side:
+([SecurityTab](../../frontend/components/features/settings/security.md#securitytab)). The watcher:
+[Open-Registration Warning](../../frontend/components/features/auth/after-login.md#open-registration-notice); administrator side:
 «The Open-Registration Warning» in [Global Settings](../../../admin/settings.md).
 
 ## 🩺 System Information and Readiness {: #system-info-and-readiness }
@@ -149,7 +149,7 @@ Some need more than a session:
 
 | Routes | Extra requirement |
 |--------|-------------------|
-| `/users`, every route but `/users/search` | An administrator (`require_admin`): see [Administrator API](../access_control.md#admin-user-api) |
+| `/users`, every route but `/users/search` | An administrator (`require_admin`): see [Administrator API](../access_control/admin_api.md#admin-user-api) |
 | `GET /security/checks` | An administrator: see [The Checks on Demand](configuration-checks.md#security-checks-endpoint) |
 | A personal uploaded file | Its uploader or an administrator: see [Uploaded Files: Common and Personal](requests-and-errors.md#upload-scope) |
 
@@ -197,10 +197,10 @@ Notes on the table:
   `SecretFileError` or `SleepWakeConfigError`; `panel_status_token()` (`backend/app/config/hosting_panel.py`) raises
   `SecretFileError` or `HostingPanelConfigError`. For the two ticket-only scopes, `read_token` always answers `None`,
   so no token opens them; without the panel's public keys they are off (`404`).
-- **The setup status.** `GET /panel/status` answers what [`admin_setup_status()`](../access_control.md#setup-status)
+- **The setup status.** `GET /panel/status` answers what [`admin_setup_status()`](../access_control/setup_link.md#setup-status)
   reads, with the instance's `mode` and its `restore`, the counts `users_used` and `users_limit`, `owner_email_change`
   (`pending`, `blocked` or `null`), `instance_key` ([The Key Check](secrets.md#instance-key-check)) and
-  `users_over_limit`, a yes or no ([Over the limit](../access_control.md#user-limit)): never a name or an address.
+  `users_over_limit`, a yes or no ([Over the limit](../access_control/registration.md#user-limit)): never a name or an address.
 - **The metrics.** `collect_panel_metrics()` in `backend/app/services/platform/hosting_panel/metrics.py` collects them;
   the answer is `PanelMetricsResponse`.
 
@@ -239,7 +239,7 @@ Every refusal but the `404` has the body `{"detail": {"code": …, "message": �
 ### ⚙️ Limiter, log line, OpenAPI {: #panel-access-details }
 
 - **The limiter.** `PANEL_ATTEMPTS`, built by `new_panel_attempts()`: one
-  [sliding-window limiter](../../backend/email.md#rate-window) for all scopes, `PANEL_ATTEMPT_LIMIT` (20) refused
+  [sliding-window limiter](../../backend/email/limits.md#rate-window) for all scopes, `PANEL_ATTEMPT_LIMIT` (20) refused
   credentials per key in `PANEL_ATTEMPT_WINDOW_SECONDS` (600), in memory and per process.
 - **The limiter in tests.** The dependency reads the module attribute at each call, so a test puts its own in place:
   `monkeypatch.setattr(access, "PANEL_ATTEMPTS", SlidingWindowLimiter(20, 600, clock=fake))`. The autouse fixture

@@ -55,7 +55,7 @@ the browser and is checked by hand.
 ## 🔒 PasswordStrength {: #passwordstrength }
 
 A strength meter using `zxcvbn-ts`, with the checklist of the
-[password rules](../../../../architecture/security.md#password-rules)
+[password rules](../../../../architecture/security/passwords.md#password-rules)
 (`lib/components/ui/input/PasswordStrength.svelte`, Svelte 5 runes). Nothing is drawn while the password is empty;
 otherwise the meter is `password-strength-meter`.
 
@@ -79,7 +79,7 @@ otherwise the meter is `password-strength-meter`.
   neither drawn nor checked: the server decides it.
 - **`rules`**: the rules a server published for another password, such as a secure backup's
   (`GET /backup/instance/options`: the accounts' rules with a longer minimum, see
-  [Password Rules](../../../../architecture/security.md#password-rules)). A list, even an empty one, replaces the
+  [Password Rules](../../../../architecture/security/passwords.md#password-rules)). A list, even an empty one, replaces the
   instance's for the checklist and for `valid`; an empty list means no rule. `null` or absent: the instance's rules.
   `BackupDownloadCard` (`lib/features/backup/`) passes them.
 - **`valid`**: a form that needs a valid password binds to it (`bind:valid`) instead of keeping its own copy of the

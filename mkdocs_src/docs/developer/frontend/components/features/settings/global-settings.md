@@ -34,7 +34,7 @@ System-wide configuration with a lock toggle, by category (each with its own ent
 - With `canEdit: false` it would show a read-only indicator (`settings-readonly-indicator`) instead of the lock toggle
   (`settings-lock-toggle`) and the bulk Save/Undo/Reset actions: a branch the interface does not reach.
 - Hiding the tab hides no value: the app reads the global settings for every signed-in user, through
-  `GET /api/v1/settings/global` ([Settings System](../../../../architecture/settings.md)).
+  `GET /api/v1/settings/global` ([Settings System](../../../../architecture/settings/index.md)).
 
 **Shared wrappers.** For the four new-user defaults (`default_language`, `default_currency`, `default_theme`,
 `default_chart_line_shape`) and for `registration_mode`, the tab reuses the **same shared `Setting*` wrappers as the
@@ -72,7 +72,7 @@ bar, `limit_locked` of `GET /backup/instance/storage` (`getInstanceStorage`). Th
   a save does, shared with the [Users tab](users.md#userstab).
 
 The server variable `LIBREFOLIO_REGISTRATION` can pin it
-([Registration Modes](../../../../architecture/access_control.md#registration-modes)). The tab learns it from the
+([Registration Modes](../../../../architecture/access_control/registration.md#registration-modes)). The tab learns it from the
 [instance configuration](../../../state/app-state.md#instance-config),
 `instanceConfig.config.accounts.registration_locked`:
 

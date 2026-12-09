@@ -10,7 +10,7 @@ the words the interface shows.
 `lib/features/settings/AccountDeletionDialog.svelte`: the one dialog for deleting an account, one's own from
 [ProfileTab](profile.md#profiletab) or another's from [UsersTab](users.md#userstab). A `ModalBase` with `trapFocus`.
 The rule it shows and applies is the backend's:
-[Deleting an Account](../../../../architecture/access_control.md#admin-account-deletion).
+[Deleting an Account](../../../../architecture/access_control/account_deletion.md#admin-account-deletion).
 
 | Prop | Role |
 |---|---|

@@ -131,7 +131,7 @@ language.
 
 **In the import wizard.** Right after an upload, the wizard asks the endpoint about the broker's default import
 plugin. When that plugin refuses the file, the wizard shows the reason under *Notes from the plugin* in its
-[wrong-broker prompt](../../../frontend/components/features/import-wizard.md#broker-mismatch).
+[wrong-broker prompt](../../../frontend/components/features/import-wizard/broker-mismatch.md#broker-mismatch).
 
 - The reason is translated as `importWizard.parseRefusal.<code>`, with `context` as its parameters; the English
   `message` is the fallback when the refusal has no code or the code no translation.

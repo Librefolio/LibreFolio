@@ -52,7 +52,7 @@ flowchart TD
 
 1. It revokes the waiting administrator's setup links.
 2. Under the write lock that revocation took, it reads «waiting» again
-   ([The Setup Link's Lifecycle](../security.md#setup-link-lifecycle)): an account set up meanwhile gets no link.
+   ([The Setup Link's Lifecycle](../security/account-token-links.md#setup-link-lifecycle)): an account set up meanwhile gets no link.
 3. Otherwise it issues a generated link, 72 hours, which the command prints as `reset-link` prints its link: the full
    address with `LIBREFOLIO_PUBLIC_URL`, otherwise the path and a note. It sends no email.
 
@@ -69,7 +69,7 @@ account whose password nobody knows, until `user reset` or a [reset link](reset_
 
 Whatever the way, the account's setup links are retired in the transaction of the change, with
 `token_service.retire_tokens(…, purpose=AccountTokenPurpose.ADMIN_SETUP)`: revoked and consumed at once
-([Revocation](../security.md#account-token-revocation)). The callers:
+([Revocation](../security/account-tokens.md#account-token-revocation)). The callers:
 
 - **an activation**: `user_service.set_user_active()` (`user activate`), and `user_service.update_user_status()`
   (`PATCH /users/{user_id}`), which refuses the waiting administrator itself first (`409` `PENDING_SETUP`);
@@ -110,7 +110,7 @@ Set up another way but still inactive, it waits no more and holds no place, as a
   after the [protection hook](admin_api.md#account-protection). The account keeps its role until its setup: its link
   is cancelled, or the account deleted, instead.
 
-**The Users tab** ([UserRow](../../frontend/components/features/settings.md#userrow)) draws the account with the badge
+**The Users tab** ([UserRow](../../frontend/components/features/settings/users.md#userrow)) draws the account with the badge
 *Waiting for setup*; **Cancel setup link** in place of **Reactivate**; **Remove administrator** turned off with the
 reason `pending-setup`; **Delete** enabled; and a hint that names `dev.py user setup-link`. On a protected account, all
 three buttons are off with the reason `protected`.
@@ -134,7 +134,7 @@ Both revoke its setup links, live or expired (`user_service._end_setup_links()`)
 - A new link comes from `./dev.py user setup-link`, or from a new `LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN` at the next start.
   The same token re-arms nothing, being stored already: that start is `expired`, with the WARNING of a withdrawn link
   ([An Expired Link](initial_admin.md#an-expired-link)).
-- The cancellation itself logs the WARNING of [The Setup Link's Lifecycle](../security.md#setup-link-lifecycle). A
+- The cancellation itself logs the WARNING of [The Setup Link's Lifecycle](../security/account-token-links.md#setup-link-lifecycle). A
   second `PATCH` finds no link left to revoke and changes nothing.
 
 A [protected account](admin_api.md#account-protection) refuses the cancellation on the API, `409` `ACCOUNT_PROTECTED`,

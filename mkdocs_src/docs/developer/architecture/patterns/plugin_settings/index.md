@@ -341,12 +341,12 @@ are always configured; prices, history and metadata never see the field ([Scopes
 - 📈 [Asset Plugin Guide](../asset_plugin_guide/contract.md#settings) — Settings in an asset provider
 - 🧰 [Tool plugins](../tool_plugins/contract.md#settings) — A Tool's settings and the rule of `compute()`
 - 💱 [FX Plugin Guide](../fx_plugin_guide.md#settings) — Settings in an FX provider
-- 🔐 [Security → Instance Key](../../security.md#instance-key) — Where the key comes from and how keys
+- 🔐 [Security → Instance Key](../../security/secrets.md#instance-key) — Where the key comes from and how keys
   are derived
-- ⚙️ [Settings System](../../settings.md) — User and global settings, a separate system
+- ⚙️ [Settings System](../../settings/index.md) — User and global settings, a separate system
 - 🛠️ [Configuration](../../../../admin/configuration.md), section «Plugin Settings» — What the
   administrator sees and does
 - 👤 [Plugin Settings](../../../../user/settings/plugins.md), in the user manual — The **Plugins** tab
   and **Configure**, as the user sees them
-- ⚙️ [Settings Components](../../../frontend/components/features/settings.md#tab-registry) — The tab
+- ⚙️ [Settings Components](../../../frontend/components/features/settings/tab-registry.md#tab-registry) — The tab
   registry the **Plugins** tab is an entry of

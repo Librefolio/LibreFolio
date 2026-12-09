@@ -87,7 +87,7 @@ ECharts sets what a tooltip formatter returns as `innerHTML`.
   notation).
 
 The rule for every hand-built HTML string, and its other gates, is in
-[Output Escaping](../../../architecture/security.md#output-escaping).
+[Output Escaping](../../../architecture/security/logs-and-output.md#output-escaping).
 
 ## 🚧 Guards {: #chart-text-guards }
 

@@ -90,7 +90,7 @@ see [Rate Limits](limits.md).
 - **A blocked instance sends nothing.** `sending_blocked()` is true while the hosting provider sets
   `LIBREFOLIO_BLOCKED`, and also when that variable cannot be read, which the startup checks stop the server on. The
   `/api/v1` guard already refuses the email routes on a blocked instance
-  ([Instance Block](../../architecture/security.md#instance-block)); the check here holds for any other caller.
+  ([Instance Block](../../architecture/security/instance-block.md#instance-block)); the check here holds for any other caller.
 - **The configuration off the event loop.** `send_email()` reads it with `asyncio.to_thread(email_config_state)`: with
   `LIBREFOLIO_SMTP_PASSWORD_FILE` that read opens a file, and no file is read on the event loop.
 

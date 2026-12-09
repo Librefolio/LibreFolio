@@ -62,7 +62,7 @@ The interface reads and writes through the [API](#api) only. What the user sees 
 ## 🧩 The Plugins tab
 
 - It is the `plugins` entry of `SETTINGS_TABS`: label `pluginSettings.tab.label`, icon `Puzzle`, order 25, visible to
-  everyone; `?tab=plugins` opens it ([Tab registry](../../../frontend/components/features/settings.md#tab-registry)).
+  everyone; `?tab=plugins` opens it ([Tab registry](../../../frontend/components/features/settings/tab-registry.md#tab-registry)).
 - It reads the whole catalogue once, unfiltered, so a test-only plugin is never listed.
 - It groups the entries by `FAMILY_ORDER`, leaving out a family without entries (`tool`, until a Tool declares a
   field). Each title follows its family's icon from `FAMILY_ICONS`, so a new family adds one row there:
@@ -81,7 +81,7 @@ The interface reads and writes through the [API](#api) only. What the user sees 
 
 ## 🧭 The menu
 
-- The tab uses the shared [`SettingsCategoryNav`](../../../frontend/components/features/settings.md#settingscategorynav)
+- The tab uses the shared [`SettingsCategoryNav`](../../../frontend/components/features/settings/layout-and-fields.md#settingscategorynav)
   of Global settings, with the prefix `plugin-settings`.
 - Its entries: «All», «To configure» (`unconfigured`, listed when an entry is not configured or when it is the
   choice) and the families present.

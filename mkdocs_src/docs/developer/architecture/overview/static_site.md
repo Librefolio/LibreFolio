@@ -20,7 +20,7 @@ the [System Architecture Overview](index.md).
     The catch-all answers every GET path. Register any new GET route before `install_static_site()`.
 
 It first calls `register_served_types()`, so every file goes out with its right MIME type, which `nosniff` requires.
-All these responses also carry the [security headers](../security.md#response-headers).
+All these responses also carry the [security headers](../security/response-headers.md#response-headers).
 
 ---
 
@@ -53,7 +53,7 @@ Each kind of file gets its own `Cache-Control` (`static_site.py`; tests: `./dev.
 | **Revalidated** | `no-cache, must-revalidate` (`REVALIDATE_HTML`) | Every HTML document — of the web app's build (`index.html`, the SPA fallback `200.html`, `offline.html`) or of `/mkdocs` — and every file of `/_app` outside `/_app/immutable/` (today `env.js` and `version.json`), whose name does not change with its content |
 | **Kept for a year** | `public, max-age=31536000, immutable` (`IMMUTABLE_CACHE_CONTROL`) | The chunks under `/_app/immutable/`, whose names change with their content |
 | **None** | — | Any other file of the build or of the documentation (icons, fonts, the manifest, style sheets, scripts, images); the browser may keep it by heuristic freshness, from its `Last-Modified` |
-| **Private** (outside the static site) | `private, max-age=3600` | Image previews of uploads (`GET /api/v1/uploads/file/{id}?img_preview=WxH`): reused for an hour by the browser, never stored by a shared cache — see [Uploaded Files: Common and Personal](../security.md#upload-scope) |
+| **Private** (outside the static site) | `private, max-age=3600` | Image previews of uploads (`GET /api/v1/uploads/file/{id}?img_preview=WxH`): reused for an hour by the browser, never stored by a shared cache — see [Uploaded Files: Common and Personal](../security/requests-and-errors.md#upload-scope) |
 
 A revalidated document makes the browser check with the server before it reuses its copy, so it picks up a new build
 at its next load.

@@ -2,7 +2,7 @@
 
 The accounts of the instance, every account link and the places taken, for administrators. User side:
 [Users & Invitations](../../../../../admin/users.md); backend:
-[Administrator API](../../../../architecture/access_control.md#admin-user-api).
+[Administrator API](../../../../architecture/access_control/admin_api.md#admin-user-api).
 
 ```mermaid
 flowchart TD
@@ -99,9 +99,9 @@ Reactivate runs at once; the reset link and the deletion open their own dialogs.
 
 ### 🔗 Cancel the setup link {: #cancel-setup }
 
-`cancel-setup` is for the [initial administrator](../../../../architecture/access_control.md#initial-admin) waiting
+`cancel-setup` is for the [initial administrator](../../../../architecture/access_control/initial_admin.md#initial-admin) waiting
 for its setup. Once confirmed, `PATCH /users/{id}` `{is_active: false, cancel_setup: true}` revokes its setup links
-([Cancelling the setup link](../../../../architecture/access_control.md#setup-cancel)).
+([Cancelling the setup link](../../../../architecture/access_control/setup_link.md#setup-cancel)).
 
 - The row still reads *Waiting for setup* afterwards, so a success toast (`settings.usersTab.toasts.setupCancelled`,
   *The setup link of {username} no longer works.*) tells what changed.
@@ -111,7 +111,7 @@ for its setup. Once confirmed, `PATCH /users/{id}` `{is_active: false, cancel_se
   and changes nothing.
 - The tab then shows `settings.usersTab.errors.SETUP_COMPLETED` in an error toast (*This administrator completed its
   setup in the meantime: nothing was changed.*), notifies `accounts.action.failed` with no success event, and reloads:
-  the row shows the account active ([A setup completed meanwhile](../../../../architecture/access_control.md#setup-completed-meanwhile)).
+  the row shows the account active ([A setup completed meanwhile](../../../../architecture/access_control/setup_link.md#setup-completed-meanwhile)).
 
 ### 📊 Actions and events {: #users-actions }
 
@@ -192,7 +192,7 @@ actions under the row. It shows:
 
 ### ⏳ An account waiting for its setup {: #userrow-pending-setup }
 
-`pending_setup` marks the [initial administrator](../../../../architecture/access_control.md#initial-admin) whose
+`pending_setup` marks the [initial administrator](../../../../architecture/access_control/initial_admin.md#initial-admin) whose
 setup link was never used, nor the account set up another way.
 
 - The badge `users-badge-pending-setup` (`settings.usersTab.badges.pendingSetup`, *Waiting for setup*, in the tab's
@@ -209,7 +209,7 @@ setup link was never used, nor the account set up another way.
 - `users-action-demote` is turned off with the reason `pending-setup` (`settings.usersTab.reasons.pendingSetup`): the
   account keeps its role until its setup, and the backend refuses its demotion with `409` `PENDING_SETUP` too.
 - `users-action-delete` stays enabled, without the `demote-first` reason: the backend deletes the waiting administrator
-  directly ([Deleting an Account](../../../../architecture/access_control.md#admin-account-deletion)).
+  directly ([Deleting an Account](../../../../architecture/access_control/account_deletion.md#admin-account-deletion)).
 
 Its other buttons are those of any inactive account.
 
@@ -246,7 +246,7 @@ condition that holds gives the reason:
 | Button | `data-disabled-reason` |
 |---|---|
 | `users-action-deactivate` | `protected` when `account.protected`; `last-admin` when the account is an administrator and `isOnlyActiveAdmin` |
-| `users-action-reactivate` | `limit` when `full`, unless `account.holds_place`: an account waiting for its email verification with a live link already holds its place ([Email Verification](../../../../backend/email.md#verification)). `pending_verification` changes nothing here, so once the link has expired the reason comes back. Never drawn for an account with `pending_setup` |
+| `users-action-reactivate` | `limit` when `full`, unless `account.holds_place`: an account waiting for its email verification with a live link already holds its place ([Email Verification](../../../../backend/email/verification.md#verification)). `pending_verification` changes nothing here, so once the link has expired the reason comes back. Never drawn for an account with `pending_setup` |
 | `users-action-cancel-setup` | `protected` when `account.protected`: the backend refuses the cancellation of a protected account (`409` `ACCOUNT_PROTECTED`). Drawn only for an account with `pending_setup` |
 | `users-action-demote` | `protected` when `account.protected`; `pending-setup` when the account has `pending_setup`; `last-admin` when the account is active and `isOnlyActiveAdmin` |
 | `users-action-delete` | `protected` when `account.protected`; `demote-first` when the account is an administrator, active or not, unless it has `pending_setup` |

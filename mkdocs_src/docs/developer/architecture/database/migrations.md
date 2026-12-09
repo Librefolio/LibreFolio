@@ -13,7 +13,7 @@ At startup, the `database` step of the [lifespan](../overview/startup.md#server-
    `alembic upgrade head`.
 
 The head comes from `alembic_head_revision()` (`backend/app/services/platform/readiness.py`), the reader
-[`GET /system/ready`](../security.md#system-info-and-readiness) uses too. Right after this step come the repairs that
+[`GET /system/ready`](../security/endpoints.md#system-info-and-readiness) uses too. Right after this step come the repairs that
 cannot be revisions: [Post-migration Fixes](post_migration.md).
 
 ## ⛓️ The Chain
@@ -62,7 +62,7 @@ flowchart LR
     - A database stamped with one of them comes from an unreleased build. The server does not start on it
       (`alembic upgrade head` cannot locate the revision, the `database` step logs *Failed to apply database
       migrations* and exits), and a backup archive at one is refused as from a newer LibreFolio
-      ([Restoring a Backup](../security.md#backup-restore)).
+      ([Restoring a Backup](../security/backup-restore.md#backup-restore)).
     - A developer brings such a database forward by hand, with the `sqlite3` procedure of the developer journal
       («Procedura manuale»).
 

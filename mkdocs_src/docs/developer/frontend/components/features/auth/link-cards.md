@@ -61,7 +61,7 @@ is `link-status-message`.
 | `closed` | A valid invitation while registration is `disabled` | `auth.registrationDisabled` | — |
 | `error` | The inspection request failed | `auth.link.checkFailed` | — |
 
-A link is `revoked` ([Revocation](../../../../architecture/security.md#account-token-revocation)) when:
+A link is `revoked` ([Revocation](../../../../architecture/security/account-tokens.md#account-token-revocation)) when:
 
 - an administrator revoked the invitation;
 - a newer reset or setup link replaced it;
@@ -87,7 +87,7 @@ The form of a reset link: the new password, twice, for one account.
 - **The rules are the app's own**: the card binds `PasswordStrength`'s `valid` (`bind:valid={rulesMet}`). While the
   rules are not met, or the two fields differ, the submit shows `auth.validation.passwordTooWeak` or
   `auth.validation.passwordsNoMatch` and sends nothing. The server applies the same
-  [password rules](../../../../architecture/security.md#password-rules) before it reads the link.
+  [password rules](../../../../architecture/security/passwords.md#password-rules) before it reads the link.
 - **The request**: `POST /api/v1/auth/password-reset` with `{token, new_password}`, the password exactly as typed.
 
 | The answer | The card |
@@ -101,7 +101,7 @@ The form of a reset link: the new password, twice, for one account.
 
 ## 👑 SetupCard {: #setupcard }
 
-The form of the setup link of the [initial administrator](../../../../architecture/access_control.md#initial-admin):
+The form of the setup link of the [initial administrator](../../../../architecture/access_control/initial_admin.md#initial-admin):
 the password of the account the link sets up, twice. Built like [`ResetPasswordCard`](#resetpasswordcard), on
 `AuthCard`, with the same props, the same rules check and the same hidden username field.
 
@@ -116,5 +116,5 @@ the password of the account the link sets up, twice. Built like [`ResetPasswordC
 | Success | Calls `ondone` |
 | `400` `TOKEN_INVALID`: the link was used, expired or revoked meanwhile; or its account is already active, another of its setup links was consumed, or the links were retired | Calls `oninvalid`; the page shows `unknown` |
 | `400` `PASSWORD_TOO_WEAK`, or `422` | `auth.validation.passwordTooWeak` in `setup-error`, never the server's English |
-| `401`, or `423` with `detail.code` `instance_blocked` (`isInstanceBlockedError()`): the [instance is blocked](../../../../architecture/security.md#instance-block) — `401` without a session, `423` with another account's session | `auth.setup.blocked` in `setup-blocked`, and `setup-submit` disappears: every setup is refused until the hosting provider lifts the block. Neither callback runs |
+| `401`, or `423` with `detail.code` `instance_blocked` (`isInstanceBlockedError()`): the [instance is blocked](../../../../architecture/security/instance-block.md#instance-block) — `401` without a session, `423` with another account's session | `auth.setup.blocked` in `setup-blocked`, and `setup-submit` disappears: every setup is refused until the hosting provider lifts the block. Neither callback runs |
 | Anything else, a request that never reached the server and a `423` with another code included | `auth.setup.failed` in `setup-error`; the form stays, for another try |

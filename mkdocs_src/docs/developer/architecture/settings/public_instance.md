@@ -72,8 +72,8 @@ The sources are `awaiting_restore()` (`config/platform.py`), and `restore_interr
 | `password_rules` | The rules every new password must meet, in order, `[{code, value}]` (`PasswordRuleRead`; `value` only for `min_length`). Default empty: the app then applies its built-in rules (`DEFAULT_PASSWORD_RULES`) | `password_rules_public()` (`password_policy.py`): the same list on every instance |
 
 No count and no limit. Details: [Registration Modes](../access_control/registration.md#registration-modes); why the flag may be
-public: [The First-Account Flag](../security.md#first-account-open); the rules:
-[Password Rules](../security.md#password-rules).
+public: [The First-Account Flag](../security/endpoints.md#first-account-open); the rules:
+[Password Rules](../security/passwords.md#password-rules).
 
 ### ✉️ `email`
 
@@ -108,7 +108,7 @@ service and privacy policy, each an `http(s)` page or `null`.
 - **Never raise:** a value they cannot use is logged once per process, `Invalid instance link` with its
   `consequence`, and published as `null`, as an unset one is.
 - **Readers:** the two components of the legal notice, `LegalNotice` and `LegalLinks`
-  ([Settings Components](../../frontend/components/features/settings.md#legal-notice)).
+  ([Settings Components](../../frontend/components/features/settings/about.md#legal-notice)).
 
 ### 🖥️ `client_log_level`
 
@@ -120,7 +120,7 @@ How much the web app writes to the browser console about failed API calls. Two s
 The source is `client_log_level()` (`backend/app/logging_config.py`), from the backend's `LOG_LEVEL`, which
 `LIBREFOLIO_LOG_LEVEL` replaces: `debug` when it is `DEBUG` or `TRACE`, in any case, `error` otherwise. Its reader is
 `instanceConfig.load()`, which hands it to `setApiConsoleLevel()`: see
-[The Browser Console](../security.md#browser-console).
+[The Browser Console](../security/logs-and-output.md#browser-console).
 
 ---
 

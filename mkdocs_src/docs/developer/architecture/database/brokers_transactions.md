@@ -247,7 +247,7 @@ A stored code that is not canonical is reported, never changed:
 - a warning at every start, and `./dev.py db currencies` (`services/platform/stored_currencies.py`, 14 places; see
   [Command-Line Tools](../../../admin/cli_tools.md), «Currency Codes That Are Not ISO Codes»);
 - the BRIM gap-fix refuses to compare a broker whose cash holds such a code
-  ([BRIM Plugin Guide](../patterns/brim_plugin_guide.md));
+  ([BRIM Plugin Guide](../patterns/brim_plugin_guide/index.md));
 - the currency picker shows such a value with the ISO code it stands for (`GET /utilities/currencies/suggest`, on
   `iso_currency_candidates()`, the rule behind `suggested_iso_currency()`);
 - the check of a backup for a restore warns `non_iso_currencies` when the archive holds one.

@@ -31,7 +31,7 @@ loads on every request.
     A request the same device sent with its old cookie, and that reaches the server after the change is committed,
     gets `401`. The frontend's 401 interceptor (`frontend/src/lib/api/zodios-client.ts`) sends it to the login page
     (from any page but `/` and the anonymous pages of a link:
-    [A 401 on a Link Page](../../frontend/components/features/auth.md#link-page-401)), where the new cookie signs it
+    [A 401 on a Link Page](../../frontend/components/features/auth/link-pages.md#link-page-401)), where the new cookie signs it
     straight back in. The race is benign, and the code does not try to close it.
 
 ??? info "Data from an earlier version"
@@ -52,11 +52,11 @@ by one, in the caller's transaction, and does not commit: the caller commits it 
 | Owner's email change | A link of the instance owner's address change, spent by `POST /api/v1/email/email-change/confirm` → `instance_owner.confirm_email_change()` | All of them |
 | Owner assignment | `instance_owner.assign_owner_and_send_reset()`, after a restore or the preparer of a backup | All of them |
 | User limit | `user_service.deactivate_for_limit()`: an account deactivated because the user limit was lowered | All of them |
-| Password reset | `./dev.py user reset` → `user_service.reset_password()`; a [reset link](../access_control.md#reset-links) spent by `POST /api/v1/auth/password-reset` → `user_service.complete_password_reset()` | All of them |
+| Password reset | `./dev.py user reset` → `user_service.reset_password()`; a [reset link](../access_control/reset_links.md#reset-links) spent by `POST /api/v1/auth/password-reset` → `user_service.complete_password_reset()` | All of them |
 | Deactivation | `./dev.py user deactivate` → `user_service.set_user_active(…, False)`; `PATCH /api/v1/users/{user_id}` with `is_active: false` → `user_service.update_user_status()` | All of them: a later activation does not bring them back |
 | Demotion | `./dev.py user demote` → `user_service.set_user_admin(…, False)`; `PATCH /api/v1/users/{user_id}` with `is_superuser: false` → `user_service.update_user_status()` | All of them |
 | Sign-out by an administrator | `POST /api/v1/users/{user_id}/sessions/revoke` | All of them |
-| Setup of the initial administrator | A [setup link](../access_control.md#initial-admin) spent by `POST /api/v1/auth/setup` → `bootstrap_admin_service.complete_admin_setup()` | All of them (an account waiting for its setup has none); the same response sets a new cookie, which signs the administrator in |
+| Setup of the initial administrator | A [setup link](../access_control/initial_admin.md#initial-admin) spent by `POST /api/v1/auth/setup` → `bootstrap_admin_service.complete_admin_setup()` | All of them (an account waiting for its setup has none); the same response sets a new cookie, which signs the administrator in |
 
 - **Email change.** `move_email()` is reached three ways: with email links off, `PUT /api/v1/auth/profile` with a new
   `email` and the right `current_password` (Profile tab) → `user_service.update_profile()`; `./dev.py user set-email`
@@ -114,7 +114,7 @@ the stored email sent again, as written or in another A–Z case).
 ### 🔗 Reset links revoked with the change {: #reset-links-revoked }
 
 The password change, an email change and `./dev.py user reset` also revoke the account's live
-[reset links](../access_control.md#reset-links), whoever issued them, in the commit of the change. Otherwise whoever
+[reset links](../access_control/reset_links.md#reset-links), whoever issued them, in the commit of the change. Otherwise whoever
 reads the mailbox — the old one, after an email change — could ask for a link through «forgot password» before the
 change and spend it after, within its 30 minutes.
 
@@ -176,7 +176,7 @@ counter reaches in any of them.
 ## ✉️ Changing the Email {: #email-change }
 
 An account's email is a way into it: a password-reset link sent to that address lets whoever reads it choose the
-password. With self-service «forgot password» ([A Forgotten Password](../../backend/email.md#flow-forgot)), a moment
+password. With self-service «forgot password» ([A Forgotten Password](../../backend/email/flows.md#flow-forgot)), a moment
 inside someone else's session — an XSS, a stolen cookie, a computer left unlocked — would become a permanent takeover:
 change the email, ask for a reset, choose the password.
 
@@ -253,7 +253,7 @@ With links off (`"immediate"`), the answer says `email_change: "applied"`.
 
 - **The notice.** After a change of address, the route queues `email_changed_work()` with the address read before the
   change. After the answer, two short emails go out, the old address first
-  ([An Email Address Changes](../../backend/email.md#flow-email-changed)).
+  ([An Email Address Changes](../../backend/email/email-change.md#flow-email-changed)).
 - The old address gets a notice that shows nothing of the new one; the new address a confirmation that it is now the
   account's address, showing nothing of the old one.
 - The same function runs when the link of a pending change is spent (`POST /api/v1/email/email-change/confirm`). It
@@ -290,7 +290,7 @@ Every refusal writes nothing.
 4. **Sending the link.** A sending limit, email turned off meanwhile, or a server that refuses the message. Nothing
    waits; a new `username` stays saved.
 
-The [Profile tab](../../frontend/components/features/settings.md#profiletab) asks for the password in the email row;
+The [Profile tab](../../frontend/components/features/settings/profile.md#profiletab) asks for the password in the email row;
 the user's side is [Profile](../../../user/settings/profile.md), section «Changing Your Email».
 
 ### 🧪 Tests of the email change {: #email-change-tests }

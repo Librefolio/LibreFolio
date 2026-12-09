@@ -60,7 +60,7 @@ create errors.
 - An amount whose exponent is outside ±100 never gets that far: the `Currency` of
   `initial_balances` refuses it, and `POST /brokers` answers 422 on `initial_balances.<n>.amount`
   and creates nothing (see
-  [Decimal Columns](../../../../architecture/database/index.md#decimal-columns)).
+  [Decimal Columns](../../../../architecture/database/column_types.md#decimal-columns)).
 
 #### Duplicate names {: #duplicate-broker-names }
 

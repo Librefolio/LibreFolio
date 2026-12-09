@@ -125,7 +125,7 @@ While `LIBREFOLIO_REGISTRATION` is set, the `registration_mode` row decides noth
 still returns the stored value; the mode in force is in
 [`GET /system/instance`](public_instance.md#public-instance-configuration). The Global Settings tab shows that one,
 read-only, and its **Reset All to Defaults** leaves every pinned field alone
-([Settings components](../../frontend/components/features/settings.md)).
+([Settings components](../../frontend/components/features/settings/index.md)).
 
 ---
 
@@ -133,5 +133,5 @@ read-only, and its **Reset All to Defaults** leaves every pinned field alone
 
 Administrators manage global settings from the **Global Settings** tab of Settings › Administration
 (`GlobalSettingsTab.svelte`): lock-gated, with the scheduler dialogs and `CachePanel`, writing through the bulk-update
-endpoint. See [GlobalSettingsTab](../../frontend/components/features/settings.md#globalsettingstab-admin-only) and the
+endpoint. See [GlobalSettingsTab](../../frontend/components/features/settings/global-settings.md#globalsettingstab-admin-only) and the
 catalogue of keys in [SETTINGS_REGISTRY](registry.md#global-keys).

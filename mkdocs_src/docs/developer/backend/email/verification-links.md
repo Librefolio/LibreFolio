@@ -92,7 +92,7 @@ order:
    once with the longest wait of this counter and the instance's budget. A try costs it nothing, so wrong passwords
    cannot use up the registrations or the forgotten passwords of a network. A request without a client address skips
    it.
-2. **The [limit on failed sign-ins](../../architecture/security.md#login-limit)**: when
+2. **The [limit on failed sign-ins](../../architecture/security/passwords.md#login-limit)**: when
    `login_throttle.refusal(identifier, address)` refuses, on the sign-in's own two counts, the request gets
    `EmailRateLimitedError` with that wait, before the password is checked.
 3. **The account and its password**: the account looked up as the sign-in does (`get_user_by_username_or_email()`),

@@ -36,7 +36,7 @@ LIBREFOLIO_PLUGIN_ASSET_MY_PROVIDER_API_KEY_FILE=/run/secrets/my_provider_api_ke
   `./dev.py test services plugin-settings-guards` checks the plugins in the repository.
 - **`_FILE`.** Every variable, secret or not, is read by `plugin_setting_env()` with `env_secret()`:
   `NAME`, otherwise the content of the file `NAME_FILE` names, with the rules of
-  [Secrets from Files](../../security.md#secrets-from-files) (blank counts as unset, `NAME` wins).
+  [Secrets from Files](../../security/secrets.md#secrets-from-files) (blank counts as unset, `NAME` wins).
   The first variable set among `DERIVED`, `DERIVED_FILE`, `ALIAS`, `ALIAS_FILE` gives the value.
 - **Process environment only**, never `.env` directly: `./dev.py` and Docker Compose put the values
   of `.env` there.
@@ -117,7 +117,7 @@ of a configuration), would let that user test guesses of it.
 
 In `crypto.py`:
 
-- AES-256-GCM, with a subkey derived from the [instance key](../../security.md#instance-key):
+- AES-256-GCM, with a subkey derived from the [instance key](../../security/secrets.md#instance-key):
   `derive_key("plugins.settings.v1", 32)`. The stored blob is a format byte, a random 96-bit nonce,
   then the ciphertext and its 16-byte tag.
 - The associated data binds the ciphertext to its row (family, plugin, field, scope and user id):
@@ -145,7 +145,7 @@ be used. Without stored secrets it reads no key, so it never creates the key fil
 
 **At every start**, the step `plugin-secrets-check` calls it and logs an error when stored `system`
 secrets are unreadable, with their count alone; the `user` secrets are left to their users
-([Plugin Secrets Check](../../security.md#plugin-secrets-check)).
+([Plugin Secrets Check](../../security/configuration-checks.md#plugin-secrets-check)).
 
 ## 🚧 An Unusable Instance Key
 
@@ -315,4 +315,4 @@ What the encryption protects, and what it does not:
 
 - 🎛️ [Plugin Settings](index.md) — The overview and how a call gets its settings
 - 🧾 [Declaring Fields](declaring.md) — Field attributes, scopes, types
-- 🔐 [Security → Instance Key](../../security.md#instance-key) — Where the key comes from
+- 🔐 [Security → Instance Key](../../security/secrets.md#instance-key) — Where the key comes from

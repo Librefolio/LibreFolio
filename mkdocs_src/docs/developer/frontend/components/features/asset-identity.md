@@ -199,7 +199,7 @@ open) sends it back to a fresh `'all'` read instead of overwriting the edit.
 row. Every proposal comes from one ladder, `proposeQuoteBase(suggestion, assetType)` in
 `features/assets/assetFormState.ts`:
 
-1. the provider's explicit [suggestion](../../../architecture/patterns/asset_plugin_guide.md#quote-base-suggestion),
+1. the provider's explicit [suggestion](../../../architecture/patterns/asset_plugin_guide/search.md#quote-base-suggestion),
    when its `quantity` is a whole number of at least 1;
 2. else `defaultQuoteBaseQuantity(assetType)`, from `QUOTE_BASE_TYPE_DEFAULTS` (`BOND`: 100, one entry per exception),
    and 1 for any other type.

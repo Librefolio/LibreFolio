@@ -177,20 +177,20 @@ and `password`, 1 to 1024. The route calls [`resend_verification()`](verificatio
 | Status | `detail` | When |
 |--------|----------|------|
 | 200 | — | A new link went to the account's address; the older ones stop working |
-| 401 | `error_code` `INVALID_CREDENTIALS` | A wrong password or an unknown account: one answer for both, at the same cost, with the sign-in's status, counted as a failed sign-in ([Failed Sign-in Limit](../../architecture/security.md#login-limit)) |
+| 401 | `error_code` `INVALID_CREDENTIALS` | A wrong password or an unknown account: one answer for both, at the same cost, with the sign-in's status, counted as a failed sign-in ([Failed Sign-in Limit](../../architecture/security/passwords.md#login-limit)) |
 | 403 | `error_code` `ACCOUNT_DISABLED` | An inactive account that does not wait: an administrator deactivated it |
 | 409 | `error_code` `EMAIL_VERIFICATION_NOT_NEEDED` | The account is active: there is nothing to verify |
 | 409 | `error_code` `EMAIL_UNAVAILABLE` | Email is off or unusable, or the instance is blocked |
 | 409 | `error_code` `EMAIL_LINKS_UNAVAILABLE` | `LIBREFOLIO_PUBLIC_URL` is missing, or cannot start a link |
 | 409 | `error_code` `USER_LIMIT_REACHED` | The account's link expired, and its place with it: the instance is full now |
 | 422 | `error_code` `EMAIL_RECIPIENT_INVALID` | The account's address is not exactly one address |
-| 429 | `error_code` `EMAIL_RATE_LIMITED`, `retry_after`; the `Retry-After` header | Past the per-address limit or the [limit on failed sign-ins](../../architecture/security.md#login-limit) (both before the password), a per-account limit, or the hourly budget |
+| 429 | `error_code` `EMAIL_RATE_LIMITED`, `retry_after`; the `Retry-After` header | Past the per-address limit or the [limit on failed sign-ins](../../architecture/security/passwords.md#login-limit) (both before the password), a per-account limit, or the hourly budget |
 | 502 | `error_code` `EMAIL_DELIVERY_FAILED` | The SMTP server did not take the message: the new link lost its address, the account still waits, and a new request may follow at once |
 
 - Only the 401 and the two 429s before the password can answer someone without the account's password.
 - Like [`/password-reset`](#api-password-reset)'s, the two `…_UNAVAILABLE` answers carry no `problem`, and the 502
   carries no `smtp_code`: whoever asks is not an administrator.
-- **A 401 without `INVALID_CREDENTIALS`** is the [instance block](../../architecture/security.md#instance-block)'s:
+- **A 401 without `INVALID_CREDENTIALS`** is the [instance block](../../architecture/security/instance-block.md#instance-block)'s:
   like `/verification/confirm`, the route is public and stays outside `ALLOWED_WHEN_BLOCKED`, so on a blocked instance
   the block answers first. A caller without a session gets the 401 of `get_current_user`, a plain string; a signed-in
   one gets the 423 `instance_blocked`. The web app reads both as the block

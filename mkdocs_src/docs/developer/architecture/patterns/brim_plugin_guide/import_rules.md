@@ -141,7 +141,7 @@ Leave a row out only for a reason the plugin can name.
 ## 🔢 Decimal places {: #decimal-places }
 
 Every figure a plugin emits must fit its `transactions` column (the types are in
-[Decimal Columns](../../database/index.md#decimal-columns)):
+[Decimal Columns](../../database/column_types.md#decimal-columns)):
 
 | Figure | Decimal places | Digits before the point |
 |---|---|---|

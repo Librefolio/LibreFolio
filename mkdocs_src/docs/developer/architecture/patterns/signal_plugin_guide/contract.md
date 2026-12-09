@@ -42,7 +42,7 @@ plugins sets it.
 
 `calendar_rolling_return` (`ASSET_CALENDAR_ROLLING_RETURN`) is in the catalog like the others, as the **Rolling
 Return** of the Risk group. The asset chart also requests it by its code for its **Rolling Return** mode (see
-[Chart internals](../../../frontend/components/charts.md#asset-detail-prices-and-rolling-return)).
+[Chart internals](../../../frontend/components/charts/detail-charts.md#asset-detail-prices-and-rolling-return)).
 
 | Catalog | Endpoint | Plugins |
 |---|---|---|

@@ -33,7 +33,7 @@ An account becomes a superuser:
   [initial administrator](initial_admin.md#initial-admin) waiting for its setup; the API route refuses the latter
   first, `409` `PENDING_SETUP`.
 - A **demotion** ends every session of the account (`user_service.end_sessions()` raises `users.session_version`, see
-  [Session Revocation](../security.md#session-revocation)). A promotion does not.
+  [Session Revocation](../security/sessions.md#session-revocation)). A promotion does not.
 - **Deactivation** (`user deactivate`, `set_user_active()`, or the administrator API) refuses the last active
   administrator and ends every session. `user activate` lets the user sign in again, but brings no old session back.
 - **Stale reads**: `set_user_active()`, `set_user_admin()` and `update_user_status()` read the account again under
@@ -55,7 +55,7 @@ An account becomes a superuser:
 - **Self-deletion**: `DELETE /api/v1/auth/users/me` answers `400` to an administrator when no other active
   administrator remains, with `detail` `{"error_code": "LAST_ADMIN", "message": "Cannot delete account: you are the
   last active administrator"}`. The count (`count_active_superusers()`) is taken under the write lock. The deletion
-  dialog words it with its own key ([Account Errors](../../frontend/components/features/settings.md#account-errors)).
+  dialog words it with its own key ([Account Errors](../../frontend/components/features/settings/account-deletion.md#account-errors)).
 - **The administrator API deletes no administrator**, active or not: `DELETE /api/v1/users/{user_id}` answers `409`
   `DEMOTE_FIRST` until the account is demoted. The exception is the initial administrator waiting for its setup,
   which cannot be demoted and is deleted directly ([Deleting an Account](account_deletion.md#admin-account-deletion)).
@@ -75,12 +75,12 @@ on every request.
   ([Set up another way](setup_link.md#set-up-another-way)). To keep the account out altogether, deactivate it.
 - **The account's own changes** end its other sessions too: a password change (`POST /api/v1/auth/change-password`)
   and an email change (`PUT /api/v1/auth/profile`, which asks for the current password: see
-  [Changing the Email](../security.md#email-change)). The device that made the change gets a new cookie. A username
+  [Changing the Email](../security/sessions.md#email-change)). The device that made the change gets a new cookie. A username
   change ends no session.
 - **A new address** revokes the account's live `email_change`, password-reset and setup links
   (`user_service.update_profile()`): a change asked for before cannot move it again.
 
-Every change that ends sessions is in [Session Revocation](../security.md#session-revocation).
+Every change that ends sessions is in [Session Revocation](../security/sessions.md#session-revocation).
 
 ---
 
@@ -96,7 +96,7 @@ address in general: [The Owner's Address](admin_api.md#owner-email-change).
 ## 🔤 Input Checks
 
 - **Password rules**: `create` and `reset` call `validate_password()` in `scripts/user_cli.py`, a thin wrapper over
-  `password_policy.failed_rules()`: the rules of the API and the app ([Password Rules](../security.md#password-rules)),
+  `password_policy.failed_rules()`: the rules of the API and the app ([Password Rules](../security/passwords.md#password-rules)),
   checked before the database is read.
 - Each rule missed prints a line that starts with its code, such as `digit: the password must contain a digit`, and
   the command exits with `1`.
@@ -107,4 +107,4 @@ address in general: [The Owner's Address](admin_api.md#owner-email-change).
   address*, *A username must be 3 to 50 characters long*, *Email already registered*) and exits with `1`, writing
   nothing.
 - The service's refusal is an `AccountError`, a `str` that also carries a `code`, which the API reads instead of the
-  message. See [Which Account an Identifier Names](../security.md#sign-in-identifier).
+  message. See [Which Account an Identifier Names](../security/sign-in.md#sign-in-identifier).

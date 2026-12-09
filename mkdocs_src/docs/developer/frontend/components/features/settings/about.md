@@ -27,7 +27,7 @@ pages and the sidebar.
 
 `lib/features/legal/` holds the legal notice of the instance: two components that read `legal` of `instanceConfig`,
 the `{terms_url, privacy_url}` of `GET /system/instance`
-([Public instance configuration](../../../../architecture/settings.md#public-instance-configuration)).
+([Public instance configuration](../../../../architecture/settings/public_instance.md#public-instance-configuration)).
 
 | Component | Shows | Used by |
 |---|---|---|
@@ -43,7 +43,7 @@ the `{terms_url, privacy_url}` of `GET /system/instance`
   `app` i18n subsystem (`frontend/src/lib/i18n/app/`, prefix `legal`).
 - AI Export carries the English texts of `legal.title` and `legal.disclaimer` as the `legal_notice` section of every
   prompt, whatever the interface's language, without the components and without links
-  ([Exact Prompt Order](../../../../architecture/patterns/ai_export_composition.md)).
+  ([Exact Prompt Order](../../../../architecture/patterns/ai_export_composition/index.md)).
 - A test keeps those two constants equal to the English catalogue, so a change to either text changes every exported
   prompt.
 - Colour roles only, as everywhere: no palette class and no `dark:` variant, which the tests check in each place.

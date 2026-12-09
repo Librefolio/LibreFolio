@@ -67,7 +67,7 @@ its source.
 - **The plugin select** (`ImportPluginSelect`) is in the broker form's **Default Import Plugin** and the wizard's
   **Plugin** column: the name is the label; the description is under each option, under the select and in its search.
 - **In the import wizard**: the **Parse** table, the report-set card, the missing-export warning and the
-  [wrong-broker prompt](../../../frontend/components/features/import-wizard.md#broker-mismatch).
+  [wrong-broker prompt](../../../frontend/components/features/import-wizard/broker-mismatch.md#broker-mismatch).
 - **Without keys** (a plugin the catalogues do not know yet) both helpers fall back to the plugin's own English text:
   the plugin still shows, in English.
 - **In a refusal.** A `BRIMRefusal` whose `context` names a plugin by `plugin_code` gets that plugin's name in the UI

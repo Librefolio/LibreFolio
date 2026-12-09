@@ -13,7 +13,7 @@ the [overview](index.md).
 | `emailCase.ts` | `emailFold(address)`, `sameEmail(first, second)` | Email addresses compared as the server compares them: A–Z folded to a–z, every other character as written, nothing trimmed |
 | `localHost.ts` | `isLocalHost(hostname)` | Whether the browser reached the instance through a local host: see [The local hosts](after-login.md#local-hosts) |
 | `openRegistrationNotice.svelte.ts` | `OPEN_REGISTRATION_NOTICE_ID`, `openRegistrationNoticeFor(state)`, `startOpenRegistrationNotice(dependencies?)`; types `OpenRegistrationNoticeState`, `OpenRegistrationNoticeDependencies` | The [open-registration warning](after-login.md#open-registration-notice): the pure decision and the watcher the app bootstrap starts |
-| `passwordRules.ts` | `PasswordRule` (`{code, value?}`), `DEFAULT_PASSWORD_RULES`, `RULE_UI_KEYS`, `ruleMet(rule, password)`, `unmetRules(password, rules)` | The app's half of the [password rules](../../../../architecture/security.md#password-rules) (details below) |
+| `passwordRules.ts` | `PasswordRule` (`{code, value?}`), `DEFAULT_PASSWORD_RULES`, `RULE_UI_KEYS`, `ruleMet(rule, password)`, `unmetRules(password, rules)` | The app's half of the [password rules](../../../../architecture/security/passwords.md#password-rules) (details below) |
 
 ---
 

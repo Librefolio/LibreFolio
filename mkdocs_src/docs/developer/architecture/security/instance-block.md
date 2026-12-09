@@ -22,7 +22,7 @@ The `/api/v1` router (`backend/app/api/v1/router.py`) runs four dependencies, in
 | 1 | `refuse_when_blocked` | `LIBREFOLIO_BLOCKED` | `423 instance_blocked`, signed-in users only |
 | 2 | `refuse_when_awaiting_restore` | `LIBREFOLIO_AWAIT_RESTORE` | `423 instance_awaiting_restore`, anyone |
 | 3 | `refuse_when_restore_interrupted` | `restore_interrupted()`, decided at start | `423 instance_restore_interrupted`, anyone |
-| 4 | `refuse_when_over_limit` | more active accounts than the limit | see [The User Limit](../access_control.md#user-limit) |
+| 4 | `refuse_when_over_limit` | more active accounts than the limit | see [The User Limit](../access_control/registration.md#user-limit) |
 
 The first three live in `backend/app/api/v1/instance_block.py`.
 
@@ -75,7 +75,7 @@ So the allow-list `ALLOWED_WHEN_BLOCKED` is a `frozenset` of endpoint functions.
 3. See [The Outcome Ticket](backup-restore.md#backup-restore-outcome). A restart that came back blocked reads
    `pending`, `waiting: "instance_blocked"`. It starts nothing, changes nothing but its own ticket, and returns three
    fields and no data.
-4. Read by [`admin_setup_status()`](../access_control.md#setup-status); it answers as on any other instance, with
+4. Read by [`admin_setup_status()`](../access_control/setup_link.md#setup-status); it answers as on any other instance, with
    the fields listed in [The Hosting Panel's Access](endpoints.md#panel-access).
 5. Each route reads its ticket first, then answers `423 instance_blocked` itself, so a caller without a valid ticket
    learns nothing of the block. No restore happens on a blocked instance ([Awaiting Restore](#await-restore)).
@@ -107,10 +107,10 @@ before the route's own dependencies and before the body is validated: a signed-i
 The public routes outside the list:
 
 - `POST /auth/register`;
-- `POST /auth/setup`, the [initial administrator](../access_control.md#initial-admin): a blocked instance stays
+- `POST /auth/setup`, the [initial administrator](../access_control/initial_admin.md#initial-admin): a blocked instance stays
   blocked until the subscription is paid;
-- `POST /email/verification/confirm`, which [spends a verification link](../../backend/email.md#api-verification-confirm);
-- `POST /email/verification/resend`, which [sends the verification email again](../../backend/email.md#api-verification-resend)
+- `POST /email/verification/confirm`, which [spends a verification link](../../backend/email/api.md#api-verification-confirm);
+- `POST /email/verification/resend`, which [sends the verification email again](../../backend/email/api.md#api-verification-resend)
   with the sign-in's credentials instead of a session;
 - `GET /auth/address-probe` and `GET /auth/address-probe.png`, `GET /utilities/*`, `GET /ai-export/catalog`.
 

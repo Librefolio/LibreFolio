@@ -47,12 +47,12 @@ flowchart LR
 ## 📣 Open-Registration Warning {: #open-registration-notice }
 
 An administrator, signed in, on an instance whose
-[registration mode](../../../../architecture/access_control.md#registration-modes) is `open`, who reached it through a
+[registration mode](../../../../architecture/access_control/registration.md#registration-modes) is `open`, who reached it through a
 host that is not local, gets an [instance notice](../../../state/app-state.md#instance-notices). It is decided in the
 browser, from `location.hostname`: nothing is sent to the server.
 
 Administrator side: «The Open-Registration Warning» in [Global Settings](../../../../../admin/settings.md); why it is
-only advice: [The Open-Registration Warning](../../../../architecture/security.md#open-registration-warning).
+only advice: [The Open-Registration Warning](../../../../architecture/security/endpoints.md#open-registration-warning).
 
 ### 📝 The notice
 

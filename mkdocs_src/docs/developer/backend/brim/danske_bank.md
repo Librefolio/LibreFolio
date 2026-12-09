@@ -12,7 +12,7 @@ batch, `/sets/preview` and `/sets/combine`, the history start (H0), `/gap-fix` �
 [BRIM Architecture → Report sets](architecture.md#report-sets) and
 [BRIM Plugin Guide → Multi-report plugins](../../architecture/patterns/brim_plugin_guide/report_sets.md#report-sets),
 the wizard side in
-[Import Wizard → Report sets](../../frontend/components/features/import-wizard.md#report-sets).
+[Import Wizard → Report sets](../../frontend/components/features/import-wizard/report-sets.md#report-sets).
 The user's view is [Danske Bank](../../../user/transactions/import/danske-bank/index.md): the plugin's
 `docs_url` points there, and so do the set card's *How to export it* links.
 
@@ -138,7 +138,7 @@ name as its only identifier (`extracted_name`): the exports carry no ISIN and no
 `summarized`, `deferred` and `excluded` lines write no transaction (the last two feed the notices).
 On a first import, the `standalone` rows of the `before` zone are written but dated before H0, so
 the review hides them
-([Import Wizard → Rows before H0](../../frontend/components/features/import-wizard.md#rows-before-history)).
+([Import Wizard → Rows before H0](../../frontend/components/features/import-wizard/report-sets.md#rows-before-history)).
 
 **Sets imported before 1.1.0.** The wizard's duplicate check compares exact dates
 ([BRIM Architecture → Deduplication Logic](architecture.md#deduplication-logic)): a set imported
@@ -215,7 +215,7 @@ the custody export's eve, which leaves some cash trades `no_counterpart`
 The wizard's **Matching securities ↔ cash** reads the combined summary: the outcomes as chips
 (*pairs*, *standalone rows*, *summarised in a checkpoint*, *with the next import*, *excluded*) and
 one row per reason
-([Import Wizard → Step analyze](../../frontend/components/features/import-wizard.md#set-analysis)):
+([Import Wizard → Step analyze](../../frontend/components/features/import-wizard/report-sets.md#set-analysis)):
 
 | `lf_reason` | Wizard label | For Danske |
 |---|---|---|
@@ -370,7 +370,7 @@ the eve of the statement's first booked day.
 
 `compute_gap_fix()` (`backend/app/services/brim/brim_gap_fix.py`) is generic
 ([Plugin Guide → report sets](../../architecture/patterns/brim_plugin_guide/report_sets.md#report-sets),
-[Import Wizard → Step gapFix](../../frontend/components/features/import-wizard.md#gapfix-step));
+[Import Wizard → Step gapFix](../../frontend/components/features/import-wizard/gap-fix.md#gapfix-step));
 with this plugin's truth points it gives:
 
 - For each checkpoint in date order, LibreFolio's state at the end of the day: the broker's saved
@@ -487,14 +487,14 @@ contract suite's `KNOWN_REASON_CODES`. The set warnings of `describe_set` (`empt
 | `/sets/preview`, `missing` | the period a missing export must cover | a missing cash statement: from the eve of the first custody trade date to the last one; a missing custody export: no period |
 | Step `upload` | after an upload, **Next** stays once on `upload` while a set of the session is incomplete | names the missing export, its extension and its period |
 | Set card (`data-set-status`) | `loading` *Checking…*, `complete` *Complete*, `incomplete` *A file is missing* or *Cannot be combined*, `error` *Check failed* | *Cannot be combined* means mixed accounts; *Already analysed* is added when a parsed combined file of exactly these members exists |
-| Files table | **Set of ‹date›**, **Incomplete**, **Combined**, **Used in a combined file**, **To re-combine** | [Import Wizard → Badges](../../frontend/components/features/import-wizard.md#report-set-badges) |
+| Files table | **Set of ‹date›**, **Incomplete**, **Combined**, **Used in a combined file**, **To re-combine** | [Import Wizard → Badges](../../frontend/components/features/import-wizard/report-sets.md#report-set-badges) |
 
 The cash role's coverage warnings (`must_cover: custody`) — `coverage_starts_late` when the
 statement starts after the eve of the first custody trade date (the set still opens on that eve:
 [A13](#a13-opening)), `coverage_ends_early` when it ends
 before the last one — never block the set. How the user changes a set (*Read as*, *Remove from the
 set*) is generic:
-[Import Wizard → How a set is read](../../frontend/components/features/import-wizard.md#set-read-as).
+[Import Wizard → How a set is read](../../frontend/components/features/import-wizard/set-reading.md#set-read-as).
 
 ---
 
@@ -515,5 +515,5 @@ set*) is generic:
 - [Danske Bank — user guide](../../../user/transactions/import/danske-bank/index.md)
 - [BRIM Architecture → Report sets](architecture.md#report-sets)
 - [BRIM Plugin Guide → Multi-report plugins (report sets)](../../architecture/patterns/brim_plugin_guide/report_sets.md#report-sets)
-- [Import Wizard → Report sets](../../frontend/components/features/import-wizard.md#report-sets)
+- [Import Wizard → Report sets](../../frontend/components/features/import-wizard/report-sets.md#report-sets)
 - [BRIM Providers List](providers_list.md)

@@ -148,7 +148,7 @@ backend/app/services/brim_providers/
 
 Restart the app: the `BRIMProviderRegistry` finds the folder, loads `plugin.py` as
 `backend.app.services.brim_providers.broker_mybroker.plugin`, and registers the class. The plugin appears in the
-[ImportPluginSelect](../../../frontend/components/core-ui/select.md#importpluginselect) dropdown, under its English
+[ImportPluginSelect](../../../frontend/components/core-ui/select/domain-selects.md#importpluginselect) dropdown, under its English
 `provider_name` until it has its [catalogue keys](registration.md#plugin-name-i18n). How discovery reads a folder,
 and the gate that keeps every plugin in one, are in [Plugin Folder Layout](../registry_pattern.md#plugin-layout).
 

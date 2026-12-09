@@ -114,7 +114,7 @@ A provider's values are truncated instead of refused, then skipped when no trunc
 - **Event values.** `storable_value()` keeps 6 decimal places, then 15 significant digits, so the value reads back as
   written. An event whose value is not finite or past 12 digits before the point is dropped.
 - **BRIM plugins** round a value they compute, never one they read from the file, with `round_computed_value()`
-  (see [Decimal places](../patterns/brim_plugin_guide.md#decimal-places)).
+  (see [Decimal places](../patterns/brim_plugin_guide/import_rules.md#decimal-places)).
 
 ### 📐 Exponent bound
 

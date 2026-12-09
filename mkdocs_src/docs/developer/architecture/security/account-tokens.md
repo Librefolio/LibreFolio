@@ -1,10 +1,10 @@
 # 🎟️ Single-use Account Tokens {: #account-tokens }
 
 Invitations, password-reset links, email verification, email-change links and the setup link of the
-[initial administrator](../access_control.md#initial-admin) all hand someone a secret inside a URL.
+[initial administrator](../access_control/initial_admin.md#initial-admin) all hand someone a secret inside a URL.
 `backend/app/services/accounts/token_service.py` issues, checks, spends and revokes these tokens, with the same
 guarantees for every purpose. How each link is used: [Links in Use](account-token-links.md#account-token-links) and
-[Email Verification](../../backend/email.md#verification).
+[Email Verification](../../backend/email/verification.md#verification).
 
 ```mermaid
 flowchart LR
@@ -117,7 +117,7 @@ rule guards against: [The Setup Link's Lifecycle](account-token-links.md#setup-l
 | Change | Entry points | Its setup links |
 |--------|--------------|-----------------|
 | An activation | `./dev.py user activate` → `user_service.set_user_active(…, True)`; `PATCH /api/v1/users/{user_id}` with `is_active: true` → `user_service.update_user_status()` (note 1) | Retired |
-| A new password | `./dev.py user reset` → `user_service.reset_password()`; a spent [reset link](../access_control.md#reset-links) → `user_service.complete_password_reset()`; `POST /api/v1/auth/change-password` | Retired |
+| A new password | `./dev.py user reset` → `user_service.reset_password()`; a spent [reset link](../access_control/reset_links.md#reset-links) → `user_service.complete_password_reset()`; `POST /api/v1/auth/change-password` | Retired |
 | A setup link presented for an account already active, or one of whose other setup links was consumed | `POST /api/v1/auth/setup` → `bootstrap_admin_service.complete_admin_setup()`, which refuses it (`400` `TOKEN_INVALID`) | Every one not consumed retired, not only the one presented |
 | Deactivating the initial administrator waiting for its setup: the cancellation of its link | `./dev.py user deactivate` → `user_service.set_user_active(…, False)`; `PATCH /api/v1/users/{user_id}` with `is_active: false` → `user_service.update_user_status()` (note 2) | Revoked, not retired: the account still waits, for a new link |
 | Deactivating any other account | The same entry points | Retired |
@@ -127,7 +127,7 @@ rule guards against: [The Setup Link's Lifecycle](account-token-links.md#setup-l
 
 1. `./dev.py user activate` reaches the waiting administrator too; the `PATCH` never does, refused first with `409`
    `PENDING_SETUP`.
-2. The `PATCH` is refused for a [protected account](../access_control.md#account-protection). The Users tab adds
+2. The `PATCH` is refused for a [protected account](../access_control/admin_api.md#account-protection). The Users tab adds
    `cancel_setup: true`, refused with `409` `SETUP_COMPLETED` when the account waits no more.
 
 Logs:
@@ -175,7 +175,7 @@ Without this, a link spent or revoked on the instance after the backup was taken
   is written once in the log ([Links in Use](account-token-links.md#account-token-links)).
 
 The table — columns, constraints, foreign-key actions — is described in
-[`ACCOUNT_TOKEN`](../database/users_access.md#account-token).
+[`ACCOUNT_TOKEN`](../database/account_tokens.md#account-token).
 
 **Tests.**
 

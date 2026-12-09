@@ -10,10 +10,10 @@ link of the initial administrator. Their own rules are elsewhere:
 
 | Link | Its rules |
 |------|-----------|
-| Invitation, password reset | Who may register, the user limit, each endpoint's answers: [Registration, Invitations and the Admin API](../access_control.md#registration) |
-| Email verification | [Email Verification](../../backend/email.md#verification) |
-| Email change | [Changing the Email](sessions.md#email-change), [A Change Asked from Profile](../../backend/email.md#flow-profile-email-change) |
-| Setup link | [The Initial Administrator](../access_control.md#initial-admin) |
+| Invitation, password reset | Who may register, the user limit, each endpoint's answers: [Registration, Invitations and the Admin API](../access_control/index.md#registration) |
+| Email verification | [Email Verification](../../backend/email/verification.md#verification) |
+| Email change | [Changing the Email](sessions.md#email-change), [A Change Asked from Profile](../../backend/email/email-change.md#flow-profile-email-change) |
+| Setup link | [The Initial Administrator](../access_control/initial_admin.md#initial-admin) |
 
 What protects their tokens follows.
 
@@ -26,7 +26,7 @@ What protects their tokens follows.
 - **The setup link has no route that issues it.** The startup issues it, from the variables the operator set on the
   server, and `./dev.py user setup-link` replaces it.
 - **«Forgot password» sends its link only by email**, to the account's own address and within its limits: nobody sees
-  that token but the mailbox ([A Forgotten Password](../../backend/email.md#flow-forgot)).
+  that token but the mailbox ([A Forgotten Password](../../backend/email/flows.md#flow-forgot)).
 - **Only the newest reset link of an account works.** Issuing one revokes the account's live reset links, and spending
   one revokes any other. A password change, an email change and `./dev.py user reset` also revoke them
   ([Session Revocation](sessions.md#session-revocation)).
@@ -81,16 +81,16 @@ What protects their tokens follows.
 - **They listen to `hashchange`.** A link pasted into a tab already on the page changes only the fragment and loads
   nothing, so the page reads the new token there.
 - **They declare `<meta name="referrer" content="no-referrer">`**: a link followed from them sends no `Referer` at
-  all. Their components: [Authentication Components](../../frontend/components/features/auth.md#link-pages).
+  all. Their components: [Authentication Components](../../frontend/components/features/auth/link-pages.md#link-pages).
 - **`/verify-email` does not inspect its token first** and spends it only on its owner's click, so that a mail filter
   opening the link in a browser of its own verifies nothing
-  ([In the Frontend](../../backend/email.md#verification-frontend)).
+  ([In the Frontend](../../backend/email/verification-frontend.md#verification-frontend)).
 - **A `401` never takes a link page to the sign-in.** The API client's response interceptor sends a `401` to the
   sign-in from any page but `/` and the link pages, matched on the exact path (a trailing slash allowed). Their calls
   are public: a `401` there is the [instance block](instance-block.md#instance-block) refusing an anonymous caller.
 - **The page answers that `401` itself**, since the sign-in would lose the token, already out of the address bar:
   `/setup` and `/invite` say that the instance is blocked
-  ([A 401 on a Link Page](../../frontend/components/features/auth.md#link-page-401)).
+  ([A 401 on a Link Page](../../frontend/components/features/auth/link-pages.md#link-page-401)).
 
 ### 📜 The Setup Link in the Log {: #setup-link-in-log }
 
@@ -109,7 +109,7 @@ works: a scripted install without email still gets its link.
 ## ♻️ The Setup Link's Lifecycle {: #setup-link-lifecycle }
 
 No setup link left behind sets its account up again, and deactivating the
-[initial administrator](../access_control.md#initial-admin) while it waits cancels the link handed over. Two words,
+[initial administrator](../access_control/initial_admin.md#initial-admin) while it waits cancels the link handed over. Two words,
 as the code uses them:
 
 - **Revoke** (`revoke_tokens()`): the link stops working (`revoked_at`). The waiting administrator keeps waiting, for
@@ -137,7 +137,7 @@ read, and a setup could commit between that read and their write. The new link w
 already set up, able to set its password again.
 
 So both first revoke the earlier setup links with one `UPDATE`, which takes SQLite's write lock («Several workers» in
-[The Initial Administrator](../access_control.md#initial-admin)). Then they read «waiting» again under that lock
+[The Initial Administrator](../access_control/initial_admin.md#initial-admin)). Then they read «waiting» again under that lock
 (`registration_service.is_pending_admin()`), where no setup can commit any more. An account set up in the meantime
 gets nothing, and the transaction is rolled back:
 
@@ -179,7 +179,7 @@ account waits is read before anything changes, under the write lock.
 **The initial administrator waiting for its setup**, inactive already: its setup links are **revoked**.
 
 - This is the **Cancel setup link** of the Users tab
-  ([UserRow](../../frontend/components/features/settings.md#userrow)): whoever holds the link can no longer set the
+  ([UserRow](../../frontend/components/features/settings/users.md#userrow)): whoever holds the link can no longer set the
   account up.
 - The account keeps waiting, still `pending_setup` and holding its place, for a new link from
   `./dev.py user setup-link` or from a new `LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN`.
@@ -201,7 +201,7 @@ which cannot be waiting.
 
 ### 🛡️ Protection, Demotion and Deletion {: #setup-link-protection }
 
-- **A [protected account](../access_control.md#account-protection) refuses the cancellation** on the administrator API
+- **A [protected account](../access_control/admin_api.md#account-protection) refuses the cancellation** on the administrator API
   as it refuses a deactivation. `update_account()` reads «waiting» once, and asks the hook about a cancellation
   (`is_active: false` on the waiting administrator) as about a deactivation or a demotion, before any other refusal.
 - **The answer is `409` `ACCOUNT_PROTECTED`**, and nothing changes: the link handed over keeps working. The Users tab
@@ -211,7 +211,7 @@ which cannot be waiting.
   `./dev.py user demote` stops with an error).
 - **Its deletion needs no demotion first**: `DELETE /api/v1/users/{user_id}` is the hard cancellation, its setup links
   going with it by the cascade of `account_tokens.user_id`. The routes and their answers:
-  [The Initial Administrator](../access_control.md#initial-admin).
+  [The Initial Administrator](../access_control/initial_admin.md#initial-admin).
 
 ### ⏱️ A Setup Completed Meanwhile {: #setup-link-completed-meanwhile }
 
@@ -238,8 +238,8 @@ The cure is the write lock first, as for issuing:
   and whether it still waits; this also catches a promotion. A setup completed in the meantime makes it `409`
   `DEMOTE_FIRST`, nothing deleted.
 
-The answers of each route: [A setup completed meanwhile](../access_control.md#setup-completed-meanwhile); every path
-decided this way: [Decided under the write lock](../access_control.md#decided-under-the-lock).
+The answers of each route: [A setup completed meanwhile](../access_control/setup_link.md#setup-completed-meanwhile); every path
+decided this way: [Decided under the write lock](../access_control/admin_api.md#decided-under-the-lock).
 
 ### 🧪 Tests {: #setup-link-tests }
 
@@ -251,4 +251,4 @@ decided this way: [Decided under the write lock](../access_control.md#decided-un
   administrator refused, its link still working) and A51-001 to A51-006 (the setup completed while the Users tab
   acts).
 - The Users tab's side, UTAB-55 to UTAB-62, UPS-12 to UPS-23, AERR-13 and AERR-14:
-  [Users Tab and Account Deletion Tests](../../frontend/components/features/settings.md#users-tests).
+  [Users Tab and Account Deletion Tests](../../frontend/components/features/settings/users-tests.md#users-tests).

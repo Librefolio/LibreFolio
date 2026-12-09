@@ -196,7 +196,7 @@ it leaves the backend. Events are distinct from transactions:
 
 The descriptive facts of an asset (its description, countries, sectors, costs, a bond's maturity…) live in two tables,
 written by the enrichers and by the user. What a voice is and how an enricher reads it:
-[Enricher Plugin Guide](../patterns/enricher_plugin_guide.md#voices).
+[Enricher Plugin Guide](../patterns/enricher_plugin_guide/reading.md#voices).
 
 **`asset_profile_updates`**: one row per change of one voice of an asset's profile.
 

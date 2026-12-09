@@ -30,8 +30,8 @@ the session and the [failed sign-in limit](#login-limit)):
 |-------------|----------------|
 | `POST /api/v1/auth/register` | The registration mode, the invitation, the user limit, a username holding `@` ([Which Account an Identifier Names](sign-in.md#sign-in-identifier)), and whether the username or the email is taken; for the first account of an empty instance too. A refused registration spends no invitation |
 | `POST /api/v1/auth/change-password` | The current password, and the rule that the new one must differ from it |
-| `POST /api/v1/auth/password-reset` ([reset links](../access_control.md#reset-links)) | The link's token: with a weak password the link is not even read, so a valid link stays valid |
-| `POST /api/v1/auth/setup` ([setup link](../access_control.md#initial-admin) of the initial administrator) | The link's token, likewise |
+| `POST /api/v1/auth/password-reset` ([reset links](../access_control/reset_links.md#reset-links)) | The link's token: with a weak password the link is not even read, so a valid link stays valid |
+| `POST /api/v1/auth/setup` ([setup link](../access_control/initial_admin.md#initial-admin) of the initial administrator) | The link's token, likewise |
 | `./dev.py user create`, `./dev.py user reset` | Anything in the database, the username included: `validate_password()` in `scripts/user_cli.py` is a thin wrapper over `failed_rules()` |
 
 - **The refusal.** The four routes call `_refuse_weak_password()` (`backend/app/api/v1/auth.py`), which answers `400`
@@ -51,11 +51,11 @@ the session and the [failed sign-in limit](#login-limit)):
 
 `password_rules_public()` is the list `GET /api/v1/system/instance` publishes as `accounts.password_rules`:
 `[{code, value}]` (`PasswordRuleRead`), `value` being `null` for every rule but `min_length`
-([Public instance configuration](../settings.md#public-instance-configuration)).
+([Public instance configuration](../settings/public_instance.md#public-instance-configuration)).
 
 - The app draws and checks that list under every new-password field, in
   `frontend/src/lib/features/auth/passwordRules.ts`
-  ([PasswordStrength](../../frontend/components/features/auth.md#passwordstrength)).
+  ([PasswordStrength](../../frontend/components/features/auth/passwords.md#passwordstrength)).
 - It uses the same classes: `\p{Lu}`, `\p{Ll}`, `\p{Nd}`, a symbol `[^\p{L}\p{N}\s]`, the length in code points. So a
   rule changed here reaches the interface without a change of its own.
 - A code the app does not know is not checked there: the server decides.
@@ -96,7 +96,7 @@ the session and the [failed sign-in limit](#login-limit)):
 The sign-in counts its failures and stops checking passwords once there are too many, so a password cannot be guessed
 at the pace bcrypt allows. The module is `backend/app/services/accounts/login_throttle.py`.
 
-- It counts with the [sliding-window limiter](../../backend/email.md#rate-window)
+- It counts with the [sliding-window limiter](../../backend/email/limits.md#rate-window)
   (`backend/app/utils/runtime/rate_window.py`).
 - It keys the address its callers pass with `client_rate_key()` ([The Client's Address](deployment.md#client-address)).
 - At the routes of `auth.py` that address is `rate_limit_address(request)`: `None` behind a local
@@ -183,7 +183,7 @@ The identifier's key is the typed text, stripped, with A–Z folded and nothing 
 - It counts under the sign-in's two keys, both ways: wrong passwords at the resend lock the sign-in, and failed
   sign-ins refuse the resend before its password is checked. Unlike the sign-in, the right password resets the
   identifier at once, as the password change and the email change do.
-- The email service's own limits stay ([Sending the Link Again](../../backend/email.md#verification-resend)).
+- The email service's own limits stay ([Sending the Link Again](../../backend/email/verification-links.md#verification-resend)).
   `delivery.ADDRESS_BUDGET` is only looked at first, and counts the email that goes, never a try.
 - Behind a local [proxy nobody trusts](deployment.md#untrusted-proxy) neither `delivery.ADDRESS_BUDGET` nor the
   sign-in's address count the request, and the resend and the sign-in share the identifier's count alone.
@@ -195,7 +195,7 @@ The identifier's key is the typed text, stripped, with A–Z folded and nothing 
   ([Single-use Account Tokens](account-tokens.md#account-tokens)), out of reach of guessing, and a limit per address
   would refuse every user behind one NAT.
 - **«Forgot password»** checks no password and keeps the email service's own limits
-  ([A Forgotten Password](../../backend/email.md#flow-forgot)).
+  ([A Forgotten Password](../../backend/email/flows.md#flow-forgot)).
 
 ### 🎚️ The switch {: #login-limit-switch }
 
@@ -232,7 +232,7 @@ Their suites sign in wrongly on purpose, from one address, against shared accoun
   limits are N times these; the Docker image runs one worker.
 - **At most 10,000 keys** per limiter (the limiter's `max_keys`). A new key beyond them evicts the key with the fewest
   failures still in the window, the one used or regrouped longest ago among them
-  ([The Sliding-Window Limiter](../../backend/email.md#rate-window)).
+  ([The Sliding-Window Limiter](../../backend/email/limits.md#rate-window)).
 - So a spray of fresh identifiers, one failure each, never pushes out an identifier with more failures, locked or one
   short of the lock. Behind a [proxy nobody trusts](deployment.md#untrusted-proxy) no limit per address slows such a
   spray.
@@ -266,14 +266,14 @@ one a second, would refuse every sign-in through it, the right password included
 ### 🖥️ In the app {: #login-limit-app }
 
 - **The login page** turns any `429` of the sign-in into `auth.tooManyAttempts` (`loginErrorKey()` in
-  `frontend/src/lib/stores/app/auth.ts`, see [LoginCard](../../frontend/components/features/auth.md)).
+  `frontend/src/lib/stores/app/auth.ts`, see [LoginCard](../../frontend/components/features/auth/index.md)).
 - **The verification notice** words the resend's `EMAIL_RATE_LIMITED` with the minutes to wait
-  (`resendFailureMessage()`, [In the Frontend](../../backend/email.md#verification-frontend)).
+  (`resendFailureMessage()`, [In the Frontend](../../backend/email/verification-frontend.md#verification-frontend)).
 - **The password-change modal** words a `429` whose `detail.error_code` is `TOO_MANY_ATTEMPTS` as
   `settings.tooManyPasswordAttempts` (*Too many wrong passwords: wait a few minutes and try again.*), keeping its three
   fields.
 - **The Profile tab** words that code the same way, published as `data-error-code`, keeping the new address and the
-  typed password ([ProfileTab](../../frontend/components/features/settings.md#profiletab)).
+  typed password ([ProfileTab](../../frontend/components/features/settings/profile.md#profiletab)).
 - While the limit is off, the «Security» tab of Settings › Administration lists the warning of `accounts.login_limit`
   and counts it in its badge. The administrator's side is
   [Configuration](../../../admin/configuration_accounts.md#login-limit), section «Failed Sign-ins».
@@ -300,7 +300,7 @@ one a second, would refuse every sign-in through it, the right password included
   of the three routes, a wrong password through the proxy counts on the identifier alone; an address its own failures
   locked refuses its direct requests but not those the proxy forwards.
 - `./dev.py test utils rate-window` (RWL-024: a locked identifier stays locked through 1,000 fresh ones, see
-  [The Sliding-Window Limiter](../../backend/email.md#testing)).
+  [The Sliding-Window Limiter](../../backend/email/testing.md#testing)).
 - `./dev.py test api security-checks` (`test_api/test_security_checks_api.py`, on the lane's server, where
   `accounts.login_limit` is a `warning` since the lane runs with the limit off).
 - The frontend's words for the limit: `./dev.py test front-utility component-unit` (`PasswordChangeModal.test.ts` and

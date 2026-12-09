@@ -13,7 +13,7 @@ LibreFolio is a **self-hosted** application. The primary assumption is that the 
   [session revocation](sessions.md#session-revocation) per account, a [limit on failed sign-ins](passwords.md#login-limit),
   and an identifier that names [one account only](sign-in.md#sign-in-identifier).
 - **🛡️ Data segregation**: strict isolation between users through Role-Based Access Control
-  ([Access Control](../access_control.md)).
+  ([Access Control](../access_control/index.md)).
 - **✏️ Input validation**: strict Pydantic schemas; a request that fails them gets a `422` that never sends its input
   back ([Validation Errors Without the Input](requests-and-errors.md#validation-errors)).
 - **🧼 Output escaping**: text from users and providers is escaped or sanitised before the browser can render it as

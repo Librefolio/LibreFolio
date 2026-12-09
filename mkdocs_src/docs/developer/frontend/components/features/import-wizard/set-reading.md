@@ -80,7 +80,7 @@ again only its plugin changes.
 **None of these commands changes the selection.** `readSetAs`, `readFileAlone` and `removeFileFromSet`, like a plugin
 choice (`updateFilePlugin`), map `selectedFiles`, changing the `pluginCode` of the files they target, and never add or
 drop a file. The same rule holds for every report-set plugin
-([BRIM Plugin Guide → The set and its API](../../../../architecture/patterns/brim_plugin_guide.md#the-set-and-its-api)).
+([BRIM Plugin Guide → The set and its API](../../../../architecture/patterns/brim_plugin_guide/report_sets.md#the-set-and-its-api)).
 
 **Back into the set.** A file out of its set is a single file, in the broker's table (headed **Other files of this
 broker** while the broker has a set), selected or not as it was.
