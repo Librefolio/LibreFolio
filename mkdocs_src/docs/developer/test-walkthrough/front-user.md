@@ -8,7 +8,7 @@ These Playwright and Vitest tests cover multi-user collaboration features:
 
 | Test Suite | Description |
 |------------|-------------|
-| **Multi-User** (`multi-user`) | Data isolation between users, visibility rules |
+| **Multi-User** (`multi-user`) | Data isolation between users, visibility rules; runs serially, its tests sharing two browser contexts |
 | **User Store Unit Tests** (`user-unit`) | Vitest units for `auth` and `clientSession` stores |
 | **Broker Sharing** (`broker-sharing`) | BrokerSharingModal, ownership chart, RBAC roles (Owner, Editor, Viewer), share percentage |
 | **Account Deletion** (`account-deletion`) | Settings → Profile deletion: the last-owner rule on a shared and a co-owned broker |
@@ -34,7 +34,7 @@ These Playwright and Vitest tests cover multi-user collaboration features:
 
 ## 📂 Test Location
 
-```
+```text
 frontend/e2e/brokers/
 ├── multi-user.spec.ts        # Multi-user isolation
 ├── broker-sharing.spec.ts    # Broker sharing & RBAC

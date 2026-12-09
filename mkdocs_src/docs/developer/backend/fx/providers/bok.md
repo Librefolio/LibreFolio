@@ -7,12 +7,12 @@
 | **API Endpoint** | `https://ecos.bok.or.kr/api/StatisticSearch/{KEY}/json/en/{from_row}/{to_row}/731Y001/D/{YYYYMMDD}/{YYYYMMDD}/{item}` |
 | **API Format** | JSON ([ECOS Open API](https://ecos.bok.or.kr/api/)), one series per request |
 | **API Key** | Required: a free key, setting `api_key` (secret, instance-wide), **in the URL path** (the API's format) |
-| **Terms** | ❔ Accepted at registration, not readable before. A secondary source (data.go.kr) lists the ECOS API without restrictions. Developer decision D1: offered for a self-hosted instance |
+| **Terms** | ❔ Accepted at registration, not readable before. A secondary source (data.go.kr) lists the ECOS API without restrictions. Offered for a self-hosted instance |
 | **Currencies** | A static table: 43 currencies plus KRW (`ITEMS`). No request and no key: `get_supported_currencies()` returns the table |
 | **Update Frequency** | Korean business days |
 | **Historical Data** | USD from 1964-05-04 (`FIRST_DAY`); the others from their own first day |
 
-### ⚙️ How It Works
+## ⚙️ How It Works
 
 The provider (`backend/app/services/fx_providers/bok/plugin.py`) reads table `731Y001` «Arbitraged Rates of Major
 Currencies Against Won», one series (item) per currency.
@@ -26,13 +26,13 @@ Currencies Against Won», one series (item) per currency.
 - **One series per currency**, at most `MAX_PARALLEL` (3) at once, `PAUSE_SECONDS` (0.3 s) between two request starts
   of the call: the [SARB](sarb.md) pattern.
 - **Pages**: rows `1..PAGE_ROWS` (10 000), then the next page while `list_total_count` is larger. The largest page the
-  API accepts with a real key is not measured (❔, developer decision Q1: the key comes later).
+  API accepts with a real key is not measured (❔: no real key was available).
 - **Answers**: `{"StatisticSearch": {"list_total_count": N, "row": [{"ITEM_CODE1", "TIME": "20261118",
   "DATA_VALUE": "1338.8"}]}}`. Errors come with HTTP 200 as `{"RESULT": {"CODE", "MESSAGE"}}`.
 - **Start date**: `"min"`, and any start before 1964-05-04, keeps from `FIRST_DAY`.
 - **Base currency**: `fetch_rates()` with a `base_currency` other than KRW (or None) raises `ValueError`.
 
-### ↔️ Direction, Unit and Items
+## ↔️ Direction, Unit and Items
 
 Every value is KRW per unit: `(d, CUR, 'KRW', DATA_VALUE / units)`. **JPY, IDR and VND are per 100** (the item names
 say so for JPY only: IDR 7.32 and VND 5.21 KRW on 2026-11-18); the others per 1.
@@ -47,13 +47,13 @@ say so for JPY only: IDR 7.32 and VND 5.21 KRW on 2026-11-18); the others per 1.
 - **Two decimals**: MNT (0.37 KRW) moves in steps of about 3%, ARS (0.86) of about 1%, KZT (3.02) of 0.3%. The note
   says so.
 
-### 📅 The Day of a Rate (D2)
+## 📅 The Day of a Rate
 
 Each value is returned under its `TIME`, in ascending order. A row of another item, with an unreadable day or a value
-that is not positive is skipped (X-R50); a day with two different values is dropped. The full series could not be
+that is not positive is skipped; a day with two different values is dropped. The full series could not be
 scanned with the public `sample` key (10 rows at most): the scan for wrong values waits for a real key.
 
-### 📦 Request Budget
+## 📦 Request Budget
 
 Measured on 2026-11-19 with the public `sample` key (pages of 10 rows):
 
@@ -64,7 +64,7 @@ Measured on 2026-11-19 with the public `sample` key (pages of 10 rows):
 With a real key: a 14-day sync is one request per currency. A full history is one or two pages per currency (USD has
 about 15 000 rows since 1964), three currencies at once. Not measured (❔ until the key).
 
-### 🚨 Errors
+## 🚨 Errors
 
 | Answer | Result |
 |--------|--------|
@@ -75,23 +75,25 @@ about 15 000 rows since 1964), three currencies at once. Not measured (❔ until
 | Any other `RESULT` code, an HTTP error, a network failure, HTML or text that is not JSON | That currency is skipped with a warning; when every asked currency fails, `FXServiceError` naming each failure |
 | A row of another item, an unreadable day, a value not positive | That row is skipped |
 
-### ⚖️ Terms
+## ⚖️ Terms
 
 The ECOS terms are accepted when the key is requested and could not be read beforehand: they stay ❔. The public data
-portal data.go.kr lists the ECOS API without use restrictions (a secondary source). Developer decision D1 (lane 75): the
-provider is offered for a self-hosted instance that stores the rates for its owner; nothing downloaded from the bank is
-committed, and the tests use synthetic answers only. The description names the source («Source: Bank of Korea
-(ECOS)»). Registering for a key from outside Korea is not verified (❔).
+portal data.go.kr lists the ECOS API without use restrictions (a secondary source). Registering for a key from outside
+Korea is not verified (❔).
+
+The provider is offered for a self-hosted instance that stores the rates for its owner. Nothing downloaded from the bank
+is committed, and the tests use synthetic answers only. The description names the source («Source: Bank of Korea
+(ECOS)»).
 
 The note (`warning_i18n`) is at **warning** level: two decimals make small currencies coarse.
 
-### ⚠️ Limitations
+## ⚠️ Limitations
 
 - Needs a key (free, from the bank).
 - The largest page, the time of a full history and the quality of the old series are measured only with a real key.
 - Small currencies are coarse (two decimals).
 
-### 🧪 Tests
+## 🧪 Tests
 
 `backend/test_scripts/test_services/test_fx_bok.py` pins the key (missing, refused, never in an error's text), the
 item table and the units, the requests and the pages, the parallel limit and the pauses, the `RESULT` codes, the

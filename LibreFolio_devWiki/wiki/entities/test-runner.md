@@ -205,6 +205,6 @@ and does not say so ([[concepts/silent-no-op-option]]):
 | Run cache | `scripts/test_runner/_run_cache.py` |
 | Coverage finalisation | `scripts/test_runner/_coverage.py` |
 | Artefact archiving | `scripts/test_runner/_archive.py` |
-| mkdocs (runner architecture) | `mkdocs_src/docs/developer/test-walkthrough/runner_architecture.md` |
+| mkdocs (runner architecture) | `mkdocs_src/docs/developer/test-walkthrough/runner_architecture/index.md` |
 | mkdocs (test walkthrough index) | `mkdocs_src/docs/developer/test-walkthrough/index.md` |
 | dev.py integration | `dev.py` |

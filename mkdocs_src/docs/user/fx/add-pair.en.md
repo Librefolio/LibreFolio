@@ -82,4 +82,4 @@ $$
 
 - 🔄 **[Synchronization](sync.md)** — Download rates again later
 - 🔌 **[Provider Config](detail/provider.md)** — Change a pair's routes after creating it
-- 🧑‍💻 For developers: **[FX Configuration & Routing](../../developer/backend/fx/configuration.md)** and **[FX Chain Algorithm](../../developer/frontend/fx-chain-algorithm.md)**
+- 🧑‍💻 For developers: **[FX Configuration & Routing](../../developer/backend/fx/configuration/index.md)** and **[FX Chain Algorithm](../../developer/frontend/fx-chain-algorithm.md)**

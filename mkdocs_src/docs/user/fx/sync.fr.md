@@ -65,4 +65,4 @@ Lorsque votre administrateur active le planificateur en arrière-plan, LibreFoli
 - ➕ **[Ajouter une paire](add-pair.md)** — Routes directes et chaînées
 - 🔌 **[Fournisseurs FX](providers/index.md)** — Les banques centrales auprès desquelles LibreFolio lit les taux
 - ⚙️ **[Configuration du fournisseur](detail/provider.md)** — Routes, priorités et fallbacks d'une paire
-- 🧑‍💻 Pour les développeurs : **[Configuration et routage FX](../../developer/backend/fx/configuration.md)**
+- 🧑‍💻 Pour les développeurs : **[Configuration et routage FX](../../developer/backend/fx/configuration/index.md)**

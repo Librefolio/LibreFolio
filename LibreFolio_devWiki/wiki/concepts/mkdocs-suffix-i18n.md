@@ -141,6 +141,6 @@ from its own MkDocs render instead of re-implementing the slugs: a heading with 
 | Rendered anchors | `mkdocs_src/aphra-pipeline/page_anchors.py` |
 | French typography hook | `mkdocs_src/hooks/fr_typography.py` |
 | Source KB file | `LibreFolio_developer_journal/knowledge_base/03_documentation.md` |
-| Developer doc | `mkdocs_src/docs/developer/docs/translation-pipeline.md` |
+| Developer doc | `mkdocs_src/docs/developer/docs/translation-pipeline/developer-english-only.md` |
 | Cross-boundary link check, `MKDOCS_ANCHOR_EXCEPTIONS` | `dev.py` |
 | i18n plugin docs | [mkdocs-static-i18n GitHub](https://github.com/ultrabug/mkdocs-static-i18n) |

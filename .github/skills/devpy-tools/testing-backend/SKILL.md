@@ -349,7 +349,7 @@ scripts/test_runner/
 ```
 
 `--workers N` never changes *which* tests run — verify that with the count, not with the colour.
-See `runner_architecture.md` for the isolation classes and the scheduler.
+See `test-walkthrough/runner_architecture/` (`inventory.md`, `scheduler-executor.md`) for the isolation classes and the scheduler.
 
 What runs in parallel is what the catalogue **declares** safe: PURE always, plus every unit given a
 `isolation=` (or a category `default_isolation=`). `api`, `services`, `utils` and `schemas` are all

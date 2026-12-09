@@ -230,7 +230,7 @@ Add a `## Source files` section at the bottom of every page:
 | ECB provider | `backend/app/services/fx_providers/ecb/plugin.py` |
 | FED provider | `backend/app/services/fx_providers/fed/plugin.py` |
 | API endpoints | `backend/app/api/v1/fx/` |
-| mkdocs | `mkdocs_src/docs/developer/backend/fx/architecture.md` |
+| mkdocs | `mkdocs_src/docs/developer/backend/fx/architecture/index.md` |
 ```
 
 ### When creating or updating wiki pages
@@ -560,7 +560,7 @@ Add a `## Source files` section at the bottom of every page:
 | ECB provider | `backend/app/services/fx_providers/ecb/plugin.py` |
 | FED provider | `backend/app/services/fx_providers/fed/plugin.py` |
 | API endpoints | `backend/app/api/v1/fx/` |
-| mkdocs | `mkdocs_src/docs/developer/backend/fx/architecture.md` |
+| mkdocs | `mkdocs_src/docs/developer/backend/fx/architecture/index.md` |
 ```
 
 ### When creating or updating wiki pages

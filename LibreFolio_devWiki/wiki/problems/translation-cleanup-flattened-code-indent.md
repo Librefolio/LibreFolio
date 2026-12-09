@@ -77,5 +77,5 @@ English file's md5.
 | `_collapse_inner_spaces`, `_finalize_translation` | `mkdocs_src/aphra-pipeline/translate_docs.py` |
 | `code-block-indent` check | `mkdocs_src/aphra-pipeline/validate_translations.py` |
 | Tests | `backend/test_scripts/test_utilities/test_translation_code_blocks.py` |
-| Developer page | `mkdocs_src/docs/developer/docs/translation-pipeline.md` |
+| Developer page | `mkdocs_src/docs/developer/docs/translation-pipeline/aphra-customisations.md` |
 | Journal | `LibreFolio_developer_journal/Release_2/Phase_0/27_releaseImages/plan-phase00TranslatedCodeIndent.prompt.md` |
