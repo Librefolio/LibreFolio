@@ -54,6 +54,8 @@ LibreFolio les reconnaît par leur nom : il n'y a rien à associer à la main.
 - **L'espace de travail groupé demande un coût sur une ligne `ADJUSTMENT`** : saisissez le coût
   d'**une** unité, et non la valeur totale de la position. Seule une ligne qui ajoute des unités le
   demande : une ligne qui retire des unités (quantité négative) n'a pas de valeur.
+- **L'espace de travail groupé demande une valeur sur une ligne `REWARD`** : saisissez la valeur d'**une** unité le jour
+  où vous l'avez reçue, et non le total. Le fichier n'a pas de colonne pour cela : chaque récompense la demande.
 
 ### 📅 Format de date {: #day-month-order }
 
@@ -90,8 +92,8 @@ type, une seule note récapitule les suivantes.
 !!! tip "Ré-analysez le fichier après l'avoir modifié"
 
     Un fichier déjà analysé conserve les dates avec lesquelles il a été lu. Après avoir changé le
-    réglage, le fichier affiche un avertissement indiquant qu'il doit être **analysé à nouveau** :
-    relancez l'analyse, puis vérifiez les lignes.
+    réglage, l'état du fichier dans l'assistant indique **Obsolète** : appuyez sur **Réanalyser** (ou
+    **Réanalyser tout**), puis vérifiez les lignes.
 
 ---
 
@@ -116,12 +118,15 @@ Voici les colonnes que LibreFolio reconnaît dans un fichier Generic CSV. Les no
 | **`quantity`** | Obligatoire pour BUY/SELL/ADJUSTMENT | `quantità`, `qty`, `shares`, `azioni`, `units`, `unità`, `amount_shares`, `num_shares` | Nombre d'unités. **Négatif pour SELL, positif pour BUY.** |
 | **`amount`** | Obligatoire pour la plupart des types | `importo`, `value`, `cash`, `cash_amount`, `total`, `totale`, `net_amount`, `gross_amount`, `price` | Impact sur la trésorerie. **Négatif quand la trésorerie sort, positif quand elle entre.** Vide pour ADJUSTMENT. |
 | **`currency`** | Facultatif (EUR par défaut) | `valuta`, `ccy`, `curr`, `currency_code`, `divisa`, `währung` | Code de devise ISO 4217. L'EUR ne s'applique que si le fichier n'a pas de colonne de devise : s'il en a une, renseignez-la sur chaque ligne comportant un `amount`, sinon cette ligne est ignorée. |
-| **`asset`** | Obligatoire pour BUY/SELL/DIVIDEND/ADJUSTMENT | `symbol`, `ticker`, `isin`, `asset_id`, `instrument`, `strumento`, `security`, `titolo`, `name`, `nome` | Ticker, ISIN, ou un nom cohérent pour les actifs non cotés |
+| **`asset`** | Obligatoire pour BUY/SELL/DIVIDEND/ADJUSTMENT/REWARD | `symbol`, `ticker`, `isin`, `asset_id`, `instrument`, `strumento`, `security`, `titolo`, `name`, `nome` | Ticker, ISIN, ou un nom cohérent pour les actifs non cotés |
 | **`description`** | Facultatif | `descrizione`, `notes`, `memo`, `note`, `details`, `dettagli`, `comment`, `commento` | Notes en texte libre |
 
 ### 🏷️ Valeurs valides de `type`
 
-`BUY` · `SELL` · `DIVIDEND` · `INTEREST` · `DEPOSIT` · `WITHDRAWAL` · `FEE` · `TAX` · `ADJUSTMENT`
+`BUY` · `SELL` · `DIVIDEND` · `INTEREST` · `DEPOSIT` · `WITHDRAWAL` · `FEE` · `TAX` · `ADJUSTMENT` · `REWARD`
+
+Un `REWARD` est une récompense reçue en unités d'un actif (staking, airdrop) : une `quantity` positive, aucun `amount`. Il
+est aussi lu comme `reward`, `rewards`, `staking`, `staking reward`, `airdrop` ou `premio`.
 
 !!! warning "Non pris en charge : TRANSFER, FX_CONVERSION, CASH_TRANSFER"
 

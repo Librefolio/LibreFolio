@@ -1,8 +1,9 @@
 # 📥 <img src="https://www.intesasanpaolo.com/favicon.ico" alt=""> Intesa Sanpaolo
 
-!!! info "Beta"
+!!! warning "Alpha — costruito con un utente, in via di rifinitura"
 
-    Questo plugin è in **Beta** — testato con file di esempio ma potrebbero esistere casi limite.
+    Questo plugin è una **prima versione**, costruita sulle esportazioni reali di un utente — l'elenco movimenti e
+    l'istantanea del portafoglio — che ci aiuta a rifinirla. Controlla ogni riga importata; ogni segnalazione ci aiuta a migliorarla.
 
 LibreFolio legge due esportazioni di Intesa Sanpaolo, in **CSV** o **Excel (XLSX)**, così come le scarichi:
 
@@ -59,7 +60,10 @@ tuo *Deposito Amministrato*.
 | *Ritenut…*, *Imposta…*, *Bollo…* | **Imposta** |
 
 Qualsiasi altra operazione — acquisti, vendite e righe bancarie quotidiane come pagamenti con carta o bonifici
-incluse — viene ignorata con un avviso: l'importazione non fallisce mai a causa di ciò.
+incluse — non viene importata: la riga finisce nell'avviso delle righe non riconosciute, e una riga la cui
+data o il cui importo non si possono leggere finisce nell'avviso delle righe che non si possono leggere. Entrambi gli avvisi elencano le
+righe del file e hanno un link per aprire una issue su GitHub. Le righe vuote e il piè di pagina del report
+vengono saltati in silenzio. L'importazione non fallisce mai a causa di queste righe.
 
 Dall'**istantanea del portafoglio**: una **Rettifica** per ogni posizione (la sua quantità, al suo costo fiscale)
 e un **Deposito** per il saldo di cassa quando non è zero, tutto alla data dell'istantanea.
@@ -67,13 +71,15 @@ e un **Deposito** per il saldo di cassa quando non è zero, tutto alla data dell
 ## ⚠️ Da sapere
 
 - **Filtra su Operazioni titoli.** Senza quel filtro, ogni pagamento con carta o bonifico del
-  periodo compare negli avvisi come riga ignorata.
+  periodo compare nell'avviso delle righe non riconosciute.
 - **Lo stesso titolo, due nomi.** L'elenco movimenti indica un titolo solamente in testo libero, mentre
   l'istantanea fornisce il suo ISIN. Associa entrambi allo stesso asset nel pannello **Risolvi Asset** di
   [Revisione](how-to.md#review).
 - **Importi come scritti.** I movimenti mantengono la valuta della loro colonna **Valuta**, e l'istantanea
   è in euro: nulla viene convertito.
-- **Messaggi in italiano.** Gli avvisi di importazione sono in italiano, come il report.
+- **Messaggi.** I due avvisi per le righe lasciate fuori sono nella tua lingua. Gli altri messaggi sono in
+  italiano, come il report: quello che dice che un elenco movimenti non contiene movimenti titoli da importare,
+  e quelli sull'istantanea del portafoglio.
 
 ## 🔗 Riferimenti per sviluppatori
 

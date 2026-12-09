@@ -11,4 +11,5 @@ Exporta tu historial de transacciones en formato **CSV** desde Relai e impórtal
 ## 📝 Notas
 
 - Escrito a partir de los archivos de ejemplo — puede que algunos casos límite aún no estén cubiertos.
+- La comisión de una compra o de una venta es una **Comisión** [vinculada](../form.md) a esa operación.
 - ¿Has encontrado un problema o quieres documentar los pasos de exportación? [Abre un informe](../../../community/contribute.md) — ¡las contribuciones son bienvenidas!

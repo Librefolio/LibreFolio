@@ -90,6 +90,14 @@ A **tax given back** — a negative tax on a sale, or a positive *Taxes* row —
 
 **Fees and taxes** arrive as their own **Fee** and **Tax**, [linked](../form.md#linked-charges) to the operation of their row: the order fee and the tax of a trade to that **Buy** or **Sell**, the tax withheld on a dividend or an interest to that **Dividend** or **Interest**, on the overnight account too. A fee or a tax that is a row of its own in the file, such as the PRIME+ subscription or a *Taxes* row, stays a **Fee** or a **Tax** of its own. Charges already saved without a link: [Charges from an import](../linked-charges/index.md#import).
 
+??? info "🚫 Rows that are not imported"
+
+    Each case below is listed in an amber warning during the import:
+
+    - **Security transfers, corporate actions, rows with an amount of zero** and types LibreFolio does not read yet: add them by hand if they move shares or cash.
+    - **Reversals** (files of the LibreFolio exporter): a row that reverses a transaction already booked. Check that transaction and correct it by hand.
+    - **Rows without fee and tax details** (files of the LibreFolio exporter) are imported with the amount Scalable shows, without a separate **Fee** or **Tax**. Export again with the option to include fees and taxes to get them.
+
 !!! note "💡 A file in the wrong broker"
 
     If a broker has a **Default Import Plugin**, the wizard checks every file assigned to it right after the upload. When that plugin cannot read a file, the wizard says why, shows which broker can read it, and offers to move the file, keep it or remove it.

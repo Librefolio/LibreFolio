@@ -32,7 +32,7 @@ LibreFolio lit la feuille **Account Activity** du relevé de compte eToro enregi
 | Withdraw Request | **Retrait** |
 | Withdraw Fee, Withdrawal Conversion Fee, Conversion Fee | **Frais**, lorsque le montant n'est pas nul |
 | Overnight fee (CFD financing) | **Frais**, lorsque le montant n'est pas nul : un coût de l'argent, sans actif |
-| Overnight refund (CFD financing given back) | **Intérêt** : argent restitué (montant positif), sans actif et avec la description *Overnight refund* |
+| Overnight refund (CFD financing given back) | **Intérêt** : argent restitué (montant positif), sans actif et avec une description qui commence par *overnight refund* |
 | SDRT (UK stamp duty) | **Impôt**, sur l'instrument de la ligne |
 
 L'instrument provient de **Details** (par exemple `NKE/USD`) et la quantité de **Units**.

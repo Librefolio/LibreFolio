@@ -27,5 +27,10 @@ Per esportare l'estratto conto delle transazioni da Freetrade:
 ## 📝 Note
 
 - Broker con sede nel Regno Unito.
-- Supporta operazioni su azioni ed ETF, dividendi, depositi di liquidità e prelievi.
+- Supporta operazioni su azioni ed ETF, dividendi, interessi sulla liquidità (`INTEREST_FROM_CASH`, importati come transazione Interesse), depositi di liquidità e prelievi.
+- La colonna dell'imposta di bollo non viene importata come **Imposta** a sé: la liquidità di un'operazione è il `Total Amount` del file.
+- Un'**azione gratuita** (`FREESHARE_ORDER`) viene importata come transazione **Premio**: l'azione che hai ricevuto, senza liquidità, al
+  `Price per Share in Account Currency` del file. Quel valore è sia il suo costo di acquisto sia il tuo reddito. Se quel
+  prezzo è vuoto, il valore resta a te: la riga riceve un todo bloccante che chiede il valore di una singola unità nel giorno in cui
+  è stata ricevuta, e non viene importata finché non lo inserisci.
 - Pieno supporto multi-valuta per asset in GBP, EUR e USD.

@@ -1,8 +1,9 @@
 # 📥 <img src="https://www.intesasanpaolo.com/favicon.ico" alt=""> Intesa Sanpaolo
 
-!!! info "Beta"
+!!! warning "Alpha — construido con un usuario, en proceso de pulido"
 
-    Este plugin está en **Beta** — probado con archivos de ejemplo, pero pueden existir casos límite.
+    Este plugin es una **primera versión**, construida sobre las exportaciones reales de un usuario — la lista de movimientos y
+    la instantánea de cartera — que nos ayuda a pulirla. Revisa cada fila importada; cualquier aviso nos ayuda a mejorarla.
 
 LibreFolio lee dos exportaciones de Intesa Sanpaolo, en **CSV** o **Excel (XLSX)**, tal como las descargas:
 
@@ -59,7 +60,10 @@ tu *Deposito Amministrato*.
 | *Ritenut…*, *Imposta…*, *Bollo…* | **Impuesto** |
 
 Cualquier otra operación —compras, ventas y movimientos bancarios cotidianos como pagos con tarjeta o transferencias
-incluidos— se omite con una advertencia: la importación nunca falla por ello.
+incluidos— no se importa: la fila va a la advertencia de filas no reconocidas, y una fila cuya
+fecha o importe no se pueden leer va a la advertencia de filas que no se pueden leer. Ambas advertencias enumeran las
+filas del archivo y tienen un enlace para abrir una issue en GitHub. Las filas en blanco y el pie del informe
+se omiten en silencio. La importación nunca falla por estas filas.
 
 De la **instantánea de cartera**: un **Ajuste** por cada posición (su cantidad, a su coste fiscal)
 y un **Depósito** por el saldo de efectivo cuando no es cero, todos en la fecha de la instantánea.
@@ -67,13 +71,15 @@ y un **Depósito** por el saldo de efectivo cuando no es cero, todos en la fecha
 ## ⚠️ Conviene saber
 
 - **Filtra por Operazioni titoli.** Sin ese filtro, cada pago con tarjeta o transferencia del
-  período aparece en las advertencias como una fila omitida.
+  período aparece en la advertencia de filas no reconocidas.
 - **El mismo valor, dos nombres.** La lista de movimientos menciona un valor solo en texto libre, mientras que
   la instantánea proporciona su ISIN. Vincula ambos al mismo activo en el panel **Resolver Activos** de
   [Revisión](how-to.md#review).
 - **Importes tal como están escritos.** Los movimientos conservan la divisa de su columna **Valuta**, y la instantánea
   está en euros: nada se convierte.
-- **Mensajes en italiano.** Las advertencias de importación están en italiano, al igual que el informe.
+- **Mensajes.** Las dos advertencias de las filas que se dejan fuera están en tu idioma. Los demás mensajes están en
+  italiano, como el informe: el que dice que una lista de movimientos no contiene ningún movimiento de valores que importar,
+  y los de la instantánea de cartera.
 
 ## 🔗 Referencia para desarrolladores
 

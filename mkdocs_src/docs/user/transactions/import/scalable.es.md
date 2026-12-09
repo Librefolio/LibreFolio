@@ -84,7 +84,19 @@ La primera exportación lee todo el historial; las siguientes empiezan desde la 
 
 Importa cada archivo en su propio bróker, en la misma importación o en momentos distintos: en el [Asistente de importación](how-to.md), suelta los archivos CSV y asigna cada uno a su bróker. Nunca importes el mismo archivo en dos brókeres: sus transacciones contarían dos veces.
 
-Solo se importan las órdenes **ejecutadas**. Las órdenes pendientes, canceladas, caducadas o rechazadas se dejan fuera en silencio, sin ninguna nota: una orden ejecutada más tarde llega con la siguiente exportación. Una fila con un estado que LibreFolio no conoce se indica en un aviso ámbar, con un enlace para abrir una issue en GitHub.
+Solo se importan las órdenes **ejecutadas**. Las órdenes pendientes, canceladas, caducadas o rechazadas se dejan fuera en silencio, sin ninguna nota: una orden ejecutada más tarde llega con la siguiente exportación. La excepción es una orden pendiente que se ejecuta en parte: aún no se importa, y un aviso cuenta estas órdenes, indicando que llegan ejecutadas con una exportación posterior. Una fila con un estado que LibreFolio no conoce se indica en un aviso ámbar, con un enlace para abrir una issue en GitHub.
+
+Un **impuesto devuelto** — un impuesto negativo en una venta, o una fila *Taxes* positiva — se importa como **Interés**, con la descripción *Tax refund*: es dinero devuelto de la ganancia de tu inversión, así que cuenta en tus rendimientos. Una nota azul lista estas filas durante la importación.
+
+**Las comisiones y los impuestos** llegan como una **Comisión** y un **Impuesto** propios, [vinculados](../form.md) a la operación de su fila: la comisión de la orden y el impuesto de una operación a esa **Compra** o **Venta**, el impuesto retenido sobre un dividendo o un interés a ese **Dividendo** o **Interés**, también en la cuenta remunerada. Una comisión o un impuesto que es una fila propia en el archivo, como la suscripción PRIME+ o una fila *Taxes*, sigue siendo una **Comisión** o un **Impuesto** propios. Cargos ya guardados sin vínculo: [Gastos de una importación](../linked-charges/index.md#import).
+
+??? info "🚫 Filas que no se importan"
+
+    Cada uno de los casos siguientes se indica en un aviso ámbar durante la importación:
+
+    - **Traspasos de valores, operaciones corporativas, filas con importe cero** y tipos que LibreFolio aún no lee: añádelos a mano si mueven acciones o efectivo.
+    - **Anulaciones** (archivos del exportador de LibreFolio): una fila que anula una transacción ya registrada. Revisa esa transacción y corrígela a mano.
+    - **Filas sin detalle de comisiones e impuestos** (archivos del exportador de LibreFolio): se importan con el importe que muestra Scalable, sin una **Comisión** o un **Impuesto** aparte. Exporta de nuevo con la opción de incluir comisiones e impuestos para obtenerlos.
 
 !!! note "💡 Un archivo en el bróker equivocado"
 

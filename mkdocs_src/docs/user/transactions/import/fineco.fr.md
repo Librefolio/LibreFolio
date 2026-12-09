@@ -62,7 +62,7 @@ LibreFolio ne lit que les fichiers CSV : ouvrez donc `Lista Titoli.xlsx` dans Ex
 | *Stacco Cedole* | **Intérêt** (coupon d'obligation) |
 | *Rimborso* | **Vente** (remboursement ou échéance), avec le montant tel qu'imprimé |
 | *Aumento capitale* | **Ajustement** de la quantité, sans trésorerie |
-| Colonnes de commission, lorsque le rapport en contient | Un poste de **frais** distinct par ligne, du même titre, en euros. Les colonnes de commission de la ligne sont additionnées, et non des **frais** pour chaque type de commission |
+| Colonnes de commission, lorsque le rapport en contient | Un poste de **frais** distinct par ligne, du même titre, en euros, lié à l'opération de sa ligne. Les colonnes de commission de la ligne sont additionnées, et non des **frais** pour chaque type de commission |
 
 Toute autre opération est ignorée avec un avertissement.
 
@@ -78,6 +78,11 @@ Deux exemples, avec des chiffres fictifs :
 
 Les lignes sans commission, les dividendes (déjà nets d'impôt, tels que Fineco les imprime) et les autres
 opérations ne changent pas. Il en va de même pour les rapports sans les colonnes de commission.
+
+**Chaque commission est [liée](../form.md) à l'opération de sa propre ligne** : les
+**Frais** d'un achat se placent sous cet **Achat**, ceux d'une vente sous cette **Vente**, et de même
+pour un *Rimborso*, un dividende ou un coupon. Seule la commission d'un *Aumento capitale* reste des
+**Frais** à part, car un **Ajustement** ne peut pas avoir de frais.
 
 **Obligations remboursées au-dessus du pair.** Lorsqu'une obligation est remboursée au-dessus du pair (100) — un *premio fedeltà* ou une
 revalorisation liée à l'inflation — la vente est enregistrée au pair et le montant au-dessus comme un
@@ -99,6 +104,8 @@ leur nom (BTP, BOT, CCT…). Les obligations remboursées au pair ou en dessous,
   pas encore réglée : elle date généralement de l'un des deux derniers jours ouvrés. Elle n'est pas importée cette
   fois-ci, commission comprise, et une note bleue en indique le nombre. Rien à faire : elle arrivera avec votre
   prochain export, une fois réglée, toujours à la date où vous l'avez effectuée.
+- **Commissions enregistrées sans lien.** [Frais issus d'un import](../linked-charges/index.md#import) explique comment
+  les lier.
 - **Lignes avec un nombre manquant.** Si une ligne n'a pas de quantité ou pas de montant, LibreFolio la lit telle
   quelle : un montant manquant compte pour 0, et une opération qui nécessite une quantité ne peut pas être
   importée sans elle. Une note bleue liste ces lignes et vous invite à les vérifier. Si le fichier vous semble
@@ -133,6 +140,10 @@ leur nom (BTP, BOT, CCT…). Les obligations remboursées au pair ou en dessous,
   rapport réel : examinez ces cas dans l'aperçu d'import.
 - **Autres noms de colonnes.** Si votre rapport comporte des colonnes de commission portant d'autres noms, LibreFolio
   additionne les colonnes de commission qu'il trouve : vérifiez donc les **frais** de quelques opérations en les comparant à votre rapport.
+- **Une commission sur une ligne qui n'est pas une opération de négociation.** Sur un *Rimborso*, un dividende ou un coupon, la
+  commission est liée à sa ligne, mais la ligne garde le montant imprimé par le rapport : seule une
+  *Compravendita titoli* est enregistrée sans sa commission. Si Fineco imprime déjà un tel montant
+  net de la commission, la commission est comptée deux fois.
 - **Quelque chose cloche ?** Veuillez [ouvrir un ticket](https://github.com/Librefolio/LibreFolio/issues) ou
   écrire dans la [discussion #49](https://github.com/Librefolio/LibreFolio/discussions/49), avec un
   exemple de fichier anonymisé.
