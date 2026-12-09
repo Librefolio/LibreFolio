@@ -321,7 +321,7 @@
                     {#if urlInput && urlValid}
                         <div class="url-preview" class:circular={circularPreview}>
                             <div class="url-preview-img-wrapper">
-                                <LazyImage src={urlInput} alt="Preview" placeholder="generic" width="100%" height="auto" />
+                                <LazyImage src={urlInput} alt={$_('common.preview')} placeholder="generic" width="100%" height="auto" />
                                 {#if circularPreview}
                                     <div class="url-preview-circle-overlay"></div>
                                 {/if}

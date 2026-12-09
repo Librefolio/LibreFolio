@@ -4254,6 +4254,7 @@ ${arrow}<span>${label}</span>${badge}</span>`,
                 };
                 const labelMap: Record<string, string> = {
                     pending: $t('importWizard.filePending'),
+                    parsing: $t('importWizard.fileParsing'),
                     done: $t('importWizard.fileDone'),
                     error: $t('common.error'),
                 };
@@ -4261,10 +4262,10 @@ ${arrow}<span>${label}</span>${badge}</span>`,
             },
             type: 'enum',
             enumOptions: [
-                {value: 'pending', label: 'Pending'},
-                {value: 'parsing', label: 'Parsing'},
-                {value: 'done', label: 'Done'},
-                {value: 'error', label: 'Error'},
+                {value: 'pending', label: $t('importWizard.filePending')},
+                {value: 'parsing', label: $t('importWizard.fileParsing')},
+                {value: 'done', label: $t('importWizard.fileDone')},
+                {value: 'error', label: $t('common.error')},
             ],
             getValue: (row) => row.status,
             sortable: false,
