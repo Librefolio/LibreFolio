@@ -133,7 +133,7 @@ Selon ce que **Analyser** trouve, jusqu’à trois étapes peuvent précéder **
 
 ??? warning "🔧 Corrections — lorsque l’importateur a consigné des lignes qu’il n’a pas pu comprendre entièrement"
 
-    L’importateur a consigné des lignes qu’il n’a pas pu comprendre entièrement — aujourd’hui, des lignes issues de relevés de [Crédit Agricole](credit_agricole.md) et de [Danske Bank](danske-bank/index.md).
+    L’importateur a consigné des lignes qu’il n’a pas pu comprendre entièrement — aujourd’hui, des lignes issues de relevés de [Crédit Agricole](credit_agricole/index.md) et de [Danske Bank](danske-bank/index.md).
 
     <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
         <img class="gallery-img" data-category="brokers" data-name="import-wizard-fix-step" alt="Assistant d’importation — étape Corrections avec des lignes signalées">
