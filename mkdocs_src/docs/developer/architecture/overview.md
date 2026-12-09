@@ -71,8 +71,8 @@ For detailed architectural documentation of specific subsystems, see:
 - 📥 **[BRIM Architecture](../backend/brim/architecture.md)**: Broker Report Import Manager.
 - 📈 **[Asset Pricing](../backend/assets/architecture.md)**: Asset data fetching and metadata.
     - 🔎 See also: **[Asset Search & Link-Finder](../backend/assets/search_link_finder.md)** for the three-layer interactive search (on-site → `ddgs` web link-finder → `resolve_url`); best-effort, last-resort, and **never** used on automated price fetches.
-- 💱 **[FX Architecture](../backend/fx/architecture.md)**: Foreign Exchange system.
-    - 🔀 See also: **[FX Configuration & Routing](../backend/fx/configuration.md)** for multi-provider setup.
+- 💱 **[FX Architecture](../backend/fx/architecture/index.md)**: Foreign Exchange system.
+    - 🔀 See also: **[FX Configuration & Routing](../backend/fx/configuration/index.md)** for multi-provider setup.
 - 🧮 **[Financial Math Layer](../backend/financial_math.md)**: `backend/app/services/financial_math/`, the one home of financial calculations — package map, layer rules, guards.
 - 📉 **[Risk Engine](../backend/risk/architecture.md)**: Bulk risk analytics over a portfolio, a broker, an asset or a selection of assets — plugin catalogue, eligibility verdicts, and simulation and optimization in spawned worker pools.
 - 🧰 **[Tool Plugins](patterns/tool_plugins.md)**: Atomic, typed calculations behind a versioned catalogue (today two Tools on one [planner engine](../backend/pac_allocator.md): the PAC allocator and the Portfolio rebalancer), each computed in a spawned process the executor owns.
@@ -149,7 +149,7 @@ On shutdown, the lifespan's `finally` runs `FINALLY_STEPS`: `tool-executor` stop
 
 ## 🐳 Docker Image {: #docker-image }
 
-The production image is **runtime-only**: the frontend (SvelteKit) and the documentation (MkDocs) are built on the host and copied in, so the image carries neither Node.js nor the documentation toolchain. `./dev.py docker build` prepares those builds first (see [Developer Workflow → Docker Integration](../dev_workflow.md#docker-integration)); the release workflow builds and tags the published images (see [Release & CI/CD Pipeline](../docs/release-pipeline.md#docker-images-and-tags)).
+The production image is **runtime-only**: the frontend (SvelteKit) and the documentation (MkDocs) are built on the host and copied in, so the image carries neither Node.js nor the documentation toolchain. `./dev.py docker build` prepares those builds first (see [Developer Workflow → Docker Integration](../dev_workflow.md#docker-integration)); the release workflow builds and tags the published images (see [Release & CI/CD Pipeline](../docs/release-pipeline/docker-images.md#docker-images-and-tags)).
 
 ```mermaid
 graph LR

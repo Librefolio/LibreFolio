@@ -1,12 +1,14 @@
 # 🔌 FX Providers (Developer)
 
-This section provides the technical documentation for each Foreign Exchange (FX) rate provider implemented in the LibreFolio backend. For the end-user perspective, see the [User Manual — FX Providers](../../../../user/fx/providers/index.md).
+One page per Foreign Exchange (FX) rate provider of the backend: its source, how it reads it, the direction of its
+rates, its errors and its tests. For the end-user perspective, see the
+[User Manual — FX Providers](../../../../user/fx/providers/index.md).
 
 ## 🏛️ Providers at a Glance
 
 | Provider | Code | Base Currency | Currencies | API Format | API Key | Test Level |
 |:---|:---|:---:|:---:|:---:|:---:|:---|
-| [**European Central Bank**](ecb.md) | `ECB` | EUR | ~45 | JSON/XML | No | Stable |
+| [**European Central Bank**](ecb.md) | `ECB` | EUR | ~44 | JSON (SDMX) | No | Stable |
 | [**Federal Reserve**](fed.md) | `FED` | USD | 23 | CSV | No | Beta |
 | [**Bank of England**](boe.md) | `BOE` | GBP | 15 | CSV | No | Beta |
 | [**Swiss National Bank**](snb.md) | `SNB` | CHF | ~25 | JSON | No | Beta |
@@ -31,11 +33,21 @@ This section provides the technical documentation for each Foreign Exchange (FX)
 | [**Narodowy Bank Polski**](nbp.md) | `NBP` | PLN | 148 (32 daily + 116 weekly) | JSON | No | Beta |
 | [**Banco Central de la República Argentina**](bcra.md) | `BCRA` | ARS | 33 | JSON | No | Beta |
 
+The provider folder `backend/app/services/fx_providers/` also holds two codes that are not in the table: `MANUAL`, the
+sentinel of a pair whose rates are entered by hand (it never fetches), and `MOCKFX` / `MOCKFX_FAIL`, doubles for the
+tests (`test_only`, not served outside test mode).
+
 ### 📝 General Notes
 
-- **Base Currency**: The currency against which all other rates are quoted by the provider. LibreFolio automatically handles conversions between any pair, regardless of the provider's base currency.
-- **Update Frequency**: ECB, BOE, BDI, BCB, NORGES and BOC publish one rate per business day of their country (weekdays only); NBU has a row for every day, weekends included, each valid from the day after it is set ([NBU](nbu.md)). FED holds one rate per US business day too, but FRED releases them once a week, on Mondays ([FED](fed.md#release-schedule)). The SNB publishes monthly averages only, stored on the 1st of each month.
-- **API Keys**: BANXICO and BOK need a free key from their bank (a secret `PluginSettingField`, set by an administrator in the plugin settings or with `LIBREFOLIO_PLUGIN_FX_<CODE>_<FIELD>`); without it they are «to configure» and the sync does not call them. The other providers use public APIs, with no registration.
+- **Base Currency**: the currency against which the provider quotes all other rates. LibreFolio converts between any
+  pair, whatever the provider's base currency.
+- **Update Frequency**: ECB, BOE, BDI, BCB, NORGES and BOC publish one rate per business day of their country (weekdays
+  only). NBU has a row for every day, weekends included, each valid from the day after it is set ([NBU](nbu.md)).
+- **Weekly and monthly sources**: FED holds one rate per US business day, but FRED releases them once a week, on Mondays
+  ([FED](fed.md#release-schedule)). The SNB publishes monthly averages only, stored on the 1st of each month.
+- **API Keys**: BANXICO and BOK need a free key from their bank: a secret `PluginSettingField`, set by an administrator
+  in the plugin settings or with `LIBREFOLIO_PLUGIN_FX_<CODE>_<FIELD>`. Without it they are «to configure» and the sync
+  does not call them. The other providers use public APIs, with no registration.
 
 ## 📚 Technical Details
 
@@ -68,5 +80,5 @@ This section provides the technical documentation for each Foreign Exchange (FX)
 
 ## 🔗 Related Documentation
 
-- [💱 FX Configuration & Routing](../configuration.md) — Technical details on the routing algorithm and configuration.
-- [💱 FX Architecture](../architecture.md) — Main backend service architecture.
+- [💱 FX Configuration & Routing](../configuration/index.md) — Technical details on the routing algorithm and configuration.
+- [💱 FX Architecture](../architecture/index.md) — Main backend service architecture.

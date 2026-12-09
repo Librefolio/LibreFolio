@@ -336,7 +336,7 @@ A risk range starts no earlier than `range_span_floor()`, 100 years before its e
   date(s) after …*, the first five dates), which the sync adds to the asset's errors. An older
   point, before 1900 included, is stored and counted.
 
-The [FX rate writes](../fx/architecture.md#stored-rate-dates) keep to the same last date.
+The [FX rate writes](../fx/architecture/storage.md#stored-rate-dates) keep to the same last date.
 Transactions have no first date since D-P4 (26/10/2026; the floor was 1900-01-01 since N74) and keep the same last date
 ([Transaction dates](../transactions/service.md#transaction-dates), where the code is
 `dateOutOfRange`). The web app's data editors tell these 422s in the interface language, naming
@@ -502,7 +502,7 @@ instead of its start, as the native `_build_backward_filled_series()` does: the 
 cost nothing, and the points emitted are the same. X-R55's own module, `backend/app/utils/date_range_limits.py`,
 keeps the span limit: `RANGE_SPAN_LIMIT_DAYS` (36,525 days, 100 years) back from an end
 (`range_span_floor()`), which bounds the [history-cache walk](#history-cache-walk) of a sync and the
-[FX conversion ranges](../fx/architecture.md#convert-range-ceiling).
+[FX conversion ranges](../fx/architecture/conversion.md#convert-range-ceiling).
 {: #price-query-range-ceiling }
 
 A request also has two caps (Z-25, night decision N77). X-R55 gives each range a ceiling, but no
@@ -511,7 +511,7 @@ limit on how many ranges one request holds: 1,000 FX conversions of 100 years wo
 the builders of their 422 `detail`, `bulk_too_many_items_detail()` and
 `bulk_too_many_days_detail()`; the modules that read them import them by name, where
 `test_bulk_limits.py` lowers the budget. The
-[conversion endpoint](../fx/architecture.md#convert-request-limits) has the same two caps.
+[conversion endpoint](../fx/architecture/conversion.md#convert-request-limits) has the same two caps.
 {: #bulk-request-limits }
 
 - **Items**: more than `MAX_BULK_ITEMS` (1,000) items get a 422
@@ -844,7 +844,7 @@ comparison's base read `sample_bounds.first` (`derived.base`), the point on the 
 not `prices[0]`, the end of the first bucket. `compactDensity.test.ts` reads
 `compactDensityCases.json` and ties `compactMaxPoints()`, `fillCounts()` and the step to it, as
 `test_price_query_sampling.py` ties the backend. `POST /fx/currencies/convert` takes the same fields
-([Sampled conversions](../fx/architecture.md#convert-sampling), Z-29fx); the FX list still asks every day
+([Sampled conversions](../fx/architecture/sampling.md#convert-sampling), Z-29fx); the FX list still asks every day
 until the FX half of Y-40.
 
 ### 📅 Fixed-Period Changes {: #fixed-period-changes }
@@ -1273,7 +1273,7 @@ Each process keeps its own pauses, in memory. They are on by default:
 and `LIBREFOLIO_PROVIDER_COOLDOWN_MAX_SECONDS`. With the pauses turned off, nothing is skipped, and a
 refusal still reaches the caller as `RATE_LIMITED`, with the provider's own `Retry-After` (or none).
 The FX boundary, `call_fx_provider()`, does the same for the exchange-rate providers
-([Paused Providers](../fx/configuration.md#paused-providers)).
+([Paused Providers](../fx/configuration/paused-providers.md#paused-providers)).
 
 What a caller returns while a provider is paused, or after it refused:
 

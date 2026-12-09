@@ -7,17 +7,17 @@
 | **API Endpoint** | `https://api.nbp.pl/api/exchangerates/tables/{table}/{from}/{to}/?format=json`, table `A` or `B` |
 | **API Format** | JSON, **documented** ([NBP Web API](https://api.nbp.pl/en.html)) |
 | **API Key** | Not required |
-| **Terms** | The API documentation reads «All rights reserved»; the instructions page is behind an anti-bot wall. Developer decision D1: offered for a self-hosted instance |
-| **Currencies** | 148: table A, 32 daily; table B, 116 weekly (D3) |
+| **Terms** | The API documentation reads «All rights reserved»; the instructions page is behind an anti-bot wall. Offered for a self-hosted instance |
+| **Currencies** | 148: table A, 32 daily; table B, 116 weekly |
 | **Update Frequency** | Polish business days (A); weekly, usually Wednesday (B) |
 | **Historical Data** | From 2002-01-02 |
 
-### ⚙️ How It Works
+## ⚙️ How It Works
 
 The provider (`backend/app/services/fx_providers/nbp/plugin.py`) reads whole tables of average rates (`mid`):
 
-- **Table A** (`A_CURRENCIES`, 32) is daily; **table B** (`B_CURRENCIES`, 116) is weekly: developer decision D3 accepts
-  a weekly source with a note, as for SNB's monthly averages.
+- **Table A** (`A_CURRENCIES`, 32) is daily; **table B** (`B_CURRENCIES`, 116) is weekly. A weekly source is accepted
+  with a note, as for SNB's monthly averages.
 - **Windows**: at most `WINDOW_DAYS` (93) days per request (the API answers 400 «Limit of 93 days has been exceeded»
   beyond), oldest first, `PAUSE_SECONDS` (0.3 s) between two requests of a table. **The two tables are read at once**.
 - **Which tables**: A when an asked currency is in A; B when one is in B. Many table-A currencies were in table B
@@ -32,12 +32,12 @@ The provider (`backend/app/services/fx_providers/nbp/plugin.py`) reads whole tab
   outside the 148, makes no request.
 - **Base currency**: `fetch_rates()` with a `base_currency` other than PLN (or None) raises `ValueError`.
 
-### ↔️ Direction and Unit
+## ↔️ Direction and Unit
 
 Every `mid` is PLN per 1 unit, small currencies included (IRR 0.00000208): `(d, CUR, 'PLN', mid)`, «1 CUR = v PLN»,
 with `d` the table's `effectiveDate`. USD 4.0176 on 2026-11-19.
 
-### 📅 The Day of a Rate (D2), Scale Changes and Jumps
+## 📅 The Day of a Rate, Scale Changes and Jumps
 
 Each rate is returned under its table's `effectiveDate`. Measured on 2026-11-19: 6 287 A tables and 1 240 B tables
 since 2002, no conflicting duplicate, and A and B never disagree on a day both publish (2002–2011); equal values are
@@ -52,9 +52,9 @@ kept once. Table B was published every two weeks in 2002, then weekly.
 - **Jumps that are real** (not corrected): LRD and IQD in 2004 and IRR in 2026, when the NBP moved from an official
   parity (1 LRD = 1 USD; 0.31 IQD per USD; 42 000 IRR per USD) to a market rate. MMK in 2012, SDG in 2021 and LBP in
   2023 and 2024 are devaluations.
-- **The RUB rate** is the NBP's own (Q3 (b)), not the Central Bank of Russia's: the note says so.
+- **The RUB rate** is the NBP's own, not the Central Bank of Russia's: the note says so.
 
-### 📦 Request Budget
+## 📦 Request Budget
 
 Measured on 2026-11-19:
 
@@ -66,7 +66,7 @@ Measured on 2026-11-19:
 | `"min"`, USD | 136 (A to 2026, B to 2011) | 6 287 rates | 36 s |
 | `"min"`, the 147 currencies | 196 (98 per table, at once) | 21 MB, 307 209 rates | 43 s |
 
-### 🚨 Errors
+## 🚨 Errors
 
 | Answer | Result |
 |--------|--------|
@@ -79,23 +79,25 @@ Measured on 2026-11-19:
 
 A failure in either table fails the whole call.
 
-### ⚖️ Terms
+## ⚖️ Terms
 
 The [API documentation](https://api.nbp.pl/en.html) reads only «All rights reserved»; the instructions page on nbp.pl
-is behind an anti-bot wall, so no reuse terms could be read. Developer decision D1 (lane 75): the provider is offered
-for a self-hosted instance that stores the rates for its owner; nothing downloaded from the bank is committed, and the
-tests use synthetic answers only. The description names the source («Source: Narodowy Bank Polski»).
+is behind an anti-bot wall, so no reuse terms could be read.
+
+The provider is offered for a self-hosted instance that stores the rates for its owner. Nothing downloaded from the bank
+is committed, and the tests use synthetic answers only. The description names the source («Source: Narodowy Bank
+Polski»).
 
 The note (`warning_i18n`) is at **warning** level: weekly rates for 116 currencies, and jumps where the source changed,
 are limits that can mislead.
 
-### ⚠️ Limitations
+## ⚠️ Limitations
 
 - 116 currencies have one rate a week.
 - A wrong value is not detected; the scale changes known on 2026-11-19 are handled one by one.
 - A full history takes about 40 seconds.
 
-### 🧪 Tests
+## 🧪 Tests
 
 `backend/test_scripts/test_services/test_fx_nbp.py` pins the choice of tables and the B history of the A currencies,
 the 93-day windows and the pauses, the `Decimal` values, old and new table fields, the skipped rates, the duplicates

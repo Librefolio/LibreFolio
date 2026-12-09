@@ -2,7 +2,7 @@
 
 Automated translation of LibreFolio MkDocs documentation into multiple languages using [Aphra](https://github.com/DavidLMS/aphra) — an LLM-based agentic translation workflow. Supports both **cloud** (OpenRouter) and **local** (Ollama) LLM backends.
 
-> 📖 **Full documentation**: See the [Translation Pipeline](../docs/developer/docs/translation-pipeline.md) page in the Developer Manual for architecture details, Mermaid workflow diagrams, and how we customized Aphra.
+> 📖 **Full documentation**: See the [Translation Pipeline](../docs/developer/docs/translation-pipeline/index.md) page in the Developer Manual for architecture details, Mermaid workflow diagrams, and how we customized Aphra.
 
 ## Quick Start
 

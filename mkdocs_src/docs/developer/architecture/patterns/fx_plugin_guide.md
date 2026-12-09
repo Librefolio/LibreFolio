@@ -248,7 +248,7 @@ calling it for a while and raises `FXRateLimitedError` (`error_code = "RATE_LIMI
 in seconds) to every caller at once, without any I/O. By default the pause starts at 60 s and
 doubles at each refusal in a row, up to 1 h, plus up to 10 % of jitter; a `Retry-After` the source
 sent is honoured, up to 24 h. The sync counts a paused provider as a failed leg and tries the pair's
-next route ([Paused Providers](../../backend/fx/configuration.md#paused-providers)); the currency
+next route ([Paused Providers](../../backend/fx/configuration/paused-providers.md#paused-providers)); the currency
 catalogue answers with the provider's last known list.
 
 The plugin's part is only to report the refusal:
@@ -306,8 +306,8 @@ use it on a lane's shared test backend.
 
 ## 🔗 Related Documentation
 
-- [FX Architecture](../../backend/fx/architecture.md) — Multi-provider design, sync process
-- [FX Configuration & Routing](../../backend/fx/configuration.md) — Chain routing algorithm, fallback
+- [FX Architecture](../../backend/fx/architecture/index.md) — Multi-provider design, sync process
+- [FX Configuration & Routing](../../backend/fx/configuration/index.md) — Chain routing algorithm, fallback
 - [FX Providers](../../backend/fx/providers/index.md) — ECB, FED, BOE, SNB technical details
 - [Registry Pattern Overview](registry_pattern.md) — How the plugin system works
 - [Plugin Settings](plugin_settings.md) — Declared settings, secrets and the provider call boundary

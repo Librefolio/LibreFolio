@@ -76,4 +76,4 @@ $$
 
 - 🔄 **[Synchronisation](sync.md)** — Télécharger à nouveau les taux plus tard
 - 🔌 **[Configuration du fournisseur](detail/provider.md)** — Modifier les routes d'une paire après sa création
-- 🧑‍💻 Pour les développeurs : **[Configuration et routage FX](../../developer/backend/fx/configuration.md)** et **[Algorithme de chaîne FX](../../developer/frontend/fx-chain-algorithm.md)**
+- 🧑‍💻 Pour les développeurs : **[Configuration et routage FX](../../developer/backend/fx/configuration/index.md)** et **[Algorithme de chaîne FX](../../developer/frontend/fx-chain-algorithm.md)**
