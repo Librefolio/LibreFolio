@@ -1,0 +1,94 @@
+# 🔀 Routing and targets
+
+These two steps say which Broker may buy which Asset, and how the money should split among the Assets.
+
+## 🔀 Routing {: #routing }
+1. For each Broker, choose which Assets it may buy: **Allow all**, **Exclude all**, or click each one.
+2. Only where you need them, set limits on a route. They are measured like that Broker's orders, in units or as an
+   amount. Empty fields restrict nothing.
+
+| Setting | What it does |
+|---|---|
+| **Minimum purchase** $q_{\min}$ | If the plan buys there, it buys at least this much: $q = 0$ or $q \ge q_{\min}$ |
+| **Maximum purchase** $q_{\max}$ | The most the plan may buy there: $q \le q_{\max}$ |
+| **Priority** | A tie-break only ($0$ = preferred), among plans equally good and with the same number of operations |
+| **Price margin** $m$ | Each purchase is counted at $p\,(1 + m)$ instead of the unit price $p$, to cover a price that rises before the order |
+
+A route never forces a purchase. To make the plan buy at least a given value of an Asset, give the Asset a minimum
+in the **Targets** step.
+
+The price margin is a reserve, not invested, and the plan counts it as a cost: the **Margin cost** part of **Costs
+and fees**.
+
+!!! example "A price margin of 0.5 %"
+
+    An Asset priced at 100.00 is counted at 100.50. By amount, an order of 1,005.00 buys 10 units, and 5.00 stays
+    aside as margin.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="tools" data-name="pac-step-routing" alt="The Routing step: for each Broker, its order settings, Allow all, Exclude all and how many Assets it may buy; on the first Broker, excluded Assets and an allowed one with its Minimum purchase, Maximum purchase, Price margin and Priority">
+</div>
+
+## ⚖️ Targets
+
+Split among the Assets the cash the plan can invest, the **Base of the targets**: one target $w_i$ per Asset in
+the **Target %** column, decimals allowed. To calculate, the targets must add up to exactly 100 %.
+
+Three actions help you get there:
+
+- **Balance all** rescales every target and keeps their ratios. If they are all 0, every Asset gets an equal part.
+  Rounding keeps the total at exactly 100 %.
+- **Balance to 100%**, on one row, gives that Asset what is missing or takes away the excess. **Balance the
+  selected rows to 100%** rescales only the rows you tick.
+- **Copy current distribution** gives each Asset its weight today on the Brokers you tick, counting only these
+  Assets and not cash. An Asset you entered by hand gets 0.
+
+!!! example "Balance all"
+
+    Targets of 30 %, 30 % and 20 % add up to 80 %. **Balance all** makes them 37.5 %, 37.5 % and 25 %.
+
+**Copy current distribution** gives weights only, a base to edit and not advice. A target you changed is not
+overwritten without your confirmation. An Asset with no price at all weighs what it cost you.
+
+### 📏 Limits
+
+The **Limits** column holds a **min** and a **max** of each Asset's value at the end of the plan:
+
+- an amount in the valuation currency, such as `500`;
+- or a percentage of the cash the plan can invest, such as `35%`;
+- an empty field sets no limit.
+
+Unlike a target, a limit is a hard constraint: the plan never ends below a minimum or above a maximum.
+
+**Add a cash entry** turns a Broker's cash in one currency into a row with limits only: how much must stay there, at
+least or at most. It has no target and does not count in the 100 %.
+
+### 🔍 Check the limits
+
+The **Total** row adds up the targets, the minimums and the maximums. Below the table, **Check the limits** lists
+the problems as you type.
+
+- These stop the calculation: a limit that is not an amount or a percentage, a percentage above 100 %, a minimum
+  above its maximum, minimums in percent that add up to more than 100 %.
+- These only warn: a minimum, or all the minimums together, above the cash the plan can invest.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="tools" data-name="pac-step-targets" alt="The Targets step of the PAC allocator: the note on what to write in the Limits column; for each Asset its distribution bar, its target percentage and its min and max fields; the Total row at 100%; Balance all, disabled because the targets are already balanced, Copy current distribution and Add a cash entry">
+</div>
+
+??? info "Rounding and a narrow cash band"
+
+    Rounding to the cent can push a cash entry with a very narrow band slightly past its limit. A note on the result
+    then says by how much.
+
+??? info "When Balance is not offered"
+
+    **Balance to 100%** is not offered when the total is already 100 %. It is off, with its reason, when a target is
+    not a number or when the rows you did not tick already add up to 100 % or more.
+
+---
+
+## 🔗 Next
+
+- 💱 **[FX](fx.md)** — exchange rates, when the scenario needs them
+- 🧠 **[Strategy and calculation](strategy.md)** — how much the plan may spend to get closer to the targets
