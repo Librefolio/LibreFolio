@@ -469,6 +469,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Una carga fallida de brókeres o activos ya no escribe la solicitud entera en la consola del navegador.
 - Un tooltip ya no parpadea en la esquina superior izquierda antes de colocarse en su sitio, y el puntero que pasa por ahí ya no lo mantiene abierto.
 - La información emergente de la amplitud del benchmark Onda Sinusoidal decía «pico a pico»; ahora dice qué es el valor: cuánto sube la onda por encima y baja por debajo de su línea central.
+- El menú lateral ya no muestra una barra de desplazamiento vertical cuando sus páginas no caben (zoom fuerte, teléfono): sigue desplazándose con la rueda, con el dedo o con el teclado.
 
 #### 🗂️ Archivos y almacenamiento
 

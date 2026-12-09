@@ -469,6 +469,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Un chargement échoué des courtiers ou des actifs n'écrit plus la requête entière dans la console du navigateur.
 - Une infobulle ne clignote plus dans le coin supérieur gauche avant de prendre sa place, et le pointeur qui y passe ne la garde plus ouverte.
 - L'infobulle de l'amplitude du benchmark Onde Sinusoïdale disait « crête à crête » ; elle dit maintenant ce qu'est la valeur : de combien l'onde monte au-dessus et descend au-dessous de sa ligne centrale.
+- Le menu latéral n’affiche plus de barre de défilement verticale quand ses pages ne tiennent pas (zoom fort, téléphone) : il défile toujours à la molette, au doigt ou au clavier.
 
 #### 🗂️ Fichiers et stockage
 
