@@ -107,7 +107,7 @@ variables can stay: without a server, LibreFolio ignores them.
 ## 💡 Examples {: #examples }
 
 **In LibreFolio's `.env`**, in the section that starts with `# Email`: this version's `.env.example`
-has it. If your `.env` is old and has no such section, add the block of the example at its end.
+has it. If your `.env` has no such section, add the block of the example at its end.
 Replace `smtp.example.com`, the addresses and the password with your own, then restart LibreFolio.
 
 === "Docker Compose + secret file"

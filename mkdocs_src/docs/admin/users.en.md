@@ -188,13 +188,15 @@ Special cases:
 
 ### 🔤 Usernames with an @ {: #usernames-with-at }
 
-From version 1.3 a new username cannot contain `@`: at sign-in, LibreFolio reads anything with an `@` as an email address. Registration, a change of username in the Profile and `user create` on the [command line](cli_tools.md) refuse it; a `LIBREFOLIO_ADMIN_USERNAME` with an `@` stops the server at startup («The Initial Administrator» in [Environment Variables](configuration_accounts.md#initial-admin)). Spaces, accented letters and signs such as `.`, `_`, `-` or `+` are fine.
+A new username cannot contain `@`: at sign-in, LibreFolio reads anything with an `@` as an email address. Registration, a change of username in the Profile and `user create` on the [command line](cli_tools.md) refuse it; a `LIBREFOLIO_ADMIN_USERNAME` with an `@` stops the server at startup («The Initial Administrator» in [Environment Variables](configuration_accounts.md#initial-admin)). Spaces, accented letters and signs such as `.`, `_`, `-` or `+` are fine.
 
-An account created before version 1.3 may have one, for example `anna@example.com`:
+??? info "Data from an earlier version"
 
-- 🏷️ the username stays as it is: nothing renames it. The user can change it in their own [Profile](../user/settings/profile.md), to a name without `@`;
-- 🔑 the account signs in with its own email address. The username works at sign-in only while no account has it as its email address: a typed address names the account that owns it;
-- 📧 no other account can take that username as its email address, in any capitals: registration, the Profile, `user create` and `user set-email` refuse it with *Email already registered*. The account itself can take it as its own address.
+    An account created by an earlier version may have an `@` in its username, for example `anna@example.com`:
+
+    - 🏷️ the username stays as it is: nothing renames it. The user can change it in their own [Profile](../user/settings/profile.md), to a name without `@`;
+    - 🔑 the account signs in with its own email address. The username works at sign-in only while no account has it as its email address: a typed address names the account that owns it;
+    - 📧 no other account can take that username as its email address, in any capitals: registration, the Profile, `user create` and `user set-email` refuse it with *Email already registered*. The account itself can take it as its own address.
 
 ---
 
@@ -300,7 +302,7 @@ Whatever the result, except an address that is not one, you can copy the link: t
 
 ## 📧 Send by Email {: #send-by-email }
 
-Condition: email **Ready** and `LIBREFOLIO_PUBLIC_URL` set to an address LibreFolio can use ([Emails with a Link](email_flows.md#public-url)). Then both link dialogs have **Send by email** under the link. Without email the button is not there: copy the link as before.
+Condition: email **Ready** and `LIBREFOLIO_PUBLIC_URL` set to an address LibreFolio can use ([Emails with a Link](email_flows.md#public-url)). Then both link dialogs have **Send by email** under the link. Without email the button is not there: copy the link.
 
 | | Invitation | Password-reset link |
 |---|---|---|
