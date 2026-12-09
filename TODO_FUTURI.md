@@ -1267,3 +1267,13 @@ Non interessa una versione di Python in sé, ma **la prima che abilita davvero, 
 thread**, cioè senza il global interpreter lock attivo. Finché il lock resta acceso di default, aggiornare il codice non
 porta niente: si resta sulla 3.13. Quando arriverà, si misura il guadagno sui lavori pesanti (sync, report, rischio)
 prima di migrare. La ricerca del 12/10 su Python 3.15 è nel journal, `phases/38_postReleaseBacklog/`.
+
+## 🪙 Cifre «cash» delle valute nella tabella del costo accettabile (corsia 67, TL-9, 09/12/2026)
+
+**Data aggiunta**: 9 Dicembre 2026 · **Status**: 📋 FUTURO — si fa quando un utente se ne accorge · **Priorità**: 🔽 Bassa
+
+La tabella «Costo massimo accettabile» del Ribilanciatore parte da una cifra tonda in unità della valuta, con le cifre
+decimali che dà il browser (`cldrCurrencyDigits`, Intl). Per CZK e SEK il browser dà 2 decimali, ma in contanti non si
+usano: l'unità base è 1 invece di 100, e la cifra di riferimento resta sotto 10 000 corone anche su un portafoglio grande.
+HUF e IDR possono cambiare col browser. Idea: una piccola tabella di eccezioni con le cifre «cash» di queste valute.
+Il developer ha deciso di aspettare che un utente lo segnali.
