@@ -101,7 +101,7 @@ In `async def` handlers, **every sync library doing I/O** MUST be wrapped in `aw
 - **Colours and dark mode**: the colour roles of `lib/theme/tokens.css` through their utilities (`bg-lf-card`, `text-lf-muted`, `border-lf-input`…), which change value under `html.dark` — never `dark:` on a role, no new palette class or hand-written colour (ratchet gate). For any new or changed UI: skill `design-system` (the two themes, the palette, the rules); details in `frontend.instructions.md` «Design System»; migrating legacy classes: skill `theme-roles`
 - **Icons**: lucide-svelte
 - **Selectors**: always use `data-testid` — never CSS classes or text (fragile with i18n)
-- **Flag emoji**: the `'LF Flags'` face (`static/lf-flags.css`, flags-only `unicode-range`) leads every font stack — Apple flags on Apple devices, the self-hosted Noto flags subset elsewhere, Windows included. Never name an emoji font in a `font-family`; a component with its own stack starts it with `'LF Flags'` or wraps the flag in `.emoji-flag`
+- **Flag and emoji fonts**: the `'LF Flags'` and `'LF Emoji'` faces (`static/lf-flags.css`) lead every font stack, in this order. Flags: Apple's on Apple devices, the self-hosted Noto flags subset elsewhere. Other emoji: Apple's on Apple devices, elsewhere one self-hosted file holding only the emoji the app and the guide write (`scripts/update_js_cache.py` cuts it from a pinned Noto font, keeping what lies inside the face's `unicode-range`). Never name an emoji font in a `font-family`, and never put a digit, `#`, `*`, ©®™ or an arrow in an emoji face's range; a component with its own stack starts it with `'LF Flags', 'LF Emoji'` or wraps the flag in `.emoji-flag`
 
 ## Developer Journal & Plan Methodology
 
