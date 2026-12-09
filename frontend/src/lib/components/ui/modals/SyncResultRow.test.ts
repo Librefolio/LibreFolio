@@ -253,7 +253,7 @@ describe('SyncResultRow — what it says went wrong', () => {
         expect(await hoverTooltip(wrapperOf(error))).toContain('and the fallback failed too');
 
         await fireEvent.dblClick(error);
-        expect(copied).toHaveBeenCalledWith('symbol not found; and the fallback failed too', expect.anything(), expect.anything());
+        expect(copied).toHaveBeenCalledWith('symbol not found; and the fallback failed too', expect.anything(), expect.anything(), expect.any(Function));
     });
 
     it('falls back to the message when the error list is empty', async () => {
@@ -270,7 +270,7 @@ describe('SyncResultRow — what it says went wrong', () => {
         expect(await hoverTooltip(wrapperOf(error))).toContain('upstream refused the range');
 
         await fireEvent.dblClick(error);
-        expect(copied).toHaveBeenCalledWith('upstream refused the range', expect.anything(), expect.anything());
+        expect(copied).toHaveBeenCalledWith('upstream refused the range', expect.anything(), expect.anything(), expect.any(Function));
     });
 
     it('still says something when there is neither an error nor a message', async () => {
@@ -295,7 +295,7 @@ describe('SyncResultRow — what it says went wrong', () => {
 
             await fireEvent.touchStart(error);
             await vi.advanceTimersByTimeAsync(500);
-            expect(copied).toHaveBeenCalledWith('held down long enough', expect.anything(), expect.anything());
+            expect(copied).toHaveBeenCalledWith('held down long enough', expect.anything(), expect.anything(), expect.any(Function));
         } finally {
             vi.useRealTimers();
         }

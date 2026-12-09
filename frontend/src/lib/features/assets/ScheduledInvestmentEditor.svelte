@@ -896,6 +896,7 @@
             cell: (row: ScheduleRow): CellContent => ({
                 type: 'editable-checkbox',
                 value: row.generate_interest,
+                ariaLabel: $t('assets.schedule.generateInterest'),
                 onchange: (v: boolean) => updateRow(row.id, 'generate_interest', v),
             }),
         },
@@ -1186,7 +1187,7 @@
                 </div>
             {/if}
             <span>⚡ {$t('assets.schedule.lateInterest')}</span>
-            <Switch size="sm" semantics="pressed" testId="schedule-late-toggle" data-state={lateRow.enabled ? 'on' : 'off'} checked={lateRow.enabled} onchange={toggleLateInterest} disabled={disabled || readonly} label="Toggle late interest" />
+            <Switch size="sm" semantics="pressed" testId="schedule-late-toggle" data-state={lateRow.enabled ? 'on' : 'off'} checked={lateRow.enabled} onchange={toggleLateInterest} disabled={disabled || readonly} label={$t('assets.schedule.lateInterest')} />
         </div>
     {/if}
 

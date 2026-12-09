@@ -498,7 +498,7 @@ describe('GlobalSettingsTab — how a value type chooses its control', () => {
 
         // The label comes from the dictionary, so the switch is addressable by a
         // name this file owns.
-        expect(screen.getByRole('switch', {name: 'Toggle Market data sync'})).toBeInTheDocument();
+        expect(screen.getByRole('switch', {name: 'Market data sync'})).toBeInTheDocument();
     });
 
     it('renders an int and a float as number boxes', async () => {
@@ -903,7 +903,7 @@ describe('GlobalSettingsTab — saving everything at once', () => {
 
     it('leaves the untouched keys out of the payload', async () => {
         await mountUnlocked(ITEMS);
-        await fireEvent.click(screen.getByRole('switch', {name: 'Toggle Market data sync'}));
+        await fireEvent.click(screen.getByRole('switch', {name: 'Market data sync'}));
 
         await fireEvent.click(saveAll());
 

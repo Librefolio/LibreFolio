@@ -1798,7 +1798,7 @@
                 };
             });
         } catch (e: any) {
-            toasts.error('Delete failed: ' + (e?.message || 'unknown'));
+            toasts.error($t('assets.delete.bulkFailed', {values: {error: e?.message || $t('common.unknownError')}}));
             bulkDeleteDialogOpen = false;
             deletingAssets = [];
             clearAllTableSelections();

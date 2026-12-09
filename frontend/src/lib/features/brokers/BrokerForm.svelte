@@ -318,7 +318,7 @@
         <div class="flex items-center gap-3">
             <!-- The icon preview opens the image picker (85 D15: a Button, no longer a clickable div). -->
             <Button label={$_('uploads.selectIcon')} variant="ghost" inline pill class="group" bind:element={iconTrigger} onclick={() => (showImagePicker = true)} data-testid="broker-icon-trigger">
-                <BrokerIcon altText="Icon" {iconUrl} pluginCode={defaultImportPlugin} {portalUrl} size="lg" />
+                <BrokerIcon altText="" {iconUrl} pluginCode={defaultImportPlugin} {portalUrl} size="lg" />
                 <span class="absolute inset-0 rounded-full bg-lf-overlay opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
                     <Upload class="text-lf-on-overlay" size={16} />
                 </span>

@@ -386,6 +386,7 @@
       "info": "The broker's settings: whether it is active, when it opened, and whether it allows a negative cash balance or short positions.",
       "sharing": "Who else can see or edit this broker, and with which role: owner, editor or viewer.",
       "lots": "The purchase lots behind this position, matched FIFO or LIFO: what each one cost, how long it has been held and what it returns."
-    }
+    },
+    "iconAlt": "Broker icon"
   }
 }

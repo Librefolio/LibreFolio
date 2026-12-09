@@ -66,7 +66,9 @@
       "noSearchResults": "No routes match the search query",
       "addRoute": "Add conversion route",
       "hideRoutes": "Hide available routes",
-      "showMore": "Show more ({count} hidden)"
+      "showMore": "Show more ({count} hidden)",
+      "oneStep": "1 step",
+      "via": "via {currencies} ({providers})"
     },
     "deletePair": "Delete pair",
     "deletePairTitle": "Delete FX Pair",
