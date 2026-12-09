@@ -58,4 +58,6 @@ El mismo asistente se abre desde **Importar** en la página [Transacciones](../t
 
 Subir y eliminar informes requiere acceso de propietario o editor al bróker.
 
-Los informes que una versión anterior de LibreFolio almacenó sin un bróker no aparecen en esta lista: la persona que los subió y los administradores los encuentran en la página [Archivos y subidas](../files/index.md#broker-reports).
+??? info "Datos de una versión anterior"
+
+    Un informe que una versión anterior de LibreFolio almacenó sin un bróker no aparece en esta lista: la persona que lo subió y los administradores lo encuentran en la página [Archivos y subidas](../files/index.md#broker-reports).

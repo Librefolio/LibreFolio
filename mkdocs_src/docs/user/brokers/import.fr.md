@@ -58,4 +58,6 @@ Le bouton **Rapports téléversés** ouvre la liste des fichiers de rapports sto
 
 Le téléversement et la suppression de rapports nécessitent les droits Propriétaire ou Éditeur sur le courtier.
 
-Les rapports qu'une ancienne version de LibreFolio a stockés sans courtier ne figurent pas dans cette liste : la personne qui les a téléversés et les administrateurs les trouvent sur la page [Fichiers et téléversements](../files/index.md#broker-reports).
+??? info "Données d'une version précédente"
+
+    Un rapport qu'une version antérieure de LibreFolio a stocké sans courtier ne figure pas dans cette liste : la personne qui l'a téléversé et les administrateurs le trouvent sur la page [Fichiers et téléversements](../files/index.md#broker-reports).

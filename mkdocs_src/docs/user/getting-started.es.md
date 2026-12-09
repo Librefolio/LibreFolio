@@ -63,7 +63,7 @@ Algunas instancias piden a cada cuenta nueva que confirme su dirección de corre
 
 ## 🔐 2. Inicia sesión
 
-Después de registrarte, volverás a la página de inicio de sesión. Inicia sesión con tu nombre de usuario (o correo electrónico) y tu contraseña. Escribe tu nombre de usuario exactamente como lo elegiste, incluidas las mayúsculas. Si tu nombre de usuario contiene una `@`, algo que pueden tener las cuentas creadas antes de la versión 1.3, inicia sesión con tu dirección de correo electrónico en su lugar. Si LibreFolio te pidió que confirmaras tu dirección de correo electrónico, abre primero el enlace que te envió por correo: consulta [Si LibreFolio te pide que confirmes tu correo electrónico](#verify-email).
+Después de registrarte, volverás a la página de inicio de sesión. Inicia sesión con tu nombre de usuario (o correo electrónico) y tu contraseña. Escribe tu nombre de usuario exactamente como lo elegiste, incluidas las mayúsculas. Si tu nombre de usuario contiene una `@`, inicia sesión con tu dirección de correo electrónico en su lugar. Si LibreFolio te pidió que confirmaras tu dirección de correo electrónico, abre primero el enlace que te envió por correo: consulta [Si LibreFolio te pide que confirmes tu correo electrónico](#verify-email).
 
 <div class="screenshot-container" style="max-width: 600px; margin: 1rem auto;">
     <img class="gallery-img" data-category="auth" data-name="01-login" alt="Página de inicio de sesión" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
