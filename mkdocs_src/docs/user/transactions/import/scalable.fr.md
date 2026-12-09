@@ -96,7 +96,7 @@ L'argent que vous déplacez entre le compte-titres et le compte rémunéré appa
 
 1. le compte d'où part l'argent enregistre un **Retrait** ;
 2. le compte où il arrive enregistre un **Dépôt**, le même jour et pour le même montant ;
-3. vous fusionnez les deux en un seul **Virement** : après l'import, tant que les [nouvelles lignes](../index.md#bulk-workspace) attendent **Enregistrer Tout**, LibreFolio suggère les paires, et demande confirmation avant d'enregistrer si vous ne les avez pas examinées.
+3. vous fusionnez les deux en un seul **Virement** : après l'import, tant que les [nouvelles lignes](../bulk-workspace.md) attendent **Enregistrer Tout**, LibreFolio suggère les paires, et demande confirmation avant d'enregistrer si vous ne les avez pas examinées.
 
 ??? info "🔍 Comment les paires sont trouvées, et comment les corriger"
 

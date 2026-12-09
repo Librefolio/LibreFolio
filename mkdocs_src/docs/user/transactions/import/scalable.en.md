@@ -100,7 +100,7 @@ Money you move between the broker account and the overnight account shows up in 
 
 1. the account the money leaves records a **Withdrawal**;
 2. the account it reaches records a **Deposit**, on the same day and for the same amount;
-3. you merge the two into one **Cash Transfer**: after the import, while the [new rows](../index.md#bulk-workspace) wait for **Save All**, LibreFolio suggests the pairs, and asks before saving if you have not looked at them.
+3. you merge the two into one **Cash Transfer**: after the import, while the [new rows](../bulk-workspace.md) wait for **Save All**, LibreFolio suggests the pairs, and asks before saving if you have not looked at them.
 
 ??? info "🔍 How the pairs are found, and how to fix them"
 

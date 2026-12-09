@@ -109,7 +109,7 @@ Coming back to a broker you already opened shows its last figures at once, refre
 
 ## 🔍 Positions tab
 
-The **Positions** tab lists what you hold at this broker, in the same panel as the [Dashboard Positions](../dashboard/positions.md):
+The **Positions** tab lists what you hold at this broker, in the same panel as the [Dashboard Positions](../dashboard/positions/index.md):
 
 <div class="lf-screenshot-carousel" data-carousel="carousel-broker-positions" data-carousel-interval="6000" data-show-titles="true" style="margin: 1.5rem 0 2.5rem 0;">
   <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="brokers" data-name="positions-holdings-table" data-title="📋 Portfolio (Table)" alt="Broker Portfolio Table View">
@@ -120,7 +120,7 @@ The **Positions** tab lists what you hold at this broker, in the same panel as t
 
 - **Portfolio** shows your holdings (quantity, value, weight); **Period** shows each position's gains and losses over the selected dates. Both come as a **Table** or a **Map**.
 - The **YOC** column is each holding's [Yield on Cost](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/yield-on-cost.md) at this broker.
-- **Analyze Lots** opens the [FIFO Lots Analysis](../dashboard/positions.md#fifo-lots-analysis) panel below the list: find it in a row's **⋮** menu, or right-click the asset in the table or the map (on a phone, press and hold its row in the table).
+- **Analyze Lots** opens the [FIFO Lots Analysis](../dashboard/positions/lots.md) panel below the list: find it in a row's **⋮** menu, or right-click the asset in the table or the map (on a phone, press and hold its row in the table).
 
 ---
 
