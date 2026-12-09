@@ -338,6 +338,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **El sitio de la documentación es mucho más ligero**: las páginas ya no llevan la sangría del tema; el manual para desarrolladores, solo en inglés, ya no se copia en italiano, francés y español (las direcciones antiguas llevan a la página en inglés, y el selector de idioma indica que el manual está en inglés); cada página ya no lleva el menú entero, que lee una vez por idioma de un solo archivo. El HTML del sitio pasa de 387 MB a unos 55 MB; las páginas se ven y funcionan como antes, y el archivo del menú se descarga una vez por versión.
 - La imagen Docker es más ligera: las herramientas que construyen la guía, y dos bibliotecas que ningún código usaba, ya no están.
 - **El manual vuelve a coincidir con la aplicación**: cada página para usuarios, administradores y de teoría financiera se ha verificado con el código de esta versión, y se han corregido unas 450 afirmaciones que ya no eran ciertas (etiquetas, valores predeterminados, límites, fórmulas).
+- **La portada de la documentación muestra las descargas**: el recuadro *¿Mantenerte actualizado?* lee las descargas de la imagen Docker (total, últimos 30 días, un pequeño gráfico diario) y los contadores Watch y Star cuando GitHub responde; sin respuesta, el recuadro queda como antes, sin cifras.
 
 ### 🐛 Corregido
 
