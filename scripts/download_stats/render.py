@@ -19,6 +19,9 @@ THEMES = {
 }
 FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif"
 WIDTH = 760
+#: The README shows two charts side by side, each about 405px wide on GitHub: drawn 480 wide, their 11px text stays
+#: above 9px. The compact charts leave out the release dates of the version chart and break the subtitles in two.
+COMPACT_WIDTH = 480
 
 
 def _text(x: float, y: float, value: str, fill: str, *, size: int = 12, anchor: str = "start", weight: int = 400) -> str:
@@ -29,8 +32,8 @@ def _line(x1: float, y1: float, x2: float, y2: float, stroke: str) -> str:
     return f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" stroke="{stroke}" stroke-width="1"/>'
 
 
-def _document(height: int, title: str, body: list[str]) -> str:
-    head = f'<svg xmlns="http://www.w3.org/2000/svg" width="{WIDTH}" height="{height}" viewBox="0 0 {WIDTH} {height}" role="img" aria-label="{escape(title)}" font-family="{FONT}">'
+def _document(height: int, title: str, body: list[str], width: int = WIDTH) -> str:
+    head = f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}" role="img" aria-label="{escape(title)}" font-family="{FONT}">'
     return "\n".join([head, f"<title>{escape(title)}</title>", *body, "</svg>"]) + "\n"
 
 
@@ -128,50 +131,55 @@ def _beside_width(band: dict, total: str, narrow: list[bool]) -> float:
     return text_width(total, 12) + sum(21 + text_width(f"{value:,}", LABEL_SIZE) for (value, _, _), out in zip(_segments(band), narrow, strict=True) if out)
 
 
-def version_scale(rows: list[dict], left: float, room: float) -> float:
-    """Pixels per download: the longest bar fills ``room``, unless what some bar shows beside it would pass ``WIDTH``.
+def version_scale(rows: list[dict], left: float, room: float, width: int = WIDTH) -> float:
+    """Pixels per download: the longest bar fills ``room``, unless what some bar shows beside it would pass ``width``.
 
     A smaller scale can push a number out of its segment and lengthen what is beside, so it is settled in a few rounds.
     """
     scale = room / max(1, max(band["downloads"] for band in rows))
     for _ in range(8):
-        needed = min(((WIDTH - left - 8 - _beside_width(band, *_beside(band, scale))) / band["downloads"] for band in rows if band["downloads"]), default=scale)
+        needed = min(((width - left - 8 - _beside_width(band, *_beside(band, scale))) / band["downloads"] for band in rows if band["downloads"]), default=scale)
         if needed >= scale:
             break
         scale = needed
     return scale
 
 
-def by_version_svg(bands: list[dict], as_of: str, theme: str) -> str:
+def by_version_height(bands: list[dict], compact: bool = False) -> int:
+    return (100 if compact else 84) + 32 * len(bands) + 4
+
+
+def by_version_svg(bands: list[dict], as_of: str, theme: str, *, compact: bool = False, height: int = 0) -> str:
+    """``compact``: ``COMPACT_WIDTH`` wide, no release dates; ``height``, if taller than the bars need, leaves room below."""
     colour = THEMES[theme]
     rows = list(reversed(bands))  # newest release on top
-    left, right, top, step, thick = 150, 70, 84, 32, 18
-    height = top + step * len(rows) + 4
-    scale = version_scale(rows, left, WIDTH - left - right)
+    width = COMPACT_WIDTH if compact else WIDTH
+    left, right, top, step, thick = (110 if compact else 150), 70, (100 if compact else 84), 32, 18
+    height = max(height, by_version_height(rows, compact))
+    scale = version_scale(rows, left, width - left - right, width)
     total = sum(band["downloads"] for band in rows)
     title = f"Container image downloads by version, as of {_day(as_of, True)}"
-    body = [
-        _text(0, 18, "Downloads by version", colour["text"], size=16, weight=600),
-        _text(0, 38, f"{total:,} downloads as of {_day(as_of, True)}. A version keeps everything published until the next one.", colour["muted"]),
-    ]
-    legend_x = 0
+    lines = [f"{total:,} downloads as of {_day(as_of, True)}.", "A version keeps everything published until the next one."]
+    body = [_text(0, 18, "Downloads by version", colour["text"], size=16, weight=600)]
+    body += [_text(0, 38 + 16 * index, line, colour["muted"]) for index, line in enumerate(lines)] if compact else [_text(0, 38, " ".join(lines), colour["muted"])]
+    legend_x, legend_y = 0, top - 32
     for label, key, advance in (("Release image", "blue", 130), ("Nightly and other", "orange", 0)):
-        body.append(f'<rect x="{legend_x}" y="52" width="10" height="10" rx="2" fill="{colour[key]}"/>')
-        body.append(_text(legend_x + 16, 61, label, colour["muted"]))
+        body.append(f'<rect x="{legend_x}" y="{legend_y}" width="10" height="10" rx="2" fill="{colour[key]}"/>')
+        body.append(_text(legend_x + 16, legend_y + 9, label, colour["muted"]))
         legend_x += advance
     for index, band in enumerate(rows):
         y = top + step * index
         body.append(_text(left - 10, y + 13, band["band"], colour["text"], anchor="end", weight=600))
-        if band["released"]:
+        if band["released"] and not compact:
             body.append(_text(0, y + 13, _day(band["released"], True), colour["muted"], size=11))
         segments = _segments(band)
         shown, narrow = _beside(band, scale)
         x = float(left)
-        for position, ((value, key, label), width, out) in enumerate(zip(segments, _drawn(segments, scale), narrow, strict=True)):
+        for position, ((value, key, label), drawn, out) in enumerate(zip(segments, _drawn(segments, scale), narrow, strict=True)):
             last = position == len(segments) - 1
-            body.append(_bar(x, y, width, thick, colour[key], end="right" if last else None, title=f"{band['band']} · {label}: {value:,}"))
+            body.append(_bar(x, y, drawn, thick, colour[key], end="right" if last else None, title=f"{band['band']} · {label}: {value:,}"))
             if len(segments) > 1 and not out:
-                body.append(_text(x + width / 2, y + 13, f"{value:,}", ink_on(colour[key]), size=LABEL_SIZE, anchor="middle", weight=600))
+                body.append(_text(x + drawn / 2, y + 13, f"{value:,}", ink_on(colour[key]), size=LABEL_SIZE, anchor="middle", weight=600))
             x += value * scale
         x = max(x, left) + 8
         body.append(_text(x, y + 13, shown, colour["text"]))
@@ -182,7 +190,7 @@ def by_version_svg(bands: list[dict], as_of: str, theme: str) -> str:
                 body.append(_text(x + 21, y + 13, f"{value:,}", colour["muted"], size=LABEL_SIZE))
                 x += 21 + text_width(f"{value:,}", LABEL_SIZE)
     body.append(_line(left, top - 6, left, top + step * len(rows) - 8, colour["axis"]))
-    return _document(height, title, body)
+    return _document(height, title, body, width)
 
 
 def _release_days(releases: dict[str, dict]) -> dict[str, str]:
@@ -193,13 +201,15 @@ def _release_days(releases: dict[str, dict]) -> dict[str, str]:
     return days
 
 
-def daily_svg(daily: list[dict], releases: dict[str, dict], theme: str) -> str:
+def daily_svg(daily: list[dict], releases: dict[str, dict], theme: str, *, compact: bool = False, height: int = 300) -> str:
+    """``compact``: ``COMPACT_WIDTH`` wide, subtitle on two lines; ``height`` lets it match the version chart beside it."""
     colour = THEMES[theme]
     rows = daily  # the whole history: no threshold until it gets hard to read
     first, last = date.fromisoformat(rows[0]["date"]), date.fromisoformat(rows[-1]["date"])
     count = (last - first).days + 1  # a missed stretch stays an empty gap
-    left, right, top, bottom, height = 40, 6, 84, 28, 300
-    plot_w, plot_h = WIDTH - left - right, height - top - bottom
+    width = COMPACT_WIDTH if compact else WIDTH
+    left, right, top, bottom = 40, 6, (100 if compact else 84), 28
+    plot_w, plot_h = width - left - right, height - top - bottom
     ticks = _ticks(max(int(row["downloads"]) for row in rows))
     base = top + plot_h
     slot = plot_w / count
@@ -210,13 +220,16 @@ def daily_svg(daily: list[dict], releases: dict[str, dict], theme: str) -> str:
 
     title = f"Container image downloads per day, {_day(rows[0]['date'], True)} to {_day(rows[-1]['date'], True)}"
     note = "The lighter last bar is the day still open." if rows[-1]["complete"] != "yes" else ""
-    body = [
-        _text(0, 18, "Downloads per day", colour["text"], size=16, weight=600),
-        _text(0, 38, f"{_day(rows[0]['date'], True)} – {_day(rows[-1]['date'], True)}. Vertical lines mark releases. {note}", colour["muted"]),
-    ]
+    span = f"{_day(rows[0]['date'], True)} – {_day(rows[-1]['date'], True)}."
+    body = [_text(0, 18, "Downloads per day", colour["text"], size=16, weight=600)]
+    if compact:
+        body.append(_text(0, 38, span, colour["muted"]))
+        body.append(_text(0, 54, "Vertical lines: releases." + (" Lighter last bar: the day still open." if note else ""), colour["muted"]))
+    else:
+        body.append(_text(0, 38, f"{span} Vertical lines mark releases. {note}", colour["muted"]))
     for tick in ticks:
         y = base - tick / ticks[-1] * plot_h
-        body.append(_line(left, y, WIDTH - right, y, colour["axis"] if tick == 0 else colour["grid"]))
+        body.append(_line(left, y, width - right, y, colour["axis"] if tick == 0 else colour["grid"]))
         body.append(_text(left - 6, y + 4, f"{tick:,}", colour["muted"], size=11, anchor="end"))
 
     previous_x, level = -1000.0, 0
@@ -240,13 +253,13 @@ def daily_svg(daily: list[dict], releases: dict[str, dict], theme: str) -> str:
         if value:
             body.append(_bar(x, base - bar_h, thick, bar_h, colour["blue"], end="top", opacity=0.45 if open_day else 1, title=f"{_day(row['date'], True)}: {value:,}{' (day still open)' if open_day else ''}"))
         if row["date"] in labelled:
-            body.append(_text(min(centre(row["date"]), WIDTH - 16), base - bar_h - 5, f"{value:,}", colour["text"], size=11, anchor="middle"))
+            body.append(_text(min(centre(row["date"]), width - 16), base - bar_h - 5, f"{value:,}", colour["text"], size=11, anchor="middle"))
 
-    every = max(1, math.ceil(count / 8))
+    every = max(1, math.ceil(count / (5 if compact else 8)))
     for offset in range(count - 1, -1, -every):
         day = (first + timedelta(days=offset)).isoformat()
-        body.append(_text(min(centre(day), WIDTH - 20), height - 10, _axis_day(day, count), colour["muted"], size=11, anchor="middle"))
-    return _document(height, title, body)
+        body.append(_text(min(centre(day), width - 20), height - 10, _axis_day(day, count), colour["muted"], size=11, anchor="middle"))
+    return _document(height, title, body, width)
 
 
 def cumulative_downloads(daily: list[dict], total: int) -> list[tuple[str, int]]:
@@ -357,6 +370,10 @@ def all_outputs(summary: dict) -> dict[str, str]:
     for theme in THEMES:
         files[f"svg/downloads-by-version-{theme}.svg"] = by_version_svg(summary["bands"], summary["date"], theme)
         files[f"svg/downloads-daily-{theme}.svg"] = daily_svg(summary["daily"], summary["releases"], theme)
+        # side by side in the project README, one height for both: the version chart's, between 300 and 480
+        beside = min(480, max(300, by_version_height(summary["bands"], compact=True)))
+        files[f"svg/downloads-by-version-compact-{theme}.svg"] = by_version_svg(summary["bands"], summary["date"], theme, compact=True, height=beside)
+        files[f"svg/downloads-daily-compact-{theme}.svg"] = daily_svg(summary["daily"], summary["releases"], theme, compact=True, height=beside)
         if summary["stars"]:
             files[f"svg/stars-and-downloads-{theme}.svg"] = stars_and_downloads_svg(summary["daily"], summary["total"], summary["stars"], theme)
     return files
