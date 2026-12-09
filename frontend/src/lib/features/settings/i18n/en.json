@@ -188,7 +188,8 @@
         "profileReadTimesLabel": "Read times",
         "profileReadDaysLabel": "Read days",
         "profileReadTimesRemove": "Remove profile read time {slot}",
-        "profileReadDay": "Read profiles on {day}"
+        "profileReadDay": "Read profiles on {day}",
+        "serverUtc": "Server UTC:"
       },
       "lockedReason": "Unlock the settings to change this."
     },

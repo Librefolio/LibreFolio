@@ -126,7 +126,7 @@ export function buildAssetSyncToast(result: any, label: string, tr: (key: string
  */
 export function buildFxSyncToast(result: any, slug: string, tr: (key: string, opts?: any) => string, _formatProvider?: (p: any) => string, formatDetail?: (r: any, tr: (key: string, opts?: any) => string) => string, pairOptions: FxPairHtmlOptions = {}): SyncToastResult {
     if (!result) {
-        return {variant: 'error', message: `FX sync ${slug} — no response`};
+        return {variant: 'error', message: `${slug} — ${tr('prices.sync.noResponse')}`};
     }
 
     const pairLabel = fxPairHtml(slug, pairOptions);

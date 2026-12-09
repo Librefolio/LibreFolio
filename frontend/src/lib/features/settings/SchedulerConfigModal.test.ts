@@ -192,7 +192,7 @@ describe('opening', () => {
     it('shows a dash instead of a blank when the server clock is unknown', () => {
         mount({serverNowUtc: ''});
 
-        expect(screen.getByText(/Server UTC/)).toHaveTextContent('—');
+        expect(screen.getByText(/settings\.global\.scheduler\.serverUtc/)).toHaveTextContent('—');
     });
 });
 

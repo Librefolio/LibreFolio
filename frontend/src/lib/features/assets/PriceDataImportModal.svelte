@@ -72,20 +72,20 @@
     {/snippet}
 
     {#snippet helpContent()}
-        <p class="font-semibold">Price CSV Format</p>
-        <p>Each row represents a daily price point. Only <code>date</code>, <code>currency</code>, and <code>close</code> are required.</p>
+        <p class="font-semibold">{$t('assets.csvHelp.price.title')}</p>
+        <p>{$t('assets.csvHelp.price.intro')} <code>date</code>, <code>currency</code>, <code>close</code></p>
         <pre class="bg-lf-card/50 rounded p-2 text-xs font-mono">date;currency;close
 2024-01-15;USD;145.50
 2024-01-16;USD;146.10</pre>
-        <p class="text-xs mt-1">Extended format with optional columns:</p>
+        <p class="text-xs mt-1">{$t('assets.csvHelp.price.extended')}</p>
         <pre class="bg-lf-card/50 rounded p-2 text-xs font-mono">date;currency;close;open;high;low;volume
 2024-01-15;USD;145.50;144.00;146.20;143.80;1500000
 2024-01-16;USD;146.10;;;;1200000</pre>
         <ul class="list-disc list-inside space-y-1 text-xs">
-            <li>Date: YYYY-MM-DD format</li>
-            <li>Currency: ISO 4217 code (e.g., USD, EUR)</li>
-            <li>Use <code>;;</code> to skip optional columns</li>
-            <li>Supports <code>.</code> and <code>,</code> as decimal separators</li>
+            <li>{$t('csvImport.helpDateFormat')}</li>
+            <li>{$t('assets.csvHelp.price.currency')}</li>
+            <li>{$t('assets.csvHelp.price.skipOptional')} <code>;;</code></li>
+            <li>{$t('csvImport.helpDecimals')}</li>
         </ul>
     {/snippet}
 </DataImportModal>
