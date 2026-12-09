@@ -38,7 +38,7 @@ async def list_assets(
 All database interactions are performed using SQLAlchemy's `asyncio` extension.
 
 - **`AsyncSession`**: Instead of a regular `Session`, the application uses an `AsyncSession` which provides an awaitable interface for all database operations.
-- **`aiosqlite`**: The asynchronous SQLite driver (`sqlite+aiosqlite://`) is used to communicate with the database in a non-blocking way.
+- **`aiosqlite`**: The asynchronous SQLite driver (`sqlite+aiosqlite://`) talks to the database without blocking.
 
 ```python
 # Example of an async database query
@@ -104,10 +104,11 @@ class YahooFinanceProvider(AssetSourceProvider):
 ```
 
 A provider whose library does synchronous I/O may also wrap the call in `asyncio.to_thread()`, as the project rule
-for synchronous libraries asks of any `async def`. The JustETF provider does so: `justetf-scraping` is synchronous
-(`requests` for the charts, a websocket for the live quote), and its `async` methods call `load_live_quote` and
-`load_raw_chart` through `asyncio.to_thread()`. That is correct, not a leftover. Async-native provider clients remain
-valid; they simply run on the worker thread's event loop.
+for synchronous libraries asks of any `async def`. The JustETF provider does so, and that is correct:
+`justetf-scraping` is synchronous (`requests` for the charts, a websocket for the live quote), and its `async` methods
+call `load_live_quote` and `load_raw_chart` through `asyncio.to_thread()`.
+
+Async-native provider clients remain valid; they simply run on the worker thread's event loop.
 
 !!! warning "Event Loop Blocking Rule"
 

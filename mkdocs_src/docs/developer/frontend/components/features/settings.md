@@ -57,7 +57,7 @@ the Security tab's in `lib/features/settings/security/` ([SecurityTab](#security
 tab's body, `lib/features/plugin-settings/PluginSettingsTab.svelte` (label `pluginSettings.tab.label`),
 the Backup tab's, `lib/features/backup/BackupTab.svelte` (label `backup.tab`), and the Email tab's,
 `lib/features/email/EmailSettingsTab.svelte` (label `email.tab.label`), live with their features:
-for the Plugins tab see [Plugin Settings › The Interface](../../../architecture/patterns/plugin_settings.md#interface),
+for the Plugins tab see [Plugin Settings › The Interface](../../../architecture/patterns/plugin_settings/interface.md#interface),
 for the Email tab [The Email Tab](../../../backend/email.md#email-tab). The Plugins tab takes no
 props: every user sees it, and the catalogue the API returns already says which fields this user may
 change.
@@ -1212,7 +1212,7 @@ of `GET /system/instance`
   `legal.privacy` belong to the `app` i18n subsystem (`frontend/src/lib/i18n/app/`, prefix `legal`).
 - AI Export carries the English texts of `legal.title` and `legal.disclaimer` as the `legal_notice`
   section of every prompt, whatever the interface's language, without the components and without links
-  ([Exact Prompt Order](../../../architecture/patterns/ai_export_composition.md)): a test keeps its two
+  ([Exact Prompt Order](../../../architecture/patterns/ai_export_composition/index.md)): a test keeps its two
   constants equal to the English catalogue, so a change to either text changes every exported prompt.
 - Colour roles only, as everywhere: no palette class and no `dark:` variant, which the tests check in
   each place.

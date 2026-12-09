@@ -128,7 +128,7 @@ is read back (`backend/app/db/models.py`; C-97, issue #43).
   before the point, or not finite, is dropped too (`storable_value()`). A BRIM
   plugin rounds a value it computes, never one it reads from the file, with
   `round_computed_value()` (see
-  [Decimal places](../patterns/brim_plugin_guide.md#decimal-places)).
+  [Decimal places](../patterns/brim_plugin_guide/import_rules.md#decimal-places)).
 - **Exponent bound.** Above the columns' limits, an input is also bounded by its exponent,
   at the boundary (R13-SEC7-3): `check_decimal_exponent()` (`backend/app/schemas/common.py`)
   refuses a value whose exponent, `Decimal.adjusted()`, is outside ±100

@@ -235,7 +235,7 @@ directions, the metadata, the idempotence, and a populated 1.2 install taken to 
 
 Table `plugin_system_settings`, created by step 4 of migration `005_release_1_3_0_schema`: one row per plugin setting
 of the whole instance (a `system` field), written by an administrator. What the plugins declare, and how the values are resolved,
-encrypted and delivered to a call, is in [Plugin Settings](../patterns/plugin_settings.md).
+encrypted and delivered to a call, is in [Plugin Settings](../patterns/plugin_settings/index.md).
 
 - 🏷️ **`family`** (`VARCHAR(16)`), **`plugin_code`** and **`field_key`** (`VARCHAR(64)`): the field, `UNIQUE (family,
   plugin_code, field_key)` (`uq_plugin_system_settings_field`). `family` is `asset` or `fx`.
@@ -430,7 +430,7 @@ into no other table), an upgrade interrupted half way, and that `SQLModel.metada
 - 👥 [Users & Roles (Architecture)](../users_and_brokers.md) — Authentication flow, session management, user roles
 - 🔐 [Access Control (RBAC)](../access_control.md) — Permission matrix for Owner/Editor/Viewer
 - ⚙️ [Settings System](../settings.md) — Global vs user settings, fallback logic
-- 🧩 [Plugin Settings](../patterns/plugin_settings.md) — What the plugins declare, and how the values of `plugin_system_settings` and `plugin_user_settings` are resolved, encrypted and delivered
+- 🧩 [Plugin Settings](../patterns/plugin_settings/index.md) — What the plugins declare, and how the values of `plugin_system_settings` and `plugin_user_settings` are resolved, encrypted and delivered
 - 🎟️ [Single-use Account Tokens](../security.md#account-tokens) — How the tokens of `account_tokens` are issued, checked, spent and revoked
 - ✉️ [Registration, Invitations and the Admin API](../access_control.md#registration) — Who may register, the user limit, invitations and reset links
 - 🚪 [From login to the first guide](../../frontend/onboarding.md#layout-gate) — How the app loads onboarding progress, sends the user to Welcome while it is due, and completes or skips it

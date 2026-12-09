@@ -272,7 +272,7 @@ detail page reads `POST /api/v1/fx/currencies/convert` the same way, through
 malformed signal result too.
 
 The same plugin is also in the signal catalog (see
-[Plugin Contract](../../architecture/patterns/signal_plugin_guide.md#plugin-contract)): in
+[Plugin Contract](../../architecture/patterns/signal_plugin_guide/contract.md#plugin-contract)): in
 `'price'` mode the Signals panel offers it in its Risk group as **Rolling Return**, a config of
 `signalType` `asset-calendar-rolling-return` whose card edits `window_days` (30 by default, at
 least 1). `buildBackendSignalRequestPlan()` requests it like any other backend indicator, and its

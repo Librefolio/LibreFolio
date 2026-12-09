@@ -45,7 +45,7 @@ The provider supports 4 currencies via JustETF's chart API (`load_chart(isin, cu
 - Searches against a **cached ETF list** (`load_overview()` DataFrame).
 - Search is performed in-memory across: `name`, `ticker`, `wkn`, and ISIN (index).
 - Case-insensitive string matching using pandas vectorized operations.
-- **Multi-currency**: emits one result per ETF match in each of the 4 currencies (EUR/USD/CHF/GBP), with flag emojis; only in the user's `preferred_currency` when it is one of them. The setting is the user's own (`scope=user`, default `all`), read with `self.settings.get("preferred_currency")` in `search()` only, after the cached ETF list: prices and history never depend on it ([Plugin Settings](../../architecture/patterns/plugin_settings.md#shipped-plugins)).
+- **Multi-currency**: emits one result per ETF match in each of the 4 currencies (EUR/USD/CHF/GBP), with flag emojis; only in the user's `preferred_currency` when it is one of them. The setting is the user's own (`scope=user`, default `all`), read with `self.settings.get("preferred_currency")` in `search()` only, after the cached ETF list: prices and history never depend on it ([Plugin Settings](../../architecture/patterns/plugin_settings/index.md#shipped-plugins)).
 - Fund's native currency marked with 👑 (e.g., `"🇺🇸👑 iShares Core MSCI World"` for a USD-denominated fund); with a preferred currency, 👑 appears only on the funds denominated in it.
 - All results have `identifier_type: ISIN` and `type: "ETF"`.
 
@@ -131,6 +131,6 @@ All caches are global (module-level) TTL caches via `get_ttl_cache()`. They are 
 - 📖 [JustETF — User Guide](../../../user/assets/providers/justetf.md) — End-user configuration guide
 - 📦 [Providers Overview](system_providers.md) — All available providers
 - 💰 [Asset Architecture](architecture.md) — Sync pipeline and price queries
-- 📈 [Asset Plugin Guide](../../architecture/patterns/asset_plugin_guide.md) — How to create a new provider
+- 📈 [Asset Plugin Guide](../../architecture/patterns/asset_plugin_guide/index.md) — How to create a new provider
 
 

@@ -40,7 +40,7 @@ La stessa procedura guidata si apre da **Importa** nella pagina [Transazioni](..
 ??? tip "🧩 Il tuo broker non è ancora supportato — cosa puoi fare"
 
     - **Richiedi un plugin**: apri una [richiesta di plugin](https://github.com/Librefolio/LibreFolio/issues/new?template=plugin_request.yml) su GitHub e allega un campione anonimizzato dell'esportazione del broker.
-    - **Scrivi un plugin**: la [Guida ai plugin BRIM](../../developer/architecture/patterns/brim_plugin_guide.md) spiega il contratto del plugin, e [Contribuisci](../../community/contribute.md) descrive il flusso di lavoro.
+    - **Scrivi un plugin**: la [Guida ai plugin BRIM](../../developer/architecture/patterns/brim_plugin_guide/index.md) spiega il contratto del plugin, e [Contribuisci](../../community/contribute.md) descrive il flusso di lavoro.
     - Se le righe importate continuano a sembrare errate, il passaggio **Correzioni** della procedura guidata rimanda a GitHub così puoi segnalare un possibile bug dell'importatore.
 
 ---

@@ -113,4 +113,4 @@ Money you move between the broker account and the overnight account shows up in 
 
 - [Scalable Capital Importers](../../../developer/backend/brim/scalable.md)
 - [BRIM Providers List](../../../developer/backend/brim/providers_list.md)
-- [Saying why with a code](../../../developer/architecture/patterns/brim_plugin_guide.md#cannot-parse-detail): the refusals of the two importers
+- [Saying why with a code](../../../developer/architecture/patterns/brim_plugin_guide/refusals.md#cannot-parse-detail): the refusals of the two importers

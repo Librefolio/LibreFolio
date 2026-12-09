@@ -58,7 +58,7 @@ graph TD
 
 3. 🗄️ **Database (SQLite)**: A single-file database that stores all user data, including transactions, assets, user settings, and cached data.
 
-4. 🔌 **Provider Plugins**: A system of pluggable modules that abstract the interaction with external data sources. This makes it easy to add support for new brokers, pricing APIs, or FX rate providers without modifying the core application logic. The same registry mechanism also discovers plugins that call no external service: the [risk analytics](../backend/risk/architecture.md) and the [Tools](patterns/tool_plugins.md).
+4. 🔌 **Provider Plugins**: A system of pluggable modules that abstract the interaction with external data sources. This makes it easy to add support for new brokers, pricing APIs, or FX rate providers without modifying the core application logic. The same registry mechanism also discovers plugins that call no external service: the [risk analytics](../backend/risk/architecture.md) and the [Tools](patterns/tool_plugins/index.md).
 
 ## 🔑 Key Subsystems
 
@@ -75,7 +75,7 @@ For detailed architectural documentation of specific subsystems, see:
     - 🔀 See also: **[FX Configuration & Routing](../backend/fx/configuration.md)** for multi-provider setup.
 - 🧮 **[Financial Math Layer](../backend/financial_math.md)**: `backend/app/services/financial_math/`, the one home of financial calculations — package map, layer rules, guards.
 - 📉 **[Risk Engine](../backend/risk/architecture.md)**: Bulk risk analytics over a portfolio, a broker, an asset or a selection of assets — plugin catalogue, eligibility verdicts, and simulation and optimization in spawned worker pools.
-- 🧰 **[Tool Plugins](patterns/tool_plugins.md)**: Atomic, typed calculations behind a versioned catalogue (today two Tools on one [planner engine](../backend/pac_allocator.md): the PAC allocator and the Portfolio rebalancer), each computed in a spawned process the executor owns.
+- 🧰 **[Tool Plugins](patterns/tool_plugins/index.md)**: Atomic, typed calculations behind a versioned catalogue (today two Tools on one [planner engine](../backend/pac_allocator.md): the PAC allocator and the Portfolio rebalancer), each computed in a spawned process the executor owns.
 - 🧭 **[Onboarding Guides](../frontend/onboarding.md)**: Welcome setup, intro tour and contextual guides, with versioned per-user progress kept by the backend.
 - 📁 **File Upload System**: Custom uploads stored with a JSON metadata sidecar, and the default avatars seeded at startup (`backend/app/services/files/static_uploads.py`); image previews go through an in-memory cache (`PreviewCache` in `backend/app/api/v1/uploads.py`: 50 MB by default, `PREVIEW_CACHE_MAX_MB`, entries expire after 1 hour). Broker report files belong to [BRIM](../backend/brim/architecture.md). Where all these files live: [Data Directory on Disk](database/index.md#data-directory).
 
@@ -108,7 +108,7 @@ The lifespan (`lifespan()` in `backend/app/services/platform/app_lifespan.py`) p
 2. `announce`: logs `Starting LibreFolio` with the version, the database path and the test mode.
 3. `configuration-checks`: runs the [configuration checks](security.md#configuration-checks) (`log_configuration_audit()`, in a thread): a configured secret that cannot be used stops the server, every other finding is logged.
 4. `signal-plugins`: checks the signal-plugin runtime (`validate_signal_runtime()`) and discovers the signal plugins.
-5. `tool-catalog`: loads the [Tool](patterns/tool_plugins.md) catalogue (`ToolPluginRegistry.get_snapshot()`, in a thread).
+5. `tool-catalog`: loads the [Tool](patterns/tool_plugins/index.md) catalogue (`ToolPluginRegistry.get_snapshot()`, in a thread).
 6. `pending-restore`: applies a [restore](security.md#backup-restore) confirmed for the next start (`apply_pending_restore()`, in `backend/app/services/platform/instance_backup/apply.py`, in a thread), before any step reads the data: it swaps the folders with the checked copy ([The Swap](security.md#backup-restore-swap)), leaves the restore waiting with its reason, or undoes a swap a start that was killed left half done.
 7. `restore-state`: asks whether the state of the restore can be read (`probe_restore_state()`, in `backend/app/services/platform/restore_guard.py`, in a thread; lot B-33). When it cannot, a restore may have stopped half way: the step logs one error and never stops the start, but from here on the process serves no data (`restore_interrupted()`): the nine later steps that repair, write or warm up the data are skipped (`post-migration-fixes`, `lone-transfer-legs`, `admin-bootstrap`, `owner-sync`, `stored-currencies`, `provider-prewarm`, `market-holidays`, `brim-parse-pool` and `scheduler`, each with a `Startup step skipped` line), and every API route but a few answers `423 instance_restore_interrupted` ([A Restore Stopped Half Way](security.md#restore-interrupted)).
 8. `data-directories`: creates the [data directories](database/index.md#data-directory) (`ensure_data_dirs()`).

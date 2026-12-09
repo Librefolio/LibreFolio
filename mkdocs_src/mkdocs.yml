@@ -1374,16 +1374,53 @@ nav:
               - Async Architecture: developer/architecture/patterns/async.md
               - 🔌 Registry & Plugin System:
                   - Overview: developer/architecture/patterns/registry_pattern.md
-                  - BRIM Plugin Guide: developer/architecture/patterns/brim_plugin_guide.md
-                  - Asset Plugin Guide: developer/architecture/patterns/asset_plugin_guide.md
+                  - BRIM Plugin Guide:
+                      - Overview: developer/architecture/patterns/brim_plugin_guide/index.md
+                      - Import Rules: developer/architecture/patterns/brim_plugin_guide/import_rules.md
+                      - Plugin Contract: developer/architecture/patterns/brim_plugin_guide/contract.md
+                      - Refusals & Parse Failures: developer/architecture/patterns/brim_plugin_guide/refusals.md
+                      - Signs & Pairs: developer/architecture/patterns/brim_plugin_guide/signs_and_pairs.md
+                      - Talking to the Import Wizard: developer/architecture/patterns/brim_plugin_guide/wizard.md
+                      - Report Sets: developer/architecture/patterns/brim_plugin_guide/report_sets.md
+                      - "Report Sets: Zones & Truth Points": developer/architecture/patterns/brim_plugin_guide/report_set_zones.md
+                      - Registration: developer/architecture/patterns/brim_plugin_guide/registration.md
+                  - Asset Plugin Guide:
+                      - Overview: developer/architecture/patterns/asset_plugin_guide/index.md
+                      - Plugin Contract: developer/architecture/patterns/asset_plugin_guide/contract.md
+                      - Asset Search: developer/architecture/patterns/asset_plugin_guide/search.md
+                      - Bulk Calls & Too Many Requests: developer/architecture/patterns/asset_plugin_guide/calls.md
                   - FX Plugin Guide: developer/architecture/patterns/fx_plugin_guide.md
-                  - Enricher Plugin Guide: developer/architecture/patterns/enricher_plugin_guide.md
-                  - Plugin Settings: developer/architecture/patterns/plugin_settings.md
-                  - Signal Plugin Guide: developer/architecture/patterns/signal_plugin_guide.md
-                  - Tool Plugin Guide: developer/architecture/patterns/tool_plugins.md
+                  - Enricher Plugin Guide:
+                      - Overview: developer/architecture/patterns/enricher_plugin_guide/index.md
+                      - Plugin Contract: developer/architecture/patterns/enricher_plugin_guide/contract.md
+                      - Reading: developer/architecture/patterns/enricher_plugin_guide/reading.md
+                      - What the Core Does: developer/architecture/patterns/enricher_plugin_guide/core.md
+                  - Plugin Settings:
+                      - Overview: developer/architecture/patterns/plugin_settings/index.md
+                      - Declaring Settings: developer/architecture/patterns/plugin_settings/declaring.md
+                      - Environment & Secrets: developer/architecture/patterns/plugin_settings/secrets.md
+                      - Readiness, Caching & Limits: developer/architecture/patterns/plugin_settings/runtime.md
+                      - API & Interface: developer/architecture/patterns/plugin_settings/interface.md
+                      - Tests: developer/architecture/patterns/plugin_settings/tests.md
+                  - Signal Plugin Guide:
+                      - Overview: developer/architecture/patterns/signal_plugin_guide/index.md
+                      - Plugin Contract: developer/architecture/patterns/signal_plugin_guide/contract.md
+                      - Building a Plugin: developer/architecture/patterns/signal_plugin_guide/building.md
+                  - Tool Plugin Guide:
+                      - Overview: developer/architecture/patterns/tool_plugins/index.md
+                      - Plugin Contract: developer/architecture/patterns/tool_plugins/contract.md
+                      - API & Result Contract: developer/architecture/patterns/tool_plugins/api.md
+                      - Isolated Execution: developer/architecture/patterns/tool_plugins/isolated_execution.md
+                      - Frontend & Documentation: developer/architecture/patterns/tool_plugins/frontend.md
               - 🧠 AI Export:
                   - Overview: developer/architecture/patterns/ai_export_snapshot.md
-                  - Composition & Prompt: developer/architecture/patterns/ai_export_composition.md
+                  - Composition & Prompt:
+                      - Overview: developer/architecture/patterns/ai_export_composition/index.md
+                      - Technical Projections: developer/architecture/patterns/ai_export_composition/technical_projections.md
+                      - Drawdown & Risk Evidence: developer/architecture/patterns/ai_export_composition/risk_evidence.md
+                      - Exact Prompt Order: developer/architecture/patterns/ai_export_composition/prompt_order.md
+                      - Snapshot Data Tables: developer/architecture/patterns/ai_export_composition/snapshot_tables.md
+                      - Validation & Failures: developer/architecture/patterns/ai_export_composition/validation.md
                   - Technical Sampling: developer/architecture/patterns/ai_export_sampling.md
                   - Probe Workflow & Review: developer/architecture/patterns/ai_export_probe_workflow.md
               - Database Migrations (Alembic): developer/architecture/patterns/alembic.md
