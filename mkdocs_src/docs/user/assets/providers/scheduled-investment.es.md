@@ -37,6 +37,8 @@ Para un préstamo reembolsado con retraso, active **⚡ Intereses de demora** de
 
 - Durante los días de gracia, el interés sigue devengándose a la tasa del último periodo.
 - Una vez transcurridos, se aplica la tasa de demora.
+- Con **Generar cupón** en la fila de demora, los intereses de demora se pagan como un evento de **Interés** en
+  cada una de sus fechas de **Frecuencia**.
 
 ### 📅 Eventos del activo
 

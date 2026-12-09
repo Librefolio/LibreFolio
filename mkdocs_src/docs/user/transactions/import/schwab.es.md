@@ -23,12 +23,21 @@ Para exportar tu historial de transacciones desde Charles Schwab:
 
 !!! warning "Do Not Modify Headers"
 
-    Los archivos CSV de Schwab incluyen filas de resumen/metadatos cerca del final. El analizador BRIM ignora las filas que no corresponden a transacciones y puede emitir advertencias por acciones desconocidas o filas no válidas. No edites manualmente la exportación.
+    El analizador BRIM omite sin mensaje una fila con **Action** vacía, y omite con una advertencia una fila con **Action** desconocida o con una fecha no válida. No edites manualmente la exportación.
 
 ## 📝 Notas
 
 - Soporta parámetros de CSV con formato de EE. UU. (estructuras de fecha MM/DD/AAAA y listados de moneda USD).
-- Analiza transacciones de compra/venta, pagos de dividendos, reinversiones y cargos por transacción.
+- Analiza transacciones de compra/venta, pagos de dividendos, reinversiones (las filas de efectivo y de acciones de un dividendo reinvertido) e intereses acreedores.
+- **Wire Funds**, **MoneyLink Transfer** e **Internal Transfer** se convierten en un depósito o un retiro según el signo de **Amount**; **Wire Sent** es un retiro.
+- **Advisor Fee** y **ADR Mgmt Fee** se convierten en comisiones; **Foreign Tax Paid** se convierte en un impuesto.
+- Una fila de dividendo sin ticker (por ejemplo, de un fondo monetario) se importa como interés, con una advertencia.
+- Las operaciones corporativas (Stock Split, Reverse Split, Stock Merger, Name Change, Spin-Off, Journaled Shares, Conversion, Stock Div Dist) se importan como ajustes con la etiqueta `corporate-action`; una fila con cantidad 0 se omite con una advertencia.
+- Un valor **Fees & Comm** distinto de cero se importa como una fila de comisión independiente.
+
+## ⚠️ Límites {: #limits }
+
+- **La comisión cuenta dos veces.** El **Amount** de una compra o una venta ya incluye el valor **Fees & Comm**, y ese valor también se importa como una fila **Comisión** independiente. Hasta que LibreFolio vincule las dos, tu efectivo queda por debajo del de Schwab en la suma de esas comisiones. Tras la importación, elimina las filas **Comisión**, o quita la comisión del importe de cada operación y conserva la comisión, [vinculada a la operación](../form.md).
 
 ## 🔗 Referencia para desarrolladores
 

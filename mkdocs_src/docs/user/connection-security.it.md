@@ -162,6 +162,9 @@ della tua istanza richiedono la tua attenzione: gli errori e gli avvisi che **Im
 - **Su un telefono**, la barra laterale si nasconde dietro il pulsante del menu, quindi anche il pulsante porta il punto: rosso
   in presenza di un errore, o quando la connessione è [non sicura](#connection-not-secure), ambra con soli avvisi.
   Apri il menu per vedere la riga.
+- **Il cookie di sessione.** Su un indirizzo `https://` il cui cookie di sessione non è contrassegnato come `Secure`,
+  i dettagli mostrano un avviso in più, non contato dal punto né dal link: LibreFolio non sa
+  dell'HTTPS. Vedi [Verifica della sicurezza della connessione](../admin/connection_checks.md).
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
     <img class="gallery-img" data-category="security" data-name="connection-indicator-attention" alt="La riga di connessione di un amministratore con rilevamenti di sicurezza: un punto rosso sullo scudo e, nei dettagli aperti, il link che indica il conteggio di errori e avvisi" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">

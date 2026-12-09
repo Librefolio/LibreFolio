@@ -23,12 +23,21 @@ Pour exporter l'historique de vos transactions depuis Charles Schwab :
 
 !!! warning "Ne modifiez pas la structure du fichier"
 
-    Les fichiers CSV de Schwab incluent des lignes de résumé/métadonnées vers la fin. Le parseur BRIM ignore les lignes qui ne correspondent pas à des transactions et peut émettre des avertissements pour des actions inconnues ou des lignes invalides. Ne modifiez pas manuellement l'export.
+    Le parseur BRIM ignore sans message une ligne dont l'**Action** est vide, et ignore avec un avertissement une ligne dont l'**Action** est inconnue ou dont la date est invalide. Ne modifiez pas manuellement l'export.
 
 ## 📝 Notes
 
 - Prise en charge des paramètres CSV au format US (structures de date MM/DD/YYYY et devises en USD).
-- Analyse les transactions d'achat/vente, les paiements de dividendes, les réinvestissements et les frais de transaction.
+- Analyse les transactions d'achat/vente, les paiements de dividendes, les réinvestissements (les lignes de liquidités et d'actions d'un dividende réinvesti) et les intérêts créditeurs.
+- **Wire Funds**, **MoneyLink Transfer** et **Internal Transfer** deviennent un dépôt ou un retrait selon le signe de **Amount** ; **Wire Sent** est un retrait.
+- **Advisor Fee** et **ADR Mgmt Fee** deviennent des frais ; **Foreign Tax Paid** devient un impôt.
+- Une ligne de dividende sans ticker (par exemple d'un fonds monétaire) est importée comme un intérêt, avec un avertissement.
+- Les opérations sur titres (Stock Split, Reverse Split, Stock Merger, Name Change, Spin-Off, Journaled Shares, Conversion, Stock Div Dist) sont importées comme des ajustements portant le tag `corporate-action` ; une ligne de quantité 0 est ignorée avec un avertissement.
+- Une valeur **Fees & Comm** non nulle est importée comme une ligne de frais distincte.
+
+## ⚠️ Limites {: #limits }
+
+- **La commission compte deux fois.** L'**Amount** d'un achat ou d'une vente inclut déjà la valeur **Fees & Comm**, et cette valeur est aussi importée comme une ligne **Frais** distincte. Tant que LibreFolio ne relie pas les deux, votre trésorerie est inférieure à celle de Schwab de la somme de ces commissions. Après l'import, supprimez les lignes **Frais**, ou retirez la commission du montant de chaque transaction et conservez les frais, [liés à la transaction](../form.md).
 
 ## 🔗 Référence pour les Développeurs
 

@@ -26,6 +26,8 @@ La carte **Soutenir LibreFolio** propose deux façons d'aider le projet :
 - Sous **Ou partager**, un bouton par réseau social : **X**, **Reddit**, **Facebook**,
   **Instagram** et **TikTok**.
 
+Sur un service hébergé, **Buy Me a Coffee** et **Ou partager** ne sont pas affichés, ni le lien du café ailleurs : la carte ne contient que les boutons de partage.
+
 Un bouton de partage ouvre une boîte de dialogue **Partager sur …** avec un **Message suggéré** rédigé pour ce
 réseau, dans la langue de l'interface. Quelle que soit la langue, chaque message se termine par les
 cinq mêmes hashtags : `#LibreFolio #OpenSource #SelfHosted #PortfolioTracker #PersonalFinance`.

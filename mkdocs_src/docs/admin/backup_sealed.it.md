@@ -160,6 +160,7 @@ Le regole:
 | --- | --- | --- |
 | ✅ Impostata, utilizzabile | *I backup del pannello di hosting sono sigillati per 1 chiave: solo la chiave privata ne apre la password.* (o *2 chiavi*) | `backup create --sealed` funziona |
 | ✅ Non impostata, installazione propria | *Non è impostato alcun destinatario per i backup del pannello di hosting: il pannello riceve archivi zip non sigillati.* | `backup create --sealed` si ferma con `❌ LIBREFOLIO_BACKUP_RECIPIENTS is not set: …` |
+| ❌ Non impostata, istanza gestita da un provider di hosting | *LIBREFOLIO_BACKUP_RECIPIENTS non è impostata: un'istanza gestita non consegna mai un backup in chiaro al suo pannello di hosting, i cui backup rispondono 503 finché non viene impostata.* | Il server si avvia comunque. `backup create --sealed` si ferma come nella riga precedente |
 | ❌ Impostata, non utilizzabile | *LIBREFOLIO_BACKUP_RECIPIENTS non può essere utilizzata (…): uno o due destinatari age1…, separati da virgola. I backup del pannello di hosting rispondono con 503 finché non viene corretto.* Tra parentesi: `BACKUP_RECIPIENTS_INVALID` (non è una chiave `age1…`, o un elemento vuoto tra due virgole), `BACKUP_RECIPIENTS_TOO_MANY` (più di due) o `BACKUP_RECIPIENTS_DUPLICATE` (la stessa chiave due volte) | Il server si avvia comunque. `backup create --sealed` si ferma con lo stesso motivo |
 
 I messaggi non citano mai il valore: una chiave privata incollata per errore non finisce in un log.

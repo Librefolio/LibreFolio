@@ -38,7 +38,7 @@ Either way the Broker is scenario data: editing it here leaves your Broker uncha
 
 ### 🛒 How you buy, currency by currency
 
-- **Order mode**: **By number of units** or **By amount**.
+- **Order type**: **By number of units** or **By amount**.
 - **Increment** $\Delta$: every order is a whole multiple of it, $q = k\,\Delta$ with $k = 0, 1, 2, \dots$ By
   number of units, $\Delta = 1$ means whole units only. By amount, $\Delta$ is the smallest amount you can enter,
   such as $0.01$, and the units you get can be fractions.

@@ -41,9 +41,10 @@ Quatre étapes sont toujours présentes ; les autres n’apparaissent que lorsqu
 
 ### 📤 Étape 1 : Téléverser
 
-Faites glisser vos relevés dans l’assistant, ou cliquez pour les choisir (CSV ou XLSX), et attribuez chacun à son courtier — ou tous à la fois avec **Attribuer un courtier aux téléversements**. Un courtier manquant peut être créé depuis la même liste (**Créer nouveau**).
+Faites glisser vos relevés dans l’assistant, ou cliquez pour les choisir (CSV, XLSX ou XLS), et attribuez chacun à son courtier — ou tous à la fois avec **Attribuer un courtier aux téléversements**. Un courtier manquant peut être créé depuis la même liste (**Créer nouveau**).
 
 - Chaque relevé que vous téléversez est conservé : pour en réutiliser un, sautez cette étape avec **Suivant : Sélectionner les fichiers**.
+- Pour retirer des fichiers de la liste avant de les téléverser, cochez-les : la barre au-dessus du tableau affiche **Retirer** avec le nombre de fichiers qu’elle retire.
 - Lorsqu’un compte arrive en plusieurs exports (par ex. [Danske Bank](danske-bank/index.md)), téléversez-les ensemble : s’il en manque un, l’assistant reste ici et le nomme.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
@@ -142,7 +143,7 @@ Selon ce que **Analyser** trouve, jusqu’à trois étapes peuvent précéder **
     Les lignes sont regroupées par question. Donnez une réponse à chacune :
 
     - **Corriger** : choisissez le type et, le cas échéant, le titre et la quantité, puis **Appliquer la correction**. Des frais ou un impôt peuvent relever de **Aucun instrument (frais du courtier)**.
-    - **Séparer** : séparez le prix des commissions, impôts ou intérêts courus indiqués sur votre avis d’opéré.
+    - **Séparer** : séparez le prix des commissions, impôts ou intérêts courus indiqués sur votre avis d’opéré. Chaque charge devient des **Frais** ou un **Impôt** (les intérêts courus sont des **Frais**) [lié à l’opération](../form.md) : dans l’éditeur groupé, il attend sous l’opération, dans un groupe fermé que la pastille **N frais** ouvre ([Frais liés dans l’espace de travail](../bulk-workspace.md)), et il reste lié une fois enregistré. Si vous décochez l’opération dans **Vérification**, ou si elle y est décochée comme doublon, ses frais arrivent comme des lignes à part entière. Une importation ne lie jamais des lignes que vous avez enregistrées avant.
     - **Conserver la ligne telle que consignée** : acceptez ce que l’importateur a lu.
 
     **Ligne N du fichier** affiche la ligne d’origine, et **Rétablir** annule une réponse. **Continuer** attend toutes les réponses ; **Conserver les N lignes restantes telles que lues** répond à toutes celles qui sont ouvertes.
@@ -206,6 +207,8 @@ Si le code du relevé diffère de celui de l’actif ou de celui du fournisseur 
 
 Cliquez sur un badge de doublon pour comparer la ligne avec sa jumelle ; une bannière explique pourquoi des lignes sont décochées. Une conversion de devise est une seule ligne, importée en entier.
 
+Des frais ou un impôt que le relevé rattache à une opération, à un dividende ou à un intérêt sont des [frais liés](../form.md), affichés comme dans le tableau Transactions : **↳** avant leur type, et la pastille **N frais** après le type de la ligne à laquelle ils appartiennent. Pointez le type d’un frais, ou touchez-le, pour voir à quelle ligne il appartient. Chaque frais se place juste sous sa ligne tant que vous ne triez pas une colonne. Les marques montrent ce que l’importation conservera : décochez une ligne et ses frais perdent leur **↳**, car ils arriveront comme des lignes à part entière.
+
 #### ⛔ Lignes antérieures à la date d’ouverture du courtier {: #opening-date }
 
 Les lignes datées avant la date d’ouverture du courtier ne peuvent pas être importées (le jour d’ouverture lui-même convient). Si la date est erronée, la bannière propose **Définir l’ouverture à ‹date›** — la date de la ligne la plus ancienne — et **Modifier la date du courtier** ; les lignes sont alors vérifiées à nouveau.
@@ -230,6 +233,8 @@ Les dates de transaction peuvent remonter jusqu’à l’an 1 et aller jusqu’�
 Une ligne qui apporte des unités — un **Ajustement** qui ajoute des unités, ou le côté récepteur d’un **Transfert d’actif** — conserve le coût inscrit dans le relevé, même 0, en **Manuel**. Si le relevé n’en donne aucun, elle démarre en **Auto** (💡 dans la colonne **Remplacement du coût de base**) : **Enregistrer tout** l’enregistre au [coût moyen](../form.md#cost-basis) des unités déjà détenues, sauf si vous la passez en **Manuel**. S’il n’y a rien à moyenner, la ligne est refusée : choisissez **Manuel** et saisissez son coût, 0 pour un don.
 
 Les lignes dont le coût manquant est signalé par l’importateur font exception : une position ajoutée par **Aligner sur la banque**, une nouvelle ligne d’une [scission](danske-bank/index.md#demergers) de Danske Bank, une ligne `ADJUSTMENT` d’un fichier [CSV générique](generic-csv.md) qui ajoute des unités sans coût. Elles sont listées en rouge, et leur formulaire s’ouvre en **Manuel** avec le coût vide : saisissez-le à la main, même s’il vaut 0 — choisir **Auto** ne les retire pas de la liste.
+
+Une **Récompense** pour laquelle le fichier ne donne aucune valeur (le staking de Bitvavo ou de CoinTracking, une ligne `reward` d’un CSV générique) est listée en rouge de la même façon : elle attend la valeur d’une unité le jour où elle a été reçue. **Remplir depuis l’historique des prix**, dans la bannière bleue au-dessus de la grille, les remplit toutes d’un coup avec la clôture de l’actif ce jour-là, dans la devise du prix, et indique combien elle en a rempli, combien n’avaient pas de prix ce jour-là et combien relèvent d’un actif sans prix enregistrés. Celles-ci restent en rouge à remplir ; une valeur déjà saisie n’est jamais remplacée, et chaque valeur remplie peut encore être modifiée. Voir [Récompense](../../../financial-theory/instruments/transaction-types/reward.md#the-value-on-receipt).
 
 À l’arrivée des lignes, ainsi qu’après **⚡ Valider maintenant** ou un **Enregistrer tout** refusé, la grille passe à la page de la première ligne dont le [coût **Auto** a été refusé](../form.md#cost-basis), et la met en évidence : la plus ancienne par la date, car la corriger peut permettre aux lignes ultérieures du même actif chez ce courtier de passer. La vérification automatique qui s’exécute pendant que vous modifiez ne le fait pas.
 

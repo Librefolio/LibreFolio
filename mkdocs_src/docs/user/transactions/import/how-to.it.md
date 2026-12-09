@@ -41,9 +41,10 @@ Ci sono sempre quattro passaggi; gli altri compaiono solo quando i tuoi file ne 
 
 ### 📤 Passaggio 1: Carica
 
-Trascina i tuoi report nella procedura guidata, oppure fai clic per sceglierli (CSV o XLSX), e assegna ciascuno al suo broker — o tutti in una volta con **Assegna broker per i caricamenti**. Un broker mancante può essere creato dallo stesso elenco (**Crea nuovo**).
+Trascina i tuoi report nella procedura guidata, oppure fai clic per sceglierli (CSV, XLSX o XLS), e assegna ciascuno al suo broker — o tutti in una volta con **Assegna broker per i caricamenti**. Un broker mancante può essere creato dallo stesso elenco (**Crea nuovo**).
 
 - Ogni report che carichi viene conservato: per riutilizzarne uno, salta questo passaggio con **Avanti: Seleziona file**.
+- Per togliere dei file dall'elenco prima di caricarli, selezionali: la barra sopra la tabella mostra **Rimuovi** con il numero di file che toglie.
 - Quando un conto arriva in più esportazioni (ad es. [Danske Bank](danske-bank/index.md)), caricale insieme: se ne manca una, la procedura guidata resta qui e la nomina.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
@@ -150,7 +151,12 @@ A seconda di ciò che trova **Analizza**, fino a tre passaggi possono precedere 
     - **Correggila**: scegli il tipo e, dove applicabile, il titolo e la quantità, quindi
       **Applica correzione**. Una commissione o un'imposta può appartenere a **Nessuno strumento (addebito del broker)**.
     - **Dividila**: separa il prezzo dalle commissioni, dalle imposte o dagli interessi maturati indicati nella
-      nota contrattuale.
+      nota contrattuale. Ogni addebito diventa una **Commissione** o un'**Imposta** (gli interessi maturati sono una
+      **Commissione**) [collegata all'operazione](../form.md): nell'editor bulk resta sotto
+      l'operazione, in un gruppo chiuso che si apre con il chip **N spese**
+      ([Spese collegate nel workspace](../bulk-workspace.md)), e resta collegata una volta
+      salvata. Se deselezioni l'operazione in **Revisione**, o lì è deselezionata perché duplicata, le sue spese
+      arrivano come righe a sé. Un'importazione non collega mai righe che hai salvato prima.
     - **Mantieni come registrata**: accetta ciò che ha letto l'importatore.
 
     **Riga N nel file** mostra la riga originale, e **Ripristina** annulla una risposta. **Continua** attende
@@ -223,6 +229,12 @@ alternative. Una nota ambra su un nuovo asset, come una possibile scadenza, è s
 Fai clic su un badge di duplicato per confrontare la riga con la sua gemella; un banner spiega perché le righe sono deselezionate. Una
 conversione di valuta è un'unica riga, importata per intero.
 
+Una commissione o un'imposta che il report lega a un'operazione, a un dividendo o a un interesse è una
+[spesa collegata](../form.md), mostrata come nella tabella Transazioni: **↳** prima del tipo e il chip
+**N spese** dopo il tipo della riga a cui appartiene. Punta il tipo di una spesa, oppure toccalo, per vedere a quale riga
+appartiene. Ogni spesa sta subito sotto la sua riga finché non ordini una colonna. I segni mostrano ciò che l'importazione
+terrà: deseleziona una riga e le sue spese perdono il **↳**, perché arriveranno come righe a sé.
+
 #### ⛔ Righe precedenti alla data di apertura del broker {: #opening-date }
 
 Le righe datate prima della data di apertura del broker non possono essere importate (il giorno di apertura stesso va bene). Se
@@ -268,6 +280,13 @@ Fanno eccezione le righe il cui costo mancante è segnalato dall'importatore: un
 riga `ADJUSTMENT` di un file [CSV generico](generic-csv.md) che aggiunge unità senza un costo. Sono elencate in rosso,
 e il loro modulo si apre in **Manuale** con il costo vuoto: digitalo a mano, anche se è 0 — scegliere
 **Auto** non le rimuove dall'elenco.
+
+Un **Premio** per cui il file non dà un valore (lo staking di Bitvavo o CoinTracking, una riga `reward` di un CSV generico) è
+elencato in rosso allo stesso modo: attende il valore di una unità nel giorno in cui è stato ricevuto. **Riempi dallo storico
+prezzi**, nel banner blu sopra la griglia, li riempie tutti insieme con la chiusura dell'asset di quel giorno, nella valuta del
+prezzo, e dice quanti ne ha riempiti, quanti non avevano un prezzo quel giorno e quanti appartengono a un asset senza prezzi
+salvati. Questi restano in rosso da compilare; un valore già scritto non viene mai sostituito, e ogni valore riempito può
+comunque essere modificato. Vedi [Premio](../../../financial-theory/instruments/transaction-types/reward.md#the-value-on-receipt).
 
 Quando le righe arrivano, e dopo **⚡ Convalida ora** o un **Salva tutto** rifiutato, la griglia passa alla
 pagina della prima riga il cui [costo **Auto** è stato rifiutato](../form.md#cost-basis), e la evidenzia:

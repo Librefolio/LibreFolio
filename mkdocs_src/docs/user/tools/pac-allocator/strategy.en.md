@@ -22,7 +22,9 @@ Choose the **Target fidelity**: how much the plan may spend to get closer to the
 The table turns the fidelity into money. Each row is an amount of money in the wrong place; each cell is the most
 the plan may spend to put it back where the targets want it. If putting it back costs more, the plan leaves the gap.
 
-- The **reference** row is a round figure, a power of ten: the one nearest to 5 % of the base of the targets.
+- The **reference** row is a round figure, a power of ten from 10 to 10,000 (1,000 to 1,000,000 in a currency without
+  cents, such as the yen): the one nearest to 5 % of the base of the targets. On a very small or very large base it
+  stays at the first or the last of them.
 - The other rows are a fifth, half and twice the reference.
 - With **Custom**, the figure you write is the cell of the reference row. **Target first** has no column: it has no
   maximum.

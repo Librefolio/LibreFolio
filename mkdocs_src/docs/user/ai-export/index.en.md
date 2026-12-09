@@ -221,6 +221,8 @@ Asset and FX analyses keep a longer answer in fixed sections.
 - *This selection is not applicable to the current data.*: pick another analysis.
   **Position Review** needs a position in the asset; **FX Exposure Impact** needs cash or a
   position linked to the pair.
+- *This export would read too many days of prices. Choose a shorter period.*: shorten the AI
+  period (Step 4).
 - *You own no broker: this selection reads your positions and cash, and those in brokers shared
   with you are not included.*: on an Asset or FX page, pick an export that reads market data only,
   such as the market history.

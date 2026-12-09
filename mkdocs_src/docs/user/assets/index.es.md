@@ -24,7 +24,7 @@ Los activos son compartidos por todos los usuarios de este LibreFolio: tus trans
 
 Abre **Activos** en la barra lateral y, después:
 
-- **Elige un diseño** — los dos botones junto a **Añadir activo** alternan entre tarjetas con un pequeño gráfico (**Vista de cuadrícula**) y una tabla ordenable (**Vista de tabla**). Tu elección se recuerda en este navegador.
+- **Elige un diseño** — los dos botones junto a **Añadir activo** alternan entre tarjetas con un pequeño gráfico (**Mostrar como tarjetas**) y una tabla ordenable (**Mostrar como tabla**). Tu elección se recuerda en este navegador.
 - **Elige el periodo** — el rango de fechas fija el periodo de los gráficos de las tarjetas y de la variación que muestran. Cuando el gráfico de una tarjeta agrupa los días en semanas o meses porque la representación es demasiado estrecha para tantos días, una pequeña insignia **Semanal** o **Mensual** en su esquina superior izquierda lo indica, como en el [gráfico de la página de detalle](detail/chart.md). En la tabla, las columnas **Δ** dan la variación de un día y de cada periodo, de 1S a 5A, que quepa en el rango.
 - **Consulta el riesgo de cada activo** — en la tabla, la columna **Caída máxima** da la mayor caída de cada activo en el periodo, en la divisa de la página. **Volatilidad**, **Rentabilidad anual**, **Sharpe**, **Sortino**, **Peor día**, **Mejor día** y **Mayor repunte** esperan en el menú de columnas. Cada fila se calcula únicamente para su propio activo, con tu tasa libre de riesgo: la misma cifra que la [pestaña Riesgo](detail/index.md#risk-scenarios) de ese activo con el mismo periodo, divisa y tasa. Una fila que aún se está midiendo muestra **…**; una cifra que no se puede medir muestra **—**, y su información emergente explica por qué (por ejemplo, historial insuficiente en el periodo). Ambos se ordenan al final.
 - **Filtrar** — escribe en **Buscar activos...** para filtrar por nombre, y elige una o varias divisas y tipos en los dos menús; la ✕ borra la búsqueda y restablece ambos menús.
@@ -102,7 +102,7 @@ El gráfico de precios con sus señales, medidas y eventos, el editor de datos y
 
 ### 🔌 [Proveedores](providers/index.md)
 
-Precios automáticos de Yahoo Finance, justETF, Borsa Italiana, el CSS Scraper o el motor de Inversión programada.
+Precios automáticos de Yahoo Finance, justETF, Borsa Italiana, CoinGecko, el CSS Scraper o el motor de Inversión programada.
 
 ---
 

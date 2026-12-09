@@ -16,6 +16,7 @@ New to the `.env` file? How to create it, the main options and which value wins:
 | `LIBREFOLIO_INSTANCE_KEY` | `LIBREFOLIO_INSTANCE_KEY_FILE` | The [instance key](#instance-key). Not set: LibreFolio creates one in the data directory. |
 | `LIBREFOLIO_WEB_LINK_FINDER_API_KEY` | `LIBREFOLIO_WEB_LINK_FINDER_API_KEY_FILE` | The key of a paid search service, for the `apikey` engine of the [web search](configuration_accounts.md#optional-web-search-for-new-assets). |
 | `LIBREFOLIO_SMTP_PASSWORD` | `LIBREFOLIO_SMTP_PASSWORD_FILE` | The password of the SMTP server that sends LibreFolio's emails: [Email](email.md). |
+| `LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN` | `LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN_FILE` | The token of the initial administrator's setup link: [The Initial Administrator](configuration_accounts.md#initial-admin). |
 
 A plugin may have secrets of its own, such as the API key of a paid data source: [Plugin Settings](#plugin-settings).
 
@@ -205,7 +206,7 @@ A setting saved inside LibreFolio is kept in the database. A secret one is first
 | --- | --- |
 | You still have the old key | Put it back, before anyone enters the secrets again ([The Instance Key](#instance-key) explains why). |
 | You no longer have it | Enter every secret again in **Settings › Plugins**. |
-| You want to bring them into another installation, which keeps its own key | **From a terminal, on that installation**, restore a backup with the old key: `backup restore` with `--instance-key-file` re-encrypts them with that installation's key ([The Instance Key of Another Installation](cli_tools.md)). |
+| You want to bring them into another installation, which keeps its own key | **From a terminal, on that installation**, restore a backup with the old key: `backup restore` with `--instance-key-file` re-encrypts them with that installation's key ([The Instance Key of Another Installation](cli_backup.md#backup-restore-instance-key)). |
 
 **If `secrets/instance.key` is damaged or out of reach**, LibreFolio starts anyway, with an error from the [startup checks](configuration_security.md#startup-checks); a key you set yourself that cannot be used stops the start instead. Until you fix it:
 

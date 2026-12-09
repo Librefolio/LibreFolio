@@ -228,6 +228,10 @@ pipenv run ./dev.py db current
 # Look for missing CHECK constraints: changes nothing, exits with 1 if any
 pipenv run ./dev.py db check
 
+# Check the file for damage, as a restore checks an archive (integrity, foreign keys,
+# text that is not UTF-8, migration): read-only, exits with 1 if anything is found
+pipenv run ./dev.py db check --integrity
+
 # List the currency codes that are not ISO codes: changes nothing, exits with 1 if any
 pipenv run ./dev.py db currencies
 

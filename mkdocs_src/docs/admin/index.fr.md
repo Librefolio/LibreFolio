@@ -60,7 +60,7 @@ Lorsqu'un administrateur se connecte, LibreFolio vérifie sur GitHub s'il existe
 `JWT_SECRET` est la clé qui signe chaque session de connexion.
 
 - **Non défini** (valeur par défaut) : une nouvelle clé aléatoire à chaque démarrage, donc tout le monde se reconnecte après un redémarrage ou une mise à jour.
-- **Défini** : les sessions survivent aux redémarrages. Définissez-le aussi lorsque plusieurs serveurs LibreFolio partagent les mêmes utilisateurs derrière un répartiteur de charge.
+- **Défini** : les sessions survivent aux redémarrages. Définissez-le aussi lorsque plusieurs serveurs LibreFolio partagent les mêmes utilisateurs derrière un répartiteur de charge. Une clé que vous écrivez vous-même demande au moins 32 caractères aléatoires : une clé plus courte provoque un avertissement dans les [vérifications au démarrage](configuration_security.md#startup-checks).
 
 Pour le définir :
 

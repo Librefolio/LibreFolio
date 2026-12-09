@@ -24,7 +24,7 @@ Les actifs sont partagés par tous les utilisateurs de ce LibreFolio : ce sont v
 
 Ouvrez **Actifs** dans la barre latérale, puis :
 
-- **Choisissez une disposition** — les deux boutons à côté de **Ajouter un actif** basculent entre des cartes avec un petit graphique (**Vue en grille**) et un tableau triable (**Vue tableau**). Votre choix est mémorisé dans ce navigateur.
+- **Choisissez une disposition** — les deux boutons à côté de **Ajouter un actif** basculent entre des cartes avec un petit graphique (**Afficher en cartes**) et un tableau triable (**Afficher en tableau**). Votre choix est mémorisé dans ce navigateur.
 - **Choisissez la période** — la plage de dates définit la période des graphiques des cartes et de la variation qu'ils affichent. Lorsque le graphique d'une carte regroupe les jours en semaines ou en mois parce que la zone de tracé est trop étroite pour autant de jours, un petit badge **Hebdomadaire** ou **Mensuel** en haut à gauche l'indique, comme sur le [graphique de la page de détail](detail/chart.md). Dans le tableau, les colonnes **Δ** donnent la variation sur un jour et sur chaque période, de 1S à 5A, qui tient dans la plage.
 - **Voyez le risque de chaque actif** — dans le tableau, la colonne **Perte maximale** donne la plus forte baisse de chaque actif sur la période, dans la devise de la page. **Volatilité**, **Rendement annualisé**, **Sharpe**, **Sortino**, **Pire journée**, **Meilleure journée** et **Plus forte hausse** attendent dans le menu des colonnes. Chaque ligne est mesurée sur son seul actif, à votre taux sans risque : le même chiffre que l'[onglet Risque](detail/index.md#risk-scenarios) de cet actif avec la même période, la même devise et le même taux. Une ligne encore en cours de mesure affiche **…** ; un chiffre qui ne peut pas être mesuré affiche **—**, et son infobulle en explique la raison (par exemple, un historique insuffisant sur la période). Les deux se trient en dernier.
 - **Filtrez** — saisissez un texte dans le champ **Rechercher des actifs...** pour filtrer par nom, et choisissez une ou plusieurs devises et un ou plusieurs types dans les deux menus ; le ✕ efface la recherche et les deux menus.
@@ -102,7 +102,7 @@ Le graphique de prix avec ses signaux, mesures et événements, l'éditeur de do
 
 ### 🔌 [Fournisseurs](providers/index.md)
 
-Des prix automatiques depuis Yahoo Finance, justETF, Borsa Italiana, le CSS Scraper ou le moteur d'investissement programmé.
+Des prix automatiques depuis Yahoo Finance, justETF, Borsa Italiana, CoinGecko, le CSS Scraper ou le moteur d'investissement programmé.
 
 ---
 

@@ -16,6 +16,7 @@ Non conosci il file `.env`? Come crearlo, le opzioni principali e quale valore p
 | `LIBREFOLIO_INSTANCE_KEY` | `LIBREFOLIO_INSTANCE_KEY_FILE` | La [chiave dell'istanza](#instance-key). Se non impostata, LibreFolio ne crea una nella directory dei dati. |
 | `LIBREFOLIO_WEB_LINK_FINDER_API_KEY` | `LIBREFOLIO_WEB_LINK_FINDER_API_KEY_FILE` | La chiave di un servizio di ricerca a pagamento, per il motore `apikey` della [ricerca web](configuration_accounts.md#optional-web-search-for-new-assets). |
 | `LIBREFOLIO_SMTP_PASSWORD` | `LIBREFOLIO_SMTP_PASSWORD_FILE` | La password del server SMTP che invia le email di LibreFolio: [Email](email.md). |
+| `LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN` | `LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN_FILE` | Il token del link di configurazione dell'amministratore iniziale: [L'amministratore iniziale](configuration_accounts.md#initial-admin). |
 
 Un plugin può avere segreti propri, come la chiave API di una fonte dati a pagamento: [Impostazioni dei plugin](#plugin-settings).
 
@@ -205,7 +206,7 @@ Un'impostazione salvata all'interno di LibreFolio è conservata nel database. Un
 | --- | --- |
 | Hai ancora la vecchia chiave | Rimettila, prima che qualcuno inserisca di nuovo i segreti ([La chiave dell'istanza](#instance-key) spiega perché). |
 | Non ce l'hai più | Inserisci di nuovo ogni segreto in **Impostazioni › Plugin**. |
-| Vuoi trasferirli in un'altra installazione, che mantiene la propria chiave | **Da un terminale, su quell'installazione**, ripristina un backup con la vecchia chiave: `backup restore` con `--instance-key-file` li ricifra con la chiave di quell'installazione ([La chiave dell'istanza di un'altra installazione](cli_tools.md)). |
+| Vuoi trasferirli in un'altra installazione, che mantiene la propria chiave | **Da un terminale, su quell'installazione**, ripristina un backup con la vecchia chiave: `backup restore` con `--instance-key-file` li ricifra con la chiave di quell'installazione ([La chiave dell'istanza di un'altra installazione](cli_backup.md#backup-restore-instance-key)). |
 
 **Se `secrets/instance.key` è danneggiata o non accessibile**, LibreFolio si avvia comunque, con un errore dai [controlli all'avvio](configuration_security.md#startup-checks); una chiave impostata da te che non può essere usata fa invece arrestare l'avvio. Finché non la correggi:
 

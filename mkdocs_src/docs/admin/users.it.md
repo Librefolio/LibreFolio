@@ -108,7 +108,7 @@ LibreFolio disattiva le azioni che il server rifiuterebbe e ne spiega il motivo 
 | *L'istanza è piena: libera un posto per riattivarlo.* | **Riattiva** | Disattiva o elimina un altro account, oppure revoca un invito; `user activate` della riga di comando supera il limite |
 | *Un amministratore deve essere rimosso come amministratore prima di poter essere eliminato.* | **Elimina** | Prima **Rimuovi amministratore**, poi **Elimina** |
 | *Attende la sua configurazione: mantiene il ruolo fino ad allora.* | **Rimuovi amministratore**, per l'amministratore iniziale [in attesa del suo link di configurazione](#pending-setup) | [Annulla il suo link di configurazione](#cancel-setup), oppure **Elimina** l'account, senza prima **Rimuovi amministratore** |
-| *Questo account amministratore si attiva tramite il suo link di configurazione. Se il link è perso, esegui `dev.py user setup-link` sul server.* | Nessun **Riattiva**: al suo posto **Annulla link di configurazione** | Fai usare il suo link di configurazione, oppure forniscine uno nuovo: vedi [In attesa del suo link di configurazione](#pending-setup) |
+| *Questo account amministratore si attiva tramite il suo link di configurazione. Se il link è perso, esegui «dev.py user setup-link» sul server, o chiedi al tuo provider di hosting.* | Nessun **Riattiva**: al suo posto **Annulla link di configurazione** | Fai usare il suo link di configurazione, oppure forniscine uno nuovo: vedi [In attesa del suo link di configurazione](#pending-setup) |
 | *Questo account è protetto: nessuno può disattivarlo, rimuoverne i privilegi di amministratore o eliminarlo.* | **Disattiva**, **Annulla link di configurazione**, **Rimuovi amministratore**, **Elimina**, **Link di reimpostazione password**, **Disconnetti ovunque** | Nulla: il server le rifiuta per l'account **Protetto** |
 
 - 👑 L'istanza mantiene sempre un amministratore attivo. La tua riga non ha azioni: per dimetterti, rendi amministratore un altro account, poi chiedigli di rimuoverti i privilegi.
@@ -117,7 +117,7 @@ LibreFolio disattiva le azioni che il server rifiuterebbe e ne spiega il motivo 
 
 Con **Richiedi verifica email** attivo ([Impostazioni globali](settings.md)), un nuovo account resta in attesa finché il suo proprietario non conferma l'indirizzo con il link che LibreFolio gli invia via email. Fino ad allora:
 
-- 🏷️ la riga mostra **In attesa di verifica** invece di **Disattivato**, anche dopo la scadenza del link. Passa il mouse sul badge per il suggerimento, oppure apri la riga: sotto i pulsanti si legge *Il suo proprietario non ha ancora aperto il link di verifica: l'accesso propone di inviarne uno nuovo. Riattiva lascia entrare subito l'account, senza l'email*;
+- 🏷️ la riga mostra **In attesa di verifica** invece di **Disattivato**, anche dopo la scadenza del link. Passa il mouse sull'icona di informazioni accanto al badge, o fai clic su di essa, per il suggerimento: *Il suo proprietario non ha ancora aperto il link di verifica: l'accesso propone di inviarne uno nuovo. Riattiva lascia entrare subito l'account, senza l'email*;
 - 📏 occupa un posto finché il suo link è attivo, cioè per 24 ore dall'invio dell'ultimo link;
 - ✅ **Riattiva** lo lascia entrare subito: può accedere e i link già inviati smettono di funzionare. Con il link ancora attivo, non serve un posto libero (il suo è già conteggiato): funziona anche su un'istanza piena, come fa `user activate` sulla [riga di comando](cli_tools.md), senza avviso di limite. Con il link scaduto, serve un posto libero, come per qualsiasi account disattivato;
 - 🗑️ **Elimina** lo rimuove, come qualsiasi account;
@@ -166,7 +166,7 @@ Quando il link è finito alla persona sbagliata, o qualcun altro potrebbe averlo
 
 1. Apri la riga e fai clic su **Annulla link di configurazione**.
 
-    La finestra di dialogo chiede *Annullare il link di configurazione di {username}?* e spiega: *Il link già consegnato smette di funzionare. L'account continua ad attendere la sua configurazione: un nuovo link arriva da «dev.py user setup-link» sul server.*
+    La finestra di dialogo chiede *Annullare il link di configurazione di {username}?* e spiega: *Il link già consegnato smette di funzionare. L'account continua ad attendere la sua configurazione: un nuovo link arriva da «dev.py user setup-link» sul server, o dal tuo provider di hosting.*
 
 2. Fai clic su **Annulla il link**.
 

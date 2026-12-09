@@ -21,6 +21,7 @@ Save the file and import it into LibreFolio. If you choose CSV, don't open or re
 ## 📝 Notes
 
 - Supports stock, bond, and ETF trades, dividends, taxes (*ritenute fiscali*), and transaction fees.
+- Also imports bond coupons (*Cedola*) as **Interest**, *Coupon* rows as **Dividend**, deposits (*Conferimento*, *Bonifico*) as **Deposit** and withdrawals (*Prelievo*) as **Withdrawal**.
 - **Charges linked to their operation.** Each charge is [linked](../form.md#linked-charges) to the one row it was paid for:
     - a commission (*Commissioni*) or a Tobin tax, to the buy or sell of the same order reference (*Riferimento ordine*);
     - a withholding labelled «Rit.…» with an order reference, such as «Rit. etf», to the sale of that order;

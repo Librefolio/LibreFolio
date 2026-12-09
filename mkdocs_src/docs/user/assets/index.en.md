@@ -24,7 +24,7 @@ Assets are shared by everyone on this LibreFolio: your transactions decide which
 
 Open **Assets** in the sidebar, then:
 
-- **Pick a layout** — the two buttons next to **Add Asset** switch between cards with a small chart (**Grid view**) and a sortable table (**Table view**). Your choice is remembered in this browser.
+- **Pick a layout** — the two buttons next to **Add Asset** switch between cards with a small chart (**Show as cards**) and a sortable table (**Show as table**). Your choice is remembered in this browser.
 - **Pick the period** — the date range sets the period of the card charts and of the change they show. When a card's chart groups the days into weeks or months because the plot is too narrow for so many days, a small **Weekly** or **Monthly** badge at its top left says so, like on the [detail page's chart](detail/chart.md). In the table, the **Δ** columns give the change over one day and over each period, from 1W to 5Y, that fits in the range.
 - **See the risk of each asset** — in the table, the **Max drawdown** column gives each asset's deepest fall over the period, in the page's currency. **Volatility**, **Annual return**, **Sharpe**, **Sortino**, **Worst day**, **Best day** and **Largest rally** wait in the column menu. Each row is measured on its own asset alone, at your risk-free rate: the same figure as that asset's [Risk tab](detail/index.md#risk-scenarios) with the same period, currency and rate. A row still being measured shows **…**; a figure that cannot be measured shows **—**, and its tooltip says why (for example, not enough history in the period). Both sort last.
 - **Filter** — type in **Search assets...** to filter by name, and pick one or more currencies and types in the two menus; the ✕ clears the search and both menus.
@@ -102,7 +102,7 @@ The price chart with its signals, measures and events, the data editor, and the 
 
 ### 🔌 [Providers](providers/index.md)
 
-Automatic prices from Yahoo Finance, justETF, Borsa Italiana, the CSS Scraper, or the Scheduled Investment engine.
+Automatic prices from Yahoo Finance, justETF, Borsa Italiana, CoinGecko, the CSS Scraper, or the Scheduled Investment engine.
 
 ---
 

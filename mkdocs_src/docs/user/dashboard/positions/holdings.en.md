@@ -32,7 +32,7 @@ yield, but you can tick them to draw their line in the [chart](return-chart.md),
   what the rate did since.
 - **Δ1 compares two prices at two exchange rates**: today's price at today's rate against the last market price up to
   yesterday at yesterday's rate.
-- **In the Map**, tiles are grouped by broker and asset type; size is the value, colour the P&L %. Scroll to zoom,
+- **In the Map**, tiles are grouped by broker and asset type (by asset type only in [Global](index.md#global-or-broker)); size is the value, colour the P&L %. Scroll to zoom,
   drag to move, and **Reset zoom** (↺) shows everything again.
 
 !!! example "Δ1 of a fund quoted in dollars"

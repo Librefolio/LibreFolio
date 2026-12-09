@@ -44,8 +44,10 @@ Un enregistrement est refusé, avec un message qui nomme l’événement en caus
 
 - **un événement est dans une autre devise que celle de l’actif** : cela vient d’une ligne CSV, qui conserve la devise dans laquelle elle a été écrite ([ci-dessous](#import-from-csv)) ;
 - **le nouveau Type d’un événement est celui qu’un autre de vos événements possède à cette date** : échanger les types de deux événements au cours d’un même enregistrement fonctionne, tout comme supprimer cet autre événement dans le même enregistrement ;
-- **vous supprimez un événement auquel une transaction est liée** : le message nomme l’événement et le nombre de transactions qui l’utilisent. Supprimez d’abord le lien dans ces transactions. Avant LibreFolio 1.3, le reste de l’enregistrement passait et cette suppression était ignorée avec un avertissement ;
+- **vous supprimez un événement auquel une transaction est liée** : le message nomme l’événement et le nombre de transactions qui l’utilisent. Supprimez d’abord le lien dans ces transactions ;
 - **vous modifiez le Type d’une division dont les ajustements liés n’ont pas de coût d’achat** : sans la division, ces unités compteraient comme achetées à un prix inconnu. Le message compte ces ajustements, y compris ceux chez un courtier que vous ne pouvez pas voir ; attribuez-leur d’abord un coût d’achat, puis modifiez le Type ;
+- **un Montant a trop de chiffres** : un événement conserve au plus 12 chiffres avant la virgule, 6 décimales et 15 chiffres significatifs ;
+- **le ratio d’une division n’est pas supérieur à 0** : écrivez 2 pour une division 2 pour 1, 0,5 pour un regroupement 1 pour 2 ;
 - **un Type ne fait pas partie des cinq** : cela vient aussi d’une ligne CSV.
 
 ---

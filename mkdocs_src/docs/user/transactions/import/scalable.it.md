@@ -84,7 +84,19 @@ La prima esportazione legge l'intera cronologia; le successive partono dall'ulti
 
 Importa ciascun file nel proprio broker, nella stessa importazione o in momenti diversi: nella [Procedura guidata di importazione](how-to.md), trascina i file CSV e assegna ciascuno al suo broker. Non importare mai lo stesso file in due broker: le sue transazioni verrebbero contate due volte.
 
-Vengono importati solo gli ordini **eseguiti**. Gli ordini in sospeso, annullati, scaduti o rifiutati vengono lasciati fuori in silenzio, senza alcuna nota: un ordine eseguito più tardi arriva con l'esportazione successiva. Una riga con uno stato che LibreFolio non conosce è elencata in un avviso ambra, con un link per aprire una issue su GitHub.
+Vengono importati solo gli ordini **eseguiti**. Gli ordini in sospeso, annullati, scaduti o rifiutati vengono lasciati fuori in silenzio, senza alcuna nota: un ordine eseguito più tardi arriva con l'esportazione successiva. Fa eccezione un ordine in sospeso eseguito in parte: non viene ancora importato, e un avviso conta questi ordini, dicendo che arrivano eseguiti con un'esportazione successiva. Una riga con uno stato che LibreFolio non conosce è elencata in un avviso ambra, con un link per aprire una issue su GitHub.
+
+Un'**imposta restituita** — un'imposta negativa su una vendita, o una riga *Taxes* positiva — viene importata come **Interesse**, con la descrizione *Tax refund*: è denaro restituito dal guadagno del tuo investimento, quindi conta nei tuoi rendimenti. Una nota blu elenca queste righe durante l'importazione.
+
+**Commissioni e imposte** arrivano come **Commissione** e **Imposta** a sé, [collegate](../form.md) all'operazione della loro riga: la commissione dell'ordine e l'imposta di un'operazione a quell'**Acquisto** o **Vendita**, l'imposta trattenuta su un dividendo o su un interesse a quel **Dividendo** o **Interesse**, anche sul conto deposito. Una commissione o un'imposta che è una riga a sé nel file, come l'abbonamento PRIME+ o una riga *Taxes*, resta una **Commissione** o un'**Imposta** a sé. Addebiti già salvati senza collegamento: [Spese da un'importazione](../linked-charges/index.md#import).
+
+??? info "🚫 Righe che non vengono importate"
+
+    Ognuno dei casi seguenti è elencato in un avviso ambra durante l'importazione:
+
+    - **Trasferimenti di titoli, operazioni societarie, righe con importo zero** e tipi che LibreFolio non legge ancora: aggiungili a mano se muovono azioni o liquidità.
+    - **Storni** (file dell'esportatore di LibreFolio): una riga che storna una transazione già registrata. Controlla quella transazione e correggila a mano.
+    - **Righe senza dettaglio di commissioni e imposte** (file dell'esportatore di LibreFolio) vengono importate con l'importo mostrato da Scalable, senza una **Commissione** o un'**Imposta** separata. Esporta di nuovo con l'opzione per includere commissioni e imposte per averle.
 
 !!! note "💡 Un file nel broker sbagliato"
 

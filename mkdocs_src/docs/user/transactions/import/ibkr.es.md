@@ -29,8 +29,8 @@ LibreFolio lee las operaciones de una **Activity Flex Query** exportada como CSV
 
 - **Compras y ventas** de instrumentos con un ISIN, en la divisa de la operación (`CurrencyPrimary`;
   USD cuando la columna está vacía).
-- **Comisiones**, cada una como una **comisión** independiente sobre el mismo activo y fecha, en
-  `IBCommissionCurrency` (o la divisa de la operación cuando esa columna está vacía).
+- **Comisiones**, cada una como una **comisión** [vinculada a su operación](../form.md), sobre el mismo
+  activo y fecha, en `IBCommissionCurrency` (o la divisa de la operación cuando esa columna está vacía). Cargos ya guardados sin vínculo: [Cargos de una importación](../linked-charges/index.md#import).
 - **No se importan**: dividendos, intereses, impuestos, depósitos y retiros, conversiones de divisa
   (las operaciones de divisas, que no tienen ISIN, se enumeran en una advertencia ámbar con un enlace para abrir una
   issue en GitHub) y acciones corporativas. Añádelos a mano, o

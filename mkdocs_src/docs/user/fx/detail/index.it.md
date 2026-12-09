@@ -20,7 +20,7 @@ La cronologia dei tassi, con zoom, pan, una vista **Abs** / **%** e preimpostazi
 
 ### 📊 [Segnali](signals.md)
 
-Indicatori, confronti e curve di benchmark tracciati sul grafico; nove indicatori operano sui tassi FX.
+Indicatori, confronti e curve di benchmark tracciati sul grafico; dieci indicatori operano sui tassi FX.
 
 ### 📐 [Misure](measures.md)
 

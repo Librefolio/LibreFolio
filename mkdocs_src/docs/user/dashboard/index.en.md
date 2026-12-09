@@ -13,9 +13,9 @@ The Dashboard is your **portfolio's command center** — a single screen that te
 The Dashboard interface is organized into five primary tabs, allowing you to switch between different levels of detail:
 
 1. **Overview** (default): Key metrics, cash balances, and visual charts of your portfolio.
-2. **[Positions & Analysis](positions/index.md)**: Open holdings, weights, and detailed tax lot (FIFO) analysis.
+2. **[Positions](positions/index.md)**: Open holdings, weights, and detailed tax lot (FIFO) analysis.
 3. **[Allocation](allocation.md)**: Where you are exposed, looking at only a part of your portfolio: filters by class, asset and bucket, a chart or map, a table and a class-by-dimension matrix.
-4. **[Risk](#risk-tab)**: The **Portfolio risk** panel, which answers four questions about your portfolio's risk.
+4. **[Risk](#risk-tab)**: The **Portfolio risk** panel, which answers five questions about your portfolio's risk.
 5. **Transactions**: The operations in the selected date range and broker scope, as a paginated list that works like a broker's Transactions tab: **Uploaded Reports**, **View in Transactions**, the columns, **Import** and **Add Transaction** above it, the row actions and the selection bar, and the pencil in a transaction's viewer (double-click a row; on a phone, press and hold it and choose **View**). With one broker in the filter, **Import** and **Add Transaction** start on it; with several, you pick the broker in the form. **Uploaded Reports** shows one section per broker of the filter. A transfer paired with a broker you can only view has no checkbox. See [Transactions](../transactions/index.md) for the full guide.
 
 ---
@@ -29,7 +29,7 @@ The Overview tab is the default landing page. It is structured into the followin
 | **[KPI Cards](kpi-cards.md)** | Summary of Net Worth, Period P&L, and rate-of-return metrics. |
 | **Cash Balances** | Liquid balances grouped by currency across the active broker scope. |
 | **[Growth Chart](charts.md#portfolio-growth-chart)** | Portfolio value over time in three views: absolute values (Abs), rates of return (%), and the money actually earned (P&L). |
-| **[Allocation Panel](charts.md#allocation-panel)** | Donut and historical stacked charts grouped by Type, Sector, and Geography. |
+| **[Allocation Panel](charts.md#allocation-panel)** | Donut and historical stacked charts grouped by Type, Sector, Area or Asset. |
 
 ### 🪙 Cash Balances
 
@@ -41,7 +41,7 @@ When you apply a broker filter, the cash balances automatically update to reflec
 
 ## 🛡️ Risk Tab {: #risk-tab }
 
-The Risk tab holds the **Portfolio risk** panel, which answers four questions about your portfolio's risk: **How much can it hurt?**, **Am I as diversified as I think?**, **Am I being paid for this risk?** and **What if…?** It covers every broker you own with a share above 0%, or only the brokers the broker filter keeps, and follows the dashboard date range and target currency: when a filter is on, a subtitle says the risk is the one of that subset of brokers. See [Risk Tab](risk.md) for the blocks and the tools they show.
+The Risk tab holds the **Portfolio risk** panel, which answers five questions about your portfolio's risk: **How much can it hurt?**, **How does it move?**, **Am I as diversified as I think?**, **Am I being paid for this risk?** and **What if…?** It covers every broker you own with a share above 0%, or only the brokers the broker filter keeps, and follows the dashboard date range and target currency: when a filter is on, a subtitle says the risk is the one of that subset of brokers. See [Risk Tab](risk.md) for the blocks and the tools they show.
 
 ---
 

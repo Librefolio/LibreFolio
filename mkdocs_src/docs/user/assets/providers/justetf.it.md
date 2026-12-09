@@ -19,7 +19,7 @@ La descrizione di un fondo e le sue ripartizioni per paese e settore provengono 
 
 1. Scegli **JustETF** come **Provider**.
 2. Digita l'**ISIN** del fondo, per esempio `IE00B4L5Y983` (iShares Core MSCI World).
-3. In `currency`, scegli `EUR` (predefinito), `USD`, `CHF` o `GBP`: ogni prezzo dell'asset è
+3. In **Valuta del prezzo**, scegli `EUR` (predefinito), `USD`, `CHF` o `GBP`: ogni prezzo dell'asset è
    memorizzato in quella valuta.
 
 ### 💱 Scegli la valuta nella ricerca {: #search-currency }

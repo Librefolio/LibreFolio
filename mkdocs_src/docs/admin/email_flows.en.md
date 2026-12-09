@@ -216,9 +216,9 @@ It is safe because changing an account's email address asks for the current pass
 
 | State of the instance | What the page shows |
 | --- | --- |
-| Email **Ready** and a usable `LIBREFOLIO_PUBLIC_URL` | **Forgot Password?** opens the form for it, without the server commands (they stay in [Command-Line Tools](cli_tools.md#reset-a-password-or-lock-an-account)). After a request the form says *Email sent: check your spam folder too.*, the same for everyone, and its button counts down 5 minutes, the interval for one account, before the next request; a reload of the page keeps the countdown. |
-| Otherwise | That command, open, under the warning: *Email recovery is not available on this instance. Reset your password from the server terminal, or ask your administrator for a password-reset link.* |
-| The page cannot read the instance's configuration from the server | Only the advice: *Ask your administrator for a password-reset link: they can create one for your account.* |
+| Email **Ready** and a usable `LIBREFOLIO_PUBLIC_URL` | **Forgot Password?** opens the form for it, without the server commands (they stay in [Command-Line Tools](cli_tools.md#reset-a-password-or-lock-an-account)). After a request the form says *Email sent: check your spam folder too.*, the same for everyone, and its button counts down 5 minutes, the interval for one account, before the next request; a reload of the page keeps the countdown. On a managed instance, the advice of the last row shows under the form too. |
+| Otherwise, on your own installation | That command, open, under the warning: *Email recovery is not available on this instance. Reset your password from the server terminal, or ask your administrator for a password-reset link.* |
+| Otherwise, on a managed instance, or when the page cannot read the instance's configuration from the server | Only the advice: *Ask your administrator for a password-reset link: they can create one for your account.* |
 
 An administrator creates that link in **Settings › Administration › Users**, even without email ([Password-Reset Links](users.md#reset-links)).
 
@@ -420,7 +420,7 @@ They never wait:
 | Case | Text |
 | --- | --- |
 | The email can leave | *Account created. We are sending you an email with a link to activate it: open it within 24 hours, then sign in. No email after a few minutes? Check the spam folder, then sign in with your username and password: you will be offered a new link.* |
-| The client address already had the emails of `LIBREFOLIO_SIGNUP_EMAILS_PER_ADDRESS` registrations (20 by default) in the last hour, or the hourly limit of the instance is spent | *Account created, but the activation email could not leave now. Try again in about N minutes: sign in with your username and password, and you will be offered a new link.* |
+| The client address already had the emails of `LIBREFOLIO_SIGNUP_EMAILS_PER_ADDRESS` registrations (20 by default) in the last hour, or the hourly limit of the instance is spent | *Account created. Activation email blocked after too many attempts: try again in about N minutes by entering your username and password on the sign-in page to get a new one.* |
 
 - N is exact: the time until both counters admit a new email ([Limits on Activation and Password-Reset Emails](#activation-limits)).
 - Behind a reverse proxy LibreFolio does not trust, on a local address (the usual Docker setup), nothing is counted per address, so the second text never shows ([Forgotten Passwords](#forgot-password)).

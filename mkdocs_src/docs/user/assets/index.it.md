@@ -24,7 +24,7 @@ Gli asset sono condivisi da tutti su questo LibreFolio: sono le tue transazioni 
 
 Apri **Asset** nella barra laterale, poi:
 
-- **Scegli un layout** — i due pulsanti accanto a **Aggiungi asset** alternano la visualizzazione tra schede con un piccolo grafico (**Vista griglia**) e una tabella ordinabile (**Vista tabella**). La tua scelta viene memorizzata in questo browser.
+- **Scegli un layout** — i due pulsanti accanto a **Aggiungi asset** alternano la visualizzazione tra schede con un piccolo grafico (**Mostra come schede**) e una tabella ordinabile (**Mostra come tabella**). La tua scelta viene memorizzata in questo browser.
 - **Scegli il periodo** — l'intervallo di date imposta il periodo dei grafici delle schede e della variazione che mostrano. Quando il grafico di una scheda raggruppa i giorni in settimane o mesi perché il tracciato è troppo stretto per così tanti giorni, un piccolo badge **Settimanale** o **Mensile** in alto a sinistra lo indica, come sul [grafico della pagina di dettaglio](detail/chart.md). Nella tabella, le colonne **Δ** indicano la variazione su un giorno e su ciascuno dei periodi compresi nell'intervallo, da 1W a 5Y.
 - **Vedi il rischio di ciascun asset** — nella tabella, la colonna **Drawdown massimo** indica la caduta più profonda di ogni asset nel periodo, nella valuta della pagina. **Volatilità**, **Rendimento annuo**, **Sharpe**, **Sortino**, **Peggior giornata**, **Miglior giornata** e **Maggiore rialzo** sono disponibili nel menu delle colonne. Ogni riga è misurata sul solo asset a cui si riferisce, al tuo tasso privo di rischio: lo stesso valore della [scheda Rischio](detail/index.md#risk-scenarios) di quell'asset, con lo stesso periodo, la stessa valuta e lo stesso tasso. Una riga ancora in fase di misurazione mostra **…**; un valore che non può essere misurato mostra **—**, e il suo tooltip spiega perché (ad esempio, storico insufficiente nel periodo). Entrambi vengono ordinati per ultimi.
 - **Filtra** — digita in **Cerca asset...** per filtrare per nome e scegli una o più valute e tipi nei due menu; la ✕ cancella la ricerca e entrambi i menu.
@@ -102,7 +102,7 @@ Il grafico dei prezzi con i suoi segnali, misure ed eventi, l'editor dati e la c
 
 ### 🔌 [Provider](providers/index.md)
 
-Prezzi automatici da Yahoo Finance, justETF, Borsa Italiana, CSS Scraper o dal motore di investimento programmato.
+Prezzi automatici da Yahoo Finance, justETF, Borsa Italiana, CoinGecko, CSS Scraper o dal motore di investimento programmato.
 
 ---
 

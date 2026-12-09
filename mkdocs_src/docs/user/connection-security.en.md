@@ -162,6 +162,9 @@ of your instance need your attention: the errors and warnings that **Settings** 
 - **On a phone**, the sidebar hides behind the menu button, so the button carries the dot too: red
   with an error, or when the connection is [not secure](#connection-not-secure), amber with warnings
   only. Open the menu to see the line.
+- **The session cookie.** On an `https://` address whose session cookie is not marked `Secure`,
+  the details show one more warning, not counted by the dot or the link: LibreFolio does not know
+  about the HTTPS. See [Checking Connection Security](../admin/connection_checks.md).
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
     <img class="gallery-img" data-category="security" data-name="connection-indicator-attention" alt="The connection line of an administrator with security findings: a red dot on the shield, and in the open details the link giving the count of errors and warnings" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
