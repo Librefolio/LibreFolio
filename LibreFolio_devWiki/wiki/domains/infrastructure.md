@@ -118,7 +118,7 @@ graph TD
 | Role | Path |
 |------|------|
 | Primary mkdocs | `mkdocs_src/docs/developer/architecture/patterns/registry_pattern.md` |
-| Architecture overview | `mkdocs_src/docs/developer/architecture/overview.md` |
+| Architecture overview | `mkdocs_src/docs/developer/architecture/overview/index.md` |
 | Async patterns | `mkdocs_src/docs/developer/architecture/patterns/async.md` |
 | Test walkthrough | `mkdocs_src/docs/developer/test-walkthrough/index.md` |
 | Translation pipeline | `mkdocs_src/docs/developer/docs/translation-pipeline.md` |
