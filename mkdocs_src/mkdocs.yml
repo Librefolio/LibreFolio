@@ -1510,8 +1510,22 @@ nav:
                   - CoinGecko Tech: developer/backend/assets/provider_coingecko.md
               - Events: developer/backend/assets/events.md
           - "💱 FX (Currency)":
-              - Architecture: developer/backend/fx/architecture.md
-              - Configuration & Routing: developer/backend/fx/configuration.md
+              - Architecture:
+                  - Overview: developer/backend/fx/architecture/index.md
+                  - Storing Rates: developer/backend/fx/architecture/storage.md
+                  - Syncing Rates: developer/backend/fx/architecture/sync.md
+                  - Conversion: developer/backend/fx/architecture/conversion.md
+                  - Sampled Conversions: developer/backend/fx/architecture/sampling.md
+                  - Reading Rates in Bulk: developer/backend/fx/architecture/rate-reads.md
+                  - Converting per Stretch: developer/backend/fx/architecture/stretch-conversion.md
+                  - Fixed-Period Changes: developer/backend/fx/architecture/period-changes.md
+              - Configuration & Routing:
+                  - Overview: developer/backend/fx/configuration/index.md
+                  - Route Schema: developer/backend/fx/configuration/schema.md
+                  - Route Endpoints: developer/backend/fx/configuration/routes-api.md
+                  - Auto-Sync: developer/backend/fx/configuration/auto-sync.md
+                  - What the Rate Column Keeps: developer/backend/fx/configuration/storable-rates.md
+                  - Paused Providers: developer/backend/fx/configuration/paused-providers.md
               - 🔌 Providers:
                   - Overview Providers: developer/backend/fx/providers/index.md
                   - ECB Tech: developer/backend/fx/providers/ecb.md
@@ -1595,8 +1609,26 @@ nav:
           - "🧭 Onboarding Guides": developer/frontend/onboarding.md
       - 🧪 Test Walkthrough:
           - Overview: developer/test-walkthrough/index.md
-          - Runner Architecture: developer/test-walkthrough/runner_architecture.md
-          - Coverage Model: developer/test-walkthrough/coverage-model.md
+          - Run Options: developer/test-walkthrough/running.md
+          - Runtime Lanes: developer/test-walkthrough/lanes.md
+          - Runner Architecture:
+              - Overview: developer/test-walkthrough/runner_architecture/index.md
+              - Inventory and Isolation: developer/test-walkthrough/runner_architecture/inventory.md
+              - Shared State: developer/test-walkthrough/runner_architecture/shared-state.md
+              - Scheduler and Workers: developer/test-walkthrough/runner_architecture/scheduler-executor.md
+              - Consolidated Passes: developer/test-walkthrough/runner_architecture/consolidation.md
+              - Shared Test Backend: developer/test-walkthrough/runner_architecture/shared-backend.md
+              - Registry and New Actions: developer/test-walkthrough/runner_architecture/registry.md
+              - Coverage Swap: developer/test-walkthrough/runner_architecture/coverage-swap.md
+              - Module Map: developer/test-walkthrough/runner_architecture/modules.md
+          - Coverage Model:
+              - Overview: developer/test-walkthrough/coverage-model/index.md
+              - Python Data: developer/test-walkthrough/coverage-model/python-data.md
+              - Python Child Processes: developer/test-walkthrough/coverage-model/python-processes.md
+              - JS Collection: developer/test-walkthrough/coverage-model/js-collection.md
+              - Playwright Fixture: developer/test-walkthrough/coverage-model/playwright-fixture.md
+              - Quotable Run: developer/test-walkthrough/coverage-model/quotable-run.md
+              - Reading the Reports: developer/test-walkthrough/coverage-model/reading.md
           - 🐍 Backend Tests:
               - External: developer/test-walkthrough/external.md
               - Database: developer/test-walkthrough/db.md
@@ -1611,8 +1643,26 @@ nav:
               - Front-User: developer/test-walkthrough/front-user.md
               - Front-FX: developer/test-walkthrough/front-fx.md
       - 📝 Documentation:
-          - Translation Pipeline: developer/docs/translation-pipeline.md
-          - Release Pipeline: developer/docs/release-pipeline.md
+          - Translation Pipeline:
+              - Overview: developer/docs/translation-pipeline/index.md
+              - Workflow and Model Roles: developer/docs/translation-pipeline/workflow.md
+              - Aphra Customisations: developer/docs/translation-pipeline/aphra-customisations.md
+              - Configuration and Usage: developer/docs/translation-pipeline/configuration.md
+              - Translation Cache: developer/docs/translation-pipeline/cache.md
+              - The CHANGELOG: developer/docs/translation-pipeline/changelog.md
+              - Validation Checks: developer/docs/translation-pipeline/validation.md
+              - French Typography: developer/docs/translation-pipeline/french-typography.md
+              - Search by Language: developer/docs/translation-pipeline/search-by-language.md
+              - Developer Manual Built Once: developer/docs/translation-pipeline/developer-english-only.md
+              - Prettier Compatibility: developer/docs/translation-pipeline/prettier.md
+          - Release Pipeline:
+              - Overview: developer/docs/release-pipeline/index.md
+              - Release Tags: developer/docs/release-pipeline/release-tags.md
+              - Runner and Setup: developer/docs/release-pipeline/setup.md
+              - Docs Checks and Gallery: developer/docs/release-pipeline/docs-and-gallery.md
+              - Version Stamps: developer/docs/release-pipeline/version-stamps.md
+              - Docker Images: developer/docs/release-pipeline/docker-images.md
+              - Deploy and Release Notes: developer/docs/release-pipeline/publish.md
 
   - 🖼️ Gallery:
       - Overview: gallery/index.md

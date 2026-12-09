@@ -83,4 +83,4 @@ every pair with a provider on its own, at the times they choose: see
 - ➕ **[Adding a Pair](add-pair.md)** — Direct and chain routes
 - 🔌 **[FX Providers](providers/index.md)** — The central banks LibreFolio reads rates from
 - ⚙️ **[Provider Config](detail/provider.md)** — Routes, priorities and fallbacks of a pair
-- 🧑‍💻 For developers: **[FX Configuration & Routing](../../developer/backend/fx/configuration.md)**
+- 🧑‍💻 For developers: **[FX Configuration & Routing](../../developer/backend/fx/configuration/index.md)**

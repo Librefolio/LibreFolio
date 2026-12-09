@@ -42,7 +42,7 @@ application shutdown to stop the timer-wheel threads.
 The FX service also calls `clear_cache(name)` itself, because its writes make cached portfolio results
 stale: every rate write — a provider sync that changed points, a manual upsert, a deletion that removed
 rows — clears `portfolio_layer2` and `portfolio_blob` (see
-[FX Architecture](../backend/fx/architecture.md#portfolio-cache-invalidation)).
+[FX Architecture](../backend/fx/architecture/storage.md#portfolio-cache-invalidation)).
 
 ### 🗂️ Caches registered today
 

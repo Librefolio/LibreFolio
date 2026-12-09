@@ -286,8 +286,8 @@ Each plugin subsystem also has architecture docs, provider lists, and configurat
 
 ### 💱 FX (Foreign Exchange)
 
-- [Architecture](../../backend/fx/architecture.md) — Multi-provider design, sync process
-- [Configuration & Routing](../../backend/fx/configuration.md) — Chain routing algorithm, priority fallback
+- [Architecture](../../backend/fx/architecture/index.md) — Multi-provider design, sync process
+- [Configuration & Routing](../../backend/fx/configuration/index.md) — Chain routing algorithm, priority fallback
 - [Providers](../../backend/fx/providers/index.md) — ECB, FED, BOE, SNB technical details
 
 ### 📊 Technical Signals

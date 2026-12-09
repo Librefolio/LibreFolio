@@ -153,8 +153,8 @@ is read back (`backend/app/db/models.py`; C-97, issue #43).
   and the limits; a provider's rate is skipped, with one warning per pair; the conversions read
   only the rates from `1E-10` up to below `1E+14` (`usable_fx_rate_bounds()`), so an infinite, 0
   or 20-digit rate an older release stored is a missing rate. See
-  [FX Configuration & Routing](../../backend/fx/configuration.md#chain-dates-writes-and-counters)
-  and [FX Architecture](../../backend/fx/architecture.md#convert-bulk-window).
+  [FX Configuration & Routing](../../backend/fx/configuration/auto-sync.md#chain-dates-writes-and-counters)
+  and [FX Architecture](../../backend/fx/architecture/rate-reads.md#convert-bulk-window).
 - **Never `SUM` in SQL.** A `SUM` adds the stored doubles, not the decimals. Sum the values
   read back in Python, with `financial_math` (`position_quantities()`, `native_balances()`),
   as the [balance queries](../../backend/transactions/service.md#balance-queries) do.

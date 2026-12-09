@@ -230,5 +230,5 @@ This comparison is displayed in:
 - 📖 [Brokers (User Guide)](../../../user/brokers/index.md) — How to create and manage brokers
 - 🤝 [Broker Sharing](../../../user/brokers/sharing.md) — RBAC sharing system
 - 📚 [Transaction Types (Financial Theory)](../../../financial-theory/instruments/transaction-types/index.md) — Definitions of all transaction types
-- 💱 [FX Architecture](../../backend/fx/architecture.md) — How FX conversion works
-- 💱 [FX Configuration & Routing](../../backend/fx/configuration.md) — Provider fallback chain
+- 💱 [FX Architecture](../../backend/fx/architecture/index.md) — How FX conversion works
+- 💱 [FX Configuration & Routing](../../backend/fx/configuration/index.md) — Provider fallback chain

@@ -67,4 +67,4 @@ Cuando tu administrador activa el planificador en segundo plano, LibreFolio actu
 - ➕ **[Añadir un par](add-pair.md)** — Rutas directas y en cadena
 - 🔌 **[Proveedores de FX](providers/index.md)** — Los bancos centrales de los que LibreFolio lee los tipos de cambio
 - ⚙️ **[Configuración del proveedor](detail/provider.md)** — Rutas, prioridades y fallbacks de un par
-- 🧑‍💻 Para desarrolladores: **[Configuración y enrutamiento de FX](../../developer/backend/fx/configuration.md)**
+- 🧑‍💻 Para desarrolladores: **[Configuración y enrutamiento de FX](../../developer/backend/fx/configuration/index.md)**

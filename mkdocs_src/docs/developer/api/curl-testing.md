@@ -1,35 +1,31 @@
 # 🧪 API Testing with cURL
 
-This guide explains how to test LibreFolio's REST API using cURL from the terminal.
+How to call LibreFolio's REST API from a terminal with cURL. Every command below runs in a host terminal, against a
+server started with `./dev.py server` (port 6040).
 
-## 🔐 Authentication
+## 🔐 Sign in
 
-LibreFolio uses session-based authentication with HTTP-only cookies. To make authenticated API calls, you must first login and then pass the session cookie.
+The API uses session authentication with an HTTP-only cookie named `session`: sign in once, then send the cookie with
+every call.
 
-### 1️⃣ Step 1: Login and Get Session Cookie
+### 1️⃣ Sign in and save the session cookie
 
 ```bash
-# Login and save the session cookie
+# Sign in (username or email) and save the cookie to /tmp/cookies.txt
 curl -v -X POST http://localhost:6040/api/v1/auth/login \
   -H "Content-Type: application/json" \
   -d '{"username":"YOUR_USERNAME","password":"YOUR_PASSWORD"}' \
   -c /tmp/cookies.txt
 ```
 
-This will:
-
-1. Send login credentials
-2. Receive a `Set-Cookie` header with the session token
-3. Save the cookie to `/tmp/cookies.txt`
-
-**Example response:**
+The answer carries a `Set-Cookie` header with the session; `-c` saves it. The body (`AuthLoginResponse`, shortened):
 
 ```json
 {
   "user": {
     "id": 1,
-    "username": "alfy",
-    "email": "user@example.com",
+    "username": "anna",
+    "email": "anna@example.com",
     "is_active": true,
     "is_superuser": true
   },
@@ -37,41 +33,35 @@ This will:
 }
 ```
 
-### 2️⃣ Step 2: Make Authenticated Requests
+### 2️⃣ Send the cookie
 
-Use the `-b` flag to send the saved cookie:
-
-```bash
-# Get current user info
-curl -s -b /tmp/cookies.txt http://localhost:6040/api/v1/auth/me
-
-# List brokers
-curl -s -b /tmp/cookies.txt http://localhost:6040/api/v1/brokers
-
-# List uploaded files
-curl -s -b /tmp/cookies.txt http://localhost:6040/api/v1/uploads
-```
-
-### 🔑 Alternative: Direct Cookie Header
-
-If `-b` doesn't work, you can extract the cookie from the login response and use it directly:
+`-b` sends the saved cookie:
 
 ```bash
-# From the login response, copy the session value from Set-Cookie header
-# Example: session=PL4H9KVBq2...
-
-# Use it directly
-curl -s http://localhost:6040/api/v1/auth/me \
-  -H "Cookie: session=YOUR_SESSION_TOKEN_HERE"
+curl -s -b /tmp/cookies.txt http://localhost:6040/api/v1/auth/me        # current user
+curl -s -b /tmp/cookies.txt http://localhost:6040/api/v1/brokers        # your brokers
+curl -s -b /tmp/cookies.txt http://localhost:6040/api/v1/uploads        # uploaded files
 ```
 
-## 📋 Common API Endpoints
+??? info "Sending the cookie by hand"
 
-### 🏥 Health Check (No Auth Required)
+    If `-b` does not work, copy the `session` value from the `Set-Cookie` header of the sign-in answer and send it in
+    a header:
+
+    ```bash
+    curl -s http://localhost:6040/api/v1/auth/me \
+      -H "Cookie: session=YOUR_SESSION_TOKEN_HERE"
+    ```
+
+---
+
+## 📋 Common endpoints
+
+### 🏥 Health, readiness and version (no sign-in)
 
 ```bash
 curl http://localhost:6040/api/v1/system/health
-# Returns: {"status":"ok"}
+# {"status":"ok"}
 
 # Readiness: does the database answer, is its schema at the head revision? (-i shows the status code)
 curl -i http://localhost:6040/api/v1/system/ready
@@ -80,27 +70,30 @@ curl -i http://localhost:6040/api/v1/system/ready
 
 # System info: the app version only without the cookie, everything with it
 curl http://localhost:6040/api/v1/system/info
-# Returns: {"app_version":"v1.2.0"}
+# {"app_version":"v1.2.0"}
 curl -b /tmp/cookies.txt http://localhost:6040/api/v1/system/info
 ```
 
-The codes of `/system/ready` are listed in [System Information and Readiness](../architecture/security.md#system-info-and-readiness).
+The codes of `/system/ready`: [System Information and Readiness](../architecture/security.md#system-info-and-readiness).
 
-### 👤 User Management
+### 👤 Your account and settings
 
 ```bash
-# Get current user
+# Current user
 curl -b /tmp/cookies.txt http://localhost:6040/api/v1/auth/me
 
-# Read your settings (language, base currency, theme, avatar)
+# Read your settings (language, base currency, avatar, interface preferences)
 curl -b /tmp/cookies.txt http://localhost:6040/api/v1/settings/user
 
-# Update them: every field is optional (language, base_currency, theme, avatar_url), an omitted one stays as it is
+# Change them: every field is optional (language, base_currency, avatar_url, ui_preferences); an omitted one stays
 curl -X PUT -b /tmp/cookies.txt \
   -H "Content-Type: application/json" \
-  -d '{"language":"it","base_currency":"EUR"}' \
+  -d '{"language":"it","base_currency":"EUR","ui_preferences":{"theme":"dark"}}' \
   http://localhost:6040/api/v1/settings/user
 ```
+
+`ui_preferences` (`theme`, `chart_line_shape`) changes key by key: a key sent with a value is set, a key sent as
+`null` is removed and follows the global default again. An unknown field answers `422`.
 
 ### 🏦 Brokers
 
@@ -108,7 +101,7 @@ curl -X PUT -b /tmp/cookies.txt \
 # List all brokers
 curl -b /tmp/cookies.txt http://localhost:6040/api/v1/brokers
 
-# Get broker by ID (broker fields plus the caller's user_role and user_share_percentage)
+# One broker: its fields plus the caller's user_role and user_share_percentage
 curl -b /tmp/cookies.txt http://localhost:6040/api/v1/brokers/1
 ```
 
@@ -118,23 +111,23 @@ curl -b /tmp/cookies.txt http://localhost:6040/api/v1/brokers/1
 # List BRIM files
 curl -b /tmp/cookies.txt http://localhost:6040/api/v1/brokers/import/files
 
-# Filter by status
+# Filter by status (uploaded, imported, failed)
 curl -b /tmp/cookies.txt "http://localhost:6040/api/v1/brokers/import/files?status=uploaded"
 
-# Filter by broker IDs
+# Filter by broker IDs (repeat the parameter)
 curl -b /tmp/cookies.txt "http://localhost:6040/api/v1/brokers/import/files?broker_ids=1&broker_ids=2"
 
-# Upload a file (broker_id is a required form field)
+# Upload a report (broker_id is a required form field)
 curl -b /tmp/cookies.txt \
   -F "file=@/path/to/report.csv" \
   -F "broker_id=1" \
   http://localhost:6040/api/v1/brokers/import/upload
 
-# Get available plugins
+# The import plugins available
 curl -b /tmp/cookies.txt http://localhost:6040/api/v1/brokers/import/plugins
 ```
 
-### 📁 Static Files
+### 📁 Uploaded files
 
 ```bash
 # List uploaded files
@@ -145,46 +138,58 @@ curl -b /tmp/cookies.txt \
   -F "file=@/path/to/image.png" \
   http://localhost:6040/api/v1/uploads
 
-# Download a file
+# Download a file, with its original name
 curl -b /tmp/cookies.txt -O \
   "http://localhost:6040/api/v1/uploads/file/FILE_ID?download=true"
 ```
 
-## 🧰 Useful cURL Flags
+---
 
-| Flag                  | Description                            |
-|-----------------------|----------------------------------------|
-| `-s`                  | Silent mode (no progress bar)          |
-| `-v`                  | Verbose (show headers)                 |
-| `-i`                  | Include response headers               |
-| `-X METHOD`           | HTTP method (GET, POST, PATCH, DELETE) |
-| `-H "Header: value"`  | Add request header                     |
-| `-d 'data'`           | Send request body                      |
-| `-F "file=@path"`     | Send multipart form (file upload)      |
-| `-b file`             | Send cookies from file                 |
-| `-c file`             | Save cookies to file                   |
-| `-o file`             | Save response to file                  |
-| `-O`                  | Save with original filename            |
-| `-w "\n%{http_code}"` | Print HTTP status code                 |
+## 🧰 Useful cURL flags
 
-## 🧪 Test Mode
+| Flag | Description |
+|---|---|
+| `-s` | Silent mode (no progress bar) |
+| `-v` | Verbose (show headers) |
+| `-i` | Include response headers |
+| `-X METHOD` | HTTP method (GET, POST, PUT, PATCH, DELETE) |
+| `-H "Header: value"` | Add a request header |
+| `-d 'data'` | Send a request body |
+| `-F "file=@path"` | Send a multipart form (file upload) |
+| `-b file` | Send cookies from a file |
+| `-c file` | Save cookies to a file |
+| `-o file` | Save the response to a file |
+| `-O` | Save with the remote file name |
+| `-w "\n%{http_code}"` | Print the HTTP status code |
+| `--compressed` | Ask for gzip and decompress ([Response Compression](overview.md#response-compression)) |
 
-To test against the test database (port 6041):
+---
+
+## 🧪 Against the test server
+
+The test server uses the test database, on port 6041:
 
 ```bash
-# Start server in test mode
+# Start the server in test mode
 ./dev.py server --test
 
-# Use port 6041 for all requests
+# Use port 6041 for every request
 curl http://localhost:6041/api/v1/system/health
 ```
 
-## 📖 API Documentation
+Test users: `e2e_test_user` / `E2eTestPass123!` and `e2e_test_admin` / `E2eAdminPass123!` (after
+`./dev.py test db populate`).
 
-For complete API documentation, start the server with `./dev.py server --debug` and visit:
+---
 
-- **Swagger UI**: http://localhost:6040/api/v1/docs
-- **ReDoc**: http://localhost:6040/api/v1/redoc
-- **OpenAPI JSON**: http://localhost:6040/api/v1/openapi.json
+## 📖 The full API documentation
 
-These three exist only in debug mode (`LIBREFOLIO_API_DOCS`) and in test mode (port 6041); on any other instance they answer `404`. `./dev.py api schema` exports the schema without a running server.
+Start the server with `./dev.py server --debug` and open:
+
+- **Swagger UI**: <http://localhost:6040/api/v1/docs>
+- **ReDoc**: <http://localhost:6040/api/v1/redoc>
+- **OpenAPI JSON**: <http://localhost:6040/api/v1/openapi.json>
+
+They exist only in debug mode (`LIBREFOLIO_API_DOCS`) and in test mode (port 6041); on any other instance they answer
+`404`. `./dev.py api schema` exports the schema without a running server
+([Interactive Documentation](index.md#interactive-documentation)).

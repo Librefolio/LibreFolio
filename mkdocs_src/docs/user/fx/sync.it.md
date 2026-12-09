@@ -83,4 +83,4 @@ ogni coppia con un provider, agli orari scelti: vedi
 - ➕ **[Aggiungere una coppia](add-pair.md)** — Rotte dirette e a catena
 - 🔌 **[Provider FX](providers/index.md)** — Le banche centrali da cui LibreFolio legge i tassi
 - ⚙️ **[Configurazione provider](detail/provider.md)** — Rotte, priorità e fallback di una coppia
-- 🧑‍💻 Per gli sviluppatori: **[Configurazione e routing FX](../../developer/backend/fx/configuration.md)**
+- 🧑‍💻 Per gli sviluppatori: **[Configurazione e routing FX](../../developer/backend/fx/configuration/index.md)**
