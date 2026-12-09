@@ -20,7 +20,7 @@ Tailscale ya debe estar instalado en el servidor: el porqué de Tailscale, el **
     Con Funnel, cualquiera en internet puede abrir la página de inicio de sesión de LibreFolio.
     Crea primero tu propia cuenta: hasta que exista una, cualquiera puede registrarse, y la primera cuenta registrada pasa a ser administradora.
     Después, una instancia nueva solo deja entrar a las personas con un enlace de invitación (**Registro** está en **Por invitación** de forma predeterminada): envía uno a cada persona.
-    Una instancia actualizada desde una versión anterior conserva su modo: si **Registro** en **Configuración Global** está en **Abierto**, cámbialo a **Por invitación**, o a **Cerrado** si nadie más debe unirse ([Quién puede registrarse](settings.md)).
+    Si **Registro** en **Configuración Global** está en **Abierto**, cámbialo a **Por invitación**, o a **Cerrado** si nadie más debe unirse ([Quién puede registrarse](settings.md)).
 
 **Dónde: en la consola de administración de Tailscale, página [Access Controls](https://login.tailscale.com/admin/acls).**
 

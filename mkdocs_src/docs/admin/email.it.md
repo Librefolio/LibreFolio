@@ -107,7 +107,7 @@ variabili possono restare: senza un server, LibreFolio le ignora.
 ## 💡 Esempi {: #examples }
 
 **Nel `.env` di LibreFolio**, nella sezione che inizia con `# Email`: l'`.env.example` di questa versione la
-contiene. Se il tuo `.env` è vecchio e non ha quella sezione, aggiungi in fondo il blocco dell'esempio.
+contiene. Se il tuo `.env` non ha quella sezione, aggiungi in fondo il blocco dell'esempio.
 Sostituisci `smtp.example.com`, gli indirizzi e la password con i tuoi, poi riavvia LibreFolio.
 
 === "Docker Compose + file segreto"

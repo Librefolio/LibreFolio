@@ -460,7 +460,7 @@ Cada imagen de GHCR (`ghcr.io/librefolio/librefolio`, completa y ligera) tiene u
 
     Resultado: `✓ Verification succeeded!` con el repositorio y el workflow que la compiló. Solo un error → este digest no procede del pipeline de LibreFolio: no la ejecutes.
 
-La atestación cubre cada etiqueta que apunta al mismo digest (`1.3.0`, `latest`...). Las versiones anteriores a esta comprobación no la tienen.
+La atestación cubre cada etiqueta que apunta al mismo digest (`1.3.0`, `latest`...). Las versiones más antiguas no la tienen.
 
 ---
 

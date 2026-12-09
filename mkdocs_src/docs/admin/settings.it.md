@@ -100,12 +100,15 @@ I nuovi utenti partono dai tre valori predefiniti: la [Configurazione iniziale](
 | 🔒 **Chiusa** | Nessuno, nemmeno con un link di invito. La pagina di accesso non mostra **Registrati qui**. |
 
 - 👑 Il primo account di una nuova istanza può sempre essere creato, qualunque sia la modalità: vedi l'avviso sotto.
-- 🆕 Una nuova istanza parte con **Su invito**. Un'istanza aggiornata da una versione precedente mantiene la modalità che aveva: una che era **Aperta**, il valore predefinito precedente, resta **Aperta** finché non la modifichi (**Ripristina predefinito** propone **Su invito**). Una volta che tutti hanno un account, scegli **Su invito** o **Chiusa**.
+- 🆕 Una nuova istanza parte con **Su invito**.
 - ✉️ Un link di invito funziona una sola volta, per 7 giorni, e può rendere il nuovo account amministratore. Con **Aperta**, nessuno ne ha bisogno, ma un link assegna comunque il suo ruolo.
 - 💻 Qualunque sia la modalità, la [riga di comando](cli_tools.md) può creare account con `user create`.
 - 📏 Con un limite di utenti, nessuno può registrarsi senza invito una volta che l'istanza è piena: [Quando l'istanza è piena](configuration_accounts.md#user-limit).
 - 🔒 **Nel file `.env`**, `LIBREFOLIO_REGISTRATION` fissa la modalità: il campo la mostra in entrambi i punti, non può essere modificato e dice *Impostata sul server da LIBREFOLIO_REGISTRATION: modificala lì*. **Ripristina tutti ai valori predefiniti** non la tocca. Vedi [Account e registrazioni](configuration_accounts.md#accounts).
-- ⬆️ Questa impostazione sostituisce l'interruttore **Abilita registrazione** delle versioni precedenti; l'aggiornamento mantiene la tua scelta: un interruttore attivo diventa **Aperta**, uno disattivo **Chiusa**.
+
+??? info "Dati da una versione precedente"
+
+    Un'istanza aggiornata da una versione precedente mantiene la modalità che aveva, e il suo interruttore **Abilita registrazione** diventa **Aperta** se era attivo, **Chiusa** se era disattivo. Un'istanza **Aperta** resta tale finché non la modifichi (**Ripristina predefinito** propone **Su invito**): una volta che tutti hanno un account, scegli **Su invito** o **Chiusa**.
 
 !!! warning "🆕 Una nuova istanza: crea prima il tuo account"
 
@@ -201,7 +204,7 @@ Fai clic sulla riga (o su **Dettagli…**): si apre il **Log di esecuzione dello
 
 Quando un provider di prezzi o tassi (Yahoo Finance, la Banca centrale europea…) risponde «troppe richieste» (HTTP 429), LibreFolio lo mette in pausa: finché la pausa non termina, nessuna richiesta lo raggiunge, né dallo [scheduler dei dati di mercato](settings.md#market-data-scheduler) né da un utente. Una pausa vale per ogni utente e ogni job del server.
 
-Le pause sono attive per impostazione predefinita. `LIBREFOLIO_PROVIDER_COOLDOWN_BASE_SECONDS=0` le disattiva, come prima della versione 1.3.
+Le pause sono attive per impostazione predefinita. `LIBREFOLIO_PROVIDER_COOLDOWN_BASE_SECONDS=0` le disattiva.
 
 **Dove:** **nel file `.env`** (o nell'ambiente del container). Questi sono i valori predefiniti:
 
