@@ -13,7 +13,7 @@ El Panel es el **centro de mando de tu cartera** —una única pantalla que te d
 La interfaz del Panel se organiza en cinco pestañas principales, que te permiten cambiar entre distintos niveles de detalle:
 
 1. **Resumen** (predeterminada): métricas clave, saldos de efectivo y gráficos visuales de tu cartera.
-2. **[Posiciones y análisis](positions.md)**: posiciones abiertas, ponderaciones y análisis detallado de lotes fiscales (FIFO).
+2. **[Posiciones y análisis](positions/index.md)**: posiciones abiertas, ponderaciones y análisis detallado de lotes fiscales (FIFO).
 3. **[Asignación](allocation.md)**: dónde estás expuesto, examinando solo una parte de tu cartera: filtros por clase, activo y grupo de exposición, un gráfico o mapa, una tabla y una matriz de clase por dimensión.
 4. **[Riesgo](#risk-tab)**: el panel **Riesgo de la cartera**, que responde a cuatro preguntas sobre el riesgo de tu cartera.
 5. **Transacciones**: las operaciones del rango de fechas y el ámbito de brókeres seleccionados, como una lista paginada que funciona como la pestaña Transacciones de un bróker: **Informes subidos**, **Ver en Transacciones**, las columnas, **Importar** y **Añadir transacción** encima de ella, las acciones de fila y la barra de selección, y el lápiz en el visor de una transacción (haz doble clic en una fila; en un teléfono, mantén pulsada la fila y elige **Ver**). Con un solo bróker en el filtro, **Importar** y **Añadir transacción** se inician en él; con varios, eliges el bróker en el formulario. **Informes subidos** muestra una sección por cada bróker del filtro. Una transferencia vinculada a un bróker que solo puedes ver no tiene casilla de verificación. Consulta [Transacciones](../transactions/index.md) para ver la guía completa.
@@ -70,7 +70,7 @@ La página de un bróker es este mismo Panel con un solo bróker, con su propia 
 
 ## 🔄 Volver y actualizar {: #coming-back-and-refreshing }
 
-Vuelve al Panel —desde la barra lateral o con el botón **←** de retroceso de una página de activo— y este muestra de inmediato lo que mostraba cuando lo dejaste: las tarjetas KPI, los gráficos, la pestaña Posiciones con su vista de período y el panel [Análisis de lotes FIFO](positions.md#fifo-lots-analysis), y la pestaña Riesgo. No hay marcadores de carga, y las cifras de KPI aparecen directamente con su valor en lugar de ir contando desde cero. Si mientras tanto cambiaste el rango temporal en otra página, el Panel se abre en ese rango.
+Vuelve al Panel —desde la barra lateral o con el botón **←** de retroceso de una página de activo— y este muestra de inmediato lo que mostraba cuando lo dejaste: las tarjetas KPI, los gráficos, la pestaña Posiciones con su vista de período y el panel [Análisis de lotes FIFO](positions/lots.md), y la pestaña Riesgo. No hay marcadores de carga, y las cifras de KPI aparecen directamente con su valor en lugar de ir contando desde cero. Si mientras tanto cambiaste el rango temporal en otra página, el Panel se abre en ese rango.
 
 - **Si nada ha cambiado mientras tanto**, eso es todo: LibreFolio no recalcula nada.
 - **Si algo ha cambiado** —por ejemplo, una transacción; precios, tipos de cambio o eventos introducidos a mano o traídos por una sincronización; un activo editado o fusionado; un cambio en uno de tus brókeres o en tu acceso a él; o el precio en vivo que comprueba una página de activo mientras está abierta—, las cifras antiguas permanecen en pantalla mientras LibreFolio recalcula en segundo plano; después, los números pasan a los nuevos valores. Una sincronización de precios o tipos de cambio que no trajo nada nuevo no es un cambio.
@@ -119,7 +119,7 @@ Los pares solo con tipos manuales (sin proveedor) reciben un aviso propio: su bo
 
 - 💰 **[Tarjetas KPI](kpi-cards.md)** — Patrimonio neto, P&L período y rentabilidades explicados
 - 📊 **[Gráficos](charts.md)** — Gráfico de crecimiento y panel de asignación explicados
-- 🔍 **[Posiciones y análisis](positions.md)** — Posiciones abiertas, vistas de tabla frente a mapa y análisis detallado de lotes fiscales FIFO.
+- 🔍 **[Posiciones y análisis](positions/index.md)** — Posiciones abiertas, vistas de tabla frente a mapa y análisis detallado de lotes fiscales FIFO.
 - 🥧 **[Asignación](allocation.md)** — Filtra tu cartera y comprueba dónde está expuesta esa parte, por sector, área, tipo o activo.
 
 ## 🔗 Teoría relacionada
