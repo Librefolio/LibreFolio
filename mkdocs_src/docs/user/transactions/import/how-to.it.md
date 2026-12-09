@@ -139,7 +139,7 @@ A seconda di ciò che trova **Analizza**, fino a tre passaggi possono precedere 
 ??? warning "🔧 Correzioni — quando l'importatore ha registrato righe che non è riuscito a comprendere completamente"
 
     L'importatore ha registrato righe che non è riuscito a comprendere completamente — oggi, righe dai report di
-    [Crédit Agricole](credit_agricole.md) e [Danske Bank](danske-bank/index.md).
+    [Crédit Agricole](credit_agricole/index.md) e [Danske Bank](danske-bank/index.md).
 
     <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
         <img class="gallery-img" data-category="brokers" data-name="import-wizard-fix-step" alt="Procedura guidata di importazione — passaggio Correzioni con righe segnalate">

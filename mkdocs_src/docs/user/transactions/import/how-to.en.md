@@ -173,7 +173,7 @@ Open the one the wizard shows you:
 ??? warning "🔧 Corrections — when the importer recorded rows it could not fully understand"
 
     The importer recorded rows it could not fully understand — today, rows from
-    [Crédit Agricole](credit_agricole.md) and [Danske Bank](danske-bank/index.md) reports.
+    [Crédit Agricole](credit_agricole/index.md) and [Danske Bank](danske-bank/index.md) reports.
 
     <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
         <img class="gallery-img" data-category="brokers" data-name="import-wizard-fix-step" alt="Import wizard — Corrections step with flagged rows">
