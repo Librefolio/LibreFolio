@@ -98,7 +98,7 @@ après **S'inscrire** :
 
 Après votre inscription, vous revenez à la page de connexion. Connectez-vous avec votre nom d'utilisateur (ou votre e-mail) et votre
 mot de passe. Saisissez votre nom d'utilisateur exactement comme vous l'avez choisi, majuscules comprises. Si votre nom d'utilisateur contient
-un `@`, ce qui peut être le cas des comptes créés avant la version 1.3, connectez-vous plutôt avec votre adresse e-mail.
+un `@`, connectez-vous plutôt avec votre adresse e-mail.
 Si LibreFolio vous a demandé de confirmer votre adresse e-mail, ouvrez d'abord le lien qu'il vous a envoyé par e-mail
 : voir [Si LibreFolio vous demande de confirmer votre adresse e-mail](#verify-email).
 
