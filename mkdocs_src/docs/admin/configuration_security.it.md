@@ -185,8 +185,7 @@ Riavvia LibreFolio. Con Docker Compose, esegui `docker compose up -d`.
 Il campo **Indirizzo del server** nei dialoghi di invito e reimpostazione della password della scheda
 [Utenti](users.md#server-address) non chiede dati all'indirizzo: la policy lo impedirebbe. Carica una piccola immagine
 trasparente dall'indirizzo digitato, `/api/v1/auth/address-probe.png`, consentita dalla policy, e ne legge la
-dimensione: una dimensione dice che **questa** istanza risponde lì, un'altra che risponde qualcos'altro. I messaggi
-dicono le stesse cose di prima.
+dimensione: una dimensione dice che **questa** istanza risponde lì, un'altra che risponde qualcos'altro.
 
 ### 🖼️ Protezione dei frame {: #frame-protection }
 
@@ -287,7 +286,7 @@ contati dal segnale (SIGTERM da `docker stop`, `docker compose down` o un riavvi
 
 | Variabile | Predefinito | Cosa fa |
 | --- | --- | --- |
-| `LIBREFOLIO_SHUTDOWN_TIMEOUT_SECONDS` | `8` | Il budget di arresto, in secondi: un intero da `2` a `600`, oppure `0` per nessun limite, come prima della release 1.3. Un valore che non può essere usato non ferma il server, a differenza delle [opzioni principali](configuration.md#main-options): il log dice `Shutdown budget setting cannot be used: the default applies`, e il budget resta a 8 secondi. |
+| `LIBREFOLIO_SHUTDOWN_TIMEOUT_SECONDS` | `8` | Il budget di arresto, in secondi: un intero da `2` a `600`, oppure `0` per nessun limite. Un valore che non può essere usato non ferma il server, a differenza delle [opzioni principali](configuration.md#main-options): il log dice `Shutdown budget setting cannot be used: the default applies`, e il budget resta a 8 secondi. |
 | `UVICORN_TIMEOUT_GRACEFUL_SHUTDOWN` | 3/8 del budget | Quanti secondi uvicorn, il web server, attende le richieste in corso: `3` con il budget predefinito. L'immagine Docker e `./dev.py server` lo calcolano dal budget. Un valore tuo ha la precedenza: tienilo sotto il budget, che conta comunque per l'intero arresto. |
 
 Il budget viene speso in questo ordine:

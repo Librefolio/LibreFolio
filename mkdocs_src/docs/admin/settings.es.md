@@ -100,12 +100,15 @@ Los usuarios nuevos parten de los tres valores predeterminados: la [Configuraci�
 | 🔒 **Cerrado** | Nadie, ni siquiera con un enlace de invitación. La página de inicio de sesión no muestra **Regístrate aquí**. |
 
 - 👑 La primera cuenta de una instancia nueva siempre se puede crear, sea cual sea el modo: consulta la advertencia de más abajo.
-- 🆕 Una instancia nueva empieza en **Por invitación**. Una instancia actualizada desde una versión anterior conserva el modo que tenía: una que estaba en **Abierto**, el valor predeterminado anterior, permanece en **Abierto** hasta que lo cambies (**Restablecer al valor predeterminado** propone **Por invitación**). Cuando todos tengan una cuenta, elige **Por invitación** o **Cerrado**.
+- 🆕 Una instancia nueva empieza en **Por invitación**.
 - ✉️ Un enlace de invitación funciona una vez, durante 7 días, y puede hacer que la nueva cuenta sea administradora. Con **Abierto**, nadie necesita uno, pero un enlace sigue otorgando su rol.
 - 💻 Sea cual sea el modo, la [línea de comandos](cli_tools.md) puede crear cuentas con `user create`.
 - 📏 Con un límite de usuarios, nadie puede registrarse sin una invitación una vez que la instancia está llena: [Cuando la instancia está llena](configuration_accounts.md#user-limit).
 - 🔒 **En el archivo `.env`**, `LIBREFOLIO_REGISTRATION` fija el modo: el campo lo muestra en ambos lugares, no se puede cambiar y dice *Establecido en el servidor por LIBREFOLIO_REGISTRATION: cámbialo allí*. **Restablecer todo a los valores predeterminados** no lo toca. Consulta [Cuentas y registros](configuration_accounts.md#accounts).
-- ⬆️ Esta configuración sustituye al interruptor **Habilitar registro** de versiones anteriores; la actualización conserva tu elección: un interruptor que estaba activado pasa a **Abierto**, y uno que estaba desactivado, a **Cerrado**.
+
+??? info "Datos de una versión anterior"
+
+    Una instancia actualizada desde una versión anterior conserva el modo que tenía, y su interruptor **Habilitar registro** pasa a **Abierto** si estaba activado, y a **Cerrado** si estaba desactivado. Una instancia en **Abierto** permanece así hasta que lo cambies (**Restablecer al valor predeterminado** propone **Por invitación**): cuando todos tengan una cuenta, elige **Por invitación** o **Cerrado**.
 
 !!! warning "🆕 Una instancia nueva: crea tu cuenta primero"
 
@@ -201,7 +204,7 @@ Haz clic en la fila (o en **Detalles…**): se abre el **Log de ejecución del p
 
 Cuando un proveedor de precios o tipos de cambio (Yahoo Finance, el Banco Central Europeo…) responde «demasiadas solicitudes» (HTTP 429), LibreFolio lo pausa: hasta que termina la pausa, ninguna solicitud llega a él, ni desde el [planificador de datos de mercado](settings.md#market-data-scheduler) ni desde un usuario. Una pausa se aplica a todos los usuarios y a todas las tareas del servidor.
 
-Las pausas están activadas de forma predeterminada. `LIBREFOLIO_PROVIDER_COOLDOWN_BASE_SECONDS=0` las desactiva, como antes de la versión 1.3.
+Las pausas están activadas de forma predeterminada. `LIBREFOLIO_PROVIDER_COOLDOWN_BASE_SECONDS=0` las desactiva.
 
 **Dónde:** **en el archivo `.env`** (o en el entorno del contenedor). Estos son los valores predeterminados:
 

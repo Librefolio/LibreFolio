@@ -99,16 +99,6 @@ leur nom (BTP, BOT, CCT…). Les obligations remboursées au pair ou en dessous,
   pas encore réglée : elle date généralement de l'un des deux derniers jours ouvrés. Elle n'est pas importée cette
   fois-ci, commission comprise, et une note bleue en indique le nombre. Rien à faire : elle arrivera avec votre
   prochain export, une fois réglée, toujours à la date où vous l'avez effectuée.
-- **Dates dans les fichiers importés avec LibreFolio 1.2 ou antérieur.** Ces versions enregistraient chaque opération à sa
-  date de valeur. Si elles sont importées à nouveau, les mêmes opérations arrivent désormais avec le jour où vous les avez effectuées, un ou
-  deux jours plus tôt, si bien que LibreFolio ne les reconnaît pas comme des [doublons](index.md#duplicate-detection)
-  et elles seraient comptées deux fois. Procédez donc une seule fois comme suit : supprimez les transactions Fineco créées par ces fichiers et
-  réimportez les fichiers, ou importez uniquement les opérations postérieures à la dernière date déjà importée.
-  Dès lors, si vous réimportez une période, les doublons sont détectés comme d'habitude.
-- **Commissions dans les fichiers importés avec LibreFolio 1.2 ou antérieur.** Ces versions comptaient la commission deux fois
-  (le **Controvalore** plus des **frais** distincts), si bien que la trésorerie de ces opérations est décalée de la
-  commission : les achats sont trop bas et les ventes trop élevées. Les données déjà importées restent telles quelles. Pour corriger
-  cela, supprimez les transactions Fineco créées à partir de ce fichier et réimportez le fichier.
 - **Lignes avec un nombre manquant.** Si une ligne n'a pas de quantité ou pas de montant, LibreFolio la lit telle
   quelle : un montant manquant compte pour 0, et une opération qui nécessite une quantité ne peut pas être
   importée sans elle. Une note bleue liste ces lignes et vous invite à les vérifier. Si le fichier vous semble
@@ -116,6 +106,19 @@ leur nom (BTP, BOT, CCT…). Les obligations remboursées au pair ou en dessous,
 - **Lignes que LibreFolio ne peut pas lire ou ne connaît pas.** Une ligne avec trop peu de colonnes, sans date lisible
   ou avec une description vide, ou dont l'opération n'est pas reconnue par LibreFolio, est exclue de
   l'import. Un avertissement ambre liste ces lignes et contient un lien pour ouvrir un ticket sur GitHub.
+
+??? info "Données d'une version précédente"
+
+    - **Dates dans les fichiers importés avec LibreFolio 1.2 ou antérieur.** Leurs opérations sont datées à la
+      date de valeur. Si elles sont importées à nouveau, les mêmes opérations arrivent avec le jour où vous les avez effectuées, un ou
+      deux jours plus tôt, si bien que LibreFolio ne les reconnaît pas comme des [doublons](index.md#duplicate-detection)
+      et elles seraient comptées deux fois. Procédez donc une seule fois comme suit : supprimez les transactions Fineco créées par ces fichiers et
+      réimportez les fichiers, ou importez uniquement les opérations postérieures à la dernière date déjà importée.
+      Dès lors, si vous réimportez une période, les doublons sont détectés comme d'habitude.
+    - **Commissions dans les fichiers importés avec LibreFolio 1.2 ou antérieur.** Leur commission est comptée deux fois
+      (le **Controvalore** plus des **frais** distincts), si bien que la trésorerie de ces opérations est décalée de la
+      commission : les achats sont trop bas et les ventes trop élevées. Rien ne le modifie de lui-même. Pour corriger
+      cela, supprimez les transactions Fineco créées à partir de ce fichier et réimportez le fichier.
 
 ## 🚧 Limitations connues
 

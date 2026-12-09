@@ -100,12 +100,15 @@ Les nouveaux utilisateurs partent des trois valeurs par défaut : la [configurat
 | 🔒 **Fermée** | Personne, pas même avec un lien d'invitation. La page de connexion n'affiche pas **S'inscrire ici**. |
 
 - 👑 Le premier compte d'une nouvelle instance peut toujours être créé, quel que soit le mode : voir l'avertissement ci-dessous.
-- 🆕 Une nouvelle instance démarre en **Sur invitation**. Une instance mise à jour depuis une version antérieure conserve le mode qu'elle avait : celle qui était **Ouverte**, l'ancienne valeur par défaut, reste **Ouverte** jusqu'à ce que vous la changiez (**Réinitialiser par défaut** propose **Sur invitation**). Une fois que tout le monde a un compte, choisissez **Sur invitation** ou **Fermée**.
+- 🆕 Une nouvelle instance démarre en **Sur invitation**.
 - ✉️ Un lien d'invitation ne fonctionne qu'une fois, pendant 7 jours, et peut conférer au nouveau compte le rôle d'administrateur. Avec **Ouverte**, personne n'en a besoin, mais un lien confère tout de même son rôle.
 - 💻 Quel que soit le mode, la [ligne de commande](cli_tools.md) peut créer des comptes avec `user create`.
 - 📏 Avec une limite d'utilisateurs, personne ne peut s'inscrire sans invitation une fois l'instance pleine : [Quand l'instance est pleine](configuration_accounts.md#user-limit).
 - 🔒 **Dans le fichier `.env`**, `LIBREFOLIO_REGISTRATION` fixe le mode : le champ l'affiche aux deux endroits, ne peut pas être modifié et indique *Défini sur le serveur par LIBREFOLIO_REGISTRATION : modifiez-le à cet endroit*. **Tout réinitialiser par défaut** le laisse intact. Voir [Comptes et inscriptions](configuration_accounts.md#accounts).
-- ⬆️ Ce paramètre remplace l'interrupteur **Activer l'inscription** des versions antérieures ; la mise à jour conserve votre choix : un interrupteur activé devient **Ouverte**, un interrupteur désactivé devient **Fermée**.
+
+??? info "Données d'une version précédente"
+
+    Une instance mise à jour depuis une version antérieure conserve le mode qu'elle avait, et son interrupteur **Activer l'inscription** devient **Ouverte** s'il était activé, **Fermée** s'il était désactivé. Une instance **Ouverte** le reste jusqu'à ce que vous la changiez (**Réinitialiser par défaut** propose **Sur invitation**) : une fois que tout le monde a un compte, choisissez **Sur invitation** ou **Fermée**.
 
 !!! warning "🆕 Une nouvelle instance : créez d'abord votre compte"
 
@@ -201,7 +204,7 @@ Cliquez sur la ligne (ou sur **Détails…**) : le **Journal d'exécution du pla
 
 Lorsqu'un fournisseur de prix ou de taux (Yahoo Finance, la Banque centrale européenne…) répond « trop de requêtes » (HTTP 429), LibreFolio le met en pause : jusqu'à la fin de la pause, aucune requête ne l'atteint, ni du [planificateur de données de marché](settings.md#market-data-scheduler) ni d'un utilisateur. Une pause vaut pour tous les utilisateurs et toutes les tâches du serveur.
 
-Les pauses sont activées par défaut. `LIBREFOLIO_PROVIDER_COOLDOWN_BASE_SECONDS=0` les désactive, comme avant la version 1.3.
+Les pauses sont activées par défaut. `LIBREFOLIO_PROVIDER_COOLDOWN_BASE_SECONDS=0` les désactive.
 
 **Où :** **dans le fichier `.env`** (ou dans l'environnement du conteneur). Voici les valeurs par défaut :
 

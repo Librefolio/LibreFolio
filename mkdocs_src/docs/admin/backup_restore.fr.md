@@ -189,7 +189,7 @@ La commande affiche le chemin de l'archive et son `SHA-256:`.
 
 ### 🗃️ Sauvegardes conservées sur le serveur {: #kept-backups }
 
-Une sauvegarde créée depuis l'application ou la ligne de commande n'est plus supprimée au bout d'une heure : elle reste sur le serveur jusqu'à ce que vous la supprimiez, ou jusqu'à ce que le [nettoyage automatique](#backup-cleanup) la retire. Chacune possède son propre dossier dans `backups/` du répertoire de données : moment de création (UTC), origine (`ui` pour l'application, `cli` pour la ligne de commande) et un code court qui distingue deux sauvegardes de la même seconde. L'archive qu'il contient conserve son nom habituel, `.zip`, `.lfbk` ou `.tar` :
+Une sauvegarde créée depuis l'application ou la ligne de commande reste sur le serveur jusqu'à ce que vous la supprimiez, ou jusqu'à ce que le [nettoyage automatique](#backup-cleanup) la retire. Chacune possède son propre dossier dans `backups/` du répertoire de données : moment de création (UTC), origine (`ui` pour l'application, `cli` pour la ligne de commande) et un code court qui distingue deux sauvegardes de la même seconde. L'archive qu'il contient conserve son nom habituel, `.zip`, `.lfbk` ou `.tar` :
 
 ```text
 backups/librefolio-backup-20261015-121500-ui-1a2b3c4d/librefolio-backup-20261015-121500.zip
@@ -202,14 +202,16 @@ backups/librefolio-backup-20261015-121500-ui-1a2b3c4d/librefolio-backup-20261015
 - 📅 date et heure de création, et origine : application ou ligne de commande ;
 - 🔐 type : en clair, avec mot de passe ([sécurisée](#secure)) ou [scellée](backup_sealed.md#sealed) ;
 - 📏 taille et SHA-256 : cliquez pour copier la somme de contrôle complète et la comparer à celle du fichier téléchargé ;
-- 📦 **Une fois restaurée** : l'espace occupé par son contenu une fois restauré, non compressé, c'est-à-dire ce que prendra une restauration ; pointez dessus pour voir ses parties : la base de données, les fichiers téléversés, les rapports de courtier et les autres fichiers. Une sauvegarde créée avant que LibreFolio n'enregistre cette information affiche « — » ;
+- 📦 **Une fois restaurée** : l'espace occupé par son contenu une fois restauré, non compressé, c'est-à-dire ce que prendra une restauration ; pointez dessus pour voir ses parties : la base de données, les fichiers téléversés, les rapports de courtier et les autres fichiers. Une sauvegarde sans cette information affiche « — » ;
 - ⬇️ **Télécharger** et 🗑️ **Supprimer**, qui retire la sauvegarde du serveur aussitôt.
 
 !!! warning "💽 Téléchargez-la et conservez-la ailleurs"
 
     Une sauvegarde qui reste sur le même disque que vos données n'est pas une vraie sauvegarde : quand le disque est perdu, les données et leurs sauvegardes disparaissent ensemble. Téléchargez l'archive et conservez-la sur un autre disque, un NAS ou hors site ([Conserver des copies hors du serveur](#keep-copies)).
 
-La liste n'affiche que les sauvegardes créées par cette version de LibreFolio. Les fichiers `librefolio-backup-*.zip` isolés des versions antérieures dans `backups/` ne sont pas listés et LibreFolio ne les supprime jamais : supprimez-les vous-même lorsque vous n'en avez plus besoin.
+??? info "Données d'une version précédente"
+
+    Les fichiers `librefolio-backup-*.zip` isolés dans `backups/`, laissés par une version antérieure, ne figurent pas dans la liste et LibreFolio ne les supprime jamais : supprimez-les vous-même lorsque vous n'en avez plus besoin.
 
 ### 🧹 Nettoyage automatique {: #backup-cleanup }
 

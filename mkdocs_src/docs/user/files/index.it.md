@@ -47,8 +47,6 @@ Un file che carichi è:
 - **personale** quando lo carichi da questa pagina;
 - **condiviso** quando lo carichi da un selettore di immagini (la tua immagine del profilo, in **Profilo** o nella pagina di benvenuto; l'icona di un broker; l'icona di un asset), perché gli altri utenti vedono l'immagine dove la usi.
 
-I file caricati con una versione precedente di LibreFolio sono condivisi se sono immagini, personali altrimenti.
-
 Puoi cambiare la visibilità dei file che hai caricato; un amministratore può farlo per qualsiasi file:
 
 - nell'elenco, fai clic con il tasto destro sul file (su un telefono, tieni premuto): un file personale offre **Condividi con tutti**, uno condiviso **Rendi personale**;
@@ -60,6 +58,10 @@ Il filtro **Visibilità**, nell'intestazione della colonna, mantiene solo i file
 
 La scheda **Esistenti** di un selettore di immagini elenca le immagini condivise e le tue immagini personali, anche nel caso di un amministratore. Selezionarne una delle tue immagini personali la rende condivisa, e un avviso te lo segnala: gli altri utenti possono quindi vederla dove l'hai usata.
 
+??? info "Dati da una versione precedente"
+
+    Un file caricato con una versione precedente di LibreFolio è condiviso se è un'immagine, personale altrimenti.
+
 ---
 
 ## 📊 Report dei broker {: #broker-reports }
@@ -68,13 +70,17 @@ La scheda **Esistenti** di un selettore di immagini elenca le immagini condivise
     <img class="gallery-img" data-category="files" data-name="brim-tab" alt="Scheda Report dei broker" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
 </div>
 
-Questi sono gli estratti conto esportati dai tuoi broker, in attesa di essere importati o già importati. Vedi i report di ogni broker a cui puoi accedere, come Proprietario, Editor o Visualizzatore. I report che una versione precedente di LibreFolio ha archiviato senza un broker sono visibili solo in questa scheda, e solo agli amministratori e alla persona che li ha caricati, se LibreFolio ha registrato chi li ha caricati.
+Questi sono gli estratti conto esportati dai tuoi broker, in attesa di essere importati o già importati. Vedi i report di ogni broker a cui puoi accedere, come Proprietario, Editor o Visualizzatore.
 
 La colonna **Stato** indica la situazione di ciascun file:
 
 - **Caricato** — memorizzato, non ancora analizzato;
 - **Analizzato** — la Procedura guidata di importazione lo ha letto correttamente;
 - **Fallito** — l'analisi non è riuscita; il file resta qui così puoi controllarlo o segnalarlo.
+
+??? info "Dati da una versione precedente"
+
+    Un report che una versione precedente di LibreFolio ha archiviato senza un broker è visibile solo in questa scheda, e solo agli amministratori e alla persona che lo ha caricato, se LibreFolio ha registrato chi lo ha caricato.
 
 ### 📤 Carica un report del broker
 

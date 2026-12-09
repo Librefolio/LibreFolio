@@ -188,13 +188,15 @@ Cas particuliers :
 
 ### 🔤 Noms d'utilisateur contenant un @ {: #usernames-with-at }
 
-Depuis la version 1.3, un nouveau nom d'utilisateur ne peut pas contenir `@` : à la connexion, LibreFolio interprète tout ce qui contient un `@` comme une adresse e-mail. L'inscription, un changement de nom d'utilisateur dans le Profil et `user create` sur la [ligne de commande](cli_tools.md) le refusent ; un `LIBREFOLIO_ADMIN_USERNAME` contenant un `@` empêche le serveur de démarrer (« L'administrateur initial » dans [Variables d'environnement](configuration_accounts.md#initial-admin)). Les espaces, les lettres accentuées et les signes tels que `.`, `_`, `-` ou `+` sont acceptés.
+Un nouveau nom d'utilisateur ne peut pas contenir `@` : à la connexion, LibreFolio interprète tout ce qui contient un `@` comme une adresse e-mail. L'inscription, un changement de nom d'utilisateur dans le Profil et `user create` sur la [ligne de commande](cli_tools.md) le refusent ; un `LIBREFOLIO_ADMIN_USERNAME` contenant un `@` empêche le serveur de démarrer (« L'administrateur initial » dans [Variables d'environnement](configuration_accounts.md#initial-admin)). Les espaces, les lettres accentuées et les signes tels que `.`, `_`, `-` ou `+` sont acceptés.
 
-Un compte créé avant la version 1.3 peut en avoir un, par exemple `anna@example.com` :
+??? info "Données d'une version précédente"
 
-- 🏷️ le nom d'utilisateur reste tel quel : rien ne le renomme. L'utilisateur peut le modifier dans son propre [Profil](../user/settings/profile.md), pour un nom sans `@` ;
-- 🔑 le compte se connecte avec sa propre adresse e-mail. Le nom d'utilisateur fonctionne à la connexion uniquement tant qu'aucun compte ne l'a comme adresse e-mail : une adresse saisie désigne le compte qui la possède ;
-- 📧 aucun autre compte ne peut prendre ce nom d'utilisateur comme adresse e-mail, quelles que soient les majuscules : l'inscription, le Profil, `user create` et `user set-email` le refusent avec *E-mail déjà enregistré*. Le compte lui-même peut le prendre comme sa propre adresse.
+    Un compte créé par une version antérieure peut avoir un `@` dans son nom d'utilisateur, par exemple `anna@example.com` :
+
+    - 🏷️ le nom d'utilisateur reste tel quel : rien ne le renomme. L'utilisateur peut le modifier dans son propre [Profil](../user/settings/profile.md), pour un nom sans `@` ;
+    - 🔑 le compte se connecte avec sa propre adresse e-mail. Le nom d'utilisateur fonctionne à la connexion uniquement tant qu'aucun compte ne l'a comme adresse e-mail : une adresse saisie désigne le compte qui la possède ;
+    - 📧 aucun autre compte ne peut prendre ce nom d'utilisateur comme adresse e-mail, quelles que soient les majuscules : l'inscription, le Profil, `user create` et `user set-email` le refusent avec *E-mail déjà enregistré*. Le compte lui-même peut le prendre comme sa propre adresse.
 
 ---
 
@@ -300,7 +302,7 @@ Quel que soit le résultat, sauf une adresse qui n'en est pas une, vous pouvez c
 
 ## 📧 Envoyer par e-mail {: #send-by-email }
 
-Condition : e-mail **Prêt** et `LIBREFOLIO_PUBLIC_URL` défini sur une adresse que LibreFolio peut utiliser ([E-mails avec un lien](email_flows.md#public-url)). Alors les deux boîtes de dialogue de lien proposent **Envoyer par e-mail** sous le lien. Sans e-mail, le bouton n'est pas là : copiez le lien comme auparavant.
+Condition : e-mail **Prêt** et `LIBREFOLIO_PUBLIC_URL` défini sur une adresse que LibreFolio peut utiliser ([E-mails avec un lien](email_flows.md#public-url)). Alors les deux boîtes de dialogue de lien proposent **Envoyer par e-mail** sous le lien. Sans e-mail, le bouton n'est pas là : copiez le lien.
 
 | | Invitation | Lien de réinitialisation du mot de passe |
 |---|---|---|

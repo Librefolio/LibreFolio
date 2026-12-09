@@ -61,6 +61,9 @@ shows **↳** before its type, and its transaction shows **N charges**
 When the broker's file does not say which transaction a charge belongs to, the charge arrives on its own. Link it
 from the list ([In the list and the workspace](list.md#link)). Each broker's page says what its importer links.
 
+Importing a file again finds its saved rows as already imported, and adds no link to them: link those charges from
+the list in the same way. When a pair cannot be linked, the greyed-out **Link** says why.
+
 ---
 
 ## 📚 In this section

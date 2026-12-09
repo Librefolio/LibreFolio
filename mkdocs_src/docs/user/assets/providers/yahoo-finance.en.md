@@ -48,7 +48,7 @@ and **Ask Provider** proposes it if the field says otherwise
   new number of shares. For Apple's 4:1 split of 31 August 2020, the close of 28 August 2020 is given as
   124.81 instead of the 499 it really was. So the value of a position on the days before a split can come
   out divided by the split ratio (10 shares × 124.81 = 1,248 instead of 4,990), and the return jumps on
-  the day of the split. A correction is planned after 1.3.
+  the day of the split. LibreFolio saves these closes as Yahoo gives them.
 - Yahoo may throttle frequent requests: LibreFolio then pauses it for a while and keeps showing the
   last saved prices. Some tickers have missing days.
 

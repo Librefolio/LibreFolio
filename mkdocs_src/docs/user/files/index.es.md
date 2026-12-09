@@ -47,8 +47,6 @@ Un archivo que subes es:
 - **personal** cuando lo subes desde esta página;
 - **compartido** cuando lo subes desde un selector de imágenes (tu foto de perfil, en **Perfil** o en la página de bienvenida; un icono de bróker; un icono de activo), porque los demás usuarios ven la imagen donde la usas.
 
-Los archivos subidos con una versión anterior de LibreFolio son compartidos si son imágenes, y personales en caso contrario.
-
 Puedes cambiar la visibilidad de los archivos que has subido; un administrador, la de cualquier archivo:
 
 - en la lista, haz clic derecho en el archivo (en un teléfono, mantenlo pulsado): un archivo personal ofrece **Compartir con todos**, uno compartido ofrece **Hacer personal**;
@@ -60,6 +58,10 @@ El filtro **Visibilidad**, en el encabezado de la columna, conserva solo los arc
 
 La pestaña **Existentes** de un selector de imágenes enumera las imágenes compartidas y tus propias imágenes personales, incluso para un administrador. Elegir allí una de tus imágenes personales la hace compartida, y un aviso te lo indica: los demás usuarios podrán verla donde la uses.
 
+??? info "Datos de una versión anterior"
+
+    Un archivo subido con una versión anterior de LibreFolio es compartido si es una imagen, y personal en caso contrario.
+
 ---
 
 ## 📊 Informes del bróker {: #broker-reports }
@@ -68,13 +70,17 @@ La pestaña **Existentes** de un selector de imágenes enumera las imágenes com
     <img class="gallery-img" data-category="files" data-name="brim-tab" alt="Pestaña Informes del bróker" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
 </div>
 
-Estos son los extractos exportados por tus brókeres, pendientes de importar o ya importados. Ves los informes de todos los brókeres a los que puedes acceder, como Propietario, Editor o Lector. Los informes que una versión anterior de LibreFolio almacenó sin un bróker aparecen solo aquí: para los administradores y para la persona que los subió, cuando LibreFolio registró quién lo hizo.
+Estos son los extractos exportados por tus brókeres, pendientes de importar o ya importados. Ves los informes de todos los brókeres a los que puedes acceder, como Propietario, Editor o Lector.
 
 La columna **Estado** te indica en qué situación está cada archivo:
 
 - **Subido** — almacenado, aún no analizado;
 - **Analizado** — el Asistente de importación lo leyó correctamente;
 - **Fallido** — el análisis falló; el archivo permanece aquí para que puedas revisarlo o informar de ello.
+
+??? info "Datos de una versión anterior"
+
+    Un informe que una versión anterior de LibreFolio almacenó sin un bróker aparece solo aquí: para los administradores y para la persona que lo subió, cuando LibreFolio registró quién lo hizo.
 
 ### 📤 Subir un informe del bróker
 

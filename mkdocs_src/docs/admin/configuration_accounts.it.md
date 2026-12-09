@@ -29,8 +29,7 @@ l'[amministratore iniziale](#initial-admin) di una nuova istanza.
 | `LIBREFOLIO_LOGIN_LIMIT` | `on` | Il limite sugli accessi falliti: `on` o `off`, senza distinzione tra maiuscole e minuscole, spazi attorno al valore inclusi. `off` solo per un'istanza di test. Qualsiasi altro valore, `true`, `1` e `yes` inclusi, arresta il server all'avvio. Vedi [Accessi falliti](#login-limit). |
 
 - **`LIBREFOLIO_REGISTRATION`** — nell'app: **Registrazione**, nelle Impostazioni globali. Non impostata: su una nuova
-  istanza è **Su invito**, a meno che un amministratore l'abbia cambiata; un'istanza aggiornata da una versione
-  precedente mantiene la modalità che aveva. Impostata: questo valore ha la precedenza e l'impostazione globale non può essere cambiata dall'app.
+  istanza è **Su invito**, a meno che un amministratore l'abbia cambiata. Impostata: questo valore ha la precedenza e l'impostazione globale non può essere cambiata dall'app.
   Maiuscole/minuscole e spazi attorno al valore non contano. Qualunque sia il valore, il primo account di una nuova istanza può essere
   creato dalla pagina di accesso, con **Registrati qui**, e diventa l'amministratore
   ([Chi può registrarsi](settings.md)); con `LIBREFOLIO_ADMIN_EMAIL`, LibreFolio crea invece quell'amministratore

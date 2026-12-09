@@ -58,4 +58,6 @@ La stessa procedura guidata si apre da **Importa** nella pagina [Transazioni](..
 
 Per caricare ed eliminare i report serve l'accesso come proprietario o editor al broker.
 
-I report che una versione precedente di LibreFolio archiviava senza un broker non sono in questo elenco: chi li ha caricati e gli amministratori li trovano nella pagina [File e caricamenti](../files/index.md#broker-reports).
+??? info "Dati da una versione precedente"
+
+    Un report che una versione precedente di LibreFolio archiviava senza un broker non è in questo elenco: chi lo ha caricato e gli amministratori lo trovano nella pagina [File e caricamenti](../files/index.md#broker-reports).
