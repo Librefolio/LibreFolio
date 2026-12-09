@@ -15,7 +15,7 @@ pages and the sidebar.
 - **Links**: website, GitHub, license.
 - **Support** (`about-support-card`): `SupportActions`, whose **Buy Me a Coffee** link and «Or share» divider follow
   `donationsVisible()`, shown only once `GET /system/instance` has answered `selfhosted`
-  ([Instance configuration](../../../state/app-state.md#instance-config)). The share buttons stay on every instance.
+  ([Instance configuration](../../../state/app-state/instance-config.md#instance-config)). The share buttons stay on every instance.
 - **Legal notice** (`about-legal-card`): the `legal.title` heading, then [`LegalNotice`](#legal-notice). It does not
   depend on the diagnostics: it shows, links included, when `GET /system/info` fails.
 - **System information**: backend/frontend info (versions, platform, dependencies), with **Copy for Issue**
@@ -31,7 +31,7 @@ the `{terms_url, privacy_url}` of `GET /system/instance`
 
 | Component | Shows | Used by |
 |---|---|---|
-| `LegalNotice.svelte` (`legal-notice`) | `legal.disclaimer`, then a row with **Terms of service** (`legal-terms-link`, `legal.terms`) and **Privacy policy** (`legal-privacy-link`, `legal.privacy`), each only while its address is set; no row without either | `AboutTab` (`about-legal-card`); `WelcomePage`, under its card ([Welcome](../../../onboarding.md#welcome)) |
+| `LegalNotice.svelte` (`legal-notice`) | `legal.disclaimer`, then a row with **Terms of service** (`legal-terms-link`, `legal.terms`) and **Privacy policy** (`legal-privacy-link`, `legal.privacy`), each only while its address is set; no row without either | `AboutTab` (`about-legal-card`); `WelcomePage`, under its card ([Welcome](../../../onboarding/login-to-first-guide.md#welcome)) |
 | `LegalLinks.svelte` (`legal-links`) | One line: `legal.disclaimerShort`, then the same two links, each after a `·`. Prop `tone`: `page` (the default) or `bar`, the colours of the sidebar's bar | [`AuthPageFrame`](../auth/link-cards.md#authpageframe-and-authcard) (`auth-legal-links`), under the card of every sign-in page; `Sidebar` (`sidebar-legal-links`, `tone="bar"`), after the version while the sidebar is expanded |
 
 - Both links open in a new tab, with `rel="noopener noreferrer"`: the page they open gets no `window.opener` and no

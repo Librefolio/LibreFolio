@@ -5,7 +5,7 @@ anyone signs in. Everything in it is public and the same for whoever asks.
 
 The app reads it at startup: the `(app)` layout calls `instanceConfig.load()` when it mounts, before the auth check, and
 the sign-in, setup, invitation and password-reset pages load it too. The app works with a self-hosted default until
-the server answers (see [Instance configuration](../../frontend/state/app-state.md#instance-config)).
+the server answers (see [Instance configuration](../../frontend/state/app-state/instance-config.md#instance-config)).
 
 ```mermaid
 flowchart LR
@@ -46,7 +46,7 @@ and `accounts` is optional in the schema, with the default shown.
 - **Reader:** the web app shows these only once the answer says `selfhosted`: the **Buy Me a Coffee** links (header,
   Help menu, sign-in pages, Settings › About), the update check (at an administrator's sign-in, and **Check for
   updates** in the changelog) and the server commands of **Forgot Password?**. See
-  [Instance configuration](../../frontend/state/app-state.md#instance-config).
+  [Instance configuration](../../frontend/state/app-state/instance-config.md#instance-config).
 
 ### 🔄 Restore state: `mode`, `restore_interrupted`, `restore_interrupted_reason`
 

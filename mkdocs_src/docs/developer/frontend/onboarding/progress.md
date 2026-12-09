@@ -64,4 +64,4 @@ written by hand (setup, core, transactions, broker, fx, asset, tools):
 
 A replay never calls the onboarding complete or skip endpoints: its **Finish** and **X** only update or delete the
 stored key, so the server status does not change. The Settings components are documented in
-[Settings](../components/features/settings.md).
+[Settings](../components/features/settings/index.md).

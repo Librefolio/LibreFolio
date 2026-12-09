@@ -103,7 +103,7 @@ graph TD
 1. **Mount**: on app load, `auth.checkAuth()` verifies the existing cookie with the backend.
 2. **Bootstrap**: if authenticated, the `(app)` layout runs `appBootstrap.load()`: `userSettings.load()`,
    `onboarding.load(onboardingApi)` and `globalSettings.load()` in parallel. Before them, as soon as it knows the user,
-   it starts the [open-registration warning](../components/features/auth.md#open-registration-notice) (its dependency
+   it starts the [open-registration warning](../components/features/auth/after-login.md#open-registration-notice) (its dependency
    `startOpenRegistrationNotice`, see [Onboarding Guides](../onboarding/login-to-first-guide.md#layout-gate)).
 3. **Login**: the auth store loads nothing. It copies the login response's `user_settings` into the store with
    `setDirect()` and applies their language and theme (`currentLanguage.set()`, `applyTheme()`).

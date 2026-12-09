@@ -101,7 +101,7 @@ its own for each Playwright run.
 
 It always runs at `DEBUG` (`LIBREFOLIO_LOG_LEVEL=DEBUG`). So the lane publishes `client_log_level: "debug"`, and the
 browser console gets a line for every failed API call, a `4xx` included. No spec fails on a console line
-([The Browser Console](../architecture/security.md#browser-console)).
+([The Browser Console](../architecture/security/logs-and-output.md#browser-console)).
 
 It also switches off what would interrupt or refuse the specs (set by `dev.py server --test`):
 
@@ -114,7 +114,7 @@ It also switches off what would interrupt or refuse the specs (set by `dev.py se
 | `LIBREFOLIO_ENRICHERS_ENABLED` | `mockenrich`, unless already set | Only the mock enricher answers: no suite reaches the real sites |
 
 The two popup switches are hidden: no `.env.example` line, no admin page. A spec that needs the «What's new» window
-gives its own page a value instead, as `layout/whats-new.spec.ts` does ([What's new](../frontend/onboarding.md#whats-new)).
+gives its own page a value instead, as `layout/whats-new.spec.ts` does ([What's new](../frontend/onboarding/deferred-popups.md#whats-new)).
 
 !!! info "Test isolation"
 

@@ -63,7 +63,7 @@ frontend/src/routes/
 │           └── +page.svelte  # Settings (4 tabs + Administration group of 5)
 ```
 
-The labs: [Designer Lab](../designer-lab/index.md), [Buttons](../components/core-ui/buttons.md).
+The labs: [Designer Lab](../designer-lab/index.md), [Buttons](../components/core-ui/buttons/index.md).
 
 ## 🔐 Login Page (`/`)
 

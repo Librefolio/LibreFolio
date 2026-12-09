@@ -1,7 +1,7 @@
 # 🧭 Onboarding Progress
 
 Two tables record which guided onboarding flows, and which steps of them, each user went through. How the app reads
-them and starts a guide: [From login to the first guide](../../frontend/onboarding.md#layout-gate).
+them and starts a guide: [From login to the first guide](../../frontend/onboarding/login-to-first-guide.md#layout-gate).
 
 ## 📐 ER Diagram
 

@@ -75,7 +75,7 @@ server's debug build.
 **Source gates.** The Lab lives under `frontend/src`, so the gates that walk the whole tree cover it: no `{@html}`
 (`htmlSink.gate.test.ts`), clipboard writes only through `writeTextToClipboard` (`clipboardSink.gate.test.ts`),
 `htmlInterpolation.gate.test.ts`, `flagFont.gate.test.ts` and `routes/documentTitle.guard.test.ts`. See
-[Security Architecture](../../architecture/security.md) for the output-escaping gates.
+[Security Architecture](../../architecture/security/index.md) for the output-escaping gates.
 
 **The import gate.** `designerLabImports.gate.test.ts` checks the Lab's imports on the syntax tree, before any build:
 

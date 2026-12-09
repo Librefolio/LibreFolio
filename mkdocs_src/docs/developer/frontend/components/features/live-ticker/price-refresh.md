@@ -98,7 +98,7 @@ the view asks again ([Domain state](../../../state/domain-state.md)). The views 
 
 A `4xx` is a status from 400 to 499: the `status` of a `PriceRefreshStatusError`, or the axios-like
 `response.status` of an error that an injected `fetchStatus` throws. It means this page cannot follow the catch-up: it
-has no session (`401`), or the instance is [blocked](../../../state/app-state.md#instance-block) (`423`).
+has no session (`401`), or the instance is [blocked](../../../state/app-state/instance-block.md#instance-block) (`423`).
 
 - The tracker ends the tracking at once, hides the notice and asks no refresh; the answer does not count as a failure.
 - Then it stops listening (its `suspended` flag): `observe()` ignores every header until `reset()`, at the next change
@@ -112,14 +112,14 @@ A sign-in page left open thus asks once at most, then nothing more.
 The notice is
 `{id: 'liveUpdates.priceRefresh', severity: 'info', messageKey: 'liveUpdates.priceRefresh.running'}`
 (`PRICE_REFRESH_NOTICE_ID`, `PRICE_REFRESH_MESSAGE_KEY`), shown with `instanceNotices.show()` and removed with `hide()`:
-see [Instance notices](../../../state/app-state.md#instance-notices).
+see [Instance notices](../../../state/app-state/instance-notices.md#instance-notices).
 
 - It is not dismissible: it goes away by itself, when the tracking ends.
 - `InstanceNotices.svelte` draws it above every page of the app shell, with `role="status"`,
   `data-testid="instance-notice"`, `data-notice-id="liveUpdates.priceRefresh"` and `data-severity="info"`: no markup of
   its own, and the colours are the notice component's.
 - Its text, **Updating prices…**, belongs to the `liveUpdates` subsystem of the
-  [translation sources](../../../i18n.md).
+  [translation sources](../../../i18n/index.md).
 
 **Stop and reset.** `stop()` ends the tracking: no more questions, the notice hidden if shown, the counters at 0.
 `reset()` does the same, and also lets the headers through again after a `4xx`. The app calls it through

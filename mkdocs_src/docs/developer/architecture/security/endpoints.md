@@ -59,7 +59,7 @@ The web app warns an administrator who reaches an instance whose
 finds the instance can create an account. The warning is advice, nothing more.
 
 - **It blocks nothing.** The registration rule stays the server's (`register_user()`). The warning is an
-  [instance notice](../../frontend/state/app-state.md#instance-notices), which the administrator can close until the
+  [instance notice](../../frontend/state/app-state/instance-notices.md#instance-notices), which the administrator can close until the
   next page load.
 - **The browser decides, from the host of the page.** `isLocalHost(location.hostname)` classifies the name or address
   the administrator used. Nothing is sent to the server, and nothing tests whether the instance is really reachable

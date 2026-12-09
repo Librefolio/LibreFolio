@@ -142,7 +142,7 @@ does not read it any more drops out. Files uploaded together (one `batch_id`) be
 - a `can_parse` that raises counts as `False` (`get_compatible_plugins` skips the plugin), cached like any other
   answer until the next version: never raise;
 - in a development checkout the version is `git describe --tags --always --dirty`, unless `LF_APP_VERSION` is set
-  ([Version Stamps](../../../docs/release-pipeline.md#version-stamps)), read once per process. An edited `can_parse`
+  ([Version Stamps](../../../docs/release-pipeline/version-stamps.md#version-stamps)), read once per process. An edited `can_parse`
   reaches files already uploaded only once that string changes (a commit) and the server restarts, or upload the
   file again.
 

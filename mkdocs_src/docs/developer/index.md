@@ -28,25 +28,25 @@ Set up the environment, then learn the daily commands:
 
 ## 🏗️ Architecture & Technologies
 
-- 🗺️ **[System Overview](architecture/overview.md)**: system diagrams, tech stack, server startup, the Docker image
+- 🗺️ **[System Overview](architecture/overview/index.md)**: system diagrams, tech stack, server startup, the Docker image
 - 🧩 **Technologies & Patterns**:
     - ⚡ [Async Architecture](architecture/patterns/async.md): async/await, aiosqlite, non-blocking I/O
     - 🔌 [Registry & Plugin System](architecture/patterns/registry_pattern.md): the auto-discovered provider plugins
       (BRIM, Assets, FX)
-    - 🧰 [Tool Plugins](architecture/patterns/tool_plugins.md): atomic, typed calculations behind a versioned catalogue,
+    - 🧰 [Tool Plugins](architecture/patterns/tool_plugins/index.md): atomic, typed calculations behind a versioned catalogue,
       each computed in a spawned process the executor owns (the PAC allocator and the Portfolio rebalancer, on one
       planner engine)
     - 🗄️ [Database Migrations](architecture/patterns/alembic.md): Alembic workflow, one migration per release, SQLite
       batch mode
-    - ⚙️ [Configuration](architecture/settings.md): `.env` loading, Pydantic `BaseSettings`, global settings (the admin
+    - ⚙️ [Configuration](architecture/settings/index.md): `.env` loading, Pydantic `BaseSettings`, global settings (the admin
       options: [Configuration](../admin/configuration.md))
 - 🔐 **Core Systems**:
-    - 🛡️ [Security & Authentication](architecture/security.md): JWT session cookie, endpoint protection, security
+    - 🛡️ [Security & Authentication](architecture/security/index.md): JWT session cookie, endpoint protection, security
       headers
     - 👤 [Users & Roles](architecture/users_and_brokers.md): sign-in flow, session, user roles
-    - 🔑 [Access Control (RBAC)](architecture/access_control.md): broker sharing permissions, the initial
+    - 🔑 [Access Control (RBAC)](architecture/access_control/index.md): broker sharing permissions, the initial
       administrator, the user limit
-    - ⚙️ [Settings System](architecture/settings.md): `SETTINGS_REGISTRY`, user vs global storage, base-currency
+    - ⚙️ [Settings System](architecture/settings/index.md): `SETTINGS_REGISTRY`, user vs global storage, base-currency
       resolution
     - 🧹 [Cache Registry & Admin](architecture/settings_cache.md): the named theine caches and the `/settings/cache/*`
       admin routes
@@ -71,7 +71,7 @@ Set up the environment, then learn the daily commands:
       more)
 - 📉 **[Risk Engine](backend/risk/architecture.md)**: the bulk risk analytics behind `/api/v1/risk`: plugin catalogue,
   eligibility verdicts, simulation and optimization in spawned worker pools
-- 📧 **[Email Service (SMTP)](backend/email.md)**: optional transactional email: configuration from the environment
+- 📧 **[Email Service (SMTP)](backend/email/index.md)**: optional transactional email: configuration from the environment
   only, SMTP transport, hourly budget, messages in four languages, configuration checks
 - 🗃️ **[Database Schema](architecture/database/index.md)**: the SQLite schema, split by subsystem (Users, Brokers,
   Assets, FX)
@@ -85,9 +85,9 @@ Set up the environment, then learn the daily commands:
     - 📄 [Pages](frontend/pages/index.md): the application pages and routing
     - 📦 [State Management](frontend/state/index.md): stores and reactive state
     - 🎨 [Styling](frontend/styling.md): Tailwind CSS 4, colour roles and themes
-- 🌍 **[Internationalization (i18n)](frontend/i18n.md)**: four languages, the catalogue sources, the audit CLI
+- 🌍 **[Internationalization (i18n)](frontend/i18n/index.md)**: four languages, the catalogue sources, the audit CLI
 - 🔗 **[FX Chain Algorithm](frontend/fx-chain-algorithm.md)**: DFS over a graphology graph for multi-step FX routes
-- 🧭 **[Onboarding Guides](frontend/onboarding.md)**: welcome setup, intro tour and contextual guides, with versioned
+- 🧭 **[Onboarding Guides](frontend/onboarding/index.md)**: welcome setup, intro tour and contextual guides, with versioned
   per-user progress kept by the backend
 
 ---

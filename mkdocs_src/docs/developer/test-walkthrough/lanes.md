@@ -40,7 +40,7 @@ log level, the version a release job froze, the server workers of Playwright's `
 
 Every other setting of the instance (secrets, profile, block, mail, accounts, plugins) is removed from its
 environment, and in test mode `Settings` does not read `.env` either. A test that needs a setting sets it itself —
-see [Security → Test lanes and the instance's configuration](../architecture/security.md#test-lanes-and-the-instances-configuration).
+see [Security → Test lanes and the instance's configuration](../architecture/security/secrets.md#test-lanes-and-the-instances-configuration).
 
 ### 🛡️ Checks before anything starts
 
@@ -132,7 +132,7 @@ A run's children never read `.env` (`PIPENV_DONT_LOAD_ENV=1`, set by `configure_
     Test mode is on, with its test-only providers and the test users, whose passwords are in
     `frontend/e2e/fixtures/test-users.ts`. The managed profile refuses test mode only outside a test lane, and the lane
     identity makes every process of the run one: see
-    [Security → Configuration Checks](../architecture/security.md#configuration-checks).
+    [Security → Configuration Checks](../architecture/security/configuration-checks.md#configuration-checks).
     `./dev.py test utils runtime-isolation` covers the lane settings too.
 
 ---

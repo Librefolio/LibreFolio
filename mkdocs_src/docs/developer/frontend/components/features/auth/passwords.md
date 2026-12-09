@@ -74,7 +74,7 @@ otherwise the meter is `password-strength-meter`.
   and the label, `auth.passwordStrength.rules.<key>`; the length's label is an ICU message that receives the rule's
   `{value}`.
 - **Which rules.** The server's, `instanceConfig.config.accounts.password_rules`
-  ([Instance configuration](../../../state/app-state.md#instance-config)), in its order. While the configuration
+  ([Instance configuration](../../../state/app-state/instance-config.md#instance-config)), in its order. While the configuration
   carries none — before the answer, or an empty list — `DEFAULT_PASSWORD_RULES`. A code the app does not know is
   neither drawn nor checked: the server decides it.
 - **`rules`**: the rules a server published for another password, such as a secure backup's

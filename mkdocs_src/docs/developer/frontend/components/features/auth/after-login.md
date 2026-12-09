@@ -8,7 +8,7 @@ when anyone could register from outside the local network.
 ## 🚪 Post-login onboarding gate {: #post-login-onboarding-gate }
 
 After a successful login the auth cards hand over to the onboarding bootstrap. The bootstrap states, Welcome, the
-intro tour and the contextual guides are documented in [Onboarding Guides](../../../onboarding.md). What belongs to
+intro tour and the contextual guides are documented in [Onboarding Guides](../../../onboarding/index.md). What belongs to
 authentication:
 
 ```mermaid
@@ -48,7 +48,7 @@ flowchart LR
 
 An administrator, signed in, on an instance whose
 [registration mode](../../../../architecture/access_control/registration.md#registration-modes) is `open`, who reached it through a
-host that is not local, gets an [instance notice](../../../state/app-state.md#instance-notices). It is decided in the
+host that is not local, gets an [instance notice](../../../state/app-state/instance-notices.md#instance-notices). It is decided in the
 browser, from `location.hostname`: nothing is sent to the server.
 
 Administrator side: «The Open-Registration Warning» in [Global Settings](../../../../../admin/settings.md); why it is
@@ -105,7 +105,7 @@ function.
 - **One watcher.** Only the first start watches: a second call returns a function that does nothing, and its
   dependencies are ignored.
 - **Who starts it.** `appBootstrap.load()`, as soon as a user is known
-  ([From login to the first guide](../../../onboarding.md#layout-gate)); the watcher then follows the account through
+  ([From login to the first guide](../../../onboarding/login-to-first-guide.md#layout-gate)); the watcher then follows the account through
   sign-outs and sign-ins.
 - **A new mode.** Saving `registration_mode` in the Global Settings tab forces `instanceConfig.load({force: true})`
   ([GlobalSettingsTab](../settings/global-settings.md#globalsettingstab-admin-only)), so the warning follows the new

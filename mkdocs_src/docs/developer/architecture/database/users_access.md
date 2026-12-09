@@ -140,7 +140,7 @@ link ([Email Verification](../../backend/email/verification.md#verification)).
 
 ### 📰 `last_seen_version` {: #last-seen-version }
 
-A base release `X.Y.Z` (`whats_new_service.release_of()`). See [What's new](../../frontend/onboarding.md#whats-new).
+A base release `X.Y.Z` (`whats_new_service.release_of()`). See [What's new](../../frontend/onboarding/deferred-popups.md#whats-new).
 
 - `user_service.create_user()` writes the running release, so a new account has nothing to catch up on.
 - `POST /api/v1/auth/whats-new/seen` writes it when the user closes the «What's new» window: the server's own running

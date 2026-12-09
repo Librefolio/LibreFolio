@@ -39,7 +39,7 @@ The three-verdict classifier of `scripts/i18n_usage.py`, which `./dev.py i18n au
 
 The translation catalogue that `scripts/i18n_catalog.py` builds from its sources: `frontend/src/lib/i18n/base/`, one
 folder per subsystem with its `prefixes.txt`, and each plugin's `i18n/` fragment. Every rule is proven both ways on
-synthetic trees ([Internationalization](../frontend/i18n.md);
+synthetic trees ([Internationalization](../frontend/i18n/index.md);
 `backend/test_scripts/test_utilities/test_i18n_catalog_gate.py`).
 
 - **Where a key belongs**: to the plugin that holds it, else to the subsystem with the longest declared prefix,

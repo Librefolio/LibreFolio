@@ -208,7 +208,7 @@ is in `e2e/fixtures/csp.ts` (`cspCollectorEnabled`, `isKnown`, `loadBaseline`).
 
 - **Every lane, self-hosted or managed**, sends the enforced policy on the web app's pages (`web_app_policy()` in
   `backend/app/services/platform/security_headers.py`, see
-  [The Content-Security-Policy and Frame Protection](../architecture/security.md#managed-headers)). It allows the
+  [The Content-Security-Policy and Frame Protection](../architecture/security/response-headers.md#managed-headers)). It allows the
   build's inline scripts by their hashes. What the collector records there has disposition `enforce`: what the
   browser really blocked.
 - **Where `LIBREFOLIO_CSP_REPORT_ONLY` is on** (the managed profile's default; a self-hosted lane can set it with
@@ -261,7 +261,7 @@ The baseline holds one entry:
   bundler that rewrites the probe).
 
 The address check of a link needs no entry: it loads an image (`GET /api/v1/auth/address-probe.png`), and `img-src`
-is not enforced, see [The Address Check Is an Image](../architecture/security.md#csp-address-probe).
+is not enforced, see [The Address Check Is an Image](../architecture/security/response-headers.md#csp-address-probe).
 
 The baseline is a ratchet: an entry is added only by a recorded decision, with its reason and its owner, never to
 silence a red, and removed by the work that cures it.

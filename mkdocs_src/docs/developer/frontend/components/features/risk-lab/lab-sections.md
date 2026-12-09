@@ -153,7 +153,7 @@ draws it with the same `DataTable`, the same `figureCell()` and the same title-w
 - The notice is blue, titled *Holdings without prices…*, only when every reason is `no_price_source`, and titled
   *Worth knowing…* when nothing is partial (`levels/RiskPartialNotice.svelte`).
 - **One banner.** The sections' `dataQualityIssues` are merged by `mergeQualityIssues()` and rendered by
-  [DataQualityBanner](../../../data-quality-banner.md) in `grouped` mode.
+  [DataQualityBanner](../../../data-quality-banner/index.md) in `grouped` mode.
 - `labQualityAction()` (`syncTargets.ts`) maps any `sync_*` action to the lab's own sync, `navigate_asset` and
   `navigate_fx` to navigation, and `add_fx_pair` to the panel's own `FxPairAddModal`, opened on the chip's pair
   (`addPairSides()`). The Dashboard's header reads the same function.

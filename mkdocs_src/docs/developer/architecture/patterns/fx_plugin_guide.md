@@ -277,7 +277,7 @@ of jitter; a `Retry-After` the source sent is honoured, up to 24 h.
     Without a `Retry-After`, the pauses last about 60 s, 120 s and 240 s (each plus up to 10 %).
 
 The sync counts a paused provider as a failed leg and tries the pair's next route
-([Paused Providers](../../backend/fx/configuration.md#paused-providers)); the currency catalogue
+([Paused Providers](../../backend/fx/configuration/paused-providers.md#paused-providers)); the currency catalogue
 answers with the provider's last known list.
 
 The plugin's part is only to report the refusal:
@@ -335,8 +335,8 @@ use it on a shared test backend.
 
 ## 🔗 Related Documentation
 
-- [FX Architecture](../../backend/fx/architecture.md) — Multi-provider design, sync process
-- [FX Configuration & Routing](../../backend/fx/configuration.md) — Chain routing algorithm, fallback
+- [FX Architecture](../../backend/fx/architecture/index.md) — Multi-provider design, sync process
+- [FX Configuration & Routing](../../backend/fx/configuration/index.md) — Chain routing algorithm, fallback
 - [FX Providers](../../backend/fx/providers/index.md) — ECB, FED, BOE, SNB technical details
 - [Registry Pattern Overview](registry_pattern.md) — How the plugin system works
 - [Plugin Settings](plugin_settings/index.md) — Declared settings, secrets and the provider call boundary

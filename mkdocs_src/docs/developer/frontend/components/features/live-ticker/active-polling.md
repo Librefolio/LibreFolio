@@ -180,4 +180,4 @@ The portfolio view publishes only `data-live-updates` ([Portfolio view](polling.
   by itself.
 - It draws nothing in the other states — running, stopped, or `paused-hidden`, where nobody would see it.
 - Its colours are colour roles, `STATUS_TONES.liveUpdates.paused` in `lib/theme/toneClasses.ts`, which follow the theme
-  by themselves; its strings belong to the `liveUpdates` subsystem of the [translation sources](../../../i18n.md).
+  by themselves; its strings belong to the `liveUpdates` subsystem of the [translation sources](../../../i18n/index.md).

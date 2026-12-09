@@ -73,13 +73,13 @@ For an exotic pair (for example RON/JPY), a route can go through intermediate cu
 RON → EUR (via ECB) → JPY (via ECB)
 ```
 
-- **Configuration**: [FX Configuration & Routing](../../backend/fx/configuration.md).
+- **Configuration**: [FX Configuration & Routing](../../backend/fx/configuration/index.md).
 - **Discovery**: the frontend finds candidate routes with the [FX Chain Algorithm](../../frontend/fx-chain-algorithm.md).
 - **Computation**: the backend computes and inverts the chain rate (`compute_chain_rate` in `services/fx/conversion.py`).
 
 ## 🔗 Related Documentation
 
-- ⚙️ [FX Architecture](../../backend/fx/architecture.md) — multi-provider FX system design
-- 🔀 [FX Configuration & Routing](../../backend/fx/configuration.md) — the chain routing algorithm
+- ⚙️ [FX Architecture](../../backend/fx/architecture/index.md) — multi-provider FX system design
+- 🔀 [FX Configuration & Routing](../../backend/fx/configuration/index.md) — the chain routing algorithm
 - 🔌 [FX Providers](../../backend/fx/providers/index.md) — ECB, FED, BOE, SNB technical details
 - 📖 [FX Rates (User Guide)](../../../user/fx/index.md) — how to manage currency pairs

@@ -78,7 +78,7 @@ keeps it as a session cache — see [Domain & Feature State](domain-state.md).
    store of the asset. The FX pages empty every FX store with `invalidateAllFxStores()` or one range of a pair with
    `store.invalidateRange(start, end)`; `removeFxStore(slug)` drops the store of a deleted pair.
 5. **Going stale after a price catch-up**: `notifyPricesCaughtUp()` sends `{kind: 'prices'}` on the portfolio bus
-   (`stores/portfolio/portfolioMutation.ts`, see [Updating prices…](../components/features/live-ticker.md#price-refresh)).
+   (`stores/portfolio/portfolioMutation.ts`, see [Updating prices…](../components/features/live-ticker/price-refresh.md#price-refresh)).
    Each registry registers a listener when imported, under its own name
    (`registerPortfolioMutationListener('assetPriceStoreRegistry', …)`, `'fxStoreRegistry'`), and on that kind alone
    calls `markStale()` on every store it holds: the points stay readable, the next read of a range asks the server
@@ -124,7 +124,7 @@ A stale store keeps its points and drops its fetched marks.
   fetched; `lookupFxRateSync` stays a pure cache read.
 
 A page on screen during the catch-up reloads by itself, in silence: it calls `onPricesCaughtUp()`
-([Updating prices…](../components/features/live-ticker.md#price-refresh-reload)), which runs its loader without `force`
+([Updating prices…](../components/features/live-ticker/price-refresh-reload.md#price-refresh-reload)), which runs its loader without `force`
 after the dispatch, once every store has been marked. A later visit, or a change of range, takes the same path:
 
 ```mermaid
@@ -276,14 +276,14 @@ all or nothing: a failed batch rejects the call with its own error, and nothing 
     - The periods are taken from the first item that has any.
     - On a failure the answers of the batches before it are dropped; what stays on screen follows the list's
       `PeriodChangesLedger` ([Assets](../../backend/assets/architecture.md#fixed-period-changes),
-      [FX](../../backend/fx/architecture.md#fixed-period-changes)).
+      [FX](../../backend/fx/architecture/period-changes.md#fixed-period-changes)).
 - **Live poll of the Assets list**: `fetchCurrentPrices()` (`lib/services/livePriceService.ts`) sends the poll's ids to
   `POST /api/v1/assets/prices/current`, which refuses more than 1,000, through `sendBulkBatches(ids, () => 0, send)`.
     - The results of every batch are mapped in order.
     - On a failure the error is the one axios raised, so `livePollFailure()` still reads its `Retry-After`; the list
       keeps its previous poll's prices.
     - The batches answered before have still written: each persists today's candles and counts as a portfolio mutation
-      ([Still a write](../components/features/live-ticker.md#still-a-write)).
+      ([Still a write](../components/features/live-ticker/polling.md#still-a-write)).
 
 ### 🚫 Size refusals
 

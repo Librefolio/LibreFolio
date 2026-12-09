@@ -45,7 +45,7 @@ stale pairs, the period end, the reload, `onDataChanged`, …) and an optional `
 | `PortfolioView` (Dashboard, broker page) | `dashboard-banner` (default) | all six | Reloads its report; `onDataChanged` bumps `refreshVersion` |
 | `LotsAnalysisPanel` | `lots-banner` | `add_fx_pair`, `sync_fx_pair`, `sync_stale_fx` (`LOT_BANNER_ACTIONS`) | Its forced reload asks the panel's analyses again and tells the host view to reload its report |
 
-See [Lots Analysis](../components/features/lots-analysis.md) for the panel.
+See [Lots Analysis](../components/features/lots-analysis/index.md) for the panel.
 
 **Busy state.** While a sync runs, the owner passes `syncingCode` as the banner's `busyCode`: that issue's CTA button
 (`data-quality-cta-{code}`) shows a spinner and stops clicks until the request settles. `busyCode` is keyed by the issue

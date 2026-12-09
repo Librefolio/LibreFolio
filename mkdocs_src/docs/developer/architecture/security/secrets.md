@@ -115,7 +115,7 @@ Every test entry point goes through `configure_test_runtime()`: `dev.py test`, a
   profile.
 - `configure_test_runtime()` applies them after the cleanup and hands them down in `LIBREFOLIO_TEST_LANE_SETTINGS`,
   under the kept `LIBREFOLIO_TEST_*` prefix. That variable is the runner's alone: found in `.env`, it stops the lane with
-  an error, under `pipenv run` too. See [Lane Settings](../../test-walkthrough/index.md#lane-settings).
+  an error, under `pipenv run` too. See [Lane Settings](../../test-walkthrough/lanes.md#lane-settings).
 
 ## 🧬 Instance Key {: #instance-key }
 

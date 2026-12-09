@@ -289,5 +289,5 @@ comparison shows in:
 - 🤝 [Broker Sharing](../../../user/brokers/sharing.md) — the RBAC sharing system
 - 📚 [Transaction Types (Financial Theory)](../../../financial-theory/instruments/transaction-types/index.md) — the
   definitions of all transaction types
-- 💱 [FX Architecture](../../backend/fx/architecture.md) — how FX conversion works
-- 💱 [FX Configuration & Routing](../../backend/fx/configuration.md) — the provider fallback chain
+- 💱 [FX Architecture](../../backend/fx/architecture/index.md) — how FX conversion works
+- 💱 [FX Configuration & Routing](../../backend/fx/configuration/index.md) — the provider fallback chain

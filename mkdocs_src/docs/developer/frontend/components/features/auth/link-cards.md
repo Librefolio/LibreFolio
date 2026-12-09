@@ -26,7 +26,7 @@ the card in a column, and the compact legal notice under the card. Props: `testI
 - **The instance configuration.** The frame calls `instanceConfig.load()` on mount, not forced: the pages that load it
   share the request, and `/verify-email`, which does not, gets it too.
 - **The bar** (`auth-page-controls`): the Buy Me a Coffee link (`auth-donate-link`) only while
-  [`donationsVisible()`](../../../state/app-state.md#instance-config) is true, once the server answered and said
+  [`donationsVisible()`](../../../state/app-state/instance-config.md#instance-config) is true, once the server answered and said
   `selfhosted`; then `ThemeToggle`, `LanguageSelector` and `HelpMenu`, whose own coffee item follows the same rule.
 - **The legal line** (`auth-legal-links`): [`LegalLinks`](../settings/about.md#legal-notice), centred under the card:
   the short disclaimer, then the instance's terms of service and privacy policy when it sets them.

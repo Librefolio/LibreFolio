@@ -74,7 +74,7 @@ curl http://localhost:6040/api/v1/system/info
 curl -b /tmp/cookies.txt http://localhost:6040/api/v1/system/info
 ```
 
-The codes of `/system/ready`: [System Information and Readiness](../architecture/security.md#system-info-and-readiness).
+The codes of `/system/ready`: [System Information and Readiness](../architecture/security/endpoints.md#system-info-and-readiness).
 
 ### 👤 Your account and settings
 

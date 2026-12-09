@@ -140,7 +140,7 @@ tab (`rel="noopener noreferrer"`).
 
 When `backup_available` is `true`, and only then, the page shows the backup card of **Settings › Administration ›
 Backup** under the block message. The card's `backup_instance` routes are on the list above; nothing else on the
-server changes for it (see [Instance block](../../frontend/state/app-state.md#instance-block)).
+server changes for it (see [Instance block](../../frontend/state/app-state/instance-block.md#instance-block)).
 
 A part of the block page owned by another subsystem adds one field to `InstanceBlockResponse` and fills it in
 `block.py` with one call to its service.
@@ -169,7 +169,7 @@ only other routes there are the API's documentation (the two pages, their start 
 **Outside the guard.** Routes outside the `/api/v1` router are not covered: the built web app, `/mkdocs`, and the API's
 documentation where it is on (`/api/v1/docs`, `/api/v1/redoc`, `/api/v1/openapi.json`: debug and test instances only).
 The browser still loads the app, which turns the first `423` into the block page (see
-[Instance block](../../frontend/state/app-state.md#instance-block)).
+[Instance block](../../frontend/state/app-state/instance-block.md#instance-block)).
 
 The scheduler does not go through HTTP, so the guard does not reach it: `run_due_jobs()` checks `instance_blocked()`
 itself and runs no job on a blocked instance ([Scheduler](../../backend/scheduler.md#run-checks)).

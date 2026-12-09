@@ -41,7 +41,7 @@ After any change of a route or a Pydantic model, run from the repository root:
     - `npm run generate-tools` generates the Tool codecs.
 
 `--tools-only` on any of the three commands handles only the Tool contracts, without importing the API application
-([Tool plugins](../architecture/patterns/tool_plugins.md)). `openapi.json` and `generated.ts` are generated files,
+([Tool plugins](../architecture/patterns/tool_plugins/index.md)). `openapi.json` and `generated.ts` are generated files,
 ignored by git: never edit them by hand.
 
 ??? info "The schema route and the API pages"
@@ -91,7 +91,7 @@ schema degrades to `unknown`. The deliberate exceptions are endpoints that retur
 - the SSE stream `GET /assets/provider/search/stream`;
 - binary downloads (`FileResponse` under `/uploads/file/…`, `/brokers/import/files/…/download`): inline only for the
   safe types of `INLINE_SAFE_MEDIA_TYPES`, an attachment otherwise
-  ([How a file is served](../architecture/security.md#file-serving));
+  ([How a file is served](../architecture/security/endpoints.md#file-serving));
 - a handful of `dict` returns.
 
 ### 2. New discriminated-union members register in `fix-openapi-discriminators.mjs`
@@ -167,7 +167,7 @@ current client would not carry, but never misses one. It also fails when the gen
 
 Starlette's `GZipMiddleware` (`minimum_size=1024`, `compresslevel=6`) is the `gzip` entry of `MIDDLEWARE_STACK`
 (`backend/app/services/platform/middleware.py`): inside `activity`, `request_id` and `security_headers`, outside
-`cors` (the whole stack: [Steps and Middleware: the Contract](../architecture/overview.md#lifecycle-contract)).
+`cors` (the whole stack: [Steps and Middleware: the Contract](../architecture/overview/startup.md#lifecycle-contract)).
 `install_middleware(app)` puts it on the whole application, so it covers the API JSON, the SvelteKit bundle and the
 documentation served by the same process.
 
@@ -206,7 +206,7 @@ curl -s --compressed -D - -o /dev/null http://localhost:6040/api/v1/openapi.json
 
 Returns the **current price** of each asset in a list: the assigned provider's latest quote, or the last close stored
 in the database when no provider answers. The Assets list (live prices on cards and table rows) and the asset detail
-page (price summary and chart head) poll it: see [Live Prices](../frontend/components/features/live-ticker.md#polling).
+page (price summary and chart head) poll it: see [Live Prices](../frontend/components/features/live-ticker/polling.md#polling).
 
 | Part | Content |
 |---|---|
@@ -291,7 +291,7 @@ flowchart TD
 
 Both search, in parallel, every provider with search support, or those named in `providers`, for the signed-in user:
 each provider receives that user's personal plugin settings, such as justETF's preferred currency
-([Plugin Settings](../architecture/patterns/plugin_settings.md#scopes)). A provider that fails never fails the
+([Plugin Settings](../architecture/patterns/plugin_settings/declaring.md#scopes)). A provider that fails never fails the
 request; the answer says which one, and why.
 
 | Route | Answer |

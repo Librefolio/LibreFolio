@@ -57,5 +57,5 @@ What each view reloads, in silence, once the catch-up is over: see
 - ⏱️ [Scheduler](../../../backend/scheduler.md) — The server-side current-price refresh
 - ⏳ [Catch-up Progress](../../../backend/scheduler.md#price-refresh) — The server's side of **Updating prices…**:
   the tracker, the header and the route
-- 📢 [Instance notices](../../state/app-state.md#instance-notices) — The registry that shows the notice
+- 📢 [Instance notices](../../state/app-state/instance-notices.md#instance-notices) — The registry that shows the notice
 - 🎨 [Styling](../../styling.md#utility-classes) — The `.lf-price-flash-*` classes

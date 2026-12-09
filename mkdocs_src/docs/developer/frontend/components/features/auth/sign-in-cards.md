@@ -44,7 +44,7 @@ that the store's `loginErrorKey(status, body)` picks from the HTTP status of the
 **The register link** (`goto-register`, **Register here**) shows while
 `instanceConfig.config.accounts.registration_mode === 'open'` or `instanceConfig.config.accounts.first_account_open === true`:
 an instance with no account yet lets its first account (the administrator) register in any mode. Both come from
-`GET /api/v1/system/instance`, `LIBREFOLIO_REGISTRATION` included ([Instance configuration](../../../state/app-state.md#instance-config)).
+`GET /api/v1/system/instance`, `LIBREFOLIO_REGISTRATION` included ([Instance configuration](../../../state/app-state/instance-config.md#instance-config)).
 
 - `LoginCard` calls `instanceConfig.load()` on mount, not forced, so it shares the page's request. It never loads the
   global settings, which need a session.

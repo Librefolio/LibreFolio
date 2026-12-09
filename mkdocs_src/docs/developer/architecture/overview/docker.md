@@ -7,7 +7,7 @@ and copied in, so the image carries neither Node.js nor the documentation toolch
 - `./dev.py docker build` prepares those builds first (see
   [Developer Workflow → Docker Integration](../../dev_workflow.md#docker-integration)).
 - The release workflow builds and tags the published images (see
-  [Release & CI/CD Pipeline](../../docs/release-pipeline.md#docker-images-and-tags)).
+  [Release & CI/CD Pipeline](../../docs/release-pipeline/docker-images.md#docker-images-and-tags)).
 
 ```mermaid
 graph LR

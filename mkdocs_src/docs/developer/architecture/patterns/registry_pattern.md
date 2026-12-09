@@ -109,7 +109,7 @@ The package re-exports nothing, so `from backend.app.services.fx_providers.ecb i
 
 ## 🌐 A Plugin's Translations {: #plugin-translations }
 
-The frontend catalogue, `frontend/src/lib/i18n/<lang>.json`, is generated from its sources ([Internationalization](../../frontend/i18n.md)). One kind of source is a plugin's fragment, `backend/app/services/<family>/<plugin>/i18n/<lang>.json`, in the four languages.
+The frontend catalogue, `frontend/src/lib/i18n/<lang>.json`, is generated from its sources ([Internationalization](../../frontend/i18n/index.md)). One kind of source is a plugin's fragment, `backend/app/services/<family>/<plugin>/i18n/<lang>.json`, in the four languages.
 
 A fragment is nested JSON with absolute keys, English mandatory, for example `{"brimPlugins": {"broker_directa": {"name": "Directa SIM", "description": "…"}}}`. A plugin owns exactly the keys its fragment holds; any other key belongs to the subsystem with the longest declared prefix, otherwise to `base`.
 
@@ -321,7 +321,7 @@ Each subsystem has a plugin guide (ABC methods, flow diagrams, examples) and arc
 |-----------|--------------|----------------------------|
 | **📥 BRIM** (Broker Report Import Manager) | [BRIM Plugin Guide](brim_plugin_guide/index.md) | [Architecture](../../backend/brim/architecture.md) (parsing pipeline); [Generic CSV Provider](../../backend/brim/generic_csv.md) (user-configurable mapper); [Providers List](../../backend/brim/providers_list.md) (every broker) |
 | **📈 Assets** (pricing and metadata) | [Asset Plugin Guide](asset_plugin_guide/index.md) | [Architecture](../../backend/assets/architecture.md) (provider interface, caching, refresh); [Asset Providers](../../backend/assets/system_providers.md) (every provider and its features) |
-| **💱 FX** | [FX Plugin Guide](fx_plugin_guide.md) | [Architecture](../../backend/fx/architecture.md) (multi-provider design, sync); [Configuration & Routing](../../backend/fx/configuration.md) (chain routing, fallback); [Providers](../../backend/fx/providers/index.md) (each central bank) |
+| **💱 FX** | [FX Plugin Guide](fx_plugin_guide.md) | [Architecture](../../backend/fx/architecture/index.md) (multi-provider design, sync); [Configuration & Routing](../../backend/fx/configuration/index.md) (chain routing, fallback); [Providers](../../backend/fx/providers/index.md) (each central bank) |
 | **🔎 Enrichers** | [Enricher Plugin Guide](enricher_plugin_guide/index.md) | — |
 | **📊 Technical Signals** | [Signal Plugin Guide](signal_plugin_guide/index.md) (runtime, contracts, example, gates) | [Technical Analysis](../../../financial-theory/technical-analysis/index.md) (the built-in indicators' maths) |
 | **🛡️ Risk Analytics** | [Adding a Risk Analytic](../../backend/risk/architecture.md#adding-an-analytic) | [Risk Engine](../../backend/risk/architecture.md) (scope, eligibility, simulation workers, API); [Risk Metrics](../../../financial-theory/technical-analysis/risk-metrics/index.md) (the measures' maths) |

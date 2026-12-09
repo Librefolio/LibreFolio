@@ -68,4 +68,4 @@ returns rates as its API states them; the service layer normalizes them before s
 ## 🔗 Related
 
 - 🔀 **[FX Configuration & Routing](../configuration/index.md)** — routes, chains, auto-sync, paused providers
-- 🗄️ **[Decimal Columns](../../../architecture/database/index.md#decimal-columns)** — how `fx_rates.rate` is stored
+- 🗄️ **[Decimal Columns](../../../architecture/database/column_types.md#decimal-columns)** — how `fx_rates.rate` is stored

@@ -28,7 +28,7 @@ settings load in parallel, and the bootstrap settles on one state.
 
 **The open-registration warning.** As soon as `load()` knows the user, before the loaders and before the early return
 for a user already loaded, it calls `startOpenRegistrationNotice()`, a dependency of `createAppBootstrap()`. The
-default starts the [open-registration warning](../components/features/auth.md#open-registration-notice)'s
+default starts the [open-registration warning](../components/features/auth/after-login.md#open-registration-notice)'s
 `startOpenRegistrationNotice()`, ignoring the stop function. So the warning starts even when a loader fails or hangs,
 never without a user; only the first start watches.
 
@@ -66,7 +66,7 @@ Every path ends in `onboardingGuide.maybeStartIntro(returnTo)`: the page then mo
 starts, and to `returnTo` otherwise.
 
 Under its card, `WelcomePage.svelte` shows the instance's legal notice,
-[`LegalNotice`](../components/features/settings.md#legal-notice). It is not part of the flow: no anchor, no step, and a
+[`LegalNotice`](../components/features/settings/about.md#legal-notice). It is not part of the flow: no anchor, no step, and a
 change to it needs no version bump.
 
 ## 🎬 Intro tour {: #intro-tour }

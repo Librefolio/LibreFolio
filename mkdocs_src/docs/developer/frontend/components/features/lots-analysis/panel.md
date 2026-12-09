@@ -105,7 +105,7 @@ On an issue whose `cta_action` is `add_fx_pair`, `sync_fx_pair` or `sync_stale_f
 hangs on that issue's own line, drawn by the Dashboard banner's `DataQualityIssueActions`: the sync button above the
 line, one «add» chip per pair under it, the same `data-testid`s as on the Dashboard.
 
-- A click goes to the panel's own `PortfolioBannerActions` (see [Data-Quality Banner](../../../data-quality-banner.md)),
+- A click goes to the panel's own `PortfolioBannerActions` (see [Data-Quality Banner](../../../data-quality-banner/index.md)),
   built on the panel's report with `origin: 'lots-banner'`.
 - Its forced reload asks the panel's analyses again and tells the host (`onRatesChanged`), whose report is asked again
   too.

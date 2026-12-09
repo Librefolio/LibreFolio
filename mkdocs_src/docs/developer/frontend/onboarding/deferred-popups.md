@@ -33,7 +33,7 @@ Counting from the last prompt, or from the account's creation, it fires after
 On a managed instance it never fires (`is_donation_popup_disabled()` is true with `LIBREFOLIO_PROFILE=managed`), while
 the login counters still advance (`./dev.py test services donation-managed`). Nor does the update-available modal:
 the check at an administrator's sign-in probes only a self-hosted instance
-([Container Image Check](../../architecture/security.md#container-image-check)).
+([Container Image Check](../../architecture/security/deployment.md#container-image-check)).
 
 `DonationPopupModal.svelte` has no close button and ignores backdrop clicks and <kbd>Esc</kbd>
 (`closeOnBackdropClick={false}`, `closeOnEscape={false}`): only **Buy Me a Coffee** and **Maybe later** dismiss it,
@@ -111,7 +111,7 @@ load. The closed flag is reset when the client session ends
 | Title | `changelog.whatsNew.title` |
 | Intro | `changelog.whatsNew.intro`, or `changelog.whatsNew.introRelease` with the version when `since` is null |
 | Chapters | One `whats-new-chapter` each, its version in `data-version`; in the interface language when the bundle translates it (`localizedChangelog`, loaded as `ChangelogModal` loads it), in English otherwise with the pill `changelog.notTranslated` (`whats-new-not-translated`) |
-| Body | Markdown rendered by `marked`, passed through `sanitizeHtml()` at the `{@html}` sink itself, as the [`htmlSink` gate](../../architecture/security.md#output-escaping) requires |
+| Body | Markdown rendered by `marked`, passed through `sanitizeHtml()` at the `{@html}` sink itself, as the [`htmlSink` gate](../../architecture/security/logs-and-output.md#output-escaping) requires |
 | Links | `whats-new-full-changelog` (`changelog.whatsNew.fullChangelog`): the changelog on GitHub in a new tab, `rel="noopener noreferrer"` |
 | Close | `whats-new-close` (`changelog.whatsNew.close`, *Got it*) |
 

@@ -105,7 +105,7 @@ LibreFolio keeps the Python and TypeScript types in step with an OpenAPI-first w
 
 The catalogue the frontend loads, `frontend/src/lib/i18n/<lang>.json`, is **generated and ignored by git**: never
 edit it, the build stops on a hand edit. Its sources are `frontend/src/lib/i18n/base/`, one folder per subsystem with
-its `prefixes.txt`, and each plugin's `i18n/` fragment (see [Internationalization](frontend/i18n.md) and
+its `prefixes.txt`, and each plugin's `i18n/` fragment (see [Internationalization](frontend/i18n/index.md) and
 [A Plugin's Translations](architecture/patterns/registry_pattern.md#plugin-translations)). Every command works on the
 sources; the ones that change keys regenerate the catalogue.
 
@@ -155,7 +155,7 @@ reaches the running server only after `./dev.py i18n build`.
   first.
 - The server applies pending migrations itself at startup (`ensure_database_exists()` in
   `backend/app/services/platform/database_bootstrap.py`, the `database` step of the
-  [lifespan](architecture/overview.md#server-startup)).
+  [lifespan](architecture/overview/startup.md#server-startup)).
 
 ---
 
@@ -200,7 +200,7 @@ Build and run production-tagged containers locally:
 
 Local Docker workflows, container settings and how the host `.env` feeds `docker-compose.yml`:
 [Advanced Docker Guide](../admin/docker_advanced.md). How the image is built and started:
-[Architecture overview → Docker image](architecture/overview.md#docker-image).
+[Architecture overview → Docker image](architecture/overview/docker.md#docker-image).
 
 ---
 

@@ -114,7 +114,7 @@ Dark mode is the `dark` class on the `<html>` element. An inline script in `src/
 
 Code that draws outside CSS (charts, canvas) never reads the class itself: it uses `isDarkTheme()`
 and `onThemeClassChange()` of `src/lib/theme/themeMode.ts` (gate `src/themeModeReads.gate.test.ts`),
-and reads roles through `chartRoles()` of `roleColors.ts`. See [Charts](components/charts.md).
+and reads roles through `chartRoles()` of `roleColors.ts`. See [Charts](components/charts/index.md).
 
 ## 🔤 Fonts {: #fonts }
 
@@ -172,7 +172,7 @@ COLRv1 font).
 inline `font`. The charts get `'LF Flags'` (not `'LF Emoji'`: their emoji stay the system's) through
 the theme they are created with, `CHART_INIT_THEME` (`src/lib/components/charts/chartFont.ts`); the
 same module requests the face before the first chart paints, since canvas text does not make the
-browser fetch it. See [Flags in chart text](components/charts.md#chart-flag-font).
+browser fetch it. See [Flags in chart text](components/charts/text-and-tooltips.md#chart-flag-font).
 
 **The user guide** draws its flags and emoji with the same faces and files. Before each build,
 `mkdocs_src/hooks/lf_flags_font.py` copies `static/lf-flags.css` to the guide's
@@ -204,7 +204,7 @@ Global classes defined in `src/app.css`:
 | `.zoom-guard-exempt` | Opts an input out of the mobile 16 px font size that prevents iOS auto-zoom, for dense toolbars (date fields). |
 | `.safe-top`, `.safe-top-offset` | Padding / offset for the iOS safe area (notch, status bar) in standalone mode. |
 | `.scrollbar-hidden` | Scrollable without a visible scrollbar. |
-| `.lf-price-flash-up`, `.lf-price-flash-down` | One-shot colour flash of a live price — see [Live Prices](components/features/live-ticker.md#price-flash). |
+| `.lf-price-flash-up`, `.lf-price-flash-down` | One-shot colour flash of a live price — see [Live Prices](components/features/live-ticker/asset-detail.md#price-flash). |
 
 ## 🧱 Component Styling
 
