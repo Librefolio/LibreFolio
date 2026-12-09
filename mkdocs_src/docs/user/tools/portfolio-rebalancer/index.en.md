@@ -69,8 +69,8 @@ keeps what it holds but moves nothing.
 
 Adding and configuring a Broker works as in the PAC: **Choose existing Broker**
 or **Manual Broker**, the order mode, the **Increment**, the **Purchase fee**,
-the **Currency conversion**, and **Save to the broker**. See **Brokers** on the
-[PAC allocator page](../pac-allocator/index.md) for the formulas of the
+the **Currency conversion**, and **Save to the broker**. See
+[Brokers](../pac-allocator/scenario.md#brokers) in the PAC allocator for the formulas of the
 increment and of the fee.
 
 There is no **Usable cash** setting here, because every cash can reach every
@@ -119,8 +119,8 @@ calculation asking for it.
 
 The same as in the PAC: for each Broker, choose which Assets it may buy, then,
 only where you need them, a **Minimum purchase**, a **Maximum purchase**, a
-**Priority**, and a **Price margin**. See **Routing** on the
-[PAC allocator page](../pac-allocator/index.md).
+**Priority**, and a **Price margin**. See
+[Routing](../pac-allocator/routing-targets.md#routing) in the PAC allocator.
 
 A route never forces a purchase: **Minimum purchase** applies only if the plan
 buys there. To make the plan reach a given value of an Asset, give the Asset
@@ -174,7 +174,7 @@ value today leaves no possible plan.
 
 The same as in the PAC: one rate per currency pair, **Auto** or **Manual**, a
 **Conversion spread**, the consistency check between rates, and the rounding
-rule. See **FX** on the [PAC allocator page](../pac-allocator/index.md).
+rule. See [FX](../pac-allocator/fx.md) in the PAC allocator.
 
 ### 🧠 Strategy {: #strategy }
 
@@ -244,9 +244,10 @@ Assets and Brokers.
 ### ✅ Review, copies, and the wait
 
 The **Review** step, the way copied values are marked and read again, and the
-**Calculation in progress** panel work as in the PAC: see **Review**,
-**Copied or typed values**, and **While it calculates** on the
-[PAC allocator page](../pac-allocator/index.md). Before a calculation, the
+**Calculation in progress** panel work as in the PAC: see
+[Review](../pac-allocator/strategy.md#review),
+[Copied or typed values](../pac-allocator/index.md#copied-or-typed-values), and
+[While it calculates](../pac-allocator/strategy.md#while-it-calculates) in the PAC allocator. Before a calculation, the
 positions you copied and did not change are read again from LibreFolio, like
 prices, rates, and balances; a copied position that LibreFolio no longer has
 is read as closed, at zero. A quantity you changed stays as you typed it.
@@ -260,8 +261,8 @@ apart), and the notes. The outcomes (**Plan available** with
 **Proven optimal** or **Local optimum**, **No operation**,
 **Infeasible with these constraints**, **No plan within the limits**,
 **More data needed**, **Input not valid**, **Scenario not supported**) mean
-what they mean in the PAC: see **Reading the result** on the
-[PAC allocator page](../pac-allocator/index.md#reading-the-result).
+what they mean in the PAC: see
+[Reading the result](../pac-allocator/result.md) in the PAC allocator.
 
 When no plan exists and the **Targets** step carries limits, the notice reads
 **No solution with these limits** and lists every row with a limit, its
