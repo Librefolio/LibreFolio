@@ -46,4 +46,4 @@ The sentinel prevents the degenerate "pair with no provider" state while remaini
 |------|------|
 | MANUAL provider | `backend/app/services/fx_providers/manual/plugin.py` |
 | FX service (sentinel logic) | `backend/app/services/fx/sync.py` |
-| mkdocs | `mkdocs_src/docs/developer/backend/fx/architecture.md` |
+| mkdocs | `mkdocs_src/docs/developer/backend/fx/architecture/index.md` |

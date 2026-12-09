@@ -55,5 +55,5 @@ told from the PNG.
 | Loader with fallback chain | `mkdocs_src/docs/javascripts/gallery-img-loader.js` |
 | Full image drops the PNGs | `Dockerfile` |
 | Tests | `backend/test_scripts/test_utilities/test_gallery_webp.py`, `backend/test_scripts/test_utilities/test_release_image_contract.py` |
-| Developer docs | `mkdocs_src/docs/developer/docs/release-pipeline.md` |
+| Developer docs | `mkdocs_src/docs/developer/docs/release-pipeline/docs-and-gallery.md` |
 | mkdocs rules | `.github/instructions/mkdocs.instructions.md` |

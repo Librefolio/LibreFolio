@@ -11,7 +11,7 @@
 | **Update Frequency** | One value per US business day, **released once a week** (H.10, Mondays 4:15 p.m. ET) |
 | **API Docs** | [FRED Economic Data](https://fred.stlouisfed.org/) |
 
-### ⚙️ How It Works
+## ⚙️ How It Works
 
 The Federal Reserve provides exchange rate data through FRED (Federal Reserve Economic Data). The provider downloads one CSV per currency series.
 
@@ -26,13 +26,17 @@ The Federal Reserve provides exchange rate data through FRED (Federal Reserve Ec
 - **`first_day`**: the first day a series is in the currency's present unit. Only VES has one (see below): the request
   starts there and earlier lines are dropped; a range ending before it makes no request.
 - **Multi-unit currencies**: none (FRED quotes every currency per 1 unit, JPY included).
-- **Too many requests**: an HTTP 429 on any currency's request refuses the whole call. After the parallel fetch, `raise_longest_refusal()` raises the `FXRateLimitedError` with the longest `Retry-After`, and the core pauses the provider ([Paused Providers](../configuration.md#paused-providers)).
+- **Too many requests**: an HTTP 429 on any currency's request refuses the whole call. After the parallel fetch,
+  `raise_longest_refusal()` raises the `FXRateLimitedError` with the longest `Retry-After`, and the core pauses the
+  provider ([Paused Providers](../configuration/paused-providers.md#paused-providers)).
+- **Other failures**: an HTTP error or an answer that cannot be parsed skips that currency only (an empty list, logged as
+  a warning); the other currencies are kept. A line whose value is `.`, `ND`, empty, zero or no number is skipped.
 
-### 💰 Supported Currencies
+## 💰 Supported Currencies
 
 EUR 🇪🇺, GBP 🇬🇧, JPY 🇯🇵, CAD 🇨🇦, CHF 🇨🇭, AUD 🇦🇺, INR 🇮🇳, BRL 🇧🇷, MXN 🇲🇽, ZAR 🇿🇦, SGD 🇸🇬, HKD 🇭🇰, KRW 🇰🇷, TWD 🇹🇼, NZD 🇳🇿, THB 🇹🇭, SEK 🇸🇪, NOK 🇳🇴, DKK 🇩🇰, CNY 🇨🇳, MYR 🇲🇾, LKR 🇱🇰, VES 🇻🇪.
 
-### 🗺️ Series ID Mapping
+## 🗺️ Series ID Mapping
 
 | Currency | FRED Series | Direction (`FredQuote`) | Returned tuple |
 |----------|-------------|-------------------------|----------------|
@@ -60,21 +64,26 @@ EUR 🇪🇺, GBP 🇬🇧, JPY 🇯🇵, CAD 🇨🇦, CHF 🇨🇭, AUD 🇦�
 | LKR 🇱🇰 | `DEXSLUS` | LKR per 1 USD | `(d, USD, LKR, v)` |
 | VES 🇻🇪 | `DEXVZUS` | VES per 1 USD, from 2021-10-04 (`first_day`) | `(d, USD, VES, v)` |
 
-!!! warning "Before 1.4 the nineteen `DEX..US` series came back inverted"
+??? info "FED rates stored by an earlier version"
 
-    Up to 1.3 the plugin read every series as «USD per 1 unit» and returned `(d, JPY, USD, 158.23)`: «1 JPY = 158.23 USD».
-    Rates stored from FED for those currencies are wrong until the user syncs them again: a sync upserts on
-    `(date, base, quote)` and overwrites them. No migration rewrites them.
+    An earlier version read every series as «USD per 1 unit», so the nineteen `DEX..US` series were stored inverted
+    (`(d, JPY, USD, 158.23)`: «1 JPY = 158.23 USD»). Those rates stay wrong until the pair is synced again: a sync upserts
+    on `(date, base, quote)` and overwrites them. No migration rewrites them.
 
-### 🇻🇪 VES and the redenominations
+## 🇻🇪 VES and the redenominations
 
 `DEXVZUS` joins three units in one column: VEF until 2018-08-17, the 2018 bolívar (VEF / 10⁵) until 2021-10-01, and
 today's bolívar (2018 bolívar / 10⁶) since 2021-10-04. Only the last one is today's VES, so `first_day` cuts the series
 there: an older value would be stored as a VES rate a million times too large.
 
-### 📅 Release schedule
+## 📅 Release schedule
 
-**Release schedule**: the H.10 series hold one value per US business day (the noon buying rates in New York, certified by the Federal Reserve Bank of New York), but they are released once a week, on Mondays at 4:15 p.m. ET, with the previous week's days. The latest value is therefore 3 to about 10 days old. In a chain route, a FED leg has no rate for the days after the last release, so those days get no chain rate until the next Monday. Source: [H.10 — About](https://www.federalreserve.gov/releases/h10/about.htm).
+The H.10 series hold one value per US business day: the noon buying rates in New York, certified by the Federal Reserve
+Bank of New York. They are released once a week, on Mondays at 4:15 p.m. ET, with the previous week's days
+([H.10 — About](https://www.federalreserve.gov/releases/h10/about.htm)).
+
+So the latest value is 3 to about 10 days old. In a chain route, a FED leg has no rate for the days after the last
+release, so those days get no chain rate until the next Monday.
 
 The provider says it in the four languages with the same mechanism as SNB's monthly note (`warning_i18n`), at
 **info** level (`warning_level = "info"`): ℹ️ on every route that uses FED, not ⚠️, because the rates are complete and
@@ -83,7 +92,7 @@ daily, only released late. The English text:
 > FED rates are daily: one value per US business day. The Federal Reserve publishes them once a week, on Mondays, with
 > the days of the previous week, so the latest FED rate can be up to about 10 days old.
 
-### ⚠️ Limitations
+## ⚠️ Limitations
 
 - One HTTP request per currency, sent in parallel (`asyncio.gather`).
 - No data on US holidays and weekends.

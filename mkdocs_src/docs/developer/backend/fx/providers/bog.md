@@ -7,20 +7,21 @@
 | **API Endpoint** | `GET` of the [historical rates page](https://www.bog.gov.gh/treasury-and-the-markets/historical-interbank-fx-rates/) for the nonce, then `POST https://www.bog.gov.gh/wp-admin/admin-ajax.php?action=get_wdtable&table_id=40` |
 | **API Format** | wpDataTables server-side JSON (sent as `text/html`); **undocumented** |
 | **API Key** | Not required (the page's public nonce) |
-| **Terms** | Disclaimer: information «for general reference purposes only», no clause against reproduction; «© Bank of Ghana. All rights reserved.». Developer decision D1: offered for a self-hosted instance |
+| **Terms** | Disclaimer: information «for general reference purposes only», no clause against reproduction; «© Bank of Ghana. All rights reserved.». Offered for a self-hosted instance |
 | **Currencies** | A fixed pair map: 17 currencies plus GHS |
 | **Update Frequency** | Ghanaian business days |
 | **Historical Data** | From 2020-01-01 (`FIRST_DAY`); the table goes back to 1996 |
 
-### ⚙️ How It Works
+## ⚙️ How It Works
 
 The Bank of Ghana shows its historical rates in a WordPress «wpDataTables» table (`table_id=40`), served through
 `admin-ajax.php` with the DataTables server-side protocol, the same as [CBK](cbk.md). Unlike CBK, the table asks for
 the **nonce** the page gives every visitor (`wdtNonceFrontendServerSide_40`): without it the server answers an empty
 body. The provider (`backend/app/services/fx_providers/bog/plugin.py`) reads the page, then sends the nonce with the
-form, as a browser does (developer decision Q4 (a)).
+form, as a browser does.
 
-- **One session**: one `httpx.AsyncClient` for the GET and the POST, so the page's cookies go with the POST.
+- **One session**: one `httpx.AsyncClient` for the GET and the POST, so the page's cookies go with the POST; its
+  timeout is 120 s per request.
 - **One POST for any range**: `length=PAGE_LENGTH` (100 000), the order on the date, the six columns, `wdtNonce`, and
   the date filter `columns[0][search][value]=dd Mon yyyy|dd Mon yyyy`. The server honours both bounds. Month names are
   read and written with a fixed English table, never the process locale.
@@ -31,10 +32,10 @@ form, as a browser does (developer decision Q4 (a)).
 - **Start date**: `"min"`, and any start before `FIRST_DAY`, keeps from `FIRST_DAY`. GHS alone, or only currencies
   outside the map, makes no request.
 - **Base currency**: `fetch_rates()` with a `base_currency` other than GHS (or None) raises `ValueError`.
-- **Not used**: the static «Daily Interbank FX Rates» page the plan named for the last day: table 40 already holds the
-  day's rows (checked on 19 November 2026).
+- **Not used**: the static «Daily Interbank FX Rates» page: table 40 already holds the day's rows (checked on
+  19 November 2026).
 
-### ↔️ Direction and Unit
+## ↔️ Direction and Unit
 
 The pair code gives the direction (`PAIRS`):
 
@@ -48,9 +49,9 @@ The ISO list has only SLE, so old leones are served as SLE ÷ 1 000 (`SLL_PER_SL
 (2.1094 and 2.1082).
 
 **Dropped pairs**: `WAUGHS` (the ECOWAS unit of account) and `GHSMRO`. The ouguiya is always USDGHS × 357.5, a parity
-of 2017, while the market says about 40 MRU (400 old MRO) per USD; MRO is no longer an ISO code either.
+of 2017, while the market says about 40 MRU (400 old MRO) per USD; MRO has also left the ISO list.
 
-### 📅 The Day of a Rate (D2) and Why the History Starts in 2020
+## 📅 The Day of a Rate and Why the History Starts in 2020
 
 Each mid is returned under its date, in ascending order. The whole table (146 034 rows, 1996–2026, measured on
 2026-11-19) has no conflicting duplicate. But its earlier years are not usable as they are:
@@ -64,13 +65,15 @@ Each mid is returned under its date, in ascending order. The whole table (146 03
   normal rows, mostly the yen's four-decimal rounding.
 
 So `FIRST_DAY` is 2020-01-01. Since then one such day is left: **CNY 2.3951 on 2025-02-28**, between 2.1325 and
-2.1314. Above 5%, three more days are left, all NGN (2021-02-17, 2023-11-06, 2023-11-23), perhaps real: the
-naira moved a lot in those years. **To be reviewed with the developer** (lane 75, L33): the alternatives are history from 2007-07-09 with all
-those days, or a filter for one-day values, a policy the other providers do not have.
+2.1314. Above 5%, three more days are left, all NGN (2021-02-17, 2023-11-06, 2023-11-23), perhaps real: the naira
+moved a lot in those years.
+
+The alternatives, not taken: a history from 2007-07-09 with all those days, or a filter for one-day values, a policy
+the other providers do not have.
 
 **Precision**: four decimals; the yen (0.0736 GHS) moves in steps of about 0.14%.
 
-### 📦 Request Budget
+## 📦 Request Budget
 
 Measured on 2026-11-19:
 
@@ -81,7 +84,7 @@ Measured on 2026-11-19:
 
 The GET takes about 4 s on its own (a WordPress page). The whole table since 1996 in one POST is 10 MB in 12 s.
 
-### 🚨 Errors
+## 🚨 Errors
 
 | Answer | Result |
 |--------|--------|
@@ -93,29 +96,35 @@ The GET takes about 4 s on its own (a WordPress page). The whole table since 199
 | A row with an unknown pair, an unreadable date or a mid that is no positive number | That row is skipped |
 | Two different mids for one currency on one day | That day is dropped for that currency, one warning per call |
 
-### ⚖️ Terms
+## ⚖️ Terms
 
 The bank's [disclaimer](https://www.bog.gov.gh/disclaimer/) gives the information «for general reference purposes
-only», with no clause against reproduction; the footer reads «© Bank of Ghana. All rights reserved.». Developer
-decision D1 (lane 75): the provider is offered for a self-hosted instance that stores the rates for its owner; nothing
-downloaded from the bank is committed, and the tests use synthetic answers only. The description names the source
-(«Source: Bank of Ghana»).
+only», with no clause against reproduction; the footer reads «© Bank of Ghana. All rights reserved.».
+
+- The provider is offered for a self-hosted instance that stores the rates for its owner.
+- Nothing downloaded from the bank is committed: the tests use synthetic answers only.
+- The description names the source («Source: Bank of Ghana»).
 
 The note (`warning_i18n`) is at **warning** level: an undocumented source, a history cut to 2020 and a residual wrong
 day are limits that can mislead.
 
-### ⚠️ Limitations
+## ⚠️ Limitations
 
 - The endpoint and its nonce are undocumented and can change without notice.
 - No history before 2020.
 - A wrong value on a business day is not detected (CNY on 2025-02-28).
 
-### 🧪 Tests
+## 🧪 Tests
 
-`backend/test_scripts/test_services/test_fx_bog.py` pins the GET and the POST in one session, the nonce, the form and
-its date filter, the mid, the thousands separators, the English dates, both directions, the leone's two scales, the
-dropped pairs, the skipped rows, the duplicates, the cut answer, every answer that is not the table's JSON, the 429,
-the HTTP errors and the network failures, all with synthetic answers written by hand (no network, no DB, no server).
+`backend/test_scripts/test_services/test_fx_bog.py` uses synthetic answers written by hand (no network, no DB, no
+server). It pins:
+
+- the GET and the POST in one session, the nonce, the form and its date filter;
+- the mid, the thousands separators, the English dates;
+- both directions, the leone's two scales and the dropped pairs;
+- the skipped rows and the duplicates;
+- the cut answer, every answer that is not the table's JSON, the 429, the HTTP errors and the network failures.
+
 It is registered among the provider error paths:
 
 ```bash

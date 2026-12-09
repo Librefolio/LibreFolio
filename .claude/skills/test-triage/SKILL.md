@@ -240,5 +240,5 @@ There is no sixth row. In particular there is no `flaky`.
 - `.github/instructions/backend-testing.instructions.md` — the rules, normative
 - `.github/instructions/frontend-testing.instructions.md` — same, for Playwright
 - `testing-backend` / `testing-frontend` skills — how to write and run tests
-- `mkdocs_src/docs/developer/testing/test-walkthrough/runner_architecture.md` —
+- `mkdocs_src/docs/developer/test-walkthrough/runner_architecture/shared-backend.md` —
   why there is one backend and what the isolation classes mean

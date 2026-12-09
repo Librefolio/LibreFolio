@@ -3,7 +3,7 @@ title: "Domain: FX (Foreign Exchange)"
 category: domain
 features: [F-015, F-016, F-017, F-018, F-019, F-020, F-021, F-022, F-023]
 status: stable
-mkdocs: "developer/backend/fx/architecture.md"
+mkdocs: "developer/backend/fx/architecture/index.md"
 ---
 
 # Domain: FX (Foreign Exchange)
@@ -83,8 +83,8 @@ No open problems. The FX domain is fully implemented and stable.
 
 | Role | Path |
 |------|------|
-| Primary mkdocs | `mkdocs_src/docs/developer/backend/fx/architecture.md` |
-| FX configuration mkdocs | `mkdocs_src/docs/developer/backend/fx/configuration.md` |
+| Primary mkdocs | `mkdocs_src/docs/developer/backend/fx/architecture/index.md` |
+| FX configuration mkdocs | `mkdocs_src/docs/developer/backend/fx/configuration/index.md` |
 | FX providers list mkdocs | `mkdocs_src/docs/developer/backend/fx/providers/index.md` |
 | FX plugin guide | `mkdocs_src/docs/developer/architecture/patterns/fx_plugin_guide.md` |
 | Conversion chain algorithm | `mkdocs_src/docs/developer/frontend/fx-chain-algorithm.md` |

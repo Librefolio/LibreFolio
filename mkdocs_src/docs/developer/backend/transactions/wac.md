@@ -235,7 +235,7 @@ The conversions go to the FX service in two calls:
   `convert_bulk(..., raise_on_error=False)` call;
 - one unit of each foreign currency on every day from its first movement through
   `rates_until` — for the balances — in one
-  [`unit_rate_steps()`](../fx/architecture.md#unit-rate-steps) call (P3): the windows of days of each
+  [`unit_rate_steps()`](../fx/architecture/rate-reads.md#unit-rate-steps) call (P3): the windows of days of each
   currency (`_unit_windows()`) give the same rates as a request a day, kept as the days a stored rate
   changes. `NativeCash.unit_rates` is a view on them (`financial_math/fx_rates.AskedDayRates`): a key
   answers on an asked day only, as the day-by-day map did, and `_rate_at()` and the calendar of the days a

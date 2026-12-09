@@ -13,7 +13,7 @@
 | **Historical Data** | From 1975 for most currencies (EUR from 1999, CNY and INR from 2005); the database accepts no `Datefrom` before 1963-01-01 |
 | **API Docs** | [BOE Statistical Interactive Database](https://www.bankofengland.co.uk/boeapps/database/) |
 
-### ⚙️ How It Works
+## ⚙️ How It Works
 
 The Bank of England publishes exchange rates in its Statistical Interactive Database (IADB). Each currency has one
 series code, asked with its own request, in parallel.
@@ -26,9 +26,13 @@ series code, asked with its own request, in parallel.
 - **Response check**: `_check_csv()` requires the first line `DATE,<series>`. An HTML page, an empty answer or the CSV of
   another series raises `FXServiceError` («BOE answer for USD is not the CSV of series XUDLUSS: an HTML page …»): nothing
   is parsed or stored, the currency is skipped and the error is logged once.
-- **Too many requests**: an HTTP 429 on any currency's request refuses the whole call. After the parallel fetch, `raise_longest_refusal()` raises the `FXRateLimitedError` with the longest `Retry-After`, and the core pauses the provider ([Paused Providers](../configuration.md#paused-providers)).
+- **Too many requests**: an HTTP 429 on any currency's request refuses the whole call. After the parallel fetch,
+  `raise_longest_refusal()` raises the `FXRateLimitedError` with the longest `Retry-After`, and the core pauses the
+  provider ([Paused Providers](../configuration/paused-providers.md#paused-providers)).
+- **Other failures**: any other HTTP error skips that currency only (an empty list, logged); the others are kept. A line
+  with an empty value or no number is skipped.
 
-### 🗺️ Series Mapping
+## 🗺️ Series Mapping
 
 | Currency | BOE Series | Bank's label | Returned tuple |
 |----------|------------|--------------|----------------|
@@ -51,25 +55,25 @@ series code, asked with its own request, in parallel.
 `test_fx_boe_quotes.py` pins every series, its endpoint, `csv.x=yes`, the start date and the response check
 against a table written by hand, with synthetic answers only.
 
-### 🔗 The download path and robots.txt
+## 🔗 The download path and robots.txt
 
-Up to 1.3 the provider asked `/boeapps/database/fromshowcolumns.asp`. Measured on 2026-11-16, that URL answers the HTML
-page «Data Series» to every request (the page's own CSV is now a JavaScript button), so BOE downloaded nothing. The same
-parameters with `csv.x=yes` on `/boeapps/database/_iadb-fromshowcolumns.asp` answer `application/csv`; without
-`csv.x=yes` that path answers HTML too.
+The provider asks `/boeapps/database/_iadb-fromshowcolumns.asp` with `csv.x=yes`, which answers `application/csv`
+(measured on 2026-11-16). The same path without `csv.x=yes`, and the database's public page
+`/boeapps/database/fromshowcolumns.asp`, answer the HTML page «Data Series»: its CSV is a JavaScript button.
 
 The site's `robots.txt` lists `Disallow: /boeapps/database/_iadb-FromShowColumns.asp` (present since 2024 at least,
-absent in 2020). **Decision of the developer (lane 75, 2026-11-16):** robots.txt addresses search-engine crawlers, not
-a user's own fetch of an OGL-licensed dataset, so the provider uses this path. No anti-bot measure is involved or
-evaded: plain requests, an honest User-Agent, no headless browser, no IP rotation. The path is not documented and may
-change again; the response check turns that into a clear error instead of wrong data.
+absent in 2020). robots.txt addresses search-engine crawlers, not a user's own fetch of an OGL-licensed dataset, so the
+provider uses this path.
 
-!!! warning "Before 1.4, EUR came from the wrong series"
+No anti-bot measure is involved or evaded: plain requests, an honest User-Agent, no headless browser, no IP rotation.
+The path is not documented and may change; the response check turns that into a clear error instead of wrong data.
 
-    Up to 1.3, EUR read `XUDLERD` («Euro into US $», EUR per 1 USD) and stored it as GBP/EUR. Rates stored from BOE for
-    EUR are wrong until the user syncs them again: a sync upserts on `(date, base, quote)` and overwrites them.
+??? info "BOE EUR rates stored by an earlier version"
 
-### ⚠️ Limitations
+    An earlier version read EUR from `XUDLERD` («Euro into US $», EUR per 1 USD) and stored it as GBP/EUR. Those EUR rates
+    stay wrong until the pair is synced again: a sync upserts on `(date, base, quote)` and overwrites them.
+
+## ⚠️ Limitations
 
 - One request per currency, sent in parallel (`asyncio.gather`).
 - No data on UK bank holidays and weekends.
