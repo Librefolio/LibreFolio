@@ -1,7 +1,7 @@
 # 📝 Linked Charges in the Form
 
 The [transaction form](../form.md) shows the links of a transaction and of a charge. You change them in the
-[bulk workspace](../index.md#bulk-workspace); **Save All** writes them with the rest. A transaction opened from the list
+[bulk workspace](../bulk-workspace.md); **Save All** writes them with the rest. A transaction opened from the list
 is read-only: you see its links and move between them.
 
 <!-- [Screenshot Placeholder: transactions/form-modal-charges — the form of a Buy with a Fee and a Tax in «Linked charges» and the «Total charged» line] -->
