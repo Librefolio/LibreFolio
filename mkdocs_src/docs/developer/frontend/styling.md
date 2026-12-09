@@ -1,13 +1,13 @@
 # 🎨 Styling & Design System
 
-LibreFolio uses **Tailwind CSS v4** for styling, providing a utility-first approach with a custom design system.
+LibreFolio styles with **Tailwind CSS v4** (utility-first) and its own design system of colour roles.
 
 ## 🧰 Technology Stack
 
 - **Tailwind CSS v4** (`tailwindcss`, through `@tailwindcss/postcss`): the utility-first CSS framework.
 - **CSS-first configuration**: `src/app.css` imports Tailwind and declares the design tokens with
-  the `@theme` directive. `tailwind.config.js` only holds an empty `extend` and is not loaded:
-  Tailwind v4 reads a JavaScript config only through `@config`, which `app.css` does not use.
+  the `@theme` directive. `tailwind.config.js` (an empty `extend`) is not loaded: Tailwind v4 reads a
+  JavaScript config only through `@config`, which `app.css` does not use.
 - **CSS Variables**: the colour roles `--lf-*` of `src/lib/theme/tokens.css` carry both themes (light and dark); see [Colour Roles](#colour-roles).
 - **Fonts**: system and locally installed fonts, plus one self-hosted face for flags — see
   [Fonts](#fonts).
@@ -49,12 +49,12 @@ The families:
 | Surfaces | `bg-lf-app`, `bg-lf-page`, `bg-lf-card`, `bg-lf-panel`, `bg-lf-field`, `bg-lf-hover` | The shell, standalone pages, cards and modals, panels, the inside of a field |
 | Text | `text-lf-primary`, `text-lf-secondary`, `text-lf-muted`, `placeholder:text-lf-placeholder` | Body, labels, hints, placeholders |
 | Borders | `border-lf-subtle`, `border-lf-raised`, `border-lf-input` | Dividers, floating surfaces, fields |
-| Brand, action, focus | `bg-lf-brand`, `bg-lf-action`, `outline-lf-focus`, `text-lf-link`, `bg-lf-selected` | The green sidebar and primary button, keyboard focus, links, selection |
+| Brand, action, focus | `bg-lf-brand`, `bg-lf-action`, `outline-lf-focus`, `text-lf-link`, `bg-lf-selected` | The login card header, the primary button, keyboard focus, links, selection |
 | States | `text-lf-success`, `bg-lf-warning-soft`, `border-lf-danger-line`, `text-lf-info-on-soft` | Success, warning, danger, info: text, tint, edge, solid fill |
 | Gain and loss | `text-lf-gain`, `text-lf-loss` | The sign of a financial figure; never a state |
 | Categories | `bg-lf-cat-etf-soft`, `text-lf-cat-etf-on-soft`, `bg-lf-cat-etf` | Asset type badges and the same colours in the charts |
 | Tooltip, overlay, shadows | `bg-lf-inverse`, `bg-lf-overlay`, `shadow-lf-shadow` | The inverted tooltip, modal backdrops, raised surfaces |
-| Shell and special surfaces | `bg-lf-bar`, `bg-lf-switch-off`, `bg-lf-terminal`, `text-lf-ai` | Sidebar, switch, terminal, AI accent |
+| Shell and special surfaces | `bg-lf-header`, `bg-lf-bar`, `bg-lf-switch-off`, `bg-lf-terminal`, `text-lf-ai` | The neutral header, the green sidebar (one family in both themes), switch, terminal, AI accent |
 
 ### 📏 The rules
 
@@ -75,18 +75,19 @@ The families:
 
 The gates enforce them: `src/themeRoles.gate.test.ts` (a ratchet on legacy classes and colour
 literals, plus the grammar of the roles) and `src/themeTokens.gate.test.ts` (both themes, the
-utility table and the WCAG contrast pairs, 4.5:1 for text and 3:1 for the rest). For new or changed UI
-follow the skill `design-system` (`.claude/skills/design-system/SKILL.md`); to convert a component
-that still writes palette classes, the skill `theme-roles`.
+utility table and the WCAG contrast pairs, 4.5:1 for text and 3:1 for the rest).
+
+For new or changed UI follow the skill `design-system` (`.claude/skills/design-system/SKILL.md`); to
+convert a component that still writes palette classes, the skill `theme-roles`.
 
 !!! tip "Tuning colours live"
 
-    The roles can be edited while looking at the real app in the [Designer Lab](designer-lab.md),
+    The roles can be edited while looking at the real app in the [Designer Lab](designer-lab/index.md),
     which exports the changes for the skill `designer-lab-apply`.
 
-### 🕰️ Legacy colours, being migrated
+### 🕰️ Legacy colours
 
-Components not yet migrated still use the old system, and `app.css` keeps it alive until they move:
+Components not migrated yet use the old system, which `app.css` keeps alive for them:
 
 - **`libre-*` colours** in `@theme` (`libre-green`, `libre-beige`, `libre-sage`, `libre-dark`,
   `libre-banner`), with the `primary-50…900` and `surface-50…500` palettes.
@@ -99,10 +100,9 @@ Components not yet migrated still use the old system, and `app.css` keeps it ali
 - **`dark:` variants** still written by un-migrated components; `app.css` binds them to the `dark`
   class with `@custom-variant dark (&:where(.dark, .dark *))`.
 
-Nothing new may use them. The colour ratchet records what is left in
-`src/themeRoles.baseline.tsv` (one line per file with its legacy class and colour literal counts):
-a file can only lose entries, and a new file starts with none. Rules are removed from `app.css` when
-the last use of their class disappears.
+Nothing new may use them. The colour ratchet records what is left in `src/themeRoles.baseline.tsv`
+(one line per file, its legacy class and colour literal counts): a file can only lose entries, and a
+new file starts with none. A rule leaves `app.css` with the last use of its class.
 
 ## 🌙 Switching Theme
 
@@ -114,7 +114,7 @@ Dark mode is the `dark` class on the `<html>` element. An inline script in `src/
 
 Code that draws outside CSS (charts, canvas) never reads the class itself: it uses `isDarkTheme()`
 and `onThemeClassChange()` of `src/lib/theme/themeMode.ts` (gate `src/themeModeReads.gate.test.ts`),
-and reads roles through `chartRoles()` of `roleColors.ts`. See [Charts](components/charts/index.md).
+and reads roles through `chartRoles()` of `roleColors.ts`. See [Charts](components/charts.md).
 
 ## 🔤 Fonts {: #fonts }
 
@@ -136,10 +136,9 @@ emoji keep the fonts after it.
 
 - **Apple devices** draw their own flags: the face resolves to the system Apple Color Emoji
   through its `local()` sources, and nothing is downloaded.
-- **Everywhere else — Windows included**, whose Segoe UI Emoji has no flags and prints the two
-  letters instead — it uses a locally installed Noto Color Emoji when there is one, and otherwise
-  the self-hosted Noto Color Emoji flags subset, `/fonts/noto-color-emoji/noto-color-emoji.0.woff2`,
-  fetched only when a flag is on screen.
+- **Everywhere else**, Windows included (Segoe UI Emoji has no flags and prints two letters), it
+  uses a locally installed Noto Color Emoji, else the self-hosted flags subset
+  `/fonts/noto-color-emoji/noto-color-emoji.0.woff2`, fetched only when a flag is on screen.
 
 The subset is not committed (`frontend/static/fonts/` is gitignored): `scripts/update_js_cache.py`
 downloads Noto Color Emoji from Google Fonts and keeps only the flags range
@@ -153,12 +152,12 @@ Android show the same emoji, in the app and in the guide. Apple devices keep the
 starts with the same `local()` sources, and Safari cannot read the downloaded file anyway (it is a
 COLRv1 font).
 
-- **The file**, `/fonts/lf-emoji/lf-emoji.woff`, holds only the emoji that the app and the guide
-  write. `scripts/update_js_cache.py` reads them from the sources (`frontend/src`, the offline page,
-  `backend/app` and its plugins' texts, the guide's pages and menu, the changelogs) and cuts them out
-  of a pinned Noto Color Emoji font (release v2.051, without flags, checked against its sha256).
-  The file is rebuilt only when that set of emoji changes. On 09/12/2026 it held 305 emoji, about
-  310 KB, downloaded once and then kept in the browser's cache.
+- **The file**, `/fonts/lf-emoji/lf-emoji.woff`, holds only the emoji the app and the guide write:
+  a few hundred, about 300 KB, downloaded once and then cached by the browser.
+- **How it is built**: `scripts/update_js_cache.py` reads the emoji from the sources (`frontend/src`,
+  the offline page, `backend/app` and its plugins' texts, the guide's pages and menu, the changelogs)
+  and cuts them out of a pinned Noto Color Emoji font (release v2.051, without flags, checked
+  against its sha256). It rebuilds the file only when that set of emoji changes.
 - **The range is the rule.** The face's `unicode-range` leaves out every text sign: digits, `#`,
   `*`, ©, ®, ™, `‼`, `⁉`, the arrows, the geometric shapes, and the flags. The script keeps only the
   emoji inside it, so the range in `static/lf-flags.css` is the one definition of what the face may
@@ -169,20 +168,17 @@ COLRv1 font).
 - **WOFF, not WOFF2.** Writing WOFF2 needs the Brotli module, which the project's environment does
   not include; WOFF costs about 90 KB more.
 
-Chart text is out of the stacks' reach: ECharts draws legends, labels and axes on a canvas and
-writes its tooltip with an inline `font`, so no CSS applies to it. The charts get the face through
-the theme they are created with, `CHART_INIT_THEME` (`src/lib/components/charts/chartFont.ts`),
-whose font puts `'LF Flags'` before ECharts' default family; the same module requests the face
-before the first chart paints, since canvas text does not make the browser fetch it. See
-[Flags in chart text](components/charts/text-and-tooltips.md#chart-flag-font). The charts do not get `'LF Emoji'`:
-an emoji in a legend or a label stays the system's.
+**Chart text** is out of the stacks' reach: ECharts draws on a canvas and writes its tooltip with an
+inline `font`. The charts get `'LF Flags'` (not `'LF Emoji'`: their emoji stay the system's) through
+the theme they are created with, `CHART_INIT_THEME` (`src/lib/components/charts/chartFont.ts`); the
+same module requests the face before the first chart paints, since canvas text does not make the
+browser fetch it. See [Flags in chart text](components/charts.md#chart-flag-font).
 
-The user guide draws its flags and emoji with the same faces and the same font files. Before each
-build, `mkdocs_src/hooks/lf_flags_font.py` copies `static/lf-flags.css` to the guide's
-`stylesheets/lf-flags.css`, with the fonts' addresses made relative, and copies the two fonts to
-the guide's `fonts/` folder. `static/extra.css` puts `'LF Flags'` and `'LF Emoji'` first in
-Material's text and code stacks. If a font is missing, the build stops (`./dev.py cache js`
-downloads and builds them), and the guide never asks a third party for a font.
+**The user guide** draws its flags and emoji with the same faces and files. Before each build,
+`mkdocs_src/hooks/lf_flags_font.py` copies `static/lf-flags.css` to the guide's
+`stylesheets/lf-flags.css` (font addresses made relative) and the two fonts to its `fonts/` folder;
+`static/extra.css` puts both faces first in Material's text and code stacks. A missing font stops
+the build (`./dev.py cache js` downloads and builds them): the guide never asks a third party for a font.
 
 !!! warning "Never name an emoji font in a `font-family`"
 
@@ -193,9 +189,9 @@ downloads and builds them), and the guide never asks a third party for a font.
     in `.emoji-flag`, which applies the app's sans stack.
 
     The gate `src/flagFont.gate.test.ts` checks the two faces, that the emoji range holds no text
-    sign, the stacks of `app.css` and
-    `offline.html`, and that no source names an emoji font; `e2e/fx/fx-flag-font.spec.ts` reads
-    from the browser (Chrome DevTools Protocol) which font actually draws a flag.
+    sign, the stacks of `app.css` and `offline.html`, and that no source names an emoji font;
+    `e2e/fx/fx-flag-font.spec.ts` reads from the browser (Chrome DevTools Protocol) which font
+    actually draws a flag.
 
 ## 🛠️ Utility Classes {: #utility-classes }
 
@@ -208,7 +204,7 @@ Global classes defined in `src/app.css`:
 | `.zoom-guard-exempt` | Opts an input out of the mobile 16 px font size that prevents iOS auto-zoom, for dense toolbars (date fields). |
 | `.safe-top`, `.safe-top-offset` | Padding / offset for the iOS safe area (notch, status bar) in standalone mode. |
 | `.scrollbar-hidden` | Scrollable without a visible scrollbar. |
-| `.lf-price-flash-up`, `.lf-price-flash-down` | One-shot colour flash of a live price — see [Live Prices](components/features/live-ticker/asset-detail.md#price-flash). |
+| `.lf-price-flash-up`, `.lf-price-flash-down` | One-shot colour flash of a live price — see [Live Prices](components/features/live-ticker.md#price-flash). |
 
 ## 🧱 Component Styling
 
