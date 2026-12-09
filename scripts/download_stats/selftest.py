@@ -218,12 +218,27 @@ class DownloadStatsTest(unittest.TestCase):
             for key in ("blue", "orange"):
                 self.assertGreaterEqual(render.contrast(colours[key], render.ink_on(colours[key])), 4.5, f"{theme} {key}")
 
+    def test_compact_charts_fit_side_by_side(self):
+        files, summary = run(self.out)
+        files.update(render.all_outputs(summary))
+        sizes = {}
+        for name in ("downloads-daily-compact", "downloads-by-version-compact"):
+            for theme in render.THEMES:
+                root = xml.dom.minidom.parseString(files[f"svg/{name}-{theme}.svg"]).documentElement
+                sizes[name] = (root.getAttribute("width"), root.getAttribute("height"))
+                for text in root.getElementsByTagName("text"):  # rough right edge of every label
+                    end = float(text.getAttribute("x")) + (0 if text.getAttribute("text-anchor") == "end" else render.text_width(text.firstChild.data, 12) * 0.85)
+                    self.assertLessEqual(end, render.COMPACT_WIDTH, f"{name}: {text.firstChild.data}")
+        self.assertEqual(sizes["downloads-daily-compact"][0], str(render.COMPACT_WIDTH))
+        self.assertEqual(sizes["downloads-daily-compact"], sizes["downloads-by-version-compact"])  # same height beside each other
+        self.assertNotIn("Jan 2026<", files["svg/downloads-by-version-compact-light.svg"])  # no release dates
+
     def test_outputs_are_well_formed(self):
         files, summary = run(self.out)
         summary["stars"] = [{"date": "2026-02-03", "new": 1, "cumulative": 9}]
         files.update(render.all_outputs(summary))
         charts = [name for name in files if name.endswith(".svg")]
-        self.assertEqual(len(charts), 6)
+        self.assertEqual(len(charts), 10)  # 3 charts and 2 compact ones, light and dark
         for name in charts:
             xml.dom.minidom.parseString(files[name])
         self.assertEqual(json.loads(files["badge-downloads.json"])["message"], "179")
