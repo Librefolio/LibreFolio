@@ -460,7 +460,7 @@ Every image on GHCR (`ghcr.io/librefolio/librefolio`, full and light) has a **bu
 
     Result: `✓ Verification succeeded!` with the repository and the workflow that built it. Only an error → this digest does not come from LibreFolio's pipeline: do not run it.
 
-The attestation covers every tag that points to the same digest (`1.3.0`, `latest`...). Releases before this check have none.
+The attestation covers every tag that points to the same digest (`1.3.0`, `latest`...). Older releases have none.
 
 ---
 

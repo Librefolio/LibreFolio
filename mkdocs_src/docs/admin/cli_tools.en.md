@@ -169,7 +169,7 @@ The same change as a new email in the user's [Profile](../user/settings/profile.
 - 🔤 An address belongs to one account only, whatever its capitals: `Anna@example.com` and `anna@example.com` are the same address. Only the letters A-Z are compared this way, not accented ones: `Émile@example.com` and `émile@example.com` are two different addresses.
 - 🚪 A new address signs the account out of every device, cancels every password-reset link and every pending email-change link, and is recorded as not verified; the account can still sign in. It does not touch the password. The same address with other capitals only changes how it is written: nobody is signed out and it stays verified.
 - 👑 On the initial administrator still waiting for its setup link, the new address also invalidates that link: the account still waits, and [`user setup-link`](#setup-link) gives it a new one. While `LIBREFOLIO_ADMIN_EMAIL` is set, each start of the server gives the waiting account that address again: change the variable as well, or the next start brings the old address back and invalidates the new link too.
-- ❌ Refused, with exit `1` and changing nothing: an address another account already has, in any capitals (`Email already registered`); an address that is another account's username, in any capitals (same error: an account created before version 1.3 may have an `@` in its username, [Usernames with an @](users.md#usernames-with-at), and if that name became someone's address, the sign-in, which reads an address first, would no longer find that account); an invalid address (`Not an email address`); an unknown username (`User '<username>' not found`). The account's own username is no obstacle: it can become its address.
+- ❌ Refused, with exit `1` and changing nothing: an address another account already has, in any capitals (`Email already registered`); an address that is another account's username, in any capitals (same error: an account created by an earlier version may have an `@` in its username, [Usernames with an @](users.md#usernames-with-at), and if that name became someone's address, the sign-in, which reads an address first, would no longer find that account); an invalid address (`Not an email address`); an unknown username (`User '<username>' not found`). The account's own username is no obstacle: it can become its address.
 
 ### 🗝️ Give a Managed Instance Back to Its Owner {: #reassign-owner }
 
@@ -243,7 +243,7 @@ pipenv run ./dev.py db check /path/to/copy/app.db
 
 ### 🔤 Two Accounts with the Same Email Address {: #email-case-conflict }
 
-From version 1.3, an email address belongs to one account only, whatever its capitals. If an earlier database has two accounts with addresses that differ only in capitals (`Anna@example.com` and `anna@example.com`), the upgrade stops at the migration that checks this and the server does not start. The earlier migrations stay applied, no account is changed, the next start picks up from there. The log (or the output of `db upgrade`) names the accounts by id and username, never by address; a `;` separates one group from the next:
+An email address belongs to one account only, whatever its capitals. If the database of an earlier version has two accounts with addresses that differ only in capitals (`Anna@example.com` and `anna@example.com`), the upgrade stops at the migration that checks this and the server does not start. The earlier migrations stay applied, no account is changed, the next start picks up from there. The log (or the output of `db upgrade`) names the accounts by id and username, never by address; a `;` separates one group from the next:
 
 ```text
 Email addresses must be unique regardless of case (release 1.3), and these accounts share one apart from upper and lower case: #3 'anna', #8 'anna_work'. Give all but one account of each group another address with …
@@ -313,7 +313,7 @@ The fixes:
 
 ### 💱 Currency Codes That Are Not ISO Codes {: #currency-codes }
 
-From version 1.3, LibreFolio saves a currency only as an ISO 4217 alphabetic code (`EUR`, `USD`). Earlier versions also accepted the name or the numeric code and saved it as written: `Euro`, `978`. Such a value still reads, but an edit that saves its row again is refused until the code is corrected, and its amounts are not summed with those of the ISO code: `978` and `EUR` make two balances. A restored backup can bring such values back.
+LibreFolio saves a currency only as an ISO 4217 alphabetic code (`EUR`, `USD`). A database from an earlier version can also hold a name or a numeric code, saved as written: `Euro`, `978`. Such a value still reads, but an edit that saves its row again is refused until the code is corrected, and its amounts are not summed with those of the ISO code: `978` and `EUR` make two balances. A restored backup can bring such values back.
 
 Shortly after every start, the log warns when the database holds some; LibreFolio does not change them by itself:
 
