@@ -95,6 +95,7 @@ plugins:
             "📘 User Manual": "📘 Manuale Utente"
             Overview: Panoramica
             Align with the bank: Allinearsi con la banca
+            Export from the bank: Esportare dalla banca
             Getting Started: Per Iniziare
             Installation (Docker): Installazione (Docker)
             Install as App (PWA): Installa come App (PWA)
@@ -428,6 +429,7 @@ plugins:
             "📘 User Manual": "📘 Manuel Utilisateur"
             Overview: "Vue d'ensemble"
             Align with the bank: "S'aligner sur la banque"
+            Export from the bank: Exporter depuis la banque
             Getting Started: Premiers Pas
             Installation (Docker): Installation (Docker)
             Install as App (PWA): Installer comme App (PWA)
@@ -761,6 +763,7 @@ plugins:
             "📘 User Manual": "📘 Manual de Usuario"
             Overview: Resumen
             Align with the bank: Alinear con el banco
+            Export from the bank: Exportar desde el banco
             Getting Started: Primeros Pasos
             Installation (Docker): Instalación (Docker)
             Install as App (PWA): Instalar como App (PWA)
@@ -1167,7 +1170,9 @@ nav:
                   - Revolut: user/transactions/import/revolut.md
                   - Fineco: user/transactions/import/fineco.md
                   - Intesa Sanpaolo: user/transactions/import/intesa.md
-                  - Crédit Agricole: user/transactions/import/credit_agricole.md
+                  - Crédit Agricole:
+                      - Overview: user/transactions/import/credit_agricole/index.md
+                      - Export from the bank: user/transactions/import/credit_agricole/export-from-the-bank.md
                   - Danske Bank:
                       - Overview: user/transactions/import/danske-bank/index.md
                       - Align with the bank: user/transactions/import/danske-bank/align-with-the-bank.md
