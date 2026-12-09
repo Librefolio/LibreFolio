@@ -288,6 +288,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **El resultado del PAC se lee como el del rebalanceador.** La tarjeta de liquidez es **Queda en liquidez**, toda la liquidez al final del plan, divisa por divisa; **Costes y comisiones** muestra cuánto cuesta el plan; la cabecera y la **Prueba** muestran la puntuación, con los desempates debajo; la tabla de asignación tiene las filas de liquidez, la **Liquidez libre** y los costes de la base, y sus partes suman el 100 %.
 - En el resultado de los planificadores, la parte de la puntuación llamada «Distancia/F» es ahora **Distancia en dinero**, y la ayuda de la prioridad dice que solo decide entre planes con la misma puntuación; en italiano y en español la liquidez tiene un solo nombre en todas partes.
 - En el paso **Estrategia** del PAC, la tabla del coste máximo dice a qué importe se refieren sus cifras: la base de los objetivos, ya no «tu total».
+- **Copiar la distribución actual**, cuando está desactivado, ahora dice por qué en su descripción emergente: elige primero la divisa de valoración, o copia primero una distribución desde LibreFolio.
 
 #### 🤖 Exportación IA
 

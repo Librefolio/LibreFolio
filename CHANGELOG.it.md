@@ -288,6 +288,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Il risultato del PAC si legge come quello del Ribilanciatore.** La tessera della cassa è **Rimasto in cassa**, tutta la cassa a fine piano, valuta per valuta; **Costi e commissioni** mostra quanto costa il piano; la testata e la **Prova** mostrano il punteggio, con gli spareggi sotto; la tabella di allocazione ha le righe di cassa, la **Cassa libera** e i costi della base, e le quote sommano al 100 %.
 - Nel risultato dei pianificatori la parte del punteggio che si chiamava «Distanza/F» ora è **Distanza in denaro**, e l'aiuto della priorità dice che decide solo fra piani con lo stesso punteggio; in italiano e in spagnolo la cassa ha un nome solo ovunque.
 - Nel passo **Strategia** del PAC, la tabella del costo massimo dice a quale importo si riferiscono le sue cifre: la base degli obiettivi, non più «il tuo totale».
+- **Copia la distribuzione attuale**, quando è spenta, ora dice il perché nel suo suggerimento: scegli prima la valuta di valutazione, oppure copia prima una distribuzione da LibreFolio.
 
 #### 🤖 AI Export
 
