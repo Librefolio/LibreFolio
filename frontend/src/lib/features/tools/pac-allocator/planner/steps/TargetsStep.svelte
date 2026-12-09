@@ -284,8 +284,11 @@
     const TOTAL_HELP_ID = testId('targets-total-help', profile);
     /** The percent line of the limits note: one name per Tool for the figure (TL-3), with it once the preview has it. */
     const limitsPercent = $derived.by(() => {
-        const base = profile.text === 'rebalancer' ? R : KEY;
-        return totalText !== null ? $t(`${base}.limitsGuide.percentTotal`, {values: {total: totalText}}) : $t(`${base}.limitsGuide.percent`);
+        // Each Tool's two keys written whole, so the i18n audit sees them used (F-1).
+        if (profile.text === 'rebalancer') {
+            return totalText !== null ? $t('tools.portfolioRebalancer.planner.targets.limitsGuide.percentTotal', {values: {total: totalText}}) : $t('tools.portfolioRebalancer.planner.targets.limitsGuide.percent');
+        }
+        return totalText !== null ? $t('tools.pacAllocator.planner.targets.limitsGuide.percentTotal', {values: {total: totalText}}) : $t('tools.pacAllocator.planner.targets.limitsGuide.percent');
     });
 
     // The columns button on the shell's title row, while this step is on screen and has a table (TL-3).

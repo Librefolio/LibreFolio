@@ -318,7 +318,8 @@
         "open": "Mostrar las recompensas que entraron en este lote",
         "close": "Ocultar las recompensas que entraron en este lote",
         "units": "+{quantity} unidades"
-      }
+      },
+      "returnPctUndefined": "No definible (valor de apertura ≤ 0)"
     },
     "createdInSystem": "Creado en el Sistema",
     "deleteBlockedTitle": "No se puede eliminar el bróker",
