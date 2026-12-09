@@ -119,4 +119,4 @@ Release 1.3, workstream A:
 | Link pages (frontend) | `frontend/src/routes/invite/+page.svelte`, `frontend/src/routes/reset-password/+page.svelte` |
 | Initial administrator setup page | `frontend/src/routes/setup/+page.svelte` |
 | Admin dependency (`require_admin`) | `backend/app/api/v1/settings.py` |
-| Account tokens mkdocs | `mkdocs_src/docs/developer/architecture/security.md` |
+| Account tokens mkdocs | `mkdocs_src/docs/developer/architecture/security/account-tokens.md` |
