@@ -38,10 +38,10 @@
 | [[F-005]] | User Settings (language, theme) | fullstack | `documented` | `user/settings/preferences.en.md` |
 | [[F-006]] | Global Settings (admin-managed app config) | fullstack | `documented` | `admin/settings.en.md` |
 | [[F-007]] | Theme System (dark/light/auto) | frontend | `implemented` | — |
-| [[F-008]] | i18n System (EN/IT/FR/ES, 4 215 keys) | frontend | `implemented` | [`dev/fe/i18n.md`](developer/frontend/i18n.md) |
+| [[F-008]] | i18n System (EN/IT/FR/ES, 4 215 keys) | frontend | `implemented` | [`dev/fe/i18n.md`](developer/frontend/i18n/index.md) |
 | [[F-101]] | Global Privacy Mode (hide values) | frontend | `documented` | `user/settings/preferences.en.md` |
 | [[F-104]] | Recommend LibreFolio (social share, copy and go) | frontend | `documented` | `user/settings/about.en.md` |
-| [[F-105]] | Guided onboarding (Welcome, intro tour, contextual guides) | fullstack | `documented` | [`dev/fe/onboarding.md`](developer/frontend/onboarding.md) |
+| [[F-105]] | Guided onboarding (Welcome, intro tour, contextual guides) | fullstack | `documented` | [`dev/fe/onboarding.md`](developer/frontend/onboarding/index.md) |
 | [[F-109]] | In-app changelog (sidebar version → modal; each release in the UI language when translated) | frontend | `documented` | `user/settings/about.en.md` |
 
 ---

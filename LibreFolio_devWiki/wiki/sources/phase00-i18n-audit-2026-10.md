@@ -57,4 +57,4 @@ errors in English, upstream report of the formatter cache) and O-19 / O-20 from
 | Usage analysis | `scripts/i18n_usage.py` |
 | Catalogues | `frontend/src/lib/i18n/base/en.json` |
 | ICU/locale gate | `frontend/src/lib/i18n/catalogIcuLocale.test.ts` |
-| Developer doc | `mkdocs_src/docs/developer/frontend/i18n.md` |
+| Developer doc | `mkdocs_src/docs/developer/frontend/i18n/index.md` |

@@ -53,7 +53,7 @@ reports partial portfolio results while a filtered asset is stale.
 
 ## Residuals
 
-- **K-24** (assigned): `developer/frontend/data-quality-banner.md` still says "All 5 codes can appear together"
+- **K-24** (assigned): `developer/frontend/data-quality-banner/index.md` still says "All 5 codes can appear together"
   (`:234`); the user Dashboard page says manual assets are "valued at purchase cost", while the engine uses the last
   trade price.
   *Closed on 2026-10-09 (workstream Q, S23, train 27): both sentences are corrected (lint 2026-10-12).*
@@ -78,5 +78,5 @@ reports partial portfolio results while a filtered asset is stale.
 | Service tests (`TestStalePriceDataQuality`) | `backend/test_scripts/test_services/test_financial/test_portfolio_service.py` |
 | Pure test (CTA) | `backend/test_scripts/test_services/test_financial/test_portfolio_engine/test_data_quality_report.py` |
 | E2E | `frontend/e2e/portfolio/stale-price-banner.spec.ts` |
-| Doc (K-24 debt) | `mkdocs_src/docs/developer/frontend/data-quality-banner.md` |
+| Doc (K-24 debt) | `mkdocs_src/docs/developer/frontend/data-quality-banner/index.md` |
 | Plan (step 13, item 9) | `LibreFolio_developer_journal/Release_2/phases/25_taxonomySelect/plan-phase00TaxonomySelectStep13DevNotesFixes.prompt.md` |

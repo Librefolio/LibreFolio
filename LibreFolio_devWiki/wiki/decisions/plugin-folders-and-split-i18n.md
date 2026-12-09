@@ -85,7 +85,7 @@ allows a `base.py` there.
 
 > **Update (train 78, 2026-10-13, at `ad7cf9325`): U-4 is in — the documentation.** `1391a9bb5` rewrote the developer
 > pages and the plugin skills around the plugin folders and the translation sources; `def7d1229` gave
-> `developer/frontend/i18n.md` the catalogue's sources, `where`, `add` and the two gates. Backlog: U-B7 — without
+> `developer/frontend/i18n/index.md` the catalogue's sources, `where`, `add` and the two gates. Backlog: U-B7 — without
 > `--into`, `dev.py i18n add` puts a new plugin key in the subsystem that declares its prefix, silently, and only the
 > ownership gate notices; the guides say to pass `--into`. U-B5's devWiki part was done in step D (below). U-5, the
 > final gates and the handoff, remains.
