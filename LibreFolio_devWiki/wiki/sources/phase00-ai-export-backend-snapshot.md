@@ -169,7 +169,7 @@ The original four journal files were untracked at final closure, so the registry
 | Cross-domain density audit | `LibreFolio_developer_journal/Release_2/phases/01_signalMigration/02_aiExport/report-phase00AiExportCrossDomainDensityAuditV1.md` |
 | UI catalog explanation and prompt verification | `LibreFolio_developer_journal/Release_2/phases/01_signalMigration/02_aiExport/report-phase00AiExportUiPromptCatalogExplainedV1.md` |
 | Developer architecture | `mkdocs_src/docs/developer/architecture/patterns/ai_export_snapshot.md` |
-| Composition architecture | `mkdocs_src/docs/developer/architecture/patterns/ai_export_composition.md` |
+| Composition architecture | `mkdocs_src/docs/developer/architecture/patterns/ai_export_composition/index.md` |
 | Final audit plan | `LibreFolio_developer_journal/Release_2/phases/01_signalMigration/02_aiExport/plan-phase00AiExportFinalAuditAndLegacyRemoval.prompt.md` |
 | Final audit and closure | `LibreFolio_developer_journal/Release_2/phases/01_signalMigration/02_aiExport/report-phase00AiExportFinalAuditAndClosureV1.md` |
 | API contract | `backend/app/schemas/ai_export_runtime.py` |

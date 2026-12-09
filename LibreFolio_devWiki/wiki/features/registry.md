@@ -101,7 +101,7 @@
 
 | Code | Title | Layer | Status | mkdocs |
 |------|-------|-------|--------|--------|
-| [[F-037]] | Signal Library Framework (abstract base + registry) | fullstack | `implemented` | [`developer/architecture/patterns/signal_plugin_guide.md`](developer/architecture/patterns/signal_plugin_guide.md) |
+| [[F-037]] | Signal Library Framework (abstract base + registry) | fullstack | `implemented` | [`developer/architecture/patterns/signal_plugin_guide/index.md`](developer/architecture/patterns/signal_plugin_guide/index.md) |
 | [[F-038]] | EMA Signal | fullstack | `documented` | `financial-theory/technical-analysis/indicators/ema.en.md` |
 | [[F-039]] | RSI Signal | fullstack | `documented` | `financial-theory/technical-analysis/indicators/rsi.en.md` |
 | [[F-040]] | MACD Signal | fullstack | `documented` | `financial-theory/technical-analysis/indicators/macd.en.md` |
@@ -180,7 +180,7 @@
 | [[F-072]] | TimeSeriesStore Pattern (delta-fetching client cache) | frontend | `implemented` | [`dev/fe/state/index.md`](developer/frontend/state/index.md) |
 | [[F-073]] | Backup & Restore | fullstack | `documented` | [`admin/backup_restore.en.md`](admin/backup_restore.en.md) |
 | [[F-074]] | E2E Test Gallery (auto-screenshots for docs) | infra | `implemented` | — |
-| [[F-106]] | Tool platform (atomic Tool plugins, an owned process per item, compiled renderers) | fullstack | `documented` | [`dev/arch/patterns/tool_plugins.en.md`](developer/architecture/patterns/tool_plugins.en.md) |
+| [[F-106]] | Tool platform (atomic Tool plugins, an owned process per item, compiled renderers) | fullstack | `documented` | [`dev/arch/patterns/tool_plugins/index.md`](developer/architecture/patterns/tool_plugins/index.md) |
 
 ---
 

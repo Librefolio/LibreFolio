@@ -126,7 +126,7 @@ graph TD
 | Data editor | `mkdocs_src/docs/developer/frontend/components/core-ui/data-editor.md` |
 | Provider registry | `backend/app/services/provider_registry.py` |
 | Tool platform | `backend/app/services/tools/registry.py` |
-| Tool plugins pattern | `mkdocs_src/docs/developer/architecture/patterns/tool_plugins.en.md` |
+| Tool plugins pattern | `mkdocs_src/docs/developer/architecture/patterns/tool_plugins/index.md` |
 | Thread isolation + 5-layer cache | `backend/app/services/assets/core.py` |
 | Zodios client | `frontend/src/lib/api/` |
 | TimeSeriesStore | `frontend/src/lib/stores/core/TimeSeriesStore.ts` |

@@ -179,4 +179,4 @@ The service does not return prompt text, labels, translations, or user notes. `f
 | Canonical test registration | `scripts/test_runner/_backend_services.py`, `scripts/test_runner/_backend_schemas.py`, `scripts/test_runner/_backend_api.py`, `scripts/test_runner/_frontend_ai_export.py`, `scripts/test_runner/_registry.py`, `scripts/test_runner/_suites.py` |
 | Browser E2E | `frontend/e2e/ai-export/` |
 | Developer architecture | `mkdocs_src/docs/developer/architecture/patterns/ai_export_snapshot.md` |
-| Composition architecture | `mkdocs_src/docs/developer/architecture/patterns/ai_export_composition.md` |
+| Composition architecture | `mkdocs_src/docs/developer/architecture/patterns/ai_export_composition/index.md` |
