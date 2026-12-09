@@ -488,6 +488,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Il comando di backup legge `--password-file` e `--instance-key-file` con una sola apertura: un file scambiato dopo il controllo non può più essere letto al suo posto.
 - Su un'istanza bloccata dal fornitore di hosting l'amministratore vede anche i «Backup già conservati» e può scaricarli, non solo farne uno nuovo.
 - Sito della documentazione: le versioni nelle altre lingue di ogni pagina (`hreflang`) puntano alla pagina giusta dentro il sito; prima perdevano la cartella del sito.
+- **Guida utente: le bandiere dei paesi si vedono come bandiere anche su Windows** (prima comparivano due lettere), disegnate dallo stesso font delle bandiere dell'app, ospitato in casa; la guida non carica più il font delle emoji da Google Fonts.
 
 ### ⚠️ Modifiche incompatibili
 
