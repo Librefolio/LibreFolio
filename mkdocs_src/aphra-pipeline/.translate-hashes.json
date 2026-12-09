@@ -1012,7 +1012,7 @@
     "last_translated": "2026-11-05T11:20:06.273101+00:00"
   },
   "admin/cli_tools.en.md": {
-    "md5": "9245f3f8f8b7a225fa78c9533ab5fc4d",
+    "md5": "500d3d3b7ed5515ce7c8f244f0185d16",
     "langs_done": [
       "es",
       "fr",
@@ -1032,7 +1032,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 300.5,
-        "stamped_at": "2026-12-09T23:40:09.304404+00:00",
+        "stamped_at": "2026-12-09T23:59:28.189917+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -1045,7 +1045,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 426.7,
-        "stamped_at": "2026-12-09T23:40:09.304404+00:00",
+        "stamped_at": "2026-12-09T23:59:28.189917+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -1058,7 +1058,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 359.3,
-        "stamped_at": "2026-12-09T23:40:09.304404+00:00",
+        "stamped_at": "2026-12-09T23:59:28.189917+00:00",
         "stamped_by": "translate-stamp"
       }
     }
