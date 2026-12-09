@@ -948,7 +948,7 @@
     "last_translated": "2026-10-10T00:06:38.634108+00:00"
   },
   "admin/index.en.md": {
-    "md5": "c079b3f8d20922d4d3cb0b08d46660f3",
+    "md5": "8a8f10141aafaf5fc7765d35bf3968ae",
     "langs_done": [
       "es",
       "fr",
@@ -967,7 +967,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 1077.6,
-        "stamped_at": "2026-12-09T23:24:44.353539+00:00",
+        "stamped_at": "2026-12-09T23:40:09.304404+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -980,7 +980,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 886.8,
-        "stamped_at": "2026-12-09T23:24:44.353539+00:00",
+        "stamped_at": "2026-12-09T23:40:09.304404+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -993,14 +993,14 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 872.5,
-        "stamped_at": "2026-12-09T23:24:44.353539+00:00",
+        "stamped_at": "2026-12-09T23:40:09.304404+00:00",
         "stamped_by": "translate-stamp"
       }
     },
     "last_translated": "2026-11-05T11:20:06.273101+00:00"
   },
   "admin/cli_tools.en.md": {
-    "md5": "8085cd5702b2989a09b756e7a2d5e2df",
+    "md5": "9245f3f8f8b7a225fa78c9533ab5fc4d",
     "langs_done": [
       "es",
       "fr",
@@ -1020,7 +1020,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 300.5,
-        "stamped_at": "2026-12-09T23:24:33.388102+00:00",
+        "stamped_at": "2026-12-09T23:40:09.304404+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -1033,7 +1033,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 426.7,
-        "stamped_at": "2026-12-09T23:24:33.388102+00:00",
+        "stamped_at": "2026-12-09T23:40:09.304404+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -1046,13 +1046,13 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 359.3,
-        "stamped_at": "2026-12-09T23:24:33.388102+00:00",
+        "stamped_at": "2026-12-09T23:40:09.304404+00:00",
         "stamped_by": "translate-stamp"
       }
     }
   },
   "admin/settings.en.md": {
-    "md5": "750cd2baf9d6134cb11cc188d44986e6",
+    "md5": "27e1b021a59aa2a6d5c5257a2a560c57",
     "langs_done": [
       "es",
       "fr",
@@ -1074,7 +1074,7 @@
         "elapsed_s": 464.2,
         "final_structural_diff": "## STRUCTURAL DIFF REPORT (source vs translation)\n\nIssues found: 1\n\n1. BOLD_MARKERS: source=173, translated=174 (Δ+1)\n  L305: src=4 trn=5\n    EN: | Open registration, checked by your browser | ⚠️ **Registration** is **Open** and you reached LibreFolio at an address \n    TR: | Registrazione aperta, controllata dal tuo browser | ⚠️ **Registrazione** è **Aperta** e hai raggiunto LibreFolio a un \n\nSOURCE_OUTLINE (for reference):\n  # ⚙️ Global Settings\n    ## 🗂️ Settings › Administration {: #administration }\n    ## ✏️ Change a Setting\n      ### 🔓 1. Unlock the tab\n      ### 💾 2. Edit and save\n    ## 📋 What Each Setting Does\n    ## 🚪 Who Can Sign Up {: #registration }\n      ### 📢 The Open-Registration Warning {: #open-registration-warning }\n    ## 🕐 Market Data Scheduler {: #market-data-scheduler }\n      ### ⚙️ Configure the schedule\n      ### 📜 Read the scheduler log\n    ## ⏸️ Provider Pauses {: #provider-pauses }\n      ### ⏱️ How Long a Pause Lasts {: #provider-pauses-length }\n      ### 👀 Who Waits, and What You See {: #provider-pauses-effects }\n      ### 💤 In Memory {: #provider-pauses-memory }\n      ### 📋 In the Log {: #provider-pauses-log }\n    ## 🗄️ Server Caches {: #server-caches }\n    ## 🛡️ Security {: #security-tab }\n      ### 🚦 What It Lists {: #security-findings }\n      ### 🔢 The Number on the Tab {: #security-badge }\n      ### 🔄 When It Checks {: #security-refresh }\n      ### ✅ Passed Checks {: #security-passed }\n    ## 🔗 Related",
         "final_structural_issues": 1,
-        "stamped_at": "2026-12-09T23:24:46.497408+00:00",
+        "stamped_at": "2026-12-09T23:40:09.304404+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -1087,7 +1087,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 507.6,
-        "stamped_at": "2026-12-09T23:24:46.497408+00:00",
+        "stamped_at": "2026-12-09T23:40:09.304404+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -1100,7 +1100,7 @@
         "structural_diff": "## STRUCTURAL DIFF REPORT (source vs translation)\n\nIssues found: 1\n\n1. BOLD_MARKERS: source=173, translated=172 (Δ-1)\n  L6: src=1 trn=0\n    EN: Some have a variable in the `.env` file that fixes them or comes first: the **Where** column of each table says so.\n    TR: \n  L7: src=0 trn=1\n    EN: \n    TR: Algunos tienen una variable en el archivo `.env` que los fija o tiene prioridad: la columna **Dónde** de cada tabla lo i\n  L12: src=3 trn=0\n    EN: **Where:** **Settings** (gear icon in the sidebar) › **Administration**, at the right end of the tab bar on a wide scree\n    TR: \n  L13: src=2 trn=3\n    EN: Click **Administration**: it opens **Global Settings** and a second row of tabs under the first one.\n    TR: **Dónde:** **Ajustes** (icono de engranaje en la barra lateral) › **Administración**, en el extremo derecho de la barra \n  L14: src=0 trn=2\n    EN: \n    TR: Haz clic en **Administración**: se abren **Ajustes globales** y una segunda fila de pestañas debajo de la primera.\n  L17: src=1 trn=0\n    EN: | ⚙️ **Global Settings** | The settings of this page |\n    TR: |---|---|\n  L22: src=0 trn=1\n    EN: \n    TR: | 🛡️ **Seguridad** | Cómo está configurada la instancia y qué requiere tu atención: [Seguridad](#security-tab), más abaj\n  L23: src=3 trn=0\n    EN: - 👤 A user who is not an administrator has neither the group nor its tabs: their **Settings** end with **About**, and a \n    TR: \n  … and more (showing first 8 mismatches)\n\nSOURCE_OUTLINE (for reference):\n  # ⚙️ Global Settings\n    ## 🗂️ Settings › Administration {: #administration }\n    ## ✏️ Change a Setting\n      ### 🔓 1. Unlock the tab\n      ### 💾 2. Edit and save\n    ## 📋 What Each Setting Does\n    ## 🚪 Who Can Sign Up {: #registration }\n      ### 📢 The Open-Registration Warning {: #open-registration-warning }\n    ## 🕐 Market Data Scheduler {: #market-data-scheduler }\n      ### ⚙️ Configure the schedule\n      ### 📜 Read the scheduler log\n    ## ⏸️ Provider Pauses {: #provider-pauses }\n      ### ⏱️ How Long a Pause Lasts {: #provider-pauses-length }\n      ### 👀 Who Waits, and What You See {: #provider-pauses-effects }\n      ### 💤 In Memory {: #provider-pauses-memory }\n      ### 📋 In the Log {: #provider-pauses-log }\n    ## 🗄️ Server Caches {: #server-caches }\n    ## 🛡️ Security {: #security-tab }\n      ### 🚦 What It Lists {: #security-findings }\n      ### 🔢 The Number on the Tab {: #security-badge }\n      ### 🔄 When It Checks {: #security-refresh }\n      ### ✅ Passed Checks {: #security-passed }\n    ## 🔗 Related",
         "structural_issues": 1,
         "elapsed_s": 502.6,
-        "stamped_at": "2026-12-09T23:24:46.497408+00:00",
+        "stamped_at": "2026-12-09T23:40:09.304404+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -1630,7 +1630,7 @@
     }
   },
   "user/assets/detail/chart.en.md": {
-    "md5": "86bc88e0ff80b4875fd3102e0d44ab35",
+    "md5": "44780f64c8bef8c9d8ad11a2a884eb88",
     "langs_done": [
       "es",
       "fr",
@@ -1652,7 +1652,7 @@
         "elapsed_s": 410.0,
         "final_structural_diff": "## STRUCTURAL DIFF REPORT (source vs translation)\n\nIssues found: 1\n\n1. BOLD_MARKERS: source=64, translated=67 (Δ+3)\n  L39: src=4 trn=7\n    EN: - **Custom** — a whole number with **W**, **M** or **Y**, counted as 7, 30 and 365 days: `3M` is 90 days.\n    TR: - **Personalizzato** — un numero intero con **W**, **M** o **Y**, dove **W**, **M** e **Y** valgono rispettivamente 7, 3\n\nSOURCE_OUTLINE (for reference):\n  # 📈 Interactive Chart\n    ## 🔀 Prices or Rolling Return {: #primary-modes }\n      ### 🗓️ Rolling Return Window {: #rolling-return }\n    ## 🎛️ Choose what the chart shows\n      ### 📅 Date range\n      ### 💱 Convert to another currency\n      ### 📊 Line or candles, Abs or %\n    ## 🧰 Tools on the chart\n    ## 🔗 Related",
         "final_structural_issues": 1,
-        "stamped_at": "2026-12-09T23:11:04.929512+00:00",
+        "stamped_at": "2026-12-09T23:40:09.304404+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -1665,7 +1665,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 637.1,
-        "stamped_at": "2026-12-09T23:11:04.929512+00:00",
+        "stamped_at": "2026-12-09T23:40:09.304404+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -1680,7 +1680,7 @@
         "elapsed_s": 968.3,
         "final_structural_diff": "## STRUCTURAL DIFF REPORT (source vs translation)\n\nIssues found: 1\n\n1. LATEX_COUNT: source=5, translated=6 (Δ+1)\n  EN formulas:\n    L 28: $N$\n    L 30: $$ R(d) = \\frac{P(d)}{P(d-N)} - 1 $$\n    L 34: $P$\n    L 36: $N$\n    L 46: $N$\n  TRN formulas:\n    L 28: $N$\n    L 30: $$ R(d) = \\frac{P(d)}{P(d-N)} - 1 $$\n    L 34: $P$\n    L 36: $N$\n    L 46: $N$\n    L 46: $N$\n\nSOURCE_OUTLINE (for reference):\n  # 📈 Interactive Chart\n    ## 🔀 Prices or Rolling Return {: #primary-modes }\n      ### 🗓️ Rolling Return Window {: #rolling-return }\n    ## 🎛️ Choose what the chart shows\n      ### 📅 Date range\n      ### 💱 Convert to another currency\n      ### 📊 Line or candles, Abs or %\n    ## 🧰 Tools on the chart\n    ## 🔗 Related",
         "final_structural_issues": 1,
-        "stamped_at": "2026-12-09T23:11:04.929512+00:00",
+        "stamped_at": "2026-12-09T23:40:09.304404+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -10165,7 +10165,7 @@
     }
   },
   "user/dashboard/risk.en.md": {
-    "md5": "5fa1822eb99bf66f706415d314794ac7",
+    "md5": "eecdf1f2c7da9e1197e47d446275a13a",
     "langs_done": [
       "es",
       "fr",
@@ -10185,7 +10185,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 346.1,
-        "stamped_at": "2026-12-09T23:25:22.069603+00:00",
+        "stamped_at": "2026-12-09T23:40:09.304404+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -10198,7 +10198,7 @@
         "structural_diff": "## STRUCTURAL DIFF REPORT (source vs translation)\n\nIssues found: 1\n\n1. BOLD_MARKERS: source=114, translated=115 (Δ+1)\n  L3: src=3 trn=0\n    EN: The **Risk** tab of the [Dashboard](index.md) shows how risky your portfolio is, through plain questions — from what rea\n    TR: \n  L4: src=0 trn=3\n    EN: \n    TR: L'onglet **Risque** du [Tableau de bord](index.md) montre à quel point votre portefeuille est risqué, à travers des ques\n  L7: src=1 trn=0\n    EN: - 📉 **[How Much Can It Hurt?](#how-much-can-it-hurt)** — the losses your portfolio actually went through\n    TR: \n  L13: src=0 trn=1\n    EN: \n    TR: - 🚩 **[Avertissements et données manquantes](#notices)** — ce qui manquait aux données, et que faire à ce sujet\n  L24: src=1 trn=0\n    EN: **Tools shown**\n    TR: \n  L25: src=0 trn=1\n    EN: \n    TR: **Outils affichés**\n  L26: src=2 trn=0\n    EN: - **A bad day**, **Thirty bad days** — your average loss on the worst 5% of days, or of 30-day stretches → [Conditional \n    TR: \n  L27: src=1 trn=2\n    EN: - **VaR threshold** — on *Distribution of daily returns*: the daily loss that only the worst 5% of days went beyond; a d\n    TR: - **Une mauvaise journée**, **Trente mauvaises journées** — votre perte moyenne lors des 5% de jours les plus mauvais, o\n  … and more (showing first 8 mismatches)\n\nSOURCE_OUTLINE (for reference):\n  # 🛡️ Risk Tab\n    ## 📉 How Much Can It Hurt? {: #how-much-can-it-hurt }\n    ## 📈 How Does It Move? {: #how-does-it-move }\n    ## 🧩 Am I as Diversified as I Think? {: #diversification }\n    ## ⚖️ Am I Being Paid for This Risk? {: #being-paid }\n    ## 🔮 What If…? {: #what-if }\n    ## 🚩 Notices and Missing Data {: #notices }\n    ## 🔎 Good to Know {: #good-to-know }\n    ## 🔗 Related {: #related }",
         "structural_issues": 1,
         "elapsed_s": 437.9,
-        "stamped_at": "2026-12-09T23:25:22.069603+00:00",
+        "stamped_at": "2026-12-09T23:40:09.304404+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -10211,7 +10211,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 408.7,
-        "stamped_at": "2026-12-09T23:25:22.069603+00:00",
+        "stamped_at": "2026-12-09T23:40:09.304404+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -10263,7 +10263,7 @@
     }
   },
   "user/assets/correlation.en.md": {
-    "md5": "c7e631d72cb196e7b0083236ade934b9",
+    "md5": "8fb75f551028e77712b50ef6eaf726eb",
     "langs_done": [
       "es",
       "fr",
@@ -10285,7 +10285,7 @@
         "elapsed_s": 341.9,
         "final_structural_diff": "## STRUCTURAL DIFF REPORT (source vs translation)\n\nIssues found: 2\n\n1. LINK_URLS: URL set differs.\n2. LINK_COUNT: source=44, translated=43 (Δ-1)\n  L3: src=2 trn=1\n    EN: The **Correlation** tab of the [Assets page](index.md) asks the same questions of a **selection of assets** you put toge\n    TR: La scheda **Correlazione** della [pagina Asset](index.md) pone le stesse domande su una **selezione di asset** che hai m\n\nSOURCE_OUTLINE (for reference):\n  # 🧪 Correlation Tab\n    ## 🧺 Building the Selection {: #building-the-selection }\n    ## 🕸️ Correlation {: #correlation }\n    ## 📉 How Much Did Each of These Hurt? {: #how-much-did-each-hurt }\n    ## 📈 How Did Each One Move? {: #how-did-each-move }\n    ## ⚖️ What Did Each of These Pay for Its Risk? {: #what-did-each-pay }\n      ### 🎯 Choosing the Benchmark {: #choosing-the-benchmark }\n    ## ⏮️ What If…? {: #what-if }\n    ## 🚩 Notices and Missing Data {: #each-section-speaks-for-itself }\n    ## 🔎 Good to Know {: #reading-the-numbers }\n    ## 🔗 Related {: #related }",
         "final_structural_issues": 2,
-        "stamped_at": "2026-12-09T23:24:53.178567+00:00",
+        "stamped_at": "2026-12-09T23:40:09.304404+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -10298,7 +10298,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 206.6,
-        "stamped_at": "2026-12-09T23:24:53.178567+00:00",
+        "stamped_at": "2026-12-09T23:40:09.304404+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -10311,7 +10311,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 415.7,
-        "stamped_at": "2026-12-09T23:24:53.178567+00:00",
+        "stamped_at": "2026-12-09T23:40:09.304404+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -11866,7 +11866,7 @@
     }
   },
   "admin/users.en.md": {
-    "md5": "6ed7b3774f8e2d1ede9156b6b7594b7f",
+    "md5": "3d25eaf515f427faa9841ba30875deb3",
     "langs_done": [
       "es",
       "fr",
@@ -11886,7 +11886,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 295.3,
-        "stamped_at": "2026-12-09T23:24:48.697652+00:00",
+        "stamped_at": "2026-12-09T23:40:09.304404+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -11899,7 +11899,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 425.7,
-        "stamped_at": "2026-12-09T23:24:48.697652+00:00",
+        "stamped_at": "2026-12-09T23:40:09.304404+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -11912,7 +11912,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 371.7,
-        "stamped_at": "2026-12-09T23:24:48.697652+00:00",
+        "stamped_at": "2026-12-09T23:40:09.304404+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -12024,7 +12024,7 @@
     }
   },
   "admin/backup_restore.en.md": {
-    "md5": "2961318904b4f351349f06d028602f64",
+    "md5": "0eb8e07f6b4e6acd2a1de1f3021a01e8",
     "langs_done": [
       "es",
       "fr",
@@ -12044,7 +12044,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 419.7,
-        "stamped_at": "2026-12-09T23:24:26.713281+00:00",
+        "stamped_at": "2026-12-09T23:40:09.304404+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -12059,7 +12059,7 @@
         "elapsed_s": 416.6,
         "final_structural_diff": "## STRUCTURAL DIFF REPORT (source vs translation)\n\nIssues found: 1\n\n1. LINK_URLS: URL set differs.\n\nSOURCE_OUTLINE (for reference):\n  # 💾 Backup, Restore and Moving Your Instance\n    ## 🖱️ Quick Start: Back Up from the App {: #quick-start }\n    ## 📦 What a Backup Holds {: #contents }\n      ### 🧭 What Follows {: #what-follows }\n    ## ⬇️ Make a Backup {: #create }\n      ### 🖱️ From Settings › Administration › Backup {: #settings-backup }\n      ### ⌨️ From the Command Line {: #command-line }\n  # Docker: the archive appears in its own folder of ./LibreFolio-data/backups/ on the host\n  # Host installation: the archive goes into its own folder of backups/ in the data directory\n  # A secure backup (.lfbk): the password is asked twice\n      ### 🗃️ Backups Kept on the Server {: #kept-backups }\n      ### 🧹 Automatic Clean-up {: #backup-cleanup }\n      ### 📊 The Space Bar {: #space-used }\n      ### 🗄️ Keep Copies Off the Server {: #keep-copies }\n      ### 🧰 Backups with restic or Backrest {: #restic }\n  # /etc/librefolio-restic.env: where the copies go, and the file with restic's password\n    ## 🔐 Secure Backups {: #secure }\n    ## 🔎 Check a Backup {: #check }\n  # Is the archive whole, and what does it hold?\n  # Can this installation restore it? A restore tried on a copy\n  # A secure backup: the same commands ask its password first\n    ## ♻️ Restore on This Installation {: #restore }\n      ### 🖱️ Restore from Settings › Administration › Backup {: #restore-settings }\n        #### 📋 What the Report Says\n        #### 🏁 How It Went\n        #### ⏳ A Restore Waiting\n      ### 📤 The Upload Limit of a Restore {: #restore-upload-limit }\n      ### ⌨️ Restore from the Command Line {: #restore-command }\n  # 1. Check the archive on a copy, read the report, then type \"restore\" to confirm\n  # 2. Restart LibreFolio: its next start applies the restore\n  # 3. See how it went\n      ### 🔄 What the Next Start Does {: #next-start }\n      ### 🔌 Who Starts LibreFolio Again {: #supervisors }\n    ## 🔗 Related",
         "final_structural_issues": 1,
-        "stamped_at": "2026-12-09T23:24:26.713281+00:00",
+        "stamped_at": "2026-12-09T23:40:09.304404+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -12072,13 +12072,13 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 474.2,
-        "stamped_at": "2026-12-09T23:24:26.713281+00:00",
+        "stamped_at": "2026-12-09T23:40:09.304404+00:00",
         "stamped_by": "translate-stamp"
       }
     }
   },
   "user/settings/plugins.en.md": {
-    "md5": "5853794f6f03a67fa239b972b6e26fa7",
+    "md5": "88ac9d13920bd4ccb97c609713dbabe5",
     "langs_done": [
       "es",
       "fr",
@@ -12098,7 +12098,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 422.8,
-        "stamped_at": "2026-12-09T23:25:44.962866+00:00",
+        "stamped_at": "2026-12-09T23:40:09.304404+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -12111,7 +12111,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 359.5,
-        "stamped_at": "2026-12-09T23:25:44.962866+00:00",
+        "stamped_at": "2026-12-09T23:40:09.304404+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -12124,7 +12124,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 271.5,
-        "stamped_at": "2026-12-09T23:25:44.962866+00:00",
+        "stamped_at": "2026-12-09T23:40:09.304404+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -12234,7 +12234,7 @@
     }
   },
   "admin/configuration_security.en.md": {
-    "md5": "488636cb491b0b3faf39eb4ed63ac069",
+    "md5": "2a3555ff2eb91144faef0a18fe89e8d6",
     "langs_done": [
       "es",
       "fr",
@@ -12254,7 +12254,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 1133.6,
-        "stamped_at": "2026-12-09T23:24:37.714183+00:00",
+        "stamped_at": "2026-12-09T23:40:09.304404+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -12269,7 +12269,7 @@
         "elapsed_s": 1274.4,
         "final_structural_diff": "## STRUCTURAL DIFF REPORT (source vs translation)\n\nIssues found: 1\n\n1. BOLD_MARKERS: source=38, translated=40 (Δ+2)\n  L35: src=0 trn=1\n    EN: | ❌ `error` | `LIBREFOLIO_BACKUP_MAX_UPLOAD_MB cannot be used: expected a whole number of megabytes, 0 for no limit; res\n    TR: | ❌ `error` | `LIBREFOLIO_BACKUP_MAX_UPLOAD_MB cannot be used: expected a whole number of megabytes, 0 for no limit; res\n  L36: src=0 trn=1\n    EN: | ❌ `error` | `LIBREFOLIO_BACKUP_MAX_RESTORE_MB cannot be used: expected a whole number of megabytes, 0 for no limit; re\n    TR: | ❌ `error` | `LIBREFOLIO_BACKUP_MAX_RESTORE_MB cannot be used: expected a whole number of megabytes, 0 for no limit; re\n  L77: src=1 trn=0\n    EN: LibreFolio **always enforces** one, in every profile: there is no setting to turn it off. It is kept\n    TR: Une Content-Security-Policy indique au navigateur ce qu'une page peut exécuter et où elle peut se\n  L78: src=0 trn=1\n    EN: as narrow as it can be while LibreFolio works as it always did, and widened only where LibreFolio\n    TR: connecter. LibreFolio **en applique toujours** une, dans chaque profil : aucun paramètre ne permet de la\n  L88: src=1 trn=0\n    EN: | The scripts of the web app's build, the files under `/_app/` | `script-src 'self'`, the same `connect-src` as the page\n    TR: | Les pages de l'application web | `worker-src 'self' blob:` | Les workers du lecteur PDF |\n  L90: src=0 trn=1\n    EN: | Every response, with [Frame Protection](#frame-protection) on | `frame-ancestors 'self'` | Only LibreFolio's own pages\n    TR: | Les scripts du build de l'application web, les fichiers sous `/_app/` | `script-src 'self'`, le même `connect-src` que\n  L92: src=2 trn=0\n    EN: **The PDF preview asks nothing of a third party.** The viewer's engine is LibreFolio's own copy, and `connect-src` stays\n    TR: | Chaque réponse, lorsque la [Protection des cadres](#frame-protection) est activée | `frame-ancestors 'self'` | Seules \n  L99: src=0 trn=1\n    EN: \n    TR: utilisateurs connectés uniquement). La première fois, **le serveur** télécharge le fichier depuis\n  … and more (showing first 8 mismatches)\n\nSOURCE_OUTLINE (for reference):\n  # 🛡️ Configuration: Checks and Protections\n    ## 🩺 Startup Checks {: #startup-checks }\n    ## 🛡️ Browser Protections {: #browser-protections }\n      ### 🛡️ The Content-Security-Policy {: #csp }\n        #### 🕵️ A Script You Did Not Send {: #csp-blocked-script }\n        #### 🔗 A Public Address That Cannot Be Used {: #csp-public-url }\n        #### 📡 The Address Check of a Share Link {: #csp-address-check }\n      ### 🖼️ Frame Protection {: #frame-protection }\n      ### 📋 The Report-Only Policy {: #csp-report-only }\n    ## ⏹️ Stopping the Server {: #shutdown }\n    ## 🔗 Related",
         "final_structural_issues": 1,
-        "stamped_at": "2026-12-09T23:24:37.714183+00:00",
+        "stamped_at": "2026-12-09T23:40:09.304404+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -12282,7 +12282,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 1324.2,
-        "stamped_at": "2026-12-09T23:24:37.714183+00:00",
+        "stamped_at": "2026-12-09T23:40:09.304404+00:00",
         "stamped_by": "translate-stamp"
       }
     }
