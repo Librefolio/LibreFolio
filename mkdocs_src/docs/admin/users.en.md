@@ -108,7 +108,7 @@ LibreFolio turns off the actions the server would refuse and explains why under 
 | *The instance is full: free a place to reactivate it.* | **Reactivate** | Deactivate or delete another account, or revoke an invitation; the command line's `user activate` goes past the limit |
 | *An administrator must be demoted before it can be deleted.* | **Delete** | **Remove administrator** first, then **Delete** |
 | *It waits for its setup: it keeps its role until then.* | **Remove administrator**, for the initial administrator [waiting for its setup link](#pending-setup) | [Cancel its setup link](#cancel-setup), or **Delete** the account, with no **Remove administrator** first |
-| *This administrator account activates through its setup link. If the link is lost, run `dev.py user setup-link` on the server.* | No **Reactivate**: **Cancel setup link** in its place | Have its setup link used, or give a new one: see [Waiting for Its Setup Link](#pending-setup) |
+| *This administrator account activates through its setup link. If the link is lost, run «dev.py user setup-link» on the server, or ask your hosting provider.* | No **Reactivate**: **Cancel setup link** in its place | Have its setup link used, or give a new one: see [Waiting for Its Setup Link](#pending-setup) |
 | *This account is protected: nobody can deactivate, demote or delete it.* | **Deactivate**, **Cancel setup link**, **Remove administrator**, **Delete**, **Password-reset link**, **Sign out everywhere** | Nothing: the server refuses them for the **Protected** account |
 
 - 👑 The instance always keeps an active administrator. Your own row has no actions: to step down, make another account an administrator, then ask them to remove your rights.
@@ -117,7 +117,7 @@ LibreFolio turns off the actions the server would refuse and explains why under 
 
 With **Require Email Verification** on ([Global Settings](settings.md)), a new account waits until its owner confirms the address with the link LibreFolio emails them. Until then:
 
-- 🏷️ the row shows **Waiting for verification** instead of **Deactivated**, even after the link has expired. Hover over the badge for the hint, or open the row: under the buttons it reads *Its owner has not opened the verification link yet: signing in offers to send a new one. Reactivate lets the account in at once, without the email.*;
+- 🏷️ the row shows **Waiting for verification** instead of **Deactivated**, even after the link has expired. Point at or click the information icon next to the badge for the hint: *Its owner has not opened the verification link yet: signing in offers to send a new one. Reactivate lets the account in at once, without the email.*;
 - 📏 it takes a place while its link is live: 24 hours after the last link was sent;
 - ✅ **Reactivate** lets it in at once: it can sign in, and the links already sent stop working. With the link still live, no free place is needed (its own is already counted): it works even on a full instance, as `user activate` on the [command line](cli_tools.md) does, without a limit warning. With the link expired, a free place is needed, as for any deactivated account;
 - 🗑️ **Delete** removes it, as any account;
@@ -166,7 +166,7 @@ When the link went to the wrong person, or someone else may have seen it (a forw
 
 1. Open the row and click **Cancel setup link**.
 
-    The dialog asks *Cancel the setup link of {username}?* and explains: *The link already handed over stops working. The account keeps waiting for its setup: a new link comes from «dev.py user setup-link» on the server.*
+    The dialog asks *Cancel the setup link of {username}?* and explains: *The link already handed over stops working. The account keeps waiting for its setup: a new link comes from «dev.py user setup-link» on the server, or from your hosting provider.*
 
 2. Click **Cancel the link**.
 

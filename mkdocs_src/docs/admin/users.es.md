@@ -108,7 +108,7 @@ LibreFolio desactiva las acciones que el servidor rechazaría y explica por qué
 | *La instancia está llena: libera una plaza para reactivarla.* | **Reactivar** | Desactiva o elimina otra cuenta, o revoca una invitación; `user activate` de la línea de comandos omite el límite |
 | *Hay que degradar a un administrador antes de poder eliminarlo.* | **Eliminar** | **Quitar administrador** primero y luego **Eliminar** |
 | *Espera su configuración: conserva su rol hasta entonces.* | **Quitar administrador**, para el administrador inicial [esperando su enlace de configuración](#pending-setup) | [Cancela su enlace de configuración](#cancel-setup) o **Elimina** la cuenta, sin **Quitar administrador** primero |
-| *Esta cuenta de administrador se activa mediante su enlace de configuración. Si el enlace se pierde, ejecuta `dev.py user setup-link` en el servidor.* | Sin **Reactivar**: **Cancelar enlace de configuración** en su lugar | Haz que se use su enlace de configuración o proporciona uno nuevo: consulta [Esperando su enlace de configuración](#pending-setup) |
+| *Esta cuenta de administrador se activa mediante su enlace de configuración. Si el enlace se pierde, ejecuta «dev.py user setup-link» en el servidor, o pregunta a tu proveedor de alojamiento.* | Sin **Reactivar**: **Cancelar enlace de configuración** en su lugar | Haz que se use su enlace de configuración o proporciona uno nuevo: consulta [Esperando su enlace de configuración](#pending-setup) |
 | *Esta cuenta está protegida: nadie puede desactivarla, degradarla ni eliminarla.* | **Desactivar**, **Cancelar enlace de configuración**, **Quitar administrador**, **Eliminar**, **Enlace para restablecer contraseña**, **Cerrar sesión en todos los dispositivos** | Nada: el servidor los rechaza para la cuenta **Protegida** |
 
 - 👑 La instancia siempre conserva un administrador activo. Tu propia fila no tiene acciones: para renunciar, haz administradora a otra cuenta y luego pídele que te quite los derechos.
@@ -117,7 +117,7 @@ LibreFolio desactiva las acciones que el servidor rechazaría y explica por qué
 
 Con **Requerir verificación de correo electrónico** activado ([Configuración global](settings.md)), una cuenta nueva espera hasta que su propietario confirme la dirección con el enlace que LibreFolio le envía por correo. Hasta entonces:
 
-- 🏷️ la fila muestra **Esperando verificación** en lugar de **Desactivada**, incluso después de que el enlace haya caducado. Pasa el cursor sobre la insignia para ver la pista o abre la fila: debajo de los botones dice *Su propietario aún no ha abierto el enlace de verificación: al iniciar sesión se ofrece enviar uno nuevo. Reactivar deja entrar a la cuenta de inmediato, sin el correo*;
+- 🏷️ la fila muestra **Esperando verificación** en lugar de **Desactivada**, incluso después de que el enlace haya caducado. Pasa el cursor sobre el icono de información junto a la insignia, o haz clic en él, para ver la pista: *Su propietario aún no ha abierto el enlace de verificación: al iniciar sesión se ofrece enviar uno nuevo. Reactivar deja entrar a la cuenta de inmediato, sin el correo*;
 - 📏 ocupa una plaza mientras su enlace está vigente: 24 horas después de que se envió el último enlace;
 - ✅ **Reactivar** la deja entrar de inmediato: puede iniciar sesión y los enlaces ya enviados dejan de funcionar. Con el enlace aún vigente, no hace falta una plaza libre (la suya ya está contada): funciona incluso en una instancia llena, como hace `user activate` en la [línea de comandos](cli_tools.md), sin aviso de límite. Con el enlace caducado, hace falta una plaza libre, como para cualquier cuenta desactivada;
 - 🗑️ **Eliminar** la borra, como cualquier cuenta;
@@ -166,7 +166,7 @@ Cuando el enlace llegó a la persona equivocada, o puede que otra persona lo hay
 
 1. Abre la fila y haz clic en **Cancelar enlace de configuración**.
 
-    El diálogo pregunta *¿Cancelar el enlace de configuración de {username}?* y explica: *El enlace ya entregado deja de funcionar. La cuenta sigue esperando su configuración: un enlace nuevo se obtiene con «dev.py user setup-link» en el servidor.*
+    El diálogo pregunta *¿Cancelar el enlace de configuración de {username}?* y explica: *El enlace ya entregado deja de funcionar. La cuenta sigue esperando su configuración: un enlace nuevo se obtiene con «dev.py user setup-link» en el servidor, o de tu proveedor de alojamiento.*
 
 2. Haz clic en **Cancelar el enlace**.
 
@@ -192,7 +192,7 @@ Un nombre de usuario nuevo no puede contener `@`: al iniciar sesión, LibreFolio
 
 ??? info "Datos de una versión anterior"
 
-    Una cuenta creada por una versión anterior puede tener un nombre de usuario con @, por ejemplo `anna@example.com`:
+    Una cuenta creada por una versión anterior puede tener un nombre de usuario con `@`, por ejemplo `anna@example.com`:
 
     - 🏷️ el nombre de usuario se queda como está: nada lo renombra. El usuario puede cambiarlo en su propio [Perfil](../user/settings/profile.md), por un nombre sin `@`;
     - 🔑 la cuenta inicia sesión con su propia dirección de correo electrónico. El nombre de usuario funciona al iniciar sesión solo mientras ninguna cuenta lo tenga como dirección de correo electrónico: una dirección escrita identifica a la cuenta que la posee;

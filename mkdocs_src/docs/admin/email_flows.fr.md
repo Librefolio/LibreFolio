@@ -216,9 +216,9 @@ C'est sûr car modifier l'adresse e-mail d'un compte demande le mot de passe act
 
 | État de l'instance | Ce que la page affiche |
 | --- | --- |
-| E-mail **Prêt** et un `LIBREFOLIO_PUBLIC_URL` utilisable | **Mot de passe oublié ?** ouvre le formulaire correspondant, sans les commandes serveur (elles restent dans [Outils en ligne de commande](cli_tools.md#reset-a-password-or-lock-an-account)). Après une demande, le formulaire indique *E-mail envoyé : vérifiez aussi votre dossier de spam.*, le même message pour tous, et son bouton décompte 5 minutes, l'intervalle pour un compte, avant la prochaine demande ; un rechargement de la page conserve le décompte. |
-| Sinon | Cette commande, ouverte, sous l'avertissement : *La récupération par e-mail n'est pas disponible sur cette instance. Réinitialisez votre mot de passe depuis le terminal du serveur, ou demandez à votre administrateur un lien de réinitialisation de mot de passe.* |
-| La page ne peut pas lire la configuration de l'instance depuis le serveur | Seul le conseil : *Demandez à votre administrateur un lien de réinitialisation de mot de passe : il peut en créer un pour votre compte.* |
+| E-mail **Prêt** et un `LIBREFOLIO_PUBLIC_URL` utilisable | **Mot de passe oublié ?** ouvre le formulaire correspondant, sans les commandes serveur (elles restent dans [Outils en ligne de commande](cli_tools.md#reset-a-password-or-lock-an-account)). Après une demande, le formulaire indique *E-mail envoyé : vérifiez aussi votre dossier de spam.*, le même message pour tous, et son bouton décompte 5 minutes, l'intervalle pour un compte, avant la prochaine demande ; un rechargement de la page conserve le décompte. Sur une instance gérée, le conseil de la dernière ligne s'affiche aussi sous le formulaire. |
+| Sinon, sur votre propre installation | Cette commande, ouverte, sous l'avertissement : *La récupération par e-mail n'est pas disponible sur cette instance. Réinitialisez votre mot de passe depuis le terminal du serveur, ou demandez à votre administrateur un lien de réinitialisation de mot de passe.* |
+| Sinon, sur une instance gérée, ou lorsque la page ne peut pas lire la configuration de l'instance depuis le serveur | Seul le conseil : *Demandez à votre administrateur un lien de réinitialisation de mot de passe : il peut en créer un pour votre compte.* |
 
 Un administrateur crée ce lien dans **Paramètres › Administration › Utilisateurs**, même sans e-mail ([Liens de réinitialisation de mot de passe](users.md#reset-links)).
 
@@ -420,7 +420,7 @@ Ils n'attendent jamais :
 | Cas | Texte |
 | --- | --- |
 | L'e-mail peut partir | *Compte créé. Nous vous envoyons un e-mail avec un lien pour l'activer : ouvrez-le dans les 24 heures, puis connectez-vous. Pas d'e-mail après quelques minutes ? Vérifiez le dossier de spam, puis connectez-vous avec votre nom d'utilisateur et votre mot de passe : un nouveau lien vous sera proposé.* |
-| L'adresse client a déjà eu les e-mails de `LIBREFOLIO_SIGNUP_EMAILS_PER_ADDRESS` inscriptions (20 par défaut) dans la dernière heure, ou la limite horaire de l'instance est épuisée | *Compte créé, mais l'e-mail d'activation n'a pas pu partir maintenant. Réessayez dans environ N minutes : connectez-vous avec votre nom d'utilisateur et votre mot de passe, et un nouveau lien vous sera proposé.* |
+| L'adresse client a déjà eu les e-mails de `LIBREFOLIO_SIGNUP_EMAILS_PER_ADDRESS` inscriptions (20 par défaut) dans la dernière heure, ou la limite horaire de l'instance est épuisée | *Compte créé. E-mail d'activation bloqué après trop de tentatives : réessayez dans environ N minutes en saisissant votre nom d'utilisateur et votre mot de passe sur la page de connexion pour en recevoir un nouveau.* |
 
 - N est exact : le temps jusqu'à ce que les deux compteurs admettent un nouvel e-mail ([Limites sur les e-mails d'activation et de réinitialisation de mot de passe](#activation-limits)).
 - Derrière un proxy inverse auquel LibreFolio ne fait pas confiance, sur une adresse locale (la configuration Docker habituelle), rien n'est compté par adresse, donc le second texte ne s'affiche jamais ([Mots de passe oubliés](#forgot-password)).

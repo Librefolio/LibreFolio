@@ -305,6 +305,7 @@ Ogni rilevamento indica cosa non va, con un'icona e un colore: ❌ un **errore**
 | Crittografia email | ⚠️ Le email, i loro link e la password SMTP viaggiano non crittografati verso un server esterno alla tua rete locale | **Apri la scheda Email** |
 | Link nelle email | ℹ️ L'email funziona, ma `LIBREFOLIO_PUBLIC_URL` non è impostata. ⚠️ `LIBREFOLIO_PUBLIC_URL` non può essere usata all'inizio di un link | **Apri la scheda Email** |
 | Segreti dei plugin | ❌ I segreti dei plugin a livello di istanza non possono essere letti con la chiave dell'istanza | **Apri le impostazioni dei plugin**, in **Impostazioni › Plugin** |
+| Controllo della chiave | ❌ La chiave dell'istanza non è quella con cui sono stati scritti i dati di questa istanza: rimetti la chiave giusta, oppure accetta quella nuova di proposito ([Il controllo della chiave](configuration_secrets.md#instance-key-check)) | **Apri le impostazioni dei plugin**, in **Impostazioni › Plugin** |
 | Registrazione aperta, controllata dal tuo browser | ⚠️ **Registrazione** è **Aperta** e hai raggiunto LibreFolio a un indirizzo esterno alla tua rete locale, come per [l'avviso sopra le pagine](#open-registration-warning) | **Cambia chi può registrarsi**, in **Impostazioni globali**. **Nessun link** quando `LIBREFOLIO_REGISTRATION` imposta la modalità: il rilevamento indica invece quella variabile |
 | Uno script bloccato, controllato dal tuo browser | ⚠️ Uno script che LibreFolio non ha inviato, aggiunto da un proxy, una CDN o un'estensione del browser, è stato bloccato in questa scheda del browser: il rilevamento ne indica le fonti. Scompare quando chiudi la scheda del browser. Non si corregge sul server, ma nel proxy, nella CDN o nell'estensione: [Uno script che non hai inviato](configuration_security.md#csp-blocked-script) | — |
 
@@ -314,7 +315,7 @@ Ogni riga ha un pulsante di aiuto, scelto in base a chi può risolvere il contro
 
 Un controllo senza una pagina propria e senza supporto non ha pulsante.
 
-I rilevamenti senza link si correggono nella configurazione del server (**file `.env`**) e richiedono un riavvio: cosa fare per ciascuno è nella tabella dei «Controlli all'avvio» in [Configurazione](configuration.md), dove il log del server riporta gli stessi controlli.
+I rilevamenti senza link si correggono nella configurazione del server (**file `.env`**) e richiedono un riavvio: cosa fare per ciascuno è nella tabella dei [Controlli all'avvio](configuration_security.md#startup-checks), dove il log del server riporta gli stessi controlli.
 
 ### 🔢 Il numero sulla scheda {: #security-badge }
 

@@ -11,7 +11,7 @@ Vous trouverez ici :
 - comment en [créer une](#create), depuis l'application ou la ligne de commande, et comment [conserver des copies hors du serveur](#keep-copies) ;
 - comment la [vérifier](#check) et comment la [restaurer](#restore), depuis l'application ou la ligne de commande.
 
-Toutes les options et tous les messages des commandes : « Sauvegarder l'instance », dans [Outils d'administration en ligne de commande](cli_tools.md).
+Toutes les options et tous les messages des commandes : [Outils d’administration en ligne de commande : sauvegardes](cli_backup.md#backup).
 
 !!! tip "🗓️ Faites-en une avant chaque mise à jour"
 
@@ -79,7 +79,7 @@ Jamais dans l'archive :
 | Sauvegarde | La clé d'instance | Restaurée sur une installation disposant d'une autre clé |
 | --- | --- | --- |
 | [Sécurisée](#secure), clé générée par LibreFolio | Voyage avec les données | Les secrets sont rechiffrés avec la clé de l'installation qui la reçoit : rien à faire |
-| En clair ; [scellée](backup_sealed.md#sealed) ; sécurisée avec une clé issue de l'environnement (`LIBREFOLIO_INSTANCE_KEY`, `LIBREFOLIO_INSTANCE_KEY_FILE`) ou inutilisable | Reste à l'écart | Les secrets restent enregistrés mais illisibles ; LibreFolio n'utilise jamais une valeur erronée. **Paramètres › Plugins** indique sous chacun d'eux *Enregistré, mais la clé de cette instance ne peut pas le lire : saisissez-le à nouveau.* |
+| En clair ; [scellée](backup_sealed.md#sealed) ; sécurisée avec une clé issue de l'environnement (`LIBREFOLIO_INSTANCE_KEY`, `LIBREFOLIO_INSTANCE_KEY_FILE`) ou inutilisable | Reste à l'écart | Les secrets restent enregistrés mais illisibles ; LibreFolio n'utilise jamais une valeur erronée. **Paramètres › Plugins** indique sous chacun d'eux *Enregistré, mais la clé de cette instance ne peut pas le lire. Si un administrateur peut remettre l'ancienne clé, c'est à faire d'abord ; sinon, saisissez-le à nouveau.* |
 
 Si vous avez encore l'ancienne clé, remettez-la en place **avant** que quiconque saisisse à nouveau un secret : un secret saisi avec la nouvelle clé deviendrait illisible dès que l'ancienne sera rétablie. Ne saisissez à nouveau les secrets que si l'ancienne clé est perdue.
 
@@ -87,7 +87,7 @@ Si vous avez encore l'ancienne clé, remettez-la en place **avant** que quiconqu
 2. **Sur le serveur, dans `secrets/` du répertoire de données** : placez votre copie de `secrets/instance.key` à la place de celle qui a été générée. Ou, **dans `.env`**, redéfinissez l'ancienne valeur de la variable (« La clé d'instance » dans [Variables d'environnement](configuration.md)).
 3. Redémarrez LibreFolio.
 
-Si l'installation conserve sa propre clé, ou si ses secrets sont déjà chiffrés avec sa clé, elle utilise l'ancienne clé lors de la restauration : **depuis la ligne de commande**, restaurez avec `--instance-key-file` et votre copie de l'ancienne clé ; la vérification rechiffre ces secrets avec la clé de cette installation (« La clé d'instance d'une autre installation » dans [Outils d'administration en ligne de commande](cli_tools.md)).
+Si l'installation conserve sa propre clé, ou si ses secrets sont déjà chiffrés avec sa clé, elle utilise l'ancienne clé lors de la restauration : **depuis la ligne de commande**, restaurez avec `--instance-key-file` et votre copie de l'ancienne clé ; la vérification rechiffre ces secrets avec la clé de cette installation ([La clé d’instance d’une autre installation](cli_backup.md#backup-restore-instance-key)).
 
 Pour les paramètres de toute l'instance, chaque démarrage journalise l'erreur *Secrets de plugin enregistrés que la clé d'instance ne peut pas lire : …*, avec leur nombre, jusqu'à ce qu'ils soient saisis à nouveau ou que l'ancienne clé soit rétablie. Aucun plugin livré avec LibreFolio n'en conserve aujourd'hui.
 
@@ -162,7 +162,7 @@ La commande affiche le chemin de l'archive et son `SHA-256:`.
 - 🙈 Il n'existe pas de `--password` : tous les utilisateurs du serveur lisent les commandes en cours d'exécution (`ps`), et le shell les conserve dans son historique.
 - 📏 Règles de mot de passe, comme dans Paramètres › Administration › Sauvegarde : au moins 12 caractères, une lettre majuscule, une lettre minuscule, un chiffre et un symbole. Sinon, la commande s'arrête avant d'écrire quoi que ce soit : `❌ The password of a backup needs at least 12 characters, with an uppercase and a lowercase letter, a digit and a symbol (password_too_weak: min_length, digit)`.
 - 🤖 Sans terminal (cron, script), `--encrypt` seul s'arrête : `❌ A password is needed: give it with --password-file or --password-stdin, or run the command at a terminal (password_required)`.
-- 📖 Toutes les options, tous les avertissements et toutes les erreurs : « Sauvegarder l'instance » et « Sauvegarder avec Docker » dans [Outils d'administration en ligne de commande](cli_tools.md).
+- 📖 Toutes les options, tous les avertissements et toutes les erreurs : [Sauvegarder l’instance](cli_backup.md#backup) et [Sauvegarder avec Docker](cli_backup.md#backup-docker) dans Outils d’administration en ligne de commande : sauvegardes.
 
 ??? example "🐳 Le mot de passe des sauvegardes comme secret Docker"
 
@@ -189,7 +189,7 @@ La commande affiche le chemin de l'archive et son `SHA-256:`.
 
 ### 🗃️ Sauvegardes conservées sur le serveur {: #kept-backups }
 
-Une sauvegarde créée depuis l'application ou la ligne de commande reste sur le serveur jusqu'à ce que vous la supprimiez, ou jusqu'à ce que le [nettoyage automatique](#backup-cleanup) la retire. Chacune possède son propre dossier dans `backups/` du répertoire de données : moment de création (UTC), origine (`ui` pour l'application, `cli` pour la ligne de commande) et un code court qui distingue deux sauvegardes de la même seconde. L'archive qu'il contient conserve son nom habituel, `.zip`, `.lfbk` ou `.tar` :
+Une sauvegarde créée depuis l'application ou la ligne de commande reste sur le serveur jusqu'à ce que vous la supprimiez, ou jusqu'à ce que le [nettoyage automatique](#backup-cleanup) la retire. Chacune possède son propre dossier dans `backups/` du répertoire de données : moment de création (UTC), origine (`ui` pour l'application, `cli` pour la ligne de commande, `panel` pour le panneau d'hébergement) et un code court qui distingue deux sauvegardes de la même seconde. L'archive qu'il contient conserve son nom habituel, `.zip`, `.lfbk` ou `.tar` :
 
 ```text
 backups/librefolio-backup-20261015-121500-ui-1a2b3c4d/librefolio-backup-20261015-121500.zip
@@ -199,7 +199,7 @@ backups/librefolio-backup-20261015-121500-ui-1a2b3c4d/librefolio-backup-20261015
 
 **Où les voir** : **Paramètres › Administration › Sauvegarde**, sous *Sauvegardes sur ce serveur*, ou **Fichiers › Sauvegardes**, la même liste ; administrateurs uniquement. **Actualiser**, en haut de la liste, la relit : une sauvegarde créée depuis la ligne de commande n'apparaît qu'à ce moment-là. Pour chaque sauvegarde :
 
-- 📅 date et heure de création, et origine : application ou ligne de commande ;
+- 📅 date et heure de création, et origine (**Créée depuis**) : **Application**, **Ligne de commande** ou, sur une instance exploitée par un hébergeur, **Panneau d'hébergement** ;
 - 🔐 type : en clair, avec mot de passe ([sécurisée](#secure)) ou [scellée](backup_sealed.md#sealed) ;
 - 📏 taille et SHA-256 : cliquez pour copier la somme de contrôle complète et la comparer à celle du fichier téléchargé ;
 - 📦 **Une fois restaurée** : l'espace occupé par son contenu une fois restauré, non compressé, c'est-à-dire ce que prendra une restauration ; pointez dessus pour voir ses parties : la base de données, les fichiers téléversés, les rapports de courtier et les autres fichiers. Une sauvegarde sans cette information affiche « — » ;
@@ -219,8 +219,8 @@ backups/librefolio-backup-20261015-121500-ui-1a2b3c4d/librefolio-backup-20261015
 
 | Limite | Ce qu'elle fait | Désactivée |
 | --- | --- | --- |
-| Taille totale, en Mo | Lorsque les sauvegardes conservées pèsent plus, les plus anciennes sont supprimées jusqu'à ce que le reste tienne | `0` |
-| Âge maximal, en jours | Une sauvegarde plus ancienne est supprimée | `0` |
+| **Limite d'espace total (Mo)** | Lorsque les sauvegardes conservées pèsent plus, les plus anciennes sont supprimées jusqu'à ce que le reste tienne | `0` |
+| **Conserver les sauvegardes (jours)** | Une sauvegarde plus ancienne est supprimée | `0` |
 
 - 🛡️ **La dernière sauvegarde est toujours conservée**, quelles que soient les limites.
 - ⏰ Le nettoyage s'exécute après chaque sauvegarde et au démarrage de LibreFolio, au plus une fois par heure : une modification enregistrée s'applique dans l'heure.
@@ -238,7 +238,7 @@ backups/librefolio-backup-20261015-121500-ui-1a2b3c4d/librefolio-backup-20261015
 | **Fichiers téléversés** | Les fichiers téléversés dans l'application, comme ceux de la page **Fichiers** |
 | **Rapports de courtier** | Les relevés téléversés pour importer des transactions |
 | **Sauvegardes** | Tout ce qui se trouve dans `backups/` : les [sauvegardes conservées sur le serveur](#kept-backups), une sauvegarde en cours et une sauvegarde échouée |
-| **Restauration en attente** | Une [restauration](#restore) non terminée ou pas encore abandonnée : l'archive téléversée et sa version décompressée |
+| **Restauration en cours** | Une [restauration](#restore) non terminée ou pas encore abandonnée : l'archive téléversée et sa version décompressée |
 | **Autres fichiers LibreFolio** | Le reste du répertoire de données : journaux, état et similaires |
 
 Trois apparences de la barre :
@@ -356,7 +356,7 @@ Installation sur l'hôte : `pipenv run ./dev.py backup …` avec le chemin de l'
 - 🗝️ `--dry-run` indique ce qu'il advient des clés enregistrées des fournisseurs de données, pour toute archive : `Saved provider keys: 2 re-encrypted with this instance's key` si la sauvegarde transporte la clé qui les a chiffrées, `⚠️ 1 saved provider key cannot be read with this instance's key: enter it again after the restore` pour celles qu'elle ne peut pas lire ([Ce qui suit](#what-follows)).
 - 🔁 Exécutez `inspect` de temps en temps sur les copies que vous conservez, et `--dry-run` avant un déplacement, sur l'installation qui recevra l'archive.
 - 🖱️ **Restaurer une archive**, dans Paramètres › Administration › Sauvegarde, exécute la même vérification que `--dry-run` sur une archive provenant de votre ordinateur : lisez le rapport, puis **Abandonner cette archive**, et rien ne change ([Restaurer depuis Paramètres › Administration › Sauvegarde](#restore-settings)).
-- ❌ Un refus se termine par un code entre parenthèses : [Quand quelque chose ne va pas](backup_moving.md#troubleshooting). Listes complètes dans « Vérifier une archive » et « Essayer une restauration sur une copie », dans [Outils d'administration en ligne de commande](cli_tools.md).
+- ❌ Un refus se termine par un code entre parenthèses : [Quand quelque chose ne va pas](backup_moving.md#troubleshooting). Listes complètes dans « Vérifier une archive » et [Essayer une restauration sur une copie](cli_backup.md#backup-restore-dry-run), dans Outils d’administration en ligne de commande : sauvegardes.
 
 ---
 
@@ -393,7 +393,7 @@ Sur une instance hébergée par quelqu'un d'autre, la ligne de commande se trouv
 - les totaux du grand livre : identiques à ceux du moment où la sauvegarde a été créée, différents sur les lignes listées ([comment les lire](backup_moving.md#check-refused)), non enregistrés, enregistrés par une autre version de la méthode ou illisibles ;
 - les administrateurs de la sauvegarde, avec *Après la restauration, vous vous connectez avec l'un d'eux, avec le mot de passe de l'époque ; toutes les sessions ouvertes maintenant prennent fin.*
 - *Les invitations et les liens envoyés avant la restauration auront expiré : renvoyez-les si nécessaire.*
-- chaque administrateur avec l'image de son compte dans la sauvegarde, et **Vérifier un mot de passe avant de restaurer** : choisissez-en un, saisissez son mot de passe et cliquez sur **Vérifier**. Réponse : *Vous vous connecterez avec ce mot de passe après la restauration.*, ou *Ce n'est pas son mot de passe.* Le mot de passe est uniquement comparé à celui de la sauvegarde : jamais stocké, écrit dans le journal ni renvoyé ;
+- chaque administrateur avec l'image de son compte dans la sauvegarde, et **Vérifiez un mot de passe avant de restaurer** : choisissez-en un dans **Administrateur de la sauvegarde**, saisissez **Son mot de passe** et cliquez sur **Vérifier**. Réponse : *Avec ce mot de passe, vous vous connecterez après la restauration.*, ou *Ce n'est pas son mot de passe.* Le mot de passe est uniquement comparé à celui de la sauvegarde : jamais stocké, écrit dans le journal ni renvoyé ;
 - les avertissements, qui permettent de continuer, et les blocages, qui interdisent la restauration : une sauvegarde sans administrateur actif, et une restauration qui dépasserait la [limite d'espace](#space-used), avec la taille à laquelle porter la limite ; une telle vérification rend son espace aussitôt, et le rapport reste à l'écran jusqu'à ce que vous le fermiez ;
 - jusqu'à quand l'archive téléversée est conservée : 24 heures après la vérification.
 
@@ -436,7 +436,7 @@ Bon à savoir :
 
 ### 📤 La limite de taille d'envoi d'une restauration {: #restore-upload-limit }
 
-Un administrateur téléverse l'archive depuis Paramètres › Administration › Sauvegarde ([Restaurer depuis Paramètres › Administration › Sauvegarde](backup_restore.md#restore-settings)), via `PUT /api/v1/backup/restore/upload`, et l'instance la vérifie sur une copie, comme le fait `backup restore --dry-run` sur la [ligne de commande](cli_tools.md). Deux variables limitent sa taille maximale.
+Un administrateur téléverse l'archive depuis Paramètres › Administration › Sauvegarde ([Restaurer depuis Paramètres › Administration › Sauvegarde](backup_restore.md#restore-settings)), via `PUT /api/v1/backup/restore/upload`, et l'instance la vérifie sur une copie, comme le fait `backup restore --dry-run` sur la [ligne de commande](cli_backup.md#backup-restore-dry-run). Deux variables limitent sa taille maximale.
 
 **`LIBREFOLIO_BACKUP_MAX_UPLOAD_MB`** limite l'archive telle qu'elle est envoyée, compressée :
 
@@ -462,7 +462,7 @@ La limite en vigueur se lit dans `upload_limit_mb` de `GET /api/v1/backup/restor
 | `413` | `backup_too_large`, avec la limite dans `limit_mb` | Archive au-delà de la limite : avant d'écrire quoi que ce soit si la requête annonce sa taille, sinon dès que le téléversement dépasse la limite. Rien n'est conservé |
 | `413` sans `backup_too_large` | — | Il provient du proxy, pas de LibreFolio |
 | `503` | `backup_upload_unavailable` | Valeur qui n'est pas un nombre entier (`500MB`, `-1`) : le serveur ne s'arrête pas, mais le journal de démarrage contient déjà `LIBREFOLIO_BACKUP_MAX_UPLOAD_MB cannot be used: …` (`check` vaut `backup.upload_limit`) et chaque téléversement ajoute au journal une erreur qui nomme la variable : `The upload limit of a restore cannot be read` |
-| `507` | `backup_no_space` | Le disque du répertoire de données n'a pas de place pour l'archive et, pendant la vérification, pour sa copie décompressée (de combien : « Essayer une restauration sur une copie » dans [Outils d'administration en ligne de commande](cli_tools.md)) ; également lorsque le disque ne se déclare plein qu'à la fin du fichier, comme peuvent le faire un système de fichiers réseau ou un quota. La vérification a son propre code, `no_space` : `507` si elle ne peut même pas démarrer, refus de l'archive une fois lancée |
+| `507` | `backup_no_space` | Le disque du répertoire de données n'a pas de place pour l'archive et, pendant la vérification, pour sa copie décompressée (de combien : [Essayer une restauration sur une copie](cli_backup.md#backup-restore-dry-run)) ; également lorsque le disque ne se déclare plein qu'à la fin du fichier, comme peuvent le faire un système de fichiers réseau ou un quota. La vérification a son propre code, `no_space` : `507` si elle ne peut même pas démarrer, refus de l'archive une fois lancée |
 | `500` | `backup_upload_failed` | Le téléversement ne peut pas être écrit pour une autre raison ; le journal en contient la cause |
 
 **`LIBREFOLIO_BACKUP_MAX_RESTORE_MB`** limite la taille décompressée, d'après les tailles déclarées dans le manifeste, avant que la vérification ne décompresse quoi que ce soit : un zip peut se décompresser en bien plus que sa taille, sur le disque du répertoire de données.
@@ -474,7 +474,7 @@ La limite en vigueur se lit dans `upload_limit_mb` de `GET /api/v1/backup/restor
 | Un nombre entier, tel que `16384` | Ce nombre de mégaoctets, de 1024 × 1024 octets chacun |
 
 - Une archive au-delà de la limite est refusée avant toute décompression : la vérification échoue avec le code `unpacked_too_large`, rien de la copie ne subsiste. Une archive sécurisée est d'abord déchiffrée (environ sa taille), puis mesurée de la même manière.
-- Une valeur que vous définissez l'emporte toujours, `0` compris. `backup restore` sur la ligne de commande suit la même limite ; la personne qui exécute le serveur la lève pour une commande avec `LIBREFOLIO_BACKUP_MAX_RESTORE_MB=0` placé devant (« Essayer une restauration sur une copie » dans [Outils d'administration en ligne de commande](cli_tools.md)).
+- Une valeur que vous définissez l'emporte toujours, `0` compris. `backup restore` sur la ligne de commande suit la même limite ; la personne qui exécute le serveur la lève pour une commande avec `LIBREFOLIO_BACKUP_MAX_RESTORE_MB=0` placé devant ([Essayer une restauration sur une copie](cli_backup.md#backup-restore-dry-run)).
 - Une valeur qui n'est pas un nombre entier n'arrête pas le serveur : le journal de démarrage contient déjà `LIBREFOLIO_BACKUP_MAX_RESTORE_MB cannot be used: …` (`check` vaut `backup.restore_limit`), puis chaque vérification, `POST /api/v1/backup/restore/stage`, répond `503` avec le code `backup_restore_unavailable`, l'archive est conservée et le journal contient une erreur.
 
 ### ⌨️ Restaurer depuis la ligne de commande {: #restore-command }
@@ -497,7 +497,7 @@ docker compose exec librefolio python dev.py backup pending
 - ⏳ Une fois LibreFolio redémarré, `backup pending` indique `✅ The last restore was applied on …`. Avant le redémarrage, `backup pending --cancel` abandonne la restauration en attente, avec sa copie vérifiée.
 - 🤖 Dans un script, `--yes` confirme sans demander.
 - 🔐 Sauvegarde sécurisée (`.lfbk`) : `backup restore` demande le mot de passe avant la vérification, ou le lit avec `--password-file` ou `--password-stdin`, comme le fait `inspect` ([Vérifier une sauvegarde](#check)) : dans un script, l'une des deux options avec `--yes`.
-- 📖 Plus d'informations : « Restaurer une archive » et « Suivre ou annuler une restauration » dans [Outils d'administration en ligne de commande](cli_tools.md).
+- 📖 Plus d'informations : [Restaurer une archive](cli_backup.md#backup-restore) et [Suivre ou annuler une restauration](cli_backup.md#backup-pending) dans Outils d’administration en ligne de commande : sauvegardes.
 
 ### 🔄 Ce que fait le prochain démarrage {: #next-start }
 
@@ -524,7 +524,7 @@ Vous lancez la restauration : avec le redémarrage de la ligne de commande, ou a
 
 - 📄 **[Sauvegardes : sauvegardes scellées](backup_sealed.md)** — Sauvegardes scellées : une clé au lieu d'un mot de passe
 - 📄 **[Sauvegardes : déplacement et dépannage](backup_moving.md)** — Ramenez votre LibreFolio chez vous, quand quelque chose ne va pas
-- 🛠️ **[Outils d'administration en ligne de commande](cli_tools.md)** — « Sauvegarder l'instance » : toutes les options et tous les messages de `backup create`, `inspect`, `restore`, `decrypt` et `pending`, et « Sauvegarder avec Docker »
+- 🛠️ **[Outils d’administration en ligne de commande : sauvegardes](cli_backup.md)** — « Sauvegarder l'instance » : toutes les options et tous les messages de `backup create`, `inspect`, `restore`, `decrypt` et `pending`, et « Sauvegarder avec Docker »
 - 📂 **[Structure du système de fichiers](filesystem.md)** — Le répertoire de données, `secrets/` et une copie faite à la main
 - 🐳 **[Installation avec Docker](../user/installation.md)** — Installer LibreFolio et le mettre à jour
 - 👥 **[Utilisateurs et invitations](users.md)** — Réactiver ou supprimer des comptes et envoyer de nouveaux liens

@@ -305,6 +305,7 @@ Cada hallazgo indica qué va mal, con un icono y un color: ❌ un **error**, ⚠
 | Cifrado del correo electrónico | ⚠️ Los correos electrónicos, sus enlaces y la contraseña SMTP viajan sin cifrar a un servidor fuera de tu red local | **Abrir la pestaña Correo electrónico** |
 | Enlaces en los correos electrónicos | ℹ️ El correo electrónico funciona, pero `LIBREFOLIO_PUBLIC_URL` no está definida. ⚠️ `LIBREFOLIO_PUBLIC_URL` no se puede usar al inicio de un enlace | **Abrir la pestaña Correo electrónico** |
 | Secretos de los plugins | ❌ Los secretos de plugins de toda la instancia no se pueden leer con la clave de la instancia | **Abrir la configuración de plugins**, en **Configuración › Plugins** |
+| Comprobación de la clave | ❌ La clave de la instancia no es aquella con la que se escribieron los datos de esta instancia: vuelve a poner la clave correcta, o acepta la nueva a propósito ([La comprobación de la clave](configuration_secrets.md#instance-key-check)) | **Abrir la configuración de plugins**, en **Configuración › Plugins** |
 | Registro abierto, comprobado por tu navegador | ⚠️ **Registro** está en **Abierto** y llegaste a LibreFolio en una dirección fuera de tu red local, como en [la advertencia sobre las páginas](#open-registration-warning) | **Cambiar quién puede registrarse**, en **Configuración global**. Ninguno cuando `LIBREFOLIO_REGISTRATION` establece el modo: en su lugar, el hallazgo nombra esa variable |
 | Un script bloqueado, comprobado por tu navegador | ⚠️ Un script que LibreFolio no envió, añadido por un proxy, una CDN o una extensión del navegador, fue bloqueado en esta pestaña del navegador: el hallazgo nombra sus fuentes. Desaparece cuando cierras la pestaña. No se corrige en el servidor, sino en el proxy, la CDN o la extensión: [Un script que no enviaste](configuration_security.md#csp-blocked-script) | — |
 
@@ -314,7 +315,7 @@ Cada fila tiene un botón de ayuda, elegido según quién puede resolver la comp
 
 Una comprobación sin página propia y sin soporte no tiene botón.
 
-Los hallazgos sin enlace se corrigen en la configuración del servidor (**archivo `.env`**) y requieren un reinicio: qué hacer para cada uno está en la tabla de «Comprobaciones de inicio» de [Configuración](configuration.md), donde el log del servidor informa de las mismas comprobaciones.
+Los hallazgos sin enlace se corrigen en la configuración del servidor (**archivo `.env`**) y requieren un reinicio: qué hacer para cada uno está en la tabla de [Comprobaciones al arrancar](configuration_security.md#startup-checks), donde el log del servidor informa de las mismas comprobaciones.
 
 ### 🔢 El número en la pestaña {: #security-badge }
 

@@ -60,7 +60,7 @@ When an administrator signs in, LibreFolio checks GitHub for a newer **stable** 
 `JWT_SECRET` is the key that signs every login session.
 
 - **Not set** (the default): a new random key at every start, so everyone signs in again after a restart or an update.
-- **Set**: sessions survive restarts. Set it also when several LibreFolio servers share the same users behind a load balancer.
+- **Set**: sessions survive restarts. Set it also when several LibreFolio servers share the same users behind a load balancer. A key you write yourself needs at least 32 random characters: a shorter one gives a warning in the [startup checks](configuration_security.md#startup-checks).
 
 To set it:
 

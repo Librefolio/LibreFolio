@@ -98,7 +98,7 @@ Bon à savoir :
 
 ### 🗃️ Où restent les sauvegardes {: #backup-kept }
 
-La commande et l’application laissent les sauvegardes terminées dans `backups/`, un dossier chacune : `librefolio-backup-<date>-<time>-<origin>-<id>`, origine `cli` pour la commande et `ui` pour l’application. `backups/.jobs/` ne contient qu’une sauvegarde en cours ou une sauvegarde qui a échoué.
+La commande, l’application et le panneau d’hébergement laissent les sauvegardes terminées dans `backups/`, un dossier chacune : `librefolio-backup-<date>-<time>-<origin>-<id>`, origine `cli` pour la commande, `ui` pour l’application et `panel` pour le panneau d’hébergement. `backups/.jobs/` ne contient qu’une sauvegarde en cours ou une sauvegarde qui a échoué.
 
 | Que faire avec elles | Où |
 | --- | --- |
@@ -271,7 +271,7 @@ Résultat : l’archive est décompressée dans une copie, `.restore/stage/<id>/
 - ♻️ Sans `--dry-run`, le même contrôle constitue la première moitié d’une restauration : [Restaurer une archive](#backup-restore).
 - 🔐 Une [archive sécurisée](#backup-secure) demande d’abord le mot de passe, comme le fait `inspect`, et est déchiffrée dans la copie sous `.restore/stage/<id>/archive.zip`, supprimée une fois décompressée. Un contrôle interrompu brutalement laisse cette archive, ou sa partie `archive.zip.part` : le démarrage suivant de LibreFolio la supprime.
 
-**Ce qu’elle vérifie**, en six étapes, en s’arrêtant à la première qui refuse l’archive (`… decrypting` pour une archive sécurisée, `… checking`, `… unpacking`, `… upgrading`, `… verifying`) :
+**Ce qu’elle vérifie**, en sept étapes, en s’arrêtant à la première qui refuse l’archive (`… decrypting` pour une archive sécurisée, `… checking`, `… unpacking`, `… upgrading`, `… verifying`) :
 
 1. **Une archive LibreFolio**, avec son `manifest.json` : un répertoire de données zippé à la main n’en est pas une. Chaque entrée, avant qu’un octet ne soit écrit : listée par le manifeste (ou annoncée, pour la clé d’instance), fichier simple (pas un dossier, un lien ou une entrée chiffrée), nom unique même en ignorant la casse, taille indiquée par le manifeste ; l’ensemble tient dans l’espace libre.
 2. **Décompressée** : chaque entrée dans un nouveau fichier de la copie, jamais via un lien ni par-dessus un autre fichier, SHA-256 comparé au manifeste. Le schéma de la base de données est lu sans en exécuter aucune partie : un déclencheur, une vue ou une table virtuelle, que LibreFolio ne crée jamais, refuse l’archive (`database_foreign_objects`).
@@ -285,6 +285,7 @@ Résultat : l’archive est décompressée dans une copie, `.restore/stage/<id>/
 4. **Vérifiée avant et après** : avant la mise à niveau, la copie passe le contrôle d’intégrité de SQLite, contient exactement les lignes comptées par le manifeste et aucun texte qui ne soit pas en UTF-8 (LibreFolio n’en écrit pas, et le serveur ne pourrait pas le lire) ; après, elle repasse le contrôle d’intégrité. Les lignes modifiées par une migration et les références brisées (clés étrangères), conservées telles quelles, sont des avertissements, pas des refus.
 5. **Administrateurs** : sans administrateur actif dans la sauvegarde, la restauration est bloquée : personne ne pourrait gérer l’instance ensuite.
 6. **Secrets enregistrés** : l’instance conserve sa propre [clé d’instance](configuration_secrets.md#instance-key). Les secrets de plugin enregistrés (comme la clé API d’une source de données) sont rechiffrés sur la copie avec elle lorsque l’archive contient la clé qui les a chiffrés, ou que vous la fournissez avec `--instance-key-file` ([La clé d’instance d’une autre installation](#backup-restore-instance-key)) ; les autres sont comptés, pour être saisis de nouveau après la restauration. Une copie sans secrets ne lit même pas la clé de cette instance.
+7. **Limite d’espace** : lorsque l’instance a une limite d’espace et que les données après la restauration (la base et les fichiers de la copie, plus ce qui reste) la dépasseraient, la restauration est bloquée. Relevez la limite pour la commande avec `LIBREFOLIO_STORAGE_LIMIT_MB` (`0` pour aucune limite), ou dans **Fichiers › Avancé**.
 
 **Le rapport** :
 
@@ -301,7 +302,9 @@ Résultat : l’archive est décompressée dans une copie, `.restore/stage/<id>/
 - 👑 Les administrateurs, et ce qu’une restauration signifiera pour tout le monde : `After a restore you sign in with one of them, with the password of then; every session open now ends.` et `Invitations and links sent before the restore will have expired: send them again if needed.`
 - ⚠️ Les avertissements, qui laissent la restauration se poursuivre : `The upgrade changed the rows of some tables (listed above)`, `The backup's database has broken references: they are kept as they are`, `The upgrade added broken references to the copy`, `The ledger's totals differ from those the backup recorded (listed above)`, `The ledger's totals could not be read on the copy` ou `Some currency codes in the backup are not ISO 4217 codes, names or numbers an earlier version saved: an edit of their rows is refused until they are corrected (./dev.py db currencies lists them after the restore)`, comme l’explique [Codes de devise qui ne sont pas des codes ISO](cli_tools.md).
 - 👥 Une sauvegarde avec plus de comptes actifs que ne l’autorise `LIBREFOLIO_MAX_USERS` ajoute une ligne, une seule fois, sans noms ni adresses : `⚠️ The backup holds <n> active accounts; this instance accepts <m> (LIBREFOLIO_MAX_USERS): at the first sign-in the administrator chooses who keeps access, the others are deactivated (not deleted)`. Elle ne fait qu’informer : `backup restore --yes` confirme et `--dry-run` sort avec `0`, comme pour toute sauvegarde.
-- ⛔ Le blocage : `❌ The backup has no active administrator: after a restore nobody could manage the instance`.
+- ⛔ Les blocages :
+    - `❌ The backup has no active administrator: after a restore nobody could manage the instance` ;
+    - `❌ The data after the restore would take <size>, past the space limit of <n> MB: set LIBREFOLIO_STORAGE_LIMIT_MB to at least <m> for this command (0 for no limit), or raise the limit in Files › Advanced, and check again`, avec `; the disk also needs at least <size> more free` lorsque le disque manque aussi d’espace.
 
 Bon à savoir :
 
@@ -502,7 +505,7 @@ L’état de la restauration, `.restore/restore.json`, peut devenir illisible : 
 
 `<reason>` vaut `io` (le système de fichiers le refuse : rendez `.restore/` et ses fichiers à l’utilisateur qui exécute LibreFolio, puis relancez `backup pending`, ce qui peut suffire), `not_a_file` ou `invalid`. Tant que l’état ne peut pas être lu, aucune copie vérifiée n’est supprimée, ni par le nettoyage du serveur ni par **Paramètres › Administration › Sauvegarde**, et aucune restauration ne peut être confirmée.
 
-**`--recover previous`**, avec LibreFolio arrêté, remet les données d’avant en place à partir des dossiers : chaque dossier conservé dans `.restore/previous/` retourne à sa place, et celui qu’il remplace va dans `.restore/failed/`. Une restauration terminée n’a conservé aucune ancienne donnée : ses données restent. L’état illisible est conservé sous `.restore/restore.json.unreadable-<date>` pour inspection, et n’est plus jamais lu. Démarrez ensuite LibreFolio sur les données d’avant, ou restaurez de nouveau une sauvegarde avec `backup restore`. Avec LibreFolio en cours d’exécution, elle s’arrête avec `(restore_in_use)`, code de sortie `5` ; avec un état lisible, ou aucun, avec `(restore_nothing_to_recover)`, code de sortie `3` ([Pour les scripts](#backup-pending-json)). Lancée deux fois, la seconde exécution ne change rien.
+**`--recover previous`**, avec LibreFolio arrêté, remet les données d’avant en place à partir des dossiers : chaque dossier conservé dans `.restore/previous/` retourne à sa place, et celui qu’il remplace va dans `.restore/failed/`. Une restauration terminée n’a conservé aucune ancienne donnée : ses données restent. L’état illisible est conservé sous `.restore/restore.json.unreadable-<date>` pour inspection, et n’est plus jamais lu. Démarrez ensuite LibreFolio sur les données d’avant, ou restaurez de nouveau une sauvegarde avec `backup restore`. Avec LibreFolio en cours d’exécution, elle s’arrête avec `(restore_in_use)`, code de sortie `5` ; sans état de restauration, avec `(restore_nothing_to_recover)`, code de sortie `3` ; avec un état lisible, avec `(choice_not_valid)`, code de sortie `4` ([Pour les scripts](#backup-pending-json)). Lancée deux fois, la seconde exécution ne change rien.
 
 **`--cancel`**, identique à `--recover cancel` mais avec les codes de sortie ci-dessous, annule la restauration en attente avec sa copie vérifiée, quel que soit celui qui l’a confirmée :
 

@@ -216,9 +216,9 @@ La ricerca dell'account e l'invio avvengono dopo la risposta: nessuno può usarl
 
 | Stato dell'istanza | Cosa mostra la pagina |
 | --- | --- |
-| Email **Pronta** e un `LIBREFOLIO_PUBLIC_URL` utilizzabile | **Password dimenticata?** apre il modulo per farlo, senza i comandi del server (restano in [Strumenti a riga di comando](cli_tools.md#reset-a-password-or-lock-an-account)). Dopo una richiesta il modulo dice *Email inviata: controlla anche la cartella spam.*, lo stesso per tutti, e il suo pulsante fa il conto alla rovescia di 5 minuti, l'intervallo per un account, prima della richiesta successiva; ricaricare la pagina mantiene il conto alla rovescia. |
-| Altrimenti | Quel comando, aperto, sotto l'avviso: *Il recupero via email non è disponibile su questa istanza. Reimposta la password dal terminale del server, o chiedi al tuo amministratore un link di reimpostazione della password.* |
-| La pagina non riesce a leggere la configurazione dell'istanza dal server | Solo il consiglio: *Chiedi al tuo amministratore un link di reimpostazione della password: può crearne uno per il tuo account.* |
+| Email **Pronta** e un `LIBREFOLIO_PUBLIC_URL` utilizzabile | **Password dimenticata?** apre il modulo per farlo, senza i comandi del server (restano in [Strumenti a riga di comando](cli_tools.md#reset-a-password-or-lock-an-account)). Dopo una richiesta il modulo dice *Email inviata: controlla anche la cartella spam.*, lo stesso per tutti, e il suo pulsante fa il conto alla rovescia di 5 minuti, l'intervallo per un account, prima della richiesta successiva; ricaricare la pagina mantiene il conto alla rovescia. Su un'istanza gestita, sotto il modulo compare anche il consiglio dell'ultima riga. |
+| Altrimenti, sulla tua installazione | Quel comando, aperto, sotto l'avviso: *Il recupero via email non è disponibile su questa istanza. Reimposta la password dal terminale del server, o chiedi al tuo amministratore un link di reimpostazione della password.* |
+| Altrimenti, su un'istanza gestita, o quando la pagina non riesce a leggere la configurazione dell'istanza dal server | Solo il consiglio: *Chiedi al tuo amministratore un link di reimpostazione della password: può crearne uno per il tuo account.* |
 
 Un amministratore crea quel link in **Impostazioni › Amministrazione › Utenti**, anche senza email ([Link di reimpostazione password](users.md#reset-links)).
 
@@ -420,7 +420,7 @@ Non attendono mai:
 | Caso | Testo |
 | --- | --- |
 | L'email può partire | *Account creato. Ti stiamo inviando un'email con un link per attivarlo: aprila entro 24 ore, poi accedi. Nessuna email dopo qualche minuto? Controlla la cartella spam, poi accedi con il tuo nome utente e la tua password: ti verrà offerto un nuovo link.* |
-| L'indirizzo client ha già ricevuto le email di `LIBREFOLIO_SIGNUP_EMAILS_PER_ADDRESS` registrazioni (20 per impostazione predefinita) nell'ultima ora, o il limite orario dell'istanza è esaurito | *Account creato, ma l'email di attivazione non è potuta partire ora. Riprova tra circa N minuti: accedi con il tuo nome utente e la tua password, e ti verrà offerto un nuovo link.* |
+| L'indirizzo client ha già ricevuto le email di `LIBREFOLIO_SIGNUP_EMAILS_PER_ADDRESS` registrazioni (20 per impostazione predefinita) nell'ultima ora, o il limite orario dell'istanza è esaurito | *Account creato. Email di attivazione bloccata per troppi tentativi: riprova tra circa N minuti inserendo utente e password nella pagina di accesso, per ottenere un nuovo invio.* |
 
 - N è esatto: il tempo finché entrambi i contatori ammettono una nuova email ([Limiti sulle email di attivazione e reimpostazione password](#activation-limits)).
 - Dietro un reverse proxy di cui LibreFolio non si fida, su un indirizzo locale (la configurazione Docker abituale), nulla viene conteggiato per indirizzo, quindi il secondo testo non compare mai ([Password dimenticate](#forgot-password)).
