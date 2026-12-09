@@ -22,7 +22,7 @@ system: see [Plugin Settings](patterns/plugin_settings.md).
       code default. `managed` sets `RISK_SIMULATION_IDLE_TIMEOUT_SECONDS` and
       `RISK_OPTIMIZATION_IDLE_TIMEOUT_SECONDS` to `60.0` and turns on `LIBREFOLIO_FRAME_PROTECTION` and
       `LIBREFOLIO_CSP_REPORT_ONLY`, two `bool` fields off in the code
-      ([The Content-Security-Policy and Frame Protection](security.md#managed-headers)).
+      ([The Content-Security-Policy and Frame Protection](security/response-headers.md#managed-headers)).
       `Settings._apply_profile_defaults`, a `model_validator(mode="after")`, gives the active
       profile's value (`LIBREFOLIO_PROFILE` already normalised by its field validator) to every listed
       field that is not in `model_fields_set`. pydantic-settings passes every value a source found, so
@@ -50,7 +50,7 @@ system: see [Plugin Settings](patterns/plugin_settings.md).
       from the table, nor a value an operator sets: for the two security switches, the configuration
       checks `platform.frame_protection`, a `warning`, and `platform.csp_report_only`, an `info`, show
       a managed instance where either is off (H-39; see
-      [Configuration Checks](security.md#configuration-checks)).
+      [Configuration Checks](security/configuration-checks.md#configuration-checks)).
     - **Profile defaults of the section modules' variables** (`ENVIRONMENT_PROFILE_DEFAULTS` in
       `__init__.py`): for each profile, the values it gives the variables that a section module of
       `backend/app/config/` reads from `os.environ`, outside `Settings`. `selfhosted` lists none: a
@@ -77,7 +77,7 @@ system: see [Plugin Settings](patterns/plugin_settings.md).
       release by the tests below; and a startup refused for one missing entry would take every managed
       instance down, where a reader that stops closes only the feature that reads it. The backup's
       startup checks call the upload limit's reader, and only log its error
-      ([Configuration Checks of the Backup](security.md#backup-config-checks)).
+      ([Configuration Checks of the Backup](security/secure-backups-leftovers.md#backup-config-checks)).
       The first entry is the upload limit of a restore:
       `LIBREFOLIO_BACKUP_MAX_UPLOAD_MB`, `500` megabytes in `managed` (decision 43), read by
       `backup_max_upload_mb()` in `config/backup.py` with `profile_default(MAX_UPLOAD_VARIABLE, 0)`: no limit on a
@@ -135,12 +135,12 @@ system: see [Plugin Settings](patterns/plugin_settings.md).
       secrets), otherwise `None`. Blank means empty or whitespace only, so a stray space never becomes
       a key. A `NAME_FILE` that cannot give its secret, an empty or blank file included, raises
       `SecretFileError`; the full rules are in
-      [Security → Secrets from Files](security.md#secrets-from-files). A new secret is named
+      [Security → Secrets from Files](security/secrets.md#secrets-from-files). A new secret is named
       `LIBREFOLIO_*` and read with `env_secret()`: its `_FILE` form then works, and the startup check
       of secrets set twice covers it without a list to update. `INSTANCE_TRUST_SECRETS` lists, in
       both forms, the secrets that a test runtime never inherits (`configure_test_runtime()` in
       `scripts/cli_base.py`), like the rest of the instance's configuration: see
-      [Security → Test lanes and the instance's configuration](security.md#test-lanes-and-the-instances-configuration).
+      [Security → Test lanes and the instance's configuration](security/secrets.md#test-lanes-and-the-instances-configuration).
     - Addresses go through `env_url(name)` in `__init__.py`, one rule for every `LIBREFOLIO_*_URL`:
       an empty or blank value is `None`; otherwise the value, stripped, must be an `http://` or
       `https://` address with a host name (a name, an IPv4 or an IPv6 address, with a port or not),
@@ -167,7 +167,7 @@ system: see [Plugin Settings](patterns/plugin_settings.md).
       `accounts.py` (A: `donation_popup_disabled()`, `registration_mode_override()`,
       `registration_mode_pinned()`, `max_users()`, `public_url()`, `billing_url()`,
       `login_limit_value()` and `login_limit_enabled()`, the switch of the
-      [limit on failed sign-ins](security.md#login-limit), and
+      [limit on failed sign-ins](security/passwords.md#login-limit), and
       `admin_bootstrap_config()`, the [initial administrator](access_control.md#initial-admin), its
       token also as `_FILE`), `plugins.py`
       (X: `web_link_finder_enabled()`, `web_link_finder_engine()`, `web_link_finder_api_key()`,
@@ -400,11 +400,11 @@ Its response is `InstanceConfigResponse` (`backend/app/schemas/system.py`), and 
 | `mode` | `normal`, or `awaiting_restore` while the hosting panel restores the instance: every API route but a few then answers `423 instance_awaiting_restore` and the app shows a waiting page | The state of the instance's restore (H-62). Optional in the schema, default `normal`. |
 | `restore_interrupted` | `true` while the state of the instance's restore cannot be read: the instance serves no data, every API route but a few answers `423 instance_restore_interrupted`, and the app shows a page that asks for the administrator | The state of the instance's restore (B-33). Optional in the schema, default `false`. |
 | `restore_interrupted_reason` | Why `restore_interrupted` is true: `restore_state` (recovered with `backup pending --recover previous`) or `owner_assignment` (recovered with `backup pending --recover owner`); `null` otherwise | Set together with `restore_interrupted` (H5-3). Optional in the schema, default `null`. |
-| `accounts` | `{registration_mode, registration_locked, first_account_open, password_rules}` (`AccountsInstanceConfig`, `backend/app/schemas/auth.py`): the registration mode in force, `open`, `invite` or `disabled`; whether `LIBREFOLIO_REGISTRATION` pins it; whether the instance has no account yet, so that the next registration creates the first account, an administrator, whatever the mode; and the rules every new password must meet, in order, `[{code, value}]` (`PasswordRuleRead`, `value` only for `min_length`) | `effective_registration_mode()` (workstream A, `registration_service.py`): the variable, otherwise the `registration_mode` row, so the endpoint is `async`, with a database session. `first_account_open()`, in the same module: true while the `users` table is empty, an inactive account counted; optional in the schema, default `false`. `password_rules_public()` (`password_policy.py`): the same list on every instance; optional in the schema, default empty, and the app then assumes the rules of release 1.3. No count and no limit. Details: [Registration Modes](access_control.md#registration-modes); why the flag may be public: [The First-Account Flag](security.md#first-account-open); the rules: [Password Rules](security.md#password-rules). |
+| `accounts` | `{registration_mode, registration_locked, first_account_open, password_rules}` (`AccountsInstanceConfig`, `backend/app/schemas/auth.py`): the registration mode in force, `open`, `invite` or `disabled`; whether `LIBREFOLIO_REGISTRATION` pins it; whether the instance has no account yet, so that the next registration creates the first account, an administrator, whatever the mode; and the rules every new password must meet, in order, `[{code, value}]` (`PasswordRuleRead`, `value` only for `min_length`) | `effective_registration_mode()` (workstream A, `registration_service.py`): the variable, otherwise the `registration_mode` row, so the endpoint is `async`, with a database session. `first_account_open()`, in the same module: true while the `users` table is empty, an inactive account counted; optional in the schema, default `false`. `password_rules_public()` (`password_policy.py`): the same list on every instance; optional in the schema, default empty, and the app then assumes the rules of release 1.3. No count and no limit. Details: [Registration Modes](access_control.md#registration-modes); why the flag may be public: [The First-Account Flag](security/endpoints.md#first-account-open); the rules: [Password Rules](security/passwords.md#password-rules). |
 | `email` | `{available, links}` (`EmailInstanceConfig`, `backend/app/schemas/email.py`): `available`, whether the instance can send emails now, an SMTP server set and every `LIBREFOLIO_SMTP_*` variable usable; `links`, whether emails with a link can go out too, `LIBREFOLIO_PUBLIC_URL` set to an http(s) address; never the configuration itself | `email_instance_config()` (workstream E, `services/email/links.py`), run in a worker thread since it may read the password file. Both booleans default to `false`, so the field is optional in the schema. Details: [Email Service](../backend/email.md#instance-email). |
 | `support_url` | Where the users ask for help: an `http(s)` page, or `mailto:` and one email address; `null` when unset or invalid | `support_link()` (workstream H, `services/platform/instance_links.py`), from `LIBREFOLIO_SUPPORT_URL` through `support_url()` (`config/platform.py`, above). Optional in the schema, default `null`. Its reader is the asset search's «Let us know» row: [Asset Search & Link-Finder](../backend/assets/search_link_finder.md). |
 | `legal` | `{terms_url, privacy_url}` (`LegalInstanceConfig`, `backend/app/schemas/system.py`): the instance's own terms of service and privacy policy, each an `http(s)` page or `null` | `terms_link()` and `privacy_link()` (workstream A, F09, `services/platform/instance_links.py`), from `LIBREFOLIO_TOS_URL` and `LIBREFOLIO_PRIVACY_URL` through `tos_url()` and `privacy_url()` (`config/platform.py`: the rule of `env_url()`, no `mailto:`). They never raise: a value they cannot use is logged once per process, `Invalid instance link` with its `consequence`, and published as `null`, as an unset one is. Both default to `null`, so the field is optional in the schema. Its readers are the two components of the legal notice, `LegalNotice` and `LegalLinks` ([Settings Components](../frontend/components/features/settings.md#legal-notice)). |
-| `client_log_level` | How much the web app writes to the browser console about failed API calls: `error`, the server errors, the network failures and the answers that break their schema; `debug`, every `4xx` too. Two states, never the level itself | `client_log_level()` (workstream H, H-60, `backend/app/logging_config.py`), from the backend's `LOG_LEVEL`, which `LIBREFOLIO_LOG_LEVEL` replaces: `debug` when it is `DEBUG` or `TRACE`, in any case, `error` otherwise. Optional in the schema, default `error`. Its reader is `instanceConfig.load()`, which hands it to `setApiConsoleLevel()`: see [The Browser Console](security.md#browser-console). |
+| `client_log_level` | How much the web app writes to the browser console about failed API calls: `error`, the server errors, the network failures and the answers that break their schema; `debug`, every `4xx` too. Two states, never the level itself | `client_log_level()` (workstream H, H-60, `backend/app/logging_config.py`), from the backend's `LOG_LEVEL`, which `LIBREFOLIO_LOG_LEVEL` replaces: `debug` when it is `DEBUG` or `TRACE`, in any case, `error` otherwise. Optional in the schema, default `error`. Its reader is `instanceConfig.load()`, which hands it to `setApiConsoleLevel()`: see [The Browser Console](security/logs-and-output.md#browser-console). |
 
 The rule for a workstream that owns part of the public configuration:
 

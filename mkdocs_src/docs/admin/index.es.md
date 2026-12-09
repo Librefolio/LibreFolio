@@ -96,4 +96,4 @@ Para definirla:
 
 - Los workers de un único `./dev.py server --workers …` comparten una sola clave por su cuenta.
 - Cuánto dura una sesión lo determina la **Duración de Sesión** en [Configuración global](settings.md).
-- Detalles para desarrolladores: [Arquitectura de seguridad](../developer/architecture/security.md).
+- Detalles para desarrolladores: [Arquitectura de seguridad](../developer/architecture/security/index.md).

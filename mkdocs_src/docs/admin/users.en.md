@@ -286,7 +286,7 @@ When you change the address, half a second after you stop typing the browser che
 | *This address could not be checked from this browser: you can still share the link.* | The browser did not load the image. Nothing answers there (a wrong or closed address, or no answer within 8 seconds); an `https://` page checks an `http://` address, which the browser blocks; a page on a public address checks a local address, which some browsers block or allow only after asking your permission; a blocked instance does not serve the image; or an older LibreFolio answers, which cannot be checked |
 | *Enter an address that starts with http:// or https://, without ? or #.* | Not an address: **Copy** stays off until you fix it |
 
-Whatever the result, except an address that is not one, you can copy the link: the check is only advice. Back on the filled-in address, the message goes away. How it works: [Address Probe](../developer/architecture/security.md#address-probe), for developers.
+Whatever the result, except an address that is not one, you can copy the link: the check is only advice. Back on the filled-in address, the message goes away. How it works: [Address Probe](../developer/architecture/security/address-probe.md#address-probe), for developers.
 
 !!! tip "🌐 Set the address once"
 

@@ -361,7 +361,7 @@ Manages user profile information:
 - **Avatar**: Editable via `ImagePickerWrapper` → `AssetPickerModal` → crop
 - **Username** and **Email**: editable once the edit lock is open, each with its own save and undo
   (`PUT /api/v1/auth/profile`)
-- **The email's password** ([Changing the Email](../../../architecture/security.md#email-change)):
+- **The email's password** ([Changing the Email](../../../architecture/security/sessions.md#email-change)):
   while the tab is unlocked and the email is another address than the stored one, a password input
   appears under the email's hint (`profile-email-password`, `autocomplete="current-password"`,
   placeholder `settings.currentPassword`), described by `profile-email-password-hint`
@@ -392,14 +392,14 @@ Manages user profile information:
   Letters outside A–Z compare as written: `émile@…` → `Émile@…` asks for the password
 - **Refusals**: `CURRENT_PASSWORD_REQUIRED`, `CURRENT_PASSWORD_INVALID` and, since lot A8b (C11),
   `TOO_MANY_ATTEMPTS`, the `429` of the
-  [failed sign-in limit](../../../architecture/security.md#login-limit), are worded by the tab
+  [failed sign-in limit](../../../architecture/security/passwords.md#login-limit), are worded by the tab
   (`PASSWORD_REFUSALS`: `settings.currentPasswordRequired`, `settings.currentPasswordIncorrect`,
   `settings.tooManyPasswordAttempts`, *Too many wrong passwords: wait a few minutes and try again.*)
   and published on `profile-error` as `data-error-code`. The typed email stays; the password is
   emptied after the first two, and kept after `TOO_MANY_ATTEMPTS`, since it may be right and waiting
   is all there is to do. Since lot A-21a, `PASSWORD_REFUSALS` also holds `USERNAME_INVALID`, a new
   username holding `@` (see
-  [Which Account an Identifier Names](../../../architecture/security.md#sign-in-identifier)):
+  [Which Account an Identifier Names](../../../architecture/security/sign-in.md#sign-in-identifier)):
   `auth.validation.usernameNoAt`, the key of the [registration card](auth.md#registercard)'s own
   check, published as `data-error-code` like the others, never the server's sentence nor
   `settings.updateFailed`; the username goes back to the stored value. Any other refusal shows the
@@ -409,10 +409,10 @@ Manages user profile information:
 - **Password change**: opens `PasswordChangeModal` (`features/settings/PasswordChangeModal.svelte`):
   the current password, the new one with `PasswordStrength` under it, and the confirmation. The
   modal binds `PasswordStrength`'s `valid` (`bind:valid={passwordMeetsRules}`) and keeps no copy of
-  the [password rules](../../../architecture/security.md#password-rules): `password-change-submit`
+  the [password rules](../../../architecture/security/passwords.md#password-rules): `password-change-submit`
   stays disabled until the three fields are filled, the rules hold and the confirmation matches.
   A refusal with status `429` whose `detail` is `{error_code: "TOO_MANY_ATTEMPTS", …}`, the
-  [failed sign-in limit](../../../architecture/security.md#login-limit), shows
+  [failed sign-in limit](../../../architecture/security/passwords.md#login-limit), shows
   `settings.tooManyPasswordAttempts` (lot A8b, C11), and the three fields keep what was typed; a
   `429` with another code, with a sentence or with a proxy's page, and `TOO_MANY_ATTEMPTS` on
   another status, go on to the cases below.
@@ -780,7 +780,7 @@ natural size on `load`, rejects on `error`, and on abort clears its `src`. An im
 `match` (the instance that issued the nonce), one of 2×1 `mismatch` (any other instance); anything
 else is `unverifiable`: the nonce refused, an image that does not load (mixed content, a
 local-network permission denied, an address that does not answer, a `401`), any other size, or
-`PROBE_TIMEOUT_MS` (8 s) passed, when the load is aborted. The server's half: [Address Probe](../../../architecture/security.md#address-probe).
+`PROBE_TIMEOUT_MS` (8 s) passed, when the load is aborted. The server's half: [Address Probe](../../../architecture/security/address-probe.md#address-probe).
 
 - **Copy**: `link-share-copy` writes the link with `writeTextToClipboard()`
   (`$lib/utils/clipboard`: the Clipboard API, then the legacy copy) and notifies
@@ -922,8 +922,8 @@ own from [ProfileTab](#profiletab) or another's from [UsersTab](#userstab). A `M
 
 `lib/features/settings/security/`, the registry's `security` entry (lot A8b): administrators only,
 no props, the only tab with a `badge` and a `prefetch`. It lists the
-[configuration checks](../../../architecture/security.md#configuration-checks) that
-[`GET /api/v1/security/checks`](../../../architecture/security.md#security-checks-endpoint)
+[configuration checks](../../../architecture/security/configuration-checks.md#configuration-checks) that
+[`GET /api/v1/security/checks`](../../../architecture/security/configuration-checks.md#security-checks-endpoint)
 evaluates, and one check that only the browser can make, most severe first. Administrator side:
 «Security» in [Global Settings](../../../../admin/settings.md).
 
@@ -1022,7 +1022,7 @@ hands its own. The root, `security-tab`, carries `data-status` (the store's `sta
   not passed shows «Contact support» (`check-support`, `settings.securityTab.support`), a link to the instance's
   `LIBREFOLIO_SUPPORT_URL` with the report of `buildCheckReport()` (code, severity, instance address, version, date);
   without a usable address, a line, `check-support-missing` (`settings.securityTab.supportMissing`), never a GitHub issue.
-  See [The Checks on Demand](../../../architecture/security.md#security-checks-endpoint).
+  See [The Checks on Demand](../../../architecture/security/configuration-checks.md#security-checks-endpoint).
 - **No finding**: `security-all-clear`, `settings.securityTab.allClear`
   (*Nothing needs your attention.*). An info is a finding, so it is not all clear.
 - **The passed checks**: a closed `<details>`, `security-passed`, whose summary counts them

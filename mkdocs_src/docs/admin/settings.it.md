@@ -141,7 +141,7 @@ Il suo link, **Cambia chi può registrarsi**, apre **Impostazioni › Amministra
 - 🔄 Scompare non appena la modalità non è più **Aperta**: salvare **Registrazione** lo aggiorna subito.
 - 🛡️ La scheda [Sicurezza](#security-tab) elenca lo stesso avviso tra i suoi rilevamenti finché rimane valido, anche dopo che lo hai chiuso.
 
-Come decide, per gli sviluppatori: [L'avviso di registrazione aperta](../developer/architecture/security.md#open-registration-warning).
+Come decide, per gli sviluppatori: [L'avviso di registrazione aperta](../developer/architecture/security/endpoints.md#open-registration-warning).
 
 ---
 
@@ -340,4 +340,4 @@ Senza rilevamenti, la scheda dice *Nulla richiede la tua attenzione.* Sotto i ri
 - 🧑‍💻 Per gli sviluppatori: **[Sistema delle impostazioni](../developer/architecture/settings.md)**,
   **[Registro delle cache](../developer/architecture/settings_cache.md)**,
   **[Scheduler dei dati di mercato](../developer/backend/scheduler.md)** e
-  **[Controlli di configurazione](../developer/architecture/security.md#configuration-checks)**
+  **[Controlli di configurazione](../developer/architecture/security/configuration-checks.md#configuration-checks)**

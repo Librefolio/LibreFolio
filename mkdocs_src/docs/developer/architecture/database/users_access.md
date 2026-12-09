@@ -123,7 +123,7 @@ erDiagram
 
 ### 👤 `USER` {: #user }
 
-The core identity table. Each user has a unique `username`, compared exactly, and a unique `email`, compared regardless of A–Z case (step 6 of migration `005_release_1_3_0_schema`, below). Since lot A-21a a new username holds no `@`, since lot A-46 it has 3 to 50 characters whatever the way it is written, `./dev.py user create` included, and a new email address cannot be another account's username, A–Z case aside (`user_service.address_is_a_username()`, a comparison of `lower(username)` that no index serves: an instance has few accounts). All three are checks of the service, not constraints of the table (SQLite does not enforce the `VARCHAR(50)` of the column): the usernames written before keep their `@` or their length, with no migration (see [Which Account an Identifier Names](../security.md#sign-in-identifier)). The `hashed_password` is stored using `bcrypt`. The first account registered through `POST /api/v1/auth/register` becomes a superuser (`is_superuser = true`), whatever the registration mode: registration accepts it while `users` is empty, an inactive account counting as a row (`first_account_open()`); a later one gets the role of its invitation (`grants_admin`), or a regular account without one. From the command line, `./dev.py user create` makes a superuser unless given `--role user` (see [Superusers and the User CLI](../access_control.md#superusers) and [Registration, Invitations and the Admin API](../access_control.md#registration)). With `LIBREFOLIO_ADMIN_EMAIL`, the startup creates the first row itself: a superuser with `is_active` false, whose `hashed_password` is the hash of a random secret nobody knows, until its setup link is spent ([The Initial Administrator](../access_control.md#initial-admin)).
+The core identity table. Each user has a unique `username`, compared exactly, and a unique `email`, compared regardless of A–Z case (step 6 of migration `005_release_1_3_0_schema`, below). Since lot A-21a a new username holds no `@`, since lot A-46 it has 3 to 50 characters whatever the way it is written, `./dev.py user create` included, and a new email address cannot be another account's username, A–Z case aside (`user_service.address_is_a_username()`, a comparison of `lower(username)` that no index serves: an instance has few accounts). All three are checks of the service, not constraints of the table (SQLite does not enforce the `VARCHAR(50)` of the column): the usernames written before keep their `@` or their length, with no migration (see [Which Account an Identifier Names](../security/sign-in.md#sign-in-identifier)). The `hashed_password` is stored using `bcrypt`. The first account registered through `POST /api/v1/auth/register` becomes a superuser (`is_superuser = true`), whatever the registration mode: registration accepts it while `users` is empty, an inactive account counting as a row (`first_account_open()`); a later one gets the role of its invitation (`grants_admin`), or a regular account without one. From the command line, `./dev.py user create` makes a superuser unless given `--role user` (see [Superusers and the User CLI](../access_control.md#superusers) and [Registration, Invitations and the Admin API](../access_control.md#registration)). With `LIBREFOLIO_ADMIN_EMAIL`, the startup creates the first row itself: a superuser with `is_active` false, whose `hashed_password` is the hash of a random secret nobody knows, until its setup link is spent ([The Initial Administrator](../access_control.md#initial-admin)).
 
 Step 1 of migration `005_release_1_3_0_schema` adds three columns:
 
@@ -133,8 +133,8 @@ Step 1 of migration `005_release_1_3_0_schema` adds three columns:
   change or reset (a reset link included), an email change, a deactivation or a demotion (from the CLI or the
   administrator API), when an administrator signs the account out everywhere, and when the initial administrator
   spends its setup link, ending every older session of the
-  account. See [Session Revocation](../security.md#session-revocation). The first start after a
-  [restore](../security.md#backup-restore) gives every account the restore time in milliseconds instead (or one more
+  account. See [Session Revocation](../security/sessions.md#session-revocation). The first start after a
+  [restore](../security/backup-restore.md#backup-restore) gives every account the restore time in milliseconds instead (or one more
   than the largest version either database held, when the clock is behind it): a time, not a counter, which a later
   `end_sessions()` still raises by one.
 - ✅ **`email_verified_at`** (`DATETIME`, nullable): when the email address was verified, set by `confirm_email()`
@@ -146,7 +146,7 @@ Step 1 of migration `005_release_1_3_0_schema` adds three columns:
   decided in the logic (an inactive account holding an unspent verification token), not in this column (coordinator
   decision, 15/10/2026).
   An email change sets it back to `NULL`, in the commit of the new address (`user_service.update_profile()`): the
-  verification was of the old address ([Changing the Email](../security.md#email-change)).
+  verification was of the old address ([Changing the Email](../security/sessions.md#email-change)).
 - 📰 **`last_seen_version`** (`VARCHAR(40)`, nullable): the release whose changelog the user last saw, as a base
   release `X.Y.Z` (`whats_new_service.release_of()`; lot C-54, «What's new since your last version»). Written by
   `user_service.create_user()` with the running release, so a new account has nothing to catch up on, and by
@@ -185,7 +185,7 @@ of `get_user_by_username_or_email()` — tried first, and only for an identifier
 `lower(email)`, so sign-in, «forgot password» and the duplicate checks of
 `create_user()` and `update_profile()` find an address whatever its case; the username half stays exact. The stored
 email keeps the form last written: its owner changing its case alone is no email change
-([Changing the Email](../security.md#email-change)).
+([Changing the Email](../security/sessions.md#email-change)).
 
 Before the index, the upgrade groups the accounts by that fold: after steps 1 to 5, as the retired `009` ran after
 `005` to `008`. If two accounts share an address apart from case, it stops with a `RuntimeError` that names them as
@@ -241,7 +241,7 @@ encrypted and delivered to a call, is in [Plugin Settings](../patterns/plugin_se
   plugin_code, field_key)` (`uq_plugin_system_settings_field`). `family` is `asset` or `fx`.
 - 📝 **`value_json`** (`TEXT`, nullable): a plain value, as JSON.
 - 🔐 **`secret_ciphertext`** (`BLOB`, nullable): a secret, encrypted with AES-256-GCM under a key derived from the
-  [instance key](../security.md#instance-key) and bound to its row.
+  [instance key](../security/secrets.md#instance-key) and bound to its row.
 - 🗝️ **`key_id`** (`VARCHAR(32)`, nullable): the id of the key that encrypted the secret, 32 hex characters. A changed
   instance key shows as another id, without decrypting anything.
 - ⏱️ **`updated_at`** (`DATETIME NOT NULL`): when the value last changed.
@@ -367,7 +367,7 @@ version, then `skipped` if all of them were skipped, `completed` otherwise.
 Table `account_tokens`, created by step 2 of migration `005_release_1_3_0_schema`: one row per single-use account
 link — an invitation, a password-reset link, an email verification or the setup link of the initial administrator. The
 row holds the SHA-256 of the token, never the token itself. How tokens are issued, checked, spent and revoked is in
-[Single-use Account Tokens](../security.md#account-tokens).
+[Single-use Account Tokens](../security/account-tokens.md#account-tokens).
 
 - 🎯 **`purpose`** (`VARCHAR(32)`): an `AccountTokenPurpose` value — `invite`, `password_reset`,
   `email_verification`, `admin_setup` or `email_change` — enforced by `CHECK` (`ck_account_tokens_purpose`). A token is looked up
@@ -383,7 +383,7 @@ row holds the SHA-256 of the token, never the token itself. How tokens are issue
 - ⏳ **`created_at`** and **`expires_at`** (`NOT NULL`), **`consumed_at`** and **`revoked_at`** (nullable): a token
   is valid while it is neither consumed nor revoked and `expires_at` has not been reached. Ending a token sets
   `consumed_at` or `revoked_at`, or both when a setup link is retired
-  ([Revocation](../security.md#account-token-revocation)); the row stays.
+  ([Revocation](../security/account-tokens.md#account-token-revocation)); the row stays.
 - 🧾 **`created_by_user_id`** and **`consumed_by_user_id`** (nullable): who issued the token and who spent it.
 
 The three foreign keys reference `users.id`:
@@ -431,7 +431,7 @@ into no other table), an upgrade interrupted half way, and that `SQLModel.metada
 - 🔐 [Access Control (RBAC)](../access_control.md) — Permission matrix for Owner/Editor/Viewer
 - ⚙️ [Settings System](../settings.md) — Global vs user settings, fallback logic
 - 🧩 [Plugin Settings](../patterns/plugin_settings.md) — What the plugins declare, and how the values of `plugin_system_settings` and `plugin_user_settings` are resolved, encrypted and delivered
-- 🎟️ [Single-use Account Tokens](../security.md#account-tokens) — How the tokens of `account_tokens` are issued, checked, spent and revoked
+- 🎟️ [Single-use Account Tokens](../security/account-tokens.md#account-tokens) — How the tokens of `account_tokens` are issued, checked, spent and revoked
 - ✉️ [Registration, Invitations and the Admin API](../access_control.md#registration) — Who may register, the user limit, invitations and reset links
 - 🚪 [From login to the first guide](../../frontend/onboarding.md#layout-gate) — How the app loads onboarding progress, sends the user to Welcome while it is due, and completes or skips it
 - 🧑‍🏫 [The contextual import guide](../../frontend/components/features/import-wizard.md#import-guide-wiring) — The step-managed `import_guide` flow in the Import Wizard
