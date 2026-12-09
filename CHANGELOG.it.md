@@ -211,6 +211,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Scheda Allocazione, grafico e tabella**: doppio clic (o doppio tocco) su un paese della mappa o su una fetta della torta per trovare la sua riga nella tabella — si apre sui suoi asset e lampeggia. Col mouse su una riga, il suo paese si evidenzia sulla mappa, o la sua fetta nella torta con i suoi dettagli.
 - **Mappa del mondo** di Dashboard, scheda Allocazione, pagina asset e risultati di PAC e Ribilanciatore: i suoi dati (circa 1 MB) ora si caricano una volta per visita, non a ogni comparsa della mappa.
 - Matrice **Classe × Area** e **Classe × Settore**: scorrendo di lato, la colonna delle classi ora resta intera — le celle le passano sotto invece di spuntare dagli spazi — con una linea sottile sul bordo mentre si scorre.
+- **Dashboard e pagina del broker, prezzi in tempo reale**: una pagina lasciata aperta non segna più vecchie le sue cifre ogni minuto finché i prezzi che segue restano uguali (un fine settimana, un mercato chiuso). Tornando alla scheda **Allocazione**, o alle analisi di rischio e dei lotti, le vedi subito senza chiedere di nuovo al server. Le tue modifiche, **Aggiorna** e il recupero dei prezzi le segnano ancora vecchie; i prezzi in tempo reale lo fanno solo quando un prezzo, o la sua data, cambia davvero.
 
 #### 📦 Asset: elenco, ricerca e modifica
 

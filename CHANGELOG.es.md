@@ -211,6 +211,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **Pestaña Asignación, gráfico y tabla**: doble clic (o doble toque) en un país del mapa o en una porción del gráfico circular para encontrar su fila en la tabla — se abre con sus activos y parpadea. Con el ratón sobre una fila, su país se resalta en el mapa, o su porción en el gráfico circular con sus detalles.
 - **Mapa del mundo** del Panel, la pestaña Asignación, la página de un activo y los resultados del PAC y del Rebalanceador: sus datos (cerca de 1 MB) ahora se cargan una vez por visita, no cada vez que aparece el mapa.
 - Matriz **Clase × Área** y **Clase × Sector**: al desplazarla hacia un lado, la columna de las clases ahora permanece entera — las celdas pasan por debajo en lugar de asomar por los huecos — con una línea fina en su borde mientras se desplaza.
+- **Panel y página de un bróker, precios en directo**: una página dejada abierta ya no marca sus cifras como antiguas cada minuto mientras los precios que sigue siguen iguales (un fin de semana, un mercado cerrado). Al volver a la pestaña **Asignación**, o a los análisis de riesgo y de lotes, las ves enseguida sin volver a pedirlas al servidor. Tus cambios, **Actualizar** y la puesta al día de los precios las siguen marcando como antiguas; los precios en directo solo lo hacen cuando un precio, o su fecha, cambia de verdad.
 
 #### 📦 Activos: lista, búsqueda y edición
 
