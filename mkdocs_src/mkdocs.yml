@@ -94,6 +94,7 @@ plugins:
             FAQ: FAQ
             "📘 User Manual": "📘 Manuale Utente"
             Overview: Panoramica
+            Align with the bank: Allinearsi con la banca
             Getting Started: Per Iniziare
             Installation (Docker): Installazione (Docker)
             Install as App (PWA): Installa come App (PWA)
@@ -426,6 +427,7 @@ plugins:
             FAQ: FAQ
             "📘 User Manual": "📘 Manuel Utilisateur"
             Overview: "Vue d'ensemble"
+            Align with the bank: "S'aligner sur la banque"
             Getting Started: Premiers Pas
             Installation (Docker): Installation (Docker)
             Install as App (PWA): Installer comme App (PWA)
@@ -758,6 +760,7 @@ plugins:
             FAQ: FAQ
             "📘 User Manual": "📘 Manual de Usuario"
             Overview: Resumen
+            Align with the bank: Alinear con el banco
             Getting Started: Primeros Pasos
             Installation (Docker): Instalación (Docker)
             Install as App (PWA): Instalar como App (PWA)
@@ -1165,7 +1168,9 @@ nav:
                   - Fineco: user/transactions/import/fineco.md
                   - Intesa Sanpaolo: user/transactions/import/intesa.md
                   - Crédit Agricole: user/transactions/import/credit_agricole.md
-                  - Danske Bank: user/transactions/import/danske-bank.md
+                  - Danske Bank:
+                      - Overview: user/transactions/import/danske-bank/index.md
+                      - Align with the bank: user/transactions/import/danske-bank/align-with-the-bank.md
                   - BUX: user/transactions/import/bux.md
                   - Rabobank: user/transactions/import/rabobank.md
               - 🪙 Crypto:
