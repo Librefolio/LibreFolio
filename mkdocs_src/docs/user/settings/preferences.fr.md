@@ -192,4 +192,4 @@ de regarder.
 - ⚙️ **[Vue d'ensemble des paramètres](index.md)** — Résumé des paramètres généraux
 - ℹ️ **[À propos](about.md)** — Informations de version, plugins et journal des modifications
 - 🛡️ **[Paramètres globaux](../../admin/settings.md)** — Options administrateur et planificateur
-- 🛠️ **[Composants des paramètres](../../developer/frontend/components/features/settings.md)** — Comment cet onglet et sa liste de prise en main sont construits (pour les développeurs)
+- 🛠️ **[Composants des paramètres](../../developer/frontend/components/features/settings/index.md)** — Comment cet onglet et sa liste de prise en main sont construits (pour les développeurs)

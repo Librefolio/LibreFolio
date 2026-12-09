@@ -28,7 +28,7 @@ graph TD
 
 ---
 
-## 🏗️ ModalBase
+## 🏗️ ModalBase {: #modalbase }
 
 The **foundation for all modals** in LibreFolio. It renders nothing while `open` is false; when
 open it draws a backdrop (`role="dialog"`, `aria-modal="true"`) and the content box, and injects
@@ -60,14 +60,17 @@ the caller's content as `children`.
 - **Escape** is handled on the modal's own backdrop element and stops propagating: in a stack,
   only the topmost modal reacts.
 - **Focus**: on open the backdrop itself takes focus, so keyboard events reach the modal. Focus
-  trapping and focus restoration are **opt-in** (`trapFocus`, `restoreFocus`), off by default
-  for the existing callers. Several dialogs turn `trapFocus` on (for example `PlannerDialog`, `SocialShareModal`, `AccountDeletionDialog`, `InviteDialog`, `ResetLinkDialog`, `PluginSettingsModal`, `PluginNotConfiguredModal`); `PlannerDialog` and `SocialShareModal` also turn on `restoreFocus`.
+  trapping and focus restoration are **opt-in** (`trapFocus`, `restoreFocus`), off by default.
   `ModalBase.test.ts` pins the two behaviours.
+- **Who turns them on**: `trapFocus` in `PlannerDialog`, `SocialShareModal`, `AccountDeletionDialog`,
+  `InviteDialog`, `ResetLinkDialog`, `PluginSettingsModal`, `PluginNotConfiguredModal`, the restore
+  dialogs and `EventReconciliationChooseModal`, among others. `PlannerDialog`, `SocialShareModal`,
+  `EventReconciliationChooseModal` and the restore dialogs also turn on `restoreFocus`.
 - **Scroll lock**: the page is frozen at its scroll position (`position: fixed` plus a negative
   `top`) while any modal is open. A counter on `document.body.dataset.modalScrollLockCount`
-  makes stacked modals share one lock; the last one to close restores the scroll position. The
-  [app header](../index.md#app-header) watches the same counter to stay visible while a modal is
-  open.
+  makes stacked modals share one lock; the last one to close restores the scroll position.
+- The [app header](../index.md#app-header) watches the same counter to stay visible while a modal
+  is open.
 
 ```svelte
 <ModalBase {open} onRequestClose={() => (open = false)} maxWidth="2xl" labelledBy="my-title" trapFocus restoreFocus>
@@ -124,8 +127,8 @@ The confirm button also publishes its tone, `data-tone` (`danger`, `warning` or 
 ### 🔘 The footer with three buttons {: #confirmmodal-footer }
 
 With an `extraAction` the footer (`confirm-modal-footer`) is laid out by `buttonsFit`
-(`lib/actions/buttonsFit.ts`), and the rule is «fit or not», never a screen width: the buttons at their natural
-width, plus the gaps, against the room they have. The same three buttons can fit in English and not in French.
+(`lib/actions/buttonsFit.ts`). The rule is «fit or not», never a screen width: the buttons at their natural width,
+plus the gaps, against the room they have. The same three buttons can fit in English and not in French.
 
 - **They fit** (`data-layout="row"`): one row, the extra button apart on the left.
 - **They do not** (`data-layout="column"`): each button as wide as the dialog, «Cancel» first and the most
@@ -133,7 +136,7 @@ width, plus the gaps, against the room they have. The same three buttons can fit
   focused button keeps the focus.
 - With two buttons the footer has no layout.
 
-The linked-charge windows are the first users: [Linked Charges, «The buttons»](../../../backend/transactions/linked_charges.md#window-buttons).
+The linked-charge windows use it: [Linked Charges, «The buttons»](../../../backend/transactions/linked_charges.md#window-buttons).
 
 ### 📊 Results mode
 
@@ -147,9 +150,10 @@ When `results` is not empty, the body lists one row per item — ✅ or ❌, the
 ### 🗑️ Discard-draft flows {: #discard-draft-flows }
 
 A modal or panel holding unsaved edits asks before throwing them away: it opens a `ConfirmModal` with
-`warning` (amber), and `confirmText` set to *Discard*. The global settings tab
-(`lib/features/settings/tabs/GlobalSettingsTab.svelte`) is the reference: locking the panel with
-pending edits opens the confirmation.
+`warning` (amber), and `confirmText` set to *Discard*.
+
+The global settings tab (`lib/features/settings/tabs/GlobalSettingsTab.svelte`) is the reference: locking the panel
+with pending edits opens the confirmation.
 
 - **Confirm** discards the draft and completes the action (closes the parent, locks the panel).
 - **Cancel, ✕, Escape and backdrop click** all reach `onCancel`, which only closes the confirmation:
@@ -168,15 +172,31 @@ Implement `onCancel` as "close this dialog" and nothing else — never as "disca
 
 `SyncModalBase.svelte` is the shared shell of the provider-sync dialogs: header, date-range bar,
 timeout setting, progress bar with countdown, one result list per section, per-item and
-retry-all-failed actions, and a summary. Each specialization passes `SyncSection[]` with its own
-sync function and result-row snippet; sections without targets are hidden, and all sections run in
-parallel under one countdown. Closing the modal does not cancel the backend request, but each
-opening is a new session: a late answer from an abandoned run is not shown in the next one.
+retry-all-failed actions, and a summary.
+
+- Each specialization passes `SyncSection[]` with its own sync function and result-row snippet;
+  sections without targets are hidden.
+- All sections run in parallel under one countdown.
+- Closing the modal does not cancel the backend request, but each opening is a new session: a late
+  answer from an abandoned run is not shown in the next one.
+
+```mermaid
+flowchart LR
+    SMB["SyncModalBase"] --> ASM["AssetSyncModal"]
+    SMB --> FSM["FxSyncModal"]
+    SMB --> PSM["PageSyncModal"]
+    ASM -.->|below| PBR["ProfileBulkRefreshSection"]
+    SRR["SyncResultRow"] -.->|one line| SMB
+```
+
+### ⏱️ Timeout {: #sync-timeout }
 
 The **Timeout** field (default `max(20, item count)` s) drives the countdown and the limit of every
-request, retries included: `syncRequestTimeoutMs()` (`utils/sync/syncHelpers.ts`) hands each
-section's sync function `max(120 s, field + 5 s)`, and the timeout message names that limit, which can
-be longer than the field.
+request, retries included. `syncRequestTimeoutMs()` (`utils/sync/syncHelpers.ts`) hands each
+section's sync function `max(120 s, field + 5 s)`, and the timeout message names that limit, which
+can be longer than the field.
+
+### 🧩 The three modals {: #sync-modals-list }
 
 | Component | Syncs | Used by |
 |---|---|---|
@@ -188,41 +208,76 @@ be longer than the field.
 current run came back `ok` or `partial`, so callers refresh only after a run that changed something.
 `SyncResultRow.svelte` renders one result line for the three modals.
 
-**A section of the caller's own** (`below`, a snippet) sits under the sync's results: it is no `SyncSection` and never
-enters the countdown or the summary. `onstart` starts it with the sync (Start only, never a retry), and `belowCount`
-says how much work it has: Start is on when the sync or the section has some. `AssetSyncModal` puts
-`ProfileBulkRefreshSection` there, on the state of `profileBulkRefresh.svelte.ts`: one `POST /assets/profile/refresh`
-with every asset that has enrichers (`assetsWithEnrichers`, `profileEnrichers.ts`), its own 15-minute wait (a wait that
-ends first is «the server is still reading», never a failure), no progress drawn, and the run outlives a closed window.
-A Start that comes while the section still asks who has enrichers starts it when the answer arrives. With no asset
-that has enrichers the section draws nothing, as a `SyncSection` with no targets. The same section, for one asset, is
-in the window of «Riallinea» on the Profile tab (`ProfileRealignModal.svelte`), which hands it the list of the asset's
-enrichers (`enrichers`, a snippet) and has the Timeout field (`SyncTimeoutField`, the field of `SyncModalBase`) and its
-own Start: opening it reads nothing from the enrichers, and Start waits `syncRequestTimeoutMs()` for the answer instead
-of the 15 minutes.
+### 📎 A section of the caller's own {: #sync-below }
 
-**Which syncs read the enrichers too** (87 B7, the developer's rule): the syncs the user asks for on the Assets page —
-**Sync All**, the Sync of the selected rows (the window above), the Sync of a card or a row (`refreshIfEnriched`, with
-its own notice) — and «Riallinea». The others read the prices only, because they repair data or read it for something
-else: the asset page's **Sync** (`PageSyncModal`), the sync of a compared asset on a chart, the stale-prices banner, the
-sync after a creation or a provider change, the rebuild after a currency change. After a save that wrote enrichers, the
-asset page and the Assets page start `profileRealign`, the one «Riallinea» of the app (`profileRealign.svelte.ts`):
-the asset page hears its end (`onRealigned`) and reads its tab again.
+`below`, a snippet, sits under the sync's results: it is no `SyncSection` and never enters the
+countdown or the summary.
 
-**The warning before the start (C-66).** A sync replaces the stored rows of its period with the
-provider's values, manual edits included. A section's optional `existingIds` lists the targets whose
-shown data already holds a stored row in the period. Before **Start**, `SyncModalBase` shows one
-warning per active section whose targets meet it (`data-testid="{testId}-overwrite-warning"`, with
-`data-section`, `data-existing` and `data-total`; the section title leads it only when several
-sections are active), and hides it once the run starts. The FX ids are computed from what the page
-already shows, with `hasStoredPointInRange()` (`utils/sync/syncHelpers.ts`): a point counts unless it
-was filled backward from an earlier date (`extractDaysBack()`, `features/assets/assetPriceDerived.ts`, the one
-home of that rule). For the asset targets
-the pages pass nothing: `AssetSyncModal` and `PageSyncModal` count the stored prices on the server
-(`loadStoredPriceCounts()`, `utils/sync/storedPriceCounts.ts`) when the dialog opens and build
-`existingIds` from the assets that hold some, plus the section's `manualCount`, the prices entered by
-hand: when it is above zero the warning adds a sentence about them and carries `data-manual`. A count
-that cannot be read leaves the dialog without a warning. For FX pairs the page passes the ids:
-`FxSyncModal` takes them as `withDataInRange`, `PageSyncModal` as `fxPairsWithDataInRange`. The FX
-pages and the detail pages pass them for their pairs. A compared asset is not counted, and the
-transaction form, the PAC planner and the risk panels pass none, so they show no warning.
+- `onstart` starts it with the sync (Start only, never a retry).
+- `belowCount` says how much work it has: Start is on when the sync or the section has some.
+
+`AssetSyncModal` puts `ProfileBulkRefreshSection` there, on the state of
+`profileBulkRefresh.svelte.ts`:
+
+- one `POST /assets/profile/refresh` with every asset that has enrichers (`assetsWithEnrichers`,
+  `profileEnrichers.ts`)
+- its own 15-minute wait (`PROFILE_BULK_REFRESH_TIMEOUT_MS`); a wait that ends first is «the server
+  is still reading», never a failure
+- no progress drawn, and the run outlives a closed window
+- a Start that comes while the section still asks who has enrichers starts it when the answer
+  arrives; with no asset that has enrichers the section draws nothing, as a `SyncSection` with no
+  targets
+
+**The same section, for one asset**, is in the **Realign** window of the Profile tab
+(`ProfileRealignModal.svelte`). It hands the section the list of the asset's enrichers
+(`enrichers`, a snippet) and has the Timeout field (`SyncTimeoutField`, the field of
+`SyncModalBase`) and its own Start. Opening it reads nothing from the enrichers, and Start waits
+`syncRequestTimeoutMs()` for the answer instead of the 15 minutes.
+
+### 🔍 Which syncs read the enrichers too {: #sync-enrichers }
+
+These syncs, the ones the user asks for on the Assets page, read the enrichers too:
+
+- **Sync All** and the Sync of the selected rows (`AssetSyncModal`)
+- the Sync of a card or a row (`refreshIfEnriched`, with its own notice)
+- **Realign** on the Profile tab
+
+The others read the prices only, because they repair data or read it for something else: the asset
+page's **Sync** (`PageSyncModal`), the sync of a compared asset on a chart, the stale-prices banner,
+the sync after a creation or a provider change, the rebuild after a currency change.
+
+After a save that wrote enrichers, the asset page and the Assets page start `profileRealign`, the
+one realign of the app (`profileRealign.svelte.ts`). The asset page hears its end
+(`onRealigned`) and reads its tab again.
+
+### ⚠️ The warning before the start {: #sync-overwrite-warning }
+
+A sync replaces the stored rows of its period with the provider's values, manual edits included. A
+section's optional `existingIds` lists the targets whose shown data already holds a stored row in
+the period.
+
+Before **Start**, `SyncModalBase` shows one warning per active section whose targets meet it, and
+hides it once the run starts:
+
+- `data-testid="{testId}-overwrite-warning"`, with `data-section`, `data-existing` and `data-total`
+- the section title leads it only when several sections are active
+
+**FX pairs.** The page passes the ids: `FxSyncModal` takes them as `withDataInRange`,
+`PageSyncModal` as `fxPairsWithDataInRange`. The FX pages and the detail pages pass them for their
+pairs.
+
+- The ids are computed from what the page already shows, with `hasStoredPointInRange()`
+  (`utils/sync/syncHelpers.ts`).
+- A point counts unless it was filled backward from an earlier date (`extractDaysBack()`,
+  `features/assets/assetPriceDerived.ts`, the one home of that rule).
+
+**Assets.** The pages pass nothing: `AssetSyncModal` and `PageSyncModal` count the stored prices on
+the server (`loadStoredPriceCounts()`, `utils/sync/storedPriceCounts.ts`) when the dialog opens.
+
+- They build `existingIds` from the assets that hold some, plus the section's `manualCount`, the
+  prices entered by hand.
+- When `manualCount` is above zero the warning adds a sentence about them and carries `data-manual`.
+- A count that cannot be read leaves the dialog without a warning.
+
+A compared asset is not counted, and the transaction form, the PAC planner and the risk panels pass
+none, so they show no warning.

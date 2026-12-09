@@ -239,7 +239,7 @@ El porcentaje de cada porción es su importe dividido por la suma de todas las p
 - 💼 **[NAV / Patrimonio neto](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/nav.md)**
 - 💸 **[Capital depositado y P&L total](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital.md)**
 - 📈 **[TWRR](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/twrr.md)** · **[MWRR](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/mwrr.md)** · **[Efecto timing](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/timing-effect.md)**
-- 🛠️ **[Funcionamiento interno de los gráficos](../../developer/frontend/components/charts.md)** — para desarrolladores: cómo se construyen estos gráficos
+- 🛠️ **[Funcionamiento interno de los gráficos](../../developer/frontend/components/charts/index.md)** — para desarrolladores: cómo se construyen estos gráficos
 
 ---
 

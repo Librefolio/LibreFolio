@@ -1,6 +1,7 @@
 # 🏦 Broker Components
 
-Components in `lib/features/brokers/` that power the broker management UI. `BrokerIcon` is the one exception: it is a shared UI component in `lib/components/ui/display/`, which the cards and the form import.
+Components in `lib/features/brokers/` that power the broker management UI. `BrokerIcon` is the one exception: it is a
+shared UI component in `lib/components/ui/display/`, which the cards and the form import.
 
 ## 📖 Overview
 
@@ -32,8 +33,8 @@ Each sub-section has its own detailed composition diagram. See the pages below.
 | **[Cards](cards.md)** | BrokerCard, BrokerDiscoveryCard | The cards of the `/brokers` list page |
 | **[Forms](forms.md)** | BrokerForm, BrokerIcon | Create/edit form, and the shared smart icon (`ui/display/BrokerIcon.svelte`) with fallback |
 | **[Modals](modals.md)** | BrokerModal, BrokerSharingModal, BrokerSharingPanel, BrokerImportFilesModal, DeleteBrokerDialog | The broker dialogs, and the sharing panel that the Info tab embeds |
-| **[Lots Analysis](../lots-analysis.md)** | `lots/` (LotsAnalysisPanel, UnifiedLotsTable, …) | The FIFO lots panel of the Positions views |
+| **[Lots Analysis](../lots-analysis/index.md)** | `lots/` (LotsAnalysisPanel, UnifiedLotsTable, …) | The FIFO lots panel of the Positions views |
 
-The dialogs are built on [ModalBase](../../core-ui/modals.md) from the UI Base components.
+The dialogs are built on [ModalBase](../../core-ui/modals.md) from the Core UI components.
 BrokerSharingPanel is a plain panel — wrapped by BrokerSharingModal, or embedded in the broker's
 Info tab — whose add-user and edit-user dialogs are ModalBase too.

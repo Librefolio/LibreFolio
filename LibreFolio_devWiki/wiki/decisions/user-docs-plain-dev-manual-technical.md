@@ -75,7 +75,7 @@ translated.
 | Doc rules for agents | `.github/instructions/mkdocs.instructions.md` |
 | User page simplified (Tools) | `mkdocs_src/docs/user/tools/index.en.md` |
 | New developer page (risk subsystem) | `mkdocs_src/docs/developer/backend/risk/architecture.md` |
-| New developer page (Risk UI) | `mkdocs_src/docs/developer/frontend/components/features/risk-lab.md` |
+| New developer page (Risk UI) | `mkdocs_src/docs/developer/frontend/components/features/risk-lab/index.md` |
 | New developer page (Danske Bank) | `mkdocs_src/docs/developer/backend/brim/danske_bank.md` |
 | New developer page (Crédit Agricole) | `mkdocs_src/docs/developer/backend/brim/credit_agricole.md` |
 | Journal | `LibreFolio_developer_journal/Release_2/Phase_0/32_docsEnglish12/plan-phase00DocsEnglish12.prompt.md` |

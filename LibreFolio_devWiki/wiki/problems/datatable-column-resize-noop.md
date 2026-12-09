@@ -79,5 +79,5 @@ DataTable is drag-tested, so «some tables» stays open, to re-test after releas
 | Component (`startResize`, `fitDrawnWidth`, `columnMinWidth`) | `frontend/src/lib/components/table/DataTable.svelte` |
 | Resize handle markup and its rules (cut out of `DataTable.svelte` in release 1.3, Y2; `startResize()` and the width state stay in the parent) | `frontend/src/lib/components/table/DataTableColumnHeader.svelte` |
 | Resize E2E (D-Y18) | `frontend/e2e/layout/datatable-resize.spec.ts` |
-| Developer page | `mkdocs_src/docs/developer/frontend/components/core-ui/data-table.md` |
+| Developer page | `mkdocs_src/docs/developer/frontend/components/core-ui/data-table/index.md` |
 | Workstream Y's plan (Y7) | `LibreFolio_developer_journal/Release_2/Phase_1/09_dashboardCharts/plan-phase01DashboardCharts.prompt.md` |

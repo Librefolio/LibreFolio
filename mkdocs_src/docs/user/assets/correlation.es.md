@@ -214,4 +214,4 @@ Cuando algo va mal con los datos, la pestaña lo indica una sola vez, justo deba
 - 📋 **[Lista de activos](index.md)** — la pestaña Activos, su barra de herramientas y su rango de fechas
 - 🛡️ **[Pestaña Riesgo del panel](../dashboard/risk.md)** — las mismas preguntas, para tu propia cartera
 - 📊 **[Métricas de riesgo](../../financial-theory/technical-analysis/risk-metrics/index.md)** — la teoría que hay detrás de cada sección de esta pestaña
-- 🛠️ **[Detalles técnicos](../../developer/frontend/components/features/risk-lab.md)** — para desarrolladores: cómo funciona esta pestaña por dentro
+- 🛠️ **[Detalles técnicos](../../developer/frontend/components/features/risk-lab/index.md)** — para desarrolladores: cómo funciona esta pestaña por dentro

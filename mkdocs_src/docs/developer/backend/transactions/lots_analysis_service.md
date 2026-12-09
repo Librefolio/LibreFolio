@@ -248,7 +248,7 @@ broker-scope Dashboard does:
   `_build_lot_event_rows()` passes `boundary.legs` to `_build_opening_and_split_rows()` and `_build_closure_rows()`,
   and `_boundary_direction()` looks each row's `transaction_id` up there. A label only: the partner broker is never
   named. The lot views show such a row as a transfer (see
-  [Lots Analysis](../../frontend/components/features/lots-analysis.md#scope-edge-transfers)).
+  [Lots Analysis](../../frontend/components/features/lots-analysis/table-and-modal.md#scope-edge-transfers)).
 - **Performance.** `build_performance_history()` moves a read leg's market value of the day across the scope —
   money in for a leg that arrives, out for one that leaves — through `PerformanceSourceContext.boundary_legs`, exactly
   as it counts a transfer whose two legs the re-run over the accessible brokers holds. The two paths give the same
@@ -735,7 +735,7 @@ The report currency is the analysis `target_currency`, with `asset_leg=False`. E
 - **Acquisitions of unknown cost** (`unknown_cost_movement_ids` on any line): one `MISSING_COST_BASIS` issue for the analysed asset, built with `missing_cost_basis_assets=[(asset.id, asset.display_name)]` — the same issue as the portfolio banner;
 - `calculation_status` turns from `COMPLETE` to `DEGRADED` when a line misses a rate or a cost basis, **or** any other conversion of the analysis is missing: the gap is isolable.
 
-In the panel, the issues appear in `LotDataQualityBanner`: one block per code, without call-to-action buttons. The issues of a code that name a lot (a finite `message_params.lot_id`) share one line, the first one's message, and the visible lots are its chips. Each issue without a lot gets a line of its own, with its own params (J-53): each orphan income or cost pool, which the engine reports with one issue per pool (`financial_math/fifo/engine.py:1073`, `:1244`; a linked charge's at `:1418`), with its own amount, currency and day; and each notice of `_report_gaps()`, so both `MISSING_FX_RATES` messages show: `dataQuality.missingFxRates` (the pairs with a provider, with their date range) and `dataQuality.missingFxRatesManual` (the manual pairs). The banner adds no total: an amount-degraded orphan pool is stated in its own currency (see [Economic events and degraded pools](#degraded-economic-pools)), and each pool has its own day. The banner itself is described in [Lots Analysis](../../frontend/components/features/lots-analysis.md).
+In the panel, the issues appear in `LotDataQualityBanner`: one block per code, without call-to-action buttons. The issues of a code that name a lot (a finite `message_params.lot_id`) share one line, the first one's message, and the visible lots are its chips. Each issue without a lot gets a line of its own, with its own params (J-53): each orphan income or cost pool, which the engine reports with one issue per pool (`financial_math/fifo/engine.py:1073`, `:1244`; a linked charge's at `:1418`), with its own amount, currency and day; and each notice of `_report_gaps()`, so both `MISSING_FX_RATES` messages show: `dataQuality.missingFxRates` (the pairs with a provider, with their date range) and `dataQuality.missingFxRatesManual` (the manual pairs). The banner adds no total: an amount-degraded orphan pool is stated in its own currency (see [Economic events and degraded pools](#degraded-economic-pools)), and each pool has its own day. The banner itself is described in [Lots Analysis](../../frontend/components/features/lots-analysis/index.md).
 
 ---
 
@@ -846,4 +846,4 @@ Still read on every candidate day: the two valuation maps, for the histories tha
 - 🧮 **[Financial Math Layer](../financial_math.md)** — The layer `financial_math/lots/` belongs to: rules, package map, guards
 - ⚖️ **[WAC & Cost Basis](wac.md)** — The average-cost function behind the WAC lines
 - 📖 **[FIFO Lot Analysis Theory](../../../financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis.md)** — Financial interpretation of lot metrics
-- 🖥️ **[Lots Analysis Frontend](../../frontend/components/features/lots-analysis.md)** — `LotsAnalysisPanel` and chart/table consumers
+- 🖥️ **[Lots Analysis Frontend](../../frontend/components/features/lots-analysis/index.md)** — `LotsAnalysisPanel` and chart/table consumers

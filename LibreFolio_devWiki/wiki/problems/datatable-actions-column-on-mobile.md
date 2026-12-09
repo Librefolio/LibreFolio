@@ -72,5 +72,5 @@ The same sticky header causes another defect: a `SimpleSelect` list opened upwar
 | Targets step table | `frontend/src/lib/features/tools/pac-allocator/planner/steps/TargetsStep.svelte` |
 | PAC backlog (defects 1–5) | `LibreFolio_developer_journal/Release_2/Phase_0/13_pacAllocator/implementation/README.md` |
 | Phone E2E (D-Y17) | `frontend/e2e/layout/datatable-mobile.spec.ts` |
-| Developer page | `mkdocs_src/docs/developer/frontend/components/core-ui/data-table.md` |
+| Developer page | `mkdocs_src/docs/developer/frontend/components/core-ui/data-table/index.md` |
 | Workstream Y's plan (Y7) | `LibreFolio_developer_journal/Release_2/Phase_1/09_dashboardCharts/plan-phase01DashboardCharts.prompt.md` |
