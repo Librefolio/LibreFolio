@@ -7,7 +7,9 @@
  * is a write only when its answer says it wrote something (`points_changed`, `events_changed`), the
  * asset profile's «Aggiorna» and «Dimentica» only when a voice was saved or a row deleted, and
  * an asset merge only when it was not a dry run: an answer that cannot be read counts as a write,
- * because a stale view nobody refreshes is worse than one request too many.
+ * because a stale view nobody refreshes is worse than one request too many. A live-price answer
+ * (`POST /assets/prices/current`) is a write only when it changed a number since the last one seen
+ * (`currentPriceChange.ts`, ALLOC-2): the Dashboard's poll, every 60 s, mostly brings the same quotes back.
  *
  * Listeners (the report, risk and lots caches) mark their answers stale and keep them: a page shows
  * what it has at once and refreshes it in background (page cache, phase 1, decision E1).
@@ -17,7 +19,11 @@
  * every other kind — mark their series stale (Z-14), and the pages on screen that listen for it (the Dashboard,
  * a broker's page) reload in background (Z-13).
  */
+import {currentPricesChanged, forgetCurrentPrices} from './currentPriceChange';
+
 export type PortfolioMutation = {kind: 'mutation'; method: string; path: string} | {kind: 'refresh'} | {kind: 'prices'};
+
+const CURRENT_PRICES_PATH = '/api/v1/assets/prices/current';
 
 export type PortfolioMutationListener = (mutation: PortfolioMutation) => void;
 
@@ -120,8 +126,9 @@ export function isPortfolioAffectingMutation(method: string | undefined, url: st
         // The Δ columns' period changes only read the stored prices (X-R53).
         if (path === '/api/v1/assets/prices/period-changes') return false;
         if (path === '/api/v1/assets/prices/sync') return normalizedMethod === 'POST' && assetSyncWrote(data);
-        // `/prices/current` stays a write: it persists today's candle (decision E1). What changed is
-        // the effect — the views are marked stale and refreshed in background, not thrown away.
+        // `/prices/current` stays a possible write: it persists today's candle (decision E1). What changed is
+        // the effect — the views are marked stale and refreshed in background, not thrown away. Whether an answer
+        // really changed a number is decided by `notifyPortfolioMutation`, which compares it with the last one seen.
         return ['POST', 'DELETE'].includes(normalizedMethod);
     }
     if (path.startsWith('/api/v1/assets/events')) {
@@ -152,7 +159,14 @@ export function registerPortfolioMutationListener(key: string, listener: Portfol
     };
 }
 
+function isCurrentPricesAnswer(method: string | undefined, path: string): boolean {
+    return method?.toUpperCase() === 'POST' && path === CURRENT_PRICES_PATH;
+}
+
 function dispatch(signal: PortfolioMutation): void {
+    // Any signal but a live-price answer may have changed what is stored: the quotes held no longer say what the
+    // next poll would write, so it must count (`currentPriceChange.ts`).
+    if (!(signal.kind === 'mutation' && isCurrentPricesAnswer(signal.method, signal.path))) forgetCurrentPrices();
     for (const [key, listener] of listeners) {
         try {
             listener(signal);
@@ -165,7 +179,10 @@ function dispatch(signal: PortfolioMutation): void {
 /** Called by the axios response interceptor with every successful response. */
 export function notifyPortfolioMutation(method: string | undefined, url: string | undefined, data?: unknown): void {
     if (!isPortfolioAffectingMutation(method, url, data)) return;
-    dispatch({kind: 'mutation', method: method!.toUpperCase(), path: normalizedPath(url!)});
+    const path = normalizedPath(url!);
+    // A live-price answer is a write only when it changed a number (ALLOC-2): the same quotes again say nothing new.
+    if (isCurrentPricesAnswer(method, path) && !currentPricesChanged(data)) return;
+    dispatch({kind: 'mutation', method: method!.toUpperCase(), path});
 }
 
 /** «Aggiorna»: every portfolio view marks what it holds stale; the page that asked reloads it. */

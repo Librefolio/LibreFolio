@@ -565,7 +565,9 @@ def _validate_tie_break_statuses(solution: PlannerPlanSolution, solver_evidence:
     """``score.tie_breaks`` names the published stages after the score (or the chain), each once, then ``canonical``; a named
     one is ``closed`` exactly when its solver stage finished, so a «rejected» one matches an unfinished stage, never a finished
     stage carrying the bounds of a plan that is not published. The fixed order alone can be «not applied», and only after
-    every other tie-break closed (SLIP-P)."""
+    every other tie-break closed (SLIP-P) or was rejected by the exact comparison (D4): SCIP closed a rejected one too, and the
+    plan kept is the one before it (REB-MEASURE point 1 of project 67, option (a), the developer's decision of 09/12/2026).
+    One cut by a limit leaves the face open; with no named tie-break at all the fixed order is never «not applied»."""
     principal = {"plan_score", "target_distance", "wealth_loss"}
     published = [stage.objective_code for stage in solution.objectives.stages if stage.objective_code not in principal] + ["canonical"]
     if [stage.objective_code for stage in solution.score.tie_breaks] != published:
@@ -575,8 +577,8 @@ def _validate_tie_break_statuses(solution: PlannerPlanSolution, solver_evidence:
         if stage.objective_code in evidence and (stage.status == "closed") != (evidence[stage.objective_code] == "finished"):
             raise ValueError("A tie-break is closed exactly when its solver stage finished")
     statuses = {stage.status for stage in solution.score.tie_breaks if stage.objective_code != "canonical"}
-    if solution.score.tie_breaks[-1].status == "not_applied" and statuses != {"closed"}:
-        raise ValueError("The fixed order is not applied only after every other tie-break closed")
+    if solution.score.tie_breaks[-1].status == "not_applied" and (not statuses or not statuses <= {"closed", "rejected"}):
+        raise ValueError("The fixed order is not applied only after every other tie-break closed or was rejected")
 
 
 def _validate_rebalancer_policy_solution(

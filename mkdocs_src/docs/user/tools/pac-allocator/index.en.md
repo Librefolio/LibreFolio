@@ -394,11 +394,10 @@ comparison when you choose another level.
 Among plans with the same score, the calculation prefers the fewest operations
 (orders, cash movements, and currency exchanges), then the smallest sum of the
 **Priority** numbers of the orders and cash sources the plan uses, then a fixed
-order of Assets and Brokers. With the same data, a search that closes proves an
-optimal plan; if several plans have the same final score, it shows one of them,
-which can change from one search to the next, since each search starts from new
-random starting points. A search stopped by a time or node limit may also give
-a different plan.
+order of Assets and Brokers. With the same data, no plan beats the score of a
+**Proven optimal** plan, within the solver's small calculation margin. A plan
+from a search stopped by a time or node limit is not proven, and the same data
+may give a different one.
 
 ??? info "Why the best plan is not always unique"
 

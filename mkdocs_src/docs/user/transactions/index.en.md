@@ -36,7 +36,7 @@ Without filters or sorting, the two rows of a linked pair (a transfer or a curre
 
 Each of these opens the bulk workspace, and nothing changes before **Save All**. Editing or deleting one side of a linked pair brings its partner along. Deleting a transaction that has linked charges first asks what to do with them — see [Linked charges](#linked-charges).
 
-**Clone** keeps the original date: it is how you re-record a historical row, for example under another type. Cloning a transaction with linked charges copies its charges too, linked to the copy; cloning a charge on its own gives a free copy, not linked to anything, and its transaction is not cloned. If you remove the copy of a transaction from the batch, the copies of its charges you have not changed go with it. While the copy and its charges are all new, they share broker and asset: correct the asset of the copy, or of one of its charges, and the others follow, each keeping its own date.
+**Clone** keeps the original date: it is how you re-record a historical row, for example under another type. Cloning a transaction copies its linked charges too ([Clone](linked-charges/list.md#clone)).
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
     <img class="gallery-img" data-category="transactions" data-name="clone-flow" alt="Bulk workspace with a cloned transaction row">
@@ -57,16 +57,10 @@ Both ask for confirmation, then save at once, without the workspace.
 
 ## 📎 Linked charges {: #linked-charges }
 
-A **Fee** or a **Tax** can be linked to the transaction it was paid for, and stays a transaction of its own. What can be linked to what, and how the form shows it, is in [Linked charges](form.md#linked-charges).
-
-- **In the list** — while the table is not sorted and not filtered on the type, a transaction's charges fold under it. The badge **N charges** (or the 🔗 next to it) opens and closes them; each charge shows `↳`, and its 🔗 takes you to its transaction. The button in the head of the **Type** column opens every transaction of the page in view, or closes them when they are all open. Open charges take no room on the page: a page of 10 rows shows 10 transactions however many charges are open under them, so opening or closing never moves a transaction to another page, and the item count counts the transactions only. Sort the table, or filter it on the type, and every charge is a row of its own again, still marked `↳`.
-- **Link** — tick one transaction and the charges that belong to it, then click **Link** in the selection bar. A window shows the rows and what they become; **Link** saves at once. When the selection cannot be linked — another broker, another asset, half of a pair, a charge already linked elsewhere, two transactions — **Link** is greyed out: tap it, or reach it with the keyboard, to read why.
-- **Unlink** — tick the charges to separate, on this page or on a broker's **Transactions** tab, and click **Unlink** in the selection bar: its number says how many of the ticked rows are linked charges, and a ticked transaction does not bring its charges along. A window shows each charge and the transaction it is linked to; **Unlink** saves at once, and each charge stays as a transaction of its own.
-- **Delete** — when you delete a transaction whose charges are not all in your selection, from this page or from a broker's **Transactions** tab, a window asks first:
-    - **Keep the charges** — they stay, as transactions of their own, no longer linked;
-    - **Delete all (N)** — the charges go with it.
-
-    Either way the bulk workspace opens with the rows marked, and nothing changes before **Save All**. **Cancel** opens nothing.
+A **Fee** or a **Tax** can be linked to the transaction it was paid for. In the list a transaction's charges fold under
+it, behind the badge **N charges**; the selection bar links, unlinks and deletes them. All of it is in
+[Linked charges](linked-charges/index.md), and the list's gestures in
+[In the list and the workspace](linked-charges/list.md).
 
 ---
 
@@ -125,13 +119,9 @@ After a save, a **Promote pair** or a **Split pair**, the Transactions page clea
 
 ### 📎 Linked charges in the workspace {: #bulk-linked-charges }
 
-- **Grouped rows** — a transaction's charges sit under it in the grid: the chip **N charges** opens and closes the group, and each charge shows `↳`. They are saved with it, in the same **Save All**. The form's [Linked charges](form.md#linked-charges) section adds, links, unlinks and deletes them.
-- **Unlink** — each charge under a transaction has its own checkbox; ticking the transaction does not tick its charges. Tick the charges you want to separate and click **Unlink** in the selection bar: it says how many of the ticked rows it takes, and each becomes a row of its own, as **Unlink** in its form does. Nothing is saved before **Save All**. Until then **Reset selected** puts a charge already saved under that transaction back there; a new charge, or one linked only in this workspace, is joined again with **Link**.
-- **Where an unlinked charge was** — a saved charge you unlink, here or in its form, says **was under #id**: click it to jump to that transaction. When the transaction is in the workspace, its row says **loses N charges** and nothing changes on it. When it is not, it appears as a grey row right above the charge, **View only**: it is not part of the batch, cannot be ticked or edited, and nothing is sent for it — it only shows what the charge is leaving. Linking the charge back, resetting it or marking it for deletion takes the row away.
-- **Link** — tick one transaction and the charges that belong to it, then click **Link** above the grid. Rows not saved yet can be linked too: the window and the messages name a new row by its number, such as *row 3*. The link is written by **Save All**. A greyed-out **Link** says why on tap or with the keyboard; besides the reasons of the list, a row marked for deletion must be restored first.
-- **Delete** — **Mark for deletion** on a transaction with linked charges, or **Delete selected** with such a transaction among the rows, asks the same question as the list: **Keep the charges** or **Delete all**. **Restore** on the transaction brings back the charges that choice changed, also when the question was asked on the Transactions page or a broker's tab; a charge you deleted or unlinked yourself stays as you left it.
-- **Merging into a transfer or an exchange** — a transaction that still has linked charges cannot become half of a pair, so the workspace offers no merge for it: not in the suggestions or the 💡 search, and the selection toolbar's merge button is off — tap or hover it to see which transaction has charges. The Transactions page does the same with its **Promote pair** action. **Unlink** its charges first, or mark them for deletion; the offer comes back, and **Save All** saves both together. After the merge such a charge is a row of its own, and **Reset row** or **Restore** on it keeps it unlinked, saying why. A reset that touches a row of a merge not saved yet — **Reset row**, **Reset selected** or **Reset all** — undoes that merge too: a saved transaction comes back as saved, and a new one as a new row of its own. The same goes for a **Split pair** not saved yet: resetting either half brings the pair back as one row, nothing is split on save, and a charge you linked to a half in the meantime comes back as it was before you linked it, with a message saying why. **Undo split** does the same. Unlinking a charge you linked in the workspace only undoes that link: a charge that had no parent comes back with none, and nothing is sent for it.
-- **A transaction that leaves the workspace** (a new one deleted, or **Remove from batch**) takes along the new charges you added in its form, unless you opened and applied one on its own. A charge you joined to it with **Link** stays, as a row of its own.
+In the workspace a transaction's charges sit under it and are saved with it, in the same **Save All**. Linking,
+unlinking and deleting work as in the list ([In the list and the workspace](linked-charges/list.md)); a change of type,
+broker or asset that would break a link asks first ([When a change breaks a link](linked-charges/changes.md)).
 
 ---
 

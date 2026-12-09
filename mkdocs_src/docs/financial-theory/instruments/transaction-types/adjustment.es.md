@@ -1,4 +1,4 @@
-# 🧮 ![](../../../static/icons/transactions/adjustment.png){: width="32" style="vertical-align: middle;" } Ajuste
+# ![](../../../static/icons/transactions/adjustment.png){: width="32" style="vertical-align: middle;" } Ajuste
 
 <div class="screenshot-container">
     <img class="gallery-img" data-category="transactions" data-name="form-modal-adjustment" alt="Formulario de transacción — Ajuste">

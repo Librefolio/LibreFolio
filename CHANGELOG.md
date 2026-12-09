@@ -206,13 +206,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Allocation**: the filters panel no longer ends with the «Remembered for this page» note (the filters are still remembered), and the first load shows the loading wheel of the other Dashboard tabs.
 - **Allocation**: the dimensions carry an icon each (Type, Sector, Area, Asset), with the same names in the Allocation tab and on the Dashboard card; their names hide behind the icons only when they do not fit, and the phone uses the same buttons instead of a drop-down.
 - **Allocation tab**: when the results have room for both (a large screen, or a tablet held upright), «Now» and «History» are drawn side by side, without the buttons that chose between them.
-- **Dashboard, Allocation and broker page, buttons**: the view switches (growth chart, **Portfolio**/**Period**, table/map, «Now»/«History» and the others) are the standard button groups, the chosen one filled; in the legend of **Return of the positions** the lines switched on are filled. **Remove filters** reads as a link, the ✕ of a filter chip takes the chip's colour and «Retry» in the red notice is a button of that notice. Names and explanations also show on a long press and with the keyboard, the amount of a cell of the **Class × Area** matrix included.
+- **Dashboard, Allocation and broker page, buttons**: the view switches (growth chart, **Portfolio**/**Period**, table/map, «Now»/«History» and the others) are the standard button groups, the chosen one filled. **Remove filters** reads as a link, the ✕ of a filter chip takes the chip's colour and «Retry» in the red notice is a button of that notice. Names and explanations also show on a long press and with the keyboard, the amount of a cell of the **Class × Area** matrix included.
 - **Dashboard and broker page, positions chart**: the lines already drawn are remembered. Ticking the same positions again after coming back to the page, or going back to a period, a currency or a rolling window already seen, draws them at once and asks the server less; after a refresh they stay on screen while they are read again.
 - **Allocation tab**: an answer you have already had is shown at once, without asking the server again — going back to a dimension, a filter or «History» is immediate. After a change to your data, new prices included, or **Refresh**, the earlier figures show while the new ones arrive.
 - **Allocation tab**: while new figures are on their way the history chart stays on screen — it no longer turns into a grey placeholder, and after choosing another dimension the previous one stays until the new one arrives — then moves to them. The pie charts, here and on the Dashboard card, now glide to new figures too instead of jumping.
 - **Allocation tab, chart and table**: double-click (or double-tap) a country on the map or a slice of the pie to find its row in the table — it opens on its assets and flashes. With the mouse on a row, its country is highlighted on the map, or its slice in the pie with its details.
-- **World map** of the Dashboard, the Allocation tab and the asset page: its data (about 1 MB) is now loaded once per visit, not every time the map appears.
+- **World map** of the Dashboard, the Allocation tab, the asset page and the PAC and Rebalancer results: its data (about 1 MB) is now loaded once per visit, not every time the map appears.
 - **Class × Area** and **Class × Sector** matrix: scrolled sideways, the column of the classes now stays whole — the cells pass under it instead of showing through the gaps — with a thin line on its edge while you scroll.
+- **Dashboard and broker page, live prices**: a page left open no longer marks its figures old every minute while the prices it follows stay the same (a weekend, a closed market). Coming back to the **Allocation** tab, or to the risk and lots analyses, shows them at once without asking the server again. Your own changes, **Refresh** and a price catch-up still mark them old; the live prices do so only when a price, or its date, really changes.
 
 #### 📦 Assets: list, search and editing
 
@@ -290,6 +291,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The PAC's result reads like the rebalancer's.** The cash tile is **Left in cash**, all the cash at the end of the plan, currency by currency; **Costs and fees** shows what the plan costs; the header and the **Proof** show the score, with the tie-breaks under it; the allocation table has the cash rows, the **Free cash** and the base's costs, and its shares add up to 100 %.
 - In the planners' result the part of the score once called «Distance/F» is now **Distance in money**, and the priority's help says it only decides between plans with the same score; in Italian and Spanish the cash has one name everywhere.
 - In the PAC's **Strategy** step, the table of the maximum cost says which amount its figures refer to: the base of the targets, no longer «your total».
+- **Copy current distribution**, when it is off, now says why in its tooltip: choose the valuation currency first, or first copy Assets from LibreFolio.
 
 #### 🤖 AI Export
 
@@ -334,11 +336,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 #### 🐳 Docker, backups and documentation
 
+- **Linked charges have their own guide**: what they are and why to link them, the form, the list and the workspace, and what happens when a change would break a link.
 - The admin guide now opens the backup chapter with a quick start for making a backup from the app, with screenshots: the command line is no longer the first thing you see.
 - **The Docker image is about 22 MB lighter**: the 30 default avatars are WebP in the image (2.6 MB instead of 24.7 MB), and so are the copies a new instance seeds into its data folder. Instances already started keep the avatars they have.
 - **The documentation site is much lighter**: its pages no longer carry the theme's indentation; the developer manual, English only, is no longer copied into Italian, French and Spanish (the old addresses lead to the English page, and the language selector says the manual is in English); each page no longer carries the whole menu, which it reads once per language from one file. The site's HTML goes from 387 MB to about 55 MB; the pages look and work the same, and the menu file is downloaded once per release.
 - The Docker image is lighter: the tools that build the guide, and two libraries no code used, are no longer in it.
 - **The manual matches the app again**: every user, administrator and financial-theory page was checked against the code of this release, and some 450 statements that no longer held (labels, defaults, limits, formulas) were corrected.
+- **The documentation home shows the download numbers**: the *Stay updated?* box reads the Docker image downloads (total, last 30 days, a small daily chart) and the Watch and Star counts when GitHub answers; without an answer the box stays as before, with no numbers.
 
 ### 🐛 Fixed
 
@@ -423,9 +427,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - In the PAC result, the exposure bars draw every sector in its own colour: sectors with a space in their name (Health Care, Real Estate, Consumer Discretionary…) were drawn in the grey of «Uncategorised».
 - PAC allocator: on a busy server, a calculation that had finished could be shown as failed, «The calculation process stopped unexpectedly.». Its result is now read.
-- **Portfolio rebalancer: a plan proven optimal says so.** It reads «Proven optimal» and «Completed» instead of a false «time limit reached».
+- **Portfolio rebalancer and PAC allocator: a plan proven optimal says so.** It reads «Proven optimal» and «Completed» instead of a false «time limit reached», also when a tie-break was set aside by the exact check.
 - **Portfolio rebalancer and PAC: cash that no buy can reach no longer stops the plan.** The plan is published instead of stopping or saying the minimums exceed the base; that cash pays only its own conversion.
-- PAC allocator and Portfolio rebalancer: the proof section no longer promises the same plan for the same data. A search that closes proves an optimal plan; if several plans have the same final score, it shows one of them, which can change from one search to the next.
+- PAC allocator and Portfolio rebalancer: the proof section no longer promises the same plan for the same data: it says that no plan beats the score of a «Proven optimal» plan, within the solver's small calculation margin.
 
 #### 🤖 AI Export
 
@@ -489,6 +493,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The backup command reads `--password-file` and `--instance-key-file` with a single open: a file swapped after the check can no longer be read in its place.
 - On an instance blocked by its hosting provider, the administrator also sees the «Backups already kept» and can download them, not only make a new one.
 - Documentation site: the language alternates of each page (`hreflang`) point to the right page inside the site; before, they lost the site's folder.
+- **User guide: country flags show as flags on Windows too** (they printed two letters), drawn by the same self-hosted flag font as the app; the guide no longer loads the emoji font from Google Fonts.
 
 ### ⚠️ Breaking changes
 

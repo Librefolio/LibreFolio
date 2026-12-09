@@ -300,7 +300,7 @@
             }
             .lang-flag {
                 font-size: 1.1rem;
-                font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", "Segoe UI Symbol", "Android Emoji", "EmojiSymbols", sans-serif !important;
+                font-family: 'LF Flags', var(--md-text-font-family) !important;
                 line-height: 1;
             }
             /* Readonly mode for EN-only pages */

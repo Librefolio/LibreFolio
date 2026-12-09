@@ -206,13 +206,14 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Allocazione**: il pannello Filtri non finisce più con la nota «Ricordato per questa pagina» (i filtri restano ricordati), e al primo caricamento compare la rotellina delle altre schede della Dashboard.
 - **Allocazione**: ogni dimensione ha la sua icona (Tipo, Settore, Area, Asset), con gli stessi nomi nella scheda Allocazione e nella card della Dashboard; i nomi lasciano il posto alle sole icone solo quando non entrano, e al telefono ci sono gli stessi bottoni al posto della tendina.
 - **Scheda Allocazione**: quando i risultati hanno posto per tutti e due (uno schermo grande, o un tablet in verticale), «Ora» e «Storico» sono affiancati, senza i bottoni per scegliere.
-- **Dashboard, Allocazione e pagina broker, pulsanti**: i selettori di vista (grafico di crescita, **Portafoglio**/**Periodo**, tabella/mappa, «Ora»/«Storico» e gli altri) sono i gruppi di pulsanti standard, con la scelta piena; nella legenda di **Rendimento delle posizioni** le linee accese sono piene. **Rimuovi filtri** si presenta come un collegamento, la ✕ di un'etichetta di filtro prende il suo colore e «Riprova» nell'avviso rosso è un pulsante dell'avviso. Nomi e spiegazioni compaiono anche con la pressione lunga e da tastiera, compreso l'importo di una cella della matrice **Classe × Area**.
+- **Dashboard, Allocazione e pagina broker, pulsanti**: i selettori di vista (grafico di crescita, **Portafoglio**/**Periodo**, tabella/mappa, «Ora»/«Storico» e gli altri) sono i gruppi di pulsanti standard, con la scelta piena. **Rimuovi filtri** si presenta come un collegamento, la ✕ di un'etichetta di filtro prende il suo colore e «Riprova» nell'avviso rosso è un pulsante dell'avviso. Nomi e spiegazioni compaiono anche con la pressione lunga e da tastiera, compreso l'importo di una cella della matrice **Classe × Area**.
 - **Dashboard e pagina broker, grafico delle posizioni**: le linee già disegnate vengono ricordate. Spuntare di nuovo le stesse posizioni dopo essere tornati sulla pagina, o tornare a un periodo, a una valuta o a una finestra mobile già visti, le disegna subito e chiede meno al server; dopo un aggiornamento restano a schermo mentre vengono rilette.
 - **Scheda Allocazione**: una risposta già avuta compare subito, senza richiederla al server — tornare a una dimensione, a un filtro o allo «Storico» è immediato. Dopo una modifica ai tuoi dati, nuovi prezzi compresi, o dopo **Aggiorna**, le cifre di prima restano a vista mentre arrivano le nuove.
 - **Scheda Allocazione**: mentre arrivano le cifre nuove il grafico storico resta a vista — non diventa più un riquadro grigio, e scegliendo un'altra dimensione resta quello di prima finché non arriva il nuovo — poi si muove fino a loro. Anche le torte, qui e nella card della Dashboard, ora scorrono fino ai nuovi valori invece di saltare.
 - **Scheda Allocazione, grafico e tabella**: doppio clic (o doppio tocco) su un paese della mappa o su una fetta della torta per trovare la sua riga nella tabella — si apre sui suoi asset e lampeggia. Col mouse su una riga, il suo paese si evidenzia sulla mappa, o la sua fetta nella torta con i suoi dettagli.
-- **Mappa del mondo** di Dashboard, scheda Allocazione e pagina asset: i suoi dati (circa 1 MB) ora si caricano una volta per visita, non a ogni comparsa della mappa.
+- **Mappa del mondo** di Dashboard, scheda Allocazione, pagina asset e risultati di PAC e Ribilanciatore: i suoi dati (circa 1 MB) ora si caricano una volta per visita, non a ogni comparsa della mappa.
 - Matrice **Classe × Area** e **Classe × Settore**: scorrendo di lato, la colonna delle classi ora resta intera — le celle le passano sotto invece di spuntare dagli spazi — con una linea sottile sul bordo mentre si scorre.
+- **Dashboard e pagina del broker, prezzi in tempo reale**: una pagina lasciata aperta non segna più vecchie le sue cifre ogni minuto finché i prezzi che segue restano uguali (un fine settimana, un mercato chiuso). Tornando alla scheda **Allocazione**, o alle analisi di rischio e dei lotti, le vedi subito senza chiedere di nuovo al server. Le tue modifiche, **Aggiorna** e il recupero dei prezzi le segnano ancora vecchie; i prezzi in tempo reale lo fanno solo quando un prezzo, o la sua data, cambia davvero.
 
 #### 📦 Asset: elenco, ricerca e modifica
 
@@ -290,6 +291,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Il risultato del PAC si legge come quello del Ribilanciatore.** La tessera della cassa è **Rimasto in cassa**, tutta la cassa a fine piano, valuta per valuta; **Costi e commissioni** mostra quanto costa il piano; la testata e la **Prova** mostrano il punteggio, con gli spareggi sotto; la tabella di allocazione ha le righe di cassa, la **Cassa libera** e i costi della base, e le quote sommano al 100 %.
 - Nel risultato dei pianificatori la parte del punteggio che si chiamava «Distanza/F» ora è **Distanza in denaro**, e l'aiuto della priorità dice che decide solo fra piani con lo stesso punteggio; in italiano e in spagnolo la cassa ha un nome solo ovunque.
 - Nel passo **Strategia** del PAC, la tabella del costo massimo dice a quale importo si riferiscono le sue cifre: la base degli obiettivi, non più «il tuo totale».
+- **Copia la distribuzione attuale**, quando è spenta, ora dice il perché nel suo suggerimento: scegli prima la valuta di valutazione, oppure copia prima degli Asset da LibreFolio.
 
 #### 🤖 AI Export
 
@@ -334,11 +336,13 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 
 #### 🐳 Docker, backup e documentazione
 
+- **Le spese collegate hanno la loro guida**: cosa sono e perché collegarle, il modulo, la lista e il workspace, e cosa succede quando una modifica romperebbe un collegamento.
 - La guida admin ora apre il capitolo sul backup con una guida rapida per farlo dall'app, con le schermate: la riga di comando non è più la prima cosa che si vede.
 - **L'immagine Docker è più leggera di circa 22 MB**: i 30 avatar predefiniti nell'immagine sono in WebP (2,6 MB invece di 24,7 MB), e lo sono anche le copie che una nuova istanza mette nella sua cartella dati. Le istanze già avviate tengono gli avatar che hanno.
 - **Il sito della documentazione è molto più leggero**: le pagine non portano più l'indentazione del tema; il manuale per sviluppatori, solo in inglese, non viene più copiato in italiano, francese e spagnolo (i vecchi indirizzi portano alla pagina inglese, e il selettore della lingua dice che il manuale è in inglese); ogni pagina non porta più il menu intero, che legge una volta per lingua da un solo file. L'HTML del sito passa da 387 MB a circa 55 MB; le pagine si vedono e funzionano come prima, e il file del menu si scarica una volta per release.
 - L'immagine Docker è più leggera: gli strumenti che costruiscono la guida, e due librerie che nessun codice usava, non ci sono più.
 - **Il manuale torna a dire quello che fa l'app**: ogni pagina per utenti, amministratori e di teoria finanziaria è stata verificata sul codice di questa release, e circa 450 affermazioni non più vere (etichette, valori predefiniti, limiti, formule) sono state corrette.
+- **La home della documentazione mostra i numeri dei download**: il riquadro *Rimani aggiornato?* legge i download dell'immagine Docker (totale, ultimi 30 giorni, un piccolo grafico giornaliero) e i contatori Watch e Star quando GitHub risponde; senza risposta il riquadro resta com'era, senza numeri.
 
 ### 🐛 Corretto
 
@@ -423,9 +427,9 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 
 - Nel risultato del PAC le barre dell'esposizione disegnano ogni settore nel suo colore: i settori con uno spazio nel nome (Health Care, Real Estate, Consumer Discretionary…) erano disegnati nel grigio di «Non classificato».
 - Allocatore PAC: su un server sotto carico, un calcolo già finito poteva risultare fallito, «Il processo di calcolo si è fermato inaspettatamente.». Ora il suo risultato viene letto.
-- **Ribilanciatore: un piano dimostrato ottimo lo dice.** Mostra «Ottimo dimostrato» e «Completato» invece di un falso «limite di tempo raggiunto».
+- **Ribilanciatore e Allocatore PAC: un piano dimostrato ottimo lo dice.** Mostra «Ottimo dimostrato» e «Completato» invece di un falso «limite di tempo raggiunto», anche quando il controllo esatto ha scartato uno spareggio.
 - **Ribilanciatore e PAC: la cassa che nessun acquisto può raggiungere non ferma più il piano.** Il piano viene pubblicato invece di fermarsi o di dire che i minimi superano la base; quella cassa paga solo la propria conversione.
-- Allocatore PAC e Ribilanciatore: la sezione della prova non promette più lo stesso piano per gli stessi dati. Una ricerca che si chiude dimostra un piano ottimo; se più piani hanno lo stesso punteggio finale, ne mostra uno, che può cambiare da una ricerca all’altra.
+- Allocatore PAC e Ribilanciatore: la sezione della prova non promette più lo stesso piano per gli stessi dati: dice che nessun piano batte il punteggio di un piano «Ottimo dimostrato», entro il piccolo margine di calcolo del solver.
 
 #### 🤖 AI Export
 
@@ -489,6 +493,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Il comando di backup legge `--password-file` e `--instance-key-file` con una sola apertura: un file scambiato dopo il controllo non può più essere letto al suo posto.
 - Su un'istanza bloccata dal fornitore di hosting l'amministratore vede anche i «Backup già conservati» e può scaricarli, non solo farne uno nuovo.
 - Sito della documentazione: le versioni nelle altre lingue di ogni pagina (`hreflang`) puntano alla pagina giusta dentro il sito; prima perdevano la cartella del sito.
+- **Guida utente: le bandiere dei paesi si vedono come bandiere anche su Windows** (prima comparivano due lettere), disegnate dallo stesso font delle bandiere dell'app, ospitato in casa; la guida non carica più il font delle emoji da Google Fonts.
 
 ### ⚠️ Modifiche incompatibili
 
