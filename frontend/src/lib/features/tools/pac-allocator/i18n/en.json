@@ -991,7 +991,8 @@
             "percentTotal": "A percentage: «35%» means 35% of the cash the plan can invest, {total}.",
             "empty": "Empty field: no limit."
           },
-          "limitsChecking": "Checking the limits…"
+          "limitsChecking": "Checking the limits…",
+          "copyNeedsCopiedAsset": "First copy a distribution from LibreFolio"
         },
         "toolErrors": {
           "cleanup_failed": "The calculation finished, but the platform could not clean up after it.",
