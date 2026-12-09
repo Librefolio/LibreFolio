@@ -332,6 +332,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 
 #### 🐳 Docker, backup e documentazione
 
+- **Le spese collegate hanno la loro guida**: cosa sono e perché collegarle, il modulo, la lista e il workspace, e cosa succede quando una modifica romperebbe un collegamento.
 - La guida admin ora apre il capitolo sul backup con una guida rapida per farlo dall'app, con le schermate: la riga di comando non è più la prima cosa che si vede.
 - **L'immagine Docker è più leggera di circa 22 MB**: i 30 avatar predefiniti nell'immagine sono in WebP (2,6 MB invece di 24,7 MB), e lo sono anche le copie che una nuova istanza mette nella sua cartella dati. Le istanze già avviate tengono gli avatar che hanno.
 - **Il sito della documentazione è molto più leggero**: le pagine non portano più l'indentazione del tema; il manuale per sviluppatori, solo in inglese, non viene più copiato in italiano, francese e spagnolo (i vecchi indirizzi portano alla pagina inglese, e il selettore della lingua dice che il manuale è in inglese); ogni pagina non porta più il menu intero, che legge una volta per lingua da un solo file. L'HTML del sito passa da 387 MB a circa 55 MB; le pagine si vedono e funzionano come prima, e il file del menu si scarica una volta per release.

@@ -193,6 +193,10 @@ plugins:
             Image Crop: Ritaglio Immagine
             "💸 Transactions": "💸 Transazioni"
             Transaction Form: Modulo Transazione
+            "📎 Linked Charges": "📎 Spese collegate"
+            In the Form: Nel modulo
+            In the List and Workspace: Nella lista e nel workspace
+            When a Change Breaks a Link: Quando una modifica rompe il legame
             "📥 Import from Broker": "📥 Importa da Broker"
             "📈 Stocks & ETFs": "📈 Azioni & ETF"
             "🏦 Banks & Neobrokers": "🏦 Banche & Neobroker"
@@ -504,6 +508,10 @@ plugins:
             Image Crop: Recadrage d'Image
             "💸 Transactions": "💸 Transactions"
             Transaction Form: Formulaire de Transaction
+            "📎 Linked Charges": "📎 Frais liés"
+            In the Form: Dans le formulaire
+            In the List and Workspace: Dans la liste et l'espace de travail
+            When a Change Breaks a Link: Quand une modification rompt le lien
             "📥 Import from Broker": "📥 Importer depuis le Courtier"
             "📈 Stocks & ETFs": "📈 Actions & ETF"
             "🏦 Banks & Neobrokers": "🏦 Banques & Néocourtiers"
@@ -816,6 +824,10 @@ plugins:
             Image Crop: Recorte de Imagen
             "💸 Transactions": "💸 Transacciones"
             Transaction Form: Formulario de Transacción
+            "📎 Linked Charges": "📎 Gastos enlazados"
+            In the Form: En el formulario
+            In the List and Workspace: En la lista y el espacio de trabajo
+            When a Change Breaks a Link: Cuando un cambio rompe el vínculo
             "📥 Import from Broker": "📥 Importar desde el Bróker"
             "📈 Stocks & ETFs": "📈 Acciones & ETF"
             "🏦 Banks & Neobrokers": "🏦 Bancos & Neobrókers"
@@ -1065,6 +1077,11 @@ nav:
       - 💸 Transactions:
           - Overview: user/transactions/index.md
           - Transaction Form: user/transactions/form.md
+          - 📎 Linked Charges:
+              - Overview: user/transactions/linked-charges/index.md
+              - In the Form: user/transactions/linked-charges/form.md
+              - In the List and Workspace: user/transactions/linked-charges/list.md
+              - When a Change Breaks a Link: user/transactions/linked-charges/changes.md
           - 📥 Import from Broker:
               - Overview: user/transactions/import/index.md
               - How to Import: user/transactions/import/how-to.md

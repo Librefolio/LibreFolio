@@ -332,6 +332,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 
 #### 🐳 Docker, sauvegardes et documentation
 
+- **Les frais liés ont leur propre guide** : ce qu'ils sont et pourquoi les lier, le formulaire, la liste et l'espace de travail, et ce qui se passe quand une modification romprait un lien.
 - Le guide admin ouvre désormais le chapitre sur la sauvegarde par un démarrage rapide pour la faire depuis l'application, avec des captures : la ligne de commande n'est plus la première chose que l'on voit.
 - **L'image Docker est plus légère d'environ 22 Mo** : les 30 avatars par défaut sont en WebP dans l'image (2,6 Mo au lieu de 24,7 Mo), tout comme les copies qu'une nouvelle instance place dans son dossier de données. Les instances déjà démarrées gardent leurs avatars.
 - **Le site de la documentation est bien plus léger** : les pages ne portent plus l'indentation du thème ; le manuel développeur, en anglais seulement, n'est plus copié en italien, en français et en espagnol (les anciennes adresses mènent à la page anglaise, et le sélecteur de langue indique que le manuel est en anglais) ; chaque page ne porte plus le menu entier, qu'elle lit une fois par langue dans un seul fichier. Le HTML du site passe de 387 Mo à environ 55 Mo ; les pages s'affichent et fonctionnent comme avant, et le fichier du menu se télécharge une fois par version.
