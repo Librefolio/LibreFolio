@@ -288,7 +288,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The PAC's result reads like the rebalancer's.** The cash tile is **Left in cash**, all the cash at the end of the plan, currency by currency; **Costs and fees** shows what the plan costs; the header and the **Proof** show the score, with the tie-breaks under it; the allocation table has the cash rows, the **Free cash** and the base's costs, and its shares add up to 100 %.
 - In the planners' result the part of the score once called «Distance/F» is now **Distance in money**, and the priority's help says it only decides between plans with the same score; in Italian and Spanish the cash has one name everywhere.
 - In the PAC's **Strategy** step, the table of the maximum cost says which amount its figures refer to: the base of the targets, no longer «your total».
-- **Copy current distribution**, when it is off, now says why in its tooltip: choose the valuation currency first, or first copy a distribution from LibreFolio.
+- **Copy current distribution**, when it is off, now says why in its tooltip: choose the valuation currency first, or first copy Assets from LibreFolio.
 
 #### 🤖 AI Export
 
