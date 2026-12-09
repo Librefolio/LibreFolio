@@ -98,7 +98,7 @@ Create and apply database schema changes:
 | `./dev.py db create-clean` | Recreate a fresh database and apply all migrations |
 | `./dev.py db current` | Show the current database migration revision |
 
-`db migrate`, `db upgrade`, `db downgrade` and `db create-clean` refuse to run while a server listens on the port that serves the target database (`PORT` for the production database, `TEST_PORT` for the test one): stop that server first. The server itself applies pending migrations at startup (`ensure_database_exists()` in `backend/app/services/platform/database_bootstrap.py`, the `database` step of the [lifespan](architecture/overview.md#server-startup)).
+`db migrate`, `db upgrade`, `db downgrade` and `db create-clean` refuse to run while a server listens on the port that serves the target database (`PORT` for the production database, `TEST_PORT` for the test one): stop that server first. The server itself applies pending migrations at startup (`ensure_database_exists()` in `backend/app/services/platform/database_bootstrap.py`, the `database` step of the [lifespan](architecture/overview/startup.md#server-startup)).
 
 ### 🧪 Test Runner
 
@@ -135,7 +135,7 @@ Developers can build and run production-tagged containers locally using the dev 
 | `./dev.py docker rebuild` | Build, stop, and restart containers with the new image |
 | `./dev.py docker exec <cmd>` | Execute a `dev.py` command inside the running container, as the server's user (through `gosu`), not root |
 
-For details on local Docker workflows, container settings, and how the host `.env` file integrates with `docker-compose.yml`, see the [Advanced Docker Guide](../admin/docker_advanced.md). How the image itself is built and started: [Architecture overview → Docker image](architecture/overview.md#docker-image).
+For details on local Docker workflows, container settings, and how the host `.env` file integrates with `docker-compose.yml`, see the [Advanced Docker Guide](../admin/docker_advanced.md). How the image itself is built and started: [Architecture overview → Docker image](architecture/overview/docker.md#docker-image).
 
 ### 🏗️ What `./dev.py docker build` Does {: #docker-build-steps }
 

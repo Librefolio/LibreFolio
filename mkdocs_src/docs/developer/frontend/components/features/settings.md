@@ -58,7 +58,7 @@ tab's body, `lib/features/plugin-settings/PluginSettingsTab.svelte` (label `plug
 the Backup tab's, `lib/features/backup/BackupTab.svelte` (label `backup.tab`), and the Email tab's,
 `lib/features/email/EmailSettingsTab.svelte` (label `email.tab.label`), live with their features:
 for the Plugins tab see [Plugin Settings › The Interface](../../../architecture/patterns/plugin_settings.md#interface),
-for the Email tab [The Email Tab](../../../backend/email.md#email-tab). The Plugins tab takes no
+for the Email tab [The Email Tab](../../../backend/email/frontend.md#email-tab). The Plugins tab takes no
 props: every user sees it, and the catalogue the API returns already says which fields this user may
 change.
 
@@ -463,7 +463,7 @@ screen; without `canEdit` it would show a read-only indicator (`settings-readonl
 instead of the lock toggle (`settings-lock-toggle`) and the bulk Save/Undo/Reset actions, a branch
 no longer reached from the interface and kept until a cleanup. Hiding the tab hides no value: the
 app still reads the global settings for every signed-in user, through `GET /api/v1/settings/global`
-([Settings System](../../../architecture/settings.md)).
+([Settings System](../../../architecture/settings/index.md)).
 
 **Space limit** (lot B10). `storage_limit_mb`, in the *Memory* category, is a `SettingNumber`
 (default `0`, no limit), named and explained as in Files › Advanced (`storage.limit.label`,
@@ -486,7 +486,7 @@ tab reuses the **same shared `Setting*` wrappers as the PreferencesTab**, passin
 (default `invite`, `SETTING_DEFAULTS`, as in `GLOBAL_SETTINGS_DEFAULTS`: **Reset to Default** and
 **Reset All to Defaults** propose `invite`, also on an upgraded instance that kept `open`). The
 server variable `LIBREFOLIO_REGISTRATION` can pin it
-([Registration Modes](../../../architecture/access_control.md#registration-modes)); the tab learns
+([Registration Modes](../../../architecture/access_control/registration.md#registration-modes)); the tab learns
 it from the [instance configuration](../../state/app-state.md#instance-config),
 `instanceConfig.config.accounts.registration_locked`:
 
@@ -520,7 +520,7 @@ contract: [Cache Registry & Admin](../../../architecture/settings_cache.md).
 `lib/features/settings/tabs/UsersTab.svelte`, the registry's `users` entry: administrators only,
 no props. The accounts of the instance, every account link (lot UA3) and the places taken. User side:
 [Users & Invitations](../../../../admin/users.md); backend:
-[Administrator API](../../../architecture/access_control.md#admin-user-api).
+[Administrator API](../../../architecture/access_control/admin_api.md#admin-user-api).
 
 - **Load**: on mount, `GET /users` and `GET /users/account-links` in parallel
   (`list_accounts_api_v1_users_get`, `list_account_links_api_v1_users_account_links_get`); the
@@ -569,9 +569,9 @@ no props. The accounts of the instance, every account link (lot UA3) and the pla
   `revokeLink`…), with `{username}`, or `{type}` and `{target}` for a link (its account, else its
   address, else `settings.usersTab.links.anyone`). Reactivate runs at once; the reset link and the deletion open their own dialogs.
 - **Cancel the setup link** (`cancel-setup`, lot A-43), for the
-  [initial administrator](../../../architecture/access_control.md#initial-admin) waiting for its
+  [initial administrator](../../../architecture/access_control/initial_admin.md#initial-admin) waiting for its
   setup: once confirmed, `PATCH /users/{id}` `{is_active: false, cancel_setup: true}`, which revokes
-  its setup links ([Cancelling the setup link](../../../architecture/access_control.md#setup-cancel)).
+  its setup links ([Cancelling the setup link](../../../architecture/access_control/setup_link.md#setup-cancel)).
   The row still reads *Waiting for setup* afterwards, so a success toast
   (`settings.usersTab.toasts.setupCancelled`, *The setup link of {username} no longer works.*) tells
   what changed. `cancel_setup` (lot A-51) makes the request a cancellation and nothing else, never
@@ -580,7 +580,7 @@ no props. The accounts of the instance, every account link (lot UA3) and the pla
   then shows `settings.usersTab.errors.SETUP_COMPLETED` in an error toast (*This administrator
   completed its setup in the meantime: nothing was changed.*), notifies `accounts.action.failed`
   with no success event, and reloads: the row shows the account active
-  ([A setup completed meanwhile](../../../architecture/access_control.md#setup-completed-meanwhile)).
+  ([A setup completed meanwhile](../../../architecture/access_control/setup_link.md#setup-completed-meanwhile)).
 
 | Action | Call | Event on success | Toast |
 |---|---|---|---|
@@ -641,7 +641,7 @@ all four optional in `users/types.ts`), `isSelf`, `isOnlyActiveAdmin`, `full`,
   account; then `users-action-reset-link`, `users-action-sign-out`, `users-action-restart-guides`
   and `users-action-delete`.
 - **An account waiting for its setup** (`pending_setup`, the
-  [initial administrator](../../../architecture/access_control.md#initial-admin) whose setup link was
+  [initial administrator](../../../architecture/access_control/initial_admin.md#initial-admin) whose setup link was
   never used, nor the account set up another way): the badge `users-badge-pending-setup` (`settings.usersTab.badges.pendingSetup`,
   *Waiting for setup*, in the tab's neutral style) in place of `inactive`; no
   `users-action-reactivate`, and so no `limit` reason on a full instance; under the buttons,
@@ -659,7 +659,7 @@ all four optional in `users/types.ts`), `isSelf`, `isOnlyActiveAdmin`, `full`,
       (`settings.usersTab.reasons.pendingSetup`): the account keeps its role until its setup, and the
       backend refuses its demotion with `409` `PENDING_SETUP` too;
     - `users-action-delete` stays enabled, without the `demote-first` reason: the backend deletes the
-      waiting administrator directly ([Deleting an Account](../../../architecture/access_control.md#admin-account-deletion)).
+      waiting administrator directly ([Deleting an Account](../../../architecture/access_control/account_deletion.md#admin-account-deletion)).
 
     Its other buttons are those of any inactive account.
 
@@ -692,7 +692,7 @@ condition that holds gives the reason:
 | Button | `data-disabled-reason` |
 |---|---|
 | `users-action-deactivate` | `protected` when `account.protected`; `last-admin` when the account is an administrator and `isOnlyActiveAdmin` |
-| `users-action-reactivate` | `limit` when `full`, unless `account.holds_place`: an account waiting for its email verification with a live link already holds its place ([Email Verification](../../../backend/email.md#verification)); `pending_verification` changes nothing here, so once the link has expired the reason comes back. Never drawn for an account with `pending_setup` |
+| `users-action-reactivate` | `limit` when `full`, unless `account.holds_place`: an account waiting for its email verification with a live link already holds its place ([Email Verification](../../../backend/email/verification.md#verification)); `pending_verification` changes nothing here, so once the link has expired the reason comes back. Never drawn for an account with `pending_setup` |
 | `users-action-cancel-setup` | `protected` when `account.protected`: the backend refuses the cancellation of a protected account (`409` `ACCOUNT_PROTECTED`). Drawn only for an account with `pending_setup` |
 | `users-action-demote` | `protected` when `account.protected`; `pending-setup` when the account has `pending_setup`; `last-admin` when the account is active and `isOnlyActiveAdmin` |
 | `users-action-delete` | `protected` when `account.protected`; `demote-first` when the account is an administrator, active or not, unless it has `pending_setup` |
@@ -794,7 +794,7 @@ local-network permission denied, an address that does not answer, a `401`), any 
 `lib/features/settings/users/linkShareActions.ts` holds `LINK_SHARE_ACTIONS: LinkShareAction[]`,
 with one entry since workstream E's lot E4,
 `{id: 'send-by-email', component: SendLinkByEmail, visible: () => sendByEmailVisible()}`: «Send by email», shown
-while `email.links` is true ([Send by Email](../../../backend/email.md#send-by-email)). An entry is
+while `email.links` is true ([Send by Email](../../../backend/email/frontend.md#send-by-email)). An entry is
 `{id, component, visible?}`: `component` receives
 `{link, purpose, context}` (`LinkShareActionProps`), and `visible({purpose, context})` filters it;
 without `visible` the action is always shown. `visibleLinkShareActions(purpose, context)` returns
@@ -830,7 +830,7 @@ the translated `key` otherwise.
 `lib/features/settings/AccountDeletionDialog.svelte`: the one dialog for deleting an account, one's
 own from [ProfileTab](#profiletab) or another's from [UsersTab](#userstab). A `ModalBase` with
 `trapFocus`. The rule it shows and applies is the backend's:
-[Deleting an Account](../../../architecture/access_control.md#admin-account-deletion).
+[Deleting an Account](../../../architecture/access_control/account_deletion.md#admin-account-deletion).
 
 | Prop | Role |
 |---|---|
@@ -1196,7 +1196,7 @@ Between the links (website, GitHub, license) and the system information sit two 
 `lib/features/legal/` holds the legal notice of the instance (F09, workstream A; its places are
 decision D-A11): two components that read `legal` of `instanceConfig`, the `{terms_url, privacy_url}`
 of `GET /system/instance`
-([Public instance configuration](../../../architecture/settings.md#public-instance-configuration)).
+([Public instance configuration](../../../architecture/settings/public_instance.md#public-instance-configuration)).
 
 | Component | Shows | Used by |
 |---|---|---|

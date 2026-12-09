@@ -340,7 +340,7 @@ With no finding, the tab says *Nothing needs your attention.* Below the findings
 - 📝 **[Environment Variables](configuration.md)** — The settings that live in the `.env` file instead
 - 👥 **[Users & Invitations](users.md)** — The accounts of the instance, the invitations and the password-reset links
 - 👤 **[User Preferences](../user/settings/preferences.md)** — What each user can change for themselves
-- 🧑‍💻 For developers: **[Settings System](../developer/architecture/settings.md)**,
+- 🧑‍💻 For developers: **[Settings System](../developer/architecture/settings/index.md)**,
   **[Cache Registry](../developer/architecture/settings_cache.md)**,
   **[Market Data Scheduler](../developer/backend/scheduler.md)** and
   **[Configuration Checks](../developer/architecture/security/configuration-checks.md#configuration-checks)**

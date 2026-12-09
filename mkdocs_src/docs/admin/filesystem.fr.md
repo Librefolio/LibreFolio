@@ -145,7 +145,7 @@ La suppression de ce dossier ne fait perdre aucune donnée ; il ne fait pas part
 - ♻️ Quand vous restaurez le répertoire de données, remettez `secrets/` avec lui avant de démarrer LibreFolio. Ne démarrez jamais LibreFolio sur des données restaurées sans leur `secrets/`.
 - ⚙️ Avec la clé dans `LIBREFOLIO_INSTANCE_KEY` ou `LIBREFOLIO_INSTANCE_KEY_FILE`, LibreFolio n'utilise pas ce dossier.
 
-🔗 Pour les développeurs : [Le répertoire de données sur le disque](../developer/architecture/database/index.md#data-directory) — chaque fichier, son format et le code qui l'écrit, `scenario_catalog/` inclus.
+🔗 Pour les développeurs : [Le répertoire de données sur le disque](../developer/architecture/database/data_directory.md#data-directory) — chaque fichier, son format et le code qui l'écrit, `scenario_catalog/` inclus.
 
 ---
 

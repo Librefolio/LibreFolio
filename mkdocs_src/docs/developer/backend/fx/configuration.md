@@ -253,7 +253,7 @@ This ensures resilience to individual provider outages and supports currency pai
   `99999999999999.995`, has 14 digits before the point but would be stored as `1E+14`, which the
   conversions skip as unusable ([Loading only the usable rate window](architecture.md#convert-bulk-window));
   `99999999999999.99` stays the double `99999999999999.98` and is kept. Like W-B58's helpers (see
-  [Decimal Columns](../../architecture/database/index.md#decimal-columns)), it counts the digits
+  [Decimal Columns](../../architecture/database/column_types.md#decimal-columns)), it counts the digits
   without a decimal context and never raises: `1E+1000000` and `1E-2000000` are refused, never an
   overflow or a zero. A negative rate is its callers' to refuse.
 - **A provider's rate the column cannot keep is skipped.** While a provider's answer is read

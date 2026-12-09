@@ -31,7 +31,7 @@ The `LoginCard` handles user authentication via username/email and password.
           `auth.accountDisabled`;
         - 403 carrying `EMAIL_NOT_VERIFIED` (only the right password of an account waiting for its
           email verification gets it) → `email.verification.loginRequired`, which `LoginCard` answers
-          with [`VerificationNotice`](../../../backend/email.md#verification-frontend) instead of the
+          with [`VerificationNotice`](../../../backend/email/verification-frontend.md#verification-frontend) instead of the
           `login-error` line, passing the form's `username` and `password`;
         - 422 → `auth.invalidInput`; 429 → `auth.tooManyAttempts`: the backend's
           [failed sign-in limit](../../../architecture/security/passwords.md#login-limit) (`TOO_MANY_ATTEMPTS`, with
@@ -157,7 +157,7 @@ Once the server has answered:
 
 | `profile` | `email.links` of `GET /system/instance` true | `email.links` false |
 |---|---|---|
-| `selfhosted` | Workstream E's [«forgot password» form](../../../backend/email.md#forgot-form), `ForgotPasswordEmailForm`, then the server commands in a native `<details>` closed by default (`forgot-commands-panel`, its `<summary>` `forgot-commands-toggle` with the `auth.serverTerminalInstructions` title and a chevron): the developer's decision P1, 16/10 | The warning `auth.emailRecoveryNotAvailable` (`forgot-email-unavailable`), then the server commands, open, under the same title |
+| `selfhosted` | Workstream E's [«forgot password» form](../../../backend/email/frontend.md#forgot-form), `ForgotPasswordEmailForm`, then the server commands in a native `<details>` closed by default (`forgot-commands-panel`, its `<summary>` `forgot-commands-toggle` with the `auth.serverTerminalInstructions` title and a chevron): the developer's decision P1, 16/10 | The warning `auth.emailRecoveryNotAvailable` (`forgot-email-unavailable`), then the server commands, open, under the same title |
 | `managed` | E's form, unchanged, then `forgot-ask-admin` in place of the panel | `forgot-ask-admin` alone: no warning, no command |
 
 - **The server commands** (`forgot-reset-commands`: `user reset` for Docker and for a host installation, then
@@ -176,8 +176,8 @@ Once the server has answered:
 Five routes open the single-use links of the accounts. Three are described below, with the shared
 [inspection flow](#link-pages): the invitation and the password reset, which
 an administrator issues from the API or the command line
-([Registration, Invitations and the Admin API](../../../architecture/access_control.md#registration)),
-and the setup link of the [initial administrator](../../../architecture/access_control.md#initial-admin),
+([Registration, Invitations and the Admin API](../../../architecture/access_control/index.md#registration)),
+and the setup link of the [initial administrator](../../../architecture/access_control/initial_admin.md#initial-admin),
 which the startup issues and `./dev.py user setup-link` replaces. The other two,
 [`/verify-email` and `/confirm-email-change`](#link-pages-email), are the links of the email flows:
 
@@ -254,8 +254,8 @@ in `AuthPageFrame` with their own card, but only the owner's click spends the to
 | The click | `confirmEmailVerification(token)`; then `setAuthFlash()` with `email.verification.verified` and `goto('/')` | `confirmOwnerEmailChange(token)`; if the answer says `sessionKept`, a toast and `goto` to the Profile tab, otherwise `setAuthFlash()` with `email.emailChange.changed` and `goto('/')` |
 | A kept token | None | For `signin` and `otheraccount` the token waits in this tab's `sessionStorage` (`lf-email-change-link`) while the user signs in again, and is read once on return when the address has no `#token` |
 
-Backend side of both: [Email Verification](../../../backend/email.md#verification-frontend) and
-[the change-check endpoint](../../../backend/email.md#api-email-change-check).
+Backend side of both: [Email Verification](../../../backend/email/verification-frontend.md#verification-frontend) and
+[the change-check endpoint](../../../backend/email/api.md#api-email-change-check).
 
 ### 🚧 A 401 on a Link Page {: #link-page-401 }
 
@@ -346,7 +346,7 @@ The form of a reset link: the new password, twice, for one account.
 
 ### 👑 SetupCard {: #setupcard }
 
-The form of the setup link of the [initial administrator](../../../architecture/access_control.md#initial-admin):
+The form of the setup link of the [initial administrator](../../../architecture/access_control/initial_admin.md#initial-admin):
 the password of the account the link sets up, twice. Built like
 [`ResetPasswordCard`](#resetpasswordcard), on `AuthCard`.
 
@@ -602,7 +602,7 @@ bootstrap states, Welcome, the intro tour and the contextual guides — is docum
 
 ## 📣 Open-Registration Warning {: #open-registration-notice }
 
-An administrator, signed in, on an instance whose [registration mode](../../../architecture/access_control.md#registration-modes)
+An administrator, signed in, on an instance whose [registration mode](../../../architecture/access_control/registration.md#registration-modes)
 is `open`, who reached it through a host that is not local, gets an
 [instance notice](../../state/app-state.md#instance-notices). It is decided in the browser, from
 `location.hostname`: nothing is sent to the server. Administrator side: «The Open-Registration

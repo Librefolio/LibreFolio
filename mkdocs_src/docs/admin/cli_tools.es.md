@@ -309,7 +309,7 @@ Las correcciones:
 
     Para ver qué hará `orphan_pair_halves` en tu base de datos, ejecuta `--dry-run` antes del primer arranque de la nueva versión: imprime `Fix orphan_pair_halves: would_apply` cuando hay algo que reparar, y una advertencia enumera las transacciones por id, agrupadas por conversión (`TRANSFER->ADJUSTMENT`), con las que se quedarán sin coste y con las transferencias de valores enviadas a un bróker eliminado; estas reciben una línea cada una después de las correcciones (`would become an ADJUSTMENT-out without a value`). El script imprime en la consola lo que el servidor escribiría en el registro: la advertencia y, en una ejecución real, una línea por cada transacción modificada (con `LOG_LEVEL` en `INFO`, el valor por defecto). No escribe ningún archivo de registro: guarda su salida si quieres un registro de la reparación.
 
-🔗 Cómo funcionan las correcciones por dentro: [Esquema de la base de datos — Correcciones posteriores a las migraciones](../developer/architecture/database/index.md#post-migration-fixes).
+🔗 Cómo funcionan las correcciones por dentro: [Esquema de la base de datos — Correcciones posteriores a las migraciones](../developer/architecture/database/post_migration.md#post-migration-fixes).
 
 ### 💱 Códigos de divisa que no son códigos ISO {: #currency-codes }
 

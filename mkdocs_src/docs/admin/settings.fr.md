@@ -340,7 +340,7 @@ En l'absence de constat, l'onglet indique *Rien ne requiert votre attention.* So
 - 📝 **[Variables d'environnement](configuration.md)** — Les paramètres qui résident plutôt dans le fichier `.env`
 - 👥 **[Utilisateurs et invitations](users.md)** — Les comptes de l'instance, les invitations et les liens de réinitialisation du mot de passe
 - 👤 **[Préférences utilisateur](../user/settings/preferences.md)** — Ce que chaque utilisateur peut modifier pour lui-même
-- 🧑‍💻 Pour les développeurs : **[Système de paramètres](../developer/architecture/settings.md)**,
+- 🧑‍💻 Pour les développeurs : **[Système de paramètres](../developer/architecture/settings/index.md)**,
   **[Registre des caches](../developer/architecture/settings_cache.md)**,
   **[Planificateur de données de marché](../developer/backend/scheduler.md)** et
   **[Contrôles de configuration](../developer/architecture/security/configuration-checks.md#configuration-checks)**
