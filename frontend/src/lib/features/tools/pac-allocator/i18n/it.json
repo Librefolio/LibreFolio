@@ -991,7 +991,8 @@
             "percentTotal": "Una percentuale: «35%» vuol dire il 35% della cassa che il piano può investire, {total}.",
             "empty": "Campo vuoto: nessun limite."
           },
-          "limitsChecking": "Verifica dei limiti in corso…"
+          "limitsChecking": "Verifica dei limiti in corso…",
+          "copyNeedsCopiedAsset": "Copia prima una distribuzione da LibreFolio"
         },
         "toolErrors": {
           "cleanup_failed": "Il calcolo è terminato, ma la piattaforma non è riuscita a ripulire dopo di esso.",

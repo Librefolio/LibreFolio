@@ -991,7 +991,8 @@
             "percentTotal": "Un pourcentage : «35%» veut dire 35% des liquidités que le plan peut investir, {total}.",
             "empty": "Champ vide : aucune limite."
           },
-          "limitsChecking": "Vérification des limites en cours…"
+          "limitsChecking": "Vérification des limites en cours…",
+          "copyNeedsCopiedAsset": "Copiez d’abord une répartition depuis LibreFolio"
         },
         "toolErrors": {
           "cleanup_failed": "Le calcul est terminé, mais la plateforme n’a pas pu nettoyer après lui.",

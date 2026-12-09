@@ -991,7 +991,8 @@
             "percentTotal": "Un porcentaje: «35%» significa el 35% de la liquidez que el plan puede invertir, {total}.",
             "empty": "Campo vacío: ningún límite."
           },
-          "limitsChecking": "Comprobando los límites…"
+          "limitsChecking": "Comprobando los límites…",
+          "copyNeedsCopiedAsset": "Copia primero una distribución desde LibreFolio"
         },
         "toolErrors": {
           "cleanup_failed": "El cálculo terminó, pero la plataforma no pudo limpiar después.",
