@@ -472,6 +472,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - L'infobulle de l'amplitude du benchmark Onde Sinusoïdale disait « crête à crête » ; elle dit maintenant ce qu'est la valeur : de combien l'onde monte au-dessus et descend au-dessous de sa ligne centrale.
 - Le menu latéral n’affiche plus de barre de défilement verticale quand ses pages ne tiennent pas (zoom fort, téléphone) : il défile toujours à la molette, au doigt ou au clavier.
 - Préréglages de la fenêtre du calendrier de l'actif : l'aide affiche « jours » au lieu d'une clé de traduction ; graphique de comparaison des lots : la note « rendement non définissable » est désormais traduite.
+- De nombreux textes restés en anglais dans toutes les langues sont désormais traduits : l'échéancier d'intérêts de l'actif, l'aide CSV des prix et des événements, les résultats de la vérification du fournisseur, les erreurs de synchronisation et de suppression sur les pages des actifs, les erreurs d'envoi de fichiers, la liste des routes FX et l'horloge du serveur dans le planificateur. Les interrupteurs et les icônes des courtiers sont nommés dans votre langue pour les lecteurs d'écran.
 
 #### 🗂️ Fichiers et stockage
 
