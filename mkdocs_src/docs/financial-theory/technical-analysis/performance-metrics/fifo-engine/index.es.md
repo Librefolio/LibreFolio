@@ -119,7 +119,7 @@ Un traspaso entre brókers se modela como un **cambio de custodia**, nunca como 
 
 La identidad del lote, su fecha de apertura y su coste original nunca cambian por un traspaso — solo cambia *dónde* se custodia en cada momento. Un traspaso nunca realiza ningún beneficio ni ninguna pérdida.
 
-Este historial de custodia —qué bróker (o la custodia en tránsito) mantenía la cantidad abierta de un lote, y cuánta, en cada momento— es exactamente lo que alimenta la línea temporal de **Vida y custodia del lote** en el [panel de Análisis de lotes FIFO](../../../../user/dashboard/positions.md#fifo-lots-analysis): cada segmento de barra se colorea según el bróker de custodia que lo mantiene, y su grosor refleja la cantidad mantenida durante ese segmento.
+Este historial de custodia —qué bróker (o la custodia en tránsito) mantenía la cantidad abierta de un lote, y cuánta, en cada momento— es exactamente lo que alimenta la línea temporal de **Vida y custodia del lote** en el [panel de Análisis de lotes FIFO](../../../../user/dashboard/positions/lots.md): cada segmento de barra se colorea según el bróker de custodia que lo mantiene, y su grosor refleja la cantidad mantenida durante ese segmento.
 
 ---
 
@@ -129,7 +129,7 @@ Si el historial de transacciones contiene algo que el motor no puede resolver po
 
 El resultado global lleva uno de tres estados: **complete**, **degraded** o **failed**. Los problemas aislables a un lote o a un conjunto (por ejemplo, ingresos o costes sin ningún lote al que asignarse, o un precio de referencia o un tipo de cambio ausentes) dejan el resultado en **degraded**: los gráficos y las tablas se siguen mostrando con normalidad para todos los lotes que **no** se vieron afectados.
 
-Los problemas cuantitativos, en cambio, hacen que toda la reconstrucción no sea fiable, por lo que el resultado queda en **failed**: un traspaso al que le falta su pata emparejada, una transacción de cierre (una venta o un ajuste de salida) sin ningún lote abierto que consumir, o un traspaso o ajuste que requeriría una posición corta. Con un resultado failed no se muestra ninguna cifra de lote: el servicio oculta todos los lotes y responde únicamente a los análisis que no dependen de la reproducción. Es posible que esto aparezca reflejado como un banner de calidad de datos en el [panel de Análisis de lotes FIFO](../../../../user/dashboard/positions.md#fifo-lots-analysis).
+Los problemas cuantitativos, en cambio, hacen que toda la reconstrucción no sea fiable, por lo que el resultado queda en **failed**: un traspaso al que le falta su pata emparejada, una transacción de cierre (una venta o un ajuste de salida) sin ningún lote abierto que consumir, o un traspaso o ajuste que requeriría una posición corta. Con un resultado failed no se muestra ninguna cifra de lote: el servicio oculta todos los lotes y responde únicamente a los análisis que no dependen de la reproducción. Es posible que esto aparezca reflejado como un banner de calidad de datos en el [panel de Análisis de lotes FIFO](../../../../user/dashboard/positions/lots.md).
 
 ---
 

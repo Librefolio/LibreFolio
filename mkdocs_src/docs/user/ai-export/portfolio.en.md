@@ -19,7 +19,7 @@ The export follows the [Dashboard](../dashboard/index.md):
   [Privacy](index.md#privacy));
 - **your share** of each broker, in the positions, the cash and the FIFO lots: on a broker you
   co-own at 50%, the export counts half of it. The
-  [FIFO Lots Analysis](../dashboard/positions.md#fifo-lots-analysis) panel of the app shows the
+  [FIFO Lots Analysis](../dashboard/positions/lots.md) panel of the app shows the
   broker's whole amounts instead, so its lots and the export's can differ;
 - the Dashboard currency, with the last day of its date range as the export date.
 
