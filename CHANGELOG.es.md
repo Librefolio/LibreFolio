@@ -488,6 +488,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - El comando de copia de seguridad lee `--password-file` y `--instance-key-file` con una sola apertura: un archivo cambiado después de la comprobación ya no puede leerse en su lugar.
 - En una instancia bloqueada por su proveedor de alojamiento, el administrador también ve las «Copias de seguridad ya guardadas» y puede descargarlas, no solo hacer una nueva.
 - Sitio de la documentación: las versiones en otros idiomas de cada página (`hreflang`) apuntan a la página correcta dentro del sitio; antes perdían la carpeta del sitio.
+- **Guía de usuario: las banderas de los países se ven como banderas también en Windows** (mostraban dos letras), dibujadas con la misma fuente de banderas autoalojada que la aplicación; la guía ya no carga la fuente de emoji desde Google Fonts.
 
 ### ⚠️ Cambios incompatibles
 

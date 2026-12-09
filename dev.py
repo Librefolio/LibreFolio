@@ -2635,6 +2635,12 @@ def copy_docs_assets():
             shutil.rmtree(dest_icons)
         shutil.copytree(src_icons, dest_icons)
 
+    # The site draws flags with the app's Noto flags subset (hooks/lf_flags_font.py copies it, and stops the build
+    # when it is missing). Fetch it only when absent: a warm cache costs no network request.
+    if not (PROJECT_ROOT / "frontend" / "static" / "fonts" / "noto-color-emoji" / "noto-color-emoji.0.woff2").is_file():
+        print(Colors.info("🔤 Flag font missing, filling the resource cache..."))
+        update_js_cache()
+
 
 def update_js_cache(strict: bool = False, required_for: str | None = None):
     """Update JS library cache.

@@ -153,6 +153,13 @@ whose font puts `'LF Flags'` before ECharts' default family; the same module req
 before the first chart paints, since canvas text does not make the browser fetch it. See
 [Flags in chart text](components/charts.md#chart-flag-font).
 
+The user guide draws its flags with the same face and the same font file. Before each build,
+`mkdocs_src/hooks/lf_flags_font.py` copies `static/lf-flags.css` to the guide's
+`stylesheets/lf-flags.css`, with the font's address made relative, and copies the Noto subset to
+the guide's `fonts/` folder. `static/extra.css` puts `'LF Flags'` first in Material's text and
+code stacks. If the subset is missing, the build stops (`./dev.py cache js` downloads it), and the
+guide never asks a third party for a font.
+
 !!! warning "Never name an emoji font in a `font-family`"
 
     No stack may name Apple Color Emoji, Noto Color Emoji, Segoe UI Emoji or Segoe UI Symbol: an

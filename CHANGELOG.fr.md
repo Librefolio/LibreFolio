@@ -488,6 +488,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - La commande de sauvegarde lit `--password-file` et `--instance-key-file` en une seule ouverture : un fichier échangé après la vérification ne peut plus être lu à sa place.
 - Sur une instance bloquée par son hébergeur, l'administrateur voit aussi les «Sauvegardes déjà conservées» et peut les télécharger, pas seulement en faire une nouvelle.
 - Site de la documentation : les versions dans les autres langues de chaque page (`hreflang`) pointent vers la bonne page dans le site ; avant, elles perdaient le dossier du site.
+- **Guide utilisateur : les drapeaux des pays s'affichent aussi comme des drapeaux sous Windows** (ils affichaient deux lettres), dessinés par la même police de drapeaux auto-hébergée que l'application ; le guide ne charge plus la police d'emoji depuis Google Fonts.
 
 ### ⚠️ Changements incompatibles
 

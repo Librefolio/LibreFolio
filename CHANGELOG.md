@@ -488,6 +488,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The backup command reads `--password-file` and `--instance-key-file` with a single open: a file swapped after the check can no longer be read in its place.
 - On an instance blocked by its hosting provider, the administrator also sees the «Backups already kept» and can download them, not only make a new one.
 - Documentation site: the language alternates of each page (`hreflang`) point to the right page inside the site; before, they lost the site's folder.
+- **User guide: country flags show as flags on Windows too** (they printed two letters), drawn by the same self-hosted flag font as the app; the guide no longer loads the emoji font from Google Fonts.
 
 ### ⚠️ Breaking changes
 

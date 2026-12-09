@@ -132,7 +132,8 @@ LIBRARIES = {
         "vendor_dir_key": "fonts",
         # Only the flags are served from this font — through the 'LF Flags' face of
         # frontend/static/lf-flags.css, which points at subset 0. The other subsets would be dead
-        # weight, and one of them holds digits, '#' and '*'.
+        # weight, and one of them holds digits, '#' and '*'. The user guide draws its flags with the
+        # same face and a copy of this same file (mkdocs_src/hooks/lf_flags_font.py).
         "keep_unicode_ranges": ["U+1f1e6-1f1ff"],
     },
 }
