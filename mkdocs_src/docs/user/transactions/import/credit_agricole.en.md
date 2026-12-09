@@ -145,7 +145,7 @@ The same step shows a **Starting point** — the cash and the positions at the b
 - the coupon detach fee (`SPESE STACCO CEDOLA DEL <date>`), to the one coupon of that security on that date;
 - the capital gains tax (`ADDEBITO CAPITAL GAIN … DATA:<date>`), to the one sale of that date: linked, it takes the sale's security and no longer asks you to assign one.
 
-When no row matches, or more than one could (an incoming payment of that day that is not resolved yet counts as one), the charge stays a **Fee** or a **Tax** of its own, as do the other commissions and charges. A file you imported before is still recognised as already imported, and its saved rows stay without a link: you can link them from the [selection bar](../index.md#linked-charges) of the Transactions page, where a disabled **Link** says why a pair cannot be linked.
+When no row matches, or more than one could (an incoming payment of that day that is not resolved yet counts as one), the charge stays a **Fee** or a **Tax** of its own, as do the other commissions and charges. Importing a file again finds its saved rows as already imported, and adds no link to them: you can link them from the [selection bar](../index.md#linked-charges) of the Transactions page, where a disabled **Link** says why a pair cannot be linked.
 
 ## ⚠️ Good to know
 
