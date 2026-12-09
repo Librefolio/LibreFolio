@@ -423,7 +423,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - PAC allocator: on a busy server, a calculation that had finished could be shown as failed, «The calculation process stopped unexpectedly.». Its result is now read.
 - **Portfolio rebalancer: a plan proven optimal says so.** It reads «Proven optimal» and «Completed» instead of a false «time limit reached».
 - **Portfolio rebalancer and PAC: cash that no buy can reach no longer stops the plan.** The plan is published instead of stopping or saying the minimums exceed the base; that cash pays only its own conversion.
-- PAC allocator and Portfolio rebalancer: the proof section no longer promises the same plan for the same data. A search that closes proves an optimal plan; if several plans have the same final score, it shows one of them, which can change from one search to the next.
+- PAC allocator and Portfolio rebalancer: the proof section no longer promises the same plan for the same data: it says that no plan beats the score of a «Proven optimal» plan, within the solver's small calculation margin.
 
 #### 🤖 AI Export
 
