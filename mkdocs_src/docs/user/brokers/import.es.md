@@ -40,7 +40,7 @@ El mismo asistente se abre desde **Importar** en la página [Transacciones](../t
 ??? tip "🧩 Tu bróker aún no es compatible — qué puedes hacer"
 
     - **Solicita un plugin**: abre una [solicitud de plugin](https://github.com/Librefolio/LibreFolio/issues/new?template=plugin_request.yml) en GitHub y adjunta una muestra anonimizada de la exportación del bróker.
-    - **Escribe un plugin**: la [Guía de plugins de BRIM](../../developer/architecture/patterns/brim_plugin_guide.md) explica el contrato del plugin, y [Contribuir](../../community/contribute.md) explica el flujo de trabajo.
+    - **Escribe un plugin**: la [Guía de plugins de BRIM](../../developer/architecture/patterns/brim_plugin_guide/index.md) explica el contrato del plugin, y [Contribuir](../../community/contribute.md) explica el flujo de trabajo.
     - Si las filas importadas siguen pareciendo incorrectas, el paso **Correcciones** del asistente enlaza a GitHub para que puedas informar de un posible error del importador.
 
 ---

@@ -622,7 +622,7 @@ Every secret of LibreFolio is read by `env_secret(name)` in `backend/app/config/
 `LIBREFOLIO_SMTP_PASSWORD`, `LIBREFOLIO_BACKUP_DOWNLOAD_TOKEN`, `LIBREFOLIO_WAKE_TOKEN`, `LIBREFOLIO_PANEL_STATUS_TOKEN`,
 `LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN`, and every variable of the plugin settings, secret or not
 (`plugin_setting_env()` in `backend/app/config/plugins.py`: the derived `LIBREFOLIO_PLUGIN_*` names and the aliases
-of secret fields, see [Plugin Settings](patterns/plugin_settings.md#environment)). In this order:
+of secret fields, see [Plugin Settings](patterns/plugin_settings/secrets.md#environment)). In this order:
 
 1. `NAME`, when not blank, is the secret as written, spaces included;
 2. otherwise `NAME_FILE`, when not blank, is the path of a file that holds it, as Docker and Kubernetes
@@ -674,7 +674,7 @@ rules of the backup token, with `SleepWakeConfigError` and `HostingPanelConfigEr
 `POST /system/wake-sync` or `GET /panel/status`, which then answers `503` with the code `wake_unavailable` or
 `panel_status_unavailable`. Nor does a `_FILE` of a plugin setting
 that cannot give its value: the field gets the problem `invalid_env`, and the plugin is not configured
-until the variable is fixed ([Plugin Settings](patterns/plugin_settings.md#environment)).
+until the variable is fixed ([Plugin Settings](patterns/plugin_settings/secrets.md#environment)).
 
 When `NAME` and `NAME_FILE` are both set, neither blank, `NAME` wins. `secrets_set_twice()` lists those
 names for the [configuration checks](#configuration-checks). It covers `JWT_SECRET` and every
@@ -1456,7 +1456,7 @@ and in the app in «Security» of [Global Settings](../../admin/settings.md).
 ### 🧩 Plugin Secrets Check {: #plugin-secrets-check }
 
 `backend/app/services/platform/plugin_secrets_check.py` finds the secrets of the
-[plugin settings](patterns/plugin_settings.md#secrets) that the instance key can no longer read: a
+[plugin settings](patterns/plugin_settings/secrets.md#secrets) that the instance key can no longer read: a
 lost `secrets/instance.key` generated again, data restored without its `secrets/`, another
 `LIBREFOLIO_INSTANCE_KEY`. It needs the database, and `CONFIG_CHECKS` run before the `database` step,
 so it cannot be one of them. `check_plugin_secrets(session) -> ConfigCheck` returns the `ConfigCheck`
@@ -1802,7 +1802,7 @@ both by default; a finite value too large for its column is another matter: see
   plain value of a plugin setting (`PluginSettingWriteItem.value`, `PATCH /settings/plugins/bulk`):
   `PluginSettingPlainValue` (`backend/app/schemas/plugin_settings.py`) now has `AllowInfNan(False)` on its `float`
   branch, as `validate_value()` (`backend/app/services/plugin_settings/fields.py`) already refused a non-finite
-  number before saving: see [Types and Validation](patterns/plugin_settings.md#types).
+  number before saving: see [Types and Validation](patterns/plugin_settings/declaring.md#types).
 - **Free-form JSON (lot H-34).** The H-32 rule is for `float` fields; a request can also carry free-form JSON, a
   position typed `Any`, `object` or pydantic's `JsonValue`, where any number may sit. The guard walks those positions
   too: it requires exactly the free-form positions it knows (`KNOWN_FREE_FORM`), and that each refuses a number that is
@@ -3433,7 +3433,7 @@ object it is missing from, a password or a token of the body included. Since lot
 - **Why every route.** The login, the registration, the password change and reset, the setup link,
   `tokens/inspect`, the profile and the resend of an email verification take a password or a token in their body: a
   malformed request to any of them would get it back in the answer. The plugin-settings routes already kept the input
-  out of their `422`, for their secrets (`_NoInputEchoRoute`, see [Plugin Settings](patterns/plugin_settings.md#secrets));
+  out of their `422`, for their secrets (`_NoInputEchoRoute`, see [Plugin Settings](patterns/plugin_settings/secrets.md#secrets));
   the rule now holds for every route.
 - **Non-finite numbers** (a follow-up of A-35, found by workstream X). Python's `json` reads `1E+400` and `-1E+400` as
   infinities and takes `NaN`, `Infinity` and `-Infinity`, which RFC 8259 does not have. A `Decimal` field refuses each

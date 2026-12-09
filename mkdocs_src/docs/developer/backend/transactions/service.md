@@ -231,7 +231,7 @@ The check runs when a batch is confirmed (`/transactions/validate`,
 import hands its rows to the bulk workspace, which shows the refusal with the batch's
 other issues. A figure a plugin computes instead of reading it, such as a per-unit cost
 from a total, is rounded by the plugin (decision D6, see
-[Decimal places](../../architecture/patterns/brim_plugin_guide.md#decimal-places)): on a
+[Decimal places](../../architecture/patterns/brim_plugin_guide/import_rules.md#decimal-places)): on a
 `RealDecimal` column, a quantity, a cash amount (since W-B60) or a per-unit cost, it then
 meets neither of the first two refusals; no rounding takes away digits before the decimal
 point, which are checked as for any other value. The column types are in
@@ -317,7 +317,7 @@ The bound is tomorrow, not today, as slack for a user east of the server, whose 
 already be the server's tomorrow. No legitimate date goes further: the interface never
 offers a future date (`SingleDatePicker`, whose `allowFuture` is false by default), and a
 broker import keeps only settled rows (the rule *The operation date, and only settled rows* of
-the [plugin guide](../../architecture/patterns/brim_plugin_guide.md#import-philosophy-currency-rules)),
+the [plugin guide](../../architecture/patterns/brim_plugin_guide/import_rules.md#import-philosophy-currency-rules)),
 so a later date is a typing error. Lot N74 set the bound there; before, it was a year
 after today, for the settlement dates a broker's report puts ahead: under that rule, a
 plugin now leaves such a row out until it has settled. The frontend reads the code as

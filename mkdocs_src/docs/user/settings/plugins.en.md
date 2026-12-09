@@ -255,4 +255,4 @@ How the currency of a justETF asset works: [Pick the Currency in Search](../asse
 - 📡 **[justETF](../assets/providers/justetf.md)** and 🇮🇹 **[Borsa Italiana](../assets/providers/borsa-italiana.md)** — The two providers with a search preference
 - 🔑 **[Get and Set the CoinGecko Key](coingecko-key.md)** — A shared account: the key every CoinGecko plugin uses
 - 🛠️ **[Plugin Settings for administrators](../../admin/configuration_secrets.md#plugin-settings)** — The server variables, the instance key and the encryption of the secrets
-- 🧩 **[Plugin Settings for developers](../../developer/architecture/patterns/plugin_settings.md)** — How a plugin declares its settings
+- 🧩 **[Plugin Settings for developers](../../developer/architecture/patterns/plugin_settings/index.md)** — How a plugin declares its settings

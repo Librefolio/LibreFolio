@@ -228,4 +228,4 @@ Une variable dont la valeur est incorrecte l'emporte quand même et laisse le pl
 - 🐳 **[Docker avancé](docker_advanced.md)** — Fichier Compose, volumes, ID d'utilisateur et de groupe
 - 🧑‍💻 Pour les développeurs : **[Système de paramètres](../developer/architecture/settings.md)** — Comment ces valeurs sont chargées
 - 🔒 Pour les développeurs : **[Architecture de sécurité](../developer/architecture/security.md)** — Secrets, clé d'instance, contrôles au démarrage et limite des connexions échouées
-- 🧩 Pour les développeurs : **[Paramètres des plugins](../developer/architecture/patterns/plugin_settings.md)** — Comment les plugins déclarent des paramètres et comment les secrets sont protégés
+- 🧩 Pour les développeurs : **[Paramètres des plugins](../developer/architecture/patterns/plugin_settings/index.md)** — Comment les plugins déclarent des paramètres et comment les secrets sont protégés

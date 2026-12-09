@@ -30,7 +30,7 @@ the first two is in [Risk UI](../../frontend/components/features/risk-lab.md).
 | AI Export risk evidence | `{kind: "portfolio", broker_ids}`: the export's brokers, as the drawdown (`export_risk_scope`, 78 L10), `current_composition`, 12 months up to the end of the export period; `risk_contribution`, `historical_var` (95 %, 30 days) and `correlation` in one request | `RiskService.execute()`, called in-process by `backend/app/services/ai_export/components/risk_evidence.py` |
 
 The Svelte paths are relative to `frontend/src/lib/features/risk/`. The AI Export side is
-described in [AI Export Composition](../../architecture/patterns/ai_export_composition.md).
+described in [AI Export Composition](../../architecture/patterns/ai_export_composition/index.md).
 
 ---
 
@@ -53,7 +53,7 @@ described in [AI Export Composition](../../architecture/patterns/ai_export_compo
 | `backend/app/services/risk/metrics.py` | Pure numeric primitives: volatility, Sharpe and Sortino, drawdown episodes, VaR/CVaR, correlation, risk contributions, buy-and-hold replay. |
 | `backend/app/services/risk/acquired.py` | Measures re-implemented from the Riskfolio-Lib catalogue in the project's sign conventions; the library is their test oracle, never a runtime dependency. |
 | `backend/app/services/risk/analytic_helpers.py` | Extraction helpers that turn a missing input into a declared refusal (`require_primary_returns`, `prepared_scope_series`, …). |
-| `backend/app/services/signals/risk_adapters.py` | Adapters reused by the six risk-family [signal plugins](../../architecture/patterns/signal_plugin_guide.md) that read the prepared series (drawdown, rolling volatility, Sharpe, beta, downside deviation and Omega). |
+| `backend/app/services/signals/risk_adapters.py` | Adapters reused by the six risk-family [signal plugins](../../architecture/patterns/signal_plugin_guide/index.md) that read the prepared series (drawdown, rolling volatility, Sharpe, beta, downside deviation and Omega). |
 | `backend/app/services/risk/quant/` | The simulation and optimization boundary: engine request and result models, content-keyed caches, spawn worker pools, the QuantLib and Riskfolio workers, the NumPy block bootstrap. |
 | `backend/app/services/risk/scenario_catalog/` | Built-in YAML scenarios and the loader that runs at startup. |
 | `backend/app/services/risk_plugins/` | The analytics, one folder each: the code in `<analytic_code>/plugin.py`, the `risk.analytics.*` name and description in its `i18n/` fragment. |
@@ -385,7 +385,7 @@ emits a single warning for the whole set, with its own key, `risk.warnings.total
 it lists the assets concerned in `details.asset_ids`, and the service turns them into the
 sentence's `count` and `names`. AI Export's drawdown sections (component version 2) keep such a
 result: they carry the `null` and the warning instead of failing
-([AI Export Composition](../../architecture/patterns/ai_export_composition.md#drawdown-risk-context)).
+([AI Export Composition](../../architecture/patterns/ai_export_composition/risk_evidence.md#drawdown-risk-context)).
 
 The trough-to-peak field, the `null` of `remaining_to_peak_ratio` and the `total_loss_no_recovery`
 warning came with `algorithm_version` 1.2.0 of `drawdown_summary` and 1.1.0 of

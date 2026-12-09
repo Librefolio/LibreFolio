@@ -37,7 +37,7 @@ This section provides the technical deep-dive for each asset pricing provider in
   symbol, from the metadata. Any other provider's `OTHER` row behaves as before: Borsa Italiana's fallback keeps the
   fund's bare code, and the server reads `OTHER` as `URL` (project 76).
 - **Mock Counted Provider** (`mockcount`) is test-only too: a fixed 100.00 USD price, counted at the call boundary, for the tests of the call limits; no search, no metadata, no bulk read.
-- **Mock Provider** (`mockprov`) is test-only: always registered, but served only when `LIBREFOLIO_TEST_MODE` is on; outside test mode its registry withholds it, and naming it reaches nothing ([Test-Only Plugins](../../architecture/patterns/plugin_settings.md#test-only)).
+- **Mock Provider** (`mockprov`) is test-only: always registered, but served only when `LIBREFOLIO_TEST_MODE` is on; outside test mode its registry withholds it, and naming it reaches nothing ([Test-Only Plugins](../../architecture/patterns/plugin_settings/tests.md#test-only)).
 
 ---
 
@@ -122,4 +122,4 @@ A synthetic, deterministic provider that calculates asset value based on a prede
 - 📐 [Day Count Conventions](../../../financial-theory/fundamentals/day-count.md) — ACT/365, ACT/360, 30/360, ACT/ACT
 - 📊 [Asset Types](../../../financial-theory/instruments/asset-types/index.md) — CROWDFUND, BOND, etc.
 - 💰 [Asset Architecture](architecture.md) — Sync pipeline and event persistence
-- 📈 [Asset Plugin Guide](../../architecture/patterns/asset_plugin_guide.md) — How to create a new provider
+- 📈 [Asset Plugin Guide](../../architecture/patterns/asset_plugin_guide/index.md) — How to create a new provider

@@ -66,7 +66,7 @@ The provider captures the internal code into `provider_params.codice_fondo` at a
 - Searches across all instrument types: stocks, bonds, ETFs, ETC/ETN, and funds.
 - Fund names are indexed with Borsa abbreviations (for example `Obbligaz.` instead of `Obbligazionaria`), so the provider retries common full-word variants with abbreviated terms.
 - **Funds**: `cerca` returns the Borsa **internal code** in the `isin` field (not a real ISIN). The provider fetches each fund page **once per code** (in-search cache) via `ottieni_dati_fondo` to recover the real ISIN, sets it as the `identifier` (`ISIN`), and carries the internal code in `provider_params.codice_fondo`. If the page can't be fetched or no ISIN is present, it falls back to the code as an `OTHER` identifier — still priceable by NAV.
-- **Dual-language results**: emits two entries per instrument (🇮🇹 Italiano + 🇬🇧 English) with flag emojis in `display_name`, or only the one of the user's `preferred_language` (`it` or `en`; `all`, the default, keeps both). Each result carries `provider_params: {language: "en"|"it"}` so the user's selection is propagated on assignment. The preference is the user's own setting (`scope=user`), read in `_emitted_languages()`, which search and `resolve_url` share: it chooses the rows emitted, never the language `cerca` is called in, the first of `_languages_in_order()`, Italian ([Plugin Settings](../../architecture/patterns/plugin_settings.md#shipped-plugins)).
+- **Dual-language results**: emits two entries per instrument (🇮🇹 Italiano + 🇬🇧 English) with flag emojis in `display_name`, or only the one of the user's `preferred_language` (`it` or `en`; `all`, the default, keeps both). Each result carries `provider_params: {language: "en"|"it"}` so the user's selection is propagated on assignment. The preference is the user's own setting (`scope=user`), read in `_emitted_languages()`, which search and `resolve_url` share: it chooses the rows emitted, never the language `cerca` is called in, the first of `_languages_in_order()`, Italian ([Plugin Settings](../../architecture/patterns/plugin_settings/index.md#shipped-plugins)).
 - **Result ordering**: results are **grouped by the cerca-level identifier** (the internal code for funds, the real ISIN otherwise), preserving first-seen order, and within each group **Italian is emitted before English**. This keeps sibling funds — whose internal codes may differ by a single letter — from interleaving across languages. Grouping also de-duplicates per `(identifier, language)`.
 - **Last-resort external fallback**: when `cerca` returns nothing, the search orchestration calls the LibreFolio [`web_link_finder`](search_link_finder.md) stack to turn the query into a candidate Borsa page URL, then `resolve_url`s it. The caller can pass **`hints`** (report-extracted ISIN + names) which drive a two-stage "stringone" query and an **identifier post-filter** that narrows the resolved siblings to the exact ISIN when it is known — all handled centrally, see [Asset Search & Link-Finder](search_link_finder.md). Best-effort, interactive-only, never on price fetches.
 
@@ -181,7 +181,7 @@ operation goes on as after any other failure there.
     On an HTTP 429 the library's `Sessione` retries by itself before raising `RateLimitRaggiunto`:
     three attempts, each followed by a `time.sleep` of 2, 4 and 8 s, 14 s in all in the provider's
     thread — against the rule of the
-    [Asset Plugin Guide](../../architecture/patterns/asset_plugin_guide.md#too-many-requests). The
+    [Asset Plugin Guide](../../architecture/patterns/asset_plugin_guide/calls.md#too-many-requests). The
     library is a separate package (`borsa-italiana-scraping`, 0.3.2): the gap stays until it raises
     at the first 429. A 403 raises at once.
 
@@ -215,4 +215,4 @@ Search test query: `"ENEL"` (listed) / `"EURIZON NEXT 2.0 DIVERSIFICATO 40 P"` (
 - 🏗️ [Asset Architecture](architecture.md) — Sync pipeline and caching
 - 🔎 [Asset Search & Link-Finder](search_link_finder.md) — The generic search stack this provider implements
 - 🔌 [Asset Providers Overview](system_providers.md) — All providers comparison
-- 📈 [Asset Plugin Guide](../../architecture/patterns/asset_plugin_guide.md) — How to create a new provider
+- 📈 [Asset Plugin Guide](../../architecture/patterns/asset_plugin_guide/index.md) — How to create a new provider

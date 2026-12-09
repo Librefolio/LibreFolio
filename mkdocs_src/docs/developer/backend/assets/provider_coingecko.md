@@ -21,7 +21,7 @@ never imports another:
 | `sdk.py` | The one door to the SDK: the client's rules, the call, the translation of its errors, the coin id |
 | `currencies.py` | The 45 `vs_currency` values (`VS_CURRENCIES`) and the default (`EUR`) |
 
-🪪 **The enricher** that reads a coin's profile on the same account: [CoinGecko, a Shared Account](../../architecture/patterns/enricher_plugin_guide.md#coingecko).
+🪪 **The enricher** that reads a coin's profile on the same account: [CoinGecko, a Shared Account](../../architecture/patterns/enricher_plugin_guide/core.md#coingecko).
 
 ---
 
@@ -29,9 +29,9 @@ never imports another:
 
 - **The shared group `coingecko`** (`plugin_settings/groups/coingecko.py`) holds the account: `api_key` (secret,
   system, **required**) and `plan` (`demo` or `pro`). Without a key the provider is «to configure»: every call answers
-  `NOT_CONFIGURED` and asks nothing ([Shared Groups](../../architecture/patterns/plugin_settings.md#groups)).
+  `NOT_CONFIGURED` and asks nothing ([Shared Groups](../../architecture/patterns/plugin_settings/runtime.md#groups)).
     - The group has `shares_credits`: every call of a plugin that reads it is counted, and limited, on the group, since
-        they spend one account's credits ([Call Limits](../../architecture/patterns/plugin_settings.md#call-limits)).
+        they spend one account's credits ([Call Limits](../../architecture/patterns/plugin_settings/runtime.md#call-limits)).
     - Its variables are `LIBREFOLIO_PLUGIN_GROUP_COINGECKO_API_KEY` and `…_PLAN` (`.env.example`).
 - **The plugin's own fields:**
     - `current_refresh_minutes`: system, 10, 15, **30**, 60, 120 or 240. It sets `current_min_refresh_seconds`, how

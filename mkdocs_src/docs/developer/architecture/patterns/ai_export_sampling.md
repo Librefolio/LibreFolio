@@ -52,7 +52,7 @@ Each offset interval becomes one bucket when translated back from
 The result is deterministic, positive, monotonic in historical width, bounded by
 \(K\), gap-free, overlap-free, and clipped exactly to \(T\).
 
-## 📅 Recent Daily Window
+## 📅 Recent Daily Window {: #recent-daily-window }
 
 For every detail level and temporal class:
 
@@ -61,16 +61,21 @@ $$
 $$
 
 The most recent seven calendar days therefore remain daily. This is calendar
-sampling, not market-session sampling. Empty intervals remain in bucket plans and
-diagnostics. Indicator payloads publish source/non-empty counts but omit empty rows;
-the public renderer also omits completely empty financial temporal rows and the empty
-buckets of price and rate series. Neither path invents observations or converts
-absence to zero. Empty price and rate buckets are not silent, though: each maximal
-run of them that holds a market-open day is reported, merged, as one gap carrying the
-last value stored before it, if any, never a value inside it. A weekend or a market
-holiday alone, whole empty daily buckets in this window, is never a gap, and neither is
-the snapshot day alone at the end of the series, whose price may not be synchronized yet
-([Price and Rate Gaps](ai_export_composition.md#series-gaps)).
+sampling, not market-session sampling.
+
+Empty intervals remain in bucket plans and diagnostics. Indicator payloads publish
+source/non-empty counts but omit empty rows. The public renderer also omits completely
+empty financial temporal rows and the empty buckets of price and rate series. Neither
+path invents observations or converts absence to zero.
+
+Empty price and rate buckets are not silent: each maximal run of them that holds a
+market-open day is reported, merged, as one gap. The gap carries the last value stored
+before it, if any, never a value inside it
+([Price and Rate Gaps](ai_export_composition/technical_projections.md#series-gaps)).
+These are never a gap:
+
+- a weekend or a market holiday alone (whole empty daily buckets in this window);
+- the snapshot day alone at the end of the series, whose price may not be synchronized yet.
 
 ## 🧮 Full Policy Matrix
 
@@ -99,9 +104,9 @@ Reference counts use exact inclusive periods of 90, 180, and 365 calendar days.
 
 Within one detail level, density decreases from Very Fast to Very Slow. For one
 temporal class, Full is at least as dense as Standard, which is at least as dense
-as Compact. Very Fast is the original detail-only baseline.
+as Compact. The Very Fast rows equal the [price and rate policy](#price-and-rate-policy).
 
-## 💹 Price and Rate Policy
+## 💹 Price and Rate Policy {: #price-and-rate-policy }
 
 Asset prices, FX rates, and equivalent reference series use **detail only**:
 
@@ -124,7 +129,7 @@ detail_level + plugin-owned temporal_class → P, M, K
 AI Export does not branch on signal codes. The plugin resolves one temporal class
 from normalized parameters; central policy resolves the matrix row.
 
-### 🗂️ Initial Instance Mapping
+### 🗂️ Instance Mapping
 
 The Asset bundle has 20 instances. Portfolio and Broker reuse it per eligible
 asset. FX uses the marked 12-instance subset. Every instance is computed at every
@@ -155,15 +160,14 @@ detail level; the two Compact columns mark what a history publishes at Compact
 | `obv` | OBV | Medium | | ✓ | |
 
 EMA and SMA use exact parameter-match rules because one plugin produces multiple
-time horizons. Other listed plugins use one fixed class for their current curated
+time horizons. Other listed plugins use one fixed class for their curated
 instances. Unknown or ambiguous matches raise; official plugins do not silently
 fall back.
 
 ### 🗜️ The Compact history Signal set
 
 Only Compact reduces the Signal set; Standard and Full differ from it in density
-only (the developer's decision D5, plan 78 L7). It is a publication rule, never a
-computation one:
+only. It is a publication rule, never a computation one:
 
 ```mermaid
 flowchart LR
@@ -183,12 +187,13 @@ flowchart LR
 - **The Asset set keeps MACD, the FX set PPO**: each domain's events sit on that
   one. Every crossover between two instances joins two kept EMAs.
 - **The history declares what it leaves out.** At Compact the indicator payloads
-  carry `compact_unlisted_instance_ids` (every requested instance not listed,
-  whatever its status: `technical_coverage` states the status) and the events
-  payloads `compact_unlisted_event_instance_ids` (those of them that carry
-  annotations, so it never promises events that no detail has). Both are null at
-  Standard and Full, and the renderer prints its `compact_signal_set=` line only
-  when the list is full: the text of Standard and Full does not change.
+  carry `compact_unlisted_instance_ids`: every requested instance not listed,
+  whatever its status (`technical_coverage` states the status).
+- At Compact the events payloads carry `compact_unlisted_event_instance_ids`: those
+  of them that carry annotations, so it never promises events that no detail has.
+- Both lists are null at Standard and Full. The renderer prints its
+  `compact_signal_set=` line only when the list is full, so the text of Standard
+  and Full does not change.
 
 ## 🧺 Multi-output Indicators
 
@@ -232,17 +237,23 @@ financial calculations.
 ## 🔥 Calculation Range, Exported Range, and Warm-up
 
 Indicators calculate on **sessions** — the quote days of a warm-up-inclusive
-input — with plugin-owned, parameter-aware warm-up. The loaded series keeps one
-point per calendar day. A day filled with an earlier price or rate carries
-`backward_fill_info`, and an Asset's stored weekend or market-holiday row that
-repeats the previous close exactly is marked as carried before the signals run
-(`mark_market_closed_carries`, the rule the Risk series use). For every plugin
-with `computes_on_quote_days` — the 17 technical indicators, so every curated
-instance — `SignalService` keeps only the quote days of the selected points
-(`quote_day_points`): points whose price was quoted on their own date, even when
-their exchange rate was carried. Periods, warm-up, minimum history, and visible
-points therefore count sessions, and indicator values are dated on sessions.
-States and annotations are also derived before numeric bucket aggregation.
+input — with plugin-owned, parameter-aware warm-up.
+
+The loaded series keeps one point per calendar day:
+
+- a day filled with an earlier price or rate carries `backward_fill_info`;
+- an Asset's stored weekend or market-holiday row that repeats the previous close
+  exactly is marked as carried before the signals run (`mark_market_closed_carries`,
+  the rule the Risk series use).
+
+For every plugin with `computes_on_quote_days` — the 17 technical indicators, so
+every curated instance — `SignalService` keeps only the quote days of the selected
+points (`quote_day_points`). These are the points whose price was quoted on their own
+date, even when their exchange rate was carried.
+
+Periods, warm-up, minimum history, and visible points therefore count sessions, and
+indicator values are dated on sessions. States and annotations are also derived
+before numeric bucket aggregation.
 
 Only the requested exported period is serialized:
 
@@ -257,21 +268,32 @@ warm-up-inclusive calendar input
 The load window is counted in calendar days:
 `SignalExecutionPlan.max_history_days_before_visible` is the largest warm-up of
 the requested instances, in sessions, times `SESSION_WARMUP_DAY_MULTIPLIER` (two
-calendar days per session). Asset loading delegates warm-up to `SignalService`
-through `AssetSourceManager`, which loads that window before the requested
-start. FX sizes its own load of earlier daily rates with the same plan value
-(`_fx_warmup_days`); a day without a published rate is backward-filled, carries
-`backward_fill_info`, and is not a session. The component response declares
-`warmup_policy: component_owned`; the current aggregate `calculation_range` and
-`earliest_calculation_date` metadata fields are not populated.
+calendar days per session), or the largest warm-up of a plugin that counts calendar
+days, whichever is larger.
+
+- **Asset** loading delegates warm-up to `SignalService` through
+  `AssetSourceManager`, which loads that window before the requested start.
+- **FX** sizes its own load of earlier daily rates with the same plan value
+  (`_fx_warmup_days`). A day without a published rate is backward-filled, carries
+  `backward_fill_info`, and is not a session.
+
+!!! example "A 200-session warm-up"
+
+    The longest requested warm-up is 200 sessions, and no plugin that counts calendar
+    days asks for more than 400 days. The load window is 200 × 2 = 400 calendar days
+    before the requested start.
+
+The component response declares `warmup_policy: component_owned`; the aggregate
+`calculation_range` and `earliest_calculation_date` metadata fields are not populated.
 
 FX source history may begin after the requested start. Dates before the first
 stored rate are omitted from the warm-up input rather than failing the entire
 snapshot. SignalService then includes calculable `ok`/`partial` instances and
-reports unavailable instances through technical coverage. Coverage stays on the
-calendar although indicators count sessions: the snapshot metadata publishes
-requested/available ranges and calendar-day coverage, with the counts of observed
-and backward-filled days. No future rate is ever used.
+reports unavailable instances through technical coverage.
+
+Coverage stays on the calendar although indicators count sessions: the snapshot
+metadata publishes requested/available ranges and calendar-day coverage, with the
+counts of observed and backward-filled days. No future rate is ever used.
 
 ## 🎯 Event Selection
 
@@ -313,14 +335,14 @@ Each group exports a selection summary with detected/recent/exported counts,
 selection status, oldest/newest detected and exported dates, and optional
 upward/downward counts.
 
-## 🧭 Focused Context Policies
+## 🧭 Focused Context Policies {: #focused-context-policies }
 
-The complete technical datasets and explicitly technical analyses continue to use
-the global policy above unchanged.
+The complete technical datasets and explicitly technical analyses use the global
+policy above.
 
-Semantic Composition V2 also exposes separate focused context components for
-financial analyses. Their backend-declared policies are intentionally narrower and
-do not alter global Compact/Standard/Full:
+The composition also exposes separate focused context components for financial
+analyses. Their backend-declared policies are intentionally narrower and do not alter
+global Compact/Standard/Full:
 
 - Portfolio/Broker general snapshots expose current/summary market fields, a
   6/12/24-row observed-only uniform path per eligible Asset, and the latest
@@ -374,23 +396,25 @@ Probe diagnostics count empty rows detected/omitted and temporal rows remaining.
 
 Price and rate series apply the same principle in their own renderer: `BUCKETS` lists
 only the buckets with an observation, and the omitted ones count in the same
-diagnostics. Their open-market absences are not dropped, though: the backend reports
-each maximal run of contiguous empty buckets that holds a market-open day as one
-merged gap (`price_gaps`, `rate_gaps`) carrying the last value stored before it, and
-the renderer prints the gaps right after `BUCKETS`, in a `PRICE GAPS` or `RATE GAPS`
+diagnostics.
+
+Their open-market absences are not dropped: the backend publishes the gaps described
+under [Recent Daily Window](#recent-daily-window) as `price_gaps` and `rate_gaps`.
+The renderer prints them right after `BUCKETS`, in a `PRICE GAPS` or `RATE GAPS`
 table followed by one meaning line
-([Snapshot Data Tables](ai_export_composition.md#snapshot-data-tables)). A gap is
-missing data: not a zero, and not proof that the value stayed the same. Weekends and
-market holidays alone are never gaps.
+([Snapshot Data Tables](ai_export_composition/snapshot_tables.md#snapshot-data-tables)).
+A gap is missing data: not a zero, and not proof that the value stayed the same.
 
 ### 🏷️ Latest-per-category Context Events
 
 Focused market-context components select **at most one latest event per
-`(entity_id, signal_category)`**. The category is plugin-owned (read from the
-Signal plugin's `category`, failing loudly for unknown plugins); candidates are
-the allowlist-filtered observation-level discrete events. Tie-breaks within a
-category are deterministic by `(date, annotation key, signal code)`, and
-categories with no eligible event are omitted rather than emitted as null rows.
+`(entity_id, signal_category)`**:
+
+- the category is plugin-owned, read from the Signal plugin's `category`, failing
+  loudly for unknown plugins;
+- candidates are the allowlist-filtered observation-level discrete events;
+- tie-breaks within a category are deterministic by `(date, annotation key, signal code)`;
+- categories with no eligible event are omitted rather than emitted as null rows.
 
 This is distinct from the technical event policy above, whose recent window and
 minimum count depend on detail. The permanent density probe
@@ -399,18 +423,28 @@ therefore tracks these event families **separately**: `detailed_event_rows`
 `latest_event_category_count`, and the Portfolio Description
 `event_digest_group_count` / `event_digest_underlying_event_count`.
 
-### 💱 FX Observed Range Position
+### 💱 FX Observed Range Position {: #fx-observed-range-position }
 
 FX conversion-timing evidence frames the current rate against the observed period
 minimum/maximum as a plain range position `(current - min) / (max - min)`,
-deliberately **not** a historical percentile or rank and **not** a forecast. A
-flat range (`observed_maximum == observed_minimum`) or an empty period reports
-`range_position_ratio = None` with an explicit reason
-(`flat_observed_range` / `no_observed_rates_in_period`). Partial source history is
-explicit through `is_partial_history` plus a `partial_history_reason`
-(`source_history_starts_after_period_start` /
-`no_genuine_observations_in_period`); only genuine, non-backfilled observations
-count and no future rate is ever consulted.
+deliberately **not** a historical percentile or rank and **not** a forecast.
+
+!!! example "A range position"
+
+    Over the period the rate went from a minimum of 1.00 to a maximum of 1.20, and it
+    is 1.15 today: the range position is (1.15 − 1.00) / (1.20 − 1.00) = 0.75.
+
+Two cases report `range_position_ratio = None` with an explicit reason:
+
+| Case | Reason |
+|---|---|
+| Flat range (`observed_maximum == observed_minimum`) | `flat_observed_range` |
+| Empty period | `no_observed_rates_in_period` |
+
+Partial source history is explicit through `is_partial_history` plus a
+`partial_history_reason` (`source_history_starts_after_period_start` /
+`no_genuine_observations_in_period`). Only genuine, non-backfilled observations
+count, and no future rate is ever consulted.
 
 The same timing component (`fx.timing_context`) also publishes trailing 30- and
 91-day returns, the period return, and daily-return volatility, all from genuine
@@ -500,6 +534,6 @@ When adding or changing an exportable indicator:
 ## 🔗 Related Documentation
 
 - [AI Export Overview](ai_export_snapshot.md)
-- [Composition & Prompt](ai_export_composition.md)
+- [Composition & Prompt](ai_export_composition/index.md)
 - [Probe Workflow & Review](ai_export_probe_workflow.md)
-- [Signal Plugin Guide](signal_plugin_guide.md)
+- [Signal Plugin Guide](signal_plugin_guide/index.md)

@@ -109,4 +109,4 @@ L'argent que vous déplacez entre le compte-titres et le compte rémunéré appa
 
 - [Importateurs Scalable Capital](../../../developer/backend/brim/scalable.md)
 - [Liste des fournisseurs BRIM](../../../developer/backend/brim/providers_list.md)
-- [Indiquer la raison avec un code](../../../developer/architecture/patterns/brim_plugin_guide.md#cannot-parse-detail) : les refus des deux importateurs
+- [Indiquer la raison avec un code](../../../developer/architecture/patterns/brim_plugin_guide/refusals.md#cannot-parse-detail) : les refus des deux importateurs

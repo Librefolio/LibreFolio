@@ -228,4 +228,4 @@ A variable with a wrong value still wins and leaves the plugin not configured. A
 - 🐳 **[Advanced Docker](docker_advanced.md)** — Compose file, volumes, user and group IDs
 - 🧑‍💻 For developers: **[Settings System](../developer/architecture/settings.md)** — How these values are loaded
 - 🔒 For developers: **[Security Architecture](../developer/architecture/security.md)** — Secrets, the instance key, the startup checks and the limit on failed sign-ins
-- 🧩 For developers: **[Plugin Settings](../developer/architecture/patterns/plugin_settings.md)** — How plugins declare settings and how secrets are protected
+- 🧩 For developers: **[Plugin Settings](../developer/architecture/patterns/plugin_settings/index.md)** — How plugins declare settings and how secrets are protected

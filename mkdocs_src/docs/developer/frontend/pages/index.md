@@ -305,7 +305,7 @@ frontend/src/routes/
   `lib/features/tools/registry.ts` and mounts it; a tool without a compatible renderer is shown as
   unavailable. Today the registry holds two tools, the PAC allocator (`/tools/pac_allocator`) and the
   Portfolio rebalancer (`/tools/portfolio_rebalancer`)
-- Contract and frontend binding: [Tool plugins](../../architecture/patterns/tool_plugins.md#frontend-and-documentation)
+- Contract and frontend binding: [Tool plugins](../../architecture/patterns/tool_plugins/frontend.md#frontend-and-documentation)
 
 ### 📁 Files (`/files`)
 

@@ -141,7 +141,7 @@ names included — and fallback sentence.
 
 `fetchRefusalReason(fileId, pluginCode)` calls
 `GET /brokers/import/files/{file_id}/plugin-check?plugin_code=<default plugin>` — see
-[Saying why with a code](../../../architecture/patterns/brim_plugin_guide.md#cannot-parse-detail) —
+[Saying why with a code](../../../architecture/patterns/brim_plugin_guide/refusals.md#cannot-parse-detail) —
 and resolves its `refusal` with `resolveParseRefusalMessage`. A failed call, or a plugin with
 nothing to say, leaves the reason out: the prompt still says where the file belongs.
 
@@ -207,14 +207,14 @@ Three namespaces, in the four catalogues:
   codes `csv_only` (with `{plugin_name}`), `file_unreadable`, `no_header_row`, `missing_columns`
   (with `{columns}`, and a plural on `count`) and `no_movement_rows`; DEGIRO's `degiro_csv_only`
   and `degiro_not_account_statement` (see
-  [Saying why with a code](../../../architecture/patterns/brim_plugin_guide.md#cannot-parse-detail)).
+  [Saying why with a code](../../../architecture/patterns/brim_plugin_guide/refusals.md#cannot-parse-detail)).
   A refusal whose code has no key is shown in the plugin's English;
 - `brimPlugins.<code>.name` — every plugin name the prompt shows: the default plugin, the targets'
   plugins, the `noTarget` list, and the `{plugin_name}` of a refusal, which the backend writes in
   English and `resolveParseRefusalMessage` replaces from the refusal's `plugin_code`. The lookup is
   `brimPluginName` (`lib/utils/brim/pluginText.ts`), which falls back to the plugin's own English
   name; see
-  [Register the name and description](../../../architecture/patterns/brim_plugin_guide.md#plugin-name-i18n).
+  [Register the name and description](../../../architecture/patterns/brim_plugin_guide/registration.md#plugin-name-i18n).
 
 ---
 
@@ -337,7 +337,7 @@ alone — and the wizard remembers how each file was read at the last analysis
 ([How a set is read](#set-read-as)). The backend half — roles, `/sets/preview`, `/sets/combine`
 and the originals they leave out (`exclude_file_ids`), truth points, the history start (H0) and
 `/gap-fix` — is in
-[BRIM Plugin Guide → Multi-report plugins](../../../architecture/patterns/brim_plugin_guide.md#report-sets).
+[BRIM Plugin Guide → Multi-report plugins](../../../architecture/patterns/brim_plugin_guide/report_sets.md#report-sets).
 
 The decisions live in two pure modules, tested without the component
 (`./dev.py test front-transaction tx-unit`); the wizard keeps the reactive state and the server
@@ -557,7 +557,7 @@ The labels are
   `removeFileFromSet`, like a plugin choice (`updateFilePlugin`), map `selectedFiles`, changing the
   `pluginCode` of the files they target, and never add or drop a file. The same rule holds for
   every report-set plugin
-  ([BRIM Plugin Guide → The set and its API](../../../architecture/patterns/brim_plugin_guide.md#the-set-and-its-api)).
+  ([BRIM Plugin Guide → The set and its API](../../../architecture/patterns/brim_plugin_guide/report_sets.md#the-set-and-its-api)).
 - **Back into the set**: a file out of its set is a single file, in the broker's table (headed
   **Other files of this broker** while the broker has a set), selected or not as it was. Selected,
   it has its `ImportPluginSelect`; unselected — a file of a set that was not selected, say — its
@@ -1118,7 +1118,7 @@ it never switches a tab or clicks a control for the user.
 - **[Transaction Form](transaction-form.md)** — the single-item editor the wizard feeds.
 - **[Transaction Staging State](../../state/transaction-draft.md)** — how staged rows become
   `PendingOp`s in the editor.
-- **[BRIM Plugin Guide](../../../architecture/patterns/brim_plugin_guide.md)** — the backend
+- **[BRIM Plugin Guide](../../../architecture/patterns/brim_plugin_guide/index.md)** — the backend
   side that parses each file and reports DB duplicates.
 - **[Asset Identity](asset-identity.md)** — the similarity engine, identifier election and merge.
 - **[DataTable](../core-ui/data-table.md)** — the grid reused by the resolver.

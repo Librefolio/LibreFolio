@@ -104,7 +104,7 @@ graph TD
 
 Both `search()` (batch) and `search_stream()` (SSE) query every eligible provider in parallel, each
 a `core.configured_provider(code, user_id=…)` that carries the searching user's
-[personal settings](../../architecture/patterns/plugin_settings.md#scopes). Each `provider.search()`
+[personal settings](../../architecture/patterns/plugin_settings/declaring.md#scopes). Each `provider.search()`
 call goes through `assets.core.call_provider()`, the boundary of every provider call, which runs it
 in `_run_provider_in_thread()`. After a provider yields its L1 results, the shared augment helper
 decides whether to fall back to the external stack:
@@ -234,7 +234,7 @@ Each item must match the search-item shape
 create-asset flow can consume it directly. `resolve_url` must be **best-effort** — parse/fetch
 errors return `None`, never raise. The one exception is a refusal for too many requests: raise it
 as `AssetRateLimitedError`, so that the core pauses the provider
-([Too Many Requests](../../architecture/patterns/asset_plugin_guide.md#too-many-requests)); the
+([Too Many Requests](../../architecture/patterns/asset_plugin_guide/calls.md#too-many-requests)); the
 link-finder then skips that URL without reporting an error.
 
 !!! note "Scope"
@@ -371,5 +371,5 @@ when the search ends is `no answer`. The report leaves from the browser, never f
 ## 🔗 Related Documentation
 
 - 🏗️ [Asset Architecture](architecture.md) — Sync pipeline, caching, search endpoints
-- 📈 [Asset Plugin Guide](../../architecture/patterns/asset_plugin_guide.md) — How to build a provider (incl. `resolve_url`)
+- 📈 [Asset Plugin Guide](../../architecture/patterns/asset_plugin_guide/index.md) — How to build a provider (incl. `resolve_url`)
 - 🇮🇹 [Borsa Italiana Provider](provider_borsa_italiana.md) — The reference implementer of L2/L3

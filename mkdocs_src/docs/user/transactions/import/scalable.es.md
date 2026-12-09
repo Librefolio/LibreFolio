@@ -109,4 +109,4 @@ El dinero que mueves entre la cuenta de valores y la cuenta remunerada aparece e
 
 - [Importadores de Scalable Capital](../../../developer/backend/brim/scalable.md)
 - [Lista de proveedores de BRIM](../../../developer/backend/brim/providers_list.md)
-- [Decir por qué con un código](../../../developer/architecture/patterns/brim_plugin_guide.md#cannot-parse-detail): los rechazos de los dos importadores
+- [Decir por qué con un código](../../../developer/architecture/patterns/brim_plugin_guide/refusals.md#cannot-parse-detail): los rechazos de los dos importadores

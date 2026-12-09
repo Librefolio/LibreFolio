@@ -3,7 +3,7 @@
 LibreFolio has a two-tiered settings system — **User Settings** (per-user preferences) and
 **Global Settings** (instance-wide, admin-managed) — held together by a single declarative
 catalogue, `SETTINGS_REGISTRY`. The settings that plugins declare for themselves are a separate
-system: see [Plugin Settings](patterns/plugin_settings.md).
+system: see [Plugin Settings](patterns/plugin_settings/index.md).
 
 !!! info "A third layer, outside these two tiers: process configuration (`.env`)"
 
@@ -173,9 +173,9 @@ system: see [Plugin Settings](patterns/plugin_settings.md).
       (X: `web_link_finder_enabled()`, `web_link_finder_engine()`, `web_link_finder_api_key()`,
       `web_link_finder_ddgs_region()`, `web_link_finder_ddgs_backend()`, `web_link_finder_timeout()`,
       `web_link_finder_max_results()`, `plugin_setting_env()` and `plugin_setting_env_origin()`
-      for the [plugin settings](patterns/plugin_settings.md#environment), and
+      for the [plugin settings](patterns/plugin_settings/secrets.md#environment), and
       `asset_providers_premium()` and `asset_providers_order()` for the
-      [search order](patterns/asset_plugin_guide.md#search-order)), `email.py` (E: `smtp_host()`, `smtp_tls_mode()`,
+      [search order](patterns/asset_plugin_guide/search.md#search-order)), `email.py` (E: `smtp_host()`, `smtp_tls_mode()`,
       `smtp_port()`, `smtp_user()`, `smtp_password()`, `smtp_sender()`, `smtp_reply_to()`,
       `smtp_max_per_hour()`; see [Email Service](../backend/email.md#configuration)),
       `sleep_wake.py` (Z: the pauses a provider gets after answering HTTP 429,

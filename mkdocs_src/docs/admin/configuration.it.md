@@ -228,4 +228,4 @@ Una variabile con un valore errato prevale comunque e lascia il plugin non confi
 - 🐳 **[Docker avanzato](docker_advanced.md)** — File Compose, volumi, ID utente e gruppo
 - 🧑‍💻 Per gli sviluppatori: **[Sistema delle impostazioni](../developer/architecture/settings.md)** — Come vengono caricati questi valori
 - 🔒 Per gli sviluppatori: **[Architettura della sicurezza](../developer/architecture/security.md)** — Segreti, la chiave dell'istanza, i controlli all'avvio e il limite sugli accessi non riusciti
-- 🧩 Per gli sviluppatori: **[Impostazioni dei plugin](../developer/architecture/patterns/plugin_settings.md)** — Come i plugin dichiarano le impostazioni e come vengono protetti i segreti
+- 🧩 Per gli sviluppatori: **[Impostazioni dei plugin](../developer/architecture/patterns/plugin_settings/index.md)** — Come i plugin dichiarano le impostazioni e come vengono protetti i segreti
