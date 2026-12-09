@@ -144,7 +144,7 @@ Its link, **Change who can sign up**, opens **Settings › Administration › Gl
 - 🔄 It goes away as soon as the mode is no longer **Open**: saving **Registration** updates it at once.
 - 🛡️ The [Security](#security-tab) tab lists the same warning among its findings as long as it holds, even after you have closed it.
 
-How it decides, for developers: [The Open-Registration Warning](../developer/architecture/security.md#open-registration-warning).
+How it decides, for developers: [The Open-Registration Warning](../developer/architecture/security/endpoints.md#open-registration-warning).
 
 ---
 
@@ -343,4 +343,4 @@ With no finding, the tab says *Nothing needs your attention.* Below the findings
 - 🧑‍💻 For developers: **[Settings System](../developer/architecture/settings.md)**,
   **[Cache Registry](../developer/architecture/settings_cache.md)**,
   **[Market Data Scheduler](../developer/backend/scheduler.md)** and
-  **[Configuration Checks](../developer/architecture/security.md#configuration-checks)**
+  **[Configuration Checks](../developer/architecture/security/configuration-checks.md#configuration-checks)**

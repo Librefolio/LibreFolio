@@ -110,7 +110,7 @@ A **password strength indicator** powered by `@zxcvbn-ts/core`.
 - Strength bar with a label, from score 0 (very weak) to 4 (very strong), in three colours: danger,
   warning, success
 - With `showRules` (default), a checklist of the
-  [password rules](../../../architecture/security.md#password-rules) the server publishes
+  [password rules](../../../architecture/security/passwords.md#password-rules) the server publishes
   (`GET /system/instance`), the five of release 1.3 until it answers, or of the rules a caller passes
   in `rules`, such as a secure backup's; its bindable `valid` tells a form whether they all hold
 - Hidden while the password is empty

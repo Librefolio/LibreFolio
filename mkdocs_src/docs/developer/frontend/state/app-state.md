@@ -149,7 +149,7 @@ and readable without a session (backend side:
       at sign-in, awaits `instanceConfig.load()`, then returns `null` unless `selfHostedConfirmed()`,
       with no request and no write to its cache: GitHub and the image registry are probed only once
       the answer says `selfhosted`
-      ([Container Image Check](../../architecture/security.md#container-image-check)).
+      ([Container Image Check](../../architecture/security/deployment.md#container-image-check)).
     - [`ForgotPasswordCard`](../components/features/auth.md#forgotpasswordcard) draws
       `forgot-ask-admin` while `managedConfirmed()`, the server commands once the answer is in and
       does not say `managed`, and neither while the request is pending. When the request failed
@@ -186,7 +186,7 @@ and readable without a session (backend side:
 - **Reader of `client_log_level`** (H-60): the store itself. Each answer that lands sets how much the
   browser console says about failed API calls, `setApiConsoleLevel(client_log_level ?? 'error')`
   (`lib/api/apiErrorConsole.ts`); a failed or superseded request sets nothing, so the level is `error`
-  until the first answer ([The Browser Console](../../architecture/security.md#browser-console)).
+  until the first answer ([The Browser Console](../../architecture/security/logs-and-output.md#browser-console)).
 
 ```ts
 import {instanceConfig} from '$lib/features/instance/instanceConfig.svelte';
@@ -264,7 +264,7 @@ How `InstanceNotices.svelte` renders them:
 ## 🔒 Instance block {: #instance-block }
 
 The instance block is a flag: whether the hosting provider blocked this instance (backend side:
-[Instance Block](../../architecture/security.md#instance-block)). Two modules of
+[Instance Block](../../architecture/security/instance-block.md#instance-block)). Two modules of
 `lib/features/instance/` hold it, so that the API client, which turns it on, imports no module with
 runes: the AI Export probe loads the client without Svelte's compiler, and a gate keeps the client
 rune-free ([the probe's frontend bridge](../../architecture/patterns/ai_export_probe_workflow.md#frontend-bridge)).
@@ -319,12 +319,12 @@ on the anonymous pages of a link, which handle the `401` themselves
   `instance.block.backupTitle`), holds `BackupDownloadCard` (`lib/features/backup/`), the same card as
   **Settings › Administration › Backup**: start a backup of the whole instance, follow it, download
   the archive, delete it. The server decides who gets it (the administrators, today: see
-  [Instance Block](../../architecture/security.md#instance-block)); the page never guesses it from the
+  [Instance Block](../../architecture/security/instance-block.md#instance-block)); the page never guesses it from the
   role, so a `false`, a missing field, a pending or a failed request mean no card, for an
   administrator too. The section stays outside the `role="alert"` one, so a screen reader announces
   the block, not the card and its progress. The card's routes already answer on a blocked instance:
   the four of the backup, and `GET /backup/instance/options`, the rules of a secure backup's password
-  ([Instance Block](../../architecture/security.md#instance-block)).
+  ([Instance Block](../../architecture/security/instance-block.md#instance-block)).
 - The page mounts its own `ToastContainer`: the `(app)` layout mounts one only with the app shell,
   which this page replaces, and the card reports its errors and a backup with warnings by toast.
 - Colours are colour roles only. The test ids are `instance-blocked`, `instance-blocked-description`,

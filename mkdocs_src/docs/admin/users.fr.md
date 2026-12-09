@@ -284,7 +284,7 @@ Lorsque vous modifiez l'adresse, une demi-seconde après que vous avez cessé de
 | *Cette adresse n'a pas pu être vérifiée depuis ce navigateur : vous pouvez tout de même partager le lien.* | Le navigateur n'a pas chargé l'image. Rien n'y répond (une adresse erronée ou fermée, ou pas de réponse en 8 secondes) ; une page `https://` vérifie une adresse `http://`, ce que le navigateur bloque ; une page sur une adresse publique vérifie une adresse locale, ce que certains navigateurs bloquent ou n'autorisent qu'après avoir demandé votre permission ; une instance bloquée ne sert pas l'image ; ou un LibreFolio plus ancien répond, ce qui ne peut pas être vérifié |
 | *Saisissez une adresse commençant par http:// ou https://, sans ? ni #.* | Ce n'est pas une adresse : **Copier** reste désactivé jusqu'à ce que vous la corrigiez |
 
-Quel que soit le résultat, sauf une adresse qui n'en est pas une, vous pouvez copier le lien : la vérification n'est qu'un conseil. De retour sur l'adresse saisie, le message disparaît. Fonctionnement : [Sonde d'adresse](../developer/architecture/security.md#address-probe), pour les développeurs.
+Quel que soit le résultat, sauf une adresse qui n'en est pas une, vous pouvez copier le lien : la vérification n'est qu'un conseil. De retour sur l'adresse saisie, le message disparaît. Fonctionnement : [Sonde d'adresse](../developer/architecture/security/address-probe.md#address-probe), pour les développeurs.
 
 !!! tip "🌐 Définissez l'adresse une fois pour toutes"
 

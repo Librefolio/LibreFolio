@@ -322,7 +322,7 @@ Une sauvegarde sécurisée est l'archive d'une sauvegarde en clair, chiffrée av
 - ⏳ **Difficile à deviner.** La clé du fichier est dérivée du mot de passe par scrypt : 32 Mio de mémoire et environ un dixième de seconde par essai, rien pour une sauvegarde, lent pour qui essaie les mots de passe les uns après les autres. D'où les règles : au moins 12 caractères, une lettre majuscule, une lettre minuscule, un chiffre et un symbole.
 - 💽 **Sur le serveur, pendant sa création,** l'archive en clair est écrite d'abord, dans le dossier de travail de la sauvegarde à l'intérieur de `backups/`, que seul l'utilisateur du serveur peut ouvrir ; elle est supprimée dès que le `.lfbk` est écrit, ainsi qu'en cas d'échec de la sauvegarde. Après une interruption brutale (coupure de courant, `kill -9`), le prochain démarrage de LibreFolio supprime ce qui est resté en clair, et la sauvegarde doit être refaite. Une vérification déchiffre la sauvegarde de la même manière : [Vérifier une sauvegarde](#check).
 
-La conception, pour les développeurs : [Sauvegardes sécurisées (`.lfbk`)](../developer/architecture/security.md#secure-backups).
+La conception, pour les développeurs : [Sauvegardes sécurisées (`.lfbk`)](../developer/architecture/security/secure-backups.md#secure-backups).
 
 ---
 
@@ -528,6 +528,6 @@ Vous lancez la restauration : avec le redémarrage de la ligne de commande, ou a
 - 👥 **[Utilisateurs et invitations](users.md)** — Réactiver ou supprimer des comptes et envoyer de nouveaux liens
 - 📧 **[E-mail](email.md)** — Les variables d'e-mail, qu'aucune archive ne contient
 - 📝 **[Variables d'environnement](configuration.md)** — « La clé d'instance » et toutes les options de `.env`
-- 🧑‍💻 Pour les développeurs : **[Restaurer une sauvegarde](../developer/architecture/security.md#backup-restore)** — L'échange, le journal, le retour en arrière et le redémarrage
-- 🧑‍💻 Pour les développeurs : **[Sauvegardes sécurisées (`.lfbk`)](../developer/architecture/security.md#secure-backups)** — L'enveloppe, le mot de passe et la clé d'instance qu'une sauvegarde sécurisée transporte
-- 🧑‍💻 Pour les développeurs : **[Sauvegardes scellées (`.tar`)](../developer/architecture/security.md#sealed-backups)** — Les trois membres, age via `pyrage` et le lecteur strict
+- 🧑‍💻 Pour les développeurs : **[Restaurer une sauvegarde](../developer/architecture/security/backup-restore.md#backup-restore)** — L'échange, le journal, le retour en arrière et le redémarrage
+- 🧑‍💻 Pour les développeurs : **[Sauvegardes sécurisées (`.lfbk`)](../developer/architecture/security/secure-backups.md#secure-backups)** — L'enveloppe, le mot de passe et la clé d'instance qu'une sauvegarde sécurisée transporte
+- 🧑‍💻 Pour les développeurs : **[Sauvegardes scellées (`.tar`)](../developer/architecture/security/sealed-backups.md#sealed-backups)** — Les trois membres, age via `pyrage` et le lecteur strict

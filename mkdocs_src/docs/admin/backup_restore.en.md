@@ -324,7 +324,7 @@ A secure backup is the archive of a clear backup, encrypted with a password you 
 - ⏳ **Slow to guess.** The key of the file comes from the password through scrypt: 32 MiB of memory and about a tenth of a second per try, nothing for one backup, slow for whoever tries passwords one after another. Hence the rules: at least 12 characters, an uppercase letter, a lowercase letter, a digit and a symbol.
 - 💽 **On the server, while it is made,** the clear archive is written first, in the work folder of the backup inside `backups/`, which only the server's user can open; it is removed as soon as the `.lfbk` is written, and when the backup fails. After an abrupt interruption (power cut, `kill -9`), the next start of LibreFolio removes what was left in clear, and the backup must be made again. A check decrypts the backup the same way: [Check a Backup](#check).
 
-The design, for developers: [Secure Backups (`.lfbk`)](../developer/architecture/security.md#secure-backups).
+The design, for developers: [Secure Backups (`.lfbk`)](../developer/architecture/security/secure-backups.md#secure-backups).
 
 ---
 
@@ -530,7 +530,7 @@ You start the restore: with the restart of the command line, or with **Restore a
 - 👥 **[Users & Invitations](users.md)** — Reactivate or delete accounts and send new links
 - 📧 **[Email](email.md)** — The email variables, which no archive holds
 - 📝 **[Environment Variables](configuration.md)** — «The Instance Key» and every option of `.env`
-- 🧑‍💻 For developers: **[Restoring a Backup](../developer/architecture/security.md#backup-restore)** — The swap, the journal, the rollback and the restart
-- 🧑‍💻 For developers: **[Secure Backups (`.lfbk`)](../developer/architecture/security.md#secure-backups)** — The envelope, the password and the instance key a secure backup carries
-- 🧑‍💻 For developers: **[Sealed Backups (`.tar`)](../developer/architecture/security.md#sealed-backups)** — The three members, age through `pyrage` and the strict reader
+- 🧑‍💻 For developers: **[Restoring a Backup](../developer/architecture/security/backup-restore.md#backup-restore)** — The swap, the journal, the rollback and the restart
+- 🧑‍💻 For developers: **[Secure Backups (`.lfbk`)](../developer/architecture/security/secure-backups.md#secure-backups)** — The envelope, the password and the instance key a secure backup carries
+- 🧑‍💻 For developers: **[Sealed Backups (`.tar`)](../developer/architecture/security/sealed-backups.md#sealed-backups)** — The three members, age through `pyrage` and the strict reader
 

@@ -96,4 +96,4 @@ Per impostarla:
 
 - I worker di un singolo `./dev.py server --workers …` condividono da soli un'unica chiave.
 - La durata di una sessione è la **Durata della sessione** in [Impostazioni globali](settings.md).
-- Dettagli per sviluppatori: [Architettura della sicurezza](../developer/architecture/security.md).
+- Dettagli per sviluppatori: [Architettura della sicurezza](../developer/architecture/security/index.md).

@@ -1538,7 +1538,7 @@ four-language rule of the UI. Do not add Lab keys to the [app catalogue](i18n.md
   `frontend/src/`: no `{@html}` (`htmlSink.gate.test.ts`), clipboard writes only through
   `writeTextToClipboard` (`clipboardSink.gate.test.ts`), `htmlInterpolation.gate.test.ts`,
   `flagFont.gate.test.ts` and `routes/documentTitle.guard.test.ts`. See
-  [Security Architecture](../architecture/security.md) for the output-escaping gates.
+  [Security Architecture](../architecture/security/index.md) for the output-escaping gates.
 - Coverage runs exclude the Lab's folders (`exclude` of the istanbul plugin in `vite.config.ts`): debug
   tooling would only add never-run files.
 - The test runner groups the Lab's tests in the category `front-designer-lab`

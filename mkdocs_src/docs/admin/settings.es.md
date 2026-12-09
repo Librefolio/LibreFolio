@@ -141,7 +141,7 @@ Su enlace, **Cambiar quién puede registrarse**, abre **Configuración › Admin
 - 🔄 Desaparece en cuanto el modo deja de ser **Abierto**: guardar **Registro** la actualiza de inmediato.
 - 🛡️ La pestaña [Seguridad](#security-tab) enumera la misma advertencia entre sus hallazgos mientras se mantenga, incluso después de que la hayas cerrado.
 
-Cómo lo decide, para desarrolladores: [La advertencia de registro abierto](../developer/architecture/security.md#open-registration-warning).
+Cómo lo decide, para desarrolladores: [La advertencia de registro abierto](../developer/architecture/security/endpoints.md#open-registration-warning).
 
 ---
 
@@ -340,4 +340,4 @@ Sin ningún hallazgo, la pestaña dice *Nada requiere tu atención.* Debajo de l
 - 🧑‍💻 Para desarrolladores: **[Sistema de configuración](../developer/architecture/settings.md)**,
   **[Catálogo de cachés](../developer/architecture/settings_cache.md)**,
   **[Planificador de datos de mercado](../developer/backend/scheduler.md)** y
-  **[Comprobaciones de configuración](../developer/architecture/security.md#configuration-checks)**
+  **[Comprobaciones de configuración](../developer/architecture/security/configuration-checks.md#configuration-checks)**

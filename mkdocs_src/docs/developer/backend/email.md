@@ -88,7 +88,7 @@ Email is optional (feature F04 of the release 1.3 plan). Four rules shape the wh
   with the others, so a bad value makes email unusable (`email.smtp` is an `error` naming it, the server starts anyway),
   and only while a host is set; `delivery.address_budget_limit()` reads it again at every request.
 - **Blank is unset**, and values are stripped — except the password, which `env_secret()` takes as written, spaces
-  included ([Secrets from Files](../architecture/security.md#secrets-from-files)).
+  included ([Secrets from Files](../architecture/security/secrets.md#secrets-from-files)).
 - **The modes**: `starttls` upgrades a plain connection before anything else is sent and refuses to go on without
   the upgrade; `tls` is TLS from the first byte (SMTPS); `none` sends in clear, meant for a relay on the same machine
   or the local network (the [encryption check](#configuration-checks) warns otherwise).
@@ -139,7 +139,7 @@ The server starts either way. The startup audit reads the configuration at every
 the [configuration checks](#configuration-checks): an unusable value is logged there, first by
 `_report_invalid()`, then as the `email.smtp` error of the audit. Later reads in the process log it again only for a
 new reason. `log_configuration_audit()` never stops a start for email, only for the platform's own secrets and
-settings ([Configuration Checks](../architecture/security.md#configuration-checks)).
+settings ([Configuration Checks](../architecture/security/configuration-checks.md#configuration-checks)).
 
 ---
 
@@ -215,7 +215,7 @@ of the state it has just read) or else the configured one, and returns its `Rate
 `async def send_email(content, *, to, user_id=None)` sends one `EmailContent` to one address. A blocked instance
 sends nothing (decision D-E13): `sending_blocked()` is true while the hosting provider sets `LIBREFOLIO_BLOCKED`, and
 also when that variable cannot be read, which the startup checks stop the server on. The `/api/v1` guard already
-refuses the email routes on a blocked instance ([Instance Block](../architecture/security.md#instance-block)); the
+refuses the email routes on a blocked instance ([Instance Block](../architecture/security/instance-block.md#instance-block)); the
 check here holds for any other caller. Then `send_email()` reads the configuration with
 `asyncio.to_thread(email_config_state)`: with `LIBREFOLIO_SMTP_PASSWORD_FILE` that read opens a file, and no file is
 read on the event loop.
@@ -353,7 +353,7 @@ Each kind of email has a keyword-only builder that returns an `EmailContent`, a 
 - The greeting is the catalogue's `common.greeting_anonymous`, «Hello,», or `common.greeting`, «Hello $username,»,
   for the two kinds whose sender is trusted ([No Stranger's Text](#no-strangers-text)).
 - The four link kinds share their values with the purposes of the
-  [single-use account tokens](../architecture/security.md#account-tokens), but the builders issue no token: the
+  [single-use account tokens](../architecture/security/account-tokens.md#account-tokens), but the builders issue no token: the
   caller passes the finished link and its lifetime (`ttl`).
 - A link must start with `http://` or `https://` and hold no whitespace; anything else (`javascript:`, `data:`,
   `mailto:`, a relative path) is a `ValueError`. Plain `http://` is accepted for an instance on a home network.
@@ -499,7 +499,7 @@ trailing line break: nothing is trimmed), comma, `<`, `>` or `"`. Anything else 
 ## 🩺 Configuration Checks (`checks.py`) {: #configuration-checks }
 
 The email section has three checks in the shape of the platform's `ConfigCheck`
-([Configuration Checks](../architecture/security.md#configuration-checks)). Like every configuration check, they
+([Configuration Checks](../architecture/security/configuration-checks.md#configuration-checks)). Like every configuration check, they
 read the configuration through `email_config_state()`, and `links_state()` for the third, change nothing, never
 raise and never put a secret in their result:
 
@@ -635,7 +635,7 @@ created, 30 minutes for a reset link.
 !!! info "Open since lot E4, with the current password for an email change"
 
     «Forgot password» opened with lot E4, once changing an account's email asked for the current password
-    (workstream A's lot A6e, [Changing the Email](../architecture/security.md#email-change)). Without that rule, a
+    (workstream A's lot A6e, [Changing the Email](../architecture/security/sessions.md#email-change)). Without that rule, a
     moment inside someone's session (a stolen cookie, an unlocked machine) would be enough to put one's own address on
     the account, then reset its password from it: a lasting takeover. The two go together: the hold the feature had
     since the security review of lot E3 is gone, with `FORGOT_PASSWORD_HELD` and `ForgottenPasswordHeldError`, and
@@ -700,7 +700,7 @@ which takes the last `X-Forwarded-For` value whoever sent it, is advice for the 
 limit. Behind a proxy LibreFolio does not trust on a local address the per-address limits do not count, and the limits
 per identifier, per account and per mailbox, and the hourly budget, still hold; behind one on a public address (a CDN)
 every client still shares the proxy's address and one count. The details:
-[The Client's Address](../architecture/security.md#client-address).
+[The Client's Address](../architecture/security/deployment.md#client-address).
 
 ### 🔔 An Email Address Changes {: #flow-email-changed }
 
@@ -889,7 +889,7 @@ when a link was confirmed.
 | An emailed link | [`_issue_and_send()`](#verification-email), after the registration's answer or for «send the link again» | The account's address | Replaces the account's other verification tokens, the hold included, and goes by email. It keeps the wait and, while live, the place. The per-account limits count these tokens alone. When its email does not go, it loses its address and stays as a hold ([Emailing a Link](#verification-email)) |
 
 Both last 24 hours, the default lifetime of the `email_verification` purpose, and the link is
-`/verify-email#token=…` ([Single-use Account Tokens](../architecture/security.md#account-tokens)).
+`/verify-email#token=…` ([Single-use Account Tokens](../architecture/security/account-tokens.md#account-tokens)).
 
 ### 🧩 The Functions {: #verification-functions }
 
@@ -996,7 +996,7 @@ counts as never sent.
    (`needs_place`).
 7. [Emailing a link](#verification-email); its step 5 spends the unit of the address's counter.
 
-Since lot A8a, workstream A's [limit on failed sign-ins](../architecture/security.md#login-limit) sits between steps 1
+Since lot A8a, workstream A's [limit on failed sign-ins](../architecture/security/passwords.md#login-limit) sits between steps 1
 and 2: when `login_throttle.refusal(identifier, address)` refuses, on the sign-in's own two counts, the request gets
 `EmailRateLimitedError` with that wait, before the password is checked. In step 2, a wrong password or an unknown
 account counts there (`record_failure()`), and the right password forgets the identifier's failures
@@ -1258,13 +1258,13 @@ and `password`, 1 to 1024. The route calls [`resend_verification()`](#verificati
 | Status | `detail` | When |
 |--------|----------|------|
 | 200 | — | A new link went to the account's address; the older ones no longer work |
-| 401 | `error_code` `INVALID_CREDENTIALS` | A wrong password or an unknown account: one answer for both, at the same cost, with the sign-in's status, counted as a failed sign-in ([Failed Sign-in Limit](../architecture/security.md#login-limit)) |
+| 401 | `error_code` `INVALID_CREDENTIALS` | A wrong password or an unknown account: one answer for both, at the same cost, with the sign-in's status, counted as a failed sign-in ([Failed Sign-in Limit](../architecture/security/passwords.md#login-limit)) |
 | 403 | `error_code` `ACCOUNT_DISABLED` | An inactive account that does not wait: an administrator deactivated it |
 | 409 | `error_code` `EMAIL_VERIFICATION_NOT_NEEDED` | The account is active: there is nothing to verify |
 | 409 | `error_code` `EMAIL_UNAVAILABLE` | Email is off or unusable, or the instance is blocked |
 | 409 | `error_code` `EMAIL_LINKS_UNAVAILABLE` | `LIBREFOLIO_PUBLIC_URL` is missing, or cannot start a link |
 | 409 | `error_code` `USER_LIMIT_REACHED` | The account's link expired, and its place with it: the instance is full now |
-| 429 | `error_code` `EMAIL_RATE_LIMITED`, `retry_after`; the `Retry-After` header | Past the per-address limit or the [limit on failed sign-ins](../architecture/security.md#login-limit) (both before the password), a per-account limit, or the hourly budget |
+| 429 | `error_code` `EMAIL_RATE_LIMITED`, `retry_after`; the `Retry-After` header | Past the per-address limit or the [limit on failed sign-ins](../architecture/security/passwords.md#login-limit) (both before the password), a per-account limit, or the hourly budget |
 | 502 | `error_code` `EMAIL_DELIVERY_FAILED` | The SMTP server did not take the message: the new link lost its address, the account still waits, and a new request may follow at once |
 | 422 | `error_code` `EMAIL_RECIPIENT_INVALID` | The account's address is not exactly one address |
 
@@ -1275,7 +1275,7 @@ someone without the account's password. Like
 no `smtp_code`: whoever asks is not an administrator.
 
 The 401 carries its code since lot E-11; before, it was the sign-in's plain string `Invalid credentials`. Any other
-401 of this route is the [instance block](../architecture/security.md#instance-block)'s: like
+401 of this route is the [instance block](../architecture/security/instance-block.md#instance-block)'s: like
 `/verification/confirm`, the route is public and stays outside `ALLOWED_WHEN_BLOCKED`, so on a blocked instance the
 block answers first. A caller without a session gets the 401 of `get_current_user`, a plain string; a signed-in one
 gets the 423 `instance_blocked`. The web app reads both as the block ([In the Frontend](#verification-frontend)).
@@ -1317,7 +1317,7 @@ password» form ([Links by Email in the Interface](#link-actions)).
 | File | Role |
 |------|------|
 | `emailApi.ts` | The seam over the client that `./dev.py api sync` generates: `fetchEmailStatus()` and `sendTestEmail()` call `get_email_status_api_v1_email_status_get` and `send_test_api_v1_email_test_post`. `fetchEmailStatus()` narrows the answer into `EmailStatus`, its six keys present: the generated type of an optional field is wider than its runtime schema (`string \| null` also admits an array), so `problem` and `variable` become a string or `null`, `checks` a list, `budget` an object or `null`, and `links` an `EmailLinks` (`linksOf()`): ready only with a `base`, never a `base` when not ready, not ready when absent. `issueProbeNonce()` asks for a nonce of the address check (`issue_address_probe_api_v1_users_address_probe_post`, `POST /users/address-probe`, administrators only). `readTestFailure()` reads the `detail` of a refused test — from the `AxiosError` the generated client rejects with, or from an `ApiError` — into `{errorCode, problem, smtpCode, retryAfter}`; `errorCode` is `UNKNOWN` without a `detail` object, after a network error for one. It reads them with `refusalBody()`, `refusalStatus()`, `refusalDetail()` and `retryAfterOf()`, exported for [`verificationApi.ts`](#verification-frontend) |
-| `emailLinks.ts` | The check of the links' base from the browser (developer decision 45). `probeEmailLinks(base, {pageProtocol, issueNonce, fetchImpl?, timeoutMs?})` never throws and gives a `LinksOutcome`: `invalid` when workstream A's `normalizeBase()` refuses the base, and `insecure` when the page is `https:` and the base `http:` (a browser blocks that mixed content), both before any request; otherwise A's `checkAddress()`, its verdict mapped: `match` to `match`, `mismatch` to `otherInstance`, `unverifiable` to `unreachable`. A's helper (`settings/users/addressProbe.ts`) is imported as it is, never copied; its nonce, its CORS simple request and its 8-second timeout are in [LinkShare](../frontend/components/features/settings.md#linkshare) and [Address Probe](../architecture/security.md#address-probe) |
+| `emailLinks.ts` | The check of the links' base from the browser (developer decision 45). `probeEmailLinks(base, {pageProtocol, issueNonce, fetchImpl?, timeoutMs?})` never throws and gives a `LinksOutcome`: `invalid` when workstream A's `normalizeBase()` refuses the base, and `insecure` when the page is `https:` and the base `http:` (a browser blocks that mixed content), both before any request; otherwise A's `checkAddress()`, its verdict mapped: `match` to `match`, `mismatch` to `otherInstance`, `unverifiable` to `unreachable`. A's helper (`settings/users/addressProbe.ts`) is imported as it is, never copied; its nonce, its CORS simple request and its 8-second timeout are in [LinkShare](../frontend/components/features/settings.md#linkshare) and [Address Probe](../architecture/security/address-probe.md#address-probe) |
 | `emailText.ts` | Every code to a whole i18n key and every state to whole classes of the theme roles (`*-lf-*`), as string literals that the i18n audit and the colour gates can see: `STATE_LABEL_KEYS`, `STATE_BADGE_CLASSES`, `NOTICE_CLASSES`, `OUTCOME_CLASSES`. `problemKey()` falls back to `email.problems.unknown` (only the maps' own entries count: a code such as `constructor` finds nothing); `minutesUntil()` gives whole minutes, at least 1; `testFailureMessage()` falls back to `email.smtpErrors.SEND_FAILED` for an unknown `smtp_code` and to `email.test.errors.generic` for any other failure. For the check of the links: `LINKS_PROBE_KEYS` (each `LinksProbeState` to its `email.links.probe.*` key), `LINKS_PROBE_CLASSES` (a running check and a match as a line of text, any other outcome as a warning notice) and `linksProbeWarns()`, true for an outcome that is neither running nor a match. For email verification: `VERIFY_PAGE_KEYS` and `resendFailureMessage()` ([In the Frontend](#verification-frontend)). For the links by email: `linkSendFailureMessage()` and `forgotFailureMessage()` ([Links by Email in the Interface](#link-actions)) |
 | `EmailSettingsTab.svelte` | The tab body, in Svelte 5 runes |
 
@@ -1463,7 +1463,7 @@ Where they are hosted, in workstream A's files:
 `backend/app/utils/runtime/rate_window.py` is the one primitive for every limit that counts events in a moving
 window: the hourly email budget, the «forgot password» limits of [`flows.py`](#flow-forgot) and the per-address limit
 of «send the link again» ([`verification.py`](#verification-resend)) use it, and so does workstream A's
-[limit on failed sign-ins](../architecture/security.md#login-limit) (lot A8a), which «send the link again» consults
+[limit on failed sign-ins](../architecture/security/passwords.md#login-limit) (lot A8a), which «send the link again» consults
 too. A new limit of this kind uses it too, instead of a counter of its own.
 
 | Member | Contract |
@@ -1496,7 +1496,7 @@ too. A new limit of this kind uses it too, instead of a counter of its own.
 - **Why the fewest hits go** (lot E-14, from workstream E's review of decision N70): a key sprayed to make room holds
   one hit, so a spray of fresh keys never frees a key that holds more, locked or not. To free a key with n hits,
   every other key must hold n hits too: for workstream A's
-  [limit on failed sign-ins](../architecture/security.md#login-limit) per identifier (10 in 15 minutes, 10,000
+  [limit on failed sign-ins](../architecture/security/passwords.md#login-limit) per identifier (10 in 15 minutes, 10,000
   keys), about 90,000 failures within the window buy 9 more guesses. Measured on the limiter, the cheapest attack
   costs about 10,000 requests per extra guess. N70's eviction (the first key not full among the 32 least recently
   used, as `eviction_scan`) cost about 1,100, no better than plain least-recently-used eviction: an identifier
@@ -1600,11 +1600,11 @@ gives a new key, and only the hourly budget of the instance bounds them.
   when email does not work
 * 📝 **[Configuration](../../admin/configuration_accounts.md#accounts)** — `LIBREFOLIO_PUBLIC_URL`, in its «Accounts and Sign-ups»
   section
-* 🔐 **[Secrets from Files](../architecture/security.md#secrets-from-files)** — `env_secret()` and the `_FILE` form
+* 🔐 **[Secrets from Files](../architecture/security/secrets.md#secrets-from-files)** — `env_secret()` and the `_FILE` form
   of a secret
-* 🩺 **[Configuration Checks](../architecture/security.md#configuration-checks)** — `ConfigCheck`, `CONFIG_CHECKS`
+* 🩺 **[Configuration Checks](../architecture/security/configuration-checks.md#configuration-checks)** — `ConfigCheck`, `CONFIG_CHECKS`
   and the startup audit
-* 🎟️ **[Single-use Account Tokens](../architecture/security.md#account-tokens)** — the tokens behind the links these
+* 🎟️ **[Single-use Account Tokens](../architecture/security/account-tokens.md#account-tokens)** — the tokens behind the links these
   emails carry
 * ⚡ **[Asynchronous Architecture](../architecture/patterns/async.md)** — the Event Loop Blocking Rule
 * ⚙️ **[Settings System](../architecture/settings.md)** — the `backend/app/config/` package and `.env.example`

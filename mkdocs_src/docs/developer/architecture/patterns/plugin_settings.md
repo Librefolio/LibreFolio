@@ -505,7 +505,7 @@ LIBREFOLIO_PLUGIN_ASSET_MY_PROVIDER_API_KEY_FILE=/run/secrets/my_provider_api_ke
   checks the plugins in the repository.
 - **`_FILE`.** Every variable, secret or not, is read by `plugin_setting_env()` with `env_secret()`:
   `NAME`, otherwise the content of the file `NAME_FILE` names, with the rules of
-  [Secrets from Files](../security.md#secrets-from-files) (blank counts as unset, `NAME` wins).
+  [Secrets from Files](../security/secrets.md#secrets-from-files) (blank counts as unset, `NAME` wins).
   The first variable set among `DERIVED`, `DERIVED_FILE`, `ALIAS`, `ALIAS_FILE` gives the value.
 - **Process environment only**, never `.env` directly: `./dev.py` and Docker Compose put the values
   of `.env` there.
@@ -607,7 +607,7 @@ of a configuration), would let that user test guesses of it.
 
 **At rest** (`crypto.py`):
 
-- AES-256-GCM, with a subkey derived from the [instance key](../security.md#instance-key):
+- AES-256-GCM, with a subkey derived from the [instance key](../security/secrets.md#instance-key):
   `derive_key("plugins.settings.v1", 32)`. The stored blob is a format byte, a random 96-bit nonce,
   then the ciphertext and its 16-byte tag.
 - The associated data binds the ciphertext to its row (family, plugin, field, scope and user id):
@@ -628,7 +628,7 @@ by `key_id`, without decrypting, the stored secrets of each scope that the curre
 encrypt, or all of them when the key cannot be used; without stored secrets it reads no key, so it
 never creates the key file. At every start, the step `plugin-secrets-check` (workstream H) calls it
 and logs an error when stored `system` secrets are unreadable, with their count alone: the `user`
-secrets are left to their users ([Plugin Secrets Check](../security.md#plugin-secrets-check)).
+secrets are left to their users ([Plugin Secrets Check](../security/configuration-checks.md#plugin-secrets-check)).
 
 **An unusable instance key.** A configured key (`LIBREFOLIO_INSTANCE_KEY`,
 `LIBREFOLIO_INSTANCE_KEY_FILE`) that cannot be used stops the server at startup. A generated key file
@@ -1294,7 +1294,7 @@ The other units that touch the plugin settings:
 | `./dev.py test services tool-settings-contract` | The Tool family ([A Field in a Tool Plugin](#tool-field)): `FAMILY_RULES["tool"]` (personal yes, secret refused), `ToolPlugin` inherits the mixin, the declaration checked when the definition is built (`invalid_settings`, siblings untouched, variables per tool code, `test_only` withheld outside test mode), the default is the old behaviour, `ToolWorkerJob.settings` pickles and the worker binds it before `compute`, an unconfigured Tool is `service_unavailable` with no worker, `compute_tools` resolves the batch for the caller. Pure; it runs the worked example above with the fixtures `_tool_settings_fixtures.py` |
 | `./dev.py test services tool-settings-runtime` | The Tool values on a private database: `configure_instance(plugin_code=…)`, `bound_settings_for_batch()` (instance and user values, per tool code, one read per code, none for a Tool without fields), the catalogue by tool code, and the writes of a Tool (scopes, bounds, variable lock, all or nothing). Pure |
 | `./dev.py test services tool-settings-lifecycle` | Real spawn workers: the plugin sees the value the parent delivered, the defaults when none, the values of its own tool code, never another caller's; an unconfigured Tool starts no worker while its sibling runs. It starts processes, so it is exclusive like `tools-lifecycle` |
-| `./dev.py test services plugin-secrets-check` | The startup check of the stored secrets ([Plugin Secrets Check](../security.md#plugin-secrets-check)): `ok` without an unreadable `system` secret, otherwise an `error` that counts them alone; nothing logged and no key file generated without a stored secret; a check that cannot run is a warning, never an exception |
+| `./dev.py test services plugin-secrets-check` | The startup check of the stored secrets ([Plugin Secrets Check](../security/configuration-checks.md#plugin-secrets-check)): `ok` without an unreadable `system` secret, otherwise an `error` that counts them alone; nothing logged and no key file generated without a stored secret; a check that cannot run is a warning, never an exception |
 | `./dev.py test front-utility core-unit` | `pluginSettingsForm.test.ts` (the rules without the DOM, `FAMILY_ICONS` included) and `pluginSettingsApi.test.ts` (the narrowing of the answers, `icon_url` included, and every outcome of a save through the real client, only the transport faked), `notConfigured.test.ts` (the case of the «to configure» window, N3) |
 | `./dev.py test front-utility component-unit` | `PluginSettingsForm.component.test.ts` (PSF-01…40, the plugin's icon and its fallback in PSF-26…30, the shared groups in PSF-33…40), `PluginSettingsTab.test.ts` (PST-01…33, the families' icons in PST-07…09, the shared groups in PST-19…27, the menu in PST-28…33), `SettingsCategoryNav.test.ts` (the shared menu) and `PluginSettingsModal.test.ts` (PSM-01…18, the shared groups in PSM-11…18), `PluginNotConfiguredModal.test.ts` (the window's cases, N3); **Configure**, the badge, the search's row, the switched-off chip (N3-1…5) and the 👑 legend in `ProviderAssignmentSection.test.ts` and `AssetSearchAutocomplete.test.ts` |
 | `./dev.py test front-utility plugin-settings` | End to end, on desktop (`frontend/e2e/settings/plugin-settings.spec.ts`): the tab as a member and as an administrator, **Configure** on `mockprov` from an asset's edit dialog, the search's row and the 👑 legend on a simulated stream ([Front-Utility Tests](../../test-walkthrough/front-utility.md#plugin-settings)) |
@@ -1308,7 +1308,7 @@ The other units that touch the plugin settings:
 - 📈 [Asset Plugin Guide](asset_plugin_guide.md#settings) — Settings in an asset provider
 - 🧰 [Tool plugins](tool_plugins.md#settings) — A Tool's settings and the rule of `compute()`
 - 💱 [FX Plugin Guide](fx_plugin_guide.md#settings) — Settings in an FX provider
-- 🔐 [Security → Instance Key](../security.md#instance-key) — Where the key comes from and how keys
+- 🔐 [Security → Instance Key](../security/secrets.md#instance-key) — Where the key comes from and how keys
   are derived
 - ⚙️ [Settings System](../settings.md) — User and global settings, a separate system
 - 🛠️ [Configuration](../../../admin/configuration.md), section «Plugin Settings» — What the

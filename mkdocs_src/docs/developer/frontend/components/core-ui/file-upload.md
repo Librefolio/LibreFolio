@@ -192,7 +192,7 @@ The DataTable of the Files page, both tabs, and of a broker's
 
 Every static upload is `common` (every signed-in user sees it) or `personal` (its uploader and the
 admins): developer decision 36. The backend rule, older files included, is in
-[Uploaded Files: Common and Personal](../../../architecture/security.md#upload-scope); the frontend
+[Uploaded Files: Common and Personal](../../../architecture/security/requests-and-errors.md#upload-scope); the frontend
 chooses the scope of what it uploads, and lets the user change it.
 
 **Client** — `frontend/src/lib/utils/files/upload.ts`, with the type `UploadScope` (`UploadedFile['scope']`:
@@ -274,7 +274,7 @@ frontend/src/lib/
 ## 🖥️ Backend Support
 
 - **Image preview API**: `GET /api/v1/uploads/file/{id}?img_preview=WxH`, answered with `Cache-Control: private, max-age=3600`
-- **File serving**: `GET /api/v1/uploads/file/{id}` sends `Content-Disposition: inline` for the stored types of `INLINE_SAFE_MEDIA_TYPES` (PDF, JSON, plain text, CSV and the common images), so the PDF fallback of the preview, an `<iframe>`, displays instead of downloading; any other type and `?download=true` are an attachment, and every response carries `X-Content-Type-Options: nosniff` (H6-2, [How a file is served](../../../architecture/security.md#file-serving))
+- **File serving**: `GET /api/v1/uploads/file/{id}` sends `Content-Disposition: inline` for the stored types of `INLINE_SAFE_MEDIA_TYPES` (PDF, JSON, plain text, CSV and the common images), so the PDF fallback of the preview, an `<iframe>`, displays instead of downloading; any other type and `?download=true` are an attachment, and every response carries `X-Content-Type-Options: nosniff` (H6-2, [How a file is served](../../../architecture/security/endpoints.md#file-serving))
 - **Preview cache**: Size-based (`PREVIEW_CACHE_MAX_MB` in `.env`, default 50MB), TTL 1h, invalidated on delete
 - **No-op for small images**: If requested size ≥ original, serves file directly without processing
 - **Scope**: every upload is `common` (every signed-in user sees it) or `personal` (its uploader and the admins).
@@ -282,7 +282,7 @@ frontend/src/lib/
   `image/*` is stored common and any other file personal. `PATCH /api/v1/uploads/{id}` with `{"scope": "common"}` or
   `{"scope": "personal"}` changes it, for the uploader or an admin. Every `UploadFileInfo` carries `scope` and
   `can_delete`: whether the requesting user may delete the file and change its scope. The full rule, older files
-  included: [Uploaded Files: Common and Personal](../../../architecture/security.md#upload-scope)
+  included: [Uploaded Files: Common and Personal](../../../architecture/security/requests-and-errors.md#upload-scope)
 - **Seed avatars**: 30 default avatars copied to `custom-uploads/` on first startup via `seed_default_avatars()`,
   with uploader `0` (the system): they are common. The repository holds them as PNG, the Docker image as WebP (about a tenth of the weight); the seed reads both, and a volume seeded earlier keeps its PNG
 - **Off the event loop**: the handlers of uploaded files (`api/v1/uploads.py`) run the service's synchronous disk work
