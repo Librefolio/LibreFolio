@@ -377,5 +377,5 @@ responde tarda un poco en fallar.
   en el contenedor
 - 📂 **[Estructura del sistema de archivos](filesystem.md)** — Dónde se guarda el registro
 - 👤 **[Perfil](../user/settings/profile.md)** — La dirección de correo de tu cuenta
-- 🧑‍💻 Para desarrolladores: **[Servicio de correo electrónico (SMTP)](../developer/backend/email.md)** — Cómo funciona el servicio
+- 🧑‍💻 Para desarrolladores: **[Servicio de correo electrónico (SMTP)](../developer/backend/email/index.md)** — Cómo funciona el servicio
   por dentro

@@ -338,7 +338,7 @@ L'eliminazione segue la stessa regola dell'eliminazione del proprio account ([Pr
 
     Chiunque sia connesso con quell'account viene disconnesso alla richiesta successiva. Se l'eliminazione fallisce per un motivo tecnico, non viene eliminato nulla. Se la finestra di dialogo non riesce a caricare cosa comporterebbe l'eliminazione, non ti permette di eliminare: chiudila e riprova.
 
-Come funziona la regola: [Eliminazione di un account](../developer/architecture/access_control.md#admin-account-deletion), per gli sviluppatori.
+Come funziona la regola: [Eliminazione di un account](../developer/architecture/access_control/account_deletion.md#admin-account-deletion), per gli sviluppatori.
 
 ---
 
@@ -348,4 +348,4 @@ Come funziona la regola: [Eliminazione di un account](../developer/architecture/
 - ⚙️ **[Impostazioni globali](settings.md)** — «Chi può registrarsi»: l'impostazione **Registrazione**
 - 🛠️ **[Strumenti da riga di comando](cli_tools.md)** — «Gestisci utenti»: la maggior parte di queste operazioni, senza browser
 - 👤 **[Profilo](../user/settings/profile.md)** — Il tuo account e come eliminarlo
-- 🧑‍💻 Per gli sviluppatori: **[API amministratore](../developer/architecture/access_control.md#admin-user-api)** e **[Componenti delle impostazioni](../developer/frontend/components/features/settings.md#userstab)**
+- 🧑‍💻 Per gli sviluppatori: **[API amministratore](../developer/architecture/access_control/admin_api.md#admin-user-api)** e **[Componenti delle impostazioni](../developer/frontend/components/features/settings.md#userstab)**

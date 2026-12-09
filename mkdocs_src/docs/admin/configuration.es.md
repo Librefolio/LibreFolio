@@ -226,6 +226,6 @@ Una variable con un valor incorrecto sigue prevaleciendo y deja el plugin sin co
 - 📄 **[Configuración: cuentas y búsqueda de activos](configuration_accounts.md)** — Cuentas y altas, el orden de los proveedores de precios en la búsqueda, opcional: búsqueda web de nuevos activos
 - ⚙️ **[Configuración Global](settings.md)** — Opciones que se cambian desde dentro de la aplicación
 - 🐳 **[Docker avanzado](docker_advanced.md)** — Archivo Compose, volúmenes, ID de usuario y de grupo
-- 🧑‍💻 Para desarrolladores: **[Sistema de configuración](../developer/architecture/settings.md)** — Cómo se cargan estos valores
+- 🧑‍💻 Para desarrolladores: **[Sistema de configuración](../developer/architecture/settings/index.md)** — Cómo se cargan estos valores
 - 🔒 Para desarrolladores: **[Arquitectura de seguridad](../developer/architecture/security.md)** — Secretos, la clave de instancia, las comprobaciones de arranque y el límite de inicios de sesión fallidos
 - 🧩 Para desarrolladores: **[Configuración de plugins](../developer/architecture/patterns/plugin_settings.md)** — Cómo declaran los plugins su configuración y cómo se protegen los secretos

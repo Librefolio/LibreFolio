@@ -188,4 +188,4 @@ acquisition can mask it.
 
 - 🏗️ **[Transaction Service](service.md)** — Ordered stages and response semantics
 - ✂️ **[Split & Promote](split_promote.md)** — Mutations that feed the replay boundary
-- 📖 **[Access Control (RBAC)](../../architecture/access_control.md)** — Broker ownership model
+- 📖 **[Access Control (RBAC)](../../architecture/access_control/broker_roles.md)** — Broker ownership model

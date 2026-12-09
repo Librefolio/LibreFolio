@@ -1369,7 +1369,11 @@ nav:
       - Developer Workflow: developer/dev_workflow.md
       - Lint Gates & Code Policy: developer/lint_gates.md
       - 🏛️ Architecture:
-          - System Overview: developer/architecture/overview.md
+          - 🗺️ System Overview:
+              - Overview: developer/architecture/overview/index.md
+              - Server Startup & Shutdown: developer/architecture/overview/startup.md
+              - Static Site & Browser Caching: developer/architecture/overview/static_site.md
+              - Docker Image: developer/architecture/overview/docker.md
           - 🧩 Technologies & Patterns:
               - Async Architecture: developer/architecture/patterns/async.md
               - 🔌 Registry & Plugin System:
@@ -1390,15 +1394,38 @@ nav:
           - ⚙️ Core Systems:
               - Security & Authentication: developer/architecture/security.md
               - Users & Roles: developer/architecture/users_and_brokers.md
-              - Access Control (RBAC): developer/architecture/access_control.md
-              - Settings System: developer/architecture/settings.md
+              - 🔐 Access Control & User Admin:
+                  - Overview: developer/architecture/access_control/index.md
+                  - Broker Roles & Rules: developer/architecture/access_control/broker_roles.md
+                  - Superusers & User CLI: developer/architecture/access_control/superusers.md
+                  - Registration & User Limit: developer/architecture/access_control/registration.md
+                  - Administrator API: developer/architecture/access_control/admin_api.md
+                  - Deleting an Account: developer/architecture/access_control/account_deletion.md
+                  - Password-Reset Links: developer/architecture/access_control/reset_links.md
+                  - Initial Administrator: developer/architecture/access_control/initial_admin.md
+                  - Setup Link after Creation: developer/architecture/access_control/setup_link.md
+              - ⚙️ Settings System:
+                  - Overview: developer/architecture/settings/index.md
+                  - Process Configuration: developer/architecture/settings/process_config.md
+                  - Profile Defaults: developer/architecture/settings/profile_defaults.md
+                  - Storage Models: developer/architecture/settings/storage_models.md
+                  - SETTINGS_REGISTRY: developer/architecture/settings/registry.md
+                  - Base Currency: developer/architecture/settings/base_currency.md
+                  - Public Instance Configuration: developer/architecture/settings/public_instance.md
               - Cache Registry & Admin: developer/architecture/settings_cache.md
           - 🗄️ Database Schema:
               - Overview: developer/architecture/database/index.md
               - Users & Access: developer/architecture/database/users_access.md
+              - Account Tokens: developer/architecture/database/account_tokens.md
+              - Plugin Tables: developer/architecture/database/plugin_tables.md
+              - Onboarding Progress: developer/architecture/database/onboarding_tables.md
               - Brokers & Transactions: developer/architecture/database/brokers_transactions.md
               - Assets & Pricing: developer/architecture/database/assets_pricing.md
               - FX Rates & Routes: developer/architecture/database/fx_rates.md
+              - Column Types: developer/architecture/database/column_types.md
+              - Migrations: developer/architecture/database/migrations.md
+              - Post-migration Fixes: developer/architecture/database/post_migration.md
+              - Data Directory: developer/architecture/database/data_directory.md
       - 📡 API & Communication:
           - Overview: developer/api/overview.md
           - Reference: developer/api/index.md
@@ -1462,7 +1489,20 @@ nav:
                   - BDI Tech: developer/backend/fx/providers/bdi.md
                   - BCB Tech: developer/backend/fx/providers/bcb.md
           - "🕐 Scheduler (Daemon)": developer/backend/scheduler.md
-          - "📧 Email (SMTP)": developer/backend/email.md
+          - "📧 Email (SMTP)":
+              - Overview: developer/backend/email/index.md
+              - Configuration & Checks: developer/backend/email/configuration.md
+              - Transport & Delivery: developer/backend/email/delivery.md
+              - Messages: developer/backend/email/messages.md
+              - Links & Flows: developer/backend/email/flows.md
+              - Email Change: developer/backend/email/email-change.md
+              - Email Verification: developer/backend/email/verification.md
+              - Verification Links: developer/backend/email/verification-links.md
+              - API: developer/backend/email/api.md
+              - Frontend: developer/backend/email/frontend.md
+              - Verification Frontend: developer/backend/email/verification-frontend.md
+              - Rate Limits: developer/backend/email/limits.md
+              - Testing: developer/backend/email/testing.md
           - "🧮 Financial Math Layer": developer/backend/financial_math.md
           - "📉 Risk Engine": developer/backend/risk/architecture.md
           - "🧮 Planner Engine (PAC allocator and Portfolio rebalancer)": developer/backend/pac_allocator.md

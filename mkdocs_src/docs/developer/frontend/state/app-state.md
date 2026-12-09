@@ -84,7 +84,7 @@ graph TD
 `instanceConfig` (`lib/features/instance/instanceConfig.svelte.ts`, Svelte 5 runes) holds the public
 configuration of the instance: the answer of `GET /api/v1/system/instance`, the same for whoever asks
 and readable without a session (backend side:
-[Public instance configuration](../../architecture/settings.md#public-instance-configuration)).
+[Public instance configuration](../../architecture/settings/public_instance.md#public-instance-configuration)).
 
 - **When**: the `(app)` layout calls `void instanceConfig.load()` at the top of its `onMount`, before
   the auth check, and does not wait for it. Pages outside the layout call it too: `LoginCard` on

@@ -1,6 +1,7 @@
 # 🏦 Brokers & Transactions
 
-The core financial data structure. Brokers are containers for transactions, and transactions are the single source of truth for all portfolio calculations.
+The core financial data. Brokers are containers for transactions, and transactions are the single source of truth for
+every portfolio calculation.
 
 ## 📐 ER Diagram
 
@@ -24,6 +25,7 @@ erDiagram
         bool allow_asset_shorting
         bool is_active
         date opened_at
+        text operating_profile "nullable, JSON"
     }
 
     BROKER_USER_ACCESS {
@@ -56,7 +58,8 @@ erDiagram
 
 ### 🏦 `brokers`
 
-Represents a brokerage account (e.g., Interactive Brokers, Degiro, a bank account).
+A brokerage account (for example Interactive Brokers, Degiro, a bank account). `id` has `AUTOINCREMENT`, since it
+leaves the backend ([Post-migration Fixes](post_migration.md#autoincrement)).
 
 | Column | Description |
 |--------|-------------|
@@ -69,16 +72,17 @@ Represents a brokerage account (e.g., Interactive Brokers, Degiro, a bank accoun
 | `allow_asset_shorting` | When `true`, permits negative asset quantities (short selling) |
 | `is_active` | `false` = account closed (historical data preserved) |
 | `opened_at` | Real-world account opening date |
+| `operating_profile` | Nullable `TEXT`: the broker's operating profile as JSON (order modes and fees per currency, conversion mode, tax regime; `schemas/broker_profile.BrokerOperatingProfile`). `NULL` = no profile. Read and written only through `stored_operating_profile` / `operating_profile_text`, which tolerate a text they cannot read |
 
-!!! note "No base_currency"
+!!! note "No base currency"
 
-    Unlike some portfolio trackers, brokers do **not** have a single base currency.
-    A broker can hold positions in any number of currencies simultaneously.
-    Cash balances are tracked per-currency via summation of transaction amounts.
+    A broker has no single base currency: it can hold positions in any number of currencies at once. Cash balances
+    are tracked per currency, as the sum of the transaction amounts.
 
 ### 🤝 `broker_user_access`
 
-RBAC model — per-broker, per-user role grants.
+Per-broker, per-user role grants. The columns, `share_percentage` included, are in
+[Users & Access](users_access.md#broker-user-access).
 
 | Role | Can view | Can edit | Can manage access |
 |------|----------|----------|-------------------|
@@ -86,149 +90,204 @@ RBAC model — per-broker, per-user role grants.
 | `EDITOR` | ✅ | ✅ | ❌ |
 | `OWNER` | ✅ | ✅ | ✅ |
 
-The first user to create a broker is automatically `OWNER`. Owners can grant `EDITOR`/`VIEWER` to other users, enabling shared household portfolios.
+The user who creates a broker is its `OWNER`. Owners can grant `EDITOR` or `VIEWER` to other users, for shared
+household portfolios.
 
-### 💰 `transactions`
+### 💰 `transactions` {: #transactions }
 
-The single source of truth for all financial operations. Each transaction belongs to exactly one broker.
+The single source of truth for every financial operation. Each transaction belongs to exactly one broker. `id` has
+`AUTOINCREMENT`, since it leaves the backend.
 
 | Column | Description |
 |--------|-------------|
-| `broker_id` | FK to broker — required |
-| `asset_id` | FK to asset — nullable for cash-only ops (DEPOSIT, WITHDRAWAL) |
-| `type` | `TransactionType` value: BUY, SELL, DIVIDEND, INTEREST, DEPOSIT, WITHDRAWAL, FEE, TAX, ADJUSTMENT, TRANSFER, FX_CONVERSION, CASH_TRANSFER. A plain `VARCHAR(32)` with no `CHECK` constraint; databases created before 22/09/2026 still declare `VARCHAR(14)`, which SQLite does not enforce — see [Migrations](index.md#enum-column-length) |
-| `date` | Trade date: the day the operation was made, not the day its cash settles (B-52) |
-| `quantity` | Signed asset delta (+in, −out). Default 0, NOT NULL. `RealDecimal(22, 10)`: up to 15 digits before the decimal point (decision N63) and 10 decimal places, read back as written (see [Decimal Columns](index.md#decimal-columns)) |
-| `amount` | Signed cash delta (+in, −out). Default 0, NOT NULL. `RealDecimal(18, 6)`: up to 15 digits before the decimal point (decision N63) and 6 decimal places, read back as written (see [Decimal Columns](index.md#decimal-columns)) |
-| `currency` | ISO 4217 code — required when amount ≠ 0 |
-| `related_transaction_id` | Bidirectional self-FK for paired ops (TRANSFER, FX_CONVERSION, CASH_TRANSFER) |
-| `parent_transaction_id` | One-way self-FK of a charge (FEE, TAX) to the transaction it belongs to (BUY, SELL, DIVIDEND, INTEREST, DEPOSIT, WITHDRAWAL); the parent does not point back. `DEFERRABLE INITIALLY DEFERRED`, no `ON DELETE` action; partial index `idx_transactions_parent` (only the linked rows). Since 1.4 (migration 006, step `charge_links`) |
+| `broker_id` | FK to broker, required |
+| `asset_id` | FK to asset; nullable for cash-only operations (DEPOSIT, WITHDRAWAL) |
+| `type` | `TransactionType` value: BUY, SELL, DIVIDEND, INTEREST, REWARD, DEPOSIT, WITHDRAWAL, FEE, TAX, ADJUSTMENT, TRANSFER, FX_CONVERSION, CASH_TRANSFER. A plain `VARCHAR(32)` with no `CHECK` constraint ([Enum column lengths](column_types.md#enum-column-length)) |
+| `date` | Trade date: the day the operation was made, not the day its cash settles |
+| `quantity` | Signed asset delta (+in, −out). Default 0, `NOT NULL`. `RealDecimal(22, 10)`: up to 15 digits before the point and 10 decimal places ([Decimal Columns](column_types.md#decimal-columns)) |
+| `amount` | Signed cash delta (+in, −out). Default 0, `NOT NULL`. `RealDecimal(18, 6)`: up to 15 digits before the point and 6 decimal places |
+| `currency` | ISO 4217 code, required when amount ≠ 0 |
+| `related_transaction_id` | Bidirectional self-FK of the paired operations (TRANSFER, FX_CONVERSION, CASH_TRANSFER) |
+| `parent_transaction_id` | One-way self-FK of a charge (FEE, TAX) to the transaction it belongs to (BUY, SELL, DIVIDEND, INTEREST, DEPOSIT, WITHDRAWAL); the parent does not point back. `DEFERRABLE INITIALLY DEFERRED`, no `ON DELETE` action; partial index `idx_transactions_parent` (only the linked rows) |
 | `tags` | Comma-separated user tags |
-| `description` | Free-text |
-| `cost_basis_override` | Frozen per-unit cost for incoming seeded lots: receiving `TRANSFER`s, positive `ADJUSTMENT`s, imported snapshots, inheritances (see below). A per-unit price, so `RealDecimal(24, 12)` like the prices: up to 12 digits before the decimal point and 12 decimal places, read back as written (see [Decimal Columns](index.md#decimal-columns)) |
-| `cost_basis_currency` | ISO currency code for `cost_basis_override`; nullable with the amount |
-| `asset_event_id` | FK to AssetEvent — links transaction to a global asset event |
+| `description` | Free text |
+| `cost_basis_override` | Frozen per-unit cost of an incoming lot ([below](#cost-basis-override)). A per-unit price, so `RealDecimal(24, 12)` like the prices: up to 12 digits before the point and 12 decimal places |
+| `cost_basis_currency` | ISO 4217 code of `cost_basis_override`; set and cleared with it |
+| `asset_event_id` | FK to `asset_events`, `ON DELETE RESTRICT`: the global asset event this transaction realizes |
+
+Indexes: `idx_transactions_broker_date (broker_id, date, id)`, `idx_transactions_asset_date (asset_id, date)`,
+`idx_transactions_related`, `idx_transactions_parent` (partial) and `idx_transactions_asset_event`.
 
 **Design rules:**
 
-- `quantity` and `amount` are **signed** and **NOT NULL** — a balance is the plain sum of the rows, done in Python by `financial_math`, never with an SQL `SUM()` (see [Decimal Columns](index.md#decimal-columns))
-- Paired transactions are **bidirectional** (A→B and B→A) using `DEFERRABLE INITIALLY DEFERRED` FK
-- A charge points **one way** at its parent (`parent_transaction_id`): many charges, one parent, no chains; `related_transaction_id` stays the link of the three pairs (the rules of the link: [Linked Charges](../../backend/transactions/linked_charges.md))
-- `link_uuid` is accepted by create payloads only as transient batch correlation; it is not a `transactions` column
-- Tags are stored as CSV for simple `LIKE` queries without a join table
+- `quantity` and `amount` are **signed** and **NOT NULL**: a balance is the plain sum of the rows, done in Python by
+  `financial_math`, never with an SQL `SUM()` ([Decimal Columns](column_types.md#decimal-columns)).
+- Paired transactions are **bidirectional** (A→B and B→A), through a `DEFERRABLE INITIALLY DEFERRED` FK checked at
+  commit.
+- A charge points **one way** at its parent (`parent_transaction_id`): many charges, one parent, no chains.
+  `related_transaction_id` stays the link of the three pairs. The rules of the link:
+  [Linked Charges](../../backend/transactions/linked_charges.md).
+- `link_uuid` is accepted by create payloads only as transient batch correlation; it is not a `transactions` column.
+- Tags are stored as CSV for simple `LIKE` queries without a join table.
 
 ---
 
-## 🧊 `cost_basis_override` — Snapshot Architecture
+## 🧊 `cost_basis_override`: Snapshot Architecture {: #cost-basis-override }
 
-The `cost_basis_override` field implements a **frozen acquisition cost** pattern for incoming lots that did not originate from a normal BUY in the same broker: asset transfers, positive ADJUSTMENT seeds, inheritances, and broker-import snapshots.
+`cost_basis_override` holds a **frozen acquisition cost** for incoming lots that do not come from a BUY in the same
+broker: asset transfers, positive ADJUSTMENT seeds, inheritances, broker-import snapshots, and REWARDs (units received
+as income in kind, at their value on receipt).
 
 ### ❓ Problem
 
-When assets move from Broker A to Broker B, or when a broker-import plugin seeds a historical position from a snapshot/succession report, the receiving broker needs the historical cost basis (PMC — Prezzo Medio di Carico) for FIFO/tax calculations. Without a snapshot, the system would need to query unavailable history every time it calculates P&L.
+When assets move from broker A to broker B, or a broker-import plugin seeds a position from a snapshot or a succession
+report, the receiving broker needs the historical cost basis (average purchase cost) for FIFO and tax calculations.
+Without a snapshot, every P&L calculation would need a history that may not be available.
 
 ### ⚙️ Solution
 
-Create and update payloads can request backend WAC with
-`cost_basis_mode="auto"` or `"auto-detail"`. After create-link resolution, the
-batch service computes a per-unit WAC and writes its amount and currency to the
-staged receiver row. A manual payload instead supplies the
-`cost_basis_override` currency object directly.
+- **Auto.** Create and update payloads can ask the backend for the weighted average cost with
+  `cost_basis_mode="auto"` or `"auto-detail"`. After create-link resolution, the batch service computes a per-unit WAC
+  and writes its amount and currency to the staged receiving row.
+- **Manual.** A payload supplies the `cost_basis_override` currency object directly.
+- **Promote.** `TXPromoteBatchItem` has no `cost_basis_mode`, and the promote stage computes no WAC. Its per-unit value
+  comes from `resolved_fields.cost_basis_override`, which only an API client sends: the merge dialogs send
+  `description` and `tags` alone.
 
-Batch promote is a separate boundary: `TXPromoteBatchItem` has no
-`cost_basis_mode`, and the promote stage does not calculate WAC. Its resolved
-per-unit value comes from `resolved_fields.cost_basis_override`, which only an API
-client sends: the merge dialogs send `description` and `tags` alone.
+See **[📊 Weighted Average Cost (WAC)](../../../financial-theory/technical-analysis/performance-metrics/weighted-average-cost.md)**
+for the formula, the effects of each transaction type, and examples.
 
-See **[📊 Weighted Average Cost (WAC)](../../../financial-theory/technical-analysis/performance-metrics/weighted-average-cost.md)** for the full formula, transaction effects, and examples.
+!!! example "A transfer between brokers"
+
+    Broker A holds 10 shares bought at 100 EUR and 10 at 120 EUR. You transfer 5 to broker B with Auto cost: the
+    receiving row stores `cost_basis_override` = 110 and `cost_basis_currency` = EUR, per unit. Broker B's FIFO reads
+    a lot of 5 shares at 550 EUR without reading broker A's history.
 
 ### 📏 Rules
 
 | Side | `cost_basis_override` |
 |------|----------------------|
-| Sender (qty < 0) | Never required. A `TRANSFER` sender takes none: a promote clears it from that side, with or without `resolved_fields`. An `ADJUSTMENT` taking units out has no value (developer decision N78-1, 21/10/2026): the API refuses one (`costBasisNotAllowed`, rule 12b), and every engine ignores one an older row still stores (`FifoInputTransaction.from_transaction()`). A split of a `TRANSFER` pair or a broker deletion clears it on the former sender (decision 47, see [Broker Deletion](../../backend/transactions/service.md#broker-deletion)) |
-| Receiver (qty > 0) | Required for `TRANSFER` and `ADJUSTMENT`; supplied manually, resolved by promote, or computed for a create/update auto mode |
+| Sender (qty < 0) | Never required. A `TRANSFER` sender takes none: a promote clears it from that side, with or without `resolved_fields` |
+| Receiver (qty > 0) | Required for `TRANSFER`, `ADJUSTMENT` and `REWARD`: supplied by hand, resolved by a promote, or computed for an Auto mode. A `REWARD`'s is its value on receipt, always stated: Auto is refused (`costBasisAutoNotAllowed`, rule 12c) |
 
-### 🧮 How batch auto-WAC is staged
+- **An `ADJUSTMENT` taking units out has no value.** The API refuses a cost on it (`costBasisNotAllowed`, rule 12b),
+  and every engine ignores one a row still stores (`FifoInputTransaction.from_transaction()`).
+- **A split of a `TRANSFER` pair or a broker deletion** clears it on the former sender
+  ([Broker Deletion](../../backend/transactions/service.md#broker-deletion)).
 
-- `compute_wac_and_fx_issues()` runs after create, promote, and create-link resolution.
-- `_compute_wac_for_auto_items()` selects only parsed create/update rows whose
-  `cost_basis_mode` is `auto` or `auto-detail`.
-- `_auto_cost_source()` picks the pool: the receiving side of a `TRANSFER` (a
-  `TRANSFER` row with `related_transaction_id`, set by create-link resolution or a
-  promote, or loaded with a saved pair) averages its partner's broker as of the
-  partner's date, without the partner's outgoing leg or itself; any other row
-  averages its own broker as of its own date, without itself.
-- `compute_wac_iterative()` reads the session-visible transaction history and
-  returns the WAC; `_compute_wac_for_auto_items()` writes its per-unit amount and
-  currency to `cost_basis_override` and `cost_basis_currency`.
-- The giving leg of each `TRANSFER` pair the batch splits needs no cost: the split
-  itself (`apply_splits()`) leaves it an `ADJUSTMENT` without a value (see
-  [Split & Promote](../../backend/transactions/split_promote.md#transfer-giving-leg)).
-- Missing FX data becomes a `wacFxUnavailable` batch issue instead of silently
-  persisting an unresolved cost.
-- A split-linked `ADJUSTMENT` skips stored auto-WAC because the portfolio engine
-  rescales total cost from the live split relationship.
+### 🧮 How batch Auto-WAC is staged
 
-The service only mutates and flushes the existing session. The
-`/transactions/validate` caller always rolls it back; the
-`/transactions/commit` caller commits only when `response.committed` is true.
+1. `compute_wac_and_fx_issues()` runs after create, promote, and create-link resolution.
+2. `_compute_wac_for_auto_items()` selects only parsed create/update rows whose `cost_basis_mode` is `auto` or
+   `auto-detail`.
+3. `_auto_cost_source()` picks the pool:
+    - the receiving side of a `TRANSFER` (a `TRANSFER` row with `related_transaction_id`, set by create-link
+      resolution or a promote, or loaded with a saved pair) averages its partner's broker as of the partner's date,
+      without the partner's outgoing leg or itself;
+    - any other row averages its own broker as of its own date, without itself.
+4. `compute_wac_iterative()` reads the session-visible transaction history and returns the WAC;
+   `_compute_wac_for_auto_items()` writes its per-unit amount and currency to `cost_basis_override` and
+   `cost_basis_currency`.
+
+Around these steps:
+
+- The giving leg of each `TRANSFER` pair the batch splits needs no cost: the split itself (`apply_splits()`) leaves it
+  an `ADJUSTMENT` without a value ([Split & Promote](../../backend/transactions/split_promote.md#transfer-giving-leg)).
+- Missing FX data becomes a `wacFxUnavailable` batch issue instead of a stored unresolved cost.
+- A split-linked `ADJUSTMENT` skips the stored Auto-WAC: the portfolio engine rescales the total cost from the live
+  split relationship.
+
+The service only changes and flushes the existing session. The `/transactions/validate` caller always rolls it back;
+the `/transactions/commit` caller commits only when `response.committed` is true.
 
 ### ✍️ Manual override cases
 
-Exit Tax, inheritances, gifts, corporate actions — these require a user-specified value because the fiscal basis differs from the mathematical average. The frontend shows a warning when no override is set on an ADJUSTMENT with positive qty.
+Exit tax, inheritances, gifts, corporate actions: these need a user-specified value, because the fiscal basis differs
+from the mathematical average. The frontend shows a warning when an ADJUSTMENT with a positive quantity has no override.
 
 ### 📥 BRIM import seeds
 
-BRIM plugins may set `cost_basis_override` directly when the source report already contains the fiscal book value:
+A BRIM plugin may set `cost_basis_override` directly when the report already holds the fiscal book value:
 
-- Intesa Sanpaolo `patrimonio` snapshots create a cash `DEPOSIT` when non-zero liquidity is present plus one cashless `ADJUSTMENT` per holding. The plugin divides total *Controvalore di carico fiscale €* by quantity and stores the result as a **per-unit** override.
-- Crédit Agricole succession rows (`GIRO ALTRO DOSSIER`, `VERS.TITOLI`) are cashless transfer-ins from an untracked dossier, so they are positive `ADJUSTMENT`s with per-unit override and no `DEPOSIT`.
+- **Intesa Sanpaolo** `patrimonio` snapshots create a cash `DEPOSIT` when non-zero liquidity is present, plus one
+  cashless `ADJUSTMENT` per holding. The plugin divides the total *Controvalore di carico fiscale €* by the quantity
+  and stores the result as a **per-unit** override.
+- **Crédit Agricole** succession rows (`GIRO ALTRO DOSSIER`, `VERS.TITOLI`) are cashless transfer-ins from an
+  untracked dossier: positive `ADJUSTMENT`s with a per-unit override and no `DEPOSIT`.
 
-### 🚪 `opened_at` and BRIM preview gate
+### 🚪 `opened_at` and the BRIM preview
 
-`brokers.opened_at` is also used by the frontend BRIM wizard as an import-preview guard. The shipped check is frontend-only and strict: `txDate < info.openedAt`. Rows strictly before the opening date receive local status `before_opening`, are deselected, and cannot be imported; rows dated exactly on `opened_at` remain valid. Users can click **Edit broker date** and then refresh/re-check the preview.
+The frontend BRIM wizard also uses `brokers.opened_at` as an import-preview guard. The check is frontend-only and
+strict: `txDate < info.openedAt`.
+
+- Rows strictly before the opening date get the local status `before_opening`, are deselected, and cannot be imported.
+- Rows dated exactly on `opened_at` remain valid.
+- The user can click **Edit broker date**, then re-check the preview.
 
 ---
 
 ## 💱 Currency & FX Integration
 
-The `currency` field in `transactions` is an **ISO 4217 string** (e.g., `EUR`, `USD`, `JPY`). There is **no foreign key** to an FX table — currencies are standard codes, validated with `pycountry` at the application layer:
+The `currency` field of `transactions` is an **ISO 4217 string** (`EUR`, `USD`, `JPY`). There is **no foreign key** to
+an FX table: currencies are standard codes, validated with `pycountry` in the application.
 
-- **What a request writes** — a transaction's cash or cost basis, an asset's currency, a manual event, a manual FX rate or conversion route, a BRIM import, a user's base currency (E-19a) — must be an ISO 4217 alphabetic code (`iso_currency_code()` in `schemas/common.py`, E-18). Case and surrounding spaces do not matter (` eur ` is stored as `EUR`); a currency name (`Euro`), a numeric code (`978`) or a crypto ticker (`BTC`) is refused with a 422, which names the code the text stands for when there is one (`'840'`: USD; E-19a, `suggested_iso_currency()`).
-- **What is read back** is not checked again (`Currency.validate_code`, the lenient rule): a value stored by an earlier version still loads, lists and can be deleted.
-- **What is stored and not canonical** is reported, never changed (E-19a): a warning at every start and `./dev.py db currencies` ([admin guide](../../../admin/cli_tools.md), «Currency Codes That Are Not ISO Codes»; `services/platform/stored_currencies.py`, 14 places), and the BRIM gap-fix refuses to compare a broker whose cash holds such a code ([guide](../patterns/brim_plugin_guide.md)). The currency picker shows such a value with the ISO code it stands for, and the check of a backup for a restore warns `non_iso_currencies` when the archive holds one (E-19b1; `GET /utilities/currencies/suggest`, on `iso_currency_candidates()`, the rule behind `suggested_iso_currency()`).
+- **What a request writes** must be an ISO 4217 alphabetic code (`iso_currency_code()` in `schemas/common.py`): a
+  transaction's cash or cost basis, an asset's currency, a manual event, a manual FX rate or conversion route, a BRIM
+  import, a user's base currency. Case and surrounding spaces do not matter (` eur ` is stored as `EUR`).
+- **A name, a number or a ticker is refused** with a 422: a currency name (`Euro`), a numeric code (`978`) or a crypto
+  ticker (`BTC`). The error names the code the text stands for when there is one (`'840'`: USD;
+  `suggested_iso_currency()`).
+- **What is read back** is not checked again (`Currency.validate_code`, the lenient rule): a value stored by an
+  earlier version still loads, lists and can be deleted.
 
-The dotted line in the ER diagram represents a **logical relationship**, not a relational one:
+### ⚠️ Stored codes that are not ISO codes
 
-- When the system needs to **convert between currencies** (e.g., aggregating a multi-currency portfolio), it queries the [FX Rates subsystem](fx_rates.md).
-- The backend resolves conversion chains automatically — e.g., RON → JPY may route through EUR.
+A stored code that is not canonical is reported, never changed:
+
+- a warning at every start, and `./dev.py db currencies` (`services/platform/stored_currencies.py`, 14 places; see
+  [Command-Line Tools](../../../admin/cli_tools.md), «Currency Codes That Are Not ISO Codes»);
+- the BRIM gap-fix refuses to compare a broker whose cash holds such a code
+  ([BRIM Plugin Guide](../patterns/brim_plugin_guide.md));
+- the currency picker shows such a value with the ISO code it stands for (`GET /utilities/currencies/suggest`, on
+  `iso_currency_candidates()`, the rule behind `suggested_iso_currency()`);
+- the check of a backup for a restore warns `non_iso_currencies` when the archive holds one.
+
+### 🔀 Converting between currencies
+
+Transactions have no relation to the FX tables; the link is logical:
+
+- when the system converts between currencies (for example to aggregate a multi-currency portfolio), it queries the
+  [FX Rates subsystem](fx_rates.md);
+- the backend resolves conversion chains automatically: RON → JPY may route through EUR.
 
 !!! info "Why no currency table?"
 
-    Currencies are an international standard (ISO 4217) with a fixed, well-known list. Storing them as strings avoids unnecessary joins while keeping validation strict at the application layer.
+    Currencies are an international standard (ISO 4217) with a fixed, well-known list. Storing them as strings avoids
+    joins, while validation stays strict in the application.
 
-### 💱 Implied FX Rate Derivation
+### 💱 Implied FX rate
 
-For `FX_CONVERSION` paired transactions, the effective exchange rate applied by the broker can be derived from the two linked rows:
+For an `FX_CONVERSION` pair, the rate the broker applied comes from the two linked rows:
 
-```
+```text
 implied_rate = |amount_to| / |amount_from|
 ```
 
-The frontend compares this with the market rate obtained via `POST /fx/currencies/convert` (amount=1, single date). The rate is cached in the `fxStoreRegistry` TimeSeriesStore — subsequent lookups for the same pair+date are instant.
+The frontend compares it with the market rate from `POST /fx/currencies/convert` (amount 1, one date). The rate is
+cached in the `fxStoreRegistry` TimeSeriesStore, so a later lookup of the same pair and date is instant. The
+comparison shows in:
 
-This comparison is displayed in:
-
-- The promote-suggest banner (BulkModal) — when two standalone TX are detected as a potential FX conversion
-- The FX conversion form — as an info tooltip between the "From" and "To" panels
+- the promote-suggest banner of the bulk workspace (`TxBulkBanners.svelte`), when two standalone transactions look
+  like an FX conversion;
+- the FX conversion form, as an info tooltip between the «From» and «To» panels.
 
 ---
 
 ## 🔗 Related Documentation
 
-- 📖 [Brokers (User Guide)](../../../user/brokers/index.md) — How to create and manage brokers
-- 🤝 [Broker Sharing](../../../user/brokers/sharing.md) — RBAC sharing system
-- 📚 [Transaction Types (Financial Theory)](../../../financial-theory/instruments/transaction-types/index.md) — Definitions of all transaction types
-- 💱 [FX Architecture](../../backend/fx/architecture.md) — How FX conversion works
-- 💱 [FX Configuration & Routing](../../backend/fx/configuration.md) — Provider fallback chain
+- 📖 [Brokers (User Guide)](../../../user/brokers/index.md) — how to create and manage brokers
+- 🤝 [Broker Sharing](../../../user/brokers/sharing.md) — the RBAC sharing system
+- 📚 [Transaction Types (Financial Theory)](../../../financial-theory/instruments/transaction-types/index.md) — the
+  definitions of all transaction types
+- 💱 [FX Architecture](../../backend/fx/architecture.md) — how FX conversion works
+- 💱 [FX Configuration & Routing](../../backend/fx/configuration.md) — the provider fallback chain
