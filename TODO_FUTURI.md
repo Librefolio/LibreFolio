@@ -1123,7 +1123,7 @@ Due di questi passavano un gate esistente: non basta chiedersi se un controllo c
 `window.__coverage__` vive nel documento: una navigazione piena (`page.goto`, anche quella di `login()`) riparte da zero,
 e la fixture legge i contatori una volta sola, alla fine. Così i colpi di una pagina prima della sua ultima navigazione
 piena non si contano: il numero E2E è un po' più basso del vero, di quanto non è misurato. Il limite è già scritto nella
-pagina developer `mkdocs_src/docs/developer/test-walkthrough/coverage-model.md` (riquadro «Counts before a full
+pagina developer `mkdocs_src/docs/developer/test-walkthrough/coverage-model/reading.md` (riquadro «Counts before a full
 navigation are lost»), che dice anche «the first thing to fix the day the frontend's percentage becomes a target».
 
 Il disegno, per allora: `context.addInitScript` + `context.exposeBinding` (lo schema di `cspViolations` in

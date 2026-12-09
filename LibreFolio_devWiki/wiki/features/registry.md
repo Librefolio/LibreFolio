@@ -64,11 +64,11 @@
 
 | Code | Title | Layer | Status | mkdocs |
 |------|-------|-------|--------|--------|
-| [[F-015]] | FX Provider Registry (ECB, FED, BOE, SNB) | backend | `documented` | [`dev/be/fx/architecture.md`](developer/backend/fx/architecture.md) |
+| [[F-015]] | FX Provider Registry (ECB, FED, BOE, SNB) | backend | `documented` | [`dev/be/fx/architecture/index.md`](developer/backend/fx/architecture/index.md) |
 | [[F-016]] | FX Pair CRUD | fullstack | `documented` | `user/fx/add-pair.en.md` |
 | [[F-017]] | FX Rate Sync (fetch from central banks) | fullstack | `documented` | `user/fx/sync.en.md` |
-| [[F-018]] | FX Multi-Provider Fallback (priority chain) | backend | `implemented` | [`dev/be/fx/architecture.md`](developer/backend/fx/architecture.md) |
-| [[F-019]] | MANUAL Sentinel Provider (auto-insert/remove) | backend | `implemented` | [`dev/be/fx/configuration.md`](developer/backend/fx/configuration.md) |
+| [[F-018]] | FX Multi-Provider Fallback (priority chain) | backend | `implemented` | [`dev/be/fx/architecture/index.md`](developer/backend/fx/architecture/index.md) |
+| [[F-019]] | MANUAL Sentinel Provider (auto-insert/remove) | backend | `implemented` | [`dev/be/fx/configuration/index.md`](developer/backend/fx/configuration/index.md) |
 | [[F-020]] | FX Currency Conversion Graph (triangulation) | fullstack | `implemented` | [`dev/fe/fx-chain-algorithm.md`](developer/frontend/fx-chain-algorithm.md) |
 | [[F-021]] | FX List View (dual view: card + table) | frontend | `documented` | `user/fx/index.en.md` |
 | [[F-022]] | FX Detail Page (rate history, provider mgmt) | frontend | `documented` | `user/fx/detail/index.en.md` |
@@ -175,7 +175,7 @@
 | [[F-067]] | Playwright E2E Tests (181+ tests) | infra | `implemented` | [`dev/tests/index.md`](developer/test-walkthrough/index.md) |
 | [[F-068]] | Backend API Tests (276+ pytest tests) | infra | `implemented` | [`dev/tests/index.md`](developer/test-walkthrough/index.md) |
 | [[F-069]] | MkDocs Multi-Language Documentation | infra | `documented` | `developer/` |
-| [[F-070]] | Aphra LLM Translation Pipeline | infra | `implemented` | [`dev/docs/translation-pipeline.md`](developer/docs/translation-pipeline.md) |
+| [[F-070]] | Aphra LLM Translation Pipeline | infra | `implemented` | [`dev/docs/translation-pipeline/index.md`](developer/docs/translation-pipeline/index.md) |
 | [[F-071]] | EditBuffer Pattern (bidirectional inline editor) | frontend | `implemented` | [`developer/frontend/components/core-ui/data-editor.md`](developer/frontend/components/core-ui/data-editor.md) |
 | [[F-072]] | TimeSeriesStore Pattern (delta-fetching client cache) | frontend | `implemented` | [`dev/fe/state/index.md`](developer/frontend/state/index.md) |
 | [[F-073]] | Backup & Restore | fullstack | `documented` | [`admin/backup_restore.en.md`](admin/backup_restore.en.md) |
