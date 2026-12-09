@@ -492,6 +492,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - En una instancia bloqueada por su proveedor de alojamiento, el administrador también ve las «Copias de seguridad ya guardadas» y puede descargarlas, no solo hacer una nueva.
 - Sitio de la documentación: las versiones en otros idiomas de cada página (`hreflang`) apuntan a la página correcta dentro del sitio; antes perdían la carpeta del sitio.
 - **Guía de usuario: las banderas de los países se ven como banderas también en Windows** (mostraban dos letras), dibujadas con la misma fuente de banderas autoalojada que la aplicación; la guía ya no carga la fuente de emoji desde Google Fonts.
+- **Los emoji se ven igual en la aplicación y en la guía de usuario en Windows, Linux y Android**: LibreFolio incluye su propia fuente de emoji (Noto, solo los emoji que usa, unos 300 KB, descargada una vez). Los dispositivos Apple mantienen sus propios emoji.
 
 ### ⚠️ Cambios incompatibles
 

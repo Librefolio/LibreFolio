@@ -492,6 +492,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Sur une instance bloquée par son hébergeur, l'administrateur voit aussi les «Sauvegardes déjà conservées» et peut les télécharger, pas seulement en faire une nouvelle.
 - Site de la documentation : les versions dans les autres langues de chaque page (`hreflang`) pointent vers la bonne page dans le site ; avant, elles perdaient le dossier du site.
 - **Guide utilisateur : les drapeaux des pays s'affichent aussi comme des drapeaux sous Windows** (ils affichaient deux lettres), dessinés par la même police de drapeaux auto-hébergée que l'application ; le guide ne charge plus la police d'emoji depuis Google Fonts.
+- **Les emoji s'affichent de la même façon dans l'application et dans le guide utilisateur sous Windows, Linux et Android** : LibreFolio fournit sa propre police d'emoji (Noto, seulement les emoji qu'il utilise, environ 300 Ko, chargée une fois). Les appareils Apple gardent leurs propres emoji.
 
 ### ⚠️ Changements incompatibles
 

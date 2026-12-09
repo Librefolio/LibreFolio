@@ -492,6 +492,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - On an instance blocked by its hosting provider, the administrator also sees the «Backups already kept» and can download them, not only make a new one.
 - Documentation site: the language alternates of each page (`hreflang`) point to the right page inside the site; before, they lost the site's folder.
 - **User guide: country flags show as flags on Windows too** (they printed two letters), drawn by the same self-hosted flag font as the app; the guide no longer loads the emoji font from Google Fonts.
+- **Emoji look the same in the app and in the user guide on Windows, Linux and Android**: LibreFolio ships its own emoji font (Noto, only the emoji it uses, about 300 KB, loaded once). Apple devices keep their own emoji.
 
 ### ⚠️ Breaking changes
 
