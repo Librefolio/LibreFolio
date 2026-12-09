@@ -1,6 +1,6 @@
 # 🏦 Alinear con el banco {: #align-with-the-bank }
 
-En la primera importación, todo lo anterior al primer día de tu exportación de valores se resume en un **punto de partida** al final del día anterior; a partir de ahí, cada movimiento se importa uno a uno. La tarjeta del conjunto te indica la fecha.
+Tu exportación de valores cubre como máximo un año, así que el conjunto no puede reconstruir lo que pasó antes. LibreFolio lo resume en un **punto de partida** al final del día anterior al primer día de la exportación; a partir de ahí, cada movimiento se importa uno a uno. La tarjeta del conjunto te indica la fecha. Si LibreFolio ya tiene ese historial, de una importación anterior o introducido a mano, la comparación no encuentra diferencias y no propone nada.
 
 Tras la **Revisión**, **Importar N transacciones** puede abrir **Alinear con el banco**: compara lo que tendrá LibreFolio con lo que declara el banco y propone lo que cierra la diferencia: un **Depósito** o un **Retiro** que lleva el efectivo al saldo del extracto de la cuenta de efectivo, y un **Ajuste** por cada posición que demuestren tus archivos.
 

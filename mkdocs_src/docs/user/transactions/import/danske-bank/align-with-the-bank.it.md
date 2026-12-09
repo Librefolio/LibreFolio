@@ -1,6 +1,6 @@
 # 🏦 Allinearsi con la banca {: #align-with-the-bank }
 
-Alla prima importazione, tutto ciò che precede il primo giorno del tuo export dei movimenti titoli è riassunto in un **punto di partenza** alla fine del giorno precedente; da lì in poi, ogni movimento viene importato uno per uno. La scheda del set ti indica la data.
+Il tuo export dei movimenti titoli copre al massimo un anno, quindi il set non può ricostruire ciò che è successo prima. LibreFolio lo riassume in un **punto di partenza** alla fine del giorno precedente al primo giorno dell'export; da lì in poi, ogni movimento viene importato uno per uno. La scheda del set ti indica la data. Se LibreFolio ha già quella storia, da un import precedente o inserita a mano, il confronto non trova differenze e non propone nulla.
 
 Dopo la **Revisione**, **Importa N transazioni** può aprire **Allinea con la banca**: confronta ciò che LibreFolio conterrà con ciò che dichiara la banca e propone ciò che chiude la differenza — un **Deposito** o un **Prelievo** che porta la cassa al saldo dell'estratto del conto, e una **Rettifica** per ogni posizione che i tuoi file provano.
 

@@ -1,6 +1,6 @@
 # 🏦 S'aligner sur la banque {: #align-with-the-bank }
 
-Lors du premier import, tout ce qui précède le premier jour de votre export sur titres est résumé dans un **point de départ** à la fin de la journée précédente ; ensuite, chaque mouvement est importé un par un. La carte du lot vous indique la date.
+Votre export sur titres couvre au plus un an, donc le lot ne peut pas reconstituer ce qui s'est passé avant. LibreFolio le résume dans un **point de départ** à la fin de la veille du premier jour de l'export ; ensuite, chaque mouvement est importé un par un. La carte du lot vous indique la date. Si LibreFolio détient déjà cet historique, issu d'un import précédent ou saisi à la main, la comparaison ne trouve aucun écart et ne propose rien.
 
 Après la **Vérification**, **Importer N transactions** peut ouvrir **S'aligner sur la banque** : il compare ce que LibreFolio détiendra avec ce que la banque déclare, et propose ce qui comble l'écart — un **Dépôt** ou un **Retrait** qui amène la trésorerie au solde du relevé du compte espèces, et un **Ajustement** pour chaque position que vos fichiers prouvent.
 
