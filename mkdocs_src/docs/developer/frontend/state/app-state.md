@@ -74,7 +74,7 @@ graph TD
 ### 🔐 Authentication Flow
 
 1. **Mount**: On app load, `auth.checkAuth()` verifies the existing cookie with the backend.
-2. **Bootstrap**: If authenticated, the `(app)` layout runs `appBootstrap.load()`, which loads the user settings (`userSettings.load()`), the onboarding progress (`onboarding.load(onboardingApi)`) and the global settings (`globalSettings.load()`) in parallel. Before them, as soon as it knows the user, it starts the [open-registration warning](../components/features/auth.md#open-registration-notice) (its dependency `startOpenRegistrationNotice`, see [Onboarding Guides](../onboarding.md#layout-gate)). The auth store loads nothing: at login it copies the login response's `user_settings` into the store with `setDirect()`, and applies their language and theme (item 3).
+2. **Bootstrap**: If authenticated, the `(app)` layout runs `appBootstrap.load()`, which loads the user settings (`userSettings.load()`), the onboarding progress (`onboarding.load(onboardingApi)`) and the global settings (`globalSettings.load()`) in parallel. Before them, as soon as it knows the user, it starts the [open-registration warning](../components/features/auth/after-login.md#open-registration-notice) (its dependency `startOpenRegistrationNotice`, see [Onboarding Guides](../onboarding.md#layout-gate)). The auth store loads nothing: at login it copies the login response's `user_settings` into the store with `setDirect()`, and applies their language and theme (item 3).
 3. **Language and theme**: nothing listens to the settings store; they are set explicitly — by the auth store at login, from the same response (`currentLanguage.set()`, `applyTheme()`); by the Preferences tab after its write; by the Welcome page after **Continue** (the language only: Welcome leaves the theme alone); and, for this browser only, by the header buttons (item 4).
 4. **Write first**: no settings screen updates the store before the server answers. The Preferences tab sends `PUT /api/v1/settings/user` (one field per request) and, only once it succeeds, applies the language or theme and calls `userSettings.setDirect()`; a failed write leaves the store as it was and shows an error toast. The Profile tab (avatar) and the Welcome page also write first; Welcome only previews a new language (the svelte-i18n `locale`) until **Continue** saves it. `setDirect()` itself never calls the API: it sets the store and its per-user `localStorage` cache (`lf_{userId}_user_settings`). The header's theme and language buttons change only this browser (`librefolio-theme`, `librefolio-locale`) and save nothing to the account.
 5. **After a reload**: language and theme come from this browser's `librefolio-locale` and `librefolio-theme`, so a change made on another device shows here only at the next login.
@@ -89,8 +89,8 @@ and readable without a session (backend side:
 - **When**: the `(app)` layout calls `void instanceConfig.load()` at the top of its `onMount`, before
   the auth check, and does not wait for it. Pages outside the layout call it too: `LoginCard` on
   mount, the `/invite` page, which waits for it together with the inspection of its link
-  ([Account Link Pages](../components/features/auth.md#link-pages)), and
-  [`AuthPageFrame`](../components/features/auth.md#authpageframe-and-authcard) on mount, so every
+  ([Account Link Pages](../components/features/auth/link-pages.md#link-pages)), and
+  [`AuthPageFrame`](../components/features/auth/link-cards.md#authpageframe-and-authcard) on mount, so every
   sign-in page has it, `/verify-email` included.
 - **One request per page load**: concurrent and later calls share the same request;
   `load({force: true})` asks again, and `fetchConfig` replaces the API call (tests).
@@ -115,9 +115,9 @@ and readable without a session (backend side:
   `first_account_open` is true), the `/invite` page (`closed` while it is `disabled`),
   `GlobalSettingsTab` (the select locked, showing the mode in force, while `registration_locked`),
   `UsersTab` (no invitation while `registration_mode` is `disabled`, and a reason that names the
-  variable while `registration_locked`), the [open-registration warning](../components/features/auth.md#open-registration-notice)
+  variable while `registration_locked`), the [open-registration warning](../components/features/auth/after-login.md#open-registration-notice)
   (`registration_mode` and `registration_locked`, read only once `loaded` is true: the default is
-  `open`, and an invite-only instance would show the warning until the answer), and [`PasswordStrength`](../components/features/auth.md#passwordstrength)
+  `open`, and an invite-only instance would show the warning until the answer), and [`PasswordStrength`](../components/features/auth/passwords.md#passwordstrength)
   under every new-password field (the checklist and its `valid` from `password_rules`,
   `DEFAULT_PASSWORD_RULES` while the list is absent or empty). `PasswordStrength` does not load the
   configuration itself: the page around it does. The `/reset-password` and `/setup` pages ask for it
@@ -137,9 +137,9 @@ and readable without a session (backend side:
       `selfHostedConfirmed()`, is the one rule of the coffee links in the Svelte app, reactive in a
       template or a `$derived`. `Header` (`header-donate-link`),
       `HelpMenu` (`help-donate-link` and the divider above it),
-      [`AuthPageFrame`](../components/features/auth.md#authpageframe-and-authcard)
+      [`AuthPageFrame`](../components/features/auth/link-cards.md#authpageframe-and-authcard)
       (`auth-donate-link`) and `SupportActions` (the coffee and the «Or share» divider, in the
-      [About tab](../components/features/settings.md#abouttab) and in the donation popup) draw their
+      [About tab](../components/features/settings/about.md#abouttab) and in the donation popup) draw their
       coffee only while it is true; the share buttons of `SupportActions` stay. The popup itself never
       comes on a managed instance: the backend decides it
       ([Deferred popups](../onboarding.md#deferred-popups)). The static offline page
@@ -150,7 +150,7 @@ and readable without a session (backend side:
       with no request and no write to its cache: GitHub and the image registry are probed only once
       the answer says `selfhosted`
       ([Container Image Check](../../architecture/security.md#container-image-check)).
-    - [`ForgotPasswordCard`](../components/features/auth.md#forgotpasswordcard) draws
+    - [`ForgotPasswordCard`](../components/features/auth/sign-in-cards.md#forgotpasswordcard) draws
       `forgot-ask-admin` while `managedConfirmed()`, the server commands once the answer is in and
       does not say `managed`, and neither while the request is pending. When the request failed
       before any answer (`failed` true, `loaded` false), it draws `forgot-ask-admin`, the advice that
@@ -177,10 +177,10 @@ and readable without a session (backend side:
       `updateCheck.managed.test.ts`; `./dev.py test front-utility component-unit` runs
       `Header.managed.test.ts`, `HelpMenu.managed.test.ts`, `SupportActions.managed.test.ts` and
       `ChangelogModal.managed.test.ts`, with those of `AuthPageFrame` and `ForgotPasswordCard`
-      ([Authentication Components](../components/features/auth.md)): each before the answer, once
+      ([Authentication Components](../components/features/auth/index.md)): each before the answer, once
       it says `selfhosted` and once it says `managed`.
 - **Readers of `legal`**: the two components of the legal notice, `LegalNotice` and `LegalLinks`
-  ([Settings Components](../components/features/settings.md#legal-notice)), draw each link only
+  ([Settings Components](../components/features/settings/about.md#legal-notice)), draw each link only
   while its address is set. The default has no `legal`: until the answer, the notice shows without
   links.
 - **Reader of `client_log_level`** (H-60): the store itself. Each answer that lands sets how much the
@@ -231,8 +231,8 @@ onboarding banner and before the page. The Welcome page, which has no shell, sho
 
 The feature that registers a notice decides who sees it, since it knows the user and their role, and
 hides it when the condition is gone. Two features register one today: the catch-up of the prices
-(**Updating prices…**, [Updating prices…](../components/features/live-ticker.md#price-refresh)) and
-the [open-registration warning](../components/features/auth.md#open-registration-notice)
+(**Updating prices…**, [Updating prices…](../components/features/live-ticker/price-refresh.md#price-refresh)) and
+the [open-registration warning](../components/features/auth/after-login.md#open-registration-notice)
 (`accounts.openRegistration`, for administrators). For example (the `assets` keys are illustrative):
 
 ```ts
@@ -296,7 +296,7 @@ rune-free ([the probe's frontend bridge](../../architecture/patterns/ai_export_p
 The backend answers `423` only to a signed-in user; anyone else gets the `401` of `get_current_user()`,
 which the interceptor turns into the login as usual — except on `/`, where the login already is, and
 on the anonymous pages of a link, which handle the `401` themselves
-([A 401 on a Link Page](../components/features/auth.md#link-page-401)).
+([A 401 on a Link Page](../components/features/auth/link-pages.md#link-page-401)).
 
 `InstanceBlockedPage.svelte` (`lib/features/instance/components/`) is the full-page block page:
 

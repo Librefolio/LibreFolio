@@ -350,4 +350,4 @@ How the rule works: [Deleting an Account](../developer/architecture/access_contr
 - ⚙️ **[Global Settings](settings.md)** — «Who Can Sign Up»: the **Registration** setting
 - 🛠️ **[Command-Line Tools](cli_tools.md)** — «Manage Users»: most of these tasks, without a browser
 - 👤 **[Profile](../user/settings/profile.md)** — Your own account and how to delete it
-- 🧑‍💻 For developers: **[Administrator API](../developer/architecture/access_control.md#admin-user-api)** and **[Settings Components](../developer/frontend/components/features/settings.md#userstab)**
+- 🧑‍💻 For developers: **[Administrator API](../developer/architecture/access_control.md#admin-user-api)** and **[Settings Components](../developer/frontend/components/features/settings/users.md#userstab)**

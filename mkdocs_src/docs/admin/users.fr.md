@@ -348,4 +348,4 @@ Fonctionnement de la règle : [Suppression d'un compte](../developer/architectur
 - ⚙️ **[Paramètres globaux](settings.md)** — « Qui peut s'inscrire » : le paramètre **Inscription**
 - 🛠️ **[Outils en ligne de commande](cli_tools.md)** — « Gérer les utilisateurs » : la plupart de ces tâches, sans navigateur
 - 👤 **[Profil](../user/settings/profile.md)** — Votre propre compte et comment le supprimer
-- 🧑‍💻 Pour les développeurs : **[API administrateur](../developer/architecture/access_control.md#admin-user-api)** et **[Composants des paramètres](../developer/frontend/components/features/settings.md#userstab)**
+- 🧑‍💻 Pour les développeurs : **[API administrateur](../developer/architecture/access_control.md#admin-user-api)** et **[Composants des paramètres](../developer/frontend/components/features/settings/users.md#userstab)**

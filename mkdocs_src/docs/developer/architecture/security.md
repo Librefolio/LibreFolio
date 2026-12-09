@@ -71,8 +71,8 @@ password» or «send the link again» could find A (workstream E's review, rated
    start ([The Initial Administrator](access_control.md#initial-admin)): the administrator signs in with
    `LIBREFOLIO_ADMIN_EMAIL` anyway. The registration card refuses the `@` before sending; the card and the Profile tab
    word the server's refusal in the user's language, with `auth.validation.usernameNoAt`
-   ([Registration errors](../frontend/components/features/auth.md#registration-errors),
-   [ProfileTab](../frontend/components/features/settings.md#profiletab)).
+   ([Registration errors](../frontend/components/features/auth/sign-in-cards.md#registration-errors),
+   [ProfileTab](../frontend/components/features/settings/profile.md#profiletab)).
 2. **No email address that is another account's username**, A–Z case aside (the fold of SQLite's `lower()`, decision
    P18): `user_service.address_is_a_username()`, called by `create_user()` and, for an address that changes, by
    `update_profile()` — so registration, the Profile's change of address, `./dev.py user create` and
@@ -281,7 +281,7 @@ stored value. The value is recorded in the restore's state (`session_version`). 
     A request the same device sent with its old cookie, and that reaches the server after the change is committed,
     gets `401`. The frontend's 401 interceptor (`frontend/src/lib/api/zodios-client.ts`) sends it to the login page
     (from any page but `/` and the anonymous pages of a link:
-    [A 401 on a Link Page](../frontend/components/features/auth.md#link-page-401)),
+    [A 401 on a Link Page](../frontend/components/features/auth/link-pages.md#link-page-401)),
     where the new cookie signs it straight back in. The race is benign, and the code does not try to close it.
 
 Tests: `./dev.py test services session-version` (`backend/test_scripts/test_services/test_session_version.py`: the
@@ -367,7 +367,7 @@ the current password and ends the account's other sessions. No other route chang
 Since lot A8a, a wrong current password here counts toward the [failed sign-in limit](#login-limit), under the
 account's username, as on the password change.
 
-The [Profile tab](../frontend/components/features/settings.md#profiletab) asks for the password in the email row; the
+The [Profile tab](../frontend/components/features/settings/profile.md#profiletab) asks for the password in the email row; the
 user's side is [Profile](../../user/settings/profile.md), section «Changing Your Email».
 
 Tests: `./dev.py test api profile` (`backend/test_scripts/test_api/test_profile_api.py`, PROF-010 to PROF-022: the
@@ -426,7 +426,7 @@ session and the [failed sign-in limit](#login-limit)):
   `min_length` ([Public instance configuration](settings.md#public-instance-configuration)). The app draws and checks
   that list under every new-password field, with the same classes (`\p{Lu}`, `\p{Ll}`, `\p{Nd}`, a symbol
   `[^\p{L}\p{N}\s]`, the length in code points) in `frontend/src/lib/features/auth/passwordRules.ts`
-  ([PasswordStrength](../frontend/components/features/auth.md#passwordstrength)), so a rule changed here reaches the
+  ([PasswordStrength](../frontend/components/features/auth/passwords.md#passwordstrength)), so a rule changed here reaches the
   interface without a change of its own. A code the app does not know is not checked there: the server decides.
 - **Other passwords, the same rules** (lot B4). `failed_rules(password, rules=…)` and
   `password_rules_public(rules=…)` take a list made from these rules instead of `PASSWORD_RULES`, which they read at
@@ -560,13 +560,13 @@ address `rate_limit_address(http_request)` gives, and workstream E's «send the 
   `LIBREFOLIO_CLIENT_IP_HEADER` gives LibreFolio the visitor's.
 
 The login page already turns any `429` of the sign-in into `auth.tooManyAttempts` (`loginErrorKey()` in
-`frontend/src/lib/stores/app/auth.ts`, see [LoginCard](../frontend/components/features/auth.md)), and the
+`frontend/src/lib/stores/app/auth.ts`, see [LoginCard](../frontend/components/features/auth/index.md)), and the
 verification notice words the resend's `EMAIL_RATE_LIMITED` with the minutes to wait, as before
 (`resendFailureMessage()`, [In the Frontend](../backend/email.md#verification-frontend)). Since lot A8b (C11), the
 password-change modal and the Profile tab word it too, as `settings.tooManyPasswordAttempts` (*Too many wrong
 passwords: wait a few minutes and try again.*): the modal for a `429` whose `detail.error_code` is `TOO_MANY_ATTEMPTS`,
 keeping its three fields; the tab for that code, published as `data-error-code`, keeping the new address and the typed
-password ([ProfileTab](../frontend/components/features/settings.md#profiletab)). While the limit is off, the «Security»
+password ([ProfileTab](../frontend/components/features/settings/profile.md#profiletab)). While the limit is off, the «Security»
 tab of Settings › Administration lists the warning of `accounts.login_limit` and counts it in its badge. The
 administrator's side is [Configuration](../../admin/configuration_accounts.md#login-limit), section «Failed Sign-ins».
 
@@ -1332,7 +1332,7 @@ it should be. Each check is a function that returns a `ConfigCheck`:
 |-------|---------|
 | `check_id` | Stable id, such as `platform.jwt_secret` |
 | `severity` | `ok`, `info`, `warning` or `error` |
-| `i18n_key` | Key of its message, written whole in the module of the check so the i18n usage scan (`scripts/i18n_usage.py`) sees it: `instance.checks.*` for the platform's (`config_audit.py`, `plugin_secrets_check.py`), whose 30 messages, the two of the [plugin secrets check](#plugin-secrets-check) included, are in the `instance` i18n subsystem; `auth.checks.*` for workstream A's (`services/accounts/checks.py`), whose three messages are in the `auth` subsystem; `backup.checks.*` for workstream B's (`services/platform/instance_backup/checks.py`), whose thirteen messages are in the `backup` subsystem ([Configuration Checks of the Backup](#backup-config-checks)); `email.checks.*` for workstream E's ([Email Service](../backend/email.md#configuration-checks)). The «Security» tab of Settings › Administration shows these messages, all four subsystems', from [`GET /security/checks`](#security-checks-endpoint) ([SecurityTab](../frontend/components/features/settings.md#securitytab)); the log has the English `summary` instead |
+| `i18n_key` | Key of its message, written whole in the module of the check so the i18n usage scan (`scripts/i18n_usage.py`) sees it: `instance.checks.*` for the platform's (`config_audit.py`, `plugin_secrets_check.py`), whose 30 messages, the two of the [plugin secrets check](#plugin-secrets-check) included, are in the `instance` i18n subsystem; `auth.checks.*` for workstream A's (`services/accounts/checks.py`), whose three messages are in the `auth` subsystem; `backup.checks.*` for workstream B's (`services/platform/instance_backup/checks.py`), whose thirteen messages are in the `backup` subsystem ([Configuration Checks of the Backup](#backup-config-checks)); `email.checks.*` for workstream E's ([Email Service](../backend/email.md#configuration-checks)). The «Security» tab of Settings › Administration shows these messages, all four subsystems', from [`GET /security/checks`](#security-checks-endpoint) ([SecurityTab](../frontend/components/features/settings/security.md#securitytab)); the log has the English `summary` instead |
 | `detail` | The parameters of that message |
 | `summary` | The English sentence written to the log |
 
@@ -1462,7 +1462,7 @@ lost `secrets/instance.key` generated again, data restored without its `secrets/
 so it cannot be one of them. `check_plugin_secrets(session) -> ConfigCheck` returns the `ConfigCheck`
 of `config_audit.py` all the same, so that the «Security» tab of Settings › Administration shows it
 with the others: [`GET /security/checks`](#security-checks-endpoint) returns it after them, and the tab
-links its finding to the Plugins tab ([SecurityTab](../frontend/components/features/settings.md#securitytab)).
+links its finding to the Plugins tab ([SecurityTab](../frontend/components/features/settings/security.md#securitytab)).
 Unlike the functions of `CONFIG_CHECKS`, it can raise, on a database error for one: the startup step
 below catches it.
 
@@ -1513,9 +1513,9 @@ included, so that a page can show what is not:
 An item never carries the English `summary`, which may name a host or a path (nor does
 [`GET /email/status`](../backend/email.md#api-status)), and never a secret value. The web app reads it
 through one store, once per page load, for the «Security» tab of Settings › Administration (lot A8b,
-[SecurityTab](../frontend/components/features/settings.md#securitytab)). Since lot N69b the sidebar's
+[SecurityTab](../frontend/components/features/settings/security.md#securitytab)). Since lot N69b the sidebar's
 connection line asks first, on the first page an administrator opens, to show the tab's count as a dot
-on every page ([The sidebar's dot](../frontend/components/features/settings.md#security-attention-dot));
+on every page ([The sidebar's dot](../frontend/components/features/settings/security-dot.md#security-attention-dot));
 the Settings page, which asks before the tab is opened so that its badge counts, shares that read; the
 tab reads again on «check again». A member's app never asks. On a [blocked instance](#instance-block)
 the route is not on the allow-list: an administrator gets `423`.
@@ -1624,8 +1624,8 @@ more:
 
 The «Security» tab of Settings › Administration lists the same warning among its findings, from the same
 `openRegistrationNoticeFor()`, whether or not the notice was closed
-([SecurityTab](../frontend/components/features/settings.md#securitytab)). The list of local hosts and the watcher:
-[Open-Registration Warning](../frontend/components/features/auth.md#open-registration-notice);
+([SecurityTab](../frontend/components/features/settings/security.md#securitytab)). The list of local hosts and the watcher:
+[Open-Registration Warning](../frontend/components/features/auth/after-login.md#open-registration-notice);
 administrator side: «The Open-Registration Warning» in [Global Settings](../../admin/settings.md).
 
 ### 🩺 System Information and Readiness {: #system-info-and-readiness }
@@ -2432,7 +2432,7 @@ Users tab: below). Whether the account waits is read before anything changes, un
 
 - **The initial administrator waiting for its setup**, inactive already: its setup links are **revoked**. That is the
   cancellation of the link handed over, the **Cancel setup link** of the Users tab
-  ([UserRow](../frontend/components/features/settings.md#userrow)): whoever holds the link can no longer set the
+  ([UserRow](../frontend/components/features/settings/users.md#userrow)): whoever holds the link can no longer set the
   account up, and the account keeps waiting, still `pending_setup` and still holding its place, for a new link from
   `./dev.py user setup-link` or from a new `LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN`. The same token at a restart re-arms
   nothing, its value being stored already (`_token_known()`): the start finds no live link and answers `expired`, with
@@ -2489,7 +2489,7 @@ of `./dev.py test api admin-setup`, and UADM-072 to UADM-079 and A51-001 to A51-
 (UADM-079: the cancellation of a protected waiting administrator refused, its link still working; A51: the setup
 completed while the Users tab acts); the Users tab's side, UTAB-55 to UTAB-62, UPS-12 to UPS-23 and AERR-13 and
 AERR-14, is in
-[Users Tab and Account Deletion Tests](../frontend/components/features/settings.md#users-tests).
+[Users Tab and Account Deletion Tests](../frontend/components/features/settings/users-tests.md#users-tests).
 
 ### 🧾 Transactions and Logs
 
@@ -2576,7 +2576,7 @@ email verification in [Email Verification](../backend/email.md#verification); th
   history and of a bookmark; they keep it in memory only. They also listen to `hashchange`: a link pasted into a tab
   already on the page changes only the fragment and loads nothing, so the page reads the new token there. All four
   declare `<meta name="referrer" content="no-referrer">`: a link followed from them sends no `Referer` at all. Their
-  components are in [Authentication Components](../frontend/components/features/auth.md#link-pages), except those
+  components are in [Authentication Components](../frontend/components/features/auth/link-pages.md#link-pages), except those
   of `/verify-email`, which does not inspect its token first and spends it only on its owner's click (lot E-25),
   so that a mail filter opening the link in a browser of its own verifies nothing:
   [In the Frontend](../backend/email.md#verification-frontend).
@@ -2585,7 +2585,7 @@ email verification in [Email Verification](../backend/email.md#verification); th
   calls are public: a `401` there is the [instance block](#instance-block) refusing an anonymous caller, and the
   sign-in would lose the token, already out of the address bar. The page answers it itself: `/setup` and `/invite`
   say that the instance is blocked. Details:
-  [A 401 on a Link Page](../frontend/components/features/auth.md#link-page-401).
+  [A 401 on a Link Page](../frontend/components/features/auth/link-pages.md#link-page-401).
 
 ## 💾 Restoring a Backup {: #backup-restore }
 
@@ -3040,7 +3040,7 @@ administrator changed, 500 ms after the last keystroke. The nonce comes through 
 was a bare `fetch` of the JSON route, a CORS simple request: see [the warning below](#address-probe-cors); an enforced
 `connect-src` blocks it for another origin.)
 No verdict stops the administrator from copying the link. Component side:
-[LinkShare](../frontend/components/features/settings.md#linkshare).
+[LinkShare](../frontend/components/features/settings/account-links.md#linkshare).
 
 ### 🎯 Why a Signed Nonce {: #address-probe-threat-model }
 
@@ -3193,7 +3193,7 @@ Three source gates keep the rule in force; the first two run in
   file under `frontend/src` holds an HTML escaper of its own (`&` mapped to `&amp;`) outside
   `escapeHtml.ts`. One file is exempt: `inlineMath.ts`, the KaTeX variant above. An exempt file
   that no longer holds a copy fails the gate (see
-  [Tooltip HTML](../frontend/components/charts.md#chart-tooltip-escaping)).
+  [Tooltip HTML](../frontend/components/charts/text-and-tooltips.md#chart-tooltip-escaping)).
 
 No gate sees a raw `innerHTML` assignment that involves no template: do not write one.
 `./dev.py test front-asset asset-name-xss` (`frontend/e2e/assets/asset-name-xss.spec.ts`)

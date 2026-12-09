@@ -528,7 +528,7 @@ the host. [`GET /api/v1/email/status`](#api-status) never returns a `summary`. T
 platform's; their messages are in the `email` i18n source of the frontend ([The Email Tab](#email-tab)). The «Security»
 tab of Settings › Administration lists the three checks too, from `GET /api/v1/security/checks`, with the platform's,
 and links a finding of theirs to the Email tab
-([SecurityTab](../frontend/components/features/settings.md#securitytab)).
+([SecurityTab](../frontend/components/features/settings/security.md#securitytab)).
 
 `EMAIL_CONFIG_CHECKS = (check_smtp_configuration, check_smtp_encryption, check_email_links)` closes the platform's
 `CONFIG_CHECKS` (`*EMAIL_CONFIG_CHECKS` at the end of the tuple in `backend/app/services/platform/config_audit.py`),
@@ -1049,7 +1049,7 @@ wrong credentials leave an event; the answer says the others. The email itself l
 | `routes/verify-email/+page.svelte` | The page of the link, `/verify-email#token=…` |
 
 - **The page** takes the token out of the address bar on mount, with workstream A's `takeLinkToken()` and
-  `replaceAddress()` ([Account Link Pages](../frontend/components/features/auth.md#link-pages)), keeps it in memory
+  `replaceAddress()` ([Account Link Pages](../frontend/components/features/auth/link-pages.md#link-pages)), keeps it in memory
   and shows `ready`: `email.verification.page.ready`, the button **Confirm my email address**
   (`email.verification.page.confirm`, the words of the email's button) and, under it,
   `email.verification.page.notSignedUp`, for whoever did not sign up. In `ready` it asks the server nothing about the link, and the
@@ -1317,7 +1317,7 @@ password» form ([Links by Email in the Interface](#link-actions)).
 | File | Role |
 |------|------|
 | `emailApi.ts` | The seam over the client that `./dev.py api sync` generates: `fetchEmailStatus()` and `sendTestEmail()` call `get_email_status_api_v1_email_status_get` and `send_test_api_v1_email_test_post`. `fetchEmailStatus()` narrows the answer into `EmailStatus`, its six keys present: the generated type of an optional field is wider than its runtime schema (`string \| null` also admits an array), so `problem` and `variable` become a string or `null`, `checks` a list, `budget` an object or `null`, and `links` an `EmailLinks` (`linksOf()`): ready only with a `base`, never a `base` when not ready, not ready when absent. `issueProbeNonce()` asks for a nonce of the address check (`issue_address_probe_api_v1_users_address_probe_post`, `POST /users/address-probe`, administrators only). `readTestFailure()` reads the `detail` of a refused test — from the `AxiosError` the generated client rejects with, or from an `ApiError` — into `{errorCode, problem, smtpCode, retryAfter}`; `errorCode` is `UNKNOWN` without a `detail` object, after a network error for one. It reads them with `refusalBody()`, `refusalStatus()`, `refusalDetail()` and `retryAfterOf()`, exported for [`verificationApi.ts`](#verification-frontend) |
-| `emailLinks.ts` | The check of the links' base from the browser (developer decision 45). `probeEmailLinks(base, {pageProtocol, issueNonce, fetchImpl?, timeoutMs?})` never throws and gives a `LinksOutcome`: `invalid` when workstream A's `normalizeBase()` refuses the base, and `insecure` when the page is `https:` and the base `http:` (a browser blocks that mixed content), both before any request; otherwise A's `checkAddress()`, its verdict mapped: `match` to `match`, `mismatch` to `otherInstance`, `unverifiable` to `unreachable`. A's helper (`settings/users/addressProbe.ts`) is imported as it is, never copied; its nonce, its CORS simple request and its 8-second timeout are in [LinkShare](../frontend/components/features/settings.md#linkshare) and [Address Probe](../architecture/security.md#address-probe) |
+| `emailLinks.ts` | The check of the links' base from the browser (developer decision 45). `probeEmailLinks(base, {pageProtocol, issueNonce, fetchImpl?, timeoutMs?})` never throws and gives a `LinksOutcome`: `invalid` when workstream A's `normalizeBase()` refuses the base, and `insecure` when the page is `https:` and the base `http:` (a browser blocks that mixed content), both before any request; otherwise A's `checkAddress()`, its verdict mapped: `match` to `match`, `mismatch` to `otherInstance`, `unverifiable` to `unreachable`. A's helper (`settings/users/addressProbe.ts`) is imported as it is, never copied; its nonce, its CORS simple request and its 8-second timeout are in [LinkShare](../frontend/components/features/settings/account-links.md#linkshare) and [Address Probe](../architecture/security.md#address-probe) |
 | `emailText.ts` | Every code to a whole i18n key and every state to whole classes of the theme roles (`*-lf-*`), as string literals that the i18n audit and the colour gates can see: `STATE_LABEL_KEYS`, `STATE_BADGE_CLASSES`, `NOTICE_CLASSES`, `OUTCOME_CLASSES`. `problemKey()` falls back to `email.problems.unknown` (only the maps' own entries count: a code such as `constructor` finds nothing); `minutesUntil()` gives whole minutes, at least 1; `testFailureMessage()` falls back to `email.smtpErrors.SEND_FAILED` for an unknown `smtp_code` and to `email.test.errors.generic` for any other failure. For the check of the links: `LINKS_PROBE_KEYS` (each `LinksProbeState` to its `email.links.probe.*` key), `LINKS_PROBE_CLASSES` (a running check and a match as a line of text, any other outcome as a warning notice) and `linksProbeWarns()`, true for an outcome that is neither running nor a match. For email verification: `VERIFY_PAGE_KEYS` and `resendFailureMessage()` ([In the Frontend](#verification-frontend)). For the links by email: `linkSendFailureMessage()` and `forgotFailureMessage()` ([Links by Email in the Interface](#link-actions)) |
 | `EmailSettingsTab.svelte` | The tab body, in Svelte 5 runes |
 
@@ -1360,7 +1360,7 @@ its errors, the seven `SmtpErrorCode` values (`email.smtpErrors.*`), the page an
 (`email.verification.*`), «Send by email» (`email.sendLink.*`) and the «forgot password» form (`email.forgot.*`).
 The emails' own texts stay in the backend catalogue ([The Catalogue](#catalogue)).
 
-`SETTINGS_TABS`, the [tab registry](../frontend/components/features/settings.md#tab-registry) of the Settings page,
+`SETTINGS_TABS`, the [tab registry](../frontend/components/features/settings/tab-registry.md#tab-registry) of the Settings page,
 registers the tab:
 
 ```ts
@@ -1384,14 +1384,14 @@ Where they are hosted, in workstream A's files:
 
 - **«Send by email»**: `{id: 'send-by-email', component: SendLinkByEmail, visible: () => sendByEmailVisible()}` in
   `LINK_SHARE_ACTIONS`
-  ([Link-Share Actions Registry](../frontend/components/features/settings.md#link-share-actions)): both share
+  ([Link-Share Actions Registry](../frontend/components/features/settings/account-links.md#link-share-actions)): both share
   dialogs draw it under the link while `email.links` is true. `SendLinkByEmail` imports only a type from the
   registry, so the two modules form no cycle.
 - **The «forgot password» form**: `ForgotPasswordCard` calls `instanceConfig.load()` on mount and, while
   `email.links` of `GET /system/instance` is true, shows `ForgotPasswordEmailForm` in place of its warning
   (`forgot-email-unavailable`); on a self-hosted instance the box of server commands stays below it, in a panel
   closed by default (the developer's decision P1, 16/10), and on a managed one `forgot-ask-admin` takes its place
-  (F05; [ForgotPasswordCard](../frontend/components/features/auth.md#forgotpasswordcard)). When the request fails
+  (F05; [ForgotPasswordCard](../frontend/components/features/auth/sign-in-cards.md#forgotpasswordcard)). When the request fails
   before any answer (`instanceConfig.failed`, never `loaded`), `email.links` is unknown: the card shows only
   `forgot-ask-admin`, the advice that holds in both profiles (FPM-08, workstream A).
 - **The email change notice**: [`email_changed_work()`](#flow-email-changed) is queued once a change of address is
@@ -1609,5 +1609,5 @@ gives a new key, and only the hourly budget of the instance bounds them.
 * ⚡ **[Asynchronous Architecture](../architecture/patterns/async.md)** — the Event Loop Blocking Rule
 * ⚙️ **[Settings System](../architecture/settings.md)** — the `backend/app/config/` package and `.env.example`
 * 🌍 **[Internationalization](../frontend/i18n.md#sources)** — the i18n sources, the `email` subsystem among them
-* 🗂️ **[Tab registry](../frontend/components/features/settings.md#tab-registry)** — `SETTINGS_TABS`, the tabs of
+* 🗂️ **[Tab registry](../frontend/components/features/settings/tab-registry.md#tab-registry)** — `SETTINGS_TABS`, the tabs of
   the Settings page

@@ -1487,25 +1487,101 @@ nav:
                   - Overview: developer/frontend/components/index.md
                   - 🏗️ Core UI:
                       - Overview: developer/frontend/components/core-ui/index.md
-                      - Buttons: developer/frontend/components/core-ui/buttons.md
+                      - 🔘 Buttons:
+                          - Overview: developer/frontend/components/core-ui/buttons/index.md
+                          - Behaviour: developer/frontend/components/core-ui/buttons/behaviour.md
+                          - Kinds: developer/frontend/components/core-ui/buttons/kinds.md
+                          - Look: developer/frontend/components/core-ui/buttons/look.md
+                          - Hand-written Buttons: developer/frontend/components/core-ui/buttons/hand-written.md
+                          - Tests & Gate: developer/frontend/components/core-ui/buttons/tests-and-gate.md
                       - Modals: developer/frontend/components/core-ui/modals.md
                       - Feedback: developer/frontend/components/core-ui/feedback.md
                       - Date Pickers: developer/frontend/components/core-ui/datePickers.md
                       - Toolbar & Responsive Layout: developer/frontend/components/core-ui/toolbar.md
                       - Atoms: developer/frontend/components/core-ui/atoms.md
                       - Datapoint Editor: developer/frontend/components/core-ui/data-editor.md
-                      - DataTable: developer/frontend/components/core-ui/data-table.md
+                      - 📋 DataTable:
+                          - Overview: developer/frontend/components/core-ui/data-table/index.md
+                          - Props & Methods: developer/frontend/components/core-ui/data-table/props.md
+                          - Columns & Filters: developer/frontend/components/core-ui/data-table/columns.md
+                          - Selection & Row Menu: developer/frontend/components/core-ui/data-table/selection.md
+                          - Layout: developer/frontend/components/core-ui/data-table/layout.md
+                          - Pagination & Persistence: developer/frontend/components/core-ui/data-table/pagination.md
                       - File Upload & Media: developer/frontend/components/core-ui/file-upload.md
-                      - Select & Dropdowns: developer/frontend/components/core-ui/select.md
+                      - 🔽 Select & Dropdowns:
+                          - Overview: developer/frontend/components/core-ui/select/index.md
+                          - SimpleSelect & SearchSelect: developer/frontend/components/core-ui/select/search-select.md
+                          - TreeSelect: developer/frontend/components/core-ui/select/tree-select.md
+                          - Domain Selects: developer/frontend/components/core-ui/select/domain-selects.md
+                          - AssetPickerPanel: developer/frontend/components/core-ui/select/asset-picker-panel.md
                   - Transaction Form: developer/frontend/components/features/transaction-form.md
-                  - Import Wizard: developer/frontend/components/features/import-wizard.md
+                  - 📥 Import Wizard:
+                      - Overview: developer/frontend/components/features/import-wizard.md
+                      - Broker Mismatch: developer/frontend/components/features/import-wizard/broker-mismatch.md
+                      - Step Components: developer/frontend/components/features/import-wizard/step-components.md
+                      - Report Sets: developer/frontend/components/features/import-wizard/report-sets.md
+                      - Report Set Card: developer/frontend/components/features/import-wizard/report-set-card.md
+                      - How a Set Is Read: developer/frontend/components/features/import-wizard/set-reading.md
+                      - Gap Fix: developer/frontend/components/features/import-wizard/gap-fix.md
+                      - Duplicates: developer/frontend/components/features/import-wizard/duplicates.md
+                      - Parse Stats: developer/frontend/components/features/import-wizard/parse-stats.md
+                      - Onboarding Guide: developer/frontend/components/features/import-wizard/onboarding-guide.md
                   - Asset Identity: developer/frontend/components/features/asset-identity.md
-                  - Authentication: developer/frontend/components/features/auth.md
-                  - Settings: developer/frontend/components/features/settings.md
-                  - Live Prices: developer/frontend/components/features/live-ticker.md
-                  - Lots Analysis: developer/frontend/components/features/lots-analysis.md
-                  - Risk UI: developer/frontend/components/features/risk-lab.md
-                  - Charts & Animations: developer/frontend/components/charts.md
+                  - 🔐 Authentication:
+                      - Overview: developer/frontend/components/features/auth/index.md
+                      - Sign-in Cards: developer/frontend/components/features/auth/sign-in-cards.md
+                      - Account Link Pages: developer/frontend/components/features/auth/link-pages.md
+                      - Link Page Cards: developer/frontend/components/features/auth/link-cards.md
+                      - Helper Modules: developer/frontend/components/features/auth/modules.md
+                      - Password Fields: developer/frontend/components/features/auth/passwords.md
+                      - After the Login: developer/frontend/components/features/auth/after-login.md
+                  - ⚙️ Settings:
+                      - Overview: developer/frontend/components/features/settings/index.md
+                      - Tab Registry: developer/frontend/components/features/settings/tab-registry.md
+                      - Layout & Fields: developer/frontend/components/features/settings/layout-and-fields.md
+                      - Preferences: developer/frontend/components/features/settings/preferences.md
+                      - Profile: developer/frontend/components/features/settings/profile.md
+                      - Global Settings: developer/frontend/components/features/settings/global-settings.md
+                      - Users: developer/frontend/components/features/settings/users.md
+                      - Account Links: developer/frontend/components/features/settings/account-links.md
+                      - Account Deletion: developer/frontend/components/features/settings/account-deletion.md
+                      - Users Tests: developer/frontend/components/features/settings/users-tests.md
+                      - Security Tab: developer/frontend/components/features/settings/security.md
+                      - Security Dot: developer/frontend/components/features/settings/security-dot.md
+                      - About & Legal: developer/frontend/components/features/settings/about.md
+                  - 📡 Live Prices:
+                      - Overview: developer/frontend/components/features/live-ticker.md
+                      - Where Prices Are Polled: developer/frontend/components/features/live-ticker/polling.md
+                      - Asset Detail: developer/frontend/components/features/live-ticker/asset-detail.md
+                      - Pause & Backoff: developer/frontend/components/features/live-ticker/active-polling.md
+                      - Updating Prices: developer/frontend/components/features/live-ticker/price-refresh.md
+                      - Reload After Catch-up: developer/frontend/components/features/live-ticker/price-refresh-reload.md
+                      - Testing: developer/frontend/components/features/live-ticker/testing.md
+                      - Backend: developer/frontend/components/features/live-ticker/backend.md
+                  - 🔬 Lots Analysis:
+                      - Overview: developer/frontend/components/features/lots-analysis/index.md
+                      - Data Flow: developer/frontend/components/features/lots-analysis/data-flow.md
+                      - The Panel: developer/frontend/components/features/lots-analysis/panel.md
+                      - Charts: developer/frontend/components/features/lots-analysis/charts.md
+                      - Table & Modal: developer/frontend/components/features/lots-analysis/table-and-modal.md
+                      - Test IDs: developer/frontend/components/features/lots-analysis/test-ids.md
+                  - 🛡️ Risk UI:
+                      - Overview: developer/frontend/components/features/risk-lab/index.md
+                      - Lab Selection: developer/frontend/components/features/risk-lab/lab-selection.md
+                      - Lab Sections: developer/frontend/components/features/risk-lab/lab-sections.md
+                      - Dashboard Risk Tab: developer/frontend/components/features/risk-lab/dashboard-risk-tab.md
+                  - 📈 Charts & Animations:
+                      - Overview: developer/frontend/components/charts/index.md
+                      - Animation Basics: developer/frontend/components/charts/animation.md
+                      - Dashboard Charts: developer/frontend/components/charts/dashboard-charts.md
+                      - P&L Submodes & Ladder: developer/frontend/components/charts/pnl-ladder.md
+                      - Detail Page Charts: developer/frontend/components/charts/detail-charts.md
+                      - Measure Mode: developer/frontend/components/charts/measure-mode.md
+                      - Chart Settings & Axes: developer/frontend/components/charts/chart-settings.md
+                      - Signals & Comparison Series: developer/frontend/components/charts/signal-rendering.md
+                      - Responsive Date Axis: developer/frontend/components/charts/date-axis.md
+                      - Chart Text & Tooltips: developer/frontend/components/charts/text-and-tooltips.md
+                      - Pie Charts & World Map: developer/frontend/components/charts/pie-and-map.md
                   - 🏦 Brokers:
                       - Overview: developer/frontend/components/features/brokers/index.md
                       - Cards: developer/frontend/components/features/brokers/cards.md

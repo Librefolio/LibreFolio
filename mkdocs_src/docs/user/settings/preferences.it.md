@@ -192,4 +192,4 @@ guardare.
 - ⚙️ **[Panoramica impostazioni](index.md)** — Riepilogo delle impostazioni generali
 - ℹ️ **[Informazioni](about.md)** — Informazioni sulla versione, plugin e changelog
 - 🛡️ **[Impostazioni globali](../../admin/settings.md)** — Opzioni amministratore e scheduler
-- 🛠️ **[Componenti delle impostazioni](../../developer/frontend/components/features/settings.md)** — Come sono costruite questa scheda e la sua lista Primo utilizzo (per gli sviluppatori)
+- 🛠️ **[Componenti delle impostazioni](../../developer/frontend/components/features/settings/index.md)** — Come sono costruite questa scheda e la sua lista Primo utilizzo (per gli sviluppatori)

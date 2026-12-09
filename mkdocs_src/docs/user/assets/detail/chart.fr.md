@@ -97,4 +97,4 @@ Ces paramètres et vos signaux sont mémorisés pour cet actif, dans ce navigate
 - 📐 **[Mesures](measures.md)** — Mesurer les écarts de prix
 - 📅 **[Événements](events.md)** — Comprendre les marqueurs d'événements
 - 📚 **[Rendements et taux de croissance](../../../financial-theory/fundamentals/returns.md)** — Comment sont calculés les rendements simples, annualisés et glissants
-- 🛠️ **[Fonctionnement interne du graphique](../../../developer/frontend/components/charts.md)** — Pour les développeurs : les deux modes, où réside l'état du graphique et comment la page se synchronise
+- 🛠️ **[Fonctionnement interne du graphique](../../../developer/frontend/components/charts/index.md)** — Pour les développeurs : les deux modes, où réside l'état du graphique et comment la page se synchronise

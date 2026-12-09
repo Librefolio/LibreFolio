@@ -13,7 +13,7 @@ it. The mathematics lives in the [Risk Metrics](../../../financial-theory/techni
 theory section. What users see is described on the [Dashboard Risk tab](../../../user/dashboard/risk.md)
 page, on the [Correlation tab](../../../user/assets/correlation.md) page of the
 Assets list, and on the [asset detail](../../../user/assets/detail/index.md) page; the frontend side of
-the first two is in [Risk UI](../../frontend/components/features/risk-lab.md).
+the first two is in [Risk UI](../../frontend/components/features/risk-lab/index.md).
 
 ---
 
@@ -964,5 +964,5 @@ The backend paths are relative to `backend/test_scripts/`.
 - 🧹 [Cache Registry & Admin](../../architecture/settings_cache.md) — the `risk_simulation` and `risk_optimization` caches
 - 🗃️ [Domain State](../../frontend/state/domain-state.md) — `riskStore` among the frontend caches
 - 🛡️ [Data Quality Banner](../../frontend/data-quality-banner.md) — the banner the lab feeds
-- 🖥️ [Risk UI](../../frontend/components/features/risk-lab.md) — the frontend of the Correlation tab and of the Dashboard's Risk tab
+- 🖥️ [Risk UI](../../frontend/components/features/risk-lab/index.md) — the frontend of the Correlation tab and of the Dashboard's Risk tab
 - 📘 User manual: [Dashboard Risk tab](../../../user/dashboard/risk.md) · [Correlation tab](../../../user/assets/correlation.md) · [Asset detail](../../../user/assets/detail/index.md)

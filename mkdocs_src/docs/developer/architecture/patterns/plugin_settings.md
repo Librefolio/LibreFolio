@@ -1076,7 +1076,7 @@ manual, [Plugin Settings](../../../user/settings/plugins.md); the code is in
 
 - **The tab.** The `plugins` entry of `SETTINGS_TABS` (label `pluginSettings.tab.label`, icon
   `Puzzle`, order 25, visible to everyone; `?tab=plugins` opens it: see
-  [Tab registry](../../frontend/components/features/settings.md#tab-registry)). It reads the whole
+  [Tab registry](../../frontend/components/features/settings/tab-registry.md#tab-registry)). It reads the whole
   catalogue once, unfiltered, so a test-only plugin is never listed, and groups it under **Prices**
   (`asset`), **Exchange rates** (`fx`), **Broker imports** (`brim`), **Tools** (`tool`), **Asset profile**
   (`enricher`) then **Shared settings** (`group`) (`FAMILY_ORDER`), leaving out a family without entries,
@@ -1106,7 +1106,7 @@ manual, [Plugin Settings](../../../user/settings/plugins.md); the code is in
   it, so its «configured» follows without a reload. The family of the enrichers (`enricher`, icon `IdCard`,
   **Asset profile**) has its row too, for the first enricher that declares a field.
 - **The menu (project 76, S1b; mock S0 approved 19/11).** The tab uses the shared
-  [`SettingsCategoryNav`](../../frontend/components/features/settings.md#settingscategorynav) of Global settings
+  [`SettingsCategoryNav`](../../frontend/components/features/settings/layout-and-fields.md#settingscategorynav) of Global settings
   (prefix `plugin-settings`): «All», «To configure» (`unconfigured`, listed when an entry is not configured or when it
   is the choice) and the families present, with the short titles `MENU_TITLE_KEYS` (the sections keep
   `FAMILY_TITLE_KEYS`), their icons (`MENU_ICONS`; the import plugins `ArrowRightLeft`, the Transactions icon), a count
@@ -1315,5 +1315,5 @@ The other units that touch the plugin settings:
   administrator sees and does
 - 👤 [Plugin Settings](../../../user/settings/plugins.md), in the user manual — The **Plugins** tab
   and **Configure**, as the user sees them
-- ⚙️ [Settings Components](../../frontend/components/features/settings.md#tab-registry) — The tab
+- ⚙️ [Settings Components](../../frontend/components/features/settings/tab-registry.md#tab-registry) — The tab
   registry the **Plugins** tab is an entry of

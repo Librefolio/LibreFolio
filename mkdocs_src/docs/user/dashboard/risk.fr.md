@@ -185,4 +185,4 @@ Un indicateur de risque ne vaut que ce que valent les prix qui le sous-tendent. 
 - 📚 **[Métriques de risque](../../financial-theory/technical-analysis/risk-metrics/index.md)** — la théorie derrière chaque indicateur ; l'icône de livre de chaque bloc l'ouvre
 - 📊 **[Tableau de bord](index.md)** — les autres onglets, la plage de dates, la devise et le filtre de courtier
 - 🏦 **[Courtiers](../brokers/index.md)** — la page de chaque courtier, avec son propre onglet Risque
-- 🛠️ **[Détails techniques](../../developer/frontend/components/features/risk-lab.md#dashboard-risk-tab)** — pour les développeurs : comment cet onglet fonctionne à l'intérieur
+- 🛠️ **[Détails techniques](../../developer/frontend/components/features/risk-lab/dashboard-risk-tab.md#dashboard-risk-tab)** — pour les développeurs : comment cet onglet fonctionne à l'intérieur

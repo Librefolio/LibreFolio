@@ -214,4 +214,4 @@ When something is wrong with the data, the tab says so once, right below the sel
 - 📋 **[Asset List](index.md)** — the Assets tab, its toolbar and its date range
 - 🛡️ **[Dashboard Risk Tab](../dashboard/risk.md)** — the same questions, for your own portfolio
 - 📊 **[Risk Metrics](../../financial-theory/technical-analysis/risk-metrics/index.md)** — the theory behind every section of this tab
-- 🛠️ **[Technical details](../../developer/frontend/components/features/risk-lab.md)** — for developers: how this tab works inside
+- 🛠️ **[Technical details](../../developer/frontend/components/features/risk-lab/index.md)** — for developers: how this tab works inside

@@ -329,7 +329,7 @@ selector offers it, while a request naming its code still runs. None of the 24 r
 plugins sets it today. `calendar_rolling_return` (`ASSET_CALENDAR_ROLLING_RETURN`) is in the
 catalog like the others, as the **Rolling Return** of the Risk group, and the asset chart also
 requests it by its code for its **Rolling Return** mode (see
-[Chart internals](../../frontend/components/charts.md#asset-detail-prices-and-rolling-return)).
+[Chart internals](../../frontend/components/charts/detail-charts.md#asset-detail-prices-and-rolling-return)).
 The Asset catalog, `GET /api/v1/assets/prices/signals`, lists the 24 plugins whose
 `compatible_domains` include `ASSET`, which is all of them; the FX catalog,
 `GET /api/v1/fx/currencies/signals`, lists the 10 that also declare `FX`: the 9 close-only EMA,

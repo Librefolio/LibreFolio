@@ -348,4 +348,4 @@ Come funziona la regola: [Eliminazione di un account](../developer/architecture/
 - ⚙️ **[Impostazioni globali](settings.md)** — «Chi può registrarsi»: l'impostazione **Registrazione**
 - 🛠️ **[Strumenti da riga di comando](cli_tools.md)** — «Gestisci utenti»: la maggior parte di queste operazioni, senza browser
 - 👤 **[Profilo](../user/settings/profile.md)** — Il tuo account e come eliminarlo
-- 🧑‍💻 Per gli sviluppatori: **[API amministratore](../developer/architecture/access_control.md#admin-user-api)** e **[Componenti delle impostazioni](../developer/frontend/components/features/settings.md#userstab)**
+- 🧑‍💻 Per gli sviluppatori: **[API amministratore](../developer/architecture/access_control.md#admin-user-api)** e **[Componenti delle impostazioni](../developer/frontend/components/features/settings/users.md#userstab)**

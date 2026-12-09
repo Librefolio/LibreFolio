@@ -46,7 +46,7 @@ Prerequisites: the test users (`e2e_test_admin` an administrator, `e2e_test_user
 member), and on the lane `registration_mode` open and no user limit. The usage line, the limit
 banner, the billing link, the refusals with their error codes, and the copy itself are left to the
 Vitest component tests: see
-[Users Tab and Account Deletion Tests](../frontend/components/features/settings.md#users-tests).
+[Users Tab and Account Deletion Tests](../frontend/components/features/settings/users-tests.md#users-tests).
 Run it alone with `./dev.py test front-utility admin-users`.
 
 ### 🔗 Settings Addresses (`settings-addresses`) {: #settings-addresses }
