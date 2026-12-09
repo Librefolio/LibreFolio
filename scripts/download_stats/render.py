@@ -64,13 +64,90 @@ def _axis_day(value: str, span: int) -> str:
     return date.fromisoformat(value).strftime("%b %Y") if span > 365 else _day(value)
 
 
+#: Ink for a number drawn on a coloured bar, besides white: GitHub's dark surface, so both themes share it.
+INK = "#0d1117"
+#: Width of one character, in ems, of the semibold sans-serif fonts of ``FONT``; a little wide, so a number judged to
+#: fit a bar does. No font is measured: the file is drawn without a browser, and the reader's font decides.
+_CHAR_EMS = {",": 0.32, ".": 0.32, " ": 0.3}
+_DIGIT_EMS = 0.62
+
+
+def text_width(value: str, size: float) -> float:
+    """Upper estimate of the drawn width of ``value`` at ``size`` px."""
+    return sum(_CHAR_EMS.get(char, _DIGIT_EMS) for char in value) * size
+
+
+def _luminance(colour: str) -> float:
+    channels = [int(colour[index : index + 2], 16) / 255 for index in (1, 3, 5)]
+    red, green, blue = (value / 12.92 if value <= 0.04045 else ((value + 0.055) / 1.055) ** 2.4 for value in channels)
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue
+
+
+def contrast(first: str, second: str) -> float:
+    """WCAG contrast ratio of two ``#rrggbb`` colours."""
+    light, dark = sorted((_luminance(first), _luminance(second)), reverse=True)
+    return (light + 0.05) / (dark + 0.05)
+
+
+def ink_on(fill: str) -> str:
+    """White or ``INK``, whichever reads better on ``fill``."""
+    return max(("#ffffff", INK), key=lambda ink: contrast(fill, ink))
+
+
+LABEL_SIZE, LABEL_PAD = 11, 5
+
+
+def fits_inside(value: int, width: float) -> bool:
+    """A segment ``width`` px wide holds its number, with ``LABEL_PAD`` on either side."""
+    return text_width(f"{value:,}", LABEL_SIZE) + 2 * LABEL_PAD <= width
+
+
+def _segments(band: dict) -> list[tuple[int, str, str]]:
+    return [segment for segment in ((band["release_image"], "blue", "release image"), (band["nightly_and_other"], "orange", "nightly and other")) if segment[0] > 0]
+
+
+def _drawn(segments: list[tuple[int, str, str]], scale: float) -> list[float]:
+    """Drawn width of each segment: a 2px surface gap follows every segment but the last."""
+    return [max(1.0, value * scale - (0 if position == len(segments) - 1 else 2)) for position, (value, _, _) in enumerate(segments)]
+
+
+def _beside(band: dict, scale: float) -> tuple[str, list[bool]]:
+    """What a bar shows to its right: its total, then the number of each segment too narrow to hold it.
+
+    Returns the total and, per segment, whether its number goes beside. A bar of one segment shows its number once,
+    beside: the total is that number.
+    """
+    segments = _segments(band)
+    if len(segments) < 2:
+        return f"{band['downloads']:,}", [False] * len(segments)
+    return f"{band['downloads']:,}", [not fits_inside(value, width) for (value, _, _), width in zip(segments, _drawn(segments, scale), strict=True)]
+
+
+def _beside_width(band: dict, total: str, narrow: list[bool]) -> float:
+    # the total, then for each narrow segment a 10px gap, an 8px swatch, 3px and its number
+    return text_width(total, 12) + sum(21 + text_width(f"{value:,}", LABEL_SIZE) for (value, _, _), out in zip(_segments(band), narrow, strict=True) if out)
+
+
+def version_scale(rows: list[dict], left: float, room: float) -> float:
+    """Pixels per download: the longest bar fills ``room``, unless what some bar shows beside it would pass ``WIDTH``.
+
+    A smaller scale can push a number out of its segment and lengthen what is beside, so it is settled in a few rounds.
+    """
+    scale = room / max(1, max(band["downloads"] for band in rows))
+    for _ in range(8):
+        needed = min(((WIDTH - left - 8 - _beside_width(band, *_beside(band, scale))) / band["downloads"] for band in rows if band["downloads"]), default=scale)
+        if needed >= scale:
+            break
+        scale = needed
+    return scale
+
+
 def by_version_svg(bands: list[dict], as_of: str, theme: str) -> str:
     colour = THEMES[theme]
     rows = list(reversed(bands))  # newest release on top
     left, right, top, step, thick = 150, 70, 84, 32, 18
     height = top + step * len(rows) + 4
-    plot = WIDTH - left - right
-    scale = plot / max(1, max(band["downloads"] for band in rows))
+    scale = version_scale(rows, left, WIDTH - left - right)
     total = sum(band["downloads"] for band in rows)
     title = f"Container image downloads by version, as of {_day(as_of, True)}"
     body = [
@@ -87,15 +164,23 @@ def by_version_svg(bands: list[dict], as_of: str, theme: str) -> str:
         body.append(_text(left - 10, y + 13, band["band"], colour["text"], anchor="end", weight=600))
         if band["released"]:
             body.append(_text(0, y + 13, _day(band["released"], True), colour["muted"], size=11))
-        segments = [(band["release_image"], "blue", "release image"), (band["nightly_and_other"], "orange", "nightly and other")]
-        segments = [segment for segment in segments if segment[0] > 0]
+        segments = _segments(band)
+        shown, narrow = _beside(band, scale)
         x = float(left)
-        for position, (value, key, label) in enumerate(segments):
+        for position, ((value, key, label), width, out) in enumerate(zip(segments, _drawn(segments, scale), narrow, strict=True)):
             last = position == len(segments) - 1
-            width = max(1.0, value * scale - (0 if last else 2))  # 2px surface gap between segments
             body.append(_bar(x, y, width, thick, colour[key], end="right" if last else None, title=f"{band['band']} · {label}: {value:,}"))
+            if len(segments) > 1 and not out:
+                body.append(_text(x + width / 2, y + 13, f"{value:,}", ink_on(colour[key]), size=LABEL_SIZE, anchor="middle", weight=600))
             x += value * scale
-        body.append(_text(max(x, left) + 8, y + 13, f"{band['downloads']:,}", colour["text"]))
+        x = max(x, left) + 8
+        body.append(_text(x, y + 13, shown, colour["text"]))
+        x += text_width(shown, 12)
+        for (value, key, _), out in zip(segments, narrow, strict=True):
+            if out:
+                body.append(f'<rect x="{x + 10:.1f}" y="{y + 5}" width="8" height="8" rx="2" fill="{colour[key]}"/>')
+                body.append(_text(x + 21, y + 13, f"{value:,}", colour["muted"], size=LABEL_SIZE))
+                x += 21 + text_width(f"{value:,}", LABEL_SIZE)
     body.append(_line(left, top - 6, left, top + step * len(rows) - 8, colour["axis"]))
     return _document(height, title, body)
 

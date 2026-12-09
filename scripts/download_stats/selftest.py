@@ -186,6 +186,38 @@ class DownloadStatsTest(unittest.TestCase):
         self.assertIn("01 Jan 2026", chart)
         self.assertIn(">May 2027</text>", chart)  # the last axis label names its year
 
+    def test_a_bar_shows_its_numbers_inside_when_they_fit_beside_when_not(self):
+        def band(name, release, other):
+            return {"band": name, "released": None, "downloads": release + other, "release_image": release, "nightly_and_other": other}
+
+        # the longest bar holds both numbers; 1.1.0 holds its release number only; 1.0.0 neither; 0.9.0 is one segment
+        bands = [band("0.9.0", 0, 4), band("1.0.0", 30, 12), band("1.1.0", 900, 40), band("1.2.0", 4000, 600)]
+        scale = render.version_scale(list(reversed(bands)), 150, render.WIDTH - 150 - 70)
+        self.assertEqual(render._beside(bands[3], scale), ("4,600", [False, False]))
+        self.assertEqual(render._beside(bands[2], scale), ("940", [False, True]))
+        self.assertEqual(render._beside(bands[1], scale), ("42", [True, True]))
+        self.assertEqual(render._beside(bands[0], scale), ("4", [False]))  # one segment: its number once, beside
+        chart = render.by_version_svg(bands, "2026-03-01", "light")
+        texts = {node.firstChild.data: node for node in xml.dom.minidom.parseString(chart).getElementsByTagName("text")}
+        self.assertEqual(texts["4,000"].getAttribute("text-anchor"), "middle")  # inside, centred on its segment
+        self.assertEqual(texts["4,000"].getAttribute("fill"), render.ink_on(render.THEMES["light"]["blue"]))
+        self.assertEqual(texts["40"].getAttribute("fill"), render.THEMES["light"]["muted"])  # beside, after the total
+        self.assertGreater(float(texts["40"].getAttribute("x")), float(texts["940"].getAttribute("x")))
+        self.assertNotIn("4,600", [text for text, node in texts.items() if node.getAttribute("text-anchor") == "middle"])
+
+    def test_what_is_beside_the_longest_bar_stays_in_the_picture(self):
+        # the longest bar has a segment too narrow for its number: the scale shrinks so the label still fits
+        bands = [{"band": "1.0.0", "released": None, "downloads": 100_003, "release_image": 100_000, "nightly_and_other": 3}]
+        scale = render.version_scale(bands, 150, render.WIDTH - 150 - 70)
+        end = 150 + 100_003 * scale + 8 + render._beside_width(bands[0], *render._beside(bands[0], scale))
+        self.assertLessEqual(end, render.WIDTH)
+        self.assertEqual(render._beside(bands[0], scale)[1], [False, True])
+
+    def test_a_number_on_a_bar_is_readable_in_both_themes(self):
+        for theme, colours in render.THEMES.items():
+            for key in ("blue", "orange"):
+                self.assertGreaterEqual(render.contrast(colours[key], render.ink_on(colours[key])), 4.5, f"{theme} {key}")
+
     def test_outputs_are_well_formed(self):
         files, summary = run(self.out)
         summary["stars"] = [{"date": "2026-02-03", "new": 1, "cumulative": 9}]
