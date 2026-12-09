@@ -60,7 +60,7 @@ Cuando un administrador inicia sesión, LibreFolio comprueba en GitHub si hay un
 `JWT_SECRET` es la clave que firma cada sesión de acceso.
 
 - **Sin definir** (el valor predeterminado): una clave aleatoria nueva en cada arranque, así que todos vuelven a iniciar sesión tras un reinicio o una actualización.
-- **Definida**: las sesiones sobreviven a los reinicios. Defínela también cuando varios servidores LibreFolio comparten los mismos usuarios detrás de un balanceador de carga.
+- **Definida**: las sesiones sobreviven a los reinicios. Defínela también cuando varios servidores LibreFolio comparten los mismos usuarios detrás de un balanceador de carga. Una clave que escribas tú mismo necesita al menos 32 caracteres aleatorios: una más corta da una advertencia en las [comprobaciones al arrancar](configuration_security.md#startup-checks).
 
 Para definirla:
 

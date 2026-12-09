@@ -160,6 +160,7 @@ Las reglas:
 | --- | --- | --- |
 | ✅ Establecida, utilizable | *Las copias de seguridad del panel del proveedor están selladas para 1 clave: solo la clave privada abre su contraseña.* (o *2 claves*) | `backup create --sealed` funciona |
 | ✅ No establecida, tu propia instalación | *No hay destinatarios para las copias de seguridad del panel del proveedor: el panel recibe archivos zip sin cifrar.* | `backup create --sealed` se detiene con `❌ LIBREFOLIO_BACKUP_RECIPIENTS is not set: …` |
+| ❌ No establecida, instancia gestionada por un proveedor de alojamiento | *LIBREFOLIO_BACKUP_RECIPIENTS no está establecida: una instancia gestionada nunca entrega una copia de seguridad sin cifrar a su panel de alojamiento, cuyas copias responden 503 hasta que se establezca.* | El servidor arranca igualmente. `backup create --sealed` se detiene como en la fila anterior |
 | ❌ Establecida, no utilizable | *LIBREFOLIO_BACKUP_RECIPIENTS no se puede usar (…): uno o dos destinatarios age1…, separados por comas. Las copias de seguridad del panel del proveedor responden 503 hasta que se corrija.* Entre paréntesis: `BACKUP_RECIPIENTS_INVALID` (no es una clave `age1…`, o un elemento vacío entre dos comas), `BACKUP_RECIPIENTS_TOO_MANY` (más de dos) o `BACKUP_RECIPIENTS_DUPLICATE` (la misma clave dos veces) | El servidor arranca igualmente. `backup create --sealed` se detiene con el mismo motivo |
 
 Los mensajes nunca citan el valor: una clave privada pegada por error no acaba en un registro.

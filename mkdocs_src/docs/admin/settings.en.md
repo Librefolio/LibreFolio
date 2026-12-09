@@ -305,6 +305,7 @@ Each finding says what is wrong, with an icon and a colour: ❌ an **error**, �
 | Email encryption | ⚠️ Emails, their links and the SMTP password travel unencrypted to a server outside your local network | **Open the Email tab** |
 | Links in emails | ℹ️ Email works, but `LIBREFOLIO_PUBLIC_URL` is not set. ⚠️ `LIBREFOLIO_PUBLIC_URL` cannot be used at the start of a link | **Open the Email tab** |
 | Plugin secrets | ❌ Instance-wide plugin secrets cannot be read with the instance key | **Open the plugin settings**, in **Settings › Plugins** |
+| Key check | ❌ The instance key is not the one this instance's data was written with: put the right key back, or accept the new one on purpose ([The Key Check](configuration_secrets.md#instance-key-check)) | **Open the plugin settings**, in **Settings › Plugins** |
 | Open registration, checked by your browser | ⚠️ **Registration** is **Open** and you reached LibreFolio at an address outside your local network, as for [the warning above the pages](#open-registration-warning) | **Change who can sign up**, in **Global Settings**. None when `LIBREFOLIO_REGISTRATION` sets the mode: the finding names that variable instead |
 | A blocked script, checked by your browser | ⚠️ A script that LibreFolio did not send, added by a proxy, a CDN or a browser extension, was blocked in this browser tab: the finding names its sources. It goes when you close the tab. Not fixed on the server, but in the proxy, the CDN or the extension: [A Script You Did Not Send](configuration_security.md#csp-blocked-script) | — |
 
@@ -314,7 +315,7 @@ Every row has a help button, chosen by who can solve the check:
 
 A check without a page of its own and without support has no button.
 
-The findings without a link are fixed in the server's configuration (**`.env` file**) and need a restart: what to do for each one is in the table of «Startup Checks» in [Configuration](configuration.md), where the server's log reports the same checks.
+The findings without a link are fixed in the server's configuration (**`.env` file**) and need a restart: what to do for each one is in the table of [Startup Checks](configuration_security.md#startup-checks), where the server's log reports the same checks.
 
 ### 🔢 The Number on the Tab {: #security-badge }
 

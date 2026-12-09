@@ -228,6 +228,10 @@ pipenv run ./dev.py db current
 # Rechercher les contraintes CHECK manquantes : ne change rien, quitte avec le code de sortie 1 s’il y en a
 pipenv run ./dev.py db check
 
+# Vérifier que le fichier n’est pas endommagé, comme une restauration vérifie une archive (intégrité, clés étrangères,
+# texte qui n’est pas en UTF-8, migration) : lecture seule, quitte avec le code de sortie 1 s’il trouve quelque chose
+pipenv run ./dev.py db check --integrity
+
 # Lister les codes de devise qui ne sont pas des codes ISO : ne change rien, quitte avec le code de sortie 1 s’il y en a
 pipenv run ./dev.py db currencies
 

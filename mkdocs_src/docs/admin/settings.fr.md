@@ -305,6 +305,7 @@ Chaque constat indique ce qui ne va pas, avec une icône et une couleur : ❌ un
 | Chiffrement des emails | ⚠️ Les emails, leurs liens et le mot de passe SMTP circulent non chiffrés vers un serveur hors de votre réseau local | **Ouvrir l'onglet Email** |
 | Liens dans les emails | ℹ️ L'email fonctionne, mais `LIBREFOLIO_PUBLIC_URL` n'est pas définie. ⚠️ `LIBREFOLIO_PUBLIC_URL` ne peut pas être utilisée au début d'un lien | **Ouvrir l'onglet Email** |
 | Secrets des plugins | ❌ Les secrets de plugins à l'échelle de l'instance ne peuvent pas être lus avec la clé de l'instance | **Ouvrir les paramètres des plugins**, dans **Paramètres › Plugins** |
+| Contrôle de la clé | ❌ La clé de l'instance n'est pas celle avec laquelle les données de cette instance ont été écrites : remettez la bonne clé, ou acceptez la nouvelle volontairement ([Le contrôle de la clé](configuration_secrets.md#instance-key-check)) | **Ouvrir les paramètres des plugins**, dans **Paramètres › Plugins** |
 | Inscription ouverte, vérifiée par votre navigateur | ⚠️ L'**Inscription** est **Ouverte** et vous avez atteint LibreFolio à une adresse hors de votre réseau local, comme pour [l'avertissement au-dessus des pages](#open-registration-warning) | **Changer qui peut s'inscrire**, dans les **Paramètres globaux**. Aucun lien lorsque `LIBREFOLIO_REGISTRATION` fixe le mode : le constat nomme alors cette variable |
 | Un script bloqué, vérifié par votre navigateur | ⚠️ Un script que LibreFolio n'a pas envoyé, ajouté par un proxy, un CDN ou une extension de navigateur, a été bloqué dans cet onglet du navigateur : le constat nomme ses sources. Il disparaît lorsque vous fermez l'onglet. À corriger non pas sur le serveur, mais dans le proxy, le CDN ou l'extension : [Un script que vous n'avez pas envoyé](configuration_security.md#csp-blocked-script) | — |
 
@@ -314,7 +315,7 @@ Chaque ligne possède un bouton d'aide, choisi selon qui peut résoudre le contr
 
 Un contrôle sans page dédiée et sans prise en charge n'a aucun bouton.
 
-Les constats sans lien se corrigent dans la configuration du serveur (**fichier `.env`**) et nécessitent un redémarrage : ce qu'il faut faire pour chacun se trouve dans le tableau des « Contrôles au démarrage » de [Configuration](configuration.md), où le journal du serveur rapporte les mêmes contrôles.
+Les constats sans lien se corrigent dans la configuration du serveur (**fichier `.env`**) et nécessitent un redémarrage : ce qu'il faut faire pour chacun se trouve dans le tableau des [Vérifications au démarrage](configuration_security.md#startup-checks), où le journal du serveur rapporte les mêmes contrôles.
 
 ### 🔢 Le nombre sur l'onglet {: #security-badge }
 

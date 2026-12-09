@@ -34,6 +34,8 @@ Poi riavvia LibreFolio. Con Docker Compose, esegui `docker compose up -d`.
 | ❌ `error` | `The instance key cannot be used: …`, con un altro motivo, come `is empty or blank` | Il file `secrets/instance.key` | È danneggiata: ripristinala da un backup, non sostituirla mai con una chiave nuova. Il server si avvia comunque. |
 | ⚠️ `warning` | `… is open to other users (…): the folder should be 0700 and the file 0600` | Riga di comando, sul server | `chmod 700` sulla cartella `secrets/`, `chmod 600` su `instance.key`. |
 | ⚠️ `warning` | `SESSION_COOKIE_SECURE=never: the session cookie is sent over plain HTTP too; prefer auto` | `.env` | Torna a `auto`, a meno che tu non abbia davvero bisogno di `never`: [`SESSION_COOKIE_SECURE`](configuration.md#session-cookie-secure). |
+| ⚠️ `warning` | `Requests come through a reverse proxy that LibreFolio does not trust: the limits per client address skip them. …` (`platform.client_address`; questo arriva dopo, alla prima richiesta di questo tipo, con i nomi degli header) | `.env` | Elenca il proxy in `FORWARDED_ALLOW_IPS`, o indica il suo header in `LIBREFOLIO_CLIENT_IP_HEADER`: [Quando LibreFolio non si fida del tuo proxy](connection_proxy.md#untrusted-proxy). |
+| ℹ️ `info` | `Forwarding headers from a public address were ignored: …` (`platform.client_address`; anche alla prima richiesta di questo tipo) | `.env` | Nulla, a meno che un proxy su un indirizzo pubblico inoltri le richieste: in quel caso elencalo in `FORWARDED_ALLOW_IPS` ([L'indirizzo del visitatore](connection_proxy.md#client-address)). |
 | ℹ️ `info` | `The log level is DEBUG: the log records operational detail; …` (o `TRACE`) | `.env` | Torna a `INFO` quando hai finito di risolvere i problemi. |
 | ❌ `error` | `LIBREFOLIO_TEST_MODE is on outside a test lane: test-only providers are served, the data are kept in the test data directory <path> and .env is not read; unset it on a production instance` (`platform.test_mode`) | L'ambiente del server, non `.env`: cerca da dove proviene, per esempio da un'unità di servizio | Rimuovi `LIBREFOLIO_TEST_MODE`, oppure impostala a `0`, poi riavvia. La modalità test serve ai test di LibreFolio stesso (`./dev.py test`, `./dev.py server --test`), che la attivano e disattivano da soli. Fino ad allora il server lavora sulla cartella che la riga nomina, non sulla tua [cartella dei dati](filesystem.md): ciò che inserisci nel frattempo viene salvato lì. |
 | ❌ `error` | `LIBREFOLIO_BACKUP_MAX_UPLOAD_MB cannot be used: expected a whole number of megabytes, 0 for no limit; restore uploads answer 503 until it is fixed` (`backup.upload_limit`) | `.env` | Un numero intero di megabyte, `0` per nessun limite, oppure rimuovi la variabile ([Il limite di upload di un ripristino](backup_restore.md#restore-upload-limit)). Fino ad allora Impostazioni › Amministrazione › Backup non può caricare un archivio da ripristinare; la riga di comando ne ripristina comunque uno. Il server si avvia comunque. |
@@ -151,10 +153,10 @@ come qualsiasi altra cosa che LibreFolio non ha inviato.
     LibreFolio blocked a script it did not send (<source>): a proxy, a CDN or a browser extension adds it. Guide: https://<your address>/mkdocs/admin/configuration_security/#csp
     ```
 
-    `<source>` è l'indirizzo da cui è venuto lo script, o `inline` per uno script scritto nella pagina;
+    `<source>` è l'origine dell'indirizzo dello script (come `https://cdn.example.com`), `inline` per uno script scritto nella pagina, o `eval`;
 
 - in **Impostazioni › Amministrazione › Sicurezza** ([Sicurezza](settings.md#security-tab)), il browser che l'ha
-  incontrato mostra l'avviso *uno script è stato bloccato*, con le sorgenti. L'avviso appartiene a quella scheda del
+  incontrato mostra l'avviso *Questa scheda del browser ha bloccato uno script che LibreFolio non ha inviato (…)*, con le sorgenti. L'avviso appartiene a quella scheda del
   browser e sparisce quando la chiudi.
 
 Non viene inviato nulla al tuo server: nessun report, nessuna richiesta. Console e scheda sono gli unici posti in cui

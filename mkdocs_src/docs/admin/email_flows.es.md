@@ -216,9 +216,9 @@ Es seguro porque cambiar la dirección de correo de una cuenta pide la contrase�
 
 | Estado de la instancia | Qué muestra la página |
 | --- | --- |
-| Correo electrónico **Listo** y una `LIBREFOLIO_PUBLIC_URL` utilizable | **¿Olvidaste tu contraseña?** abre el formulario para ello, sin los comandos del servidor (se quedan en [Herramientas de línea de comandos](cli_tools.md#reset-a-password-or-lock-an-account)). Tras una solicitud, el formulario dice *Correo enviado: revisa también la carpeta de spam.*, lo mismo para todos, y su botón hace una cuenta atrás de 5 minutos, el intervalo por cuenta, antes de la siguiente solicitud; recargar la página mantiene la cuenta atrás. |
-| En caso contrario | Ese comando, abierto, bajo la advertencia: *La recuperación por correo electrónico no está disponible en esta instancia. Restablece tu contraseña desde la terminal del servidor o pide a tu administrador un enlace de restablecimiento de contraseña.* |
-| La página no puede leer la configuración de la instancia desde el servidor | Solo el consejo: *Pide a tu administrador un enlace de restablecimiento de contraseña: puede crear uno para tu cuenta.* |
+| Correo electrónico **Listo** y una `LIBREFOLIO_PUBLIC_URL` utilizable | **¿Olvidaste tu contraseña?** abre el formulario para ello, sin los comandos del servidor (se quedan en [Herramientas de línea de comandos](cli_tools.md#reset-a-password-or-lock-an-account)). Tras una solicitud, el formulario dice *Correo enviado: revisa también la carpeta de spam.*, lo mismo para todos, y su botón hace una cuenta atrás de 5 minutos, el intervalo por cuenta, antes de la siguiente solicitud; recargar la página mantiene la cuenta atrás. En una instancia gestionada, el consejo de la última fila aparece también bajo el formulario. |
+| En caso contrario, en tu propia instalación | Ese comando, abierto, bajo la advertencia: *La recuperación por correo electrónico no está disponible en esta instancia. Restablece tu contraseña desde la terminal del servidor o pide a tu administrador un enlace de restablecimiento de contraseña.* |
+| En caso contrario, en una instancia gestionada, o cuando la página no puede leer la configuración de la instancia desde el servidor | Solo el consejo: *Pide a tu administrador un enlace de restablecimiento de contraseña: puede crear uno para tu cuenta.* |
 
 Un administrador crea ese enlace en **Configuración › Administración › Usuarios**, incluso sin correo electrónico ([Enlaces de restablecimiento de contraseña](users.md#reset-links)).
 
@@ -420,7 +420,7 @@ Nunca esperan:
 | Caso | Texto |
 | --- | --- |
 | El correo puede salir | *Cuenta creada. Te estamos enviando un correo con un enlace para activarla: ábrelo en un plazo de 24 horas y luego inicia sesión. ¿No hay correo tras unos minutos? Revisa la carpeta de spam y luego inicia sesión con tu nombre de usuario y contraseña: se te ofrecerá un enlace nuevo.* |
-| La dirección del cliente ya había usado los correos correspondientes a `LIBREFOLIO_SIGNUP_EMAILS_PER_ADDRESS` registros (20 de forma predeterminada) en la última hora, o el límite por hora de la instancia está agotado | *Cuenta creada, pero el correo de activación no ha podido salir ahora. Inténtalo de nuevo en unos N minutos: inicia sesión con tu nombre de usuario y contraseña, y se te ofrecerá un enlace nuevo.* |
+| La dirección del cliente ya había usado los correos correspondientes a `LIBREFOLIO_SIGNUP_EMAILS_PER_ADDRESS` registros (20 de forma predeterminada) en la última hora, o el límite por hora de la instancia está agotado | *Cuenta creada. Correo de activación bloqueado por demasiados intentos: vuelve a intentarlo en unos N minutos introduciendo tu usuario y contraseña en la página de inicio de sesión para recibir uno nuevo.* |
 
 - N es exacto: el tiempo hasta que ambos contadores admitan un correo nuevo ([Límites en los correos de activación y restablecimiento de contraseña](#activation-limits)).
 - Detrás de un proxy inverso en el que LibreFolio no confía, en una dirección local (la configuración habitual de Docker), no se cuenta nada por dirección, así que el segundo texto nunca aparece ([Contraseñas olvidadas](#forgot-password)).

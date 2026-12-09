@@ -228,6 +228,10 @@ pipenv run ./dev.py db current
 # Cerca i vincoli CHECK mancanti: non cambia nulla, esce con 1 se ce ne sono
 pipenv run ./dev.py db check
 
+# Controlla il file alla ricerca di danni, come un ripristino controlla un archivio (integrità, chiavi esterne,
+# testo non UTF-8, migrazione): sola lettura, esce con 1 se trova qualcosa
+pipenv run ./dev.py db check --integrity
+
 # Elenca i codici valuta che non sono codici ISO: non cambia nulla, esce con 1 se ce ne sono
 pipenv run ./dev.py db currencies
 
