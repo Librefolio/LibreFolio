@@ -20,7 +20,7 @@ delivered. Before documenting behavior, open the code and check.
 
 | you are doing | read / use |
 |---|---|
-| anything under `mkdocs_src/**` | `.github/instructions/mkdocs.instructions.md` (MANDATORY — admonitions, i18n suffix strategy, style) |
+| anything under `mkdocs_src/**` | skill `docs-style` (MANDATORY — how a page reads, when to split, admonitions, tabs, diagrams, i18n suffix strategy) |
 | build / serve / gallery / links / translations | skill `devpy-mkdocs` (command reference) |
 | a page about a domain with history (providers, FIFO, FX, async I/O, EditBuffer) | skill `wiki-search` first — the devWiki may already document why |
 | referencing source files | run `pipenv run python LibreFolio_devWiki/check_source_paths.py`-style discipline: every path you cite must exist |
@@ -34,8 +34,9 @@ delivered. Before documenting behavior, open the code and check.
    change creates translation debt, note it in your report (page + sections).
 3. **Verify against code.** Commands, file paths, endpoint names, parameter names,
    counts ("N brokers", "M task types") — all checked against the repo *today*.
-4. **Admonitions**: empty line between the `!!!`/`???` header and the 4-space-indented
-   body (Prettier eats it otherwise). See the instructions file for the full style set.
+4. **Style**: follow skill `docs-style` — a photo of today (no history, no lot codes),
+   short blocks, what the user does first, one fact in one place, examples with invented
+   numbers; split a page instead of appending past its budget.
 5. **Images**: never invent gallery screenshots — the gallery is generated
    (`./dev.py mkdocs gallery`). Reference images only through the existing
    `data-category`/`data-name` mechanism; if a needed screenshot does not exist, say so

@@ -157,5 +157,5 @@ page). English equal to Italian and French and Spanish equal to English make the
 - **Diagrams**: Mermaid inline (no PNG); Mermaid and its ELK layout (`layout: elk`) are served from the site's own pinned copies (`./dev.py cache js`)
 - **Language**: Write in English (translations via pipeline)
 
-See `.github/instructions/mkdocs.instructions.md` for full style guide.
+See skill `docs-style` for the style guide.
 
