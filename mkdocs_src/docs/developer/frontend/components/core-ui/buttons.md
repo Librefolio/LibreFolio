@@ -238,7 +238,7 @@ Never add a grey of your own.
 | `danger` | A destructive action in a light place: a delete icon, «Reset all» |
 | `danger-solid` | The confirmation of a destructive change (`ConfirmModal` with `danger`) |
 | `warning` | The confirmation of a warning («Discard and close») |
-| `ai` | An action of the AI accent: AI Export's «Prepare», «Copy anyway», «Copy the ready text». A choice inside the AI panel stays a standard toggle or segment |
+| `ai` | An action of the AI accent: AI Export's «Prepare», «Copy anyway», «Copy the ready text». A choice inside the AI panel is a `segment` with `tone="ai"` |
 | `link`, `link-muted` | A link written as a button; the guide's icon (`DocsLink`, muted at rest, the link's colour on hover) |
 | `chip` | A control inside a banner; needs a `tone` (it throws without one) |
 | `bar-ghost`, `bar-solid`, `bar-link` | Only on the green sidebar, with the bar's own focus colour |
@@ -251,7 +251,9 @@ The colour roles each variant draws are listed in the skill `design-system`, «1
   18 px). `lg` with a word is full width (`w-full`): the submit of an auth card.
 - **`tone`** (`success`, `warning`, `danger`, `info`) is a state's colour: a `ghost` in that colour, the `chip` of a
   banner (mandatory there), the fill of a `pressed` toggle or a pressed `segment`. The colours come from
-  `BUTTON_TONES` and `STATUS_TONES.bannerChip` in `lib/theme/toneClasses.ts`.
+  `BUTTON_TONES` and `STATUS_TONES.bannerChip` in `lib/theme/toneClasses.ts`. `tone="ai"` is for a `segment` only: pressed,
+  it stands on the card in the AI accent, the choices of the AI Export panel (category, detail level, period); anywhere
+  else it throws.
 - **`tint`** is what the button stands on: a state's fill (the ✕ of a toast or a banner takes the fill's text, the hover
   a step down) or `current`, a fill of another colour whose text it inherits. A `tint` replaces the variant's colours.
 
@@ -272,6 +274,7 @@ Shapes change the box, never the colour.
 | `inline` | In a line of text: a hair of padding, the line's text size; `size` picks only the icon | `DocsLink` |
 | `pill` | Fully rounded | The presets of `L4Shock` |
 | `segment` | A filled toggle without a border, so the width never moves when pressed; inside a `ButtonGroup` every button is one | `CompactDurationBadge` |
+| `outline` | A `pressed` toggle drawn by its edge: on the card with the field's edge, off the panel with the subtle edge. For the legend of a chart, each button one of its lines with the line's colour as its swatch; a filter with a swatch elsewhere stays a `pressed` toggle. Never with `segment` or `tone` (it throws) | The legend of `PositionsReturnChart` |
 | `dashed` | A dashed edge: the row that **adds** something or shows more; on `secondary` and `chip` only | «Add currency» in `BrokerForm` |
 | `truncate` | The word may cut; the name shows while it is cut | The asset chips of `DataQualityIssueActions` |
 | `wrap` | The word may break on lines (a narrow section head) | `DistributionEditor`'s import |

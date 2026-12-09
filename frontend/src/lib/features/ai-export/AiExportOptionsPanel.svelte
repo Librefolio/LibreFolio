@@ -171,7 +171,7 @@
         <legend class="text-xs font-semibold text-lf-secondary">{labels.categoryLabel}</legend>
         <div class="grid grid-cols-2 gap-1 rounded-lg bg-lf-panel p-1">
             {#each selectionKinds as kind}
-                <Button label={labels.categoryLabels[kind]} segment size="sm" compact class="w-full" disabled={controlsDisabled} pressed={selectionKind === kind} onclick={() => setCategory(kind)} data-testid={`ai-export-category-${kind}`} />
+                <Button label={labels.categoryLabels[kind]} segment tone="ai" size="sm" compact class="w-full" disabled={controlsDisabled} pressed={selectionKind === kind} onclick={() => setCategory(kind)} data-testid={`ai-export-category-${kind}`} />
             {/each}
         </div>
         <p class="text-[11px] leading-4 text-lf-muted" data-testid="ai-export-category-help">{labels.categoryHelp[selectionKind]}</p>
@@ -222,6 +222,7 @@
                     label={labels.detailLevelLabels[detail]}
                     help={labels.detailLevelHelp[detail]}
                     segment
+                    tone="ai"
                     size="sm"
                     compact
                     class="w-full"
@@ -245,7 +246,7 @@
         </div>
         <div class="flex min-w-0 items-center gap-1 rounded-lg bg-lf-panel p-1">
             {#each AI_EXPORT_PERIOD_PRESETS.filter((preset) => preset !== 'custom') as preset}
-                <Button label={labels.periodPresetLabels[preset]} segment size="sm" compact truncate class="flex-1" disabled={controlsDisabled} pressed={periodPreset === preset} onclick={() => isPeriodPreset(preset) && (periodPreset = preset)} data-testid={`ai-export-period-${preset}`} />
+                <Button label={labels.periodPresetLabels[preset]} segment tone="ai" size="sm" compact truncate class="flex-1" disabled={controlsDisabled} pressed={periodPreset === preset} onclick={() => isPeriodPreset(preset) && (periodPreset = preset)} data-testid={`ai-export-period-${preset}`} />
             {/each}
             {#if periodPreset === 'custom'}
                 <div class="inline-flex shrink-0 items-center gap-0.5 rounded-md border border-lf-ai-line bg-lf-ai-soft px-1.5 py-0.5" data-testid="ai-export-period-custom">
@@ -262,7 +263,7 @@
                     />
                 </div>
             {:else}
-                <Button label={labels.periodPresetLabels.custom} segment size="sm" compact truncate class="flex-1" disabled={controlsDisabled} pressed={false} onclick={() => (periodPreset = 'custom')} data-testid="ai-export-period-custom" />
+                <Button label={labels.periodPresetLabels.custom} segment tone="ai" size="sm" compact truncate class="flex-1" disabled={controlsDisabled} pressed={false} onclick={() => (periodPreset = 'custom')} data-testid="ai-export-period-custom" />
             {/if}
         </div>
     </fieldset>
