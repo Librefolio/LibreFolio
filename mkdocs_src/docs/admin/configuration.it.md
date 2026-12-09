@@ -131,7 +131,7 @@ Nelle opzioni principali e nelle impostazioni di rischio riportate sotto, un val
 - **Variabili `LIBREFOLIO_SMTP_*`**: tutte spiegate in [Email](email.md#variables).
 - **`LIBREFOLIO_SIGNUP_EMAILS_PER_ADDRESS`**: un unico conteggio per le registrazioni, **Invia di nuovo il link** e **Password dimenticata?**. Superato il limite, un nuovo account viene creato e resta in attesa, e la sua email viene trattenuta.
 
-I file `.env` più vecchi possono ancora contenere `PORTFOLIO_BASE_CURRENCY`: LibreFolio lo ignora e i nuovi utenti partono dalla **Valuta predefinita** in [Impostazioni globali](settings.md).
+Una riga `PORTFOLIO_BASE_CURRENCY` nel file `.env` viene ignorata: i nuovi utenti partono dalla **Valuta predefinita** in [Impostazioni globali](settings.md).
 
 ??? info "🔒 HTTPS e reverse proxy — il cookie di sessione"
 

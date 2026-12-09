@@ -106,10 +106,8 @@ their name (BTP, BOT, CCT…). Bonds repaid at or below par, and other redemptio
   not settled yet: typically one of the last one or two working days. It is not imported this
   time, commission included, and a blue note says how many. Nothing to do: it arrives with your
   next export, once settled, still on the day you made it.
-- **Commissions saved without a link.** Importing their file again finds its rows as already
-  imported, and adds no link to them: you can link them from
-  the [selection bar](../index.md#linked-charges) of the Transactions page, where a disabled **Link** says why a
-  pair cannot be linked.
+- **Commissions saved without a link.** [Charges from an import](../linked-charges/index.md#import) says how to
+  link them.
 - **Rows with a missing number.** If a row has no quantity or no amount, LibreFolio reads it as
   it is: a missing amount counts as 0, and an operation that needs a quantity cannot be
   imported without one. A blue note lists these rows and asks you to check them. If the file looks

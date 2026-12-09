@@ -26,7 +26,7 @@ Save the file and import it into LibreFolio. If you choose CSV, don't open or re
     - a withholding labelled «Rit.…» with an order reference, such as «Rit. etf», to the sale of that order;
     - a withholding labelled «Rit.…» without an order reference, such as «Rit.cedola obb.» or «Rit.provento etf», to the dividend or coupon of the same date and security.
 
-    With no such row, or more than one, the charge stays a **Fee** or a **Tax** of its own, as do stamp duty (*Bollo*) and the other taxes. Importing a file again finds its saved rows as already imported, and adds no link to them: you can link them from the [selection bar](../index.md#linked-charges) of the Transactions page, where a disabled **Link** says why a pair cannot be linked.
+    With no such row, or more than one, the charge stays a **Fee** or a **Tax** of its own, as do stamp duty (*Bollo*) and the other taxes. Charges already saved without a link: [Charges from an import](../linked-charges/index.md#import).
 - **«Rit.provento etf» is a Tax**, linked to its dividend as above.
 - Both **CSV** and **XLSX** (Excel) formats are supported — not ods.
 - Account operations are denominated in EUR.

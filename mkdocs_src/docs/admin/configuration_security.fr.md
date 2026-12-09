@@ -190,7 +190,7 @@ Le champ **Adresse du serveur** des dialogues d'invitation et de réinitialisati
 [Utilisateurs](users.md#server-address) ne demande pas de données à l'adresse : la politique l'en empêcherait. Il
 charge une minuscule image transparente depuis l'adresse que vous avez saisie, `/api/v1/auth/address-probe.png`, que la
 politique autorise, et lit sa taille : une taille indique que **cette** instance répond à cette adresse, une autre
-qu'autre chose y répond. Les messages disent les mêmes choses qu'avant.
+qu'autre chose y répond.
 
 ### 🖼️ Protection des cadres {: #frame-protection }
 
@@ -295,7 +295,7 @@ SIGINT venant de Ctrl+C).
 
 | Variable | Valeur par défaut | Ce qu'elle fait |
 | --- | --- | --- |
-| `LIBREFOLIO_SHUTDOWN_TIMEOUT_SECONDS` | `8` | Le budget d'arrêt, en secondes : un nombre entier de `2` à `600`, ou `0` pour aucune limite, comme avant la version 1.3. Une valeur inutilisable n'empêche pas le serveur de démarrer, contrairement aux [options principales](configuration.md#main-options) : le journal indique `Shutdown budget setting cannot be used: the default applies`, et le budget reste à 8 secondes. |
+| `LIBREFOLIO_SHUTDOWN_TIMEOUT_SECONDS` | `8` | Le budget d'arrêt, en secondes : un nombre entier de `2` à `600`, ou `0` pour aucune limite. Une valeur inutilisable n'empêche pas le serveur de démarrer, contrairement aux [options principales](configuration.md#main-options) : le journal indique `Shutdown budget setting cannot be used: the default applies`, et le budget reste à 8 secondes. |
 | `UVICORN_TIMEOUT_GRACEFUL_SHUTDOWN` | 3/8 du budget | Combien de secondes uvicorn, le serveur web, attend les requêtes en cours : `3` avec le budget par défaut. L'image Docker et `./dev.py server` le calculent à partir du budget. Une valeur de votre cru l'emporte : gardez-la inférieure au budget, qui compte toujours pour l'arrêt complet. |
 
 Le budget est consommé dans cet ordre :

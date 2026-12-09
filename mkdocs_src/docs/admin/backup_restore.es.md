@@ -189,7 +189,7 @@ El comando imprime la ruta del archivo y su `SHA-256:`.
 
 ### 🗃️ Copias de seguridad conservadas en el servidor {: #kept-backups }
 
-Una copia de seguridad creada desde la aplicación o la línea de comandos ya no se elimina después de una hora: permanece en el servidor hasta que la elimines tú o hasta que la [limpieza automática](#backup-cleanup) la borre. Cada una tiene su propia carpeta en `backups/` del directorio de datos: momento de creación (UTC), origen (`ui` aplicación, `cli` línea de comandos) y un código corto que distingue dos copias de seguridad del mismo segundo. El archivo de dentro conserva su nombre habitual, `.zip`, `.lfbk` o `.tar`:
+Una copia de seguridad creada desde la aplicación o la línea de comandos permanece en el servidor hasta que la elimines tú o hasta que la [limpieza automática](#backup-cleanup) la borre. Cada una tiene su propia carpeta en `backups/` del directorio de datos: momento de creación (UTC), origen (`ui` aplicación, `cli` línea de comandos) y un código corto que distingue dos copias de seguridad del mismo segundo. El archivo de dentro conserva su nombre habitual, `.zip`, `.lfbk` o `.tar`:
 
 ```text
 backups/librefolio-backup-20261015-121500-ui-1a2b3c4d/librefolio-backup-20261015-121500.zip
@@ -202,14 +202,16 @@ backups/librefolio-backup-20261015-121500-ui-1a2b3c4d/librefolio-backup-20261015
 - 📅 fecha y hora de creación, y origen: aplicación o línea de comandos;
 - 🔐 tipo: sin cifrar, con contraseña ([segura](#secure)) o [sellada](backup_sealed.md#sealed);
 - 📏 tamaño y SHA-256: haz clic para copiar la suma de comprobación completa y compararla con la del archivo descargado;
-- 📦 **Una vez restaurada**: el espacio que ocupan sus contenidos una vez restaurados, sin comprimir, que es lo que ocupará una restauración; pasa el puntero por encima para ver sus partes: la base de datos, los archivos subidos, los informes del bróker y los demás archivos. Una copia de seguridad creada antes de que LibreFolio lo registrara muestra «—»;
+- 📦 **Una vez restaurada**: el espacio que ocupan sus contenidos una vez restaurados, sin comprimir, que es lo que ocupará una restauración; pasa el puntero por encima para ver sus partes: la base de datos, los archivos subidos, los informes del bróker y los demás archivos. Una copia de seguridad sin este dato muestra «—»;
 - ⬇️ **Descargar** y 🗑️ **Eliminar**, que borra la copia de seguridad del servidor de inmediato.
 
 !!! warning "💽 Descárgala y guárdala en otro lugar"
 
     Una copia de seguridad que se queda en el mismo disco que tus datos no es una copia de seguridad real: cuando se pierde el disco, los datos y sus copias se van juntos. Descarga el archivo y guárdalo en otro disco, un NAS o fuera de las instalaciones ([Mantener copias fuera del servidor](#keep-copies)).
 
-La lista muestra solo las copias de seguridad creadas por esta versión de LibreFolio. Los archivos sueltos `librefolio-backup-*.zip` de versiones anteriores en `backups/` no aparecen en la lista y LibreFolio nunca los elimina: bórralos tú mismo cuando ya no los necesites.
+??? info "Datos de una versión anterior"
+
+    Los archivos sueltos `librefolio-backup-*.zip` en `backups/`, dejados por una versión anterior, no aparecen en la lista y LibreFolio nunca los elimina: bórralos tú mismo cuando ya no los necesites.
 
 ### 🧹 Limpieza automática {: #backup-cleanup }
 

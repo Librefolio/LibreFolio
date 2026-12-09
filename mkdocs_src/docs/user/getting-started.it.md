@@ -98,7 +98,7 @@ dopo **Registrati**:
 
 Dopo la registrazione, torni alla pagina di accesso. Accedi con il tuo nome utente (o email) e la tua
 password. Digita il nome utente esattamente come l'hai scelto, maiuscole comprese. Se il tuo nome utente contiene
-una `@`, cosa che possono avere gli account creati prima della versione 1.3, accedi invece con il tuo indirizzo email.
+una `@`, accedi invece con il tuo indirizzo email.
 Se LibreFolio ti ha chiesto di confermare il tuo indirizzo email, apri prima il link che ti ha inviato via email:
 vedi [Se LibreFolio ti chiede di confermare la tua email](#verify-email).
 
