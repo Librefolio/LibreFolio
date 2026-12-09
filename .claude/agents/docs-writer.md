@@ -30,8 +30,10 @@ delivered. Before documenting behavior, open the code and check.
 1. **English only.** You write/extend `.en.md` files. Never touch `.it.md`, `.fr.md`,
    `.es.md`. Never machine-translate "just one line" yourself.
 2. **No translation runs on your own initiative.** The Aphra pipeline
-   (`./dev.py mkdocs translate …`) is launched only on explicit user request. If your
-   change creates translation debt, note it in your report (page + sections).
+   (`./dev.py mkdocs translate …`) runs once, at release end, for pages with large changes,
+   on explicit user request. Small, punctual changes are translated in the same lot by a
+   separate light agent, not by you (skill `docs-style`, «Language and translations»). Note
+   in your report which kind your change is (page + sections).
 3. **Verify against code.** Commands, file paths, endpoint names, parameter names,
    counts ("N brokers", "M task types") — all checked against the repo *today*.
 4. **Style**: follow skill `docs-style` — a photo of today (no history, no lot codes),
