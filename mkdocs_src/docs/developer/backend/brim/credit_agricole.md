@@ -16,7 +16,7 @@ splitting field todos — which the
 its reference.
 
 This page covers what is specific to Crédit Agricole. The user's view is
-[Crédit Agricole](../../../user/transactions/import/credit_agricole.md), where the plugin's `docs_url`
+[Crédit Agricole](../../../user/transactions/import/credit_agricole/index.md), where the plugin's `docs_url`
 points.
 
 !!! info "Why a set"
@@ -564,7 +564,7 @@ imported with 1.x (developer decision, 25/10/2026).
 
 ## 🔗 Related
 
-- [Crédit Agricole — user guide](../../../user/transactions/import/credit_agricole.md)
+- [Crédit Agricole — user guide](../../../user/transactions/import/credit_agricole/index.md)
 - [BRIM Plugin Guide → Multi-report plugins](../../architecture/patterns/brim_plugin_guide.md#report-sets)
 - [Danske Bank Importer](danske_bank.md)
 - [BRIM Architecture](architecture.md)

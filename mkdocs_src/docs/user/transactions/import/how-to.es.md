@@ -133,7 +133,7 @@ Según lo que encuentre **Procesar**, pueden aparecer hasta tres pasos antes de 
 
 ??? warning "🔧 Correcciones — cuando el importador registró filas que no pudo entender por completo"
 
-    El importador registró filas que no pudo entender por completo — actualmente, filas de informes de [Crédit Agricole](credit_agricole.md) y [Danske Bank](danske-bank/index.md).
+    El importador registró filas que no pudo entender por completo — actualmente, filas de informes de [Crédit Agricole](credit_agricole/index.md) y [Danske Bank](danske-bank/index.md).
 
     <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
         <img class="gallery-img" data-category="brokers" data-name="import-wizard-fix-step" alt="Asistente de importación — Paso Correcciones con filas marcadas">
