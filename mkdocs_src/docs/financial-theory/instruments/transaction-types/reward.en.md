@@ -1,4 +1,4 @@
-# 🎁 ![](../../../static/icons/transactions/reward.png){: width="32" style="vertical-align: middle;" } Reward
+# ![](../../../static/icons/transactions/reward.png){: width="32" style="vertical-align: middle;" } Reward
 
 A **Reward** records units of an asset you receive as a payment in kind: crypto staking, an airdrop, a free share from a
 platform. No cash moves. The units arrive, and their value on the day they arrive is **income**.
