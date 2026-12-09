@@ -1,0 +1,26 @@
+# 🧰 L'espace de travail groupé {: #bulk-workspace }
+
+L'espace de travail groupé est une grille de lignes de brouillon — marquées **nouvelle**, **modifiée** ou **supprimée** — où vous préparez les modifications avant de les écrire :
+
+- **Ajouter une ligne**, **Importer** et **Tout réinitialiser** se trouvent au-dessus de la grille. Cocher des lignes affiche la barre de sélection en haut du tableau — elle descend dans la barre du bas quand vous faites défiler — avec **Réinitialiser la sélection**, **Lier les frais**, **Délier les frais**, **Supprimer la sélection** et, pour une paire correspondante, **🔗 Promouvoir en paire**, chacune avec le nombre de lignes qu'elle traite. Une action qui ne s'applique pas aux lignes cochées n'apparaît pas ; une action qui s'applique mais est bloquée apparaît désactivée et dit pourquoi — **Promouvoir en paire**, par exemple, quand l'une des deux a encore des frais liés.
+- Les lignes sont vérifiées au fur et à mesure : les problèmes apparaissent en haut sous *Des erreurs de validation ont été trouvées*, et un clic vous amène à la ligne. Avec beaucoup de lignes, la vérification automatique se met en pause — appuyez sur **⚡ Valider maintenant** avant d'enregistrer.
+- Lorsque deux lignes ressemblent aux deux moitiés d'un même transfert ou échange, une bannière verte propose de les **Fusionner** — deux nouvelles lignes, deux lignes enregistrées, ou une de chaque. Lorsqu'elle propose plus d'une paire, **Tout fusionner (N)** les fusionne d'un coup. Quand les deux lignes d'une paire ont une description différente ou des étiquettes différentes, un seul choix s'applique à toutes les paires : **Tout à gauche** conserve la description et les étiquettes de la première ligne, telle que la bannière la liste ; **Tout à droite**, celles de la deuxième ligne ; **Combiner**, l'option par défaut, conserve les deux descriptions et les étiquettes des deux lignes. Une description contient au maximum 500 caractères, comme pour toute transaction : avec **Combiner**, une paire dont les deux descriptions réunies dépasseraient cette limite n'est pas fusionnée, et un message indique combien de paires ont été laissées de côté — fusionnez-les une par une avec **Fusionner**, où vous pouvez raccourcir la description.
+- Lorsque l'autre moitié est déjà enregistrée mais absente de l'espace de travail groupé — un transfert dont vous avez importé le premier côté le mois dernier, par exemple —, le bouton 💡, au-dessus de la grille et dans le menu de la ligne, propose de l'ajouter : une fois qu'elle est là, la bannière propose la paire.
+- **Tout enregistrer** écrit tout d'un coup. S'il existe des suggestions de fusion que vous n'avez pas examinées — le 💡 jamais ouvert, la bannière verte jamais cliquée —, il demande d'abord (*Suggestions que vous n'avez pas examinées*) : **Afficher les suggestions** ouvre la liste du 💡, ou amène la bannière à l'écran ; **Enregistrer quand même** poursuit. Une fois que vous les avez examinées, il ne redemande plus jusqu'à ce que vous fermiez l'espace de travail groupé. **Annuler** ferme l'espace de travail groupé, en demandant d'abord si vous avez des modifications non enregistrées.
+
+??? warning "🚦 Bannières après un import — quand elles apparaissent"
+
+    Après un import, des bannières au-dessus de la grille listent ce qu'il faut vérifier avant **Tout enregistrer** :
+
+    - **rouge** — les lignes que l'importateur n'a pas entièrement comprises : **Tout enregistrer** reste désactivé jusqu'à ce que vous les complétiez ;
+    - **orange** — des champs dérivés automatiquement à vérifier : **Tout enregistrer** vous demande d'abord de cliquer sur **Vérifier** ou sur **Enregistrer quand même** ;
+    - **orange, dates** — les lignes datées d'avant le 1er janvier 1900, listées une par une (cliquez sur une ligne pour aller à la ligne correspondante) : **Tout enregistrer** demande une seule fois pour toutes (*Oui, les dates sont correctes*). Une date aussi ancienne est généralement une faute de frappe ; une fois confirmée, elle est enregistrée comme n'importe quelle autre.
+    - **orange** — les lignes qui peuvent être des divisions d'actions (imports Revolut et Trading212) : liez un événement Division à chacune, ou créez-le depuis la bannière ; voir [Revolut](import/revolut.md#stock-splits).
+
+    Cliquez sur une bannière pour déplier sa liste, puis sur une entrée : la grille passe à la page de cette ligne et la met en évidence. Les problèmes de solde listent les lignes qui les causent (*Lignes de l'espace de travail groupé : …*), et un clic ouvre la première dans l'ordre de tri actuel. Si vos filtres de colonnes masquent la ligne, un message vous en informe.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="transactions" data-name="bulk-todo-banner" alt="Espace de travail groupé avec la bannière des champs à vérifier dépliée et la ligne de l'entrée cliquée mise en évidence dans la grille">
+</div>
+
+Après un enregistrement, ou après une action **Promouvoir en paire** ou **Séparer la paire**, la page Transactions efface sa sélection, car ces lignes ont pu changer ; la fermeture ou l'annulation la conserve. Si une action **Promouvoir en paire** ou **Séparer la paire** est refusée, rien ne change : un message d'erreur en explique la raison, et la confirmation reste ouverte.
