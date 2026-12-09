@@ -288,6 +288,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - **Le résultat du PAC se lit comme celui du rééquilibreur.** La carte des liquidités est **Resté en liquidités**, toutes les liquidités à la fin du plan, devise par devise ; **Frais et commissions** montre ce que coûte le plan ; l'en-tête et la **Preuve** montrent le score, avec les départages en dessous ; le tableau d'allocation a les lignes de liquidités, les **Liquidités libres** et les coûts de la base, et ses parts font 100 %.
 - Dans le résultat des planificateurs, la part du score appelée «Distance/F» est maintenant **Distance en argent**, et l'aide de la priorité dit qu'elle ne départage que des plans de même score ; en italien et en espagnol, les liquidités ont un seul nom partout.
 - Dans l'étape **Stratégie** du PAC, le tableau du coût maximal dit à quel montant se rapportent ses chiffres : la base des cibles, et non plus « votre total ».
+- **Copier la répartition actuelle**, quand le bouton est désactivé, dit maintenant pourquoi dans son info-bulle : choisissez d'abord la devise de valorisation, ou copiez d'abord une répartition depuis LibreFolio.
 
 #### 🤖 Export IA
 
