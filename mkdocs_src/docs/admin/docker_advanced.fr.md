@@ -39,7 +39,7 @@ Où se lancent les commandes de cette page :
 ## 🏗️ Architecture
 
 L’image est **destinée uniquement à l’exécution** : l’application web (SvelteKit) et la documentation (MkDocs) sont construites sur l’hôte puis copiées dedans ; `./dev.py docker build` le fait pour vous.
-Étapes de construction, contenu et démarrage : [Vue d’ensemble de l’architecture → Image Docker](../developer/architecture/overview.md#docker-image).
+Étapes de construction, contenu et démarrage : [Vue d’ensemble de l’architecture → Image Docker](../developer/architecture/overview/docker.md#docker-image).
 
 ## 📄 `docker-compose.yml`
 

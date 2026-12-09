@@ -256,7 +256,7 @@ error). The interface adds one translated line to the sync row and to the sync t
 `bulk_upsert_prices()` writes `open`, `high`, `low` and `close` through
 `truncate_priceHistory()` (`backend/app/db/precision.py`): 12 decimal places, then 15
 significant digits, both rounded down — what a `RealDecimal(24, 12)` column reads back (see
-[Decimal Columns](../../architecture/database/index.md#decimal-columns)). That truncation is
+[Decimal Columns](../../architecture/database/column_types.md#decimal-columns)). That truncation is
 for a provider's long floats. A value that is not finite, or has more digits before the
 decimal point than its column (12 for a price, 24 for the volume), fits no truncation: a
 provider's call drops every date holding one before any slice is written (W-B58: a value
@@ -445,7 +445,7 @@ refused since N68.
 **Unknown timezone** (Z-36). `_exchange_zone()`, private to the plugin, gives the name's
 `ZoneInfo`, or None. On a server whose timezone database lacks the name (Windows outside Docker
 without the PyPI `tzdata` package, a minimal container; the
-[Docker image](../../architecture/overview.md#docker-image) installs one) the current value is
+[Docker image](../../architecture/overview/docker.md#docker-image) installs one) the current value is
 dated in UTC: the day before for the part of a session that falls before UTC midnight, such as
 Sydney's or Auckland's. For an Area/Location name (`Europe/Rome`) the plugin then logs a warning
 once per name and process, *Exchange timezone unknown to this server's timezone database: the
@@ -996,7 +996,7 @@ The fallback is the most recent `PriceHistory` row whose close reads a number
 `_FALLBACK_PAGE`), answered with `source: "db:last_known"`; with none, the item has
 `value: null` and `error: "No price data available"`. A close the file holds as ±inf, or as no
 number, reads `None` through `RealDecimal`
-([Decimal Columns](../../architecture/database/index.md#decimal-columns)) and is passed over;
+([Decimal Columns](../../architecture/database/column_types.md#decimal-columns)) and is passed over;
 before, `Decimal(str(None))` raised, and the whole bulk call, every asset, answered 500.
 The fallbacks are read once the live quotes are in (MF-SEC9c): `_last_readable_prices()` reads the latest row of
 every asset without a quote in one grouped query, and looks up alone, one after the other, only an asset whose latest

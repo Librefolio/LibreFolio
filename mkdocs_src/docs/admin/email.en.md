@@ -377,5 +377,5 @@ answer takes a while to fail.
   in the container
 - 📂 **[Filesystem Structure](filesystem.md)** — Where the log is kept
 - 👤 **[Profile](../user/settings/profile.md)** — The email address of your account
-- 🧑‍💻 For developers: **[Email Service (SMTP)](../developer/backend/email.md)** — How the service
+- 🧑‍💻 For developers: **[Email Service (SMTP)](../developer/backend/email/index.md)** — How the service
   works inside

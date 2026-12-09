@@ -20,7 +20,7 @@ a type was stored as it came (a hand-written CSV could store `dividend`), and on
 know broke every later read of the asset's events (`LookupError`, a 500). The post-migration fix
 `event_types` repairs the rows stored that way, once, at the first start after the upgrade
 (decision 23 of release 1.3; see
-[Post-migration fixes](../../architecture/database/index.md#post-migration-fixes)).
+[Post-migration fixes](../../architecture/database/post_migration.md#post-migration-fixes)).
 
 ---
 

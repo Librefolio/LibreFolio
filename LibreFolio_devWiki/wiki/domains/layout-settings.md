@@ -88,7 +88,7 @@ graph TD
 |------|------|
 | Primary mkdocs | `mkdocs_src/docs/developer/frontend/styling.md` |
 | i18n mkdocs | `mkdocs_src/docs/developer/frontend/i18n.md` |
-| Settings mkdocs | `mkdocs_src/docs/developer/architecture/settings.md` |
+| Settings mkdocs | `mkdocs_src/docs/developer/architecture/settings/index.md` |
 | App layout | `frontend/src/routes/(app)/+layout.svelte` |
 | Header | `frontend/src/lib/components/layout/Header.svelte` |
 | Sidebar | `frontend/src/lib/components/layout/Sidebar.svelte` |

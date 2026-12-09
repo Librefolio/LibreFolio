@@ -767,7 +767,7 @@ The response may still include `wac_results`, but the issue makes
 
 Since W-B58, a stored decimal that is no number — a text, or a REAL ±inf that an
 older version or another tool left — reads back as `None` instead of raising
-(`RealDecimal`, see [Decimal Columns](../../architecture/database/index.md#decimal-columns)).
+(`RealDecimal`, see [Decimal Columns](../../architecture/database/column_types.md#decimal-columns)).
 The facade does not stop on such a row: `cost_movement_from_transaction()` skips a
 row whose quantity reads `None`, takes a `BUY` whose amount reads `None` for a free
 purchase, and an acquisition whose cost basis reads `None` for one of unknown cost,

@@ -25,18 +25,18 @@ Set up your local development environment and learn the daily workflow:
 
 ## 🏗️ Architecture & Technologies
 
-- 🗺️ **[System Overview](architecture/overview.md)** — High-level system diagrams, tech stack, and design decisions
+- 🗺️ **[System Overview](architecture/overview/index.md)** — High-level system diagrams, tech stack, and design decisions
 - 🧩 **Technologies & Patterns**:
     - ⚡ [Async Architecture](architecture/patterns/async.md) — async/await, aiosqlite, non-blocking I/O
     - 🔌 [Registry & Plugin System](architecture/patterns/registry_pattern.md) — Provider plugins for BRIM, Assets, FX
     - 🧰 [Tool Plugins](architecture/patterns/tool_plugins.md) — Atomic, typed calculations behind a versioned catalogue (today two Tools on one planner engine: the PAC allocator and the Portfolio rebalancer), each computed in a spawned process the executor owns
     - 🗄️ [Database Migrations](architecture/patterns/alembic.md) — Alembic workflow, SQLite batch mode
-    - ⚙️ [Configuration](architecture/settings.md) — `.env` loading, Pydantic `BaseSettings`, global settings (admin options: [Configuration](../admin/configuration.md))
+    - ⚙️ [Configuration](architecture/settings/index.md) — `.env` loading, Pydantic `BaseSettings`, global settings (admin options: [Configuration](../admin/configuration.md))
 - 🔐 **Core Systems**:
     - 🛡️ [Security & Authentication](architecture/security/index.md) — JWT cookies, endpoint protection
     - 👤 [Users & Roles](architecture/users_and_brokers.md) — Login flow, session, user roles
-    - 🔑 [Access Control (RBAC)](architecture/access_control.md) — Broker sharing permissions
-    - ⚙️ [Settings System](architecture/settings.md) — SETTINGS_REGISTRY, user vs global storage, base-currency resolution
+    - 🔑 [Access Control (RBAC)](architecture/access_control/index.md) — Broker sharing permissions
+    - ⚙️ [Settings System](architecture/settings/index.md) — SETTINGS_REGISTRY, user vs global storage, base-currency resolution
     - 🧹 [Cache Registry & Admin](architecture/settings_cache.md) — named theine caches, `/settings/cache/*` admin endpoints
 - 🗃️ **Database Schema**:
     - 📊 [Overview](architecture/database/index.md) — ER diagram, design philosophy
@@ -54,7 +54,7 @@ Set up your local development environment and learn the daily workflow:
     - 🔀 [FX Configuration & Routing](backend/fx/configuration.md) — Chain routing algorithm
     - 🔌 [FX Providers](backend/fx/providers/index.md) — ECB, FED, BOE, SNB technical details
 - 📉 **[Risk Engine](backend/risk/architecture.md)** — Bulk risk analytics behind `/api/v1/risk`: plugin catalogue, eligibility verdicts, simulation and optimization in spawned worker pools
-- 📧 **[Email Service (SMTP)](backend/email.md)** — Optional transactional email: configuration from the environment only, SMTP transport, hourly budget, messages in four languages, configuration checks
+- 📧 **[Email Service (SMTP)](backend/email/index.md)** — Optional transactional email: configuration from the environment only, SMTP transport, hourly budget, messages in four languages, configuration checks
 - 🗃️ **[Database Schema](architecture/database/index.md)** — SQLite schema split by subsystem (Users, Brokers, Assets, FX)
 
 ---

@@ -141,7 +141,7 @@ Adding, editing and removing users only change the panel's local list; nothing i
   deleted
 - `GET /users/search` — candidates for **Add user**
 
-See [Broker Sharing (User Guide)](../../../../../user/brokers/sharing.md) and [Access Control (RBAC)](../../../../architecture/access_control.md) for details.
+See [Broker Sharing (User Guide)](../../../../../user/brokers/sharing.md) and [Access Control (RBAC)](../../../../architecture/access_control/broker_roles.md) for details.
 
 ---
 

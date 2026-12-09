@@ -30,7 +30,7 @@ Each release ships one migration: `004_release_1_2_0_schema` for 1.2, `005_relea
 and the next there is exactly one migration file, `00N_release_<version>_schema`, on the head of the previous
 release: every schema change of the cycle edits that file, never a new revision, and there is no fold at the end.
 Workstreams working in parallel each edit it on their own branch, and their steps are merged into that one file
-(never `alembic merge`, never a second head). A file inside a released tag is frozen. The chain as it stands is in [Migrations](../database/index.md#migrations).
+(never `alembic merge`, never a second head). A file inside a released tag is frozen. The chain as it stands is in [Migrations](../database/migrations.md#migrations).
 
 1. **Edit the release's file, never add a revision.** A schema change of the cycle goes into the steps of
    `00N_release_<x_y_z>_schema.py` (`006_release_1_4_0_schema.py` for 1.4), each step checking before it acts so that
@@ -59,7 +59,7 @@ in their order; its docstring maps each retired id to its step, and the schema t
 A database stamped with a retired id comes from an unreleased build. It is brought forward by hand, with the
 procedure the developer journal keeps, never by code in the app: the server does not start on it, and a backup at
 such an id is refused as from a newer LibreFolio (see «Retired revision ids» in
-[Migrations](../database/index.md#migrations)).
+[Migrations](../database/migrations.md#migrations)).
 
 ## 🗂️ Indexes: Only the Ones a Query Uses {: #indexes }
 

@@ -340,7 +340,7 @@ The deletion follows the same rule as deleting one's own account ([Profile](../u
 
     Whoever is signed in with that account is signed out at the next request. If the deletion fails for a technical reason, nothing is deleted. If the dialog cannot load what the deletion would take, it does not let you delete: close it and try again.
 
-How the rule works: [Deleting an Account](../developer/architecture/access_control.md#admin-account-deletion), for developers.
+How the rule works: [Deleting an Account](../developer/architecture/access_control/account_deletion.md#admin-account-deletion), for developers.
 
 ---
 
@@ -350,4 +350,4 @@ How the rule works: [Deleting an Account](../developer/architecture/access_contr
 - ⚙️ **[Global Settings](settings.md)** — «Who Can Sign Up»: the **Registration** setting
 - 🛠️ **[Command-Line Tools](cli_tools.md)** — «Manage Users»: most of these tasks, without a browser
 - 👤 **[Profile](../user/settings/profile.md)** — Your own account and how to delete it
-- 🧑‍💻 For developers: **[Administrator API](../developer/architecture/access_control.md#admin-user-api)** and **[Settings Components](../developer/frontend/components/features/settings.md#userstab)**
+- 🧑‍💻 For developers: **[Administrator API](../developer/architecture/access_control/admin_api.md#admin-user-api)** and **[Settings Components](../developer/frontend/components/features/settings.md#userstab)**
