@@ -338,7 +338,7 @@ average-cost lines and, since Y-30, the market price series.
 
 `analysis_failure_codes(response)` reads them back: the sorted unique codes of the issues that carry `fails_analysis`.
 The AI Export declares a `FAILED` asset with them instead of exporting its lots (see
-[Snapshot Data Tables](../../architecture/patterns/ai_export_composition.md#snapshot-data-tables)). A `DEGRADED`
+[Snapshot Data Tables](../../architecture/patterns/ai_export_composition/snapshot_tables.md#snapshot-data-tables)). A `DEGRADED`
 analysis is not concerned: its gaps are isolable, and its figures stay.
 
 ### 💱 FX Conversion {: #fx-conversion }

@@ -85,7 +85,8 @@ abstract methods, exact signatures, return types, the cache TTL table, thread is
 worked examples — **always read the developer guide**, which is the source of truth:
 
 - **Asset Plugin Guide** —
-  `mkdocs_src/docs/developer/architecture/patterns/asset_plugin_guide.md` (the central how-to)
+  `mkdocs_src/docs/developer/architecture/patterns/asset_plugin_guide/` (the central how-to: `index.md`, then `contract.md`,
+  `search.md`, `calls.md`)
 - **Asset Search & Link-Finder** —
   `mkdocs_src/docs/developer/backend/assets/search_link_finder.md`
   (for `search` / `resolve_url` / `hints`, the three-layer discovery stack)

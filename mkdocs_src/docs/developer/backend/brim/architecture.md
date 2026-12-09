@@ -43,7 +43,7 @@ reached only from the review's **Import**, and only for a [report set](#report-s
 
 1. **Upload** — The user uploads one or more broker export files. They can be dragged into the broker page or accessed from the Files tab. The wizard sends every file of one session with the same `batch_id`: the files uploaded together for one broker form a [report set](#report-sets) when a report-set plugin reads them.
 
-2. **Plugin Detection** — BRIM auto-discovers `BRIMProvider` classes from the plugin folders of `backend/app/services/brim_providers/` (`<code>/plugin.py`, see [Plugin layout and translations](#plugin-layout)) and asks every plugin's `can_parse(file_path)`; the plugins that accept the file are stored in its sidecar as `compatible_plugins`, highest `detection_priority` first. The wizard pre-selects a plugin per file: the report-set plugin that recognises it, else the broker's `default_import_plugin` when compatible, else the first compatible plugin. The Generic CSV provider (`broker_generic_csv`, `detection_priority` 0) is not a catch-all: it recognises columns from their header names and aliases (`HEADER_MAPPINGS`, no manual mapping), and its `can_parse` accepts only a `.csv` whose header row names both a date and a type column. A file that no plugin recognises is offered every plugin; parsing it with a single-file plugin re-runs that plugin's `can_parse`, whose refusal answers HTTP 400 with the plugin's reason ([`cannot_parse_reason`](../../architecture/patterns/brim_plugin_guide.md#cannot-parse-reason)) and moves the file to `failed/`. The file's list of compatible plugins is stored with the app version that detected it (`plugins_signature`): after an update, the first read of an original detected by another version detects it again and saves the new list, so a plugin added or changed since the upload is offered for older files (combined files are never detected again). See [The lifecycle of `compatible_plugins`](../../architecture/patterns/brim_plugin_guide.md#compatible-plugins-lifecycle).
+2. **Plugin Detection** — BRIM auto-discovers `BRIMProvider` classes from the plugin folders of `backend/app/services/brim_providers/` (`<code>/plugin.py`, see [Plugin layout and translations](#plugin-layout)) and asks every plugin's `can_parse(file_path)`; the plugins that accept the file are stored in its sidecar as `compatible_plugins`, highest `detection_priority` first. The wizard pre-selects a plugin per file: the report-set plugin that recognises it, else the broker's `default_import_plugin` when compatible, else the first compatible plugin. The Generic CSV provider (`broker_generic_csv`, `detection_priority` 0) is not a catch-all: it recognises columns from their header names and aliases (`HEADER_MAPPINGS`, no manual mapping), and its `can_parse` accepts only a `.csv` whose header row names both a date and a type column. A file that no plugin recognises is offered every plugin; parsing it with a single-file plugin re-runs that plugin's `can_parse`, whose refusal answers HTTP 400 with the plugin's reason ([`cannot_parse_reason`](../../architecture/patterns/brim_plugin_guide/refusals.md#cannot-parse-reason)) and moves the file to `failed/`. The file's list of compatible plugins is stored with the app version that detected it (`plugins_signature`): after an update, the first read of an original detected by another version detects it again and saves the new list, so a plugin added or changed since the upload is offered for older files (combined files are never detected again). See [The lifecycle of `compatible_plugins`](../../architecture/patterns/brim_plugin_guide/index.md#compatible-plugins-lifecycle).
 
 3. **Parse & Preview** — The selected plugin's `parse()` method returns a `BRIMParseOutput` containing standardized `TXCreateItem` objects, warnings, extracted assets, optional field TODOs, and optional per-asset notices. **Nothing is saved yet.** The user sees a table of parsed transactions before proceeding. A report set is first combined into one file (step 3a, see [Report sets](#report-sets)), and that combined file is what gets parsed; its parse also returns the bank's truth points (`checkpoints`, `verifications`) and the broker's `history_start`.
 
@@ -66,7 +66,7 @@ reached only from the review's **Import**, and only for a [report set](#report-s
 Some banks split one account across several exports — Danske Bank (`broker_danske_bank/plugin.py`) is read
 from a custody export and a cash export, Crédit Agricole (`broker_credit_agricole/plugin.py`, since 2.0.0) from
 a securities export and an account export. Both build on `brim_report_set_core.py`
-([BRIM Plugin Guide → The shared core](../../architecture/patterns/brim_plugin_guide.md#report-set-core)). A **report-set plugin** declares the export roles it combines
+([BRIM Plugin Guide → The shared core](../../architecture/patterns/brim_plugin_guide/report_sets.md#report-set-core)). A **report-set plugin** declares the export roles it combines
 (`report_roles`; `is_report_set_plugin` is true when the list is not empty), and its exports are
 imported as one set:
 
@@ -84,11 +84,11 @@ imported as one set:
 - **History and gap-fix** — the parse of a combined file applies the broker history already in
   LibreFolio (`apply_history`): checkpoints older than the eve of the history start are dropped,
   because what precedes the history is already represented; on a later import, a checkpoint from the
-  history start on closes a gap ([The history start (H0)](../../architecture/patterns/brim_plugin_guide.md#report-set-history)).
+  history start on closes a gap ([The history start (H0)](../../architecture/patterns/brim_plugin_guide/report_set_zones.md#report-set-history)).
   The review then continues to the `gapFix` step described above.
 
 The plugin contract and the API payloads are in
-[Multi-report plugins (report sets)](../../architecture/patterns/brim_plugin_guide.md#report-sets).
+[Multi-report plugins (report sets)](../../architecture/patterns/brim_plugin_guide/report_sets.md#report-sets).
 
 ---
 
@@ -193,7 +193,7 @@ serialised by the server no matter how parallel the client was.
 | **Upload** | `save_uploaded_file` runs in `asyncio.to_thread`. A thread is enough: the transfer itself is the OS's work; we only write the file and re-read it to sniff compatible plugins |
 | **Plugin discovery** | `auto_discover()` (`backend/app/services/platform/provider_registry.py`) imports the plugin modules once, under the registry's own `RLock`, and marks discovery done only after every module has run. The first uploads after a start run on worker threads: one that arrives mid-discovery waits for the full catalogue instead of detecting against a half-filled one |
 | **Parse** | `backend/app/services/brim/brim_parse_pool.py` — a **lazy** `ProcessPoolExecutor`, `min(cpu_count, 4)` workers. Parsing is CPU work: a thread would leave it serialised by the GIL. With the opt-in [warm-up](#parse-pool-warm-up), its forkserver starts at application startup preloaded with the BRIM module and every plugin, so each worker is born with them; with it off nothing is preloaded, and each worker imports them at its first parse |
-| **Sidecar writes** | Every write of a broker's sidecars holds that broker's lock (`broker_metadata_lock`: a re-entrant thread lock plus an advisory `flock` on `broker_reports/.locks/broker_<id>.lock`, created `0600` and opened with `O_NOFOLLOW` — a symbolic link in its place makes the lock raise `OSError` as it is entered, and the write it guards does not run). `combine_set` holds it, in a worker thread, from the reuse check to the save of the combined file: analysing the same set twice — a double click, two tabs — reuses the first combined file instead of building a second one. See [The broker metadata lock](../../architecture/patterns/brim_plugin_guide.md#broker-metadata-lock) |
+| **Sidecar writes** | Every write of a broker's sidecars holds that broker's lock (`broker_metadata_lock`: a re-entrant thread lock plus an advisory `flock` on `broker_reports/.locks/broker_<id>.lock`, created `0600` and opened with `O_NOFOLLOW` — a symbolic link in its place makes the lock raise `OSError` as it is entered, and the write it guards does not run). `combine_set` holds it, in a worker thread, from the reuse check to the save of the combined file: analysing the same set twice — a double click, two tabs — reuses the first combined file instead of building a second one. See [The broker metadata lock](../../architecture/patterns/brim_plugin_guide/index.md#broker-metadata-lock) |
 | **File reads** | The preview and download routes (`get_brim_file_preview`, `download_file` in `backend/app/api/v1/brokers/files.py`) resolve the file's path in a worker thread, `await asyncio.to_thread(storage.get_file_path, file_id)`: `get_file_path` (`backend/app/services/brim/storage.py`) finds and reads the sidecar. `./dev.py test utils gate-event-loop-io` fails on any direct call of a synchronous function of `backend/app/services/brim/` (storage, combined_files, parsing, candidates, duplicates) inside an `async def` of `backend/app/api/v1/`. See the [Event Loop Blocking Rule](../../architecture/patterns/async.md) |
 | **Candidate search** | `search_asset_candidates_bulk` issues **one** query per file instead of up to five per extracted asset — one per chunk of 500 conditions, each name's seven identifier `ILIKE`s counted one by one (MF-SEC9a) — then applies the same five priorities in memory, in a worker thread (`_classify_candidates` over plain `_CandidateView`s, `asyncio.to_thread`; MF-SEC9g): exact ISIN and ticker through an index that keeps the universe's order, each needle's `LIKE` pattern compiled once. On the event loop, a large universe with generic names held it for seconds to minutes |
 | **Frontend** | `lib/features/transactions/import/requestConcurrency.ts` — `mapWithConcurrency` bounds the upload and parse loops instead of awaiting one file at a time |
@@ -402,14 +402,14 @@ carries a small set of keys the correction step reads directly (`split_hint`,
 to open an issue on GitHub under its message.
 
 The full contract, with worked examples from `broker_credit_agricole/plugin.py`, is in
-[Talking to the import wizard](../../architecture/patterns/brim_plugin_guide.md#talking-to-the-import-wizard).
+[Talking to the import wizard](../../architecture/patterns/brim_plugin_guide/wizard.md#talking-to-the-import-wizard).
 
-Plugins are auto-discovered once per process, the first time the registry is used (see *Plugin discovery* under *Concurrency & off-loading* above). See the [BRIM Plugin Guide](../../architecture/patterns/brim_plugin_guide.md) for a complete walkthrough of creating a new plugin.
+Plugins are auto-discovered once per process, the first time the registry is used (see *Plugin discovery* under *Concurrency & off-loading* above). See the [BRIM Plugin Guide](../../architecture/patterns/brim_plugin_guide/index.md) for a complete walkthrough of creating a new plugin.
 
 ### 🚮 Rows left out {: #brim-row-skips }
 
 A plugin leaves a row out only for a reason it can name: *known rows quietly, unknown rows loudly* (lot W-B86;
-the rule and the helper are in [BRIM Plugin Guide → Rows left out](../../architecture/patterns/brim_plugin_guide.md#row-skips)).
+the rule and the helper are in [BRIM Plugin Guide → Rows left out](../../architecture/patterns/brim_plugin_guide/wizard.md#row-skips)).
 A row the plugin knows it may drop gets no notice, at most one log line (Scalable, Revolut and Trading 212 write one). A row it does not recognise, does not
 import yet or cannot read goes to one of two shared `warning` notices, built by `RowSkips` in `_brim_io.py`: each
 carries the count, one evidence table (the file's header, a last column *Reason*, the rows and their 1-based lines)
@@ -536,12 +536,12 @@ translations, and shows the English fallback (post-1.2 backlog, U-B1). The wizar
 plugin's notices and refusals (`importWizard.brimNotice.<code>`, `importWizard.brimEvidence.<code>`,
 `importWizard.parseRefusal.<code>`) belongs to no plugin: it lives in the `importWizard` subsystem.
 
-How to write the folder and its keys: [BRIM Plugin Guide → Auto-Discovery](../../architecture/patterns/brim_plugin_guide.md#auto-discovery)
-and [Register the name and description](../../architecture/patterns/brim_plugin_guide.md#plugin-name-i18n).
+How to write the folder and its keys: [BRIM Plugin Guide → Auto-Discovery](../../architecture/patterns/brim_plugin_guide/contract.md#auto-discovery)
+and [Register the name and description](../../architecture/patterns/brim_plugin_guide/registration.md#plugin-name-i18n).
 
 ### 🎛️ Settings {: #brim-settings }
 
-The import plugins belong to the `brim` family of the [plugin settings](../../architecture/patterns/plugin_settings.md),
+The import plugins belong to the `brim` family of the [plugin settings](../../architecture/patterns/plugin_settings/index.md),
 with the same rules as the price sources: personal (`user`) and instance-wide (`system`) fields, and
 secrets of both scopes, encrypted with the instance key. A plugin that declares a field gets its card by
 itself in **Settings › Plugins**, under **Broker imports**, and a secret never comes back in clear. The first
@@ -573,12 +573,12 @@ parent does it:
    `parsing.parse_file(file_id, plugin_code, broker_id, settings)`. The worker binds it on the
    plugin instance before the parse, and holds the secrets *in flight* for its length: masked in
    every log line and in the exception it raises. The parent masks the exception too, and hides its
-   texts whole when a personal secret is bound ([Secrets](../../architecture/patterns/plugin_settings.md#secrets)).
+   texts whole when a personal secret is bound ([Secrets](../../architecture/patterns/plugin_settings/secrets.md#secrets)).
 
 A plugin reads its values as `self.settings.get("key")` and `self.settings.secret("key")` **inside
 `parse()`**, never in `__init__`: the values are bound after the instance exists. How to declare a
 field (`PluginSettingField`, scopes, defaults, translations, environment variables) is in
-[Plugin Settings → Declaring Fields](../../architecture/patterns/plugin_settings.md#declaring-fields).
+[Plugin Settings → Declaring Fields](../../architecture/patterns/plugin_settings/declaring.md#declaring-fields).
 
 **Not connected** (`date_order` does not need it): the places that create a plugin without
 the values, `BRIMProviderRegistry.auto_detect_plugin()`, `get_compatible_plugins()` and
@@ -595,7 +595,7 @@ what any field of a BRIM plugin follows; `test_brim_field_contract.py` (`./dev.p
 this very example.
 
 **1. Declare it** with the same `PluginSettingField` as every family ([Declaring
-Fields](../../architecture/patterns/plugin_settings.md#declaring-fields)), as a class attribute of the plugin:
+Fields](../../architecture/patterns/plugin_settings/declaring.md#declaring-fields)), as a class attribute of the plugin:
 
 ```python
 # backend/app/services/brim_providers/broker_generic_csv/plugin.py
@@ -619,7 +619,7 @@ The declaration is checked when the plugin registers; the family `brim` takes pe
 secrets, as the price sources do. The card appears by itself in **Settings › Plugins › Broker imports**. The
 translations go in the plugin's own fragment, `brim_providers/<plugin>/i18n/<lang>.json` (absolute keys, the four
 languages), under `pluginSettings.brim.<code>.label.<key>`, `.description.<key>` and `.option.<key>.<value>`
-([Labels and Translations](../../architecture/patterns/plugin_settings.md#translations)); add them with
+([Labels and Translations](../../architecture/patterns/plugin_settings/declaring.md#translations)); add them with
 `./dev.py i18n add … --into brim_providers/<plugin>` (skill `devpy-i18n`). The i18n ownership gate does not read the
 keys of a BRIM field yet, so check them by hand.
 
@@ -701,7 +701,7 @@ own: [Crédit Agricole](credit_agricole.md), [Danske Bank](danske_bank.md) and
 
 `broker_degiro/plugin.py` reads the **Account Statement** CSV in any language. Its message language, its
 linked `FX_CONVERSION` pairs and the orders list it claims without importing are in the
-[BRIM Plugin Guide](../../architecture/patterns/brim_plugin_guide.md#linked-pairs); this is the
+[BRIM Plugin Guide](../../architecture/patterns/brim_plugin_guide/signs_and_pairs.md#linked-pairs); this is the
 layout behind them.
 
 - **Twelve columns, read by position**, the same in every language: date · time · value date ·
@@ -824,7 +824,7 @@ eToro itself downloads the statement as XLS.
   `compravendita` with another `Segno`.
 - **Date: the operation date** (B-52, the plugin guide's rule *The operation date, and only
   settled rows* under
-  [Import philosophy](../../architecture/patterns/brim_plugin_guide.md#import-philosophy-currency-rules)):
+  [Import philosophy](../../architecture/patterns/brim_plugin_guide/import_rules.md#import-philosophy-currency-rules)):
   every transaction of a row is dated with `Operazione`, or with `Data valuta` when `Operazione`
   is empty or unreadable (`DD/MM/YYYY`). The commission `FEE` and the maturity `INTEREST` take
   the same date as the row's main transaction. A row with neither date readable is left out and
@@ -851,7 +851,7 @@ eToro itself downloads the statement as XLS.
   its evidence adds a last column, `Campo vuoto`, naming the empty field(s). The message says
   the import may be wrong, and asks the user to check the rows and,
   if the file is right, to open an issue on GitHub: `report_issue` puts the link under it
-  ([`context` keys](../../architecture/patterns/brim_plugin_guide.md#context-keys-the-frontend-understands)).
+  ([`context` keys](../../architecture/patterns/brim_plugin_guide/wizard.md#context-keys-the-frontend-understands)).
   A row left out for its date is not counted here. Fineco is no longer beta (21/10/2026): the
   [providers list](providers_list.md) shows it as stable, and the user page ends with its known
   limitations (verified on a *regime amministrato* account only; *regime dichiarativo*, funds and
@@ -868,7 +868,7 @@ eToro itself downloads the statement as XLS.
   map goes to `rows_not_recognized`. Each notice is a `warning` with `context.report_issue`, so the
   wizard shows the link *open an issue on GitHub*; the evidence is the file's header, a last
   column *Reason* and the rows' line numbers. Leaving the beta means adopting `RowSkips`
-  ([BRIM Plugin Guide → Rows left out](../../architecture/patterns/brim_plugin_guide.md#row-skips)).
+  ([BRIM Plugin Guide → Rows left out](../../architecture/patterns/brim_plugin_guide/wizard.md#row-skips)).
   The rows left out for their date (not settled yet) keep their info note.
 - **Language**: the one plain warning left, *No valid transactions found in file*, is an English
   string (coerced to a `warning` notice with code `legacy`), although the guide wants the export's
@@ -899,5 +899,5 @@ eToro itself downloads the statement as XLS.
 - **[Crédit Agricole Importer](credit_agricole.md)** — Report set (securities + account), pairing, balances and holes, causale registry, account trades and maturities
 - **[Generic CSV Provider](generic_csv.md)** — Format reference + sign conventions + LLM tip
 - **[Providers List](providers_list.md)** — All currently supported brokers
-- **[BRIM Plugin Guide](../../architecture/patterns/brim_plugin_guide.md)** — How to write a new broker plugin
-- **[Multi-report plugins (report sets)](../../architecture/patterns/brim_plugin_guide.md#report-sets)** — The report-set contract, its API and the gap-fix
+- **[BRIM Plugin Guide](../../architecture/patterns/brim_plugin_guide/index.md)** — How to write a new broker plugin
+- **[Multi-report plugins (report sets)](../../architecture/patterns/brim_plugin_guide/report_sets.md#report-sets)** — The report-set contract, its API and the gap-fix

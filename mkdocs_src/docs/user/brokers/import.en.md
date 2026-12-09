@@ -40,7 +40,7 @@ The same wizard opens from **Import** on the [Transactions](../transactions/inde
 ??? tip "🧩 Your broker is not supported yet — what you can do"
 
     - **Request a plugin**: open a [plugin request](https://github.com/Librefolio/LibreFolio/issues/new?template=plugin_request.yml) on GitHub and attach an anonymised sample of the broker's export.
-    - **Write a plugin**: the [BRIM Plugin Guide](../../developer/architecture/patterns/brim_plugin_guide.md) explains the plugin contract, and [Contribute](../../community/contribute.md) the workflow.
+    - **Write a plugin**: the [BRIM Plugin Guide](../../developer/architecture/patterns/brim_plugin_guide/index.md) explains the plugin contract, and [Contribute](../../community/contribute.md) the workflow.
     - If imported rows keep looking wrong, the wizard's **Corrections** step links to GitHub so you can report a possible importer bug.
 
 ---

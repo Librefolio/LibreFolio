@@ -99,7 +99,7 @@ Broker List/Detail UI v2 (Phase 9 Milestone 3) is done — see
 | Role | Path |
 |------|------|
 | Primary mkdocs | `mkdocs_src/docs/developer/backend/brim/architecture.md` |
-| BRIM plugin guide | `mkdocs_src/docs/developer/architecture/patterns/brim_plugin_guide.md` |
+| BRIM plugin guide | `mkdocs_src/docs/developer/architecture/patterns/brim_plugin_guide/index.md` |
 | User brokers docs | `mkdocs_src/docs/user/brokers/index.en.md` |
 | Broker sharing docs | `mkdocs_src/docs/user/brokers/sharing.en.md` |
 | Files docs | `mkdocs_src/docs/user/files/index.en.md` |

@@ -88,5 +88,5 @@ The parser first removes whitespace and the symbols `€ $ £ ¥ %`. It then dro
 - 📖 [CSS Scraper — User Guide](../../../user/assets/providers/css-scraper.md) — End-user configuration guide
 - 📦 [Providers Overview](system_providers.md) — All available providers
 - 💰 [Asset Architecture](architecture.md) — Sync pipeline and price queries
-- 📈 [Asset Plugin Guide](../../architecture/patterns/asset_plugin_guide.md) — How to create a new provider
+- 📈 [Asset Plugin Guide](../../architecture/patterns/asset_plugin_guide/index.md) — How to create a new provider
 

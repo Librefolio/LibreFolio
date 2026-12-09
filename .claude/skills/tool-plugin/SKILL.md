@@ -13,7 +13,7 @@ Use when adding or changing a Tool plugin, not an Asset/FX/BRIM provider.
 - `backend/app/schemas/tools.py`
 - `backend/app/services/tools/registry.py`
 - `backend/app/services/tools/schema.py`
-- `mkdocs_src/docs/developer/architecture/patterns/tool_plugins.en.md`
+- `mkdocs_src/docs/developer/architecture/patterns/tool_plugins/` (`index.md`, `contract.md`, `api.md`, `isolated_execution.md`, `frontend.md`)
 
 Code is authoritative. Never turn an old plan or a successful test-only fixture into
 a claim that the real Tool is integrated.
@@ -185,7 +185,7 @@ A tool may declare `settings_fields` (family `tool`, CP12): personal (`user`) or
 The values are keyed by the **tool code** of each service. The parent resolves them for the user who asks
 (`services/tools/settings.py`) and the job carries them to the worker; `compute()` reads `self.settings.get("key")` and still
 touches no database. A required field without a value makes that item `service_unavailable` before any worker starts. Details and
-a worked example: `mkdocs_src/docs/developer/architecture/patterns/plugin_settings.md#tool-field`.
+a worked example: `mkdocs_src/docs/developer/architecture/patterns/plugin_settings/index.md#tool-field`.
 
 ## Completion evidence
 

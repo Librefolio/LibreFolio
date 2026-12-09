@@ -86,7 +86,7 @@ the version they already have in this cycle.
 | Component catalogue (frozen versions, parity checked at import) | `backend/app/services/ai_export/components/catalog.py` |
 | Compact renderer and `COMPACT_COMPONENT_VERSIONS` | `frontend/src/lib/features/ai-export/templates/snapshotDataRenderer.ts` |
 | The rule for agents («Versions», since 2026-10-12) | `.github/instructions/ai-development.instructions.md` |
-| Composition doc («ComponentSpec» with the rule since 2026-10-12, «Snapshot Data Tables») | `mkdocs_src/docs/developer/architecture/patterns/ai_export_composition.md` |
+| Composition doc («ComponentSpec» with the rule since 2026-10-12, «Snapshot Data Tables») | `mkdocs_src/docs/developer/architecture/patterns/ai_export_composition/index.md` |
 | C-53 analysis and the version rule | `LibreFolio_developer_journal/Release_2/Phase_0/43_financialMathHome/plan-phase00FinancialMathHome.prompt.md` |
 | Backlog C-53 | `LibreFolio_developer_journal/Release_2/Phase_0/38_postReleaseBacklog/README.md` |
 | F-AI cost and the no-bump decision | `LibreFolio_developer_journal/Release_2/Phase_0/41_brokerPnlFlows/plan-phase00BrokerPnlFlows.prompt.md` |

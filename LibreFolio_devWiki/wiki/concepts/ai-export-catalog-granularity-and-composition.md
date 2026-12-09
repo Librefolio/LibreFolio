@@ -3,7 +3,7 @@ title: "AI Export catalog granularity and composition"
 category: concept
 date: 2026-08-04
 updated: 2026-08-05
-mkdocs: "developer/architecture/patterns/ai_export_composition.md"
+mkdocs: "developer/architecture/patterns/ai_export_composition/index.md"
 tags: [ai-export, composition, datasets, analyses, ux, granularity, prices, all-data]
 related:
   - decisions/ai-export-versioned-snapshot-boundary
@@ -142,7 +142,7 @@ were reread; all 66 are `OPTIMAL`.
 |------|------|
 | Discovery/report | `LibreFolio_developer_journal/Release_2/phases/01_signalMigration/02_aiExport/report-phase00AiExportUiPromptCatalogExplainedV1.md` |
 | Final audit and closure | `LibreFolio_developer_journal/Release_2/phases/01_signalMigration/02_aiExport/report-phase00AiExportFinalAuditAndClosureV1.md` |
-| Developer composition overview | `mkdocs_src/docs/developer/architecture/patterns/ai_export_composition.md` |
+| Developer composition overview | `mkdocs_src/docs/developer/architecture/patterns/ai_export_composition/index.md` |
 | Dataset catalog and `all_data` unions | `backend/app/services/ai_export/datasets/catalog.py`, `backend/app/services/ai_export/datasets/spec.py` |
 | Analysis composition | `backend/app/services/ai_export/analyses/catalog.py`, `backend/app/services/ai_export/analyses/spec.py` |
 | Component catalog | `backend/app/services/ai_export/components/catalog.py` |

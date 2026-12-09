@@ -208,7 +208,7 @@ edit.
 **Units per single price** (`quote_base_quantity`) is never empty, so a comparison never fills it:
 it agrees or it is a row. Every proposal comes from one ladder,
 `proposeQuoteBase(suggestion, assetType)` in `features/assets/assetFormState.ts`: the provider's
-explicit [suggestion](../../../architecture/patterns/asset_plugin_guide.md#quote-base-suggestion)
+explicit [suggestion](../../../architecture/patterns/asset_plugin_guide/search.md#quote-base-suggestion)
 when its `quantity` is a whole number of at least 1, else `defaultQuoteBaseQuantity(assetType)`,
 read from `QUOTE_BASE_TYPE_DEFAULTS` (`BOND`: 100, one entry per exception) and 1 for any other
 type. The `QuoteBaseSource` it returns, `suggestion` or `typeDefault`, travels with the number.

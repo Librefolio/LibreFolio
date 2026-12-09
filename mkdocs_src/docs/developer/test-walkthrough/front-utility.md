@@ -88,7 +88,7 @@ the test users (`e2e_test_user` a member, `e2e_test_admin` an administrator); no
 variable sets a `mockprov` field on the lane (`LIBREFOLIO_MOCKPROV_API_KEY`,
 `LIBREFOLIO_PLUGIN_ASSET_MOCKPROV_*`); the justETF and Borsa Italiana search preferences of both
 users on their default. The tab's rules without a browser are in the Vitest files listed in
-[Plugin Settings › Tests](../architecture/patterns/plugin_settings.md#tests). Run it alone with
+[Plugin Settings › Tests](../architecture/patterns/plugin_settings/tests.md#tests). Run it alone with
 `./dev.py test front-utility plugin-settings`.
 
 ### 🛡️ CSP Collector (`csp-collector`) {: #csp-collector }

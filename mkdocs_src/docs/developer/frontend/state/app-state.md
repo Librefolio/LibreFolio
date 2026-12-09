@@ -539,7 +539,7 @@ exercised by a test that mounts the chart.
 ### 🧩 Contract for Tool renderers {: #tool-renderer-privacy-contract }
 
 A Tool's compiled renderer (see
-[Tool plugins](../../architecture/patterns/tool_plugins.md#frontend-and-documentation)) presents
+[Tool plugins](../../architecture/patterns/tool_plugins/frontend.md#frontend-and-documentation)) presents
 results the backend computed from the user's own scenario, so it renders through the same channel:
 
 - **money** only through the D8 primitives, with an **explicit** `sensitivity` on every call, so the

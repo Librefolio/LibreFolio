@@ -10,7 +10,7 @@ responsibility:
 | Module | Responsibility |
 |--------|----------------|
 | `base.py` | Provider contract: `AssetSourceProvider`, `AssetSourceError`, history start-date types, and the OHLC guard; `AssetRateLimitedError` and the helpers that recognise a refusal for too many requests (`rate_limited_from_response()`, `rate_limited_from_exception()`, `raise_if_rate_limited()`). |
-| `core.py` | Shared infrastructure: the five cache singletons; `configured_provider()`, a new provider instance with its [plugin settings](../../architecture/patterns/plugin_settings.md) bound; `call_provider()`, the single boundary of every provider call, which refuses a provider that is not configured with `NOT_CONFIGURED`, refuses a paused one with `RATE_LIMITED` and pauses one that refuses ([Provider Pauses](#provider-pauses)), masks its secrets in the call's log lines and errors (hiding an error's texts whole when the call carries a personal secret), and runs the call in a thread of its own (`_run_provider_in_thread`); `public_asset_url()`, which withholds an asset URL that shows one of the provider's secrets; `cooldown_scope_for()`, the part of a provider a pause covers, from the plugin's `cooldown_scope()` hook; `settings_cache_part()` and `settings_cache_part_for()`, the part of a cache key that depends on the provider's settings; `asset_cache_key()`, the one key of the history and current caches (provider, identifier, input type, parameter hash, settings), and `drop_asset_cache_entries()`, which drops both entries of an assignment; provider-parameter hashing; error sanitization. |
+| `core.py` | Shared infrastructure: the five cache singletons; `configured_provider()`, a new provider instance with its [plugin settings](../../architecture/patterns/plugin_settings/index.md) bound; `call_provider()`, the single boundary of every provider call, which refuses a provider that is not configured with `NOT_CONFIGURED`, refuses a paused one with `RATE_LIMITED` and pauses one that refuses ([Provider Pauses](#provider-pauses)), masks its secrets in the call's log lines and errors (hiding an error's texts whole when the call carries a personal secret), and runs the call in a thread of its own (`_run_provider_in_thread`); `public_asset_url()`, which withholds an asset URL that shows one of the provider's secrets; `cooldown_scope_for()`, the part of a provider a pause covers, from the plugin's `cooldown_scope()` hook; `settings_cache_part()` and `settings_cache_part_for()`, the part of a cache key that depends on the provider's settings; `asset_cache_key()`, the one key of the history and current caches (provider, identifier, input type, parameter hash, settings), and `drop_asset_cache_entries()`, which drops both entries of an assignment; provider-parameter hashing; error sanitization. |
 | `registry.py` | `AssetProviderRegistry`, which discovers the pricing plugins in `backend/app/services/asset_source_providers/`. |
 | `provider_policy.py` | What the instance decides about each provider: the search `tier` and `search_priority` a plugin declares, overridden by `LIBREFOLIO_ASSET_PROVIDERS_PREMIUM` and `LIBREFOLIO_ASSET_PROVIDERS_ORDER` (read at every call); `provider_tier()`, `provider_priority()`, `search_rank()` and `search_order()`, which `GET /assets/provider` and the search use. |
 | `provider_management.py` | Provider assignment, removal and lookup; parametric-provider data invalidation and the removal, which unlink the transactions linked to the events they delete and are refused, nothing written, while a `SPLIT` they would delete has linked incoming adjustments without a cost ([Parametric Provider Change](events.md#parametric-provider-change), [Provider Removal](events.md#provider-removal)); the dry run of both, `provider_change_impact()` ([Provider Change Impact](events.md#provider-change-impact)); and the non-persisting provider probe. |
@@ -407,7 +407,7 @@ five, then a count) with their reasons in a warning (`rejectedMessage()` in
 ### 🕛 Dates on the Exchange's Own Day {: #exchange-timezone }
 
 A provider dates each price point and event on its session's day at the exchange, not on the UTC
-date of a timestamp ([Asset Plugin Guide](../../architecture/patterns/asset_plugin_guide.md)). The
+date of a timestamp ([Asset Plugin Guide](../../architecture/patterns/asset_plugin_guide/index.md)). The
 refresh stores the dates as the provider gives them: no schema field or column holds an exchange
 timezone.
 
@@ -750,7 +750,7 @@ bucket are dropped.
 
 Each signal series is reduced by `sample_signal_series(series, profile, resolution, render_dates)`
 (`backend/app/services/signals/aggregation.py`, the module of the
-[`aggregation_profile` rule](../../architecture/patterns/signal_plugin_guide.md#plugin-contract)),
+[`aggregation_profile` rule](../../architecture/patterns/signal_plugin_guide/contract.md#plugin-contract)),
 with `render_dates` the plan's dates and the profile that of the output spec the series' `key`
 names, read from the plugin class in `SignalPluginRegistry` as AI Export reads it
 (`sample_signal_result()` in `signals/sampling.py`, called by `_reduce_signal_sample()` in `price_query.py`). A series no output spec describes stays daily and is logged as a
@@ -825,7 +825,7 @@ on its `series_sets`; the "Z-29s-a" block of
 `frontend/src/lib/components/charts/__tests__/timeSeriesAggregation.test.ts` (Vitest) also reads
 the table, drawing its `browser_parity` cases through `downsampleRenderedSignal()`: the backend reduction and
 the chart's are tied by it, as `aggregation_profiles.v1.json` ties the per-bucket rule
-([Signal Plugin Guide](../../architecture/patterns/signal_plugin_guide.md#plugin-contract)).
+([Signal Plugin Guide](../../architecture/patterns/signal_plugin_guide/contract.md#plugin-contract)).
 
 **The web app (Z-29b).** The grid of the Assets list sends these fields. Each card sends its own
 item with `key` `asset:<id>` and the `max_points` its measured plot takes
@@ -951,7 +951,7 @@ Several of these requests can be in flight at once, a range change during a refr
 asset, `_live_quote_item()` reads the core current-price cache, or calls an assigned provider
 through `core.call_provider()`, and checks the quote; the asset falls back to the database when
 the provider fails, is [paused](#provider-pauses) or is absent, or when its quote is refused.
-A provider that [reads in bulk](../../architecture/patterns/asset_plugin_guide.md#bulk-current)
+A provider that [reads in bulk](../../architecture/patterns/asset_plugin_guide/calls.md#bulk-current)
 is called once per group of its assets instead ([Current Values Read in Bulk](#bulk-current-reads)).
 
 The request is bounded like the other bulk requests (R13-SEC9-1): more than `MAX_BULK_ITEMS`
@@ -1069,7 +1069,7 @@ moment the asset, the range's start or the display currency changes until the ne
 ### 📦 Current Values Read in Bulk {: #bulk-current-reads }
 
 A provider that declares `supports_bulk_current` prices many assets with one call
-([Current Values in Bulk](../../architecture/patterns/asset_plugin_guide.md#bulk-current)).
+([Current Values in Bulk](../../architecture/patterns/asset_plugin_guide/calls.md#bulk-current)).
 `get_current_prices_bulk()` hands those assets to `bulk_current.py` (project 76); the others keep
 one `_live_quote_item()` per asset, unchanged, and both run in the same `gather`.
 
@@ -1149,18 +1149,18 @@ Operations (selectable per request):
 
 Each operation returns `success`, `execution_time_ms`, and operation-specific data. The `metadata` result also
 carries `quote_base_suggestion`, beside `patch_data` and never inside it: the plugin's
-[quote base suggestion](../../architecture/patterns/asset_plugin_guide.md#quote-base-suggestion), asked once
+[quote base suggestion](../../architecture/patterns/asset_plugin_guide/search.md#quote-base-suggestion), asked once
 `fetch_asset_metadata()` has answered (with 5 s of its own), `null` when there is none. The response's
 `provider_url` is the plugin's `get_asset_url()`, withheld (`null`) when it shows one of the
 provider's secrets: `core.public_asset_url()` drops it and logs a warning naming the provider
-([Plugin Settings](../../architecture/patterns/plugin_settings.md#secrets)). The frontend
+([Plugin Settings](../../architecture/patterns/plugin_settings/secrets.md#secrets)). The frontend
 runs `current_price` + `history` for the **Test Configuration** button in the provider assignment
 section, and automatically after a search result is picked; it counts `NO_DATA`,
 `NOT_IMPLEMENTED` and `RATE_LIMITED` as soft failures (a ⚠️ that still passes the test).
 `resolveProviderError.ts` writes a failure in the user's language when `providerErrors.<CODE>`
 exists, and keeps the backend's English message otherwise. Among the codes it knows:
 
-- `NOT_CONFIGURED`, a required [plugin setting](../../architecture/patterns/plugin_settings.md#not-configured)
+- `NOT_CONFIGURED`, a required [plugin setting](../../architecture/patterns/plugin_settings/runtime.md#not-configured)
   without a value, stays a failure (❌): *This provider must be configured before use*
   (`providerErrors.NOT_CONFIGURED`). **Configure**, next to the provider select, opens the
   provider's settings.
@@ -1201,7 +1201,7 @@ term when such a match exists. This is how a broad external result set is narrow
 from a broker report.
 
 Both endpoints search for the signed-in user: each provider is a `configured_provider(code,
-user_id=…)`, so it receives that user's [personal settings](../../architecture/patterns/plugin_settings.md#scopes),
+user_id=…)`, so it receives that user's [personal settings](../../architecture/patterns/plugin_settings/declaring.md#scopes),
 such as justETF's preferred currency, and the query cache key carries their fingerprint. A provider
 that does not answer is reported with its reason:
 
@@ -1214,7 +1214,7 @@ that does not answer is reported with its reason:
 
 A provider without search (`supports_search` false) is left out of both, not reported. The search
 box shows a row with **Configure** for each provider not configured, whichever endpoint answered
-([The Interface](../../architecture/patterns/plugin_settings.md#interface)).
+([The Interface](../../architecture/patterns/plugin_settings/interface.md#interface)).
 
 !!! warning "Interactive only"
 
@@ -1231,14 +1231,14 @@ asset provider call, the [scheduler](../scheduler.md)'s included: live price, re
 today's quote), the bulk current read, search (streaming too), `resolve_url` and the probe
 (its metadata operation included). Besides
 `NOT_CONFIGURED` and the masking of the secrets
-([Plugin Settings](../../architecture/patterns/plugin_settings.md)), it consults the process-wide
+([Plugin Settings](../../architecture/patterns/plugin_settings/index.md)), it consults the process-wide
 pause registry, `backend/app/services/platform/provider_cooldown.py`:
 
 - **A paused provider is not called.** The caller gets `AssetRateLimitedError` at once
   (`error_code="RATE_LIMITED"`, `retry_after` = the seconds of pause left), with no thread and no
   I/O.
 - **A refusal pauses it.** When the call meets a refusal (the plugin raises `AssetRateLimitedError`:
-  see the [Asset Plugin Guide](../../architecture/patterns/asset_plugin_guide.md#too-many-requests)),
+  see the [Asset Plugin Guide](../../architecture/patterns/asset_plugin_guide/calls.md#too-many-requests)),
   the provider is paused: by default 60 s, then 120 s, 240 s… at each refusal in a row, up to 1 h,
   plus 0–10 % of jitter; a `Retry-After` the provider sent is honoured up to 24 h. The error goes on
   with `retry_after` = the pause decided.
@@ -1323,7 +1323,7 @@ cost unknown it stays `MISSING`.
   provider-parameter hash, so parameter changes cannot reuse stale data and two assets whose
   parameters differ never share a value. The key also includes the fingerprint of the provider's
   settings, as do the history, metadata and search-query keys, so different settings never
-  share an entry (see [Plugin Settings](../../architecture/patterns/plugin_settings.md#caching)).
+  share an entry (see [Plugin Settings](../../architecture/patterns/plugin_settings/runtime.md#caching)).
   The code that drops entries, when a parametric assignment changes or an asset's currency changes,
   goes through `drop_asset_cache_entries()`, which keys them the same way.
 - **Provider Pre-warm**: `_prewarm_provider_caches()` runs asynchronously in the application
@@ -1491,4 +1491,4 @@ computes none of them.
 - 📅 [Asset Events](events.md) — Event types, dedup strategy, auto-generation
 - 🔌 [System Providers](system_providers.md) — CSS Scraper & Scheduled Investment
 - 📦 [Providers Overview](system_providers.md) — All available providers
-- 📈 [Asset Plugin Guide](../../architecture/patterns/asset_plugin_guide.md) — How to create a new provider
+- 📈 [Asset Plugin Guide](../../architecture/patterns/asset_plugin_guide/index.md) — How to create a new provider

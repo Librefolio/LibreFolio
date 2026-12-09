@@ -5,7 +5,7 @@ spend, the Assets they may buy, the Brokers that sell them and the target weight
 result as close as possible to the target*. The **Portfolio rebalancer** does the same for a portfolio that is already
 invested: it starts from the user's holdings and cash and plans the purchases, deposits, conversions and transfers that
 bring the whole portfolio towards its targets. Neither places an order or reads the database: each is an atomic
-[Tool](../architecture/patterns/tool_plugins.en.md) that computes a plan from the scenario it is handed, and the plan is
+[Tool](../architecture/patterns/tool_plugins/index.md) that computes a plan from the scenario it is handed, and the plan is
 a proposal to evaluate.
 
 This page is for developers who change the engine, its contracts or the surfaces around it. It describes what the code
@@ -128,7 +128,7 @@ Two boundaries shape the design:
 
 Each service answers two operations, both declared `pure` with no deduplication, 262 144 bytes of parameters and
 512 KiB of result (the platform clamps the byte limits to its own, see
-[Tool plugins](../architecture/patterns/tool_plugins.en.md)). `plan` is declared **not** `deterministic`: every request
+[Tool plugins](../architecture/patterns/tool_plugins/index.md)). `plan` is declared **not** `deterministic`: every request
 draws fresh seeds (see [Seeded runs](#seeded-runs)), and among plans that reach the same score, when the tie-breaks do
 not settle on one, the seed picks it; `preview` runs no search and stays `deterministic` (the developer's decision of
 04/12/2026, no seed in the user's hands):
@@ -195,7 +195,7 @@ platform forwards the phases on `POST /api/v1/tools/compute/stream`, a stream of
 line; the frontend reads it in `frontend/src/lib/features/tools/computeStream.ts`.
 
 The generic transport (executor, worker process, codecs, `tools.py` routes) is described in
-[Tool plugins](../architecture/patterns/tool_plugins.en.md).
+[Tool plugins](../architecture/patterns/tool_plugins/index.md).
 
 ---
 
@@ -632,7 +632,7 @@ Per Tool:
 `conversion_mode` changes only how the plan is presented (numbered steps the user performs, or conversions the Broker
 performs when the orders execute); it changes no figure. The wire is **compact**: defaults live in the schema as
 `Field(default=…)`, and the normalizer and evaluator see the request with every default filled. The codecs are generated
-from the Pydantic models (see [Tool plugins](../architecture/patterns/tool_plugins.en.md)).
+from the Pydantic models (see [Tool plugins](../architecture/patterns/tool_plugins/index.md)).
 
 ### 📤 Result {: #result }
 
@@ -798,7 +798,7 @@ The frontend side is covered by Vitest next to the code under `frontend/src/lib/
 
 ## 🔗 Related {: #related }
 
-- 🧰 [Tool plugins](../architecture/patterns/tool_plugins.en.md): the generic Tool platform
+- 🧰 [Tool plugins](../architecture/patterns/tool_plugins/index.md): the generic Tool platform
 - 🧮 [Financial Math Layer](financial_math.md): the one-home rule
 - 📘 User manual: [PAC allocator](../../user/tools/pac-allocator/index.md),
   [Portfolio rebalancer](../../user/tools/portfolio-rebalancer/index.md)

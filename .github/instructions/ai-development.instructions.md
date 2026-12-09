@@ -1,5 +1,5 @@
 ---
-applyTo: "backend/app/services/ai_export/**,backend/test_scripts/diagnostics/ai_export*.py,frontend/src/lib/features/ai-export/**,frontend/scripts/*ai-export*,mkdocs_src/docs/developer/architecture/patterns/ai_export_*.md,mkdocs_src/docs/user/ai-export/**,.github/skills/ai-export-probe-tuning/**"
+applyTo: "backend/app/services/ai_export/**,backend/test_scripts/diagnostics/ai_export*.py,frontend/src/lib/features/ai-export/**,frontend/scripts/*ai-export*,mkdocs_src/docs/developer/architecture/patterns/ai_export_*.md,mkdocs_src/docs/developer/architecture/patterns/ai_export_*/**,mkdocs_src/docs/user/ai-export/**,.github/skills/ai-export-probe-tuning/**"
 ---
 
 # AI Development Entry Rules

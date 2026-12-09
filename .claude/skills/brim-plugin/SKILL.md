@@ -187,7 +187,9 @@ This skill is intentionally **high-level and durable**. For the precise, current
 `BRIMExtractedAssetInfo`, `BRIMValidationIssue`), base-class helpers, favicon handling, and
 worked examples — **always read the developer guide**, which is the source of truth:
 
-- **BRIM Plugin Guide** — `mkdocs_src/docs/developer/architecture/patterns/brim_plugin_guide.md`
+- **BRIM Plugin Guide** — the folder `mkdocs_src/docs/developer/architecture/patterns/brim_plugin_guide/`: `index.md` (flow, lifecycle, reference
+  plugins) and one page per subject — `import_rules.md`, `contract.md`, `refusals.md`, `signs_and_pairs.md`,
+  `wizard.md`, `report_sets.md`, `report_set_zones.md`, `registration.md`
 - **BRIM Architecture** (charges and their parent, deduplication, row skips) —
   `mkdocs_src/docs/developer/backend/brim/architecture.md`
 - **Generic CSV reference** — `mkdocs_src/docs/developer/backend/brim/generic_csv.md`

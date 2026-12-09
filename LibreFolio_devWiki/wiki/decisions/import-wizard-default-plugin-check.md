@@ -82,4 +82,4 @@ only report sets.
 | `reviewDefaultPluginMismatches`, `step1Continuing` | `frontend/src/lib/features/transactions/import/ImportWizardModal.svelte` |
 | Contract tests | `backend/test_scripts/test_external/test_brim_providers.py` |
 | E2E | `frontend/e2e/transactions/tx-import-broker-mismatch.spec.ts` |
-| BRIM guide, «Saying why with a code» | `mkdocs_src/docs/developer/architecture/patterns/brim_plugin_guide.md` |
+| BRIM guide, «Saying why with a code» | `mkdocs_src/docs/developer/architecture/patterns/brim_plugin_guide/index.md` |
