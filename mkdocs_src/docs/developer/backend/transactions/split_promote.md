@@ -246,7 +246,7 @@ description in code points, as Python's `len()` does (`textLength()` against
 `TX_DESCRIPTION_MAX_LENGTH`), and keeps **Confirm promotion** disabled past 500;
 **Merge all** with *Combine* leaves such a pair unpromoted, for the merge dialog, and a
 warning counts the pairs left (see
-[Promote suggestions](../../frontend/state/transaction-draft.md#promote-suggestions)).
+[Promote suggestions](../../frontend/state/transaction-draft/split-promote.md#promote-suggestions)).
 
 A mixed saved/new request uses a create correlation value:
 

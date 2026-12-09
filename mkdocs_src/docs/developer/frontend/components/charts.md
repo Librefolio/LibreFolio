@@ -134,7 +134,7 @@ and the changed `masked` value forces the full rebuild. The y-axis ticks mask th
 the sign outside the mask and the `k`/`M` suffix inside it. Tooltip amounts go through the chart's
 own `fmtCurrency` (the currency code, then `maskFormattedNumber`), so the code and the sign stay
 readable; the Abs composition rows (assets at cost, returns, capital) print `—` at zero, masked or
-not. The general rule is in [ECharts formatters](../state/app-state.md#privacy-echarts).
+not. The general rule is in [ECharts formatters](../state/app-state/privacy-masking.md#privacy-echarts).
 
 #### P&L submodes
 

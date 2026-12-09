@@ -66,9 +66,9 @@ Set up your local development environment and learn the daily workflow:
     - 📄 [Pages](frontend/pages/index.md) — Application pages and routing
     - 📦 [State Management](frontend/state/index.md) — Stores and reactive state
     - 🎨 [Styling](frontend/styling.md) — Tailwind CSS 4 and theming
-- 🌍 **[Internationalization (i18n)](frontend/i18n.md)** — Multi-language support, audit CLI, key management
+- 🌍 **[Internationalization (i18n)](frontend/i18n/index.md)** — Multi-language support, audit CLI, key management
 - 🔗 **[FX Chain Algorithm](frontend/fx-chain-algorithm.md)** — DFS + graphology for multi-step FX routes
-- 🧭 **[Onboarding Guides](frontend/onboarding.md)** — Welcome setup, intro tour and contextual guides, with versioned per-user progress kept by the backend
+- 🧭 **[Onboarding Guides](frontend/onboarding/index.md)** — Welcome setup, intro tour and contextual guides, with versioned per-user progress kept by the backend
 
 ---
 

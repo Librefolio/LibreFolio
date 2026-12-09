@@ -291,7 +291,7 @@ title-width rule (`titleWidth()` over `headerWidth()`).
   titled *Holdings without prices…*, only when every reason is `no_price_source`, and titled *Worth
   knowing…* when nothing is partial (`levels/RiskPartialNotice.svelte:42`, l.54).
 - **One banner.** The four controllers' `dataQualityIssues` are merged by `mergeQualityIssues()`
-  (`AssetSetRiskPanel.svelte:633`) and rendered by [DataQualityBanner](../../data-quality-banner.md) in
+  (`AssetSetRiskPanel.svelte:633`) and rendered by [DataQualityBanner](../../data-quality-banner/index.md) in
   `grouped` mode. `labQualityAction()` (`syncTargets.ts:84`) maps any `sync_*` action to the lab's own
   sync, and `navigate_asset`, `navigate_fx` and `add_fx_pair` to navigation.
 - **Frames.** `RiskLevelSection` keeps under each section only what did not come back
@@ -464,7 +464,7 @@ snippet pointing to the profile tab when a bond's duration is missing
 ### 🚩 Notices and Refresh {: #dashboard-notices }
 
 - **Header.** `levels/RiskPanelHeader.svelte` draws the title and subtitle, **Sync** and **Refresh**
-  (l.84-104), the load error (l.109-113) and the [DataQualityBanner](../../data-quality-banner.md) in
+  (l.84-104), the load error (l.109-113) and the [DataQualityBanner](../../data-quality-banner/index.md) in
   `grouped` mode over the controller's merged issues (l.116). Instead of the lab's `labQualityAction()`,
   `handleQualityAction()` (l.66) opens the header's own `PageSyncModal` for any `sync` action and
   navigates for `navigate_asset`, `navigate_fx` and `add_fx_pair`.
@@ -504,5 +504,5 @@ snippet pointing to the profile tab when a bond's duration is missing
 - 📗 **[Risk Tab](../../../../user/dashboard/risk.md)** — the Dashboard's user page
 - 📉 **[Risk Engine](../../../backend/risk/architecture.md)** — request flow, analytics, eligibility, controller and benchmark store
 - 🧺 **[AssetPickerPanel](../core-ui/select.md#assetpickerpanel)** — the panel behind the lab's **+**
-- 🛡️ **[DataQualityBanner](../../data-quality-banner.md)** — the banner above the sections
+- 🛡️ **[DataQualityBanner](../../data-quality-banner/index.md)** — the banner above the sections
 - 📊 **[Risk Metrics](../../../../financial-theory/technical-analysis/risk-metrics/index.md)** — the mathematics

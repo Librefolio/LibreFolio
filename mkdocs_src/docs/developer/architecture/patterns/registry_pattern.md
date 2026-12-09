@@ -96,7 +96,7 @@ The package re-exports nothing, so `from backend.app.services.fx_providers.ecb i
 
 ## 🌐 A Plugin's Translations {: #plugin-translations }
 
-The catalogue the frontend loads, `frontend/src/lib/i18n/<lang>.json`, is generated from its sources (see [Internationalization](../../frontend/i18n.md)). One kind of source is a plugin's fragment, `backend/app/services/<family>/<plugin>/i18n/<lang>.json` in English, Italian, French and Spanish: nested JSON with absolute keys, English mandatory, for example `{"brimPlugins": {"broker_directa": {"name": "Directa SIM", "description": "…"}}}`. A plugin owns exactly the keys its fragment holds; any other key belongs to the subsystem with the longest declared prefix, otherwise to `base`.
+The catalogue the frontend loads, `frontend/src/lib/i18n/<lang>.json`, is generated from its sources (see [Internationalization](../../frontend/i18n/index.md)). One kind of source is a plugin's fragment, `backend/app/services/<family>/<plugin>/i18n/<lang>.json` in English, Italian, French and Spanish: nested JSON with absolute keys, English mandatory, for example `{"brimPlugins": {"broker_directa": {"name": "Directa SIM", "description": "…"}}}`. A plugin owns exactly the keys its fragment holds; any other key belongs to the subsystem with the longest declared prefix, otherwise to `base`.
 
 Each plugin has a **space**, read from the metadata its registry publishes:
 

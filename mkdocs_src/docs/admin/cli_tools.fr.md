@@ -378,7 +378,7 @@ pipenv run ./dev.py server --help
     - **Frontend** : `pipenv run ./dev.py front build`, `front dev`, `front check` — [Développement du frontend](../developer/frontend/index.md)
     - **Tests** : `pipenv run ./dev.py test all` — [Parcours de test](../developer/test-walkthrough/index.md)
     - **Client API** : `pipenv run ./dev.py api sync` — [Vue d’ensemble de l’API](../developer/api/overview.md)
-    - **i18n** : `pipenv run ./dev.py i18n audit` — [Internationalisation](../developer/frontend/i18n.md)
+    - **i18n** : `pipenv run ./dev.py i18n audit` — [Internationalisation](../developer/frontend/i18n/index.md)
     - **Documentation** : `pipenv run ./dev.py mkdocs deploy` publie cette documentation sur GitHub Pages ; `pipenv run ./dev.py mkdocs gallery` régénère les captures d’écran avec Playwright sur un serveur de test (`--no-populate` conserve les données de test actuelles).
 
     La boîte à outils complète du développeur : [Guide du flux de travail du développeur](../developer/dev_workflow.md).

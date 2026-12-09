@@ -158,7 +158,7 @@ Dashboard report answered 500. Since lot MF-D4 a split stored that way counts as
 its ratio is dropped: the linked `ADJUSTMENT` rows stay the split's rescale, with their cost
 kept. No trade price before the split is restated by that ratio, the FIFO lots skip it, and the
 Dashboard names the asset in an `INVALID_SPLIT_RATIO` warning (see
-[DataQualityBanner](../../frontend/data-quality-banner.md)). The user fixes the ratio here.
+[DataQualityBanner](../../frontend/data-quality-banner/index.md)). The user fixes the ratio here.
 
 Each result carries `event_ids`: the id of the event each point of
 the item wrote, in request order. An edit keeps its id, an event matched on its date and type gets

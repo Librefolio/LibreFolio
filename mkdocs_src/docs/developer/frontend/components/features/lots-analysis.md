@@ -175,7 +175,7 @@ The banner shows the issues `partitionLotIssues` leaves to it, folded when it mo
   `sync_fx_pair` or `sync_stale_fx` (`LOT_BANNER_ACTIONS`), the action hangs on that issue's own line, drawn by the
   Dashboard banner's `DataQualityIssueActions` — the sync button above the line, one «add» chip per pair under it, the
   same `data-testid`s as on the Dashboard. A click goes to the panel's own `PortfolioBannerActions` (see
-  [Data-Quality Banner](../../data-quality-banner.md)), built on the panel's report with `origin: 'lots-banner'`; its
+  [Data-Quality Banner](../../data-quality-banner/index.md)), built on the panel's report with `origin: 'lots-banner'`; its
   forced reload asks the panel's analyses again and tells the host (`onRatesChanged`), whose report is asked again too.
   Other actions draw nothing here: `navigate_asset` would open the asset the panel is already on;
 - `buildIssueGroups()` (`lotDataQualityHelpers.ts`, beside `partitionLotIssues` and `buildFailureRows`) gives each block its message lines: `IssueGroup.messages`, each `{key, messageKey, params}` and drawn as a `lot-data-quality-message`, in the order their issues came (J-53):

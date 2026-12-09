@@ -318,7 +318,7 @@ without a walkthrough page list their actions with `./dev.py test <category> -h`
 - **Front-Transaction** (`./dev.py test front-transaction all`) — Tests the Transactions module: bulk and form modals, transactions table, split and promote, WAC, import wizard.
 - **Front-Portfolio** (`./dev.py test front-portfolio all`) — Tests the Dashboard and the risk views: charts, data-quality banners, page cache, privacy masking, risk analysis.
 - **Front-AI-Export** (`./dev.py test front-ai-export all`) — Tests AI Export: panel, catalog, session memory, public contracts.
-- **Front-Designer-Lab** (`./dev.py test front-designer-lab all`) — Tests the debug-only [Designer Lab](../frontend/designer-lab.md): live preview in another tab, element picker, neutrality of the idle client.
+- **Front-Designer-Lab** (`./dev.py test front-designer-lab all`) — Tests the debug-only [Designer Lab](../frontend/designer-lab/index.md): live preview in another tab, element picker, neutrality of the idle client.
 
 !!! info "Frontend tests require a running server"
 

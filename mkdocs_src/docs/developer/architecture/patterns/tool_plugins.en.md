@@ -398,7 +398,7 @@ The compiled registry currently holds two registrations, both at contract versio
 
 The hub counts the two failure families separately in one banner — backend `unavailable` summaries, and descriptors whose interface is unavailable or whose compiled module failed to load — and points to **Settings → About → Plugin diagnostics**, where `ToolAboutPanel.svelte` resolves the same reasons per service. An empty `items` list renders the **No tools available** state.
 
-A renderer that shows money, holdings, or rates must follow the privacy masking contract: money only through the D8 currency formatters with an explicit `sensitivity`, held quantities through `maskableQuantity`, rates and percentages explicitly `public`, and `—` for a missing value. See [Contract for Tool renderers](../../frontend/state/app-state.md#tool-renderer-privacy-contract).
+A renderer that shows money, holdings, or rates must follow the privacy masking contract: money only through the D8 currency formatters with an explicit `sensitivity`, held quantities through `maskableQuantity`, rates and percentages explicitly `public`, and `—` for a missing value. See [Contract for Tool renderers](../../frontend/state/app-state/privacy-masking.md#tool-renderer-privacy-contract).
 
 The Tools hub card (`ToolsHub.svelte`) and the opened Tool header (`ToolHost.svelte`) show the compatibility pair
 `Backend/API <contract_version> · UI <ui.version>`. The Tool panel under **Settings → About → Plugin
