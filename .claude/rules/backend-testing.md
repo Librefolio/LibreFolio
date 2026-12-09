@@ -34,7 +34,8 @@ backend/test_scripts/
 > runs the full suites on the merged result, and only once enough changes have piled up across several subsystems
 > since the previous full run. A red found after a merge is fixed then: testing everything every time costs hours
 > and rarely finds a bug that the targeted suites missed. Only runs that start the shared backend or Playwright take
-> `flock /tmp/librefolio-heavy.lock`; docs builds (`mkdocs build`, `check-links`), pure pytest and Vitest do not.
+> `flock /tmp/librefolio-heavy.lock`; pure pytest and Vitest do not. Docs runs (`mkdocs build`, `check-links`,
+> `translate-validate`: about 2 min and 550 MB) take their own lock, `/tmp/librefolio-docs.lock`, one at a time.
 
 
 ```bash
