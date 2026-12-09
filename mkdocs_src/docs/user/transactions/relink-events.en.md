@@ -63,8 +63,9 @@ a split.
 
 !!! example "A dividend credited two days later"
 
-    Your broker credited the dividend on **12 March**; the event is dated **10 March**. The row shows *No event that
-    day*. Open the transaction and pick the event yourself in **Linked Event** ([Transaction form](form.md)).
+    Your broker credited the dividend on **12 March**; the event is dated **10 March**. The row is in **Without an
+    event**, with the event *to create*. To use the event of 10 March instead, open the transaction and pick it yourself
+    in **Linked Event** ([Transaction form](form.md)).
 
 ---
 

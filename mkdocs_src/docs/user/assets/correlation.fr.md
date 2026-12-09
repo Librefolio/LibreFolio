@@ -29,6 +29,7 @@ La carte en haut répond à la question *quels actifs sont comparés ?* Chaque p
 **Comment le lire**
 
 - **Ajoutez des actifs avec le +**, retirez-en un avec son **×**, ou modifiez-en plusieurs d'un coup avec **Tout sélectionner**, **Tout désélectionner**, **Inverser** et **Mes actifs** — jusqu'à **100 actifs**.
+- **Mes actifs** ouvre un menu : **Toutes mes positions**, ou un courtier précis sous **Par courtier**. Votre choix remplace la sélection par les actifs détenus le dernier jour de la période.
 - **Le compteur** — *3 dans l'analyse, sur 42 analysables* — compte les actifs sélectionnés en cours d'analyse, parmi tous ceux qui pourraient l'être sur la période définie dans la barre d'outils.
 - **Une pastille en pointillés** ne peut pas être analysée sur cette période : elle reste sélectionnée, mais hors des résultats. **Une pastille ambre** est analysée, avec un avertissement. Survolez ou touchez une pastille pour en lire la raison.
 - **Si la période laisse certains actifs sans cours**, un bandeau ambre propose **Utiliser la période où tous ont des cours**, ce qui décale les dates de la page pour tous les inclure.

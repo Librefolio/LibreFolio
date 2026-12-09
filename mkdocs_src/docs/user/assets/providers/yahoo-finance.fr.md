@@ -33,7 +33,7 @@ De nombreuses lignes londoniennes (suffixe `.L`) sont cotées en pence, que Yaho
 
 ??? info "Données d'une version précédente"
 
-    Les clôtures d'un actif Yahoo enregistrées par une version antérieure portent l'ajustement de dividende du jour où elles ont été lues, et les dividendes d'une ligne en pence sont exprimés en pence. Rien ne les réécrit de lui-même : relancez la **Synchronisation complète** de l'actif (la boîte de dialogue avertit avant d'écraser) et l'historique est relu de zéro. Cela ne modifie pas le comportement des divisions décrit ci-dessus.
+    Les clôtures d'un actif Yahoo enregistrées par une version antérieure portent l'ajustement de dividende du jour où elles ont été lues, et les dividendes d'une ligne en pence sont exprimés en pence. Rien ne les réécrit de lui-même : sur la page Actifs, réglez la période sur **Tout** et cliquez sur le bouton ⟳ (**Synchroniser les prix**) de la carte de l'actif. Une boîte de dialogue avertit avant de remplacer les prix enregistrés, puis tout l'historique est relu de zéro. Cela ne modifie pas le comportement des divisions décrit ci-dessus.
 
 ## 🔗 Voir aussi
 

@@ -108,7 +108,7 @@ Le risque ne vaut la peine d'être pris que s'il rapporte. Ce bloc compare le re
 - **Sharpe** — le rendement obtenu pour chaque unité de variation, à la hausse ou à la baisse → [Ratio de Sharpe](../../financial-theory/technical-analysis/risk-metrics/sharpe-ratio.md)
 - **Bêta** — l'ampleur du mouvement d'une position lorsque l'indice de référence bouge → [Bêta et rendement actif](../../financial-theory/technical-analysis/risk-metrics/beta-active-return.md)
 - **Corrélation** — à quel point une position évolue avec l'indice de référence → [Corrélation](../../financial-theory/technical-analysis/risk-metrics/correlation.md)
-- **Comparer avec** et la ligne pointillée — votre indice de référence, et la ligne entre une meilleure et une moins bonne rémunération → [Sélection de l'indice de référence](../../financial-theory/technical-analysis/risk-metrics/benchmark-selection.md#the-risk-return-line)
+- **Comparé à** et la ligne pointillée — votre indice de référence, et la ligne entre une meilleure et une moins bonne rémunération → [Sélection de l'indice de référence](../../financial-theory/technical-analysis/risk-metrics/benchmark-selection.md#the-risk-return-line)
 
 **Comment le lire**
 

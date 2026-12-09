@@ -55,10 +55,12 @@ Fai clic su **Verifica configurazione**: **Prezzo corrente** deve mostrare il nu
 
 ## 🛠️ Risoluzione dei problemi
 
+**Testa Configurazione** mostra cosa è andato storto:
+
 | Cosa vedi | Cosa fare |
 |---|---|
-| **Elemento del prezzo non trovato** | Il layout della pagina potrebbe essere cambiato: copia di nuovo il selettore. |
-| **Impossibile analizzare il prezzo** | Controlla **Formato numerico**. L'elemento deve contenere solo il numero: spazi, €, $, £, ¥ e % vengono ignorati, le lettere come `EUR` no. |
+| **Strumento non trovato sul provider.** | Il layout della pagina potrebbe essere cambiato: copia di nuovo il selettore. |
+| **La risposta del provider non è stata interpretabile.** | Controlla **Formato numerico**. L'elemento deve contenere solo il numero: spazi, €, $, £, ¥ e % vengono ignorati, le lettere come `EUR` no. |
 | **Errore HTTP** o **Richiesta non riuscita** | Controlla l'URL; aumenta **Timeout (secondi)** per un sito lento. L'errore 403 significa che il sito rifiuta le visite automatizzate. |
 | **In pausa per troppe richieste fino a …** | Il sito ha rifiutato perché LibreFolio lo ha visitato troppo spesso: LibreFolio non lo contatta fino a quel momento. Gli altri tuoi siti non ne sono influenzati. |
 | Un numero errato | Il selettore corrisponde a un altro elemento (LibreFolio usa la prima corrispondenza): rendilo più specifico. |

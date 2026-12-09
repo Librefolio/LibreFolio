@@ -25,9 +25,9 @@ señales permanecen guardadas y vuelven con **Precios**.
 
 ---
 
-## 🧮 Indicadores técnicos — 9 para FX
+## 🧮 Indicadores técnicos — 10 para FX
 
-Nueve indicadores se aplican a los tipos de cambio FX. Sigue los enlaces de abajo, o haz clic en 📖 en una tarjeta,
+Diez indicadores se aplican a los tipos de cambio FX. Sigue los enlaces de abajo, o haz clic en 📖 en una tarjeta,
 para ver las matemáticas que hay detrás de cada uno.
 
 | Familia | Indicadores |
@@ -35,8 +35,9 @@ para ver las matemáticas que hay detrás de cada uno.
 | 📈 **Tendencia** (3) | [EMA](../../../financial-theory/technical-analysis/indicators/ema.md) · [SMA](../../../financial-theory/technical-analysis/indicators/sma.md) · [KAMA](../../../financial-theory/technical-analysis/indicators/kama.md) |
 | ⚡ **Momento** (5) | [RSI](../../../financial-theory/technical-analysis/indicators/rsi.md) · [MACD](../../../financial-theory/technical-analysis/indicators/macd.md) · [ROC](../../../financial-theory/technical-analysis/indicators/roc.md) · [RSI estocástico](../../../financial-theory/technical-analysis/indicators/stochastic-rsi.md) · [PPO](../../../financial-theory/technical-analysis/indicators/ppo.md) |
 | 🌊 **Volatilidad** (1) | [Bandas de Bollinger](../../../financial-theory/technical-analysis/indicators/bollinger-bands.md) |
+| ⚠️ **Riesgo** (1) | [Rentabilidad móvil](../../../financial-theory/fundamentals/returns.md#rolling-return-calendar), la misma medida que el modo [Rentabilidad móvil](chart.md#rolling-return) del gráfico |
 
-??? info "🤔 ¿Por qué solo 9? — los demás indicadores necesitan más que un tipo de cambio diario"
+??? info "🤔 ¿Por qué solo 10? — los demás indicadores necesitan más que un tipo de cambio diario"
 
     Los tipos de cambio FX tienen un valor por día, sin máximo, mínimo ni volumen. Los demás indicadores
     necesitan esos campos, o miden el riesgo al estilo de una cartera, por lo que solo están

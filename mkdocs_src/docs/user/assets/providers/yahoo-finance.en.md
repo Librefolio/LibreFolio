@@ -55,8 +55,9 @@ and **Ask Provider** proposes it if the field says otherwise
 ??? info "Data from an earlier version"
 
     Closes of a Yahoo asset saved by an earlier version carry the dividend adjustment of the day they were read,
-    and the dividends of a pence line are in pence. Nothing rewrites them on its own: run the **full Sync** of the
-    asset again (the dialog warns before it overwrites) and the history is read afresh. This does not change the
+    and the dividends of a pence line are in pence. Nothing rewrites them on its own: on the Assets page, set the period
+    to **All** and click the ⟳ button (**Sync Prices**) on the asset's card. A dialog warns before the saved prices are
+    replaced, then the whole history is read afresh. This does not change the
     split behaviour above.
 
 ## 🔗 Related

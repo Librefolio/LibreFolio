@@ -12,13 +12,16 @@ Every user has it; what you can change there depends on
 
 The plugins that ask for something are listed, and so is every plugin that calls an outside service,
 for its [Calls](#calls) block: under **Prices** for the
-[price providers](../assets/providers/index.md) and **Exchange rates** for the
-[exchange-rate providers](../fx/providers/index.md), each heading after its family's icon (a column
-chart for prices, coins for exchange rates); a heading with no such plugin is left out. Of
-the plugins shipped with LibreFolio, **JustETF** and **Borsa Italiana** have a personal search preference each
+[price providers](../assets/providers/index.md), **Exchange rates** for the
+[exchange-rate providers](../fx/providers/index.md) and **Broker imports** for the
+[broker import plugins](../transactions/import/index.md), each heading after its family's icon (a column
+chart for prices, coins for exchange rates); a heading with no such plugin is left out.
+
+Of the plugins shipped with LibreFolio, **JustETF** and **Borsa Italiana** have a personal search preference each
 (see [Search Preferences](#search-preferences)); other plugins ask for something else: **CoinGecko** has an account card (API key and plan) and
 a few settings of its own, and the exchange-rate providers **Banxico** and **BOK** each need a key
-(a token for Banxico). The others that call an outside service, such as **Yahoo Finance** and most
+(a token for Banxico). The import plugin **Generic CSV** has a personal **Date format**, the order of day, month
+and year in your files ([Date format](../transactions/import/generic-csv.md#day-month-order)). The others that call an outside service, such as **Yahoo Finance** and most
 central banks of the exchange rates, show their **Calls** block alone. A plugin added
 to your installation may ask for more. The tab also has a **Tools** group, for the [Tools](../tools/index.md) that have settings of their own; none of them does yet, so you will not see it today. When no plugin asks for anything, the tab says *No installed
 plugin asks for settings.*

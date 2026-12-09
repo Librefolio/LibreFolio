@@ -13,9 +13,9 @@ El Panel es el **centro de mando de tu cartera** —una única pantalla que te d
 La interfaz del Panel se organiza en cinco pestañas principales, que te permiten cambiar entre distintos niveles de detalle:
 
 1. **Resumen** (predeterminada): métricas clave, saldos de efectivo y gráficos visuales de tu cartera.
-2. **[Posiciones y análisis](positions/index.md)**: posiciones abiertas, ponderaciones y análisis detallado de lotes fiscales (FIFO).
+2. **[Posiciones](positions/index.md)**: posiciones abiertas, ponderaciones y análisis detallado de lotes fiscales (FIFO).
 3. **[Asignación](allocation.md)**: dónde estás expuesto, examinando solo una parte de tu cartera: filtros por clase, activo y grupo de exposición, un gráfico o mapa, una tabla y una matriz de clase por dimensión.
-4. **[Riesgo](#risk-tab)**: el panel **Riesgo de la cartera**, que responde a cuatro preguntas sobre el riesgo de tu cartera.
+4. **[Riesgo](#risk-tab)**: el panel **Riesgo de la cartera**, que responde a cinco preguntas sobre el riesgo de tu cartera.
 5. **Transacciones**: las operaciones del rango de fechas y el ámbito de brókeres seleccionados, como una lista paginada que funciona como la pestaña Transacciones de un bróker: **Informes subidos**, **Ver en Transacciones**, las columnas, **Importar** y **Añadir transacción** encima de ella, las acciones de fila y la barra de selección, y el lápiz en el visor de una transacción (haz doble clic en una fila; en un teléfono, mantén pulsada la fila y elige **Ver**). Con un solo bróker en el filtro, **Importar** y **Añadir transacción** se inician en él; con varios, eliges el bróker en el formulario. **Informes subidos** muestra una sección por cada bróker del filtro. Una transferencia vinculada a un bróker que solo puedes ver no tiene casilla de verificación. Consulta [Transacciones](../transactions/index.md) para ver la guía completa.
 
 ---
@@ -29,7 +29,7 @@ La pestaña Resumen es la página de inicio predeterminada. Se estructura en las
 | **[Tarjetas KPI](kpi-cards.md)** | Resumen del patrimonio neto, P&L período y las métricas de rentabilidad. |
 | **Saldos de efectivo** | Saldos líquidos agrupados por divisa en el ámbito de brókeres activo. |
 | **[Gráfico de crecimiento](charts.md#portfolio-growth-chart)** | Valor de la cartera a lo largo del tiempo en tres vistas: valores absolutos (Abs), tasas de rentabilidad (%) y el dinero realmente ganado (P&L). |
-| **[Panel de asignación](charts.md#allocation-panel)** | Gráficos de anillo y apilados históricos agrupados por tipo, sector y geografía. |
+| **[Panel de asignación](charts.md#allocation-panel)** | Gráficos de anillo y apilados históricos agrupados por tipo, sector, área o activo. |
 
 ### 🪙 Saldos de efectivo
 
@@ -41,7 +41,7 @@ Cuando aplicas un filtro de brókeres, los saldos de efectivo se actualizan auto
 
 ## 🛡️ Pestaña Riesgo {: #risk-tab }
 
-La pestaña Riesgo contiene el panel **Riesgo de la cartera**, que responde a cuatro preguntas sobre el riesgo de tu cartera: **¿Cuánto puede perjudicarme?**, **¿Estoy tan diversificado como creo?**, **¿Me están compensando por este riesgo?** y **¿Y si…?** Cubre todos los brókeres que posees con una participación superior al 0%, o solo los brókeres que conserva el filtro de brókeres, y sigue el rango de fechas y la divisa de destino del Panel: cuando hay un filtro activo, un subtítulo indica que el riesgo es el de ese subconjunto de brókeres. Consulta [Pestaña Riesgo](risk.md) para ver los bloques y las herramientas que muestran.
+La pestaña Riesgo contiene el panel **Riesgo de la cartera**, que responde a cinco preguntas sobre el riesgo de tu cartera: **¿Cuánto puede perjudicarme?**, **¿Cómo se mueve?**, **¿Estoy tan diversificado como creo?**, **¿Me están compensando por este riesgo?** y **¿Y si…?** Cubre todos los brókeres que posees con una participación superior al 0%, o solo los brókeres que conserva el filtro de brókeres, y sigue el rango de fechas y la divisa de destino del Panel: cuando hay un filtro activo, un subtítulo indica que el riesgo es el de ese subconjunto de brókeres. Consulta [Pestaña Riesgo](risk.md) para ver los bloques y las herramientas que muestran.
 
 ---
 

@@ -19,6 +19,18 @@ them. Nothing is saved until **Save All**.
 **Reset All** brings every edited row back to what is saved. **Cancel** closes the workspace, asking first if you have unsaved
 changes.
 
+## ✏️ Act on one row
+
+Each row has its own actions:
+
+- **Edit row** and **Clone row**;
+- **Mark for deletion**: a saved row is deleted at **Save All**, and **Restore** takes it back; a new row just leaves
+  the workspace;
+- on a saved row, **Remove from batch** takes it out of the workspace, and **Reset row** undoes your changes.
+
+**Split pair** on a linked row splits the pair. On a saved pair the split waits for **Save All**: the workspace counts it
+(*1 split queued*), and **Undo** on the row drops it.
+
 ## ☑️ Act on ticked rows
 
 Tick rows to show the selection bar at the top of the table; it moves to the bottom when you scroll. It offers
@@ -35,6 +47,9 @@ Tick rows to show the selection bar at the top of the table; it moves to the bot
 
 When two rows look like the two halves of one transfer or exchange, a green banner offers to **Merge** them. When it
 proposes more than one pair, **Merge all (N)** merges them in one go.
+
+The banner proposes two halves at most **Max Δ days** apart: the slider above the grid goes from 0 to 14 days, 3 at
+first, and keeps your choice until you close the browser tab.
 
 Where the two rows have a different description or different tags, one choice applies to every pair:
 
