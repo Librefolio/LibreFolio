@@ -318,7 +318,8 @@
         "open": "Show the rewards that entered this lot",
         "close": "Hide the rewards that entered this lot",
         "units": "+{quantity} units"
-      }
+      },
+      "returnPctUndefined": "Not definable (opening value ≤ 0)"
     },
     "createdInSystem": "Created in System",
     "deleteBlockedTitle": "Cannot delete broker",
