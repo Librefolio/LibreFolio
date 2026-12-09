@@ -125,11 +125,14 @@ check.
   purchases and sales add up to, a blue note lists it: the report does not start early enough. Generate it again from
   the day you opened the account (in the app: **All**).
 - **Dates.** XTB writes every time in UTC; LibreFolio records each operation on that day.
-- **The older CSV export is no longer read.** Earlier versions of LibreFolio read the *Cash Operations* CSV of
-  xStation 5 (`ID;Type;Time;Symbol;Comment;Amount`). XTB no longer offers it: generate the Excel report instead, and
-  upload it as it is. The transactions you already imported from a CSV stay as they are; to avoid counting them twice,
-  generate the report from the day after the last one you imported, or delete the XTB transactions that CSV created and
-  import the whole history from the report.
+- **Only the Excel report.** LibreFolio does not read the *Cash Operations* CSV of xStation 5
+  (`ID;Type;Time;Symbol;Comment;Amount`), which XTB no longer offers: generate the Excel report, and upload it as it is.
+
+??? info "Data from an earlier version"
+
+    Transactions an earlier version imported from that CSV stay as they are. To avoid counting them twice, generate the
+    report from the day after the last one you imported, or delete the XTB transactions that CSV created and import the
+    whole history from the report.
 
 ## 🔗 Developer Reference
 

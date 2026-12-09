@@ -58,4 +58,6 @@ The same wizard opens from **Import** on the [Transactions](../transactions/inde
 
 Uploading and deleting reports needs Owner or Editor access to the broker.
 
-The reports an older version of LibreFolio stored without a broker are not in this list: the person who uploaded them and the administrators find them on the [Files & Uploads](../files/index.md#broker-reports) page.
+??? info "Data from an earlier version"
+
+    A report an earlier version of LibreFolio stored without a broker is not in this list: the person who uploaded it and the administrators find it on the [Files & Uploads](../files/index.md#broker-reports) page.

@@ -189,7 +189,7 @@ The command prints the path of the archive and its `SHA-256:`.
 
 ### 🗃️ Backups Kept on the Server {: #kept-backups }
 
-A backup made from the app or the command line is no longer deleted after an hour: it stays on the server until you delete it, or until the [automatic clean-up](#backup-cleanup) removes it. Each one has a folder of its own in `backups/` of the data directory: moment of creation (UTC), origin (`ui` app, `cli` command line) and a short code that tells two backups of the same second apart. The archive inside keeps its usual name, `.zip`, `.lfbk` or `.tar`:
+A backup made from the app or the command line stays on the server until you delete it, or until the [automatic clean-up](#backup-cleanup) removes it. Each one has a folder of its own in `backups/` of the data directory: moment of creation (UTC), origin (`ui` app, `cli` command line) and a short code that tells two backups of the same second apart. The archive inside keeps its usual name, `.zip`, `.lfbk` or `.tar`:
 
 ```text
 backups/librefolio-backup-20261015-121500-ui-1a2b3c4d/librefolio-backup-20261015-121500.zip
@@ -202,14 +202,16 @@ backups/librefolio-backup-20261015-121500-ui-1a2b3c4d/librefolio-backup-20261015
 - 📅 date and time of creation, and origin: app or command line;
 - 🔐 type: plain, with password ([secure](#secure)) or [sealed](backup_sealed.md#sealed);
 - 📏 size and SHA-256: click to copy the whole checksum and compare it with the one of the downloaded file;
-- 📦 **Once restored**: the space its contents take once restored, not compressed, that is what a restore will take; point at it for its parts: the database, the uploaded files, the broker reports and the other files. A backup made before LibreFolio recorded it shows «—»;
+- 📦 **Once restored**: the space its contents take once restored, not compressed, that is what a restore will take; point at it for its parts: the database, the uploaded files, the broker reports and the other files. A backup without this figure shows «—»;
 - ⬇️ **Download** and 🗑️ **Delete**, which removes the backup from the server at once.
 
 !!! warning "💽 Download it and keep it elsewhere"
 
     A backup that stays on the same disk as your data is not a real backup: when the disk is lost, the data and its backups go together. Download the archive and keep it on another disk, a NAS or off-site ([Keep Copies Off the Server](#keep-copies)).
 
-The list shows only the backups made by this version of LibreFolio. The loose `librefolio-backup-*.zip` files of earlier versions in `backups/` are not listed and LibreFolio never removes them: delete them yourself when you no longer need them.
+??? info "Data from an earlier version"
+
+    Loose `librefolio-backup-*.zip` files in `backups/`, left by an earlier version, are not in the list and LibreFolio never removes them: delete them yourself when you no longer need them.
 
 ### 🧹 Automatic Clean-up {: #backup-cleanup }
 
