@@ -88,7 +88,7 @@ Only **executed** orders are imported. Orders that are pending, cancelled, expir
 
 A **tax given back** — a negative tax on a sale, or a positive *Taxes* row — is imported as **Interest**, described *Tax refund*: it is money given back from your investment's gain, so it counts in your returns. A blue note lists these rows during the import.
 
-**Fees and taxes** arrive as their own **Fee** and **Tax**, [linked](../form.md#linked-charges) to the operation of their row: the order fee and the tax of a trade to that **Buy** or **Sell**, the tax withheld on a dividend or an interest to that **Dividend** or **Interest**, on the overnight account too. A fee or a tax that is a row of its own in the file, such as the PRIME+ subscription or a *Taxes* row, stays a **Fee** or a **Tax** of its own. Importing a file again finds its saved rows as already imported, and adds no link to them: you can link them from the [selection bar](../index.md#linked-charges) of the Transactions page, where a disabled **Link** says why a pair cannot be linked.
+**Fees and taxes** arrive as their own **Fee** and **Tax**, [linked](../form.md#linked-charges) to the operation of their row: the order fee and the tax of a trade to that **Buy** or **Sell**, the tax withheld on a dividend or an interest to that **Dividend** or **Interest**, on the overnight account too. A fee or a tax that is a row of its own in the file, such as the PRIME+ subscription or a *Taxes* row, stays a **Fee** or a **Tax** of its own. Charges already saved without a link: [Charges from an import](../linked-charges/index.md#import).
 
 !!! note "💡 A file in the wrong broker"
 
