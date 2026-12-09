@@ -84,7 +84,19 @@ Le premier export lit tout l'historique ; les suivants démarrent à partir du d
 
 Importez chaque fichier dans son propre courtier, lors du même import ou à des moments différents : dans l'[Assistant d'importation](how-to.md), déposez les fichiers CSV et assignez chacun à son courtier. N'importez jamais le même fichier dans deux courtiers : ses transactions compteraient deux fois.
 
-Seuls les ordres **exécutés** sont importés. Les ordres en attente, annulés, expirés ou rejetés sont laissés de côté en silence, sans note : un ordre exécuté plus tard arrive avec l'export suivant. Une ligne dont le statut est inconnu de LibreFolio est listée dans un avertissement ambre, avec un lien pour ouvrir une issue sur GitHub.
+Seuls les ordres **exécutés** sont importés. Les ordres en attente, annulés, expirés ou rejetés sont laissés de côté en silence, sans note : un ordre exécuté plus tard arrive avec l'export suivant. L'exception est un ordre en attente exécuté en partie : il n'est pas encore importé, et un avertissement compte ces ordres, en précisant qu'ils arrivent exécutés avec un export ultérieur. Une ligne dont le statut est inconnu de LibreFolio est listée dans un avertissement ambre, avec un lien pour ouvrir une issue sur GitHub.
+
+Un **impôt restitué** — un impôt négatif sur une vente, ou une ligne *Taxes* positive — est importé comme **Intérêts**, avec la description *Tax refund* : c'est de l'argent rendu sur le gain de votre placement, il compte donc dans vos rendements. Une note bleue liste ces lignes pendant l'import.
+
+**Les frais et les impôts** arrivent comme des **Frais** et un **Impôt** à part entière, [liés](../form.md) à l'opération de leur ligne : les frais d'ordre et l'impôt d'une transaction à cet **Achat** ou cette **Vente**, l'impôt retenu sur un dividende ou sur des intérêts à ce **Dividende** ou ces **Intérêts**, y compris sur le compte rémunéré. Des frais ou un impôt qui forment une ligne à part entière dans le fichier, comme l'abonnement PRIME+ ou une ligne *Taxes*, restent des **Frais** ou un **Impôt** à part entière. Charges déjà enregistrées sans lien : [Frais issus d'un import](../linked-charges/index.md#import).
+
+??? info "🚫 Lignes qui ne sont pas importées"
+
+    Chacun des cas ci-dessous est listé dans un avertissement ambre pendant l'import :
+
+    - **Transferts de titres, opérations sur titres, lignes avec un montant de zéro** et types que LibreFolio ne lit pas encore : ajoutez-les à la main s'ils déplacent des titres ou de la trésorerie.
+    - **Annulations** (fichiers de l'exportateur de LibreFolio) : une ligne qui annule une transaction déjà comptabilisée. Vérifiez cette transaction et corrigez-la à la main.
+    - **Lignes sans détail des frais et impôts** (fichiers de l'exportateur de LibreFolio) : elles sont importées avec le montant affiché par Scalable, sans **Frais** ni **Impôt** séparés. Exportez à nouveau avec l'option qui inclut les frais et impôts pour les obtenir.
 
 !!! note "💡 Un fichier dans le mauvais courtier"
 

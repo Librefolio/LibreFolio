@@ -11,4 +11,5 @@ Exportez l'historique de vos transactions au format **CSV** depuis Relai et impo
 ## 📝 Notes
 
 - Écrit à partir des fichiers d'exemple — certains cas limites peuvent ne pas encore être couverts.
+- Les frais d'un achat ou d'une vente sont des **Frais** [liés](../form.md) à cette opération.
 - Vous avez trouvé un problème ou souhaitez documenter les étapes d'export ? [Ouvrez un rapport](../../../community/contribute.md) — les contributions sont les bienvenues !

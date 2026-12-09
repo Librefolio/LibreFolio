@@ -51,6 +51,8 @@ riconosce dai loro nomi: non c'è nulla da mappare a mano.
 - **Il workspace bulk richiede un costo su una riga `ADJUSTMENT`**: inserisci il costo di **una**
   unità, non il valore totale della posizione. Solo una riga che aggiunge unità lo richiede: una che
   rimuove unità (quantità negativa) non richiede alcun valore.
+- **Il workspace bulk richiede un valore su una riga `REWARD`**: inserisci il valore di **una** unità nel giorno in cui
+  l'hai ricevuta, non il totale. Il file non ha una colonna per questo, quindi ogni premio lo richiede.
 
 ### 📅 Formato della data {: #day-month-order }
 
@@ -86,8 +88,8 @@ restanti.
 !!! tip "Analizza di nuovo il file dopo averlo modificato"
 
     Un file che hai già analizzato conserva le date con cui è stato letto. Dopo che hai cambiato
-    l'impostazione, il file mostra l'avviso che deve essere **analizzato di nuovo**: analizzalo di nuovo,
-    poi controlla le righe.
+    l'impostazione, lo stato del file nel wizard diventa **Obsoleto**: premi **Rianalizza** (oppure
+    **Rianalizza tutti**), poi controlla le righe.
 
 ---
 
@@ -112,12 +114,15 @@ distinguono maiuscole e minuscole, e gli spazi che li circondano vengono ignorat
 | **`quantity`** | Obbligatoria per BUY/SELL/ADJUSTMENT | `quantità`, `qty`, `shares`, `azioni`, `units`, `unità`, `amount_shares`, `num_shares` | Numero di unità. **Negativo per SELL, positivo per BUY.** |
 | **`amount`** | Obbligatoria per la maggior parte dei tipi | `importo`, `value`, `cash`, `cash_amount`, `total`, `totale`, `net_amount`, `gross_amount`, `price` | Impatto sulla liquidità. **Negativo quando la liquidità esce, positivo quando entra.** Vuoto per ADJUSTMENT. |
 | **`currency`** | Facoltativa (valore predefinito: EUR) | `valuta`, `ccy`, `curr`, `currency_code`, `divisa`, `währung` | Codice valuta ISO 4217. EUR si applica solo quando il file non ha una colonna valuta: se ce l'ha, compilala su ogni riga con un `amount`, altrimenti quella riga viene saltata. |
-| **`asset`** | Obbligatoria per BUY/SELL/DIVIDEND/ADJUSTMENT | `symbol`, `ticker`, `isin`, `asset_id`, `instrument`, `strumento`, `security`, `titolo`, `name`, `nome` | Ticker, ISIN o una stringa di nome coerente per asset non quotati |
+| **`asset`** | Obbligatoria per BUY/SELL/DIVIDEND/ADJUSTMENT/REWARD | `symbol`, `ticker`, `isin`, `asset_id`, `instrument`, `strumento`, `security`, `titolo`, `name`, `nome` | Ticker, ISIN o una stringa di nome coerente per asset non quotati |
 | **`description`** | Facoltativa | `descrizione`, `notes`, `memo`, `note`, `details`, `dettagli`, `comment`, `commento` | Note di testo libero |
 
 ### 🏷️ Valori `type` validi
 
-`BUY` · `SELL` · `DIVIDEND` · `INTEREST` · `DEPOSIT` · `WITHDRAWAL` · `FEE` · `TAX` · `ADJUSTMENT`
+`BUY` · `SELL` · `DIVIDEND` · `INTEREST` · `DEPOSIT` · `WITHDRAWAL` · `FEE` · `TAX` · `ADJUSTMENT` · `REWARD`
+
+Un `REWARD` è un premio ricevuto in unità di un asset (staking, airdrop): una `quantity` positiva, nessun `amount`. Viene
+letto anche come `reward`, `rewards`, `staking`, `staking reward`, `airdrop` o `premio`.
 
 !!! warning "Non supportati: TRANSFER, FX_CONVERSION, CASH_TRANSFER"
 

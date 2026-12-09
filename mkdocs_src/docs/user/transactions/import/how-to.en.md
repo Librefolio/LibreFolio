@@ -44,7 +44,7 @@ bar shows only the steps of the current import.
 
 ### 📤 Step 1: Upload
 
-Drag your reports into the wizard, or click to choose them (CSV or XLSX), and assign each one to
+Drag your reports into the wizard, or click to choose them (CSV, XLSX or XLS), and assign each one to
 its broker — or all at once with **Assign broker for uploads**. A missing broker can be created
 from the same list (**Create new**).
 

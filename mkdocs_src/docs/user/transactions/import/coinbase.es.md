@@ -30,8 +30,23 @@ Para exportar tu historial de transacciones desde Coinbase:
 
 ## 📝 Notas
 
-- Admite compras, ventas, conversiones, envíos, recepción de fondos, recompensas de staking y cobro de comisiones.
-- Admite las principales monedas fiduciarias base (USD, EUR, GBP).
+- Importa compras, ventas, conversiones (como una compra del activo de destino) y recompensas. Las filas **Send** y **Receive** se omiten:
+  son transferencias entre carteras, no operaciones. Una comisión en la columna `Fees and/or Spread` se convierte en una transacción **Comisión**
+  independiente junto a su fila.
+- Los **ingresos por staking, ingresos por recompensas y recompensas por aprendizaje** se importan como transacciones **Recompensa**: las unidades que recibiste,
+  sin efectivo, al valor que Coinbase da en la columna `Subtotal` (el valor de una unidad es `Subtotal` ÷ cantidad).
+  Ese valor es a la vez su coste de compra y tu ingreso.
+- La moneda de cada fila es la de la columna `Price Currency` (EUR si está vacía); los símbolos €, $ y £ se
+  quitan de los importes.
+
+??? info "Datos de una versión anterior"
+
+    Las recompensas importadas con una versión anterior son transacciones **Ajuste**. Al importar de nuevo su archivo, cada
+    recompensa se marca como probable duplicado de esa fila y se deja sin seleccionar: nada se cuenta dos veces.
+
+## ⚠️ Límites {: #limits }
+
+- **La comisión cuenta dos veces.** El importe de una compra o una venta es la columna `Total (inclusive of fees and/or spread)`, que ya incluye la comisión, y la columna `Fees and/or Spread` también se importa como una fila **Comisión** independiente. El importador no vincula las dos, así que tu efectivo queda por debajo del de Coinbase en la suma de esas comisiones. Tras la importación, elimina las filas **Comisión**, o fija el importe de cada operación en su `Subtotal` y conserva la comisión, [vinculada a la operación](../form.md).
 
 ## 🔗 Referencia para desarrolladores
 

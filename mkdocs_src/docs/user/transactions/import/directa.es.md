@@ -21,8 +21,25 @@ Guarda el archivo e impórtalo en LibreFolio. Si eliges CSV, no lo abras ni lo v
 ## 📝 Notas
 
 - Compatible con operaciones de acciones, bonos y ETF, dividendos, impuestos (*ritenute fiscali*) y comisiones de transacción.
+- También importa cupones de bonos (*Cedola*) como **Interés**, filas *Coupon* como **Dividendo**, ingresos (*Conferimento*, *Bonifico*) como **Depósito** y retiradas (*Prelievo*) como **Retiro**.
+- **Cargos vinculados a su operación.** Cada cargo se [vincula](../form.md) a la única fila por la que se pagó:
+    - una comisión (*Commissioni*) o una tasa Tobin, a la compra o venta con la misma referencia de orden (*Riferimento ordine*);
+    - una retención con etiqueta «Rit.…» y referencia de orden, como «Rit. etf», a la venta de esa orden;
+    - una retención con etiqueta «Rit.…» sin referencia de orden, como «Rit.cedola obb.» o «Rit.provento etf», al dividendo o cupón de la misma fecha y el mismo valor.
+
+    Sin esa fila, o con más de una, el cargo sigue siendo una **Comisión** o un **Impuesto** propios, igual que el impuesto de timbre (*Bollo*) y los demás impuestos. Cargos ya guardados sin vínculo: [Gastos de una importación](../linked-charges/index.md#import).
+- **«Rit.provento etf» es un Impuesto**, vinculado a su dividendo como arriba.
 - Se soportan tanto el formato **CSV** como **XLSX** (Excel) — no ods.
 - Las operaciones de la cuenta están denominadas en EUR.
 - Las filas que LibreFolio no puede leer (muy pocas columnas, una fecha que no entiende, un tipo de operación ausente o desconocido) no se importan: se indican en un aviso ámbar durante la importación, con un enlace para abrir una issue en GitHub.
 - La exportación cubre hasta 3.000 filas por archivo. Para historiales más largos, exporta varios períodos e impórtalos en secuencia.
+
+??? info "Datos de una versión anterior"
+
+    Una fila «Rit.provento etf» importada por una versión anterior es un dividendo con importe positivo. Elimina una vez esos dividendos e importa de nuevo el archivo: el **Impuesto** llega como una fila propia, porque su dividendo ya está guardado, y puedes vincularlo desde la barra de selección.
+
+## 🚧 Limitaciones conocidas
+
+- **Otras retenciones sin referencia de orden.** El vínculo de una retención con su dividendo o cupón por fecha y valor se ha comprobado en extractos reales solo para «Rit.cedola obb.» y «Rit.provento etf». Otra etiqueta «Rit.…» sin referencia de orden sigue la misma regla, pero aún no se ha visto en una exportación real: revísala en la vista previa de la importación.
+- **¿Algo no va bien?** [Abre una issue](https://github.com/Librefolio/LibreFolio/issues) con un archivo de ejemplo anonimizado.
 

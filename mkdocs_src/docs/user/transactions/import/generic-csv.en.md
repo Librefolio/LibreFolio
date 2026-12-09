@@ -82,8 +82,8 @@ twentieth such row one note counts the rest.
 
 !!! tip "Parse the file again after changing it"
 
-    A file you already parsed keeps the dates it was read with. After you change the setting, the file
-    shows the notice that it must be **parsed again**: parse it again, then review the rows.
+    A file you already parsed keeps the dates it was read with. After you change the setting, the file's
+    status in the wizard reads **Stale**: press **Re-parse** (or **Re-parse all**), then review the rows.
 
 ---
 

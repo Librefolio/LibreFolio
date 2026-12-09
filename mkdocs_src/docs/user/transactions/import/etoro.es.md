@@ -32,7 +32,7 @@ LibreFolio lee la hoja **Account Activity** del extracto de cuenta de eToro, gua
 | Withdraw Request | **Retiro** |
 | Withdraw Fee, Withdrawal Conversion Fee, Conversion Fee | **Comisión**, cuando el importe no es cero |
 | Overnight fee (CFD financing) | **Comisión**, cuando el importe no es cero: un coste del dinero, sin activo |
-| Overnight refund (CFD financing given back) | **Interés**: dinero devuelto (importe positivo), sin activo y con la descripción *Overnight refund* |
+| Overnight refund (CFD financing given back) | **Interés**: dinero devuelto (importe positivo), sin activo y con una descripción que empieza por *overnight refund* |
 | SDRT (impuesto de timbre del Reino Unido) | **Impuesto**, sobre el instrumento de la fila |
 
 El instrumento proviene de **Details** (por ejemplo, `NKE/USD`) y la cantidad procede de **Units**.
