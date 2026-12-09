@@ -36,7 +36,7 @@ les SICAV.
   « ETC/ETN » du site) sont importés comme **Commodity ETF**, une approximation pour un ETN sur un
   indice ou une devise. Si vous savez ce que détient le fonds, affinez ce type (par exemple
   **Equity ETF**) : une
-  [vérification ultérieure avec les données du fournisseur](../create-edit.md#provider-data-comparison)
+  [vérification ultérieure avec les données du fournisseur](../create-edit/provider.md#provider-data-comparison)
   conserve votre choix.
 
 ## ✏️ Configuration

@@ -74,7 +74,7 @@ Un salvataggio viene rifiutato, con un messaggio che indica l'evento responsabil
 
     `date`, `type` e `amount` sono obbligatori. `type` è uno tra `DIVIDEND`, `INTEREST`, `SPLIT`, `PRICE_ADJUSTMENT` e `MATURITY_SETTLEMENT`: qualsiasi altro valore viene rifiutato al salvataggio.
 
-    `value` è accettato al posto di `amount`, così un file di eventi esportato da LibreFolio (il backup offerto quando [cambi la valuta di un asset](../create-edit.md#editing-an-asset)) si può reimportare, ignorando le altre sue colonne. Attenzione a due limiti:
+    `value` è accettato al posto di `amount`, così un file di eventi esportato da LibreFolio (il backup offerto quando [cambi la valuta di un asset](../create-edit/edit.md)) si può reimportare, ignorando le altre sue colonne. Attenzione a due limiti:
 
     - **Un evento per data e tipo**: le righe che condividono sia la data sia il tipo vengono tutte escluse come duplicati; un dividendo e uno split nello stesso giorno si importano insieme.
     - **Righe contrassegnate `PROVIDER`**: quando l'asset ha un provider, vengono escluse e l'editor ti dice quante; sincronizza l'asset per caricarle. Quando l'asset non ha un provider, vengono aggiunte come tuoi eventi.

@@ -15,7 +15,7 @@ Cubre lo que Borsa Italiana incluye en su listado — acciones italianas, ETF y 
 ## 💱 Moneda y tipo
 
 - **La moneda** es aquella en la que Borsa Italiana cotiza los precios: EUR para ETF y ETC en ETFplus, incluso cuando el propio fondo está denominado en USD; USD para un bono negociado en dólares en EuroTLX. Si LibreFolio no puede leerla, deja tu moneda tal como está — compruébala antes de guardar.
-- **Tipo**: los ETF llegan como **ETF** simple, mientras que los ETC y ETN (la única etiqueta «ETC/ETN» del sitio) llegan como **ETF de materias primas**, una aproximación para un ETN sobre un índice o una divisa. Si sabes qué contiene el fondo, ajústalo (por ejemplo, **ETF de renta variable**): una [comprobación posterior con los datos del proveedor](../create-edit.md#provider-data-comparison) conserva tu elección.
+- **Tipo**: los ETF llegan como **ETF** simple, mientras que los ETC y ETN (la única etiqueta «ETC/ETN» del sitio) llegan como **ETF de materias primas**, una aproximación para un ETN sobre un índice o una divisa. Si sabes qué contiene el fondo, ajústalo (por ejemplo, **ETF de renta variable**): una [comprobación posterior con los datos del proveedor](../create-edit/provider.md#provider-data-comparison) conserva tu elección.
 
 ## ✏️ Configúralo
 
