@@ -225,10 +225,12 @@ mkdocs_src/
 ### Language and translations
 
 - New text is written in **English** (`.en.md`); the developer manual is English only, by design.
-- IT, FR and ES come from the Aphra pipeline (`./dev.py mkdocs translate`, skill `devpy-mkdocs`), launched only when
-  the developer asks, at the end of a release.
-- A few lines changed with the same meaning: edit the four languages by hand, then
-  `./dev.py mkdocs translate-stamp --file <page>.en.md`. After a rewrite, never stamp: the debt is real.
+- **Large changes** to a page (a rewrite, new text): IT, FR and ES come from the Aphra pipeline
+  (`./dev.py mkdocs translate`, skill `devpy-mkdocs`), run once, at the end of the release, when the developer asks.
+  Never stamp them: the debt is real.
+- **Small, punctual changes** (a sentence removed or reworded, a link, a page split by moving existing text): translate
+  them at once, in the same lot, with a light agent (Sonnet or Haiku) that edits the three translations directly, then
+  `./dev.py mkdocs translate-stamp --file <page>.en.md` if the page was in sync before (developer, 10/12/2026).
 - After a pipeline run: `./dev.py mkdocs translate-diff --issues-only` and fix what it reports.
 
 ### Tone — three registers
