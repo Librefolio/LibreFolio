@@ -92,7 +92,7 @@ Fai clic con il tasto destro su un report per **Anteprima**, **Scarica** o **Eli
 
 ### 🧩 Set di report {: #report-sets }
 
-Alcune banche ripartiscono un conto su più export: [Danske Bank](../transactions/import/danske-bank.md), per esempio, richiede un export dei titoli e un estratto del conto. Gli export di una banca di questo tipo che carichi **insieme** formano un **set di report**, e LibreFolio li importa come un unico elemento, tramite un **file combinato** che costruisce a partire da essi. La colonna **Set di report** indica la situazione di ciascun file (la stessa colonna compare nei **Report caricati** di un broker):
+Alcune banche ripartiscono un conto su più export: [Danske Bank](../transactions/import/danske-bank/index.md), per esempio, richiede un export dei titoli e un estratto del conto. Gli export di una banca di questo tipo che carichi **insieme** formano un **set di report**, e LibreFolio li importa come un unico elemento, tramite un **file combinato** che costruisce a partire da essi. La colonna **Set di report** indica la situazione di ciascun file (la stessa colonna compare nei **Report caricati** di un broker):
 
 | Badge | Significato |
 |:--|:--|

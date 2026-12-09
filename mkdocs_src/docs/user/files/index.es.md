@@ -92,7 +92,7 @@ Haz clic derecho en un informe para **abrir la Vista previa**, **Descargar** o *
 
 ### 🧩 Conjuntos de informes {: #report-sets }
 
-Algunos bancos dividen una cuenta en varias exportaciones: [Danske Bank](../transactions/import/danske-bank.md), por ejemplo, necesita una exportación de valores y un extracto de la cuenta de efectivo. Las exportaciones de un banco de este tipo que subes **juntas** forman un **conjunto de informes**, y LibreFolio las importa como uno solo, mediante un **archivo combinado** que crea a partir de ellas. La columna **Conjunto de informes** te indica en qué situación está cada archivo (la misma columna aparece en los **Informes subidos** de un bróker):
+Algunos bancos dividen una cuenta en varias exportaciones: [Danske Bank](../transactions/import/danske-bank/index.md), por ejemplo, necesita una exportación de valores y un extracto de la cuenta de efectivo. Las exportaciones de un banco de este tipo que subes **juntas** forman un **conjunto de informes**, y LibreFolio las importa como uno solo, mediante un **archivo combinado** que crea a partir de ellas. La columna **Conjunto de informes** te indica en qué situación está cada archivo (la misma columna aparece en los **Informes subidos** de un bróker):
 
 | Insignia | Significado |
 |:--|:--|
