@@ -964,7 +964,7 @@
     "last_translated": "2026-11-05T11:20:06.273101+00:00"
   },
   "admin/cli_tools.en.md": {
-    "md5": "fd2d5cdf35334aebec775390933568e6",
+    "md5": "096f5240fbda9e8a670235bd15e874e2",
     "langs_done": [
       "es",
       "fr",
@@ -984,7 +984,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 300.5,
-        "stamped_at": "2026-12-09T12:41:41.047404+00:00",
+        "stamped_at": "2026-12-09T23:02:06.864827+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -997,7 +997,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 426.7,
-        "stamped_at": "2026-12-09T12:41:41.047404+00:00",
+        "stamped_at": "2026-12-09T23:02:06.864827+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -1010,13 +1010,13 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 359.3,
-        "stamped_at": "2026-12-09T12:41:41.047404+00:00",
+        "stamped_at": "2026-12-09T23:02:06.864827+00:00",
         "stamped_by": "translate-stamp"
       }
     }
   },
   "admin/settings.en.md": {
-    "md5": "a12b075083ead41bff87653cfcd3cd21",
+    "md5": "32b2ce25c8b8b6552ab990175aff908b",
     "langs_done": [
       "es",
       "fr",
@@ -1038,7 +1038,7 @@
         "elapsed_s": 464.2,
         "final_structural_diff": "## STRUCTURAL DIFF REPORT (source vs translation)\n\nIssues found: 1\n\n1. BOLD_MARKERS: source=173, translated=174 (Δ+1)\n  L305: src=4 trn=5\n    EN: | Open registration, checked by your browser | ⚠️ **Registration** is **Open** and you reached LibreFolio at an address \n    TR: | Registrazione aperta, controllata dal tuo browser | ⚠️ **Registrazione** è **Aperta** e hai raggiunto LibreFolio a un \n\nSOURCE_OUTLINE (for reference):\n  # ⚙️ Global Settings\n    ## 🗂️ Settings › Administration {: #administration }\n    ## ✏️ Change a Setting\n      ### 🔓 1. Unlock the tab\n      ### 💾 2. Edit and save\n    ## 📋 What Each Setting Does\n    ## 🚪 Who Can Sign Up {: #registration }\n      ### 📢 The Open-Registration Warning {: #open-registration-warning }\n    ## 🕐 Market Data Scheduler {: #market-data-scheduler }\n      ### ⚙️ Configure the schedule\n      ### 📜 Read the scheduler log\n    ## ⏸️ Provider Pauses {: #provider-pauses }\n      ### ⏱️ How Long a Pause Lasts {: #provider-pauses-length }\n      ### 👀 Who Waits, and What You See {: #provider-pauses-effects }\n      ### 💤 In Memory {: #provider-pauses-memory }\n      ### 📋 In the Log {: #provider-pauses-log }\n    ## 🗄️ Server Caches {: #server-caches }\n    ## 🛡️ Security {: #security-tab }\n      ### 🚦 What It Lists {: #security-findings }\n      ### 🔢 The Number on the Tab {: #security-badge }\n      ### 🔄 When It Checks {: #security-refresh }\n      ### ✅ Passed Checks {: #security-passed }\n    ## 🔗 Related",
         "final_structural_issues": 1,
-        "stamped_at": "2026-12-09T22:29:35.853193+00:00",
+        "stamped_at": "2026-12-09T23:02:06.864827+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -1051,7 +1051,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 507.6,
-        "stamped_at": "2026-12-09T22:29:35.853193+00:00",
+        "stamped_at": "2026-12-09T23:02:06.864827+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -1064,7 +1064,7 @@
         "structural_diff": "## STRUCTURAL DIFF REPORT (source vs translation)\n\nIssues found: 1\n\n1. BOLD_MARKERS: source=173, translated=172 (Δ-1)\n  L6: src=1 trn=0\n    EN: Some have a variable in the `.env` file that fixes them or comes first: the **Where** column of each table says so.\n    TR: \n  L7: src=0 trn=1\n    EN: \n    TR: Algunos tienen una variable en el archivo `.env` que los fija o tiene prioridad: la columna **Dónde** de cada tabla lo i\n  L12: src=3 trn=0\n    EN: **Where:** **Settings** (gear icon in the sidebar) › **Administration**, at the right end of the tab bar on a wide scree\n    TR: \n  L13: src=2 trn=3\n    EN: Click **Administration**: it opens **Global Settings** and a second row of tabs under the first one.\n    TR: **Dónde:** **Ajustes** (icono de engranaje en la barra lateral) › **Administración**, en el extremo derecho de la barra \n  L14: src=0 trn=2\n    EN: \n    TR: Haz clic en **Administración**: se abren **Ajustes globales** y una segunda fila de pestañas debajo de la primera.\n  L17: src=1 trn=0\n    EN: | ⚙️ **Global Settings** | The settings of this page |\n    TR: |---|---|\n  L22: src=0 trn=1\n    EN: \n    TR: | 🛡️ **Seguridad** | Cómo está configurada la instancia y qué requiere tu atención: [Seguridad](#security-tab), más abaj\n  L23: src=3 trn=0\n    EN: - 👤 A user who is not an administrator has neither the group nor its tabs: their **Settings** end with **About**, and a \n    TR: \n  … and more (showing first 8 mismatches)\n\nSOURCE_OUTLINE (for reference):\n  # ⚙️ Global Settings\n    ## 🗂️ Settings › Administration {: #administration }\n    ## ✏️ Change a Setting\n      ### 🔓 1. Unlock the tab\n      ### 💾 2. Edit and save\n    ## 📋 What Each Setting Does\n    ## 🚪 Who Can Sign Up {: #registration }\n      ### 📢 The Open-Registration Warning {: #open-registration-warning }\n    ## 🕐 Market Data Scheduler {: #market-data-scheduler }\n      ### ⚙️ Configure the schedule\n      ### 📜 Read the scheduler log\n    ## ⏸️ Provider Pauses {: #provider-pauses }\n      ### ⏱️ How Long a Pause Lasts {: #provider-pauses-length }\n      ### 👀 Who Waits, and What You See {: #provider-pauses-effects }\n      ### 💤 In Memory {: #provider-pauses-memory }\n      ### 📋 In the Log {: #provider-pauses-log }\n    ## 🗄️ Server Caches {: #server-caches }\n    ## 🛡️ Security {: #security-tab }\n      ### 🚦 What It Lists {: #security-findings }\n      ### 🔢 The Number on the Tab {: #security-badge }\n      ### 🔄 When It Checks {: #security-refresh }\n      ### ✅ Passed Checks {: #security-passed }\n    ## 🔗 Related",
         "structural_issues": 1,
         "elapsed_s": 502.6,
-        "stamped_at": "2026-12-09T22:29:35.853193+00:00",
+        "stamped_at": "2026-12-09T23:02:06.864827+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -4651,7 +4651,7 @@
     }
   },
   "admin/docker_advanced.en.md": {
-    "md5": "67b8944a7324b3c0bc2fb5aa1de871b3",
+    "md5": "abec5b4b4ecc63d2992194c0061cdcb5",
     "langs_done": [
       "es",
       "fr",
@@ -4671,7 +4671,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 506.4,
-        "stamped_at": "2026-12-09T12:41:41.047404+00:00",
+        "stamped_at": "2026-12-09T23:02:06.864827+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -4684,7 +4684,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 1440.8,
-        "stamped_at": "2026-12-09T12:41:41.047404+00:00",
+        "stamped_at": "2026-12-09T23:02:06.864827+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -4697,7 +4697,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 222.9,
-        "stamped_at": "2026-12-09T12:41:41.047404+00:00",
+        "stamped_at": "2026-12-09T23:02:06.864827+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -5843,7 +5843,7 @@
     }
   },
   "user/settings/preferences.en.md": {
-    "md5": "d7036306bcc8d031cb7597e3985e7fe2",
+    "md5": "ac1b9f4eac73a0bed810f60a076b65f1",
     "langs_done": [
       "es",
       "fr",
@@ -5863,7 +5863,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 2244.1,
-        "stamped_at": "2026-12-09T12:17:46.877101+00:00",
+        "stamped_at": "2026-12-09T23:02:06.864827+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -5878,7 +5878,7 @@
         "elapsed_s": 274.5,
         "final_structural_diff": "## STRUCTURAL DIFF REPORT (source vs translation)\n\nIssues found: 1\n\n1. BOLD_MARKERS: source=93, translated=94 (Δ+1)\n  L36: src=1 trn=2\n    EN: Pick a category in the sidebar — on a phone, in the **Category** menu — to show only its settings;\n    TR: Choisissez une catégorie dans la barre latérale — sur un téléphone, dans le menu **Catégorie** — pour n'afficher que ses\n  L37: src=1 trn=0\n    EN: **All Settings** shows everything.\n    TR: \n  L40: src=0 trn=4\n    EN: \n    TR: Les menus de devises du **Tableau de bord** et d'une page d'actif sont plus courts que **Devise par défaut** : ils ne pr\n  L41: src=4 trn=0\n    EN: The currency menus of the **Dashboard** and of an asset page are shorter than **Default Currency**: they offer only the \n    TR: \n  L46: src=0 trn=4\n    EN: \n    TR: - Modifiez un champ : il affiche **Enregistrer** et **Annuler** ; l'en-tête propose **Tout enregistrer** et **Tout annul\n  L47: src=4 trn=0\n    EN: - Change a field and it shows **Save** and **Undo**; the header offers **Save All** and **Undo All**\n    TR: pour tous les champs modifiés.\n  L48: src=0 trn=1\n    EN: for every changed field.\n    TR: - Lorsqu'une valeur enregistrée diffère de la **valeur par défaut de l'instance** (définie par votre administrateur dans\n  L51: src=1 trn=0\n    EN: puts the default back in the field, ready to save. **Reset All to Defaults** does it for every\n    TR: champ.\n  … and more (showing first 8 mismatches)\n\nSOURCE_OUTLINE (for reference):\n  # 🎛️ User Preferences\n    ## 💾 Saving, Undo, Reset\n    ## 🧭 Onboarding and guides {: #onboarding-and-guides }\n      ### 🔁 Replay a guide\n    ## 🙈 Privacy mode {: #privacy-mode }\n      ### 🔒 What is hidden\n      ### 👀 What stays visible\n      ### 🌐 Where the setting is kept\n    ## 🔗 Related",
         "final_structural_issues": 1,
-        "stamped_at": "2026-12-09T12:17:46.877101+00:00",
+        "stamped_at": "2026-12-09T23:02:06.864827+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -5891,7 +5891,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 509.3,
-        "stamped_at": "2026-12-09T12:17:46.877101+00:00",
+        "stamped_at": "2026-12-09T23:02:06.864827+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -6383,7 +6383,7 @@
     }
   },
   "admin/configuration.en.md": {
-    "md5": "df108436fd311f2185af72287d0ae1ba",
+    "md5": "1e0def09adbcfbca83205be2bfd832f6",
     "langs_done": [
       "es",
       "fr",
@@ -6403,7 +6403,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 1623.4,
-        "stamped_at": "2026-12-09T22:29:35.853193+00:00",
+        "stamped_at": "2026-12-09T23:02:06.864827+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -6416,7 +6416,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 726.5,
-        "stamped_at": "2026-12-09T22:29:35.853193+00:00",
+        "stamped_at": "2026-12-09T23:02:06.864827+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -6429,7 +6429,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 1798.5,
-        "stamped_at": "2026-12-09T22:29:35.853193+00:00",
+        "stamped_at": "2026-12-09T23:02:06.864827+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -6539,7 +6539,7 @@
     }
   },
   "user/dashboard/charts.en.md": {
-    "md5": "d7687c7da4c5195688fa0ddace13e4b4",
+    "md5": "049e8c06594076722db9acc61ee94922",
     "langs_done": [
       "es",
       "fr",
@@ -6559,7 +6559,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 380.0,
-        "stamped_at": "2026-12-09T12:17:46.877101+00:00",
+        "stamped_at": "2026-12-09T23:02:06.864827+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -6572,7 +6572,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 386.2,
-        "stamped_at": "2026-12-09T12:17:46.877101+00:00",
+        "stamped_at": "2026-12-09T23:02:06.864827+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -6585,7 +6585,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 368.5,
-        "stamped_at": "2026-12-09T12:17:46.877101+00:00",
+        "stamped_at": "2026-12-09T23:02:06.864827+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -6683,7 +6683,7 @@
     }
   },
   "user/brokers/import.en.md": {
-    "md5": "e56edcaff09093e4a82e2a6262a06e7b",
+    "md5": "a6ae60070c7c7ced6486ad1875b7312f",
     "langs_done": [
       "es",
       "fr",
@@ -6703,7 +6703,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 147.5,
-        "stamped_at": "2026-12-09T22:29:35.853193+00:00",
+        "stamped_at": "2026-12-09T23:02:06.864827+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -6716,7 +6716,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 203.4,
-        "stamped_at": "2026-12-09T22:29:35.853193+00:00",
+        "stamped_at": "2026-12-09T23:02:06.864827+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -6729,7 +6729,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 140.1,
-        "stamped_at": "2026-12-09T22:29:35.853193+00:00",
+        "stamped_at": "2026-12-09T23:02:06.864827+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -11764,7 +11764,7 @@
     }
   },
   "admin/users.en.md": {
-    "md5": "796044e7a33ee41f679fe63600d64fc5",
+    "md5": "b60aad29eb11321ee7c2ac2714058230",
     "langs_done": [
       "es",
       "fr",
@@ -11784,7 +11784,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 295.3,
-        "stamped_at": "2026-12-09T12:41:41.047404+00:00",
+        "stamped_at": "2026-12-09T23:02:06.864827+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -11797,7 +11797,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 425.7,
-        "stamped_at": "2026-12-09T12:41:41.047404+00:00",
+        "stamped_at": "2026-12-09T23:02:06.864827+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -11810,13 +11810,13 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 371.7,
-        "stamped_at": "2026-12-09T12:41:41.047404+00:00",
+        "stamped_at": "2026-12-09T23:02:06.864827+00:00",
         "stamped_by": "translate-stamp"
       }
     }
   },
   "admin/email.en.md": {
-    "md5": "85dc88267ac3197fc3caf3b99fc10b23",
+    "md5": "47da9b880745a756a5b08dfcbd4c3089",
     "langs_done": [
       "es",
       "fr",
@@ -11836,7 +11836,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 1054.0,
-        "stamped_at": "2026-12-09T12:41:41.047404+00:00",
+        "stamped_at": "2026-12-09T23:02:06.864827+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -11849,7 +11849,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 1146.5,
-        "stamped_at": "2026-12-09T12:41:41.047404+00:00",
+        "stamped_at": "2026-12-09T23:02:06.864827+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -11862,7 +11862,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 1162.7,
-        "stamped_at": "2026-12-09T12:41:41.047404+00:00",
+        "stamped_at": "2026-12-09T23:02:06.864827+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -11922,7 +11922,7 @@
     }
   },
   "admin/backup_restore.en.md": {
-    "md5": "0c3f74a0273f1ba5e23eeb0532720d28",
+    "md5": "dae7b32914a9e75b8870b4301361f66a",
     "langs_done": [
       "es",
       "fr",
@@ -11942,7 +11942,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 419.7,
-        "stamped_at": "2026-12-09T12:41:41.047404+00:00",
+        "stamped_at": "2026-12-09T23:02:06.864827+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -11957,7 +11957,7 @@
         "elapsed_s": 416.6,
         "final_structural_diff": "## STRUCTURAL DIFF REPORT (source vs translation)\n\nIssues found: 1\n\n1. LINK_URLS: URL set differs.\n\nSOURCE_OUTLINE (for reference):\n  # 💾 Backup, Restore and Moving Your Instance\n    ## 🖱️ Quick Start: Back Up from the App {: #quick-start }\n    ## 📦 What a Backup Holds {: #contents }\n      ### 🧭 What Follows {: #what-follows }\n    ## ⬇️ Make a Backup {: #create }\n      ### 🖱️ From Settings › Administration › Backup {: #settings-backup }\n      ### ⌨️ From the Command Line {: #command-line }\n  # Docker: the archive appears in its own folder of ./LibreFolio-data/backups/ on the host\n  # Host installation: the archive goes into its own folder of backups/ in the data directory\n  # A secure backup (.lfbk): the password is asked twice\n      ### 🗃️ Backups Kept on the Server {: #kept-backups }\n      ### 🧹 Automatic Clean-up {: #backup-cleanup }\n      ### 📊 The Space Bar {: #space-used }\n      ### 🗄️ Keep Copies Off the Server {: #keep-copies }\n      ### 🧰 Backups with restic or Backrest {: #restic }\n  # /etc/librefolio-restic.env: where the copies go, and the file with restic's password\n    ## 🔐 Secure Backups {: #secure }\n    ## 🔎 Check a Backup {: #check }\n  # Is the archive whole, and what does it hold?\n  # Can this installation restore it? A restore tried on a copy\n  # A secure backup: the same commands ask its password first\n    ## ♻️ Restore on This Installation {: #restore }\n      ### 🖱️ Restore from Settings › Administration › Backup {: #restore-settings }\n        #### 📋 What the Report Says\n        #### 🏁 How It Went\n        #### ⏳ A Restore Waiting\n      ### 📤 The Upload Limit of a Restore {: #restore-upload-limit }\n      ### ⌨️ Restore from the Command Line {: #restore-command }\n  # 1. Check the archive on a copy, read the report, then type \"restore\" to confirm\n  # 2. Restart LibreFolio: its next start applies the restore\n  # 3. See how it went\n      ### 🔄 What the Next Start Does {: #next-start }\n      ### 🔌 Who Starts LibreFolio Again {: #supervisors }\n    ## 🔗 Related",
         "final_structural_issues": 1,
-        "stamped_at": "2026-12-09T12:41:41.047404+00:00",
+        "stamped_at": "2026-12-09T23:02:06.864827+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -11970,7 +11970,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 474.2,
-        "stamped_at": "2026-12-09T12:41:41.047404+00:00",
+        "stamped_at": "2026-12-09T23:02:06.864827+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -12120,7 +12120,7 @@
     }
   },
   "admin/configuration_security.en.md": {
-    "md5": "7649f35ccaeb4880844bc566e38a4438",
+    "md5": "6962aaac0484f8f16bbe2bb5fad59a6a",
     "langs_done": [
       "es",
       "fr",
@@ -12140,7 +12140,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 1133.6,
-        "stamped_at": "2026-12-09T12:41:41.047404+00:00",
+        "stamped_at": "2026-12-09T23:02:06.864827+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -12155,7 +12155,7 @@
         "elapsed_s": 1274.4,
         "final_structural_diff": "## STRUCTURAL DIFF REPORT (source vs translation)\n\nIssues found: 1\n\n1. BOLD_MARKERS: source=38, translated=40 (Δ+2)\n  L35: src=0 trn=1\n    EN: | ❌ `error` | `LIBREFOLIO_BACKUP_MAX_UPLOAD_MB cannot be used: expected a whole number of megabytes, 0 for no limit; res\n    TR: | ❌ `error` | `LIBREFOLIO_BACKUP_MAX_UPLOAD_MB cannot be used: expected a whole number of megabytes, 0 for no limit; res\n  L36: src=0 trn=1\n    EN: | ❌ `error` | `LIBREFOLIO_BACKUP_MAX_RESTORE_MB cannot be used: expected a whole number of megabytes, 0 for no limit; re\n    TR: | ❌ `error` | `LIBREFOLIO_BACKUP_MAX_RESTORE_MB cannot be used: expected a whole number of megabytes, 0 for no limit; re\n  L77: src=1 trn=0\n    EN: LibreFolio **always enforces** one, in every profile: there is no setting to turn it off. It is kept\n    TR: Une Content-Security-Policy indique au navigateur ce qu'une page peut exécuter et où elle peut se\n  L78: src=0 trn=1\n    EN: as narrow as it can be while LibreFolio works as it always did, and widened only where LibreFolio\n    TR: connecter. LibreFolio **en applique toujours** une, dans chaque profil : aucun paramètre ne permet de la\n  L88: src=1 trn=0\n    EN: | The scripts of the web app's build, the files under `/_app/` | `script-src 'self'`, the same `connect-src` as the page\n    TR: | Les pages de l'application web | `worker-src 'self' blob:` | Les workers du lecteur PDF |\n  L90: src=0 trn=1\n    EN: | Every response, with [Frame Protection](#frame-protection) on | `frame-ancestors 'self'` | Only LibreFolio's own pages\n    TR: | Les scripts du build de l'application web, les fichiers sous `/_app/` | `script-src 'self'`, le même `connect-src` que\n  L92: src=2 trn=0\n    EN: **The PDF preview asks nothing of a third party.** The viewer's engine is LibreFolio's own copy, and `connect-src` stays\n    TR: | Chaque réponse, lorsque la [Protection des cadres](#frame-protection) est activée | `frame-ancestors 'self'` | Seules \n  L99: src=0 trn=1\n    EN: \n    TR: utilisateurs connectés uniquement). La première fois, **le serveur** télécharge le fichier depuis\n  … and more (showing first 8 mismatches)\n\nSOURCE_OUTLINE (for reference):\n  # 🛡️ Configuration: Checks and Protections\n    ## 🩺 Startup Checks {: #startup-checks }\n    ## 🛡️ Browser Protections {: #browser-protections }\n      ### 🛡️ The Content-Security-Policy {: #csp }\n        #### 🕵️ A Script You Did Not Send {: #csp-blocked-script }\n        #### 🔗 A Public Address That Cannot Be Used {: #csp-public-url }\n        #### 📡 The Address Check of a Share Link {: #csp-address-check }\n      ### 🖼️ Frame Protection {: #frame-protection }\n      ### 📋 The Report-Only Policy {: #csp-report-only }\n    ## ⏹️ Stopping the Server {: #shutdown }\n    ## 🔗 Related",
         "final_structural_issues": 1,
-        "stamped_at": "2026-12-09T12:41:41.047404+00:00",
+        "stamped_at": "2026-12-09T23:02:06.864827+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -12168,7 +12168,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 1324.2,
-        "stamped_at": "2026-12-09T12:41:41.047404+00:00",
+        "stamped_at": "2026-12-09T23:02:06.864827+00:00",
         "stamped_by": "translate-stamp"
       }
     }
