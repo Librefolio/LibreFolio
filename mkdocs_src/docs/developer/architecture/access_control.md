@@ -159,7 +159,7 @@ Besides the broker roles, every account carries one system-wide flag, `users.is_
   and through `user_service.update_user_status()` from the [administrator API](#admin-user-api),
   whose route refuses that demotion first (`409` `PENDING_SETUP`). A
   demotion also ends every session of the account (`user_service.end_sessions()` raises
-  `users.session_version`, see [Session Revocation](security.md#session-revocation)); a promotion
+  `users.session_version`, see [Session Revocation](security/sessions.md#session-revocation)); a promotion
   does not. Self-deletion has the same guard: `DELETE /api/v1/auth/users/me` answers `400` to an
   administrator when no other active administrator remains (`count_active_superusers()`, counted
   under the write lock since lot A-52: see [Decided under the write lock](#decided-under-the-lock)), with
@@ -198,9 +198,9 @@ Besides the broker roles, every account carries one system-wide flag, `users.is_
   link does the same when it is spent. To keep the account out altogether, deactivate it.
 - **The account's own changes** end its other sessions as well: a password change
   (`POST /api/v1/auth/change-password`) and an email change (`PUT /api/v1/auth/profile`, which asks
-  for the current password: see [Changing the Email](security.md#email-change)). The device that
+  for the current password: see [Changing the Email](security/sessions.md#email-change)). The device that
   made the change gets a new cookie and stays signed in; a username change ends no session. Every
-  change that ends sessions is in [Session Revocation](security.md#session-revocation).
+  change that ends sessions is in [Session Revocation](security/sessions.md#session-revocation).
 - **A new address revokes the account's live `email_change` links** together with its password-reset and setup links
   (`user_service.update_profile`, A5-4): a change of address asked for before cannot move it again. On a managed
   instance, `./dev.py user reassign-owner <username>` (`cmd_reassign_owner`) takes an account back to the address of
@@ -208,7 +208,7 @@ Besides the broker roles, every account carries one system-wide flag, `users.is_
   password, sessions ended, links neutralised, one reset link), and refuses on a non-managed profile.
 - **Password rules**: `create` and `reset` call `validate_password()` in `scripts/user_cli.py`,
   a thin wrapper over `password_policy.failed_rules()`: the same rules as the API and the app
-  ([Password Rules](security.md#password-rules)), checked before anything is read from the
+  ([Password Rules](security/passwords.md#password-rules)), checked before anything is read from the
   database. Each rule missed prints a line that starts with its code, such as
   `digit: the password must contain a digit`, and the command exits with `1`.
 - **Usernames and addresses** (lot A-21a): `create` refuses a username holding `@` and, since lot
@@ -219,7 +219,7 @@ Besides the broker roles, every account carries one system-wide flag, `users.is_
   address*, *A username must be 3 to 50 characters long*, or *Email already registered* — and
   exits with `1`, writing nothing. The service's refusal is an `AccountError`, a `str` that also
   carries a `code` (lot A-47), which the API reads instead of the message. See
-  [Which Account an Identifier Names](security.md#sign-in-identifier).
+  [Which Account an Identifier Names](security/sign-in.md#sign-in-identifier).
 
 The admin commands are in [Command-Line Tools](../../admin/cli_tools.md).
 
@@ -260,7 +260,7 @@ stored value that is not a mode also reads as `disabled`. Either is logged by `_
 the error event *Invalid account configuration*, with two fields: `problem`, the variable or the row
 and its value, and `consequence`, *registration stays closed until it is fixed*. The function is a
 `functools.cache`, so each problem is logged once per process. The startup
-[configuration checks](security.md#configuration-checks) do not cover these variables.
+[configuration checks](security/configuration-checks.md#configuration-checks) do not cover these variables.
 
 `register_user()` holds the rule of `POST /api/v1/auth/register` (`AuthRegisterRequest`, with
 an optional `invite_token`) and owns its transaction. The route checks the password before calling
@@ -268,7 +268,7 @@ it, so `PASSWORD_TOO_WEAK` comes first:
 
 | Situation | Outcome |
 |-----------|---------|
-| A `password` that misses a [password rule](security.md#password-rules) | `400` `PASSWORD_TOO_WEAK`, with `rules`, the codes missed. Checked by the route before anything else — the mode, the invitation, the limit, a taken username or email — the first account included. Nothing is written, and an invitation given with it stays unspent |
+| A `password` that misses a [password rule](security/passwords.md#password-rules) | `400` `PASSWORD_TOO_WEAK`, with `rules`, the codes missed. Checked by the route before anything else — the mode, the invitation, the limit, a taken username or email — the first account included. Nothing is written, and an invitation given with it stays unspent |
 | No account at all (`first_account_open()`: `count_users()` is 0, an inactive account counts) | Created as an administrator, whatever the mode, the limit and the role of an invitation. Without an `invite_token`, nothing else is checked. With one, the invitation must be valid — otherwise `400` `INVITE_INVALID`, and the instance stays empty — and the registration spends it as any other does (row *A valid invitation*): its link then reads `consumed` |
 | Mode `disabled` | `403` `REGISTRATION_DISABLED` |
 | Mode `invite`, no `invite_token` | `403` `INVITE_REQUIRED` |
@@ -276,7 +276,7 @@ it, so `PASSWORD_TOO_WEAK` comes first:
 | A valid invitation | Created in the invitation's role (`grants_admin`; the first account is an administrator whatever it says). The account and the consumption of the invitation (`consumed_by_user_id`) are committed together. The limit is not checked: the invitation already holds its place |
 | Mode `open`, no `invite_token` | Created as a regular account, within the [user limit](#user-limit) |
 | `require_email_verification` on, any account but the first | Created inactive, with a verification token that holds its place; the answer says `verification_required: true` and `verification_email: "sending"`, and the email goes after it — unless the client address already had the emails of `LIBREFOLIO_SIGNUP_EMAILS_PER_ADDRESS` registrations in the hour (20 by default): the answer then says `verification_email: "held"`, the account waits without its email, and its owner, told so by the sign-in, asks for the link again from there. `"sending"` means queued, not delivered; `verification_email` is `null` without verification. With no email with a link able to go out, `409` `EMAIL_VERIFICATION_UNAVAILABLE`, and nothing is created: an invitation stays unspent. See [Email Verification](../backend/email.md#verification) |
-| A `username` holding `@` (lot A-21a: the sign-in reads it as an email address, see [Which Account an Identifier Names](security.md#sign-in-identifier)) | `400` `USERNAME_INVALID`, the first check of `create_user()`, after the mode and the invitation; the first account included. `register_user()` raises it from the code of the service's refusal, `USERNAME_INVALID`, never from its wording (lot A-47). Nothing is written, and an invitation given with it stays unspent. A username outside 3 to 50 characters never reaches it: `AuthRegisterRequest` answers `422` first |
+| A `username` holding `@` (lot A-21a: the sign-in reads it as an email address, see [Which Account an Identifier Names](security/sign-in.md#sign-in-identifier)) | `400` `USERNAME_INVALID`, the first check of `create_user()`, after the mode and the invitation; the first account included. `register_user()` raises it from the code of the service's refusal, `USERNAME_INVALID`, never from its wording (lot A-47). Nothing is written, and an invitation given with it stays unspent. A username outside 3 to 50 characters never reaches it: `AuthRegisterRequest` answers `422` first |
 | Username or email already taken, or an email that is another account's username, in any A–Z case (lot A-21a) | `400`, with the plain-string `detail` it always had: *Username already taken*, *Email already registered*. Any refusal of `create_user()` but `USERNAME_INVALID` (`USERNAME_TAKEN`, `EMAIL_TAKEN`) becomes the `RegistrationError` `ACCOUNT_EXISTS`, which `_REGISTRATION_REFUSALS` does not list |
 
 The refusals with a code answer `{"error_code": …, "message": …}` in `detail`, plus `rules` for
@@ -294,13 +294,13 @@ users it says one thing only, whether there is one: `first_account_open`, from
 `LIBREFOLIO_ADMIN_EMAIL`, whose waiting administrator is a row), and the login page then
 offers **Register here** whatever the mode. No count, no limit
 ([Public instance configuration](settings.md#public-instance-configuration); why the flag may be
-public: [The First-Account Flag](security.md#first-account-open)). `password_rules` is the list of
-the [password rules](security.md#password-rules), `[{code, value}]` (`PasswordRuleRead`), the same
+public: [The First-Account Flag](security/endpoints.md#first-account-open)). `password_rules` is the list of
+the [password rules](security/passwords.md#password-rules), `[{code, value}]` (`PasswordRuleRead`), the same
 on every instance: the app checks a new password against it while the user types.
 
 ### ✉️ Invitations {: #invitations }
 
-An invitation is an `invite` [account token](security.md#account-tokens): 7 days, single use, link
+An invitation is an `invite` [account token](security/account-tokens.md#account-tokens): 7 days, single use, link
 `/invite#token=…`, and no `user_id`, as its account does not exist yet.
 
 - **Created** by `create_invite()`, from `POST /api/v1/users/invites` or `./dev.py user invite`, with
@@ -377,7 +377,7 @@ flowchart TD
 `billing_link()` returns `LIBREFOLIO_BILLING_URL` to administrators only: in `usage.billing_url` of
 `GET /users`, in the `409` `USER_LIMIT_REACHED` of the administrator
 routes, and in `billing_url` of `GET /system/block`, the block page of a blocked instance
-([Security → Instance Block](security.md#instance-block)). An invalid `LIBREFOLIO_BILLING_URL` or `LIBREFOLIO_PUBLIC_URL` is treated as unset and logged
+([Security → Instance Block](security/instance-block.md#instance-block)). An invalid `LIBREFOLIO_BILLING_URL` or `LIBREFOLIO_PUBLIC_URL` is treated as unset and logged
 like an invalid mode, with its own `consequence`: *the billing link stays hidden until it is fixed*,
 or *links show the bare path until it is fixed*.
 
@@ -385,7 +385,7 @@ or *links show the bare path until it is fixed*.
 
 `backend/app/api/v1/users.py`, every route behind `require_admin` (`401` without a valid session,
 `403` *Admin access required* for a regular account); the last row, the public half of the
-[address probe](security.md#address-probe), is in `auth.py`. The static paths are declared before
+[address probe](security/address-probe.md#address-probe), is in `auth.py`. The static paths are declared before
 `/users/{user_id}`, so `/users/invites`, `/users/account-links` and `/users/address-probe` are never read as a user id.
 
 | Route | Body | Does | Answers |
@@ -397,14 +397,14 @@ or *links show the bare path until it is fixed*.
 | `POST /users/{user_id}/password-reset-link` | — | A [reset link](#reset-links), shown once | `201` `{token, path, url, expires_at}`; `404`, also for an account deleted since the route's first read ([under the write lock](#decided-under-the-lock), lot A-54) |
 | `POST /users/{user_id}/sessions/revoke` | — | `end_sessions()`: every device of the account is signed out at its next request | `204`; `404`, as above |
 | `POST /users/{user_id}/onboarding/reset` | optional `{flow}` | `reset_onboarding_progress()`: that flow, or every flow, back to `pending`, steps included, with `completed_at` and `skipped_at` cleared (backlog item 21-5) | `204`; `404`, as above; `422` for a flow that does not exist |
-| `GET /users/account-links` | — | `account_links.list_links()`: every [account token](security.md#account-tokens), of every purpose, newest first (lot UA3): `id`, `purpose`, `state` (`revoked`, `used`, `expired` or `open`, read in that order, as `inspect_token()` does: a retired link reads `revoked`), `revocable`, `user_id` and `username`, `email`, `grants_admin`, `created_by_user_id` and `created_by_username`, `created_at`, `expires_at`, `used_at` with `used_by_user_id` and `used_by_username` (the account that spent it: `consumed_by_user_id`, or the link's own account for a purpose other than `invite`), `revoked_at`. Never the token nor its hash | `200` |
+| `GET /users/account-links` | — | `account_links.list_links()`: every [account token](security/account-tokens.md#account-tokens), of every purpose, newest first (lot UA3): `id`, `purpose`, `state` (`revoked`, `used`, `expired` or `open`, read in that order, as `inspect_token()` does: a retired link reads `revoked`), `revocable`, `user_id` and `username`, `email`, `grants_admin`, `created_by_user_id` and `created_by_username`, `created_at`, `expires_at`, `used_at` with `used_by_user_id` and `used_by_username` (the account that spent it: `consumed_by_user_id`, or the link's own account for a purpose other than `invite`), `revoked_at`. Never the token nor its hash | `200` |
 | `POST /users/invites` | `{grants_admin=false, email?}` | `create_invite()`; the link is shown once | `201` `{invite, token, path, url}`; `409` `REGISTRATION_DISABLED`; `409` `USER_LIMIT_REACHED` |
 | `DELETE /users/account-links/{link_id}` | — | `account_links.revoke_link()`: an open link of a purpose in `REVOCABLE_PURPOSES` (`invite`, `password_reset`, `email_verification`) stops working at once; an invitation frees its place. One conditional `UPDATE`: a link spent meanwhile is not revoked | `204`; `404` when no such link is open; `409` `LINK_NOT_REVOCABLE` for an open `admin_setup` link ([cancelled from its account](#setup-cancel)) or the owner's `email_change` link (the host's address drives it, and the next start issues it again); an `email_change` link asked from Profile (created by its own account) is revocable |
-| `POST /users/address-probe` | — | `issue_probe_nonce()`: a signed nonce for the [address probe](security.md#address-probe), valid 120 s and stored nowhere; a new one at every call | `200` `{nonce, expires_at}`; `503` `INSTANCE_KEY_UNAVAILABLE` when the [instance key](security.md#instance-key) cannot be used |
+| `POST /users/address-probe` | — | `issue_probe_nonce()`: a signed nonce for the [address probe](security/address-probe.md#address-probe), valid 120 s and stored nowhere; a new one at every call | `200` `{nonce, expires_at}`; `503` `INSTANCE_KEY_UNAVAILABLE` when the [instance key](security/secrets.md#instance-key) cannot be used |
 | `GET /auth/address-probe?nonce=…` | — | Public, the same answer with or without a session: `verify_probe_nonce()`, whether this instance issued the nonce. Readable from any origin (`Access-Control-Allow-Origin: *`) | `200` `{match}`: `false` for anything not issued here or expired, never `422` |
 
 - `path` is `token_path()`: the page, with the token in the fragment (`#token=…`, see
-  [Links in Use](security.md#account-token-links)). `url` is `LIBREFOLIO_PUBLIC_URL` followed by the
+  [Links in Use](security/account-token-links.md#account-token-links)). `url` is `LIBREFOLIO_PUBLIC_URL` followed by the
   path (`public_link()`), `null` when the variable is unset or invalid.
 - Each change writes a structured log event with the id of the account or of the invitation, and
   the administrator's (`admin_id`, or `created_by_user_id` for an invitation or a reset link):
@@ -487,7 +487,7 @@ deletion failed: nothing was deleted*. The deleted account's sessions get `401` 
   *Account deletion by an administrator failed: nothing was deleted*, with `user_id`, `admin_id` and the
   traceback.
 - **Blocked instance**: both previews and the administrator's deletion are outside
-  `ALLOWED_WHEN_BLOCKED` ([Instance Block](security.md#instance-block)): `423` for a signed-in caller,
+  `ALLOWED_WHEN_BLOCKED` ([Instance Block](security/instance-block.md#instance-block)): `423` for a signed-in caller,
   `401` for anyone else. Of the deletion routes, only `DELETE /api/v1/auth/users/me` is on the list.
 
 ### 🛡️ Protected Accounts {: #account-protection }
@@ -549,7 +549,7 @@ Tests: `./dev.py test services owner-email-change`, `./dev.py test api owner-ema
 
 ### 🔑 Password-Reset Links {: #reset-links }
 
-A reset link is a `password_reset` [account token](security.md#account-tokens): 30 minutes, single
+A reset link is a `password_reset` [account token](security/account-tokens.md#account-tokens): 30 minutes, single
 use, link `/reset-password#token=…`, bound to its account (`user_id`). Unlike `./dev.py user reset`,
 the administrator does not choose the new password: whoever spends the link does.
 
@@ -561,7 +561,7 @@ the administrator does not choose the new password: whoever spends the link does
   ([A Forgotten Password](../backend/email.md#flow-forgot)). It first revokes the account's live
   reset links, so only the newest one works. Issuing a link ends no session.
 - **Spent** by `POST /api/v1/auth/password-reset` `{token, new_password}`, which is public.
-  `new_password` must meet the [password rules](security.md#password-rules), checked before the
+  `new_password` must meet the [password rules](security/passwords.md#password-rules), checked before the
   token is read: a weak one is `400` `PASSWORD_TOO_WEAK`, and the link is neither spent nor
   inspected, so a valid link stays valid. `complete_password_reset()` consumes the
   token, hashes the new password with bcrypt in a worker thread, ends every session of the account,
@@ -571,7 +571,7 @@ the administrator does not choose the new password: whoever spends the link does
 - **Revoked** with the account's password or address: a password change, an email change (the same
   address in another A–Z case is none) and `./dev.py user reset` revoke its live reset links,
   whoever issued them, in the commit of the change (lot A-27,
-  [Session Revocation](security.md#session-revocation)).
+  [Session Revocation](security/sessions.md#session-revocation)).
 
 Tests: `./dev.py test services registration`
 (`backend/test_scripts/test_services/test_registration_service.py`: the variables, the effective
@@ -586,7 +586,7 @@ in process the protection hook replaced, the log event and an injected failure; 
 the lane's server, in process with the settings rows given the ids of other accounts, and the
 schema; each account's `pending_verification`, lot E-7, UADM-VER-01 to UADM-VER-05: in process, on a private
 database, in `GET /users` and in the answer of a `PATCH`, a live link and an expired one alike). The address probe has
-its own tests, listed in [Address Probe](security.md#address-probe).
+its own tests, listed in [Address Probe](security/address-probe.md#address-probe).
 
 The web pages of the links, `/invite` and `/reset-password`, are in
 [Authentication Components](../frontend/components/features/auth.md#link-pages).
@@ -611,12 +611,12 @@ unset or blank: without the variables, an install is unchanged.
 | Variable | Rule | Refused with (`AdminBootstrapConfigError.code`) |
 |----------|------|-------------------------------------------------|
 | `LIBREFOLIO_ADMIN_EMAIL` | An email address (pydantic `EmailStr`), surrounding spaces ignored. Turns F02 on | `ADMIN_EMAIL_INVALID` |
-| `LIBREFOLIO_ADMIN_USERNAME` | `admin` when unset (`DEFAULT_ADMIN_USERNAME`); 3 to 50 characters and no `@`, the rules of every new username (`USERNAME_MIN_LENGTH`, `USERNAME_MAX_LENGTH`, which `user_service` applies too since lot A-46; `USERNAME_RESERVED_CHARACTER` since lot A-21a, see [Which Account an Identifier Names](security.md#sign-in-identifier)); surrounding spaces ignored | `ADMIN_USERNAME_INVALID`, for the length and for the `@`; the message of the `@` names it and says that the administrator signs in with `LIBREFOLIO_ADMIN_EMAIL` anyway. `ADMIN_USERNAME_WITHOUT_EMAIL` without the email |
-| `LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN`, or its `_FILE` ([`env_secret()`](security.md#secrets-from-files)) | Optional: the token of the setup link, given by a hosting panel; `None` for a generated one. 32 to 200 characters (`ADMIN_BOOTSTRAP_TOKEN_MIN_LENGTH`; `ADMIN_BOOTSTRAP_TOKEN_MAX_LENGTH`, the longest token the link's requests accept), each one in `ADMIN_BOOTSTRAP_TOKEN_CHARACTERS`, the unreserved characters of a URL (`A–Z a–z 0–9 - . _ ~`): it travels in `/setup#token=…` as written. Not trimmed: like every secret `env_secret()` reads, it is used as written | `ADMIN_BOOTSTRAP_TOKEN_INVALID_CHARACTERS` (a space included), `ADMIN_BOOTSTRAP_TOKEN_TOO_SHORT`, `ADMIN_BOOTSTRAP_TOKEN_TOO_LONG`; `ADMIN_BOOTSTRAP_TOKEN_WITHOUT_EMAIL` without the email. A `_FILE` that cannot give it raises `SecretFileError` |
+| `LIBREFOLIO_ADMIN_USERNAME` | `admin` when unset (`DEFAULT_ADMIN_USERNAME`); 3 to 50 characters and no `@`, the rules of every new username (`USERNAME_MIN_LENGTH`, `USERNAME_MAX_LENGTH`, which `user_service` applies too since lot A-46; `USERNAME_RESERVED_CHARACTER` since lot A-21a, see [Which Account an Identifier Names](security/sign-in.md#sign-in-identifier)); surrounding spaces ignored | `ADMIN_USERNAME_INVALID`, for the length and for the `@`; the message of the `@` names it and says that the administrator signs in with `LIBREFOLIO_ADMIN_EMAIL` anyway. `ADMIN_USERNAME_WITHOUT_EMAIL` without the email |
+| `LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN`, or its `_FILE` ([`env_secret()`](security/secrets.md#secrets-from-files)) | Optional: the token of the setup link, given by a hosting panel; `None` for a generated one. 32 to 200 characters (`ADMIN_BOOTSTRAP_TOKEN_MIN_LENGTH`; `ADMIN_BOOTSTRAP_TOKEN_MAX_LENGTH`, the longest token the link's requests accept), each one in `ADMIN_BOOTSTRAP_TOKEN_CHARACTERS`, the unreserved characters of a URL (`A–Z a–z 0–9 - . _ ~`): it travels in `/setup#token=…` as written. Not trimmed: like every secret `env_secret()` reads, it is used as written | `ADMIN_BOOTSTRAP_TOKEN_INVALID_CHARACTERS` (a space included), `ADMIN_BOOTSTRAP_TOKEN_TOO_SHORT`, `ADMIN_BOOTSTRAP_TOKEN_TOO_LONG`; `ADMIN_BOOTSTRAP_TOKEN_WITHOUT_EMAIL` without the email. A `_FILE` that cannot give it raises `SecretFileError` |
 
 `AdminBootstrapConfigError(variable, code, message)`, a `ValueError`, names the variable in
 `variable` and in its message, never the token. `log_configuration_audit()` calls
-`admin_bootstrap_config()` ([Configuration Checks](security.md#configuration-checks)), so an unusable
+`admin_bootstrap_config()` ([Configuration Checks](security/configuration-checks.md#configuration-checks)), so an unusable
 value stops the startup, on an instance with accounts too, as an unreadable `LIBREFOLIO_BLOCKED`
 does.
 
@@ -630,7 +630,7 @@ what it writes, and returns a `BootstrapResult` whose `action` (`BootstrapAction
 | `off` | F02 off | Nothing |
 | `ignored` | Accounts exist and none is waiting, the setup done included, through the link or another way (below); or a re-arm that finds the setup completed in the meantime (`rearmed`) | Logs `LIBREFOLIO_ADMIN_* ignored: this instance already has accounts` (INFO); after a re-arm cut short, the INFO line of `rearmed` instead |
 | `created` | No account at all | In one transaction: the `registration_mode` row set to `invite` (inserted when missing, `updated_by_user_id` `NULL`); the administrator, superuser and inactive (`create_user(..., is_superuser=True, is_active=False, commit=False)`), whose password is the bcrypt hash of `secrets.token_urlsafe(32)`, a secret nobody ever sees, so no password signs in and a login attempt costs what it costs for any account; an `admin_setup` token for it, the variable's or a generated one, 72 hours. A variable's token already stored once (an instance emptied after an earlier setup) is not stored again: a token is generated instead, with a warning naming the variable. `link_token` holds the plaintext of a generated token, and only of that |
-| `rearmed` | An administrator waits, and the variable's token was never stored (`_token_known()`: no row has its hash, whatever its account or purpose) | Revokes the administrator's setup links, then reads «waiting» again under the write lock that revocation took (lot A-42, [The Setup Link's Lifecycle](security.md#setup-link-lifecycle)): an account set up in the meantime rolls everything back, and the start is `ignored`, with the INFO line `LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN not re-armed: the initial administrator was set up meanwhile`. Otherwise stores the new token, 72 hours. The token is neither logged nor emailed |
+| `rearmed` | An administrator waits, and the variable's token was never stored (`_token_known()`: no row has its hash, whatever its account or purpose) | Revokes the administrator's setup links, then reads «waiting» again under the write lock that revocation took (lot A-42, [The Setup Link's Lifecycle](security/account-token-links.md#setup-link-lifecycle)): an account set up in the meantime rolls everything back, and the start is `ignored`, with the INFO line `LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN not re-armed: the initial administrator was set up meanwhile`. Otherwise stores the new token, 72 hours. The token is neither logged nor emailed |
 | `pending` | An administrator waits, with a live setup link | Nothing new: no link issued, none logged |
 | `expired` | An administrator waits, with no live setup link: the link expired, or was revoked — by a [cancellation](#setup-cancel), for one — and no token of the variable re-arms it, as one already stored never does | Logs one WARNING, which ends with the remedy `run ./dev.py user setup-link`, followed by `, or set a new LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN` when the variable is set. Which one (lot A-50): at the start that writes a new address, the WARNING of the address change (below); otherwise, when the account's latest setup link (by `created_at`, then `id`) was revoked and never consumed (`_latest_setup_withdrawn()`), a cancellation or an address change at an earlier start, `The initial administrator's setup link was withdrawn (cancelled, or its address changed): …`; otherwise `The initial administrator's setup link has expired: …` |
 
@@ -712,7 +712,7 @@ and never takes SQLite's write lock.
 **The setup.** `POST /api/v1/auth/setup` `{token, new_password}` (`AdminSetupRequest`, `token` of at
 most 200 characters) is public:
 
-1. The [password rules](security.md#password-rules) come first: `400` `PASSWORD_TOO_WEAK` with
+1. The [password rules](security/passwords.md#password-rules) come first: `400` `PASSWORD_TOO_WEAK` with
    `rules`, as for registration, a reset and a password change. Nothing is read or written, and a
    valid link stays valid.
 2. `complete_admin_setup(session, token, new_password)` spends the token first, with
@@ -727,7 +727,7 @@ most 200 characters) is public:
    and its WARNING reads *Setup link refused and retired: the account was set up before*. Once the
    account is set up, by any way, none of its links may set its password, nor make it wait for its
    setup again once deactivated. Both refusals come before bcrypt
-   ([The Setup Link's Lifecycle](security.md#setup-link-lifecycle)).
+   ([The Setup Link's Lifecycle](security/account-token-links.md#setup-link-lifecycle)).
 3. Otherwise, in one commit: the bcrypt hash of the new password, computed in a worker thread; the
    account active; its sessions ended (`end_sessions()`: `session_version` + 1); the link's
    `consumed_by_user_id` set to the account; its other setup links revoked.
@@ -736,7 +736,7 @@ most 200 characters) is public:
    session cookie of `_issue_session_cookie()`. The administrator is signed in.
 
 The route is not in `ALLOWED_WHEN_BLOCKED` (developer's decision P16: a blocked instance stays blocked until the
-subscription is paid): on a [blocked instance](security.md#instance-block) it answers `401`, like registration, and the
+subscription is paid): on a [blocked instance](security/instance-block.md#instance-block) it answers `401`, like registration, and the
 link keeps running out its 72 hours. The pinned list of `test_instance_block.py` refuses any addition.
 
 `POST /api/v1/auth/tokens/inspect` takes `purpose: "admin_setup"`: a valid setup link answers
@@ -745,7 +745,7 @@ link keeps running out its 72 hours. The pinned list of `test_instance_block.py`
 **The command line.** `./dev.py user setup-link`, with no argument (`cmd_setup_link()` in
 `scripts/user_cli.py`): `issue_setup_link()` revokes the waiting administrator's setup links, then,
 under the write lock that revocation took, reads «waiting» again (lot A-42,
-[The Setup Link's Lifecycle](security.md#setup-link-lifecycle)): an account set up in the meantime
+[The Setup Link's Lifecycle](security/account-token-links.md#setup-link-lifecycle)): an account set up in the meantime
 gets no link. Otherwise it issues a generated one, 72 hours, which the command prints as
 `reset-link` prints its link: the full address with `LIBREFOLIO_PUBLIC_URL`, otherwise the path and
 a note. It sends no email. Without a waiting administrator, or once it was set up in the meantime,
@@ -757,7 +757,7 @@ administrator are how an operator sets it up without its link (`activate` alone 
 account whose password nobody knows, until `user reset` or a [reset link](#reset-links) gives it
 one). Whatever the way, the account's setup links are retired in the transaction of the change,
 with `token_service.retire_tokens(…, purpose=AccountTokenPurpose.ADMIN_SETUP)`: revoked and
-consumed at once ([Revocation](security.md#account-token-revocation)). The callers:
+consumed at once ([Revocation](security/account-tokens.md#account-token-revocation)). The callers:
 
 - an activation: `user_service.set_user_active()`, behind `user activate`, and
   `user_service.update_user_status()`, behind `PATCH /users/{user_id}`, which refuses the waiting
@@ -820,7 +820,7 @@ a withdrawn link rather than of an expiry (lot A-50: the latest setup link is re
 consumed), its remedy unchanged:
 `The initial administrator's setup link was withdrawn (cancelled, or its address changed): …`. The
 cancellation itself logs the WARNING of
-[The Setup Link's Lifecycle](security.md#setup-link-lifecycle); a second `PATCH`
+[The Setup Link's Lifecycle](security/account-token-links.md#setup-link-lifecycle); a second `PATCH`
 finds no link left to revoke and changes nothing. A [protected account](#account-protection)
 refuses it on the API, `409` `ACCOUNT_PROTECTED`, nothing changed and the link still working:
 `update_account()` asks the hook about the cancellation (`cancel`) as about a deactivation or a
@@ -853,7 +853,7 @@ inspects it with the purpose `admin_setup`, then spends it with `POST /auth/setu
 [Account Link Pages](../frontend/components/features/auth.md#link-pages).
 
 How the setup link is protected (stored by its hash, single use, logged once by design) is in
-[Links in Use](security.md#account-token-links).
+[Links in Use](security/account-token-links.md#account-token-links).
 
 Tests: `./dev.py test services admin-bootstrap`
 (`backend/test_scripts/test_services/test_admin_bootstrap.py`, PURE, every database a private file:

@@ -324,7 +324,7 @@ Una copia de seguridad segura es el archivo de una copia sin cifrar, cifrado con
 - ⏳ **Lenta de adivinar.** La clave del archivo se deriva de la contraseña mediante scrypt: 32 MiB de memoria y alrededor de una décima de segundo por intento, nada para una copia de seguridad, lento para quien prueba contraseñas una tras otra. De ahí las reglas: al menos 12 caracteres, una letra mayúscula, una letra minúscula, un dígito y un símbolo.
 - 💽 **En el servidor, mientras se crea,** el archivo sin cifrar se escribe primero, en la carpeta de trabajo de la copia de seguridad dentro de `backups/`, que solo el usuario del servidor puede abrir; se elimina en cuanto se escribe el `.lfbk`, y cuando la copia de seguridad falla. Tras una interrupción abrupta (corte de luz, `kill -9`), el siguiente inicio de LibreFolio elimina lo que quedó sin cifrar, y la copia de seguridad debe hacerse de nuevo. Una comprobación descifra la copia de seguridad de la misma forma: [Comprobar una copia de seguridad](#check).
 
-El diseño, para desarrolladores: [Copias de seguridad seguras (`.lfbk`)](../developer/architecture/security.md#secure-backups).
+El diseño, para desarrolladores: [Copias de seguridad seguras (`.lfbk`)](../developer/architecture/security/secure-backups.md#secure-backups).
 
 ---
 
@@ -530,6 +530,6 @@ Tú inicias la restauración: con el reinicio de la línea de comandos, o con **
 - 👥 **[Usuarios e invitaciones](users.md)** — Reactivar o eliminar cuentas y enviar nuevos enlaces
 - 📧 **[Correo electrónico](email.md)** — Las variables de correo electrónico, que ningún archivo contiene
 - 📝 **[Variables de entorno](configuration.md)** — «La clave de instancia» y todas las opciones de `.env`
-- 🧑‍💻 Para desarrolladores: **[Restaurar una copia de seguridad](../developer/architecture/security.md#backup-restore)** — El intercambio, el diario, la reversión y el reinicio
-- 🧑‍💻 Para desarrolladores: **[Copias de seguridad seguras (`.lfbk`)](../developer/architecture/security.md#secure-backups)** — El sobre, la contraseña y la clave de instancia que incluye una copia de seguridad segura
-- 🧑‍💻 Para desarrolladores: **[Copias de seguridad selladas (`.tar`)](../developer/architecture/security.md#sealed-backups)** — Los tres miembros, age mediante `pyrage` y el lector estricto
+- 🧑‍💻 Para desarrolladores: **[Restaurar una copia de seguridad](../developer/architecture/security/backup-restore.md#backup-restore)** — El intercambio, el diario, la reversión y el reinicio
+- 🧑‍💻 Para desarrolladores: **[Copias de seguridad seguras (`.lfbk`)](../developer/architecture/security/secure-backups.md#secure-backups)** — El sobre, la contraseña y la clave de instancia que incluye una copia de seguridad segura
+- 🧑‍💻 Para desarrolladores: **[Copias de seguridad selladas (`.tar`)](../developer/architecture/security/sealed-backups.md#sealed-backups)** — Los tres miembros, age mediante `pyrage` y el lector estricto

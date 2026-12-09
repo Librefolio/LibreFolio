@@ -912,7 +912,7 @@
     "last_translated": "2026-10-10T00:06:38.634108+00:00"
   },
   "admin/index.en.md": {
-    "md5": "b979545a7a3318fd6838b3a449d1130f",
+    "md5": "4c80624786d5e3241e367966d82b0cda",
     "langs_done": [
       "es",
       "fr",
@@ -931,7 +931,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 1077.6,
-        "stamped_at": "2026-11-09T15:44:35.797310+00:00",
+        "stamped_at": "2026-12-09T22:01:13.504744+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -944,7 +944,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 886.8,
-        "stamped_at": "2026-11-09T15:44:35.797310+00:00",
+        "stamped_at": "2026-12-09T22:01:13.504744+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -957,7 +957,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 872.5,
-        "stamped_at": "2026-11-09T15:44:35.797310+00:00",
+        "stamped_at": "2026-12-09T22:01:13.504744+00:00",
         "stamped_by": "translate-stamp"
       }
     },

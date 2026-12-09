@@ -1465,7 +1465,30 @@ nav:
                   - Probe Workflow & Review: developer/architecture/patterns/ai_export_probe_workflow.md
               - Database Migrations (Alembic): developer/architecture/patterns/alembic.md
           - ⚙️ Core Systems:
-              - Security & Authentication: developer/architecture/security.md
+              - Security & Authentication:
+                  - Overview: developer/architecture/security/index.md
+                  - Sign-in and the Session Cookie: developer/architecture/security/sign-in.md
+                  - Sessions and the Email Address: developer/architecture/security/sessions.md
+                  - Passwords and the Sign-in Limit: developer/architecture/security/passwords.md
+                  - Single-use Account Tokens: developer/architecture/security/account-tokens.md
+                  - Links That Carry a Token: developer/architecture/security/account-token-links.md
+                  - Secrets and the Instance Key: developer/architecture/security/secrets.md
+                  - Configuration Checks: developer/architecture/security/configuration-checks.md
+                  - Endpoint Protection: developer/architecture/security/endpoints.md
+                  - Requests and Validation: developer/architecture/security/requests-and-errors.md
+                  - Error Answers: developer/architecture/security/error-answers.md
+                  - Instance Block and Restore Gates: developer/architecture/security/instance-block.md
+                  - Secure Backups (.lfbk): developer/architecture/security/secure-backups.md
+                  - Backup Leftovers and Checks: developer/architecture/security/secure-backups-leftovers.md
+                  - Sealed Backups (.tar): developer/architecture/security/sealed-backups.md
+                  - What a Restore Refuses: developer/architecture/security/restore-check.md
+                  - Restoring a Backup: developer/architecture/security/backup-restore.md
+                  - Applying a Restore: developer/architecture/security/backup-restore-apply.md
+                  - Address Probe: developer/architecture/security/address-probe.md
+                  - Logs and Output: developer/architecture/security/logs-and-output.md
+                  - Response Headers: developer/architecture/security/response-headers.md
+                  - Third-Party Files: developer/architecture/security/response-headers-third-party.md
+                  - HTTPS and Deployment: developer/architecture/security/deployment.md
               - Users & Roles: developer/architecture/users_and_brokers.md
               - Access Control (RBAC): developer/architecture/access_control.md
               - Settings System: developer/architecture/settings.md

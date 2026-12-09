@@ -862,7 +862,7 @@ The frontend sources hold one HTML escaper: write no local copy. `escapeHtml` es
 uses; a copy that escapes fewer characters is the defect this rule removes. One file is exempt:
 `lib/utils/inlineMath.ts`, whose KaTeX variant keeps the apostrophe on purpose (`f'(x)` is prime
 notation). The rule for every hand-built HTML string, and its other gates, is in
-[Output Escaping](../../architecture/security.md#output-escaping).
+[Output Escaping](../../architecture/security/logs-and-output.md#output-escaping).
 
 ### Guards {: #chart-text-guards }
 

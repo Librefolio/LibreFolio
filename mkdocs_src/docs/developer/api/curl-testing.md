@@ -84,7 +84,7 @@ curl http://localhost:6040/api/v1/system/info
 curl -b /tmp/cookies.txt http://localhost:6040/api/v1/system/info
 ```
 
-The codes of `/system/ready` are listed in [System Information and Readiness](../architecture/security.md#system-info-and-readiness).
+The codes of `/system/ready` are listed in [System Information and Readiness](../architecture/security/endpoints.md#system-info-and-readiness).
 
 ### 👤 User Management
 

@@ -324,7 +324,7 @@ Un backup protetto è l'archivio di un backup in chiaro, cifrato con una passwor
 - ⏳ **Lento da indovinare.** La chiave del file deriva dalla password tramite scrypt: 32 MiB di memoria e circa un decimo di secondo per tentativo, nulla per un backup, lento per chi prova password una dopo l'altra. Da qui le regole: almeno 12 caratteri, una lettera maiuscola, una lettera minuscola, una cifra e un simbolo.
 - 💽 **Sul server, durante la creazione,** viene scritto prima l'archivio in chiaro, nella cartella di lavoro del backup dentro `backups/`, che solo l'utente del server può aprire; viene rimosso non appena il `.lfbk` è scritto, e quando il backup non riesce. Dopo un'interruzione brusca (blackout, `kill -9`), il successivo avvio di LibreFolio rimuove ciò che era rimasto in chiaro e il backup deve essere creato di nuovo. Una verifica decifra il backup allo stesso modo: [Verificare un backup](#check).
 
-La progettazione, per gli sviluppatori: [Backup protetti (`.lfbk`)](../developer/architecture/security.md#secure-backups).
+La progettazione, per gli sviluppatori: [Backup protetti (`.lfbk`)](../developer/architecture/security/secure-backups.md#secure-backups).
 
 ---
 
@@ -530,6 +530,6 @@ Avvii tu il ripristino: con il riavvio della riga di comando, o con **Ripristina
 - 👥 **[Utenti e inviti](users.md)** — Riattiva o elimina account e invia nuovi link
 - 📧 **[Email](email.md)** — Le variabili email, che nessun archivio contiene
 - 📝 **[Variabili d'ambiente](configuration.md)** — «La chiave dell'istanza» e ogni opzione di `.env`
-- 🧑‍💻 Per gli sviluppatori: **[Ripristinare un backup](../developer/architecture/security.md#backup-restore)** — Lo scambio, il journal, il rollback e il riavvio
-- 🧑‍💻 Per gli sviluppatori: **[Backup protetti (`.lfbk`)](../developer/architecture/security.md#secure-backups)** — L'involucro, la password e la chiave dell'istanza che un backup protetto contiene
-- 🧑‍💻 Per gli sviluppatori: **[Backup sigillati (`.tar`)](../developer/architecture/security.md#sealed-backups)** — I tre membri, age tramite `pyrage` e il lettore rigoroso
+- 🧑‍💻 Per gli sviluppatori: **[Ripristinare un backup](../developer/architecture/security/backup-restore.md#backup-restore)** — Lo scambio, il journal, il rollback e il riavvio
+- 🧑‍💻 Per gli sviluppatori: **[Backup protetti (`.lfbk`)](../developer/architecture/security/secure-backups.md#secure-backups)** — L'involucro, la password e la chiave dell'istanza che un backup protetto contiene
+- 🧑‍💻 Per gli sviluppatori: **[Backup sigillati (`.tar`)](../developer/architecture/security/sealed-backups.md#sealed-backups)** — I tre membri, age tramite `pyrage` e il lettore rigoroso

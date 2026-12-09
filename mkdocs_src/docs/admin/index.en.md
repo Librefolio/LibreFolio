@@ -96,4 +96,4 @@ To set it:
 
 - The workers of a single `./dev.py server --workers …` share one key on their own.
 - How long a session lasts is the **Session Duration** in [Global Settings](settings.md).
-- Details for developers: [Security Architecture](../developer/architecture/security.md).
+- Details for developers: [Security Architecture](../developer/architecture/security/index.md).

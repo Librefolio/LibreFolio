@@ -144,7 +144,7 @@ Son lien, **Changer qui peut s'inscrire**, ouvre **Paramètres › Administratio
 - 🔄 Il disparaît dès que le mode n'est plus **Ouverte** : enregistrer l'**Inscription** le met à jour immédiatement.
 - 🛡️ L'onglet [Sécurité](#security-tab) liste le même avertissement parmi ses constats tant qu'il est valable, même après que vous l'avez fermé.
 
-Comment il décide, pour les développeurs : [L'avertissement d'inscription ouverte](../developer/architecture/security.md#open-registration-warning).
+Comment il décide, pour les développeurs : [L'avertissement d'inscription ouverte](../developer/architecture/security/endpoints.md#open-registration-warning).
 
 ---
 
@@ -343,4 +343,4 @@ En l'absence de constat, l'onglet indique *Rien ne requiert votre attention.* So
 - 🧑‍💻 Pour les développeurs : **[Système de paramètres](../developer/architecture/settings.md)**,
   **[Registre des caches](../developer/architecture/settings_cache.md)**,
   **[Planificateur de données de marché](../developer/backend/scheduler.md)** et
-  **[Contrôles de configuration](../developer/architecture/security.md#configuration-checks)**
+  **[Contrôles de configuration](../developer/architecture/security/configuration-checks.md#configuration-checks)**

@@ -214,7 +214,7 @@ What there is to record depends on the lane:
 
 - **Every lane, self-hosted or managed**, sends the enforced policy on the web app's pages
   (`web_app_policy()` in `backend/app/services/platform/security_headers.py`, see
-  [Frame Protection and the Report-Only Policy](../architecture/security.md#managed-headers)), with
+  [Frame Protection and the Report-Only Policy](../architecture/security/response-headers.md#managed-headers)), with
   the hashes of the build's inline scripts, so the app's own inline scripts report nothing. What the
   collector records there are violations with disposition `enforce`: what the browser really
   blocked.
@@ -247,7 +247,7 @@ One entry today:
 |------|---------|---------------------------------|
 | `cheetah-grid-global-probe` | `script-src`, `eval`, `sample` `(function anonymous(\n) {\nreturn this\n})` (`\n` a line break) | cheetah-grid's bundled webpack probe of the global object, `new Function("return this")()`, inside a `try`/`catch` that falls back to `window`: harmless under an enforced policy. Found by the first cloud smoke in the BRIM table preview (`files.spec.ts`). The sample is the source Chromium reports for `new Function("return this")`, and any other `eval` fails a test. Coverage builds are not concerned: istanbul reaches the global object through `globalThis`, not through `new Function`. Removed when cheetah-grid stops probing the global object with `eval` (an upgrade, or a bundler that rewrites the probe) |
 
-The address check of a link no longer needs an entry: it loads an image (`GET /api/v1/auth/address-probe.png`), and `img-src` is not enforced, see [The Address Check Is an Image](../architecture/security.md#csp-address-probe).
+The address check of a link no longer needs an entry: it loads an image (`GET /api/v1/auth/address-probe.png`), and `img-src` is not enforced, see [The Address Check Is an Image](../architecture/security/response-headers.md#csp-address-probe).
 
 The baseline is a ratchet: an entry is added only by a recorded decision, with its reason and its
 owner, never to silence a red, and removed by the lot that cures it.
