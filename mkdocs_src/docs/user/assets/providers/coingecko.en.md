@@ -163,5 +163,5 @@ CoinGecko plan, is the one responsible for respecting CoinGecko's terms.
 - ✏️ **[Data Editor](../detail/data-editor.md)** — Import the older prices
 - 🛠️ **For developers: [CoinGecko Provider](../../../developer/backend/assets/provider_coingecko.md)** — The SDK, the
   daily closes and the errors
-- 🛠️ **For developers: [the CoinGecko enricher](../../../developer/architecture/patterns/enricher_plugin_guide.md#coingecko)** —
+- 🛠️ **For developers: [the CoinGecko enricher](../../../developer/architecture/patterns/enricher_plugin_guide/core.md#coingecko)** —
   The profile, on the same account

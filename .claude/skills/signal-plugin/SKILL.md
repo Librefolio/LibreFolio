@@ -66,8 +66,8 @@ This skill is intentionally **high-level and durable**. For the precise, current
 **always read the developer guide**, the source of truth:
 
 - **Signal Plugin Guide** —
-  `mkdocs_src/docs/developer/architecture/patterns/signal_plugin_guide.md` (contract, status
-  matrix, presentation, AI Export temporal rules, the full "Adding a Plugin" checklist)
+  `mkdocs_src/docs/developer/architecture/patterns/signal_plugin_guide/` (`contract.md`: contract, status
+  matrix, presentation; `building.md`: AI Export temporal rules, the full "Adding a Plugin" checklist)
 - **Registry Pattern** — `mkdocs_src/docs/developer/architecture/patterns/registry_pattern.md`
 - **Instructions** — `.github/instructions/backend-signals.instructions.md` (backend) and
   `.github/instructions/frontend-signals.instructions.md` (frontend renderer)

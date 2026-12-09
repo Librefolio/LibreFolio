@@ -256,7 +256,7 @@ This endpoint is used by the Assets list (inline live prices on cards and table 
 
 ### 🔎 `GET /api/v1/assets/provider/search` and `/search/stream` — Asset Search
 
-Both search, in parallel, every provider with search support, or those named in `providers`, for the signed-in user: each provider receives that user's personal plugin settings, such as justETF's preferred currency ([Plugin Settings](../architecture/patterns/plugin_settings.md#scopes)). A provider that fails never fails the request; the answer says which one, and why:
+Both search, in parallel, every provider with search support, or those named in `providers`, for the signed-in user: each provider receives that user's personal plugin settings, such as justETF's preferred currency ([Plugin Settings](../architecture/patterns/plugin_settings/declaring.md#scopes)). A provider that fails never fails the request; the answer says which one, and why:
 
 - **`/search`** answers `FAProviderSearchResponse` once every provider is done: `results`, `providers_queried`, `providers_with_errors` (every provider that failed) and `providers_not_configured`, those of them not called because a required setting has no value (`NOT_CONFIGURED`); an empty list otherwise.
 - **`/search/stream`** answers Server-Sent Events: one per provider as soon as it finishes, then `done`. The stream has no `response_model` (rule 1 of the Contract Rules above), so its events are not in the generated client:

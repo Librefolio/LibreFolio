@@ -185,7 +185,7 @@ places, both through `_quote_base_suggestion(currency)`:
   24-hour cache, shared with the search. A `GBp` line gives `FAQuoteBaseSuggestion(quantity=100, quote_currency="GBp")`;
   any other currency, none, an empty identifier or a missing yfinance gives `None`. The core asks it in the probe's
   `metadata` operation only, after `fetch_asset_metadata()` has answered, with 5 s of its own
-  ([Asset Plugin Guide](../../architecture/patterns/asset_plugin_guide.md#quote-base-suggestion)).
+  ([Asset Plugin Guide](../../architecture/patterns/asset_plugin_guide/search.md#quote-base-suggestion)).
 
 `_quote_base_suggestion()` reads the factor from `minor_unit_factor()`, whose list is `MINOR_UNIT_FACTORS`
 (`backend/app/utils/currency_units.py`): the codes are matched as reported, whitespace stripped, so `GBP` or `gbp`
@@ -294,4 +294,4 @@ are owned by `assets/core.py`; Yahoo owns only its currency sub-operation cache.
 - 📖 [Yahoo Finance — User Guide](../../../user/assets/providers/yahoo-finance.md) — End-user configuration guide
 - 📦 [Providers Overview](system_providers.md) — All available providers
 - 💰 [Asset Architecture](architecture.md) — Sync pipeline and price queries
-- 📈 [Asset Plugin Guide](../../architecture/patterns/asset_plugin_guide.md) — How to create a new provider
+- 📈 [Asset Plugin Guide](../../architecture/patterns/asset_plugin_guide/index.md) — How to create a new provider

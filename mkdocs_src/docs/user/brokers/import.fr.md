@@ -40,7 +40,7 @@ Le même assistant s'ouvre depuis **Importer** sur la page [Transactions](../tra
 ??? tip "🧩 Votre courtier n'est pas encore pris en charge — ce que vous pouvez faire"
 
     - **Demander un plugin** : ouvrez une [demande de plugin](https://github.com/Librefolio/LibreFolio/issues/new?template=plugin_request.yml) sur GitHub et joignez un échantillon anonymisé de l'export du courtier.
-    - **Écrire un plugin** : le [Guide des plugins BRIM](../../developer/architecture/patterns/brim_plugin_guide.md) explique le contrat du plugin, et [Contribuer](../../community/contribute.md) présente le flux de travail.
+    - **Écrire un plugin** : le [Guide des plugins BRIM](../../developer/architecture/patterns/brim_plugin_guide/index.md) explique le contrat du plugin, et [Contribuer](../../community/contribute.md) présente le flux de travail.
     - Si des lignes importées continuent d'apparaître incorrectes, l'étape **Corrections** de l'assistant renvoie vers GitHub afin que vous puissiez signaler un éventuel bogue de l'importateur.
 
 ---

@@ -10,7 +10,7 @@ cash statement (CSV). It lives in `backend/app/services/brim_providers/broker_da
 This page covers what is specific to Danske Bank. The generic machinery — membership by upload
 batch, `/sets/preview` and `/sets/combine`, the history start (H0), `/gap-fix` — is described in
 [BRIM Architecture → Report sets](architecture.md#report-sets) and
-[BRIM Plugin Guide → Multi-report plugins](../../architecture/patterns/brim_plugin_guide.md#report-sets),
+[BRIM Plugin Guide → Multi-report plugins](../../architecture/patterns/brim_plugin_guide/report_sets.md#report-sets),
 the wizard side in
 [Import Wizard → Report sets](../../frontend/components/features/import-wizard.md#report-sets).
 The user's view is [Danske Bank](../../../user/transactions/import/danske-bank/index.md): the plugin's
@@ -123,7 +123,7 @@ amount, is `invalid`. Then the label and the sign decide (`_cash_label_class`):
 
 **The operation date** (1.1.0, lot B-52): every transaction is dated with the day the operation
 was made, the plugin guide's rule *The operation date, and only settled rows* under
-[Import philosophy](../../architecture/patterns/brim_plugin_guide.md#import-philosophy-currency-rules).
+[Import philosophy](../../architecture/patterns/brim_plugin_guide/import_rules.md#import-philosophy-currency-rules).
 What comes from the custody export takes its trade date, `Kauppapäivä` — a purchase made on the
 27th is a `BUY` of the 27th, whenever the bank moves its cash; for a `Tuotto` and a demerger line
 the two custody dates are equal in the bank's exports. A cash-only row has no other date than its
@@ -262,7 +262,7 @@ One checkpoint per segment, on its eve: the first is `opening`, the others `gap`
 them *Starting point · ‹date›* and *After the gap · ‹date›*. On a later import, `apply_history()`
 drops the checkpoints before the eve of H0, turns the ones from H0 on into `gap` checkpoints and
 removes what H0 already represents
-([The history start (H0)](../../architecture/patterns/brim_plugin_guide.md#report-set-history)).
+([The history start (H0)](../../architecture/patterns/brim_plugin_guide/report_set_zones.md#report-set-history)).
 
 - **Cash** — the cash statement's running balance at the end of the checkpoint day, plus the cash
   of the border rows summarised in it: trades made before the custody export and settled after the
@@ -369,7 +369,7 @@ the eve of the statement's first booked day.
 ## 🧮 The `gap_fix` corrections
 
 `compute_gap_fix()` (`backend/app/services/brim/brim_gap_fix.py`) is generic
-([Plugin Guide → report sets](../../architecture/patterns/brim_plugin_guide.md#report-sets),
+([Plugin Guide → report sets](../../architecture/patterns/brim_plugin_guide/report_sets.md#report-sets),
 [Import Wizard → Step gapFix](../../frontend/components/features/import-wizard.md#gapfix-step));
 with this plugin's truth points it gives:
 
@@ -455,8 +455,8 @@ are in Finnish. Evidence tables are titled `Arvopaperitapahtumat` (custody colum
 | Notice | Severity | Says |
 |---|---|---|
 | `excluded_<reason>` | warning | One per exclusion reason, with its rows: they are not imported. Every reason but `not_yet_settled` (an info note), `status` (its own row) and `reservation` (no notice). No `report_issue` |
-| `excluded_status` | warning | The rows whose `Tila` the plugin does not know (`status`): not imported. `context.report_issue` is `true`, so the wizard shows the link *open an issue on GitHub* under the message, which asks the user to open one if the rows are real movements, so that the plugin learns the case (the plugin guide's rule *Known rows quietly, unknown rows loudly*, under [Import philosophy](../../architecture/patterns/brim_plugin_guide.md#import-philosophy-currency-rules)) |
-| `excluded_not_yet_settled` | info | Custody trades valued after the cash statement's last day: not imported this time, they come with the next import. A note since N74, no longer a warning: nothing is wrong (the plugin guide's rule *The operation date, and only settled rows*, under [Import philosophy](../../architecture/patterns/brim_plugin_guide.md#import-philosophy-currency-rules)) |
+| `excluded_status` | warning | The rows whose `Tila` the plugin does not know (`status`): not imported. `context.report_issue` is `true`, so the wizard shows the link *open an issue on GitHub* under the message, which asks the user to open one if the rows are real movements, so that the plugin learns the case (the plugin guide's rule *Known rows quietly, unknown rows loudly*, under [Import philosophy](../../architecture/patterns/brim_plugin_guide/import_rules.md#import-philosophy-currency-rules)) |
+| `excluded_not_yet_settled` | info | Custody trades valued after the cash statement's last day: not imported this time, they come with the next import. A note since N74, no longer a warning: nothing is wrong (the plugin guide's rule *The operation date, and only settled rows*, under [Import philosophy](../../architecture/patterns/brim_plugin_guide/import_rules.md#import-philosophy-currency-rules)) |
 | `deferred_rows` | info | Cash trades after the last custody day come with the next import |
 | `name_mismatch` | warning | Paired trades whose names differ: check them |
 | `proof_discarded` | info | Holdings the files could not prove reliably (`context.proofs`) |
@@ -508,12 +508,12 @@ set*) is generic:
 - `./dev.py test external brim-danske-bank` (`test_external/test_brim_danske_bank.py`) pins the
   plugin's own rules — `TestOperationDateTruths` the operation date, the truths in flight and the
   A13 opening, end to end through the gap-fix of a first import; the generic suites are listed in
-  [Testing a report-set plugin](../../architecture/patterns/brim_plugin_guide.md#report-set-tests).
+  [Testing a report-set plugin](../../architecture/patterns/brim_plugin_guide/report_sets.md#report-set-tests).
 
 ## 🔗 Related
 
 - [Danske Bank — user guide](../../../user/transactions/import/danske-bank/index.md)
 - [BRIM Architecture → Report sets](architecture.md#report-sets)
-- [BRIM Plugin Guide → Multi-report plugins (report sets)](../../architecture/patterns/brim_plugin_guide.md#report-sets)
+- [BRIM Plugin Guide → Multi-report plugins (report sets)](../../architecture/patterns/brim_plugin_guide/report_sets.md#report-sets)
 - [Import Wizard → Report sets](../../frontend/components/features/import-wizard.md#report-sets)
 - [BRIM Providers List](providers_list.md)

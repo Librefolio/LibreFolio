@@ -253,4 +253,4 @@ Come funziona la valuta di un asset justETF: [Scegliere la valuta nella ricerca]
 - 📡 **[justETF](../assets/providers/justetf.md)** e 🇮🇹 **[Borsa Italiana](../assets/providers/borsa-italiana.md)** — I due provider con una preferenza di ricerca
 - 🔑 **[Ottenere e impostare la chiave CoinGecko](coingecko-key.md)** — Un account condiviso: la chiave che ogni plugin CoinGecko usa
 - 🛠️ **[Impostazioni dei plugin per gli amministratori](../../admin/configuration_secrets.md#plugin-settings)** — Le variabili del server, la chiave dell'istanza e la cifratura dei segreti
-- 🧩 **[Impostazioni dei plugin per gli sviluppatori](../../developer/architecture/patterns/plugin_settings.md)** — Come un plugin dichiara le sue impostazioni
+- 🧩 **[Impostazioni dei plugin per gli sviluppatori](../../developer/architecture/patterns/plugin_settings/index.md)** — Come un plugin dichiara le sue impostazioni

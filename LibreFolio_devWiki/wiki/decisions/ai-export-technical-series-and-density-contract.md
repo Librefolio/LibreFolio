@@ -130,5 +130,5 @@ The original real-service diagnostic probe completed all 27 Asset/Broker/Portfol
 | Broker scope nomenclature | `backend/app/services/ai_export/components/portfolio_financial.py`, `backend/app/services/ai_export/runtime_service.py` |
 | 20k/60k warning without automatic cap | `frontend/src/lib/features/ai-export/aiExportOptions.ts`, `frontend/src/lib/features/ai-export/AiExportOptionsPanel.svelte` |
 | Snapshot architecture guide | `mkdocs_src/docs/developer/architecture/patterns/ai_export_snapshot.md` |
-| Composition and manifest guide | `mkdocs_src/docs/developer/architecture/patterns/ai_export_composition.md` |
+| Composition and manifest guide | `mkdocs_src/docs/developer/architecture/patterns/ai_export_composition/index.md` |
 | Sampling and event-selection guide | `mkdocs_src/docs/developer/architecture/patterns/ai_export_sampling.md` |

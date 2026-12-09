@@ -31,9 +31,9 @@ UI and probe rendering must match exactly:
 - same UTF-8 bytes;
 - same SHA-256.
 
-## 🧭 Current Entry Points
+## 🧭 Entry Points
 
-| Purpose                        | Current source                                                          |
+| Purpose                        | Source                                                                  |
 | ------------------------------ | ----------------------------------------------------------------------- |
 | Probe orchestration            | `backend/test_scripts/diagnostics/ai_export_real_prompt_probe.py`       |
 | Local copied-DB API            | `backend/test_scripts/diagnostics/ai_export_probe_app.py`               |
@@ -42,32 +42,38 @@ UI and probe rendering must match exactly:
 | Prompt renderer                | `frontend/src/lib/features/ai-export/templates/promptRenderer.ts`       |
 | Snapshot Data renderer         | `frontend/src/lib/features/ai-export/templates/snapshotDataRenderer.ts` |
 
-The official frontend bridge loads the renderer bridge implementation with Vite's
-`ssrLoadModule` on a bare server — `$lib` aliased, `$app/environment` and
-`$app/navigation` stubbed, no Svelte plugin — so nothing compiles runes: a
-module-level `$state` throws `rune_outside_svelte` as soon as its module is evaluated,
-and the probe fails. The static import graph of `ai-export-render-prompt-probe.ts`,
-the API client (`$lib/api`) included, must therefore reach no `.svelte.ts` module and
-no `.svelte` component. The gate `frontend/src/lib/api/apiClientRuneFree.gate.test.ts`
-(`./dev.py test front-utility core-unit`) keeps it true: it walks the static imports
-of `frontend/src/lib/api/index.ts` and of that entry, and checks that
-`zodios-client.ts` imports no such module directly.
-{: #frontend-bridge }
-
-The gate follows static runtime imports only: `import type` is erased (an
-`import {type X}` is not: `verbatimModuleSyntax` keeps it), and a dynamic `import()`,
-which loads its module only when it runs, is not followed. A module that needs runes
-on that path is therefore loaded with `import()` where it is used, as the
-[price-refresh notice](../../frontend/components/features/live-ticker.md#price-refresh-notice)
-is, or keeps its state in a plain module behind a reactive face, as the
-[instance block](../../frontend/state/app-state.md#instance-block) does.
-
-Paths and flags may evolve. Inspect the current files and command help before every
-new tuning session:
+Inspect the files and the command help before every new tuning session:
 
 ```bash
 pipenv run python backend/test_scripts/diagnostics/ai_export_real_prompt_probe.py --help
 ```
+
+### 🌉 The Frontend Bridge Stays Rune-Free {: #frontend-bridge }
+
+The official frontend bridge loads the renderer bridge implementation with Vite's
+`ssrLoadModule` on a bare server — `$lib` aliased, `$app/environment` and
+`$app/navigation` stubbed, no Svelte plugin — so nothing compiles runes. A
+module-level `$state` throws `rune_outside_svelte` as soon as its module is evaluated,
+and the probe fails.
+
+The static import graph of `ai-export-render-prompt-probe.ts`, the API client
+(`$lib/api`) included, must therefore reach no `.svelte.ts` module and no `.svelte`
+component.
+
+The gate `frontend/src/lib/api/apiClientRuneFree.gate.test.ts`
+(`./dev.py test front-utility core-unit`) keeps it true. It walks the static imports
+of `frontend/src/lib/api/index.ts` and of that entry, and checks that
+`zodios-client.ts` imports no such module directly.
+
+The gate follows static runtime imports only: `import type` is erased (an
+`import {type X}` is not: `verbatimModuleSyntax` keeps it), and a dynamic `import()`,
+which loads its module only when it runs, is not followed. A module that needs runes
+on that path is therefore either:
+
+- loaded with `import()` where it is used, as the
+  [price-refresh notice](../../frontend/components/features/live-ticker.md#price-refresh-notice) is;
+- or keeps its state in a plain module behind a reactive face, as the
+  [instance block](../../frontend/state/app-state.md#instance-block) does.
 
 ## 🧰 Probe Types
 
@@ -109,7 +115,7 @@ USER|SELECTION_ID|PERIOD|DETAIL|SCOPE
 Current scope selectors include:
 
 - `all` for the whole Portfolio scope: the Brokers the probed user owns (role
-  owner, share above zero), the Dashboard's unfiltered portfolio (78 L10b);
+  owner, share above zero), the Dashboard's unfiltered portfolio;
 - `broker=<display name>` for one exact owned Broker;
 - `representative` for the probe's deterministic representative scope in the
   selected domain.
@@ -152,11 +158,12 @@ Choose the smallest representative set that tests the changed behavior:
 - FIFO-relevant scope.
 
 Artifact user and scope names are anonymized. Public prompt joins use A#, B#, F#,
-and L# references. The Entity Directory resolves A#, B#, and F# references to
-readable names: Asset display names and identifiers, Broker display names, and the
-FX pair label. L# references have no directory entry: each is the backend-assigned
-`lot_ref` of one FIFO lot row, read in place, and the row links to its opening
-Broker by B# and, in Portfolio and Broker exports, to its Asset by A#.
+and L# references:
+
+| Reference | Resolved by |
+|---|---|
+| A#, B#, F# | The Entity Directory: Asset display names and identifiers, Broker display names, the FX pair label |
+| L# | No directory entry: the backend-assigned `lot_ref` of one FIFO lot row, read in place. The row links to its opening Broker by B# and, in Portfolio and Broker exports, to its Asset by A# |
 
 ## 📏 Metrics
 
@@ -203,7 +210,7 @@ remain outside the omitted rows and must stay visible.
 Columns have their own rule: a compact table removes a column that is empty or `null`
 in every row, and names the removed columns that held a `null` on an
 `omitted_null_columns=` line right after the table (see
-[Snapshot Data Tables](ai_export_composition.md#snapshot-data-tables)). The renderer
+[Snapshot Data Tables](ai_export_composition/snapshot_tables.md#snapshot-data-tables)). The renderer
 reports:
 
 - `empty_columns_removed`, every removed column;
@@ -211,15 +218,19 @@ reports:
   columns (counted in both);
 - `null_columns_declared`, the names written on `omitted_null_columns` lines.
 
-A column `null` in every row is therefore named even though no row shows it; a fact to
+A column `null` in every row is therefore named even though no row shows it. A fact to
 be counted belongs in a SUMMARY field, as `unavailable_amount_lot_count` does for lot
-amounts without an FX rate. The counters are part of each prompt's
-`format_diagnostics`, and the public table audit, which reads only `|…|` rows, still
-rejects a prompt that contains an all-empty column. When reading a prompt, check that
-each `omitted_null_columns` line names fields the payload really leaves unavailable,
-and that no column the scope does not apply to is named — neither an `undefined` one nor
-one whose `null` means "none" (`NULL_MEANS_NONE_COLUMNS`, such as an open lot's
-`closing_date`).
+amounts without an FX rate.
+
+The counters are part of each prompt's `format_diagnostics`. The public table audit,
+which reads only `|…|` rows, rejects a prompt that contains an all-empty column.
+
+When reading a prompt, check that each `omitted_null_columns` line:
+
+- names fields the payload really leaves unavailable;
+- names no column the scope does not apply to — neither an `undefined` one nor one
+  whose `null` means "none" (`NULL_MEANS_NONE_COLUMNS`, such as an open lot's
+  `closing_date`).
 
 ## 🏦 Broker Universe Diagnostics
 
@@ -277,9 +288,9 @@ real_prompt_probe/<run_id>/
 ```
 
 Additional review artifacts may be added for a specific task. Do not mix a targeted
-run into a previously authoritative full corpus.
+run into an earlier authoritative full corpus.
 
-Public V1 runs additionally contain `retained_prompt_manifest.json`, deterministic
+`public-catalog-v1` runs additionally contain `retained_prompt_manifest.json`, deterministic
 SVG charts, structured review artifacts, and comparison manifests. Artifact user
 labels and prompt filenames are anonymized.
 
@@ -298,6 +309,6 @@ labels and prompt filenames are anonymized.
 ## 🔗 Related Documentation
 
 - [AI Export Runtime](ai_export_snapshot.md)
-- [Composition and Prompt](ai_export_composition.md)
+- [Composition and Prompt](ai_export_composition/index.md)
 - [Technical Sampling](ai_export_sampling.md)
 - Project skill: `.github/skills/ai-export-probe-tuning/SKILL.md`

@@ -171,4 +171,4 @@ Fonctionnement de la devise d’un actif justETF : [Choisir la devise dans la re
 - 📡 **[justETF](../assets/providers/justetf.md)** et 🇮🇹 **[Borsa Italiana](../assets/providers/borsa-italiana.md)** — Les deux fournisseurs dotés d’une préférence de recherche
 - 🔑 **[Obtenir et définir la clé CoinGecko](coingecko-key.md)** — Un compte partagé : la clé utilisée par chaque plugin CoinGecko
 - 🛠️ **[Paramètres des plugins pour les administrateurs](../../admin/configuration_secrets.md#plugin-settings)** — Les variables serveur, la clé de l’instance et le chiffrement des secrets
-- 🧩 **[Paramètres des plugins pour les développeurs](../../developer/architecture/patterns/plugin_settings.md)** — Comment un plugin déclare ses paramètres
+- 🧩 **[Paramètres des plugins pour les développeurs](../../developer/architecture/patterns/plugin_settings/index.md)** — Comment un plugin déclare ses paramètres

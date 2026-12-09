@@ -166,4 +166,4 @@ Cómo funciona la moneda de un activo de justETF: [Elegir la moneda en la búsqu
 - 📡 **[justETF](../assets/providers/justetf.md)** y 🇮🇹 **[Borsa Italiana](../assets/providers/borsa-italiana.md)** — Los dos proveedores con una preferencia de búsqueda
 - 🔑 **[Obtener y establecer la clave de CoinGecko](coingecko-key.md)** — Una cuenta compartida: la clave que usa cada plugin de CoinGecko
 - 🛠️ **[Configuración de plugins para administradores](../../admin/configuration_secrets.md#plugin-settings)** — Las variables del servidor, la clave de la instancia y el cifrado de los secretos
-- 🧩 **[Configuración de plugins para desarrolladores](../../developer/architecture/patterns/plugin_settings.md)** — Cómo declara su configuración un plugin
+- 🧩 **[Configuración de plugins para desarrolladores](../../developer/architecture/patterns/plugin_settings/index.md)** — Cómo declara su configuración un plugin

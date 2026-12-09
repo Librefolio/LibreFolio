@@ -109,4 +109,4 @@ Il denaro che sposti tra il conto broker e il conto deposito compare in entrambi
 
 - [Importatori Scalable Capital](../../../developer/backend/brim/scalable.md)
 - [Elenco dei provider BRIM](../../../developer/backend/brim/providers_list.md)
-- [Dire il perché con un codice](../../../developer/architecture/patterns/brim_plugin_guide.md#cannot-parse-detail): i rifiuti dei due importatori
+- [Dire il perché con un codice](../../../developer/architecture/patterns/brim_plugin_guide/refusals.md#cannot-parse-detail): i rifiuti dei due importatori

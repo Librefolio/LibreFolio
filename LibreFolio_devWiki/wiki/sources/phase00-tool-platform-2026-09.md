@@ -88,4 +88,4 @@ Updated: [[features/registry]], [[domains/infrastructure]], [[features/F-059]], 
 | Hand-off to D (§0 live contract) | `LibreFolio_developer_journal/Release_2/Phase_0/16_toolPlatform/handoff-pac-D.md` |
 | Capacity round | `LibreFolio_developer_journal/Release_2/Phase_0/13_pacAllocator/implementation/plan-phase00Step1Round1-ToolPlatformCapacity.prompt.md` |
 | Executor | `backend/app/services/tools/executor.py` |
-| Developer doc | `mkdocs_src/docs/developer/architecture/patterns/tool_plugins.en.md` |
+| Developer doc | `mkdocs_src/docs/developer/architecture/patterns/tool_plugins/index.md` |

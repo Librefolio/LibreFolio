@@ -34,7 +34,7 @@ applyTo: "backend/app/services/tools/**,backend/app/services/tool_plugins/**"
 
 ## Adding a Tool
 
-Read the skill `tool-plugin` and `mkdocs_src/docs/developer/architecture/patterns/tool_plugins.en.md`.
+Read the skill `tool-plugin` and `mkdocs_src/docs/developer/architecture/patterns/tool_plugins/index.md`.
 
 ## Testing
 
