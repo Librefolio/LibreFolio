@@ -336,7 +336,6 @@
       "actions": {
         "download": "Descargar",
         "delete": "Eliminar",
-        "copySha": "Copiar el SHA-256",
         "restore": "Restaurar"
       },
       "deleteConfirm": "¿Eliminar esta copia del servidor? Descárgala antes si aún la necesitas.",

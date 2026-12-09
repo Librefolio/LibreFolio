@@ -61,7 +61,7 @@ const LIST_KEYS = [
     'backup.list.restored.unknown',
     ...['ui', 'cli', 'pre-restore', 'panel'].map((origin) => `backup.list.origin.${origin}`),
     ...['clear', 'password', 'sealed'].map((kind) => `backup.list.kind.${kind}`),
-    ...['download', 'delete', 'copySha'].map((action) => `backup.list.actions.${action}`),
+    ...['download', 'delete'].map((action) => `backup.list.actions.${action}`),
 ];
 
 const CLEANUP_KEYS = [

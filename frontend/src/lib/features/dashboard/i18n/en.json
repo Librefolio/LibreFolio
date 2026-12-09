@@ -162,7 +162,6 @@
       "failed": "The series of the positions could not be loaded.",
       "closedOn": "Closed on {date}",
       "incomplete": "Some values are missing (a price or a rate): the line leaves them out.",
-      "rowSelect": "Select the row to draw its return",
       "viewRolling": "Rolling",
       "viewRollingHint": "Percent the price of the asset moved over a window that rolls along the period: to compare assets with each other"
     },

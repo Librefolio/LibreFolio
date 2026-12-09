@@ -318,7 +318,8 @@
         "open": "Mostra i premi entrati in questo lotto",
         "close": "Nascondi i premi entrati in questo lotto",
         "units": "+{quantity} unità"
-      }
+      },
+      "returnPctUndefined": "Non definibile (valore di apertura ≤ 0)"
     },
     "createdInSystem": "Creato nel Sistema",
     "deleteBlockedTitle": "Impossibile eliminare il broker",

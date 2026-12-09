@@ -318,7 +318,8 @@
         "open": "Afficher les récompenses entrées dans ce lot",
         "close": "Masquer les récompenses entrées dans ce lot",
         "units": "+{quantity} unités"
-      }
+      },
+      "returnPctUndefined": "Non définissable (valeur d'ouverture ≤ 0)"
     },
     "createdInSystem": "Créé dans le Système",
     "deleteBlockedTitle": "Impossible de supprimer le courtier",
