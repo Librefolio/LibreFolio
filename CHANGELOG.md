@@ -472,6 +472,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The tooltip of the Sine Wave benchmark's amplitude said «peak-to-peak»; it now says what the value is: how far the wave rises above and falls below its centre line.
 - The side menu no longer shows a vertical scrollbar when its pages do not fit (a strong zoom, a phone): it still scrolls with the wheel, a swipe or the keyboard.
 - Asset calendar window presets: the help shows «days» instead of a translation key; lot comparison chart: the «return not definable» note is now translated.
+- Many texts that stayed in English in every language are now translated: the asset interest schedule, the price and event CSV help, the provider check results, sync and delete errors on asset pages, file upload errors, the FX route list and the scheduler's server clock. Switches and broker icons are named in your language for screen readers, and the Italian broker card says «Utile/Perdita».
 
 #### 🗂️ Files and storage
 

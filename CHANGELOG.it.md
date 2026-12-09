@@ -472,6 +472,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Il suggerimento dell'ampiezza del benchmark Onda Sinusoidale diceva «picco-picco»; ora dice che cos'è il valore: quanto l'onda sale sopra e scende sotto la sua linea centrale.
 - Il menu laterale non mostra più la barra di scorrimento verticale quando le sue pagine non ci stanno (zoom forte, telefono): scorre ancora con la rotella, con il dito o con la tastiera.
 - Preset della finestra del calendario dell'asset: l'aiuto mostra «giorni» invece di una chiave di traduzione; grafico di confronto dei lotti: la nota «rendimento non definibile» ora è tradotta.
+- Molti testi che restavano in inglese in ogni lingua ora sono tradotti: il piano degli interessi dell'asset, la guida CSV di prezzi ed eventi, gli esiti della verifica del provider, gli errori di sincronizzazione ed eliminazione nelle pagine degli asset, gli errori di caricamento dei file, l'elenco dei percorsi FX e l'orologio del server nello scheduler. Interruttori e icone dei broker hanno un nome nella tua lingua per i lettori di schermo, e la scheda del broker in italiano dice «Utile/Perdita».
 
 #### 🗂️ File e spazio di archiviazione
 
