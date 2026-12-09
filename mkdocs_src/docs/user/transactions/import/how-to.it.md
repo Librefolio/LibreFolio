@@ -44,7 +44,7 @@ Ci sono sempre quattro passaggi; gli altri compaiono solo quando i tuoi file ne 
 Trascina i tuoi report nella procedura guidata, oppure fai clic per sceglierli (CSV o XLSX), e assegna ciascuno al suo broker — o tutti in una volta con **Assegna broker per i caricamenti**. Un broker mancante può essere creato dallo stesso elenco (**Crea nuovo**).
 
 - Ogni report che carichi viene conservato: per riutilizzarne uno, salta questo passaggio con **Avanti: Seleziona file**.
-- Quando un conto arriva in più esportazioni (ad es. [Danske Bank](danske-bank.md)), caricale insieme: se ne manca una, la procedura guidata resta qui e la nomina.
+- Quando un conto arriva in più esportazioni (ad es. [Danske Bank](danske-bank/index.md)), caricale insieme: se ne manca una, la procedura guidata resta qui e la nomina.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
     <img class="gallery-img" data-category="brokers" data-name="import-wizard-step1" alt="Procedura guidata, passaggio 1: Carica" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
@@ -78,7 +78,7 @@ L'importatore di ciascun file viene rilevato automaticamente: cambialo nella col
     <img class="gallery-img" data-category="brokers" data-name="import-wizard-step2" alt="Procedura guidata, passaggio 2: Configurazione del parser" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
 </div>
 
-Ogni **set di report** è un'unica scheda, selezionata nel suo insieme. **Leggi come**, nella sua intestazione, cambia il modo in cui viene letto il set, e il menu **⋮** di ciascun file può rimuoverlo dal set (**Leggi da solo con ‹plugin›**, **Rimuovi dal set**) — [dettagli](danske-bank.md#how-the-set-is-read).
+Ogni **set di report** è un'unica scheda, selezionata nel suo insieme. **Leggi come**, nella sua intestazione, cambia il modo in cui viene letto il set, e il menu **⋮** di ciascun file può rimuoverlo dal set (**Leggi da solo con ‹plugin›**, **Rimuovi dal set**) — [dettagli](danske-bank/index.md#how-the-set-is-read).
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
     <img class="gallery-img" data-category="brokers" data-name="import-report-set-read-as" alt="Scheda del set di report in Seleziona file con l'elenco Leggi come aperto: Danske Bank (rilevato) e Leggi i file uno alla volta" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
@@ -139,7 +139,7 @@ A seconda di ciò che trova **Analizza**, fino a tre passaggi possono precedere 
 ??? warning "🔧 Correzioni — quando l'importatore ha registrato righe che non è riuscito a comprendere completamente"
 
     L'importatore ha registrato righe che non è riuscito a comprendere completamente — oggi, righe dai report di
-    [Crédit Agricole](credit_agricole.md) e [Danske Bank](danske-bank.md).
+    [Crédit Agricole](credit_agricole.md) e [Danske Bank](danske-bank/index.md).
 
     <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
         <img class="gallery-img" data-category="brokers" data-name="import-wizard-fix-step" alt="Procedura guidata di importazione — passaggio Correzioni con righe segnalate">
@@ -238,7 +238,7 @@ di nuovo.
 
 ??? info "⚖️ Allinea con la banca — dopo la Revisione, solo per un set di report come Danske Bank"
 
-    Per un set di report come [Danske Bank](danske-bank.md#first-import-align-with-the-bank), LibreFolio
+    Per un set di report come [Danske Bank](danske-bank/align-with-the-bank.md), LibreFolio
     confronta ciò che conterrà con i saldi e le posizioni della banca. Le schede mostrano ciascun punto —
     **Punto di partenza**, **Dopo la lacuna**, **Controllo di fine periodo** — sopra le correzioni proposte,
     tutte selezionate. Deseleziona quelle che non vuoi e fai clic su **Continua**; se il confronto non è riuscito, continua
@@ -264,7 +264,7 @@ al [costo medio](../form.md#cost-basis) delle unità già possedute, a meno che 
 costo, 0 per un regalo.
 
 Fanno eccezione le righe il cui costo mancante è segnalato dall'importatore: una posizione aggiunta da
-**Allinea con la banca**, una nuova riga di una [scissione](danske-bank.md#demergers) di Danske Bank, una
+**Allinea con la banca**, una nuova riga di una [scissione](danske-bank/index.md#demergers) di Danske Bank, una
 riga `ADJUSTMENT` di un file [CSV generico](generic-csv.md) che aggiunge unità senza un costo. Sono elencate in rosso,
 e il loro modulo si apre in **Manuale** con il costo vuoto: digitalo a mano, anche se è 0 — scegliere
 **Auto** non le rimuove dall'elenco.

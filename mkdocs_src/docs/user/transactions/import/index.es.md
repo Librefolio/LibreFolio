@@ -255,7 +255,7 @@ Los importadores sin etiqueta se basan en exportaciones reales de usuarios y cub
     Los archivos escritos por bancos o vueltos a guardar con Excel en Windows se leen correctamente, y ello incluye letras acentuadas,
     el signo € y columnas separadas por puntos y coma (LibreFolio entiende las codificaciones UTF-8,
     Windows-1252 y Latin-1). Aun así, sube tus archivos tal como los descargaste siempre que puedas:
-    algunas páginas de brókeres, como [Danske Bank](danske-bank.md), piden exactamente eso.
+    algunas páginas de brókeres, como [Danske Bank](danske-bank/index.md), piden exactamente eso.
 
 ---
 

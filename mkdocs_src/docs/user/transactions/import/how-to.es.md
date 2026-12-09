@@ -44,7 +44,7 @@ Cuatro pasos están siempre presentes; los demás aparecen solo cuando tus archi
 Arrastra tus informes al asistente, o haz clic para elegirlos (CSV o XLSX), y asigna cada uno a su bróker — o todos a la vez con **Asignar bróker para las cargas**. Un bróker que falte se puede crear desde la misma lista (**Crear nuevo**).
 
 - Todos los informes que subes se conservan: para reutilizar uno, omite este paso con **Siguiente: Seleccionar archivos**.
-- Cuando una cuenta llega en varias exportaciones (p. ej., [Danske Bank](danske-bank.md)), súbelas juntas: si falta una, el asistente se queda aquí y la nombra.
+- Cuando una cuenta llega en varias exportaciones (p. ej., [Danske Bank](danske-bank/index.md)), súbelas juntas: si falta una, el asistente se queda aquí y la nombra.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
     <img class="gallery-img" data-category="brokers" data-name="import-wizard-step1" alt="Paso 1 del asistente: Subir" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
@@ -78,7 +78,7 @@ El importador de cada archivo se detecta automáticamente: cámbialo en la colum
     <img class="gallery-img" data-category="brokers" data-name="import-wizard-step2" alt="Paso 2 del asistente: Configuración del analizador" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
 </div>
 
-Los **conjuntos de informes** son una tarjeta, marcada en conjunto. **Leer como**, en su encabezado, cambia cómo se lee el conjunto, y el menú **⋮** de cada archivo puede sacarlo del conjunto (**Leer por separado con ‹plugin›**, **Quitar del conjunto**) — [detalles](danske-bank.md#how-the-set-is-read).
+Los **conjuntos de informes** son una tarjeta, marcada en conjunto. **Leer como**, en su encabezado, cambia cómo se lee el conjunto, y el menú **⋮** de cada archivo puede sacarlo del conjunto (**Leer por separado con ‹plugin›**, **Quitar del conjunto**) — [detalles](danske-bank/index.md#how-the-set-is-read).
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
     <img class="gallery-img" data-category="brokers" data-name="import-report-set-read-as" alt="Tarjeta de conjunto de informes en Seleccionar archivos con la lista Leer como abierta: Danske Bank (detectado) y Leer los archivos uno por uno" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
@@ -133,7 +133,7 @@ Según lo que encuentre **Procesar**, pueden aparecer hasta tres pasos antes de 
 
 ??? warning "🔧 Correcciones — cuando el importador registró filas que no pudo entender por completo"
 
-    El importador registró filas que no pudo entender por completo — actualmente, filas de informes de [Crédit Agricole](credit_agricole.md) y [Danske Bank](danske-bank.md).
+    El importador registró filas que no pudo entender por completo — actualmente, filas de informes de [Crédit Agricole](credit_agricole.md) y [Danske Bank](danske-bank/index.md).
 
     <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
         <img class="gallery-img" data-category="brokers" data-name="import-wizard-fix-step" alt="Asistente de importación — Paso Correcciones con filas marcadas">
@@ -216,7 +216,7 @@ Las filas con fecha anterior a la fecha de apertura del bróker no se pueden imp
 
 ??? info "⚖️ Alinear con el banco — después de Revisar, solo para un conjunto de informes como Danske Bank"
 
-    Para un conjunto de informes como [Danske Bank](danske-bank.md#first-import-align-with-the-bank), LibreFolio compara lo que tendrá con los saldos y posiciones del banco. Las tarjetas muestran cada punto — **Punto de partida**, **Después de la brecha**, **Comprobación de fin de periodo** — encima de las correcciones propuestas, todas marcadas. Desmarca las que no quieras y haz clic en **Continuar**; si la comparación ha fallado, continúa sin ellas.
+    Para un conjunto de informes como [Danske Bank](danske-bank/align-with-the-bank.md), LibreFolio compara lo que tendrá con los saldos y posiciones del banco. Las tarjetas muestran cada punto — **Punto de partida**, **Después de la brecha**, **Comprobación de fin de periodo** — encima de las correcciones propuestas, todas marcadas. Desmarca las que no quieras y haz clic en **Continuar**; si la comparación ha fallado, continúa sin ellas.
 
     <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
         <img class="gallery-img" data-category="brokers" data-name="import-wizard-gapfix-step" alt="Alinear con el banco: las tarjetas Punto de partida, Después de la brecha y Comprobación de fin de periodo encima de las correcciones propuestas etiquetadas gap_fix" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
@@ -228,7 +228,7 @@ Las filas llegan al espacio de trabajo masivo sin guardar. Compruébalas o edít
 
 Una fila que incorpora unidades — un **Ajuste** que añade unidades, o el lado receptor de una **Transferencia de activos** — conserva el coste escrito en el informe, incluso 0, en **Manual**. Si el informe no indica ninguno, empieza en **Auto** (💡 en la columna **Anulación del coste base**): **Guardar todo** la guarda con el [coste medio](../form.md#cost-basis) de las unidades que ya posees, a menos que la cambies a **Manual**. Si no hay nada que promediar, la fila se rechaza: elige **Manual** y escribe su coste, 0 para una donación.
 
-Las filas a las que el importador señala un coste faltante son la excepción: una posición añadida por **Alinear con el banco**, una nueva línea de una [escisión](danske-bank.md#demergers) de Danske Bank, una fila `ADJUSTMENT` de un archivo [CSV genérico](generic-csv.md) que añade unidades sin coste. Se listan en rojo, y su formulario se abre en **Manual** con el coste vacío: escríbelo a mano, aunque sea 0 — elegir **Auto** no las quita de la lista.
+Las filas a las que el importador señala un coste faltante son la excepción: una posición añadida por **Alinear con el banco**, una nueva línea de una [escisión](danske-bank/index.md#demergers) de Danske Bank, una fila `ADJUSTMENT` de un archivo [CSV genérico](generic-csv.md) que añade unidades sin coste. Se listan en rojo, y su formulario se abre en **Manual** con el coste vacío: escríbelo a mano, aunque sea 0 — elegir **Auto** no las quita de la lista.
 
 Cuando llegan las filas, y después de **⚡ Validar ahora** o de un **Guardar todo** rechazado, la cuadrícula pasa a la página de la primera fila cuyo [coste **Auto** fue rechazado](../form.md#cost-basis), y la resalta: la más antigua por fecha, ya que corregirla puede permitir que pasen las filas posteriores del mismo activo en ese bróker. La comprobación automática que se ejecuta mientras editas no hace esto.
 

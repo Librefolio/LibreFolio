@@ -35,7 +35,7 @@ checks its balances against the bank's.
 
 ## 🧺 Upload both files together
 
-1. Open the **[Import Wizard](how-to.md)**, drop **both** files in **Upload**, assign them to your Danske Bank broker
+1. Open the **[Import Wizard](../how-to.md)**, drop **both** files in **Upload**, assign them to your Danske Bank broker
    and click **Next: Select Files**.
 2. In **Select Files**, the two files form **one card**, already ticked: check that it reads **Complete**.
 3. Click **Parse**: LibreFolio merges the two files into one **combined file**. Its detail, **Matching securities ↔
@@ -50,7 +50,7 @@ checks its balances against the bank's.
     <img class="gallery-img" data-category="brokers" data-name="import-report-set-pairing" alt="Matching securities ↔ cash, in the Parse detail of the set" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
 </div>
 
-Files uploaded together from the [Files](../../files/index.md#broker-reports) page or a broker's **Uploaded Reports**
+Files uploaded together from the [Files](../../../files/index.md#broker-reports) page or a broker's **Uploaded Reports**
 form a set too.
 
 ### 🧩 If one file is missing
@@ -89,10 +89,10 @@ Normally there is nothing to change: **Read as**, in the card's header, shows **
 ## 🗓️ Import at least once a year
 
 The securities export only goes back one year, so import **at least once a year**, each new securities export
-reaching back to where the previous one ended. Skipped more than a year? See [Gaps](#gaps).
+reaching back to where the previous one ended. Skipped more than a year? See [Gaps](align-with-the-bank.md#gaps).
 
 Overlaps are fine: what LibreFolio already holds is hidden in the **Review** (*N already in LibreFolio (hidden)*) or
-arrives deselected as a [duplicate](index.md#duplicate-detection).
+arrives deselected as a [duplicate](../index.md#duplicate-detection).
 
 ??? info "Data from an earlier version"
 
@@ -116,7 +116,7 @@ arrives deselected as a [duplicate](index.md#duplicate-detection).
 | A sale (negative `Määrä`) and its `Myynti …` payment | **Sell** |
 | `Tuotto` and its credit | **Dividend** |
 | A label whose first word is `Nosto` (e.g. `Nosto osakesäästötililtä`) | **Withdrawal** |
-| A label whose first word is `Vero` (e.g. `Vero osakesäästötililtä`) | **Tax**, [linked](../linked-charges/index.md) to the withdrawal of its day when there is exactly one |
+| A label whose first word is `Vero` (e.g. `Vero osakesäästötililtä`) | **Tax**, [linked](../../linked-charges/index.md) to the withdrawal of its day when there is exactly one |
 | `Palvelumaksu…` (service fees) | **Fee** |
 | A label whose first word is `Korko` or `Hyvityskorko` | **Interest** |
 | Any other credit (only your own money can be paid in) | **Deposit**, listed in a notice |
@@ -126,7 +126,7 @@ arrives deselected as a [duplicate](index.md#duplicate-detection).
 - Each trade is recorded on the **day you made it** (`Kauppapäivä`), not the day the bank moves the money. Cash
   movements keep their date in the cash statement.
 - Amounts are in **euro**, as the bank wrote them.
-- The files give no ISIN or ticker: confirm each security in the wizard's [asset mapping](index.md#asset-mapping).
+- The files give no ISIN or ticker: confirm each security in the wizard's [asset mapping](../index.md#asset-mapping).
 - Check the matched trades a notice flags because their names differ.
 
 ### 🧾 Rows left out and warnings
@@ -136,7 +136,7 @@ set's detail with its reason. The importer's notices list it, in **Finnish** lik
 
 A row with a status LibreFolio does not know comes with a **warning** and a link to open an issue on GitHub: please
 open one. If the row is a real movement, add it by hand meanwhile. The
-[developer reference](../../../developer/backend/brim/danske_bank.md) lists every reason and notice.
+[developer reference](../../../../developer/backend/brim/danske_bank.md) lists every reason and notice.
 
 ### 💶 Fees are included in the trade amounts
 
@@ -145,7 +145,7 @@ The files give **one total per trade**, commission included. LibreFolio compares
 
 - **The difference can be a commission** (not negative, and at most 15 € or 1 % of the trade, whichever is larger):
   the trade is recorded at quantity × price, and the difference becomes a **Fee**
-  [linked to the trade](../linked-charges/index.md). A blue note lists these trades.
+  [linked to the trade](../../linked-charges/index.md). A blue note lists these trades.
 - **No difference**: the trade is recorded as it is.
 - **Quantity × price does not explain the total** (the price is in another currency, or it is 0): the
   **Corrections** step asks about that trade.
@@ -172,91 +172,13 @@ it.
 
 ---
 
-## 🏁 First import: align with the bank {: #first-import-align-with-the-bank }
+## 🏦 Align with the bank
 
-On the first import, everything before the first day of your securities export is summarised in a **starting point**
-at the end of the previous day; from then on, every movement is imported one by one. The set's card tells you the
-date.
-
-After the **Review**, **Import N transactions** may open **Align with the bank**. It compares what LibreFolio will
-hold with what the bank states, and proposes what closes the difference:
-
-- a **Deposit** or a **Withdrawal** that brings the cash to the balance of the cash statement;
-- an **Adjustment** for each position your files prove.
-
-1. Cards at the top show each point: the **Starting point**, an **After the gap** point per [gap](#gaps), the
-   [End-of-period check](#end-of-period-check). Click one to see its comparison and its corrections; click again to
-   see them all.
-2. The corrections, tagged `gap_fix`, are **selected by default**: untick those you don't want, then click
-   **Continue**.
-3. In the editor, enter the **cost per share** of each position marked *cost to enter*: the bank's website shows each
-   holding's average purchase price. **Save All** waits for it.
-
-<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
-    <img class="gallery-img" data-category="brokers" data-name="import-wizard-gapfix-step" alt="Align with the bank, with the point cards above the gap_fix corrections" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
-</div>
-
-The step opens **only when there is something to show**, usually not after a yearly import that overlaps the previous
-one. History you entered by hand counts: only the difference is proposed. If the comparison fails, you can
-**Continue** without corrections.
-
-??? info "Trades made but not yet paid"
-
-    LibreFolio records a trade on the day you made it, while the bank's balance changes only when the trade is paid.
-    So each comparison counts the imported trades already made but not yet paid on that day.
-
-### 📅 If your cash statement starts later {: #cash-statement-starts-later }
-
-The starting point still falls on the day before the securities export, and takes the balance your cash statement
-starts from.
-
-- A trade made before the cash statement starts, and paid inside it, is imported as usual, on the day you made it.
-- A trade already paid before the cash statement starts cannot be imported one by one: a notice lists it, and its
-  money is already in the starting balance. Its shares too, when your files prove the holding; otherwise check that
-  security on the bank's website ([Limits](#limits)).
-
-To have every trade imported on its own day, export the cash statement from the day before the securities export.
-
-### ✅ End-of-period check {: #end-of-period-check }
-
-The last card compares your cash with the statement's balance at the end of the **earlier** of two days: the end of
-the last securities period, and the last day the cash statement covers. It reads **Matches** or **Does not match**.
-
-It is **never corrected**: your next import brings the trades of the last days. If it does not match, add by hand the
-movement the import left out (see the set's detail in **Parse**).
+After the **Review**, LibreFolio compares the cash and shares it will hold with what the bank states, and proposes the
+corrections. Gaps between exports and the importer's limits are there too: [Align with the bank](align-with-the-bank.md).
 
 ---
-
-## 🕳️ Gaps between securities exports {: #gaps }
-
-A **gap** is a period that no securities export covers while the cash statement shows trades in it: you skipped more
-than a year, or left a hole between two exports. Without quantities, those trades cannot be rebuilt:
-
-- the gap's deposits, withdrawals, taxes, fees and interest are imported with their own date;
-- its trades are summarised in the **After the gap** corrections;
-- securities bought or sold in the gap must be checked on the bank's website and fixed by hand.
-
-The set's card warns you about such a hole: if the bank still has that period, export it and upload it with the
-others.
-
----
-
-## ⚠️ Limits {: #limits }
-
-- **Securities that never show up**: a position is proven only by a dividend, a demerger's old line, or a sale of more
-  shares than you bought. A security that did not move and paid nothing cannot be seen: check your positions on the
-  bank's website and add the missing ones by hand.
-- **Invested capital**: a negative position correction, or a demerger's old line, removes shares without lowering
-  your invested capital.
-- **No going back in time**: a securities export older than the history LibreFolio holds for the broker is not
-  imported; the set's card says so.
-- **A foreign price close to the euro**: when the two currencies are close, quantity × price can look like a euro
-  amount, and the trade is split with a wrong fee. Check the fee of such trades.
-- **A withdrawal with its tax does not merge into a transfer**: unlink the tax first, then merge
-  ([Linked charges in the workspace](../bulk-workspace.md#bulk-linked-charges)).
-- **Earlier corrections**: if a new set covers the date of a `gap_fix` correction imported before, delete that
-  correction after the import, as the card asks, or the cash counts twice.
 
 ## 🔗 Developer Reference
 
-→ [Danske Bank Importer (developer reference)](../../../developer/backend/brim/danske_bank.md)
+→ [Danske Bank Importer (developer reference)](../../../../developer/backend/brim/danske_bank.md)
