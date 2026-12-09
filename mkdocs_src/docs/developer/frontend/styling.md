@@ -118,12 +118,12 @@ and reads roles through `chartRoles()` of `roleColors.ts`. See [Charts](componen
 
 ## 🔤 Fonts {: #fonts }
 
-Every font stack the app sets starts with the **`'LF Flags'`** face:
+Every font stack the app sets starts with two faces, **`'LF Flags'`** and **`'LF Emoji'`**:
 
 ```css
 /* src/app.css — @theme */
---font-sans: 'LF Flags', Inter, system-ui, sans-serif;
---font-mono: 'LF Flags', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
+--font-sans: 'LF Flags', 'LF Emoji', Inter, system-ui, sans-serif;
+--font-mono: 'LF Flags', 'LF Emoji', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
 ```
 
 The `html` element uses the same sans stack. Inter is not self-hosted: it is used where it is
@@ -131,7 +131,7 @@ installed, and `system-ui` takes over elsewhere.
 
 `'LF Flags'` is declared in `static/lf-flags.css`, linked by `src/app.html` and by
 `static/offline.html`. Its `unicode-range: U+1F1E6-1F1FF` covers only the regional indicator
-symbols that make up a flag, so it draws flags and nothing else: digits, `#`, `*` and every other
+symbols that make up a flag, so it draws flags and nothing else: digits, `#`, `*` and the other
 emoji keep the fonts after it.
 
 - **Apple devices** draw their own flags: the face resolves to the system Apple Color Emoji
@@ -146,29 +146,54 @@ downloads Noto Color Emoji from Google Fonts and keeps only the flags range
 (`keep_unicode_ranges`). `./dev.py front build` and `./dev.py docker build` run it first and stop
 when the font is missing and cannot be fetched; `./dev.py server` runs it too.
 
+### 🙂 The other emoji: `'LF Emoji'` {: #lf-emoji }
+
+`'LF Emoji'` is declared in the same file and draws every other emoji, so that Windows, Linux and
+Android show the same emoji, in the app and in the guide. Apple devices keep their own: the face
+starts with the same `local()` sources, and Safari cannot read the downloaded file anyway (it is a
+COLRv1 font).
+
+- **The file**, `/fonts/lf-emoji/lf-emoji.woff`, holds only the emoji that the app and the guide
+  write. `scripts/update_js_cache.py` reads them from the sources (`frontend/src`, the offline page,
+  `backend/app` and its plugins' texts, the guide's pages and menu, the changelogs) and cuts them out
+  of a pinned Noto Color Emoji font (release v2.051, without flags, checked against its sha256).
+  The file is rebuilt only when that set of emoji changes. On 09/12/2026 it held 305 emoji, about
+  310 KB, downloaded once and then kept in the browser's cache.
+- **The range is the rule.** The face's `unicode-range` leaves out every text sign: digits, `#`,
+  `*`, ©, ®, ™, `‼`, `⁉`, the arrows, the geometric shapes, and the flags. The script keeps only the
+  emoji inside it, so the range in `static/lf-flags.css` is the one definition of what the face may
+  draw.
+- **A new emoji** written in a page or a component enters the file at the next `./dev.py server`,
+  `front build`, `docker build` or docs build. An emoji that is not in the file, such as one a user
+  types into a note, is drawn by the next font, which is the system's emoji.
+- **WOFF, not WOFF2.** Writing WOFF2 needs the Brotli module, which the project's environment does
+  not include; WOFF costs about 90 KB more.
+
 Chart text is out of the stacks' reach: ECharts draws legends, labels and axes on a canvas and
 writes its tooltip with an inline `font`, so no CSS applies to it. The charts get the face through
 the theme they are created with, `CHART_INIT_THEME` (`src/lib/components/charts/chartFont.ts`),
 whose font puts `'LF Flags'` before ECharts' default family; the same module requests the face
 before the first chart paints, since canvas text does not make the browser fetch it. See
-[Flags in chart text](components/charts.md#chart-flag-font).
+[Flags in chart text](components/charts.md#chart-flag-font). The charts do not get `'LF Emoji'`:
+an emoji in a legend or a label stays the system's.
 
-The user guide draws its flags with the same face and the same font file. Before each build,
-`mkdocs_src/hooks/lf_flags_font.py` copies `static/lf-flags.css` to the guide's
-`stylesheets/lf-flags.css`, with the font's address made relative, and copies the Noto subset to
-the guide's `fonts/` folder. `static/extra.css` puts `'LF Flags'` first in Material's text and
-code stacks. If the subset is missing, the build stops (`./dev.py cache js` downloads it), and the
-guide never asks a third party for a font.
+The user guide draws its flags and emoji with the same faces and the same font files. Before each
+build, `mkdocs_src/hooks/lf_flags_font.py` copies `static/lf-flags.css` to the guide's
+`stylesheets/lf-flags.css`, with the fonts' addresses made relative, and copies the two fonts to
+the guide's `fonts/` folder. `static/extra.css` puts `'LF Flags'` and `'LF Emoji'` first in
+Material's text and code stacks. If a font is missing, the build stops (`./dev.py cache js`
+downloads and builds them), and the guide never asks a third party for a font.
 
 !!! warning "Never name an emoji font in a `font-family`"
 
     No stack may name Apple Color Emoji, Noto Color Emoji, Segoe UI Emoji or Segoe UI Symbol: an
     emoji font placed before the text font draws digits, `#` and `*` with emoji glyphs. Those names
     appear only as `local()` sources in `static/lf-flags.css`. A component that sets its own stack
-    (a monospace cell, an inline style) starts it with `'LF Flags'`, or wraps the flag in
-    `.emoji-flag`, which applies the app's sans stack.
+    (a monospace cell, an inline style) starts it with `'LF Flags', 'LF Emoji'`, or wraps the flag
+    in `.emoji-flag`, which applies the app's sans stack.
 
-    The gate `src/flagFont.gate.test.ts` checks the face, the stacks of `app.css` and
+    The gate `src/flagFont.gate.test.ts` checks the two faces, that the emoji range holds no text
+    sign, the stacks of `app.css` and
     `offline.html`, and that no source names an emoji font; `e2e/fx/fx-flag-font.spec.ts` reads
     from the browser (Chrome DevTools Protocol) which font actually draws a flag.
 

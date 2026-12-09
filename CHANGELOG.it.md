@@ -492,6 +492,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Su un'istanza bloccata dal fornitore di hosting l'amministratore vede anche i «Backup già conservati» e può scaricarli, non solo farne uno nuovo.
 - Sito della documentazione: le versioni nelle altre lingue di ogni pagina (`hreflang`) puntano alla pagina giusta dentro il sito; prima perdevano la cartella del sito.
 - **Guida utente: le bandiere dei paesi si vedono come bandiere anche su Windows** (prima comparivano due lettere), disegnate dallo stesso font delle bandiere dell'app, ospitato in casa; la guida non carica più il font delle emoji da Google Fonts.
+- **Le emoji si vedono uguali nell'app e nella guida utente su Windows, Linux e Android**: LibreFolio porta il suo font delle emoji (Noto, solo le emoji che usa, circa 300 KB, scaricato una volta). I dispositivi Apple tengono le loro emoji.
 
 ### ⚠️ Modifiche incompatibili
 
