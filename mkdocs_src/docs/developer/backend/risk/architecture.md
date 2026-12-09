@@ -520,7 +520,7 @@ data-quality banner renders with its *Sync* actions: one issue per category, wit
 categories and actions as the Dashboard's banner. It reads the configured FX routes with
 `load_configured_fx_pair_sets()` (`financial_math/portfolio/data_quality.py`), as the portfolio
 report does, so a missing pair falls in the same category on both banners. See
-[Data Quality Banner](../../frontend/data-quality-banner.md).
+[Data Quality Banner](../../frontend/data-quality-banner/index.md).
 
 ### 🗂️ Scenario Catalogue {: #scenario-catalog }
 
@@ -694,7 +694,7 @@ simulation.
 
 The backend sends machine-readable codes plus an English fallback; the frontend owns the wording
 in its translation catalogue, generated from its sources (see
-[Internationalization](../../frontend/i18n.md)). The `risk` subsystem
+[Internationalization](../../frontend/i18n/index.md)). The `risk` subsystem
 (`frontend/src/lib/features/risk/i18n/<lang>.json`, declared prefix `risk`) holds the panels' wording, the
 `risk.errors.*` sentences and the `risk.warnings.*` vocabulary every analytic shares; each
 analytic's fragment (`backend/app/services/risk_plugins/<analytic_code>/i18n/<lang>.json`) holds
@@ -963,6 +963,6 @@ The backend paths are relative to `backend/test_scripts/`.
 - 🔌 [Registry Pattern](../../architecture/patterns/registry_pattern.md) — the shared plugin discovery
 - 🧹 [Cache Registry & Admin](../../architecture/settings_cache.md) — the `risk_simulation` and `risk_optimization` caches
 - 🗃️ [Domain State](../../frontend/state/domain-state.md) — `riskStore` among the frontend caches
-- 🛡️ [Data Quality Banner](../../frontend/data-quality-banner.md) — the banner the lab feeds
+- 🛡️ [Data Quality Banner](../../frontend/data-quality-banner/index.md) — the banner the lab feeds
 - 🖥️ [Risk UI](../../frontend/components/features/risk-lab.md) — the frontend of the Correlation tab and of the Dashboard's Risk tab
 - 📘 User manual: [Dashboard Risk tab](../../../user/dashboard/risk.md) · [Correlation tab](../../../user/assets/correlation.md) · [Asset detail](../../../user/assets/detail/index.md)

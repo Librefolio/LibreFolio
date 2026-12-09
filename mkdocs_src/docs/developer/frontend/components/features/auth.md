@@ -48,7 +48,7 @@ The `LoginCard` handles user authentication via username/email and password.
   `instanceConfig.config.accounts.first_account_open === true`: the instance has no account yet, and
   its first account can be created in any mode (it becomes the administrator). Both come from
   `GET /api/v1/system/instance`, the mode in force with `LIBREFOLIO_REGISTRATION` included
-  ([Instance configuration](../../state/app-state.md#instance-config)). `LoginCard` calls
+  ([Instance configuration](../../state/app-state/instance-config.md#instance-config)). `LoginCard` calls
   `instanceConfig.load()` on mount, not forced, so it shares the page load's request; it does not
   load the global settings, which need a session. The link is not drawn before the instance has
   answered (`instanceConfig.loaded`) or the request has failed (`instanceConfig.failed`): the default
@@ -188,7 +188,7 @@ which the startup issues and `./dev.py user setup-link` replaces. The other two,
 | Token inspected as | `invite` | `password_reset` | `admin_setup` |
 | Valid link | `RegisterCard` in [invitation mode](#registercard): `inviteToken`, then `initialEmail` and `grantsAdmin` from the inspection. While the mode in force is `disabled`, the page shows `closed` instead: the server would refuse the invitation | `ResetPasswordCard` for the `username` of the inspection | [`SetupCard`](#setupcard) for the `username` of the inspection. The registration mode plays no part: setting up the administrator is not a registration |
 | Success | `RegisterCard` dispatches `gotoLogin` with `auth.accountCreated`, or, when the answer says `verification_required`, with `email.verification.registeredHeld` if `verification_email` is `"held"` and `email.verification.registered` otherwise (a server that sends no `verification_email` included); the page passes the message to `setAuthFlash()` | `ondone`: `setAuthFlash()` with `auth.resetPassword.done` | `ondone`: the setup answered like a login, its session cookie included; the page awaits `auth.checkAuth()`, so that the auth store holds the administrator, and leaves no flash |
-| Then | `goto('/')`: the login page shows the message in `login-success` | The same | `goto('/dashboard')`: the `(app)` layout's bootstrap and gate take over, Welcome first for a new account ([From login to the first guide](../../onboarding.md#layout-gate)) |
+| Then | `goto('/')`: the login page shows the message in `login-success` | The same | `goto('/dashboard')`: the `(app)` layout's bootstrap and gate take over, Welcome first for a new account ([From login to the first guide](../../onboarding/login-to-first-guide.md#layout-gate)) |
 
 All five are outside the `(app)` group: they need no session, and none runs an auth check on mount
 (`/setup` runs one once its setup has signed the administrator in). They are not prerendered, so the
@@ -274,7 +274,7 @@ and the sign-in would lose the token, already out of the address bar. The page h
 itself: `SetupCard` shows `setup-blocked`, `RegisterCard` on `/invite` shows `auth.instanceBlocked`
 ([Registration errors](#registration-errors)), and `/verify-email` shows its own failure, with
 **Retry**. The `423` `instance_blocked` handling is unchanged, on those pages too: it still turns
-[`instanceBlock`](../../state/app-state.md#instance-block) on. This closes backlog A-13.
+[`instanceBlock`](../../state/app-state/instance-block.md#instance-block) on. This closes backlog A-13.
 
 ### 🧱 AuthPageFrame and AuthCard {: #authpageframe-and-authcard }
 
@@ -288,7 +288,7 @@ itself: `SetupCard` shows `setup-blocked`, `RegisterCard` on `/invite` shows `au
     - **It loads the instance configuration**: `instanceConfig.load()` on mount, not forced, so the
       pages that load it already share the request, and `/verify-email`, which does not, gets it too.
     - **The bar** (`auth-page-controls`): the Buy Me a Coffee link (`auth-donate-link`) only while
-      [`donationsVisible()`](../../state/app-state.md#instance-config) is true, once the server
+      [`donationsVisible()`](../../state/app-state/instance-config.md#instance-config) is true, once the server
       answered and said `selfhosted` (F05); then `ThemeToggle`, `LanguageSelector` and `HelpMenu`,
       whose own coffee item follows the same rule.
     - **The legal line** (`auth-legal-links`, F09): [`LegalLinks`](settings.md#legal-notice), centred
@@ -498,7 +498,7 @@ A visual indicator of password strength using `zxcvbn-ts`, with the checklist of
 - **Rules Checklist** (`password-requirements`, with `showRules`, the default): one line per rule,
   `password-rule-<key>`, with `data-passed` and a check or a cross. The rules are the server's,
   `instanceConfig.config.accounts.password_rules`
-  ([Instance configuration](../../state/app-state.md#instance-config)), in its order; while the
+  ([Instance configuration](../../state/app-state/instance-config.md#instance-config)), in its order; while the
   configuration carries none — before the answer, or an empty list — `DEFAULT_PASSWORD_RULES`, the
   five of release 1.3. `RULE_UI_KEYS` ([`passwordRules.ts`](#auth-modules)) gives each code its key,
   which names the test id and the label, `auth.passwordStrength.rules.<key>`; the length's label is an
@@ -575,7 +575,7 @@ A reusable input component for passwords.
 
 After a successful login the auth cards hand over to the onboarding bootstrap. How it works — the
 bootstrap states, Welcome, the intro tour and the contextual guides — is documented in
-[Onboarding Guides](../../onboarding.md). What belongs to authentication:
+[Onboarding Guides](../../onboarding/index.md). What belongs to authentication:
 
 - **After a login**, `LoginCard` calls `onAuthenticated(redirectTo)`, which the login page
   (`routes/+page.svelte`) wires to its `routeAuthenticated`: it runs `appBootstrap.load()`
@@ -604,7 +604,7 @@ bootstrap states, Welcome, the intro tour and the contextual guides — is docum
 
 An administrator, signed in, on an instance whose [registration mode](../../../architecture/access_control.md#registration-modes)
 is `open`, who reached it through a host that is not local, gets an
-[instance notice](../../state/app-state.md#instance-notices). It is decided in the browser, from
+[instance notice](../../state/app-state/instance-notices.md#instance-notices). It is decided in the browser, from
 `location.hostname`: nothing is sent to the server. Administrator side: «The Open-Registration
 Warning» in [Global Settings](../../../../admin/settings.md); why it is only advice:
 [The Open-Registration Warning](../../../architecture/security.md#open-registration-warning).
@@ -663,7 +663,7 @@ function. The dependencies, each replaceable in tests:
 
 Only the first start watches: a second call returns a function that does nothing, and its
 dependencies are ignored. `appBootstrap.load()` starts it as soon as a user is known
-([From login to the first guide](../../onboarding.md#layout-gate)), and the watcher then follows
+([From login to the first guide](../../onboarding/login-to-first-guide.md#layout-gate)), and the watcher then follows
 the account through sign-outs and sign-ins. Saving `registration_mode` in the Global Settings tab forces
 `instanceConfig.load({force: true})` ([GlobalSettingsTab](settings.md#globalsettingstab-admin-only)),
 so the warning follows the new mode on the same page load.

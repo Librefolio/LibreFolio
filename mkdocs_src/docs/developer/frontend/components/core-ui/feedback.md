@@ -65,7 +65,7 @@ sync and import modals, `RegisterCard`.
 
 The **unified data quality banner component** for surfacing data warnings across the dashboard, asset detail, and forex detail pages. Replaces ad-hoc inline banners with a standardized `DataQualityIssue` model.
 
-See [DataQualityBanner Developer Manual](../../data-quality-banner.md) for full documentation.
+See [DataQualityBanner Developer Manual](../../data-quality-banner/index.md) for full documentation.
 
 **Modes**:
 

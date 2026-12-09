@@ -154,7 +154,7 @@ Step 1 of migration `005_release_1_3_0_schema` adds three columns:
   release, never a value from the client, and never a lower one than the column holds. `NULL` is an account from
   before the feature, or one created while the
   running version named no release (`unknown`, or a checkout with no tag): it sees the running release's chapter once
-  ([What's new](../../frontend/onboarding.md#whats-new)).
+  ([What's new](../../frontend/onboarding/deferred-popups.md#whats-new)).
 
 - 👑 **`is_instance_owner`** (`BOOLEAN NOT NULL DEFAULT 0`, migration `005_release_1_3_0_schema`): the account that owns a
   managed instance, the paying administrator. At most one row holds `1`: the partial unique index
@@ -433,5 +433,5 @@ into no other table), an upgrade interrupted half way, and that `SQLModel.metada
 - 🧩 [Plugin Settings](../patterns/plugin_settings.md) — What the plugins declare, and how the values of `plugin_system_settings` and `plugin_user_settings` are resolved, encrypted and delivered
 - 🎟️ [Single-use Account Tokens](../security.md#account-tokens) — How the tokens of `account_tokens` are issued, checked, spent and revoked
 - ✉️ [Registration, Invitations and the Admin API](../access_control.md#registration) — Who may register, the user limit, invitations and reset links
-- 🚪 [From login to the first guide](../../frontend/onboarding.md#layout-gate) — How the app loads onboarding progress, sends the user to Welcome while it is due, and completes or skips it
+- 🚪 [From login to the first guide](../../frontend/onboarding/login-to-first-guide.md#layout-gate) — How the app loads onboarding progress, sends the user to Welcome while it is due, and completes or skips it
 - 🧑‍🏫 [The contextual import guide](../../frontend/components/features/import-wizard.md#import-guide-wiring) — The step-managed `import_guide` flow in the Import Wizard

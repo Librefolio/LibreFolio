@@ -66,7 +66,7 @@ LibreFolio uses an OpenAPI-first workflow to keep types synchronized between Pyt
 
 ### 🌍 Internationalization (i18n)
 
-Manage translations across English, Italian, Spanish, and French. The catalogue the frontend loads, `frontend/src/lib/i18n/<lang>.json`, is generated and ignored by git: never edit it, the build stops on a hand edit. Its sources are `frontend/src/lib/i18n/base/`, one folder per subsystem with its `prefixes.txt`, and each plugin's `i18n/` fragment (see [Internationalization](frontend/i18n.md) and [A Plugin's Translations](architecture/patterns/registry_pattern.md#plugin-translations)). Every command works on the sources, and the ones that change keys regenerate the catalogue.
+Manage translations across English, Italian, Spanish, and French. The catalogue the frontend loads, `frontend/src/lib/i18n/<lang>.json`, is generated and ignored by git: never edit it, the build stops on a hand edit. Its sources are `frontend/src/lib/i18n/base/`, one folder per subsystem with its `prefixes.txt`, and each plugin's `i18n/` fragment (see [Internationalization](frontend/i18n/index.md) and [A Plugin's Translations](architecture/patterns/registry_pattern.md#plugin-translations)). Every command works on the sources, and the ones that change keys regenerate the catalogue.
 
 | Command | Description |
 |---------|-------------|

@@ -301,7 +301,7 @@ it when that category is selected and in the *All Settings* view (no category se
 every onboarding flow with its progress and lets the user replay any of them without changing that
 recorded progress. This section covers the Settings UI only; the mechanics behind it — when a guide
 is due, what a replay does once it runs, where its position is kept — are explained in
-[Onboarding Guides](../../onboarding.md).
+[Onboarding Guides](../../onboarding/index.md).
 
 **What it lists.** The section reads `onboarding.progress?.flows`, the per-user progress that the
 app bootstrap loads from `GET /api/v1/settings/onboarding`: one `OnboardingProgressItem` for each
@@ -487,7 +487,7 @@ tab reuses the **same shared `Setting*` wrappers as the PreferencesTab**, passin
 **Reset All to Defaults** propose `invite`, also on an upgraded instance that kept `open`). The
 server variable `LIBREFOLIO_REGISTRATION` can pin it
 ([Registration Modes](../../../architecture/access_control.md#registration-modes)); the tab learns
-it from the [instance configuration](../../state/app-state.md#instance-config),
+it from the [instance configuration](../../state/app-state/instance-config.md#instance-config),
 `instanceConfig.config.accounts.registration_locked`:
 
 - **Locked by the variable**: the select shows the mode in force,
@@ -950,7 +950,7 @@ inputs.
   the stable sort puts it after the server's warnings and before the infos. With the mode pinned by
   `LIBREFOLIO_REGISTRATION` the notice is `auth.notices.openRegistrationLocked`, without an action.
   The finding holds whether or not the notice was closed: the tab does not read the
-  [instance notices](../../state/app-state.md#instance-notices).
+  [instance notices](../../state/app-state/instance-notices.md#instance-notices).
 - The browser's second check: when `blockedScripts` (the sources of the scripts the
   Content-Security-Policy blocked in this tab, read by `readBlockedScripts()`) is not empty, a
   `warning` with the id `platform.blockedScript` (`BLOCKED_SCRIPT_ID`), `messageKey`
@@ -1185,7 +1185,7 @@ Between the links (website, GitHub, license) and the system information sit two 
 
 - **Support** (`about-support-card`): `SupportActions`, whose **Buy Me a Coffee** link and «Or share»
   divider follow `donationsVisible()`, shown only once `GET /system/instance` has answered
-  `selfhosted` ([Instance configuration](../../state/app-state.md#instance-config)). The share
+  `selfhosted` ([Instance configuration](../../state/app-state/instance-config.md#instance-config)). The share
   buttons stay on every instance.
 - **Legal notice** (`about-legal-card`): the `legal.title` heading, then
   [`LegalNotice`](#legal-notice). It does not depend on the diagnostics: it shows, links included,
@@ -1200,7 +1200,7 @@ of `GET /system/instance`
 
 | Component | Shows | Used by |
 |---|---|---|
-| `LegalNotice.svelte` (`legal-notice`) | `legal.disclaimer`, then a row with **Terms of service** (`legal-terms-link`, `legal.terms`) and **Privacy policy** (`legal-privacy-link`, `legal.privacy`), each only while its address is set; no row without either | `AboutTab` (`about-legal-card`); `WelcomePage`, under its card ([Welcome](../../onboarding.md#welcome)) |
+| `LegalNotice.svelte` (`legal-notice`) | `legal.disclaimer`, then a row with **Terms of service** (`legal-terms-link`, `legal.terms`) and **Privacy policy** (`legal-privacy-link`, `legal.privacy`), each only while its address is set; no row without either | `AboutTab` (`about-legal-card`); `WelcomePage`, under its card ([Welcome](../../onboarding/login-to-first-guide.md#welcome)) |
 | `LegalLinks.svelte` (`legal-links`) | One line: `legal.disclaimerShort`, then the same two links, each after a `·`. Prop `tone`: `page` (the default) or `bar`, the colours of the sidebar's bar | [`AuthPageFrame`](auth.md#authpageframe-and-authcard) (`auth-legal-links`), under the card of every sign-in page; `Sidebar` (`sidebar-legal-links`, `tone="bar"`), after the version while the sidebar is expanded |
 
 - Both links open in a new tab, with `rel="noopener noreferrer"`: the page they open gets no

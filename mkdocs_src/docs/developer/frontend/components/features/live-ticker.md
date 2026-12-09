@@ -374,7 +374,7 @@ the polls and the pill goes away by itself. It draws nothing in the other states
 stopped, or `paused-hidden`, where nobody would see it. Its colours are colour roles,
 `STATUS_TONES.liveUpdates.paused` in `lib/theme/toneClasses.ts`, which follow the theme by
 themselves; its strings belong to the `liveUpdates` subsystem of the
-[translation sources](../../i18n.md).
+[translation sources](../../i18n/index.md).
 
 ### ✍️ Still a write {: #still-a-write }
 
@@ -582,7 +582,7 @@ itself, as [The reload](#price-refresh-reload) says (Z-14b).
 A `4xx` is a status from 400 to 499: the `status` of a `PriceRefreshStatusError`, or the axios-like
 `response.status` of an error that an injected `fetchStatus` throws. It means this page cannot follow
 the catch-up: it has no session (`401`), or the instance is
-[blocked](../../state/app-state.md#instance-block) (`423`). The tracker ends the tracking at once,
+[blocked](../../state/app-state/instance-block.md#instance-block) (`423`). The tracker ends the tracking at once,
 hides the notice and asks no refresh; the answer does not count as a failure. Then it stops
 listening (its `suspended` flag): `observe()` ignores every header until `reset()`, at the next change
 of the signed-in account — for a page without a session, the sign-in — or until the next page load.
@@ -593,12 +593,12 @@ of the signed-in account — for a page without a session, the sign-in — or un
 The notice is
 `{id: 'liveUpdates.priceRefresh', severity: 'info', messageKey: 'liveUpdates.priceRefresh.running'}`
 (`PRICE_REFRESH_NOTICE_ID`, `PRICE_REFRESH_MESSAGE_KEY`), shown with `instanceNotices.show()` and
-removed with `hide()`: see [Instance notices](../../state/app-state.md#instance-notices). It is not
+removed with `hide()`: see [Instance notices](../../state/app-state/instance-notices.md#instance-notices). It is not
 dismissible: it goes away by itself, when the tracking ends. `InstanceNotices.svelte` draws it above
 every page of the app shell, with `role="status"`, `data-testid="instance-notice"`,
 `data-notice-id="liveUpdates.priceRefresh"` and `data-severity="info"`: no markup of its own, and the
 colours are the notice component's. Its text, **Updating prices…**, belongs to the `liveUpdates`
-subsystem of the [translation sources](../../i18n.md).
+subsystem of the [translation sources](../../i18n/index.md).
 
 `stop()` ends the tracking: no more questions, the notice hidden if shown, the counters at 0.
 `reset()` does the same, and also lets the headers through again after a `4xx`: the app calls it
@@ -728,7 +728,7 @@ sequenceDiagram
 - ⏱️ [Scheduler](../../../backend/scheduler.md) — The server-side current-price refresh
 - ⏳ [Catch-up Progress](../../../backend/scheduler.md#price-refresh) — The server's side of
   **Updating prices…**: the tracker, the header and the route
-- 📢 [Instance notices](../../state/app-state.md#instance-notices) — The registry that shows the
+- 📢 [Instance notices](../../state/app-state/instance-notices.md#instance-notices) — The registry that shows the
   notice
 - 🎨 [Styling](../../styling.md#utility-classes) — The `.lf-price-flash-*` classes
 

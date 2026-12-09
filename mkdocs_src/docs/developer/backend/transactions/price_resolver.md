@@ -153,7 +153,7 @@ no price source:
 |--------|--------|-------------------|
 | Portfolio valuation (`DailyStateBuilder`) | `ESTIMATED_AT_COST`: book cost, converted at the acquisition day's rate and frozen | `LAST_TRADE_PRICE`: the transfer's unit cost, converted at each day's rate; in `transaction_implied_asset_ids` |
 | In-kind capital of the leg (`_transfer_leg_capital()`) | The cost the leg moves in its pool | Its market value on its own day — that same cost, so the transfer stays neutral on its day |
-| Dashboard data quality, asset with a provider | `VALUED_AT_COST`, after the 14-day grace from the first acquisition | `TRANSACTION_IMPLIED`, after the same 14-day grace, counted from the transfer's arrival (its first lot movement, as it has no `BUY`/`SELL`; see [Data Quality Banner](../../frontend/data-quality-banner.md#active-issuecodes)) |
+| Dashboard data quality, asset with a provider | `VALUED_AT_COST`, after the 14-day grace from the first acquisition | `TRANSACTION_IMPLIED`, after the same 14-day grace, counted from the transfer's arrival (its first lot movement, as it has no `BUY`/`SELL`; see [Data Quality Banner](../../frontend/data-quality-banner/issue-codes.md#active-issuecodes)) |
 | Lots analysis | Days at cost, `CURRENT_PRICE_ASSUMED_AT_COST`, `value_source = ESTIMATED_AT_COST`, no price line | A mark from the transfer day: `value_source = MARKET_PRICE`, price series points with `estimated=True`; a boundary leg's reference resolves `"fallback"` (`REFERENCE_PRICE_FALLBACK`) |
 
 Example (`test_transfer_cost_estimate.py`): 10 units at 50 USD, report in EUR, USD→EUR 0.9 / 0.8 /
@@ -207,7 +207,7 @@ The holding's valuation hierarchy is therefore `MARKET_PRICE` (a quote, exact or
 `LAST_TRADE_PRICE` (the last `BUY`/`SELL`, carried) > `ESTIMATED_AT_COST` > `MISSING`. The
 Dashboard warns about the at-cost positions of assets with a provider with `VALUED_AT_COST`, more
 than 14 days after the asset's first acquisition
-(see [Data Quality Banner](../../frontend/data-quality-banner.md#active-issuecodes)). The lots
+(see [Data Quality Banner](../../frontend/data-quality-banner/issue-codes.md#active-issuecodes)). The lots
 analysis follows the same day-by-day rule: it values an open LONG lot at its cost on every day
 with no observation on or before it, and its own warning, `CURRENT_PRICE_ASSUMED_AT_COST`, names
 those days — see [Lots Analysis Service](lots_analysis_service.md#estimated-at-cost-fallback).

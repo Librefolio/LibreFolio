@@ -409,7 +409,7 @@ value. `ConnectionSecurityIndicator.svelte` needs a disclosure that, collapsed, 
 
 A component takes no `use:` action, so `use:guideAnchor` cannot go on a `Button`. There is no `guide` prop either:
 `ui/` never imports from `features/onboarding`. Bind the element and register it yourself, on the element that carries
-the step's test id ([Anchors and stalls](../../onboarding.md#anchors)).
+the step's test id ([Anchors and stalls](../../onboarding/contextual-guides.md#anchors)).
 
 In a runes component (`routes/(app)/fx/+page.svelte`):
 

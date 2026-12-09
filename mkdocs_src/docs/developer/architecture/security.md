@@ -1610,7 +1610,7 @@ The web app warns an administrator who reaches an instance whose
 more:
 
 - **It blocks nothing.** The registration rule stays the server's (`register_user()`). The warning is
-  an [instance notice](../frontend/state/app-state.md#instance-notices), which the administrator can
+  an [instance notice](../frontend/state/app-state/instance-notices.md#instance-notices), which the administrator can
   close until the next page load.
 - **The browser decides, from the host of the page.** `isLocalHost(location.hostname)` classifies the
   name or address the administrator used: `localhost` and `*.localhost`, the loopback, private and
@@ -2068,7 +2068,7 @@ that `billing_url` is an `http(s)` address, then shows an administrator a **Mana
 to it, opened in a new tab (`rel="noopener noreferrer"`). When `backup_available` is `true`, and only
 then, it shows the backup card of **Settings › Administration › Backup** under the block message: the
 card's four `backup_instance` routes are on the list above, and nothing else on the server changes for
-it (see [Instance block](../frontend/state/app-state.md#instance-block)). A workstream that owns part of the
+it (see [Instance block](../frontend/state/app-state/instance-block.md#instance-block)). A workstream that owns part of the
 block page adds one field there and fills it in `block.py` with one call to its service.
 
 **Changing the list.** The list is short on purpose. The two link endpoints joined it for someone who
@@ -2099,7 +2099,7 @@ documentation (H-55 R5: the two pages, their start scripts and `openapi.json`), 
 **Outside the guard.** Routes outside the `/api/v1` router, such as the built web app, `/mkdocs` and
 the API's documentation where it is on (`/api/v1/docs`, `/api/v1/redoc`, `/api/v1/openapi.json`: debug and test instances only), are not
 covered: the browser still loads the app, which turns the first `423` into the block page (see
-[Instance block](../frontend/state/app-state.md#instance-block)). The scheduler does not go through
+[Instance block](../frontend/state/app-state/instance-block.md#instance-block)). The scheduler does not go through
 HTTP, so the guard does not reach it: `run_due_jobs()` checks `instance_blocked()` itself and runs no
 job on a blocked instance ([Scheduler](../backend/scheduler.md#run-checks)).
 
@@ -3366,7 +3366,7 @@ the interceptor.
 `LOG_LEVEL`, or `LIBREFOLIO_LOG_LEVEL` which replaces it, is `DEBUG` or `TRACE`, in any case, and `"error"` otherwise
 (`client_log_level()`, `backend/app/logging_config.py`). Two states only: the level itself is not published.
 `instanceConfig.load()` hands each answer's value to `setApiConsoleLevel()`
-([Instance configuration](../frontend/state/app-state.md#instance-config)): the level is `error` until an answer sets
+([Instance configuration](../frontend/state/app-state/instance-config.md#instance-config)): the level is `error` until an answer sets
 it, and a failed or superseded request changes nothing.
 
 **Every test lane runs at `DEBUG`.** `dev.py server --test` always sets `LIBREFOLIO_LOG_LEVEL=DEBUG` (`cmd_server()` in

@@ -1352,7 +1352,7 @@ What the tab does:
   `email-test-outcome`…) and the values a test checks as `data-*` attributes: `data-state`, `data-problem`,
   `data-variable`, `data-remaining`, `data-max`, `data-check-id`, `data-severity`, `data-base`, `data-outcome`.
 
-The texts are a subsystem source of the frontend catalogue ([The Sources](../frontend/i18n.md#sources)): its
+The texts are a subsystem source of the frontend catalogue ([The Sources](../frontend/i18n/catalogue.md#sources)): its
 `prefixes.txt` owns `email`, and the four languages hold the same keys. They cover the tab, the states, the nine
 problem codes and `unknown`, the messages of the three checks (`email.checks.*`, the `i18n_key` values of
 `checks.py`), the base of the links and the outcomes of its check (`email.links.*`), the budget, the test email and
@@ -1608,6 +1608,6 @@ gives a new key, and only the hourly budget of the instance bounds them.
   emails carry
 * ⚡ **[Asynchronous Architecture](../architecture/patterns/async.md)** — the Event Loop Blocking Rule
 * ⚙️ **[Settings System](../architecture/settings.md)** — the `backend/app/config/` package and `.env.example`
-* 🌍 **[Internationalization](../frontend/i18n.md#sources)** — the i18n sources, the `email` subsystem among them
+* 🌍 **[Internationalization](../frontend/i18n/catalogue.md#sources)** — the i18n sources, the `email` subsystem among them
 * 🗂️ **[Tab registry](../frontend/components/features/settings.md#tab-registry)** — `SETTINGS_TABS`, the tabs of
   the Settings page

@@ -61,6 +61,6 @@ The header only reads the stores and never asks for the checks: see
 - **Event handling**: Use `onclick` instead of `on:click` (Svelte 5 syntax)
 - **Styling**: Tailwind CSS utilities with the colour roles (`bg-lf-card`, `text-lf-muted`…), which change value in the dark theme by themselves — never `dark:` on a role; see [Styling](../styling.md)
 - **HTML strings**: escape user- and provider-supplied text with `escapeHtml` before it reaches `{@html}`; toasts and tooltips also sanitise what they render
-- **Amounts**: format money through the shared currency formatters, so the privacy toggle masks it — see [Privacy masking](../state/app-state.md#privacy-masking)
+- **Amounts**: format money through the shared currency formatters, so the privacy toggle masks it — see [Privacy masking](../state/app-state/privacy-masking.md#privacy-masking)
 - **Accessibility**: Keyboard navigation, ARIA labels, focus management
 - **i18n**: All user-facing text via `$t('key')` translation function

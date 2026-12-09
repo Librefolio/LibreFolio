@@ -60,7 +60,7 @@ which loads its module only when it runs, is not followed. A module that needs r
 on that path is therefore loaded with `import()` where it is used, as the
 [price-refresh notice](../../frontend/components/features/live-ticker.md#price-refresh-notice)
 is, or keeps its state in a plain module behind a reactive face, as the
-[instance block](../../frontend/state/app-state.md#instance-block) does.
+[instance block](../../frontend/state/app-state/instance-block.md#instance-block) does.
 
 Paths and flags may evolve. Inspect the current files and command help before every
 new tuning session:
