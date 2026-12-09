@@ -992,7 +992,7 @@
             "empty": "Champ vide : aucune limite."
           },
           "limitsChecking": "Vérification des limites en cours…",
-          "copyNeedsCopiedAsset": "Copiez d’abord une répartition depuis LibreFolio"
+          "copyNeedsCopiedAsset": "Copiez d’abord des actifs depuis LibreFolio"
         },
         "toolErrors": {
           "cleanup_failed": "Le calcul est terminé, mais la plateforme n’a pas pu nettoyer après lui.",

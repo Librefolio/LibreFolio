@@ -992,7 +992,7 @@
             "empty": "Campo vuoto: nessun limite."
           },
           "limitsChecking": "Verifica dei limiti in corso…",
-          "copyNeedsCopiedAsset": "Copia prima una distribuzione da LibreFolio"
+          "copyNeedsCopiedAsset": "Copia prima degli Asset da LibreFolio"
         },
         "toolErrors": {
           "cleanup_failed": "Il calcolo è terminato, ma la piattaforma non è riuscita a ripulire dopo di esso.",
