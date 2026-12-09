@@ -97,16 +97,6 @@ loro nome (BTP, BOT, CCT…). Le obbligazioni rimborsate alla pari o sotto la pa
 - **Solo operazioni regolate.** Un'operazione la cui data valuta (**Data valuta**) è successiva a oggi non è ancora stata
   regolata: di solito si tratta di un'operazione degli ultimi uno o due giorni lavorativi. Questa volta non viene importata, commissione inclusa, e una nota blu indica quante sono. Non c'è nulla da fare: arriverà con la
   prossima esportazione, una volta regolata, sempre nel giorno in cui l'hai effettuata.
-- **Date nei file importati con LibreFolio 1.2 o versioni precedenti.** Quelle versioni registravano ogni operazione alla sua
-  data valuta. Importate di nuovo, le stesse operazioni ora riportano il giorno in cui le hai effettuate, uno o
-  due giorni prima, quindi LibreFolio non le riconosce come [duplicati](index.md#duplicate-detection)
-  e verrebbero conteggiate due volte. Quindi, una volta sola: elimina le transazioni Fineco create da quei file e
-  importa di nuovo i file, oppure importa solo le operazioni successive all'ultimo giorno che hai già importato.
-  Da quel momento, importando di nuovo un periodo, i duplicati vengono trovati come al solito.
-- **Commissioni nei file importati con LibreFolio 1.2 o versioni precedenti.** Quelle versioni conteggiavano la commissione due volte
-  (il **Controvalore** più una **Commissione** separata), quindi la liquidità di quelle operazioni è sfalsata dalla
-  commissione: acquisti troppo bassi, vendite troppo alte. I dati già importati restano così come sono. Per correggerli,
-  elimina le transazioni Fineco create da quel file e importa di nuovo il file.
 - **Righe con un numero mancante.** Se una riga non ha quantità o non ha importo, LibreFolio la legge così
   com'è: un importo mancante vale 0, e un'operazione che richiede una quantità non può essere
   importata senza di essa. Una nota blu elenca queste righe e ti chiede di controllarle. Se il file ti sembra
@@ -114,6 +104,19 @@ loro nome (BTP, BOT, CCT…). Le obbligazioni rimborsate alla pari o sotto la pa
 - **Righe che LibreFolio non riesce a leggere o non conosce.** Una riga con un numero insufficiente di colonne, nessuna data leggibile
   o una descrizione vuota, oppure una la cui operazione non è mappata da LibreFolio, viene esclusa dall'importazione.
   Un avviso di colore ambra elenca queste righe e contiene un link per aprire una issue su GitHub.
+
+??? info "Dati da una versione precedente"
+
+    - **Date nei file importati con LibreFolio 1.2 o versioni precedenti.** Le loro operazioni sono datate alla
+      data valuta. Importate di nuovo, le stesse operazioni riportano il giorno in cui le hai effettuate, uno o
+      due giorni prima, quindi LibreFolio non le riconosce come [duplicati](index.md#duplicate-detection)
+      e verrebbero conteggiate due volte. Quindi, una volta sola: elimina le transazioni Fineco create da quei file e
+      importa di nuovo i file, oppure importa solo le operazioni successive all'ultimo giorno che hai già importato.
+      Da quel momento, importando di nuovo un periodo, i duplicati vengono trovati come al solito.
+    - **Commissioni nei file importati con LibreFolio 1.2 o versioni precedenti.** La loro commissione è conteggiata due volte
+      (il **Controvalore** più una **Commissione** separata), quindi la liquidità di quelle operazioni è sfalsata dalla
+      commissione: acquisti troppo bassi, vendite troppo alte. Nulla lo cambia da solo. Per correggerli,
+      elimina le transazioni Fineco create da quel file e importa di nuovo il file.
 
 ## 🚧 Limitazioni note
 

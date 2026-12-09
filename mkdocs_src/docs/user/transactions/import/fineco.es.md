@@ -101,16 +101,6 @@ su nombre (BTP, BOT, CCT…). Los bonos amortizados a la par o por debajo de ell
   aún no se ha liquidado: normalmente, una operación de los últimos uno o dos días laborables. No se importa esta
   vez, comisión incluida, y una nota azul indica cuántas. No hay nada que hacer: llegará con tu
   siguiente exportación, una vez liquidada, aún en el día en que la hiciste.
-- **Fechas en archivos importados con LibreFolio 1.2 o anterior.** Esas versiones registraban cada operación en su
-  fecha valor. Si se importan de nuevo, las mismas operaciones llegan ahora con el día en que las hiciste, un día o
-  dos antes, así que LibreFolio no las reconoce como [duplicados](index.md#duplicate-detection)
-  y se contarían dos veces. Por ello, una sola vez: elimina las transacciones de Fineco creadas por esos archivos e
-  importa los archivos de nuevo, o importa solo las operaciones posteriores al último día que ya importaste.
-  A partir de entonces, al importar de nuevo un período se detectan sus duplicados como siempre.
-- **Comisiones en archivos importados con LibreFolio 1.2 o anterior.** Esas versiones contaban la comisión dos veces
-  (el **Controvalore** más una **Comisión** separada), así que el efectivo de esas operaciones está desfasado por la
-  comisión: las compras quedan demasiado bajas y las ventas demasiado altas. Los datos ya importados se quedan como están. Para corregirlo,
-  elimina las transacciones de Fineco creadas a partir de ese archivo e importa el archivo de nuevo.
 - **Filas con un número que falta.** Si una fila no tiene cantidad o no tiene importe, LibreFolio la lee tal
   cual: un importe que falta cuenta como 0, y una operación que necesita una cantidad no se puede
   importar sin ella. Una nota azul enumera estas filas y te pide que las revises. Si el archivo te parece
@@ -118,6 +108,19 @@ su nombre (BTP, BOT, CCT…). Los bonos amortizados a la par o por debajo de ell
 - **Filas que LibreFolio no puede leer o no conoce.** Una fila con muy pocas columnas, sin fecha legible
   o con una descripción vacía, o una cuya operación LibreFolio no reconoce, se queda fuera de la
   importación. Un aviso ámbar enumera estas filas y tiene un enlace para abrir una incidencia en GitHub.
+
+??? info "Datos de una versión anterior"
+
+    - **Fechas en archivos importados con LibreFolio 1.2 o anterior.** Sus operaciones están fechadas en la
+      fecha valor. Si se importan de nuevo, las mismas operaciones llegan con el día en que las hiciste, un día o
+      dos antes, así que LibreFolio no las reconoce como [duplicados](index.md#duplicate-detection)
+      y se contarían dos veces. Por ello, una sola vez: elimina las transacciones de Fineco creadas por esos archivos e
+      importa los archivos de nuevo, o importa solo las operaciones posteriores al último día que ya importaste.
+      A partir de entonces, al importar de nuevo un período se detectan sus duplicados como siempre.
+    - **Comisiones en archivos importados con LibreFolio 1.2 o anterior.** Su comisión cuenta dos veces
+      (el **Controvalore** más una **Comisión** separada), así que el efectivo de esas operaciones está desfasado por la
+      comisión: las compras quedan demasiado bajas y las ventas demasiado altas. Nada lo cambia por sí solo. Para corregirlo,
+      elimina las transacciones de Fineco creadas a partir de ese archivo e importa el archivo de nuevo.
 
 ## 🚧 Limitaciones conocidas
 

@@ -46,7 +46,7 @@ To export your transaction statement from Coinbase:
 
 ## ⚠️ Limits {: #limits }
 
-- **The fee counts twice.** The amount of a buy or a sell is the `Total (inclusive of fees and/or spread)` column, which already includes the fee, and the `Fees and/or Spread` column is also imported as a separate **Fee** row. Until LibreFolio links the two, your cash ends up lower than Coinbase's by the sum of those fees. After the import, either delete the **Fee** rows, or set each trade's amount to its `Subtotal` and keep the fee, [linked to the trade](../form.md#linked-charges).
+- **The fee counts twice.** The amount of a buy or a sell is the `Total (inclusive of fees and/or spread)` column, which already includes the fee, and the `Fees and/or Spread` column is also imported as a separate **Fee** row. The importer does not link the two, so your cash ends up lower than Coinbase's by the sum of those fees. After the import, either delete the **Fee** rows, or set each trade's amount to its `Subtotal` and keep the fee, [linked to the trade](../form.md#linked-charges).
 
 ## 🔗 Developer Reference
 
