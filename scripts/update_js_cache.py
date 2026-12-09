@@ -11,9 +11,11 @@ Supported resource types:
   - "font" → multi-file Google Fonts resource (CSS + woff2 subsets)
   - "npm-esm" → the ES modules of an npm package (Mermaid's ELK layout), read from the package's tarball and
                 served only if its SRI hash is the pinned one
+  - "emoji-subset" → the app's own emoji font ('LF Emoji'): a pinned Noto Color Emoji TTF cut down to the emoji
+                that the app and the user guide actually write, rebuilt only when that set changes
 
 Usage:
-    python scripts/update_js_cache.py [--force]
+    python scripts/update_js_cache.py [--force] [--only NAME ...]
 
 Called automatically by:
     - dev.py server (at startup)
@@ -136,12 +138,25 @@ LIBRARIES = {
         # same face and a copy of this same file (mkdocs_src/hooks/lf_flags_font.py).
         "keep_unicode_ranges": ["U+1f1e6-1f1ff"],
     },
+    # Every other emoji: the 'LF Emoji' face of frontend/static/lf-flags.css (decision of the developer, 09/12/2026,
+    # option B of the emoji analysis). One file holding only the emoji the app and the guide write, so that Windows,
+    # Linux and Android draw the same emoji in both; Apple devices keep their own through local(). The source is the
+    # Noto COLRv1 font without flags of the noto-emoji release v2.051 (OFL 1.1), pinned by sha256; the output is WOFF
+    # (zlib), not WOFF2, because writing WOFF2 needs the Brotli module, which the locked environment does not have.
+    "lf-emoji": {
+        "type": "emoji-subset",
+        "url": "https://raw.githubusercontent.com/googlefonts/noto-emoji/v2.051/fonts/Noto-COLRv1-noflags.ttf",
+        "sha256": "469e3b92d63cfc203789f8742f1835b8672c7b5995ab4a832f1699b712a5afcc",
+        "target": "lf-emoji.woff",
+        "vendor_dir_key": "emoji",
+    },
 }
 
 # Target directories (keyed by vendor_dir_key)
 VENDOR_DIRS = {
     "mkdocs": Path(__file__).parent.parent / "mkdocs_src" / "docs" / "javascripts" / "vendor",
     "fonts": Path(__file__).parent.parent / "frontend" / "static" / "fonts" / "noto-color-emoji",
+    "emoji": Path(__file__).parent.parent / "frontend" / "static" / "fonts" / "lf-emoji",
 }
 
 #: Which build ships each vendor directory. ``docker`` consumes both, because
@@ -149,6 +164,7 @@ VENDOR_DIRS = {
 CONSUMERS = {
     "mkdocs": "mkdocs",
     "fonts": "frontend",
+    "emoji": "frontend",
 }
 
 # Backward compat alias
@@ -418,6 +434,178 @@ def _download_font_resource(vendor_dir: Path, manifest: dict, name: str, config:
     return True
 
 
+# ---------------------------------------------------------------------------
+# 'LF Emoji': the emoji the app and the guide write, cut from a pinned Noto font
+# ---------------------------------------------------------------------------
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+
+#: The tracked file that declares the 'LF Emoji' face. Its unicode-range is the one definition of which characters the
+#: face may draw: this script keeps, of the emoji written in the sources, only those inside it.
+EMOJI_FACE_CSS = PROJECT_ROOT / "frontend" / "static" / "lf-flags.css"
+EMOJI_FACE_FAMILY = "LF Emoji"
+
+#: Where the emoji the user can see are written: the app's sources and its plugins' texts, the offline page, the user
+#: guide and its menu, and the changelog the app shows. Tests and vendored files are not read: nobody sees them.
+EMOJI_SOURCES: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("frontend/src", ("*.svelte", "*.ts", "*.js", "*.json", "*.html", "*.css")),
+    ("frontend/static", ("offline.html",)),
+    ("backend/app", ("*.py", "*.json")),
+    ("mkdocs_src/docs", ("*.md", "*.js", "*.html")),
+    ("mkdocs_src/overrides", ("*.html",)),
+    ("mkdocs_src", ("mkdocs.yml",)),
+    (".", ("CHANGELOG*.md",)),
+)
+_EMOJI_SOURCE_SKIP = ("node_modules", "vendor", "gallery", "__tests__", "__mocks__")
+_EMOJI_SOURCE_SKIP_SUFFIX = (".test.ts", ".test.js", ".spec.ts", ".spec.js")
+
+#: Kept beside the emoji: the joiner and the emoji variation selector, which the sequences need.
+_EMOJI_JOINERS = {0x200D, 0xFE0F}
+
+#: Bump when the way the subset is cut changes: the cached file is then rebuilt even if the emoji did not change.
+EMOJI_SUBSET_RECIPE = 1
+
+
+def _parse_unicode_range(value: str) -> set[int]:
+    """The code points of a CSS unicode-range value (``U+1F600-1F64F, U+2600``)."""
+    points: set[int] = set()
+    for part in value.split(","):
+        part = part.strip().upper()
+        if not part.startswith("U+"):
+            raise ValueError(f"unicode-range: {part!r} is not a U+ range")
+        first, _, last = part[2:].partition("-")
+        points.update(range(int(first, 16), int(last or first, 16) + 1))
+    return points
+
+
+def emoji_face_range(css_path: Optional[Path] = None) -> set[int]:
+    """The code points the 'LF Emoji' face may draw, read from its @font-face (exactly one must exist)."""
+    css_path = css_path or EMOJI_FACE_CSS  # read at call time, so a test can point it elsewhere
+    css = re.sub(r"/\*.*?\*/", "", css_path.read_text(encoding="utf-8"), flags=re.DOTALL)
+    faces = [body for body in re.findall(r"@font-face\s*\{([^}]*)\}", css) if re.search(rf"font-family\s*:\s*['\"]{EMOJI_FACE_FAMILY}['\"]", body)]
+    if len(faces) != 1:
+        raise ValueError(f"{css_path.name}: expected one @font-face of '{EMOJI_FACE_FAMILY}', found {len(faces)}")
+    found = re.search(r"unicode-range\s*:\s*([^;]+);", faces[0])
+    if not found:
+        raise ValueError(f"{css_path.name}: the '{EMOJI_FACE_FAMILY}' face has no unicode-range")
+    return _parse_unicode_range(found.group(1))
+
+
+def _emoji_source_files(root: Path) -> list[Path]:
+    files: list[Path] = []
+    for base, patterns in EMOJI_SOURCES:
+        directory = root / base
+        for pattern in patterns:
+            # mkdocs.yml and the changelogs sit at the top of their folder; everything else is searched in depth
+            found = directory.glob(pattern) if base in ("mkdocs_src", ".") or pattern == "offline.html" else directory.rglob(pattern)
+            for path in found:
+                relative_parts = path.relative_to(root).parts
+                if any(part in _EMOJI_SOURCE_SKIP for part in relative_parts) or path.name.endswith(_EMOJI_SOURCE_SKIP_SUFFIX):
+                    continue
+                files.append(path)
+    return sorted(set(files))
+
+
+def collect_used_emoji(root: Path, face_range: set[int], font_cmap: Optional[set[int]] = None) -> set[int]:
+    """The code points written in the sources that the face may draw (and, with ``font_cmap``, that the font has)."""
+    used: set[int] = set()
+    for path in _emoji_source_files(root):
+        used.update(ord(char) for char in path.read_text(encoding="utf-8", errors="ignore"))
+    chosen = (used & face_range) - _EMOJI_JOINERS
+    if font_cmap is not None:
+        chosen &= font_cmap
+    return chosen
+
+
+def _emoji_set_fingerprint(code_points: set[int], config: dict) -> str:
+    text = f"{config['sha256']}|{EMOJI_SUBSET_RECIPE}|" + ",".join(f"{cp:X}" for cp in sorted(code_points))
+    return hashlib.sha256(text.encode()).hexdigest()[:16]
+
+
+def _subset_emoji_font(source: bytes, code_points: set[int]) -> tuple[bytes, int]:
+    """The source font cut to ``code_points`` (sequences of them kept), as WOFF; and how many glyphs it holds."""
+    from fontTools import subset  # noqa: PLC0415 — only this resource needs fontTools, and only when it is rebuilt
+    from fontTools.ttLib import TTFont  # noqa: PLC0415
+
+    font = TTFont(io.BytesIO(source))
+    options = subset.Options()
+    options.layout_features = ["*"]  # the ligatures that join ZWJ sequences and the emoji variation forms
+    options.name_IDs = ["*"]  # copyright, licence (OFL) and version stay in the file
+    options.name_languages = ["*"]
+    options.notdef_outline = True
+    subsetter = subset.Subsetter(options)
+    subsetter.populate(unicodes=sorted(code_points | _EMOJI_JOINERS))
+    subsetter.subset(font)
+    font.flavor = "woff"
+    out = io.BytesIO()
+    font.save(out)
+    return out.getvalue(), len(font.getGlyphOrder())
+
+
+def _update_emoji_subset(vendor_dir: Path, manifest: dict, name: str, config: dict, force: bool = False) -> bool:  # noqa: C901 — flat build/manifest pipeline with guard returns
+    """
+    Build the 'LF Emoji' font: the pinned source cut to the emoji the sources write, inside the face's unicode-range.
+
+    The set is read from the sources on every run (a fraction of a second) and fingerprinted with the source's sha256
+    and the recipe: an unchanged fingerprint with the file in place is up to date and asks nothing of the network.
+    A changed set downloads the source (checked against the pinned sha256) and rebuilds the file. When that is not
+    possible the previous file stays (a new emoji falls back to the system's) — unless there is none, which is a hard
+    failure: the build would ship a face whose file is missing.
+    """
+    print(f"🙂 Checking {name}...")
+    lib_data = manifest.get("libraries", {}).get(name, {})
+    target = vendor_dir / config["target"]
+    face_range = emoji_face_range()
+    wanted = collect_used_emoji(PROJECT_ROOT, face_range)
+    fingerprint = _emoji_set_fingerprint(wanted, config)
+
+    if not force and target.exists() and lib_data.get("fingerprint") == fingerprint:
+        print(f"  ✓ Already up-to-date ({lib_data.get('emoji_count', '?')} emoji, {target.stat().st_size / 1024:.0f} KB)")
+        return False
+
+    source = download_file(config["url"], timeout=60)
+    if source is None or hashlib.sha256(source).hexdigest() != config["sha256"]:
+        reason = "download failed" if source is None else f"the download does not match the pinned sha256 {config['sha256'][:12]}…"
+        if target.exists():
+            print(f"  ⚠️  {reason}: keeping the cached file (new emoji fall back to the system's)")
+            if source is not None:
+                _hard_fail(name, reason)
+        else:
+            print(f"  ❌ {reason}, no cached file")
+            _hard_fail(name, f"{reason}, no cached file")
+        return False
+
+    from fontTools.ttLib import TTFont  # noqa: PLC0415
+
+    cmap = set(TTFont(io.BytesIO(source)).getBestCmap())
+    kept = wanted & cmap
+    missing = sorted(wanted - cmap)
+    if missing:
+        print(f"  ℹ️  {len(missing)} character(s) in range but not in the font (drawn by the next font): " + " ".join(chr(cp) for cp in missing[:20]))
+    content, glyphs = _subset_emoji_font(source, kept)
+
+    vendor_dir.mkdir(parents=True, exist_ok=True)
+    target.write_bytes(content)
+    manifest.setdefault("libraries", {})
+    entry = manifest["libraries"].setdefault(name, {"versions": []})
+    entry.update(
+        {
+            "type": "emoji-subset",
+            "url": config["url"],
+            "sha256": config["sha256"],
+            "fingerprint": fingerprint,
+            "emoji_count": len(kept),
+            "glyph_count": glyphs,
+            "size": len(content),
+            "updated_at": datetime.now(UTC).isoformat(),
+        }
+    )
+    entry["versions"].append({"hash": fingerprint, "built_at": datetime.now(UTC).isoformat(), "emoji_count": len(kept), "size": len(content)})
+    del entry["versions"][:-MAX_CACHED_VERSIONS]
+    print(f"  ✅ Built {config['target']}: {len(kept)} emoji, {glyphs} glyphs, {len(content) / 1024:.0f} KB")
+    return True
+
+
 def _sri_of(content: bytes) -> str:
     """The Subresource Integrity string npm publishes for a tarball: ``sha512-`` and the base64 of its SHA-512."""
     return "sha512-" + base64.b64encode(hashlib.sha512(content).digest()).decode()
@@ -513,6 +701,8 @@ def update_library(vendor_dir: Path, manifest: dict, name: str, config: dict, fo
     resource_type = config.get("type", "js")
     if resource_type == "font":
         return _download_font_resource(vendor_dir, manifest, name, config, force)
+    if resource_type == "emoji-subset":
+        return _update_emoji_subset(vendor_dir, manifest, name, config, force)
     if resource_type == "npm-esm":
         return _update_npm_esm(vendor_dir, manifest, name, config, force)
     updated = _update_js_file(vendor_dir, manifest, name, config, force)
@@ -693,8 +883,8 @@ def _update_companions(vendor_dir: Path, manifest: dict, name: str, config: dict
     return bool(written or removed)
 
 
-def update_all_libraries(force: bool = False):
-    """Update all configured libraries."""
+def update_all_libraries(force: bool = False, only: Optional[list[str]] = None):
+    """Update all configured libraries (with ``only``, just those)."""
     print("=" * 60)
     print("LibreFolio Static Resource Cache Manager")
     print("=" * 60)
@@ -706,6 +896,8 @@ def update_all_libraries(force: bool = False):
     # Update each library (each may use a different vendor dir)
     updated_count = 0
     for name, config in LIBRARIES.items():
+        if only and name not in only:
+            continue
         vendor_dir = VENDOR_DIRS[config.get("vendor_dir_key", "mkdocs")]
         manifest = load_manifest(vendor_dir)
         if update_library(vendor_dir, manifest, name, config, force):
@@ -726,13 +918,14 @@ def update_all_libraries(force: bool = False):
 def add_arguments(parser) -> None:
     """Add arguments to a parser (reusable for both standalone and subparser)."""
     parser.add_argument("--force", "-f", action="store_true", help="Force re-download even if cached")
+    parser.add_argument("--only", action="append", choices=sorted(LIBRARIES), metavar="NAME", help="Only check this resource (repeatable). Default: every resource.")
     parser.add_argument("--required-for", action="append", choices=sorted(set(CONSUMERS.values())), metavar="CONSUMER", help="Only fail for resources this build ships (repeatable). " "Default: every consumer, so a standalone cache refresh " "still reports everything.")
 
 
 def run_from_args(args) -> int:
     """Execute the command from parsed args."""
     try:
-        update_all_libraries(force=getattr(args, "force", False))
+        update_all_libraries(force=getattr(args, "force", False), only=getattr(args, "only", None))
         required = set(getattr(args, "required_for", None) or CONSUMERS.values())
         fatal, deferred = [], []
         for failure in _HARD_FAILURES:
