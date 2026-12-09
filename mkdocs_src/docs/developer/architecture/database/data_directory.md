@@ -35,7 +35,7 @@ Paths are relative to the data directory; the writers are under `backend/app/`.
 | `logs/librefolio.log` | `logging_config.py` | The server log ([below](#logs)) |
 | `scheduler_state.json` | `services/platform/scheduler/state.py` | The scheduler's last runs ([below](#scheduler-files)) |
 | `.scheduler.lock` | `services/platform/scheduler/run_lock.py` | Lock that serialises the scheduler's runs ([below](#scheduler-files)) |
-| `secrets/instance.key` | `services/platform/instance_key.py` | The [instance key](../security.md#instance-key), when no variable gives it ([below](#instance-key-file)) |
+| `secrets/instance.key` | `services/platform/instance_key.py` | The [instance key](../security/secrets.md#instance-key), when no variable gives it ([below](#instance-key-file)) |
 | `cache/pdf-fonts/<package>/<file>` | `services/files/pdf_fonts.py` (`cache_dir()`) | The PDF viewer's CJK fonts ([below](#pdf-font-cache)) |
 | `scenario_catalog/{historical,hypothetical}/` | the administrator | Optional host scenarios ([Scenario Catalogue](../../backend/risk/architecture.md#scenario-catalog)); carried whole by an instance backup |
 | `backups/` | `services/platform/instance_backup/paths.py` (`BACKUPS_FOLDER`) | The instance-backup archives, never archived themselves; the background jobs keep their state and work files in `backups/.jobs/<job id>/` |
@@ -46,7 +46,7 @@ Paths are relative to the data directory; the writers are under `backend/app/`.
 
 - **Sidecar.** Each `<uuid>.json` holds `id`, `original_name`, `extension`, `mime_type`, `size_bytes`, `uploaded_at`,
   `uploaded_by_user_id`, `description` and `scope`
-  ([Uploaded Files: Common and Personal](../security.md#upload-scope)).
+  ([Uploaded Files: Common and Personal](../security/requests-and-errors.md#upload-scope)).
 - **Atomic write.** The sidecar is written to a temporary file, then renamed
   ([File Upload](../../frontend/components/core-ui/file-upload.md)).
 - **Default avatars.** The avatars of `backend/staticResources/Avatars/` (PNG in the repository, WebP in the Docker
@@ -84,12 +84,12 @@ UTC (`when="W0"`, `utc=True`) and keeps 52 archives (`backupCount=52`). Its rota
 - **Created** by the first `derive_key()` call, not by `ensure_data_dirs()`: `secrets.token_urlsafe(32)` and a
   newline (43 characters, 44 bytes), folder `0700`, file `0600`.
 - **Published with a hard link**, so the first key wins; then never rewritten.
-- **A file that goes missing** is generated again: see the [known limitation](../security.md#instance-key).
+- **A file that goes missing** is generated again: see the [known limitation](../security/secrets.md#instance-key).
 
 ## 🔤 PDF Font Cache {: #pdf-font-cache }
 
 `cache/pdf-fonts/<package>/<file>` holds the PDF viewer's CJK fonts, fetched once by the server and kept only when
-their sha256 matches `pdf_font_hashes.json` ([The PDF Viewer's CJK Fonts](../security.md#pdf-fonts)).
+their sha256 matches `pdf_font_hashes.json` ([The PDF Viewer's CJK Fonts](../security/response-headers-third-party.md#pdf-fonts)).
 
 - A font is written to a temporary name in the same folder, then renamed; a file of the wrong size is fetched again.
 - The folder is safe to delete, and never archived by a backup: `ARCHIVED_FOLDERS` of

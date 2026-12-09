@@ -137,7 +137,7 @@ The limit cannot be read when:
 
 - `LIBREFOLIO_BACKUP_MAX_UPLOAD_MB` is not a whole number (`BackupConfigError`);
 - `ENVIRONMENT_PROFILE_DEFAULTS` gives the active profile no value for it (any profile but `selfhosted`), or a value of
-  the wrong type (`ProfileDefaultError`, [Settings](../settings.md)).
+  the wrong type (`ProfileDefaultError`, [Settings](../settings/index.md)).
 
 `_upload_limit()` and `_readable_limit_mb()` in `restore.py` treat the two alike, so the status still answers `200`.
 The startup checks report it too (`backup.upload_limit`,

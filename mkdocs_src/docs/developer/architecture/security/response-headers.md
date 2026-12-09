@@ -1,7 +1,7 @@
 # 🏷️ Response Headers {: #response-headers }
 
 `SecurityHeadersMiddleware` (`backend/app/services/platform/security_headers.py`), the `security_headers` entry of
-`MIDDLEWARE_STACK` (see [Steps and Middleware: the Contract](../overview.md#lifecycle-contract)), adds the security
+`MIDDLEWARE_STACK` (see [Steps and Middleware: the Contract](../overview/startup.md#lifecycle-contract)), adds the security
 headers to every HTTP response of the app: API answers, the web app, the documentation and the files, compressed or
 not, errors included. The module's docstring is the reference.
 
@@ -64,7 +64,7 @@ serves must carry its right type.
 
 The Content-Security-Policy is **always enforced**, in every profile, with no switch: each directive is opened only
 where it is truly needed. Two `bool` switches of `Settings` add to it, `False` in the code and `True` in
-`PROFILE_DEFAULTS["managed"]` (see [Settings System](../settings.md)):
+`PROFILE_DEFAULTS["managed"]` (see [Settings System](../settings/index.md)):
 
 | Switch | Adds | Managed profile check when off |
 |--------|------|--------------------------------|

@@ -27,7 +27,7 @@ The files are under `backend/test_scripts/`.
 | `./dev.py test api email-change-notice` | `test_api/test_email_change_notice_api.py` (ECN-001…009) | The hook in `PUT /api/v1/auth/profile` (immediate mode): the work queued only after a change of address, its emails without the username or the other address, nothing for a username-only change or the same address in other capitals A–Z, `é` in another case a change; past the account's limit the change still answers 200 |
 
 The change asked from Profile has its own suites: `./dev.py test services email-change` and the API tests of the
-profile and owner changes ([Changing the Email](../../architecture/security.md#email-change)).
+profile and owner changes ([Changing the Email](../../architecture/security/sessions.md#email-change)).
 
 All thirteen entries above are `pure` in the runner catalogue: no lane database, no server.
 

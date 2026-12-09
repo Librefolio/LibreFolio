@@ -40,7 +40,7 @@ in `backend/app/config/accounts.py` (administrator side: [Configuration](../../.
 - Either is logged by `_report_invalid()` as the error event *Invalid account configuration*, with `problem` (the
   variable or the row, and its value) and `consequence` (*registration stays closed until it is fixed*).
 - `_report_invalid()` is a `functools.cache`, so each problem is logged once per process. The startup
-  [configuration checks](../security.md#configuration-checks) do not cover these variables.
+  [configuration checks](../security/configuration-checks.md#configuration-checks) do not cover these variables.
 
 ---
 
@@ -52,7 +52,7 @@ comes first.
 
 | Situation | Outcome |
 |-----------|---------|
-| A `password` that misses a [password rule](../security.md#password-rules) | `400` `PASSWORD_TOO_WEAK` with `rules`, the codes missed. Before anything else, the first account included |
+| A `password` that misses a [password rule](../security/passwords.md#password-rules) | `400` `PASSWORD_TOO_WEAK` with `rules`, the codes missed. Before anything else, the first account included |
 | No account at all (`first_account_open()`) | Created as an administrator, whatever the mode, the limit and the invitation's role |
 | Mode `disabled` | `403` `REGISTRATION_DISABLED` |
 | Mode `invite`, no `invite_token` | `403` `INVITE_REQUIRED` |
@@ -71,7 +71,7 @@ Details of the rows:
 - **A valid invitation**: the account and the consumption (`consumed_by_user_id`) are committed together. The limit is
   not checked: the invitation already holds its place.
 - **`USERNAME_INVALID`** is the first check of `create_user()`, after the mode and the invitation: the sign-in reads an
-  `@` as an email address ([Which Account an Identifier Names](../security.md#sign-in-identifier)).
+  `@` as an email address ([Which Account an Identifier Names](../security/sign-in.md#sign-in-identifier)).
   `register_user()` raises it from the code of the service's refusal, never from its wording. A username outside 3 to
   50 characters gets `422` from `AuthRegisterRequest` first.
 - **Taken username or email**: any refusal of `create_user()` other than `USERNAME_INVALID` (`USERNAME_TAKEN`,
@@ -102,17 +102,17 @@ holds its place ([Email Verification](../../backend/email/verification.md#verifi
 - `first_account_open`, from `first_account_open(session)`, is true while the `users` table is empty; the login page
   then offers **Register here** whatever the mode. No count, no limit
   ([Public instance configuration](../settings/public_instance.md#public-instance-configuration); why the flag may be public:
-  [The First-Account Flag](../security.md#first-account-open)).
+  [The First-Account Flag](../security/endpoints.md#first-account-open)).
 - With `LIBREFOLIO_ADMIN_EMAIL` the instance is never empty while it serves: the startup creates the waiting
   administrator first, so the mode decides ([The Initial Administrator](initial_admin.md#initial-admin)).
-- `password_rules` is the list of [password rules](../security.md#password-rules), `[{code, value}]`
+- `password_rules` is the list of [password rules](../security/passwords.md#password-rules), `[{code, value}]`
   (`PasswordRuleRead`), the same on every instance: the app checks a new password while the user types.
 
 ---
 
 ## ✉️ Invitations {: #invitations }
 
-An invitation is an `invite` [account token](../security.md#account-tokens): 7 days, single use, link
+An invitation is an `invite` [account token](../security/account-tokens.md#account-tokens): 7 days, single use, link
 `/invite#token=…`, and no `user_id`, as its account does not exist yet.
 
 - **Created** by `create_invite()`, from `POST /api/v1/users/invites` or `./dev.py user invite`, with `grants_admin`,
@@ -195,7 +195,7 @@ is live.
 
 `billing_link()` returns `LIBREFOLIO_BILLING_URL` to administrators only: in `usage.billing_url` of `GET /users`, in the
 `409` `USER_LIMIT_REACHED` of the administrator routes, and in `billing_url` of `GET /system/block`, the page of a
-blocked instance ([Security → Instance Block](../security.md#instance-block)).
+blocked instance ([Security → Instance Block](../security/instance-block.md#instance-block)).
 
 An invalid `LIBREFOLIO_BILLING_URL` or `LIBREFOLIO_PUBLIC_URL` is treated as unset and logged like an invalid mode, with
 its own `consequence`: *the billing link stays hidden until it is fixed*, or *links show the bare path until it is

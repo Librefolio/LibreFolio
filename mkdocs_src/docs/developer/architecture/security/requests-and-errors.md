@@ -12,7 +12,7 @@ in it, or as a query, path, header or cookie parameter. The rule is for requests
   carries bounds that exclude both. An upper bound (`le`, `lt`) excludes infinity and any bound excludes NaN, so
   `ge=0` alone still lets infinity through.
 - **Money is `Decimal`**, which refuses both by default. A finite value too large for its column is another matter:
-  see [Decimal Columns](../database/index.md#decimal-columns).
+  see [Decimal Columns](../database/column_types.md#decimal-columns).
 
 ### ❓ Why the rule exists {: #request-numbers-why }
 
@@ -42,7 +42,7 @@ routers, unlike a plain loop over `app.routes`.
 - **The sixth** is the plain value of a plugin setting (`PluginSettingWriteItem.value`, `PATCH /settings/plugins/bulk`).
   `PluginSettingPlainValue` (`backend/app/schemas/plugin_settings.py`) has `AllowInfNan(False)` on its `float` branch,
   and `validate_value()` (`backend/app/services/plugin_settings/fields.py`) also refuses a non-finite number before
-  saving: see [Types and Validation](../patterns/plugin_settings.md#types).
+  saving: see [Types and Validation](../patterns/plugin_settings/declaring.md#types).
 
 ### 🧩 Free-form JSON {: #request-numbers-free-form }
 
@@ -82,7 +82,7 @@ Today there are eight positions:
 ## 📁 Uploaded Files: Common and Personal {: #upload-scope }
 
 Each uploaded static file (`<data directory>/custom-uploads/<uuid>.<ext>`, with its JSON sidecar `<uuid>.json`, see
-[Data Directory on Disk](../database/index.md#data-directory)) has a scope, `UploadScope`
+[Data Directory on Disk](../database/data_directory.md#data-directory)) has a scope, `UploadScope`
 (`backend/app/schemas/uploads.py`). The rule lives in `backend/app/services/files/static_uploads.py`, the routes in
 `backend/app/api/v1/uploads.py`.
 
@@ -137,7 +137,7 @@ object it is missing from, a password or a token of the body included. No `422` 
 - **Why every route.** The login, the registration, the password change and reset, the setup link, `tokens/inspect`,
   the profile and the resend of an email verification take a password or a token in their body. A malformed request
   to any of them would get it back. The plugin-settings routes add their own guard for their secrets
-  (`_NoInputEchoRoute`, see [Plugin Settings](../patterns/plugin_settings.md#secrets)).
+  (`_NoInputEchoRoute`, see [Plugin Settings](../patterns/plugin_settings/secrets.md#secrets)).
 - **Non-finite numbers.** Python's `json` reads `1E+400` and `-1E+400` as infinities and takes `NaN`, `Infinity` and
   `-Infinity`, which RFC 8259 does not have. A `Decimal` field refuses each with `finite_number`.
 - **Why that needs the handler.** FastAPI's default `422` would carry the value as `input` (`inf`), which Starlette's

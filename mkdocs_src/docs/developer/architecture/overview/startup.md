@@ -21,11 +21,11 @@ entry point.
 1. `FastAPI(..., lifespan=lifespan)`.
 2. `install_middleware(app)`: the [middleware stack](#middleware).
 3. `install_validation_error_handler(app)` (`backend/app/api/validation_errors.py`): a `422` that never sends the
-   request's input back — see [Validation Errors Without the Input](../security.md#validation-errors).
+   request's input back — see [Validation Errors Without the Input](../security/requests-and-errors.md#validation-errors).
 4. `install_response_validation_handler(app)` (`backend/app/api/response_validation.py`): a response that breaks its
-   model is logged without its content — see [Request Logs](../security.md#request-logs).
+   model is logged without its content — see [Request Logs](../security/logs-and-output.md#request-logs).
 5. `install_server_error_handler(app)` (`backend/app/api/server_errors.py`): a `5xx` answers with the request id and
-   the type of its failure; its cause reaches the log once — see [Error Answers](../security.md#error-answers).
+   the type of its failure; its cause reaches the log once — see [Error Answers](../security/error-answers.md#error-answers).
 6. The API v1 router under `API_V1_PREFIX`.
 7. `install_static_site(app)` (`backend/app/services/platform/static_site.py`): the documentation, the web app and
    the SPA catch-all, registered last — see [Static Site and Browser Caching](static_site.md).
@@ -43,15 +43,15 @@ request, in this order.
    where uvicorn serves from the main thread with its own signal handlers and the budget is not 0. The first SIGTERM or
    SIGINT arms it.
 2. `announce`: logs `Starting LibreFolio` with the version, the database path and the test mode.
-3. `configuration-checks`: runs the [configuration checks](../security.md#configuration-checks)
+3. `configuration-checks`: runs the [configuration checks](../security/configuration-checks.md#configuration-checks)
    (`log_configuration_audit()`, in a thread). A configured secret that cannot be used stops the server; every other
    finding is logged.
 4. `signal-plugins`: checks the signal-plugin runtime (`validate_signal_runtime()`) and discovers the signal plugins.
-5. `tool-catalog`: loads the [Tool](../patterns/tool_plugins.md) catalogue (`ToolPluginRegistry.get_snapshot()`, in a
+5. `tool-catalog`: loads the [Tool](../patterns/tool_plugins/index.md) catalogue (`ToolPluginRegistry.get_snapshot()`, in a
    thread).
-6. `pending-restore`: applies a [restore](../security.md#backup-restore) confirmed for the next start
+6. `pending-restore`: applies a [restore](../security/backup-restore.md#backup-restore) confirmed for the next start
    (`apply_pending_restore()`, in `backend/app/services/platform/instance_backup/apply.py`, in a thread), before any
-   step reads the data. It swaps the folders with the checked copy ([The Swap](../security.md#backup-restore-swap)),
+   step reads the data. It swaps the folders with the checked copy ([The Swap](../security/backup-restore-apply.md#backup-restore-swap)),
    leaves the restore waiting with its reason, or undoes a swap that a killed start left half done.
 7. `restore-state`: asks whether the state of the restore can be read (`probe_restore_state()`, in
    `backend/app/services/platform/restore_guard.py`, in a thread). It never stops the start; see
@@ -101,7 +101,7 @@ request, in this order.
 21. `instance-key-check`: checks the instance key against its stored check value (`run_instance_key_check_at_start()`).
     The value is written on the first start; a mismatch is said in the log; a deliberate change is accepted with
     `LIBREFOLIO_INSTANCE_KEY_ACCEPT`. It also runs while the instance awaits a restore, and never raises.
-22. `plugin-secrets-check`: runs the [plugin secrets check](../security.md#plugin-secrets-check)
+22. `plugin-secrets-check`: runs the [plugin secrets check](../security/configuration-checks.md#plugin-secrets-check)
     (`log_plugin_secrets_check()`). Stored system secrets of the plugin settings that the instance key cannot read are
     one error in the log, with their count. It never stops the startup.
 
@@ -139,7 +139,7 @@ From there, the later steps that repair, write or warm up the data or run jobs a
 the step that tripped.
 
 Every API route but a few answers `423 instance_restore_interrupted` — see
-[A Restore Stopped Half Way](../security.md#restore-interrupted).
+[A Restore Stopped Half Way](../security/instance-block.md#restore-interrupted).
 
 An instance that awaits its restore (`LIBREFOLIO_AWAIT_RESTORE`, `awaiting_restore()`) skips the same steps from
 `admin-bootstrap` on (`skip_when=_serving_no_data`): no initial administrator nor `/setup` link, since a backup brings
@@ -157,7 +157,7 @@ restore's own steps and the idle monitor always run.
 - the backups past their hour.
 
 It never touches what a running process holds, nor anything through a link. Details:
-[What a Run Killed Outright Leaves](../security.md#backup-leftovers). It never raises, because after `restore-commit` a
+[What a Run Killed Outright Leaves](../security/secure-backups-leftovers.md#backup-leftovers). It never raises, because after `restore-commit` a
 step that raises would stop every start: a part that fails is logged as an error, and the others still run.
 
 ### 💱 The stored currency audit {: #stored-currencies }
@@ -267,8 +267,8 @@ middleware outside the ones added before it.
 | Order | Entry | What it does |
 |---|---|---|
 | 1 | `activity` | `ActivityMiddleware` (`backend/app/services/platform/sleep_wake/activity.py`): the user's presence and the requests in flight |
-| 2 | `request_id` | `RequestIdMiddleware` (`backend/app/services/platform/request_id.py`): an id for every request, in every log line and in the `X-Request-Id` of its response — see [Request Logs](../security.md#request-logs) |
-| 3 | `security_headers` | `SecurityHeadersMiddleware` (`backend/app/services/platform/security_headers.py`) — see [Response Headers](../security.md#response-headers) |
+| 2 | `request_id` | `RequestIdMiddleware` (`backend/app/services/platform/request_id.py`): an id for every request, in every log line and in the `X-Request-Id` of its response — see [Request Logs](../security/logs-and-output.md#request-logs) |
+| 3 | `security_headers` | `SecurityHeadersMiddleware` (`backend/app/services/platform/security_headers.py`) — see [Response Headers](../security/response-headers.md#response-headers) |
 | 4 | `gzip` | Response compression |
 | 5 | `cors` | CORS |
 

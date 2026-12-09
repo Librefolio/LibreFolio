@@ -78,7 +78,7 @@ Table `users`: the core identity. `id` has `AUTOINCREMENT`, since it leaves the 
   comparison of `lower(username)` that no index serves: an instance has few accounts).
 
 SQLite does not enforce the column's `VARCHAR(50)`. See
-[Which Account an Identifier Names](../security.md#sign-in-identifier).
+[Which Account an Identifier Names](../security/sign-in.md#sign-in-identifier).
 
 ??? info "Data from an earlier version"
 
@@ -112,7 +112,7 @@ The first four come from step 1 of [`005_release_1_3_0_schema`](migrations.md#mi
 ### 🔄 `session_version` {: #session-version }
 
 Each session cookie carries the version it was issued at (the JWT's `sv` claim). `get_current_user()` refuses, on
-every request, a cookie whose version is not the account's. See [Session Revocation](../security.md#session-revocation).
+every request, a cookie whose version is not the account's. See [Session Revocation](../security/sessions.md#session-revocation).
 
 `user_service.end_sessions()` raises it by one, ending every older session of the account, on:
 
@@ -122,7 +122,7 @@ every request, a cookie whose version is not the account's. See [Session Revocat
 - an administrator signing the account out everywhere;
 - the initial administrator spending its setup link.
 
-The first start after a [restore](../security.md#backup-restore) gives every account the restore time in
+The first start after a [restore](../security/backup-restore.md#backup-restore) gives every account the restore time in
 milliseconds instead, or one more than the largest version either database held when the clock is behind it. That is
 a time, not a counter; a later `end_sessions()` still raises it by one.
 
@@ -134,7 +134,7 @@ link ([Email Verification](../../backend/email/verification.md#verification)).
 - It is a record, not a gate: nothing reads it to let an account in. Whether an account waits for its verification
   is decided in the logic (an inactive account holding an unspent verification token).
 - An email change sets it back to `NULL`, in the commit of the new address (`user_service.update_profile()`): the
-  verification was of the old address ([Changing the Email](../security.md#email-change)).
+  verification was of the old address ([Changing the Email](../security/sessions.md#email-change)).
 - It stays `NULL` (not verified, which is true) for the first account, the accounts created from the command line or
   while verification was off, and an account an administrator activated by hand.
 
@@ -181,7 +181,7 @@ The account that owns a managed instance: the paying administrator. It exists be
   for an identifier holding `@`) compare `lower(email)`. So sign-in, «forgot password» and the duplicate checks of
   `create_user()` and `update_profile()` find an address whatever its case; the username half stays exact.
 - **Stored form.** The stored email keeps the form last written: changing its case alone is no email change
-  ([Changing the Email](../security.md#email-change)).
+  ([Changing the Email](../security/sessions.md#email-change)).
 
 How the migration builds the index on a database with duplicates: [Step 6](migrations.md#migration-005).
 

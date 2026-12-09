@@ -10,14 +10,14 @@ neither in memory nor in the database. Its one piece of session state is a versi
 `users.session_version`, raised by one to end all of the account's sessions at once.
 
 A restore sets every account's version to the restore time in milliseconds instead: a time, not a counter, which the
-next change still raises by one ([Session Revocation](security.md#session-revocation)).
+next change still raises by one ([Session Revocation](security/sessions.md#session-revocation)).
 
 ### 🔄 How it Works
 
 1. **Login**: the user sends a `username` (or email) and `password` to `/api/v1/auth/login`. An identifier with `@`
    names the account with that email address, in any A–Z case, or, only when no account has it, the account with
    exactly that username. One without `@` is a username only, compared exactly
-   (`user_service.get_user_by_username_or_email()`, see [Which Account an Identifier Names](security.md#sign-in-identifier)).
+   (`user_service.get_user_by_username_or_email()`, see [Which Account an Identifier Names](security/sign-in.md#sign-in-identifier)).
 2. **Token creation**: the server verifies the credentials (bcrypt) and signs a JWT with `JWT_SECRET` (HS256). It
    carries the user ID (`sub`), the account's session version (`sv`), the issue time (`iat`) and the expiry (`exp`):
    `create_jwt_token()` in `backend/app/services/accounts/auth_service.py`.
@@ -39,13 +39,13 @@ next change still raises by one ([Session Revocation](security.md#session-revoca
   any uvicorn worker can validate any token, provided all workers share the same `JWT_SECRET`.
 - 🔑 **Restarts**: sessions survive a restart only if `JWT_SECRET`, or the file named by `JWT_SECRET_FILE`, holds a
   fixed value. Otherwise every start generates a new random key and everyone is signed out
-  ([JWT Secret](security.md#jwt-secret)).
+  ([JWT Secret](security/sign-in.md#jwt-secret)).
 - ⏱️ **TTL**: the `session_ttl_hours` global setting (default 24 hours), read whenever a session cookie is issued: at
   login, and when a password or email change re-issues it. There is no refresh: after expiry the user signs in again.
 - 🚪 **Revocation**: logout only deletes the cookie. A password, email or account change that raises
   `session_version` gives every older session `401` at its next request, and a later reactivation does not bring them
   back. Deleting the user cuts access at the next request; changing `JWT_SECRET` signs everyone out. The full list:
-  [Session Revocation](security.md#session-revocation).
+  [Session Revocation](security/sessions.md#session-revocation).
 
 ## 👤 User Roles
 

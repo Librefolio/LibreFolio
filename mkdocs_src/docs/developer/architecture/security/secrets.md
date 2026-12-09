@@ -12,7 +12,7 @@ Every secret is read by `env_secret(name)` in `backend/app/config/__init__.py`:
 - `LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN`;
 - every variable of the plugin settings, secret or not: the derived `LIBREFOLIO_PLUGIN_*` names and the aliases of
   secret fields (`plugin_setting_env()` in `backend/app/config/plugins.py`, see
-  [Plugin Settings](../patterns/plugin_settings.md#environment)).
+  [Plugin Settings](../patterns/plugin_settings/secrets.md#environment)).
 
 It takes the first source that is set:
 
@@ -48,12 +48,12 @@ The caller decides what a `SecretFileError` (or an unusable value) means.
 |--------|---------|------------------------|
 | `JWT_SECRET_FILE` | `configured_jwt_secret()` | The start stops ([JWT Secret](sign-in.md#jwt-secret), [Configuration Checks](configuration-checks.md#configuration-checks)) |
 | `LIBREFOLIO_INSTANCE_KEY_FILE` | `configured_instance_key()` | The start stops ([Configuration Checks](configuration-checks.md#configuration-checks)) |
-| `LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN_FILE` | `admin_bootstrap_config()`, in the startup audit | The start stops, whatever the other variables of the [initial administrator](../access_control.md#initial-admin) |
+| `LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN_FILE` | `admin_bootstrap_config()`, in the startup audit | The start stops, whatever the other variables of the [initial administrator](../access_control/initial_admin.md#initial-admin) |
 | `LIBREFOLIO_WEB_LINK_FINDER_API_KEY_FILE` | `web_link_finder_api_key()` in `backend/app/config/plugins.py`, only when a search builds the `apikey` engine | `_build_engine()` in `backend/app/services/assets/web_link_finder.py` logs `web_link_finder: <error>; disabling` and returns no engine: that search finds no links |
-| `LIBREFOLIO_SMTP_PASSWORD_FILE` | `email_config_state()` | Email is optional, so it turns off with the problem `SMTP_PASSWORD_UNREADABLE`, logged at startup and shown in Settings › Administration › Email ([Email Service](../../backend/email.md#config-state)) |
+| `LIBREFOLIO_SMTP_PASSWORD_FILE` | `email_config_state()` | Email is optional, so it turns off with the problem `SMTP_PASSWORD_UNREADABLE`, logged at startup and shown in Settings › Administration › Email ([Email Service](../../backend/email/configuration.md#config-state)) |
 | `LIBREFOLIO_BACKUP_DOWNLOAD_TOKEN` | `backup_download_token()` in `backend/app/config/backup.py`, at startup and at each call of the panel's routes | The server starts; see the panel tokens below |
 | `LIBREFOLIO_WAKE_TOKEN`, `LIBREFOLIO_PANEL_STATUS_TOKEN` | `wake_token()` in `backend/app/config/sleep_wake.py`, `panel_status_token()` in `backend/app/config/hosting_panel.py` | The server starts; see the panel tokens below |
-| A plugin setting's `_FILE` | the plugin settings | The field gets the problem `invalid_env`; the plugin is not configured until the variable is fixed ([Plugin Settings](../patterns/plugin_settings.md#environment)) |
+| A plugin setting's `_FILE` | the plugin settings | The field gets the problem `invalid_env`; the plugin is not configured until the variable is fixed ([Plugin Settings](../patterns/plugin_settings/secrets.md#environment)) |
 
 **The hosting panel's three tokens** follow one rule. Besides the `SecretFileError` of a broken `_FILE`, a token with
 anything but visible ASCII characters (spaces included) or shorter than 32 characters is refused:
@@ -312,7 +312,7 @@ the start, in `log_configuration_audit()`.
 
 **Where a mismatch shows:**
 
-- `PanelStatusResponse.instance_key`, a required key of the [panel's status](../access_control.md#setup-status).
+- `PanelStatusResponse.instance_key`, a required key of the [panel's status](../access_control/setup_link.md#setup-status).
 - `start_panel_backup` answers `409 backup_instance_key_mismatch`, through a dependency declared after the panel's
   credential, so a caller without one learns nothing. `backup_awaiting_restore` keeps its own answer first.
 - `_wake_run()` answers the status `instance_key_mismatch` and runs no job.

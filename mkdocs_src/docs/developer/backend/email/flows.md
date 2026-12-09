@@ -109,7 +109,7 @@ nothing in the answer — its status, its body, its timing — tells which accou
 !!! info "Why the feature is safe to offer"
 
     Changing an account's email asks for the current password
-    ([Changing the Email](../../architecture/security.md#email-change)). Without that rule, a moment inside someone's
+    ([Changing the Email](../../architecture/security/sessions.md#email-change)). Without that rule, a moment inside someone's
     session (a stolen cookie, an unlocked machine) would be enough to put one's own address on the account, then reset
     its password from it: a lasting takeover.
 

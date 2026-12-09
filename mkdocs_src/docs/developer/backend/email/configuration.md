@@ -27,7 +27,7 @@ the three states they give email (off, usable, unusable), and the three configur
   validates it with the others, only while a host is set: a bad value makes email unusable.
   `delivery.address_budget_limit()` reads it again at every request.
 - **Blank is unset**, and values are stripped — except the password, which `env_secret()` takes as written, spaces
-  included ([Secrets from Files](../../architecture/security.md#secrets-from-files)).
+  included ([Secrets from Files](../../architecture/security/secrets.md#secrets-from-files)).
 - **The modes**: `starttls` upgrades a plain connection before anything else is sent and refuses to go on without the
   upgrade; `tls` is TLS from the first byte (SMTPS); `none` sends in clear, meant for a relay on the same machine or
   the local network (the [encryption check](#configuration-checks) warns otherwise).
@@ -84,14 +84,14 @@ file, never its content: no secret reaches the log.
 The server starts either way. The startup audit reads the configuration at every start of every process, through the
 [configuration checks](#configuration-checks): an unusable value is logged there, first by `_report_invalid()`, then as
 the `email.smtp` error of the audit. `log_configuration_audit()` never stops a start for email, only for the platform's
-own secrets and settings ([Configuration Checks](../../architecture/security.md#configuration-checks)).
+own secrets and settings ([Configuration Checks](../../architecture/security/configuration-checks.md#configuration-checks)).
 
 ---
 
 ## 🩺 Configuration Checks (`checks.py`) {: #configuration-checks }
 
 The email section has three checks in the shape of the platform's `ConfigCheck`
-([Configuration Checks](../../architecture/security.md#configuration-checks)). They read the configuration through
+([Configuration Checks](../../architecture/security/configuration-checks.md#configuration-checks)). They read the configuration through
 `email_config_state()`, and `links_state()` for the third; they change nothing, never raise and never put a secret in
 their result.
 
@@ -128,7 +128,7 @@ its `100.x` address would not.
   ([The Email Tab](frontend.md#email-tab)).
 - The «Security» tab of Settings › Administration lists the three checks with the platform's, from
   `GET /api/v1/security/checks`, and links a finding of theirs to the Email tab
-  ([SecurityTab](../../frontend/components/features/settings.md#securitytab)).
+  ([SecurityTab](../../frontend/components/features/settings/security.md#securitytab)).
 
 ### ▶️ Where They Run
 

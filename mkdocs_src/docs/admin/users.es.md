@@ -350,4 +350,4 @@ Cómo funciona la regla: [Eliminar una cuenta](../developer/architecture/access_
 - ⚙️ **[Configuración global](settings.md)** — «Quién puede registrarse»: la configuración **Registro**
 - 🛠️ **[Herramientas de línea de comandos](cli_tools.md)** — «Gestionar usuarios»: la mayoría de estas tareas, sin navegador
 - 👤 **[Perfil](../user/settings/profile.md)** — Tu propia cuenta y cómo eliminarla
-- 🧑‍💻 Para desarrolladores: **[API de administración](../developer/architecture/access_control/admin_api.md#admin-user-api)** y **[Componentes de configuración](../developer/frontend/components/features/settings.md#userstab)**
+- 🧑‍💻 Para desarrolladores: **[API de administración](../developer/architecture/access_control/admin_api.md#admin-user-api)** y **[Componentes de configuración](../developer/frontend/components/features/settings/users.md#userstab)**

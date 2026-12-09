@@ -79,7 +79,7 @@ The wizard builds `options` from the plugin catalogue (`ensureImportPlugins`): `
 
 `fetchRefusalReason(fileId, pluginCode)` calls
 `GET /brokers/import/files/{file_id}/plugin-check?plugin_code=<default plugin>` — see
-[Saying why with a code](../../../../architecture/patterns/brim_plugin_guide.md#cannot-parse-detail) — and resolves
+[Saying why with a code](../../../../architecture/patterns/brim_plugin_guide/refusals.md#cannot-parse-detail) — and resolves
 its `refusal` with `resolveParseRefusalMessage`. A failed call, or a plugin with nothing to say, leaves the reason out:
 the prompt still says where the file belongs.
 
@@ -140,7 +140,7 @@ Three namespaces, in the four catalogues:
 - `importWizard.brokerMismatch.*` — the prompt: `title`, `counter`, `intro`, `fromLabel`, `cannotRead`, `reasonTitle`,
   `toLabel`, `canRead`, `targetMany`, `noTarget`, `noReader`, `move`, `keep`, `remove`, `moveFailed`, `removeFailed`.
 - `importWizard.parseRefusal.<code>` — the plugins' refusals by code, with the refusal's `context` as parameters (see
-  [Saying why with a code](../../../../architecture/patterns/brim_plugin_guide.md#cannot-parse-detail)). A refusal
+  [Saying why with a code](../../../../architecture/patterns/brim_plugin_guide/refusals.md#cannot-parse-detail)). A refusal
   whose code has no key is shown in the plugin's English. The codes:
     - Scalable: `scalable_deposit_file`, `scalable_broker_file`, `scalable_prime_file` (these three with
       `{plugin_name}`) and `scalable_mixed_file`;
@@ -151,4 +151,4 @@ Three namespaces, in the four catalogues:
   `noTarget` list, and the `{plugin_name}` of a refusal, which the backend writes in English and
   `resolveParseRefusalMessage` replaces from the refusal's `plugin_code`. The lookup is `brimPluginName`
   (`lib/utils/brim/pluginText.ts`), which falls back to the plugin's own English name; see
-  [Register the name and description](../../../../architecture/patterns/brim_plugin_guide.md#plugin-name-i18n).
+  [Register the name and description](../../../../architecture/patterns/brim_plugin_guide/registration.md#plugin-name-i18n).

@@ -119,7 +119,7 @@ How the review step draws a charge under its parent is in
 - **[Transaction Form](transaction-form.md)** — the single-item editor the wizard feeds.
 - **[Transaction Staging State](../../state/transaction-draft.md)** — how staged rows become `PendingOp`s in the
   editor.
-- **[BRIM Plugin Guide](../../../architecture/patterns/brim_plugin_guide.md)** — the backend side that parses each file
+- **[BRIM Plugin Guide](../../../architecture/patterns/brim_plugin_guide/index.md)** — the backend side that parses each file
   and reports DB duplicates.
 - **[Asset Identity](asset-identity.md)** — the similarity engine, identifier election and merge.
 - **[DataTable](../core-ui/data-table/index.md)** — the grid reused by the resolver.

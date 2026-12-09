@@ -17,7 +17,7 @@ it is `ok` at startup, so the startup audit never logs it.
 
 **Messages.** The `i18n_key` is written whole in the module of the check, so the i18n usage scan
 (`scripts/i18n_usage.py`) sees it. The «Security» tab of Settings › Administration shows these messages, from
-[`GET /security/checks`](#security-checks-endpoint) ([SecurityTab](../../frontend/components/features/settings.md#securitytab));
+[`GET /security/checks`](#security-checks-endpoint) ([SecurityTab](../../frontend/components/features/settings/security.md#securitytab));
 the log has the English `summary` instead.
 
 | Prefix | Checks of | i18n subsystem |
@@ -25,7 +25,7 @@ the log has the English `summary` instead.
 | `instance.checks.*` | the platform: `config_audit.py`, the [plugin secrets check](#plugin-secrets-check) (`plugin_secrets_check.py`), `instance_key_check.py` | `instance` |
 | `auth.checks.*` | the accounts: `services/accounts/checks.py` | `auth` |
 | `backup.checks.*` | the backup: `services/platform/instance_backup/checks.py` ([Configuration Checks of the Backup](secure-backups-leftovers.md#backup-config-checks)) | `backup` |
-| `email.checks.*` | email ([Email Service](../../backend/email.md#configuration-checks)) | `email` |
+| `email.checks.*` | email ([Email Service](../../backend/email/configuration.md#configuration-checks)) | `email` |
 
 ```mermaid
 flowchart LR
@@ -68,7 +68,7 @@ four (`BACKUP_CONFIG_CHECKS`), then the accounts' two (`ACCOUNTS_CONFIG_CHECKS`)
 | `accounts.login_limit` | `LIBREFOLIO_LOGIN_LIMIT=off`, in any case: the [failed sign-in limit](passwords.md#login-limit) is off | `warning` |
 | `accounts.login_limit` | Any value other than `on` or `off` | `error` |
 | `accounts.owner_email_change` | A change of the owner's address, started by a hosting provider with `LIBREFOLIO_ADMIN_EMAIL`, waits or is blocked | `info` or `warning` |
-| `email.smtp`, `email.smtp_encryption`, `email.links` | see [Email Service](../../backend/email.md#configuration-checks) | |
+| `email.smtp`, `email.smtp_encryption`, `email.links` | see [Email Service](../../backend/email/configuration.md#configuration-checks) | |
 
 The backup's four checks, with each state, key and `detail`, are in
 [Configuration Checks of the Backup](secure-backups-leftovers.md#backup-config-checks) (`backup.recipients`:
@@ -178,7 +178,7 @@ log record; the managed stop with its exact message, the JWT stop staying first.
   `login_limit_value()` reads it. The start stops on such a value ([below](#startup-stops)), so this error shows only
   for a value read after the start.
 - It reads the variable only through `backend/app/config/accounts.py`, `login_limit_enabled()` and
-  `login_limit_value()`, never from `os.environ`: the rule of the configuration package ([Settings System](../settings.md)).
+  `login_limit_value()`, never from `os.environ`: the rule of the configuration package ([Settings System](../settings/index.md)).
 
 **`accounts.owner_email_change`** reads, in memory, `instance_owner.startup_change_state()`, never an address:
 
@@ -213,7 +213,7 @@ the start on a value the server must not run with, each error naming its variabl
 5. **The initial administrator**: `admin_bootstrap_config()` (`backend/app/config/accounts.py`) raises
    `AdminBootstrapConfigError` on an unusable `LIBREFOLIO_ADMIN_*` value (never naming the token), and `SecretFileError`
    on an unreadable `LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN_FILE`, on an instance with accounts too
-   ([The Initial Administrator](../access_control.md#initial-admin)).
+   ([The Initial Administrator](../access_control/initial_admin.md#initial-admin)).
 6. **Account settings** (same module), each a `ValueError` naming the variable and the value:
    `login_limit_enabled()` (a `LIBREFOLIO_LOGIN_LIMIT` other than `on` or `off`,
    [Failed Sign-in Limit](passwords.md#login-limit)), `max_users()` (`LIBREFOLIO_MAX_USERS` not a whole number of at
@@ -243,13 +243,13 @@ Tests: `./dev.py test services config-audit` (the order of `CONFIG_CHECKS`; the 
 ## 🧩 Plugin Secrets Check {: #plugin-secrets-check }
 
 `backend/app/services/platform/plugin_secrets_check.py` finds the secrets of the
-[plugin settings](../patterns/plugin_settings.md#secrets) that the instance key cannot read: a lost
+[plugin settings](../patterns/plugin_settings/secrets.md#secrets) that the instance key cannot read: a lost
 `secrets/instance.key` generated again, data restored without its `secrets/`, another `LIBREFOLIO_INSTANCE_KEY`.
 
 It needs the database, and `CONFIG_CHECKS` run before the `database` step, so it cannot be one of them.
 `check_plugin_secrets(session) -> ConfigCheck` returns a `ConfigCheck` all the same, so the «Security» tab shows it with
 the others and links its finding to the Plugins tab
-([SecurityTab](../../frontend/components/features/settings.md#securitytab)). Unlike the functions of `CONFIG_CHECKS`,
+([SecurityTab](../../frontend/components/features/settings/security.md#securitytab)). Unlike the functions of `CONFIG_CHECKS`,
 it can raise, on a database error for one.
 
 **How it counts.** It asks `plugin_secrets_key_status(session)` (`backend/app/services/plugin_settings/crypto.py`),
@@ -304,13 +304,13 @@ key), then `check_plugin_secrets(session)` and `check_instance_key(session)`
 | `SecurityCheckRead` | `check_id`; `severity`, `ok`, `info`, `warning` or `error`; `i18n_key`; `detail`, the parameters of the message |
 
 An item never carries the English `summary`, which may name a host or a path (nor does
-[`GET /email/status`](../../backend/email.md#api-status)), and never a secret value.
+[`GET /email/status`](../../backend/email/api.md#api-status)), and never a secret value.
 
 **Who asks.** The web app reads it through one store, once per page load, for the «Security» tab of
-Settings › Administration ([SecurityTab](../../frontend/components/features/settings.md#securitytab)).
+Settings › Administration ([SecurityTab](../../frontend/components/features/settings/security.md#securitytab)).
 
 - The sidebar's connection line asks first, on the first page an administrator opens, to show the tab's count as a dot
-  on every page ([The sidebar's dot](../../frontend/components/features/settings.md#security-attention-dot)).
+  on every page ([The sidebar's dot](../../frontend/components/features/settings/security-dot.md#security-attention-dot)).
 - The Settings page asks before the tab is opened, so its badge counts, and shares that read; the tab reads again on
   «check again».
 - A member's app never asks. On a [blocked instance](instance-block.md#instance-block) the route is not on the

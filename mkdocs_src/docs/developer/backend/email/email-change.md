@@ -5,7 +5,7 @@ link, `backend/app/services/accounts/email_change.py` sends the link to the new 
 one. Once a change is complete, `flows.email_changed_work()` tells both the previous and the new address.
 
 The account side of the change (the current password, `user_service.move_email()`, the sessions that end) is in
-[Changing the Email](../../architecture/security.md#email-change).
+[Changing the Email](../../architecture/security/sessions.md#email-change).
 
 ```mermaid
 flowchart TD

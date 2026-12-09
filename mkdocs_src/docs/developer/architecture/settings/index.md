@@ -10,7 +10,7 @@ LibreFolio reads its configuration from three layers. Each has its own storage, 
 
 `SETTINGS_REGISTRY` (`backend/app/schemas/settings.py`) declares every key of the last two layers in one place. The
 settings that plugins declare for themselves are a separate system: see
-[Plugin Settings](../patterns/plugin_settings.md).
+[Plugin Settings](../patterns/plugin_settings/index.md).
 
 ```mermaid
 flowchart LR

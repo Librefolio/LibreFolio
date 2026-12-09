@@ -29,7 +29,7 @@ leave unset. `managed` sets:
 | `LIBREFOLIO_CSP_REPORT_ONLY` | `False` | `True` |
 
 The two security switches are described in
-[The Content-Security-Policy and Frame Protection](../security.md#managed-headers).
+[The Content-Security-Policy and Frame Protection](../security/response-headers.md#managed-headers).
 
 ### 🔧 How it is applied
 
@@ -68,7 +68,7 @@ default: a review rule, row «Config & Data Paths» of `.github/instructions/bac
     At run time nothing refuses a managed entry lost from the table, nor a value an operator sets. For the two security
     switches, the configuration checks `platform.frame_protection` (a `warning`) and `platform.csp_report_only` (an
     `info`) show a managed instance where either is off: see
-    [Configuration Checks](../security.md#configuration-checks).
+    [Configuration Checks](../security/configuration-checks.md#configuration-checks).
 
 ---
 
@@ -116,7 +116,7 @@ own:
   only the feature that reads it.
 
 The backup's startup checks call the upload limit's reader, and only log its error
-([Configuration Checks of the Backup](../security.md#backup-config-checks)).
+([Configuration Checks of the Backup](../security/secure-backups-leftovers.md#backup-config-checks)).
 
 ### 💾 The entry today: the restore limits
 

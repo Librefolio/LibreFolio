@@ -32,7 +32,7 @@ report-set plugins, sharing a core ([below](#report-set-core)) and differing in 
 | `backend/app/services/brim/brim_gap_fix.py` | The corrections |
 | `backend/app/services/brim/combined_files.py` | Writing, saving and reusing the combined file |
 | `backend/app/schemas/brim.py` | The schemas |
-| [Import Wizard → Report sets](../../../frontend/components/features/import-wizard.md#report-sets) | The wizard side |
+| [Import Wizard → Report sets](../../../frontend/components/features/import-wizard/report-sets.md#report-sets) | The wizard side |
 
 ```mermaid
 sequenceDiagram
@@ -184,7 +184,7 @@ set request then names them in `exclude_file_ids`. The server stores no such cho
 - the wizard derives the list from the user's choices and the memory of the last analysis;
 - `FilesTable` (the Files page, a broker's *Uploaded Reports*) derives it from the memory alone;
 - the memory is read back from `GET /files` (notably `derived_from`, `status`, `processed_at`, `parsed_plugin_code`):
-  [Import Wizard → The memory of the last analysis](../../../frontend/components/features/import-wizard.md#set-memory).
+  [Import Wizard → The memory of the last analysis](../../../frontend/components/features/import-wizard/set-reading.md#set-memory).
 
 ### 🖱️ How the user changes a set
 
@@ -200,7 +200,7 @@ One rule for every report-set plugin. The wizard applies it, so a plugin impleme
   `/sets/combine` would read its unticked members too.
 
 A file taken out by mistake goes back when the set's plugin is chosen for it again
-([Import Wizard → How a set is read](../../../frontend/components/features/import-wizard.md#set-read-as)).
+([Import Wizard → How a set is read](../../../frontend/components/features/import-wizard/set-reading.md#set-read-as)).
 
 ### 🔌 The routes
 
@@ -243,7 +243,7 @@ sidecar.
 
 The three history fields come from one read of the tagged transactions (`_tagged_dates`), which also gives the dates
 of earlier gap-fix corrections. The wizard's set card draws that history from H0 to `history_end`, with its count
-([Import Wizard → Report sets](../../../frontend/components/features/import-wizard.md#report-sets)).
+([Import Wizard → Report sets](../../../frontend/components/features/import-wizard/report-sets.md#report-sets)).
 
 | Preview error | Answer |
 |---|---|

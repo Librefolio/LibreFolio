@@ -11,7 +11,7 @@ The routes are in `backend/app/api/v1/users.py`, under `/api/v1/users`. Every on
 without a valid session, `403` *Admin access required* for a regular account), except `GET /users/search`, which any
 signed-in user may call: it fills the user pickers, without email addresses, except the administrators' with
 `admins=true` (the hint that points a regular user to an administrator). The public half of the
-[address probe](../security.md#address-probe) is in `auth.py`.
+[address probe](../security/address-probe.md#address-probe) is in `auth.py`.
 
 The static paths (`/users/search`, `/users/invites`, `/users/account-links`, `/users/over-limit`,
 `/users/address-probe`) are declared before `/users/{user_id}`, so none is read as a user id.
@@ -35,7 +35,7 @@ The static paths (`/users/search`, `/users/invites`, `/users/account-links`, `/u
 - The `404` of the routes on one account also covers an account deleted since the route's first read
   ([Decided under the write lock](#decided-under-the-lock)).
 - `path` is `token_path()`: the page, with the token in the fragment (`#token=…`, see
-  [Links in Use](../security.md#account-token-links)). `url` is `LIBREFOLIO_PUBLIC_URL` followed by the path
+  [Links in Use](../security/account-token-links.md#account-token-links)). `url` is `LIBREFOLIO_PUBLIC_URL` followed by the path
   (`public_link()`), `null` when the variable is unset or invalid.
 
 ### 📋 The Account List {: #the-account-list }
@@ -102,7 +102,7 @@ decides the last three under the [write lock](#decided-under-the-lock):
 
 ### 🔗 Account Links {: #account-links }
 
-- **`GET /users/account-links`** lists every [account token](../security.md#account-tokens), of every purpose, newest
+- **`GET /users/account-links`** lists every [account token](../security/account-tokens.md#account-tokens), of every purpose, newest
   first. It never returns the token nor its hash.
 - Each link carries `id`, `purpose`, `revocable`, `user_id` and `username`, `email`, `grants_admin`,
   `created_by_user_id` and `created_by_username`, `created_at`, `expires_at`, `revoked_at`.
@@ -120,9 +120,9 @@ decides the last three under the [write lock](#decided-under-the-lock):
 
 ### 📡 Address Probe Nonce {: #address-probe-nonce }
 
-- `POST /users/address-probe` returns a signed nonce for the [address probe](../security.md#address-probe), valid
+- `POST /users/address-probe` returns a signed nonce for the [address probe](../security/address-probe.md#address-probe), valid
   120 s and stored nowhere; a new one at every call. `503` `INSTANCE_KEY_UNAVAILABLE` when the
-  [instance key](../security.md#instance-key) cannot be used.
+  [instance key](../security/secrets.md#instance-key) cannot be used.
 - `GET /auth/address-probe?nonce=…` answers the same with or without a session: whether this instance issued the
   nonce. Readable from any origin (`Access-Control-Allow-Origin: *`). `{match: false}` for anything not issued here or
   expired, never `422`.
@@ -266,4 +266,4 @@ The same route serves the changes a user asks for from Profile; `email_change.li
 | `./dev.py test services owner-email-change`, `./dev.py test api owner-email-change`, `./dev.py test db migration-005` | — | The owner's address |
 
 The lock tests run without threads: a rival commits on another connection right before the code's first write. The
-address probe has its own tests, listed in [Address Probe](../security.md#address-probe).
+address probe has its own tests, listed in [Address Probe](../security/address-probe.md#address-probe).

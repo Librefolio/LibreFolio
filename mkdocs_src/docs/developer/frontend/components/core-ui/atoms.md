@@ -115,7 +115,7 @@ A **password strength indicator** powered by `@zxcvbn-ts/core`.
 - Strength bar with a label, from score 0 (very weak) to 4 (very strong), in three colours: danger,
   warning, success
 - With `showRules` (default), a checklist of the
-  [password rules](../../../architecture/security.md#password-rules) the server publishes
+  [password rules](../../../architecture/security/passwords.md#password-rules) the server publishes
   (`GET /system/instance`), or of the rules a caller passes in `rules`, such as a secure backup's
 - Until the server answers, or if it sends none, the checklist uses the five built-in rules
   (`DEFAULT_PASSWORD_RULES`, `lib/features/auth/passwordRules.ts`)

@@ -31,9 +31,9 @@ that the store's `loginErrorKey(status, body)` picks from the HTTP status of the
 |---|---|
 | 401, whatever the body | `auth.invalidCredentials`: one message, so the form never reveals whether an account exists |
 | 403 carrying `ACCOUNT_DISABLED` (only the right password of a disabled account gets it) | `auth.accountDisabled` |
-| 403 carrying `EMAIL_NOT_VERIFIED` (only the right password of an account waiting for its verification) | `email.verification.loginRequired`; `LoginCard` shows [`VerificationNotice`](../../../../backend/email.md#verification-frontend) instead of the `login-error` line, passing the form's `username` and `password` |
+| 403 carrying `EMAIL_NOT_VERIFIED` (only the right password of an account waiting for its verification) | `email.verification.loginRequired`; `LoginCard` shows [`VerificationNotice`](../../../../backend/email/verification-frontend.md#verification-frontend) instead of the `login-error` line, passing the form's `username` and `password` |
 | 422 | `auth.invalidInput` |
-| 429 | `auth.tooManyAttempts`: the backend's [failed sign-in limit](../../../../architecture/security.md#login-limit) (`TOO_MANY_ATTEMPTS`, with `Retry-After`), or a throttling proxy |
+| 429 | `auth.tooManyAttempts`: the backend's [failed sign-in limit](../../../../architecture/security/passwords.md#login-limit) (`TOO_MANY_ATTEMPTS`, with `Retry-After`), or a throttling proxy |
 | No response (network error, timeout), 502, 503 or 504 | `auth.loginServerUnreachable` |
 | Any other 5xx | `auth.loginServerError` |
 | Any other status (a 403 without a known code included), a failure that is not an axios error | `auth.loginFailed` |
@@ -80,7 +80,7 @@ Registers a new user, with client-side validation and the integrated `PasswordSt
 
 - **Username**: at least 3 characters after trimming, and no `@` (`auth.validation.usernameNoAt`). The sign-in reads
   a name with `@` as an email address, so the server refuses it too
-  ([Which Account an Identifier Names](../../../../architecture/security.md#sign-in-identifier)). Spaces, accents,
+  ([Which Account an Identifier Names](../../../../architecture/security/sign-in.md#sign-in-identifier)). Spaces, accents,
   `.`, `_`, `-` and `+` go out as typed.
 - **Email**: the format.
 - **Password**: the [password rules](passwords.md#passwordstrength), read from `PasswordStrength`'s `valid`
@@ -137,7 +137,7 @@ above the form.
 better is known. `RegisterCard` draws `$_(key)` or the raw text.
 
 The status comes first: a `401`, whatever its body, or a `423` whose `detail.code` is `instance_blocked`
-(`isInstanceBlockedError()`), is the [instance block](../../../../architecture/security.md#instance-block) — the `401`
+(`isInstanceBlockedError()`), is the [instance block](../../../../architecture/security/instance-block.md#instance-block) — the `401`
 for a browser without a session, the `423` for one with a session. It gives `auth.instanceBlocked` (*This instance is
 blocked by its hosting provider: try again once it is unblocked.*), never the server's *Not authenticated*. A `423`
 with another code reads its `detail` as below.
@@ -148,7 +148,7 @@ with another code reads its `detail` as below.
 | `{error_code: "INVITE_REQUIRED"}` | `auth.registrationInviteOnly` |
 | `{error_code: "INVITE_INVALID"}` | `auth.link.unknown` |
 | `{error_code: "USER_LIMIT_REACHED"}` | `auth.userLimitReached`: the server is full, with no count, as the caller is not signed in |
-| `{error_code: "PASSWORD_TOO_WEAK"}` | `auth.validation.passwordTooWeak`: the password misses a [rule of the server](../../../../architecture/security.md#password-rules); the checklist under the field says which |
+| `{error_code: "PASSWORD_TOO_WEAK"}` | `auth.validation.passwordTooWeak`: the password misses a [rule of the server](../../../../architecture/security/passwords.md#password-rules); the checklist under the field says which |
 | `{error_code: "EMAIL_VERIFICATION_UNAVAILABLE"}` | `email.verification.signUpUnavailable`: verification is required and no email with a link can go out now |
 | `{error_code: "USERNAME_INVALID"}` | `auth.validation.usernameNoAt`: the key of the card's own check, so client and server say the same words |
 | Any other object | `auth.registrationFailed` |
@@ -178,7 +178,7 @@ Once the server has answered:
 
 | `profile` | `email.links` of `GET /system/instance` true | `email.links` false |
 |---|---|---|
-| `selfhosted` | The [«forgot password» form](../../../../backend/email.md#forgot-form), `ForgotPasswordEmailForm`, alone | The warning `auth.emailRecoveryNotAvailable` (`forgot-email-unavailable`), then the server commands under the `auth.serverTerminalInstructions` title |
+| `selfhosted` | The [«forgot password» form](../../../../backend/email/frontend.md#forgot-form), `ForgotPasswordEmailForm`, alone | The warning `auth.emailRecoveryNotAvailable` (`forgot-email-unavailable`), then the server commands under the `auth.serverTerminalInstructions` title |
 | `managed` | The same form, then `forgot-ask-admin` | `forgot-ask-admin` alone: no warning, no command |
 
 - **The server commands** (`forgot-reset-commands`): `user reset` for Docker — run through `gosu` as the server's

@@ -33,7 +33,7 @@ Tests: `./dev.py test api auth`, `TestSignInLogsNoTypedIdentifier` (LOGIN-027 to
 ## 🪪 Which Account an Identifier Names {: #sign-in-identifier }
 
 The sign-in field takes a username or an email address, and so do «forgot password» and «send the link again»
-([Email](../../backend/email.md)). All three find the account with
+([Email](../../backend/email/index.md)). All three find the account with
 `user_service.get_user_by_username_or_email()`.
 
 **The threat.** If a username could look like an address, account A could take account B's email address as its
@@ -59,12 +59,12 @@ The reserved character is `USERNAME_RESERVED_CHARACTER` in `backend/app/config/a
 - **Registration.** `register_user()` raises it as the `RegistrationError` `USERNAME_INVALID`, listed in
   `_REGISTRATION_REFUSALS`.
 - **The administrator variable.** The error's message names the variable and the `@`
-  ([The Initial Administrator](../access_control.md#initial-admin)). The administrator signs in with
+  ([The Initial Administrator](../access_control/initial_admin.md#initial-admin)). The administrator signs in with
   `LIBREFOLIO_ADMIN_EMAIL` anyway.
 - **The app.** The registration card refuses the `@` before sending. The card and the Profile tab word the server's
   refusal with `auth.validation.usernameNoAt`
-  ([Registration errors](../../frontend/components/features/auth.md#registration-errors),
-  [ProfileTab](../../frontend/components/features/settings.md#profiletab)).
+  ([Registration errors](../../frontend/components/features/auth/sign-in-cards.md#registration-errors),
+  [ProfileTab](../../frontend/components/features/settings/profile.md#profiletab)).
 
 ### 📮 Rule 2: no address that is another account's username {: #address-not-a-username }
 
@@ -182,7 +182,7 @@ Tokens are signed with HS256 and one key per process, `_JWT_SECRET` in
 - After expiration, the user must log in again: there is no token refresh mechanism.
 - The only cookies issued without a login are the one a password or email change sends back to the device that made
   it ([Session Revocation](sessions.md#session-revocation)), and the one that signs in the initial administrator once
-  its setup link is spent ([The Initial Administrator](../access_control.md#initial-admin)).
+  its setup link is spent ([The Initial Administrator](../access_control/initial_admin.md#initial-admin)).
 
 ## 🚪 Logout {: #logout }
 

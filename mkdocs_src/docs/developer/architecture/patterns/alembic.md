@@ -29,7 +29,7 @@ The basic workflow for making a schema change is:
 Each release ships one migration: `004_release_1_2_0_schema` for 1.2, `005_release_1_3_0_schema` for 1.3,
 `006_release_1_4_0_schema` for 1.4. Between one release and the next there is exactly one migration file,
 `00N_release_<version>_schema`, on the head of the previous release; there is no fold at the end. The chain as it
-stands is in [Migrations](../database/index.md#migrations).
+stands is in [Migrations](../database/migrations.md#migrations).
 
 1. **Edit the release's file, never add a revision.** A schema change of the cycle goes into the steps of
    `00N_release_<x_y_z>_schema.py` (`006_release_1_4_0_schema.py` for 1.4), each step checking before it acts so that
@@ -61,7 +61,7 @@ stands is in [Migrations](../database/index.md#migrations).
     A database stamped with a retired id comes from an unreleased build. The server does not start on it, and a backup
     at such an id is refused as from a newer LibreFolio. It is brought forward by hand, with the procedure the
     developer journal keeps, never by code in the app (see «Retired revision ids» in
-    [Migrations](../database/index.md#migrations)).
+    [Migrations](../database/migrations.md#migrations)).
 
 ## 🗂️ Indexes: Only the Ones a Query Uses {: #indexes }
 

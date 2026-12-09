@@ -182,7 +182,7 @@ data.
 
 The Legal Notice (section `legal_notice`, `renderLegalNotice()` in `promptRenderer.ts`) is the instance's disclaimer,
 the one the app shows in Settings › About
-([The legal notice](../../../frontend/components/features/settings.md#legal-notice)).
+([The legal notice](../../../frontend/components/features/settings/about.md#legal-notice)).
 
 - **Form.** A `##` heading, a blank line, then the disclaimer, in **fixed English** like the rest of the prompt (the
   answer's language stays the user's): `AI_EXPORT_LEGAL_NOTICE_TITLE` and `AI_EXPORT_LEGAL_NOTICE`.

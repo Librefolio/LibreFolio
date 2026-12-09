@@ -31,10 +31,10 @@ is unchanged.
 |----------|------|-------------------------------------------------|
 | `LIBREFOLIO_ADMIN_EMAIL` | An email address (pydantic `EmailStr`), surrounding spaces ignored. Turns the feature on | `ADMIN_EMAIL_INVALID` |
 | `LIBREFOLIO_ADMIN_USERNAME` | `admin` when unset (`DEFAULT_ADMIN_USERNAME`); 3 to 50 characters and no `@`; surrounding spaces ignored | `ADMIN_USERNAME_INVALID`; `ADMIN_USERNAME_WITHOUT_EMAIL` without the email |
-| `LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN`, or its `_FILE` ([`env_secret()`](../security.md#secrets-from-files)) | Optional: the setup link's token, given by a hosting panel; `None` for a generated one. 32 to 200 characters, URL-unreserved only | `ADMIN_BOOTSTRAP_TOKEN_INVALID_CHARACTERS`, `…_TOO_SHORT`, `…_TOO_LONG`; `ADMIN_BOOTSTRAP_TOKEN_WITHOUT_EMAIL` without the email |
+| `LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN`, or its `_FILE` ([`env_secret()`](../security/secrets.md#secrets-from-files)) | Optional: the setup link's token, given by a hosting panel; `None` for a generated one. 32 to 200 characters, URL-unreserved only | `ADMIN_BOOTSTRAP_TOKEN_INVALID_CHARACTERS`, `…_TOO_SHORT`, `…_TOO_LONG`; `ADMIN_BOOTSTRAP_TOKEN_WITHOUT_EMAIL` without the email |
 
 - **The username** follows the rules of every new username: `USERNAME_MIN_LENGTH`, `USERNAME_MAX_LENGTH` (which
-  `user_service` applies too) and `USERNAME_RESERVED_CHARACTER` ([Which Account an Identifier Names](../security.md#sign-in-identifier)).
+  `user_service` applies too) and `USERNAME_RESERVED_CHARACTER` ([Which Account an Identifier Names](../security/sign-in.md#sign-in-identifier)).
   The message for an `@` names it and says that the administrator signs in with `LIBREFOLIO_ADMIN_EMAIL` anyway.
 - **The token** is bounded by `ADMIN_BOOTSTRAP_TOKEN_MIN_LENGTH` and `ADMIN_BOOTSTRAP_TOKEN_MAX_LENGTH` (the longest
   token the link's requests accept). Each character is in `ADMIN_BOOTSTRAP_TOKEN_CHARACTERS` (`A–Z a–z 0–9 - . _ ~`):
@@ -44,7 +44,7 @@ is unchanged.
 
 `AdminBootstrapConfigError(variable, code, message)`, a `ValueError`, names the variable in `variable` and in its
 message, never the token. `log_configuration_audit()` calls `admin_bootstrap_config()`
-([Configuration Checks](../security.md#configuration-checks)), so an unusable value stops the startup, on an instance
+([Configuration Checks](../security/configuration-checks.md#configuration-checks)), so an unusable value stops the startup, on an instance
 with accounts too, as an unreadable `LIBREFOLIO_BLOCKED` does.
 
 ---
@@ -86,7 +86,7 @@ account or purpose).
 
 1. It revokes the administrator's setup links.
 2. It reads «waiting» again under the write lock that revocation took
-   ([The Setup Link's Lifecycle](../security.md#setup-link-lifecycle)). An account set up meanwhile rolls everything
+   ([The Setup Link's Lifecycle](../security/account-token-links.md#setup-link-lifecycle)). An account set up meanwhile rolls everything
    back, and the start is `ignored`, with the INFO line `LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN not re-armed: the initial
    administrator was set up meanwhile`.
 3. Otherwise it stores the new token, 72 hours. The token is neither logged nor emailed.
@@ -181,7 +181,7 @@ Each worker runs the step, and only one creates the administrator.
 
 `POST /api/v1/auth/setup` `{token, new_password}` (`AdminSetupRequest`, `token` of at most 200 characters) is public.
 
-1. **The [password rules](../security.md#password-rules) come first**: `400` `PASSWORD_TOO_WEAK` with `rules`, as for
+1. **The [password rules](../security/passwords.md#password-rules) come first**: `400` `PASSWORD_TOO_WEAK` with `rules`, as for
    registration, a reset and a password change. Nothing is read or written, and a valid link stays valid.
 2. **`complete_admin_setup(session, token, new_password)` spends the token** with `consume_token()`, as a reset link
    does: of two requests racing for one link, only one gets it. A link that is not a live setup link (used, expired,
@@ -195,7 +195,7 @@ Each worker runs the step, and only one creates the administrator.
 
 ### 🚫 Links Refused at Their Spending {: #links-refused-at-their-spending }
 
-Two links are refused with `400` `TOKEN_INVALID`, before bcrypt ([The Setup Link's Lifecycle](../security.md#setup-link-lifecycle)):
+Two links are refused with `400` `TOKEN_INVALID`, before bcrypt ([The Setup Link's Lifecycle](../security/account-token-links.md#setup-link-lifecycle)):
 
 - **The link of an account already active**: the spending is rolled back, and every setup link of the account is
   retired (`token_service.retire_tokens()`), with the WARNING *Setup link refused and retired: the account is already
@@ -215,7 +215,7 @@ once deactivated.
 ### 🔒 Blocked Instance and Inspection
 
 - The route is not in `ALLOWED_WHEN_BLOCKED`: a blocked instance stays blocked until the subscription is paid. On a
-  [blocked instance](../security.md#instance-block) it answers `401`, like registration, and the link keeps running out
+  [blocked instance](../security/instance-block.md#instance-block) it answers `401`, like registration, and the link keeps running out
   its 72 hours. The pinned list of `test_instance_block.py` refuses any addition.
 - `POST /api/v1/auth/tokens/inspect` takes `purpose: "admin_setup"`: a valid setup link answers `username` and
   `expires_at`, as a reset link does ([Inspecting a Link](registration.md#inspecting-a-link)).
@@ -224,11 +224,11 @@ once deactivated.
 
 The link opens `/setup`, an anonymous page that reads the token from the fragment, inspects it with the purpose
 `admin_setup`, then spends it with `POST /auth/setup` from
-[`SetupCard`](../../frontend/components/features/auth.md#setupcard), and enters the app signed in:
-[Account Link Pages](../../frontend/components/features/auth.md#link-pages).
+[`SetupCard`](../../frontend/components/features/auth/link-cards.md#setupcard), and enters the app signed in:
+[Account Link Pages](../../frontend/components/features/auth/link-pages.md#link-pages).
 
 How the setup link is protected (stored by its hash, single use, logged once by design) is in
-[Links in Use](../security.md#account-token-links).
+[Links in Use](../security/account-token-links.md#account-token-links).
 
 ---
 

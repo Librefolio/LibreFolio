@@ -31,7 +31,7 @@ administrator changed, 500 ms after the last keystroke.
 - Any other size, a failed load or the timeout reads *unverifiable*, never *no*. An image, not a `fetch`: an enforced
   `connect-src` blocks a `fetch` to another origin.
 - No verdict stops the administrator from copying the link. Component side:
-  [LinkShare](../../frontend/components/features/settings.md#linkshare).
+  [LinkShare](../../frontend/components/features/settings/account-links.md#linkshare).
 
 ## 🎯 Why a Signed Nonce {: #address-probe-threat-model }
 

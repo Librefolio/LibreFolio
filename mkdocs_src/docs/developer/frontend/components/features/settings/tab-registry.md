@@ -57,11 +57,11 @@ Where the bodies live:
 
 - Five bodies are in `lib/features/settings/tabs/`, the Security tab's in `lib/features/settings/security/`.
 - The Plugins tab's body is `lib/features/plugin-settings/PluginSettingsTab.svelte` (label `pluginSettings.tab.label`):
-  see [Plugin Settings › The Interface](../../../../architecture/patterns/plugin_settings.md#interface). It takes no
+  see [Plugin Settings › The Interface](../../../../architecture/patterns/plugin_settings/interface.md#interface). It takes no
   props: every user sees it, and the catalogue the API returns already says which fields this user may change.
 - The Backup tab's body is `lib/features/backup/BackupTab.svelte` (label `backup.tab`).
 - The Email tab's body is `lib/features/email/EmailSettingsTab.svelte` (label `email.tab.label`): see
-  [The Email Tab](../../../../backend/email.md#email-tab).
+  [The Email Tab](../../../../backend/email/frontend.md#email-tab).
 
 ### 👥 Groups {: #tab-groups }
 

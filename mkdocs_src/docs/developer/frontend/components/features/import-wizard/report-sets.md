@@ -9,7 +9,7 @@ wizard remembers how each file was read at the last analysis ([How a set is read
 
 The backend half — roles, `/sets/preview`, `/sets/combine` and the originals they leave out (`exclude_file_ids`),
 truth points, the history start (H0) and `/gap-fix` — is in
-[BRIM Plugin Guide → Multi-report plugins](../../../../architecture/patterns/brim_plugin_guide.md#report-sets).
+[BRIM Plugin Guide → Multi-report plugins](../../../../architecture/patterns/brim_plugin_guide/report_sets.md#report-sets).
 
 ```mermaid
 flowchart LR

@@ -1,7 +1,7 @@
 # 🎟️ Account Tokens
 
 Table `account_tokens`: one row per single-use account link. How tokens are issued, checked, spent and revoked is in
-[Single-use Account Tokens](../security.md#account-tokens); this page is the table.
+[Single-use Account Tokens](../security/account-tokens.md#account-tokens); this page is the table.
 
 ## 📐 ER Diagram
 
@@ -46,7 +46,7 @@ or an email-change link. It holds the SHA-256 of the token, never the token itse
 - 🧾 **`created_by_user_id`** and **`consumed_by_user_id`** (nullable): who issued the token and who spent it.
 
 Ending a token sets `consumed_at` or `revoked_at`, or both when a setup link is retired
-([Revocation](../security.md#account-token-revocation)); the row stays.
+([Revocation](../security/account-tokens.md#account-token-revocation)); the row stays.
 
 ### 🔗 Foreign keys
 
@@ -130,5 +130,5 @@ The cancellation of the waiting administrator's link never consumes: its links s
 ### 📧 `email_verification` and `email_change`
 
 Both act on an account (`user_id`). `email`, when set, holds the address the link was emailed to; for an email
-change, the new address. Their rules: [Single-use Account Tokens](../security.md#account-tokens),
-[Email Verification](../../backend/email/verification.md#verification) and [Changing the Email](../security.md#email-change).
+change, the new address. Their rules: [Single-use Account Tokens](../security/account-tokens.md#account-tokens),
+[Email Verification](../../backend/email/verification.md#verification) and [Changing the Email](../security/sessions.md#email-change).

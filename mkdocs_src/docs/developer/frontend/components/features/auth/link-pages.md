@@ -2,8 +2,8 @@
 
 Five routes open the single-use links of the accounts. Three share the inspection flow below: the invitation and the
 password reset, which an administrator issues from the API or the command line
-([Registration, Invitations and the Admin API](../../../../architecture/access_control.md#registration)), and the setup
-link of the [initial administrator](../../../../architecture/access_control.md#initial-admin), which the startup issues
+([Registration, Invitations and the Admin API](../../../../architecture/access_control/index.md#registration)), and the setup
+link of the [initial administrator](../../../../architecture/access_control/initial_admin.md#initial-admin), which the startup issues
 and `./dev.py user setup-link` replaces. The other two, [`/verify-email` and `/confirm-email-change`](#link-pages-email),
 are the links of the email flows.
 
@@ -51,7 +51,7 @@ flowchart TD
 
 - **The token.** `onMount` calls `takeLinkToken(new URL(window.location.href), replaceAddress)`: the token comes from
   the fragment, the address bar gets the bare path at once, and the page keeps the token in memory only. Why the
-  fragment: [Links in Use](../../../../architecture/security.md#account-token-links).
+  fragment: [Links in Use](../../../../architecture/security/account-token-links.md#account-token-links).
 - **A link pasted into a tab already on the page** changes only the fragment and loads nothing. The page listens to
   `hashchange`, takes the new token the same way and checks it again; the listener goes with the page.
 - **No referrer.** `<svelte:head>` adds `<meta name="referrer" content="no-referrer">`: a link followed from the page
@@ -91,8 +91,8 @@ Both read the token with `takeLinkToken()`, listen to `hashchange`, add the no-r
 | The click | `confirmEmailVerification(token)`; then `setAuthFlash()` with `email.verification.verified` and `goto('/')` | `confirmOwnerEmailChange(token)`; if the answer says `sessionKept`, a toast and `goto` to the Profile tab, otherwise `setAuthFlash()` with `email.emailChange.changed` and `goto('/')` |
 | A kept token | None | For `signin` and `otheraccount` the token waits in this tab's `sessionStorage` (`lf-email-change-link`) while the user signs in again, and is read once on return when the address has no `#token` |
 
-Backend side of both: [Email Verification](../../../../backend/email.md#verification-frontend) and
-[the change-check endpoint](../../../../backend/email.md#api-email-change-check).
+Backend side of both: [Email Verification](../../../../backend/email/verification-frontend.md#verification-frontend) and
+[the change-check endpoint](../../../../backend/email/api.md#api-email-change-check).
 
 ---
 
@@ -110,7 +110,7 @@ back to (`goto(loginUrl(pathname + search))`), except in three cases:
   sign-out opens the plain login itself.
 
 The calls of a link page are public, so a `401` there is the
-[instance block](../../../../architecture/security.md#instance-block) refusing an anonymous caller, and the sign-in
+[instance block](../../../../architecture/security/instance-block.md#instance-block) refusing an anonymous caller, and the sign-in
 would lose the token, already out of the address bar. The page handles the answer itself:
 
 - `SetupCard` shows `setup-blocked`;

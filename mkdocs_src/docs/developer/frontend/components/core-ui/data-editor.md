@@ -229,7 +229,7 @@ optional, and an optional `source` column (`MANUAL` or `PROVIDER`, as the events
 - The `notes` column has a `parse`, `unescapeFormulaText` (exported from the modal's
   `<script module>`). It drops the one leading apostrophe the export puts in front of a note that
   starts, after any apostrophes, with `=`, `+`, `-`, `@`, a tab or a carriage return, so that such a
-  note imports back exactly as it was ([Output Escaping](../../../architecture/security.md#output-escaping)).
+  note imports back exactly as it was ([Output Escaping](../../../architecture/security/logs-and-output.md#output-escaping)).
 - The `source` column is read, but never stored on a row. In `AssetDataEditorSection`, when the
   asset has a provider, a line whose `source` is `PROVIDER` is left out and the user is told once
   (the provider writes that event at its next sync); otherwise the line is added as a manual event.

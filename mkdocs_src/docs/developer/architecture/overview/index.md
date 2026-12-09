@@ -65,7 +65,7 @@ graph TD
 3. 🗄️ **Database (SQLite)**: one file with all user data: transactions, assets, user settings and cached data.
 4. 🔌 **Provider Plugins**: pluggable modules behind each external data source. A new broker, pricing API or FX
    provider is a new plugin, with no change to the core. The same registry also discovers plugins that call no
-   external service: the [risk analytics](../../backend/risk/architecture.md) and the [Tools](../patterns/tool_plugins.md).
+   external service: the [risk analytics](../../backend/risk/architecture.md) and the [Tools](../patterns/tool_plugins/index.md).
 
 ---
 
@@ -86,7 +86,7 @@ graph TD
   of financial calculations — package map, layer rules, guards.
 - 📉 **[Risk Engine](../../backend/risk/architecture.md)**: bulk risk analytics over a portfolio, a broker, an asset or
   a selection of assets — plugin catalogue, eligibility verdicts, simulation and optimization in spawned worker pools.
-- 🧰 **[Tool Plugins](../patterns/tool_plugins.md)**: atomic, typed calculations behind a versioned catalogue, each
+- 🧰 **[Tool Plugins](../patterns/tool_plugins/index.md)**: atomic, typed calculations behind a versioned catalogue, each
   computed in a spawned process the executor owns. Two Tools share one [planner engine](../../backend/pac_allocator.md):
   the PAC allocator and the Portfolio rebalancer.
 - 🧭 **[Onboarding Guides](../../frontend/onboarding.md)**: welcome setup, intro tour and contextual guides, with

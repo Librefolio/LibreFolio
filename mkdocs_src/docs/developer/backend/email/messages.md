@@ -31,7 +31,7 @@ part) and `html`:
 - **The greeting** is the catalogue's `common.greeting_anonymous`, «Hello,», or `common.greeting`,
   «Hello $username,», for the three kinds whose sender is trusted ([No Stranger's Text](#no-strangers-text)).
 - **The link kinds** share their values with the purposes of the
-  [single-use account tokens](../../architecture/security.md#account-tokens), but the builders issue no token: the
+  [single-use account tokens](../../architecture/security/account-tokens.md#account-tokens), but the builders issue no token: the
   caller passes the finished link and its lifetime (`ttl`).
 - **A link** must start with `http://` or `https://` and hold no whitespace (`_checked_link()`); anything else
   (`javascript:`, `data:`, `mailto:`, a relative path) is a `ValueError`. Plain `http://` is accepted for an instance

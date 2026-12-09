@@ -46,7 +46,7 @@ Three source gates keep the rules in force. The first two run in `./dev.py test 
 - **Local escapers are refused.** The first gate does not accept `esc(…)` and the like, because they leave `"`
   unescaped.
 - **One exemption.** The third gate exempts `inlineMath.ts`, the KaTeX variant above, and fails when an exempt file holds
-  no copy (see [Tooltip HTML](../../frontend/components/charts.md#chart-tooltip-escaping)).
+  no copy (see [Tooltip HTML](../../frontend/components/charts/text-and-tooltips.md#chart-tooltip-escaping)).
 - **What no gate sees:** a raw `innerHTML` assignment that involves no template. Do not write one.
 - **In a real browser.** `./dev.py test front-asset asset-name-xss` (`frontend/e2e/assets/asset-name-xss.spec.ts`)
   creates, through the API, an asset whose name and icon URL carry markup, and checks that the table and card views of
@@ -218,7 +218,7 @@ without its query string. No surface prints a raw error object.
 ### 🎚️ How Much the Console Gets {: #client-log-level }
 
 `GET /system/instance` publishes `client_log_level`
-([Public instance configuration](../settings.md#public-instance-configuration)):
+([Public instance configuration](../settings/public_instance.md#public-instance-configuration)):
 
 | Backend level | `client_log_level` |
 |---------------|--------------------|

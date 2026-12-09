@@ -17,7 +17,7 @@ and the deletion of the account. Every field is behind an edit-mode toggle that 
 
 ### 🔑 The email's password {: #email-password }
 
-The server side: [Changing the Email](../../../../architecture/security.md#email-change).
+The server side: [Changing the Email](../../../../architecture/security/sessions.md#email-change).
 
 - While the tab is unlocked and the email is another address than the stored one, a password input appears under the
   email's hint: `profile-email-password`, `autocomplete="current-password"`, placeholder `settings.currentPassword`.
@@ -69,8 +69,8 @@ The tab words the refusals of `PASSWORD_REFUSALS` itself and publishes their cod
 |---|---|
 | `CURRENT_PASSWORD_REQUIRED` | `settings.currentPasswordRequired` |
 | `CURRENT_PASSWORD_INVALID` | `settings.currentPasswordIncorrect` |
-| `TOO_MANY_ATTEMPTS`, the `429` of the [failed sign-in limit](../../../../architecture/security.md#login-limit) | `settings.tooManyPasswordAttempts`, *Too many wrong passwords: wait a few minutes and try again.* |
-| `USERNAME_INVALID` | `auth.validation.usernameNoAt`, the key of the [registration card](../auth/sign-in-cards.md#registercard)'s own check: a new username holding `@` ([Which Account an Identifier Names](../../../../architecture/security.md#sign-in-identifier)) |
+| `TOO_MANY_ATTEMPTS`, the `429` of the [failed sign-in limit](../../../../architecture/security/passwords.md#login-limit) | `settings.tooManyPasswordAttempts`, *Too many wrong passwords: wait a few minutes and try again.* |
+| `USERNAME_INVALID` | `auth.validation.usernameNoAt`, the key of the [registration card](../auth/sign-in-cards.md#registercard)'s own check: a new username holding `@` ([Which Account an Identifier Names](../../../../architecture/security/sign-in.md#sign-in-identifier)) |
 | `ACCOUNT_PROTECTED` | `settings.protectedEmail.message` |
 | `EMAIL_RATE_LIMITED`, `EMAIL_DELIVERY_FAILED`, `EMAIL_UNAVAILABLE`, `EMAIL_LINKS_UNAVAILABLE` | `settings.emailPending.*` |
 | `EMAIL_TAKEN` | `auth.validation.emailTaken` |
@@ -94,7 +94,7 @@ The tab words the refusals of `PASSWORD_REFUSALS` itself and publishes their cod
 and the confirmation.
 
 - The modal binds `PasswordStrength`'s `valid` (`bind:valid={passwordMeetsRules}`) and keeps no copy of the
-  [password rules](../../../../architecture/security.md#password-rules).
+  [password rules](../../../../architecture/security/passwords.md#password-rules).
 - `password-change-submit` stays disabled until the three fields are filled, the rules hold and the confirmation
   matches.
 
@@ -102,7 +102,7 @@ How it words a refusal:
 
 | Refusal | Shown |
 |---|---|
-| Status `429` whose `detail` is `{error_code: "TOO_MANY_ATTEMPTS", …}`, the [failed sign-in limit](../../../../architecture/security.md#login-limit) | `settings.tooManyPasswordAttempts`; the three fields keep what was typed |
+| Status `429` whose `detail` is `{error_code: "TOO_MANY_ATTEMPTS", …}`, the [failed sign-in limit](../../../../architecture/security/passwords.md#login-limit) | `settings.tooManyPasswordAttempts`; the three fields keep what was typed |
 | `detail` `{error_code: "PASSWORD_TOO_WEAK", …}` | `auth.validation.passwordTooWeak` |
 | Plain-string `detail` of a wrong current password (*incorrect*) | `settings.currentPasswordIncorrect` |
 | Plain-string `detail` of a new password equal to it (*different*) | `settings.passwordMustBeDifferent` |

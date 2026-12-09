@@ -16,7 +16,7 @@ of the backup keep clear data on disk while they work:
 | `dev.py backup inspect` | A folder `backups/.decrypt-<random>/` |
 | A backup | The database's copy and the zip in its job folder, `backups/.jobs/<id>/`; a secure one keeps the clear zip there until it is encrypted, then writes the envelope through `.lfbk.part` |
 
-The startup step `backup-leftovers`, right after `restore-commit` (see the [startup steps](../overview.md)), removes
+The startup step `backup-leftovers`, right after `restore-commit` (see the [startup steps](../overview/index.md)), removes
 them at every start: `sweep_backup_leftovers()` in `backend/app/services/platform/instance_backup/leftovers.py`, in a
 thread. Four parts, in this order:
 
@@ -102,7 +102,7 @@ forever: the start of a backup, the reads of the tab and the startup sweep inclu
 - **Nothing through a link**: a folder is acted on only when `lstat` finds a folder itself (`is_plain_dir()`), and an
   entry that is a link is never followed.
 - **Never raises.** After `restore-commit`, a step that raises stops the start, and a cause that stays would stop every
-  start ([Steps and Middleware: the Contract](../overview.md#lifecycle-contract)). Each part runs in its own `try`.
+  start ([Steps and Middleware: the Contract](../overview/startup.md#lifecycle-contract)). Each part runs in its own `try`.
 - **A part that raises** is logged as an error, `A cleanup of backup leftovers failed`, with `part` (`restore`,
   `decrypt_folders`, `jobs` or `kept_backups`) and `error`, the exception's type name only: no path and no message. The
   next parts still run.
@@ -145,7 +145,7 @@ upload or the first check.
 
 1. A default start logs nothing new, as email off is `ok` too.
 2. The entry of `ENVIRONMENT_PROFILE_DEFAULTS`, asked only while the variable is unset, is missing or of the wrong
-   type ([Settings](../settings.md)).
+   type ([Settings](../settings/index.md)).
 3. `BACKUP_MAX_RESTORE_MB_INVALID`, not a whole number (`variable`: `LIBREFOLIO_BACKUP_MAX_RESTORE_MB`); or, while it
    is unset outside `selfhosted`, the upload limit's `BACKUP_MAX_UPLOAD_MB_INVALID` (`variable`:
    `LIBREFOLIO_BACKUP_MAX_UPLOAD_MB`).
@@ -160,7 +160,7 @@ upload or the first check.
 - The routes keep their own behaviour: `503`, and their own error line at each call.
 
 **The import.** `config_audit` imports this module to build its tuple, so `checks.py` imports `ConfigCheck` only when
-a check runs, as the email service's `checks.py` does ([Email Service](../../backend/email.md#configuration-checks)):
+a check runs, as the email service's `checks.py` does ([Email Service](../../backend/email/configuration.md#configuration-checks)):
 either module can be imported first.
 
 **The messages.** `backup.checks.*`, in the `backup` i18n subsystem, written whole in the module for the i18n usage

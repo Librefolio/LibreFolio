@@ -19,8 +19,8 @@ flowchart LR
 `lib/features/settings/security/`, the registry's `security` entry: administrators only, no props, the only tab with a
 `badge` and a `prefetch`.
 
-- It lists the [configuration checks](../../../../architecture/security.md#configuration-checks) that
-  [`GET /api/v1/security/checks`](../../../../architecture/security.md#security-checks-endpoint) evaluates, and the
+- It lists the [configuration checks](../../../../architecture/security/configuration-checks.md#configuration-checks) that
+  [`GET /api/v1/security/checks`](../../../../architecture/security/configuration-checks.md#security-checks-endpoint) evaluates, and the
   checks that only the browser can make, most severe first.
 - Administrator side: «Security» in [Global Settings](../../../../../admin/settings.md).
 
@@ -160,7 +160,7 @@ dot included, without a new request.
 - without a usable address, a line, `check-support-missing` (`settings.securityTab.supportMissing`), never a GitHub
   issue.
 
-See [The Checks on Demand](../../../../architecture/security.md#security-checks-endpoint).
+See [The Checks on Demand](../../../../architecture/security/configuration-checks.md#security-checks-endpoint).
 
 ---
 

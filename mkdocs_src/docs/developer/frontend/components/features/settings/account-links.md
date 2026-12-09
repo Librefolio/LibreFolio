@@ -94,7 +94,7 @@ The loader is `loadImage` (or the `loadImage` option): an `Image` with `referrer
 
 `unverifiable` covers the nonce refused, an image that does not load (mixed content, a local-network permission
 denied, an address that does not answer, a `401`), any other size, or `PROBE_TIMEOUT_MS` (8 s) passed, when the load
-is aborted. The server's half: [Address Probe](../../../../architecture/security.md#address-probe).
+is aborted. The server's half: [Address Probe](../../../../architecture/security/address-probe.md#address-probe).
 
 ---
 
@@ -102,7 +102,7 @@ is aborted. The server's half: [Address Probe](../../../../architecture/security
 
 `lib/features/settings/users/linkShareActions.ts` holds `LINK_SHARE_ACTIONS: LinkShareAction[]`, with one entry,
 `{id: 'send-by-email', component: SendLinkByEmail, visible: () => sendByEmailVisible()}`: «Send by email», shown while
-`email.links` is true ([Send by Email](../../../../backend/email.md#send-by-email)).
+`email.links` is true ([Send by Email](../../../../backend/email/frontend.md#send-by-email)).
 
 - An entry is `{id, component, visible?}`: `component` receives `{link, purpose, context}` (`LinkShareActionProps`),
   and `visible({purpose, context})` filters it; without `visible` the action is always shown.

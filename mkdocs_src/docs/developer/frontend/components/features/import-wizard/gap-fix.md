@@ -3,7 +3,7 @@
 For a [report set](report-sets.md#report-sets) that brings the bank's truth points (checkpoints and verifications), the
 last step of the [Import Wizard](../import-wizard.md) compares them with what LibreFolio will hold and proposes the
 `gap_fix` corrections that close the difference. The backend side (`/gap-fix`) is in
-[BRIM Plugin Guide → Multi-report plugins](../../../../architecture/patterns/brim_plugin_guide.md#report-sets); the
+[BRIM Plugin Guide → Multi-report plugins](../../../../architecture/patterns/brim_plugin_guide/report_sets.md#report-sets); the
 requests and the view are built by the pure module `gapFixModel.ts`.
 
 ```mermaid

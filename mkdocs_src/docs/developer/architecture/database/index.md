@@ -65,7 +65,7 @@ The tables fall into four subsystems, each with its own page:
     - `CHECK` constraints keep each row consistent.
     - Foreign keys are enforced (`PRAGMA foreign_keys=ON`).
     - The schema's own SQL (a `CHECK`, a `DEFAULT`, an index's expression) may call only the functions SQLite marks
-      innocuous ([`trusted_schema` Off in the Server's Engines](../security.md#trusted-schema-server)).
+      innocuous ([`trusted_schema` Off in the Server's Engines](../security/restore-check.md#trusted-schema-server)).
 3. 📦 **JSON for flexibility.** `provider_params` and the asset profile's values (`asset_profile_updates.value`) are
    JSON text, so they extend without a schema change.
 

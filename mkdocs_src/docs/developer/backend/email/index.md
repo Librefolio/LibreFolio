@@ -93,14 +93,14 @@ flowchart LR
   when email does not work
 * 📝 **[Configuration](../../../admin/configuration_accounts.md#accounts)** — `LIBREFOLIO_PUBLIC_URL`, in its
   «Accounts and Sign-ups» section
-* 🔐 **[Secrets from Files](../../architecture/security.md#secrets-from-files)** — `env_secret()` and the `_FILE`
+* 🔐 **[Secrets from Files](../../architecture/security/secrets.md#secrets-from-files)** — `env_secret()` and the `_FILE`
   form of a secret
-* 🩺 **[Configuration Checks](../../architecture/security.md#configuration-checks)** — `ConfigCheck`,
+* 🩺 **[Configuration Checks](../../architecture/security/configuration-checks.md#configuration-checks)** — `ConfigCheck`,
   `CONFIG_CHECKS` and the startup audit
-* 🎟️ **[Single-use Account Tokens](../../architecture/security.md#account-tokens)** — the tokens behind the links
+* 🎟️ **[Single-use Account Tokens](../../architecture/security/account-tokens.md#account-tokens)** — the tokens behind the links
   these emails carry
 * ⚡ **[Asynchronous Architecture](../../architecture/patterns/async.md)** — the Event Loop Blocking Rule
 * ⚙️ **[Settings System](../../architecture/settings/index.md)** — the `backend/app/config/` package and `.env.example`
 * 🌍 **[Internationalization](../../frontend/i18n.md#sources)** — the i18n sources, the `email` subsystem among them
-* 🗂️ **[Tab registry](../../frontend/components/features/settings.md#tab-registry)** — `SETTINGS_TABS`, the tabs of
+* 🗂️ **[Tab registry](../../frontend/components/features/settings/tab-registry.md#tab-registry)** — `SETTINGS_TABS`, the tabs of
   the Settings page

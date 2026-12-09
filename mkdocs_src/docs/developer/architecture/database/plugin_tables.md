@@ -2,7 +2,7 @@
 
 Three tables hold what the plugins need at run time: the stored values of their settings, for the instance and for
 each user, and how many calls each one made to its external service. What the plugins declare, and how the values are
-resolved, encrypted and delivered to a call, is in [Plugin Settings](../patterns/plugin_settings.md).
+resolved, encrypted and delivered to a call, is in [Plugin Settings](../patterns/plugin_settings/index.md).
 
 ## 📐 ER Diagram
 
@@ -63,7 +63,7 @@ administrator.
   `group` for a shared settings group.
 - 📝 **`value_json`** (`TEXT`, nullable): a plain value, as JSON.
 - 🔐 **`secret_ciphertext`** (`BLOB`, nullable): a secret, encrypted with AES-256-GCM under a key derived from the
-  [instance key](../security.md#instance-key) and bound to its row.
+  [instance key](../security/secrets.md#instance-key) and bound to its row.
 - 🗝️ **`key_id`** (`VARCHAR(32)`, nullable): the id of the key that encrypted the secret, 32 hex characters. A changed
   instance key shows as another id, without decrypting anything.
 - ⏱️ **`updated_at`** (`DATETIME NOT NULL`): when the value last changed.
