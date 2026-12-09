@@ -15,6 +15,9 @@ description: "Use this skill when the user needs to build, serve, or deploy MkDo
 ./dev.py mkdocs check-links           # Validate cross-boundary links (frontend/backend → docs)
 ```
 
+A full build takes about 2 min and 550 MB. With several sessions on one machine, docs runs take their own lock,
+`/tmp/librefolio-docs.lock` (one at a time), not the heavy lock of the test suites; the gallery stays on the heavy one.
+
 ## Gallery Screenshots
 
 Generate automatic screenshots for documentation (light/dark × desktop/mobile × 4 languages):

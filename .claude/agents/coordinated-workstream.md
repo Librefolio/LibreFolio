@@ -178,7 +178,8 @@ same laptop.
   - Deliver «CHECKPOINT READY (light)». A red the train finds comes back to you with the log; fix it as a small lot.
   - Exceptions, under the lock: an E2E you need to develop or debug a behaviour, and photos for a mockup.
 - **The heavy lock is for the server.** A targeted run that starts the shared backend or Playwright goes under
-  `flock /tmp/librefolio-heavy.lock`; docs builds, pure pytest and Vitest do not. The gallery still needs a slot from
+  `flock /tmp/librefolio-heavy.lock`; pure pytest and Vitest do not. Docs runs (`mkdocs build`, `check-links`,
+  `translate-validate`) take their own lock, `/tmp/librefolio-docs.lock`, one at a time. The gallery still needs a slot from
   the coordinator, with a cut-off time. If a wait passes one hour, tell the coordinator.
 - **Light checks wait for the load.** `front check`, single test files, linters and docs
   builds run only while the 1-minute load (`sysctl -n vm.loadavg`) is below 50.
