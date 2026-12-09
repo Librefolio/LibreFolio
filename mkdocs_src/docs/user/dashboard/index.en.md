@@ -13,7 +13,7 @@ The Dashboard is your **portfolio's command center** — a single screen that te
 The Dashboard interface is organized into five primary tabs, allowing you to switch between different levels of detail:
 
 1. **Overview** (default): Key metrics, cash balances, and visual charts of your portfolio.
-2. **[Positions & Analysis](positions.md)**: Open holdings, weights, and detailed tax lot (FIFO) analysis.
+2. **[Positions & Analysis](positions/index.md)**: Open holdings, weights, and detailed tax lot (FIFO) analysis.
 3. **[Allocation](allocation.md)**: Where you are exposed, looking at only a part of your portfolio: filters by class, asset and bucket, a chart or map, a table and a class-by-dimension matrix.
 4. **[Risk](#risk-tab)**: The **Portfolio risk** panel, which answers four questions about your portfolio's risk.
 5. **Transactions**: The operations in the selected date range and broker scope, as a paginated list that works like a broker's Transactions tab: **Uploaded Reports**, **View in Transactions**, the columns, **Import** and **Add Transaction** above it, the row actions and the selection bar, and the pencil in a transaction's viewer (double-click a row; on a phone, press and hold it and choose **View**). With one broker in the filter, **Import** and **Add Transaction** start on it; with several, you pick the broker in the form. **Uploaded Reports** shows one section per broker of the filter. A transfer paired with a broker you can only view has no checkbox. See [Transactions](../transactions/index.md) for the full guide.
@@ -76,7 +76,7 @@ A broker's page is this same Dashboard on one broker, with that broker's own **I
 
 ## 🔄 Coming back and refreshing {: #coming-back-and-refreshing }
 
-Come back to the Dashboard — from the sidebar, or with the **←** back button of an asset page — and it shows at once what it showed when you left: the KPI cards, the charts, the Positions tab with its Period view and [FIFO Lots Analysis](positions.md#fifo-lots-analysis) panel, and the Risk tab. There are no loading placeholders, and the KPI figures appear at their value instead of counting up from zero. If you changed the time range on another page in the meantime, the Dashboard opens on that range instead.
+Come back to the Dashboard — from the sidebar, or with the **←** back button of an asset page — and it shows at once what it showed when you left: the KPI cards, the charts, the Positions tab with its Period view and [FIFO Lots Analysis](positions/lots.md) panel, and the Risk tab. There are no loading placeholders, and the KPI figures appear at their value instead of counting up from zero. If you changed the time range on another page in the meantime, the Dashboard opens on that range instead.
 
 - **If nothing changed in the meantime**, that is all: LibreFolio recalculates nothing.
 - **If something changed** — for example a transaction; prices, rates or events entered by hand or brought in by a sync; an asset edited or merged; a change to one of your brokers or to your access to it; or the live price that an asset page checks while it is open — the old figures stay on screen while LibreFolio recalculates in the background, then the numbers move to the new values. A price or rate sync that brought nothing new is not a change.
@@ -125,7 +125,7 @@ Pairs with manual rates only (no provider) get a warning of their own: its **Vie
 
 - 💰 **[KPI Cards](kpi-cards.md)** — Net Worth, Period P&L, and Returns explained
 - 📊 **[Charts](charts.md)** — Growth Chart and Allocation Panel explained
-- 🔍 **[Positions & Analysis](positions.md)** — Open positions, table vs. map views, and detailed FIFO tax lot analysis.
+- 🔍 **[Positions & Analysis](positions/index.md)** — Open positions, table vs. map views, and detailed FIFO tax lot analysis.
 - 🥧 **[Allocation](allocation.md)** — Filter your portfolio and see where that part is exposed, by sector, area, type or asset.
 
 ## 🔗 Related theory

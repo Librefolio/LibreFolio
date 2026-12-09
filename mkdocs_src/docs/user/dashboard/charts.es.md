@@ -206,13 +206,13 @@ Para examinar solo una parte de tu cartera, con filtros, una tabla y una matriz 
 
 - **Ahora** — un gráfico circular con el peso de cada activo el último día del rango seleccionado. Cada porción muestra el icono de su activo —el propio o el de su tipo cuando no tiene ninguno o no se puede cargar; el efectivo muestra el de Liquidez. No hay leyenda: pasa el cursor sobre una porción para leer el tipo de activo, como insignia, y luego el nombre, la parte y el importe.
 - **Historial** — cómo cambió con el tiempo la distribución por activo. **Se incluyen las posiciones cerradas**, así que un activo que vendiste sigue apareciendo en los días en que lo tenías.
-- **Los colores** siguen el peso actual: el activo más pesado recibe el primer color, luego los demás por peso y después los activos cerrados, empezando por el cerrado más recientemente. El gráfico circular, el historial y las líneas de [Rentabilidad de las posiciones](positions.md#return-of-the-positions) usan el mismo color para el mismo activo.
+- **Los colores** siguen el peso actual: el activo más pesado recibe el primer color, luego los demás por peso y después los activos cerrados, empezando por el cerrado más recientemente. El gráfico circular, el historial y las líneas de [Rentabilidad de las posiciones](positions/return-chart.md) usan el mismo color para el mismo activo.
 
 ### 🍩 Dos anillos por tipo {: #allocation-type-rings }
 
 En cuanto tienes un activo con subtipo, como un **ETF de renta variable** o **Crowdfunding inmobiliario**, el donut **Ahora** de **Tipo** dibuja dos anillos:
 
-- **Anillo interior** — una porción por familia, con su icono donde cabe: todos tus ETF (el **ETF** genérico y todos los subtipos) juntos, **Crowdfund** con **Crowdfunding inmobiliario**, y cada uno de los demás tipos, **Liquidez** incluido, por separado. Estas son las familias que agrupa el [menú de Tipo](../assets/create-edit.md#choosing-the-asset-type) del activo.
+- **Anillo interior** — una porción por familia, con su icono donde cabe: todos tus ETF (el **ETF** genérico y todos los subtipos) juntos, **Crowdfund** con **Crowdfunding inmobiliario**, y cada uno de los demás tipos, **Liquidez** incluido, por separado. Estas son las familias que agrupa el [menú de Tipo](../assets/create-edit/index.md#choosing-the-asset-type) del activo.
 - **Anillo exterior** — más fino y separado, divide cada familia que tiene subtipos en sus miembros, en tonos del color de la familia, con una etiqueta donde hay espacio. El miembro genérico se lee *ETF genérico* o *Crowdfund genérico*.
 - **Pasa el cursor** sobre una porción para ver su parte e importe; en el anillo exterior, una última línea que empieza por **↳** da la parte de toda la familia.
 - **La leyenda** solo lista familias: al hacer clic en una se ocultan sus porciones en ambos anillos.

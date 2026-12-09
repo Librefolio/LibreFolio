@@ -206,13 +206,13 @@ Quali singoli asset pesano di più? **Asset** suddivide il portafoglio asset per
 
 - **Ora** — una torta con il peso di ogni asset nell'ultimo giorno dell'intervallo selezionato. Ogni fetta mostra l'icona del suo asset — quella propria, o quella del suo tipo quando non ne ha una o non può essere caricata; la liquidità mostra quella di Liquidità. Non c'è legenda: passa il mouse su una fetta per leggere il tipo di asset, come badge, poi il nome, la quota e l'importo.
 - **Storico** — come è cambiata nel tempo la distribuzione per asset. **Le posizioni chiuse sono incluse**, quindi un asset che hai venduto compare ancora nei giorni in cui lo detenevi.
-- **I colori** seguono il peso di oggi: l'asset più pesante riceve il primo colore, poi gli altri per peso, quindi gli asset chiusi, a partire dal più recentemente chiuso. La torta, lo storico e le linee di [Rendimento delle posizioni](positions.md#return-of-the-positions) usano lo stesso colore per lo stesso asset.
+- **I colori** seguono il peso di oggi: l'asset più pesante riceve il primo colore, poi gli altri per peso, quindi gli asset chiusi, a partire dal più recentemente chiuso. La torta, lo storico e le linee di [Rendimento delle posizioni](positions/return-chart.md) usano lo stesso colore per lo stesso asset.
 
 ### 🍩 Due anelli per tipo {: #allocation-type-rings }
 
 Non appena detieni un asset con un sottotipo, come un **ETF azionario** o il **Crowdfunding immobiliare**, il donut **Ora** di **Tipo** disegna due anelli:
 
-- **Anello interno** — una fetta per famiglia, con la sua icona dove c'è spazio: tutti i tuoi ETF (l'**ETF** generico e ogni sottotipo) insieme, **Crowdfund** con il **Crowdfunding immobiliare**, e ogni altro tipo, **Liquidità** inclusa, separato. Queste sono le famiglie che il [menu Tipo](../assets/create-edit.md#choosing-the-asset-type) dell'asset raggruppa.
+- **Anello interno** — una fetta per famiglia, con la sua icona dove c'è spazio: tutti i tuoi ETF (l'**ETF** generico e ogni sottotipo) insieme, **Crowdfund** con il **Crowdfunding immobiliare**, e ogni altro tipo, **Liquidità** inclusa, separato. Queste sono le famiglie che il [menu Tipo](../assets/create-edit/index.md#choosing-the-asset-type) dell'asset raggruppa.
 - **Anello esterno** — più sottile e distanziato, suddivide ogni famiglia che contiene un sottotipo nei suoi membri, in sfumature del colore della famiglia, con didascalia dove c'è spazio. Il membro generico recita *ETF generico* o *Crowdfund generico*.
 - **Passa il mouse** su una fetta per quota e importo; sull'anello esterno, un'ultima riga che inizia con **↳** indica la quota dell'intera famiglia.
 - **La legenda** elenca solo le famiglie: facendo clic su una si nascondono le sue fette su entrambi gli anelli.
