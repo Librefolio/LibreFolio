@@ -74,4 +74,4 @@ Option 2.
 | Invitation page | `frontend/src/routes/invite/+page.svelte` |
 | Password-reset page | `frontend/src/routes/reset-password/+page.svelte` |
 | Access-log credential mask (since `a6f6d4511`) | `backend/app/logging_config.py` |
-| Security mkdocs | `mkdocs_src/docs/developer/architecture/security.md` |
+| Security mkdocs | `mkdocs_src/docs/developer/architecture/security/account-token-links.md` |

@@ -96,4 +96,4 @@ Pour le définir :
 
 - Les workers d'un même `./dev.py server --workers …` partagent une clé d'eux-mêmes.
 - La durée d'une session correspond à la **Durée de Session** dans les [Paramètres globaux](settings.md).
-- Détails pour les développeurs : [Architecture de sécurité](../developer/architecture/security.md).
+- Détails pour les développeurs : [Architecture de sécurité](../developer/architecture/security/index.md).

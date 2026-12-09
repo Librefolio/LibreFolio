@@ -170,7 +170,7 @@ locale prefix):
   (exported from the modal's `<script module>`), which drops the one leading apostrophe the export
   puts in front of a note that starts, after any apostrophes, with `=`, `+`, `-`, `@`, a tab or a
   carriage return, so that such a note imports back exactly as it was (lot B-39,
-  [Output Escaping](../../../architecture/security.md#output-escaping)). Its `source` column is read, but never stored on a row:
+  [Output Escaping](../../../architecture/security/logs-and-output.md#output-escaping)). Its `source` column is read, but never stored on a row:
   in `AssetDataEditorSection`, when the asset has a provider, a line whose `source` is `PROVIDER` is left
   out and the user is told once (the provider writes that event at its next sync); otherwise the line is
   added as a manual event. Its `type` column is a `matchKey`: two rows are duplicates only when they share the date

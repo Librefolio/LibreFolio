@@ -349,7 +349,7 @@ def test_the_block_page_comes_last_after_the_readiness_probe():
 #
 # The diagnostics carry the text of plugin import exceptions, which can name
 # internal paths. The route is not among the public endpoints listed in
-# mkdocs_src/docs/developer/architecture/security.md, so it belongs behind the
+# mkdocs_src/docs/developer/architecture/security/endpoints.md, so it belongs behind the
 # session gate, like its sibling container-image-status. Only FastAPI resolves
 # that dependency: these tests talk HTTP instead of calling the handler.
 

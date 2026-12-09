@@ -131,7 +131,7 @@ and every `LIBREFOLIO_TEST_*` name (`kept_in_a_test_lane()` in `scripts/cli_base
 setting of the instance (secrets, profile, block, mail, accounts, plugins) is removed from its
 environment, and in test mode `Settings` does not read `.env` either. A test that needs a setting
 sets it itself — see
-[Security → Test lanes and the instance's configuration](../architecture/security.md#test-lanes-and-the-instances-configuration).
+[Security → Test lanes and the instance's configuration](../architecture/security/secrets.md#test-lanes-and-the-instances-configuration).
 
 ```bash
 # A second worktree, testing while another one uses the default lane (6041)
@@ -198,7 +198,7 @@ directory or one of the runner's own names.
 A managed lane is still a test lane: test mode is on, with its test-only providers and the test
 users, whose passwords are in `frontend/e2e/fixtures/test-users.ts`. The managed profile refuses
 test mode only outside a test lane, and the lane identity above makes every process of the run
-one: see [Security → Configuration Checks](../architecture/security.md#configuration-checks).
+one: see [Security → Configuration Checks](../architecture/security/configuration-checks.md#configuration-checks).
 `./dev.py test utils runtime-isolation` covers the lane settings too.
 
 ### 🔍 Provider Filter Flags (external, all, all-backend)

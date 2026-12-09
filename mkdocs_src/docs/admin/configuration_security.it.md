@@ -96,7 +96,7 @@ Ogni risposta di LibreFolio porta header che dicono al browser come proteggere l
 | `Content-Security-Policy-Report-Only` | `LIBREFOLIO_CSP_REPORT_ONLY` in `.env`, spento su un'installazione tua | [La policy di sola segnalazione](#csp-report-only). |
 
 I due interruttori sono letti all'avvio: dopo una modifica riavvia LibreFolio. Con Docker Compose, esegui
-`docker compose up -d`. Per gli sviluppatori: [Header delle risposte](../developer/architecture/security.md#response-headers).
+`docker compose up -d`. Per gli sviluppatori: [Header delle risposte](../developer/architecture/security/response-headers.md#response-headers).
 
 ### 🛡️ La Content-Security-Policy {: #csp }
 
@@ -260,7 +260,7 @@ Con l'interruttore attivo:
 - la policy consente ciò che proviene dall'indirizzo di LibreFolio stesso e alcune eccezioni di cui l'app ha bisogno:
   immagini da qualsiasi indirizzo `https://` (le icone di asset e broker sono un link), stili inline e il WebAssembly
   del visualizzatore PDF. Per gli sviluppatori, direttiva per direttiva:
-  [La Content-Security-Policy e la protezione dei frame](../developer/architecture/security.md#managed-headers);
+  [La Content-Security-Policy e la protezione dei frame](../developer/architecture/security/response-headers.md#managed-headers);
 - gli script inline della web app sono consentiti dai loro hash, come nella policy applicata: dopo aver ricostruito la
   web app dai sorgenti, non devi riavviare LibreFolio;
 - ogni riga che questa policy aggiunge alla console dice cosa **avrebbe** bloccato: nulla è stato bloccato. Uno script

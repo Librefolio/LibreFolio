@@ -34,7 +34,7 @@ The `LoginCard` handles user authentication via username/email and password.
           with [`VerificationNotice`](../../../backend/email.md#verification-frontend) instead of the
           `login-error` line, passing the form's `username` and `password`;
         - 422 → `auth.invalidInput`; 429 → `auth.tooManyAttempts`: the backend's
-          [failed sign-in limit](../../../architecture/security.md#login-limit) (`TOO_MANY_ATTEMPTS`, with
+          [failed sign-in limit](../../../architecture/security/passwords.md#login-limit) (`TOO_MANY_ATTEMPTS`, with
           `Retry-After`), or a throttling proxy in front of it;
         - no response at all (network error, timeout), or a 502, 503 or 504 →
           `auth.loginServerUnreachable`; any other 5xx → `auth.loginServerError`;
@@ -91,7 +91,7 @@ The `RegisterCard` handles new user registration with client-side validation.
 - **Validation**: on blur of each field, and all together on submit:
     - Username (at least 3 characters, after trimming, and no `@`: `auth.validation.usernameNoAt`,
       lot A-21a). The sign-in reads a name with `@` as an email address, so the server refuses it too
-      ([Which Account an Identifier Names](../../../architecture/security.md#sign-in-identifier)): the
+      ([Which Account an Identifier Names](../../../architecture/security/sign-in.md#sign-in-identifier)): the
       card keeps it off the wire, on blur and on submit. Spaces, accents, `.`, `_`, `-` and `+` go out
       as typed
     - Email (format)
@@ -217,7 +217,7 @@ What these three pages share (`/verify-email` and `/confirm-email-change` take t
 - **The token.** `onMount` calls `takeLinkToken(new URL(window.location.href), replaceAddress)`:
   the token comes from the fragment, and the address bar gets the bare path at once. The page keeps
   the token in memory only. Why the fragment and not the query string:
-  [Links in Use](../../../architecture/security.md#account-token-links).
+  [Links in Use](../../../architecture/security/account-token-links.md#account-token-links).
 - **A link pasted into a tab already on the page** changes only the fragment and loads nothing.
   The page listens to `hashchange`, takes the new token the same way and checks it again; the
   listener goes when the page does.
@@ -269,7 +269,7 @@ the page to come back to (`goto(loginUrl(pathname + search))`), except on two ki
   of them, such as `/setup/extra`, `/invites` or `/setup-something`, still goes to the sign-in.
 
 The calls of those pages are public and need no session, so a `401` there is the
-[instance block](../../../architecture/security.md#instance-block) refusing an anonymous caller,
+[instance block](../../../architecture/security/instance-block.md#instance-block) refusing an anonymous caller,
 and the sign-in would lose the token, already out of the address bar. The page handles the answer
 itself: `SetupCard` shows `setup-blocked`, `RegisterCard` on `/invite` shows `auth.instanceBlocked`
 ([Registration errors](#registration-errors)), and `/verify-email` shows its own failure, with
@@ -313,7 +313,7 @@ What a link page shows instead of its form. Props: `status` (`LinkPageStatus`), 
 | `checking` | The inspection is running | `common.loading` | — |
 | `expired` | The link has expired | `auth.link.expired` | ✅ |
 | `consumed` | The link was used | `auth.link.consumed` | ✅ |
-| `revoked` | The link was withdrawn: an invitation revoked by an administrator, a reset or setup link replaced by a newer one, or a setup link ended by a change of its account — set up another way, given a new address, or deactivated while it waits for its setup, the cancellation of its link (lot A-43) — or retired by the setup that refused it, its account set up before ([Revocation](../../../architecture/security.md#account-token-revocation)) | `auth.link.revoked` | ✅ |
+| `revoked` | The link was withdrawn: an invitation revoked by an administrator, a reset or setup link replaced by a newer one, or a setup link ended by a change of its account — set up another way, given a new address, or deactivated while it waits for its setup, the cancellation of its link (lot A-43) — or retired by the setup that refused it, its account set up before ([Revocation](../../../architecture/security/account-tokens.md#account-token-revocation)) | `auth.link.revoked` | ✅ |
 | `unknown` | An unknown token, a token of another purpose, or a reset or setup refused with `TOKEN_INVALID` | `auth.link.unknown` | ✅ |
 | `missing` | No `token` in the fragment, or a blank one | `auth.link.missing` | ✅ |
 | `closed` | A valid invitation while registration is `disabled` | `auth.registrationDisabled` | — |
@@ -338,7 +338,7 @@ The form of a reset link: the new password, twice, for one account.
   (`bind:valid={rulesMet}`) and keeps no copy of them. While the rules are not met, or the two
   fields differ, the submit shows `auth.validation.passwordTooWeak` or
   `auth.validation.passwordsNoMatch` and sends nothing. The server applies the same
-  [password rules](../../../architecture/security.md#password-rules), before it reads the link.
+  [password rules](../../../architecture/security/passwords.md#password-rules), before it reads the link.
 - **The request**: `POST /api/v1/auth/password-reset` with `{token, new_password}`, the password
   exactly as typed. Success calls `ondone`. A `400` `TOKEN_INVALID` calls `oninvalid`; a `400`
   `PASSWORD_TOO_WEAK`, or a `422`, shows `auth.validation.passwordTooWeak`; any other failure
@@ -368,7 +368,7 @@ the password of the account the link sets up, twice. Built like
 | Success | Calls `ondone` |
 | `400` `TOKEN_INVALID`: the link was used, expired or was revoked meanwhile; or its account is already active, or another of its setup links was consumed, the setup done or the links retired (lot A-42) | Calls `oninvalid`; the page shows `unknown` |
 | `400` `PASSWORD_TOO_WEAK`, or `422` | `auth.validation.passwordTooWeak` in `setup-error`, never the server's English |
-| `401`, or `423` with `detail.code` `instance_blocked` (`isInstanceBlockedError()`): the [instance is blocked](../../../architecture/security.md#instance-block), the `401` for a browser without a session, the `423` for one that holds another account's session | `auth.setup.blocked` in `setup-blocked`, and `setup-submit` disappears: every setup is refused until the hosting provider lifts the block. Neither callback runs |
+| `401`, or `423` with `detail.code` `instance_blocked` (`isInstanceBlockedError()`): the [instance is blocked](../../../architecture/security/instance-block.md#instance-block), the `401` for a browser without a session, the `423` for one that holds another account's session | `auth.setup.blocked` in `setup-blocked`, and `setup-submit` disappears: every setup is refused until the hosting provider lifts the block. Neither callback runs |
 | Anything else, a request that never reached the server and a `423` with another code included | `auth.setup.failed` in `setup-error`; the form stays, for another try |
 
 ### 🧩 Helper Modules {: #auth-modules }
@@ -385,7 +385,7 @@ In `lib/features/auth/`:
 | `emailCase.ts` | `emailFold(address)`, `sameEmail(first, second)` | Email addresses compared the way the server compares them: A–Z folded to a–z, every other character as written, nothing trimmed. |
 | `localHost.ts` | `isLocalHost(hostname)` | Whether the host the browser reached the instance through is local, for the [open-registration warning](#open-registration-notice). Pure. |
 | `openRegistrationNotice.svelte.ts` | `OPEN_REGISTRATION_NOTICE_ID`, `openRegistrationNoticeFor(state)`, `startOpenRegistrationNotice(dependencies?)`; types `OpenRegistrationNoticeState`, `OpenRegistrationNoticeDependencies` | The [open-registration warning](#open-registration-notice): the pure decision, and the watcher the app bootstrap starts. |
-| `passwordRules.ts` | `PasswordRule` (`{code, value?}`), `DEFAULT_PASSWORD_RULES`, `RULE_UI_KEYS`, `ruleMet(rule, password)`, `unmetRules(password, rules)` | The app's half of the [password rules](../../../architecture/security.md#password-rules), pure: no store, no request. `DEFAULT_PASSWORD_RULES` are the five of release 1.3 (`min_length` 8, `uppercase`, `lowercase`, `digit`, `special`), assumed until the server answers. `RULE_UI_KEYS` maps each code the app knows to its key (`min_length` → `minLength`, `uppercase` → `hasUppercase`, `lowercase` → `hasLowercase`, `digit` → `hasNumber`, `special` → `hasSpecial`). `ruleMet()` checks with the server's classes — `\p{Lu}`, `\p{Ll}`, `\p{Nd}`, a symbol `[^\p{L}\p{N}\s]`, the length in code points — and returns `null` for a code it does not know; `unmetRules()` gives the known codes a password misses, in the order of `rules`. |
+| `passwordRules.ts` | `PasswordRule` (`{code, value?}`), `DEFAULT_PASSWORD_RULES`, `RULE_UI_KEYS`, `ruleMet(rule, password)`, `unmetRules(password, rules)` | The app's half of the [password rules](../../../architecture/security/passwords.md#password-rules), pure: no store, no request. `DEFAULT_PASSWORD_RULES` are the five of release 1.3 (`min_length` 8, `uppercase`, `lowercase`, `digit`, `special`), assumed until the server answers. `RULE_UI_KEYS` maps each code the app knows to its key (`min_length` → `minLength`, `uppercase` → `hasUppercase`, `lowercase` → `hasLowercase`, `digit` → `hasNumber`, `special` → `hasSpecial`). `ruleMet()` checks with the server's classes — `\p{Lu}`, `\p{Ll}`, `\p{Nd}`, a symbol `[^\p{L}\p{N}\s]`, the length in code points — and returns `null` for a code it does not know; `unmetRules()` gives the known codes a password misses, in the order of `rules`. |
 
 #### Registration errors {: #registration-errors }
 
@@ -395,7 +395,7 @@ returns a catalogue key (`{key}`), or the server's own words (`{raw}`) when noth
 
 The status comes first, before the body is read: a `401`, whatever its body, or a `423` whose
 `detail.code` is `instance_blocked` (`isInstanceBlockedError()`), is the
-[instance block](../../../architecture/security.md#instance-block) refusing the registration — the
+[instance block](../../../architecture/security/instance-block.md#instance-block) refusing the registration — the
 `401` for a browser without a session, the `423` for one that holds a session — and gives
 `auth.instanceBlocked` (*This instance is blocked by its hosting provider: try again once it is
 unblocked.*), never the server's *Not authenticated* (backlog A-13). A `423` with another code reads
@@ -407,7 +407,7 @@ its `detail` as below. Otherwise:
 | `{error_code: "INVITE_REQUIRED"}` | `auth.registrationInviteOnly` |
 | `{error_code: "INVITE_INVALID"}` | `auth.link.unknown` |
 | `{error_code: "USER_LIMIT_REACHED"}` | `auth.userLimitReached`: the server is full, with no count, as the caller is not signed in |
-| `{error_code: "PASSWORD_TOO_WEAK"}` | `auth.validation.passwordTooWeak`: the password misses a [rule of the server](../../../architecture/security.md#password-rules), and the checklist under the field says which |
+| `{error_code: "PASSWORD_TOO_WEAK"}` | `auth.validation.passwordTooWeak`: the password misses a [rule of the server](../../../architecture/security/passwords.md#password-rules), and the checklist under the field says which |
 | `{error_code: "EMAIL_VERIFICATION_UNAVAILABLE"}` | `email.verification.signUpUnavailable`: email verification is required and no email with a link can go out now |
 | `{error_code: "USERNAME_INVALID"}` | `auth.validation.usernameNoAt`: a username holding `@` (lot A-21a), the key of the card's own check — one rule, the same words, from the client or from the server |
 | Any other object | `auth.registrationFailed` |
@@ -486,7 +486,7 @@ checked by hand.
 ## 🔒 PasswordStrength {: #passwordstrength }
 
 A visual indicator of password strength using `zxcvbn-ts`, with the checklist of the
-[password rules](../../../architecture/security.md#password-rules)
+[password rules](../../../architecture/security/passwords.md#password-rules)
 (`lib/components/ui/input/PasswordStrength.svelte`, Svelte 5 runes).
 
 ### ⚡ Features
@@ -506,7 +506,7 @@ A visual indicator of password strength using `zxcvbn-ts`, with the checklist of
   checked: the server decides it.
 - **`rules`** (optional, lot B4): the rules a server published for another password than an
   account's, such as a secure backup's (`GET /backup/instance/options`: the accounts' rules with a
-  longer minimum, see [Password Rules](../../../architecture/security.md#password-rules)). Given and
+  longer minimum, see [Password Rules](../../../architecture/security/passwords.md#password-rules)). Given and
   not empty, they replace the instance configuration's list for the checklist and for `valid`;
   `null`, empty or absent, the meter works as above. `BackupDownloadCard` (`lib/features/backup/`)
   passes them.
@@ -607,7 +607,7 @@ is `open`, who reached it through a host that is not local, gets an
 [instance notice](../../state/app-state.md#instance-notices). It is decided in the browser, from
 `location.hostname`: nothing is sent to the server. Administrator side: «The Open-Registration
 Warning» in [Global Settings](../../../../admin/settings.md); why it is only advice:
-[The Open-Registration Warning](../../../architecture/security.md#open-registration-warning).
+[The Open-Registration Warning](../../../architecture/security/endpoints.md#open-registration-warning).
 
 **The notice.** `openRegistrationNoticeFor({isAdmin, registrationMode, registrationLocked, hostname})`
 (`lib/features/auth/openRegistrationNotice.svelte.ts`) is pure: `null` unless `isAdmin`, the mode is

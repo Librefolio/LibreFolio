@@ -403,7 +403,7 @@ passed. On a managed instance it never fires: `is_donation_popup_disabled()` is 
 `LIBREFOLIO_PROFILE=managed` (F05), and the login counters still advance
 (`./dev.py test services donation-managed`). Nor does the
 update-available modal come there by itself: the check at an administrator's sign-in probes only a
-self-hosted instance ([Container Image Check](../architecture/security.md#container-image-check)).
+self-hosted instance ([Container Image Check](../architecture/security/deployment.md#container-image-check)).
 `DonationPopupModal.svelte` has no close button and ignores backdrop clicks and
 <kbd>Esc</kbd> (`closeOnBackdropClick={false}`, `closeOnEscape={false}`): only **Buy Me a Coffee**
 and **Maybe later** dismiss it, and a share button opens the share dialog above it.
@@ -458,7 +458,7 @@ new after an update» in [Changelog Modal](../../user/settings/about.md#changelo
   interface language when the bundle translates it (`localizedChangelog`, loaded as
   `ChangelogModal` loads it), in English otherwise, with the pill `changelog.notTranslated`
   (`whats-new-not-translated`); the Markdown rendered by `marked` and passed through
-  `sanitizeHtml()` at the `{@html}` sink itself, as the [`htmlSink` gate](../architecture/security.md#output-escaping)
+  `sanitizeHtml()` at the `{@html}` sink itself, as the [`htmlSink` gate](../architecture/security/logs-and-output.md#output-escaping)
   requires; `whats-new-full-changelog` (`changelog.whatsNew.fullChangelog`), the changelog on
   GitHub in a new tab, `rel="noopener noreferrer"`; `whats-new-close` (`changelog.whatsNew.close`,
   *Got it*). Every close — the button, <kbd>Esc</kbd>, the backdrop — calls `dismiss()`. The window

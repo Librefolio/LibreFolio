@@ -270,7 +270,7 @@ fetch(request) fails → serve cached /offline.html
 
 ### Updating the Offline Page
 
-1. Edit `frontend/static/offline.html`. Keep its event handlers in its script (`addEventListener`), never an inline `onclick`: the managed profile's report-only policy allows the page's script by its hash, and no hash covers an inline handler (see [Frame Protection and the Report-Only Policy](../architecture/security.md#managed-headers))
+1. Edit `frontend/static/offline.html`. Keep its event handlers in its script (`addEventListener`), never an inline `onclick`: the managed profile's report-only policy allows the page's script by its hash, and no hash covers an inline handler (see [Frame Protection and the Report-Only Policy](../architecture/security/response-headers.md#managed-headers))
 2. Restamp `sw.js` with `./dev.py mkdocs build` or `./dev.py front build`, which both run `stamp_service_worker()`
 3. Commit `sw.js` together with the page: the gate `test_pwa_assets.py` fails while the stamp and the page disagree
 4. Deploy — browser auto-updates SW on next PWA open

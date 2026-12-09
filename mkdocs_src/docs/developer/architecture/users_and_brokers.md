@@ -9,11 +9,11 @@ record of sessions, neither in memory nor in the database: its one piece of sess
 version per account, `users.session_version`, raised by one to end all of the account's sessions at
 once. A restore sets every account's version to the restore time in milliseconds instead: a time,
 not a counter, which the next change still raises by one
-([Session Revocation](security.md#session-revocation)).
+([Session Revocation](security/sessions.md#session-revocation)).
 
 ### 🔄 How it Works
 
-1. **Login**: The user sends their `username` (or e-mail) and `password` to the `/api/v1/auth/login` endpoint. An identifier holding `@` names the account with that email address, in any A–Z case, and only when no account has it, the account with exactly that username; one without `@` is a username only, compared exactly (`user_service.get_user_by_username_or_email()`, lot A-21a: see [Which Account an Identifier Names](security.md#sign-in-identifier)).
+1. **Login**: The user sends their `username` (or e-mail) and `password` to the `/api/v1/auth/login` endpoint. An identifier holding `@` names the account with that email address, in any A–Z case, and only when no account has it, the account with exactly that username; one without `@` is a username only, compared exactly (`user_service.get_user_by_username_or_email()`, lot A-21a: see [Which Account an Identifier Names](security/sign-in.md#sign-in-identifier)).
 2. **Token Creation**:
     - The server verifies the credentials (using `bcrypt` hashing).
     - If valid, it signs a JWT with `JWT_SECRET` (HS256) carrying the user ID (`sub`), the account's session version (`sv`), the issue time (`iat`) and the expiry (`exp`): `create_jwt_token()` in `backend/app/services/accounts/auth_service.py`.
@@ -27,9 +27,9 @@ not a counter, which the next change still raises by one
 ### 💾 Session State, Restarts & TTL
 
 - 🧠 **Stateless**: No session is stored server-side — the version check reads `users.session_version` from the user row every request loads anyway — so any uvicorn worker can validate any token, provided all workers share the same `JWT_SECRET`.
-- 🔑 **Restarts**: Sessions survive a restart only if `JWT_SECRET`, or the file named by `JWT_SECRET_FILE`, holds a fixed value. Without it, every start generates a new random key, existing tokens no longer verify, and everyone is signed out. See [JWT Secret](security.md#jwt-secret) for how the key is resolved.
+- 🔑 **Restarts**: Sessions survive a restart only if `JWT_SECRET`, or the file named by `JWT_SECRET_FILE`, holds a fixed value. Without it, every start generates a new random key, existing tokens no longer verify, and everyone is signed out. See [JWT Secret](security/sign-in.md#jwt-secret) for how the key is resolved.
 - ⏱️ **TTL (Time To Live)**: The session duration is configurable via the `session_ttl_hours` Global Setting (default: 24 hours), read whenever a session cookie is issued: at login, and when a password or email change re-issues it. There is no refresh: after expiry the user logs in again.
-- 🚪 **Revocation**: Logout only deletes the cookie. A password change, an email change (which asks for the current password, see [Changing the Email](security.md#email-change)), a password reset (`./dev.py user reset`, or a reset link once spent), a deactivation or a demotion (from the CLI or the administrator API), or an administrator's sign-out of the account raises the account's `session_version`: every session issued before it gets `401` at its next request, and a later reactivation does not bring them back. The password change and the email change also send a new cookie to the device that made them, which stays signed in. Deleting the user cuts access at the next request; changing `JWT_SECRET` signs everyone out. See [Session Revocation](security.md#session-revocation).
+- 🚪 **Revocation**: Logout only deletes the cookie. A password change, an email change (which asks for the current password, see [Changing the Email](security/sessions.md#email-change)), a password reset (`./dev.py user reset`, or a reset link once spent), a deactivation or a demotion (from the CLI or the administrator API), or an administrator's sign-out of the account raises the account's `session_version`: every session issued before it gets `401` at its next request, and a later reactivation does not bring them back. The password change and the email change also send a new cookie to the device that made them, which stays signed in. Deleting the user cuts access at the next request; changing `JWT_SECRET` signs everyone out. See [Session Revocation](security/sessions.md#session-revocation).
 
 ## 👤 User Roles
 

@@ -96,7 +96,7 @@ Todas las respuestas de LibreFolio llevan cabeceras que indican al navegador có
 | `Content-Security-Policy-Report-Only` | `LIBREFOLIO_CSP_REPORT_ONLY` en `.env`, desactivada en una instalación propia | [La política de solo informe](#csp-report-only). |
 
 Los dos interruptores se leen al arrancar: después de un cambio, reinicia LibreFolio. Con Docker Compose, ejecuta
-`docker compose up -d`. Para desarrolladores: [Cabeceras de respuesta](../developer/architecture/security.md#response-headers).
+`docker compose up -d`. Para desarrolladores: [Cabeceras de respuesta](../developer/architecture/security/response-headers.md#response-headers).
 
 ### 🛡️ La Content-Security-Policy {: #csp }
 
@@ -263,7 +263,7 @@ Con el interruptor activado:
 - la política permite lo que viene de la dirección propia de LibreFolio y unas pocas excepciones que la aplicación
   necesita: imágenes de cualquier dirección `https://` (los iconos de activos y brókers son un enlace), estilos en
   línea y el WebAssembly del lector de PDF. Para desarrolladores, directiva por directiva:
-  [La Content-Security-Policy y la protección de marcos](../developer/architecture/security.md#managed-headers);
+  [La Content-Security-Policy y la protección de marcos](../developer/architecture/security/response-headers.md#managed-headers);
 - los scripts en línea de la aplicación web se permiten por sus hashes, como en la política aplicada: después de
   recompilar la aplicación web desde las fuentes, no necesitas reiniciar LibreFolio;
 - cada línea que esta política añade a la consola dice lo que **habría** bloqueado: no se bloqueó nada. Un script que

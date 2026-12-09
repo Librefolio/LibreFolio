@@ -286,7 +286,7 @@ Quando cambi l'indirizzo, mezzo secondo dopo che smetti di digitare il browser v
 | *Non è stato possibile verificare questo indirizzo da questo browser: puoi comunque condividere il link.* | Il browser non ha caricato l'immagine. Non risponde nulla lì (un indirizzo errato o chiuso, oppure nessuna risposta entro 8 secondi); una pagina `https://` verifica un indirizzo `http://`, cosa che il browser blocca; una pagina su un indirizzo pubblico verifica un indirizzo locale, che alcuni browser bloccano o consentono solo dopo aver chiesto il tuo permesso; un'istanza bloccata non serve l'immagine; oppure risponde una versione più vecchia di LibreFolio, che non può essere verificata |
 | *Inserisci un indirizzo che inizi con http:// o https://, senza ? o #.* | Non è un indirizzo: **Copia** resta disattivato finché non lo correggi |
 
-Qualunque sia il risultato, tranne per un indirizzo che non è tale, puoi copiare il link: la verifica è solo un consiglio. Tornando all'indirizzo inserito, il messaggio scompare. Come funziona: [Sonda dell'indirizzo](../developer/architecture/security.md#address-probe), per gli sviluppatori.
+Qualunque sia il risultato, tranne per un indirizzo che non è tale, puoi copiare il link: la verifica è solo un consiglio. Tornando all'indirizzo inserito, il messaggio scompare. Come funziona: [Sonda dell'indirizzo](../developer/architecture/security/address-probe.md#address-probe), per gli sviluppatori.
 
 !!! tip "🌐 Imposta l'indirizzo una volta"
 
