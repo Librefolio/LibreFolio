@@ -32,6 +32,16 @@ formula was drawn in fallback fonts. The contract (``TestCompanions``):
   folder are never touched — and the record is written only once every file
   is current, so a soft failure is retried on the next run.
 
+The ``emoji-subset`` resource, 'LF Emoji' (``TestEmojiFaceRange`` onwards): the face's unicode-range is read from
+``frontend/static/lf-flags.css`` (emoji and the two sequence joiners in; digits, ``#``, ``*``, (c) (r) (tm), arrows,
+geometric shapes and the regional indicators out); the emoji are collected from the sources the user sees (tests,
+``node_modules`` and ``vendor`` are not read; the joiners are never kept); the font is cut from a pinned source only when
+that set's fingerprint changes, else nothing is asked of the network; a body that is not the pinned one, or no body,
+is a hard failure of the frontend build when no file is cached — with a cached file a failed download is soft and a
+wrong body still hard, as for a pinned js library. The source is a tiny TrueType font built here with fontTools, its
+hash pinned in a copy of the real entry; the pipeline runs with ``PROJECT_ROOT`` and ``VENDOR_DIRS`` under ``tmp_path``.
+``--only NAME`` (``TestOnly``) narrows the refresh to the named resources.
+
 The module under test is import-time inert (all work happens inside
 functions), so these tests monkeypatch the network boundary
 (``download_file`` / ``get_remote_headers``) and point the filesystem side at
@@ -173,7 +183,7 @@ class TestFontResource:
 
 class TestExitCode:
     def test_run_from_args_returns_1_when_any_hard_failure_was_collected(self, monkeypatch):
-        def fake_update_all(force=False):
+        def fake_update_all(force=False, only=None):
             js_cache._hard_fail("mylib", "download failed, no cached version")
 
         monkeypatch.setattr(js_cache, "update_all_libraries", fake_update_all)
@@ -181,7 +191,7 @@ class TestExitCode:
         assert js_cache.run_from_args(SimpleNamespace(force=False)) == 1
 
     def test_run_from_args_returns_0_when_everything_is_cached_or_downloaded(self, monkeypatch):
-        monkeypatch.setattr(js_cache, "update_all_libraries", lambda force=False: 0)
+        monkeypatch.setattr(js_cache, "update_all_libraries", lambda force=False, only=None: 0)
 
         assert js_cache.run_from_args(SimpleNamespace(force=False)) == 0
 
@@ -202,14 +212,14 @@ class TestConsumerScopedFailure:
 
     @pytest.fixture
     def only_docs_asset_missing(self, monkeypatch):
-        def fake_update_all(force=False):
+        def fake_update_all(force=False, only=None):
             js_cache._hard_fail("mathjax", "download failed, no cached version")
 
         monkeypatch.setattr(js_cache, "update_all_libraries", fake_update_all)
 
     @pytest.fixture
     def only_frontend_asset_missing(self, monkeypatch):
-        def fake_update_all(force=False):
+        def fake_update_all(force=False, only=None):
             js_cache._hard_fail("noto-color-emoji", "CSS download failed, no cached version")
 
         monkeypatch.setattr(js_cache, "update_all_libraries", fake_update_all)
@@ -253,7 +263,7 @@ class TestConsumerScopedFailure:
         # the resource. An unregistered name is not such a case, and letting it
         # fall through would turn "I don't know" into "it doesn't matter".
         # K-10: the refresh is faked, as in the tests above. Left real, it ran the network and rewrote the project's manifests.
-        monkeypatch.setattr(js_cache, "update_all_libraries", lambda force=False: 0)
+        monkeypatch.setattr(js_cache, "update_all_libraries", lambda force=False, only=None: 0)
         js_cache._hard_fail("mystery", "download failed")
         assert js_cache.run_from_args(SimpleNamespace(force=False, required_for=required_for)) == 1
 
@@ -1473,3 +1483,364 @@ class TestDiagramZoomServedLocally:
     def test_the_site_config_does_not_list_them(self):
         for block, name in ((TestMermaidServedLocally._extra_javascript(), self.SCRIPT), (self._extra_css(), self.STYLE)):
             assert "diagram-zoom" not in block, f"{name}: it runs before Material's bundle, from the template; extra_javascript and extra_css come after"
+
+
+# ---------------------------------------------------------------------------
+# 'LF Emoji': the emoji-subset resource
+# ---------------------------------------------------------------------------
+
+#: The face that declares 'LF Emoji'. Read, never written: its unicode-range is what the subset keeps.
+LF_FLAGS_CSS = PROJECT_ROOT / "frontend" / "static" / "lf-flags.css"
+EMOJI_NAME = "lf-emoji"
+
+#: The tiny source font: what it maps, by glyph name. U+0030 is in the font but never in the face's range; U+200D is the
+#: joiner the subset keeps beside the emoji.
+TINY_CMAP = {0x1F600: "smile", 0x2600: "sun", 0x2614: "umbrella", 0x30: "zero", 0x200D: "zwj"}
+#: In the face's range, written in the sources, and not in the tiny font: counted in the fingerprint, not in the file.
+NOT_IN_FONT = 0x2705  # ✅
+
+
+def _tiny_ttf() -> bytes:
+    """A real TrueType font, small enough to build in a test: one square glyph per code point of ``TINY_CMAP``."""
+    from fontTools.fontBuilder import FontBuilder  # noqa: PLC0415 — only these tests need it
+    from fontTools.pens.ttGlyphPen import TTGlyphPen  # noqa: PLC0415
+
+    def square():
+        pen = TTGlyphPen(None)
+        pen.moveTo((0, 0))
+        pen.lineTo((0, 500))
+        pen.lineTo((500, 500))
+        pen.lineTo((500, 0))
+        pen.closePath()
+        return pen.glyph()
+
+    names = [".notdef", *TINY_CMAP.values()]
+    builder = FontBuilder(1000, isTTF=True)
+    builder.setupGlyphOrder(names)
+    builder.setupCharacterMap(TINY_CMAP)  # U+1F600 is beyond the BMP: a format-12 subtable
+    builder.setupGlyf({name: square() for name in names})
+    builder.setupHorizontalMetrics(dict.fromkeys(names, (600, 0)))
+    builder.setupHorizontalHeader(ascent=800, descent=-200)
+    builder.setupNameTable({"familyName": "Tiny Emoji", "styleName": "Regular"})
+    builder.setupOS2()
+    builder.setupPost()
+    out = io.BytesIO()
+    builder.save(out)
+    return out.getvalue()
+
+
+TINY_TTF = _tiny_ttf()
+#: The real resource, with the tiny font's hash pinned in place of Noto's.
+TINY_EMOJI_CONFIG = {**js_cache.LIBRARIES[EMOJI_NAME], "sha256": hashlib.sha256(TINY_TTF).hexdigest()}
+
+
+def _cmap_of(font: bytes) -> set[int]:
+    from fontTools.ttLib import TTFont  # noqa: PLC0415
+
+    return set(TTFont(io.BytesIO(font)).getBestCmap())
+
+
+def _write(root: Path, relative: str, text: str) -> Path:
+    path = root / relative
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+    return path
+
+
+class FakeRawGithub:
+    """The network boundary of the emoji resource: answers the pinned URL with ``body``, records every GET."""
+
+    def __init__(self, body: bytes | None):
+        self.body = body
+        self.calls: list[str] = []
+
+    def __call__(self, url, *args, **kwargs):
+        self.calls.append(url)
+        return self.body if url == TINY_EMOJI_CONFIG["url"] else None
+
+
+@pytest.fixture
+def emoji_lane(tmp_path, monkeypatch):
+    """The emoji pipeline on a tmp tree: ``PROJECT_ROOT`` is ``tmp_path / "repo"``, the vendor folder ``tmp_path / "emoji"``.
+
+    ``emoji_face_range`` takes its default ``css_path`` at definition time, so patching ``EMOJI_FACE_CSS`` would not
+    reach the pipeline: the face is read from the real ``frontend/static/lf-flags.css`` (read only), which is the range
+    the product ships. ``serve(body)`` installs the fake download and returns its recorder.
+    """
+    repo = tmp_path / "repo"
+    vendor = tmp_path / "emoji"
+    monkeypatch.setattr(js_cache, "PROJECT_ROOT", repo)
+    monkeypatch.setattr(js_cache, "VENDOR_DIRS", {"mkdocs": tmp_path / "docs", "fonts": tmp_path / "fonts", "emoji": vendor})
+    _write(repo, "frontend/src/lib/Smile.svelte", f"<span>😀 ☀ {chr(NOT_IN_FONT)} 0 1 2 →</span>\n")
+
+    def serve(body: bytes | None) -> FakeRawGithub:
+        fake = FakeRawGithub(body)
+        monkeypatch.setattr(js_cache, "download_file", fake)
+        return fake
+
+    return SimpleNamespace(repo=repo, vendor=vendor, target=vendor / TINY_EMOJI_CONFIG["target"], serve=serve)
+
+
+def _update_emoji(lane, manifest: dict, force: bool = False) -> bool:
+    return js_cache.update_library(lane.vendor, manifest, EMOJI_NAME, TINY_EMOJI_CONFIG, force)
+
+
+class TestEmojiFaceRange:
+    """The 'LF Emoji' face's unicode-range, read from the real lf-flags.css: emoji in, text out."""
+
+    @pytest.fixture
+    def face_range(self) -> set[int]:
+        return js_cache.emoji_face_range(LF_FLAGS_CSS)
+
+    def test_the_default_css_is_the_app_face(self):
+        assert js_cache.EMOJI_FACE_CSS.resolve() == LF_FLAGS_CSS.resolve()
+        assert js_cache.emoji_face_range() == js_cache.emoji_face_range(LF_FLAGS_CSS)
+
+    @pytest.mark.parametrize("char", ["😀", "⚠", "🚀", "✅", "❤"])
+    def test_emoji_are_in(self, face_range, char):
+        assert ord(char) in face_range
+
+    @pytest.mark.parametrize("code_point", [0x200D, 0xFE0F], ids=["ZWJ", "VS16"])
+    def test_the_sequence_joiners_are_in(self, face_range, code_point):
+        assert code_point in face_range
+
+    @pytest.mark.parametrize("char", [*"0123456789", "#", "*", "©", "®", "™", "‼", "⁉", "→", "↔", "➡", "⤴", "⬅", "▶", "■", "\U0001f1e6", "\U0001f1ff", "A", " "])
+    def test_text_and_flags_are_out(self, face_range, char):
+        assert ord(char) not in face_range, f"U+{ord(char):04X} must keep the text font (or 'LF Flags')"
+
+    def test_parse_unicode_range(self):
+        assert js_cache._parse_unicode_range("U+30, u+1F600-1F602 ,U+2600") == {0x30, 0x1F600, 0x1F601, 0x1F602, 0x2600}
+
+    def test_parse_unicode_range_refuses_a_non_u_part(self):
+        with pytest.raises(ValueError, match="not a U\\+ range"):
+            js_cache._parse_unicode_range("U+30, 1F600")
+
+    def test_a_css_without_exactly_one_emoji_face_is_refused(self, tmp_path):
+        flags_only = tmp_path / "flags-only.css"
+        flags_only.write_text("@font-face { font-family: 'LF Flags'; unicode-range: U+1F1E6-1F1FF; }\n/* 'LF Emoji' in a comment is not a face */\n", encoding="utf-8")
+        with pytest.raises(ValueError, match="found 0"):
+            js_cache.emoji_face_range(flags_only)
+
+
+class TestCollectUsedEmoji:
+    """Which emoji the sources write: those the user can see, inside the face's range, never the joiners."""
+
+    @pytest.fixture
+    def tree(self, tmp_path):
+        root = tmp_path / "repo"
+        _write(root, "frontend/src/lib/components/Badge.svelte", "<span>😀</span>\n")
+        _write(root, "mkdocs_src/docs/user/page.en.md", "# Launch 🚀\n")
+        _write(root, "backend/app/services/brim_providers/fake_broker/i18n/en.json", '{"title": "Rising 📈"}\n')
+        _write(root, "CHANGELOG.md", "### ✨ Added\n")
+        _write(root, "frontend/static/offline.html", "<p>📴</p>\n")
+        # Text the face must never draw, written as if it were emoji: digits, keycap bases, ©®™, arrows, shapes, a flag.
+        _write(root, "frontend/src/lib/Text.svelte", "0123456789 # * © ® ™ ‼ ⁉ → ↔ ➡ ⤴ ⬅ ▶ ■ 🇮🇹\n")
+        # Sequences: the joiner and the variation selector go, their emoji stay.
+        _write(root, "frontend/src/lib/Family.svelte", "👨‍👩‍👧 ❤️\n")
+        # Not read: tests, dependencies, vendored files.
+        _write(root, "frontend/src/lib/Badge.test.ts", "expect('🐛')\n")
+        _write(root, "frontend/src/node_modules/pkg/index.js", "'🦄'\n")
+        _write(root, "mkdocs_src/docs/javascripts/vendor/lib.js", "'🔥'\n")
+        return root
+
+    @pytest.fixture
+    def used(self, tree):
+        return js_cache.collect_used_emoji(tree, js_cache.emoji_face_range(LF_FLAGS_CSS))
+
+    def test_exactly_the_visible_emoji(self, used):
+        expected = {ord(c) for c in "😀🚀📈✨📴👨👩👧❤"}
+        assert used == expected, sorted(f"U+{cp:04X}" for cp in used ^ expected)
+
+    @pytest.mark.parametrize("char, where", [("🐛", ".test.ts"), ("🦄", "node_modules"), ("🔥", "vendor")])
+    def test_ignored_files_are_not_read(self, used, char, where):
+        assert ord(char) not in used, f"{char} is written only in a {where} file"
+
+    def test_no_text_character(self, used):
+        for char in "0123456789#*©®™‼⁉→↔➡⤴⬅▶■\U0001f1ee\U0001f1f9":
+            assert ord(char) not in used, f"U+{ord(char):04X}"
+
+    def test_no_joiner(self, used):
+        assert not used & {0x200D, 0xFE0F}
+
+    def test_the_font_cmap_narrows_the_set(self, tree):
+        face_range = js_cache.emoji_face_range(LF_FLAGS_CSS)
+        assert js_cache.collect_used_emoji(tree, face_range, font_cmap=_cmap_of(TINY_TTF)) == {0x1F600}
+
+
+class TestEmojiSubsetPipeline:
+    """``_update_emoji_subset``: rebuilt when the set of emoji changes, fail-loud only when there is no file to keep."""
+
+    def test_the_tiny_font_is_a_real_font(self):
+        # Positive control for everything below: the source parses, and holds what the tests rely on.
+        assert _cmap_of(TINY_TTF) == set(TINY_CMAP)
+        assert NOT_IN_FONT not in TINY_CMAP
+
+    def test_first_run_downloads_once_and_writes_the_subset(self, emoji_lane):
+        fake = emoji_lane.serve(TINY_TTF)
+        manifest: dict = {}
+
+        assert _update_emoji(emoji_lane, manifest) is True
+
+        assert js_cache._HARD_FAILURES == []
+        assert fake.calls == [TINY_EMOJI_CONFIG["url"]], "one download, of the pinned URL"
+        content = emoji_lane.target.read_bytes()
+        assert content[:4] == b"wOFF", "the file the hook publishes as 'LF Emoji' (signature wOFF)"
+        cmap = _cmap_of(content)
+        assert {0x1F600, 0x2600} <= cmap
+        assert 0x30 not in cmap and 0x2614 not in cmap, "only the emoji the sources write, inside the face's range"
+        entry = manifest["libraries"][EMOJI_NAME]
+        wanted = {0x1F600, 0x2600, NOT_IN_FONT}
+        assert entry["fingerprint"] == js_cache._emoji_set_fingerprint(wanted, TINY_EMOJI_CONFIG), "the fingerprint is of the set written"
+        assert entry["emoji_count"] == 2, "the count is of the emoji the font holds"
+        assert entry["size"] == len(content)
+        assert entry["sha256"] == TINY_EMOJI_CONFIG["sha256"]
+
+    def test_an_unchanged_set_asks_nothing(self, emoji_lane):
+        emoji_lane.serve(TINY_TTF)
+        manifest: dict = {}
+        assert _update_emoji(emoji_lane, manifest) is True
+        before = emoji_lane.target.read_bytes()
+
+        fake = emoji_lane.serve(TINY_TTF)
+        assert _update_emoji(emoji_lane, manifest) is False
+
+        assert fake.calls == [], "an up-to-date fingerprint costs no request"
+        assert emoji_lane.target.read_bytes() == before
+        assert js_cache._HARD_FAILURES == []
+
+    def test_a_new_emoji_rebuilds(self, emoji_lane):
+        emoji_lane.serve(TINY_TTF)
+        manifest: dict = {}
+        assert _update_emoji(emoji_lane, manifest) is True
+        first = manifest["libraries"][EMOJI_NAME]["fingerprint"]
+
+        _write(emoji_lane.repo, "mkdocs_src/docs/user/rain.en.md", "Rain ☔\n")
+        fake = emoji_lane.serve(TINY_TTF)
+        assert _update_emoji(emoji_lane, manifest) is True
+
+        assert fake.calls == [TINY_EMOJI_CONFIG["url"]]
+        assert manifest["libraries"][EMOJI_NAME]["fingerprint"] != first
+        assert manifest["libraries"][EMOJI_NAME]["emoji_count"] == 3
+        assert 0x2614 in _cmap_of(emoji_lane.target.read_bytes())
+
+    def test_force_rebuilds_an_unchanged_set(self, emoji_lane):
+        emoji_lane.serve(TINY_TTF)
+        manifest: dict = {}
+        assert _update_emoji(emoji_lane, manifest) is True
+        fake = emoji_lane.serve(TINY_TTF)
+        assert _update_emoji(emoji_lane, manifest, force=True) is True
+        assert fake.calls == [TINY_EMOJI_CONFIG["url"]]
+
+    def test_a_body_with_another_hash_and_no_cached_file_is_a_hard_failure(self, emoji_lane):
+        emoji_lane.serve(b"<html>an error page served with a 200</html>")
+        manifest: dict = {}
+
+        assert _update_emoji(emoji_lane, manifest) is False
+
+        assert len(js_cache._HARD_FAILURES) == 1
+        failure = js_cache._HARD_FAILURES[0]
+        assert EMOJI_NAME in failure and "sha256" in failure
+        assert failure.consumer == "frontend"
+        assert not emoji_lane.target.exists()
+        assert EMOJI_NAME not in manifest.get("libraries", {})
+
+    def test_a_download_failure_with_no_cached_file_is_a_hard_failure(self, emoji_lane):
+        emoji_lane.serve(None)
+        assert _update_emoji(emoji_lane, {}) is False
+        assert len(js_cache._HARD_FAILURES) == 1
+        assert js_cache._HARD_FAILURES[0].consumer == "frontend"
+        assert not emoji_lane.target.exists()
+
+    def _cached(self, emoji_lane) -> tuple[dict, bytes]:
+        """A good build, then a new emoji in the sources: the next run has to reach the download."""
+        emoji_lane.serve(TINY_TTF)
+        manifest: dict = {}
+        assert _update_emoji(emoji_lane, manifest) is True
+        _write(emoji_lane.repo, "CHANGELOG.md", "### ☔ Rain\n")
+        return manifest, emoji_lane.target.read_bytes()
+
+    def test_a_download_failure_with_a_cached_file_keeps_it_softly(self, emoji_lane):
+        manifest, before = self._cached(emoji_lane)
+        recorded = json_roundtrip(manifest)
+        fake = emoji_lane.serve(None)
+
+        assert _update_emoji(emoji_lane, manifest) is False
+
+        assert fake.calls == [TINY_EMOJI_CONFIG["url"]], "positive control: the changed set reached the download"
+        assert emoji_lane.target.read_bytes() == before
+        assert json_roundtrip(manifest) == recorded, "the record still describes the file that is there"
+        assert js_cache._HARD_FAILURES == []
+
+    def test_a_body_with_another_hash_and_a_cached_file_keeps_it_and_fails_loud(self, emoji_lane):
+        # As for a pinned js library: a body that is not the pinned one is a hard failure even with a good copy cached.
+        manifest, before = self._cached(emoji_lane)
+        recorded = json_roundtrip(manifest)
+        fake = emoji_lane.serve(b"<html>an error page served with a 200</html>")
+
+        assert _update_emoji(emoji_lane, manifest) is False
+
+        assert fake.calls == [TINY_EMOJI_CONFIG["url"]]
+        assert emoji_lane.target.read_bytes() == before
+        assert json_roundtrip(manifest) == recorded
+        assert len(js_cache._HARD_FAILURES) == 1
+        assert js_cache._HARD_FAILURES[0].consumer == "frontend"
+
+    def test_the_whole_refresh_writes_the_file_and_the_manifest_in_the_lane(self, emoji_lane, monkeypatch):
+        monkeypatch.setitem(js_cache.LIBRARIES, EMOJI_NAME, TINY_EMOJI_CONFIG)
+        fake = emoji_lane.serve(TINY_TTF)
+
+        assert js_cache.run_from_args(SimpleNamespace(force=False, required_for=None, only=[EMOJI_NAME])) == 0
+
+        assert fake.calls == [TINY_EMOJI_CONFIG["url"]], "only the emoji resource was checked"
+        assert js_cache._HARD_FAILURES == []
+        assert emoji_lane.target.read_bytes()[:4] == b"wOFF"
+        saved = json.loads((emoji_lane.vendor / js_cache.CACHE_MANIFEST_FILE).read_text())
+        assert saved["libraries"][EMOJI_NAME]["emoji_count"] == 2
+
+        again = emoji_lane.serve(TINY_TTF)
+        assert js_cache.run_from_args(SimpleNamespace(force=False, required_for=None, only=[EMOJI_NAME])) == 0
+        assert again.calls == [], "the saved manifest makes the next run ask nothing"
+
+    def test_a_missing_emoji_font_fails_the_frontend_build_not_the_docs_one(self, emoji_lane, monkeypatch):
+        monkeypatch.setitem(js_cache.LIBRARIES, EMOJI_NAME, TINY_EMOJI_CONFIG)
+        emoji_lane.serve(None)
+        assert js_cache.run_from_args(SimpleNamespace(force=False, required_for=["frontend"], only=[EMOJI_NAME])) == 1
+        js_cache._HARD_FAILURES.clear()
+        assert js_cache.run_from_args(SimpleNamespace(force=False, required_for=["mkdocs"], only=[EMOJI_NAME])) == 0
+        assert not emoji_lane.target.exists()
+
+
+class TestOnly:
+    """``--only NAME``: the refresh checks just the named resources (``dev.py`` refreshes the emoji font this way)."""
+
+    @pytest.fixture
+    def recorded(self, tmp_path, monkeypatch):
+        """Every vendor folder under tmp_path; ``update_library`` records the names it is asked for."""
+        monkeypatch.setattr(js_cache, "VENDOR_DIRS", {key: tmp_path / key for key in js_cache.VENDOR_DIRS})
+        names: list[str] = []
+        monkeypatch.setattr(js_cache, "update_library", lambda vendor_dir, manifest, name, config, force=False: names.append(name) or False)
+        return names
+
+    def test_only_one_name_touches_only_that_library(self, recorded):
+        assert js_cache.run_from_args(SimpleNamespace(force=False, required_for=None, only=[EMOJI_NAME])) == 0
+        assert recorded == [EMOJI_NAME]
+
+    def test_only_is_repeatable(self, recorded):
+        assert js_cache.run_from_args(SimpleNamespace(force=False, required_for=None, only=["mathjax", EMOJI_NAME])) == 0
+        assert sorted(recorded) == sorted(["mathjax", EMOJI_NAME])
+
+    @pytest.mark.parametrize("only", [None, []], ids=["absent", "empty"])
+    def test_without_only_every_library_is_touched(self, recorded, only):
+        # The control: the filter narrows, it does not decide alone what runs.
+        assert js_cache.run_from_args(SimpleNamespace(force=False, required_for=None, only=only)) == 0
+        assert recorded == list(js_cache.LIBRARIES)
+
+    def test_the_cli_accepts_only_known_names_and_repeats(self):
+        import argparse  # noqa: PLC0415
+
+        parser = argparse.ArgumentParser()
+        js_cache.add_arguments(parser)
+        assert parser.parse_args(["--only", EMOJI_NAME, "--only", "mathjax"]).only == [EMOJI_NAME, "mathjax"]
+        assert parser.parse_args([]).only is None
+        with pytest.raises(SystemExit):
+            parser.parse_args(["--only", "no-such-resource"])
