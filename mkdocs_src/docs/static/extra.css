@@ -1182,3 +1182,15 @@ div.lf-screenshot-carousel-item.alloc-crop-container img.gallery-img {
     word-break: normal;
     overflow-wrap: break-word;
 }
+
+/* --- Transaction type icons (static/icons/transactions/*.png) ---
+ * In a title or a table the icon sits in a rounded square on the panel colour, as the type does in the app's
+ * transaction form (bg-lf-panel, border-lf-subtle, rounded-lg): the same box gives the coloured icon a backdrop in both
+ * themes. The page keeps its markup; width="…" stays the icon's own size, the padding goes around it. */
+.md-typeset img[src*="icons/transactions/"] {
+    box-sizing: content-box;
+    padding: 0.15em;
+    background: var(--lf-surface-panel);
+    border: 1px solid var(--lf-border-subtle);
+    border-radius: 0.5rem;
+}
