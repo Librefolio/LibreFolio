@@ -421,9 +421,7 @@
     },
     "theme": {
       "switchToDark": "Cambiar al tema oscuro",
-      "switchToLight": "Cambiar al tema claro",
-      "dark": "Tema oscuro",
-      "light": "Tema claro"
+      "switchToLight": "Cambiar al tema claro"
     }
   },
   "assetPicker": {

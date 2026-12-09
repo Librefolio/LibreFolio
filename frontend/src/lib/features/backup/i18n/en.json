@@ -336,7 +336,6 @@
       "actions": {
         "download": "Download",
         "delete": "Delete",
-        "copySha": "Copy SHA-256",
         "restore": "Restore"
       },
       "deleteConfirm": "Delete this backup from the server? Download it first if you still need it.",

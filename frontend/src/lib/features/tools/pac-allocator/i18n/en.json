@@ -704,9 +704,6 @@
                 "exact_proof_not_established": "an exact proof was not established",
                 "proof_not_confirmed": "no second search confirmed the proof",
                 "limits_leave_no_rounding_room": "the limits leave no room for rounding"
-              },
-              "portfolio_rebalancer": {
-                "sell_irreducibility_unresolved": "it was not established that no sale can be removed"
               }
             },
             "relativeGap": "Rel. gap",

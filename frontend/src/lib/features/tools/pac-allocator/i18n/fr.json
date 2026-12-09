@@ -704,9 +704,6 @@
                 "exact_proof_not_established": "aucune preuve exacte n’a été établie",
                 "proof_not_confirmed": "aucune deuxième recherche n’a confirmé la preuve",
                 "limits_leave_no_rounding_room": "les limites ne laissent aucune place aux arrondis"
-              },
-              "portfolio_rebalancer": {
-                "sell_irreducibility_unresolved": "il n’a pas été établi qu’aucune vente ne peut être supprimée"
               }
             },
             "relativeGap": "Écart rel.",
