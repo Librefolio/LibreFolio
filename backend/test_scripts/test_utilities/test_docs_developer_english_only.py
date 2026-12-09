@@ -274,7 +274,8 @@ class TestBuiltSite:
 
         counts = hook.apply(site, MKDOCS_SRC / "docs", "https://librefolio.github.io/LibreFolio/")
 
-        assert counts["stubs"] == 3
+        pages = len(list((site / "developer" / "architecture" / "overview").rglob("index.html")))  # the index and its sub-pages
+        assert pages >= 1 and counts["stubs"] == 3 * pages
         stub = (site / "it" / "developer" / "architecture" / "overview" / "index.html").read_text(encoding="utf-8")
         assert "url=../../../../developer/architecture/overview/" in stub and len(stub) < 900
         english = (site / "developer" / "architecture" / "overview" / "index.html").read_text(encoding="utf-8")
