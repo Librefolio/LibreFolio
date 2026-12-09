@@ -6,26 +6,28 @@ This section documents the reusable UI components in LibreFolio, organized by fu
 
 The library is split into two architectural layers: **Core UI** (generic atoms and molecules) and **Features** (domain-specific components).
 
-### Core UI
+### 🧱 Core UI
+
 | Component | Details |
 |-----------|---------|
 | **[Core UI overview](core-ui/index.md)** | Modals (`ModalBase`, `ConfirmModal`, sync modals), feedback (`ToastContainer`, `Tooltip`, `InfoBanner`), pickers (`DateRangePicker`), `PageToolbar`, `DataEditor`, atoms and inputs (`PrivacyToggle`, `ExactDecimalInput`, `ExactQuantityInput`, `CompactDurationBadge`), display blocks (`KpiMetricBar`, `KpiDivergingFlowBar`, `RiskMetricCard`, `RiskCardGrid`). Generic building blocks. |
-| **[Buttons](core-ui/buttons.md)** | `Button`, `CloseButton`, `ButtonGroup`, `buttonClasses()` and `use:pressable`: a tap acts on release, a long press, a resting mouse or Tab show the name; toggles, disclosures, links, off with a reason, busy; the button gate and its exceptions. |
-| **[DataTable](core-ui/data-table.md)** | Advanced data grid with sorting, filtering, pagination, sticky columns and column management. |
+| **[Buttons](core-ui/buttons/index.md)** | `Button`, `CloseButton`, `ButtonGroup`, `buttonClasses()` and `use:pressable`: a tap acts on release, a long press, a resting mouse or Tab show the name; toggles, disclosures, links, off with a reason, busy; the button gate and its exceptions. |
+| **[DataTable](core-ui/data-table/index.md)** | Advanced data grid with sorting, filtering, pagination, sticky columns and column management. |
 | **[File Upload & Media](core-ui/file-upload.md)** | `FileUploader`, `ImageCropper`, `ImageEditModal`, `AssetPickerModal`, `LazyImage`. |
-| **[Select & Dropdowns](core-ui/select.md)** | `SimpleSelect`, `SearchSelect` and `TreeSelect` with keyboard navigation, specialized wrappers (`AssetTypeSelect`, `CurrencySearchSelect`, …) and `AssetPickerPanel` on `SelectPopover` + `CheckMenu`. A typed search ranks matches in the option's name or value above matches found only in its description — see [Ranking the matches](core-ui/select.md#ranking-the-matches). |
+| **[Select & Dropdowns](core-ui/select/index.md)** | `SimpleSelect`, `SearchSelect` and `TreeSelect` with keyboard navigation, specialized wrappers (`AssetTypeSelect`, `CurrencySearchSelect`, …) and `AssetPickerPanel` on `SelectPopover` + `CheckMenu`. A typed search ranks matches in the option's name or value above matches found only in its description — see [Ranking the matches](core-ui/select/search-select.md#ranking-the-matches). |
 
-### Features (Domain)
+### 🏷️ Features (Domain)
+
 | Component | Details |
 |-----------|---------|
 | **[Transaction Form](features/transaction-form.md)** | Complex modal for creating/editing transactions with reactive auto-calculation and live WAC preview. |
 | **[Import Wizard](features/import-wizard.md)** | Multi-file staged broker import: duplicate detection (vs DB and in-batch), the file-priority batch resolver, and the N-way compare modal. |
 | **[Brokers](features/brokers/index.md)** | `BrokerCard`, `BrokerForm`, `BrokerModal`, `DeleteBrokerDialog`, and Broker Sharing. |
-| **[Settings](features/settings.md)** | The tab registry and its «Administration» group, `SettingsLayout`, `PreferencesTab`, `GlobalSettingsTab`, `UsersTab` with `LinkShare` (shared links and their address check), `SecurityTab` (the configuration checks, and [their dot](features/settings.md#security-attention-dot) on the sidebar's connection line), `AccountDeletionDialog` (shared by the Profile and Users tabs). |
-| **[Authentication](features/auth.md)** | `LoginCard`, `RegisterCard`, `ForgotPasswordCard`, the account link pages (`LinkStatusCard`, `ResetPasswordCard`), the password-manager contract. |
+| **[Settings](features/settings/index.md)** | The tab registry and its «Administration» group, `SettingsLayout`, `PreferencesTab`, `GlobalSettingsTab`, `UsersTab` with `LinkShare` (shared links and their address check), `SecurityTab` (the configuration checks, and [their dot](features/settings/security-dot.md#security-attention-dot) on the sidebar's connection line), `AccountDeletionDialog` (shared by the Profile and Users tabs). |
+| **[Authentication](features/auth/index.md)** | `LoginCard`, `RegisterCard`, `ForgotPasswordCard`, the account link pages (`LinkStatusCard`, `ResetPasswordCard`), the password-manager contract. |
 | **[Live Prices](features/live-ticker.md)** | How the Assets list (every 60 s) and the asset detail page (every 30 s, one request for the price summary and the chart head) poll `POST /assets/prices/current`, how the polls pause while nobody uses the page, and how a price change is shown. |
-| **[Lots Analysis](features/lots-analysis.md)** | `LotsAnalysisPanel` and its chart/table/modal group: per-lot WAC vs market price, custody Gantt, unified lots table, value/return comparison, custody drill-down modal. |
-| **[Risk UI](features/risk-lab.md)** | The Correlation tab of the Assets page and the Dashboard's Risk tab: the selection, the requests over one shared window, the section frames and notices, and each block's rules. |
+| **[Lots Analysis](features/lots-analysis/index.md)** | `LotsAnalysisPanel` and its chart/table/modal group: per-lot WAC vs market price, custody Gantt, unified lots table, value/return comparison, custody drill-down modal. |
+| **[Risk UI](features/risk-lab/index.md)** | The Correlation tab of the Assets page and the Dashboard's Risk tab: the selection, the requests over one shared window, the section frames and notices, and each block's rules. |
 
 ## 🧭 App Header {: #app-header }
 
@@ -48,11 +50,12 @@ under `prefers-reduced-motion`. The state is published as `data-scroll-state` (`
 `Header.test.ts` tests the state machine, `e2e/layout/header-scroll.spec.ts` the real geometry.
 
 On a phone the sidebar, with its connection line, hides behind the menu button
-(`mobile-menu-toggle`), so the button carries a dot, `mobile-menu-security-dot`, for an insecure
-connection (plan 36) and, since lot N69b, for an administrator's security warnings, with
-`data-severity` `error` or `warning`; its accessible name appends the insecure level and the count.
+(`mobile-menu-toggle`). The button carries a dot, `mobile-menu-security-dot`, for an insecure
+connection and for an administrator's security warnings, with `data-severity` `error` or `warning`;
+its accessible name appends the insecure level and the count.
+
 The header only reads the stores and never asks for the checks: see
-[The sidebar's dot](features/settings.md#security-attention-dot), with its tests.
+[The sidebar's dot](features/settings/security-dot.md#security-attention-dot), with its tests.
 
 ## 📏 Component Guidelines
 

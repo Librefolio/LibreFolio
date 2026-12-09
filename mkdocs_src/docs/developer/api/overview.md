@@ -252,7 +252,7 @@ Returns the **current price** of each asset in a list: the assigned provider's l
 
 **Side effect**: the call is not read-only. A provider quote dated today creates today's `PriceHistory` row (open, high, low and close all equal to the quote) or extends it (`high` and `low` widened, `open` set if missing, `close` replaced). A database fallback is never written back.
 
-This endpoint is used by the Assets list (inline live prices on cards and table rows) and by the asset detail page (price summary and chart head) — see [Live Prices](../frontend/components/features/live-ticker.md#polling).
+This endpoint is used by the Assets list (inline live prices on cards and table rows) and by the asset detail page (price summary and chart head) — see [Live Prices](../frontend/components/features/live-ticker/polling.md#polling).
 
 ### 🔎 `GET /api/v1/assets/provider/search` and `/search/stream` — Asset Search
 

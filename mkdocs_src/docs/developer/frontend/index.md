@@ -167,9 +167,9 @@ Frontend tasks are managed via `dev.py front`:
 
 | Topic                                    | Description                                        |
 |------------------------------------------|----------------------------------------------------|
-| [DataTable](components/core-ui/data-table.md) | Advanced table with sorting, filtering, pagination |
+| [DataTable](components/core-ui/data-table/index.md) | Advanced table with sorting, filtering, pagination |
 | [Toolbar & Responsive Layout](components/core-ui/toolbar.md) | `PageToolbar` shell, threshold-driven tiers, per-page tuning |
 | [FX Chain Algorithm](fx-chain-algorithm.md) | DFS + graphology for multi-step FX routes       |
-| [Authentication](components/features/auth.md) | LoginCard, RegisterCard, ForgotPasswordCard        |
-| [Settings](components/features/settings.md)   | User preferences, profile, and global settings     |
+| [Authentication](components/features/auth/index.md) | LoginCard, RegisterCard, ForgotPasswordCard        |
+| [Settings](components/features/settings/index.md)   | User preferences, profile, and global settings     |
 | [File Upload](components/core-ui/file-upload.md) | File uploader, image crop, asset picker            |

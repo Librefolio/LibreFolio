@@ -214,4 +214,4 @@ Quando qualcosa non va nei dati, la scheda lo dice una volta sola, subito sotto 
 - 📋 **[Elenco asset](index.md)** — la scheda Asset, la sua barra degli strumenti e il suo intervallo di date
 - 🛡️ **[Scheda Rischio della dashboard](../dashboard/risk.md)** — le stesse domande, per il tuo portafoglio
 - 📊 **[Metriche di rischio](../../financial-theory/technical-analysis/risk-metrics/index.md)** — la teoria dietro ogni sezione di questa scheda
-- 🛠️ **[Dettagli tecnici](../../developer/frontend/components/features/risk-lab.md)** — per gli sviluppatori: come funziona questa scheda al suo interno
+- 🛠️ **[Dettagli tecnici](../../developer/frontend/components/features/risk-lab/index.md)** — per gli sviluppatori: come funziona questa scheda al suo interno

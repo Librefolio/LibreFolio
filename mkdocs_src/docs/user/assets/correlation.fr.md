@@ -214,4 +214,4 @@ Lorsque quelque chose ne va pas avec les données, l'onglet le signale une seule
 - 📋 **[Liste des actifs](index.md)** — l'onglet Actifs, sa barre d'outils et sa plage de dates
 - 🛡️ **[Onglet Risque du Tableau de bord](../dashboard/risk.md)** — les mêmes questions, pour votre propre portefeuille
 - 📊 **[Métriques de risque](../../financial-theory/technical-analysis/risk-metrics/index.md)** — la théorie derrière chaque section de cet onglet
-- 🛠️ **[Détails techniques](../../developer/frontend/components/features/risk-lab.md)** — pour les développeurs : comment cet onglet fonctionne à l'intérieur
+- 🛠️ **[Détails techniques](../../developer/frontend/components/features/risk-lab/index.md)** — pour les développeurs : comment cet onglet fonctionne à l'intérieur

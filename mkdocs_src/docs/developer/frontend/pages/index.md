@@ -87,7 +87,7 @@ frontend/src/routes/
   administrator in and goes to `/dashboard`
 - `/verify-email` opens **VerifyEmailCard** and `/confirm-email-change` opens **EmailChangeCard**
   (both in `lib/features/email/`); the token is spent only by the click of its owner
-- Details: [Account Link Pages](../components/features/auth.md#link-pages)
+- Details: [Account Link Pages](../components/features/auth/link-pages.md#link-pages)
 
 ### 👋 Welcome (`/welcome`)
 
@@ -171,7 +171,7 @@ frontend/src/routes/
       every view — there is no plain-click trigger — and is mirrored in `?asset=<id>`;
       `LotsAnalysisPanel` renders inline below, with a slide transition, and scrolls itself into
       view. Its `broker_ids` are the broker filter, or every owned broker with a share above 0%
-    - architecture: [Lots Analysis](../components/features/lots-analysis.md) and the
+    - architecture: [Lots Analysis](../components/features/lots-analysis/index.md) and the
       [Lots Analysis Service](../../backend/transactions/lots_analysis_service.md)
 
 ### 🏦 Brokers (`/brokers`)
@@ -331,7 +331,7 @@ frontend/src/routes/
 </div>
 
 - **Tabs** from the tab registry (`SETTINGS_TABS` and `SETTINGS_TAB_GROUPS`, see
-  [Settings Components](../components/features/settings.md#tab-registry)): Profile, Preferences,
+  [Settings Components](../components/features/settings/tab-registry.md#tab-registry)): Profile, Preferences,
   Plugins and About, then, for a superuser only, the **Administration** group on the right, whose
   tabs show in a second bar: Global Settings, Users, Backup, Email and Security (since lot N69-2 a
   regular user has none of them, so no group).
@@ -345,18 +345,18 @@ frontend/src/routes/
 - **ProfileTab**: Avatar editing via AssetPickerModal, username and email editing, account
   deletion through `AccountDeletionDialog`
 - **PreferencesTab**: Language, currency, theme, and the Onboarding category (guide replays —
-  see [Settings Components](../components/features/settings.md))
+  see [Settings Components](../components/features/settings/index.md))
 - **GlobalSettingsTab**: superusers only, behind an edit lock (see
-  [Settings Components](../components/features/settings.md#globalsettingstab-admin-only)); the
+  [Settings Components](../components/features/settings/global-settings.md#globalsettingstab-admin-only)); the
   values stay readable through the API by every signed-in user, whose app reads them
 - **AboutTab**: Version info (from Git tag), system info
 - **UsersTab**: superusers only — the accounts of the instance, each with its avatar, and the open
   invitations, with the invitation, reset-link and deletion dialogs (see
-  [Settings Components](../components/features/settings.md#userstab))
+  [Settings Components](../components/features/settings/users.md#userstab))
 - **SecurityTab**: superusers only — the configuration checks of the instance
   (`GET /security/checks`) and the browser's open-registration check, most severe first, with
   **Check again** and the passed checks folded below (see
-  [Settings Components](../components/features/settings.md#securitytab))
+  [Settings Components](../components/features/settings/security.md#securitytab))
 - **PasswordChangeModal** from profile
 - Mobile responsive with dropdown category selector
 

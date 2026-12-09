@@ -88,7 +88,7 @@ operation mixins:
 - **Provider Assignment**: Link an asset to a provider (e.g., "AAPL" → "yfinance").
 - **Price Sync**: 3-phase pipeline: PREPARE → FETCH → PERSIST (see [Data Flow](#data-flow-sync-pipeline) below).
 - **Price Query**: DB-only bulk query with backward-fill via `POST /assets/prices/query`.
-- **Current Price**: Bulk live-price endpoint via `POST /assets/prices/current`. Calls each asset's provider `get_current_value()` with DB fallback, and serves, caches and writes a quote only as the price columns keep it ([Current Quotes and Today's OHLC](#current-quotes-and-todays-ohlc)). Polled by the Assets list and the asset detail page for their [live prices](../../frontend/components/features/live-ticker.md#polling).
+- **Current Price**: Bulk live-price endpoint via `POST /assets/prices/current`. Calls each asset's provider `get_current_value()` with DB fallback, and serves, caches and writes a quote only as the price columns keep it ([Current Quotes and Today's OHLC](#current-quotes-and-todays-ohlc)). Polled by the Assets list and the asset detail page for their [live prices](../../frontend/components/features/live-ticker/polling.md#polling).
 - **Event Sync**: Persist asset events from providers into the `asset_events` table, filtered by `provider_assignment_id` (manual events survive sync).
 - **Probe**: Dry-run provider config testing via `probe_provider_config()`.
 
@@ -586,7 +586,7 @@ the `original_*` fields, and the rate's date is recorded in
 native price and currency, and the result's `errors` lists the failures, deduplicated and capped at
 ten plus one "… and N more" line. The query never registers an FX pair: the asset page reports
 the pair through its `requiredFxPairs` banners, and its comparison loader drops those points (see
-[Chart internals](../../frontend/components/charts.md#asset-detail-page-sync-and-comparison-sync)).
+[Chart internals](../../frontend/components/charts/detail-charts.md#asset-detail-page-sync-and-comparison-sync)).
 
 ### 👁️ Series Read by Observation {: #price-query-observation }
 

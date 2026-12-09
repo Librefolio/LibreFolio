@@ -97,4 +97,4 @@ These settings and your signals are remembered for this asset, in this browser. 
 - 📐 **[Measures](measures.md)** — Measure price differences
 - 📅 **[Events](events.md)** — Understand event markers
 - 📚 **[Returns & Growth Rates](../../../financial-theory/fundamentals/returns.md)** — How simple, annualized and rolling returns are calculated
-- 🛠️ **[Chart internals](../../../developer/frontend/components/charts.md)** — For developers: the two modes, where the chart state lives, and how the page syncs
+- 🛠️ **[Chart internals](../../../developer/frontend/components/charts/index.md)** — For developers: the two modes, where the chart state lives, and how the page syncs

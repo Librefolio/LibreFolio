@@ -70,7 +70,7 @@ graph TD
 - The Settings tabs come from a registry (`settingsTabs.ts`, release 1.3, workstream A, lot A3, 15/10): the page
   names no tab, so a workstream adds its tab with one entry (`id`, `order`, `visible(ctx)`, `props(ctx)`,
   `alignEnd`), and an admin-only tab is hidden from everyone else. How-to in the developer page
-  `frontend/components/features/settings.md#tab-registry`.
+  `frontend/components/features/settings/tab-registry.md#tab-registry`.
 
 ## Known problems / limitations
 
@@ -97,7 +97,7 @@ graph TD
 | i18n translations | `frontend/src/lib/i18n/base/{en,it,fr,es}.json` |
 | Settings page (runtime of the tab registry) | `frontend/src/routes/(app)/settings/+page.svelte` |
 | Settings tab registry | `frontend/src/lib/features/settings/settingsTabs.ts` |
-| Settings components mkdocs | `mkdocs_src/docs/developer/frontend/components/features/settings.md` |
+| Settings components mkdocs | `mkdocs_src/docs/developer/frontend/components/features/settings/index.md` |
 | Global settings API | `backend/app/api/v1/settings.py` |
 | Global settings service | `backend/app/services/accounts/global_settings_service.py` |
 | Onboarding engine | `frontend/src/lib/features/onboarding/onboardingGuide.svelte.ts` |

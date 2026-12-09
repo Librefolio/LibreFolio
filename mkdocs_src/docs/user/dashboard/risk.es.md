@@ -185,4 +185,4 @@ Una cifra de riesgo es tan buena como los precios que la respaldan. Cuando falta
 - 📚 **[Métricas de riesgo](../../financial-theory/technical-analysis/risk-metrics/index.md)** — la teoría detrás de cada cifra; el icono de libro de cada bloque la abre
 - 📊 **[Panel](index.md)** — las otras pestañas, el rango de fechas, la moneda y el filtro de brókeres
 - 🏦 **[Brókeres](../brokers/index.md)** — la página de cada bróker, con su propia pestaña Riesgo
-- 🛠️ **[Detalles técnicos](../../developer/frontend/components/features/risk-lab.md#dashboard-risk-tab)** — para desarrolladores: cómo funciona esta pestaña por dentro
+- 🛠️ **[Detalles técnicos](../../developer/frontend/components/features/risk-lab/dashboard-risk-tab.md#dashboard-risk-tab)** — para desarrolladores: cómo funciona esta pestaña por dentro

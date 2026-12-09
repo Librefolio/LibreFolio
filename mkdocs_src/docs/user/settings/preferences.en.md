@@ -193,4 +193,4 @@ be looking at.
 - ⚙️ **[Settings Overview](index.md)** — General settings summary
 - ℹ️ **[About](about.md)** — Version info, plugins, and changelog
 - 🛡️ **[Global Settings](../../admin/settings.md)** — Administrator options and scheduler
-- 🛠️ **[Settings components](../../developer/frontend/components/features/settings.md)** — How this tab and its Onboarding list are built (for developers)
+- 🛠️ **[Settings components](../../developer/frontend/components/features/settings/index.md)** — How this tab and its Onboarding list are built (for developers)

@@ -486,7 +486,7 @@ passed is never changed nor removed, so a charge on another asset is not linked.
 
 **Reimport.** The link is not part of the [duplicate key](#deduplication-logic): a row emitted with a link meets the
 same row saved without one, so a file imported before is recognised as before. A reimport never links rows already
-saved: a charge whose parent is skipped as a duplicate arrives as a row of its own ([Import Wizard, linked charges](../../frontend/components/features/import-wizard.md#review-linked-charges)).
+saved: a charge whose parent is skipped as a duplicate arrives as a row of its own ([Import Wizard, linked charges](../../frontend/components/features/import-wizard/step-components.md#review-linked-charges)).
 A version that changes a trade's **amount** (a commission split out of it) breaks that recognition for the old trades,
 which would count twice: bump `plugin_version` and add a CHANGELOG line under ⚠️ Breaking changes asking the user to
 delete those transactions and import the files again, as Danske Bank 1.2.0 does.

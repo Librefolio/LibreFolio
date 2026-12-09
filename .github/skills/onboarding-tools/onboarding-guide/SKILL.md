@@ -70,8 +70,8 @@ This skill is intentionally **high-level and durable**. For the current contract
 - **Developer docs** — start from `mkdocs_src/docs/developer/frontend/onboarding.md` (the
   fifteen flows, architecture, layout gate, anchors and stalls, browser-stored positions and
   replays, backend endpoints, accounts older than 1.2.0, and the add-a-guide checklist). For the
-  Import guide specifics: `…/components/features/import-wizard.md#import-guide-wiring` and
-  `#guide-anchor-stall`; for the Settings replay UI: `…/components/features/settings.md`.
+  Import guide specifics: `…/components/features/import-wizard/onboarding-guide.md#import-guide-wiring` and
+  `#guide-anchor-stall`; for the Settings replay UI: `…/components/features/settings/preferences.md`.
 - **User docs** — `mkdocs_src/docs/user/settings/preferences.en.md` (*Onboarding and guides*).
 - **Reference code** — `frontend/src/lib/features/onboarding/` (guide controller, catalog,
   anchors), `frontend/src/lib/stores/app/onboarding.svelte.ts` (progress and stored replays),
