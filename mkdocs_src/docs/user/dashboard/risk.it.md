@@ -185,4 +185,4 @@ Un valore di rischio è affidabile solo quanto i prezzi su cui si basa. Quando i
 - 📚 **[Metriche di rischio](../../financial-theory/technical-analysis/risk-metrics/index.md)** — la teoria dietro ogni valore; l'icona a forma di libro di ogni blocco la apre
 - 📊 **[Dashboard](index.md)** — le altre schede, l'intervallo di date, la valuta e il filtro broker
 - 🏦 **[Broker](../brokers/index.md)** — la pagina di ogni broker, con la propria scheda Rischio
-- 🛠️ **[Dettagli tecnici](../../developer/frontend/components/features/risk-lab.md#dashboard-risk-tab)** — per gli sviluppatori: come funziona questa scheda al suo interno
+- 🛠️ **[Dettagli tecnici](../../developer/frontend/components/features/risk-lab/dashboard-risk-tab.md#dashboard-risk-tab)** — per gli sviluppatori: come funziona questa scheda al suo interno

@@ -97,4 +97,4 @@ Queste impostazioni e i tuoi segnali vengono memorizzati per questo asset, in qu
 - 📐 **[Misure](measures.md)** — Misura le differenze di prezzo
 - 📅 **[Eventi](events.md)** — Comprendi i marcatori degli eventi
 - 📚 **[Rendimenti e tassi di crescita](../../../financial-theory/fundamentals/returns.md)** — Come vengono calcolati i rendimenti semplici, annualizzati e mobili
-- 🛠️ **[Interni del grafico](../../../developer/frontend/components/charts.md)** — Per gli sviluppatori: le due modalità, dove risiede lo stato del grafico e come la pagina si sincronizza
+- 🛠️ **[Interni del grafico](../../../developer/frontend/components/charts/index.md)** — Per gli sviluppatori: le due modalità, dove risiede lo stato del grafico e come la pagina si sincronizza

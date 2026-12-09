@@ -113,7 +113,7 @@ A restart empties every worker's caches.
 status whatever the lock, and the per-row **Clear** buttons and **Clear all** are gated by the
 `canEdit` prop, which mirrors the Global-settings lock — destructive actions for unlocked admins
 only. The status endpoint itself still answers any authenticated user. See
-[Settings components](../frontend/components/features/settings.md).
+[Settings components](../frontend/components/features/settings/index.md).
 
 ## 🧪 Tests
 

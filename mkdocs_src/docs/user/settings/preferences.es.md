@@ -193,4 +193,4 @@ estar mirando.
 - ⚙️ **[Resumen de configuración](index.md)** — Resumen de la configuración general
 - ℹ️ **[Acerca de](about.md)** — Información de versión, plugins y registro de cambios
 - 🛡️ **[Configuración global](../../admin/settings.md)** — Opciones del administrador y planificador
-- 🛠️ **[Componentes de configuración](../../developer/frontend/components/features/settings.md)** — Cómo se construyen esta pestaña y su lista de Introducción (para desarrolladores)
+- 🛠️ **[Componentes de configuración](../../developer/frontend/components/features/settings/index.md)** — Cómo se construyen esta pestaña y su lista de Introducción (para desarrolladores)

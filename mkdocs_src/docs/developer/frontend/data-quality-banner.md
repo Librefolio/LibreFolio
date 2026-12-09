@@ -105,7 +105,7 @@ onaction?: (action: string, target: string | null, issue: DataQualityIssue) => v
 `origin` of its `fx.rates.synced` event: `dashboard-banner` by default, `lots-banner` for the lots panel's instance
 (project 69, L4). The lots panel offers `add_fx_pair`, `sync_fx_pair` and `sync_stale_fx` only; its instance reads the
 panel's issues and stale pairs, and its forced reload asks the panel's analyses again and tells the host view to reload
-its report (see [Lots Analysis](components/features/lots-analysis.md)).
+its report (see [Lots Analysis](components/features/lots-analysis/index.md)).
 
 In grouped mode, `navigate_asset` renders one chip per affected asset (`data-quality-nav-asset-{id}`) and `add_fx_pair` / `navigate_fx` one chip per FX pair (`data-quality-fx-pair-{pair}`); every other action, `sync_fx_pair` and `sync_asset_prices` included, renders a single CTA button at the top of its category. While a sync request runs, the dashboard passes the issue's code as the `busyCode` prop: that issue's CTA button shows a spinner and stays disabled until the request settles. The CTA test id (`data-quality-cta-{code}`) and `busyCode` are keyed by the issue code alone; the per-item chips take no `busyCode`.
 

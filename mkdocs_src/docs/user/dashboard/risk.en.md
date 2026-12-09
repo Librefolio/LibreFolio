@@ -185,4 +185,4 @@ A risk figure is only as good as the prices behind it. When data is missing or o
 - 📚 **[Risk Metrics](../../financial-theory/technical-analysis/risk-metrics/index.md)** — the theory behind every figure; each block's book icon opens it
 - 📊 **[Dashboard](index.md)** — the other tabs, the date range, the currency and the broker filter
 - 🏦 **[Brokers](../brokers/index.md)** — each broker's page, with its own Risk tab
-- 🛠️ **[Technical details](../../developer/frontend/components/features/risk-lab.md#dashboard-risk-tab)** — for developers: how this tab works inside
+- 🛠️ **[Technical details](../../developer/frontend/components/features/risk-lab/dashboard-risk-tab.md#dashboard-risk-tab)** — for developers: how this tab works inside

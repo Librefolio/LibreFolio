@@ -97,4 +97,4 @@ Esta configuración y tus señales se recuerdan para este activo, en este navega
 - 📐 **[Medidas](measures.md)** — Mide diferencias de precios
 - 📅 **[Eventos](events.md)** — Comprende los marcadores de eventos
 - 📚 **[Rentabilidades y tasas de crecimiento](../../../financial-theory/fundamentals/returns.md)** — Cómo se calculan las rentabilidades simples, anualizadas y móviles
-- 🛠️ **[Funcionamiento interno del gráfico](../../../developer/frontend/components/charts.md)** — Para desarrolladores: los dos modos, dónde vive el estado del gráfico y cómo se sincroniza la página
+- 🛠️ **[Funcionamiento interno del gráfico](../../../developer/frontend/components/charts/index.md)** — Para desarrolladores: los dos modos, dónde vive el estado del gráfico y cómo se sincroniza la página

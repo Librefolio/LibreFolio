@@ -165,7 +165,7 @@ Besides the broker roles, every account carries one system-wide flag, `users.is_
   under the write lock since lot A-52: see [Decided under the write lock](#decided-under-the-lock)), with
   `detail` `{"error_code": "LAST_ADMIN", "message": "Cannot delete account: you are the last active administrator"}`
   since lot A-16 (a bare sentence before); the deletion dialog words it with its own key
-  ([Account Errors](../frontend/components/features/settings.md#account-errors)). The
+  ([Account Errors](../frontend/components/features/settings/account-deletion.md#account-errors)). The
   administrator API deletes no administrator, active or not: `DELETE /api/v1/users/{user_id}` answers
   `409` `DEMOTE_FIRST` until the account is demoted ([Deleting an Account](#admin-account-deletion)),
   except for the initial administrator waiting for its setup, which cannot be demoted and is deleted
@@ -589,7 +589,7 @@ database, in `GET /users` and in the answer of a `PATCH`, a live link and an exp
 its own tests, listed in [Address Probe](security.md#address-probe).
 
 The web pages of the links, `/invite` and `/reset-password`, are in
-[Authentication Components](../frontend/components/features/auth.md#link-pages).
+[Authentication Components](../frontend/components/features/auth/link-pages.md#link-pages).
 
 The administrator's side is in [Global Settings](../../admin/settings.md), section «Who Can Sign Up»;
 [Configuration](../../admin/configuration.md), section «Accounts and Sign-ups»; and
@@ -803,7 +803,7 @@ holds no place, as any inactive account.
   of **Reactivate**, **Remove administrator** turned off with the reason `pending-setup`, **Delete**
   enabled (on a protected account, all three are off with the reason `protected`); and a hint that
   names `dev.py user setup-link`
-  ([UserRow](../frontend/components/features/settings.md#userrow)).
+  ([UserRow](../frontend/components/features/settings/users.md#userrow)).
 - No route issues a new setup link: in release 1.3 the command line does (backlog).
 
 **Cancelling the setup link** (lot A-43). Deactivating the waiting administrator cancels the link
@@ -849,8 +849,8 @@ well ([Deleting an Account](#admin-account-deletion), [Superusers and the User C
 
 **The web page.** The link opens `/setup`, an anonymous page that reads the token from the fragment,
 inspects it with the purpose `admin_setup`, then spends it with `POST /auth/setup` from
-[`SetupCard`](../frontend/components/features/auth.md#setupcard), and enters the app signed in:
-[Account Link Pages](../frontend/components/features/auth.md#link-pages).
+[`SetupCard`](../frontend/components/features/auth/link-cards.md#setupcard), and enters the app signed in:
+[Account Link Pages](../frontend/components/features/auth/link-pages.md#link-pages).
 
 How the setup link is protected (stored by its hash, single use, logged once by design) is in
 [Links in Use](security.md#account-token-links).

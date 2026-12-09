@@ -472,7 +472,7 @@ unchanged. Override it when the user should read your reason in their own langua
 
 **In the import wizard.** Right after an upload, the wizard asks the endpoint about the broker's
 default import plugin. When that plugin refuses the file, the wizard shows the reason under *Notes
-from the plugin* in its [wrong-broker prompt](../../frontend/components/features/import-wizard.md#broker-mismatch),
+from the plugin* in its [wrong-broker prompt](../../frontend/components/features/import-wizard/broker-mismatch.md#broker-mismatch),
 translated as `importWizard.parseRefusal.<code>`, with `context` as its parameters, and falls back
 to the English `message` when the refusal has no code or the code no translation. A plugin that
 `context` names by `plugin_code` gets its name in the UI language as `plugin_name`, from its
@@ -727,7 +727,7 @@ backend/app/services/brim_providers/
 ```
 
 Restart the app: the `BRIMProviderRegistry` finds the folder, loads `plugin.py` as
-`backend.app.services.brim_providers.broker_mybroker.plugin`, and registers the class. The plugin will appear in the [ImportPluginSelect](../../frontend/components/core-ui/select.md#importpluginselect) dropdown, under its English `provider_name` until it has its [catalogue keys](#plugin-name-i18n). How discovery reads a folder, and the gate that keeps every plugin in one, are in [Plugin Folder Layout](registry_pattern.md#plugin-layout).
+`backend.app.services.brim_providers.broker_mybroker.plugin`, and registers the class. The plugin will appear in the [ImportPluginSelect](../../frontend/components/core-ui/select/domain-selects.md#importpluginselect) dropdown, under its English `provider_name` until it has its [catalogue keys](#plugin-name-i18n). How discovery reads a folder, and the gate that keeps every plugin in one, are in [Plugin Folder Layout](registry_pattern.md#plugin-layout).
 
 - **The folder is the code.** Name the folder exactly as `provider_code` returns: the UI reads the
   plugin's texts under `brimPlugins.<code>`, the fragment that holds them is the folder's, and
@@ -1490,7 +1490,7 @@ securities export and an account export, version 2.0.0). They share a core
 [Where Crédit Agricole differs](#report-set-ca). The framework lives in `backend/app/services/brim/brim_report_sets.py` (members, preview, combine, history
 start) and `backend/app/services/brim/brim_gap_fix.py` (the corrections), the schemas in
 `backend/app/schemas/brim.py`, and the wizard side in
-[Import Wizard → Report sets](../../frontend/components/features/import-wizard.md#report-sets).
+[Import Wizard → Report sets](../../frontend/components/features/import-wizard/report-sets.md#report-sets).
 
 ```mermaid
 sequenceDiagram
@@ -1635,7 +1635,7 @@ such choice: the wizard derives the list from the user's choices and from the me
 analysis, `FilesTable` (the Files page, a broker's *Uploaded Reports*) from the memory alone, and
 the memory is read back from `GET /files` (notably `derived_from`, `status`, `processed_at` and
 `parsed_plugin_code`) —
-[Import Wizard → The memory of the last analysis](../../frontend/components/features/import-wizard.md#set-memory).
+[Import Wizard → The memory of the last analysis](../../frontend/components/features/import-wizard/set-reading.md#set-memory).
 
 **How the user changes a set: one rule for every report-set plugin.** The wizard applies it, so a
 plugin has nothing to implement, but it is the contract every set lives in:
@@ -1651,7 +1651,7 @@ plugin has nothing to implement, but it is the contract every set lives in:
   of the set, so `/sets/preview` and `/sets/combine` would read its unticked members too.
 
 A file taken out by mistake goes back when the set's plugin is chosen for it again
-([Import Wizard → How a set is read](../../frontend/components/features/import-wizard.md#set-read-as)).
+([Import Wizard → How a set is read](../../frontend/components/features/import-wizard/set-reading.md#set-read-as)).
 
 All routes live under `/api/v1/brokers/import`. The upload, `/sets/preview`, `/sets/combine` and the
 parse require EDITOR or OWNER access on their broker (the parse on the file's broker and on the
@@ -1683,7 +1683,7 @@ caller may see ([Who reaches a report file](../../backend/brim/architecture.md#f
   stable codes; and `complete`. The three history fields come from one read of the tagged
   transactions (`_tagged_dates`), which also gives the dates of the earlier gap-fix corrections;
   the wizard's set card draws that history from H0 to `history_end`, with its count
-  ([Import Wizard → Report sets](../../frontend/components/features/import-wizard.md#report-sets)).
+  ([Import Wizard → Report sets](../../frontend/components/features/import-wizard/report-sets.md#report-sets)).
   It writes nothing. An unknown plugin or a batch without members answers 404 — so does an
   `exclude_file_ids` that leaves no member (`members_not_found`) — and a single-file plugin 400.
   An id in `exclude_file_ids` that is not an original of that broker and batch is refused rather
@@ -2046,7 +2046,7 @@ build until the change is moved to its source.
   broker form's **Default Import Plugin** and the wizard's **Plugin** column: the name as the
   label; the description under each option, under the select and in its search), the import
   wizard (the **Parse** table, the report-set card, the missing-export warning and the
-  [wrong-broker prompt](../../frontend/components/features/import-wizard.md#broker-mismatch)) and
+  [wrong-broker prompt](../../frontend/components/features/import-wizard/broker-mismatch.md#broker-mismatch)) and
   **Settings → About** (the name).
 - **Without keys** — a plugin the catalogues do not know yet — both helpers fall back to the
   plugin's own English text: the plugin still shows, in English.

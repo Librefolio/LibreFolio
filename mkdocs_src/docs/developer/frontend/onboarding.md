@@ -121,7 +121,7 @@ one state.
 Before the loaders, as soon as `load()` knows the user — right after its guard on the user id, and
 before it returns early for a user already loaded — it calls `startOpenRegistrationNotice()`, a
 dependency of `createAppBootstrap()` like the loaders. The default calls the
-[open-registration warning](components/features/auth.md#open-registration-notice)'s
+[open-registration warning](components/features/auth/after-login.md#open-registration-notice)'s
 `startOpenRegistrationNotice()` without arguments and ignores the stop function it returns. So the
 warning starts even when a loader fails or hangs, and never without a user. Every `load()` may call
 it: only the first start watches.
@@ -160,7 +160,7 @@ Every path ends in `onboardingGuide.maybeStartIntro(returnTo)`: the page then mo
 `/dashboard` if the tour starts, and to `returnTo` otherwise.
 
 Under its card, `WelcomePage.svelte` shows the instance's legal notice,
-[`LegalNotice`](components/features/settings.md#legal-notice) (F09). It frames the page and is not
+[`LegalNotice`](components/features/settings/about.md#legal-notice) (F09). It frames the page and is not
 part of the flow, with no anchor and no step: adding it changed no version in
 `ONBOARDING_FLOW_VERSIONS`, so the Welcome did not come back for anyone.
 
@@ -232,7 +232,7 @@ Import guide as *Pending* after a first import.
 
 The Import guide's wiring, including its hand-off to the bulk editor for `import.bulk`, is
 documented with the wizard in
-[Onboarding: the contextual import guide](components/features/import-wizard.md#import-guide-wiring).
+[Onboarding: the contextual import guide](components/features/import-wizard/onboarding-guide.md#import-guide-wiring).
 
 ### 🎯 Anchors and stalls {: #anchors }
 
@@ -292,7 +292,7 @@ For tests, the coachmark root (`data-testid="onboarding-coachmark"`) exposes `da
 `data-geometry-state` (`waiting`, `revalidating`, `stable`), and the panel
 (`onboarding-coachmark-panel`) carries `data-subdued`. The complete rules, and the
 page-author rule for tabs and collapsed panels, are in
-[Anchor presence and stalls](components/features/import-wizard.md#guide-anchor-stall).
+[Anchor presence and stalls](components/features/import-wizard/onboarding-guide.md#guide-anchor-stall).
 
 ### 📱 Desktop and mobile {: #mobile }
 
@@ -382,7 +382,7 @@ flows in groups written by hand (setup, core, transactions, broker, fx, asset, t
 
 A replay never calls the onboarding complete or skip endpoints: its **Finish** and **X** only
 update or delete the stored key, so the server status does not change. The Settings components are
-documented in [Settings](components/features/settings.md).
+documented in [Settings](components/features/settings/index.md).
 
 ## 🔕 Deferred popups {: #deferred-popups }
 
@@ -612,6 +612,6 @@ Some E2E specs list the flows by hand, `frontend/e2e/settings.spec.ts` and
 - [Getting Started](../../user/getting-started.md) — Welcome and the guides, from the user's side
 - [User Preferences](../../user/settings/preferences.md) — the Onboarding replay list
 - [Import Wizard](components/features/import-wizard.md) — the step-managed Import guide
-- [Settings](components/features/settings.md) — the Settings components, replay section included
+- [Settings](components/features/settings/index.md) — the Settings components, replay section included
 - [Users & Access](../architecture/database/users_access.md) — the database tables
 - [Internationalization](i18n.md) — managing the translation catalogues

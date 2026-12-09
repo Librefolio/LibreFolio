@@ -126,7 +126,7 @@ The loop logs each report, `Scheduler run finished` with the reason, the status 
 
 ## ⏳ Catch-up Progress {: #price-refresh }
 
-A run at startup, on a return or for a wake-up is a **catch-up** (`CATCH_UP_REASONS`): the run a user may be waiting for, after the server started, woke up or went a minute without requests. While one of its jobs runs, the web app shows the notice **Updating prices…**: [Updating prices…](../frontend/components/features/live-ticker.md#price-refresh) tells the web app's side. A `tick` is never a catch-up: the notice would come back every few minutes. The server tells the web app in two ways, both read from one tracker, `PRICE_REFRESH`:
+A run at startup, on a return or for a wake-up is a **catch-up** (`CATCH_UP_REASONS`): the run a user may be waiting for, after the server started, woke up or went a minute without requests. While one of its jobs runs, the web app shows the notice **Updating prices…**: [Updating prices…](../frontend/components/features/live-ticker/price-refresh.md#price-refresh) tells the web app's side. A `tick` is never a catch-up: the notice would come back every few minutes. The server tells the web app in two ways, both read from one tracker, `PRICE_REFRESH`:
 
 * the header `X-LibreFolio-Price-Refresh` (`PRICE_REFRESH_HEADER`), `starting` or `running`, on every `/api/` answer while a catch-up is pending;
 * `GET /api/v1/system/price-refresh`, which the web app asks every 3 s once it has seen the header, until the answer is `idle`.
@@ -179,7 +179,7 @@ The mechanism is generic: `activity.py` imports nothing from the scheduler, and 
 
 `GET /api/v1/system/price-refresh` (`backend/app/api/v1/system/price_refresh.py`, one module of the `system` package, like `wake.py`) answers the tracker's state, `PriceRefreshResponse` (`backend/app/schemas/sleep_wake.py`). It reads the same tracker as the header, so the two agree.
 
-* **Signed-in users only**, any role: `get_current_user` answers `401` without a valid session, and the answer tells nothing about anyone's data. On a blocked instance the route is not on the allow-list: a signed-in user gets the `423` of the [Instance Block](../architecture/security.md#instance-block). The web app stops asking at the first `4xx` ([After a 4xx](../frontend/components/features/live-ticker.md#price-refresh-4xx)).
+* **Signed-in users only**, any role: `get_current_user` answers `401` without a valid session, and the answer tells nothing about anyone's data. On a blocked instance the route is not on the allow-list: a signed-in user gets the `423` of the [Instance Block](../architecture/security.md#instance-block). The web app stops asking at the first `4xx` ([After a 4xx](../frontend/components/features/live-ticker/price-refresh.md#price-refresh-4xx)).
 * **A request of the user.** For the activity record it counts like any route but the probes, the wake-up and the hosting panel's routes: while the web app asks, the idle suspension sees a user.
 
 | Field | What it holds |
@@ -254,7 +254,7 @@ The scheduler runs three types of background jobs, defined in `backend/app/servi
 
 ### ⏱️ 1. Current Price Refresh
 
-* **Purpose:** Keeps the current prices of all active assets that have a price provider up-to-date. This updates the local pricing cache, feeding the frontend's [live prices](../frontend/components/features/live-ticker.md#polling) on the Assets list and the asset detail page.
+* **Purpose:** Keeps the current prices of all active assets that have a price provider up-to-date. This updates the local pricing cache, feeding the frontend's [live prices](../frontend/components/features/live-ticker/polling.md#polling) on the Assets list and the asset detail page.
 * **Frequency:** Defined by `scheduler_current_price_frequency_minutes` (default: every 10 minutes).
 * **Execution:** Calls `AssetSourceManager.get_current_prices_bulk()` (concurrency 3) on every active asset that has a provider assignment.
 
@@ -313,6 +313,6 @@ History-sync times and days are stored as local wall-clock values in `scheduler_
 ## 🔗 Related
 
 * 📡 **[Live Prices](../frontend/components/features/live-ticker.md)** — How the Assets list and the asset detail page poll current prices
-* ⏳ **[Updating prices…](../frontend/components/features/live-ticker.md#price-refresh)** — How the web app follows a catch-up, and its notice
+* ⏳ **[Updating prices…](../frontend/components/features/live-ticker/price-refresh.md#price-refresh)** — How the web app follows a catch-up, and its notice
 * 💰 **[Asset Architecture](assets/architecture.md)** — Pricing provider pipelines and sync steps
 * ⚙️ **[Settings System](../architecture/settings.md)** — Dynamic global configuration variables

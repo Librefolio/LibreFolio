@@ -58,7 +58,7 @@ The gate follows static runtime imports only: `import type` is erased (an
 `import {type X}` is not: `verbatimModuleSyntax` keeps it), and a dynamic `import()`,
 which loads its module only when it runs, is not followed. A module that needs runes
 on that path is therefore loaded with `import()` where it is used, as the
-[price-refresh notice](../../frontend/components/features/live-ticker.md#price-refresh-notice)
+[price-refresh notice](../../frontend/components/features/live-ticker/price-refresh.md#price-refresh-notice)
 is, or keeps its state in a plain module behind a reactive face, as the
 [instance block](../../frontend/state/app-state.md#instance-block) does.
 

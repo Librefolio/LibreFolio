@@ -434,4 +434,4 @@ into no other table), an upgrade interrupted half way, and that `SQLModel.metada
 - 🎟️ [Single-use Account Tokens](../security.md#account-tokens) — How the tokens of `account_tokens` are issued, checked, spent and revoked
 - ✉️ [Registration, Invitations and the Admin API](../access_control.md#registration) — Who may register, the user limit, invitations and reset links
 - 🚪 [From login to the first guide](../../frontend/onboarding.md#layout-gate) — How the app loads onboarding progress, sends the user to Welcome while it is due, and completes or skips it
-- 🧑‍🏫 [The contextual import guide](../../frontend/components/features/import-wizard.md#import-guide-wiring) — The step-managed `import_guide` flow in the Import Wizard
+- 🧑‍🏫 [The contextual import guide](../../frontend/components/features/import-wizard/onboarding-guide.md#import-guide-wiring) — The step-managed `import_guide` flow in the Import Wizard
