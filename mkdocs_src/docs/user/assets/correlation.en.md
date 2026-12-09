@@ -29,6 +29,7 @@ The card at the top answers *which assets are compared?* Each chip is one select
 **How to read it**
 
 - **Add assets with the +**, remove one with its **×**, or change many at once with **Select all**, **Deselect all**, **Invert** and **My assets** — up to **100 assets**.
+- **My assets** opens a menu: **All my holdings**, or one broker under **By broker**. Your choice replaces the selection with the assets held on the last day of the period.
 - **The counter** — *3 in the analysis, of 42 that can be analysed* — counts the selected assets being analysed, out of all those that could be over the period set in the toolbar.
 - **A dashed chip** cannot be analysed in this period: it stays selected, but out of the results. **An amber chip** is analysed, with a warning. Hover or tap a chip to read why.
 - **If the period leaves some assets without prices**, an amber strip offers **Use the period in which all have prices**, which moves the page's dates to fit them all.
@@ -204,7 +205,7 @@ When something is wrong with the data, the tab says so once, right below the sel
 - **One period for all the assets.** Every figure covers the same days for every selected asset, so the rows can be compared. An asset with a shorter history shortens that period for all of them, and their figures change: this is expected → [Data Quality](../../financial-theory/technical-analysis/risk-metrics/data-quality.md#alignment-what-missing-data-actually-costs)
 - **One currency.** Returns are measured in your **Default Currency**, set in [Preferences](../settings/preferences.md) (the instance's default if you never chose one), exchange-rate moves included.
 - **A dash is not a zero.** The figure could not be measured for that asset over this period; hover or tap it to read why.
-- **The risk-free rate**, beside **Compare with**, is what you could earn without taking risk: 0% until you set it, applied when you press Enter or leave the field. Sharpe and Sortino count the return above it; **Gains / losses** and the semi-deviation count from it, and their sentences name the rate they used. It is one value for every risk page. The ⓘ beside it suggests where to read one: the latest yield of a short government bill → [Sharpe Ratio](../../financial-theory/technical-analysis/risk-metrics/sharpe-ratio.md)
+- **The risk-free rate**, beside **Compared with**, is what you could earn without taking risk: 0% until you set it, applied when you press Enter or leave the field. Sharpe and Sortino count the return above it; **Gains / losses** and the semi-deviation count from it, and their sentences name the rate they used. It is one value for every risk page. The ⓘ beside it suggests where to read one: the latest yield of a short government bill → [Sharpe Ratio](../../financial-theory/technical-analysis/risk-metrics/sharpe-ratio.md)
 - **Another page, another figure.** Another page or another selection measures over different days: compare figures only when they cover the same period.
 
 ---

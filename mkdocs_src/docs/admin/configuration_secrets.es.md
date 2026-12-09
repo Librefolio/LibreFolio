@@ -16,6 +16,7 @@ Qué debe permanecer privado en una instalación de LibreFolio: las opciones que
 | `LIBREFOLIO_INSTANCE_KEY` | `LIBREFOLIO_INSTANCE_KEY_FILE` | La [clave de instancia](#instance-key). Sin definir: LibreFolio crea una en el directorio de datos. |
 | `LIBREFOLIO_WEB_LINK_FINDER_API_KEY` | `LIBREFOLIO_WEB_LINK_FINDER_API_KEY_FILE` | La clave de un servicio de búsqueda de pago, para el motor `apikey` de la [búsqueda web](configuration_accounts.md#optional-web-search-for-new-assets). |
 | `LIBREFOLIO_SMTP_PASSWORD` | `LIBREFOLIO_SMTP_PASSWORD_FILE` | La contraseña del servidor SMTP que envía los correos de LibreFolio: [Correo electrónico](email.md). |
+| `LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN` | `LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN_FILE` | El token del enlace de configuración del administrador inicial: [El administrador inicial](configuration_accounts.md#initial-admin). |
 
 Un plugin puede tener secretos propios, como la clave de API de una fuente de datos de pago: [Configuración de los plugins](#plugin-settings).
 
@@ -205,7 +206,7 @@ Una configuración guardada dentro de LibreFolio se conserva en la base de datos
 | --- | --- |
 | Aún tienes la clave antigua | Vuelve a ponerla, antes de que alguien introduzca los secretos de nuevo ([La clave de instancia](#instance-key) explica por qué). |
 | Ya no la tienes | Vuelve a introducir cada secreto en **Configuración › Plugins**. |
-| Quieres llevarlos a otra instalación, que mantiene su propia clave | **Desde un terminal, en esa instalación**, restaura una copia de seguridad con la clave antigua: `backup restore` con `--instance-key-file` los vuelve a cifrar con la clave de esa instalación ([La clave de instancia de otra instalación](cli_tools.md)). |
+| Quieres llevarlos a otra instalación, que mantiene su propia clave | **Desde un terminal, en esa instalación**, restaura una copia de seguridad con la clave antigua: `backup restore` con `--instance-key-file` los vuelve a cifrar con la clave de esa instalación ([La clave de instancia de otra instalación](cli_backup.md#backup-restore-instance-key)). |
 
 **Si `secrets/instance.key` está dañado o es inaccesible**, LibreFolio se inicia de todos modos, con un error de las [comprobaciones de inicio](configuration_security.md#startup-checks); en cambio, una clave que hayas definido tú y que no se pueda usar detiene el inicio. Hasta que lo corrijas:
 

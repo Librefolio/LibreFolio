@@ -41,9 +41,10 @@ Cuatro pasos están siempre presentes; los demás aparecen solo cuando tus archi
 
 ### 📤 Paso 1: Subir
 
-Arrastra tus informes al asistente, o haz clic para elegirlos (CSV o XLSX), y asigna cada uno a su bróker — o todos a la vez con **Asignar bróker para las cargas**. Un bróker que falte se puede crear desde la misma lista (**Crear nuevo**).
+Arrastra tus informes al asistente, o haz clic para elegirlos (CSV, XLSX o XLS), y asigna cada uno a su bróker — o todos a la vez con **Asignar bróker para las cargas**. Un bróker que falte se puede crear desde la misma lista (**Crear nuevo**).
 
 - Todos los informes que subes se conservan: para reutilizar uno, omite este paso con **Siguiente: Seleccionar archivos**.
+- Para sacar archivos de la lista antes de subirlos, márcalos: la barra sobre la tabla muestra **Quitar** con el número de archivos que saca.
 - Cuando una cuenta llega en varias exportaciones (p. ej., [Danske Bank](danske-bank/index.md)), súbelas juntas: si falta una, el asistente se queda aquí y la nombra.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
@@ -142,7 +143,7 @@ Según lo que encuentre **Procesar**, pueden aparecer hasta tres pasos antes de 
     Las filas se agrupan por pregunta. Da una respuesta a cada una:
 
     - **Corregirla**: elige el tipo y, cuando corresponda, el valor y la cantidad, y luego **Aplicar corrección**. Una comisión o impuesto puede pertenecer a **Sin instrumento (cargo del bróker)**.
-    - **Dividirla**: separa el precio de las comisiones, impuestos o intereses acumulados que aparecen en tu nota de contrato.
+    - **Dividirla**: separa el precio de las comisiones, impuestos o intereses acumulados que aparecen en tu nota de contrato. Cada cargo pasa a ser una **Comisión** o un **Impuesto** (los intereses acumulados son una **Comisión**) [vinculado a la operación](../form.md): en el editor masivo espera bajo la operación, en un grupo cerrado que abre el chip **N gastos** ([Gastos vinculados en el espacio de trabajo](../bulk-workspace.md)), y sigue vinculado una vez guardado. Si desmarcas la operación en **Revisar**, o allí está desmarcada por duplicada, sus gastos llegan como filas propias. Una importación nunca vincula filas que guardaste antes.
     - **Mantener tal como se registró**: acepta lo que leyó el importador.
 
     **Fila N en el archivo** muestra la línea original, y **Restaurar** deshace una respuesta. **Continuar** espera todas las respuestas; **Mantener las N filas restantes tal como se leyeron** responde a todas las que siguen abiertas.
@@ -206,6 +207,8 @@ Si el código del informe difiere del código del activo o del proveedor de prec
 
 Haz clic en una insignia de duplicado para comparar la fila con su gemela; un aviso indica por qué hay filas desmarcadas. Una conversión de divisa es una sola fila, que se importa entera.
 
+Una comisión o un impuesto que el informe asocia a una operación, un dividendo o un interés es un [gasto vinculado](../form.md), que se muestra como en la tabla Transacciones: **↳** antes de su tipo y el chip **N gastos** después del tipo de la fila a la que pertenece. Apunta al tipo de un gasto, o tócalo, para ver a qué fila pertenece. Cada gasto queda justo bajo su fila hasta que ordenas una columna. Las marcas muestran lo que conservará la importación: desmarca una fila y sus gastos pierden el **↳**, porque llegarán como filas propias.
+
 #### ⛔ Filas anteriores a la fecha de apertura del bróker {: #opening-date }
 
 Las filas con fecha anterior a la fecha de apertura del bróker no se pueden importar (el día de apertura sí vale). Si la fecha es incorrecta, el aviso ofrece **Establecer apertura en ‹fecha›** — la fecha de la fila más antigua — y **Editar fecha del bróker**; después, las filas se comprueban de nuevo.
@@ -229,6 +232,8 @@ Las filas llegan al espacio de trabajo masivo sin guardar. Compruébalas o edít
 Una fila que incorpora unidades — un **Ajuste** que añade unidades, o el lado receptor de una **Transferencia de activos** — conserva el coste escrito en el informe, incluso 0, en **Manual**. Si el informe no indica ninguno, empieza en **Auto** (💡 en la columna **Anulación del coste base**): **Guardar todo** la guarda con el [coste medio](../form.md#cost-basis) de las unidades que ya posees, a menos que la cambies a **Manual**. Si no hay nada que promediar, la fila se rechaza: elige **Manual** y escribe su coste, 0 para una donación.
 
 Las filas a las que el importador señala un coste faltante son la excepción: una posición añadida por **Alinear con el banco**, una nueva línea de una [escisión](danske-bank/index.md#demergers) de Danske Bank, una fila `ADJUSTMENT` de un archivo [CSV genérico](generic-csv.md) que añade unidades sin coste. Se listan en rojo, y su formulario se abre en **Manual** con el coste vacío: escríbelo a mano, aunque sea 0 — elegir **Auto** no las quita de la lista.
+
+Una **Recompensa** para la que el archivo no da valor (el staking de Bitvavo o CoinTracking, una fila `reward` de un CSV genérico) se lista en rojo del mismo modo: espera el valor de una unidad el día en que se recibió. **Rellenar desde el historial de precios**, en el aviso azul sobre la cuadrícula, las rellena todas a la vez con el cierre del activo de ese mismo día, en la divisa del precio, y dice cuántas rellenó, cuántas no tenían precio ese día y cuántas pertenecen a un activo sin precios guardados. Esas siguen en rojo para que las rellenes; un valor ya escrito nunca se sustituye, y todo valor rellenado se puede cambiar. Consulta [Recompensa](../../../financial-theory/instruments/transaction-types/reward.md#the-value-on-receipt).
 
 Cuando llegan las filas, y después de **⚡ Validar ahora** o de un **Guardar todo** rechazado, la cuadrícula pasa a la página de la primera fila cuyo [coste **Auto** fue rechazado](../form.md#cost-basis), y la resalta: la más antigua por fecha, ya que corregirla puede permitir que pasen las filas posteriores del mismo activo en ese bróker. La comprobación automática que se ejecuta mientras editas no hace esto.
 

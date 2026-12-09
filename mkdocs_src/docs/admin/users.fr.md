@@ -108,7 +108,7 @@ LibreFolio désactive les actions que le serveur refuserait et explique pourquoi
 | *L'instance est pleine : libérez une place pour le réactiver.* | **Réactiver** | Désactiver ou supprimer un autre compte, ou révoquer une invitation ; la commande `user activate` de la ligne de commande passe outre la limite |
 | *Un administrateur doit être rétrogradé avant de pouvoir être supprimé.* | **Supprimer** | **Retirer administrateur** d'abord, puis **Supprimer** |
 | *Il attend sa configuration : il conserve son rôle jusque-là.* | **Retirer administrateur**, pour l'administrateur initial [en attente de son lien de configuration](#pending-setup) | [Annuler son lien de configuration](#cancel-setup), ou **Supprimer** le compte, sans **Retirer administrateur** au préalable |
-| *Ce compte administrateur s'active via son lien de configuration. Si le lien est perdu, exécutez `dev.py user setup-link` sur le serveur.* | Pas de **Réactiver** : **Annuler le lien de configuration** à sa place | Faire utiliser son lien de configuration, ou en donner un nouveau : voir [En attente de son lien de configuration](#pending-setup) |
+| *Ce compte administrateur s'active via son lien de configuration. Si le lien est perdu, exécutez « dev.py user setup-link » sur le serveur, ou demandez à votre hébergeur.* | Pas de **Réactiver** : **Annuler le lien de configuration** à sa place | Faire utiliser son lien de configuration, ou en donner un nouveau : voir [En attente de son lien de configuration](#pending-setup) |
 | *Ce compte est protégé : personne ne peut le désactiver, le rétrograder ou le supprimer.* | **Désactiver**, **Annuler le lien de configuration**, **Retirer administrateur**, **Supprimer**, **Lien de réinitialisation du mot de passe**, **Déconnecter partout** | Rien : le serveur les refuse pour le compte **Protégé** |
 
 - 👑 L'instance conserve toujours un administrateur actif. Votre propre ligne n'a aucune action : pour vous retirer, rendez un autre compte administrateur, puis demandez-lui de retirer vos droits.
@@ -117,7 +117,7 @@ LibreFolio désactive les actions que le serveur refuserait et explique pourquoi
 
 Avec **Exiger la vérification de l'e-mail** activé ([Paramètres globaux](settings.md)), un nouveau compte attend que son propriétaire confirme l'adresse avec le lien que LibreFolio lui envoie par e-mail. Jusque-là :
 
-- 🏷️ la ligne affiche **En attente de vérification** au lieu de **Désactivé**, même après l'expiration du lien. Survolez le badge pour l'indice, ou ouvrez la ligne : sous les boutons, il est indiqué *Son propriétaire n'a pas encore ouvert le lien de vérification : la connexion propose d'en envoyer un nouveau. Réactiver laisse le compte entrer immédiatement, sans l'e-mail* ;
+- 🏷️ la ligne affiche **En attente de vérification** au lieu de **Désactivé**, même après l'expiration du lien. Survolez l'icône d'information à côté du badge, ou cliquez dessus, pour l'indice : *Son propriétaire n'a pas encore ouvert le lien de vérification : la connexion propose d'en envoyer un nouveau. Réactiver laisse le compte entrer immédiatement, sans l'e-mail* ;
 - 📏 il prend une place tant que son lien est actif, soit pendant les 24 heures suivant l'envoi du dernier lien ;
 - ✅ **Réactiver** le laisse entrer immédiatement : il peut se connecter, et les liens déjà envoyés cessent de fonctionner. Tant que le lien est actif, aucune place libre n'est nécessaire (la sienne est déjà comptée) : cela fonctionne même sur une instance pleine, comme le fait `user activate` sur la [ligne de commande](cli_tools.md), sans avertissement de limite. Si le lien a expiré, une place libre est nécessaire, comme pour tout compte désactivé ;
 - 🗑️ **Supprimer** le supprime, comme tout compte ;
@@ -166,7 +166,7 @@ Lorsque le lien est allé à la mauvaise personne, ou que quelqu'un d'autre a pu
 
 1. Ouvrez la ligne et cliquez sur **Annuler le lien de configuration**.
 
-    La boîte de dialogue demande *Annuler le lien de configuration de {username} ?* et explique : *Le lien déjà remis cesse de fonctionner. Le compte continue d'attendre sa configuration : un nouveau lien provient de « dev.py user setup-link » sur le serveur.*
+    La boîte de dialogue demande *Annuler le lien de configuration de {username} ?* et explique : *Le lien déjà remis cesse de fonctionner. Le compte continue d'attendre sa configuration : un nouveau lien provient de « dev.py user setup-link » sur le serveur, ou de votre hébergeur.*
 
 2. Cliquez sur **Annuler le lien**.
 

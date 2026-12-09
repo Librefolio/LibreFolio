@@ -1,6 +1,6 @@
 # 🥧 Allocation Tab
 
-The **Allocation** tab of the [Dashboard](index.md) answers one question: **where am I exposed, looking at only a part of my portfolio?** You keep the classes you care about, take out what you do not want counted, and the tab shows how that part splits by sector, area, type or asset. It sits between **Positions & Analysis** and **Risk**, and every broker's page has the same tab for that broker alone.
+The **Allocation** tab of the [Dashboard](index.md) answers one question: **where am I exposed, looking at only a part of my portfolio?** You keep the classes you care about, take out what you do not want counted, and the tab shows how that part splits by sector, area, type or asset. It sits between **Positions** and **Risk**, and every broker's page has the same tab for that broker alone.
 
 - 🧮 **[The three boxes](#three-boxes)** — what the 100% is, what the filter leaves out, what is excluded
 - 🎚️ **[Filters](#filters)** — classes, what to take out of the 100%, single assets

@@ -55,8 +55,9 @@ y **Preguntar al proveedor** propone ese valor si el campo indica otra cosa
 ??? info "Datos de una versión anterior"
 
     Los cierres de un activo de Yahoo guardados por una versión anterior llevan el ajuste por dividendos del día en que se leyeron,
-    y los dividendos de una línea en peniques están en peniques. Nada los reescribe por sí solo: ejecuta de nuevo la
-    **Sincronización completa** del activo (el diálogo avisa antes de sobrescribir) y el historial se vuelve a leer. Esto no cambia el
+    y los dividendos de una línea en peniques están en peniques. Nada los reescribe por sí solo: en la página Activos, define el periodo
+    en **Todo** y haz clic en el botón ⟳ (**Sincronizar precios**) de la tarjeta del activo. Un diálogo avisa antes de sustituir los
+    precios guardados y después todo el historial se vuelve a leer. Esto no cambia el
     comportamiento de los desdoblamientos que se describe más arriba.
 
 ## 🔗 Relacionado

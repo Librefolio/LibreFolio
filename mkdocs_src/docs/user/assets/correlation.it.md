@@ -1,6 +1,6 @@
 # 🧪 Scheda Correlazione
 
-La scheda **Correlazione** della [pagina Asset](index.md) pone le stesse domande su una **selezione di asset** che hai messo insieme — asset che possiedi, asset che osservi soltanto o le posizioni presso un broker. Aprila da **Asset** nella barra laterale, quindi dalla scheda **Correlazione** nella barra degli strumenti. Una selezione non ha pesi, quindi la scheda mostra percentuali e rapporti, mai importi monetari: per i tuoi soldi, vedi la scheda Rischio della dashboard.
+La scheda **Correlazione** della [pagina Asset](index.md) pone le stesse domande su una **selezione di asset** che hai messo insieme — asset che possiedi, asset che osservi soltanto o le posizioni presso un broker. Aprila da **Asset** nella barra laterale, quindi dalla scheda **Correlazione** nella barra degli strumenti. Una selezione non ha pesi, quindi la scheda mostra percentuali e rapporti, mai importi monetari: per i tuoi soldi, vedi la [scheda Rischio](../dashboard/risk.md) della dashboard.
 
 Ogni blocco qui sotto segue lo stesso schema: a cosa risponde, uno screenshot, i suoi strumenti e come leggerli.
 
@@ -29,6 +29,7 @@ La scheda in alto risponde a *quali asset vengono confrontati?* Ogni chip è un 
 **Come leggerlo**
 
 - **Aggiungi asset con il +**, rimuovine uno con la sua **×**, oppure cambiane molti in una sola volta con **Seleziona tutti**, **Deseleziona tutti**, **Inverti** e **I miei asset** — fino a **100 asset**.
+- **I miei asset** apre un menu: **Tutti i miei**, oppure un singolo broker sotto **Per broker**. La tua scelta sostituisce la selezione con gli asset detenuti nell'ultimo giorno del periodo.
 - **Il contatore** — *3 nell'analisi, su 42 analizzabili* — conta gli asset selezionati che vengono analizzati, rispetto a tutti quelli che potrebbero esserlo nel periodo impostato nella barra degli strumenti.
 - **Un chip tratteggiato** non può essere analizzato in questo periodo: resta selezionato, ma fuori dai risultati. **Un chip ambra** viene analizzato, con un avviso. Passa il mouse o tocca un chip per leggere il motivo.
 - **Se il periodo lascia alcuni asset senza prezzi**, una fascia ambra offre **Usa il periodo in cui tutti hanno prezzi**, che sposta le date della pagina per includerli tutti.

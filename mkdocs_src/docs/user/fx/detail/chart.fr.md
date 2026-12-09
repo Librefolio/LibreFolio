@@ -69,7 +69,7 @@ devise a acheté davantage de la seconde que N jours auparavant ; en dessous de 
 
 - 🗓️ **Fenêtre** — à côté des deux boutons : **1W**, **1M**, **3M**, **1Y**, ou **Personnalisé** (un nombre
   entier de semaines, de mois ou d'années). Tant que vous n'en choisissez aucune, la fenêtre est
-  automatique : le plus grand préréglage qui tient dans la période affichée. La fenêtre peut être plus
+  automatique : le plus grand préréglage qui tient dans la période affichée, ou **1W** si aucun ne tient. La fenêtre peut être plus
   longue que la période : LibreFolio lit les taux plus anciens dont il a besoin. Le bouton **?** ouvre
   la [même explication](../../assets/detail/chart.md#rolling-return) que celle donnée pour les actifs, et l'aperçu
   des [paramètres du graphique](../chart-settings.md#rolling-return-view) dessine lui aussi cette vue.

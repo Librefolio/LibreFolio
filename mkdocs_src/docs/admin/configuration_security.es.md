@@ -34,6 +34,8 @@ Luego reinicia LibreFolio. Con Docker Compose, ejecuta `docker compose up -d`.
 | ❌ `error` | `The instance key cannot be used: …`, con otro motivo, como `is empty or blank` | El archivo `secrets/instance.key` | Está dañado: restáuralo desde una copia de seguridad, nunca lo sustituyas por una clave nueva. El servidor arranca de todos modos. |
 | ⚠️ `warning` | `… is open to other users (…): the folder should be 0700 and the file 0600` | Línea de comandos, en el servidor | `chmod 700` en la carpeta `secrets/`, `chmod 600` en `instance.key`. |
 | ⚠️ `warning` | `SESSION_COOKIE_SECURE=never: the session cookie is sent over plain HTTP too; prefer auto` | `.env` | Vuelve a `auto`, salvo que realmente necesites `never`: [`SESSION_COOKIE_SECURE`](configuration.md#session-cookie-secure). |
+| ⚠️ `warning` | `Requests come through a reverse proxy that LibreFolio does not trust: the limits per client address skip them. …` (`platform.client_address`; este llega más tarde, en la primera petición de ese tipo, con los nombres de las cabeceras) | `.env` | Incluye el proxy en `FORWARDED_ALLOW_IPS`, o indica su cabecera en `LIBREFOLIO_CLIENT_IP_HEADER`: [Cuando LibreFolio no confía en tu proxy](connection_proxy.md#untrusted-proxy). |
+| ℹ️ `info` | `Forwarding headers from a public address were ignored: …` (`platform.client_address`; también en la primera petición de ese tipo) | `.env` | Nada, salvo que un proxy en una dirección pública reenvíe las peticiones: entonces inclúyelo en `FORWARDED_ALLOW_IPS` ([La dirección del visitante](connection_proxy.md#client-address)). |
 | ℹ️ `info` | `The log level is DEBUG: the log records operational detail; …` (o `TRACE`) | `.env` | Vuelve a `INFO` cuando termines de diagnosticar. |
 | ❌ `error` | `LIBREFOLIO_TEST_MODE is on outside a test lane: test-only providers are served, the data are kept in the test data directory <path> and .env is not read; unset it on a production instance` (`platform.test_mode`) | El entorno del servidor, no `.env`: busca de dónde viene, por ejemplo una unidad de servicio | Elimina `LIBREFOLIO_TEST_MODE`, o establécela en `0`, y luego reinicia. El modo de prueba es para las propias pruebas de LibreFolio (`./dev.py test`, `./dev.py server --test`), que lo activan y desactivan por sí mismas. Hasta entonces el servidor trabaja en la carpeta que nombra la línea, no en tu [directorio de datos](filesystem.md): lo que introduzcas mientras tanto se guarda allí. |
 | ❌ `error` | `LIBREFOLIO_BACKUP_MAX_UPLOAD_MB cannot be used: expected a whole number of megabytes, 0 for no limit; restore uploads answer 503 until it is fixed` (`backup.upload_limit`) | `.env` | Un número entero de megabytes, `0` para indicar que no hay límite, o elimina la variable ([El límite de subida de una restauración](backup_restore.md#restore-upload-limit)). Hasta entonces Configuración › Administración › Copia de seguridad no puede subir un archivo para restaurarlo; la línea de comandos sigue restaurando uno. El servidor arranca de todos modos. |
@@ -153,10 +155,10 @@ cualquier otra cosa que LibreFolio no envió.
     LibreFolio blocked a script it did not send (<source>): a proxy, a CDN or a browser extension adds it. Guide: https://<your address>/mkdocs/admin/configuration_security/#csp
     ```
 
-    `<source>` es la dirección de la que vino el script, o `inline` para un script escrito en la página;
+    `<source>` es el origen de la dirección del script (como `https://cdn.example.com`), `inline` para un script escrito en la página, o `eval`;
 
 - en **Configuración › Administración › Seguridad** ([Seguridad](settings.md#security-tab)), el navegador que lo
-  encontró muestra la advertencia *se bloqueó un script*, con las fuentes. La advertencia pertenece a esa pestaña
+  encontró muestra la advertencia *Esta pestaña del navegador bloqueó un script que LibreFolio no envió (…)*, con las fuentes. La advertencia pertenece a esa pestaña
   del navegador y desaparece cuando la cierras.
 
 Nada se envía a tu servidor: ni informe, ni petición. La consola y la pestaña son los únicos lugares donde el

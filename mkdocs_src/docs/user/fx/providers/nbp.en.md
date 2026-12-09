@@ -16,7 +16,7 @@ The **Narodowy Bank Polski (NBP)** provider retrieves the average exchange rates
 
 ## 💰 Supported Currencies
 
-- **Daily (table A, 31)**: USD, EUR, GBP, CHF, JPY, CAD, AUD, NZD, SEK, NOK, DKK, ISK, CZK, HUF, RON, TRY, UAH, ILS, ZAR, BRL, MXN, CLP, CNY, HKD, SGD, INR, IDR, KRW, MYR, PHP, THB
+- **Daily (table A, 32)**: USD, EUR, GBP, CHF, JPY, CAD, AUD, NZD, SEK, NOK, DKK, ISK, CZK, HUF, RON, TRY, UAH, ILS, ZAR, BRL, MXN, CLP, CNY, HKD, SGD, INR, IDR, KRW, MYR, PHP, THB, XDR
 - **Weekly (table B, 116)**: almost every other currency of the world, for example NGN, KES, EGP, MAD, SAR, AED, KZT, VND, PKR, ARS, COP, PEN, RUB
 
 ## 📝 Important Notes

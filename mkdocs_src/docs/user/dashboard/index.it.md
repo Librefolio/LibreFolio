@@ -13,9 +13,9 @@ La Dashboard è il **centro di comando del tuo portafoglio** — una singola sch
 L'interfaccia della Dashboard è organizzata in cinque schede principali, che ti permettono di passare da un livello di dettaglio all'altro:
 
 1. **Panoramica** (predefinita): metriche chiave, saldi di cassa e grafici visivi del tuo portafoglio.
-2. **[Posizioni e analisi](positions/index.md)**: posizioni aperte, pesi e analisi dettagliata dei lotti fiscali (FIFO).
+2. **[Posizioni](positions/index.md)**: posizioni aperte, pesi e analisi dettagliata dei lotti fiscali (FIFO).
 3. **[Allocazione](allocation.md)**: dove sei esposto, guardando solo una parte del tuo portafoglio: filtri per classe, asset e bucket, un grafico o una mappa, una tabella e una matrice classe-per-dimensione.
-4. **[Rischio](#risk-tab)**: il pannello **Rischio di portafoglio**, che risponde a quattro domande sul rischio del tuo portafoglio.
+4. **[Rischio](#risk-tab)**: il pannello **Rischio di portafoglio**, che risponde a cinque domande sul rischio del tuo portafoglio.
 5. **Transazioni**: le operazioni nell'intervallo di date selezionato e nell'ambito broker scelto, come elenco paginato che funziona come la scheda Transazioni di un broker: **Report caricati**, **Vedi nelle transazioni**, le colonne, **Importa** e **Aggiungi transazione** sopra l'elenco, le azioni di riga e la barra di selezione, e la matita nel visualizzatore di una transazione (fai doppio clic su una riga; su un telefono, tieni premuto e scegli **Visualizza**). Con un solo broker nel filtro, **Importa** e **Aggiungi transazione** partono da quello; con più broker, scegli il broker nel modulo. **Report caricati** mostra una sezione per ogni broker del filtro. Un trasferimento abbinato a un broker che puoi solo visualizzare non ha casella di controllo. Vedi [Transazioni](../transactions/index.md) per la guida completa.
 
 ---
@@ -29,7 +29,7 @@ La scheda Panoramica è la pagina iniziale predefinita. È strutturata nelle seg
 | **[Schede KPI](kpi-cards.md)** | Riepilogo del patrimonio netto, del P&L periodo e delle metriche di rendimento. |
 | **Saldi di cassa** | Saldi liquidi raggruppati per valuta nell'ambito broker attivo. |
 | **[Grafico di crescita](charts.md#portfolio-growth-chart)** | Valore del portafoglio nel tempo in tre viste: valori assoluti (Abs), tassi di rendimento (%) e il denaro effettivamente guadagnato (P&L). |
-| **[Pannello Allocazione](charts.md#allocation-panel)** | Grafici a ciambella e a barre sovrapposte storiche raggruppati per Tipo, Settore e Area geografica. |
+| **[Pannello Allocazione](charts.md#allocation-panel)** | Grafici a ciambella e a barre sovrapposte storiche raggruppati per Tipo, Settore, Area o Asset. |
 
 ### 🪙 Saldi di cassa
 
@@ -41,7 +41,7 @@ Quando applichi un filtro broker, i saldi di cassa si aggiornano automaticamente
 
 ## 🛡️ Scheda Rischio {: #risk-tab }
 
-La scheda Rischio contiene il pannello **Rischio di portafoglio**, che risponde a quattro domande sul rischio del tuo portafoglio: **Quanto può farmi male?**, **Sono diversificato quanto penso?**, **Sono pagato per questo rischio?** e **E se…?** Copre ogni broker che possiedi con una quota superiore allo 0%, oppure solo i broker che il filtro broker mantiene, e segue l'intervallo di date e la valuta di destinazione della dashboard: quando un filtro è attivo, un sottotitolo indica che il rischio è quello di quel sottoinsieme di broker. Vedi [Scheda Rischio](risk.md) per i blocchi e gli strumenti che la scheda presenta.
+La scheda Rischio contiene il pannello **Rischio di portafoglio**, che risponde a cinque domande sul rischio del tuo portafoglio: **Quanto può farmi male?**, **Come si muove?**, **Sono diversificato quanto penso?**, **Sono pagato per questo rischio?** e **E se…?** Copre ogni broker che possiedi con una quota superiore allo 0%, oppure solo i broker che il filtro broker mantiene, e segue l'intervallo di date e la valuta di destinazione della dashboard: quando un filtro è attivo, un sottotitolo indica che il rischio è quello di quel sottoinsieme di broker. Vedi [Scheda Rischio](risk.md) per i blocchi e gli strumenti che la scheda presenta.
 
 ---
 

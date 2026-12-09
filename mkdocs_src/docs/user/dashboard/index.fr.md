@@ -13,9 +13,9 @@ Le tableau de bord est le **centre de commande de votre portefeuille** — un é
 L'interface du tableau de bord est organisée en cinq onglets principaux, vous permettant de passer entre différents niveaux de détail :
 
 1. **Vue d'ensemble** (par défaut) : indicateurs clés, soldes de trésorerie et graphiques visuels de votre portefeuille.
-2. **[Positions et analyse](positions/index.md)** : positions ouvertes, poids et analyse détaillée des lots fiscaux (FIFO).
+2. **[Positions](positions/index.md)** : positions ouvertes, poids et analyse détaillée des lots fiscaux (FIFO).
 3. **[Allocation](allocation.md)** : où vous êtes exposé, en ne regardant qu'une partie de votre portefeuille : filtres par classe, actif et catégorie d'exposition, un graphique ou une carte, un tableau et une matrice classe par dimension.
-4. **[Risque](#risk-tab)** : le panneau **Risque du portefeuille**, qui répond à quatre questions sur le risque de votre portefeuille.
+4. **[Risque](#risk-tab)** : le panneau **Risque du portefeuille**, qui répond à cinq questions sur le risque de votre portefeuille.
 5. **Transactions** : les opérations de la plage de dates et du périmètre de courtiers sélectionnés, sous forme de liste paginée qui fonctionne comme l'onglet Transactions d'un courtier : **Rapports importés**, **Voir dans les transactions**, les colonnes, **Importer** et **Ajouter une transaction** au-dessus, les actions de ligne et la barre de sélection, et le crayon dans la visionneuse d'une transaction (double-cliquez sur une ligne ; sur téléphone, appuyez longuement dessus puis choisissez **Voir**). Avec un seul courtier dans le filtre, **Importer** et **Ajouter une transaction** démarrent sur celui-ci ; avec plusieurs, vous choisissez le courtier dans le formulaire. **Rapports importés** affiche une section par courtier du filtre. Un transfert d'actif associé à un courtier auquel vous n'avez qu'un accès en lecture n'a pas de case à cocher. Voir [Transactions](../transactions/index.md) pour le guide complet.
 
 ---
@@ -29,7 +29,7 @@ L'onglet Vue d'ensemble est la page d'accueil par défaut. Il est structuré en 
 | **[Cartes KPI](kpi-cards.md)** | Synthèse de la valeur nette, du P&L période et des indicateurs de taux de rendement. |
 | **Soldes de trésorerie** | Soldes liquides regroupés par devise dans le périmètre de courtiers actif. |
 | **[Graphique de croissance](charts.md#portfolio-growth-chart)** | Valeur du portefeuille dans le temps, en trois vues : valeurs absolues (Abs), taux de rendement (%) et argent réellement gagné (P&L). |
-| **[Panneau d'allocation](charts.md#allocation-panel)** | Graphiques en anneau et graphiques historiques empilés, regroupés par type, secteur et zone géographique. |
+| **[Panneau d'allocation](charts.md#allocation-panel)** | Graphiques en anneau et graphiques historiques empilés, regroupés par type, secteur, zone ou actif. |
 
 ### 🪙 Soldes de trésorerie
 
@@ -41,7 +41,7 @@ Lorsque vous appliquez un filtre de courtiers, les soldes de trésorerie se mett
 
 ## 🛡️ Onglet Risque {: #risk-tab }
 
-L'onglet Risque contient le panneau **Risque du portefeuille**, qui répond à quatre questions sur le risque de votre portefeuille : **Combien cela peut-il me coûter ?**, **Suis-je aussi diversifié que je le pense ?**, **Suis-je payé pour ce risque ?** et **Et si… ?** Il couvre chaque courtier que vous possédez avec une part supérieure à 0 %, ou uniquement les courtiers que le filtre de courtiers conserve, et suit la plage de dates et la devise cible du tableau de bord : lorsqu'un filtre est actif, un sous-titre indique que le risque est celui de ce sous-ensemble de courtiers. Voir [Onglet Risque](risk.md) pour les blocs et les outils qu'ils affichent.
+L'onglet Risque contient le panneau **Risque du portefeuille**, qui répond à cinq questions sur le risque de votre portefeuille : **Combien cela peut-il me coûter ?**, **Comment évolue-t-il ?**, **Suis-je aussi diversifié que je le pense ?**, **Suis-je payé pour ce risque ?** et **Et si… ?** Il couvre chaque courtier que vous possédez avec une part supérieure à 0 %, ou uniquement les courtiers que le filtre de courtiers conserve, et suit la plage de dates et la devise cible du tableau de bord : lorsqu'un filtre est actif, un sous-titre indique que le risque est celui de ce sous-ensemble de courtiers. Voir [Onglet Risque](risk.md) pour les blocs et les outils qu'ils affichent.
 
 ---
 

@@ -34,6 +34,8 @@ Redémarrez ensuite LibreFolio. Avec Docker Compose, exécutez `docker compose u
 | ❌ `error` | `The instance key cannot be used: …`, avec une autre raison, par exemple `is empty or blank` | Le fichier `secrets/instance.key` | Il est endommagé : restaurez-le depuis une sauvegarde, ne le remplacez jamais par une nouvelle clé. Le serveur démarre quand même. |
 | ⚠️ `warning` | `… is open to other users (…): the folder should be 0700 and the file 0600` | Ligne de commande, sur le serveur | `chmod 700` sur le dossier `secrets/`, `chmod 600` sur `instance.key`. |
 | ⚠️ `warning` | `SESSION_COOKIE_SECURE=never: the session cookie is sent over plain HTTP too; prefer auto` | `.env` | Revenez à `auto`, sauf si vous avez vraiment besoin de `never` : [`SESSION_COOKIE_SECURE`](configuration.md#session-cookie-secure). |
+| ⚠️ `warning` | `Requests come through a reverse proxy that LibreFolio does not trust: the limits per client address skip them. …` (`platform.client_address` ; celui-ci arrive plus tard, à la première requête de ce genre, avec les noms des en-têtes) | `.env` | Listez le proxy dans `FORWARDED_ALLOW_IPS`, ou indiquez son en-tête dans `LIBREFOLIO_CLIENT_IP_HEADER` : [Quand LibreFolio ne fait pas confiance à votre proxy](connection_proxy.md#untrusted-proxy). |
+| ℹ️ `info` | `Forwarding headers from a public address were ignored: …` (`platform.client_address` ; aussi à la première requête de ce genre) | `.env` | Rien, sauf si un proxy sur une adresse publique transmet les requêtes : listez-le alors dans `FORWARDED_ALLOW_IPS` ([L’adresse du visiteur](connection_proxy.md#client-address)). |
 | ℹ️ `info` | `The log level is DEBUG: the log records operational detail; …` (ou `TRACE`) | `.env` | Revenez à `INFO` une fois le dépannage terminé. |
 | ❌ `error` | `LIBREFOLIO_TEST_MODE is on outside a test lane: test-only providers are served, the data are kept in the test data directory <path> and .env is not read; unset it on a production instance` (`platform.test_mode`) | L'environnement du serveur, pas `.env` : cherchez d'où il vient, par exemple une unité de service | Retirez `LIBREFOLIO_TEST_MODE`, ou mettez-le à `0`, puis redémarrez. Le mode test est réservé aux tests propres à LibreFolio (`./dev.py test`, `./dev.py server --test`), qui l'activent et le désactivent d'eux-mêmes. D'ici là, le serveur travaille sur le dossier que nomme la ligne, pas sur votre [répertoire de données](filesystem.md) : ce que vous saisissez entre-temps y est enregistré. |
 | ❌ `error` | `LIBREFOLIO_BACKUP_MAX_UPLOAD_MB cannot be used: expected a whole number of megabytes, 0 for no limit; restore uploads answer 503 until it is fixed` (`backup.upload_limit`) | `.env` | Un nombre entier de mégaoctets, `0` pour aucune limite, ou retirez la variable ([La limite de téléversement d'une restauration](backup_restore.md#restore-upload-limit)). D'ici là, Paramètres › Administration › Sauvegarde ne peut pas téléverser d'archive à restaurer ; la ligne de commande en restaure toujours une. Le serveur démarre quand même. |
@@ -154,10 +156,10 @@ autre élément que LibreFolio n'a pas envoyé.
     LibreFolio blocked a script it did not send (<source>): a proxy, a CDN or a browser extension adds it. Guide: https://<your address>/mkdocs/admin/configuration_security/#csp
     ```
 
-    `<source>` est l'adresse d'où venait le script, ou `inline` pour un script écrit dans la page ;
+    `<source>` est l'origine de l'adresse du script (comme `https://cdn.example.com`), `inline` pour un script écrit dans la page, ou `eval` ;
 
 - dans **Paramètres › Administration › Sécurité** ([Sécurité](settings.md#security-tab)), le navigateur qui l'a
-  rencontré affiche l'avertissement *un script a été bloqué*, avec les sources. L'avertissement appartient à cet
+  rencontré affiche l'avertissement *Cet onglet du navigateur a bloqué un script que LibreFolio n'a pas envoyé (…)*, avec les sources. L'avertissement appartient à cet
   onglet du navigateur et disparaît à sa fermeture.
 
 Rien n'est envoyé à votre serveur : ni rapport, ni requête. La console et l'onglet sont les seuls endroits où le

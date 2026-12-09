@@ -27,5 +27,10 @@ Pour exporter votre relevé de transactions depuis Freetrade :
 ## 📝 Notes
 
 - Courtier basé au Royaume-Uni.
-- Prend en charge les transactions sur actions et d'ETF, les dividendes, les dépôts d'espèces et les retraits.
+- Prend en charge les transactions sur actions et d'ETF, les dividendes, les intérêts sur les liquidités (`INTEREST_FROM_CASH`, importés comme une transaction Intérêts), les dépôts d'espèces et les retraits.
+- La colonne du droit de timbre n'est pas importée comme un **Impôt** à part entière : la trésorerie d'une transaction est le `Total Amount` du fichier.
+- Une **action gratuite** (`FREESHARE_ORDER`) est importée comme une transaction **Récompense** : l'action que vous avez reçue, sans trésorerie, au
+  `Price per Share in Account Currency` du fichier. Cette valeur est à la fois son coût d'achat et votre revenu. Si ce
+  prix est vide, la valeur vous revient : la ligne reçoit une tâche bloquante demandant la valeur d'une seule unité le jour où
+  elle a été reçue, et elle n'est pas importée tant que vous ne l'avez pas saisie.
 - Prise en charge complète multi-devises pour les actifs en GBP, EUR et USD.

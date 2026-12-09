@@ -23,9 +23,9 @@ In the chart's [Rolling Return](chart.md#rolling-return) mode the panel offers o
 
 ---
 
-## 🧮 Technical indicators — 9 for FX
+## 🧮 Technical indicators — 10 for FX
 
-Nine indicators work on FX rates. Follow the links below, or click 📖 on a card, for the math
+Ten indicators work on FX rates. Follow the links below, or click 📖 on a card, for the math
 behind each one.
 
 | Family | Indicators |
@@ -33,8 +33,9 @@ behind each one.
 | 📈 **Trend** (3) | [EMA](../../../financial-theory/technical-analysis/indicators/ema.md) · [SMA](../../../financial-theory/technical-analysis/indicators/sma.md) · [KAMA](../../../financial-theory/technical-analysis/indicators/kama.md) |
 | ⚡ **Momentum** (5) | [RSI](../../../financial-theory/technical-analysis/indicators/rsi.md) · [MACD](../../../financial-theory/technical-analysis/indicators/macd.md) · [ROC](../../../financial-theory/technical-analysis/indicators/roc.md) · [Stochastic RSI](../../../financial-theory/technical-analysis/indicators/stochastic-rsi.md) · [PPO](../../../financial-theory/technical-analysis/indicators/ppo.md) |
 | 🌊 **Volatility** (1) | [Bollinger Bands](../../../financial-theory/technical-analysis/indicators/bollinger-bands.md) |
+| ⚠️ **Risk** (1) | [Rolling Return](../../../financial-theory/fundamentals/returns.md#rolling-return-calendar), the same measure as the chart's [Rolling Return](chart.md#rolling-return) mode |
 
-??? info "🤔 Why only 9? — the other indicators need more than a daily rate"
+??? info "🤔 Why only 10? — the other indicators need more than a daily rate"
 
     FX rates have one value per day, with no high, low or volume. The other indicators need those
     fields, or measure portfolio-style risk, so they are available on

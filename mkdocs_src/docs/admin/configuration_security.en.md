@@ -34,6 +34,8 @@ Then restart LibreFolio. With Docker Compose, run `docker compose up -d`.
 | ❌ `error` | `The instance key cannot be used: …`, with another reason, such as `is empty or blank` | The `secrets/instance.key` file | It is damaged: restore it from a backup, never replace it with a new key. The server starts anyway. |
 | ⚠️ `warning` | `… is open to other users (…): the folder should be 0700 and the file 0600` | Command line, on the server | `chmod 700` on the `secrets/` folder, `chmod 600` on `instance.key`. |
 | ⚠️ `warning` | `SESSION_COOKIE_SECURE=never: the session cookie is sent over plain HTTP too; prefer auto` | `.env` | Go back to `auto`, unless you really need `never`: [`SESSION_COOKIE_SECURE`](configuration.md#session-cookie-secure). |
+| ⚠️ `warning` | `Requests come through a reverse proxy that LibreFolio does not trust: the limits per client address skip them. …` (`platform.client_address`; this one comes later, at the first such request, with the names of the headers) | `.env` | List the proxy in `FORWARDED_ALLOW_IPS`, or name its header in `LIBREFOLIO_CLIENT_IP_HEADER`: [When LibreFolio Does Not Trust Your Proxy](connection_proxy.md#untrusted-proxy). |
+| ℹ️ `info` | `Forwarding headers from a public address were ignored: …` (`platform.client_address`; also at the first such request) | `.env` | Nothing, unless a proxy on a public address forwards the requests: then list it in `FORWARDED_ALLOW_IPS` ([The Visitor's Address](connection_proxy.md#client-address)). |
 | ℹ️ `info` | `The log level is DEBUG: the log records operational detail; …` (or `TRACE`) | `.env` | Go back to `INFO` once you are done troubleshooting. |
 | ❌ `error` | `LIBREFOLIO_TEST_MODE is on outside a test lane: test-only providers are served, the data are kept in the test data directory <path> and .env is not read; unset it on a production instance` (`platform.test_mode`) | The server's environment, not `.env`: look where it comes from, for example a service unit | Remove `LIBREFOLIO_TEST_MODE`, or set it to `0`, then restart. Test mode is for LibreFolio's own tests (`./dev.py test`, `./dev.py server --test`), which turn it on and off by themselves. Until then the server works on the folder the line names, not on your [data directory](filesystem.md): what you enter meanwhile is saved there. |
 | ❌ `error` | `LIBREFOLIO_BACKUP_MAX_UPLOAD_MB cannot be used: expected a whole number of megabytes, 0 for no limit; restore uploads answer 503 until it is fixed` (`backup.upload_limit`) | `.env` | A whole number of megabytes, `0` for no limit, or remove the variable ([The Upload Limit of a Restore](backup_restore.md#restore-upload-limit)). Until then Settings › Administration › Backup cannot upload an archive to restore; the command line still restores one. The server starts anyway. |
@@ -151,10 +153,11 @@ that LibreFolio did not send.
     LibreFolio blocked a script it did not send (<source>): a proxy, a CDN or a browser extension adds it. Guide: https://<your address>/mkdocs/admin/configuration_security/#csp
     ```
 
-    `<source>` is the address the script came from, or `inline` for a script written into the page;
+    `<source>` is the origin of the script's address (such as `https://cdn.example.com`), `inline` for a script
+    written into the page, or `eval`;
 
 - in **Settings › Administration › Security** ([Security](settings.md#security-tab)), the browser that met it shows
-  the warning *a script was blocked*, with the sources. The warning belongs to that browser tab and goes when you
+  the warning *This browser tab blocked a script LibreFolio did not send (…)*, with the sources. The warning belongs to that browser tab and goes when you
   close it.
 
 Nothing is sent to your server: no report, no request. The console and the tab are the only places where the

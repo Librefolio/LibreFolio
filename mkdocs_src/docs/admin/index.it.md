@@ -60,7 +60,7 @@ Quando un amministratore accede, LibreFolio controlla su GitHub se esiste una ve
 `JWT_SECRET` è la chiave che firma ogni sessione di accesso.
 
 - **Non impostata** (predefinito): nuova chiave casuale a ogni avvio, quindi tutti accedono di nuovo dopo un riavvio o un aggiornamento.
-- **Impostata**: le sessioni sopravvivono ai riavvii. Impostala anche quando più server LibreFolio condividono gli stessi utenti dietro un bilanciatore di carico.
+- **Impostata**: le sessioni sopravvivono ai riavvii. Impostala anche quando più server LibreFolio condividono gli stessi utenti dietro un bilanciatore di carico. Una chiave che scrivi tu ha bisogno di almeno 32 caratteri casuali: una più corta dà un avviso nei [controlli all'avvio](configuration_security.md#startup-checks).
 
 Per impostarla:
 

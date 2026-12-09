@@ -41,6 +41,8 @@ Pour un prêt remboursé en retard, activez **⚡ Intérêts de retard** sous le
 
 - Pendant les jours de grâce, les intérêts continuent de s'accumuler au taux de la dernière période.
 - Ensuite, le taux de retard s'applique.
+- Avec la case **Générer un coupon** de la ligne de retard, les intérêts de retard sont versés sous forme d'événement **Intérêt** à
+  chacune de ses dates de **Fréquence**.
 
 ### 📅 Événements de l'actif
 

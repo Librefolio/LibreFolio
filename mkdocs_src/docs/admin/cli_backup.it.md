@@ -98,7 +98,7 @@ Da sapere:
 
 ### 🗃️ Dove restano i backup {: #backup-kept }
 
-Il comando e l'app lasciano i backup finiti in `backups/`, una cartella ciascuno: `librefolio-backup-<date>-<time>-<origin>-<id>`, origine `cli` per il comando e `ui` per l'app. `backups/.jobs/` contiene solo un backup in corso o uno non riuscito.
+Il comando, l'app e il pannello di hosting lasciano i backup finiti in `backups/`, una cartella ciascuno: `librefolio-backup-<date>-<time>-<origin>-<id>`, origine `cli` per il comando, `ui` per l'app e `panel` per il pannello di hosting. `backups/.jobs/` contiene solo un backup in corso o uno non riuscito.
 
 | Cosa farne | Dove |
 | --- | --- |
@@ -271,7 +271,7 @@ Risultato: l'archivio viene estratto in una copia, `.restore/stage/<id>/` nella 
 - ♻️ Senza `--dry-run`, lo stesso controllo è la prima metà di un ripristino: [Ripristinare un archivio](#backup-restore).
 - 🔐 Un [archivio sicuro](#backup-secure) chiede prima la password, come fa `inspect`, e viene decifrato nella copia come `.restore/stage/<id>/archive.zip`, rimosso una volta estratto. Un controllo interrotto bruscamente lascia quell'archivio, o la sua parte `archive.zip.part`: il successivo avvio di LibreFolio lo rimuove.
 
-**Cosa verifica**, in sei passaggi, fermandosi al primo che rifiuta l'archivio (`… decrypting` per un archivio sicuro, `… checking`, `… unpacking`, `… upgrading`, `… verifying`):
+**Cosa verifica**, in sette passaggi, fermandosi al primo che rifiuta l'archivio (`… decrypting` per un archivio sicuro, `… checking`, `… unpacking`, `… upgrading`, `… verifying`):
 
 1. **Un archivio LibreFolio**, con il suo `manifest.json`: una directory dei dati zippata a mano non lo è. Ogni voce, prima che venga scritto un byte: elencata dal manifest (o annunciata, per la chiave dell'istanza), un file semplice (non una cartella, un collegamento o una voce cifrata), nome univoco anche ignorando maiuscole e minuscole, dimensione conforme al manifest; l'insieme entra nello spazio libero.
 2. **Estratto**: ogni voce in un nuovo file della copia, mai attraverso un collegamento né sopra un altro file, SHA-256 confrontato con il manifest. Lo schema del database viene letto senza eseguirne alcuna parte: un trigger, una vista o una tabella virtuale, che LibreFolio non crea mai, rifiuta l'archivio (`database_foreign_objects`).
@@ -285,6 +285,7 @@ Risultato: l'archivio viene estratto in una copia, `.restore/stage/<id>/` nella 
 4. **Verificato prima e dopo**: prima dell'aggiornamento la copia supera il controllo di integrità di SQLite, contiene esattamente le righe contate dal manifest e nessun testo che non sia UTF-8 (LibreFolio non ne scrive, e il server non potrebbe leggerlo); dopo, supera di nuovo il controllo di integrità. Le righe cambiate da una migrazione e i riferimenti interrotti (chiavi esterne), mantenuti così come sono, sono avvisi, non rifiuti.
 5. **Amministratori**: senza un amministratore attivo nel backup, il ripristino viene bloccato: nessuno potrebbe gestire l'istanza in seguito.
 6. **Segreti salvati**: l'istanza mantiene la propria [chiave dell'istanza](configuration_secrets.md#instance-key). I segreti salvati dei plugin (come la chiave API di un'origine dati) vengono cifrati nuovamente sulla copia con essa quando l'archivio contiene la chiave che li ha cifrati, oppure la fornisci con `--instance-key-file` ([La chiave dell'istanza di un'altra installazione](#backup-restore-instance-key)); gli altri vengono contati, per essere inseriti di nuovo dopo il ripristino. Una copia senza segreti non legge nemmeno la chiave di questa istanza.
+7. **Limite di spazio**: quando l'istanza ha un limite di spazio e i dati dopo il ripristino (database e file della copia, più ciò che resta) lo supererebbero, il ripristino è bloccato. Alza il limite per il comando con `LIBREFOLIO_STORAGE_LIMIT_MB` (`0` per nessun limite), oppure in **File › Avanzate**.
 
 **Il report**:
 
@@ -301,7 +302,9 @@ Risultato: l'archivio viene estratto in una copia, `.restore/stage/<id>/` nella 
 - 👑 Gli amministratori, e cosa significherà un ripristino per tutti: `After a restore you sign in with one of them, with the password of then; every session open now ends.` e `Invitations and links sent before the restore will have expired: send them again if needed.`
 - ⚠️ Gli avvisi, che lasciano proseguire il ripristino: `The upgrade changed the rows of some tables (listed above)`, `The backup's database has broken references: they are kept as they are`, `The upgrade added broken references to the copy`, `The ledger's totals differ from those the backup recorded (listed above)`, `The ledger's totals could not be read on the copy` oppure `Some currency codes in the backup are not ISO 4217 codes, names or numbers an earlier version saved: an edit of their rows is refused until they are corrected (./dev.py db currencies lists them after the restore)`, come spiega [Codici valuta che non sono codici ISO](cli_tools.md).
 - 👥 Un backup con più account attivi di quanti ne consenta `LIBREFOLIO_MAX_USERS` aggiunge una riga, una volta, senza nomi né indirizzi: `⚠️ The backup holds <n> active accounts; this instance accepts <m> (LIBREFOLIO_MAX_USERS): at the first sign-in the administrator chooses who keeps access, the others are deactivated (not deleted)`. Informa soltanto: `backup restore --yes` conferma e `--dry-run` esce con `0`, come per qualsiasi backup.
-- ⛔ Il blocco: `❌ The backup has no active administrator: after a restore nobody could manage the instance`.
+- ⛔ I blocchi:
+    - `❌ The backup has no active administrator: after a restore nobody could manage the instance`;
+    - `❌ The data after the restore would take <size>, past the space limit of <n> MB: set LIBREFOLIO_STORAGE_LIMIT_MB to at least <m> for this command (0 for no limit), or raise the limit in Files › Advanced, and check again`, con `; the disk also needs at least <size> more free` quando manca spazio anche sul disco.
 
 Da sapere:
 
@@ -502,7 +505,7 @@ Lo stato del ripristino, `.restore/restore.json`, può diventare illeggibile: pr
 
 `<reason>` è `io` (il file system lo rifiuta: restituisci `.restore/` e i suoi file all'utente che esegue LibreFolio, poi esegui di nuovo `backup pending`, il che potrebbe bastare), `not_a_file` o `invalid`. Finché lo stato non può essere letto, nessuna copia verificata viene rimossa, né dalla pulizia del server né da Impostazioni › Amministrazione › Backup, e nessun ripristino può essere confermato.
 
-**`--recover previous`**, con LibreFolio fermo, riporta indietro i dati precedenti dalle cartelle: ogni cartella conservata in `.restore/previous/` torna al suo posto, e quella che sostituisce va in `.restore/failed/`. Un ripristino completato non ha conservato dati precedenti: i suoi dati restano. Lo stato illeggibile viene conservato come `.restore/restore.json.unreadable-<date>` per uno sguardo, e mai più letto. Poi avvia LibreFolio sui dati precedenti, oppure ripristina di nuovo un backup con `backup restore`. Con LibreFolio in esecuzione si ferma con `(restore_in_use)`, codice di uscita `5`; con uno stato leggibile, o nessuno, con `(restore_nothing_to_recover)`, codice di uscita `3` ([Per gli script](#backup-pending-json)). Eseguito due volte, la seconda esecuzione non cambia nulla.
+**`--recover previous`**, con LibreFolio fermo, riporta indietro i dati precedenti dalle cartelle: ogni cartella conservata in `.restore/previous/` torna al suo posto, e quella che sostituisce va in `.restore/failed/`. Un ripristino completato non ha conservato dati precedenti: i suoi dati restano. Lo stato illeggibile viene conservato come `.restore/restore.json.unreadable-<date>` per uno sguardo, e mai più letto. Poi avvia LibreFolio sui dati precedenti, oppure ripristina di nuovo un backup con `backup restore`. Con LibreFolio in esecuzione si ferma con `(restore_in_use)`, codice di uscita `5`; senza stato di ripristino, con `(restore_nothing_to_recover)`, codice di uscita `3`; con uno stato leggibile, con `(choice_not_valid)`, codice di uscita `4` ([Per gli script](#backup-pending-json)). Eseguito due volte, la seconda esecuzione non cambia nulla.
 
 **`--cancel`**, come `--recover cancel` ma con i codici di uscita sotto, annulla il ripristino in attesa con la sua copia verificata, chiunque lo abbia confermato:
 

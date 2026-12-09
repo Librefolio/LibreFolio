@@ -91,8 +91,8 @@ visible lot.
 
 The whole story of one lot. Open it with **View lot detail** (⋮) or by clicking its **Custody** cell.
 
-- **Summary**: opening and current value, proceeds, **FIFO P&L**, **Total P&L**, **Total return**, and **Cash
-  yield** when the lot received income.
+- **Summary**: opening and current value, proceeds, **Market P&L**, **FIFO P&L** (**LIFO P&L** in
+  [LIFO](lots.md)), **Total P&L** and **Total return**; **Asset income** and **Cash yield** when the lot received income.
 - **Net breakdown**: the total P&L minus the fees and taxes allocated to the lot.
 - **Current Custody** and **History**: where the lot is now, and every event since its opening. A transfer between two
   of your brokers reads as two rows, *A → In transit* and *In transit → B*.

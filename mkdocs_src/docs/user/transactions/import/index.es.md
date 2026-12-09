@@ -141,7 +141,7 @@ Los importadores sin etiqueta se basan en exportaciones reales de usuarios y cub
     <img src="https://www.credit-agricole.it/favicon.ico" width="24" height="24" style="object-fit: contain; border-radius: 4px;" alt="favicon de Crédit Agricole">
     <span class="card-title" style="margin: 0;">Crédit Agricole</span>
     </div>
-    <span class="card-desc">Movimientos de cuenta, CSV o XLSX, más una exportación opcional de valores para historial de más de 2 años</span>
+    <span class="card-desc">Movimientos de valores y movimientos de cuenta, cada uno CSV o XLSX, subidos juntos como un conjunto de informes (la exportación de la cuenta cubre como máximo 2 años y debe estar cubierta por la de valores)</span>
     </a>
     <a href="danske-bank/" class="card-link" style="flex-direction: column; align-items: stretch; gap: 0.5rem;">
     <div style="display: flex; align-items: center; gap: 0.75rem;">
@@ -212,6 +212,13 @@ Los importadores sin etiqueta se basan en exportaciones reales de usuarios y cub
     <span class="card-title" style="margin: 0;">Relai</span>
     </div>
     <span class="card-desc">🧪 Beta · Historial de transacciones CSV (cripto)</span>
+    </a>
+    <a href="deblock/" class="card-link" style="flex-direction: column; align-items: stretch; gap: 0.5rem;">
+    <div style="display: flex; align-items: center; gap: 0.75rem;">
+    <img src="https://www.deblock.com/favicon.ico" width="24" height="24" style="object-fit: contain; border-radius: 4px;" alt="favicon de Deblock">
+    <span class="card-title" style="margin: 0;">Deblock</span>
+    </div>
+    <span class="card-desc">🔬 Alpha · CSV mensual de transacciones cripto</span>
     </a>
     <a href="cointracking/" class="card-link" style="flex-direction: column; align-items: stretch; gap: 0.5rem;">
     <div style="display: flex; align-items: center; gap: 0.75rem;">

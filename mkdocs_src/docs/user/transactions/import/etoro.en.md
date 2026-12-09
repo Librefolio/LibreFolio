@@ -32,7 +32,7 @@ LibreFolio reads the **Account Activity** sheet of eToro's account statement, sa
 | Withdraw Request | **Withdrawal** |
 | Withdraw Fee, Withdrawal Conversion Fee, Conversion Fee | **Fee**, when the amount is not zero |
 | Overnight fee (CFD financing) | **Fee**, when the amount is not zero: a cost of money, with no asset |
-| Overnight refund (CFD financing given back) | **Interest**: money given back (positive amount), with no asset and the description *Overnight refund* |
+| Overnight refund (CFD financing given back) | **Interest**: money given back (positive amount), with no asset and a description that starts with *overnight refund* |
 | SDRT (UK stamp duty) | **Tax**, on the instrument of the row |
 
 The instrument comes from **Details** (for example `NKE/USD`) and the quantity from **Units**.

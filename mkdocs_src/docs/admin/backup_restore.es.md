@@ -11,7 +11,7 @@ Aquí encontrarás:
 - cómo [crear una](#create), desde la aplicación o desde la línea de comandos, y cómo [mantener copias fuera del servidor](#keep-copies);
 - cómo [comprobarla](#check) y cómo [restaurarla](#restore), desde la aplicación o desde la línea de comandos.
 
-Todas las opciones y mensajes de los comandos: «Hacer una copia de seguridad de la instancia», en [Herramientas de administración de CLI](cli_tools.md).
+Todas las opciones y mensajes de los comandos: [Herramientas de administración de la CLI: copias de seguridad](cli_backup.md#backup).
 
 !!! tip "🗓️ Haz una antes de cada actualización"
 
@@ -79,7 +79,7 @@ Nunca en el archivo:
 | Copia de seguridad | La clave de instancia | Restaurada en una instalación con otra clave |
 | --- | --- | --- |
 | [Segura](#secure), clave generada por LibreFolio | Viaja con los datos | Los secretos se vuelven a cifrar con la clave de la instalación que la recibe: no hay nada que hacer |
-| Sin cifrar; [sellada](backup_sealed.md#sealed); segura con una clave del entorno (`LIBREFOLIO_INSTANCE_KEY`, `LIBREFOLIO_INSTANCE_KEY_FILE`) o no utilizable | Se queda fuera | Los secretos siguen guardados pero son ilegibles; LibreFolio nunca usa un valor incorrecto. **Configuración › Plugins** indica debajo de cada uno *Guardado, pero la clave de esta instancia no puede leerlo: vuelve a introducirlo.* |
+| Sin cifrar; [sellada](backup_sealed.md#sealed); segura con una clave del entorno (`LIBREFOLIO_INSTANCE_KEY`, `LIBREFOLIO_INSTANCE_KEY_FILE`) o no utilizable | Se queda fuera | Los secretos siguen guardados pero son ilegibles; LibreFolio nunca usa un valor incorrecto. **Configuración › Plugins** indica debajo de cada uno *Guardado, pero la clave de esta instancia no puede leerlo. Si un administrador puede volver a poner la clave anterior, eso va primero; si no, vuelve a introducirlo.* |
 
 Si aún tienes la clave antigua, vuelve a ponerla **antes** de que nadie introduzca un secreto de nuevo: un secreto introducido con la clave nueva se volvería ilegible en cuanto volviera la antigua. Vuelve a introducir los secretos solo si la clave antigua se ha perdido.
 
@@ -87,7 +87,7 @@ Si aún tienes la clave antigua, vuelve a ponerla **antes** de que nadie introdu
 2. **En el servidor, en `secrets/` del directorio de datos**: coloca tu copia de `secrets/instance.key` en lugar de la generada. O bien, **en `.env`**, vuelve a establecer el valor antiguo de la variable («La clave de instancia» en [Variables de entorno](configuration.md)).
 3. Vuelve a iniciar LibreFolio.
 
-Si la instalación conserva su propia clave, o sus secretos ya están cifrados con su clave, toma la clave antigua en la restauración: **desde la línea de comandos**, restaura con `--instance-key-file` y tu copia de la clave antigua; la comprobación vuelve a cifrar esos secretos con la clave de esta instalación («La clave de instancia de otra instalación» en [Herramientas de administración de CLI](cli_tools.md)).
+Si la instalación conserva su propia clave, o sus secretos ya están cifrados con su clave, toma la clave antigua en la restauración: **desde la línea de comandos**, restaura con `--instance-key-file` y tu copia de la clave antigua; la comprobación vuelve a cifrar esos secretos con la clave de esta instalación ([La clave de instancia de otra instalación](cli_backup.md#backup-restore-instance-key)).
 
 Para los ajustes de toda la instancia, cada inicio registra el error *Stored plugin secrets that the instance key cannot read: …*, con su recuento, hasta que se vuelvan a introducir o vuelva la clave antigua. Ningún plugin incluido con LibreFolio guarda uno hoy.
 
@@ -162,7 +162,7 @@ El comando imprime la ruta del archivo y su `SHA-256:`.
 - 🙈 No existe `--password`: todos los usuarios del servidor leen los comandos que se ejecutan (`ps`), y el shell los guarda en su historial.
 - 📏 Reglas de contraseña, como en Configuración › Administración › Copia de seguridad: al menos 12 caracteres, una letra mayúscula, una letra minúscula, un dígito y un símbolo. De lo contrario, el comando se detiene antes de escribir nada: `❌ The password of a backup needs at least 12 characters, with an uppercase and a lowercase letter, a digit and a symbol (password_too_weak: min_length, digit)`.
 - 🤖 Sin un terminal (cron, script), `--encrypt` por sí solo se detiene: `❌ A password is needed: give it with --password-file or --password-stdin, or run the command at a terminal (password_required)`.
-- 📖 Todas las opciones, advertencias y errores: «Hacer una copia de seguridad de la instancia» y «Hacer una copia de seguridad con Docker» en [Herramientas de administración de CLI](cli_tools.md).
+- 📖 Todas las opciones, advertencias y errores: [Hacer una copia de seguridad de la instancia](cli_backup.md#backup) y [Hacer copias de seguridad con Docker](cli_backup.md#backup-docker) en Herramientas de administración de la CLI: copias de seguridad.
 
 ??? example "🐳 La contraseña de las copias de seguridad como secreto de Docker"
 
@@ -189,7 +189,7 @@ El comando imprime la ruta del archivo y su `SHA-256:`.
 
 ### 🗃️ Copias de seguridad conservadas en el servidor {: #kept-backups }
 
-Una copia de seguridad creada desde la aplicación o la línea de comandos permanece en el servidor hasta que la elimines tú o hasta que la [limpieza automática](#backup-cleanup) la borre. Cada una tiene su propia carpeta en `backups/` del directorio de datos: momento de creación (UTC), origen (`ui` aplicación, `cli` línea de comandos) y un código corto que distingue dos copias de seguridad del mismo segundo. El archivo de dentro conserva su nombre habitual, `.zip`, `.lfbk` o `.tar`:
+Una copia de seguridad creada desde la aplicación o la línea de comandos permanece en el servidor hasta que la elimines tú o hasta que la [limpieza automática](#backup-cleanup) la borre. Cada una tiene su propia carpeta en `backups/` del directorio de datos: momento de creación (UTC), origen (`ui` aplicación, `cli` línea de comandos, `panel` panel de alojamiento) y un código corto que distingue dos copias de seguridad del mismo segundo. El archivo de dentro conserva su nombre habitual, `.zip`, `.lfbk` o `.tar`:
 
 ```text
 backups/librefolio-backup-20261015-121500-ui-1a2b3c4d/librefolio-backup-20261015-121500.zip
@@ -199,7 +199,7 @@ backups/librefolio-backup-20261015-121500-ui-1a2b3c4d/librefolio-backup-20261015
 
 **Dónde verlas**: en **Configuración › Administración › Copia de seguridad**, bajo *Copias de seguridad en este servidor*, o en **Archivos › Copias de seguridad**, la misma lista; solo para administradores. **Actualizar**, en la parte superior de la lista, vuelve a leerla: una copia de seguridad creada desde la línea de comandos solo aparece entonces. Para cada copia de seguridad:
 
-- 📅 fecha y hora de creación, y origen: aplicación o línea de comandos;
+- 📅 fecha y hora de creación, y origen (**Hecha desde**): **Aplicación**, **Línea de comandos** o, en una instancia gestionada por un proveedor de alojamiento, **Panel de alojamiento**;
 - 🔐 tipo: sin cifrar, con contraseña ([segura](#secure)) o [sellada](backup_sealed.md#sealed);
 - 📏 tamaño y SHA-256: haz clic para copiar la suma de comprobación completa y compararla con la del archivo descargado;
 - 📦 **Una vez restaurada**: el espacio que ocupan sus contenidos una vez restaurados, sin comprimir, que es lo que ocupará una restauración; pasa el puntero por encima para ver sus partes: la base de datos, los archivos subidos, los informes del bróker y los demás archivos. Una copia de seguridad sin este dato muestra «—»;
@@ -219,8 +219,8 @@ backups/librefolio-backup-20261015-121500-ui-1a2b3c4d/librefolio-backup-20261015
 
 | Límite | Qué hace | Desactivado |
 | --- | --- | --- |
-| Tamaño total, en MB | Cuando las copias conservadas pesan más, se eliminan las más antiguas hasta que el resto quepa | `0` |
-| Antigüedad máxima, en días | Se elimina una copia de seguridad más antigua | `0` |
+| **Límite de espacio total (MB)** | Cuando las copias conservadas pesan más, se eliminan las más antiguas hasta que el resto quepa | `0` |
+| **Conservar las copias (días)** | Se elimina una copia de seguridad más antigua | `0` |
 
 - 🛡️ **La última copia de seguridad siempre se conserva**, digan lo que digan los límites.
 - ⏰ La limpieza se ejecuta después de cada copia de seguridad y cuando LibreFolio se inicia, como máximo una vez por hora: un cambio guardado se aplica en el plazo de una hora.
@@ -238,7 +238,7 @@ backups/librefolio-backup-20261015-121500-ui-1a2b3c4d/librefolio-backup-20261015
 | **Archivos subidos** | Los archivos subidos en la aplicación, como los de la página **Archivos** |
 | **Informes del bróker** | Los extractos subidos para importar transacciones |
 | **Copias de seguridad** | Todo lo que hay en `backups/`: las [copias de seguridad conservadas en el servidor](#kept-backups), una copia en curso y una que falló |
-| **Restauración pendiente** | Una [restauración](#restore) aún no terminada ni descartada: el archivo subido y su versión descomprimida |
+| **Restauración en curso** | Una [restauración](#restore) aún no terminada ni descartada: el archivo subido y su versión descomprimida |
 | **Otros archivos de LibreFolio** | El resto del directorio de datos: registros, estado y similares |
 
 Tres aspectos de la barra:
@@ -356,7 +356,7 @@ Instalación en el host: `pipenv run ./dev.py backup …` con la ruta del archiv
 - 🗝️ `--dry-run` indica qué ocurre con las claves guardadas de los proveedores de datos, para cualquier archivo: `Saved provider keys: 2 re-encrypted with this instance's key` si la copia de seguridad incluye la clave que las cifró, `⚠️ 1 saved provider key cannot be read with this instance's key: enter it again after the restore` para las que no puede leer ([Qué hay que tener en cuenta](#what-follows)).
 - 🔁 Ejecuta `inspect` de vez en cuando sobre las copias que conserves, y `--dry-run` antes de un traslado, en la instalación que recibirá el archivo.
 - 🖱️ **Restaurar un archivo**, en Configuración › Administración › Copia de seguridad, ejecuta la misma comprobación que `--dry-run` sobre un archivo de tu ordenador: lee el informe y luego pulsa **Descartar este archivo**, y nada cambia ([Restaurar desde Configuración › Administración › Copia de seguridad](#restore-settings)).
-- ❌ Un rechazo termina con un código entre paréntesis: [Cuando algo va mal](backup_moving.md#troubleshooting). Listas completas en «Comprobar un archivo» y «Probar una restauración sobre una copia», en [Herramientas de administración de CLI](cli_tools.md).
+- ❌ Un rechazo termina con un código entre paréntesis: [Cuando algo va mal](backup_moving.md#troubleshooting). Listas completas en «Comprobar un archivo» y [Probar una restauración sobre una copia](cli_backup.md#backup-restore-dry-run), en Herramientas de administración de la CLI: copias de seguridad.
 
 ---
 
@@ -393,7 +393,7 @@ En una instancia que alguien aloja para ti, la línea de comandos está en su se
 - los totales del libro mayor: los mismos que cuando se creó la copia de seguridad, distintos en las líneas enumeradas ([cómo leerlos](backup_moving.md#check-refused)), no registrados, registrados por otra versión del método o ilegibles;
 - los administradores de la copia de seguridad, con *Después de la restauración, inicia sesión con uno de ellos, con la contraseña que tenía entonces; todas las sesiones abiertas ahora terminan.*
 - *Las invitaciones y los enlaces enviados antes de la restauración habrán caducado: vuelve a enviarlos si es necesario.*
-- cada administrador con la imagen de su cuenta en la copia de seguridad, y **Verificar una contraseña antes de restaurar**: elige uno, escribe su contraseña y pulsa **Verificar**. Respuesta: *Iniciarás sesión con esta contraseña después de la restauración.*, o *Esa no es su contraseña.* La contraseña solo se compara con la copia de seguridad: nunca se almacena, se escribe en el registro ni se devuelve;
+- cada administrador con la imagen de su cuenta en la copia de seguridad, y **Comprueba una contraseña antes de restaurar**: elige uno en **Administrador de la copia**, escribe **Su contraseña** y pulsa **Verificar**. Respuesta: *Con esta contraseña entrarás después de la restauración.*, o *No es su contraseña.* La contraseña solo se compara con la copia de seguridad: nunca se almacena, se escribe en el registro ni se devuelve;
 - las advertencias, que permiten continuar, y los bloqueos, que prohíben la restauración: una copia de seguridad sin un administrador activo, y una restauración que superaría el [límite de espacio](#space-used), con el tamaño al que hay que subirlo; esa comprobación devuelve su espacio de inmediato, y el informe permanece en pantalla hasta que lo cierres;
 - hasta cuándo se conserva el archivo subido: 24 horas después de la comprobación.
 
@@ -436,7 +436,7 @@ Conviene saber:
 
 ### 📤 El límite de subida de una restauración {: #restore-upload-limit }
 
-Un administrador sube el archivo desde Configuración › Administración › Copia de seguridad ([Restaurar desde Configuración › Administración › Copia de seguridad](backup_restore.md#restore-settings)), mediante `PUT /api/v1/backup/restore/upload`, y la instancia lo comprueba sobre una copia, como hace `backup restore --dry-run` en la [línea de comandos](cli_tools.md). Dos variables limitan su tamaño máximo.
+Un administrador sube el archivo desde Configuración › Administración › Copia de seguridad ([Restaurar desde Configuración › Administración › Copia de seguridad](backup_restore.md#restore-settings)), mediante `PUT /api/v1/backup/restore/upload`, y la instancia lo comprueba sobre una copia, como hace `backup restore --dry-run` en la [línea de comandos](cli_backup.md#backup-restore-dry-run). Dos variables limitan su tamaño máximo.
 
 **`LIBREFOLIO_BACKUP_MAX_UPLOAD_MB`** limita el archivo tal como se envía, comprimido:
 
@@ -462,7 +462,7 @@ El límite vigente se lee en `upload_limit_mb` de `GET /api/v1/backup/restore/st
 | `413` | `backup_too_large`, con el límite en `limit_mb` | Archivo por encima del límite: antes de escribir nada si la solicitud anuncia su tamaño; de lo contrario, en cuanto la subida supera el límite. No se conserva nada |
 | `413` sin `backup_too_large` | — | Procede del proxy, no de LibreFolio |
 | `503` | `backup_upload_unavailable` | Valor que no es un número entero (`500MB`, `-1`): el servidor no se detiene, pero el registro de inicio ya contiene `LIBREFOLIO_BACKUP_MAX_UPLOAD_MB cannot be used: …` (`check` es `backup.upload_limit`) y cada subida añade al registro un error que nombra la variable: `The upload limit of a restore cannot be read` |
-| `507` | `backup_no_space` | El disco del directorio de datos no tiene espacio para el archivo y, durante la comprobación, para su copia descomprimida (cuánto: «Probar una restauración sobre una copia» en [Herramientas de administración de CLI](cli_tools.md)); también cuando el disco solo se declara lleno al final del archivo, como puede ocurrir en un sistema de archivos en red o con una cuota. La comprobación tiene un código propio, `no_space`: `507` si ni siquiera puede empezar, rechazo del archivo una vez que se ejecuta |
+| `507` | `backup_no_space` | El disco del directorio de datos no tiene espacio para el archivo y, durante la comprobación, para su copia descomprimida (cuánto: [Probar una restauración sobre una copia](cli_backup.md#backup-restore-dry-run)); también cuando el disco solo se declara lleno al final del archivo, como puede ocurrir en un sistema de archivos en red o con una cuota. La comprobación tiene un código propio, `no_space`: `507` si ni siquiera puede empezar, rechazo del archivo una vez que se ejecuta |
 | `500` | `backup_upload_failed` | La subida no se puede escribir por otro motivo; el registro contiene la causa |
 
 **`LIBREFOLIO_BACKUP_MAX_RESTORE_MB`** limita el tamaño descomprimido, a partir de los tamaños que declara el manifiesto, antes de que la comprobación descomprima nada: un zip puede descomprimirse hasta mucho más que su tamaño, en el disco del directorio de datos.
@@ -474,7 +474,7 @@ El límite vigente se lee en `upload_limit_mb` de `GET /api/v1/backup/restore/st
 | Un número entero, como `16384` | Esos megabytes, de 1024 × 1024 bytes cada uno |
 
 - Un archivo por encima del límite se rechaza antes de descomprimir nada: la comprobación falla con el código `unpacked_too_large` y no queda nada de la copia. Un archivo seguro se descifra primero (aproximadamente su tamaño) y luego se mide de la misma forma.
-- Un valor que establezcas siempre prevalece, incluido `0`. `backup restore` en la línea de comandos sigue el mismo límite; quien ejecuta el servidor lo levanta para un comando concreto con `LIBREFOLIO_BACKUP_MAX_RESTORE_MB=0` delante («Probar una restauración sobre una copia» en [Herramientas de administración de CLI](cli_tools.md)).
+- Un valor que establezcas siempre prevalece, incluido `0`. `backup restore` en la línea de comandos sigue el mismo límite; quien ejecuta el servidor lo levanta para un comando concreto con `LIBREFOLIO_BACKUP_MAX_RESTORE_MB=0` delante ([Probar una restauración sobre una copia](cli_backup.md#backup-restore-dry-run)).
 - Un valor que no sea un número entero no detiene el servidor: el registro de inicio ya contiene `LIBREFOLIO_BACKUP_MAX_RESTORE_MB cannot be used: …` (`check` es `backup.restore_limit`), luego cada comprobación, `POST /api/v1/backup/restore/stage`, responde `503` con el código `backup_restore_unavailable`, el archivo se conserva y el registro contiene un error.
 
 ### ⌨️ Restaurar desde la línea de comandos {: #restore-command }
@@ -497,7 +497,7 @@ docker compose exec librefolio python dev.py backup pending
 - ⏳ Con LibreFolio de nuevo en marcha, `backup pending` indica `✅ The last restore was applied on …`. Antes del reinicio, `backup pending --cancel` descarta la restauración en espera, junto con su copia comprobada.
 - 🤖 En un script, `--yes` confirma sin preguntar.
 - 🔐 Copia de seguridad segura (`.lfbk`): `backup restore` pide la contraseña antes de la comprobación, o la lee con `--password-file` o `--password-stdin`, como hace `inspect` ([Comprobar una copia de seguridad](#check)): en un script, una de las dos junto con `--yes`.
-- 📖 Más: «Restaurar un archivo» y «Seguir o cancelar una restauración» en [Herramientas de administración de CLI](cli_tools.md).
+- 📖 Más: [Restaurar una copia de seguridad](cli_backup.md#backup-restore) y [Seguir o cancelar una restauración](cli_backup.md#backup-pending) en Herramientas de administración de la CLI: copias de seguridad.
 
 ### 🔄 Qué hace el siguiente inicio {: #next-start }
 
@@ -524,7 +524,7 @@ Tú inicias la restauración: con el reinicio de la línea de comandos, o con **
 
 - 📄 **[Copias de seguridad: copias selladas](backup_sealed.md)** — Copias de seguridad selladas: una clave en lugar de una contraseña
 - 📄 **[Copias de seguridad: traslado y solución de problemas](backup_moving.md)** — Lleva tu LibreFolio a casa, cuando algo va mal
-- 🛠️ **[Herramientas de administración de CLI](cli_tools.md)** — «Hacer una copia de seguridad de la instancia»: todas las opciones y mensajes de `backup create`, `inspect`, `restore`, `decrypt` y `pending`, y «Hacer una copia de seguridad con Docker»
+- 🛠️ **[Herramientas de administración de la CLI: copias de seguridad](cli_backup.md)** — «Hacer una copia de seguridad de la instancia»: todas las opciones y mensajes de `backup create`, `inspect`, `restore`, `decrypt` y `pending`, y «Hacer una copia de seguridad con Docker»
 - 📂 **[Estructura del sistema de archivos](filesystem.md)** — El directorio de datos, `secrets/` y una copia hecha a mano
 - 🐳 **[Instalación con Docker](../user/installation.md)** — Instalar LibreFolio y actualizarlo
 - 👥 **[Usuarios e invitaciones](users.md)** — Reactivar o eliminar cuentas y enviar nuevos enlaces

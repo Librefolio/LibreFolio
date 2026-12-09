@@ -160,6 +160,7 @@ Les règles :
 | --- | --- | --- |
 | ✅ Définie, utilisable | *Les sauvegardes du panneau de l'hébergeur sont scellées pour 1 clé : seule la clé privée ouvre leur mot de passe.* (ou *2 clés*) | `backup create --sealed` fonctionne |
 | ✅ Non définie, votre propre installation | *Aucun destinataire n'est défini pour les sauvegardes du panneau de l'hébergeur : le panneau reçoit des archives zip en clair.* | `backup create --sealed` s'arrête avec `❌ LIBREFOLIO_BACKUP_RECIPIENTS is not set: …` |
+| ❌ Non définie, instance exploitée par un hébergeur | *LIBREFOLIO_BACKUP_RECIPIENTS n'est pas définie : une instance gérée ne remet jamais une sauvegarde en clair à son panneau d'hébergement, dont les sauvegardes répondent 503 tant qu'elle n'est pas définie.* | Le serveur démarre quand même. `backup create --sealed` s'arrête comme dans la ligne précédente |
 | ❌ Définie, inutilisable | *LIBREFOLIO_BACKUP_RECIPIENTS ne peut pas être utilisée (…) : un ou deux destinataires age1…, séparés par une virgule. Les sauvegardes du panneau de l'hébergeur répondent 503 tant qu'elle n'est pas corrigée.* Entre parenthèses : `BACKUP_RECIPIENTS_INVALID` (ce n'est pas une clé `age1…`, ou un élément vide entre deux virgules), `BACKUP_RECIPIENTS_TOO_MANY` (plus de deux) ou `BACKUP_RECIPIENTS_DUPLICATE` (la même clé deux fois) | Le serveur démarre malgré tout. `backup create --sealed` s'arrête avec le même motif |
 
 Les messages ne citent jamais la valeur : une clé privée collée par erreur ne se retrouve pas dans un journal.

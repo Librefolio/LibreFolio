@@ -46,21 +46,21 @@ Quando la tua istanza può inviare email con link, un nuovo indirizzo **non vien
 
 1. Salva il nuovo indirizzo con la tua password attuale, come sopra. Il tuo account mantiene la sua email attuale e tu resti connesso su ogni dispositivo. Un riquadro blu compare sotto la riga **Email** con l'indirizzo in attesa, **scritto per intero** (così un errore di battitura si vede), la scadenza del suo link e due pulsanti: **Invia di nuovo** e **Annulla la richiesta**. Un messaggio toast dice dove è finito il link.
 2. LibreFolio invia via email un link, valido **24 ore**, al **nuovo** indirizzo, e un avviso all'indirizzo che hai ora che è stato richiesto un cambio. L'avviso non dice nulla del nuovo indirizzo e indica di cambiare la password se non sei stato tu.
-3. Apri il link e premi **Conferma**. L'indirizzo diventa quello a cui è andato il link, già verificato. **Resti connesso nel browser in cui hai confermato**: LibreFolio apre il tuo Profilo, con un messaggio che l'indirizzo è cambiato. Ogni altro dispositivo connesso al tuo account viene disconnesso e accede di nuovo con il nuovo indirizzo.
+3. Apri il link e premi **Conferma il nuovo indirizzo**. L'indirizzo diventa quello a cui è andato il link, già verificato. **Resti connesso nel browser in cui hai confermato**: LibreFolio apre il tuo Profilo, con un messaggio che l'indirizzo è cambiato. Ogni altro dispositivo connesso al tuo account viene disconnesso e accede di nuovo con il nuovo indirizzo.
 
 **Il link conferma solo dall'interno del tuo account.** Non appena si apre, prima di qualsiasi clic, la pagina controlla il link senza usarlo e mostra cosa può fare quel browser con esso:
 
-- **Connesso con l'account che ha richiesto il cambio**: il pulsante **Conferma**, e un clic è sufficiente.
+- **Connesso con l'account che ha richiesto il cambio**: il pulsante **Conferma il nuovo indirizzo**, e un clic è sufficiente.
 - **Non connesso** (una finestra privata, un altro browser): la pagina ti chiede di accedere con l'account che ha richiesto il cambio, e il suo pulsante apre la pagina di accesso. Una volta connesso torni alla pagina, dove un clic conferma.
 - **Un altro account connesso in quel browser**: la pagina dice che il link appartiene a un altro account, mai quale, e che nulla è cambiato. Il suo pulsante disconnette quell'account e apre la pagina di accesso, così l'account giusto può accedere e tornare.
-- **Un link che non funziona più** (la richiesta è stata annullata o sostituita, il link è già stato usato o è scaduto, oppure è incompleto): la pagina lo dice subito, senza pulsante **Conferma** e con la via per tornare all'accesso. Nulla è cambiato: richiedi di nuovo il cambio dal tuo Profilo.
+- **Un link che non funziona più** (la richiesta è stata annullata o sostituita, il link è già stato usato o è scaduto, oppure è incompleto): la pagina lo dice subito, senza pulsante **Conferma il nuovo indirizzo** e con la via per tornare all'accesso. Nulla è cambiato: richiedi di nuovo il cambio dal tuo Profilo.
 
-Chi riceve il link per errore non può farci nulla: senza il tuo account non conferma niente, e il link resta valido per te. Nemmeno un programma di posta che apre da solo i link di un messaggio conferma qualcosa: solo il clic su **Conferma** lo fa.
+Chi riceve il link per errore non può farci nulla: senza il tuo account non conferma niente, e il link resta valido per te. Nemmeno un programma di posta che apre da solo i link di un messaggio conferma qualcosa: solo il clic su **Conferma il nuovo indirizzo** lo fa.
 
 - **Invia di nuovo**: un nuovo link allo stesso indirizzo, con una nuova scadenza; il link precedente smette di funzionare una volta inviata la nuova email. Con almeno 60 secondi di distanza, e al massimo 5 email di conferma all'ora.
 - **Annulla la richiesta**: il link smette di funzionare e il tuo indirizzo resta com'è. La richiesta viene annullata anche cambiando o reimpostando la password, disattivando l'account, chiedendo un altro indirizzo e quando un amministratore revoca il link dalla scheda Utenti.
 - **Se l'invio non riesce**: la scheda lo dice (*Impossibile inviare l'email*, oppure che l'istanza al momento non può inviare email, oppure che ne sono state chieste troppe) e il tuo indirizzo resta invariato, senza nulla in attesa. LibreFolio non usa mai un fallback che cambi l'indirizzo senza la conferma.
-- **Se nel frattempo l'indirizzo è stato occupato**: il link smette di funzionare, e *Questo link non funziona più* compare quando premi **Conferma**.
+- **Se nel frattempo l'indirizzo è stato occupato**: il link smette di funzionare, e *Questo link non funziona più* compare quando premi **Conferma il nuovo indirizzo**.
 
 Cambiare solo il nome utente non richiede password e non disconnette nessun dispositivo. Il nuovo nome utente non può contenere `@`, perché all'accesso LibreFolio interpreta qualsiasi cosa con un `@` come indirizzo email: la scheda dice *Il nome utente non può contenere @: per accedere, puoi sempre usare il tuo indirizzo email.*, e il tuo nome utente attuale torna al suo posto. Spazi, lettere accentate e segni come `.`, `_`, `-` o `+` vanno bene.
 

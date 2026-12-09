@@ -1,6 +1,6 @@
 # 💱 Taux de change (change de devises)
 
-LibreFolio convertit vos montants entre devises grâce aux taux conservés ici. Chaque paire de devises télécharge ses taux auprès d'une banque centrale (ECB, FED, BOE ou SNB), ou conserve les taux que vous saisissez vous-même.
+LibreFolio convertit vos montants entre devises grâce aux taux conservés ici. Chaque paire de devises télécharge ses taux auprès d'une banque centrale (l'ECB, la FED et [bien d'autres](providers/index.md)), ou conserve les taux que vous saisissez vous-même.
 
 ---
 
@@ -49,4 +49,4 @@ Choisissez une devise dans **Filtrer par devise** pour n'afficher que ses paires
 - 🔄 **[Synchronisation](sync.md)** — Téléchargez les taux, manuellement ou de façon planifiée
 - 📊 **[Page de détail d'une paire](detail/index.md)** — Graphique, signaux, mesures, éditeur de taux et fournisseurs
 - ⚙️ **[Paramètres du graphique](chart-settings.md)** — Apparence du graphique et signaux superposés
-- 🔌 **[Fournisseurs](providers/index.md)** — Les banques centrales interrogées par LibreFolio (ECB, FED, BOE, SNB)
+- 🔌 **[Fournisseurs](providers/index.md)** — Les banques centrales interrogées par LibreFolio, une page chacune

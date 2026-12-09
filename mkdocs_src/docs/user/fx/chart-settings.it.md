@@ -54,7 +54,7 @@ Nella vista **Rendimento rolling** l'anteprima disegna il rendimento rolling del
 rendimenti rolling dei suoi confronti. Per un singolo grafico usa i dati reali della scheda e, su un grafico FX,
 le coppie FX confrontate su quel grafico; per tutti i grafici disegna una curva demo. Altri due controlli scelgono la finestra: **1W**, **1M**, **3M**, **1Y** o un valore
 personalizzato. Finché non ne scegli uno, la finestra è automatica: il preset più ampio che si adatta al periodo
-mostrato nell'elenco. L'elenco Segnali mostra solo i confronti che questa vista disegna, con un'altra coppia FX su
+mostrato nell'elenco, oppure **1W** se nessuno si adatta. L'elenco Segnali mostra solo i confronti che questa vista disegna, con un'altra coppia FX su
 un grafico FX e con un altro asset su un grafico di asset; gli indicatori tecnici e i benchmark restano salvati
 ma sono nascosti finché non riporti l'anteprima a **Assoluto** o **%**.
 
