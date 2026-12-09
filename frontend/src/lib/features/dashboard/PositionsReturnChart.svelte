@@ -406,6 +406,7 @@
                 <Button
                     size="xs"
                     pill
+                    outline
                     class="max-w-full"
                     pressed={visible}
                     label={labelOf(line)}
@@ -416,9 +417,9 @@
                     data-closed={line.closedOn ? 'true' : 'false'}
                     data-dash={typeof dash === 'object' ? 'dash-dot' : (dash ?? 'solid')}
                 >
-                    <!-- The line's own colour is data: a swatch before the name, ringed so it stands out on the pressed fill. -->
+                    <!-- The line's own colour is data: a swatch before the name, on the outline toggle's card or panel (BTN-COL). -->
                     {#snippet leading()}
-                        <span class="inline-block h-2.5 w-2.5 rounded-full ring-1 ring-lf-card {visible ? '' : 'opacity-40'}" style="background-color: {colorOf(line.id)}" data-testid="positions-chart-swatch-{line.id}"></span>
+                        <span class="inline-block h-2.5 w-2.5 rounded-full {visible ? '' : 'opacity-40'}" style="background-color: {colorOf(line.id)}" data-testid="positions-chart-swatch-{line.id}"></span>
                     {/snippet}
                     <span class="flex items-center gap-1.5">
                         <span use:scrollOnOverflow class="{overflowScrollTextClass} max-w-56 {line.kind === 'portfolio' ? 'font-semibold' : ''}" data-testid="positions-chart-legend-name-{line.id}">{labelOf(line)}</span>
@@ -426,8 +427,7 @@
                             <Flag size={12} class="shrink-0" aria-hidden="true" />
                         {/if}
                         {#if !line.complete}
-                            <!-- On its own disc of the card: the warning keeps its contrast on the pressed fill. -->
-                            <span class="inline-flex shrink-0 rounded-full bg-lf-card p-px text-lf-warning" data-testid="positions-chart-incomplete-{line.id}">
+                            <span class="inline-flex shrink-0 text-lf-warning" data-testid="positions-chart-incomplete-{line.id}">
                                 <TriangleAlert size={12} aria-hidden="true" />
                             </span>
                         {/if}

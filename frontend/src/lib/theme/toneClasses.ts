@@ -296,6 +296,9 @@ export const BUTTON_TONES = {
         warning: 'bg-lf-warning text-lf-on-status',
         danger: 'bg-lf-danger text-lf-on-status',
         info: 'bg-lf-info text-lf-on-status',
+        /** The AI panel's choices (BTN-COL of project 67, the developer, 09/12/2026): the card lifted off the panel's
+         *  track, the word in the AI accent, as before BTN-R. Never a state: `tone="ai"` lives only on a segment. */
+        ai: 'bg-lf-card text-lf-ai shadow-sm shadow-lf-shadow-card',
     },
     tint: {
         success: 'text-current not-disabled:not-aria-disabled:hover:bg-lf-success-line',
