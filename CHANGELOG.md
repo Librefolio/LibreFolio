@@ -288,6 +288,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The PAC's result reads like the rebalancer's.** The cash tile is **Left in cash**, all the cash at the end of the plan, currency by currency; **Costs and fees** shows what the plan costs; the header and the **Proof** show the score, with the tie-breaks under it; the allocation table has the cash rows, the **Free cash** and the base's costs, and its shares add up to 100 %.
 - In the planners' result the part of the score once called «Distance/F» is now **Distance in money**, and the priority's help says it only decides between plans with the same score; in Italian and Spanish the cash has one name everywhere.
 - In the PAC's **Strategy** step, the table of the maximum cost says which amount its figures refer to: the base of the targets, no longer «your total».
+- **Copy current distribution**, when it is off, now says why in its tooltip: choose the valuation currency first, or first copy Assets from LibreFolio.
 
 #### 🤖 AI Export
 
@@ -423,9 +424,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - In the PAC result, the exposure bars draw every sector in its own colour: sectors with a space in their name (Health Care, Real Estate, Consumer Discretionary…) were drawn in the grey of «Uncategorised».
 - PAC allocator: on a busy server, a calculation that had finished could be shown as failed, «The calculation process stopped unexpectedly.». Its result is now read.
-- **Portfolio rebalancer: a plan proven optimal says so.** It reads «Proven optimal» and «Completed» instead of a false «time limit reached».
+- **Portfolio rebalancer and PAC allocator: a plan proven optimal says so.** It reads «Proven optimal» and «Completed» instead of a false «time limit reached», also when a tie-break was set aside by the exact check.
 - **Portfolio rebalancer and PAC: cash that no buy can reach no longer stops the plan.** The plan is published instead of stopping or saying the minimums exceed the base; that cash pays only its own conversion.
-- PAC allocator and Portfolio rebalancer: the proof section no longer promises the same plan for the same data. A search that closes proves an optimal plan; if several plans have the same final score, it shows one of them, which can change from one search to the next.
+- PAC allocator and Portfolio rebalancer: the proof section no longer promises the same plan for the same data: it says that no plan beats the score of a «Proven optimal» plan, within the solver's small calculation margin.
 
 #### 🤖 AI Export
 
