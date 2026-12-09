@@ -422,7 +422,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 
 - Nel risultato del PAC le barre dell'esposizione disegnano ogni settore nel suo colore: i settori con uno spazio nel nome (Health Care, Real Estate, Consumer Discretionary…) erano disegnati nel grigio di «Non classificato».
 - Allocatore PAC: su un server sotto carico, un calcolo già finito poteva risultare fallito, «Il processo di calcolo si è fermato inaspettatamente.». Ora il suo risultato viene letto.
-- **Ribilanciatore: un piano dimostrato ottimo lo dice.** Mostra «Ottimo dimostrato» e «Completato» invece di un falso «limite di tempo raggiunto».
+- **Ribilanciatore e Allocatore PAC: un piano dimostrato ottimo lo dice.** Mostra «Ottimo dimostrato» e «Completato» invece di un falso «limite di tempo raggiunto», anche quando il controllo esatto ha scartato uno spareggio.
 - **Ribilanciatore e PAC: la cassa che nessun acquisto può raggiungere non ferma più il piano.** Il piano viene pubblicato invece di fermarsi o di dire che i minimi superano la base; quella cassa paga solo la propria conversione.
 - Allocatore PAC e Ribilanciatore: la sezione della prova non promette più lo stesso piano per gli stessi dati: dice che nessun piano batte il punteggio di un piano «Ottimo dimostrato», entro il piccolo margine di calcolo del solver.
 

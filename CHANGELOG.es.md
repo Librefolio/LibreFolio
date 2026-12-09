@@ -422,7 +422,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 
 - En el resultado del PAC, las barras de exposición dibujan cada sector con su color: los sectores con un espacio en el nombre (Health Care, Real Estate, Consumer Discretionary…) se dibujaban en el gris de «Sin clasificar».
 - Asignador PAC: en un servidor con carga, un cálculo ya terminado podía aparecer como fallido, «El proceso de cálculo se detuvo inesperadamente.». Ahora su resultado se lee.
-- **Rebalanceador: un plan demostrado óptimo lo dice.** Muestra «Óptimo demostrado» y «Completado» en lugar de un falso «límite de tiempo alcanzado».
+- **Reequilibrador de cartera y Asignador PAC: un plan demostrado óptimo lo dice.** Muestra «Óptimo demostrado» y «Completado» en lugar de un falso «límite de tiempo alcanzado», también cuando la comprobación exacta ha descartado un desempate.
 - **Rebalanceador y PAC: la liquidez que ninguna compra puede alcanzar ya no detiene el plan.** El plan se publica en lugar de detenerse o de decir que los mínimos superan la base; esa liquidez paga solo su propia conversión.
 - Asignador PAC y Reequilibrador de cartera: la sección de la prueba ya no promete el mismo plan para los mismos datos: dice que ningún plan supera la puntuación de un plan «Óptimo demostrado», dentro del pequeño margen de cálculo del solver.
 
