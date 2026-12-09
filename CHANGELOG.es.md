@@ -332,6 +332,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 
 #### 🐳 Docker, copias de seguridad y documentación
 
+- **Los gastos enlazados tienen su propia guía**: qué son y por qué enlazarlos, el formulario, la lista y el espacio de trabajo, y qué ocurre cuando un cambio rompería un vínculo.
 - La guía de administración abre ahora el capítulo de copias de seguridad con una guía rápida para hacerla desde la aplicación, con capturas: la línea de comandos ya no es lo primero que se ve.
 - **La imagen Docker es unos 22 MB más ligera**: los 30 avatares predeterminados están en WebP en la imagen (2,6 MB en lugar de 24,7 MB), igual que las copias que una nueva instancia pone en su carpeta de datos. Las instancias ya iniciadas conservan sus avatares.
 - **El sitio de la documentación es mucho más ligero**: las páginas ya no llevan la sangría del tema; el manual para desarrolladores, solo en inglés, ya no se copia en italiano, francés y español (las direcciones antiguas llevan a la página en inglés, y el selector de idioma indica que el manual está en inglés); cada página ya no lleva el menú entero, que lee una vez por idioma de un solo archivo. El HTML del sitio pasa de 387 MB a unos 55 MB; las páginas se ven y funcionan como antes, y el archivo del menú se descarga una vez por versión.
