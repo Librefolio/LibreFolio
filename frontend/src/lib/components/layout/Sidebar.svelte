@@ -153,8 +153,9 @@
         {/if}
     </div>
 
-    <!-- Navigation -->
-    <div class="flex-1 py-4 overflow-y-auto overflow-x-hidden">
+    <!-- Navigation: the pages scroll when they do not fit (a strong zoom, a phone), with the bar hidden (SIDEBAR-SB of
+         project 67): the shared `scrollbar-hidden` of app.css. The wheel, touch and Tab still scroll it. -->
+    <div class="scrollbar-hidden flex-1 py-4 overflow-y-auto overflow-x-hidden" data-testid="sidebar-nav-scroll">
         <!-- Portfolio Group -->
         <ul>
             {#each portfolioItems as item (item.href)}
