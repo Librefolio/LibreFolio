@@ -108,7 +108,7 @@ Il rischio vale la pena solo se ripaga. Questo blocco confronta il rendimento de
 - **Sharpe** — il rendimento ottenuto per ogni unità di oscillazione, in rialzo o in ribasso → [Indice di Sharpe](../../financial-theory/technical-analysis/risk-metrics/sharpe-ratio.md)
 - **Beta** — quanto si muove una posizione quando si muove il benchmark → [Beta e rendimento attivo](../../financial-theory/technical-analysis/risk-metrics/beta-active-return.md)
 - **Correlazione** — quanto strettamente una posizione si muove con il benchmark → [Correlazione](../../financial-theory/technical-analysis/risk-metrics/correlation.md)
-- **Confronta con** e la linea tratteggiata — il tuo benchmark e la linea che separa chi è pagato meglio da chi è pagato peggio → [Selezione del benchmark](../../financial-theory/technical-analysis/risk-metrics/benchmark-selection.md#the-risk-return-line)
+- **Confrontato con** e la linea tratteggiata — il tuo benchmark e la linea che separa chi è pagato meglio da chi è pagato peggio → [Selezione del benchmark](../../financial-theory/technical-analysis/risk-metrics/benchmark-selection.md#the-risk-return-line)
 
 **Come leggerlo**
 

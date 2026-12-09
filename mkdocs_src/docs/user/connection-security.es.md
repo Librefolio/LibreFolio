@@ -162,6 +162,9 @@ de tu instancia necesitan tu atención: los errores y avisos que **Configuració
 - **En un teléfono**, la barra lateral se oculta tras el botón de menú, así que el botón también lleva el punto: rojo
   con un error, o cuando la conexión es [no segura](#connection-not-secure), ámbar solo con avisos.
   Abre el menú para ver la línea.
+- **La cookie de sesión.** En una dirección `https://` cuya cookie de sesión no está marcada como `Secure`,
+  los detalles muestran un aviso más, que no cuentan ni el punto ni el enlace: LibreFolio no sabe
+  que hay HTTPS. Consulta [Comprobar la seguridad de la conexión](../admin/connection_checks.md).
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
     <img class="gallery-img" data-category="security" data-name="connection-indicator-attention" alt="La línea de conexión de un administrador con hallazgos de seguridad: un punto rojo en el escudo y, en los detalles abiertos, el enlace que da el recuento de errores y avisos" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">

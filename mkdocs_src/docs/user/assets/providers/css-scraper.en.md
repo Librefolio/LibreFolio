@@ -60,10 +60,12 @@ Click **Test Configuration**: **Current Price** must show the number you see on 
 
 ## 🛠️ Troubleshooting
 
+**Test Configuration** shows what went wrong:
+
 | What you see | What to do |
 |---|---|
-| **Price element not found** | The page layout may have changed: copy the selector again. |
-| **Failed to parse price** | Check **Number format**. The element must hold just the number: spaces, €, $, £, ¥ and % are ignored, letters such as `EUR` are not. |
+| **Instrument not found on the provider.** | The page layout may have changed: copy the selector again. |
+| **The provider response could not be parsed.** | Check **Number format**. The element must hold just the number: spaces, €, $, £, ¥ and % are ignored, letters such as `EUR` are not. |
 | **HTTP error** or **Request failed** | Check the URL; raise **Timeout (seconds)** for a slow site. Error 403 means the site refuses automated visits. |
 | **Paused for too many requests until …** | The site refused because LibreFolio visited it too often: LibreFolio leaves it alone until then. Your other sites are not affected. |
 | A wrong number | The selector matches another element (LibreFolio uses the first match): make it more specific. |

@@ -1,7 +1,7 @@
 # 💱 Tassi FX (Cambio valuta)
 
 LibreFolio converte i tuoi importi tra valute con i tassi conservati qui. Ogni coppia FX
-scarica i propri tassi da una banca centrale (ECB, FED, BOE o SNB), oppure conserva i tassi che inserisci tu.
+scarica i propri tassi da una banca centrale (l'ECB, la FED e [molte altre](providers/index.md)), oppure conserva i tassi che inserisci tu.
 
 ---
 
@@ -73,4 +73,4 @@ l'elenco a una sola coppia; ✕ cancella entrambe.
 - 🔄 **[Sincronizzazione](sync.md)** — Scarica i tassi, manualmente o con una pianificazione
 - 📊 **[Pagina di dettaglio della coppia](detail/index.md)** — Grafico, segnali, misure, editor dei tassi e provider
 - ⚙️ **[Impostazioni grafico](chart-settings.md)** — Aspetto del grafico e segnali sovrapposti
-- 🔌 **[Provider](providers/index.md)** — Le banche centrali da cui LibreFolio legge (ECB, FED, BOE, SNB)
+- 🔌 **[Provider](providers/index.md)** — Le banche centrali da cui LibreFolio legge, una pagina ciascuna

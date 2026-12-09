@@ -51,7 +51,7 @@ Beside the chart sits the allocation by asset, today's pie and its history; its 
 **Rolling** shows, for every ticked position, the percent the asset's **price** moved over a window that rolls along
 the period. So assets bought on different days compare on the same footing.
 
-- The window is the largest of 1 week, 1 month, 3 months and 1 year that fits the period.
+- The window is the largest of 1 week, 1 month, 3 months and 1 year that fits the period; 1 week when the period is shorter.
 - The **Window** row above the chart offers those four and **Custom**: a duration of your own in weeks, months or
   years. Your choice stays while you change the period, and goes back to automatic when you leave the page.
 - It is **per asset**: two brokers holding the same asset share one line. There is no portfolio line, since the

@@ -19,7 +19,7 @@ La description d'un fonds et sa distribution géographique et sectorielle provie
 
 1. Choisissez **JustETF** comme **Fournisseur**.
 2. Saisissez l'**ISIN** du fonds, par exemple `IE00B4L5Y983` (iShares Core MSCI World).
-3. Dans `currency`, choisissez `EUR` (par défaut), `USD`, `CHF` ou `GBP` : chaque prix de l'actif est
+3. Dans **Devise du prix**, choisissez `EUR` (par défaut), `USD`, `CHF` ou `GBP` : chaque prix de l'actif est
    stocké dans cette devise.
 
 ### 💱 Choisir la devise lors de la recherche {: #search-currency }

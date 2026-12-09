@@ -55,8 +55,9 @@ e **Ask Provider** lo propone se il campo indica diversamente
 ??? info "Dati da una versione precedente"
 
     Le chiusure di un asset Yahoo salvate da una versione precedente conservano la rettifica per i dividendi del giorno in cui
-    sono state lette, e i dividendi di una linea in pence sono in pence. Nulla li riscrive da solo: esegui di nuovo la
-    **full Sync** dell'asset (il dialogo avvisa prima di sovrascrivere) e lo storico viene riletto da zero. Questo non cambia il
+    sono state lette, e i dividendi di una linea in pence sono in pence. Nulla li riscrive da solo: nella pagina Asset, imposta il periodo
+    su **Tutti** e clicca il pulsante ⟳ (**Sincronizza prezzi**) sulla scheda dell'asset. Un dialogo avvisa prima di sostituire i
+    prezzi salvati, poi l'intero storico viene riletto da zero. Questo non cambia il
     comportamento sugli split descritto sopra.
 
 ## 🔗 Correlati

@@ -26,6 +26,8 @@ La scheda **Supporta LibreFolio** offre due modi per aiutare il progetto:
 - Sotto **Oppure condividi**, un pulsante per ogni social network: **X**, **Reddit**, **Facebook**,
   **Instagram** e **TikTok**.
 
+Su un servizio ospitato, **Buy Me a Coffee** e **Oppure condividi** non sono mostrati, né il link del caffè altrove: la scheda contiene solo i pulsanti di condivisione.
+
 Un pulsante di condivisione apre una finestra **Condividi su …** con un **Messaggio suggerito** scritto per quella
 rete, nella lingua dell'interfaccia. Qualunque sia la lingua, ogni messaggio termina con
 gli stessi cinque hashtag: `#LibreFolio #OpenSource #SelfHosted #PortfolioTracker #PersonalFinance`.

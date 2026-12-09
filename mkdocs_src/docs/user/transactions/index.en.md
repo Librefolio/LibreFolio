@@ -78,7 +78,7 @@ Some operations are two linked transactions: see [Paired transactions](form.md#c
 ask for confirmation, then save at once, without the workspace.
 
 - **Link**: tick two single rows that belong together and click **🔗 Promote pair**. Two **Adjustments** become an
-  **Asset Transfer**; a **Withdrawal** and a **Deposit** become a **Currency Exchange** (same broker, two currencies)
+  **Asset Transfer** (same asset, two brokers, opposite quantities); a **Withdrawal** and a **Deposit** become a **Currency Exchange** (same broker, two currencies)
   or a **Cash Transfer** (two brokers, same currency and amount).
 - **Unlink**: **Split pair** on a linked row turns it back into two single rows.
 

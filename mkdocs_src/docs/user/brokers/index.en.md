@@ -46,6 +46,7 @@ The **Brokers** page shows one card per broker, with its value (**NAV**) in the 
 ## ✏️ Edit or delete a broker
 
 - **Edit** — the pencil on the broker card, or **Edit** in the broker's toolbar. Owners and Editors can edit a broker.
+- **Operating profile** — shown only when you edit a broker, and used by the Tools. Currency by currency, the **Order type**, the **Increment**, the **Purchase fee** and the **Sale fee**; for the whole broker, the **Currency conversion** and the **Tax regime**. The fields are explained in [Brokers](../tools/pac-allocator/scenario.md#brokers) of the PAC allocator.
 - **Delete** — the bin on the broker card. Only an Owner can delete a broker. If it still holds transactions, LibreFolio says how many and offers **Go to transactions** or **Delete broker and transactions**, which deletes them as well. Assets it transferred to another broker, a shared one included, stay there as an opening position at their transfer cost, starting on the transfer date: that broker's gain then also counts what they gained before the transfer. Assets another broker transferred to it leave that broker as an adjustment that takes the units out: it has no value, so the units only leave the quantity and their cost counts as a realized loss there ([Outgoing Adjustments](../../financial-theory/instruments/transaction-types/adjustment.md#outgoing-adjustments)). Cash transfers with another broker become a deposit or a withdrawal there.
 
 ---

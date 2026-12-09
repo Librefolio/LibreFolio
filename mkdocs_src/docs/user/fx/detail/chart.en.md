@@ -64,7 +64,7 @@ window (90 days), if the rate is 1.0845 today and was 1.0500 ninety days ago, th
 
 - 🗓️ **Window** — next to the two buttons: **1W**, **1M**, **3M**, **1Y**, or **Custom** (a whole
   number of weeks, months or years). Until you pick one, the window is automatic: the largest preset
-  that fits the period on screen. The window may be longer than the period: LibreFolio reads the older
+  that fits the period on screen, or **1W** when none fits. The window may be longer than the period: LibreFolio reads the older
   rates it needs. The **?** button opens the [same explanation](../../assets/detail/chart.md#rolling-return)
   given for assets, and the [Chart Settings](../chart-settings.md#rolling-return-view) preview draws
   this view too.

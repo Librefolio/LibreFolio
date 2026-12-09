@@ -1,7 +1,7 @@
 # 💱 FX Rates (Currency Exchange)
 
 LibreFolio converts your amounts between currencies with the rates kept here. Each currency pair
-downloads its rates from a central bank (ECB, FED, BOE or SNB), or holds rates you enter yourself.
+downloads its rates from a central bank (the ECB, the FED and [many others](providers/index.md)), or holds rates you enter yourself.
 
 ---
 
@@ -70,4 +70,4 @@ the list to one pair; ✕ clears both.
 - 🔄 **[Synchronization](sync.md)** — Download rates, by hand or on a schedule
 - 📊 **[Pair Detail Page](detail/index.md)** — Chart, signals, measures, rate editor and providers
 - ⚙️ **[Chart Settings](chart-settings.md)** — Chart look and overlay signals
-- 🔌 **[Providers](providers/index.md)** — The central banks LibreFolio reads (ECB, FED, BOE, SNB)
+- 🔌 **[Providers](providers/index.md)** — The central banks LibreFolio reads, one page each

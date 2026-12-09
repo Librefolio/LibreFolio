@@ -24,7 +24,7 @@ The rate history, with zoom, pan, an **Abs** / **%** view and period presets.
 
 ### 📊 [Signals](signals.md)
 
-Indicators, comparisons and benchmark curves drawn on the chart; nine indicators work on FX rates.
+Indicators, comparisons and benchmark curves drawn on the chart; ten indicators work on FX rates.
 
 ### 📐 [Measures](measures.md)
 

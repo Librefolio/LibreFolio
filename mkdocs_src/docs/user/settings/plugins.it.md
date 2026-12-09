@@ -12,13 +12,17 @@ Ogni utente ce l'ha; ciò che puoi modificare lì dipende da
 
 Sono elencati i plugin che richiedono qualcosa e lo stesso vale per ogni plugin che chiama un servizio esterno,
 per il suo blocco [Chiamate](#calls): sotto **Prezzi** per i
-[provider di prezzi](../assets/providers/index.md) e **Tassi di cambio** per i
-[provider di tassi di cambio](../fx/providers/index.md), ciascuna intestazione compare dopo l'icona della sua famiglia (un grafico
-a colonne per i prezzi, monete per i tassi di cambio); un'intestazione che non contiene un plugin di questo tipo viene omessa. Dei
+[provider di prezzi](../assets/providers/index.md), **Tassi di cambio** per i
+[provider di tassi di cambio](../fx/providers/index.md) e **Importazioni** per i
+[plugin di importazione del broker](../transactions/import/index.md), ciascuna intestazione compare dopo l'icona della sua famiglia (un grafico
+a colonne per i prezzi, monete per i tassi di cambio); un'intestazione che non contiene un plugin di questo tipo viene omessa.
+
+Dei
 plugin forniti con LibreFolio, **JustETF** e **Borsa Italiana** hanno ciascuno una preferenza di ricerca personale
 (vedi [Preferenze di ricerca](#search-preferences)); altri plugin richiedono altre cose: **CoinGecko** ha una scheda account (chiave API e piano) e
 alcune impostazioni proprie, mentre i provider di tassi di cambio **Banxico** e **BOK** necessitano ciascuno di una chiave
-(un token per Banxico). Gli altri che chiamano un servizio esterno, come **Yahoo Finance** e la maggior parte
+(un token per Banxico). Il plugin di importazione **CSV generico** ha un **Formato delle date** personale, l'ordine di giorno, mese
+e anno nei tuoi file ([Formato della data](../transactions/import/generic-csv.md#day-month-order)). Gli altri che chiamano un servizio esterno, come **Yahoo Finance** e la maggior parte
 delle banche centrali che forniscono tassi di cambio, mostrano solo il loro blocco **Chiamate**. Un plugin aggiunto
 alla tua installazione può richiedere altro. La scheda ha anche un gruppo **Strumenti**, per gli [Strumenti](../tools/index.md) che hanno impostazioni proprie; nessuno di essi le ha ancora, quindi oggi non lo vedrai. Quando nessun plugin richiede nulla, la scheda dice *Nessun plugin installato
 richiede impostazioni.*
