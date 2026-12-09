@@ -130,6 +130,9 @@ sections). Never stamp files you did not touch.
 | pages referenced from frontend/backend (DocsLink targets) | also `pipenv run python dev.py mkdocs check-links` |
 | page has IT/FR/ES translations | note the structural debt in your report (the batch runs at the end of the docs phase, user-launched) |
 
+When several sessions share the machine, docs runs (`mkdocs build`, `check-links`, `translate-validate`) take their own
+lock, `/tmp/librefolio-docs.lock`, one at a time; never the heavy lock of the test suites.
+
 ## Adding or removing a page → `mkdocs.yml` nav
 
 When you ADD or DELETE a page, the nav in `mkdocs_src/mkdocs.yml` must be updated in the
