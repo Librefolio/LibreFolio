@@ -71,5 +71,5 @@ dictionary: the first that gives a voice wins it, and a source down hands the vo
 | History window | `frontend/src/lib/features/assets/profile/ProfileHistoryModal.svelte` |
 | Changes table | `frontend/src/lib/features/assets/profile/ProfileChangesTable.svelte` |
 | Enrichers window | `frontend/src/lib/features/assets/enrichers/AssetEnrichersModal.svelte` |
-| Developer guide | `mkdocs_src/docs/developer/architecture/patterns/enricher_plugin_guide.en.md` |
+| Developer guide | `mkdocs_src/docs/developer/architecture/patterns/enricher_plugin_guide/index.md` |
 | User guide | `mkdocs_src/docs/user/assets/detail/profile.en.md` |

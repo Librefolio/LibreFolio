@@ -45,7 +45,7 @@ local-only registry/factory APIs.
 
 ## Adding a Technical Signal
 
-1. Follow `mkdocs_src/docs/developer/architecture/patterns/signal_plugin_guide.md`.
+1. Follow `mkdocs_src/docs/developer/architecture/patterns/signal_plugin_guide/` (`index.md`, `contract.md`, `building.md`).
 2. Implement the Python plugin under `backend/app/services/signal_plugins/` using
    the contract in `backend/app/services/signals/base.py`; shared planning and execution
    belong in `backend/app/services/signals/planning.py` and `execution.py`.
