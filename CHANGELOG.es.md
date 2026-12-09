@@ -470,6 +470,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Un tooltip ya no parpadea en la esquina superior izquierda antes de colocarse en su sitio, y el puntero que pasa por ahí ya no lo mantiene abierto.
 - La información emergente de la amplitud del benchmark Onda Sinusoidal decía «pico a pico»; ahora dice qué es el valor: cuánto sube la onda por encima y baja por debajo de su línea central.
 - El menú lateral ya no muestra una barra de desplazamiento vertical cuando sus páginas no caben (zoom fuerte, teléfono): sigue desplazándose con la rueda, con el dedo o con el teclado.
+- Ajustes de la ventana del calendario del activo: la ayuda muestra «días» en lugar de una clave de traducción; gráfico de comparación de lotes: la nota «rentabilidad no definible» ahora está traducida.
 
 #### 🗂️ Archivos y almacenamiento
 

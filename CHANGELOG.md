@@ -470,6 +470,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A tooltip no longer flashes in the top-left corner before taking its place, and a pointer passing there no longer keeps it open.
 - The tooltip of the Sine Wave benchmark's amplitude said «peak-to-peak»; it now says what the value is: how far the wave rises above and falls below its centre line.
 - The side menu no longer shows a vertical scrollbar when its pages do not fit (a strong zoom, a phone): it still scrolls with the wheel, a swipe or the keyboard.
+- Asset calendar window presets: the help shows «days» instead of a translation key; lot comparison chart: the «return not definable» note is now translated.
 
 #### 🗂️ Files and storage
 

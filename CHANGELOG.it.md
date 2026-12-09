@@ -470,6 +470,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Un suggerimento non lampeggia più nell'angolo in alto a sinistra prima di andare al suo posto, e il puntatore che passa di lì non lo tiene più aperto.
 - Il suggerimento dell'ampiezza del benchmark Onda Sinusoidale diceva «picco-picco»; ora dice che cos'è il valore: quanto l'onda sale sopra e scende sotto la sua linea centrale.
 - Il menu laterale non mostra più la barra di scorrimento verticale quando le sue pagine non ci stanno (zoom forte, telefono): scorre ancora con la rotella, con il dito o con la tastiera.
+- Preset della finestra del calendario dell'asset: l'aiuto mostra «giorni» invece di una chiave di traduzione; grafico di confronto dei lotti: la nota «rendimento non definibile» ora è tradotta.
 
 #### 🗂️ File e spazio di archiviazione
 
