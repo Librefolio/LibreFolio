@@ -377,5 +377,5 @@ risponde impiega un po' prima di fallire.
   nel container
 - 📂 **[Struttura del filesystem](filesystem.md)** — Dove viene conservato il log
 - 👤 **[Profilo](../user/settings/profile.md)** — L'indirizzo email del tuo account
-- 🧑‍💻 Per gli sviluppatori: **[Servizio email (SMTP)](../developer/backend/email.md)** — Come funziona
+- 🧑‍💻 Per gli sviluppatori: **[Servizio email (SMTP)](../developer/backend/email/index.md)** — Come funziona
   il servizio al suo interno

@@ -235,10 +235,10 @@ from a total, is rounded by the plugin (decision D6, see
 `RealDecimal` column, a quantity, a cash amount (since W-B60) or a per-unit cost, it then
 meets neither of the first two refusals; no rounding takes away digits before the decimal
 point, which are checked as for any other value. The column types are in
-[Decimal Columns](../../architecture/database/index.md#decimal-columns).
+[Decimal Columns](../../architecture/database/column_types.md#decimal-columns).
 
 Above these limits sits the exponent bound of the currency schema (R13-SEC7-3, see
-[Decimal Columns](../../architecture/database/index.md#decimal-columns)): a `Currency`
+[Decimal Columns](../../architecture/database/column_types.md#decimal-columns)): a `Currency`
 amount — a cash amount, a cost basis, the cost basis a promote resolves (typed since
 H-41) — whose exponent (`Decimal.adjusted()`) is outside ±100, `0E-999999999` included,
 never reaches `check_decimal_limits()`. The lenient parse refuses its row, or its
@@ -674,7 +674,7 @@ A giving leg leaves its pair the same way wherever else it does: on a split of t
 (see [Split & Promote](split_promote.md#transfer-giving-leg)), and, on the legs that a
 deletion before 1.3 left as a `TRANSFER` without its partner, by the `lone-transfer-legs`
 step that runs right after the post-migration fixes (see
-[Lone giving legs](../../architecture/database/index.md#lone-transfer-legs)).
+[Lone giving legs](../../architecture/database/post_migration.md#lone-transfer-legs)).
 Tests: `./dev.py test services broker` (`TestDeleteBulkCrossBrokerPair`) and
 `./dev.py test services orphan-transfer-numbers` (`TestOrphanOutgoingTransfer`: the
 sending broker's lots and Dashboard once the receiver is deleted).
@@ -811,4 +811,4 @@ So the transaction layer can affect marks only by storing transaction facts: the
 - ⚖️ **[WAC & Cost Basis](wac.md)** — Cost basis computation engine
 - ✂️ **[Split & Promote](split_promote.md)** — Composite transaction operations
 - 🔒 **[Balance Validation](balance_validation.md)** — Cash/asset balance enforcement
-- 📖 **[Access Control (RBAC)](../../architecture/access_control.md)** — Role model
+- 📖 **[Access Control (RBAC)](../../architecture/access_control/broker_roles.md)** — Role model

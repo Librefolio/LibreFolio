@@ -226,6 +226,6 @@ Une variable dont la valeur est incorrecte l'emporte quand même et laisse le pl
 - 📄 **[Configuration : comptes et recherche d'actifs](configuration_accounts.md)** — Comptes et inscriptions, l'ordre des fournisseurs de prix dans la recherche, facultatif : recherche web pour les nouveaux actifs
 - ⚙️ **[Paramètres globaux](settings.md)** — Options modifiées depuis l'application
 - 🐳 **[Docker avancé](docker_advanced.md)** — Fichier Compose, volumes, ID d'utilisateur et de groupe
-- 🧑‍💻 Pour les développeurs : **[Système de paramètres](../developer/architecture/settings.md)** — Comment ces valeurs sont chargées
+- 🧑‍💻 Pour les développeurs : **[Système de paramètres](../developer/architecture/settings/index.md)** — Comment ces valeurs sont chargées
 - 🔒 Pour les développeurs : **[Architecture de sécurité](../developer/architecture/security.md)** — Secrets, clé d'instance, contrôles au démarrage et limite des connexions échouées
 - 🧩 Pour les développeurs : **[Paramètres des plugins](../developer/architecture/patterns/plugin_settings.md)** — Comment les plugins déclarent des paramètres et comment les secrets sont protégés

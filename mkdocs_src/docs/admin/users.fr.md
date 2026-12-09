@@ -338,7 +338,7 @@ La suppression suit la même règle que la suppression de son propre compte ([Pr
 
     Quiconque est connecté avec ce compte est déconnecté à la requête suivante. Si la suppression échoue pour une raison technique, rien n'est supprimé. Si la boîte de dialogue ne peut pas charger ce que la suppression emporterait, elle ne vous laisse pas supprimer : fermez-la et réessayez.
 
-Fonctionnement de la règle : [Suppression d'un compte](../developer/architecture/access_control.md#admin-account-deletion), pour les développeurs.
+Fonctionnement de la règle : [Suppression d'un compte](../developer/architecture/access_control/account_deletion.md#admin-account-deletion), pour les développeurs.
 
 ---
 
@@ -348,4 +348,4 @@ Fonctionnement de la règle : [Suppression d'un compte](../developer/architectur
 - ⚙️ **[Paramètres globaux](settings.md)** — « Qui peut s'inscrire » : le paramètre **Inscription**
 - 🛠️ **[Outils en ligne de commande](cli_tools.md)** — « Gérer les utilisateurs » : la plupart de ces tâches, sans navigateur
 - 👤 **[Profil](../user/settings/profile.md)** — Votre propre compte et comment le supprimer
-- 🧑‍💻 Pour les développeurs : **[API administrateur](../developer/architecture/access_control.md#admin-user-api)** et **[Composants des paramètres](../developer/frontend/components/features/settings.md#userstab)**
+- 🧑‍💻 Pour les développeurs : **[API administrateur](../developer/architecture/access_control/admin_api.md#admin-user-api)** et **[Composants des paramètres](../developer/frontend/components/features/settings.md#userstab)**

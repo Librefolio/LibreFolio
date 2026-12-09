@@ -337,7 +337,7 @@ Sin ningún hallazgo, la pestaña dice *Nada requiere tu atención.* Debajo de l
 - 📝 **[Variables de entorno](configuration.md)** — La configuración que, en su lugar, está en el archivo `.env`
 - 👥 **[Usuarios e invitaciones](users.md)** — Las cuentas de la instancia, las invitaciones y los enlaces de restablecimiento de contraseña
 - 👤 **[Preferencias del usuario](../user/settings/preferences.md)** — Lo que cada usuario puede cambiar por sí mismo
-- 🧑‍💻 Para desarrolladores: **[Sistema de configuración](../developer/architecture/settings.md)**,
+- 🧑‍💻 Para desarrolladores: **[Sistema de configuración](../developer/architecture/settings/index.md)**,
   **[Catálogo de cachés](../developer/architecture/settings_cache.md)**,
   **[Planificador de datos de mercado](../developer/backend/scheduler.md)** y
   **[Comprobaciones de configuración](../developer/architecture/security.md#configuration-checks)**

@@ -55,7 +55,7 @@ graph LR
 
 The list page asks one report for all the accessible brokers (`fetchReport(brokerIds, …,
 targetCurrency, …)`, without the history series), so the figures follow the portfolio engine's
-Owner-share scaling: see [Access Control](../../../../architecture/access_control.md).
+Owner-share scaling: see [Access Control](../../../../architecture/access_control/broker_roles.md).
 
 ---
 

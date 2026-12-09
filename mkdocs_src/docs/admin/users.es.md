@@ -338,7 +338,7 @@ La eliminación sigue la misma regla que eliminar la propia cuenta ([Perfil](../
 
     Quien tenga la sesión iniciada con esa cuenta perderá la sesión en la siguiente solicitud. Si la eliminación falla por un motivo técnico, no se elimina nada. Si el diálogo no puede cargar qué se llevaría la eliminación, no te deja eliminar: ciérralo e inténtalo de nuevo.
 
-Cómo funciona la regla: [Eliminar una cuenta](../developer/architecture/access_control.md#admin-account-deletion), para desarrolladores.
+Cómo funciona la regla: [Eliminar una cuenta](../developer/architecture/access_control/account_deletion.md#admin-account-deletion), para desarrolladores.
 
 ---
 
@@ -348,4 +348,4 @@ Cómo funciona la regla: [Eliminar una cuenta](../developer/architecture/access_
 - ⚙️ **[Configuración global](settings.md)** — «Quién puede registrarse»: la configuración **Registro**
 - 🛠️ **[Herramientas de línea de comandos](cli_tools.md)** — «Gestionar usuarios»: la mayoría de estas tareas, sin navegador
 - 👤 **[Perfil](../user/settings/profile.md)** — Tu propia cuenta y cómo eliminarla
-- 🧑‍💻 Para desarrolladores: **[API de administración](../developer/architecture/access_control.md#admin-user-api)** y **[Componentes de configuración](../developer/frontend/components/features/settings.md#userstab)**
+- 🧑‍💻 Para desarrolladores: **[API de administración](../developer/architecture/access_control/admin_api.md#admin-user-api)** y **[Componentes de configuración](../developer/frontend/components/features/settings.md#userstab)**

@@ -128,7 +128,7 @@ column cannot keep, written by an older release (an infinite rate, 0, 20 digits 
 point), is a missing rate for its date: backward-filled from the latest usable rate before it, as a
 date without a row would be, or the missing-rate error. A conversion never divides by zero nor
 returns an infinite amount. Read through the model, such a row still gives `Decimal('Infinity')` for
-a stored inf (see [Decimal Columns](../../architecture/database/index.md#decimal-columns)); the FX
+a stored inf (see [Decimal Columns](../../architecture/database/column_types.md#decimal-columns)); the FX
 writers no longer send one.
 
 There is no triangulation at conversion time. A pair that no provider quotes directly gets its rates at

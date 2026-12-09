@@ -47,7 +47,7 @@ auth`, `TestSignInLogsNoTypedIdentifier` (LOGIN-027 to LOGIN-033, in-process).
 ### 🪪 Which Account an Identifier Names {: #sign-in-identifier }
 
 The sign-in's field takes a username or an email address, and so do «forgot password» and «send the link again»
-([Email](../backend/email.md)): all three find the account with `user_service.get_user_by_username_or_email()`. Until
+([Email](../backend/email/index.md)): all three find the account with `user_service.get_user_by_username_or_email()`. Until
 lot A-21a (release 1.3), a username could be any 3 to 50 characters, `@` included, and that lookup was one query,
 `username = X OR lower(email) = lower(X)`, keeping the first row. So account A could take account B's email address as
 its username, at registration or with a rename in the Profile, which asks for no password, and SQLite then returned A
@@ -68,7 +68,7 @@ password» or «send the link again» could find A (workstream E's review, rated
    profile route answers ([Refusals with a code](#username-refusal-codes)). The command line prints
    that message after `❌` and exits with `1`. A `LIBREFOLIO_ADMIN_USERNAME` with an `@` raises the
    `AdminBootstrapConfigError` `ADMIN_USERNAME_INVALID`, whose message names the variable and the `@`, and stops the
-   start ([The Initial Administrator](access_control.md#initial-admin)): the administrator signs in with
+   start ([The Initial Administrator](access_control/initial_admin.md#initial-admin)): the administrator signs in with
    `LIBREFOLIO_ADMIN_EMAIL` anyway. The registration card refuses the `@` before sending; the card and the Profile tab
    word the server's refusal in the user's language, with `auth.validation.usernameNoAt`
    ([Registration errors](../frontend/components/features/auth.md#registration-errors),
@@ -173,7 +173,7 @@ Tokens are signed with HS256 and one key per process, `_JWT_SECRET` in
 - There is no token refresh mechanism — a new login is required. The only cookies issued without a login are the ones
   a password change or an email change sends back to the device that made it
   ([Session Revocation](#session-revocation)), and the one that signs in the initial administrator once its setup link
-  is spent ([The Initial Administrator](access_control.md#initial-admin))
+  is spent ([The Initial Administrator](access_control/initial_admin.md#initial-admin))
 
 ### 🚪 Logout
 
@@ -201,11 +201,11 @@ it. These changes call it:
 | Owner's email change | A link of the instance owner's address change, spent by `POST /api/v1/email/email-change/confirm` → `instance_owner.confirm_email_change()` | All of them |
 | Owner assignment | `instance_owner.assign_owner_and_send_reset()`, after a restore or the preparer of a backup: the account gets the owner's address and an unusable password until the owner chooses one with the link | All of them |
 | User limit | `user_service.deactivate_for_limit()`: an account deactivated because the user limit was lowered | All of them |
-| Password reset | `./dev.py user reset` → `user_service.reset_password()`; a [reset link](access_control.md#reset-links) spent by `POST /api/v1/auth/password-reset` → `user_service.complete_password_reset()` | All of them |
+| Password reset | `./dev.py user reset` → `user_service.reset_password()`; a [reset link](access_control/reset_links.md#reset-links) spent by `POST /api/v1/auth/password-reset` → `user_service.complete_password_reset()` | All of them |
 | Deactivation | `./dev.py user deactivate` → `user_service.set_user_active(…, False)`; `PATCH /api/v1/users/{user_id}` with `is_active: false` → `user_service.update_user_status()` | All of them: a later activation does not bring them back |
 | Demotion | `./dev.py user demote` → `user_service.set_user_admin(…, False)`; `PATCH /api/v1/users/{user_id}` with `is_superuser: false` → `user_service.update_user_status()` | All of them |
 | Sign-out by an administrator | `POST /api/v1/users/{user_id}/sessions/revoke` | All of them |
-| Setup of the initial administrator | A [setup link](access_control.md#initial-admin) spent by `POST /api/v1/auth/setup` → `bootstrap_admin_service.complete_admin_setup()` | All of them, though an account waiting for its setup has none: the same response sets a new cookie at the new version, which signs the administrator in |
+| Setup of the initial administrator | A [setup link](access_control/initial_admin.md#initial-admin) spent by `POST /api/v1/auth/setup` → `bootstrap_admin_service.complete_admin_setup()` | All of them, though an account waiting for its setup has none: the same response sets a new cookie at the new version, which signs the administrator in |
 
 **One increment in SQL** (lot A8a, backlog A-34, from workstream E's security review). `end_sessions()` used to add one
 to the object's own copy (`user.session_version += 1`): two requests that loaded the same account before either
@@ -237,7 +237,7 @@ its account was set up before included. So do issuing a reset or setup link, whi
 stored email sent again, as written or in another A–Z case).
 
 Since lot A-27, the password change, an email change and `./dev.py user reset` also revoke the account's live
-[reset links](access_control.md#reset-links), whoever issued them, in the commit of the change, with
+[reset links](access_control/reset_links.md#reset-links), whoever issued them, in the commit of the change, with
 `token_service.revoke_tokens(…, purpose=AccountTokenPurpose.PASSWORD_RESET)` as issuing and spending a link already
 did: no other purpose (invitations and email-verification links stay; the account's setup links follow their own rule
 since lot A7b-2, retired by the new password and revoked by the new address: see
@@ -304,7 +304,7 @@ password change that adds one, through the helper of contract 5, `_end_sessions_
 
 An account's email is a way into it: a password-reset link sent to that address lets whoever reads it choose the
 password. `PUT /api/v1/auth/profile` used to change the email on the session cookie alone, so with the self-service
-«forgot password» ([open](../backend/email.md#flow-forgot) since lot E4) a moment inside someone else's session — an
+«forgot password» ([open](../backend/email/flows.md#flow-forgot) since lot E4) a moment inside someone else's session — an
 XSS, a stolen cookie, a computer left unlocked — would become a permanent takeover: change the email, ask for a reset,
 choose the password (security review of lot E3, rated medium). Since lot A6e (release 1.3), an email change asks for
 the current password and ends the account's other sessions. No other route changes an account's email; on the server,
@@ -345,7 +345,7 @@ the current password and ends the account's other sessions. No other route chang
   read before the change: after the answer, two short emails, the old address first. The old one gets a notice that
   shows nothing of the new address (decision N62), the new one a confirmation that it is now the account's address,
   showing nothing of the old one
-  ([An Email Address Changes](../backend/email.md#flow-email-changed)). The same function runs when the link of a
+  ([An Email Address Changes](../backend/email/email-change.md#flow-email-changed)). The same function runs when the link of a
   pending change is spent (`POST /api/v1/email/email-change/confirm`). It changes neither the answer nor the cookie;
   with email off, nothing is sent.
 - **The log.** Neither the route nor `user_service.update_profile()` writes an address: *Profile updated* and *User
@@ -407,8 +407,8 @@ session and the [failed sign-in limit](#login-limit)):
 |-------------|----------------|
 | `POST /api/v1/auth/register` | The registration mode, the invitation, the user limit, a username holding `@` ([Which Account an Identifier Names](#sign-in-identifier)), and whether the username or the email is taken; for the first account of an empty instance too. A refused registration spends no invitation |
 | `POST /api/v1/auth/change-password` | The current password, and the rule that the new one must differ from it |
-| `POST /api/v1/auth/password-reset` ([reset links](access_control.md#reset-links)) | The link's token: with a weak password the link is not even read, so a valid link stays valid |
-| `POST /api/v1/auth/setup` ([setup link](access_control.md#initial-admin) of the initial administrator) | The link's token, likewise |
+| `POST /api/v1/auth/password-reset` ([reset links](access_control/reset_links.md#reset-links)) | The link's token: with a weak password the link is not even read, so a valid link stays valid |
+| `POST /api/v1/auth/setup` ([setup link](access_control/initial_admin.md#initial-admin) of the initial administrator) | The link's token, likewise |
 | `./dev.py user create`, `./dev.py user reset` | Anything in the database, the username included: `validate_password()` in `scripts/user_cli.py` is a thin wrapper over `failed_rules()` |
 
 - **The refusal.** The four routes call `_refuse_weak_password()` (`backend/app/api/v1/auth.py`), which answers `400`
@@ -423,7 +423,7 @@ session and the [failed sign-in limit](#login-limit)):
   `PASSWORD_TOO_WEAK`. The length is the policy's rule.
 - **Published to the app.** `password_rules_public()` is the list `GET /api/v1/system/instance` publishes as
   `accounts.password_rules`, `[{code, value}]` (`PasswordRuleRead`), `value` being `null` for every rule but
-  `min_length` ([Public instance configuration](settings.md#public-instance-configuration)). The app draws and checks
+  `min_length` ([Public instance configuration](settings/public_instance.md#public-instance-configuration)). The app draws and checks
   that list under every new-password field, with the same classes (`\p{Lu}`, `\p{Ll}`, `\p{Nd}`, a symbol
   `[^\p{L}\p{N}\s]`, the length in code points) in `frontend/src/lib/features/auth/passwordRules.ts`
   ([PasswordStrength](../frontend/components/features/auth.md#passwordstrength)), so a rule changed here reaches the
@@ -458,7 +458,7 @@ setup link left unspent, the password read before the token); `./dev.py test uti
 Since lot A8a (release 1.3, F15, decision D-A5), the sign-in counts its failures and stops checking passwords once
 there are too many, so a password can no longer be guessed at the pace bcrypt allows. The module is
 `backend/app/services/accounts/login_throttle.py`. It counts with workstream E's
-[sliding-window limiter](../backend/email.md#rate-window) (`backend/app/utils/runtime/rate_window.py`), and keys the
+[sliding-window limiter](../backend/email/limits.md#rate-window) (`backend/app/utils/runtime/rate_window.py`), and keys the
 address its callers pass with workstream H's `client_rate_key()` ([The Client's Address](#client-address)): at the
 routes of `auth.py`, `rate_limit_address(request)`, `None` behind a local [proxy nobody trusts](#untrusted-proxy)
 (decision N70), where only the identifier's limit applies.
@@ -506,14 +506,14 @@ address `rate_limit_address(http_request)` gives, and workstream E's «send the 
   link (`tokens/inspect`, `password-reset`, `setup`, an `invite_token` at the registration). The tokens LibreFolio
   draws are 256 random bits ([Single-use Account Tokens](#account-tokens)), out of reach of guessing, and a limit per
   address would refuse every user behind one NAT. «Forgot password» checks no password and keeps workstream E's own
-  limits ([A Forgotten Password](../backend/email.md#flow-forgot)).
+  limits ([A Forgotten Password](../backend/email/flows.md#flow-forgot)).
 - **«Send the link again» shares the sign-in's counts** (lot A8a; the coordinator's decision, reviewed by workstream
   E). It checks the sign-in's credentials without a session, so with only E's per-address limit it was a way to try
   passwords past the identifier's limit. It now counts under the sign-in's own two keys, the identifier as typed and
   the address, both ways: wrong passwords at the resend lock the sign-in, and failed sign-ins refuse the resend before
   its password is checked. Unlike the sign-in, whose `403`s neither count nor reset, the right password resets the
   identifier at once, as the password change and the email change do. E's own limits stay
-  ([Sending the Link Again](../backend/email.md#verification-resend)); `delivery.ADDRESS_BUDGET` is only looked at first,
+  ([Sending the Link Again](../backend/email/verification-links.md#verification-resend)); `delivery.ADDRESS_BUDGET` is only looked at first,
   and counts the email that goes, never a try. Its address is the `rate_limit_address()` its route reads since lot E-13, as at the sign-in:
   behind a local [proxy nobody trusts](#untrusted-proxy) neither `delivery.ADDRESS_BUDGET` nor the sign-in's address count
   the request, and the resend and the sign-in share the identifier's count alone.
@@ -537,7 +537,7 @@ address `rate_limit_address(http_request)` gives, and workstream E's «send the 
 - **Per process, in memory.** A restart forgets every count, and with N worker processes (`dev.py server --workers N`)
   each keeps its own, so the limits are N times these; the Docker image runs one worker. Each limiter holds at most
   10,000 keys (the limiter's `max_keys`): a new key beyond them evicts the key with the fewest failures still in the
-  window, the one used or regrouped longest ago among them ([The Sliding-Window Limiter](../backend/email.md#rate-window),
+  window, the one used or regrouped longest ago among them ([The Sliding-Window Limiter](../backend/email/limits.md#rate-window),
   lot E-14). So a spray of fresh identifiers, one failure each, never pushes out an identifier with more failures, locked
   or one short of the lock, and behind a [proxy nobody trusts](#untrusted-proxy) no limit per address slows such a
   spray. To push out an identifier with n failures, every other key must hold n failures too: about 90,000 failures
@@ -562,7 +562,7 @@ address `rate_limit_address(http_request)` gives, and workstream E's «send the 
 The login page already turns any `429` of the sign-in into `auth.tooManyAttempts` (`loginErrorKey()` in
 `frontend/src/lib/stores/app/auth.ts`, see [LoginCard](../frontend/components/features/auth.md)), and the
 verification notice words the resend's `EMAIL_RATE_LIMITED` with the minutes to wait, as before
-(`resendFailureMessage()`, [In the Frontend](../backend/email.md#verification-frontend)). Since lot A8b (C11), the
+(`resendFailureMessage()`, [In the Frontend](../backend/email/verification-frontend.md#verification-frontend)). Since lot A8b (C11), the
 password-change modal and the Profile tab word it too, as `settings.tooManyPasswordAttempts` (*Too many wrong
 passwords: wait a few minutes and try again.*): the modal for a `429` whose `detail.error_code` is `TOO_MANY_ATTEMPTS`,
 keeping its three fields; the tab for that code, published as `data-error-code`, keeping the new address and the typed
@@ -587,7 +587,7 @@ identifier's lock holds; a public peer with the same headers, and a local peer w
 address; at each of the three routes, a wrong password through the proxy counts on the identifier alone, and an
 address its own failures locked refuses its direct requests but not those the proxy forwards),
 `./dev.py test utils rate-window` (RWL-024: a locked identifier stays locked through 1,000 fresh ones, see
-[The Sliding-Window Limiter](../backend/email.md#testing)), and
+[The Sliding-Window Limiter](../backend/email/testing.md#testing)), and
 `./dev.py test api security-checks` (`test_api/test_security_checks_api.py`, on the lane's server, where
 `accounts.login_limit` is a `warning` since the lane runs with the limit off). The frontend's words for the limit:
 `./dev.py test front-utility component-unit` (`PasswordChangeModal.test.ts` and `tabs/ProfileTab.test.ts`, both under
@@ -647,14 +647,14 @@ The caller decides what a `SecretFileError` means. A broken `JWT_SECRET_FILE` or
 `LIBREFOLIO_INSTANCE_KEY_FILE` stops the start ([JWT Secret](#jwt-secret),
 [Configuration Checks](#configuration-checks)), and so does a broken
 `LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN_FILE`: `admin_bootstrap_config()` reads it in the startup audit,
-whatever the other variables of the [initial administrator](access_control.md#initial-admin). A
+whatever the other variables of the [initial administrator](access_control/initial_admin.md#initial-admin). A
 broken `LIBREFOLIO_WEB_LINK_FINDER_API_KEY_FILE`
 does not: `web_link_finder_api_key()` in `backend/app/config/plugins.py` reads it only when a search
 builds the `apikey` engine, and `_build_engine()` in `backend/app/services/assets/web_link_finder.py`
 then logs `web_link_finder: <error>; disabling` and returns no engine, so that search finds no links.
 Nor does a broken `LIBREFOLIO_SMTP_PASSWORD_FILE`: email is optional, so `email_config_state()` turns
 it off instead, with the problem `SMTP_PASSWORD_UNREADABLE`, which is logged at startup and shown to
-administrators in Settings › Administration › Email ([Email Service](../backend/email.md#config-state)).
+administrators in Settings › Administration › Email ([Email Service](../backend/email/configuration.md#config-state)).
 Nor does an unusable `LIBREFOLIO_BACKUP_DOWNLOAD_TOKEN`: `backup_download_token()` in
 `backend/app/config/backup.py` reads it for the startup checks (`check_panel_token()`, `backup.panel_token`: one error
 line in the start log, never a stop; [Configuration Checks of the Backup](#backup-config-checks)) and at each call of
@@ -859,7 +859,7 @@ its nightly backup pushes a good copy out of the ones it keeps (contract L3, D6;
 - **`LIBREFOLIO_INSTANCE_KEY_ACCEPT`** (`instance_key_accept()` in `config/platform.py`, the values of `awaiting_restore()`; one that cannot be
   read stops the start, in `log_configuration_audit()`) replaces the file with the current key's value, atomically, and logs a
   warning at every start while it is set. It is the only way to make a changed key `ok` without the old one.
-- **Where it shows**: `PanelStatusResponse.instance_key` (the [panel's status](access_control.md#setup-status), a required
+- **Where it shows**: `PanelStatusResponse.instance_key` (the [panel's status](access_control/setup_link.md#setup-status), a required
   key, eight in all); `start_panel_backup` answers `409 backup_instance_key_mismatch` through a dependency declared
   after the panel's credential, so a caller without one learns nothing (`backup_awaiting_restore` keeps its own answer first);
   `_wake_run()` answers the status `instance_key_mismatch` and runs no job; `GET /security/checks` adds
@@ -1107,7 +1107,7 @@ runs of the backup keep clear data on disk while they work (lot B4b, B-23, after
   clear zip there until it is encrypted, then writes the envelope through `.lfbk.part`.
 
 The startup step `backup-leftovers`, right after `restore-commit` (decision N66; see the
-[startup steps](overview.md)), removes them at every start: `sweep_backup_leftovers()` in
+[startup steps](overview/index.md)), removes them at every start: `sweep_backup_leftovers()` in
 `backend/app/services/platform/instance_backup/leftovers.py`, in a thread. Three parts, in this order:
 
 1. **`restore`.** `restore_jobs.prune()`, as at the start of a check: while no check runs, a check still recorded as
@@ -1160,7 +1160,7 @@ the start of a backup, the reads of the tab and the startup sweep included.
   an hour. **Nothing through a link**: a folder is acted on only when `lstat` finds a folder itself (`is_plain_dir()`),
   and an entry that is a link is never followed.
 - **Never raises.** After `restore-commit`, a step that raises stops the start, and a cause that stays would stop every
-  start ([Steps and Middleware: the Contract](overview.md#lifecycle-contract)). Each part runs in its own `try`: one
+  start ([Steps and Middleware: the Contract](overview/startup.md#lifecycle-contract)). Each part runs in its own `try`: one
   that raises is logged as an error, `A cleanup of backup leftovers failed`, with `part` (`restore`,
   `decrypt_folders` or `jobs`) and `error`, the exception's type name only, no path and no message; the next parts
   still run.
@@ -1191,7 +1191,7 @@ start log, not only at the hosting panel's first call, at the first restore uplo
 | `backup.upload_limit` (reads `backup_max_upload_mb()`) | A limit, the managed profile's 500 included | `backup.checks.uploadLimit.limited` | `{"limit_mb": n}` | `ok` |
 | `backup.upload_limit` | No limit: `0`, or unset in the self-hosted profile | `backup.checks.uploadLimit.unlimited` | — | `ok` |
 | `backup.upload_limit` | `BackupConfigError` `BACKUP_MAX_UPLOAD_MB_INVALID`: not a whole number | `backup.checks.uploadLimit.invalid` | — | `error` |
-| `backup.upload_limit` | `ProfileDefaultError`: the entry of `ENVIRONMENT_PROFILE_DEFAULTS`, asked only while the variable is unset, is missing or of the wrong type (H-27, H-37; [Settings](settings.md)) | `backup.checks.uploadLimit.profileTable` | — | `error` |
+| `backup.upload_limit` | `ProfileDefaultError`: the entry of `ENVIRONMENT_PROFILE_DEFAULTS`, asked only while the variable is unset, is missing or of the wrong type (H-27, H-37; [Settings](settings/index.md)) | `backup.checks.uploadLimit.profileTable` | — | `error` |
 | `backup.restore_limit` (reads `backup_max_restore_mb()`, [The Restore Limit](#backup-restore-limit)) | A limit: the value set, or, while it is unset outside `selfhosted`, 8 times the upload limit, 4000 in `managed` | `backup.checks.restoreLimit.limited` | `{"limit_mb": n}` | `ok` |
 | `backup.restore_limit` | No limit: `0`, unset in the self-hosted profile, or unset with an upload limit of `0` | `backup.checks.restoreLimit.unlimited` | — | `ok` |
 | `backup.restore_limit` | `BackupConfigError`: `BACKUP_MAX_RESTORE_MB_INVALID`, not a whole number; or, while it is unset outside `selfhosted`, the upload limit's `BACKUP_MAX_UPLOAD_MB_INVALID` | `backup.checks.restoreLimit.invalid` | `{"variable": …}`, from `exc.variable`: `LIBREFOLIO_BACKUP_MAX_RESTORE_MB`, or `LIBREFOLIO_BACKUP_MAX_UPLOAD_MB` in the second case | `error` |
@@ -1207,7 +1207,7 @@ start log, not only at the hosting panel's first call, at the first restore uplo
   error states as errors, each with its `summary`, a line naming its variable (quoted in «Startup Checks» of [Configuration](../../admin/configuration_security.md#startup-checks)), and the start goes on. The routes are unchanged: `503`, and their own
   error line at each call.
 - **The import.** `config_audit` imports this module to build its tuple, so `checks.py` imports `ConfigCheck` only
-  when a check runs, as E's `checks.py` does ([Email Service](../backend/email.md#configuration-checks)): either module
+  when a check runs, as E's `checks.py` does ([Email Service](../backend/email/configuration.md#configuration-checks)): either module
   can be imported first.
 - **The messages.** `backup.checks.*`, in the `backup` i18n subsystem, written whole in the module for the i18n usage
   scan; the «Security» tab of Settings › Administration shows them, from [`GET /security/checks`](#security-checks-endpoint).
@@ -1332,7 +1332,7 @@ it should be. Each check is a function that returns a `ConfigCheck`:
 |-------|---------|
 | `check_id` | Stable id, such as `platform.jwt_secret` |
 | `severity` | `ok`, `info`, `warning` or `error` |
-| `i18n_key` | Key of its message, written whole in the module of the check so the i18n usage scan (`scripts/i18n_usage.py`) sees it: `instance.checks.*` for the platform's (`config_audit.py`, `plugin_secrets_check.py`), whose 30 messages, the two of the [plugin secrets check](#plugin-secrets-check) included, are in the `instance` i18n subsystem; `auth.checks.*` for workstream A's (`services/accounts/checks.py`), whose three messages are in the `auth` subsystem; `backup.checks.*` for workstream B's (`services/platform/instance_backup/checks.py`), whose thirteen messages are in the `backup` subsystem ([Configuration Checks of the Backup](#backup-config-checks)); `email.checks.*` for workstream E's ([Email Service](../backend/email.md#configuration-checks)). The «Security» tab of Settings › Administration shows these messages, all four subsystems', from [`GET /security/checks`](#security-checks-endpoint) ([SecurityTab](../frontend/components/features/settings.md#securitytab)); the log has the English `summary` instead |
+| `i18n_key` | Key of its message, written whole in the module of the check so the i18n usage scan (`scripts/i18n_usage.py`) sees it: `instance.checks.*` for the platform's (`config_audit.py`, `plugin_secrets_check.py`), whose 30 messages, the two of the [plugin secrets check](#plugin-secrets-check) included, are in the `instance` i18n subsystem; `auth.checks.*` for workstream A's (`services/accounts/checks.py`), whose three messages are in the `auth` subsystem; `backup.checks.*` for workstream B's (`services/platform/instance_backup/checks.py`), whose thirteen messages are in the `backup` subsystem ([Configuration Checks of the Backup](#backup-config-checks)); `email.checks.*` for workstream E's ([Email Service](../backend/email/configuration.md#configuration-checks)). The «Security» tab of Settings › Administration shows these messages, all four subsystems', from [`GET /security/checks`](#security-checks-endpoint) ([SecurityTab](../frontend/components/features/settings.md#securitytab)); the log has the English `summary` instead |
 | `detail` | The parameters of that message |
 | `summary` | The English sentence written to the log |
 
@@ -1409,9 +1409,9 @@ exact message, the JWT stop staying first.
 Workstream A's check, `ok` as `auth.checks.loginLimit.ok` while the limit is on, is `check_login_limit()` in
 `backend/app/services/accounts/checks.py`, in the tuple `ACCOUNTS_CONFIG_CHECKS`, which `config_audit.py` unpacks into
 `CONFIG_CHECKS` right before workstream E's `EMAIL_CONFIG_CHECKS`: E's three checks, `email.smtp`,
-`email.smtp_encryption` and `email.links`, stay last ([Email Service](../backend/email.md#configuration-checks)). It
+`email.smtp_encryption` and `email.links`, stay last ([Email Service](../backend/email/configuration.md#configuration-checks)). It
 reads the variable only through `backend/app/config/accounts.py`, `login_limit_enabled()` and `login_limit_value()`,
-never from `os.environ`: the rule of the configuration package ([Settings System](settings.md)). Like E's module,
+never from `os.environ`: the rule of the configuration package ([Settings System](settings/index.md)). Like E's module,
 `checks.py` imports `ConfigCheck` inside the check, when it runs, and under `TYPE_CHECKING` for its annotation:
 `config_audit` imports it to build its tuple, so either module can be imported first.
 
@@ -1437,7 +1437,7 @@ At startup, the `configuration-checks` step of the lifespan (`STARTUP_STEPS` in
 4. `admin_bootstrap_config()` (`backend/app/config/accounts.py`): an unusable `LIBREFOLIO_ADMIN_*`
    value raises `AdminBootstrapConfigError`, which names the variable and never the token, and an
    unreadable `LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN_FILE` raises `SecretFileError`, on an instance with
-   accounts too: see [The Initial Administrator](access_control.md#initial-admin).
+   accounts too: see [The Initial Administrator](access_control/initial_admin.md#initial-admin).
 5. `login_limit_enabled()` (the same module): a `LIBREFOLIO_LOGIN_LIMIT` other than `on` or `off` raises
    `ValueError`, which names the variable and the value: see [Failed Sign-in Limit](#login-limit).
 6. `instance_key_status()`: a configured key (`source == "configured"`) with a problem raises
@@ -1511,7 +1511,7 @@ included, so that a page can show what is not:
 | `SecurityCheckRead` | `check_id`; `severity`, `ok`, `info`, `warning` or `error`; `i18n_key`; `detail`, the parameters of the message |
 
 An item never carries the English `summary`, which may name a host or a path (nor does
-[`GET /email/status`](../backend/email.md#api-status)), and never a secret value. The web app reads it
+[`GET /email/status`](../backend/email/api.md#api-status)), and never a secret value. The web app reads it
 through one store, once per page load, for the «Security» tab of Settings › Administration (lot A8b,
 [SecurityTab](../frontend/components/features/settings.md#securitytab)). Since lot N69b the sidebar's
 connection line asks first, on the first page an administrator opens, to show the tab's count as a dot
@@ -1565,15 +1565,15 @@ All endpoints that access or modify user data require a valid session cookie (`D
 |----------|--------|---------|
 | `/auth/login` | POST | User login, under the [failed sign-in limit](#login-limit) |
 | `/auth/logout` | POST | Clear session cookie |
-| `/auth/register` | POST | New user registration, under the [password rules](#password-rules), the [registration mode](access_control.md#registration-modes) and the [user limit](access_control.md#user-limit) |
+| `/auth/register` | POST | New user registration, under the [password rules](#password-rules), the [registration mode](access_control/registration.md#registration-modes) and the [user limit](access_control/registration.md#user-limit) |
 | `/auth/tokens/inspect` | POST | The status of an invitation, password-reset or setup link, for whoever holds its token: see [Links in use](#account-token-links) |
 | `/auth/password-reset` | POST | Spend a password-reset link: a new password, under the [password rules](#password-rules), and every session of the account ended |
-| `/auth/setup` | POST | Spend the setup link of the [initial administrator](access_control.md#initial-admin): its password, under the [password rules](#password-rules), the account activated and signed in |
+| `/auth/setup` | POST | Spend the setup link of the [initial administrator](access_control/initial_admin.md#initial-admin): its password, under the [password rules](#password-rules), the account activated and signed in |
 | `/auth/address-probe` | GET | Whether this instance issued a nonce: `{match}` and nothing else, readable from any origin; see [Address Probe](#address-probe) |
 | `/auth/address-probe.png` | GET | The same bit as the width of a PNG, 1×1 or 2×1 (H-55 v2); see [Address Probe](#address-probe) |
 | `/system/health` | GET | Health check: the server answers |
 | `/system/info` | GET | System information, the app version only without a valid session (`SystemInfoPublicResponse`) and everything with one (`SystemInfoResponse`): see [System information and readiness](#system-info-and-readiness) |
-| `/system/instance` | GET | Public instance configuration, needed before sign-in: see [Public instance configuration](settings.md#public-instance-configuration), and [The First-Account Flag](#first-account-open) for the one fact about the users it tells |
+| `/system/instance` | GET | Public instance configuration, needed before sign-in: see [Public instance configuration](settings/public_instance.md#public-instance-configuration), and [The First-Account Flag](#first-account-open) for the one fact about the users it tells |
 | `/system/ready` | GET | Readiness for health checks and orchestrators (`200` when the database answers and its schema is at the head revision of the migrations, `503` otherwise): see [System information and readiness](#system-info-and-readiness) |
 | `/utilities/*` | GET | Reference data (countries, currencies, sectors) |
 | `/ai-export/catalog` | GET | Static AI Export catalogue (no user data) |
@@ -1586,7 +1586,7 @@ On an instance blocked by its hosting provider, the public endpoints outside its
 `GET /system/instance` tells anyone one fact about the users: `accounts.first_account_open`, true
 while the `users` table is empty, an inactive account counted (`first_account_open(session)` in
 `backend/app/services/accounts/registration_service.py`). The login page needs it: the first account
-of an empty instance can be created in any [registration mode](access_control.md#registration-modes)
+of an empty instance can be created in any [registration mode](access_control/registration.md#registration-modes)
 and becomes the administrator, so the page offers **Register here** while the flag is true, even on
 an instance that registers by invitation, the default of a new install. Publishing it is accepted
 (coordinator decision, 15/10/2026):
@@ -1597,7 +1597,7 @@ an instance that registers by invitation, the default of a new install. Publishi
   the install; the administrator manual asks to register before exposing the instance
   ([Global Settings](../../admin/settings.md), section «Who Can Sign Up»).
 - **An instance with F02 never shows it.** With `LIBREFOLIO_ADMIN_EMAIL`
-  ([The Initial Administrator](access_control.md#initial-admin)), the `admin-bootstrap` startup step
+  ([The Initial Administrator](access_control/initial_admin.md#initial-admin)), the `admin-bootstrap` startup step
   creates the administrator, inactive, before the server answers its first request: the instance is
   never empty while it serves, so the flag is false from the start, and nobody can register as the
   first account. Without the variable, a managed instance starts empty, like any other.
@@ -1605,7 +1605,7 @@ an instance that registers by invitation, the default of a new install. Publishi
 ### 📢 The Open-Registration Warning {: #open-registration-warning }
 
 The web app warns an administrator who reaches an instance whose
-[registration mode](access_control.md#registration-modes) is `open` through a host that is not local
+[registration mode](access_control/registration.md#registration-modes) is `open` through a host that is not local
 (lot A7b): anyone who finds the instance can create an account. The warning is advice, and nothing
 more:
 
@@ -1667,7 +1667,7 @@ shape:
 
 ### 🔒 Private Endpoints (auth required)
 
-All other endpoints — including Auth (profile, password), Settings (user settings, onboarding progress, and the global settings: any signed-in user reads them through `GET /settings/global`, only an administrator writes them; the login page needs none of them, it reads `/system/instance`), System diagnostics (`/system/plugin-diagnostics`), the block page (`/system/block`, see [Instance Block](#instance-block)), the catch-up of the prices (`/system/price-refresh`, see [Catch-up Progress](../backend/scheduler.md#price-refresh)), Brokers, BRIM (files and plugins), Transactions, **Uploads** (CRUD + file serving + plugin assets), FX, Assets, Risk, Tools, Backup, and Users — require a valid session cookie. The routes of the hosting panel take a token of their own instead of a session cookie, one per scope, sent as `Authorization: Bearer`: the backup routes (`/backup/panel/*`, `LIBREFOLIO_BACKUP_DOWNLOAD_TOKEN`), the scheduled wake-up (`/system/wake-sync`, `LIBREFOLIO_WAKE_TOKEN`) and the setup status (`/panel/status`, `LIBREFOLIO_PANEL_STATUS_TOKEN`); the panel's restore (`/backup/panel/restore/*`, scope `backup:restore`) takes a signed ticket only, never a token. One dependency checks them all, `panel_access(scope)`: a missing or wrong token answers `401`, too many refused ones from an address `429`, and while a scope's token is not set its routes answer `404`, as a path that does not exist: see [The Hosting Panel's Access](#panel-access) below. The account administration routes of `/users` (every route but `/users/search`) also require an administrator (`require_admin`): see [Administrator API](access_control.md#admin-user-api). So does `GET /security/checks`, the configuration checks on demand: see [The Checks on Demand](#security-checks-endpoint).
+All other endpoints — including Auth (profile, password), Settings (user settings, onboarding progress, and the global settings: any signed-in user reads them through `GET /settings/global`, only an administrator writes them; the login page needs none of them, it reads `/system/instance`), System diagnostics (`/system/plugin-diagnostics`), the block page (`/system/block`, see [Instance Block](#instance-block)), the catch-up of the prices (`/system/price-refresh`, see [Catch-up Progress](../backend/scheduler.md#price-refresh)), Brokers, BRIM (files and plugins), Transactions, **Uploads** (CRUD + file serving + plugin assets), FX, Assets, Risk, Tools, Backup, and Users — require a valid session cookie. The routes of the hosting panel take a token of their own instead of a session cookie, one per scope, sent as `Authorization: Bearer`: the backup routes (`/backup/panel/*`, `LIBREFOLIO_BACKUP_DOWNLOAD_TOKEN`), the scheduled wake-up (`/system/wake-sync`, `LIBREFOLIO_WAKE_TOKEN`) and the setup status (`/panel/status`, `LIBREFOLIO_PANEL_STATUS_TOKEN`); the panel's restore (`/backup/panel/restore/*`, scope `backup:restore`) takes a signed ticket only, never a token. One dependency checks them all, `panel_access(scope)`: a missing or wrong token answers `401`, too many refused ones from an address `429`, and while a scope's token is not set its routes answer `404`, as a path that does not exist: see [The Hosting Panel's Access](#panel-access) below. The account administration routes of `/users` (every route but `/users/search`) also require an administrator (`require_admin`): see [Administrator API](access_control/admin_api.md#admin-user-api). So does `GET /security/checks`, the configuration checks on demand: see [The Checks on Demand](#security-checks-endpoint).
 
 !!! info "📁 Files are protected too"
 
@@ -1698,7 +1698,7 @@ dependency checks all its routes: `panel_access(scope)` in `backend/app/services
 |-------|--------|------------------------------|---------------|---------------------|
 | `backup` | The four `/backup/panel/jobs…` routes, `backend/app/api/v1/backup/panel.py` (workstream B) | `backup_download_token()`: `SecretFileError`, `BackupConfigError` | `BackupPanelToken` | `backup_panel_unauthorized` / `backup_panel_unavailable` |
 | `wake` | `POST /system/wake-sync`, `backend/app/api/v1/system/wake.py` (workstream Z) | `wake_token()`: `SecretFileError`, `SleepWakeConfigError` | `WakeToken` | `wake_unauthorized` / `wake_unavailable` |
-| `status` | `GET /panel/status`, the setup status, read by [`admin_setup_status()`](access_control.md#setup-status), with the instance's `mode` and its `restore` (lot H-62), the two counts `users_used` and `users_limit` (lot H5-1), `owner_email_change` (lot H5-4), `instance_key` (lot H5-7, [The Key Check](#instance-key-check)) and `users_over_limit` (lot H5-8: a yes or no, [Over the limit](access_control.md#user-limit)) | `panel_status_token()` (`backend/app/config/hosting_panel.py`): `SecretFileError`, `HostingPanelConfigError` | `PanelStatusToken` | `panel_status_unauthorized` / `panel_status_unavailable` |
+| `status` | `GET /panel/status`, the setup status, read by [`admin_setup_status()`](access_control/setup_link.md#setup-status), with the instance's `mode` and its `restore` (lot H-62), the two counts `users_used` and `users_limit` (lot H5-1), `owner_email_change` (lot H5-4), `instance_key` (lot H5-7, [The Key Check](#instance-key-check)) and `users_over_limit` (lot H5-8: a yes or no, [Over the limit](access_control/registration.md#user-limit)) | `panel_status_token()` (`backend/app/config/hosting_panel.py`): `SecretFileError`, `HostingPanelConfigError` | `PanelStatusToken` | `panel_status_unauthorized` / `panel_status_unavailable` |
 | `backup:restore` (`PanelScope.BACKUP_RESTORE`) | The seven `/backup/panel/restore…` routes, `backend/app/api/v1/backup/panel_restore.py` (lot H-62): see [Awaiting Restore](#await-restore) | None: `read_token` always answers `None`, so no token opens it and, without the panel's public keys, it is off (`404`); a signed ticket of this scope only | `BackupRestorePanelTicket` | `backup_restore_unauthorized` / `backup_restore_unavailable` |
 | `metrics` (`PanelScope.METRICS`) | `GET /panel/metrics`, `get_panel_metrics` in `backend/app/api/v1/panel.py` (lot CL-M1): the read-only figures of the instance, collected by `collect_panel_metrics()` in `backend/app/services/platform/hosting_panel/metrics.py`, answer `PanelMetricsResponse` | None: `read_token` always answers `None`, so no token opens it and, without the panel's public keys, it is off (`404`); a signed ticket of this scope only | `PanelMetricsTicket` | `panel_metrics_unauthorized` / `panel_metrics_unavailable` |
 
@@ -1723,7 +1723,7 @@ Every refusal but the `404` has the body `{"detail": {"code": …, "message": �
 routes are the ones they had before.
 
 - **The limiter.** `PANEL_ATTEMPTS`, built by `new_panel_attempts()`: one
-  [sliding-window limiter](../backend/email.md#rate-window) for the five scopes, `PANEL_ATTEMPT_LIMIT` (20) refused
+  [sliding-window limiter](../backend/email/limits.md#rate-window) for the five scopes, `PANEL_ATTEMPT_LIMIT` (20) refused
   credentials per key in `PANEL_ATTEMPT_WINDOW_SECONDS` (600), in memory and per process. The dependency reads the
   module attribute at each call, so a test puts one of its own in place:
   `monkeypatch.setattr(access, "PANEL_ATTEMPTS", SlidingWindowLimiter(20, 600, clock=fake))`. In every test process
@@ -1778,7 +1778,7 @@ or cookie parameter, refuses infinity and NaN in its schema (lot H-32). It is `A
 which pydantic names `FiniteFloat`, or it carries bounds that exclude both: an upper bound (`le`, `lt`) excludes
 infinity and any bound excludes NaN, so `ge=0` alone still lets infinity through. Money is `Decimal`, which refuses
 both by default; a finite value too large for its column is another matter: see
-[Decimal Columns](database/index.md#decimal-columns).
+[Decimal Columns](database/column_types.md#decimal-columns).
 
 - **Why.** Pydantic accepts `inf`, `-inf` and `nan` in a `float` by default (`allow_inf_nan=True`), and the request
   body is parsed with Python's `json`, which reads `1E+400` as infinity and accepts the `NaN` and `Infinity` tokens.
@@ -1954,7 +1954,7 @@ authored refusals answer as before.
 ### 📁 Uploaded Files: Common and Personal {: #upload-scope }
 
 Each uploaded static file (`<data directory>/custom-uploads/<uuid>.<ext>`, with its JSON sidecar `<uuid>.json`, see
-[Data Directory on Disk](database/index.md#data-directory)) has a scope, `UploadScope`
+[Data Directory on Disk](database/data_directory.md#data-directory)) has a scope, `UploadScope`
 (`backend/app/schemas/uploads.py`): `common`, seen by every signed-in user (icons, logos, asset photos, avatars), or
 `personal`, seen only by its uploader and the administrators (`is_superuser`). The rule lives in
 `backend/app/services/files/static_uploads.py`, the routes in `backend/app/api/v1/uploads.py`:
@@ -2021,7 +2021,7 @@ path, so the allow-list `ALLOWED_WHEN_BLOCKED` is a `frozenset` of endpoint func
 | `GET /system/health`, `GET /system/ready`, `GET /system/info` | `health.health_check`, `ready.get_readiness`, `info.get_system_info` | Probes and version |
 | `GET /system/test-lane-health` | `health.test_lane_health` | The test runner's probe, `404` outside test mode |
 | `POST /system/wake-sync` | `wake.wake_sync` | The scheduled wake-up, with its own token instead of a session: on a blocked instance it runs no job and answers `200` with `status: "blocked"` (decision D-W3) |
-| `GET /panel/status` | `panel.get_panel_status` | The hosting panel's setup status, read by [`admin_setup_status()`](access_control.md#setup-status), with its own token instead of a session (lot H-61): it answers as on any other instance. Besides the setup, the `mode` and the `restore`, it holds two counts, `users_used` and `users_limit` (lot H5-1), `owner_email_change` (lot H5-4: `pending`, `blocked` or `null`, never an address), `instance_key` (lot H5-7) and `users_over_limit` (lot H5-8, a yes or no), never a name or an address |
+| `GET /panel/status` | `panel.get_panel_status` | The hosting panel's setup status, read by [`admin_setup_status()`](access_control/setup_link.md#setup-status), with its own token instead of a session (lot H-61): it answers as on any other instance. Besides the setup, the `mode` and the `restore`, it holds two counts, `users_used` and `users_limit` (lot H5-1), `owner_email_change` (lot H5-4: `pending`, `blocked` or `null`, never an address), `instance_key` (lot H5-7) and `users_over_limit` (lot H5-8, a yes or no), never a name or an address |
 | `GET /panel/metrics` | `panel.get_panel_metrics` | The hosting panel's figures of the instance, with a signed ticket of scope `metrics` instead of a session (lot CL-M1): it answers as on any other instance |
 | The seven `/backup/panel/restore…` routes | `_PANEL_RESTORE_ROUTES` of `instance_block.py` (`backup_panel_restore.*`) | The panel's restore, with its ticket instead of a session (lot H-62): past the ticket each route answers `423 instance_blocked` itself, so a caller without a valid ticket learns nothing of the block. No restore happens on a blocked instance ([Awaiting Restore](#await-restore)) |
 
@@ -2041,7 +2041,7 @@ valid session gets these answers:
 | Routes | Not blocked | Blocked |
 |--------|-------------|---------|
 | Protected routes outside the list | `401` | The same `401` |
-| Public routes outside the list: `POST /auth/register`, `POST /auth/setup` (the [initial administrator](access_control.md#initial-admin): a blocked instance stays blocked until the subscription is paid, P16), `POST /email/verification/confirm` ([spends a verification link](../backend/email.md#api-verification-confirm)), `POST /email/verification/resend` ([sends the verification email again](../backend/email.md#api-verification-resend), with the sign-in's credentials instead of a session), `GET /auth/address-probe` and `GET /auth/address-probe.png`, `GET /utilities/*`, `GET /ai-export/catalog` | Their usual answer | `401` |
+| Public routes outside the list: `POST /auth/register`, `POST /auth/setup` (the [initial administrator](access_control/initial_admin.md#initial-admin): a blocked instance stays blocked until the subscription is paid, P16), `POST /email/verification/confirm` ([spends a verification link](../backend/email/api.md#api-verification-confirm)), `POST /email/verification/resend` ([sends the verification email again](../backend/email/api.md#api-verification-resend), with the sign-in's credentials instead of a session), `GET /auth/address-probe` and `GET /auth/address-probe.png`, `GET /utilities/*`, `GET /ai-export/catalog` | Their usual answer | `401` |
 | The routes of the list | Their usual answer | The same answer |
 
 - The protected routes and the routes of the list do not reveal the block: `/system/instance`,
@@ -2270,8 +2270,8 @@ Invitations, password-reset links, email verification and the setup link of the 
 someone a secret inside a URL. `backend/app/services/accounts/token_service.py` is the building block of these
 single-use links in the accounts domain: it issues, checks, spends and revokes their tokens, with the same
 guarantees for all four, and all four use it ([Links in use](#account-token-links)): invitations, password-reset
-links, email verification ([Email Verification](../backend/email.md#verification)) and the setup link of the
-[initial administrator](access_control.md#initial-admin).
+links, email verification ([Email Verification](../backend/email/verification.md#verification)) and the setup link of the
+[initial administrator](access_control/initial_admin.md#initial-admin).
 
 ### 🎲 Generation and Storage
 
@@ -2347,7 +2347,7 @@ call finds none. A retired token reads `revoked`, since `inspect_token()` checks
 `consume_token()` refuses it.
 
 Only `admin_setup` tokens are retired today, and there the difference matters. The
-[initial administrator](access_control.md#initial-admin) waits for its setup while it is inactive and none of its
+[initial administrator](access_control/initial_admin.md#initial-admin) waits for its setup while it is inactive and none of its
 setup links is consumed (`registration_service.pending_admin_filter()`): a revoked link leaves it waiting, for a new
 link; a retired one ends the wait, so an account set up another way never waits for its setup again, not even once
 deactivated. Every account that holds a setup link follows the same rules, waiting or not, in the transaction of the
@@ -2356,9 +2356,9 @@ change; what each rule guards against is in [The Setup Link's Lifecycle](#setup-
 | Change | Entry point | Its setup links |
 |--------|-------------|-----------------|
 | An activation | `./dev.py user activate` → `user_service.set_user_active(…, True)`, the waiting administrator included; `PATCH /api/v1/users/{user_id}` with `is_active: true` → `user_service.update_user_status()`, which the waiting administrator never reaches (`409` `PENDING_SETUP` first) | Retired |
-| A new password | `./dev.py user reset` → `user_service.reset_password()`; a [reset link](access_control.md#reset-links) spent → `user_service.complete_password_reset()`; `POST /api/v1/auth/change-password` | Retired |
+| A new password | `./dev.py user reset` → `user_service.reset_password()`; a [reset link](access_control/reset_links.md#reset-links) spent → `user_service.complete_password_reset()`; `POST /api/v1/auth/change-password` | Retired |
 | A setup link presented for an account already active, or for an account another of whose setup links was already consumed (lot A-42) | `POST /api/v1/auth/setup` → `bootstrap_admin_service.complete_admin_setup()`, which refuses it (`400` `TOKEN_INVALID`) | Every one not consumed retired, not only the one presented |
-| A deactivation of the initial administrator waiting for its setup: the cancellation of its link (lot A-43) | `./dev.py user deactivate` → `user_service.set_user_active(…, False)`; `PATCH /api/v1/users/{user_id}` with `is_active: false` → `user_service.update_user_status()`, refused for a [protected account](access_control.md#account-protection); the Users tab adds `cancel_setup: true`, refused with `409` `SETUP_COMPLETED` when the account waits no more (lot A-51) | Revoked, not retired: the account still waits, for a new link |
+| A deactivation of the initial administrator waiting for its setup: the cancellation of its link (lot A-43) | `./dev.py user deactivate` → `user_service.set_user_active(…, False)`; `PATCH /api/v1/users/{user_id}` with `is_active: false` → `user_service.update_user_status()`, refused for a [protected account](access_control/admin_api.md#account-protection); the Users tab adds `cancel_setup: true`, refused with `409` `SETUP_COMPLETED` when the account waits no more (lot A-51) | Revoked, not retired: the account still waits, for a new link |
 | A deactivation of any other account (lot A-43) | The same entry points | Retired |
 | A new address, not the same one in another A–Z case (decision P18) | `LIBREFOLIO_ADMIN_EMAIL` at a start (`bootstrap_admin_service._follow_variables()`); `user_service.update_profile()`, behind `./dev.py user set-email` and `PUT /api/v1/auth/profile` | Revoked, not retired: they went to the earlier address, and the account still waits, for a link that reaches the new one |
 | The setup | A live setup link spent by `POST /api/v1/auth/setup` | That one consumed, the others revoked |
@@ -2389,7 +2389,7 @@ and can be sent again.
 ### ♻️ The Setup Link's Lifecycle {: #setup-link-lifecycle }
 
 Lots A-42 and A-43 (release 1.3) make sure that no setup link left behind sets its account up again, and that
-deactivating the [initial administrator](access_control.md#initial-admin) while it waits cancels the link handed over.
+deactivating the [initial administrator](access_control/initial_admin.md#initial-admin) while it waits cancels the link handed over.
 Two words, as the code uses them:
 
 - **Revoke** (`revoke_tokens()`): the link stops working (`revoked_at`). The waiting administrator keeps waiting, for
@@ -2401,7 +2401,7 @@ Two words, as the code uses them:
 start by a `LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN` never stored (`_keep_pending_admin()`) find the waiting administrator by
 a read, and a setup could commit between that read and their write: the new link would then be live on an account
 already set up, able to set its password again. Both now revoke the earlier setup links first, with one `UPDATE` that
-takes SQLite's write lock («Several workers» in [The Initial Administrator](access_control.md#initial-admin)), then
+takes SQLite's write lock («Several workers» in [The Initial Administrator](access_control/initial_admin.md#initial-admin)), then
 read «waiting» again under that lock (`registration_service.is_pending_admin()`), where no setup can commit any more.
 An account set up in the meantime gets nothing, and the transaction is rolled back:
 
@@ -2447,7 +2447,7 @@ Users tab: below). Whether the account waits is read before anything changes, un
   inactive, with a setup link, none of them consumed. `update_user_status()` retires directly the links of an account
   it deactivates while active, which cannot be waiting.
 
-**Protection and the other actions.** A [protected account](access_control.md#account-protection) refuses the
+**Protection and the other actions.** A [protected account](access_control/admin_api.md#account-protection) refuses the
 cancellation on the administrator API as it refuses a deactivation: `update_account()` reads «waiting» once, and asks
 the hook about a cancellation (`is_active: false` on the waiting administrator, inactive already) as about a
 deactivation or a demotion, before any other refusal. The answer is `409` `ACCOUNT_PROTECTED`, and nothing changes: the
@@ -2458,7 +2458,7 @@ The waiting administrator keeps its role until its setup: its demotion is refuse
 `./dev.py user demote` stops with an error), while its deletion needs no demotion first:
 `DELETE /api/v1/users/{user_id}` is the hard cancellation, its setup links going with it by the cascade of
 `account_tokens.user_id`. The routes and their answers are in
-[The Initial Administrator](access_control.md#initial-admin).
+[The Initial Administrator](access_control/initial_admin.md#initial-admin).
 
 **A setup completed meanwhile** (A-51). Each of these decisions reads «waiting», and the setup can complete between
 that read and the write: from a Users tab loaded before it, or in the same millisecond. Read stale, the cancellation,
@@ -2479,8 +2479,8 @@ ended the new owner's sessions without deactivating it. The cure is the one of A
   whether it still waits (every deletion since lot A-55, which also catches a promotion): a setup completed in the
   meantime makes it `409` `DEMOTE_FIRST`, nothing deleted.
 
-The details, with the answers of each route: [A setup completed meanwhile](access_control.md#setup-completed-meanwhile);
-every path decided this way: [Decided under the write lock](access_control.md#decided-under-the-lock).
+The details, with the answers of each route: [A setup completed meanwhile](access_control/setup_link.md#setup-completed-meanwhile);
+every path decided this way: [Decided under the write lock](access_control/admin_api.md#decided-under-the-lock).
 
 Tests: A42-001 to A42-006, A43-001 to A43-005, A50-001 to A50-004 (the WARNING of a start after a cancellation or
 an address change, and of an expiry) and A51-007 and A51-008 (`user deactivate` and `user demote` while the setup
@@ -2508,15 +2508,15 @@ contract, including two sessions consuming one token at once, a search of the lo
 column for the plaintext, and `retire_tokens()` (its contract 9); a given token (`issue_token(token=)`) is pinned by
 `./dev.py test services admin-bootstrap`
 (TOKEN-001 to TOKEN-005). The table — columns, constraints, foreign-key actions — is described in
-[`ACCOUNT_TOKEN`](database/users_access.md#account-token).
+[`ACCOUNT_TOKEN`](database/account_tokens.md#account-token).
 
 ### 🔗 Links in Use: Invitations, Password Resets, Email Verification and the Setup Link {: #account-token-links }
 
 All four purposes have callers: invitations, password-reset links, email verification and the setup link of the
 initial administrator. The rules of invitations and reset links — who may register, the user limit, what each
-endpoint answers — are in [Registration, Invitations and the Admin API](access_control.md#registration); those of
-email verification in [Email Verification](../backend/email.md#verification); those of the setup link in
-[The Initial Administrator](access_control.md#initial-admin). What protects their tokens:
+endpoint answers — are in [Registration, Invitations and the Admin API](access_control/index.md#registration); those of
+email verification in [Email Verification](../backend/email/verification.md#verification); those of the setup link in
+[The Initial Administrator](access_control/initial_admin.md#initial-admin). What protects their tokens:
 
 - **Only an administrator, or whoever runs the server, issues a link it can see.** `POST /api/v1/users/invites`
   and `POST /api/v1/users/{user_id}/password-reset-link` require an administrator; `./dev.py user invite` and
@@ -2524,7 +2524,7 @@ email verification in [Email Verification](../backend/email.md#verification); th
   once. A lost link is replaced with a new one. The setup link has no route that issues it: the startup issues it,
   from the variables the operator set on the server, and `./dev.py user setup-link` replaces it. «Forgot password»
   issues a reset link for an anonymous request, but only by email, to the account's own address, and within its
-  limits: nobody sees that token but the mailbox ([A Forgotten Password](../backend/email.md#flow-forgot)).
+  limits: nobody sees that token but the mailbox ([A Forgotten Password](../backend/email/flows.md#flow-forgot)).
 - **Only the newest reset or setup link of an account works.** Issuing a reset link revokes the account's live
   reset links, and spending one revokes any other. Likewise, a setup link re-armed by a new
   `LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN`, or issued by `setup-link`, revokes the earlier ones, and the setup revokes
@@ -2579,7 +2579,7 @@ email verification in [Email Verification](../backend/email.md#verification); th
   components are in [Authentication Components](../frontend/components/features/auth.md#link-pages), except those
   of `/verify-email`, which does not inspect its token first and spends it only on its owner's click (lot E-25),
   so that a mail filter opening the link in a browser of its own verifies nothing:
-  [In the Frontend](../backend/email.md#verification-frontend).
+  [In the Frontend](../backend/email/verification-frontend.md#verification-frontend).
 - **A `401` never takes a link page to the sign-in.** The API client's response interceptor sends a `401` to the
   sign-in page from any page but `/` and these four, matched on the exact path (a trailing slash allowed). Their
   calls are public: a `401` there is the [instance block](#instance-block) refusing an anonymous caller, and the
@@ -2781,7 +2781,7 @@ caps the declared total (lot B-35).
   `BACKUP_MAX_RESTORE_MB_INVALID`. Unset or blank: `0` in the `selfhosted` profile; in any other,
   `RESTORE_TO_UPLOAD_RATIO` (8) times `backup_max_upload_mb()`, `0` when that is `0`, raising what it raises
   (`BackupConfigError`, `ProfileDefaultError`): it fails closed through the upload limit's own entry. It has no entry
-  of its own in `ENVIRONMENT_PROFILE_DEFAULTS` ([Settings](settings.md)): a multiple, it follows a provider's own
+  of its own in `ENVIRONMENT_PROFILE_DEFAULTS` ([Settings](settings/index.md)): a multiple, it follows a provider's own
   upload limit. In `managed`, 500 MB gives 4000 MB.
 - **Why 8.** SQLite databases deflate about 4:1 (measured: the test database 4.1×, a 52 MB synthetic price history
   3.9×), uploads (images, PDF, XLSX) about 1:1. An archive heavy with its database sits near 4×: a ratio of 4 would
@@ -2835,7 +2835,7 @@ the answer, in megabytes: `0` for no limit, `null` when the limit cannot be read
 `backup_upload_unavailable`, and an error naming the variable is logged). It cannot be read when
 `LIBREFOLIO_BACKUP_MAX_UPLOAD_MB` is not a whole number (`BackupConfigError`), or when `ENVIRONMENT_PROFILE_DEFAULTS`
 gives the active profile no value for it (any profile but `selfhosted`, H-37) or a value of the wrong type
-(`ProfileDefaultError`, [Settings](settings.md); B-21): `_upload_limit()` and `_readable_limit_mb()` in `restore.py`
+(`ProfileDefaultError`, [Settings](settings/index.md); B-21): `_upload_limit()` and `_readable_limit_mb()` in `restore.py`
 treat the two alike, so the status still answers `200`. The startup checks report it too (`backup.upload_limit`,
 [Configuration Checks of the Backup](#backup-config-checks)).
 
@@ -3362,7 +3362,7 @@ the interceptor.
   its query string.
 
 **`client_log_level`** (H-60, decision D4). `GET /system/instance` publishes how much the console gets
-([Public instance configuration](settings.md#public-instance-configuration)): `"debug"` when the backend's
+([Public instance configuration](settings/public_instance.md#public-instance-configuration)): `"debug"` when the backend's
 `LOG_LEVEL`, or `LIBREFOLIO_LOG_LEVEL` which replaces it, is `DEBUG` or `TRACE`, in any case, and `"error"` otherwise
 (`client_log_level()`, `backend/app/logging_config.py`). Two states only: the level itself is not published.
 `instanceConfig.load()` hands each answer's value to `setApiConsoleLevel()`
@@ -3467,7 +3467,7 @@ to the log: see [Request Logs](#request-logs).
 ## 🏷️ Response Headers {: #response-headers }
 
 `SecurityHeadersMiddleware` (`backend/app/services/platform/security_headers.py`), the `security_headers` entry of
-`MIDDLEWARE_STACK` (see [Steps and Middleware: the Contract](overview.md#lifecycle-contract)), adds the security headers
+`MIDDLEWARE_STACK` (see [Steps and Middleware: the Contract](overview/startup.md#lifecycle-contract)), adds the security headers
 of decision D5. Two of them, `ALWAYS_HEADERS`, go on every HTTP response of the app: API answers, the web app, the
 documentation and the files, compressed or not, errors included. A `Content-Security-Policy` is enforced on every
 document too, in every profile, and two switches add more, off on a self-hosted install and on in the managed profile: see
@@ -3511,7 +3511,7 @@ document too, in every profile, and two switches add more, off on a self-hosted 
 Decision D5 for the managed profile, and, since H-55 v2, the
 Content-Security-Policy **always enforced** (developer decision of 19/10: on by default in every profile, no switch, a
 mesh widened only where it is truly needed). Two `bool` switches of `Settings`, `False` in the code and `True` in
-`PROFILE_DEFAULTS["managed"]` (see [Settings System](settings.md)), still add to it: `LIBREFOLIO_FRAME_PROTECTION` and
+`PROFILE_DEFAULTS["managed"]` (see [Settings System](settings/index.md)), still add to it: `LIBREFOLIO_FRAME_PROTECTION` and
 `LIBREFOLIO_CSP_REPORT_ONLY`. Each can be set on its own, in either profile, and a value set in the environment or in
 `.env` wins over the profile. In the managed profile, a switch that is off shows in the
 [configuration checks](#configuration-checks): `platform.frame_protection`, a `warning`, and `platform.csp_report_only`,

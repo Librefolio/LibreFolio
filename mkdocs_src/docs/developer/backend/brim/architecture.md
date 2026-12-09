@@ -138,7 +138,7 @@ was built from; deleting a combined file removes it from its originals' `combine
 Every per-file route, `/api/v1/brokers/import/files/{file_id}…`, starts with
 `get_brim_file_with_access` (`backend/app/api/v1/brokers/guards.py`), which reads the file's sidecar and
 lets through only the users of the table below (decision 36 of release 1.3; the roles are those of
-[Broker Access Control](../../architecture/access_control.md)). The administrator (`is_superuser`)
+[Broker Access Control](../../architecture/access_control/broker_roles.md)). The administrator (`is_superuser`)
 reaches every file; anyone else gets 403.
 
 | Route | A file of a broker | A file with no broker |
@@ -252,7 +252,7 @@ So, with the warm-up off, the first parse waits for its worker to load them: abo
 idle machine, 30-50 s on an overloaded test machine, longer than the 30-second request
 timeout of `backend/test_scripts/test_api/test_brim_api.py`. The **warm-up** (W-B53) takes
 that wait away: the `brim-parse-pool` step of the
-[startup sequence](../../architecture/overview.md#server-startup) runs `prewarm()` in a
+[startup sequence](../../architecture/overview/startup.md#server-startup) runs `prewarm()` in a
 worker thread, in the background. `prewarm()` sets the preload, calls
 `multiprocessing.forkserver.ensure_running()` and returns at once; the forkserver loads the
 preload in its own process, and the first parse forks a ready worker (a parse that comes

@@ -145,7 +145,7 @@ Eliminarla non fa perdere nulla; non fa parte di un [backup](backup_restore.md).
 - ♻️ Quando ripristini la directory dati, rimetti `secrets/` insieme ad essa prima di avviare LibreFolio. Non avviare mai LibreFolio su dati ripristinati senza il suo `secrets/`.
 - ⚙️ Con la chiave in `LIBREFOLIO_INSTANCE_KEY` o `LIBREFOLIO_INSTANCE_KEY_FILE`, LibreFolio non usa questa cartella.
 
-🔗 Per gli sviluppatori: [Directory dati su disco](../developer/architecture/database/index.md#data-directory) — ogni file, il suo formato e il codice che lo scrive, `scenario_catalog/` incluso.
+🔗 Per gli sviluppatori: [Directory dati su disco](../developer/architecture/database/data_directory.md#data-directory) — ogni file, il suo formato e il codice che lo scrive, `scenario_catalog/` incluso.
 
 ---
 

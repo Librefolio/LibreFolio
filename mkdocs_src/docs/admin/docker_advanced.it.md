@@ -39,7 +39,7 @@ Dove si lanciano i comandi di questa pagina:
 ## 🏗️ Architettura
 
 L'immagine è **solo runtime**: applicazione web (SvelteKit) e documentazione (MkDocs) sono compilate sull'host e copiate dentro; `./dev.py docker build` lo fa per te.
-Fasi di build, contenuto e avvio: [Panoramica dell'architettura → Immagine Docker](../developer/architecture/overview.md#docker-image).
+Fasi di build, contenuto e avvio: [Panoramica dell'architettura → Immagine Docker](../developer/architecture/overview/docker.md#docker-image).
 
 ## 📄 `docker-compose.yml`
 

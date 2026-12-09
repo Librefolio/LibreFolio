@@ -377,5 +377,5 @@ répond pas met du temps à échouer.
   dans le conteneur
 - 📂 **[Structure du système de fichiers](filesystem.md)** — Où est conservé le journal
 - 👤 **[Profil](../user/settings/profile.md)** — L'adresse e-mail de votre compte
-- 🧑‍💻 Pour les développeurs : **[Service d'e-mail (SMTP)](../developer/backend/email.md)** — Comment le service
+- 🧑‍💻 Pour les développeurs : **[Service d'e-mail (SMTP)](../developer/backend/email/index.md)** — Comment le service
   fonctionne à l'intérieur

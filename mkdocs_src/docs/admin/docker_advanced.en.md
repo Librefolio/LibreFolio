@@ -39,7 +39,7 @@ Where the commands of this page are run:
 ## 🏗️ Architecture
 
 The image is **runtime-only**: the web app (SvelteKit) and the documentation (MkDocs) are built on the host and copied into it; `./dev.py docker build` does it for you.
-Build stages, contents and startup: [Architecture overview → Docker image](../developer/architecture/overview.md#docker-image).
+Build stages, contents and startup: [Architecture overview → Docker image](../developer/architecture/overview/docker.md#docker-image).
 
 ## 📄 `docker-compose.yml`
 

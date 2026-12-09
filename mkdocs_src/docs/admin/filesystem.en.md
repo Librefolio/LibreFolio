@@ -145,7 +145,7 @@ Deleting it loses nothing; it is not part of a [backup](backup_restore.md).
 - ♻️ When you restore the data directory, put `secrets/` back with it before you start LibreFolio. Never start LibreFolio on restored data without its `secrets/`.
 - ⚙️ With the key in `LIBREFOLIO_INSTANCE_KEY` or `LIBREFOLIO_INSTANCE_KEY_FILE`, LibreFolio does not use this folder.
 
-🔗 For developers: [Data directory on disk](../developer/architecture/database/index.md#data-directory) — every file, its format and the code that writes it, `scenario_catalog/` included.
+🔗 For developers: [Data directory on disk](../developer/architecture/database/data_directory.md#data-directory) — every file, its format and the code that writes it, `scenario_catalog/` included.
 
 ---
 
