@@ -73,7 +73,7 @@ What differs from the Dashboard:
 - On a phone, ← and ‹ n/N › share the top row, the name has the next one, and the badges follow.
 - **Date range** and **Convert to** — the period and the currency of the [chart](chart.md).
 - **AI Export** — copies the asset's data for an AI assistant ([Asset AI Export](../../ai-export/asset.md)).
-- **Edit** (✏️) — opens the asset form ([Create & Edit](../create-edit.md)).
+- **Edit** (✏️) — opens the asset form ([Create & Edit](../create-edit/index.md)).
 - **Sync** (🔄) — downloads the latest prices, with those of the compared assets and the exchange rates the chart needs; it reads **Recalculate** for a Scheduled Investment. Not available for an asset without a provider or an archived one.
 - **Reload** (↻) — reloads the page's data from what LibreFolio has stored.
 
@@ -87,6 +87,6 @@ What differs from the Dashboard:
 
 ## 🔗 Related
 
-- ➕ **[Create & Edit](../create-edit.md)** — Creating and configuring assets
+- ➕ **[Create & Edit](../create-edit/index.md)** — Creating and configuring assets
 - 📋 **[Asset Overview](../index.md)** — Back to the asset list page
 

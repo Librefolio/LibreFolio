@@ -38,7 +38,7 @@ LibreFolio stores the currency as `GBP` and the prices as Yahoo gives them, in p
 asset needs **Units per single price** at 100, or its value comes out 100 times too high. When
 Yahoo reports `GBp`, picking the line in **Search Online** sets 100, with a note under the field,
 and **Ask Provider** proposes it if the field says otherwise
-([Check the provider's data](../create-edit.md#provider-data-comparison)).
+([Check the provider's data](../create-edit/provider.md#provider-data-comparison)).
 
 ## ⚠️ Limits
 

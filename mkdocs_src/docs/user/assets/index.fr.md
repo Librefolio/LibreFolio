@@ -72,13 +72,13 @@ Dans la vue tableau, chaque panneau est un tableau avec sa propre pagination ; r
 
 Chaque carte a ses propres boutons ; dans le tableau, le **⋮** en fin de ligne, ou un clic droit (sur téléphone, un appui long sur la ligne), ouvre les mêmes actions :
 
-- **Modifier** — dans le tableau, ouvre l'éditeur de l'actif directement sur place, avec tout ce qu'affiche le bouton **Modifier** de la page de détail, sans quitter la liste ([Créer et modifier](create-edit.md)).
+- **Modifier** — dans le tableau, ouvre l'éditeur de l'actif directement sur place, avec tout ce qu'affiche le bouton **Modifier** de la page de détail, sans quitter la liste ([Créer et modifier](create-edit/index.md)).
 - **Synchroniser** — télécharge les prix de l'actif pour la période sélectionnée et, lorsque l'actif a des [enrichisseurs](detail/profile.md#refresh-all), les lit aussi. Cela nécessite un fournisseur, et le tableau bloque aussi cette action pour un actif archivé.
 - **Recharger** — recharge ses prix à partir de ce que LibreFolio a stocké.
-- **Fusionner avec…** — intègre un doublon à un autre actif, qui conserve tout ([Créer et modifier](create-edit.md)).
+- **Fusionner avec…** — intègre un doublon à un autre actif, qui conserve tout ([Créer et modifier](create-edit/index.md)).
 - **Supprimer** — supprime un actif qu'aucune transaction n'utilise, avec son fournisseur, ses prix et ses événements (dividendes, divisions…).
 
-Dans le tableau, cochez plusieurs lignes pour les **Modifier** ([plusieurs à la fois](create-edit.md#bulk-edit)), les **Synchroniser**, les **Recharger** ou les **Supprimer** ensemble, dans la barre en bas de l'écran. Chaque action indique sur combien d'actifs elle porte : **Synchroniser** ne prend que les actifs dotés d'un fournisseur, et n'apparaît pas quand aucun n'en a ; **Recharger** ne recharge que les prix des actifs sélectionnés.
+Dans le tableau, cochez plusieurs lignes pour les **Modifier** ([plusieurs à la fois](create-edit/bulk-edit.md)), les **Synchroniser**, les **Recharger** ou les **Supprimer** ensemble, dans la barre en bas de l'écran. Chaque action indique sur combien d'actifs elle porte : **Synchroniser** ne prend que les actifs dotés d'un fournisseur, et n'apparaît pas quand aucun n'en a ; **Recharger** ne recharge que les prix des actifs sélectionnés.
 
 ??? warning "🗑️ Quand un actif ne peut pas être supprimé"
 
@@ -88,7 +88,7 @@ Dans le tableau, cochez plusieurs lignes pour les **Modifier** ([plusieurs à la
 
 ## 🧭 Fonctionnalités
 
-### ➕ [Créer et modifier](create-edit.md)
+### ➕ [Créer et modifier](create-edit/index.md)
 
 Créez un actif, connectez-le à un fournisseur de prix et tenez ses informations à jour.
 

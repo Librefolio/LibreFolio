@@ -38,7 +38,7 @@ LibreFolio memorizza la valuta come `GBP` e i prezzi come li fornisce Yahoo, in 
 asset di questo tipo richiede che **Units per single price** sia impostato a 100, altrimenti il suo valore risulta 100 volte troppo alto. Quando
 Yahoo riporta `GBp`, selezionando la linea in **Search Online** si imposta 100, con una nota sotto il campo,
 e **Ask Provider** lo propone se il campo indica diversamente
-([Controlla i dati del provider](../create-edit.md#provider-data-comparison)).
+([Controlla i dati del provider](../create-edit/provider.md#provider-data-comparison)).
 
 ## ⚠️ Limiti
 

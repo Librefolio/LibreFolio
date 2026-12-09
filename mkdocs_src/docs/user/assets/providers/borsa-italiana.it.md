@@ -29,7 +29,7 @@ ExtraMOT, EuroTLX) e fondi chiusi (MIV) — oltre a fondi comuni e SICAV.
 - **Tipo**: gli ETF arrivano come semplice **ETF**, mentre gli ETC e gli ETN (l'unica etichetta "ETC/ETN" del sito)
   arrivano come **Commodity ETF**, un'approssimazione per un ETN su un indice o una valuta. Se sai
   cosa detiene il fondo, affinalo (ad esempio **Equity ETF**): un successivo
-  [controllo rispetto ai dati del provider](../create-edit.md#provider-data-comparison) mantiene la tua scelta.
+  [controllo rispetto ai dati del provider](../create-edit/provider.md#provider-data-comparison) mantiene la tua scelta.
 
 ## ✏️ Configuralo
 

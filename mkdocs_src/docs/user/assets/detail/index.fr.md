@@ -73,7 +73,7 @@ Ce qui diffère du Tableau de bord :
 - Sur un téléphone, ← et ‹ n/N › partagent la ligne du haut, le nom occupe la suivante et les badges suivent.
 - **Plage de dates** et **Convertir en** — la période et la devise du [graphique](chart.md).
 - **Export IA** — copie les données de l'actif pour un assistant IA ([Export IA d'un actif](../../ai-export/asset.md)).
-- **Modifier** (✏️) — ouvre le formulaire de l'actif ([Créer & Modifier](../create-edit.md)).
+- **Modifier** (✏️) — ouvre le formulaire de l'actif ([Créer & Modifier](../create-edit/index.md)).
 - **Synchroniser** (🔄) — télécharge les derniers prix, avec ceux des actifs comparés et les taux de change dont le graphique a besoin ; il affiche **Recalculer** pour un investissement programmé. Indisponible pour un actif sans fournisseur ou pour un actif archivé.
 - **Recharger** (↻) — recharge les données de la page à partir de ce que LibreFolio a stocké.
 
@@ -87,5 +87,5 @@ Ce qui diffère du Tableau de bord :
 
 ## 🔗 Voir aussi
 
-- ➕ **[Créer & Modifier](../create-edit.md)** — Créer et configurer des actifs
+- ➕ **[Créer & Modifier](../create-edit/index.md)** — Créer et configurer des actifs
 - 📋 **[Vue d'ensemble des actifs](../index.md)** — Retour à la page de la liste des actifs

@@ -74,7 +74,7 @@ Se rechaza un guardado, con un mensaje que indica el evento problemático, cuand
 
     `date`, `type` y `amount` son obligatorios. `type` es uno de `DIVIDEND`, `INTEREST`, `SPLIT`, `PRICE_ADJUSTMENT` y `MATURITY_SETTLEMENT`: cualquier otro valor se rechaza al guardar.
 
-    Se acepta `value` en lugar de `amount`, de modo que un archivo de eventos exportado por LibreFolio (la copia de seguridad que se ofrece cuando [cambias la divisa de un activo](../create-edit.md#editing-an-asset)) se puede volver a importar, ignorando sus demás columnas. Ten en cuenta dos límites:
+    Se acepta `value` en lugar de `amount`, de modo que un archivo de eventos exportado por LibreFolio (la copia de seguridad que se ofrece cuando [cambias la divisa de un activo](../create-edit/edit.md)) se puede volver a importar, ignorando sus demás columnas. Ten en cuenta dos límites:
 
     - **Un evento por fecha y tipo**: las filas que comparten fecha y tipo se omiten todas como duplicados; un dividendo y un desdoblamiento del mismo día se importan juntos.
     - **Filas marcadas como `PROVIDER`**: cuando el activo tiene un proveedor, se omiten y el editor te dice cuántas; sincroniza el activo para cargarlas. Cuando el activo no tiene proveedor, se añaden como eventos propios.

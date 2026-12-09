@@ -74,7 +74,7 @@ A save is refused, with a message that names the event at fault, when:
 
     `date`, `type` and `amount` are required. `type` is one of `DIVIDEND`, `INTEREST`, `SPLIT`, `PRICE_ADJUSTMENT` and `MATURITY_SETTLEMENT`: any other value is refused when you save.
 
-    `value` is accepted in place of `amount`, so an events file exported by LibreFolio (the backup offered when you [change an asset's currency](../create-edit.md#editing-an-asset)) imports back, its other columns ignored. Mind two limits:
+    `value` is accepted in place of `amount`, so an events file exported by LibreFolio (the backup offered when you [change an asset's currency](../create-edit/edit.md)) imports back, its other columns ignored. Mind two limits:
 
     - **One event per date and type**: rows sharing both a date and a type are all left out as duplicates; a dividend and a split on the same day import together.
     - **Rows marked `PROVIDER`**: when the asset has a provider, they are left out and the editor tells you how many; sync the asset to load them. When the asset has no provider, they are added as your own events.
