@@ -288,6 +288,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Il risultato del PAC si legge come quello del Ribilanciatore.** La tessera della cassa è **Rimasto in cassa**, tutta la cassa a fine piano, valuta per valuta; **Costi e commissioni** mostra quanto costa il piano; la testata e la **Prova** mostrano il punteggio, con gli spareggi sotto; la tabella di allocazione ha le righe di cassa, la **Cassa libera** e i costi della base, e le quote sommano al 100 %.
 - Nel risultato dei pianificatori la parte del punteggio che si chiamava «Distanza/F» ora è **Distanza in denaro**, e l'aiuto della priorità dice che decide solo fra piani con lo stesso punteggio; in italiano e in spagnolo la cassa ha un nome solo ovunque.
 - Nel passo **Strategia** del PAC, la tabella del costo massimo dice a quale importo si riferiscono le sue cifre: la base degli obiettivi, non più «il tuo totale».
+- **Copia la distribuzione attuale**, quando è spenta, ora dice il perché nel suo suggerimento: scegli prima la valuta di valutazione, oppure copia prima degli Asset da LibreFolio.
 
 #### 🤖 AI Export
 
@@ -423,9 +424,9 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 
 - Nel risultato del PAC le barre dell'esposizione disegnano ogni settore nel suo colore: i settori con uno spazio nel nome (Health Care, Real Estate, Consumer Discretionary…) erano disegnati nel grigio di «Non classificato».
 - Allocatore PAC: su un server sotto carico, un calcolo già finito poteva risultare fallito, «Il processo di calcolo si è fermato inaspettatamente.». Ora il suo risultato viene letto.
-- **Ribilanciatore: un piano dimostrato ottimo lo dice.** Mostra «Ottimo dimostrato» e «Completato» invece di un falso «limite di tempo raggiunto».
+- **Ribilanciatore e Allocatore PAC: un piano dimostrato ottimo lo dice.** Mostra «Ottimo dimostrato» e «Completato» invece di un falso «limite di tempo raggiunto», anche quando il controllo esatto ha scartato uno spareggio.
 - **Ribilanciatore e PAC: la cassa che nessun acquisto può raggiungere non ferma più il piano.** Il piano viene pubblicato invece di fermarsi o di dire che i minimi superano la base; quella cassa paga solo la propria conversione.
-- Allocatore PAC e Ribilanciatore: la sezione della prova non promette più lo stesso piano per gli stessi dati. Una ricerca che si chiude dimostra un piano ottimo; se più piani hanno lo stesso punteggio finale, ne mostra uno, che può cambiare da una ricerca all’altra.
+- Allocatore PAC e Ribilanciatore: la sezione della prova non promette più lo stesso piano per gli stessi dati: dice che nessun piano batte il punteggio di un piano «Ottimo dimostrato», entro il piccolo margine di calcolo del solver.
 
 #### 🤖 AI Export
 

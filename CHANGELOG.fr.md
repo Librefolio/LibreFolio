@@ -288,6 +288,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - **Le résultat du PAC se lit comme celui du rééquilibreur.** La carte des liquidités est **Resté en liquidités**, toutes les liquidités à la fin du plan, devise par devise ; **Frais et commissions** montre ce que coûte le plan ; l'en-tête et la **Preuve** montrent le score, avec les départages en dessous ; le tableau d'allocation a les lignes de liquidités, les **Liquidités libres** et les coûts de la base, et ses parts font 100 %.
 - Dans le résultat des planificateurs, la part du score appelée «Distance/F» est maintenant **Distance en argent**, et l'aide de la priorité dit qu'elle ne départage que des plans de même score ; en italien et en espagnol, les liquidités ont un seul nom partout.
 - Dans l'étape **Stratégie** du PAC, le tableau du coût maximal dit à quel montant se rapportent ses chiffres : la base des cibles, et non plus « votre total ».
+- **Copier la répartition actuelle**, quand le bouton est désactivé, dit maintenant pourquoi dans son info-bulle : choisissez d'abord la devise de valorisation, ou copiez d'abord des actifs depuis LibreFolio.
 
 #### 🤖 Export IA
 
@@ -423,9 +424,9 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 
 - Dans le résultat du PAC, les barres d'exposition dessinent chaque secteur dans sa couleur : les secteurs dont le nom contient une espace (Health Care, Real Estate, Consumer Discretionary…) étaient dessinés dans le gris de « Non classé ».
 - Allocateur PAC : sur un serveur chargé, un calcul déjà terminé pouvait apparaître en échec, « Le processus de calcul s’est arrêté de manière inattendue. ». Son résultat est désormais lu.
-- **Rééquilibreur : un plan prouvé optimal le dit.** Il affiche « Optimum prouvé » et « Terminé » au lieu d'une fausse « limite de temps atteinte ».
+- **Rééquilibreur de portefeuille et Allocateur PAC : un plan prouvé optimal le dit.** Il affiche « Optimum prouvé » et « Terminé » au lieu d'une fausse « limite de temps atteinte », même quand la vérification exacte a écarté un départage.
 - **Rééquilibreur et PAC : les liquidités qu'aucun achat ne peut atteindre n'arrêtent plus le plan.** Le plan est publié au lieu de s'arrêter ou de dire que les minimums dépassent la base ; ces liquidités ne paient que leur propre conversion.
-- Allocateur PAC et Rééquilibreur de portefeuille : la section de la preuve ne promet plus le même plan pour les mêmes données. Une recherche qui se clôt prouve un plan optimal ; si plusieurs plans ont le même score final, elle en montre un, qui peut changer d’une recherche à l’autre.
+- Allocateur PAC et Rééquilibreur de portefeuille : la section de la preuve ne promet plus le même plan pour les mêmes données : elle dit qu’aucun plan ne bat le score d’un plan «Optimum prouvé», dans la petite marge de calcul du solveur.
 
 #### 🤖 Export IA
 
