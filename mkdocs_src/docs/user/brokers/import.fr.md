@@ -16,7 +16,7 @@ Au-dessus de la liste, vous trouverez **Rapports téléversés**, **Voir dans Tr
 2. Choisissez le **Type** et remplissez les champs obligatoires — voir [Formulaire de transaction](../transactions/form.md).
 3. Cliquez sur **Appliquer** pour placer la ligne dans l'espace de travail, puis sur **Tout enregistrer** pour l'enregistrer.
 
-Rien n'est enregistré avant **Tout enregistrer** : d'ici là, vous pouvez ajouter d'autres lignes, les modifier ou annuler (voir [L'espace de travail groupé](../transactions/index.md#bulk-workspace)).
+Rien n'est enregistré avant **Tout enregistrer** : d'ici là, vous pouvez ajouter d'autres lignes, les modifier ou annuler (voir [L'espace de travail groupé](../transactions/bulk-workspace.md)).
 
 ---
 

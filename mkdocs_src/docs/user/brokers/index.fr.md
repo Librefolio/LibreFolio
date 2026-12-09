@@ -109,7 +109,7 @@ Revenir sur un courtier que vous avez déjà ouvert affiche immédiatement ses d
 
 ## 🔍 Onglet Positions
 
-L'onglet **Positions** liste ce que vous détenez chez ce courtier, dans le même panneau que les [Positions du Tableau de bord](../dashboard/positions.md) :
+L'onglet **Positions** liste ce que vous détenez chez ce courtier, dans le même panneau que les [Positions du Tableau de bord](../dashboard/positions/index.md) :
 
 <div class="lf-screenshot-carousel" data-carousel="carousel-broker-positions" data-carousel-interval="6000" data-show-titles="true" style="margin: 1.5rem 0 2.5rem 0;">
   <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="brokers" data-name="positions-holdings-table" data-title="📋 Portefeuille (Tableau)" alt="Vue tableau du portefeuille du courtier">
@@ -120,7 +120,7 @@ L'onglet **Positions** liste ce que vous détenez chez ce courtier, dans le mêm
 
 - **Portefeuille** affiche vos positions (quantité, valeur, poids) ; **Période** affiche les gains et pertes de chaque position sur les dates sélectionnées. Les deux se présentent sous forme de **Tableau** ou de **Carte**.
 - La colonne **YOC** correspond au [Rendement sur coût](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/yield-on-cost.md) de chaque position chez ce courtier.
-- **Analyser les lots** ouvre le panneau [Analyse des lots FIFO](../dashboard/positions.md#fifo-lots-analysis) sous la liste : vous le trouverez dans le menu **⋮** d'une ligne, ou par un clic droit sur l'actif dans le tableau ou la carte (sur téléphone, appuyez longuement sur sa ligne dans le tableau).
+- **Analyser les lots** ouvre le panneau [Analyse des lots FIFO](../dashboard/positions/lots.md) sous la liste : vous le trouverez dans le menu **⋮** d'une ligne, ou par un clic droit sur l'actif dans le tableau ou la carte (sur téléphone, appuyez longuement sur sa ligne dans le tableau).
 
 ---
 

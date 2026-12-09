@@ -187,7 +187,7 @@ Open the one the wizard shows you:
       contract note. Each charge becomes a **Fee** or a **Tax** (accrued interest is a **Fee**)
       [linked to the trade](../form.md#linked-charges): in the bulk editor it waits under the trade,
       in a closed group whose **N charges** chip opens it
-      ([Linked charges in the workspace](../index.md#bulk-linked-charges)), and it stays linked once
+      ([Linked charges in the workspace](../bulk-workspace.md#bulk-linked-charges)), and it stays linked once
       saved. If you untick the trade in **Review**, or it is unticked there as a duplicate, its charges
       arrive as rows of their own. An import never links rows you saved before.
     - **Keep as recorded**: accept what the importer read.

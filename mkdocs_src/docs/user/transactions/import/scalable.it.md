@@ -96,7 +96,7 @@ Il denaro che sposti tra il conto broker e il conto deposito compare in entrambi
 
 1. il conto da cui esce il denaro registra un **Prelievo**;
 2. il conto in cui arriva registra un **Deposito**, nello stesso giorno e per lo stesso importo;
-3. unisci i due in un unico **Giroconto**: dopo l'importazione, mentre le [nuove righe](../index.md#bulk-workspace) aspettano **Salva tutto**, LibreFolio ti suggerisce le coppie, e prima di salvare ti chiede conferma se non le hai esaminate.
+3. unisci i due in un unico **Giroconto**: dopo l'importazione, mentre le [nuove righe](../bulk-workspace.md) aspettano **Salva tutto**, LibreFolio ti suggerisce le coppie, e prima di salvare ti chiede conferma se non le hai esaminate.
 
 ??? info "🔍 Come vengono trovate le coppie, e come correggerle"
 

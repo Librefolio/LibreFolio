@@ -16,7 +16,7 @@ Sopra l'elenco trovi **Report caricati**, **Visualizza in Transazioni** e il sel
 2. Scegli il **Tipo** e compila i campi obbligatori — vedi [Modulo transazione](../transactions/form.md).
 3. Fai clic su **Applica** per inserire la riga nel workspace, poi su **Salva tutto** per salvarla.
 
-Nulla viene salvato prima di **Salva tutto**: fino ad allora puoi aggiungere altre righe, modificarle o annullare (vedi [workspace bulk](../transactions/index.md#bulk-workspace)).
+Nulla viene salvato prima di **Salva tutto**: fino ad allora puoi aggiungere altre righe, modificarle o annullare (vedi [workspace bulk](../transactions/bulk-workspace.md)).
 
 ---
 

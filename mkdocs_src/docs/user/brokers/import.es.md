@@ -16,7 +16,7 @@ Encima de la lista encontrarás **Informes subidos**, **Ver en Transacciones** y
 2. Elige el **Tipo** y completa los campos obligatorios — consulta [Formulario de transacción](../transactions/form.md).
 3. Haz clic en **Aplicar** para colocar la fila en el espacio de trabajo y, después, en **Guardar todo** para registrarla.
 
-No se guarda nada antes de **Guardar todo**: hasta entonces puedes añadir más filas, cambiarlas o cancelar (consulta [El espacio de trabajo masivo](../transactions/index.md#bulk-workspace)).
+No se guarda nada antes de **Guardar todo**: hasta entonces puedes añadir más filas, cambiarlas o cancelar (consulta [El espacio de trabajo masivo](../transactions/bulk-workspace.md)).
 
 ---
 
