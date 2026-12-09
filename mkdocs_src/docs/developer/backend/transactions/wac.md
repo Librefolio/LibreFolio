@@ -401,7 +401,7 @@ boundary. The list is empty when there is no unrealized delta.
 conversion a movement needed and could not get, at the date the movement happened:
 the average costs' `missing` (both legs), cash amounts, external cash flows and the in-transit asset cost. Valuation failures stay per day in
 `DailyPortfolioState.missing_fx_pairs`. The
-[Data Quality Banner](../../frontend/data-quality-banner.md#where-missing-fx-pairs-come-from)
+[Data Quality Banner](../../frontend/data-quality-banner/rules.md#where-missing-fx-pairs-come-from)
 page explains how both reach the Dashboard.
 
 ### 📊 PortfolioService
@@ -895,7 +895,7 @@ class WACPreviewResultItem:
 - 🏗️ **[Transaction Service](service.md)** — Ordered batch stages and caller-owned transaction boundary
 - ✂️ **[Split & Promote](split_promote.md)** — Promote's resolved cost-basis contract
 - 📊 **[Lots Analysis Service](lots_analysis_service.md)** — WAC lines and their gaps
-- 🛡️ **[Data Quality Banner](../../frontend/data-quality-banner.md)** — How missing pairs and missing cost bases reach the Dashboard
+- 🛡️ **[Data Quality Banner](../../frontend/data-quality-banner/index.md)** — How missing pairs and missing cost bases reach the Dashboard
 - 📖 **[Weighted Average Cost Theory](../../../financial-theory/technical-analysis/performance-metrics/weighted-average-cost.md)** — Financial methodology
 - 💱 **[Three-Pool Cash Model](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/index.md#6-three-pool-cash-model-per-broker-k_b-r_b-w)** — Capital and returns pools per broker, and how the engine books the exchange result on cash
 - 🧠 **[FIFO Lot Engine](fifo_lot_engine.md)** — Per-lot alternative to a blended average

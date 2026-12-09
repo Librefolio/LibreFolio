@@ -1662,10 +1662,23 @@ nav:
           - "🧠 Core Architecture & State":
               - 🗃️ Store Client System:
                   - Overview: developer/frontend/state/index.md
-                  - App & UI State: developer/frontend/state/app-state.md
+                  - App & UI State:
+                      - Overview: developer/frontend/state/app-state.md
+                      - Instance Configuration: developer/frontend/state/app-state/instance-config.md
+                      - Instance Notices: developer/frontend/state/app-state/instance-notices.md
+                      - Instance Block: developer/frontend/state/app-state/instance-block.md
+                      - Privacy Masking: developer/frontend/state/app-state/privacy-masking.md
+                      - Page Busy: developer/frontend/state/app-state/page-busy.md
                   - Reference State: developer/frontend/state/reference-state.md
                   - Domain State: developer/frontend/state/domain-state.md
-                  - Transaction Staging: developer/frontend/state/transaction-draft.md
+                  - Transaction Staging:
+                      - Overview: developer/frontend/state/transaction-draft.md
+                      - Pending Operations: developer/frontend/state/transaction-draft/pending-ops.md
+                      - Opening the Workspace: developer/frontend/state/transaction-draft/workspace-intent.md
+                      - Split & Promote: developer/frontend/state/transaction-draft/split-promote.md
+                      - Validation & Commit: developer/frontend/state/transaction-draft/validation-commit.md
+                      - Linked Charges: developer/frontend/state/transaction-draft/charges.md
+                      - Charge Actions: developer/frontend/state/transaction-draft/charge-actions.md
                   - Registries & Caches: developer/frontend/state/registries.md
                   - Core Infrastructure: developer/frontend/state/core-infrastructure.md
               - FX Chain Algorithm: developer/frontend/fx-chain-algorithm.md
@@ -1673,7 +1686,18 @@ nav:
               - Pages: developer/frontend/pages/index.md
           - "🎨 Design System & UI":
               - Styling: developer/frontend/styling.md
-              - Designer Lab: developer/frontend/designer-lab.md
+              - Designer Lab:
+                  - Overview: developer/frontend/designer-lab/index.md
+                  - Availability: developer/frontend/designer-lab/availability.md
+                  - Live Preview Engines: developer/frontend/designer-lab/engines.md
+                  - Chart Categories: developer/frontend/designer-lab/chart-categories.md
+                  - Change Layers & Limits: developer/frontend/designer-lab/layers-and-limits.md
+                  - Colour Catalogue: developer/frontend/designer-lab/catalogue.md
+                  - Lab Page: developer/frontend/designer-lab/lab-page.md
+                  - Element Picker: developer/frontend/designer-lab/element-picker.md
+                  - Element Tab: developer/frontend/designer-lab/element-tab.md
+                  - Export for Agents: developer/frontend/designer-lab/export.md
+                  - Developer Notes: developer/frontend/designer-lab/developer-notes.md
               - 🧩 Components:
                   - Overview: developer/frontend/components/index.md
                   - 🏗️ Core UI:
@@ -1779,10 +1803,30 @@ nav:
                       - Forms: developer/frontend/components/features/brokers/forms.md
                       - Modals: developer/frontend/components/features/brokers/modals.md
           - "⚙️ App Configuration":
-              - Internationalization: developer/frontend/i18n.md
+              - Internationalization:
+                  - Overview: developer/frontend/i18n/index.md
+                  - Catalogue & Sources: developer/frontend/i18n/catalogue.md
+                  - Usage in Components: developer/frontend/i18n/usage.md
+                  - Numbers, Amounts & Dates: developer/frontend/i18n/numbers-and-dates.md
+                  - CLI: developer/frontend/i18n/cli.md
+                  - Audit & Gates: developer/frontend/i18n/audit.md
               - PWA & Mobile: developer/frontend/pwa.md
-          - "🛡️ Data Quality Banner": developer/frontend/data-quality-banner.md
-          - "🧭 Onboarding Guides": developer/frontend/onboarding.md
+          - "🛡️ Data Quality Banner":
+              - Overview: developer/frontend/data-quality-banner/index.md
+              - Modes & Severity: developer/frontend/data-quality-banner/component.md
+              - CTA System: developer/frontend/data-quality-banner/cta.md
+              - Issue Codes: developer/frontend/data-quality-banner/issue-codes.md
+              - Portfolio Rules: developer/frontend/data-quality-banner/rules.md
+              - Manual Testing: developer/frontend/data-quality-banner/manual-testing.md
+              - Tests: developer/frontend/data-quality-banner/tests.md
+          - "🧭 Onboarding Guides":
+              - Overview: developer/frontend/onboarding/index.md
+              - From Login to the First Guide: developer/frontend/onboarding/login-to-first-guide.md
+              - Contextual Guides: developer/frontend/onboarding/contextual-guides.md
+              - Progress & Positions: developer/frontend/onboarding/progress.md
+              - Deferred Popups: developer/frontend/onboarding/deferred-popups.md
+              - Backend: developer/frontend/onboarding/backend.md
+              - Adding a Guide: developer/frontend/onboarding/add-a-guide.md
       - 🧪 Test Walkthrough:
           - Overview: developer/test-walkthrough/index.md
           - Run Options: developer/test-walkthrough/running.md

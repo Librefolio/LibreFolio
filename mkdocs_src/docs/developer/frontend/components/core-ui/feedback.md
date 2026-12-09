@@ -66,7 +66,7 @@ sync and import modals, `RegisterCard`.
 The **unified data quality banner** for data warnings on the dashboard, the asset detail and the FX detail pages,
 built on one standard model, `DataQualityIssue`.
 
-See [DataQualityBanner Developer Manual](../../data-quality-banner.md) for full documentation.
+See [DataQualityBanner Developer Manual](../../data-quality-banner/index.md) for full documentation.
 
 **Modes**:
 

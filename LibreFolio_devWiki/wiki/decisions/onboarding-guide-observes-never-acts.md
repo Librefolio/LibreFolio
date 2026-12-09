@@ -23,7 +23,7 @@ the user would also mean that a broken guide could corrupt a portfolio.
 
 ## Decision
 
-The first ground rule of `developer/frontend/onboarding.md`:
+The first ground rule of `developer/frontend/onboarding/index.md`:
 
 - A guide may **scroll its target into view**; the intro tour moves to `/dashboard` and opens the sidebar for its
   stops. Nothing else: **nothing clicks, fills or saves** for the user.

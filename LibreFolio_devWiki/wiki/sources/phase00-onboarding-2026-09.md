@@ -109,4 +109,4 @@ Updated: [[features/registry]], [[domains/layout-settings]], [[features/F-004]],
 | Review dossier | `LibreFolio_developer_journal/Release_2/Phase_0/21_onboarding/onboarding-review-dossier.md` |
 | Registry | `backend/app/services/accounts/onboarding_service.py` |
 | Engine | `frontend/src/lib/features/onboarding/onboardingGuide.svelte.ts` |
-| Developer doc | `mkdocs_src/docs/developer/frontend/onboarding.md` |
+| Developer doc | `mkdocs_src/docs/developer/frontend/onboarding/index.md` |

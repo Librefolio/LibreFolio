@@ -192,7 +192,7 @@ places, both through `_quote_base_suggestion(currency)`:
 get no suggestion. Only `GBp`, 100, is listed: `ZAC` and `ILA`, the cents of Johannesburg and the agorot of Tel Aviv,
 are not ISO 4217 codes, and the schemas refuse them (`Currency.validate_code()` and `iso_currency_code()` in
 `backend/app/schemas/common.py`). The portfolio data-quality report reads the same list
-([Data Quality Banner](../../frontend/data-quality-banner.md)).
+([Data Quality Banner](../../frontend/data-quality-banner/index.md)).
 
 ### 🔗 `get_asset_url`
 

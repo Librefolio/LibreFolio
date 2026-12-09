@@ -29,7 +29,7 @@ The header's **eye button** that hides or shows every monetary amount (`ui/Priva
 - It sits in the header, not in Settings, because the need is contextual: someone walks up to the
   screen
 
-How the flag reaches the formatters is in [Privacy masking](../../state/app-state.md#privacy-masking).
+How the flag reaches the formatters is in [Privacy masking](../../state/app-state/privacy-masking.md#privacy-masking).
 
 **Used by**: `Header.svelte`.
 
@@ -274,6 +274,6 @@ and `risk/` so any panel can reuse them.
 | `KpiDivergingFlowBar` | A bar growing left or right of a centre line: two magnitudes (`depositPct`, `withdrawPct`) or one signed value (`signedPct`); `layout` `stacked`, `inline` or `responsive` (inline while its own box is at least `inlineFromWidth` wide, name and value above the bar below that) | `KpiSection`, risk L2 |
 | `RiskMetricCard` | One risk metric: plain-language `label` with its `technicalName`, animated value, `caption`, `sentiment` accent, `docsPath` ⓘ link, optional `submetrics`/`sparkline`; the number scales with the card (container queries) and the value line keeps its place while `loading` | risk levels L1–L2 |
 | `RiskCardGrid` | The layout of risk cards: `auto-fit` columns of at least `minWidth` (default `16rem`), no breakpoints, rows always full (the column count drops to a divisor of the card count) | risk levels L1–L2 |
-| `CurrencyAmount` | One money amount through `formatCurrencyAmountHtml`, rendered in runes mode so a legacy parent follows the privacy toggle — see [legacy components](../../state/app-state.md#privacy-legacy-freeze) | `BrokerCard`, `GapFixStep`, the portfolio overview and allocation panels |
+| `CurrencyAmount` | One money amount through `formatCurrencyAmountHtml`, rendered in runes mode so a legacy parent follows the privacy toggle — see [legacy components](../../state/app-state/privacy-masking.md#privacy-legacy-freeze) | `BrokerCard`, `GapFixStep`, the portfolio overview and allocation panels |
 | `BrokerBadge` | Inline broker name with its icon fallback chain | Lots views, import wizard, transaction modals |
 | `CompactCashCell` (in `lib/features/transactions/form/`, not in `ui/display/`) | Compact `{amount, currency}` editor for table cells, with a sign hint | `TransactionFormModal`, WAC preview |
