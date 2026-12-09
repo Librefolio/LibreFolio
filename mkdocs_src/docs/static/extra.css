@@ -1,9 +1,20 @@
 /* LibreFolio Documentation Theme */
-@import url('https://fonts.googleapis.com/css2?family=Noto+Color+Emoji&display=swap');
 
-/* Flag emoji — Windows doesn't support country flags with Segoe UI Emoji */
+/*
+ * Flags: the app's 'LF Flags' face (frontend/static/lf-flags.css, published as stylesheets/lf-flags.css by
+ * hooks/lf_flags_font.py together with the site's own copy of the Noto flags subset) leads Material's two font stacks.
+ * Its unicode-range holds the regional indicators only, so it draws flags and nothing else: every other character keeps
+ * Material's fonts and the system's emoji. Windows needs it: Segoe UI Emoji has no flags and prints the two letters.
+ * The rest of each stack is Material's own (mkdocs-material 9.8). Never name an emoji font here.
+ */
+body {
+    --md-text-font-family: 'LF Flags', var(--md-text-font, _), -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif;
+    --md-code-font-family: 'LF Flags', var(--md-code-font, _), SFMono-Regular, Consolas, Menlo, monospace;
+}
+
+/* A flag inside an element that sets its own font stack */
 .emoji-flag {
-    font-family: 'Noto Color Emoji', 'Apple Color Emoji', 'Segoe UI Emoji', sans-serif;
+    font-family: 'LF Flags', var(--md-text-font-family);
 }
 
 /* Hide built-in mkdocs-static-i18n language selector (replaced by custom site-lang-selector.js) */
